@@ -1,0 +1,6498 @@
+{
+  "studio": {
+    "name": "Minimal Dressing",
+    "startingRoom": "walk-in",
+    "accent": null,
+    "lengthUnit": "cm"
+  },
+  "kitchenStart": "base",
+  "collections": {
+    "materials": {
+      "known": [
+        "egger-h1318-st10 | Natural Wild Oak | platform",
+        "egger-h3170-st12 | Natural Kendal Oak | platform",
+        "egger-h3734-st9 | Natural Dijon Walnut | platform",
+        "egger-u702-st9 | Cashmere Grey | platform",
+        "egger-u702-pm | Cashmere Grey | platform",
+        "kronospan-5981-bs | Cashmere | platform",
+        "egger-u708-st9 | Light Grey | platform",
+        "egger-w1100-st9 | Alpine White | platform",
+        "swiss-krono-d3025-ow | Sonoma Oak | platform",
+        "egger-u999-pm | Black | platform",
+        "egger-u963-st9 | Diamond Grey | platform",
+        "egger-u638-st9 | Sage Green | platform",
+        "egger-h3309-st28 | Sand Gladstone Oak | platform",
+        "egger-h3331-st10 | Natural Nebraska Oak | platform",
+        "egger-h1344-st32 | Cognac Brown Sherman Oak | platform",
+        "egger-h1180-st37 | Natural Halifax Oak | platform",
+        "egger-h1176-st37 | White Halifax Oak | platform",
+        "egger-h3157-st12 | Vicenza Oak | platform",
+        "egger-h3158-st19 | Grey Vicenza Oak | platform",
+        "egger-h1385-st40 | Natural Casella Oak | platform",
+        "egger-h1386-st40 | Brown Casella Oak | platform",
+        "egger-h3710-st12 | Natural Carini Walnut | platform",
+        "egger-h1250-st36 | Navarra Ash | platform",
+        "egger-h1115-st12 | Grey-Beige Bamenda | platform",
+        "kronospan-k003-pw | Gold Craft Oak | platform",
+        "kronospan-k105-pw | Raw Endgrain Oak | platform",
+        "kronospan-k544-rw | Hazel Silverjack Oak | platform",
+        "swiss-krono-d4424-ov | Ash Anthracite | platform",
+        "egger-w1100-pm | Alpine White | platform",
+        "egger-w1000-st9 | Premium White | platform",
+        "egger-u201-st9 | Pebble Grey | platform",
+        "egger-u156-st9 | Sand Beige | platform",
+        "egger-u750-st9 | Taupe Grey | platform",
+        "egger-u780-st9 | Monument Grey | platform",
+        "egger-u961-pm | Graphite Grey | platform",
+        "egger-u604-st9 | Reed Green | platform",
+        "egger-u599-pm | Indigo Blue | platform",
+        "egger-u502-st9 | Misty Blue | platform",
+        "egger-u311-st9 | Burgundy Red | platform",
+        "egger-u332-st9 | Orange | platform",
+        "egger-u325-st9 | Antique Rose | platform",
+        "fenix-0724-ntm | Grigio Bromo | platform",
+        "fenix-0748-ntm | Beige Arizona | platform",
+        "fenix-0750-ntm | Verde Comodoro | platform",
+        "egger-f416-st10 | Beige Textile | platform",
+        "egger-f417-st10 | Grey Textile | platform",
+        "egger-f433-st10 | Anthracite Linen | platform",
+        "cleaf-fa45-penelope | Greige Woven Linen | platform",
+        "pfleiderer-f76084-sd | Buffalo Leather | platform",
+        "egger-f812-st9 | White Levanto Marble | platform",
+        "egger-f206-st9 | Black Pietra Grigia | platform",
+        "egger-f244-st76 | Anthracite Candela Marble | platform",
+        "egger-f637-st10 | White Chromix | platform",
+        "egger-f186-st9 | Light Grey Chicago Concrete | platform",
+        "kronospan-k209-rs | Crema Limestone | platform",
+        "egger-f500-st20 | Metallic Inox | platform",
+        "egger-f765-st20 | Brushed Silvergrey | platform",
+        "egger-f528-st20 | Bronze Brushed Metal | platform",
+        "egger-w1100-pg | Alpine White | platform",
+        "egger-u999-pg | Black | platform",
+        "alpi-10-87-open-pore | Natural Oak Veneer | platform",
+        "egger-f032-st78 | Grey Cascia Granite | platform",
+        "egger-f076-st75 | Grey Braganza Granite | platform",
+        "egger-f121-st87 | Anthracite Metal Rock | platform",
+        "egger-f187-st9 | Dark Grey Chicago Concrete | platform",
+        "egger-f229-st75 | Cremona Marble | platform",
+        "egger-f235-st76 | Scivaro Slate | platform",
+        "egger-f237-st76 | Cupria Slate | platform",
+        "egger-f243-st76 | Light Grey Candela Marble | platform",
+        "egger-f302-st87 | Ferro Bronze | platform",
+        "egger-f311-st87 | Ceramic Anthracite | platform",
+        "egger-f800-st9 | Crystal Marble | platform",
+        "egger-f323-st20 | Cobra Bronze | platform",
+        "egger-f527-st20 | Golden Brushed Metal | platform",
+        "egger-f422-st10 | White Linen | platform",
+        "egger-f634-st76 | Grey Canvas | platform",
+        "egger-f635-st76 | Anthracite Canvas | platform",
+        "egger-h1142-st36 | Brown Sacramento Oak | platform",
+        "egger-h1143-st36 | Grey Sacramento Oak | platform",
+        "egger-h1145-st10 | Natural Bardolino Oak | platform",
+        "egger-h1146-st10 | Grey Bardolino Oak | platform",
+        "egger-h1181-st37 | Tobacco Halifax Oak | platform",
+        "egger-h1199-st12 | Black-Brown Thermo Oak | platform",
+        "egger-h1223-st19 | Sevilla Ash | platform",
+        "egger-h1225-st12 | Trondheim Ash | platform",
+        "egger-h1242-st10 | Natural Sheffield Acacia | platform",
+        "egger-h1277-st9 | Light Lakeland Acacia | platform",
+        "egger-h1303-st12 | Brown Belmont Oak | platform",
+        "egger-h1307-st19 | Brown Warmia Walnut | platform",
+        "egger-h1312-st10 | Sand Beige Whiteriver Oak | platform",
+        "egger-h1313-st10 | Grey Brown Whiteriver Oak | platform",
+        "egger-h1330-st10 | Vintage Santa Fe Oak | platform",
+        "egger-h1346-st32 | Anthracite Sherman Oak | platform",
+        "egger-h1367-st40 | Light Natural Casella Oak | platform",
+        "egger-h1369-st40 | Marone Casella Oak | platform",
+        "egger-h1377-st36 | Sand Orleans Oak | platform",
+        "egger-h1379-st36 | Brown Orleans Oak | platform",
+        "egger-h1384-st40 | White Casella Oak | platform",
+        "egger-h1399-st10 | Truffle Brown Denver Oak | platform",
+        "egger-h1487-st22 | Bramberg Pine | platform",
+        "egger-h1714-st19 | Lincoln Walnut | platform",
+        "egger-h1715-st12 | Parona Walnut | platform",
+        "egger-h1732-st9 | Sand Birch | platform",
+        "egger-h1910-st9 | Willow Beech | platform",
+        "egger-h2033-st10 | Dark Hunton Oak | platform",
+        "egger-h3012-st22 | Coco Bolo | platform",
+        "egger-h3043-st12 | Dark Brown Eucalyptus | platform",
+        "egger-h309-st12 | Brown Tonsberg Oak | platform",
+        "egger-h3131-st12 | Natural Davos Oak | platform",
+        "egger-h3133-st12 | Truffle Brown Davos Oak | platform",
+        "egger-h3146-st19 | Beige Grey Lorenzo Oak | platform",
+        "egger-h3156-st12 | Grey Corbridge Oak | platform",
+        "egger-h3165-st12 | Light Vicenza Oak | platform",
+        "egger-h3176-st37 | Pewter Halifax Oak | platform",
+        "egger-h3303-st10 | Natural Hamilton Oak | platform",
+        "egger-h3325-st28 | Tobacco Gladstone Oak | platform",
+        "egger-h3326-st28 | Grey-Beige Gladstone Oak | platform",
+        "egger-h3349-st19 | Kaisersberg Oak | platform",
+        "egger-h3368-st9 | Natural Lancaster Oak | platform",
+        "egger-h3395-st12 | Natural Corbridge Oak | platform",
+        "egger-h3398-st12 | Cognac Kendal Oak | platform",
+        "egger-h3409-st38 | Natural Mountain Larch | platform",
+        "egger-h3700-st10 | Natural Pacific Walnut | platform",
+        "egger-h3702-st10 | Tobacco Pacific Walnut | platform",
+        "egger-h3730-st10 | Natural Hickory | platform",
+        "egger-h3860-st9 | Champagne Hard Maple | platform",
+        "egger-u104-st9 | Alabaster White | platform",
+        "egger-u113-st9 | Cotton Beige | platform",
+        "egger-u115-st9 | Carat Beige | platform",
+        "egger-u125-st9 | Sand Yellow | platform",
+        "egger-u211-st9 | Almond Beige | platform",
+        "egger-u216-st9 | Camè Beige | platform",
+        "egger-u222-st9 | Crema Beige | platform",
+        "egger-u232-st9 | Apricot Nude | platform",
+        "egger-u323-st9 | Chilli Red | platform",
+        "egger-u335-st9 | Rusty Red | platform",
+        "egger-u350-st9 | Siena Orange | platform",
+        "egger-u363-st9 | Flamingo Pink | platform",
+        "egger-u399-st9 | Garnet Red | platform",
+        "egger-u399-pm | Garnet Red | platform",
+        "egger-u504-st9 | Tyrolean Blue | platform",
+        "egger-u522-st9 | Horizon Blue | platform",
+        "egger-u540-st9 | Denim Blue | platform",
+        "egger-u560-st9 | Deep Sea Blue | platform",
+        "egger-u565-st9 | Ocean Blue | platform",
+        "egger-u575-st9 | Cosmos Blue | platform",
+        "egger-u599-st9 | Indigo Blue | platform",
+        "egger-u606-st9 | Forest Green | platform",
+        "egger-u630-st9 | Lime Green | platform",
+        "egger-u633-st9 | Turquoise Blue | platform",
+        "egger-u636-st9 | Fjord Green | platform",
+        "egger-u640-st9 | Olive Green | platform",
+        "egger-u645-st9 | Agave Green | platform",
+        "egger-u699-st9 | Fir Green | platform",
+        "egger-u705-st9 | Angora Grey | platform",
+        "egger-u707-st9 | Silk Grey | platform",
+        "egger-u708-pm | Light Grey | platform",
+        "egger-u727-st9 | Stone Grey | platform",
+        "egger-u732-st9 | Dust Grey | platform",
+        "egger-u732-pm | Dust Grey | platform",
+        "egger-u740-st9 | Dark Taupe | platform",
+        "egger-u741-st9 | Lava Grey | platform",
+        "egger-u748-st9 | Truffle Brown | platform",
+        "egger-u750-pm | Taupe Grey | platform",
+        "egger-u755-st9 | Havanna Grey | platform",
+        "egger-u763-st9 | Pearl Grey | platform",
+        "egger-u767-st9 | Cubanit Grey | platform",
+        "egger-u767-pm | Cubanit Grey | platform",
+        "egger-u775-st9 | White Grey | platform",
+        "egger-u788-st9 | Arctic Grey | platform",
+        "egger-u818-st9 | Dark Brown | platform",
+        "egger-u899-st9 | Soft Black | platform",
+        "egger-u960-st9 | Onyx Grey | platform",
+        "egger-u968-st9 | Carbon Grey | platform",
+        "egger-u968-pm | Carbon Grey | platform",
+        "egger-w1000-pm | Premium White | platform",
+        "egger-w1200-st9 | Porcelain White | platform",
+        "egger-w960-st7 | Classic White | platform",
+        "egger-w990-st7 | Crystal White | platform",
+        "kronospan-k022-sn | Satin Blackwood | platform",
+        "kronospan-k085-pw | Light Rockford Hickory | platform",
+        "kronospan-k107-pw | Elegance Endgrain Oak | platform",
+        "kronospan-k355-pw | Platinum Grange Oak | platform",
+        "kronospan-k357-pw | Greige Castello Oak | platform",
+        "kronospan-k525-sn | Blonde Surfside Ash | platform",
+        "kronospan-k535-rw | Gold Baroque Oak | platform",
+        "kronospan-k543-sn | Sand Barbera Oak | platform",
+        "kronospan-3025-sn | Light Vintage Oak | platform",
+        "kronospan-5500-su | Natural Noble Elm | platform",
+        "kronospan-8431-sn | Fine Oak | platform",
+        "kronospan-k006-pw | Amber Urban Oak | platform",
+        "kronospan-k012-su | Pearl Artisan Beech | platform",
+        "kronospan-k013-su | Sand Artisan Beech | platform",
+        "kronospan-k017-pw | Blonde Liberty Elm | platform",
+        "kronospan-k076-pw | Sand Expressive Oak | platform",
+        "kronospan-k081-pw | Satin Coastland Oak | platform",
+        "kronospan-k541-pn | Greige Tessea | platform",
+        "kronospan-k542-pn | Mocha Tessea | platform",
+        "kronospan-0515-bs | Sand | platform",
+        "kronospan-0522-bs | Beige | platform",
+        "kronospan-k564-bs | Almond | platform",
+        "kronospan-k5982-bs | Mussel | platform",
+        "kronospan-k7031-bs | Crème | platform",
+        "kronospan-k7166-bs | Latté | platform",
+        "agc-glass-planibel-grey-float | Smoked Grey Glass | platform",
+        "agc-glass-imagin-flutes-reeded | Fluted Clear Glass | platform",
+        "agc-glass-mirox-silver-mnge | Silver Mirror | platform",
+        "agc-glass-mirox-bronze-mnge | Bronze Mirror | platform",
+        "egger-h1318-st10-worktop-38 | Natural Wild Oak | platform",
+        "egger-f812-st9-worktop-38 | White Levanto Marble | platform",
+        "egger-f206-st9-worktop-38 | Black Pietra Grigia | platform",
+        "egger-f244-st76-worktop-38 | Anthracite Candela Marble | platform",
+        "egger-f637-st10-worktop-38 | White Chromix | platform",
+        "egger-f186-st9-worktop-38 | Light Grey Chicago Concrete | platform",
+        "kronospan-k209-rs-worktop-38 | Crema Limestone | platform",
+        "egger-f032-st78-worktop-38 | Grey Cascia Granite | platform",
+        "egger-f076-st75-worktop-38 | Grey Braganza Granite | platform",
+        "egger-f121-st87-worktop-38 | Anthracite Metal Rock | platform",
+        "egger-f187-st9-worktop-38 | Dark Grey Chicago Concrete | platform",
+        "egger-f229-st75-worktop-38 | Cremona Marble | platform",
+        "egger-f235-st76-worktop-38 | Scivaro Slate | platform",
+        "egger-f237-st76-worktop-38 | Cupria Slate | platform",
+        "egger-f243-st76-worktop-38 | Light Grey Candela Marble | platform",
+        "egger-f302-st87-worktop-38 | Ferro Bronze | platform",
+        "egger-f311-st87-worktop-38 | Ceramic Anthracite | platform",
+        "egger-f800-st9-worktop-38 | Crystal Marble | platform",
+        "egger-h1318-st10-backing-6 | Natural Wild Oak | platform",
+        "egger-h3170-st12-backing-6 | Natural Kendal Oak | platform",
+        "egger-h3734-st9-backing-6 | Natural Dijon Walnut | platform",
+        "egger-u702-st9-backing-6 | Cashmere Grey | platform",
+        "egger-u702-pm-backing-6 | Cashmere Grey | platform",
+        "kronospan-5981-bs-backing-6 | Cashmere | platform",
+        "egger-u708-st9-backing-6 | Light Grey | platform",
+        "egger-w1100-st9-backing-6 | Alpine White | platform",
+        "swiss-krono-d3025-ow-backing-6 | Sonoma Oak | platform",
+        "egger-u999-pm-backing-6 | Black | platform",
+        "egger-u963-st9-backing-6 | Diamond Grey | platform",
+        "egger-u638-st9-backing-6 | Sage Green | platform",
+        "egger-h3309-st28-backing-6 | Sand Gladstone Oak | platform",
+        "egger-h3331-st10-backing-6 | Natural Nebraska Oak | platform",
+        "egger-h1344-st32-backing-6 | Cognac Brown Sherman Oak | platform",
+        "egger-h1180-st37-backing-6 | Natural Halifax Oak | platform",
+        "egger-h1176-st37-backing-6 | White Halifax Oak | platform",
+        "egger-h3157-st12-backing-6 | Vicenza Oak | platform",
+        "egger-h3158-st19-backing-6 | Grey Vicenza Oak | platform",
+        "egger-h1385-st40-backing-6 | Natural Casella Oak | platform",
+        "egger-h1386-st40-backing-6 | Brown Casella Oak | platform",
+        "egger-h3710-st12-backing-6 | Natural Carini Walnut | platform",
+        "egger-h1250-st36-backing-6 | Navarra Ash | platform",
+        "egger-h1115-st12-backing-6 | Grey-Beige Bamenda | platform",
+        "kronospan-k003-pw-backing-6 | Gold Craft Oak | platform",
+        "kronospan-k105-pw-backing-6 | Raw Endgrain Oak | platform",
+        "kronospan-k544-rw-backing-6 | Hazel Silverjack Oak | platform",
+        "swiss-krono-d4424-ov-backing-6 | Ash Anthracite | platform",
+        "egger-w1100-pm-backing-6 | Alpine White | platform",
+        "egger-w1000-st9-backing-6 | Premium White | platform",
+        "egger-u201-st9-backing-6 | Pebble Grey | platform",
+        "egger-u156-st9-backing-6 | Sand Beige | platform",
+        "egger-u750-st9-backing-6 | Taupe Grey | platform",
+        "egger-u780-st9-backing-6 | Monument Grey | platform",
+        "egger-u961-pm-backing-6 | Graphite Grey | platform",
+        "egger-u604-st9-backing-6 | Reed Green | platform",
+        "egger-u599-pm-backing-6 | Indigo Blue | platform",
+        "egger-u502-st9-backing-6 | Misty Blue | platform",
+        "egger-u311-st9-backing-6 | Burgundy Red | platform",
+        "egger-u332-st9-backing-6 | Orange | platform",
+        "egger-u325-st9-backing-6 | Antique Rose | platform",
+        "fenix-0724-ntm-backing-6 | Grigio Bromo | platform",
+        "fenix-0748-ntm-backing-6 | Beige Arizona | platform",
+        "fenix-0750-ntm-backing-6 | Verde Comodoro | platform",
+        "egger-f416-st10-backing-6 | Beige Textile | platform",
+        "egger-f417-st10-backing-6 | Grey Textile | platform",
+        "egger-f433-st10-backing-6 | Anthracite Linen | platform",
+        "cleaf-fa45-penelope-backing-6 | Greige Woven Linen | platform",
+        "pfleiderer-f76084-sd-backing-6 | Buffalo Leather | platform",
+        "egger-f422-st10-backing-6 | White Linen | platform",
+        "egger-f634-st76-backing-6 | Grey Canvas | platform",
+        "egger-f635-st76-backing-6 | Anthracite Canvas | platform",
+        "egger-h1142-st36-backing-6 | Brown Sacramento Oak | platform",
+        "egger-h1143-st36-backing-6 | Grey Sacramento Oak | platform",
+        "egger-h1145-st10-backing-6 | Natural Bardolino Oak | platform",
+        "egger-h1146-st10-backing-6 | Grey Bardolino Oak | platform",
+        "egger-h1181-st37-backing-6 | Tobacco Halifax Oak | platform",
+        "egger-h1199-st12-backing-6 | Black-Brown Thermo Oak | platform",
+        "egger-h1223-st19-backing-6 | Sevilla Ash | platform",
+        "egger-h1225-st12-backing-6 | Trondheim Ash | platform",
+        "egger-h1242-st10-backing-6 | Natural Sheffield Acacia | platform",
+        "egger-h1277-st9-backing-6 | Light Lakeland Acacia | platform",
+        "egger-h1303-st12-backing-6 | Brown Belmont Oak | platform",
+        "egger-h1307-st19-backing-6 | Brown Warmia Walnut | platform",
+        "egger-h1312-st10-backing-6 | Sand Beige Whiteriver Oak | platform",
+        "egger-h1313-st10-backing-6 | Grey Brown Whiteriver Oak | platform",
+        "egger-h1330-st10-backing-6 | Vintage Santa Fe Oak | platform",
+        "egger-h1346-st32-backing-6 | Anthracite Sherman Oak | platform",
+        "egger-h1367-st40-backing-6 | Light Natural Casella Oak | platform",
+        "egger-h1369-st40-backing-6 | Marone Casella Oak | platform",
+        "egger-h1377-st36-backing-6 | Sand Orleans Oak | platform",
+        "egger-h1379-st36-backing-6 | Brown Orleans Oak | platform",
+        "egger-h1384-st40-backing-6 | White Casella Oak | platform",
+        "egger-h1399-st10-backing-6 | Truffle Brown Denver Oak | platform",
+        "egger-h1487-st22-backing-6 | Bramberg Pine | platform",
+        "egger-h1714-st19-backing-6 | Lincoln Walnut | platform",
+        "egger-h1715-st12-backing-6 | Parona Walnut | platform",
+        "egger-h1732-st9-backing-6 | Sand Birch | platform",
+        "egger-h1910-st9-backing-6 | Willow Beech | platform",
+        "egger-h2033-st10-backing-6 | Dark Hunton Oak | platform",
+        "egger-h3012-st22-backing-6 | Coco Bolo | platform",
+        "egger-h3043-st12-backing-6 | Dark Brown Eucalyptus | platform",
+        "egger-h309-st12-backing-6 | Brown Tonsberg Oak | platform",
+        "egger-h3131-st12-backing-6 | Natural Davos Oak | platform",
+        "egger-h3133-st12-backing-6 | Truffle Brown Davos Oak | platform",
+        "egger-h3146-st19-backing-6 | Beige Grey Lorenzo Oak | platform",
+        "egger-h3156-st12-backing-6 | Grey Corbridge Oak | platform",
+        "egger-h3165-st12-backing-6 | Light Vicenza Oak | platform",
+        "egger-h3176-st37-backing-6 | Pewter Halifax Oak | platform",
+        "egger-h3303-st10-backing-6 | Natural Hamilton Oak | platform",
+        "egger-h3325-st28-backing-6 | Tobacco Gladstone Oak | platform",
+        "egger-h3326-st28-backing-6 | Grey-Beige Gladstone Oak | platform",
+        "egger-h3349-st19-backing-6 | Kaisersberg Oak | platform",
+        "egger-h3368-st9-backing-6 | Natural Lancaster Oak | platform",
+        "egger-h3395-st12-backing-6 | Natural Corbridge Oak | platform",
+        "egger-h3398-st12-backing-6 | Cognac Kendal Oak | platform",
+        "egger-h3409-st38-backing-6 | Natural Mountain Larch | platform",
+        "egger-h3700-st10-backing-6 | Natural Pacific Walnut | platform",
+        "egger-h3702-st10-backing-6 | Tobacco Pacific Walnut | platform",
+        "egger-h3730-st10-backing-6 | Natural Hickory | platform",
+        "egger-h3860-st9-backing-6 | Champagne Hard Maple | platform",
+        "egger-u104-st9-backing-6 | Alabaster White | platform",
+        "egger-u113-st9-backing-6 | Cotton Beige | platform",
+        "egger-u115-st9-backing-6 | Carat Beige | platform",
+        "egger-u125-st9-backing-6 | Sand Yellow | platform",
+        "egger-u211-st9-backing-6 | Almond Beige | platform",
+        "egger-u216-st9-backing-6 | Camè Beige | platform",
+        "egger-u222-st9-backing-6 | Crema Beige | platform",
+        "egger-u232-st9-backing-6 | Apricot Nude | platform",
+        "egger-u323-st9-backing-6 | Chilli Red | platform",
+        "egger-u335-st9-backing-6 | Rusty Red | platform",
+        "egger-u350-st9-backing-6 | Siena Orange | platform",
+        "egger-u363-st9-backing-6 | Flamingo Pink | platform",
+        "egger-u399-st9-backing-6 | Garnet Red | platform",
+        "egger-u399-pm-backing-6 | Garnet Red | platform",
+        "egger-u504-st9-backing-6 | Tyrolean Blue | platform",
+        "egger-u522-st9-backing-6 | Horizon Blue | platform",
+        "egger-u540-st9-backing-6 | Denim Blue | platform",
+        "egger-u560-st9-backing-6 | Deep Sea Blue | platform",
+        "egger-u565-st9-backing-6 | Ocean Blue | platform",
+        "egger-u575-st9-backing-6 | Cosmos Blue | platform",
+        "egger-u599-st9-backing-6 | Indigo Blue | platform",
+        "egger-u606-st9-backing-6 | Forest Green | platform",
+        "egger-u630-st9-backing-6 | Lime Green | platform",
+        "egger-u633-st9-backing-6 | Turquoise Blue | platform",
+        "egger-u636-st9-backing-6 | Fjord Green | platform",
+        "egger-u640-st9-backing-6 | Olive Green | platform",
+        "egger-u645-st9-backing-6 | Agave Green | platform",
+        "egger-u699-st9-backing-6 | Fir Green | platform",
+        "egger-u705-st9-backing-6 | Angora Grey | platform",
+        "egger-u707-st9-backing-6 | Silk Grey | platform",
+        "egger-u708-pm-backing-6 | Light Grey | platform",
+        "egger-u727-st9-backing-6 | Stone Grey | platform",
+        "egger-u732-st9-backing-6 | Dust Grey | platform",
+        "egger-u732-pm-backing-6 | Dust Grey | platform",
+        "egger-u740-st9-backing-6 | Dark Taupe | platform",
+        "egger-u741-st9-backing-6 | Lava Grey | platform",
+        "egger-u748-st9-backing-6 | Truffle Brown | platform",
+        "egger-u750-pm-backing-6 | Taupe Grey | platform",
+        "egger-u755-st9-backing-6 | Havanna Grey | platform",
+        "egger-u763-st9-backing-6 | Pearl Grey | platform",
+        "egger-u767-st9-backing-6 | Cubanit Grey | platform",
+        "egger-u767-pm-backing-6 | Cubanit Grey | platform",
+        "egger-u775-st9-backing-6 | White Grey | platform",
+        "egger-u788-st9-backing-6 | Arctic Grey | platform",
+        "egger-u818-st9-backing-6 | Dark Brown | platform",
+        "egger-u899-st9-backing-6 | Soft Black | platform",
+        "egger-u960-st9-backing-6 | Onyx Grey | platform",
+        "egger-u968-st9-backing-6 | Carbon Grey | platform",
+        "egger-u968-pm-backing-6 | Carbon Grey | platform",
+        "egger-w1000-pm-backing-6 | Premium White | platform",
+        "egger-w1200-st9-backing-6 | Porcelain White | platform",
+        "egger-w960-st7-backing-6 | Classic White | platform",
+        "egger-w990-st7-backing-6 | Crystal White | platform",
+        "kronospan-k022-sn-backing-6 | Satin Blackwood | platform",
+        "kronospan-k085-pw-backing-6 | Light Rockford Hickory | platform",
+        "kronospan-k107-pw-backing-6 | Elegance Endgrain Oak | platform",
+        "kronospan-k355-pw-backing-6 | Platinum Grange Oak | platform",
+        "kronospan-k357-pw-backing-6 | Greige Castello Oak | platform",
+        "kronospan-k525-sn-backing-6 | Blonde Surfside Ash | platform",
+        "kronospan-k535-rw-backing-6 | Gold Baroque Oak | platform",
+        "kronospan-k543-sn-backing-6 | Sand Barbera Oak | platform",
+        "kronospan-3025-sn-backing-6 | Light Vintage Oak | platform",
+        "kronospan-5500-su-backing-6 | Natural Noble Elm | platform",
+        "kronospan-8431-sn-backing-6 | Fine Oak | platform",
+        "kronospan-k006-pw-backing-6 | Amber Urban Oak | platform",
+        "kronospan-k012-su-backing-6 | Pearl Artisan Beech | platform",
+        "kronospan-k013-su-backing-6 | Sand Artisan Beech | platform",
+        "kronospan-k017-pw-backing-6 | Blonde Liberty Elm | platform",
+        "kronospan-k076-pw-backing-6 | Sand Expressive Oak | platform",
+        "kronospan-k081-pw-backing-6 | Satin Coastland Oak | platform",
+        "kronospan-k541-pn-backing-6 | Greige Tessea | platform",
+        "kronospan-k542-pn-backing-6 | Mocha Tessea | platform",
+        "kronospan-0515-bs-backing-6 | Sand | platform",
+        "kronospan-0522-bs-backing-6 | Beige | platform",
+        "kronospan-k564-bs-backing-6 | Almond | platform",
+        "kronospan-k5982-bs-backing-6 | Mussel | platform",
+        "kronospan-k7031-bs-backing-6 | Crème | platform",
+        "kronospan-k7166-bs-backing-6 | Latté | platform",
+        "egger-f812-st9-backsplash-12 | White Levanto Marble | platform",
+        "egger-f206-st9-backsplash-12 | Black Pietra Grigia | platform",
+        "egger-f244-st76-backsplash-12 | Anthracite Candela Marble | platform",
+        "egger-f637-st10-backsplash-12 | White Chromix | platform",
+        "egger-f186-st9-backsplash-12 | Light Grey Chicago Concrete | platform",
+        "kronospan-k209-rs-backsplash-12 | Crema Limestone | platform",
+        "egger-f032-st78-backsplash-12 | Grey Cascia Granite | platform",
+        "egger-f076-st75-backsplash-12 | Grey Braganza Granite | platform",
+        "egger-f121-st87-backsplash-12 | Anthracite Metal Rock | platform",
+        "egger-f187-st9-backsplash-12 | Dark Grey Chicago Concrete | platform",
+        "egger-f229-st75-backsplash-12 | Cremona Marble | platform",
+        "egger-f235-st76-backsplash-12 | Scivaro Slate | platform",
+        "egger-f237-st76-backsplash-12 | Cupria Slate | platform",
+        "egger-f243-st76-backsplash-12 | Light Grey Candela Marble | platform",
+        "egger-f302-st87-backsplash-12 | Ferro Bronze | platform",
+        "egger-f311-st87-backsplash-12 | Ceramic Anthracite | platform",
+        "egger-f800-st9-backsplash-12 | Crystal Marble | platform",
+        "fenix-0724-ntm-compact-12 | Grigio Bromo | platform",
+        "fenix-0748-ntm-compact-12 | Beige Arizona | platform",
+        "fenix-0750-ntm-compact-12 | Verde Comodoro | platform"
+      ],
+      "offered": [
+        "kronospan-k7166-bs",
+        "kronospan-k7166-bs-backing-6"
+      ],
+      "retired": [],
+      "defaults": {
+        "carcass": {
+          "wardrobe": "kronospan-k7166-bs",
+          "kitchen": "kronospan-k7166-bs"
+        },
+        "fronts": {
+          "wardrobe": "kronospan-k7166-bs",
+          "kitchen": "kronospan-k7166-bs"
+        },
+        "worktop": {},
+        "backing": {
+          "wardrobe": "kronospan-k7166-bs-backing-6"
+        },
+        "drawers": {
+          "wardrobe": "kronospan-k7166-bs"
+        },
+        "backsplash": {}
+      }
+    },
+    "handle-finishes": {
+      "known": [
+        "matte_black | Matte black | platform",
+        "brushed_brass | Brushed brass | platform",
+        "anodized_champagne | Anodized champagne | platform",
+        "handleless_tip_on | Handleless · push-to-open | platform"
+      ],
+      "offered": [
+        "matte_black"
+      ],
+      "retired": [],
+      "defaults": {
+        "handles": {
+          "wardrobe": "matte_black",
+          "kitchen": "matte_black"
+        }
+      }
+    },
+    "accessory-finishes": {
+      "known": [
+        "matte_black | Black | platform",
+        "brushed_steel | Steel | platform",
+        "anodized_champagne | Champagne | platform"
+      ],
+      "offered": [
+        "matte_black",
+        "brushed_steel",
+        "anodized_champagne"
+      ],
+      "retired": [],
+      "defaults": {
+        "accessories": {
+          "wardrobe": "anodized_champagne",
+          "kitchen": "anodized_champagne"
+        }
+      }
+    },
+    "front-styles": {
+      "known": [
+        "slab | Slab | platform",
+        "shaker | Shaker | platform",
+        "profiled | Profiled edge | platform",
+        "rail | Handle rail | platform"
+      ],
+      "offered": [
+        "shaker"
+      ],
+      "retired": [],
+      "defaults": {
+        "fronts": {
+          "wardrobe": "shaker",
+          "kitchen": "shaker"
+        }
+      }
+    },
+    "front-overlays": {
+      "known": [
+        "full | Full overlay | platform",
+        "half | Half overlay | platform",
+        "inset | Inset | platform"
+      ],
+      "offered": [
+        "full",
+        "half",
+        "inset"
+      ],
+      "retired": [],
+      "defaults": {
+        "fronts": {
+          "wardrobe": "full",
+          "kitchen": "full"
+        }
+      }
+    },
+    "handles": {
+      "known": [
+        "bar | Bar handle | platform",
+        "knob | Knob | platform",
+        "edge | Edge pull | platform",
+        "recessed | Recessed pull | platform",
+        "profile | Profile pull | platform",
+        "full | Full-height bar | platform"
+      ],
+      "offered": [
+        "knob"
+      ],
+      "retired": [],
+      "defaults": {
+        "fronts": {
+          "wardrobe": "knob",
+          "kitchen": "knob"
+        }
+      }
+    },
+    "hinges": {
+      "known": [
+        "standard | Concealed hinge, 110° | platform",
+        "wide | Concealed hinge, 155° | platform",
+        "widest | Concealed hinge, 170° | platform",
+        "zero | Zero-protrusion hinge, 155° | platform",
+        "thick | Thick-door hinge, 95° | platform",
+        "glass | Glass/mirror door hinge | platform",
+        "corner | Blind-corner hinge, 95° | platform"
+      ],
+      "offered": [
+        "standard",
+        "wide",
+        "widest",
+        "zero",
+        "thick",
+        "glass",
+        "corner"
+      ],
+      "retired": [],
+      "defaults": {
+        "corner": {
+          "kitchen": "corner"
+        },
+        "glass": {
+          "wardrobe": "glass",
+          "kitchen": "glass"
+        },
+        "pull-outs": {
+          "wardrobe": "zero",
+          "kitchen": "zero"
+        },
+        "by-a-wall": {
+          "wardrobe": "wide",
+          "kitchen": "wide"
+        },
+        "thick-doors": {
+          "wardrobe": "thick",
+          "kitchen": "thick"
+        },
+        "doors": {
+          "wardrobe": "standard",
+          "kitchen": "standard"
+        }
+      }
+    },
+    "sliding-systems": {
+      "known": [
+        "double-track | Bottom-running 2-track gear | platform",
+        "triple-track | Bottom-running 3-track gear | platform",
+        "top-hung-double | Top-hung 2-track gear | platform",
+        "top-hung-triple | Top-hung 3-track gear | platform"
+      ],
+      "offered": [
+        "double-track",
+        "triple-track",
+        "top-hung-double",
+        "top-hung-triple"
+      ],
+      "retired": [],
+      "defaults": {}
+    },
+    "fittings": {
+      "known": [
+        "drawer | Drawer | platform",
+        "void | Free space | platform",
+        "sdrawer | Small-item drawer | platform",
+        "shelf | Shelf | platform",
+        "short | Short hang | platform",
+        "long | Long hang | platform",
+        "shoe | Shoe rack | platform",
+        "pants | Trouser pull-out | platform",
+        "folded | Folded shelf | platform",
+        "seasonal | Upper boxes | platform",
+        "basket | Pull-out basket | platform",
+        "lift | Pull-down rail | platform",
+        "cutlery | Cutlery drawer | platform",
+        "pan | Pan drawer | platform",
+        "cupboard | Cupboard door | platform",
+        "flap | Lift-up flap | platform",
+        "niche | Open shelf | platform",
+        "sink | Sink and tap | platform",
+        "hob | Hob | platform",
+        "oven | Built-in oven | platform",
+        "fridge | Integrated fridge | platform",
+        "microwave | Built-in microwave | platform",
+        "dishwasher | Built-in dishwasher | platform",
+        "washer | Washing machine | platform",
+        "dryer | Tumble dryer | platform",
+        "hood | Cooker hood | platform",
+        "cargo | Cargo pull-out | platform",
+        "pantry | Pantry pull-out | platform",
+        "corner | Corner pull-out | platform",
+        "cover | Filler cover | platform"
+      ],
+      "offered": [
+        "drawer",
+        "sdrawer",
+        "shelf",
+        "short",
+        "long",
+        "shoe",
+        "folded",
+        "seasonal"
+      ],
+      "retired": [],
+      "defaults": {}
+    },
+    "kitchen-units": {
+      "known": [
+        "base | Base cabinet | platform",
+        "upper | Wall cabinet | platform",
+        "tall | Tall cabinet | platform",
+        "filler | Installation strip | platform",
+        "end-panel | End/Separator pane | platform",
+        "sink-top | Sink | platform",
+        "hob-top | Hob | platform",
+        "shelf | Wall shelf | platform"
+      ],
+      "offered": [
+        "base",
+        "upper",
+        "tall",
+        "filler",
+        "end-panel",
+        "sink-top",
+        "hob-top",
+        "shelf"
+      ],
+      "retired": [],
+      "defaults": {}
+    },
+    "kitchen-presets": {
+      "known": [
+        "filler | Installation strip | platform",
+        "end-panel | End/Separator pane | platform",
+        "base | Base cabinet | platform",
+        "drawers | Drawer unit | platform",
+        "oven-under | Oven unit | platform",
+        "sink-top | Sink | platform",
+        "hob-top | Hob | platform",
+        "dishwasher | Dishwasher | platform",
+        "fridge-under | Under-counter fridge | platform",
+        "upper | Wall cabinet | platform",
+        "shelf | Wall shelf | platform",
+        "lift | Lift-up wall cabinet | platform",
+        "microwave | Microwave wall unit | platform",
+        "hood | Cooker hood | platform",
+        "cargo | Cargo pull-out | platform",
+        "corner | Corner pull-out | platform",
+        "tall | Tall cabinet | platform",
+        "cargo-tall | Tall cargo | platform",
+        "fridge | Fridge housing | platform",
+        "fridge-tall | Tall fridge-freezer | platform",
+        "oven-tower | Oven tower | platform",
+        "larder | Pantry | platform",
+        "laundry-washer | Washer under the worktop | platform",
+        "laundry-dryer | Dryer under the worktop | platform",
+        "laundry-tower | Washer and dryer tower | platform",
+        "laundry-cleaning | Cleaning cupboard | platform",
+        "laundry-baskets | Laundry baskets | platform",
+        "laundry-sink | Laundry sink | platform",
+        "laundry-wall | Laundry wall cupboard | platform"
+      ],
+      "offered": [
+        "filler",
+        "end-panel",
+        "base",
+        "drawers",
+        "oven-under",
+        "sink-top",
+        "hob-top",
+        "dishwasher",
+        "fridge-under",
+        "upper",
+        "shelf",
+        "lift",
+        "microwave",
+        "hood",
+        "cargo",
+        "corner",
+        "tall",
+        "cargo-tall",
+        "fridge",
+        "fridge-tall",
+        "oven-tower",
+        "larder",
+        "laundry-washer",
+        "laundry-dryer",
+        "laundry-tower",
+        "laundry-cleaning",
+        "laundry-baskets",
+        "laundry-sink",
+        "laundry-wall"
+      ],
+      "retired": [],
+      "defaults": {}
+    },
+    "piece-presets": {
+      "known": [
+        "chest | Chest of drawers | platform",
+        "sideboard | Sideboard | platform",
+        "tv-unit | TV unit | platform",
+        "shoe-cabinet | Shoe cabinet | platform",
+        "dressing-hanging | Hanging unit | platform",
+        "dressing-double | Double hanging unit | platform",
+        "dressing-drawers | Drawers and shelves | platform",
+        "dressing-shoes | Shoe unit | platform"
+      ],
+      "offered": [
+        "dressing-hanging",
+        "dressing-double",
+        "dressing-drawers",
+        "dressing-shoes"
+      ],
+      "retired": [],
+      "defaults": {}
+    },
+    "furniture-kinds": {
+      "known": [
+        "wardrobe | Wardrobe | platform",
+        "kitchen | Cabinets | platform"
+      ],
+      "offered": [
+        "wardrobe"
+      ],
+      "retired": [],
+      "defaults": {}
+    },
+    "furniture-categories": {
+      "known": [
+        "furniture | Furniture | platform",
+        "cabinets-storage | Cabinets and storage | platform",
+        "wardrobe | Wardrobes | platform",
+        "chests | Chests of drawers | platform",
+        "sideboards | Sideboards and TV units | platform",
+        "shoe-cabinets | Shoe cabinets | platform",
+        "kitchen | Kitchen cabinets | platform",
+        "laundry | Laundry | platform",
+        "dressings | Dressings | platform"
+      ],
+      "offered": [
+        "dressings"
+      ],
+      "retired": [],
+      "defaults": {}
+    },
+    "rooms": {
+      "known": [
+        "bedroom | Bedroom | platform",
+        "living | Living room | platform",
+        "hallway | Hallway | platform",
+        "kitchen | Kitchen | platform",
+        "laundry | Laundry | platform",
+        "dressing | Dressing room | platform"
+      ],
+      "offered": [
+        "dressing"
+      ],
+      "retired": [],
+      "defaults": {}
+    },
+    "wardrobe-shapes": {
+      "known": [
+        "regular | Regular | platform",
+        "sloped | Sloped | platform",
+        "stepped | Stepped | platform",
+        "under-stairs | Under-stairs | platform",
+        "alcove | Recessed | platform",
+        "attic | Attic | platform",
+        "window | Around a window | platform",
+        "custom | Custom | platform"
+      ],
+      "offered": [
+        "regular"
+      ],
+      "retired": [],
+      "defaults": {}
+    },
+    "sketch-templates": {
+      "known": [
+        "wardrobe-2 | Two-door wardrobe · 100 cm | platform",
+        "wardrobe-2-mirror | Mirrored two-door · 100 cm | platform",
+        "wardrobe-3 | Three-door wardrobe · 150 cm | platform",
+        "wardrobe-4 | Four-door wardrobe · 200 cm | platform",
+        "rail-shelf | Hanging under a top shelf · 80 cm | platform",
+        "rail-drawers | Hanging over drawers · 80 cm | platform",
+        "two-rails | Double hanging · 100 cm | platform",
+        "shelves | Shelf tower · 60 cm | platform",
+        "chest | Chest of drawers | platform",
+        "sideboard | Sideboard | platform",
+        "tv-unit | TV unit | platform",
+        "shoe-cabinet | Shoe cabinet | platform"
+      ],
+      "offered": [
+        "wardrobe-2",
+        "wardrobe-3",
+        "wardrobe-4",
+        "rail-shelf",
+        "shelves",
+        "chest"
+      ],
+      "retired": [],
+      "defaults": {}
+    },
+    "material-families": {
+      "known": [
+        "wood_melamine | Woodgrains | platform",
+        "natural_veneer | Real wood veneers | platform",
+        "unicolor_matte | Unicolor mattes | platform",
+        "high_gloss | High gloss | platform",
+        "textile_leather | Linen & leather | platform",
+        "stone_mineral | Stone & marble | platform",
+        "metallic_brushed | Brushed metals | platform",
+        "glass_mirror | Glass & mirror | platform"
+      ],
+      "offered": [
+        "wood_melamine",
+        "natural_veneer",
+        "unicolor_matte",
+        "high_gloss",
+        "textile_leather",
+        "stone_mineral",
+        "metallic_brushed",
+        "glass_mirror"
+      ],
+      "retired": [],
+      "defaults": {}
+    },
+    "sliding-leaf-builds": {
+      "known": [
+        "board | Plain | platform",
+        "aluminium | Aluminium frame | platform"
+      ],
+      "offered": [
+        "board"
+      ],
+      "retired": [],
+      "defaults": {}
+    },
+    "panel-layouts": {
+      "known": [
+        "one | One panel | platform",
+        "two | Two panels | platform",
+        "three | Three panels | platform",
+        "five | Five panels | platform"
+      ],
+      "offered": [
+        "one",
+        "two",
+        "three",
+        "five"
+      ],
+      "retired": [],
+      "defaults": {}
+    },
+    "drawer-runners": {
+      "known": [
+        "bottom-mount | Drawer runners, bottom-mounted | platform"
+      ],
+      "offered": [
+        "bottom-mount"
+      ],
+      "retired": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "bottom-mount",
+          "kitchen": "bottom-mount"
+        }
+      }
+    },
+    "wardrobe-rails": {
+      "known": [
+        "oval-rail | Hanging rail, oval | platform"
+      ],
+      "offered": [
+        "oval-rail"
+      ],
+      "retired": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "oval-rail",
+          "kitchen": "oval-rail"
+        }
+      }
+    },
+    "shelf-supports": {
+      "known": [
+        "shelf-pin | Shelf support | platform"
+      ],
+      "offered": [
+        "shelf-pin"
+      ],
+      "retired": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "shelf-pin",
+          "kitchen": "shelf-pin"
+        }
+      }
+    },
+    "pull-down-rails": {
+      "known": [
+        "pull-down-rail | Pull-down rail mechanism | platform"
+      ],
+      "offered": [
+        "pull-down-rail"
+      ],
+      "retired": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "pull-down-rail",
+          "kitchen": "pull-down-rail"
+        }
+      }
+    },
+    "trouser-racks": {
+      "known": [
+        "trouser-rack | Trouser pull-out rack | platform"
+      ],
+      "offered": [
+        "trouser-rack"
+      ],
+      "retired": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "trouser-rack",
+          "kitchen": "trouser-rack"
+        }
+      }
+    },
+    "pull-out-baskets": {
+      "known": [
+        "pull-out-basket | Pull-out wire basket on runners | platform"
+      ],
+      "offered": [
+        "pull-out-basket"
+      ],
+      "retired": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "pull-out-basket",
+          "kitchen": "pull-out-basket"
+        }
+      }
+    },
+    "legs": {
+      "known": [
+        "adjustable-leg | Adjustable leg | platform"
+      ],
+      "offered": [
+        "adjustable-leg"
+      ],
+      "retired": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "adjustable-leg",
+          "kitchen": "adjustable-leg"
+        }
+      }
+    },
+    "wall-unit-hangers": {
+      "known": [
+        "wall-unit-hanger | Cabinet hanger, adjustable | platform"
+      ],
+      "offered": [
+        "wall-unit-hanger"
+      ],
+      "retired": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "wall-unit-hanger",
+          "kitchen": "wall-unit-hanger"
+        }
+      }
+    },
+    "wall-brackets": {
+      "known": [
+        "anti-tip-bracket | Wall fixing bracket | platform"
+      ],
+      "offered": [
+        "anti-tip-bracket"
+      ],
+      "retired": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "anti-tip-bracket",
+          "kitchen": "anti-tip-bracket"
+        }
+      }
+    },
+    "shelf-brackets": {
+      "known": [
+        "shelf-bracket | Shelf bracket | platform"
+      ],
+      "offered": [
+        "shelf-bracket"
+      ],
+      "retired": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "shelf-bracket",
+          "kitchen": "shelf-bracket"
+        }
+      }
+    },
+    "corner-mechanisms": {
+      "known": [
+        "corner-pull-out | Corner pull-out mechanism, two swing trays | platform"
+      ],
+      "offered": [
+        "corner-pull-out"
+      ],
+      "retired": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "corner-pull-out",
+          "kitchen": "corner-pull-out"
+        }
+      }
+    },
+    "lift-fittings": {
+      "known": [
+        "flap-stay | Lift-up flap fitting | platform"
+      ],
+      "offered": [
+        "flap-stay"
+      ],
+      "retired": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "flap-stay",
+          "kitchen": "flap-stay"
+        }
+      }
+    }
+  },
+  "parameters": {
+    "plinthHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 30,
+        "step": 0.1
+      },
+      "starts": {
+        "wardrobe": 8,
+        "kitchen": 8
+      }
+    },
+    "plinthSetback": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 15,
+        "step": 0.1
+      },
+      "starts": {
+        "wardrobe": 6,
+        "kitchen": 6
+      }
+    },
+    "cornerStrip": {
+      "limit": {
+        "kind": "range",
+        "min": 0.1,
+        "max": 30,
+        "step": 0.1
+      },
+      "starts": {
+        "kitchen": 4
+      }
+    },
+    "leftPanelThickness": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 10,
+        "step": 0.1
+      },
+      "starts": {
+        "kitchen": 0
+      }
+    },
+    "rightPanelThickness": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 10,
+        "step": 0.1
+      },
+      "starts": {
+        "kitchen": 0
+      }
+    },
+    "endPanelThickness": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 10,
+        "step": 0.1
+      },
+      "starts": {
+        "kitchen": 0
+      }
+    },
+    "endPanelDefaultThickness": {
+      "limit": {
+        "kind": "range",
+        "min": 1,
+        "max": 100,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 18
+      }
+    },
+    "frontThickness": {
+      "limit": {
+        "kind": "range",
+        "min": 0.4,
+        "max": 5,
+        "step": 0.1
+      },
+      "starts": {
+        "wardrobe": 1.6,
+        "kitchen": 1.8
+      }
+    },
+    "worktopThickness": {
+      "limit": {
+        "kind": "range",
+        "min": 1,
+        "max": 15,
+        "step": 0.1
+      },
+      "starts": {
+        "kitchen": 4
+      }
+    },
+    "worktopOverhang": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 60,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 20
+      }
+    },
+    "ventilationWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 150,
+        "step": 0.1
+      },
+      "starts": {}
+    },
+    "ventilationHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 30,
+        "step": 0.1
+      },
+      "starts": {}
+    },
+    "ventGrilleWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 450,
+        "max": 600,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 600
+      }
+    },
+    "ventGrilleHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 10,
+        "max": 300,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 100
+      }
+    },
+    "fridgeSplit": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 270,
+        "step": 0.1
+      },
+      "starts": {}
+    },
+    "carcassThickness": {
+      "limit": {
+        "kind": "range",
+        "min": 18,
+        "max": 40,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 18,
+        "kitchen": 18
+      }
+    },
+    "shelfThickness": {
+      "limit": {
+        "kind": "range",
+        "min": 18,
+        "max": 40,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 18,
+        "kitchen": 18
+      }
+    },
+    "drawerThickness": {
+      "limit": {
+        "kind": "range",
+        "min": 18,
+        "max": 40,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 18,
+        "kitchen": 18
+      }
+    },
+    "backThickness": {
+      "limit": {
+        "kind": "range",
+        "min": 3,
+        "max": 40,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 6,
+        "kitchen": 6
+      }
+    },
+    "backGrooveLip": {
+      "limit": {
+        "kind": "range",
+        "min": 4,
+        "max": 20,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 6,
+        "kitchen": 6
+      }
+    },
+    "partitionSetback": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 30,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 5,
+        "kitchen": 5
+      }
+    },
+    "fittingSetback": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 50,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 14
+      }
+    },
+    "frontReveal": {
+      "limit": {
+        "kind": "range",
+        "min": 2,
+        "max": 4,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 2,
+        "kitchen": 3
+      }
+    },
+    "innerFrontGap": {
+      "limit": {
+        "kind": "range",
+        "min": 1,
+        "max": 10,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 3
+      }
+    },
+    "innerFrontReveal": {
+      "limit": {
+        "kind": "range",
+        "min": 2,
+        "max": 6,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 3
+      }
+    },
+    "innerFrontSideGap": {
+      "limit": {
+        "kind": "range",
+        "min": 1,
+        "max": 5,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 2
+      }
+    },
+    "handleHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 800,
+        "max": 1200,
+        "step": 10
+      },
+      "starts": {
+        "wardrobe": 1000
+      }
+    },
+    "railDrop": {
+      "limit": {
+        "kind": "range",
+        "min": 40,
+        "max": 100,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 60
+      }
+    },
+    "minHangingDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 450,
+        "max": 600,
+        "step": 10
+      },
+      "starts": {
+        "wardrobe": 530
+      }
+    },
+    "kitchenShelfBackGap": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 50,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 14
+      }
+    },
+    "kitchenShelfFrontInset": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 80,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 40
+      }
+    },
+    "kitchenShelfSideGap": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 10,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 5
+      }
+    },
+    "stockLength": {
+      "limit": {
+        "kind": "range",
+        "min": 1000,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 2800,
+        "kitchen": 2800
+      }
+    },
+    "stockWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 2200,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 2070,
+        "kitchen": 2070
+      }
+    },
+    "sawKerf": {
+      "limit": {
+        "kind": "range",
+        "min": 1,
+        "max": 10,
+        "step": 0.1
+      },
+      "starts": {
+        "wardrobe": 4,
+        "kitchen": 4
+      }
+    },
+    "stockTrim": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 50,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 10,
+        "kitchen": 10
+      }
+    },
+    "drawerMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 300,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 150
+      }
+    },
+    "drawerMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 300,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 300
+      }
+    },
+    "sdrawerMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 80,
+        "max": 180,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 80
+      }
+    },
+    "sdrawerMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 80,
+        "max": 180,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 180
+      }
+    },
+    "shelfMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 650,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 150
+      }
+    },
+    "shelfMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 650,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 650
+      }
+    },
+    "shortMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 900,
+        "max": 1200,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 900
+      }
+    },
+    "shortMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 900,
+        "max": 1200,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 1200
+      }
+    },
+    "longMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 1300,
+        "max": 1950,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 1300
+      }
+    },
+    "longMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 1300,
+        "max": 1950,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 1950
+      }
+    },
+    "shoeMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 180,
+        "max": 350,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 180
+      }
+    },
+    "shoeMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 180,
+        "max": 350,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 350
+      }
+    },
+    "pantsMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 650,
+        "max": 850,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 650
+      }
+    },
+    "pantsMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 650,
+        "max": 850,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 850
+      }
+    },
+    "foldedMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 220,
+        "max": 380,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 220
+      }
+    },
+    "foldedMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 220,
+        "max": 380,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 380
+      }
+    },
+    "seasonalMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 250,
+        "max": 650,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 250
+      }
+    },
+    "seasonalMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 250,
+        "max": 650,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 650
+      }
+    },
+    "basketMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 250,
+        "max": 450,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 250
+      }
+    },
+    "basketMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 250,
+        "max": 450,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 450
+      }
+    },
+    "liftMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 1000,
+        "max": 1200,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 1000
+      }
+    },
+    "liftMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 1000,
+        "max": 1200,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 1200
+      }
+    },
+    "cutleryMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 100,
+        "max": 220,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 100
+      }
+    },
+    "cutleryMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 100,
+        "max": 220,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 220
+      }
+    },
+    "panMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 180,
+        "max": 400,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 180
+      }
+    },
+    "panMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 180,
+        "max": 400,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 400
+      }
+    },
+    "cupboardMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 250,
+        "max": 2200,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 250
+      }
+    },
+    "cupboardMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 250,
+        "max": 2200,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 2200
+      }
+    },
+    "flapMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 250,
+        "max": 600,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 250
+      }
+    },
+    "flapMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 250,
+        "max": 600,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 600
+      }
+    },
+    "nicheMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 600,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 150
+      }
+    },
+    "nicheMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 600,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 600
+      }
+    },
+    "cargoMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 500,
+        "max": 2000,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 500
+      }
+    },
+    "cargoMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 500,
+        "max": 2000,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 2000
+      }
+    },
+    "pantryMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 900,
+        "max": 2000,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 900
+      }
+    },
+    "pantryMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 900,
+        "max": 2000,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 2000
+      }
+    },
+    "cornerMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 500,
+        "max": 900,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 500
+      }
+    },
+    "cornerMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 500,
+        "max": 900,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 900
+      }
+    },
+    "coverMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 2600,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 200
+      }
+    },
+    "coverMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 2600,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 2600
+      }
+    },
+    "wardrobeDefaultWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 2000
+      }
+    },
+    "wardrobeDefaultHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 2300
+      }
+    },
+    "wardrobeDefaultDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 600
+      }
+    },
+    "baseUnitDefaultWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 1500,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 600
+      }
+    },
+    "baseUnitDefaultHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 700,
+        "max": 1000,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 860
+      }
+    },
+    "baseUnitDefaultDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 300,
+        "max": 800,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 580
+      }
+    },
+    "upperUnitDefaultWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 300,
+        "max": 1500,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 600
+      }
+    },
+    "upperUnitDefaultHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 350,
+        "max": 1300,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 700
+      }
+    },
+    "upperUnitDefaultDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 250,
+        "max": 700,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 350
+      }
+    },
+    "tallUnitDefaultWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 300,
+        "max": 1000,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 600
+      }
+    },
+    "tallUnitDefaultHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 1500,
+        "max": 2700,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 2150
+      }
+    },
+    "tallUnitDefaultDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 300,
+        "max": 800,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 580
+      }
+    },
+    "chestPieceDefaultWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 800
+      }
+    },
+    "chestPieceDefaultHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 900
+      }
+    },
+    "chestPieceDefaultDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 450
+      }
+    },
+    "sideboardPieceDefaultWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 1800
+      }
+    },
+    "sideboardPieceDefaultHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 750
+      }
+    },
+    "sideboardPieceDefaultDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 450
+      }
+    },
+    "tvUnitPieceDefaultWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 2000
+      }
+    },
+    "tvUnitPieceDefaultHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 500,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 500
+      }
+    },
+    "tvUnitPieceDefaultDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 400
+      }
+    },
+    "shoeCabinetPieceDefaultWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 800
+      }
+    },
+    "shoeCabinetPieceDefaultHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 1200
+      }
+    },
+    "shoeCabinetPieceDefaultDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 350
+      }
+    },
+    "dressingHangingPieceDefaultWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 1000
+      }
+    },
+    "dressingHangingPieceDefaultHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 2510
+      }
+    },
+    "dressingHangingPieceDefaultDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 600
+      }
+    },
+    "dressingDoublePieceDefaultWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 1000
+      }
+    },
+    "dressingDoublePieceDefaultHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 2510
+      }
+    },
+    "dressingDoublePieceDefaultDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 600
+      }
+    },
+    "dressingDrawersPieceDefaultWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 600
+      }
+    },
+    "dressingDrawersPieceDefaultHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 2510
+      }
+    },
+    "dressingDrawersPieceDefaultDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 600
+      }
+    },
+    "dressingShoesPieceDefaultWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 600
+      }
+    },
+    "dressingShoesPieceDefaultHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 2510
+      }
+    },
+    "dressingShoesPieceDefaultDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 600
+      }
+    },
+    "liftPresetWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 300,
+        "max": 1500,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 800
+      }
+    },
+    "liftPresetHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 350,
+        "max": 1300,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 400
+      }
+    },
+    "microwavePresetWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 300,
+        "max": 1500,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 600
+      }
+    },
+    "microwavePresetHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 350,
+        "max": 1300,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 480
+      }
+    },
+    "hoodPresetWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 300,
+        "max": 1500,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 600
+      }
+    },
+    "hoodPresetHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 350,
+        "max": 1300,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 400
+      }
+    },
+    "cargoPresetWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 1500,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 300
+      }
+    },
+    "cornerPresetWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 1500,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 1000
+      }
+    },
+    "cargoTallPresetWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 300,
+        "max": 1000,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 400
+      }
+    },
+    "fridgeTallPresetHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 1500,
+        "max": 2700,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 1900
+      }
+    },
+    "upperUnitElevation": {
+      "limit": {
+        "kind": "range",
+        "min": 1000,
+        "max": 2000,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 1420
+      }
+    },
+    "wardrobeMinWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 200
+      }
+    },
+    "wardrobeMaxWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 6000
+      }
+    },
+    "wardrobeMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 1800
+      }
+    },
+    "wardrobeMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 3000
+      }
+    },
+    "wardrobeMinDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 150
+      }
+    },
+    "wardrobeMaxDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 900
+      }
+    },
+    "baseUnitMinWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 1500,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 150
+      }
+    },
+    "baseUnitMaxWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 1500,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 1500
+      }
+    },
+    "baseUnitMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 700,
+        "max": 1000,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 700
+      }
+    },
+    "baseUnitMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 700,
+        "max": 1000,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 1000
+      }
+    },
+    "baseUnitMinDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 300,
+        "max": 800,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 300
+      }
+    },
+    "baseUnitMaxDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 300,
+        "max": 800,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 800
+      }
+    },
+    "upperUnitMinWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 300,
+        "max": 1500,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 300
+      }
+    },
+    "upperUnitMaxWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 300,
+        "max": 1500,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 1500
+      }
+    },
+    "upperUnitMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 350,
+        "max": 1300,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 350
+      }
+    },
+    "upperUnitMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 350,
+        "max": 1300,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 1300
+      }
+    },
+    "upperUnitMinDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 250,
+        "max": 700,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 250
+      }
+    },
+    "upperUnitMaxDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 250,
+        "max": 700,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 700
+      }
+    },
+    "tallUnitMinWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 300,
+        "max": 1000,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 300
+      }
+    },
+    "tallUnitMaxWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 300,
+        "max": 1000,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 1000
+      }
+    },
+    "tallUnitMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 1500,
+        "max": 2700,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 1500
+      }
+    },
+    "tallUnitMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 1500,
+        "max": 2700,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 2700
+      }
+    },
+    "tallUnitMinDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 300,
+        "max": 800,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 300
+      }
+    },
+    "tallUnitMaxDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 300,
+        "max": 800,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 800
+      }
+    },
+    "chestPieceMinWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 200
+      }
+    },
+    "chestPieceMaxWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 6000
+      }
+    },
+    "chestPieceMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 600
+      }
+    },
+    "chestPieceMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 3000
+      }
+    },
+    "chestPieceMinDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 150
+      }
+    },
+    "chestPieceMaxDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 900
+      }
+    },
+    "sideboardPieceMinWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 200
+      }
+    },
+    "sideboardPieceMaxWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 6000
+      }
+    },
+    "sideboardPieceMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 600
+      }
+    },
+    "sideboardPieceMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 3000
+      }
+    },
+    "sideboardPieceMinDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 150
+      }
+    },
+    "sideboardPieceMaxDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 900
+      }
+    },
+    "tvUnitPieceMinWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 200
+      }
+    },
+    "tvUnitPieceMaxWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 6000
+      }
+    },
+    "tvUnitPieceMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 500,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 500
+      }
+    },
+    "tvUnitPieceMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 500,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 3000
+      }
+    },
+    "tvUnitPieceMinDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 150
+      }
+    },
+    "tvUnitPieceMaxDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 900
+      }
+    },
+    "shoeCabinetPieceMinWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 200
+      }
+    },
+    "shoeCabinetPieceMaxWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 6000
+      }
+    },
+    "shoeCabinetPieceMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 600
+      }
+    },
+    "shoeCabinetPieceMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 3000
+      }
+    },
+    "shoeCabinetPieceMinDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 150
+      }
+    },
+    "shoeCabinetPieceMaxDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 900
+      }
+    },
+    "dressingHangingPieceMinWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 200
+      }
+    },
+    "dressingHangingPieceMaxWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 6000
+      }
+    },
+    "dressingHangingPieceMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 1800
+      }
+    },
+    "dressingHangingPieceMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 3000
+      }
+    },
+    "dressingHangingPieceMinDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 150
+      }
+    },
+    "dressingHangingPieceMaxDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 900
+      }
+    },
+    "dressingDoublePieceMinWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 200
+      }
+    },
+    "dressingDoublePieceMaxWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 6000
+      }
+    },
+    "dressingDoublePieceMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 1800
+      }
+    },
+    "dressingDoublePieceMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 3000
+      }
+    },
+    "dressingDoublePieceMinDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 150
+      }
+    },
+    "dressingDoublePieceMaxDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 900
+      }
+    },
+    "dressingDrawersPieceMinWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 200
+      }
+    },
+    "dressingDrawersPieceMaxWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 6000
+      }
+    },
+    "dressingDrawersPieceMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 1800
+      }
+    },
+    "dressingDrawersPieceMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 3000
+      }
+    },
+    "dressingDrawersPieceMinDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 150
+      }
+    },
+    "dressingDrawersPieceMaxDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 900
+      }
+    },
+    "dressingShoesPieceMinWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 200
+      }
+    },
+    "dressingShoesPieceMaxWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 200,
+        "max": 6000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 6000
+      }
+    },
+    "dressingShoesPieceMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 1800
+      }
+    },
+    "dressingShoesPieceMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 600,
+        "max": 3000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 3000
+      }
+    },
+    "dressingShoesPieceMinDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 150
+      }
+    },
+    "dressingShoesPieceMaxDepth": {
+      "limit": {
+        "kind": "range",
+        "min": 150,
+        "max": 900,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 900
+      }
+    }
+  },
+  "features": {
+    "auto-design": {
+      "clients": false,
+      "staff": false
+    },
+    "sketch": {
+      "clients": false,
+      "staff": false
+    },
+    "make": {
+      "clients": true,
+      "staff": true
+    },
+    "assembly": {
+      "clients": true,
+      "staff": true
+    },
+    "credits": {
+      "clients": false,
+      "staff": false
+    },
+    "drawings": {
+      "clients": false,
+      "staff": false
+    },
+    "ai-images": {
+      "clients": false,
+      "staff": false
+    },
+    "studio": {
+      "clients": true,
+      "staff": true
+    },
+    "design-check": {
+      "clients": true,
+      "staff": true
+    },
+    "price-estimates": {
+      "clients": false,
+      "staff": false
+    },
+    "marketing-site": {
+      "clients": false,
+      "staff": false
+    },
+    "welcome": {
+      "clients": false,
+      "staff": false
+    },
+    "moods": {
+      "clients": true,
+      "staff": true
+    },
+    "sharing": {
+      "clients": false,
+      "staff": false
+    },
+    "account": {
+      "clients": false,
+      "staff": false
+    },
+    "analytics": {
+      "clients": false,
+      "staff": false
+    }
+  },
+  "methods": {
+    "base": {
+      "offered": [
+        "plinth",
+        "legs"
+      ],
+      "defaults": {
+        "wardrobe": "plinth",
+        "kitchen": "legs"
+      }
+    }
+  },
+  "pieces": {
+    "new:wardrobe:0": {
+      "design.w": 200,
+      "design.h": 230,
+      "design.d": 60,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "Oak",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.backingDecorId": "kronospan-k7166-bs-backing-6",
+      "design.materials.drawerBottomDecorId": "kronospan-k7166-bs-backing-6",
+      "design.materials.drawerDecorId": "kronospan-k7166-bs",
+      "design.materials.handleKind": "knob",
+      "design.construction.joints": "confirmat",
+      "design.construction.back": "nailed",
+      "design.construction.stockBacked[0]": "drawer",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "new:wardrobe:1": {
+      "design.w": 80,
+      "design.h": 90,
+      "design.d": 45,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "Oak",
+      "design.doors": "none",
+      "design.profile.needs.short": 0,
+      "design.profile.needs.long": 0,
+      "design.profile.needs.pants": 0,
+      "design.profile.needs.folded": 24,
+      "design.profile.needs.shoes": 0,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "none",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 0,
+      "design.profile.coats": 0,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.piecePreset": "chest",
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.backingDecorId": "kronospan-k7166-bs-backing-6",
+      "design.materials.drawerBottomDecorId": "kronospan-k7166-bs-backing-6",
+      "design.materials.drawerDecorId": "kronospan-k7166-bs",
+      "design.materials.handleKind": "knob",
+      "design.construction.joints": "confirmat",
+      "design.construction.back": "nailed",
+      "design.construction.stockBacked[0]": "drawer",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "new:wardrobe:2": {
+      "design.w": 180,
+      "design.h": 75,
+      "design.d": 45,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "Oak",
+      "design.doors": "none",
+      "design.profile.needs.short": 0,
+      "design.profile.needs.long": 0,
+      "design.profile.needs.pants": 0,
+      "design.profile.needs.folded": 0,
+      "design.profile.needs.shoes": 0,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "none",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 0,
+      "design.profile.coats": 0,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.piecePreset": "sideboard",
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.backingDecorId": "kronospan-k7166-bs-backing-6",
+      "design.materials.drawerBottomDecorId": "kronospan-k7166-bs-backing-6",
+      "design.materials.drawerDecorId": "kronospan-k7166-bs",
+      "design.materials.handleKind": "knob",
+      "design.construction.joints": "confirmat",
+      "design.construction.back": "nailed",
+      "design.construction.stockBacked[0]": "drawer",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "new:wardrobe:3": {
+      "design.w": 200,
+      "design.h": 50,
+      "design.d": 40,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "Oak",
+      "design.doors": "none",
+      "design.profile.needs.short": 0,
+      "design.profile.needs.long": 0,
+      "design.profile.needs.pants": 0,
+      "design.profile.needs.folded": 0,
+      "design.profile.needs.shoes": 0,
+      "design.profile.needs.small": 24,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "none",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 0,
+      "design.profile.coats": 0,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.piecePreset": "tv-unit",
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.backingDecorId": "kronospan-k7166-bs-backing-6",
+      "design.materials.drawerBottomDecorId": "kronospan-k7166-bs-backing-6",
+      "design.materials.drawerDecorId": "kronospan-k7166-bs",
+      "design.materials.handleKind": "knob",
+      "design.construction.joints": "confirmat",
+      "design.construction.back": "nailed",
+      "design.construction.stockBacked[0]": "drawer",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "new:wardrobe:4": {
+      "design.w": 80,
+      "design.h": 120,
+      "design.d": 35,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "Oak",
+      "design.doors": "none",
+      "design.profile.needs.short": 0,
+      "design.profile.needs.long": 0,
+      "design.profile.needs.pants": 0,
+      "design.profile.needs.folded": 0,
+      "design.profile.needs.shoes": 16,
+      "design.profile.needs.small": 0,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "none",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 0,
+      "design.profile.coats": 0,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.piecePreset": "shoe-cabinet",
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.backingDecorId": "kronospan-k7166-bs-backing-6",
+      "design.materials.drawerBottomDecorId": "kronospan-k7166-bs-backing-6",
+      "design.materials.drawerDecorId": "kronospan-k7166-bs",
+      "design.materials.handleKind": "knob",
+      "design.construction.joints": "confirmat",
+      "design.construction.back": "nailed",
+      "design.construction.stockBacked[0]": "drawer",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "new:wardrobe:5": {
+      "design.w": 100,
+      "design.h": 251,
+      "design.d": 60,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "Oak",
+      "design.doors": "none",
+      "design.profile.needs.short": 0,
+      "design.profile.needs.long": 16,
+      "design.profile.needs.pants": 0,
+      "design.profile.needs.folded": 0,
+      "design.profile.needs.shoes": 0,
+      "design.profile.needs.small": 0,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "none",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 0,
+      "design.profile.coats": 0,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.piecePreset": "dressing-hanging",
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.backingDecorId": "kronospan-k7166-bs-backing-6",
+      "design.materials.drawerBottomDecorId": "kronospan-k7166-bs-backing-6",
+      "design.materials.drawerDecorId": "kronospan-k7166-bs",
+      "design.materials.handleKind": "knob",
+      "design.construction.joints": "confirmat",
+      "design.construction.back": "nailed",
+      "design.construction.stockBacked[0]": "drawer",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "new:wardrobe:6": {
+      "design.w": 100,
+      "design.h": 251,
+      "design.d": 60,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "Oak",
+      "design.doors": "none",
+      "design.profile.needs.short": 40,
+      "design.profile.needs.long": 0,
+      "design.profile.needs.pants": 0,
+      "design.profile.needs.folded": 0,
+      "design.profile.needs.shoes": 0,
+      "design.profile.needs.small": 0,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "none",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 0,
+      "design.profile.coats": 0,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.piecePreset": "dressing-double",
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.backingDecorId": "kronospan-k7166-bs-backing-6",
+      "design.materials.drawerBottomDecorId": "kronospan-k7166-bs-backing-6",
+      "design.materials.drawerDecorId": "kronospan-k7166-bs",
+      "design.materials.handleKind": "knob",
+      "design.construction.joints": "confirmat",
+      "design.construction.back": "nailed",
+      "design.construction.stockBacked[0]": "drawer",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "new:wardrobe:7": {
+      "design.w": 60,
+      "design.h": 251,
+      "design.d": 60,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "Oak",
+      "design.doors": "none",
+      "design.profile.needs.short": 0,
+      "design.profile.needs.long": 0,
+      "design.profile.needs.pants": 0,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 0,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "none",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 0,
+      "design.profile.coats": 0,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.piecePreset": "dressing-drawers",
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.backingDecorId": "kronospan-k7166-bs-backing-6",
+      "design.materials.drawerBottomDecorId": "kronospan-k7166-bs-backing-6",
+      "design.materials.drawerDecorId": "kronospan-k7166-bs",
+      "design.materials.handleKind": "knob",
+      "design.construction.joints": "confirmat",
+      "design.construction.back": "nailed",
+      "design.construction.stockBacked[0]": "drawer",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "new:wardrobe:8": {
+      "design.w": 60,
+      "design.h": 251,
+      "design.d": 60,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "Oak",
+      "design.doors": "none",
+      "design.profile.needs.short": 0,
+      "design.profile.needs.long": 0,
+      "design.profile.needs.pants": 0,
+      "design.profile.needs.folded": 0,
+      "design.profile.needs.shoes": 24,
+      "design.profile.needs.small": 0,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "none",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 0,
+      "design.profile.coats": 0,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.piecePreset": "dressing-shoes",
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.backingDecorId": "kronospan-k7166-bs-backing-6",
+      "design.materials.drawerBottomDecorId": "kronospan-k7166-bs-backing-6",
+      "design.materials.drawerDecorId": "kronospan-k7166-bs",
+      "design.materials.handleKind": "knob",
+      "design.construction.joints": "confirmat",
+      "design.construction.back": "nailed",
+      "design.construction.stockBacked[0]": "drawer",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "new:kitchen:0": {
+      "design.w": 60,
+      "design.h": 86,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "cupboard",
+      "design.secs[0][0].h": 74.4,
+      "design.secs[0][0].purpose": "dishes",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "base",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "new:kitchen:1": {
+      "design.w": 60,
+      "design.h": 70,
+      "design.d": 35,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "cupboard",
+      "design.secs[0][0].h": 66.4,
+      "design.secs[0][0].purpose": "dishes",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "upper",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "new:kitchen:2": {
+      "design.w": 60,
+      "design.h": 215,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "cupboard",
+      "design.secs[0][0].h": 203.4,
+      "design.secs[0][0].purpose": "dishes",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "tall",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "new:kitchen:3": {
+      "design.w": 4,
+      "design.h": 86,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "filler",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "new:kitchen:4": {
+      "design.w": 1.8,
+      "design.h": 86,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "end-panel",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "new:kitchen:5": {
+      "design.w": 80,
+      "design.h": 30,
+      "design.d": 50,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "sink-top",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "new:kitchen:6": {
+      "design.w": 60,
+      "design.h": 2,
+      "design.d": 52,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "hob-top",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "new:kitchen:7": {
+      "design.w": 80,
+      "design.h": 3,
+      "design.d": 25,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "shelf",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:filler": {
+      "elevation": 0,
+      "design.w": 4,
+      "design.h": 86,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "filler",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:end-panel": {
+      "elevation": 0,
+      "design.w": 1.8,
+      "design.h": 86,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "end-panel",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:base": {
+      "elevation": 0,
+      "design.w": 60,
+      "design.h": 86,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "base",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:drawers": {
+      "elevation": 0,
+      "design.w": 60,
+      "design.h": 86,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "pan",
+      "design.secs[0][0].h": 27.9,
+      "design.secs[0][0].purpose": "cookware",
+      "design.secs[0][1].k": "pan",
+      "design.secs[0][1].h": 27.9,
+      "design.secs[0][1].purpose": "cookware",
+      "design.secs[0][2].k": "cutlery",
+      "design.secs[0][2].h": 18.6,
+      "design.secs[0][2].purpose": "utensils",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "base",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:oven-under": {
+      "elevation": 0,
+      "design.w": 60,
+      "design.h": 86,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "cutlery",
+      "design.secs[0][0].h": 14.4,
+      "design.secs[0][0].purpose": "utensils",
+      "design.secs[0][1].k": "oven",
+      "design.secs[0][1].h": 60,
+      "design.secs[0][1].purpose": "appliance",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "base",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:sink-top": {
+      "elevation": 90,
+      "design.w": 80,
+      "design.h": 30,
+      "design.d": 50,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "sink-top",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:hob-top": {
+      "elevation": 90,
+      "design.w": 60,
+      "design.h": 2,
+      "design.d": 52,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "hob-top",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:dishwasher": {
+      "elevation": 0,
+      "design.w": 60,
+      "design.h": 86,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "dishwasher",
+      "design.secs[0][0].h": 74.4,
+      "design.secs[0][0].purpose": "cleaning",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "base",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:fridge-under": {
+      "elevation": 0,
+      "design.w": 60,
+      "design.h": 86,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "fridge",
+      "design.secs[0][0].h": 74.4,
+      "design.secs[0][0].purpose": "food",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "base",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:upper": {
+      "elevation": 142,
+      "design.w": 60,
+      "design.h": 70,
+      "design.d": 35,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "upper",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:shelf": {
+      "elevation": 142,
+      "design.w": 80,
+      "design.h": 3,
+      "design.d": 25,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "shelf",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:lift": {
+      "elevation": 142,
+      "design.w": 80,
+      "design.h": 40,
+      "design.d": 35,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "flap",
+      "design.secs[0][0].h": 36.4,
+      "design.secs[0][0].purpose": "dishes",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "upper",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:microwave": {
+      "elevation": 142,
+      "design.w": 60,
+      "design.h": 48,
+      "design.d": 35,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "microwave",
+      "design.secs[0][0].h": 44.4,
+      "design.secs[0][0].purpose": "appliance",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "upper",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:hood": {
+      "elevation": 142,
+      "design.w": 60,
+      "design.h": 40,
+      "design.d": 35,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "hood",
+      "design.secs[0][0].h": 36.4,
+      "design.secs[0][0].purpose": "appliance",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "upper",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:cargo": {
+      "elevation": 0,
+      "design.w": 30,
+      "design.h": 86,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "cargo",
+      "design.secs[0][0].h": 74.4,
+      "design.secs[0][0].purpose": "food",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "base",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:corner": {
+      "elevation": 0,
+      "design.w": 100,
+      "design.h": 86,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "corner",
+      "design.secs[0][0].h": 74.4,
+      "design.secs[0][0].purpose": "cookware",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "base",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:tall": {
+      "elevation": 0,
+      "design.w": 60,
+      "design.h": 215,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "tall",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:cargo-tall": {
+      "elevation": 0,
+      "design.w": 40,
+      "design.h": 215,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "cargo",
+      "design.secs[0][0].h": 160,
+      "design.secs[0][0].purpose": "food",
+      "design.secs[0][1].k": "cupboard",
+      "design.secs[0][1].h": 43.4,
+      "design.secs[0][1].purpose": "dishes",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "tall",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:fridge": {
+      "elevation": 0,
+      "design.w": 60,
+      "design.h": 215,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "fridge",
+      "design.secs[0][0].h": 203.4,
+      "design.secs[0][0].purpose": "food",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "tall",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:fridge-tall": {
+      "elevation": 0,
+      "design.w": 60,
+      "design.h": 190,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "fridge",
+      "design.secs[0][0].h": 178.4,
+      "design.secs[0][0].purpose": "food",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "tall",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:oven-tower": {
+      "elevation": 0,
+      "design.w": 60,
+      "design.h": 215,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "pan",
+      "design.secs[0][0].h": 28,
+      "design.secs[0][0].purpose": "cookware",
+      "design.secs[0][1].k": "cupboard",
+      "design.secs[0][1].h": 52.4,
+      "design.secs[0][1].purpose": "dishes",
+      "design.secs[0][2].k": "oven",
+      "design.secs[0][2].h": 60,
+      "design.secs[0][2].purpose": "appliance",
+      "design.secs[0][3].k": "microwave",
+      "design.secs[0][3].h": 38,
+      "design.secs[0][3].purpose": "appliance",
+      "design.secs[0][4].k": "cupboard",
+      "design.secs[0][4].h": 25,
+      "design.secs[0][4].purpose": "dishes",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "tall",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:larder": {
+      "elevation": 0,
+      "design.w": 60,
+      "design.h": 215,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "pantry",
+      "design.secs[0][0].h": 160,
+      "design.secs[0][0].purpose": "food",
+      "design.secs[0][1].k": "cupboard",
+      "design.secs[0][1].h": 43.4,
+      "design.secs[0][1].purpose": "dishes",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "tall",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:laundry-washer": {
+      "elevation": 0,
+      "design.w": 60,
+      "design.h": 86,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "washer",
+      "design.secs[0][0].h": 74.4,
+      "design.secs[0][0].purpose": "laundry",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "base",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:laundry-dryer": {
+      "elevation": 0,
+      "design.w": 60,
+      "design.h": 86,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "dryer",
+      "design.secs[0][0].h": 74.4,
+      "design.secs[0][0].purpose": "laundry",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "base",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:laundry-tower": {
+      "elevation": 0,
+      "design.w": 60,
+      "design.h": 215,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "washer",
+      "design.secs[0][0].h": 85,
+      "design.secs[0][0].purpose": "laundry",
+      "design.secs[0][1].k": "basket",
+      "design.secs[0][1].h": 33.4,
+      "design.secs[0][1].purpose": "laundry",
+      "design.secs[0][2].k": "dryer",
+      "design.secs[0][2].h": 85,
+      "design.secs[0][2].purpose": "laundry",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "tall",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:laundry-cleaning": {
+      "elevation": 0,
+      "design.w": 60,
+      "design.h": 215,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "basket",
+      "design.secs[0][0].h": 40,
+      "design.secs[0][0].purpose": "laundry",
+      "design.secs[0][1].k": "cupboard",
+      "design.secs[0][1].h": 163.4,
+      "design.secs[0][1].purpose": "dishes",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "tall",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:laundry-baskets": {
+      "elevation": 0,
+      "design.w": 60,
+      "design.h": 86,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "basket",
+      "design.secs[0][0].h": 37.2,
+      "design.secs[0][0].purpose": "laundry",
+      "design.secs[0][1].k": "basket",
+      "design.secs[0][1].h": 37.2,
+      "design.secs[0][1].purpose": "laundry",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "base",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:laundry-sink": {
+      "elevation": 90,
+      "design.w": 80,
+      "design.h": 30,
+      "design.d": 50,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0]": [],
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "sink-top",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "kitchen:laundry-wall": {
+      "elevation": 142,
+      "design.w": 60,
+      "design.h": 70,
+      "design.d": 35,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "cupboard",
+      "design.secs[0][0].h": 66.4,
+      "design.secs[0][0].purpose": "dishes",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "kronospan-k7166-bs",
+      "design.materials.frontDecorId": "kronospan-k7166-bs",
+      "design.materials.handleFinish": "matte_black",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "knob",
+      "design.product": "kitchen",
+      "design.unit": "upper",
+      "design.fronts.style": "shaker",
+      "design.fronts.overlay": "full",
+      "skipped": []
+    },
+    "piece:chest": {
+      "w": 80,
+      "h": 90,
+      "d": 45,
+      "n": 1,
+      "wt[0]": 100,
+      "wt[1]": 100,
+      "wt[2]": 100,
+      "wt[3]": 100,
+      "wt[4]": 100,
+      "wt[5]": 100,
+      "secs[0]": [],
+      "secs[1]": [],
+      "secs[2]": [],
+      "secs[3]": [],
+      "secs[4]": [],
+      "secs[5]": [],
+      "dividers": [],
+      "fin": "Oak",
+      "doors": "none",
+      "profile.needs.short": 0,
+      "profile.needs.long": 0,
+      "profile.needs.pants": 0,
+      "profile.needs.folded": 24,
+      "profile.needs.shoes": 0,
+      "profile.needs.small": 30,
+      "profile.needs.handbags": 0,
+      "profile.reach": 185,
+      "profile.longDrop": 160,
+      "profile.upper": "none",
+      "profile.drawers": "auto",
+      "profile.allowLift": false,
+      "profile.density": "comfort",
+      "profile.growth": 15,
+      "profile.jackets": 0,
+      "profile.coats": 0,
+      "profile.accessible": false,
+      "profile.reachStd": 185,
+      "profile.engaged": false,
+      "proposal": null,
+      "piecePreset": "chest",
+      "materials.carcassDecorId": "kronospan-k7166-bs",
+      "materials.frontDecorId": "kronospan-k7166-bs",
+      "materials.handleFinish": "matte_black",
+      "materials.internalAccessoryFinish": "anodized_champagne",
+      "materials.linkedDecors": false,
+      "materials.backingDecorId": "kronospan-k7166-bs-backing-6",
+      "materials.drawerBottomDecorId": "kronospan-k7166-bs-backing-6",
+      "materials.drawerDecorId": "kronospan-k7166-bs",
+      "materials.handleKind": "knob",
+      "construction.joints": "confirmat",
+      "construction.back": "nailed",
+      "construction.stockBacked[0]": "drawer",
+      "fronts.style": "shaker",
+      "fronts.overlay": "full",
+      "sel": 0,
+      "item": -1,
+      "divider": -1,
+      "space": null,
+      "open": false
+    },
+    "piece:sideboard": {
+      "w": 180,
+      "h": 75,
+      "d": 45,
+      "n": 1,
+      "wt[0]": 100,
+      "wt[1]": 100,
+      "wt[2]": 100,
+      "wt[3]": 100,
+      "wt[4]": 100,
+      "wt[5]": 100,
+      "secs[0]": [],
+      "secs[1]": [],
+      "secs[2]": [],
+      "secs[3]": [],
+      "secs[4]": [],
+      "secs[5]": [],
+      "dividers": [],
+      "fin": "Oak",
+      "doors": "none",
+      "profile.needs.short": 0,
+      "profile.needs.long": 0,
+      "profile.needs.pants": 0,
+      "profile.needs.folded": 0,
+      "profile.needs.shoes": 0,
+      "profile.needs.small": 30,
+      "profile.needs.handbags": 0,
+      "profile.reach": 185,
+      "profile.longDrop": 160,
+      "profile.upper": "none",
+      "profile.drawers": "auto",
+      "profile.allowLift": false,
+      "profile.density": "comfort",
+      "profile.growth": 15,
+      "profile.jackets": 0,
+      "profile.coats": 0,
+      "profile.accessible": false,
+      "profile.reachStd": 185,
+      "profile.engaged": false,
+      "proposal": null,
+      "piecePreset": "sideboard",
+      "materials.carcassDecorId": "kronospan-k7166-bs",
+      "materials.frontDecorId": "kronospan-k7166-bs",
+      "materials.handleFinish": "matte_black",
+      "materials.internalAccessoryFinish": "anodized_champagne",
+      "materials.linkedDecors": false,
+      "materials.backingDecorId": "kronospan-k7166-bs-backing-6",
+      "materials.drawerBottomDecorId": "kronospan-k7166-bs-backing-6",
+      "materials.drawerDecorId": "kronospan-k7166-bs",
+      "materials.handleKind": "knob",
+      "construction.joints": "confirmat",
+      "construction.back": "nailed",
+      "construction.stockBacked[0]": "drawer",
+      "fronts.style": "shaker",
+      "fronts.overlay": "full",
+      "sel": 0,
+      "item": -1,
+      "divider": -1,
+      "space": null,
+      "open": false
+    },
+    "piece:tv-unit": {
+      "w": 200,
+      "h": 50,
+      "d": 40,
+      "n": 1,
+      "wt[0]": 100,
+      "wt[1]": 100,
+      "wt[2]": 100,
+      "wt[3]": 100,
+      "wt[4]": 100,
+      "wt[5]": 100,
+      "secs[0]": [],
+      "secs[1]": [],
+      "secs[2]": [],
+      "secs[3]": [],
+      "secs[4]": [],
+      "secs[5]": [],
+      "dividers": [],
+      "fin": "Oak",
+      "doors": "none",
+      "profile.needs.short": 0,
+      "profile.needs.long": 0,
+      "profile.needs.pants": 0,
+      "profile.needs.folded": 0,
+      "profile.needs.shoes": 0,
+      "profile.needs.small": 24,
+      "profile.needs.handbags": 0,
+      "profile.reach": 185,
+      "profile.longDrop": 160,
+      "profile.upper": "none",
+      "profile.drawers": "auto",
+      "profile.allowLift": false,
+      "profile.density": "comfort",
+      "profile.growth": 15,
+      "profile.jackets": 0,
+      "profile.coats": 0,
+      "profile.accessible": false,
+      "profile.reachStd": 185,
+      "profile.engaged": false,
+      "proposal": null,
+      "piecePreset": "tv-unit",
+      "materials.carcassDecorId": "kronospan-k7166-bs",
+      "materials.frontDecorId": "kronospan-k7166-bs",
+      "materials.handleFinish": "matte_black",
+      "materials.internalAccessoryFinish": "anodized_champagne",
+      "materials.linkedDecors": false,
+      "materials.backingDecorId": "kronospan-k7166-bs-backing-6",
+      "materials.drawerBottomDecorId": "kronospan-k7166-bs-backing-6",
+      "materials.drawerDecorId": "kronospan-k7166-bs",
+      "materials.handleKind": "knob",
+      "construction.joints": "confirmat",
+      "construction.back": "nailed",
+      "construction.stockBacked[0]": "drawer",
+      "fronts.style": "shaker",
+      "fronts.overlay": "full",
+      "sel": 0,
+      "item": -1,
+      "divider": -1,
+      "space": null,
+      "open": false
+    },
+    "piece:shoe-cabinet": {
+      "w": 80,
+      "h": 120,
+      "d": 35,
+      "n": 1,
+      "wt[0]": 100,
+      "wt[1]": 100,
+      "wt[2]": 100,
+      "wt[3]": 100,
+      "wt[4]": 100,
+      "wt[5]": 100,
+      "secs[0]": [],
+      "secs[1]": [],
+      "secs[2]": [],
+      "secs[3]": [],
+      "secs[4]": [],
+      "secs[5]": [],
+      "dividers": [],
+      "fin": "Oak",
+      "doors": "none",
+      "profile.needs.short": 0,
+      "profile.needs.long": 0,
+      "profile.needs.pants": 0,
+      "profile.needs.folded": 0,
+      "profile.needs.shoes": 16,
+      "profile.needs.small": 0,
+      "profile.needs.handbags": 0,
+      "profile.reach": 185,
+      "profile.longDrop": 160,
+      "profile.upper": "none",
+      "profile.drawers": "auto",
+      "profile.allowLift": false,
+      "profile.density": "comfort",
+      "profile.growth": 15,
+      "profile.jackets": 0,
+      "profile.coats": 0,
+      "profile.accessible": false,
+      "profile.reachStd": 185,
+      "profile.engaged": false,
+      "proposal": null,
+      "piecePreset": "shoe-cabinet",
+      "materials.carcassDecorId": "kronospan-k7166-bs",
+      "materials.frontDecorId": "kronospan-k7166-bs",
+      "materials.handleFinish": "matte_black",
+      "materials.internalAccessoryFinish": "anodized_champagne",
+      "materials.linkedDecors": false,
+      "materials.backingDecorId": "kronospan-k7166-bs-backing-6",
+      "materials.drawerBottomDecorId": "kronospan-k7166-bs-backing-6",
+      "materials.drawerDecorId": "kronospan-k7166-bs",
+      "materials.handleKind": "knob",
+      "construction.joints": "confirmat",
+      "construction.back": "nailed",
+      "construction.stockBacked[0]": "drawer",
+      "fronts.style": "shaker",
+      "fronts.overlay": "full",
+      "sel": 0,
+      "item": -1,
+      "divider": -1,
+      "space": null,
+      "open": false
+    },
+    "piece:dressing-hanging": {
+      "w": 100,
+      "h": 251,
+      "d": 60,
+      "n": 1,
+      "wt[0]": 964,
+      "wt[1]": 100,
+      "wt[2]": 100,
+      "wt[3]": 100,
+      "wt[4]": 100,
+      "wt[5]": 100,
+      "secs[0][0].k": "long",
+      "secs[0][0].h": 180,
+      "secs[0][0].purpose": "long",
+      "secs[0][0].x": 0,
+      "secs[0][0].w": 96.4,
+      "secs[0][0].y": 0,
+      "secs[1]": [],
+      "secs[2]": [],
+      "secs[3]": [],
+      "secs[4]": [],
+      "secs[5]": [],
+      "dividers[0].i": 0,
+      "dividers[0].orientation": "horizontal",
+      "dividers[0].x0": 0,
+      "dividers[0].x1": 96.4,
+      "dividers[0].y": 180.9,
+      "dividers[0].area.x0": 0,
+      "dividers[0].area.x1": 96.4,
+      "dividers[0].area.y0": 0,
+      "dividers[0].area.y1": 239.4,
+      "fin": "Oak",
+      "doors": "none",
+      "profile.needs.short": 0,
+      "profile.needs.long": 16,
+      "profile.needs.pants": 0,
+      "profile.needs.folded": 0,
+      "profile.needs.shoes": 0,
+      "profile.needs.small": 0,
+      "profile.needs.handbags": 0,
+      "profile.reach": 185,
+      "profile.longDrop": 160,
+      "profile.upper": "none",
+      "profile.drawers": "auto",
+      "profile.allowLift": false,
+      "profile.density": "comfort",
+      "profile.growth": 15,
+      "profile.jackets": 0,
+      "profile.coats": 0,
+      "profile.accessible": false,
+      "profile.reachStd": 185,
+      "profile.engaged": false,
+      "proposal": null,
+      "piecePreset": "dressing-hanging",
+      "materials.carcassDecorId": "kronospan-k7166-bs",
+      "materials.frontDecorId": "kronospan-k7166-bs",
+      "materials.handleFinish": "matte_black",
+      "materials.internalAccessoryFinish": "anodized_champagne",
+      "materials.linkedDecors": false,
+      "materials.backingDecorId": "kronospan-k7166-bs-backing-6",
+      "materials.drawerBottomDecorId": "kronospan-k7166-bs-backing-6",
+      "materials.drawerDecorId": "kronospan-k7166-bs",
+      "materials.handleKind": "knob",
+      "construction.joints": "confirmat",
+      "construction.back": "nailed",
+      "construction.stockBacked[0]": "drawer",
+      "fronts.style": "shaker",
+      "sel": 0,
+      "item": -1,
+      "divider": -1,
+      "space": null,
+      "open": false
+    },
+    "piece:dressing-double": {
+      "w": 100,
+      "h": 251,
+      "d": 60,
+      "n": 1,
+      "wt[0]": 964,
+      "wt[1]": 100,
+      "wt[2]": 100,
+      "wt[3]": 100,
+      "wt[4]": 100,
+      "wt[5]": 100,
+      "secs[0][0].k": "short",
+      "secs[0][0].h": 118,
+      "secs[0][0].purpose": "short",
+      "secs[0][0].x": 0,
+      "secs[0][0].w": 96.4,
+      "secs[0][0].y": 0,
+      "secs[0][1].k": "short",
+      "secs[0][1].h": 119.6,
+      "secs[0][1].purpose": "short",
+      "secs[0][1].x": 0,
+      "secs[0][1].w": 96.4,
+      "secs[0][1].y": 119.8,
+      "secs[1]": [],
+      "secs[2]": [],
+      "secs[3]": [],
+      "secs[4]": [],
+      "secs[5]": [],
+      "dividers[0].i": 0,
+      "dividers[0].orientation": "horizontal",
+      "dividers[0].x0": 0,
+      "dividers[0].x1": 96.4,
+      "dividers[0].y": 118.9,
+      "dividers[0].area.x0": 0,
+      "dividers[0].area.x1": 96.4,
+      "dividers[0].area.y0": 0,
+      "dividers[0].area.y1": 239.4,
+      "fin": "Oak",
+      "doors": "none",
+      "profile.needs.short": 40,
+      "profile.needs.long": 0,
+      "profile.needs.pants": 0,
+      "profile.needs.folded": 0,
+      "profile.needs.shoes": 0,
+      "profile.needs.small": 0,
+      "profile.needs.handbags": 0,
+      "profile.reach": 185,
+      "profile.longDrop": 160,
+      "profile.upper": "none",
+      "profile.drawers": "auto",
+      "profile.allowLift": false,
+      "profile.density": "comfort",
+      "profile.growth": 15,
+      "profile.jackets": 0,
+      "profile.coats": 0,
+      "profile.accessible": false,
+      "profile.reachStd": 185,
+      "profile.engaged": false,
+      "proposal": null,
+      "piecePreset": "dressing-double",
+      "materials.carcassDecorId": "kronospan-k7166-bs",
+      "materials.frontDecorId": "kronospan-k7166-bs",
+      "materials.handleFinish": "matte_black",
+      "materials.internalAccessoryFinish": "anodized_champagne",
+      "materials.linkedDecors": false,
+      "materials.backingDecorId": "kronospan-k7166-bs-backing-6",
+      "materials.drawerBottomDecorId": "kronospan-k7166-bs-backing-6",
+      "materials.drawerDecorId": "kronospan-k7166-bs",
+      "materials.handleKind": "knob",
+      "construction.joints": "confirmat",
+      "construction.back": "nailed",
+      "construction.stockBacked[0]": "drawer",
+      "fronts.style": "shaker",
+      "sel": 0,
+      "item": -1,
+      "divider": -1,
+      "space": null,
+      "open": false
+    },
+    "piece:dressing-drawers": {
+      "w": 60,
+      "h": 251,
+      "d": 60,
+      "n": 1,
+      "wt[0]": 564,
+      "wt[1]": 100,
+      "wt[2]": 100,
+      "wt[3]": 100,
+      "wt[4]": 100,
+      "wt[5]": 100,
+      "secs[0][0].k": "drawer",
+      "secs[0][0].h": 22,
+      "secs[0][0].purpose": "folded",
+      "secs[0][0].x": 0,
+      "secs[0][0].w": 56.4,
+      "secs[0][0].y": 0,
+      "secs[0][1].k": "drawer",
+      "secs[0][1].h": 22,
+      "secs[0][1].purpose": "folded",
+      "secs[0][1].x": 0,
+      "secs[0][1].w": 56.4,
+      "secs[0][1].y": 22,
+      "secs[0][2].k": "drawer",
+      "secs[0][2].h": 22,
+      "secs[0][2].purpose": "folded",
+      "secs[0][2].x": 0,
+      "secs[0][2].w": 56.4,
+      "secs[0][2].y": 44,
+      "secs[0][3].k": "shelf",
+      "secs[0][3].h": 34.6,
+      "secs[0][3].purpose": "accessories",
+      "secs[0][3].x": 0,
+      "secs[0][3].w": 56.4,
+      "secs[0][3].y": 100.6,
+      "secs[0][4].k": "shelf",
+      "secs[0][4].h": 34.6,
+      "secs[0][4].purpose": "accessories",
+      "secs[0][4].x": 0,
+      "secs[0][4].w": 56.4,
+      "secs[0][4].y": 135.2,
+      "secs[0][5].k": "shelf",
+      "secs[0][5].h": 34.6,
+      "secs[0][5].purpose": "accessories",
+      "secs[0][5].x": 0,
+      "secs[0][5].w": 56.4,
+      "secs[0][5].y": 169.8,
+      "secs[0][6].k": "shelf",
+      "secs[0][6].h": 35,
+      "secs[0][6].purpose": "accessories",
+      "secs[0][6].x": 0,
+      "secs[0][6].w": 56.4,
+      "secs[0][6].y": 204.4,
+      "secs[1]": [],
+      "secs[2]": [],
+      "secs[3]": [],
+      "secs[4]": [],
+      "secs[5]": [],
+      "dividers[0].i": 0,
+      "dividers[0].orientation": "horizontal",
+      "dividers[0].x0": 0,
+      "dividers[0].x1": 56.4,
+      "dividers[0].y": 66.9,
+      "dividers[0].area.x0": 0,
+      "dividers[0].area.x1": 56.4,
+      "dividers[0].area.y0": 0,
+      "dividers[0].area.y1": 239.4,
+      "fin": "Oak",
+      "doors": "none",
+      "profile.needs.short": 0,
+      "profile.needs.long": 0,
+      "profile.needs.pants": 0,
+      "profile.needs.folded": 30,
+      "profile.needs.shoes": 0,
+      "profile.needs.small": 30,
+      "profile.needs.handbags": 0,
+      "profile.reach": 185,
+      "profile.longDrop": 160,
+      "profile.upper": "none",
+      "profile.drawers": "auto",
+      "profile.allowLift": false,
+      "profile.density": "comfort",
+      "profile.growth": 15,
+      "profile.jackets": 0,
+      "profile.coats": 0,
+      "profile.accessible": false,
+      "profile.reachStd": 185,
+      "profile.engaged": false,
+      "proposal": null,
+      "piecePreset": "dressing-drawers",
+      "materials.carcassDecorId": "kronospan-k7166-bs",
+      "materials.frontDecorId": "kronospan-k7166-bs",
+      "materials.handleFinish": "matte_black",
+      "materials.internalAccessoryFinish": "anodized_champagne",
+      "materials.linkedDecors": false,
+      "materials.backingDecorId": "kronospan-k7166-bs-backing-6",
+      "materials.drawerBottomDecorId": "kronospan-k7166-bs-backing-6",
+      "materials.drawerDecorId": "kronospan-k7166-bs",
+      "materials.handleKind": "knob",
+      "construction.joints": "confirmat",
+      "construction.back": "nailed",
+      "construction.stockBacked[0]": "drawer",
+      "fronts.style": "shaker",
+      "sel": 0,
+      "item": -1,
+      "divider": -1,
+      "space": null,
+      "open": false
+    },
+    "piece:dressing-shoes": {
+      "w": 60,
+      "h": 251,
+      "d": 60,
+      "n": 1,
+      "wt[0]": 564,
+      "wt[1]": 100,
+      "wt[2]": 100,
+      "wt[3]": 100,
+      "wt[4]": 100,
+      "wt[5]": 100,
+      "secs[0][0].k": "shoe",
+      "secs[0][0].h": 24,
+      "secs[0][0].x": 0,
+      "secs[0][0].w": 56.4,
+      "secs[0][0].y": 0,
+      "secs[0][1].k": "shoe",
+      "secs[0][1].h": 24,
+      "secs[0][1].x": 0,
+      "secs[0][1].w": 56.4,
+      "secs[0][1].y": 24,
+      "secs[0][2].k": "shoe",
+      "secs[0][2].h": 24,
+      "secs[0][2].x": 0,
+      "secs[0][2].w": 56.4,
+      "secs[0][2].y": 48,
+      "secs[0][3].k": "shoe",
+      "secs[0][3].h": 24,
+      "secs[0][3].x": 0,
+      "secs[0][3].w": 56.4,
+      "secs[0][3].y": 72,
+      "secs[0][4].k": "shoe",
+      "secs[0][4].h": 24,
+      "secs[0][4].x": 0,
+      "secs[0][4].w": 56.4,
+      "secs[0][4].y": 96,
+      "secs[0][5].k": "shoe",
+      "secs[0][5].h": 24,
+      "secs[0][5].x": 0,
+      "secs[0][5].w": 56.4,
+      "secs[0][5].y": 120,
+      "secs[0][6].k": "shelf",
+      "secs[0][6].h": 23.8,
+      "secs[0][6].purpose": "accessories",
+      "secs[0][6].x": 0,
+      "secs[0][6].w": 56.4,
+      "secs[0][6].y": 167.8,
+      "secs[0][7].k": "shelf",
+      "secs[0][7].h": 23.8,
+      "secs[0][7].purpose": "accessories",
+      "secs[0][7].x": 0,
+      "secs[0][7].w": 56.4,
+      "secs[0][7].y": 191.6,
+      "secs[0][8].k": "shelf",
+      "secs[0][8].h": 24,
+      "secs[0][8].purpose": "accessories",
+      "secs[0][8].x": 0,
+      "secs[0][8].w": 56.4,
+      "secs[0][8].y": 215.4,
+      "secs[1]": [],
+      "secs[2]": [],
+      "secs[3]": [],
+      "secs[4]": [],
+      "secs[5]": [],
+      "dividers[0].i": 0,
+      "dividers[0].orientation": "horizontal",
+      "dividers[0].x0": 0,
+      "dividers[0].x1": 56.4,
+      "dividers[0].y": 144.9,
+      "dividers[0].area.x0": 0,
+      "dividers[0].area.x1": 56.4,
+      "dividers[0].area.y0": 0,
+      "dividers[0].area.y1": 239.4,
+      "fin": "Oak",
+      "doors": "none",
+      "profile.needs.short": 0,
+      "profile.needs.long": 0,
+      "profile.needs.pants": 0,
+      "profile.needs.folded": 0,
+      "profile.needs.shoes": 24,
+      "profile.needs.small": 0,
+      "profile.needs.handbags": 0,
+      "profile.reach": 185,
+      "profile.longDrop": 160,
+      "profile.upper": "none",
+      "profile.drawers": "auto",
+      "profile.allowLift": false,
+      "profile.density": "comfort",
+      "profile.growth": 15,
+      "profile.jackets": 0,
+      "profile.coats": 0,
+      "profile.accessible": false,
+      "profile.reachStd": 185,
+      "profile.engaged": false,
+      "proposal": null,
+      "piecePreset": "dressing-shoes",
+      "materials.carcassDecorId": "kronospan-k7166-bs",
+      "materials.frontDecorId": "kronospan-k7166-bs",
+      "materials.handleFinish": "matte_black",
+      "materials.internalAccessoryFinish": "anodized_champagne",
+      "materials.linkedDecors": false,
+      "materials.backingDecorId": "kronospan-k7166-bs-backing-6",
+      "materials.drawerBottomDecorId": "kronospan-k7166-bs-backing-6",
+      "materials.drawerDecorId": "kronospan-k7166-bs",
+      "materials.handleKind": "knob",
+      "construction.joints": "confirmat",
+      "construction.back": "nailed",
+      "construction.stockBacked[0]": "drawer",
+      "fronts.style": "shaker",
+      "sel": 0,
+      "item": -1,
+      "divider": -1,
+      "space": null,
+      "open": false
+    }
+  }
+}

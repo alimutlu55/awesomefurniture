@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import test from 'node:test';
+import { promisify } from 'node:util';
+import { GATE_SOURCES } from '../helpers/resolved-catalog-record';
+
+/**
+ * The equality gate (B91): what every source resolves to and creates is recorded in
+ * `tests/fixtures/resolved-catalogs/<source>.json`, each in its own process with that source installed, and must not
+ * move while profiles are written out complete. `closed` shares minimal's profile. Re-record only with `UPDATE_GOLDEN=1`,
+ * for an intended change, and say why in the commit.
+ */
+
+const run = promisify(execFile);
+const RECORDER = resolve(import.meta.dirname, '../helpers/resolved-catalog-record.ts');
+const FIXTURES = resolve(import.meta.dirname, '../fixtures/resolved-catalogs');
+const fixture = (source: string) => resolve(FIXTURES, `${source}.json`);
+
+for (const source of GATE_SOURCES) {
+  test(`${source} resolves and creates exactly as recorded`, async () => {
+    const { stdout } = await run(process.execPath, ['--import', 'tsx', RECORDER, source], { maxBuffer: 64 * 1024 * 1024 });
+    const recorded = JSON.parse(stdout);
+    if (process.env.UPDATE_GOLDEN) {
+      mkdirSync(FIXTURES, { recursive: true });
+      writeFileSync(fixture(source), JSON.stringify(recorded, null, 2) + '\n');
+      return;
+    }
+    assert.ok(existsSync(fixture(source)), `${source}: no fixture; record it with UPDATE_GOLDEN=1`);
+    const expected = JSON.parse(readFileSync(fixture(source), 'utf8'));
+    for (const part of Object.keys(expected)) {
+      if (part === 'pieces') continue;
+      assert.deepEqual(recorded[part], expected[part], `${source}: ${part}`);
+    }
+    assert.deepEqual(Object.keys(recorded.pieces), Object.keys(expected.pieces), `${source}: creation paths`);
+    for (const path of Object.keys(expected.pieces)) assert.deepEqual(recorded.pieces[path], expected.pieces[path], `${source}: ${path}`);
+  });
+}
