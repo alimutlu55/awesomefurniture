@@ -337,7 +337,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B59 | Certification sweep and coverage | 4 | B32, B17, B55, B19–B24, B63, B29–B31, B48, B58 | M | Deferred |
 | B33 | Washing machine and tumble dryer | 5 Kitchen, laundry, dressing | B23, B24, B47 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B34 | ~~Dressings~~ | 5 | — | — | Merged into B33, then split out as B81 |
-| B80 | Laundry presets and the Laundry category | 5 | B33 | M | In progress (worker `session_01AfDXVjnjxZKYcVHU7kZQ38`) |
+| B80 | Laundry presets and the Laundry category | 5 | B33 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B81 | Dressings: the category, presets and the walk-in start | 5 | B23, B24, B74 | M | — |
 | B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | Done (in `feature/business-studios`, 2026-12-08). Live pilot setup pending. |
 | B36 | ~~Studio opens as the business~~ | 6 | — | — | Merged into B35 |
@@ -3462,6 +3462,26 @@ share the height.
 - [x] Every platform laundry preset passes `buildability.test.ts`; existing kitchen presets and goldens are unchanged.
 
 **Verify.** `buildability.test.ts`, `furniture-taxonomy.test.ts`, `kitchen-registries.test.ts`, `laundry.test.ts`.
+
+**As built** (PR #93, `d94bc9c8`, 3 review rounds):
+- **Fittings.** `fitsProduct(kind, product)` replaces `fittingProduct`. A fitting goes in kitchen units when it has a
+  `kitchen` field, and in wardrobes when it has none or says `kitchen.inWardrobes`. The pull-out basket now goes in
+  kitchen base and tall units (`kitchen.order` 23.3, after the dryer) and stays in wardrobes at its place. Its height
+  parameters stay wardrobe-only, a known limit.
+- **Kitchen fronts.** In a kitchen unit a fitting's front opens as `kitchenFrontOpening` says: its own `opens`, else
+  `pull` for a pull-out. So the basket has a front Make cuts, carried by the basket set on its own runners, with no
+  drawer box behind it (`Front.drawerBox: false`). `verifyPiece` takes a runner-category set as a front's carrier.
+- **Taxonomy.** `ROOMS` and `FURNITURE_CATEGORIES` gain `laundry`. `KITCHEN_PRESETS` entries may name a `category`
+  (`kitchenPresetCategory`), read by:
+  - the Cabinets panel's sections (Laundry after Tall cabinets);
+  - the phone cards' `data-product-category`;
+  - the Add sheet's tiles (the categories of offered kitchen presets);
+  - the taxonomy test.
+- **Presets.** Seven laundry presets: washer, dryer, washer and dryer tower (85 / 33.4 / 85), cleaning cupboard,
+  baskets, laundry sink and wall cupboard. Their parameter entries were appended to the baseline, limits and saved
+  fixtures. B33's stand-in construction cases were removed.
+- **Fixtures.** joinery names the Laundry "Buanderie".
+- **Tests:** `laundry.test.ts`.
 
 ### B81 Dressings: the category, presets and the walk-in start
 

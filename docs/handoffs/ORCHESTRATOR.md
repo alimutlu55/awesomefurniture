@@ -191,7 +191,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -547,6 +547,7 @@ the owner in one line.
   public app is unchanged. B28 adds the first family (base: plinth, legs).
 - **B33 merged** (2026-12-11, `f4d80e689f68ce24f1c1d701723aa5a8c691cc7d`, PR #92): a washing machine and a tumble dryer as two fittings; under the
   worktop each is a base unit's whole front, in a tall unit they stack with a pull-out. No preset holds them yet (B80).
-- **Next, in the Order of work:** B80 (in progress; handoff written: a fitting may go in both wardrobes and kitchen units, so the
-  basket joins kitchen units; kitchen presets gain a taxonomy `category`; decided by the orchestrator, 2026-12-11), B81, B20, B48, B28, B32, B66, B38.
+- **B80 merged** (2026-12-11, `d94bc9c8`, PR #93): seven laundry presets under a Laundry category and room. The basket
+  goes in kitchen units as well as wardrobes (`fitsProduct`, `inWardrobes`), with a front Make cuts.
+- **Next, in the Order of work:** B81 (handoff to write), B20, B48, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
