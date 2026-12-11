@@ -312,7 +312,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B20 | Front styles and overlays: own styles with their numbers | 3 | B18, B68 | M | — |
 | B82 | Own finishes, material families and glass | 3 | B20 | M | — |
 | B83 | Sliding-door choices become collections | 3 | B20 | S | — |
-| B84 | One own material, several stock thicknesses | 3 | B19 | S | Handoff ready |
+| B84 | One own material, several stock thicknesses | 3 | B19 | S | In progress (worker `session_01AfDXVnsG9VtCN1CQtZiGKa`) |
 | B21 | Hardware: own hinges and handles | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B48 | Hardware: the other types | 3 | B21 | M | — |
 | B22 | Supplier libraries | 3 | B19, B21 | M | Deferred |
