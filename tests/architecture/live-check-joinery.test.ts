@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { installCatalog } from '../../src/domain/catalog/active-catalog';
+import { pieceMethods } from '../../src/domain/construction/piece-methods';
+import { LEG_ENTRY } from '../../src/domain/hardware/hardware-registry';
+import { pieceVariant } from '../../src/domain/hardware/piece-variants';
+import { makePiece } from '../../src/domain/make/make-parts';
+import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
+import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { hardwareDisplay } from '../../src/presentation/make/make-panel-tabs';
+import { liveCheck, PASSES, passes, sceneWith } from './live-check-fixtures';
+
+/** B32 with joinery installed (own file: it installs a catalog for the whole process). joinery's pieces stand on its own
+ * Sockel 120 legs (100–150 mm), so a plinth of 16 cm, inside joinery's own 10–16, cannot be built: the evaluation, the
+ * gate and the release all say so, naming the leg. */
+const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
+installCatalog({ business: 'joinery', profile, assets: '/businesses/joinery/' });
+
+const wardrobeAt = (plinthHeight: number, changes: object = {}) => sceneWith(commands => {
+  const added = commands.addCabinet();
+  assert.ok(added);
+  Object.assign(added.state, { w: 200, h: 230, plinthHeight, ...changes });
+  assert.equal(pieceMethods(added.state).base, 'legs');
+  assert.equal(pieceVariant(added.state, LEG_ENTRY).name, 'Sockel 120');
+}).input();
+
+const sixteen = (mark: string) => `${mark} Plinth height 16 cm cannot be built on Sockel 120 (10–15 cm; 0 for none)`;
+
+function assertBlocked(check: ReturnType<typeof liveCheck>, mark: string) {
+  assert.deepEqual(check.blockers, [`manufacturing:method-limit:${mark}:plinthHeight`]);
+  assert.deepEqual(check.titles, [sixteen(mark)]);
+  assert.equal(check.gate, false);
+  assert.equal(check.ready, false);
+  assert.deepEqual(check.release, [sixteen(mark)], 'BLOCKING on the check sheet');
+}
+
+test('joinery · a 200 × 230 wardrobe on Sockel 120 at 16 cm is blocked in all three, naming the leg', () => {
+  assertBlocked(liveCheck(wardrobeAt(16), 1), 'W1');
+});
+
+test('joinery · the same wardrobe at 12 cm passes all three', () => {
+  assert.deepEqual(passes(liveCheck(wardrobeAt(12), 1)), PASSES);
+});
+
+test('joinery · a base unit at 16 cm is blocked the same way', () => {
+  const { input } = sceneWith(commands => {
+    const added = commands.addKitchenUnit('base');
+    assert.ok(added);
+    added.state.plinthHeight = 16;
+  });
+  const mark = liveCheck(input(), 1).blockers[0]?.split(':')[2] ?? '';
+  assertBlocked(liveCheck(input(), 1), mark);
+});
+
+test('joinery · a run of three base units at 12 cm passes all three', () => {
+  const { input } = sceneWith(commands => {
+    for (let i = 0; i < 3; i++) {
+      const added = commands.addKitchenUnit('base');
+      assert.ok(added);
+      added.state.plinthHeight = 12;
+    }
+  });
+  for (const piece of [1, 2, 3]) assert.deepEqual(passes(liveCheck(input(), piece)), PASSES, `piece ${piece}`);
+});
+
+test('joinery · a wardrobe with hinged doors passes the release with no list finding, and Make buys joinery\'s hinge and leg', () => {
+  // Two bays of hinged doors in joinery's own Shaker 80/8, in a decor it is made in: one 200 cm bay would hang two 998 mm
+  // leaves, too wide for any hinge (leaf-width, rightly).
+  const input = wardrobeAt(12, { doors: 'hinged', n: 2, wt: [1, 1] });
+  const design = input.pieces[0]!.design;
+  design.fronts = { ...design.fronts, style: 'b:joinery:shaker-80' };
+  design.materials = { ...design.materials!, frontDecorId: 'egger-u702-st9' };
+  const doors = makePiece(input, 1)!.parts.filter(part => part.stock === 'door');
+  assert.ok(doors.length && doors.every(part => part.name === 'Door, Shaker 80/8'), 'joinery\'s doors are styled: ' + doors.map(part => part.name).join(', '));
+  assert.deepEqual(validateForManufacture(input).findings.filter(f => f.id.startsWith('list:')), [], 'joinery\'s styled fronts are counted as the cutting list names them');
+  assert.deepEqual(passes(liveCheck(input, 1)), PASSES);
+  const bought = makePiece(input, 1)!.buy.map(line => hardwareDisplay(line).name);
+  assert.ok(bought.includes('Atelier 110° · ADB-H110'), JSON.stringify(bought));
+  assert.ok(bought.includes('Sockel 120 · SK120'), JSON.stringify(bought));
+});

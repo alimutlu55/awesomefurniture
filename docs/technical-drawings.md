@@ -108,13 +108,20 @@ model independently of the drawing code. Blocking (critical) findings:
 - two pieces in the same place (touching is allowed), a piece taller than its room, a size that is not a real length;
 - a board with no real cutting size or reaching outside its piece; bays and boards not adding up exactly to the outer
   width; fittings that intersect or reach above their section's top;
-- the cutting list disagreeing with the model, part by part, or two pieces sharing a mark;
-- annotations the sheet layout could not place clear of the drawing.
+- the cutting list disagreeing with the model, part by part (both count Make's parts by their names, so a styled front is
+  `Door, Shaker 65/6` on both sides), or two pieces sharing a mark;
+- annotations the sheet layout could not place clear of the drawing;
+- every other blocker the assembly gate holds (B32): `engineBlockers` (`domain/engine/release-blockers.ts`) gives the
+  blocking findings of every rule pack but `manufacturing` (drilling that cannot be made, a piece Make cannot build), and
+  `releaseDrawings` passes them in with the annotation findings. No set is issued for a piece the gate refuses.
 
 Engineering rules (what a sound model must still meet to be built) live one per module in
 `domain/drawings/manufacturing-rules/` and are listed in its `RULES`; they run after the checks above. Their findings
 also carry the `limit` and the `measured` value (mm), the part they are `at` (piece mark and board index) and a short
-`fix`.
+`fix`. `methodLimits` (`method-limits.ts`, B32) checks a piece's saved settings against what its methods and hardware can
+build (`methodLimitBreach`, the profile check's own rule and text): "W1 Plinth height 16 cm cannot be built on Sockel 120
+(10–15 cm; 0 for none)". It has no `limit` or `measured`, since the value is in the parameter's own unit; `off` (0, no
+plinth) is never reported, and a business's own ranges are not checked here (they bind edits, not saved designs).
 
 A piece running past the end of its wall is a review finding. The set is made against one model revision (a
 fingerprint of the model, printed in every title block); saving a set made from an older revision makes it again.

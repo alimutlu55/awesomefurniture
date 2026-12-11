@@ -15,14 +15,13 @@ import type { ResolvedParameter, ResolvedParameters } from './parameters-section
 import { presetStartingSize, presetStorageStartingSize, presetStorageStartingValues } from './starting-values';
 import { applyDefaults, type StampCatalog } from './stamp-defaults';
 import { stampMethods, type ResolvedMethods } from '../construction/methods-section';
-import { methodLimitsFor, pieceMethods, type VariantOf } from '../construction/piece-methods';
+import { pieceMethods, type VariantOf } from '../construction/piece-methods';
 import { HARDWARE_PIECES_SLOT, hardwareCollectionKey } from '../hardware/hardware-collections';
 import { hardware } from '../hardware/hardware-registry';
 import type { HardwareVariantSpec } from '../hardware/hardware-types';
 import { pieceVariant, withHardwareVariant } from '../hardware/piece-variants';
 import type { EditorDesign } from '../wardrobe/editor-design';
-import { isOff } from '../construction/parameter-limits';
-import { allows, limitEnds, limitText, type ParameterLimit } from '../construction/parameter-limit';
+import { methodLimitBreach } from '../construction/parameter-limits';
 import { defaultMaterials } from '../materials/configured-materials';
 import { presetDesign } from '../wardrobe/default-design';
 import { fittingLimitOf, fittingOffered, offeredFittings } from '../wardrobe/fitting-offer';
@@ -321,13 +320,9 @@ export const parameterDefaultsBuildOnMethods: CatalogCheck = ({ parameters, coll
     const piece = withDefaultHardware(stamped, collections, module.key, registries);
     return known.list.flatMap(({ key, parameter }) => {
       const value = known.get(key).defaultFor(module.key);
-      if (value === undefined || !parameter.appliesTo(piece) || isOff(parameter, value)) return [];
-      const limit = methodLimitsFor(piece, parameter, registries.methods, variantOf).find(found => !allows(rangeOf(found.limit), value));
-      if (!limit) return [];
-      const { min, max } = limitEnds(limit.limit), { unit } = parameter;
-      const ends = limit.limit.kind === 'list' ? limitText(limit.limit, unit) : max === Infinity ? `${min} ${unit} or more` : `${min}–${max} ${unit}`;
-      const none = parameter.off === undefined ? '' : `; ${parameter.off} for none`;
-      return [{ path: `parameters.${key}.defaults.${module.key}`, message: `${value} ${unit} cannot be built on ${limit.label} (${ends}${none})` }];
+      if (value === undefined || !parameter.appliesTo(piece)) return [];
+      const breach = methodLimitBreach(piece, parameter, value, registries.methods, variantOf);
+      return breach ? [{ path: `parameters.${key}.defaults.${module.key}`, message: breach.text }] : [];
     });
   });
 };
@@ -354,10 +349,6 @@ function profileVariantOf(collections: ResolvedCollections | undefined): Variant
     return (item as HardwareVariantSpec | undefined) ?? pieceVariant(design, entry);
   };
 }
-
-/** A method's limit as it bounds a value: a range as it is, a list by its lowest and highest (`rangeForParameter`'s rule). */
-const rangeOf = (limit: ParameterLimit): ParameterLimit =>
-  limit.kind === 'range' ? limit : { kind: 'range', ...limitEnds(limit), step: 1 };
 
 /** Every catalog-wide check, in the order its problems are reported. */
 export const CATALOG_CHECKS: readonly CatalogCheck[] = [

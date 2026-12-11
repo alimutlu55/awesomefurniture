@@ -950,6 +950,18 @@ the profile itself, so a default of 16 cm for wardrobes is refused at `parameter
 cannot be built on Sockel 120 (10–15 cm; 0 for none)". A plinth saved outside the leg's range opens as it is (D3); only
 new values are refused.
 
+### The live check under a studio
+
+The live check (D6) is the engine's evaluation, the assembly gate and the drawing release, and all three read each piece
+as the installed catalog builds it: its methods, its own hardware and its own fronts (B32). A saved setting the piece's
+methods or hardware cannot build is the critical finding `method-limit:<mark>:<key>` (the `methodLimits` manufacturing
+rule, the profile check's `methodLimitBreach` text): a joinery wardrobe saved at 16 cm on Sockel 120 is blocked in all
+three with "W1 Plinth height 16 cm cannot be built on Sockel 120 (10–15 cm; 0 for none)", and keeps its value (D3). A
+value outside the business's own range but inside what the method and hardware build (a joinery 9 cm plinth on a plinth
+frame) is not a finding: the business's limit binds edits only. The release also fails closed on every blocker the gate
+holds (drilling, buildability), and an own front style's parts (`Door, Shaker 80/8`) are counted as the cutting list
+names them. `live-check-joinery`, `live-check-kitchen-studio` and `live-check-minimal.test.ts` prove it per fixture.
+
 ## The studio by address
 
 A business's studio is selected by the request host through `BusinessDirectory` (`src/application/business/business-directory.ts`). B35 provides the file adapter (`src/infrastructure/business/file-business-directory.ts`); B38 swaps in the database adapter behind the same port.
