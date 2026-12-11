@@ -11,62 +11,12 @@
  *
  * Numbers are whole millimetres (`…Mm`) or degrees (`…Deg`); a leaf's size is in centimetres, as door geometry is.
  */
-import type { ChoiceFieldDescriptor, NumberFieldDescriptor } from '../construction/field-descriptors';
 import { shareMillimetres } from '../geometry/millimetres';
+import { REMAINDERS, RHYTHMS, choice, frameFits, framed, frontChoice, frontNumber, mm, proud, type FrontGeometryDef, type FrontLeaf,
+  type FrontNumbers, type OverlayHang } from './front-geometry-fields';
 
-/** A style's numbers: its geometry's number fields and choices, by field key. */
-export type FrontNumbers = Readonly<Record<string, number | string>>;
-
-/** The leaf a front is made for: its size in cm, and whether it is a plain rectangle (no sloped top). */
-export interface FrontLeaf {
-  readonly width: number;
-  readonly height: number;
-  readonly rectangular: boolean;
-}
-
-/** How an overlay hangs a leaf (front-styles.ts FrontOverlayDef): its share of the board's edge, and whether it is inset. */
-export interface OverlayHang { readonly cover: number; readonly inset: boolean }
-
-/** A choice a geometry's numbers need (an edge shape, a direction): a fixed list of platform geometry. */
-export type FrontChoiceField = ChoiceFieldDescriptor & { readonly from: { readonly options: readonly { readonly value: string; readonly label: string }[] } };
-export type FrontNumberField = NumberFieldDescriptor | FrontChoiceField;
-
-export interface FrontGeometryDef {
-  readonly key: string;
-  readonly name: string;
-  /** Its number fields with their platform limits, and the choices its numbers need. A style holds a value for each. */
-  readonly numbers: readonly FrontNumberField[];
-  /** Whether a leaf of this size and outline can be made in it. */
-  fits(leaf: FrontLeaf, numbers: FrontNumbers): boolean;
-  /** Whether it can hang with an overlay, from the overlay's own cover and inset. */
-  overlays(overlay: OverlayHang, numbers: FrontNumbers): boolean;
-  /** The front is its own grip: no handle anywhere. */
-  readonly grips: boolean;
-  /** The short numbers Make prints after the style's name (`80/8`); empty when it has none worth printing. */
-  label(numbers: FrontNumbers): string;
-  /** How every front is made, in words for a picture prompt. */
-  describe(numbers: FrontNumbers): string;
-  /** It holds an infill material (glass, mirror, cane) in a frame. */
-  readonly infill: boolean;
-}
-
-/** A number of a style's numbers (the style is checked against its geometry's fields, so it is there). */
-export const frontNumber = (numbers: FrontNumbers, key: string): number => Number(numbers[key]);
-/** A choice of a style's numbers. */
-export const frontChoice = (numbers: FrontNumbers, key: string): string => String(numbers[key]);
-
-const mm = (key: string, label: string, min: number, max: number, help: string): NumberFieldDescriptor =>
-  ({ kind: 'number', key, label, unit: 'mm', min, max, step: 1, help });
-const choice = (key: string, label: string, options: readonly (readonly [string, string])[], help: string): FrontChoiceField =>
-  ({ kind: 'choice', key, label, help, from: { options: options.map(([value, text]) => ({ value, label: text })) } });
-
-/** Framed geometries hang full or inset: a frame cannot share a board's edge with the next leaf. */
-const framed = (overlay: OverlayHang) => !(overlay.cover > 0 && overlay.cover < 1);
-/** An edge detail must stand proud of the carcass: it cannot hang inset. */
-const proud = (overlay: OverlayHang) => !overlay.inset;
-
-/** A frame of `stile` and `rail` (cm) fits a leaf with room for a panel inside it. */
-const frameFits = (leaf: FrontLeaf, stileCm: number, railCm: number) => leaf.width > 2 * stileCm + 4 && leaf.height > 2 * railCm + 4;
+export { REMAINDERS, RHYTHMS, frontChoice, frontNumber } from './front-geometry-fields';
+export type { FrontChoiceField, FrontGeometryDef, FrontLeaf, FrontNumberField, FrontNumbers, OverlayHang } from './front-geometry-fields';
 
 export const FRONT_GEOMETRIES = [
   {
@@ -153,12 +103,6 @@ export function frontLeafOf(outline: readonly { readonly x: number; readonly y: 
   return { width: Math.max(...xs) - Math.min(...xs), height: top - Math.min(...ys),
     rectangular: outline.length === 4 && outline.filter(p => Math.abs(p.y - top) < .01).length >= 2 };
 }
-
-/** Where the millimetres a run of repeated things leaves over go: split between its two ends (the run is centred), into
- * its centre element, or all at its start. */
-export const REMAINDERS = ['ends', 'centre', 'start'] as const;
-/** A run measured on its own leaf, or one rhythm measured from the piece's left edge across a row's leaves. */
-export const RHYTHMS = ['leaf', 'row'] as const;
 
 export interface RunDivision {
   /** Each element's width (a slat, a groove). */

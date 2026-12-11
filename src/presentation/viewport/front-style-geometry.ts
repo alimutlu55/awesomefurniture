@@ -1,32 +1,10 @@
 import * as THREE from 'three';
 import { BufferGeometryUtils } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { frontChoice, frontNumber, type FrontGeometryKey, type FrontNumbers } from '../../domain/wardrobe/front-geometries';
+import { frontChoice, frontNumber, type FrontGeometryKey } from '../../domain/wardrobe/front-geometries';
 import type { FrontStyleDef } from '../../domain/wardrobe/front-styles';
 import type { Point2 } from './frame-geometry';
+import { inset, NO_LINES, shape, slab, type FrontBuilder, type Lines } from './front-parts-3d';
 import { boardSeed, boardUVs } from './board-geometry';
-
-/** The outline brought in by `x` at its sides and `y` at its bottom and top: a frame's inner edge, or a moulding's. */
-function inset(points: readonly Point2[], x: number, y: number): THREE.Vector2[] {
-  const xs = points.map(p => p.x), ys = points.map(p => p.y), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-  return points.map(p => new THREE.Vector2(p.x < cx ? p.x + x : p.x - x, p.y < cy ? p.y + y : p.y - y));
-}
-const shape = (points: readonly THREE.Vector2[]) => new THREE.Shape([...points]);
-/** An extrusion `depth` deep from `z` to `z + depth`, without the groups that would make it more than one draw. */
-function slab(s: THREE.Shape, depth: number, z: number, bevel?: { size: number; thickness: number; segments?: number }) {
-  const g = new THREE.ExtrudeGeometry(s, bevel ? { depth, bevelEnabled: true, bevelSize: bevel.size, bevelThickness: bevel.thickness, bevelSegments: bevel.segments ?? 4, curveSegments: 4 }
-    : { depth, bevelEnabled: false });
-  g.translate(0, 0, z); g.clearGroups();
-  return g;
-}
-
-type Lines = { loops: THREE.Vector2[][]; runs: THREE.Vector2[][] };
-const NO_LINES: Lines = { loops: [], runs: [] };
-/** One geometry's 3D: its parts on a leaf of this outline, `t` thick and centred on z = 0 (null: drawn as a plain slab),
- * and its shadow lines. The leaf is one the style fits (front-geometries.ts `fittedStyle` decided). */
-interface FrontBuilder {
-  parts(outline: readonly Point2[], t: number, n: FrontNumbers): THREE.BufferGeometry[] | null;
-  lines(outline: readonly Point2[], n: FrontNumbers): Lines;
-}
 
 /** A face edge rounded (R2) or chamfered: the bevel grows the inset outline back out to the leaf's own. */
 const EDGE_BEVEL: Readonly<Record<string, { size: number; segments: number }>> = { r2: { size: .2, segments: 4 }, chamfer: { size: .2, segments: 1 } };
