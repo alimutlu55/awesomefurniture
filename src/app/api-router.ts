@@ -6,17 +6,21 @@ import { createAccountRuntime, handleAccount, type AccountEnvironment } from '..
 import { safeError } from '../infrastructure/http/safe-error';
 import { createAnalyticsRuntime, pruneAnalytics, serverAnalyticsFor, type AnalyticsEnvironment } from '../infrastructure/analytics/analytics-store';
 import { handleAnalytics } from '../infrastructure/analytics/analytics-http';
+import type { RequestBusiness } from '../application/business/business-directory';
 
 export interface ApiEnvironment extends ImageServiceEnvironment, CreditEnvironment, AccountEnvironment, AnalyticsEnvironment {}
 
-interface ApiOptions {
+export interface ApiOptions {
+  /** The request's business (B90): its host's entry and that entry's catalog. Required: the API never falls back to
+   * the platform's. */
+  business: RequestBusiness;
   allowTest?: boolean;
   /** The Worker's `context.waitUntil`: analytics written after the response is sent. */
   waitUntil?: ((promise: Promise<unknown>) => void) | undefined;
 }
 
 /** Every `/api/*` request, in the Worker and in the Vite dev server alike. Null for any other path. */
-export async function handleApi(request: Request, env: ApiEnvironment, { allowTest = false, waitUntil }: ApiOptions = {}): Promise<Response | null> {
+export async function handleApi(request: Request, env: ApiEnvironment, { allowTest = false, waitUntil }: ApiOptions): Promise<Response | null> {
   const url = new URL(request.url);
   if (!url.pathname.startsWith('/api/')) return null;
   if (url.pathname.startsWith('/api/account/')) return handleAccount(request, createAccountRuntime(env));

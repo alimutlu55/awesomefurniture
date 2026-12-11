@@ -2,11 +2,15 @@ import { Readable } from 'node:stream';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { loadEnv, type Plugin } from 'vite';
 import { handleApi, type ApiEnvironment } from '../src/app/api-router.ts';
+import { entryRoute } from '../src/infrastructure/business/entry-serving.ts';
+import { requestBusiness } from '../src/infrastructure/business/entry-catalog.ts';
+import { devSourceDirs, resolveDevBusinessHost } from './business-directory.ts';
 
 /** The same `/api` handlers run in Vite dev/preview and in the deployed Worker. Only server code reads these keys.
  * Without SUPABASE_SECRET_KEY, credits run in test mode: kept in memory, paid with a pretend checkout (docs/credits.md). */
 export function designImageDev(): Plugin {
   let environment: Omit<ApiEnvironment, 'AI_RATE_LIMITER'> = {};
+  let root = process.cwd();
   let windowEnd = 0, count = 0;
   const limiter = { async limit() {
     if (Date.now() > windowEnd) { count = 0; windowEnd = Date.now() + 60_000; }
@@ -18,6 +22,13 @@ export function designImageDev(): Plugin {
     const abort = () => { if (!res.writableEnded) controller.abort(); };
     res.on('close', abort);
     try {
+      // The host's entry, looked up as the dev middleware does (B89), and its catalog, as the Worker passes them (B90).
+      const { answer } = await resolveDevBusinessHost(req.headers.host ?? '', devSourceDirs(root));
+      const route = answer.kind === 'entry' ? entryRoute(new URL(req.url, 'http://local.test').pathname, answer.entry) : null;
+      if (answer.kind !== 'entry' || route?.kind !== 'guarded' || !route.api) {
+        res.statusCode = 404; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.end('Not found'); return;
+      }
+      const business = requestBusiness(answer.entry);
       const method = req.method ?? 'GET', headers = new Headers();
       for (const [key, value] of Object.entries(req.headers)) {
         if (value !== undefined) headers.set(key, Array.isArray(value) ? value.join(', ') : value);
@@ -25,7 +36,7 @@ export function designImageDev(): Plugin {
       const init: RequestInit & { duplex: 'half' } = { method, headers, signal: controller.signal, duplex: 'half' };
       if (method !== 'GET' && method !== 'HEAD') init.body = Readable.toWeb(req) as ReadableStream<Uint8Array>;
       const request = new Request(`http://${req.headers.host ?? 'localhost'}${req.url}`, init);
-      const result = await handleApi(request, { ...environment, AI_RATE_LIMITER: limiter }, { allowTest: true });
+      const result = await handleApi(request, { ...environment, AI_RATE_LIMITER: limiter }, { business, allowTest: true });
       if (!result) { next(); return; }
       res.statusCode = result.status;
       result.headers.forEach((value, key) => res.setHeader(key, value));
@@ -41,6 +52,7 @@ export function designImageDev(): Plugin {
   return {
     name: 'design-image-api',
     configResolved(config) {
+      root = config.root;
       const files = loadEnv(config.mode, config.envDir, ['GEMINI_', 'LOG_', 'AI_', 'CREDITS_', 'SUPABASE_', 'STRIPE_']);
       const read = (name: string) => process.env[name] || files[name];
       environment = {

@@ -1,4 +1,5 @@
 import type { FeatureKey } from '../../domain/features/feature-registry';
+import type { Catalog } from '../../domain/catalog/resolve-catalog';
 
 /** Pre-resolved branding emitted at build time so the Worker never parses a profile JSON. */
 export interface BusinessPageStudio {
@@ -16,6 +17,13 @@ export interface BusinessEntry {
   readonly studio: BusinessPageStudio;
   /** The published profile's JSON, as stored. */
   readonly profile: string;
+}
+
+/** The business a server request is for (B90): its host's entry and that entry's resolved catalog. Every `/api/*`
+ * handler is given it, never the active catalog (B06). */
+export interface RequestBusiness {
+  readonly entry: BusinessEntry;
+  readonly catalog: Catalog;
 }
 
 /** What a host is served from (B89): its directory entry, a suspended record's name, or nothing. */

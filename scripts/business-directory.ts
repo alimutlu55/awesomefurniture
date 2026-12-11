@@ -515,13 +515,19 @@ export interface BusinessDirectoryOptions {
   readonly marketingPaths: () => readonly string[];
 }
 
+/** The directories the dev and preview servers serve hosts from: furnidraw's own and the fixtures. `designImageDev()`
+ * resolves the API's host through them too (B90). */
+export function devSourceDirs(root: string): readonly string[] {
+  return [resolve(root, 'businesses'), resolve(root, 'tests/fixtures/businesses')];
+}
+
 export function businessDirectory({ marketingPaths }: BusinessDirectoryOptions): Plugin {
   let root = resolve('.');
   let output = resolve('dist');
   let command: 'build' | 'serve' = 'build';
   // The directories a page's entry is read from: the build's (fixtures only off main), and every one in dev.
   const sourceDirs = () => command === 'serve' || includeFixtureBusinesses()
-    ? [resolve(root, 'businesses'), resolve(root, 'tests/fixtures/businesses')]
+    ? devSourceDirs(root)
     : [resolve(root, 'businesses')];
   return {
     name: 'furnidraw-business-directory',
