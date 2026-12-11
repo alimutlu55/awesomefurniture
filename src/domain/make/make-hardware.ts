@@ -7,7 +7,6 @@ import { isKitchen } from '../furniture/furniture';
 import { installationKind, kitchenUnit } from '../kitchen/kitchen-units';
 import { resolveMaterials } from '../materials/configured-materials';
 import { getDecor } from '../materials/decor-catalog';
-import { boardMass, isPane, substrateOf } from '../materials/substrate';
 import {
   APPLIANCE_KIT_ENTRY, CABINET_HANGER_ENTRY, CARGO_MECHANISM_ENTRY, HANDLE_ENTRY,
   RAIL_ENTRY, RUNNER_ENTRY, SHELF_BRACKET_ENTRY,
@@ -25,6 +24,7 @@ import { doorFit } from '../wardrobe/door-layout';
 import { handleFittingSize, handlePlacement, resolveHandle, resolveLeafHandle } from '../wardrobe/handles';
 import { handleHeightOf } from '../wardrobe/front-values';
 import { boreIsClear } from './bore-clearance';
+import { clampedFront, frontDecorOf, frontKg } from './front-weight';
 import { completeDrawerHardware } from './drawer-installation';
 import { connectorStations, type Fitting, type Groove, type Hole } from './make-joints';
 import { heightsAt, thinAxis, type Vec3 } from './make-measures';
@@ -93,15 +93,6 @@ export const frontOf = (fronts: readonly Front[], b: Board) => fronts.find(f => 
 
 /** Hinges, runners, shelf pins and handles, with the holes each needs, and the rails, legs, hangers and wall brackets.
  * `drilled`: the holes the joints already have, which runner screws keep clear of. */
-/** A front board's decor: its own, else the piece's fronts'. */
-const frontDecorOf = (design: PlacedPiece['design'], b: Board) => b.decorId ?? resolveMaterials(design).frontDecorId;
-/** A front clamped at its edge, with nothing bored in it: a wardrobe door says so itself (door-layout.ts leafClamped);
- * another front is by its decor, a pane of glass or mirror (substrate.ts isPane). A mirror on a carrier board is bored. */
-const clampedFront = (design: PlacedPiece['design'], f: Front, b: Board) => f.glass ?? isPane(frontDecorOf(design, b));
-/** A front board's weight, kilograms (substrate.ts): what its hinges carry. */
-const frontKg = (design: PlacedPiece['design'], b: Board) =>
-  boardMass(substrateOf(frontDecorOf(design, b), b.cut.thickness), b.cut.length * b.cut.width * b.cut.thickness);
-
 export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[], boards: readonly Board[], drilled: readonly Hole[] = []) {
   const { design } = piece, holes: Hole[] = [], fittings: Fitting[] = [], h = design.h, kitchen = isKitchen(design);
   const { fronts, inside } = piecefronts(design, cornerFaceWidths(piece, pieces)), handle = resolveHandle(resolveMaterials(design));
