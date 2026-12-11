@@ -310,7 +310,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B20 | Front styles: real geometry from their numbers | 3 | B18, B68, B69 | L | Done (in `feature/business-studios`, 2026-12-11) |
-| B82 | Own finishes, material families and glass | 3 | B20 | M | — |
+| B82 | Own finishes, material families and glass | 3 | B20 | M | Handoff ready |
 | B83 | Sliding-door choices become collections | 3 | B20 | S | — |
 | B84 | One own material, several stock thicknesses | 3 | B19 | S | Done (in `feature/business-studios`, 2026-12-11) |
 | B21 | Hardware: own hinges and handles | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
@@ -2629,7 +2629,8 @@ embossed surfaces (these are materials); a face frame (part of the carcass, not 
 
 ### B82 Own finishes, material families and glass
 
-**Size** M · **Depends on** B20 (split from B20 by the orchestrator, 2026-12-11)
+**Size** M · **Depends on** B20 (split from B20 by the orchestrator, 2026-12-11) · Handoff: `docs/handoffs/B82-own-finishes.md`
+(traced at `090ad2d6`; its Decisions settle the four questions below)
 
 **What exists.**
 - `HANDLE_FINISHES_COLLECTION` and `ACCESSORY_FINISHES_COLLECTION` exist (`material-collections.ts:96,104`), with no
@@ -2675,7 +2676,8 @@ embossed surfaces (these are materials); a face frame (part of the carcass, not 
 **What exists.** `SLIDING_SYSTEMS_COLLECTION` (`front-collections.ts:66`) covers the track systems, with no slot ("no
 slot until B21 decides"). `SLIDING_CARRIAGES` (`sliding-doors.ts:89`), `SLIDING_LEAF_BUILDS` (`:95`) and
 `PANEL_LAYOUTS` (`:250`) are separate constant lists. They are read by `sliding-doors-panel.ts:66,68,73,155` and
-`sliding-commands.ts:92`. The closed lists left are `build` and `carriage` in `fronts-schema.ts:25-26`.
+`sliding-commands.ts:92`. The closed lists left are `build` and `carriage` in `fronts-schema.ts:25-26`. B82 moves the
+panel's pull colour (`sliding-doors-panel.ts:169`) to `findHandleFinish`; re-trace the panel after B82 merges.
 
 **Do.** Carriages, leaf builds and panel layouts become collections, so a business without aluminium frames does not
 offer them. The panel shows only offered items. Commands refuse an item that is not offered (B68's check). Saved
