@@ -224,21 +224,22 @@ test('Worker routes business, suspended, unknown and platform hosts according to
     assert.doesNotMatch(closedHtml, /FurniDraw/i);
 
     // 3. Unknown hosts get 404 (never the public app).
-    for (const host of ['unknown.studio.furnidraw.com', 'furnidraw.localhost', 'a.joinery.studio.furnidraw.com', 'other.example.com']) {
+    for (const host of ['unknown.studio.furnidraw.com', 'furnidraw.localhost', 'furnidraw.studio.furnidraw.com', 'a.joinery.studio.furnidraw.com', 'other.example.com']) {
       const res = await worker.fetch(new Request(`https://${host}/`), env);
       assert.equal(res.status, 404, host);
     }
 
-    // 4. Platform host is unchanged (same status, body and headers) and blocks internal business paths.
-    for (const path of ['/', '/editor/', '/guides/', '/manifest.json', '/robots.txt']) {
-      const req = new Request(`https://furnidraw.com${path}`);
+    // 4. furnidraw's hosts (its own and the development hosts) serve the built files as they are, with CSP reporting, and
+    // block internal business paths.
+    for (const path of ['/', '/editor/', '/guides/', '/manifest.json', '/robots.txt']) for (const host of ['furnidraw.com', 'www.furnidraw.com', 'preview.furnidraw.workers.dev', 'localhost:5173']) {
+      const req = new Request(`https://${host}${path}`);
       const expected = withSecurityHeaders(await env.ASSETS.fetch(req));
       const actual = await worker.fetch(req, env);
-      assert.equal(actual.status, expected.status, `platform ${path} status`);
-      assert.equal(await actual.text(), await expected.text(), `platform ${path} body`);
-      assert.equal(actual.headers.get('Content-Type'), expected.headers.get('Content-Type'), `platform ${path} content-type`);
-      assert.equal(actual.headers.get('Content-Security-Policy'), expected.headers.get('Content-Security-Policy'), `platform ${path} CSP`);
-      assert.ok((actual.headers.get('Content-Security-Policy-Report-Only') ?? '').includes('report-uri /api/security/csp-report'), `platform ${path} keeps CSP reporting`);
+      assert.equal(actual.status, expected.status, `${host}${path} status`);
+      assert.equal(await actual.text(), await expected.text(), `${host}${path} body`);
+      assert.equal(actual.headers.get('Content-Type'), expected.headers.get('Content-Type'), `${host}${path} content-type`);
+      assert.equal(actual.headers.get('Content-Security-Policy'), expected.headers.get('Content-Security-Policy'), `${host}${path} CSP`);
+      assert.ok((actual.headers.get('Content-Security-Policy-Report-Only') ?? '').includes('report-uri /api/security/csp-report'), `${host}${path} keeps CSP reporting`);
     }
     assert.equal((await worker.fetch(new Request('https://furnidraw.com/_businesses/index.json'), env)).status, 404);
     assert.equal((await worker.fetch(new Request('https://furnidraw.com/business-assets/studio/atelier-du-bois.png'), env)).status, 404);
@@ -279,5 +280,84 @@ test('Worker routes business, suspended, unknown and platform hosts according to
     assert.equal((await opaqueManifest.json() as { name: string }).name, 'Opaque $$ Studio');
   } finally {
     rmSync(out, { recursive: true, force: true });
+  }
+});
+
+/** The fake env over a hand-made index: each record's profile is a small studio, nothing else in `_businesses/`. */
+function handMadeEnv(records: readonly object[], development?: object): WorkerEnvironment {
+  const env = createFakeEnv(join(tmpdir(), 'furnidraw-worker-no-businesses'));
+  return {
+    ...env,
+    ASSETS: {
+      async fetch(request: Request): Promise<Response> {
+        const path = new URL(request.url).pathname;
+        if (path === '/_businesses/index.json') return Response.json({ businesses: records, ...(development ? { development } : {}) });
+        const profile = path.match(/^\/_businesses\/([a-z0-9-]+)\/profile\.json$/);
+        if (profile) return Response.json({ schemaVersion: 1, studio: { name: `Studio ${profile[1]}` } });
+        return env.ASSETS.fetch(request);
+      },
+    },
+  };
+}
+const record = (id: string, agreement: readonly string[], hosts: readonly string[] = []) => ({
+  id, status: 'active', name: `Studio ${id}`, agreement, profile: `${id}/profile.json`, assets: `${id}/assets/`, studio: { name: `Studio ${id}` }, hosts,
+});
+
+test('served by agreement, not by id: account gives /api/* and CSP reporting, marketing-site the built pages (B89)', async () => {
+  const env = handMadeEnv([
+    record('accounts', ['studio', 'account']),
+    record('site', ['studio', 'marketing-site'], ['site.example']),
+  ]);
+
+  // An entry that agrees account but not marketing-site: /api/* is served, the CSP reports, the editor page is rewritten.
+  const page = await worker.fetch(new Request('https://accounts.studio.furnidraw.com/'), env);
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /<title>Studio accounts<\/title>/);
+  assert.deepEqual(pageEntries(html).map(e => e.id), ['accounts']);
+  assert.ok((page.headers.get('Content-Security-Policy-Report-Only') ?? '').includes('report-uri /api/security/csp-report'));
+  const report = await worker.fetch(new Request('https://accounts.studio.furnidraw.com/api/security/csp-report'), env);
+  assert.equal(report.status, 405, 'the CSP report endpoint answers: /api/* reaches the API');
+  const missing = await worker.fetch(new Request('https://accounts.studio.furnidraw.com/api/missing'), env);
+  assert.equal(missing.status, 404);
+  assert.notEqual(await missing.text(), 'Not found', 'an unknown API route is the API\'s own answer');
+  assert.equal((await worker.fetch(new Request('https://accounts.studio.furnidraw.com/guides/'), env)).status, 404);
+  assert.equal((await worker.fetch(new Request('https://accounts.studio.furnidraw.com/llms.txt'), env)).status, 404);
+  assert.equal(await (await worker.fetch(new Request('https://accounts.studio.furnidraw.com/robots.txt'), env)).text(), 'User-agent: *\nDisallow: /\n');
+
+  // An entry that agrees marketing-site but not account: the built pages, and /api/* answers 404 without CSP reporting.
+  for (const path of ['/', '/guides/', '/robots.txt', '/manifest.json']) {
+    const req = new Request(`https://site.example${path}`);
+    const actual = await worker.fetch(req, env);
+    const expected = await env.ASSETS.fetch(req);
+    assert.equal(actual.status, expected.status, path);
+    assert.equal(await actual.text(), await expected.text(), `${path} is the built file`);
+    assert.ok(!(actual.headers.get('Content-Security-Policy-Report-Only') ?? '').includes('report-uri'), `${path}: no CSP reporting`);
+  }
+  for (const path of ['/api/credits', '/api/security/csp-report', '/api']) {
+    const res = await worker.fetch(new Request(`https://site.example${path}`), env);
+    assert.equal(res.status, 404, path);
+    assert.equal(await res.text(), 'Not found', path);
+  }
+  assert.equal((await worker.fetch(new Request('https://site.example/_businesses/index.json'), env)).status, 404);
+
+  // A record with hosts is not served on its label.
+  for (const host of ['site.studio.furnidraw.com', 'site.localhost:5173']) {
+    assert.equal((await worker.fetch(new Request(`https://${host}/`), env)).status, 404, host);
+  }
+  // Without a development mapping no development host is served.
+  for (const host of ['localhost:5173', 'preview.site.workers.dev']) {
+    assert.equal((await worker.fetch(new Request(`https://${host}/`), env)).status, 404, host);
+  }
+});
+
+test('a missing index answers 404 on furnidraw.com and every other host (B89, fail closed)', async () => {
+  const env = createFakeEnv(join(tmpdir(), 'furnidraw-worker-no-businesses'));
+  for (const host of ['furnidraw.com', 'www.furnidraw.com', 'localhost:5173', 'joinery.studio.furnidraw.com']) {
+    for (const path of ['/', '/editor/', '/api/missing', '/robots.txt']) {
+      const res = await worker.fetch(new Request(`https://${host}${path}`), env);
+      assert.equal(res.status, 404, `${host}${path}`);
+      assert.equal(await res.text(), 'Not found', `${host}${path}`);
+    }
   }
 });

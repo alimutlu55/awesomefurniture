@@ -2,11 +2,13 @@ import { handleApi, sweepCredits, type ApiEnvironment } from './api-router';
 import { withSecurityHeaders } from '../infrastructure/http/security-headers';
 import { protectRequest, type RequestLimiter } from '../infrastructure/http/request-security';
 import { safeError } from '../infrastructure/http/safe-error';
+import { createFileBusinessDirectory } from '../infrastructure/business/file-business-directory';
 import {
-  BUSINESS_ASSETS_PREFIX,
-  businessAssetRelativePath,
-  createFileBusinessDirectory,
-} from '../infrastructure/business/file-business-directory';
+  BUSINESS_INTERNAL_PREFIX,
+  entryReportsCsp,
+  entryRoute,
+  ROBOTS_DISALLOW,
+} from '../infrastructure/business/entry-serving';
 import {
   businessEditorPage,
   businessManifest,
@@ -20,20 +22,10 @@ export interface WorkerEnvironment extends ApiEnvironment {
   BUSINESS_BASE_DOMAIN?: string;
 }
 
-const BUSINESS_INTERNAL_PREFIX = '/_businesses';
-const ROBOTS_DISALLOW = 'User-agent: *\nDisallow: /\n';
-
 const notFound = () => new Response('Not found', {
   status: 404,
   headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
 });
-
-function isInternalBusinessPath(pathname: string): boolean {
-  return pathname === BUSINESS_INTERNAL_PREFIX
-    || pathname.startsWith(`${BUSINESS_INTERNAL_PREFIX}/`)
-    || pathname === '/business-assets'
-    || pathname.startsWith(BUSINESS_ASSETS_PREFIX);
-}
 
 async function fetchAssetText(env: WorkerEnvironment, origin: string, assetPath: string): Promise<string | null> {
   const res = await env.ASSETS.fetch(new Request(new URL(assetPath, origin)));
@@ -56,61 +48,64 @@ function directoryFor(env: WorkerEnvironment, origin: string): BusinessDirectory
   return directory;
 }
 
-async function handleBusinessRequest(
+/** Answers a request on any entry's host (B89): the route is `entryRoute`'s, read from the entry's agreement. */
+async function serveEntry(
   request: Request,
   env: WorkerEnvironment,
-  business: BusinessEntry,
+  entry: BusinessEntry,
+  waitUntil: ((promise: Promise<unknown>) => void) | undefined,
 ): Promise<Response> {
   const url = new URL(request.url);
-  const path = url.pathname;
+  const route = entryRoute(url.pathname, entry);
+  if (route.kind === 'not-found') return notFound();
 
-  if (path === '/api' || path.startsWith('/api/')) return notFound();
-  if (path === BUSINESS_INTERNAL_PREFIX || path.startsWith(`${BUSINESS_INTERNAL_PREFIX}/`)) return notFound();
-  if (path === '/llms.txt' || path === '/sitemap.xml') return notFound();
-
-  const guarded = await protectRequest(request, env.API_RATE_LIMITER);
-  if (guarded) return guarded;
-
-  if (path === '/robots.txt') {
-    return new Response(ROBOTS_DISALLOW, {
-      status: 200,
-      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-    });
-  }
-
-  if (path === '/manifest.json') {
-    const raw = await fetchAssetText(env, url.origin, '/manifest.json');
-    if (raw === null) return notFound();
-    return new Response(businessManifest(raw, business.studio), {
-      status: 200,
-      headers: { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-store' },
-    });
-  }
-
-  if (path.startsWith(BUSINESS_ASSETS_PREFIX)) {
-    const rel = businessAssetRelativePath(path);
-    if (!rel) return notFound();
-    const assetUrl = new URL(`${BUSINESS_INTERNAL_PREFIX}/${business.id}/assets/${rel}`, url.origin);
+  if (route.kind === 'entry-asset') {
+    const assetUrl = new URL(`${BUSINESS_INTERNAL_PREFIX}/${route.file}`, url.origin);
     const res = await env.ASSETS.fetch(new Request(assetUrl, { method: request.method }));
     return res.ok ? res : notFound();
   }
 
-  if (path === '/' || path === '/editor' || path === '/editor/' || path === '/editor.html') {
-    // Under Cloudflare html_handling: "auto-trailing-slash", /editor/ is the canonical 200 path
-    // (/editor/index.html and /editor.html both redirect to /editor/).
-    const rawHtml = await fetchAssetText(env, url.origin, '/editor/');
-    if (rawHtml === null) return notFound();
-    return new Response(businessEditorPage(rawHtml, business.studio, business), {
-      status: 200,
-      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
-    });
+  const guarded = await protectRequest(request, env.API_RATE_LIMITER);
+  if (guarded) return guarded;
+  if (route.api) {
+    const api = await handleApi(request, env, { waitUntil });
+    if (api) return api;
   }
 
-  // Non-HTML static assets (textures, icons, chunks) pass through; marketing HTML pages do not exist here.
-  const assetResponse = await env.ASSETS.fetch(request);
-  const contentType = assetResponse.headers.get('Content-Type') ?? '';
-  if (contentType.toLowerCase().includes('text/html')) return notFound();
-  return assetResponse;
+  switch (route.page) {
+    case 'built':
+      return env.ASSETS.fetch(request);
+    case 'robots-disallow':
+      return new Response(ROBOTS_DISALLOW, {
+        status: 200,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      });
+    case 'manifest': {
+      const raw = await fetchAssetText(env, url.origin, '/manifest.json');
+      if (raw === null) return notFound();
+      return new Response(businessManifest(raw, entry.studio), {
+        status: 200,
+        headers: { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-store' },
+      });
+    }
+    case 'editor-page': {
+      // Under Cloudflare html_handling: "auto-trailing-slash", /editor/ is the canonical 200 path
+      // (/editor/index.html and /editor.html both redirect to /editor/).
+      const rawHtml = await fetchAssetText(env, url.origin, '/editor/');
+      if (rawHtml === null) return notFound();
+      return new Response(businessEditorPage(rawHtml, entry.studio, entry), {
+        status: 200,
+        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+      });
+    }
+    case 'static': {
+      // Non-HTML static assets (textures, icons, chunks) pass through; the marketing pages are not this entry's.
+      const assetResponse = await env.ASSETS.fetch(request);
+      const contentType = assetResponse.headers.get('Content-Type') ?? '';
+      if (contentType.toLowerCase().includes('text/html')) return notFound();
+      return assetResponse;
+    }
+  }
 }
 
 export default {
@@ -128,17 +123,11 @@ export default {
           status: 503,
           headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
         });
-      } else if (!answer.entry.agreement.includes('marketing-site')) {
-        response = await handleBusinessRequest(request, env, answer.entry);
-      } else if (isInternalBusinessPath(url.pathname)) {
-        response = notFound();
       } else {
-        response = await protectRequest(request, env.API_RATE_LIMITER)
-          ?? await handleApi(request, env, { waitUntil: context ? promise => context.waitUntil(promise) : undefined })
-          ?? await env.ASSETS.fetch(request);
+        response = await serveEntry(request, env, answer.entry, context ? promise => context.waitUntil(promise) : undefined);
       }
 
-      return withSecurityHeaders(response, { reportCsp: answer.kind === 'entry' && answer.entry.agreement.includes('account') });
+      return withSecurityHeaders(response, { reportCsp: answer.kind === 'entry' && entryReportsCsp(answer.entry) });
     } catch (error) {
       const requestId = crypto.randomUUID();
       console.error(JSON.stringify({ event: 'worker_request_failed', requestId, error: safeError(error) }));
