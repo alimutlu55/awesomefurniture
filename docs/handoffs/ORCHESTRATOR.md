@@ -545,7 +545,7 @@ the owner in one line.
   the microwave and dishwasher.
 - **B26 merged** (2026-12-10, `a4b292016708c23e4847e32b4427b83a7d3fc7d4`, PR #91): the method registry kit; the platform registers no family yet, so the
   public app is unchanged. B28 adds the first family (base: plinth, legs).
-- **Next, in the Order of work:** B33 (handoff written; B33 split into B33, B80 and B81 by the orchestrator, 2026-12-10;
+- **Next, in the Order of work:** B33 (in progress; B33 split into B33, B80 and B81 by the orchestrator, 2026-12-10;
   its parallel pair B28 depends on B48, so B33 runs alone, decided by the orchestrator, 2026-12-10), B80, B81, B20, B48,
   B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

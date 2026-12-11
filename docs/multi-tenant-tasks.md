@@ -335,7 +335,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B31 | Carcass layout and drilling line | 4 | B27 | M | Conditional (after the call) |
 | B32 | The live check reads the piece | 4 | B26, B28, B48 | M | — |
 | B59 | Certification sweep and coverage | 4 | B32, B17, B55, B19–B24, B63, B29–B31, B48, B58 | M | Deferred |
-| B33 | Washing machine and tumble dryer | 5 Kitchen, laundry, dressing | B23, B24, B47 | M | Handoff ready |
+| B33 | Washing machine and tumble dryer | 5 Kitchen, laundry, dressing | B23, B24, B47 | M | In progress (worker `session_01AfDXViNFHWngCdkmUZxCPf`) |
 | B34 | ~~Dressings~~ | 5 | — | — | Merged into B33, then split out as B81 |
 | B80 | Laundry presets and the Laundry category | 5 | B33 | M | — |
 | B81 | Dressings: the category, presets and the walk-in start | 5 | B23, B24, B74 | M | — |
