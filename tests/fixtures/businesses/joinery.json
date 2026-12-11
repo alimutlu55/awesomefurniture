@@ -421,6 +421,23 @@
           ]
         }
       ]
+    },
+    "legs": {
+      "own": [
+        {
+          "id": "sockel-120",
+          "name": "Sockel 120",
+          "code": "SK120",
+          "supplier": "Joinery stock",
+          "boardMinMm": 18,
+          "boardMaxMm": 22
+        }
+      ],
+      "defaults": {
+        "pieces": {
+          "kitchen": "b:joinery:sockel-120"
+        }
+      }
     }
   },
   "features": {

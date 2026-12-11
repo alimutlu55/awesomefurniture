@@ -86,6 +86,9 @@
       "allow": [
         "kitchen"
       ]
+    },
+    "lift-fittings": {
+      "allow": []
     }
   },
   "features": {
