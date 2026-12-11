@@ -19,8 +19,8 @@ const makeAlone: MakeDesign = design =>
   makePiece({ pieces: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, design }] }, 1);
 
 /**
- * The certification hook (B26): a method is certified when every design of a kind its family applies to, built
- * with it, sets out with no critical finding. Builds each design alone as Make does (`makePiece`) and proves it
+ * The certification hook (B26): a method is certified when every design of a kind it applies to (its family's kinds,
+ * narrowed by its own `appliesTo`), built with it, sets out with no critical finding. Builds each design alone as Make does (`makePiece`) and proves it
  * (`verifyPiece`), whose every defect blocks the piece.
  *
  * A design that sets out no boards either way (a sink or hob top) is not a piece Make sets out, and is left out. One
@@ -32,8 +32,8 @@ export function certifyMethod(
   registry: MethodRegistry, family: string, method: string, designs: readonly EditorDesign[],
   make: MakeDesign = makeAlone,
 ): readonly BuildDefect[] {
-  const entry = registry.family(family), chosen = registry.method(family, method);
-  return designs.filter(design => entry.appliesTo(furnitureModule(design))).flatMap(design => {
+  const chosen = registry.method(family, method);
+  return designs.filter(design => registry.applies(chosen, furnitureModule(design))).flatMap(design => {
     const made = make(withMethod(design, family, chosen.key));
     if (made) return verifyPiece(made);
     return make(design) ? [EMPTY_PIECE] : [];

@@ -7,7 +7,8 @@ import { gateByMethods } from '../../src/domain/construction/method-parameters';
 import { certifyFamily } from '../../src/domain/construction/method-certify';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { METHODS } from '../../src/domain/construction/methods';
-import { pieceMethods, withMethod } from '../../src/domain/construction/piece-methods';
+import { methodHardware, pieceMethods, withEachMethod, withMethod } from '../../src/domain/construction/piece-methods';
+import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { defineParameter, parameterRegistry } from '../../src/domain/construction/parameter-registry';
 import { PARAMETERS } from '../../src/domain/construction/parameters';
 import { pieceConstruction } from '../../src/domain/construction/piece-construction';
@@ -158,4 +159,55 @@ test('the public app · no family: nothing stamped, saved, drawn or gated', () =
   const json = serializeProject(sceneToProject(createProject('one', 'Bedroom'), scene), known);
   assert.equal(json.includes('"methods"'), false, 'saved with no methods key');
   assert.equal(serializeProject(deserializeProject(json, known), known), json, 'read and saved again, byte for byte');
+});
+
+/** A test-only family with a method that does not apply to a kind (`Method.appliesTo`) and a part a piece may not build
+ * (`MethodFamily.builds`), B28's three kit fields. */
+const stand = defineMethodFamily({
+  key: 'test-stand', label: 'Test stand', appliesTo: () => true, builds: design => design.w > 50,
+  default: { wardrobe: 'frame', kitchen: 'feet' },
+});
+const standMethods = [
+  defineMethod({ family: 'test-stand', key: 'frame', label: 'Frame', model3d: 'test-frame', parts: 'test-frame', appliesTo: module => module.autoDesign }),
+  defineMethod({ family: 'test-stand', key: 'feet', label: 'Feet', model3d: 'test-feet', hardware: ['leg'] }),
+];
+const stands = methodRegistry([stand], standMethods, FURNITURE);
+
+test('a test-only family · a method that does not apply to a kind is never its piece\'s', () => {
+  const kitchen = createKitchenDesign('base');
+  assert.deepEqual(pieceMethods(withMethod(kitchen, 'test-stand', 'frame'), stands), { 'test-stand': 'feet' }, 'a saved frame reads as the default');
+  assert.deepEqual(pieceMethods(withMethod(createInitialDesign(), 'test-stand', 'feet'), stands), { 'test-stand': 'feet' });
+  assert.deepEqual(withEachMethod(kitchen, stands).map(design => pieceMethods(design, stands)['test-stand']), ['feet', 'feet'],
+    'the kitchen unit is tried as it is and on feet, never on a frame');
+  assert.equal(withEachMethod(createInitialDesign(), stands).length, 3);
+  assert.throws(() => methodRegistry([defineMethodFamily({ ...stand, default: 'frame' })], standMethods, FURNITURE),
+    /test-stand: its default frame for kitchen does not apply to kitchen/);
+  assert.doesNotThrow(() => methodRegistry(METHODS.families, METHODS.methods, FURNITURE), 'the platform\'s defaults apply to their kinds');
+
+  const refused = resolveCatalog({ schemaVersion: 1, methods: { 'test-stand': { defaults: { kitchen: 'frame' } } } },
+    { business: 'stand', registries: { methods: stands, parameters: PARAMETERS } });
+  assert.ok(!refused.ok);
+  assert.deepEqual(refused.problems.map(problem => [problem.path, problem.message]),
+    [['methods.test-stand.defaults.kitchen', `frame does not apply to ${FURNITURE.find(module => module.key === 'kitchen')!.label}`]]);
+
+  const seen: string[] = [];
+  const make = (design: EditorDesign) => { seen.push(design.product ?? 'wardrobe'); return makeAlone(design); };
+  assert.deepEqual(certifyFamily(stands, 'test-stand', [createInitialDesign(), kitchen], make), { frame: [], feet: [] });
+  assert.deepEqual(seen, ['wardrobe', 'wardrobe', 'kitchen'], 'the frame is not tried on the kitchen unit');
+});
+
+test('a test-only family · a part the piece does not build lists no hardware and draws nothing', () => {
+  const wide = withMethod(createInitialDesign(), 'test-stand', 'feet'), narrow = { ...wide, w: 40 };
+  assert.deepEqual(methodHardware(wide, stands), ['leg']);
+  assert.deepEqual(pieceMethods(narrow, stands), { 'test-stand': 'feet' }, 'the piece keeps its method');
+  assert.deepEqual(methodHardware(narrow, stands), [], 'but not its hardware');
+  const drawnStands: string[] = [], group = new THREE.Group();
+  const standModels: Readonly<Record<string, MethodModel>> = {
+    'test-frame': ({ method }) => { drawnStands.push(method.key); return null; },
+    'test-feet': ({ method }) => { drawnStands.push(method.key); return null; },
+  };
+  renderPieceMethods(narrow, group, standModels, stands);
+  renderPieceMethods(wide, group, standModels, stands);
+  assert.deepEqual(drawnStands, ['feet']);
+  assert.equal(stands.method('test-stand', 'frame').parts, 'test-frame');
 });

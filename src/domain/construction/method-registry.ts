@@ -1,4 +1,5 @@
 import type { FurnitureModule } from '../furniture/furniture-module';
+import type { EditorDesign } from '../wardrobe/editor-design';
 import type { ParameterLimit } from './parameter-limit';
 
 /**
@@ -13,6 +14,10 @@ export interface MethodFamilyDefinition<Key extends string = string> {
   readonly label: string;
   /** The furniture kinds the family is chosen for, asked of the furniture module (never a hand-written list). */
   readonly appliesTo: (module: FurnitureModule) => boolean;
+  /** Whether the piece builds the family's part now (a wall unit, a fixture or a piece on a 0 cm plinth has no base).
+   * Default: always. The piece still has its method (its limits and parameters apply while it could set them), but its
+   * hardware, its 3D model and its parts (`METHOD_PARTS`) are left out of a family the piece does not build. */
+  readonly builds?: ((design: EditorDesign) => boolean) | undefined;
   /** The method a piece gets when no business chose one: one key for every kind, or one per kind. */
   readonly default: string | Readonly<Record<string, string>>;
 }
@@ -25,8 +30,14 @@ export interface MethodDefinition<Family extends string = string, Key extends st
   readonly label: string;
   /** An asset path for the method's card, when it has one. */
   readonly picture?: string | undefined;
+  /** The kinds the method can build, asked of the furniture module. Default: every kind its family applies to. A saved
+   * method that does not apply to the piece's kind reads as the family's default. */
+  readonly appliesTo?: ((module: FurnitureModule) => boolean) | undefined;
   /** The key the viewport draws it through (`METHOD_MODELS`, presentation/viewport/method-models.ts). */
   readonly model3d: string;
+  /** The key of its builder in `METHOD_PARTS` (make/method-parts.ts): where the sides start, the boards and the Make
+   * fittings it adds to a piece. None for a method that adds no part. */
+  readonly parts?: string | undefined;
   /** Keys in the parameter registry that apply to a piece only while this method is the piece's. */
   readonly parameters?: readonly string[] | undefined;
   /** Keys in `HARDWARE` the method fits. */
@@ -61,6 +72,7 @@ export function defineMethod<const Family extends string, const Key extends stri
   if (!KEY_PATTERN.test(key)) throw new Error(`${name}: its key must be kebab-case`);
   if (!label.trim()) throw new Error(`${name}: it needs a label`);
   if (!model3d.trim()) throw new Error(`${name}: it needs a 3D model key`);
+  if (definition.parts !== undefined && !definition.parts.trim()) throw new Error(`${name}: its parts key is empty`);
   const parameters = [...(definition.parameters ?? [])], hardware = [...(definition.hardware ?? [])];
   if (new Set(parameters).size !== parameters.length) throw new Error(`${name}: a parameter is named twice`);
   if (new Set(hardware).size !== hardware.length) throw new Error(`${name}: a hardware key is named twice`);
@@ -77,8 +89,21 @@ export function familyDefault(family: MethodFamily, kind: string): string | unde
   return typeof family.default === 'string' ? family.default : Object.hasOwn(family.default, kind) ? family.default[kind] : undefined;
 }
 
-/** Lookups over a list of families and their methods. `methods.ts` binds the platform's lists; a test binds its own. */
-export function methodRegistry(families: readonly MethodFamily[], methods: readonly Method[]) {
+/** Whether `method` can build a piece of `module`'s kind: its family applies to the kind, and so does the method. */
+export function methodApplies(family: MethodFamily, method: Method, module: FurnitureModule): boolean {
+  return family.appliesTo(module) && (method.appliesTo?.(module) ?? true);
+}
+
+/** Whether the piece builds `family`'s part now (`MethodFamily.builds`, always when the family leaves it out). */
+export const familyBuilds = (family: MethodFamily, design: EditorDesign): boolean => family.builds?.(design) ?? true;
+
+/**
+ * Lookups over a list of families and their methods. `methods.ts` binds the platform's lists; a test binds its own.
+ * Given the kinds of furniture (`FURNITURE`), it also refuses a family whose default for a kind is a method that does not
+ * apply to that kind. `methods.ts` cannot pass them while modules load (the furniture modules import the plinth's
+ * readers, which read `METHODS`), so `methods.test.ts` checks the platform's registry with them.
+ */
+export function methodRegistry(families: readonly MethodFamily[], methods: readonly Method[], kinds: readonly FurnitureModule[] = []) {
   const familyKeys = families.map(family => family.key);
   if (new Set(familyKeys).size !== familyKeys.length) throw new Error('Two method families share a key');
   const byFamily = new Map(families.map(family => [family.key, [] as Method[]]));
@@ -93,6 +118,12 @@ export function methodRegistry(families: readonly MethodFamily[], methods: reado
     const defaults = typeof family.default === 'string' ? [family.default] : Object.values(family.default);
     for (const key of defaults) {
       if (!own.some(method => method.key === key)) throw new Error(`Method family ${family.key}: its default ${key} is not one of its methods`);
+    }
+    for (const module of kinds.filter(kind => family.appliesTo(kind))) {
+      const key = familyDefault(family, module.key), method = own.find(entry => entry.key === key);
+      if (method && !methodApplies(family, method, module)) {
+        throw new Error(`Method family ${family.key}: its default ${key} for ${module.key} does not apply to ${module.key}`);
+      }
     }
   }
   const frozen = new Map([...byFamily].map(([key, list]) => [key, Object.freeze(list)]));
@@ -112,10 +143,12 @@ export function methodRegistry(families: readonly MethodFamily[], methods: reado
     family(familyKey);
     return frozen.get(familyKey)!;
   };
+  /** Whether the method can build a piece of `module`'s kind (`methodApplies`). */
+  const applies = (entry: Method, module: FurnitureModule) => methodApplies(family(entry.family), entry, module);
   return Object.freeze({
     families: Object.freeze([...families]),
     methods: Object.freeze([...methods]),
-    family, method, methodsOf, isMethod,
+    family, method, methodsOf, isMethod, applies,
     isFamily: (key: string) => frozen.has(key),
   });
 }

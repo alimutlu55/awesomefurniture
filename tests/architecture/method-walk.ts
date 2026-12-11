@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import type { Parameter } from '../../src/domain/construction/parameter-registry';
 import { PARAMETERS } from '../../src/domain/construction/parameters';
-import type { MethodRegistry } from '../../src/domain/construction/method-registry';
+import { familyDefault, type MethodRegistry } from '../../src/domain/construction/method-registry';
 import { pieceMethods, withMethod } from '../../src/domain/construction/piece-methods';
 import { certifyMethod } from '../../src/domain/construction/method-certify';
-import { FURNITURE } from '../../src/domain/furniture/furniture';
+import { FURNITURE, furnitureModule } from '../../src/domain/furniture/furniture';
 import { HARDWARE } from '../../src/domain/hardware/hardware-registry';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -49,7 +49,12 @@ export function walkMethodFamily(
 
   for (const method of registry.methodsOf(family)) {
     const at = `${family}/${method.key}`;
-    const choice = { [family]: { allow: [method.key], defaults: Object.fromEntries(kinds.map(module => [module.key, method.key])) } };
+    // The kinds the method builds (B28: a frame is not offered under a kitchen unit). The others keep the family's default,
+    // which the profile allows beside it, so each kind still has a method.
+    const own = kinds.filter(module => registry.applies(method, module)), others = kinds.filter(module => !own.includes(module));
+    assert.ok(own.length, `${at}: the method applies to at least one kind of furniture`);
+    const allow = [...new Set([method.key, ...others.map(module => familyDefault(registry.family(family), module.key)!)])];
+    const choice = { [family]: { allow, defaults: Object.fromEntries(own.map(module => [module.key, method.key])) } };
     for (const { name, profile, assets } of profiles) {
       const where = `${at} (${name})`;
       // 1. A profile offers it.
@@ -58,10 +63,11 @@ export function walkMethodFamily(
       const result = resolveCatalog(parsed.data as never, { business: name, registries, assets });
       assert.ok(result.ok, `${where}: 1. a profile offers it (${JSON.stringify(!result.ok && result.problems)})`);
       const port = catalogPort(result.catalog), known = knownItems(result.catalog);
-      assert.deepEqual(port.offeredMethods(family).map(entry => entry.key), [method.key], `${where}: 1. a profile offers it`);
+      assert.deepEqual(port.offeredMethods(family).map(entry => entry.key),
+        registry.methodsOf(family).map(entry => entry.key).filter(key => allow.includes(key)), `${where}: 1. a profile offers it`);
 
       // 2. The stamp writes it.
-      const stamped = kinds.map(module => {
+      const stamped = own.map(module => {
         const { design } = stampNewPiece(module.newDesign(), port.stamp);
         assert.equal(design.construction?.methods?.[family], method.key, `${where}: 2. the stamp writes it (${module.key})`);
         return design;
@@ -82,14 +88,16 @@ export function walkMethodFamily(
     }
 
     // 5. Its parameters exist and apply only with it.
-    const pieces = kinds.map(module => withMethod(module.newDesign(), family, method.key));
+    const pieces = own.map(module => withMethod(module.newDesign(), family, method.key));
     for (const key of method.parameters) {
       const parameter = parameters.find(entry => entry.key === key);
       assert.ok(parameter, `${at}: 5. its parameter ${key} exists in the parameter registry`);
       assert.ok(pieces.some(piece => parameter.appliesTo(piece)), `${at}: 5. its parameter ${key} applies with it`);
       for (const other of registry.methodsOf(family)) {
         if (other.key === method.key || other.parameters.includes(key)) continue;
-        assert.ok(!pieces.some(piece => parameter.appliesTo(withMethod(piece, family, other.key))),
+        // Only on the kinds the other method builds: elsewhere a piece saved with it reads the default.
+        const either = pieces.filter(piece => registry.applies(other, furnitureModule(piece)));
+        assert.ok(!either.some(piece => parameter.appliesTo(withMethod(piece, family, other.key))),
           `${at}: 5. its parameter ${key} does not apply with ${other.key}`);
       }
     }

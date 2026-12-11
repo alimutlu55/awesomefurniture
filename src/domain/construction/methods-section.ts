@@ -57,6 +57,7 @@ function checkFamily(
     if (!module) problems.push({ path, message: 'is not a kind of furniture' });
     else if (!family.appliesTo(module)) problems.push({ path, message: 'this family does not apply to this kind' });
     else if (!known(method)) problems.push({ path, message: `unknown method ${String(method)}` });
+    else if (!registry.applies(registry.method(family.key, method), module)) problems.push({ path, message: `${method} does not apply to ${module.label}` });
     else if (!allowed(method)) problems.push({ path, message: `${method} is not allowed` });
   }
   // The same rule as a collection's slot (resolve-collection.ts): leaving out the platform default needs the business's.
