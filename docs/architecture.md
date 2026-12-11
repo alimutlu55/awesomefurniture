@@ -171,7 +171,7 @@ guard presentation against direct writes to design fields. No platform default
 (`scripts/architecture/platform-defaults.mjs`, run by `check:architecture`): a parameter
 default, destructuring default or right side of `??`, `??=`, `||` or `||=` must not name the platform's
 configuration (`activeCatalog`, `platformCatalog`, `platformKnownItems`,
-`PLATFORM_STUDIO`, `decorCatalog`, `kitchenPreset`), so a caller
+`decorCatalog`, `kitchenPreset`; the platform's studio is gone, B66), so a caller
 that forgets the business's catalog, items or ports fails to compile instead of getting the
 public app's. It covers every layer: `PLATFORM_DEFAULT_FOLDERS` is `['src/']` (B70 began with `src/infrastructure/`
 and `src/app/`, B78 added `src/domain/` and `src/application/`, B79 `src/presentation/`, and deleted the platform's

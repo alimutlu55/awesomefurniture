@@ -27,7 +27,8 @@ another business. Features (B45) and construction methods (B26) have their own s
 | Section | Source and choices |
 |---|---|
 | `studio` | `STUDIO_FIELDS` in `src/domain/catalog/business-profile.ts`. If supplied, it needs a name. The logo is an `asset:` reference. Accent colour, default length unit and default language are optional. Choices come from `LENGTH_UNITS` and `APP_LANGUAGES`. |
-| `studio.startingRoom` | Optional (B81): a built-in room (`STUDIO_TEMPLATES`, its ids read by the field's choices, so the codec refuses any other at `studio.startingRoom`). A session with nothing in it starts in that room, its first piece against the room's wardrobe wall (placed as `placeStudio` places a room; a business that offers no category of its first kind's own but storage pieces of that kind starts with the first of them, `furnitureOffer(...).firstPreset`), and Reset, an empty project and starter links start in it (`startingScene(room)`). An untouched starting room, and the session's own untouched start in it (`untouchedStart`, compared by `isUntouchedStart` without the ids a saved design is given), is no work for the welcome's fresh check and `hasDesignWork`. It is passed down as a value (`StudioIdentity`, `appStudio()`): domain and application never read the profile. Absent, sessions start as on the platform: a wardrobe with no room, a kitchen in the bedroom. Not a collection: no piece takes a room. A room's sizes are not parameters (parameters apply to pieces); a client sizes the room in Studio. |
+| `studio.title` | Optional (B66): the page title, up to 80 characters. Without it the page title is the studio's name. The editor sets it for every studio (`setDocumentTitle(studio.title ?? studio.name)`), and `language.ts` translates it: FurniDraw's title is one of the app's messages, so it follows the visitor's language; a business's title or name is not a message and shows as written. |
+| `studio.startingRoom` | Optional (B81): a built-in room (`STUDIO_TEMPLATES`, its ids read by the field's choices, so the codec refuses any other at `studio.startingRoom`). A session with nothing in it starts in that room, its first piece against the room's wardrobe wall (placed as `placeStudio` places a room; a business that offers no category of its first kind's own but storage pieces of that kind starts with the first of them, `furnitureOffer(...).firstPreset`), and Reset, an empty project and starter links start in it (`startingScene(room)`). An untouched starting room, and the session's own untouched start in it (`untouchedStart`, compared by `isUntouchedStart` without the ids a saved design is given), is no work for the welcome's fresh check and `hasDesignWork`. It is passed down as a value (`StudioSettings`, `appStudio()`): domain and application never read the profile. Absent, sessions start as on the platform: a wardrobe with no room, a kitchen in the bedroom. Not a collection: no piece takes a room. A room's sizes are not parameters (parameters apply to pieces); a client sizes the room in Studio. |
 | `parameters` | Parameters with the `business` level in `PARAMETERS`. A workshop standard has one limit, a range (`min`, `max`) or a list of allowed values (`values`, rising, each once; never both; B69), and a default per kind whose new piece uses it. Values use the parameter's registered unit and must fit its platform range and step. |
 | `collections` | Entries in `COLLECTIONS`. Each uses `CollectionChoice` for selections, own item values, defaults by slot and kind, and retired IDs. |
 | `methods` | Families in `METHODS` (B26). Each takes `allow` (the methods offered; all when left out) and `defaults` per kind. See [Construction methods](#construction-methods). |
@@ -169,7 +170,21 @@ and changing either throws. `installCatalog` returns the installed catalog (on t
 installed), the object `activeCatalog()` returns from then on. `activeCatalog()` falls back to `platformCatalog()` before
 installation.
 
-The editor installs the public catalog before startup creates any pieces. The planner and spec clients use
+The editor installs the public catalog before startup creates any pieces.
+
+**FurniDraw's studio is its profile (B66).** The public app is one configured studio: with no `#fd-business` on the page,
+`src/app/editor.ts` installs `furnidrawSource()` (`src/app/furnidraw.ts`), which parses `src/app/furnidraw-profile.json`
+with the codec. That profile has a `studio` section (name, title, support email) and nothing else, so its catalog is the
+registries' own and a new public design saves as before (D3); it has no agreement, which means every feature, until
+B86 gives furnidraw its directory entry. Every reader takes the studio from the installed profile: `appStudio()`
+returns `activeCatalog().studio` and throws when the installed profile has none; the menu title is always the studio's
+name with the version; a refusal by the business is named with the catalog's studio (`parameterLimits`), and a catalog
+with no studio (the registries', in a test or a script) gives the message alone. The marketing site (`app/main.ts`) and
+`scripts/marketing-site.ts` resolve the same file. `platformCatalog()` stays the registries' catalog from an empty
+profile, for tests and build scripts, and has no studio. The guard (`scripts/architecture/business-code.mjs`) refuses
+`isPlatform`, `PLATFORM_STUDIO` and `StudioIdentity` by exact name. What still tells furnidraw's page from a business's
+by the page itself (`!businessSource`, `hasBusinessScript`, `PLATFORM_HOSTS`, `kind === 'platform'`, `platformOnly`) is
+B86's. The planner and spec clients use
 `installedCatalogSource()` to send the same business and profile in their first worker message. The workers refuse jobs
 until that installation completes. B35 supplies the business's profile at editor startup. The spec worker keeps the catalog
 `installCatalog` returns and builds each spec with `specOffer(catalog)`, as the page builds with its own spec offer, so
@@ -179,8 +194,9 @@ The editor takes one spec offer (B79): `createDesignWorkspace` and `mountEditor`
 all required, and the catalog the editor's lists read is `specOffer.port`, so the lists and the welcome never read two
 catalogs. `src/app/editor.ts` passes `appSpecOffer()`, `appFeatures(session)` and `appStudio()`. Nothing in `src/`
 hands the platform's ports to a caller that left them out: tests name `catalogPort(platformCatalog())`,
-`featuresPort(platformCatalog(), 'clients')`, `specOffer(platformCatalog())` and `PLATFORM_STUDIO`, and Playwright scripts
-that mount the editor spread `platformMount()` from `scripts/lib/platform-mount.mjs`.
+`featuresPort(platformCatalog(), 'clients')`, `specOffer(platformCatalog())` and furnidraw's studio from its profile, and
+Playwright scripts that mount the editor spread `platformMount()` from `scripts/lib/platform-mount.mjs`, which resolves
+`src/app/furnidraw-profile.json` for the studio.
 
 ## Stamping
 

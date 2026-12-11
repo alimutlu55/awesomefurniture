@@ -4019,6 +4019,27 @@ which is a change to the Worker, the dev server and the build, and it is one PR 
 
 **Handoff** [B66-furnidraw-studio-profile.md](handoffs/B66-furnidraw-studio-profile.md)
 
+**As built** (branch `claude/biz-B66-furnidraw-studio-profile`):
+- **Profile.** `src/app/furnidraw-profile.json` (a `studio` section: name, title, support email; nothing else) and
+  `src/app/furnidraw.ts` (`furnidrawSource()`, parsed with the codec, no agreement). `app/editor.ts` installs
+  `businessSource ?? furnidrawSource()`; the marketing site (`app/main.ts`), `scripts/marketing-site.ts` (with
+  `readFileSync`) and `scripts/lib/platform-mount.mjs` resolve the same file. `furnidraw-profile.test.ts` checks the
+  file, its `knownItems` against `platformCatalog()`'s collection by collection, and D3 (a new wardrobe and every
+  kitchen unit stamp as under `platformCatalog()`).
+- **`title`.** `STUDIO_FIELDS` gains `title` (optional text, 80 characters). `setDocumentTitle(studio.title ??
+  studio.name)` for every studio; `language.ts` translates the fixed title, so furnidraw's stays localized and a
+  business's name shows as written.
+- **Readers.** `PLATFORM_STUDIO`, `StudioIdentity`, `isPlatform` and `studioOf` are gone; readers take
+  `StudioSettings`. `appStudio()` returns the installed studio and throws `The installed profile has no studio
+  section.` (`app-studio-fails-closed.test.ts`). The menu title is always the studio's name with the version. One
+  console line, with `, or read /llms.txt.` while `!businessSource` (B86's signal). `ParameterLimits.studio` and
+  `NOTHING_ALLOWED.studio` are gone; a business's refusal is named with the catalog's studio, and a catalog with no
+  studio gives the message alone. Make's unrelated local `studioOf` (`make-usage.ts`) is renamed `assemblyStudioOf`
+  in its own commit.
+- **Guard.** `business-code.mjs` refuses an identifier or property named exactly `isPlatform`, `PLATFORM_STUDIO` or
+  `StudioIdentity` ("Read the studio from the installed profile (B66)"); `platform-defaults.mjs` drops
+  `PLATFORM_STUDIO`.
+
 **Size** M (was L before the split) · **Depends on** B35, B45, B70 (added by the orchestrator, 2026-12-10, at the owner's request relayed from the
 owner's product session `session_01AfDXVjEYxEywR31LZUGH9F`: "my purpose is not to create two way of doing things in
 the app! I want everything configurable! so public app settings will be a configuration as well"). Before B37; B38
