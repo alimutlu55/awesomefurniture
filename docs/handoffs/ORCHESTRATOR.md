@@ -191,7 +191,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83, B48 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -568,10 +568,10 @@ the owner in one line.
   `setSlidingDoors` and `buildFromSpec`; `offeredSlidingCanStart` in `CATALOG_CHECKS`; the panel's choices come from
   `slidingChoices` and one `keptFirst` rule keeps a saved choice no longer offered. `minimal` offers board leaves only,
   joinery its own Low rail layout. A test must not pin the number of collections.
-- **B48 handoff written** (2026-12-11): every entry gets variants and `variantChoice`; twelve alternatives entries
-  (runners, rails, shelf pins, legs, hangers, wall and shelf brackets, the pull-out sets, the lift fitting, the corner
-  mechanism) get collections from one generator, own products (not runners: B30), a saved choice per piece
-  (`construction.hardware`, `pieceVariant`) and an `optional` slot; one general limit step; a fitting whose hardware is
-  not offered drops from the offer. Size now L. Sliding systems need no slot (B83 settled it).
-- **Next, in the Order of work:** B48, B28, B32, B66, B38.
+- **B48 merged** (2026-12-11, `30448977637ae4439de27bc0bb9a2788fd584f48`, PR #99): all 32 hardware entries have variants and `variantChoice`;
+  twelve alternatives entries get generated collections (`HARDWARE_COLLECTIONS`, one optional `pieces` slot each) and own
+  products (`ownProductVariant`; runners in B30); a piece saves its choice in `construction.hardware` (`pieceVariant`);
+  `pieceHardwareLimits` is one step over `VARIANTS_IN_USE`; one `offeredFittings` rule drops a fitting whose hardware is
+  not offered, read by `furnitureOffer` and the catalog checks. Make and the hardware list name own products.
+- **Next, in the Order of work:** B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

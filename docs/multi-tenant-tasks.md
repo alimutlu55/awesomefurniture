@@ -314,7 +314,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B83 | Sliding-door choices become collections | 3 | B20 | S | Done (in `feature/business-studios`, 2026-12-11) |
 | B84 | One own material, several stock thicknesses | 3 | B19 | S | Done (in `feature/business-studios`, 2026-12-11) |
 | B21 | Hardware: own hinges and handles | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
-| B48 | Hardware: the other types | 3 | B21 | L | In progress (worker `session_01AfDXVizHTExtxYUiQKcFAQ`) |
+| B48 | Hardware: the other types | 3 | B21 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B22 | Supplier libraries | 3 | B19, B21 | M | Deferred |
 | B23 | Offered fittings, unit types, presets and ready-made sketches | 3 | B18, B24 | L | Done (in `feature/business-studios`, 2026-12-10) |
 | B24 | Furniture kinds and categories | 3 | B18 | M | Done (in `feature/business-studios`, 2026-12-10) |
@@ -2870,7 +2870,7 @@ choice. Known gaps: an own rail uses the platform rail's front-facing needs; own
 
 **Verify.** `hardware.test.ts`, `fittings.test.ts`, new `business-hardware-types.test.ts`.
 
-**As built (2026-12-11).** All 32 entries have variants and `variantChoice` (twelve alternatives with a generated
+**As built (2026-12-11, PR #99, `30448977637ae4439de27bc0bb9a2788fd584f48`, 2 review rounds).** All 32 entries have variants and `variantChoice` (twelve alternatives with a generated
 collection, nine parts, cam a size). `HARDWARE_COLLECTIONS` (`hardware/hardware-collections.ts`, branded keys
 `HardwareCollectionKey` so `COLLECTIONS` keeps its literal keys) with `ownProductItem` shared by hinges and handles;
 eleven entries take own products through `ownProductVariant` (`OWN_PRODUCT_RANGE_FIELDS`: an optional board range and
@@ -2887,6 +2887,9 @@ fittings carry an own product as `item` (`withPieceItem`) and Make and the hardw
   (`slidingStart`, B83). A slot would be a second way to pick the same thing.
 - **Known gaps (decision 8).** An own rail uses the platform rail's front-facing needs (`frontRailNeeds()` stays
   entry-wide); an own product draws as the platform's model in 3D; the parts entries take no own products.
+- **Review fixes.** One `offeredFittings` (`wardrobe/fitting-offer.ts`) answers which fittings a business offers;
+  `furnitureOffer` and the catalog checks (`ownStoragePresetsOpenWithOffered`, `kitchenCanStart`) read it, so a business
+  that offers no drawer runners cannot keep an own preset with drawers.
 
 ### B22 Supplier libraries
 
