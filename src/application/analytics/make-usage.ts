@@ -49,14 +49,14 @@ function visitOf(at: number, parts: number, resumed: boolean) {
     via: { canvas: 0, list: 0, step: 0, finding: 0 }, findings: 0, hardware: 0, band: false, construction: 0, touches: 0, zoomed: false,
     studioOpens: 0, studioMs: 0, gateBlocks: 0, price: false, drawings: false, check: false, requested: 0, saved: 0, last: resumed ? 'resumed' : 'open' };
 }
-function studioOf(at: number, parts: number, entry: AssemblyEntry | 'resumed') {
+function assemblyStudioOf(at: number, parts: number, entry: AssemblyEntry | 'resumed') {
   return { at, parts, entry, plays: 0, pauses: 0, reversed: false, steps: 0, chapters: 0, scrubbed: false, speed: false, explore: false,
     inspected: new Set<number>(), connections: 0, chapterList: false, guide: false };
 }
 
 export function createMakeUsage(deps: { readonly track: TrackEvent; product(): Product; now?: () => number }) {
   const now = deps.now ?? Date.now, track = deps.track;
-  let visit: ReturnType<typeof visitOf> | null = null, studio: ReturnType<typeof studioOf> | null = null;
+  let visit: ReturnType<typeof visitOf> | null = null, studio: ReturnType<typeof assemblyStudioOf> | null = null;
   // Set when the person leaves Make for something it opened (the price, Design check): the Done that follows says so.
   let leavingFor: MakeExit | null = null, suspended: { parts: number; studio: AssemblyEntry | 'resumed' | null } | null = null;
 
@@ -115,7 +115,7 @@ export function createMakeUsage(deps: { readonly track: TrackEvent; product(): P
     if (n.kind === 'shown') {
       if (!suspended || visit) return;
       visit = visitOf(now(), suspended.parts, true);
-      if (n.studio && suspended.studio) studio = studioOf(now(), suspended.parts, 'resumed');
+      if (n.studio && suspended.studio) studio = assemblyStudioOf(now(), suspended.parts, 'resumed');
       suspended = null;
       return;
     }
@@ -164,7 +164,7 @@ export function createMakeUsage(deps: { readonly track: TrackEvent; product(): P
     }
     else if (n.kind === 'studio_opened') {
       if (studio) return;
-      studio = studioOf(now(), n.parts, n.entry); v.studioOpens++; v.last = 'assembly';
+      studio = assemblyStudioOf(now(), n.parts, n.entry); v.studioOpens++; v.last = 'assembly';
       track('assembly_studio_opened', { part_count: n.parts, direct: n.direct, entry: n.entry, start_step: n.step + 1 });
     }
     else if (n.kind === 'studio') studioAction(n.action, n.value);
