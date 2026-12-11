@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_SOURCE } from '../helpers/install-platform';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
@@ -7,7 +7,7 @@ import { startingScene } from '../../src/application/projects/editor-mapper';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorCabinet } from '../../src/application/projects/editor-scene';
 import { installCatalog } from '../../src/domain/catalog/active-catalog';
-import { PUBLIC_BUSINESS, platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
@@ -51,7 +51,7 @@ test('the installed public catalog leaves fresh pieces and neighbour-matched par
   const platform = creations(() => catalogPort(platformCatalog()));
   assert.ok(platform.fresh.every(Boolean) && platform.inherited.every(Boolean));
   // The helper installed this very source: a repeat install is a no-op.
-  installCatalog({ business: PUBLIC_BUSINESS, profile: { schemaVersion: 1 } });
+  installCatalog(PLATFORM_SOURCE);
   assert.deepEqual(creations(installedPort), platform);
 });
 

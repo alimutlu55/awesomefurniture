@@ -59,8 +59,9 @@ export const unitAppliance = (unit: string): string | undefined => {
   const fixture = kitchenUnit(unit).fixture;
   return fixture && hasTrait(fixture, 'appliance') ? fixture : undefined;
 };
-/** The preset a kitchen starts from (a starter link, a session that starts with a kitchen): the first plain preset of the
- * kitchen module's starting unit, the first unit type. A business that offers kitchens must offer it (catalog-checks.ts). */
+/** The platform's starting preset: the first plain preset of the kitchen module's starting unit, the first unit type. Only
+ * the registry's start for the kitchen-presets `starting` slot (B91): a studio's starting preset is that slot's default
+ * (`startingKitchenPreset`), which it must offer (catalog-checks.ts). */
 export const STARTING_KITCHEN_PRESET: KitchenPreset = KITCHEN_PRESETS.find(p => p.unit === KITCHEN_UNITS[0].key && p.parts.length === 0)!;
 /** A preset's own width and height where it differs from its unit's default (a wide, low lift-up cabinet). */
 export const presetSize = (preset: object | undefined): { w?: number; h?: number } => (preset && 'size' in preset ? (preset as { size: { w?: number; h?: number } }).size : {});

@@ -5,7 +5,8 @@ import type { COLLECTIONS } from './collections';
 import { renameKeys, type ProfileRenames } from './profile-renames';
 import type { ProfileSectionContext, SectionResult } from './profile-sections';
 import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from './profile-shape';
-import { OWN_ID_FIELD, ownItemId, patternProblem, requestedOwnIds, resolveCollection, type CollectionChoice, type ResolvedCollection } from './resolve-collection';
+import { patternProblem } from './offer-lists';
+import { OWN_ID_FIELD, ownItemId, requestedOwnIds, resolveCollection, type CollectionChoice, type ResolvedCollection } from './resolve-collection';
 
 export type CollectionChoices = Readonly<Record<string, CollectionChoice>>;
 
@@ -20,16 +21,16 @@ export interface ResolvedCollections<Keys extends string = string> {
 }
 
 function checkCollectionTypes(collection: AnyCollection, choice: CollectionChoice): FieldProblem[] {
-  const problems = unexpectedKeys(choice, ['allow', 'own', 'defaults', 'retired', ...(collection.renamable ? ['labels'] : [])]);
-  for (const key of ['allow', 'retired', 'own'] as const) {
+  const problems = unexpectedKeys(choice, ['allow', 'declined', 'own', 'defaults', 'retired', ...(collection.renamable ? ['labels'] : [])]);
+  for (const key of ['allow', 'declined', 'retired', 'own'] as const) {
     if (choice[key] !== undefined && !Array.isArray(choice[key])) problems.push({ path: key, message: 'must be an array' });
   }
-  for (const key of ['allow', 'retired'] as const) {
+  for (const key of ['allow', 'declined', 'retired'] as const) {
     if (Array.isArray(choice[key])) {
       choice[key].forEach((value, index) => {
         if (typeof value !== 'string' || value.trim() === '') {
           problems.push({ path: `${key}[${index}]`, message: 'must be a non-empty string' });
-        } else if (key === 'allow' && patternProblem(value)) problems.push({ path: `${key}[${index}]`, message: patternProblem(value)! });
+        } else if (key !== 'retired' && patternProblem(value)) problems.push({ path: `${key}[${index}]`, message: patternProblem(value)! });
       });
     }
   }

@@ -4,11 +4,1775 @@
     "name": "Minimal Dressing",
     "startingRoom": "walk-in"
   },
+  "parameters": {
+    "plinthHeight": {
+      "min": 0,
+      "max": 30,
+      "defaults": {
+        "wardrobe": 8,
+        "kitchen": 8
+      }
+    },
+    "plinthSetback": {
+      "min": 0,
+      "max": 15,
+      "defaults": {
+        "wardrobe": 6,
+        "kitchen": 6
+      }
+    },
+    "cornerStrip": {
+      "min": 0.1,
+      "max": 30,
+      "defaults": {
+        "kitchen": 4
+      }
+    },
+    "endPanelDefaultThickness": {
+      "min": 1,
+      "max": 100,
+      "defaults": {
+        "kitchen": "unsaved"
+      }
+    },
+    "frontThickness": {
+      "min": 0.4,
+      "max": 5,
+      "defaults": {
+        "wardrobe": "unsaved",
+        "kitchen": "unsaved"
+      }
+    },
+    "worktopThickness": {
+      "min": 1,
+      "max": 15,
+      "defaults": {
+        "kitchen": "unsaved"
+      }
+    },
+    "worktopOverhang": {
+      "min": 0,
+      "max": 60,
+      "defaults": {
+        "kitchen": 20
+      }
+    },
+    "ventGrilleWidth": {
+      "min": 450,
+      "max": 600,
+      "defaults": {
+        "kitchen": "unsaved"
+      }
+    },
+    "ventGrilleHeight": {
+      "min": 10,
+      "max": 300,
+      "defaults": {
+        "kitchen": "unsaved"
+      }
+    },
+    "carcassThickness": {
+      "min": 18,
+      "max": 40,
+      "defaults": {
+        "wardrobe": "unsaved",
+        "kitchen": "unsaved"
+      }
+    },
+    "shelfThickness": {
+      "min": 18,
+      "max": 40,
+      "defaults": {
+        "wardrobe": "unsaved",
+        "kitchen": "unsaved"
+      }
+    },
+    "drawerThickness": {
+      "min": 18,
+      "max": 40,
+      "defaults": {
+        "wardrobe": "unsaved",
+        "kitchen": "unsaved"
+      }
+    },
+    "backThickness": {
+      "min": 3,
+      "max": 40,
+      "defaults": {
+        "wardrobe": "unsaved",
+        "kitchen": "unsaved"
+      }
+    },
+    "backGrooveLip": {
+      "min": 4,
+      "max": 20,
+      "defaults": {
+        "wardrobe": 6,
+        "kitchen": 6
+      }
+    },
+    "partitionSetback": {
+      "min": 0,
+      "max": 30,
+      "defaults": {
+        "wardrobe": 5,
+        "kitchen": 5
+      }
+    },
+    "fittingSetback": {
+      "min": 0,
+      "max": 50,
+      "defaults": {
+        "wardrobe": 14
+      }
+    },
+    "frontReveal": {
+      "min": 2,
+      "max": 4,
+      "defaults": {
+        "wardrobe": 2,
+        "kitchen": 3
+      }
+    },
+    "innerFrontGap": {
+      "min": 1,
+      "max": 10,
+      "defaults": {
+        "wardrobe": 3
+      }
+    },
+    "innerFrontReveal": {
+      "min": 2,
+      "max": 6,
+      "defaults": {
+        "wardrobe": 3
+      }
+    },
+    "innerFrontSideGap": {
+      "min": 1,
+      "max": 5,
+      "defaults": {
+        "wardrobe": 2
+      }
+    },
+    "handleHeight": {
+      "min": 800,
+      "max": 1200,
+      "defaults": {
+        "wardrobe": 1000
+      }
+    },
+    "railDrop": {
+      "min": 40,
+      "max": 100,
+      "defaults": {
+        "wardrobe": 60
+      }
+    },
+    "minHangingDepth": {
+      "min": 450,
+      "max": 600,
+      "defaults": {
+        "wardrobe": 530
+      }
+    },
+    "kitchenShelfBackGap": {
+      "min": 0,
+      "max": 50,
+      "defaults": {
+        "kitchen": 14
+      }
+    },
+    "kitchenShelfFrontInset": {
+      "min": 0,
+      "max": 80,
+      "defaults": {
+        "kitchen": 40
+      }
+    },
+    "kitchenShelfSideGap": {
+      "min": 0,
+      "max": 10,
+      "defaults": {
+        "kitchen": 5
+      }
+    },
+    "stockLength": {
+      "min": 1000,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 2800,
+        "kitchen": 2800
+      }
+    },
+    "stockWidth": {
+      "min": 600,
+      "max": 2200,
+      "defaults": {
+        "wardrobe": 2070,
+        "kitchen": 2070
+      }
+    },
+    "sawKerf": {
+      "min": 1,
+      "max": 10,
+      "defaults": {
+        "wardrobe": 4,
+        "kitchen": 4
+      }
+    },
+    "stockTrim": {
+      "min": 0,
+      "max": 50,
+      "defaults": {
+        "wardrobe": 10,
+        "kitchen": 10
+      }
+    },
+    "drawerMinHeight": {
+      "min": 150,
+      "max": 300,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "drawerMaxHeight": {
+      "min": 150,
+      "max": 300,
+      "defaults": {
+        "wardrobe": 300
+      }
+    },
+    "sdrawerMinHeight": {
+      "min": 80,
+      "max": 180,
+      "defaults": {
+        "wardrobe": 80
+      }
+    },
+    "sdrawerMaxHeight": {
+      "min": 80,
+      "max": 180,
+      "defaults": {
+        "wardrobe": 180
+      }
+    },
+    "shelfMinHeight": {
+      "min": 150,
+      "max": 650,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "shelfMaxHeight": {
+      "min": 150,
+      "max": 650,
+      "defaults": {
+        "wardrobe": 650
+      }
+    },
+    "shortMinHeight": {
+      "min": 900,
+      "max": 1200,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "shortMaxHeight": {
+      "min": 900,
+      "max": 1200,
+      "defaults": {
+        "wardrobe": 1200
+      }
+    },
+    "longMinHeight": {
+      "min": 1300,
+      "max": 1950,
+      "defaults": {
+        "wardrobe": 1300
+      }
+    },
+    "longMaxHeight": {
+      "min": 1300,
+      "max": 1950,
+      "defaults": {
+        "wardrobe": 1950
+      }
+    },
+    "shoeMinHeight": {
+      "min": 180,
+      "max": 350,
+      "defaults": {
+        "wardrobe": 180
+      }
+    },
+    "shoeMaxHeight": {
+      "min": 180,
+      "max": 350,
+      "defaults": {
+        "wardrobe": 350
+      }
+    },
+    "pantsMinHeight": {
+      "min": 650,
+      "max": 850,
+      "defaults": {
+        "wardrobe": 650
+      }
+    },
+    "pantsMaxHeight": {
+      "min": 650,
+      "max": 850,
+      "defaults": {
+        "wardrobe": 850
+      }
+    },
+    "foldedMinHeight": {
+      "min": 220,
+      "max": 380,
+      "defaults": {
+        "wardrobe": 220
+      }
+    },
+    "foldedMaxHeight": {
+      "min": 220,
+      "max": 380,
+      "defaults": {
+        "wardrobe": 380
+      }
+    },
+    "seasonalMinHeight": {
+      "min": 250,
+      "max": 650,
+      "defaults": {
+        "wardrobe": 250
+      }
+    },
+    "seasonalMaxHeight": {
+      "min": 250,
+      "max": 650,
+      "defaults": {
+        "wardrobe": 650
+      }
+    },
+    "basketMinHeight": {
+      "min": 250,
+      "max": 450,
+      "defaults": {
+        "wardrobe": 250
+      }
+    },
+    "basketMaxHeight": {
+      "min": 250,
+      "max": 450,
+      "defaults": {
+        "wardrobe": 450
+      }
+    },
+    "liftMinHeight": {
+      "min": 1000,
+      "max": 1200,
+      "defaults": {
+        "wardrobe": 1000
+      }
+    },
+    "liftMaxHeight": {
+      "min": 1000,
+      "max": 1200,
+      "defaults": {
+        "wardrobe": 1200
+      }
+    },
+    "cutleryMinHeight": {
+      "min": 100,
+      "max": 220,
+      "defaults": {
+        "kitchen": 100
+      }
+    },
+    "cutleryMaxHeight": {
+      "min": 100,
+      "max": 220,
+      "defaults": {
+        "kitchen": 220
+      }
+    },
+    "panMinHeight": {
+      "min": 180,
+      "max": 400,
+      "defaults": {
+        "kitchen": 180
+      }
+    },
+    "panMaxHeight": {
+      "min": 180,
+      "max": 400,
+      "defaults": {
+        "kitchen": 400
+      }
+    },
+    "cupboardMinHeight": {
+      "min": 250,
+      "max": 2200,
+      "defaults": {
+        "kitchen": 250
+      }
+    },
+    "cupboardMaxHeight": {
+      "min": 250,
+      "max": 2200,
+      "defaults": {
+        "kitchen": 2200
+      }
+    },
+    "flapMinHeight": {
+      "min": 250,
+      "max": 600,
+      "defaults": {
+        "kitchen": 250
+      }
+    },
+    "flapMaxHeight": {
+      "min": 250,
+      "max": 600,
+      "defaults": {
+        "kitchen": 600
+      }
+    },
+    "nicheMinHeight": {
+      "min": 150,
+      "max": 600,
+      "defaults": {
+        "kitchen": 150
+      }
+    },
+    "nicheMaxHeight": {
+      "min": 150,
+      "max": 600,
+      "defaults": {
+        "kitchen": 600
+      }
+    },
+    "cargoMinHeight": {
+      "min": 500,
+      "max": 2000,
+      "defaults": {
+        "kitchen": 500
+      }
+    },
+    "cargoMaxHeight": {
+      "min": 500,
+      "max": 2000,
+      "defaults": {
+        "kitchen": 2000
+      }
+    },
+    "pantryMinHeight": {
+      "min": 900,
+      "max": 2000,
+      "defaults": {
+        "kitchen": 900
+      }
+    },
+    "pantryMaxHeight": {
+      "min": 900,
+      "max": 2000,
+      "defaults": {
+        "kitchen": 2000
+      }
+    },
+    "cornerMinHeight": {
+      "min": 500,
+      "max": 900,
+      "defaults": {
+        "kitchen": 500
+      }
+    },
+    "cornerMaxHeight": {
+      "min": 500,
+      "max": 900,
+      "defaults": {
+        "kitchen": 900
+      }
+    },
+    "coverMinHeight": {
+      "min": 200,
+      "max": 2600,
+      "defaults": {
+        "kitchen": 200
+      }
+    },
+    "coverMaxHeight": {
+      "min": 200,
+      "max": 2600,
+      "defaults": {
+        "kitchen": 2600
+      }
+    },
+    "wardrobeDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 2000
+      }
+    },
+    "wardrobeDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 2300
+      }
+    },
+    "wardrobeDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "baseUnitDefaultWidth": {
+      "min": 150,
+      "max": 1500,
+      "defaults": {
+        "kitchen": 600
+      }
+    },
+    "baseUnitDefaultHeight": {
+      "min": 700,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 860
+      }
+    },
+    "baseUnitDefaultDepth": {
+      "min": 300,
+      "max": 800,
+      "defaults": {
+        "kitchen": 580
+      }
+    },
+    "upperUnitDefaultWidth": {
+      "min": 300,
+      "max": 1500,
+      "defaults": {
+        "kitchen": 600
+      }
+    },
+    "upperUnitDefaultHeight": {
+      "min": 350,
+      "max": 1300,
+      "defaults": {
+        "kitchen": 700
+      }
+    },
+    "upperUnitDefaultDepth": {
+      "min": 250,
+      "max": 700,
+      "defaults": {
+        "kitchen": 350
+      }
+    },
+    "tallUnitDefaultWidth": {
+      "min": 300,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 600
+      }
+    },
+    "tallUnitDefaultHeight": {
+      "min": 1500,
+      "max": 2700,
+      "defaults": {
+        "kitchen": 2150
+      }
+    },
+    "tallUnitDefaultDepth": {
+      "min": 300,
+      "max": 800,
+      "defaults": {
+        "kitchen": 580
+      }
+    },
+    "chestPieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 800
+      }
+    },
+    "chestPieceDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "chestPieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 450
+      }
+    },
+    "sideboardPieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 1800
+      }
+    },
+    "sideboardPieceDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 750
+      }
+    },
+    "sideboardPieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 450
+      }
+    },
+    "tvUnitPieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 2000
+      }
+    },
+    "tvUnitPieceDefaultHeight": {
+      "min": 500,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 500
+      }
+    },
+    "tvUnitPieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 400
+      }
+    },
+    "shoeCabinetPieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 800
+      }
+    },
+    "shoeCabinetPieceDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 1200
+      }
+    },
+    "shoeCabinetPieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 350
+      }
+    },
+    "dressingHangingPieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 1000
+      }
+    },
+    "dressingHangingPieceDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 2510
+      }
+    },
+    "dressingHangingPieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "dressingDoublePieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 1000
+      }
+    },
+    "dressingDoublePieceDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 2510
+      }
+    },
+    "dressingDoublePieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "dressingDrawersPieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "dressingDrawersPieceDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 2510
+      }
+    },
+    "dressingDrawersPieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "dressingShoesPieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "dressingShoesPieceDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 2510
+      }
+    },
+    "dressingShoesPieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "liftPresetWidth": {
+      "min": 300,
+      "max": 1500,
+      "defaults": {
+        "kitchen": 800
+      }
+    },
+    "liftPresetHeight": {
+      "min": 350,
+      "max": 1300,
+      "defaults": {
+        "kitchen": 400
+      }
+    },
+    "microwavePresetWidth": {
+      "min": 300,
+      "max": 1500,
+      "defaults": {
+        "kitchen": 600
+      }
+    },
+    "microwavePresetHeight": {
+      "min": 350,
+      "max": 1300,
+      "defaults": {
+        "kitchen": 480
+      }
+    },
+    "hoodPresetWidth": {
+      "min": 300,
+      "max": 1500,
+      "defaults": {
+        "kitchen": 600
+      }
+    },
+    "hoodPresetHeight": {
+      "min": 350,
+      "max": 1300,
+      "defaults": {
+        "kitchen": 400
+      }
+    },
+    "cargoPresetWidth": {
+      "min": 150,
+      "max": 1500,
+      "defaults": {
+        "kitchen": 300
+      }
+    },
+    "cornerPresetWidth": {
+      "min": 150,
+      "max": 1500,
+      "defaults": {
+        "kitchen": 1000
+      }
+    },
+    "cargoTallPresetWidth": {
+      "min": 300,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 400
+      }
+    },
+    "fridgeTallPresetHeight": {
+      "min": 1500,
+      "max": 2700,
+      "defaults": {
+        "kitchen": 1900
+      }
+    },
+    "upperUnitElevation": {
+      "min": 1000,
+      "max": 2000,
+      "defaults": {
+        "kitchen": 1420
+      }
+    },
+    "wardrobeMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "wardrobeMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "wardrobeMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 1800
+      }
+    },
+    "wardrobeMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "wardrobeMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "wardrobeMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "baseUnitMinWidth": {
+      "min": 150,
+      "max": 1500,
+      "defaults": {
+        "kitchen": 150
+      }
+    },
+    "baseUnitMaxWidth": {
+      "min": 150,
+      "max": 1500,
+      "defaults": {
+        "kitchen": 1500
+      }
+    },
+    "baseUnitMinHeight": {
+      "min": 700,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 700
+      }
+    },
+    "baseUnitMaxHeight": {
+      "min": 700,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 1000
+      }
+    },
+    "baseUnitMinDepth": {
+      "min": 300,
+      "max": 800,
+      "defaults": {
+        "kitchen": 300
+      }
+    },
+    "baseUnitMaxDepth": {
+      "min": 300,
+      "max": 800,
+      "defaults": {
+        "kitchen": 800
+      }
+    },
+    "upperUnitMinWidth": {
+      "min": 300,
+      "max": 1500,
+      "defaults": {
+        "kitchen": 300
+      }
+    },
+    "upperUnitMaxWidth": {
+      "min": 300,
+      "max": 1500,
+      "defaults": {
+        "kitchen": 1500
+      }
+    },
+    "upperUnitMinHeight": {
+      "min": 350,
+      "max": 1300,
+      "defaults": {
+        "kitchen": 350
+      }
+    },
+    "upperUnitMaxHeight": {
+      "min": 350,
+      "max": 1300,
+      "defaults": {
+        "kitchen": 1300
+      }
+    },
+    "upperUnitMinDepth": {
+      "min": 250,
+      "max": 700,
+      "defaults": {
+        "kitchen": 250
+      }
+    },
+    "upperUnitMaxDepth": {
+      "min": 250,
+      "max": 700,
+      "defaults": {
+        "kitchen": 700
+      }
+    },
+    "tallUnitMinWidth": {
+      "min": 300,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 300
+      }
+    },
+    "tallUnitMaxWidth": {
+      "min": 300,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 1000
+      }
+    },
+    "tallUnitMinHeight": {
+      "min": 1500,
+      "max": 2700,
+      "defaults": {
+        "kitchen": 1500
+      }
+    },
+    "tallUnitMaxHeight": {
+      "min": 1500,
+      "max": 2700,
+      "defaults": {
+        "kitchen": 2700
+      }
+    },
+    "tallUnitMinDepth": {
+      "min": 300,
+      "max": 800,
+      "defaults": {
+        "kitchen": 300
+      }
+    },
+    "tallUnitMaxDepth": {
+      "min": 300,
+      "max": 800,
+      "defaults": {
+        "kitchen": 800
+      }
+    },
+    "chestPieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "chestPieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "chestPieceMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "chestPieceMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "chestPieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "chestPieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "sideboardPieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "sideboardPieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "sideboardPieceMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "sideboardPieceMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "sideboardPieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "sideboardPieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "tvUnitPieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "tvUnitPieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "tvUnitPieceMinHeight": {
+      "min": 500,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 500
+      }
+    },
+    "tvUnitPieceMaxHeight": {
+      "min": 500,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "tvUnitPieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "tvUnitPieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "shoeCabinetPieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "shoeCabinetPieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "shoeCabinetPieceMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "shoeCabinetPieceMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "shoeCabinetPieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "shoeCabinetPieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "dressingHangingPieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "dressingHangingPieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "dressingHangingPieceMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 1800
+      }
+    },
+    "dressingHangingPieceMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "dressingHangingPieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "dressingHangingPieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "dressingDoublePieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "dressingDoublePieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "dressingDoublePieceMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 1800
+      }
+    },
+    "dressingDoublePieceMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "dressingDoublePieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "dressingDoublePieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "dressingDrawersPieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "dressingDrawersPieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "dressingDrawersPieceMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 1800
+      }
+    },
+    "dressingDrawersPieceMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "dressingDrawersPieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "dressingDrawersPieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "dressingShoesPieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "dressingShoesPieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "dressingShoesPieceMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 1800
+      }
+    },
+    "dressingShoesPieceMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "dressingShoesPieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "dressingShoesPieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    }
+  },
   "collections": {
     "materials": {
       "allow": [
         "kronospan-k7166-bs",
         "kronospan-k7166-bs-backing-6"
+      ],
+      "declined": [
+        "egger-h1318-st10",
+        "egger-h3170-st12",
+        "egger-h3734-st9",
+        "egger-u702-st9",
+        "egger-u702-pm",
+        "kronospan-5981-bs",
+        "egger-u708-st9",
+        "egger-w1100-st9",
+        "swiss-krono-d3025-ow",
+        "egger-u999-pm",
+        "egger-u963-st9",
+        "egger-u638-st9",
+        "egger-h3309-st28",
+        "egger-h3331-st10",
+        "egger-h1344-st32",
+        "egger-h1180-st37",
+        "egger-h1176-st37",
+        "egger-h3157-st12",
+        "egger-h3158-st19",
+        "egger-h1385-st40",
+        "egger-h1386-st40",
+        "egger-h3710-st12",
+        "egger-h1250-st36",
+        "egger-h1115-st12",
+        "kronospan-k003-pw",
+        "kronospan-k105-pw",
+        "kronospan-k544-rw",
+        "swiss-krono-d4424-ov",
+        "egger-w1100-pm",
+        "egger-w1000-st9",
+        "egger-u201-st9",
+        "egger-u156-st9",
+        "egger-u750-st9",
+        "egger-u780-st9",
+        "egger-u961-pm",
+        "egger-u604-st9",
+        "egger-u599-pm",
+        "egger-u502-st9",
+        "egger-u311-st9",
+        "egger-u332-st9",
+        "egger-u325-st9",
+        "fenix-0724-ntm",
+        "fenix-0748-ntm",
+        "fenix-0750-ntm",
+        "egger-f416-st10",
+        "egger-f417-st10",
+        "egger-f433-st10",
+        "cleaf-fa45-penelope",
+        "pfleiderer-f76084-sd",
+        "egger-f812-st9",
+        "egger-f206-st9",
+        "egger-f244-st76",
+        "egger-f637-st10",
+        "egger-f186-st9",
+        "kronospan-k209-rs",
+        "egger-f500-st20",
+        "egger-f765-st20",
+        "egger-f528-st20",
+        "egger-w1100-pg",
+        "egger-u999-pg",
+        "alpi-10-87-open-pore",
+        "egger-f032-st78",
+        "egger-f076-st75",
+        "egger-f121-st87",
+        "egger-f187-st9",
+        "egger-f229-st75",
+        "egger-f235-st76",
+        "egger-f237-st76",
+        "egger-f243-st76",
+        "egger-f302-st87",
+        "egger-f311-st87",
+        "egger-f800-st9",
+        "egger-f323-st20",
+        "egger-f527-st20",
+        "egger-f422-st10",
+        "egger-f634-st76",
+        "egger-f635-st76",
+        "egger-h1142-st36",
+        "egger-h1143-st36",
+        "egger-h1145-st10",
+        "egger-h1146-st10",
+        "egger-h1181-st37",
+        "egger-h1199-st12",
+        "egger-h1223-st19",
+        "egger-h1225-st12",
+        "egger-h1242-st10",
+        "egger-h1277-st9",
+        "egger-h1303-st12",
+        "egger-h1307-st19",
+        "egger-h1312-st10",
+        "egger-h1313-st10",
+        "egger-h1330-st10",
+        "egger-h1346-st32",
+        "egger-h1367-st40",
+        "egger-h1369-st40",
+        "egger-h1377-st36",
+        "egger-h1379-st36",
+        "egger-h1384-st40",
+        "egger-h1399-st10",
+        "egger-h1487-st22",
+        "egger-h1714-st19",
+        "egger-h1715-st12",
+        "egger-h1732-st9",
+        "egger-h1910-st9",
+        "egger-h2033-st10",
+        "egger-h3012-st22",
+        "egger-h3043-st12",
+        "egger-h309-st12",
+        "egger-h3131-st12",
+        "egger-h3133-st12",
+        "egger-h3146-st19",
+        "egger-h3156-st12",
+        "egger-h3165-st12",
+        "egger-h3176-st37",
+        "egger-h3303-st10",
+        "egger-h3325-st28",
+        "egger-h3326-st28",
+        "egger-h3349-st19",
+        "egger-h3368-st9",
+        "egger-h3395-st12",
+        "egger-h3398-st12",
+        "egger-h3409-st38",
+        "egger-h3700-st10",
+        "egger-h3702-st10",
+        "egger-h3730-st10",
+        "egger-h3860-st9",
+        "egger-u104-st9",
+        "egger-u113-st9",
+        "egger-u115-st9",
+        "egger-u125-st9",
+        "egger-u211-st9",
+        "egger-u216-st9",
+        "egger-u222-st9",
+        "egger-u232-st9",
+        "egger-u323-st9",
+        "egger-u335-st9",
+        "egger-u350-st9",
+        "egger-u363-st9",
+        "egger-u399-st9",
+        "egger-u399-pm",
+        "egger-u504-st9",
+        "egger-u522-st9",
+        "egger-u540-st9",
+        "egger-u560-st9",
+        "egger-u565-st9",
+        "egger-u575-st9",
+        "egger-u599-st9",
+        "egger-u606-st9",
+        "egger-u630-st9",
+        "egger-u633-st9",
+        "egger-u636-st9",
+        "egger-u640-st9",
+        "egger-u645-st9",
+        "egger-u699-st9",
+        "egger-u705-st9",
+        "egger-u707-st9",
+        "egger-u708-pm",
+        "egger-u727-st9",
+        "egger-u732-st9",
+        "egger-u732-pm",
+        "egger-u740-st9",
+        "egger-u741-st9",
+        "egger-u748-st9",
+        "egger-u750-pm",
+        "egger-u755-st9",
+        "egger-u763-st9",
+        "egger-u767-st9",
+        "egger-u767-pm",
+        "egger-u775-st9",
+        "egger-u788-st9",
+        "egger-u818-st9",
+        "egger-u899-st9",
+        "egger-u960-st9",
+        "egger-u968-st9",
+        "egger-u968-pm",
+        "egger-w1000-pm",
+        "egger-w1200-st9",
+        "egger-w960-st7",
+        "egger-w990-st7",
+        "kronospan-k022-sn",
+        "kronospan-k085-pw",
+        "kronospan-k107-pw",
+        "kronospan-k355-pw",
+        "kronospan-k357-pw",
+        "kronospan-k525-sn",
+        "kronospan-k535-rw",
+        "kronospan-k543-sn",
+        "kronospan-3025-sn",
+        "kronospan-5500-su",
+        "kronospan-8431-sn",
+        "kronospan-k006-pw",
+        "kronospan-k012-su",
+        "kronospan-k013-su",
+        "kronospan-k017-pw",
+        "kronospan-k076-pw",
+        "kronospan-k081-pw",
+        "kronospan-k541-pn",
+        "kronospan-k542-pn",
+        "kronospan-0515-bs",
+        "kronospan-0522-bs",
+        "kronospan-k564-bs",
+        "kronospan-k5982-bs",
+        "kronospan-k7031-bs",
+        "agc-glass-planibel-grey-float",
+        "agc-glass-imagin-flutes-reeded",
+        "agc-glass-mirox-silver-mnge",
+        "agc-glass-mirox-bronze-mnge",
+        "egger-h1318-st10-worktop-38",
+        "egger-f812-st9-worktop-38",
+        "egger-f206-st9-worktop-38",
+        "egger-f244-st76-worktop-38",
+        "egger-f637-st10-worktop-38",
+        "egger-f186-st9-worktop-38",
+        "kronospan-k209-rs-worktop-38",
+        "egger-f032-st78-worktop-38",
+        "egger-f076-st75-worktop-38",
+        "egger-f121-st87-worktop-38",
+        "egger-f187-st9-worktop-38",
+        "egger-f229-st75-worktop-38",
+        "egger-f235-st76-worktop-38",
+        "egger-f237-st76-worktop-38",
+        "egger-f243-st76-worktop-38",
+        "egger-f302-st87-worktop-38",
+        "egger-f311-st87-worktop-38",
+        "egger-f800-st9-worktop-38",
+        "egger-h1318-st10-backing-6",
+        "egger-h3170-st12-backing-6",
+        "egger-h3734-st9-backing-6",
+        "egger-u702-st9-backing-6",
+        "egger-u702-pm-backing-6",
+        "kronospan-5981-bs-backing-6",
+        "egger-u708-st9-backing-6",
+        "egger-w1100-st9-backing-6",
+        "swiss-krono-d3025-ow-backing-6",
+        "egger-u999-pm-backing-6",
+        "egger-u963-st9-backing-6",
+        "egger-u638-st9-backing-6",
+        "egger-h3309-st28-backing-6",
+        "egger-h3331-st10-backing-6",
+        "egger-h1344-st32-backing-6",
+        "egger-h1180-st37-backing-6",
+        "egger-h1176-st37-backing-6",
+        "egger-h3157-st12-backing-6",
+        "egger-h3158-st19-backing-6",
+        "egger-h1385-st40-backing-6",
+        "egger-h1386-st40-backing-6",
+        "egger-h3710-st12-backing-6",
+        "egger-h1250-st36-backing-6",
+        "egger-h1115-st12-backing-6",
+        "kronospan-k003-pw-backing-6",
+        "kronospan-k105-pw-backing-6",
+        "kronospan-k544-rw-backing-6",
+        "swiss-krono-d4424-ov-backing-6",
+        "egger-w1100-pm-backing-6",
+        "egger-w1000-st9-backing-6",
+        "egger-u201-st9-backing-6",
+        "egger-u156-st9-backing-6",
+        "egger-u750-st9-backing-6",
+        "egger-u780-st9-backing-6",
+        "egger-u961-pm-backing-6",
+        "egger-u604-st9-backing-6",
+        "egger-u599-pm-backing-6",
+        "egger-u502-st9-backing-6",
+        "egger-u311-st9-backing-6",
+        "egger-u332-st9-backing-6",
+        "egger-u325-st9-backing-6",
+        "fenix-0724-ntm-backing-6",
+        "fenix-0748-ntm-backing-6",
+        "fenix-0750-ntm-backing-6",
+        "egger-f416-st10-backing-6",
+        "egger-f417-st10-backing-6",
+        "egger-f433-st10-backing-6",
+        "cleaf-fa45-penelope-backing-6",
+        "pfleiderer-f76084-sd-backing-6",
+        "egger-f422-st10-backing-6",
+        "egger-f634-st76-backing-6",
+        "egger-f635-st76-backing-6",
+        "egger-h1142-st36-backing-6",
+        "egger-h1143-st36-backing-6",
+        "egger-h1145-st10-backing-6",
+        "egger-h1146-st10-backing-6",
+        "egger-h1181-st37-backing-6",
+        "egger-h1199-st12-backing-6",
+        "egger-h1223-st19-backing-6",
+        "egger-h1225-st12-backing-6",
+        "egger-h1242-st10-backing-6",
+        "egger-h1277-st9-backing-6",
+        "egger-h1303-st12-backing-6",
+        "egger-h1307-st19-backing-6",
+        "egger-h1312-st10-backing-6",
+        "egger-h1313-st10-backing-6",
+        "egger-h1330-st10-backing-6",
+        "egger-h1346-st32-backing-6",
+        "egger-h1367-st40-backing-6",
+        "egger-h1369-st40-backing-6",
+        "egger-h1377-st36-backing-6",
+        "egger-h1379-st36-backing-6",
+        "egger-h1384-st40-backing-6",
+        "egger-h1399-st10-backing-6",
+        "egger-h1487-st22-backing-6",
+        "egger-h1714-st19-backing-6",
+        "egger-h1715-st12-backing-6",
+        "egger-h1732-st9-backing-6",
+        "egger-h1910-st9-backing-6",
+        "egger-h2033-st10-backing-6",
+        "egger-h3012-st22-backing-6",
+        "egger-h3043-st12-backing-6",
+        "egger-h309-st12-backing-6",
+        "egger-h3131-st12-backing-6",
+        "egger-h3133-st12-backing-6",
+        "egger-h3146-st19-backing-6",
+        "egger-h3156-st12-backing-6",
+        "egger-h3165-st12-backing-6",
+        "egger-h3176-st37-backing-6",
+        "egger-h3303-st10-backing-6",
+        "egger-h3325-st28-backing-6",
+        "egger-h3326-st28-backing-6",
+        "egger-h3349-st19-backing-6",
+        "egger-h3368-st9-backing-6",
+        "egger-h3395-st12-backing-6",
+        "egger-h3398-st12-backing-6",
+        "egger-h3409-st38-backing-6",
+        "egger-h3700-st10-backing-6",
+        "egger-h3702-st10-backing-6",
+        "egger-h3730-st10-backing-6",
+        "egger-h3860-st9-backing-6",
+        "egger-u104-st9-backing-6",
+        "egger-u113-st9-backing-6",
+        "egger-u115-st9-backing-6",
+        "egger-u125-st9-backing-6",
+        "egger-u211-st9-backing-6",
+        "egger-u216-st9-backing-6",
+        "egger-u222-st9-backing-6",
+        "egger-u232-st9-backing-6",
+        "egger-u323-st9-backing-6",
+        "egger-u335-st9-backing-6",
+        "egger-u350-st9-backing-6",
+        "egger-u363-st9-backing-6",
+        "egger-u399-st9-backing-6",
+        "egger-u399-pm-backing-6",
+        "egger-u504-st9-backing-6",
+        "egger-u522-st9-backing-6",
+        "egger-u540-st9-backing-6",
+        "egger-u560-st9-backing-6",
+        "egger-u565-st9-backing-6",
+        "egger-u575-st9-backing-6",
+        "egger-u599-st9-backing-6",
+        "egger-u606-st9-backing-6",
+        "egger-u630-st9-backing-6",
+        "egger-u633-st9-backing-6",
+        "egger-u636-st9-backing-6",
+        "egger-u640-st9-backing-6",
+        "egger-u645-st9-backing-6",
+        "egger-u699-st9-backing-6",
+        "egger-u705-st9-backing-6",
+        "egger-u707-st9-backing-6",
+        "egger-u708-pm-backing-6",
+        "egger-u727-st9-backing-6",
+        "egger-u732-st9-backing-6",
+        "egger-u732-pm-backing-6",
+        "egger-u740-st9-backing-6",
+        "egger-u741-st9-backing-6",
+        "egger-u748-st9-backing-6",
+        "egger-u750-pm-backing-6",
+        "egger-u755-st9-backing-6",
+        "egger-u763-st9-backing-6",
+        "egger-u767-st9-backing-6",
+        "egger-u767-pm-backing-6",
+        "egger-u775-st9-backing-6",
+        "egger-u788-st9-backing-6",
+        "egger-u818-st9-backing-6",
+        "egger-u899-st9-backing-6",
+        "egger-u960-st9-backing-6",
+        "egger-u968-st9-backing-6",
+        "egger-u968-pm-backing-6",
+        "egger-w1000-pm-backing-6",
+        "egger-w1200-st9-backing-6",
+        "egger-w960-st7-backing-6",
+        "egger-w990-st7-backing-6",
+        "kronospan-k022-sn-backing-6",
+        "kronospan-k085-pw-backing-6",
+        "kronospan-k107-pw-backing-6",
+        "kronospan-k355-pw-backing-6",
+        "kronospan-k357-pw-backing-6",
+        "kronospan-k525-sn-backing-6",
+        "kronospan-k535-rw-backing-6",
+        "kronospan-k543-sn-backing-6",
+        "kronospan-3025-sn-backing-6",
+        "kronospan-5500-su-backing-6",
+        "kronospan-8431-sn-backing-6",
+        "kronospan-k006-pw-backing-6",
+        "kronospan-k012-su-backing-6",
+        "kronospan-k013-su-backing-6",
+        "kronospan-k017-pw-backing-6",
+        "kronospan-k076-pw-backing-6",
+        "kronospan-k081-pw-backing-6",
+        "kronospan-k541-pn-backing-6",
+        "kronospan-k542-pn-backing-6",
+        "kronospan-0515-bs-backing-6",
+        "kronospan-0522-bs-backing-6",
+        "kronospan-k564-bs-backing-6",
+        "kronospan-k5982-bs-backing-6",
+        "kronospan-k7031-bs-backing-6",
+        "egger-f812-st9-backsplash-12",
+        "egger-f206-st9-backsplash-12",
+        "egger-f244-st76-backsplash-12",
+        "egger-f637-st10-backsplash-12",
+        "egger-f186-st9-backsplash-12",
+        "kronospan-k209-rs-backsplash-12",
+        "egger-f032-st78-backsplash-12",
+        "egger-f076-st75-backsplash-12",
+        "egger-f121-st87-backsplash-12",
+        "egger-f187-st9-backsplash-12",
+        "egger-f229-st75-backsplash-12",
+        "egger-f235-st76-backsplash-12",
+        "egger-f237-st76-backsplash-12",
+        "egger-f243-st76-backsplash-12",
+        "egger-f302-st87-backsplash-12",
+        "egger-f311-st87-backsplash-12",
+        "egger-f800-st9-backsplash-12",
+        "fenix-0724-ntm-compact-12",
+        "fenix-0748-ntm-compact-12",
+        "fenix-0750-ntm-compact-12"
       ],
       "defaults": {
         "carcass": {
@@ -31,6 +1795,11 @@
       "allow": [
         "matte_black"
       ],
+      "declined": [
+        "brushed_brass",
+        "anodized_champagne",
+        "handleless_tip_on"
+      ],
       "defaults": {
         "handles": {
           "wardrobe": "matte_black",
@@ -38,9 +1807,28 @@
         }
       }
     },
+    "accessory-finishes": {
+      "allow": [
+        "matte_black",
+        "brushed_steel",
+        "anodized_champagne"
+      ],
+      "declined": [],
+      "defaults": {
+        "accessories": {
+          "wardrobe": "anodized_champagne",
+          "kitchen": "anodized_champagne"
+        }
+      }
+    },
     "front-styles": {
       "allow": [
         "shaker"
+      ],
+      "declined": [
+        "slab",
+        "profiled",
+        "rail"
       ],
       "defaults": {
         "fronts": {
@@ -49,9 +1837,30 @@
         }
       }
     },
+    "front-overlays": {
+      "allow": [
+        "full",
+        "half",
+        "inset"
+      ],
+      "declined": [],
+      "defaults": {
+        "fronts": {
+          "wardrobe": "full",
+          "kitchen": "full"
+        }
+      }
+    },
     "handles": {
       "allow": [
         "knob"
+      ],
+      "declined": [
+        "bar",
+        "edge",
+        "recessed",
+        "profile",
+        "full"
       ],
       "defaults": {
         "fronts": {
@@ -60,17 +1869,139 @@
         }
       }
     },
+    "hinges": {
+      "allow": [
+        "standard",
+        "wide",
+        "widest",
+        "zero",
+        "thick",
+        "glass",
+        "corner"
+      ],
+      "declined": [],
+      "defaults": {
+        "corner": {
+          "kitchen": "corner"
+        },
+        "glass": {
+          "wardrobe": "glass",
+          "kitchen": "glass"
+        },
+        "pull-outs": {
+          "wardrobe": "zero",
+          "kitchen": "zero"
+        },
+        "by-a-wall": {
+          "wardrobe": "wide",
+          "kitchen": "wide"
+        },
+        "thick-doors": {
+          "wardrobe": "thick",
+          "kitchen": "thick"
+        },
+        "doors": {
+          "wardrobe": "standard",
+          "kitchen": "standard"
+        }
+      }
+    },
+    "sliding-systems": {
+      "allow": [
+        "double-track",
+        "triple-track",
+        "top-hung-double",
+        "top-hung-triple"
+      ],
+      "declined": []
+    },
     "fittings": {
       "allow": [
+        "drawer",
+        "sdrawer",
+        "shelf",
         "short",
         "long",
-        "drawer",
-        "shelf",
         "shoe",
-        "seasonal",
         "folded",
-        "sdrawer"
+        "seasonal"
+      ],
+      "declined": [
+        "void",
+        "pants",
+        "basket",
+        "lift",
+        "cutlery",
+        "pan",
+        "cupboard",
+        "flap",
+        "niche",
+        "sink",
+        "hob",
+        "oven",
+        "fridge",
+        "microwave",
+        "dishwasher",
+        "washer",
+        "dryer",
+        "hood",
+        "cargo",
+        "pantry",
+        "corner",
+        "cover"
       ]
+    },
+    "kitchen-units": {
+      "allow": [
+        "base",
+        "upper",
+        "tall",
+        "filler",
+        "end-panel",
+        "sink-top",
+        "hob-top",
+        "shelf"
+      ],
+      "declined": []
+    },
+    "kitchen-presets": {
+      "allow": [
+        "filler",
+        "end-panel",
+        "base",
+        "drawers",
+        "oven-under",
+        "sink-top",
+        "hob-top",
+        "dishwasher",
+        "fridge-under",
+        "upper",
+        "shelf",
+        "lift",
+        "microwave",
+        "hood",
+        "cargo",
+        "corner",
+        "tall",
+        "cargo-tall",
+        "fridge",
+        "fridge-tall",
+        "oven-tower",
+        "larder",
+        "laundry-washer",
+        "laundry-dryer",
+        "laundry-tower",
+        "laundry-cleaning",
+        "laundry-baskets",
+        "laundry-sink",
+        "laundry-wall"
+      ],
+      "declined": [],
+      "defaults": {
+        "starting": {
+          "kitchen": "base"
+        }
+      }
     },
     "piece-presets": {
       "allow": [
@@ -78,26 +2009,61 @@
         "dressing-double",
         "dressing-drawers",
         "dressing-shoes"
+      ],
+      "declined": [
+        "chest",
+        "sideboard",
+        "tv-unit",
+        "shoe-cabinet"
       ]
     },
     "furniture-kinds": {
       "allow": [
         "wardrobe"
+      ],
+      "declined": [
+        "kitchen"
       ]
     },
     "furniture-categories": {
       "allow": [
         "dressings"
+      ],
+      "declined": [
+        "furniture",
+        "cabinets-storage",
+        "wardrobe",
+        "chests",
+        "sideboards",
+        "shoe-cabinets",
+        "kitchen",
+        "laundry"
       ]
     },
     "rooms": {
       "allow": [
         "dressing"
+      ],
+      "declined": [
+        "bedroom",
+        "living",
+        "hallway",
+        "kitchen",
+        "laundry"
       ]
     },
     "wardrobe-shapes": {
       "allow": [
         "regular"
+      ],
+      "declined": [
+        "sloped",
+        "stepped",
+        "under-stairs",
+        "alcove",
+        "attic",
+        "window",
+        "custom"
       ]
     },
     "sketch-templates": {
@@ -108,12 +2074,176 @@
         "rail-shelf",
         "shelves",
         "chest"
+      ],
+      "declined": [
+        "wardrobe-2-mirror",
+        "rail-drawers",
+        "two-rails",
+        "sideboard",
+        "tv-unit",
+        "shoe-cabinet"
       ]
     },
     "sliding-leaf-builds": {
       "allow": [
         "board"
+      ],
+      "declined": [
+        "aluminium"
       ]
+    },
+    "panel-layouts": {
+      "allow": [
+        "one",
+        "two",
+        "three",
+        "five"
+      ],
+      "declined": []
+    },
+    "drawer-runners": {
+      "allow": [
+        "bottom-mount"
+      ],
+      "declined": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "bottom-mount",
+          "kitchen": "bottom-mount"
+        }
+      }
+    },
+    "wardrobe-rails": {
+      "allow": [
+        "oval-rail"
+      ],
+      "declined": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "oval-rail",
+          "kitchen": "oval-rail"
+        }
+      }
+    },
+    "shelf-supports": {
+      "allow": [
+        "shelf-pin"
+      ],
+      "declined": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "shelf-pin",
+          "kitchen": "shelf-pin"
+        }
+      }
+    },
+    "pull-down-rails": {
+      "allow": [
+        "pull-down-rail"
+      ],
+      "declined": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "pull-down-rail",
+          "kitchen": "pull-down-rail"
+        }
+      }
+    },
+    "trouser-racks": {
+      "allow": [
+        "trouser-rack"
+      ],
+      "declined": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "trouser-rack",
+          "kitchen": "trouser-rack"
+        }
+      }
+    },
+    "pull-out-baskets": {
+      "allow": [
+        "pull-out-basket"
+      ],
+      "declined": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "pull-out-basket",
+          "kitchen": "pull-out-basket"
+        }
+      }
+    },
+    "legs": {
+      "allow": [
+        "adjustable-leg"
+      ],
+      "declined": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "adjustable-leg",
+          "kitchen": "adjustable-leg"
+        }
+      }
+    },
+    "wall-unit-hangers": {
+      "allow": [
+        "wall-unit-hanger"
+      ],
+      "declined": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "wall-unit-hanger",
+          "kitchen": "wall-unit-hanger"
+        }
+      }
+    },
+    "wall-brackets": {
+      "allow": [
+        "anti-tip-bracket"
+      ],
+      "declined": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "anti-tip-bracket",
+          "kitchen": "anti-tip-bracket"
+        }
+      }
+    },
+    "shelf-brackets": {
+      "allow": [
+        "shelf-bracket"
+      ],
+      "declined": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "shelf-bracket",
+          "kitchen": "shelf-bracket"
+        }
+      }
+    },
+    "corner-mechanisms": {
+      "allow": [
+        "corner-pull-out"
+      ],
+      "declined": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "corner-pull-out",
+          "kitchen": "corner-pull-out"
+        }
+      }
+    },
+    "lift-fittings": {
+      "allow": [
+        "flap-stay"
+      ],
+      "declined": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "flap-stay",
+          "kitchen": "flap-stay"
+        }
+      }
     }
   },
   "features": {
@@ -125,6 +2255,22 @@
       "clients": false,
       "staff": false
     },
+    "make": {
+      "clients": true,
+      "staff": true
+    },
+    "assembly": {
+      "clients": true,
+      "staff": true
+    },
+    "credits": {
+      "clients": true,
+      "staff": true
+    },
+    "drawings": {
+      "clients": true,
+      "staff": true
+    },
     "ai-images": {
       "clients": false,
       "staff": false
@@ -133,9 +2279,50 @@
       "clients": true,
       "staff": true
     },
+    "design-check": {
+      "clients": true,
+      "staff": true
+    },
+    "price-estimates": {
+      "clients": true,
+      "staff": true
+    },
+    "marketing-site": {
+      "clients": true,
+      "staff": true
+    },
     "welcome": {
       "clients": false,
       "staff": false
+    },
+    "moods": {
+      "clients": true,
+      "staff": true
+    },
+    "sharing": {
+      "clients": true,
+      "staff": true
+    },
+    "account": {
+      "clients": true,
+      "staff": true
+    },
+    "analytics": {
+      "clients": true,
+      "staff": true
+    }
+  },
+  "methods": {
+    "base": {
+      "allow": [
+        "plinth",
+        "legs"
+      ],
+      "declined": [],
+      "defaults": {
+        "wardrobe": "plinth",
+        "kitchen": "legs"
+      }
     }
   }
 }

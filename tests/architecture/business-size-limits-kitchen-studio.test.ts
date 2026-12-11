@@ -79,6 +79,7 @@ test('kitchen-studio · Fill the gap widens an 80 cm base unit to 90 cm between 
 test('kitchen-studio · a profile that also offers the corner unit is refused, naming it, its 100 cm and baseUnitMaxWidth', () => {
   const withCorner = JSON.parse(text);
   withCorner.collections['kitchen-presets'].allow.push('corner');
+  withCorner.collections['kitchen-presets'].declined = withCorner.collections['kitchen-presets'].declined.filter((id: string) => id !== 'corner');
   const result = resolveCatalog(deserializeBusinessProfile(JSON.stringify(withCorner)), { business: 'kitchen-studio' });
   assert.equal(result.ok, false);
   assert.deepEqual(!result.ok && result.problems, [{

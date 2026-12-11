@@ -1,7 +1,9 @@
+import type { CatalogPort } from '../catalog/catalog-port';
 import { defineCollection } from '../catalog/collection-registry';
 import type { FieldDescriptor, FieldProblem } from '../construction/field-descriptors';
 import { SIZE_AXES, SIZE_KINDS, type SizeAxis } from '../furniture/size-kinds';
-import { KITCHEN_PRESETS } from './kitchen-design';
+import { KITCHEN_PRESETS, STARTING_KITCHEN_PRESET } from './kitchen-design';
+import { KITCHEN_MODULE } from './kitchen-module';
 import { KITCHEN_UNIT_TYPES, type KitchenUnitType } from './kitchen-unit-types';
 import { KITCHEN_UNITS, kitchenUnit } from './kitchen-units';
 
@@ -60,8 +62,21 @@ export const KITCHEN_UNITS_COLLECTION = defineCollection<KitchenUnitType, 'kitch
   ownItem: { fields: OWN_UNIT_FIELDS, build: buildOwnUnitType, check: checkOwnUnitType },
 });
 
+/** The slot of the preset a kitchen starts from (B91): a session that starts with a kitchen, a kitchen starter link and the
+ * Add sheet's Kitchen tile start one unit of it. A studio's choice, read at creation (`furnitureOffer().startingKitchenPreset`). */
+export const STARTING_KITCHEN_SLOT = 'starting';
+
 export const KITCHEN_PRESETS_COLLECTION = defineCollection({
   key: 'kitchen-presets', label: 'Kitchen presets',
   items: () => KITCHEN_PRESETS,
   idOf: preset => preset.key, labelOf: preset => preset.name,
+  slots: [{
+    key: STARTING_KITCHEN_SLOT, label: 'Starting preset', kinds: kind => kind === KITCHEN_MODULE.key, readAtCreation: true,
+    platformDefault: () => STARTING_KITCHEN_PRESET.key,
+  }],
 });
+
+/** The preset a kitchen starts from under a business's catalog: its `starting` default (B91). */
+export function startingKitchenPreset(catalog: Pick<CatalogPort, 'stamp'>): string | undefined {
+  return catalog.stamp.collections.get('kitchen-presets').defaultFor(STARTING_KITCHEN_SLOT, KITCHEN_MODULE.key);
+}

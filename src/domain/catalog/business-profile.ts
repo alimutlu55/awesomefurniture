@@ -33,13 +33,18 @@ export interface StudioSettings {
   readonly startingRoom?: BuiltInStudioId | undefined;
 }
 
+/** The stated default of a parameter whose unsaved piece follows a rule of its own (`Parameter.unsaved`, B91): a new piece
+ * saves no value and follows its material, carcass or grille rule. */
+export const UNSAVED = 'unsaved';
+export type ParameterDefault = number | typeof UNSAVED;
+
 /** A business's limit on a setting: a range (`min`, `max`) or a list of allowed values (`values`, rising), never both
- * (B69); and what a new piece of each kind starts at (`defaults`). */
+ * (B69); and what a new piece of each kind starts at (`defaults`): a number, or `"unsaved"`. */
 export interface ParameterChoice {
   readonly min?: number | undefined;
   readonly max?: number | undefined;
   readonly values?: readonly number[] | undefined;
-  readonly defaults?: Readonly<Record<string, number>> | undefined;
+  readonly defaults?: Readonly<Record<string, ParameterDefault>> | undefined;
 }
 
 export const STUDIO_FIELDS: readonly FieldDescriptor[] = [
@@ -105,6 +110,10 @@ export function checkParameterChoice(
     else if (!newDesignsOf(module).flatMap(piece => withEachMethod(piece, methods)).some(piece => parameter.appliesTo(piece))) {
       problems.push({ path, message: 'this parameter does not apply to this kind' });
     }
+    if (value === UNSAVED) {
+      if (!parameter.unsaved) problems.push({ path, message: 'only a parameter whose new piece follows a rule of its own takes "unsaved"; state a number' });
+      continue;
+    }
 
     const fieldProblems = checkField(field, value, deferCollectionLookup, path);
     problems.push(...fieldProblems);
@@ -116,7 +125,8 @@ export function checkParameterChoice(
   const limitProblems = problems.some(problem => problem.path === 'min' || problem.path === 'max' || problem.path.startsWith('values'));
   // Every piece a new one of the kind can start as (each kitchen unit) is checked; the first left out is named.
   for (const module of limitProblems ? [] : kinds) {
-    if (Object.hasOwn(defaults ?? {}, module.key)) continue;
+    // "unsaved" is no number: the piece follows its own rule, which must then fit the limit as an absent default does.
+    if (typeof defaults?.[module.key] === 'number') continue;
     const outside = newDesignsOf(module).filter(piece => parameter.appliesTo(piece))
       .map(piece => parameter.saved(piece) ?? parameter.fallback(piece))
       .find(outsideLimit);

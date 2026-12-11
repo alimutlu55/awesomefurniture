@@ -31,6 +31,9 @@ const installedPort = () => catalogPort(activeCatalog());
  * retires it. A design that saved its drawer bottom keeps it; a design saved before B72 has it picked as it is read.
  */
 const joinery = JSON.parse(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
+/** A complete profile's offer with `ids` moved from declined to allow (B91: each platform id is in one of them). */
+const offering = (choice: { allow: string[]; declined: string[] }, ids: readonly string[]) =>
+  ({ allow: [...choice.allow, ...ids], declined: choice.declined.filter(id => !ids.includes(id)) });
 const own = joinery.collections.materials.own as { id: string }[];
 const oakBacking = ownMaterialStock(own, 'oak-backing');
 const backing6 = { ...oakBacking, id: 'oak-backing-6', name: 'Atelier Oak backing 6mm', thicknessMm: 6 };
@@ -47,7 +50,7 @@ const profileWith = (materials: object): BusinessProfile => deserializeBusinessP
   ...joinery, parameters,
   collections: { ...joinery.collections, materials: {
     ...joinery.collections.materials,
-    allow: [...joinery.collections.materials.allow, 'egger-f416-st10', 'egger-f416-st10-backing-6', 'egger-h3157-st12', 'egger-h3157-st12-backing-6'], ...materials,
+    ...offering(joinery.collections.materials, ['egger-f416-st10', 'egger-f416-st10-backing-6', 'egger-h3157-st12', 'egger-h3157-st12-backing-6']), ...materials,
   } },
 }));
 const FIRST = profileWith({ own: [...own, backing6, oak25, walnutBacking] });

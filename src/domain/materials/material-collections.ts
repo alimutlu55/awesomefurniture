@@ -148,6 +148,8 @@ export const MATERIALS = defineCollection({
  */
 export const MATERIAL_FAMILIES_COLLECTION = defineCollection({
   key: 'material-families', label: 'Material families',
+  // Its items are only pointed at by id (an own material's family, an own front style's): nothing reads what it offers.
+  offer: false,
   items: () => PLATFORM_MATERIAL_FAMILIES,
   idOf: family => family.id, labelOf: family => family.name,
   ownItem: {

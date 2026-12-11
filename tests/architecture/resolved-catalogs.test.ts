@@ -4,6 +4,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import test from 'node:test';
 import { promisify } from 'node:util';
+import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { GATE_SOURCES } from '../helpers/resolved-catalog-record';
 
 /**
@@ -37,3 +39,16 @@ for (const source of GATE_SOURCES) {
     for (const path of Object.keys(expected.pieces)) assert.deepEqual(recorded.pieces[path], expected.pieces[path], `${source}: ${path}`);
   });
 }
+
+test('parse plus resolve of furnidraw\'s complete profile takes at most 40 ms (best of 5)', () => {
+  const text = readFileSync(resolve(import.meta.dirname, '../../businesses/furnidraw/profile.json'), 'utf8');
+  const times = Array.from({ length: 5 }, () => {
+    const start = performance.now();
+    const result = resolveCatalog(parseBusinessProfile(JSON.parse(text)), { business: 'furnidraw' });
+    const took = performance.now() - start;
+    assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
+    return took;
+  });
+  const best = Math.min(...times);
+  assert.ok(best <= 40, `best of 5: ${best.toFixed(1)} ms`);
+});

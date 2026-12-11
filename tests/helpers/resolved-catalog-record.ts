@@ -14,7 +14,7 @@ import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { installCatalog, type CatalogSource } from '../../src/domain/catalog/active-catalog';
-import { CURRENT_PROFILE_VERSION } from '../../src/domain/catalog/business-profile';
+import { registryProfile } from '../../src/domain/catalog/registry-profile';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import { PUBLIC_BUSINESS } from '../../src/domain/catalog/platform-catalog';
@@ -27,7 +27,8 @@ import { FEATURES } from '../../src/domain/features/feature-registry';
 import { FURNITURE, type FurnitureModule } from '../../src/domain/furniture/furniture';
 import { PIECE_PRESET_IDS } from '../../src/domain/furniture/piece-presets';
 import { DEFAULT_LENGTH_UNIT } from '../../src/domain/geometry/length-units';
-import { createKitchenDesign, KITCHEN_PRESETS, STARTING_KITCHEN_PRESET } from '../../src/domain/kitchen/kitchen-design';
+import { createKitchenDesign, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
+import { STARTING_KITCHEN_SLOT, startingKitchenPreset } from '../../src/domain/kitchen/kitchen-collections';
 import { BUSINESS_ASSETS_PREFIX } from '../../src/infrastructure/business/file-business-directory';
 import { parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { loadValidatedBusiness, type SourceDirectoryFile } from '../../scripts/business-directory';
@@ -40,7 +41,7 @@ const FIXTURE_DIR = resolve(import.meta.dirname, '../fixtures/businesses');
 
 /** What each source installs, as the build and the page install it. */
 export async function gateSource(name: GateSource): Promise<CatalogSource> {
-  if (name === 'platform') return { business: PUBLIC_BUSINESS, profile: { schemaVersion: CURRENT_PROFILE_VERSION } };
+  if (name === 'platform') return { business: PUBLIC_BUSINESS, profile: registryProfile() };
   if (name === 'furnidraw') return (await siteEntry()).source;
   const indexPath = resolve(FIXTURE_DIR, 'directory.json');
   const index = JSON.parse(readFileSync(indexPath, 'utf8')) as SourceDirectoryFile;
@@ -76,7 +77,8 @@ export async function recordSource(name: GateSource) {
 
   const collections = Object.fromEntries(COLLECTIONS.map(({ key, slots }) => {
     const resolved = catalog.collections.get(key);
-    const defaults = Object.fromEntries(slots.map(slot => [slot.key,
+    // The kitchen's starting preset is recorded once, as `kitchenStart` (a code constant before B91 made it a slot).
+    const defaults = Object.fromEntries(slots.filter(slot => !(key === 'kitchen-presets' && slot.key === STARTING_KITCHEN_SLOT)).map(slot => [slot.key,
       Object.fromEntries(kinds.flatMap(kind => {
         const id = slot.kinds(kind) ? resolved.defaultFor(slot.key, kind) : undefined;
         return id === undefined ? [] : [[kind, id]];
@@ -128,7 +130,7 @@ export async function recordSource(name: GateSource) {
   }
   for (const id of PIECE_PRESET_IDS) pieces[`piece:${id}`] = leaves(createEditorState(port, id));
 
-  return { studio: shownStudio, kitchenStart: STARTING_KITCHEN_PRESET.key, collections, parameters, features, methods, pieces };
+  return { studio: shownStudio, kitchenStart: startingKitchenPreset(port), collections, parameters, features, methods, pieces };
 }
 
 if (process.argv[1] && import.meta.filename === resolve(process.argv[1])) {

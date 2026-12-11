@@ -4,9 +4,11 @@ import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from '
 import { familyDefault, type Method, type MethodFamily, type MethodRegistry } from './method-registry';
 import { pieceMethods, withMethod, type MethodDesign } from './piece-methods';
 
-/** A business's choice in one method family: the methods it allows (all when left out) and its default per kind. */
+/** A business's choice in one method family: the methods it allows and those it declines (B91: with `allow`, every method
+ * of the family once), and its default per kind. */
 export interface MethodChoice {
   readonly allow?: readonly string[] | undefined;
+  readonly declined?: readonly string[] | undefined;
   readonly defaults?: Readonly<Record<string, string>> | undefined;
 }
 
@@ -38,20 +40,25 @@ export function checkMethods(choices: MethodChoices, { registries }: ProfileSect
 function checkFamily(
   family: MethodFamily, choice: MethodChoice, registry: MethodRegistry, kinds: ProfileSectionContext['registries']['kinds'],
 ): FieldProblem[] {
-  const problems = unexpectedKeys(choice, ['allow', 'defaults']);
-  const { allow, defaults } = choice;
+  const problems = unexpectedKeys(choice, ['allow', 'declined', 'defaults']);
+  const { allow, declined, defaults } = choice;
   const known = (method: unknown) => typeof method === 'string' && registry.isMethod(family.key, method);
-  if (allow !== undefined) {
-    if (!Array.isArray(allow)) problems.push({ path: 'allow', message: 'must be a list of methods' });
-    else {
-      if (!allow.length) problems.push({ path: 'allow', message: 'must allow at least one method' });
-      allow.forEach((method, i) => { if (!known(method)) problems.push({ path: `allow[${i}]`, message: `unknown method ${String(method)}` }); });
-    }
+  const listed = new Map<unknown, string>();
+  for (const [key, list] of [['allow', allow], ['declined', declined]] as const) {
+    if (list === undefined) continue;
+    if (!Array.isArray(list)) { problems.push({ path: key, message: 'must be a list of methods' }); continue; }
+    if (key === 'allow' && !list.length) problems.push({ path: 'allow', message: 'must allow at least one method' });
+    list.forEach((method, i) => {
+      const at = `${key}[${i}]`, earlier = listed.get(method);
+      if (!known(method)) problems.push({ path: at, message: `unknown method ${String(method)}` });
+      else if (earlier !== undefined) problems.push({ path: at, message: `${String(method)} is already listed at ${earlier}` });
+      else listed.set(method, at);
+    });
   }
   if (defaults !== undefined && !isProfileRecord(defaults)) problems.push(objectProblem('defaults'));
   if (problems.length) return problems;
 
-  const allowed = (method: string) => allow === undefined || allow.includes(method);
+  const allowed = (method: string) => allow === undefined ? !declined?.includes(method) : allow.includes(method);
   for (const [kind, method] of Object.entries(defaults ?? {})) {
     const path = `defaults.${kind}`, module = kinds.find(entry => entry.key === kind);
     if (!module) problems.push({ path, message: 'is not a kind of furniture' });
@@ -61,7 +68,7 @@ function checkFamily(
     else if (!allowed(method)) problems.push({ path, message: `${method} is not allowed` });
   }
   // The same rule as a collection's slot (resolve-collection.ts): leaving out the platform default needs the business's.
-  for (const module of allow === undefined ? [] : kinds) {
+  for (const module of allow === undefined && declined === undefined ? [] : kinds) {
     if (!family.appliesTo(module) || Object.hasOwn(defaults ?? {}, module.key)) continue;
     const platform = familyDefault(family, module.key);
     if (platform !== undefined && !allowed(platform)) {
@@ -77,8 +84,9 @@ export function resolveMethods(
   const registry = registries.methods;
   const choiceOf = (family: string) => choices && Object.hasOwn(choices, family) ? choices[family] : undefined;
   const offered = new Map(registry.families.map(family => {
-    const allow = choiceOf(family.key)?.allow;
-    return [family.key, Object.freeze(registry.methodsOf(family.key).filter(method => allow === undefined || allow.includes(method.key)))];
+    const { allow, declined } = choiceOf(family.key) ?? {};
+    const allowed = (key: string) => allow === undefined ? !declined?.includes(key) : allow.includes(key);
+    return [family.key, Object.freeze(registry.methodsOf(family.key).filter(method => allowed(method.key)))];
   }));
   const businessDefault = (family: string, kind: string) => {
     const defaults = choiceOf(family)?.defaults;

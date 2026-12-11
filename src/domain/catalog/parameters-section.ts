@@ -1,7 +1,7 @@
 import { parameterHardwareLimits, rangeForParameter, thicknessLimitText } from '../construction/parameter-limits';
 import type { ParameterLimit } from '../construction/parameter-limit';
 import type { Parameter, ParameterDesign } from '../construction/parameter-registry';
-import { businessParameters, checkParameterChoice, type ParameterChoice } from './business-profile';
+import { businessParameters, checkParameterChoice, type ParameterChoice, type ParameterDefault } from './business-profile';
 import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from './profile-shape';
 import type { ProfileSectionContext } from './profile-sections';
 import { newDesignOf } from './new-designs';
@@ -17,7 +17,11 @@ export interface ResolvedParameter<Key extends string = string> {
   limitFor(design: ParameterDesign): ParameterLimit;
   /** What this piece can be built with (`rangeForParameter`, with the catalog's method registry). */
   pieceRange(design: ParameterDesign): ReturnType<typeof rangeForParameter>;
+  /** The number a new piece of `kind` is stamped with; undefined for `"unsaved"` (the piece follows its own rule) and where
+   * the parameter does not apply. */
   defaultFor(kind: string): number | undefined;
+  /** The default as the profile states it: a number, `"unsaved"`, or undefined where it states none. */
+  stated(kind: string): ParameterDefault | undefined;
 }
 
 export interface ResolvedParameters<Keys extends string = string> {
@@ -121,7 +125,8 @@ export function resolveParameters(choices: ParameterChoices | undefined, { regis
     const value: ResolvedParameter = Object.freeze({
       key, parameter, limit, pieceRange,
       limitFor: (design: ParameterDesign) => narrowLimit(limit, pieceRange(design)),
-      defaultFor: (kind: string) => Object.hasOwn(defaults, kind) ? defaults[kind] : undefined,
+      defaultFor: (kind: string) => Object.hasOwn(defaults, kind) && typeof defaults[kind] === 'number' ? defaults[kind] : undefined,
+      stated: (kind: string) => Object.hasOwn(defaults, kind) ? defaults[kind] : undefined,
     });
     return [key, value] as const;
   }));

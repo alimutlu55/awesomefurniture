@@ -24,6 +24,7 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { renderPieceMethods, type MethodModel } from '../../src/presentation/viewport/method-models';
 import { cabinetLegMesh } from '../../src/presentation/viewport/hardware-models';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { createProject } from '../../src/domain/project/project';
 import { sceneToProject, startingScene } from '../../src/application/projects/editor-mapper';
@@ -70,9 +71,20 @@ const models: Readonly<Record<string, MethodModel>> = {
   },
 };
 
+/** A fixture under this test's registries: its complete profile states the platform base family's parameters, so a
+ * default for a kind no piece of it can take here (plinthSetback on a wardrobe, which needs legs) is left out. */
+const underTestFamily = (profile: BusinessProfile): BusinessProfile => ({
+  ...profile,
+  parameters: Object.fromEntries(Object.entries(profile.parameters ?? {}).map(([key, choice]) => {
+    const parameter = parameters.parameter(key as never);
+    const applies = (kind: string) => FURNITURE.find(module => module.key === kind)!.newDesigns()
+      .flatMap(design => withEachMethod(design, methods)).some(design => parameter.appliesTo(design));
+    return [key, { ...choice, defaults: Object.fromEntries(Object.entries(choice.defaults ?? {}).filter(([kind]) => applies(kind))) }];
+  })),
+});
 const fixtures: WalkProfile[] = ['joinery', 'kitchen-studio', 'minimal'].map(name => ({
   name,
-  profile: deserializeBusinessProfile(readFileSync(new URL(`../fixtures/businesses/${name}.json`, import.meta.url), 'utf8')),
+  profile: underTestFamily(deserializeBusinessProfile(readFileSync(new URL(`../fixtures/businesses/${name}.json`, import.meta.url), 'utf8'))),
   assets: `/businesses/${name}/`,
 }));
 

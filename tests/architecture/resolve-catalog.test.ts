@@ -1,6 +1,9 @@
 import '../helpers/install-platform';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { registryDefault } from '../../src/domain/catalog/registry-profile';
+import { withRegistryItems } from '../../src/domain/catalog/registry-items';
+import { profileRegistries } from '../../src/domain/catalog/profile-sections';
 import test from 'node:test';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
@@ -75,7 +78,14 @@ test('the public profile uses all platform entries and defaults and is cached on
       assert.equal(resolved.key, parameter.key);
       assert.equal(resolved.parameter, parameter);
       assert.deepEqual(resolved.limit, { kind: 'range', min, max, step: parameter.platform.step });
-      for (const module of FURNITURE) assert.equal(resolved.defaultFor(module.key), undefined);
+    }
+    // B91: the public profile is the registries' own and states what each kind's new piece starts at; an empty one states none.
+    const business_ = parameter.levels.includes('business');
+    const states = (module: typeof FURNITURE[number]) =>
+      business_ ? withRegistryItems('biz', [], () => registryDefault(parameter, module, profileRegistries())) : undefined;
+    for (const module of FURNITURE) {
+      assert.equal(catalog.parameters.get(parameter.key).stated(module.key), states(module), `${parameter.key}.${module.key}`);
+      assert.equal(business.parameters.get(parameter.key).stated(module.key), undefined);
     }
   }
 });
@@ -327,11 +337,17 @@ test('a business offers some furniture, and wardrobes only with the regular shap
   assert.deepEqual(problems({ 'wardrobe-shapes': { retired: ['regular'] } }), startsRegular, 'a retired regular shape is not offered');
   assert.deepEqual(problems({ 'furniture-kinds': { allow: ['kitchen'] }, 'wardrobe-shapes': { allow: ['alcove'] } }), [], 'no wardrobes, no shape needed');
   assert.deepEqual(problems({ 'wardrobe-shapes': { allow: ['regular', 'alcove'] } }), []);
-  // B23: a kitchen starts from the base preset, with its unit and fittings.
+  // B23: a kitchen starts from its starting preset (B91: the kitchen-presets `starting` slot, the base preset on the
+  // platform), which it offers, with its unit and fittings.
   const startsBase = ['collections.kitchen-presets: offers kitchen cabinets but not the Base cabinet preset: a kitchen starts from it; offer it, its unit and its fittings'];
-  assert.deepEqual(problems({ 'kitchen-presets': { allow: ['drawers'] } }), startsBase);
+  assert.deepEqual(problems({ 'kitchen-presets': { allow: ['drawers'] } }),
+    ['collections.kitchen-presets.defaults.starting.kitchen: the platform default base is not offered; choose one']);
+  assert.deepEqual(problems({ 'kitchen-presets': { allow: ['drawers'], defaults: { starting: { kitchen: 'drawers' } } } }), [], 'it starts from the drawer unit');
+  assert.deepEqual(problems({ 'kitchen-presets': { allow: ['drawers'], defaults: { starting: { kitchen: 'drawers' } } }, fittings: { allow: ['shelf'] } }),
+    ['collections.kitchen-presets: offers kitchen cabinets but not the Drawer unit preset: a kitchen starts from it; offer it, its unit and its fittings']);
   assert.deepEqual(problems({ 'kitchen-presets': { allow: ['base'] }, 'kitchen-units': { allow: ['upper'] } }), startsBase, 'the base preset without its unit');
-  assert.deepEqual(problems({ 'furniture-kinds': { allow: ['wardrobe'] }, 'kitchen-presets': { allow: ['drawers'] } }), [], 'no kitchen, no preset needed');
+  assert.deepEqual(problems({ 'furniture-kinds': { allow: ['wardrobe'] }, 'kitchen-presets': { allow: ['drawers'], defaults: { starting: { kitchen: 'drawers' } } }, fittings: { allow: ['shelf'] } }),
+    [], 'no kitchen, no preset needed');
   assert.deepEqual(problems({ 'kitchen-presets': { allow: ['base'] }, fittings: { allow: ['shelf'] } }), [], 'the base preset holds no fitting');
   for (const business of ['joinery', 'kitchen-studio', 'minimal']) assert.ok(fixture(business), `${business} still resolves`);
 });

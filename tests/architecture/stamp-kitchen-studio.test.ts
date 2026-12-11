@@ -42,6 +42,7 @@ const testProfile = {
     materials: {
       ...profile.collections!.materials,
       allow: [...(profile.collections!.materials?.allow ?? []), base.materials!.carcassDecorId],
+      declined: profile.collections!.materials?.declined?.filter(id => id !== base.materials!.carcassDecorId),
       own: [...(profile.collections!.materials?.own ?? []), {
         id: 'test-19mm', name: '19 mm oak', supplier: 'Sample stock', code: 'OAK-19', surface: 'Matte',
         category: 'natural_veneer', construction: 'plywood', zones: ['carcass', 'drawers'],

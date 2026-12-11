@@ -18,13 +18,14 @@ import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { BUSINESS_ASSETS_PREFIX } from '../../src/infrastructure/business/file-business-directory';
 import { deserializeBusinessProfile, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { siteEntry } from '../../scripts/lib/site-entry';
+import { recordSource } from '../helpers/resolved-catalog-record';
 import { sceneToProject } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
 import { serializeProject } from '../../src/infrastructure/serialization/project-codec';
 
 /** B66, B86: FurniDraw is one configured studio, an entry in the business directory like any business. Its identity is
- * its profile file; the profile has a studio and nothing else, so the public app's catalog is the registries' own and a
- * new public design saves as before (D3). Own file: it installs a catalog for the whole process. */
+ * its profile file; since B91 the profile states every setting, each the registries' own, so the public app's catalog is
+ * the registries' own and a new public design saves as before (D3). Own file: it installs a catalog for the whole process. */
 const FURNIDRAW_STUDIO = { name: 'FurniDraw', title: 'FurniDraw Studio — Furniture Designer', supportEmail: 'support@furnidraw.com' };
 const site = await siteEntry();
 
@@ -40,10 +41,17 @@ test('furnidraw is the directory record that holds the marketing site, out of th
   assert.equal(site.source.assets, BUSINESS_ASSETS_PREFIX);
   const json = JSON.parse(readFileSync(new URL('../../businesses/furnidraw/profile.json', import.meta.url), 'utf8'));
   const profile = parseBusinessProfile(json);
-  assert.deepEqual(Object.keys(profile).sort(), ['schemaVersion', 'studio']);
+  // B91: it states every setting, as every studio's profile does.
+  assert.deepEqual(Object.keys(profile).sort(), ['collections', 'features', 'methods', 'parameters', 'schemaVersion', 'studio']);
   assert.deepEqual(profile.studio, FURNIDRAW_STUDIO);
   assert.deepEqual(site.source.profile, profile);
   assert.equal(site.rawProfile, readFileSync(new URL('../../businesses/furnidraw/profile.json', import.meta.url), 'utf8'));
+});
+
+test('furnidraw resolves and creates exactly as the equality gate recorded it (B91)', async () => {
+  const recorded = JSON.parse(JSON.stringify(await recordSource('furnidraw')));
+  const expected = JSON.parse(readFileSync(new URL('../fixtures/resolved-catalogs/furnidraw.json', import.meta.url), 'utf8'));
+  assert.deepEqual(recorded, expected);
 });
 
 test('the marketing site\'s origin is its entry\'s first host (B89)', () => {

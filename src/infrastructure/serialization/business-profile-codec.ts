@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { businessParameters, STUDIO_FIELDS, type BusinessProfile } from '../../domain/catalog/business-profile';
+import { businessParameters, STUDIO_FIELDS, UNSAVED, type BusinessProfile } from '../../domain/catalog/business-profile';
 import { checkParameterPairs } from '../../domain/catalog/parameters-section';
 import type { AnyCollection } from '../../domain/catalog/collection-registry';
 import {
@@ -8,6 +8,7 @@ import {
 } from '../../domain/catalog/profile-sections';
 import { OWN_ID_FIELD } from '../../domain/catalog/resolve-collection';
 import { withRegistryItems } from '../../domain/catalog/registry-items';
+import { withNewDesigns } from '../../domain/catalog/new-designs';
 import type { FieldDescriptor, FieldProblem } from '../../domain/construction/field-descriptors';
 import type { FurnitureModule } from '../../domain/furniture/furniture';
 import { CURRENT_PROFILE_VERSION, migrateBusinessProfile } from './business-profile-migrations';
@@ -56,7 +57,8 @@ function parameterChoiceSchema(kinds: readonly FurnitureModule[]) {
     min: z.number().optional(),
     max: z.number().optional(),
     values: z.array(z.number()).optional(),
-    defaults: optionalObject(kinds, module => module.key, () => z.number()).optional(),
+    // A number, or "unsaved" where the entry's unsaved piece follows a rule of its own (B91: checkParameterChoice).
+    defaults: optionalObject(kinds, module => module.key, () => z.union([z.number(), z.literal(UNSAVED)])).optional(),
   });
 }
 
@@ -65,6 +67,7 @@ function collectionChoiceSchema(collection: AnyCollection, kinds: readonly Furni
   const perKind = optionalObject(kinds, module => module.key, () => z.string());
   return z.strictObject({
     allow: z.array(z.string()).optional(),
+    declined: z.array(z.string()).optional(),
     own: z.array(fieldObject(ownFields)).optional(),
     defaults: optionalObject(collection.slots, slot => slot.key, () => perKind).optional(),
     retired: z.array(z.string()).optional(),
@@ -83,6 +86,7 @@ function featureChoiceSchema() {
 function methodChoiceSchema() {
   return z.strictObject({
     allow: z.array(z.string()).optional(),
+    declined: z.array(z.string()).optional(),
     defaults: z.record(z.string(), z.string()).optional(),
   });
 }
@@ -170,7 +174,8 @@ function parseProfileValue(value: unknown, registries?: ProfileRegistries): Busi
   if (!('value' in migrated)) throw new z.ZodError(issues);
 
   const schema = registries ? businessProfileSchema(registries) : platformSchema;
-  const result = schema.safeParse(migrated.value);
+  // Every entry's check makes the same new pieces: once for the whole profile (B91).
+  const result = withNewDesigns(() => schema.safeParse(migrated.value));
   if (!result.success) {
     // Zod reports extra keys at their containing object. Give each key its own field path.
     for (const issue of result.error.issues) {

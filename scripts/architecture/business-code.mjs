@@ -3,6 +3,9 @@ import ts from 'typescript';
 import { callsNamed, lineAt, parseSource, walk } from './source.mjs';
 
 const platformFile = 'src/domain/catalog/platform-catalog.ts';
+/** The registries' own complete profile (B91) is the tests' and scripts' standard: in src/ only platform-catalog.ts reads it
+ * (the test helpers and scripts/ are not checked here). */
+const REGISTRY_PROFILE_IMPORTERS = new Set([platformFile, 'src/domain/catalog/registry-profile.ts']);
 const activeCatalogFile = 'src/domain/catalog/active-catalog.ts';
 const catalogWorkers = new Set([
   'src/presentation/editor/planner-worker.ts',
@@ -134,6 +137,10 @@ export function businessCodeIssues(source, publicId) {
     }
     if (callsNamed(node, 'whileResolving') && file !== 'src/domain/catalog/registry-items.ts') {
       add(node, 'Resolve-scoped items outside registry-items.ts. Resolve with withRegistryItems (B87).');
+    }
+    if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier) &&
+        /(^|\/)registry-profile(\.ts)?$/.test(node.moduleSpecifier.text) && !REGISTRY_PROFILE_IMPORTERS.has(file)) {
+      add(node, 'The registries\' profile outside platform-catalog.ts. It is the tests\' standard, never a studio\'s profile: a studio states its own (B91).');
     }
   });
   return issues;

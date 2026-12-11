@@ -26,6 +26,7 @@
     "check:loading": "node scripts/check-loading-states.mjs && node scripts/check-credit-loading.mjs",
     "check:architecture": "node scripts/check-architecture.mjs",
     "agents:guide": "node --import tsx scripts/write-agent-guide.mjs",
+    "profile": "node --import tsx scripts/business-profile.ts",
     "check:seo": "node --import tsx scripts/check-search-discovery.mjs",
     "check:supabase-sql": "node scripts/check-supabase-sql.cjs",
     "generate:favicons": "node scripts/generate-favicons.mjs"

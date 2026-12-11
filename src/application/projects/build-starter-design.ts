@@ -7,7 +7,7 @@ import { projectToScene, sceneToProject, startingScene } from './editor-mapper';
 import { piecePreset, presetChoice } from '../../domain/furniture/piece-presets';
 import type { EditorScene } from './editor-scene';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
-import { STARTING_KITCHEN_PRESET } from '../../domain/kitchen/kitchen-design';
+import { startingKitchenPreset } from '../../domain/kitchen/kitchen-collections';
 import type { BuiltInStudioId } from '../../domain/studio/studio-templates';
 
 /** `offer`: what the business offers (B23), which the wardrobe's spec is held to. `startingRoom`: the business's (B81), which
@@ -37,5 +37,6 @@ export function buildStarterDesign(starter: StarterDesign, id: string, offer: Sp
  * base cabinet), as a starter link or a session that starts with a kitchen makes it. */
 export function kitchenStartingScene(catalog: CatalogPort, startingRoom?: BuiltInStudioId): EditorScene | null {
   const scene = startingScene(startingRoom);
-  return createSceneCommands(() => scene, { catalog }).addKitchenUnit(STARTING_KITCHEN_PRESET.key) ? scene : null;
+  const preset = startingKitchenPreset(catalog);
+  return preset !== undefined && createSceneCommands(() => scene, { catalog }).addKitchenUnit(preset) ? scene : null;
 }

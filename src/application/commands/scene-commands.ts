@@ -98,7 +98,7 @@ export function createSceneCommands(getScene: () => EditorScene, { catalog, init
     const pieces = createPieceCommands(getScene, { checkpoint, report, track, cabinet: {
         active, initialDesign, collision, ceilings, geometry, design, blockedMessage, growFrontShape: growCabinetFront, discardCheckpoint,
         duplicateKitchenUnit: kitchen.duplicateKitchenUnit, fittings, items: catalog, limits: catalog.limits,
-    }, addKitchenUnit });
+    }, addKitchenUnit, catalog });
     const align = createAlignCommands(getScene, collision);
     const late = { resize: (_width: number) => false };
     const fill = createFillCommands({ getScene, active, checkpoint, discardCheckpoint, report, resize: width => late.resize(width) });

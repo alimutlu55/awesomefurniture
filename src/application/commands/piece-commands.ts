@@ -5,7 +5,9 @@ import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { furnitureKind } from '../../domain/furniture/furniture';
 import { presetChoice } from '../../domain/furniture/piece-presets';
-import { kitchenPreset, STARTING_KITCHEN_PRESET } from '../../domain/kitchen/kitchen-design';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import { kitchenPreset } from '../../domain/kitchen/kitchen-design';
+import { startingKitchenPreset } from '../../domain/kitchen/kitchen-collections';
 import { snapTurn } from '../../domain/pieces/piece-motion';
 import { PIECE_KINDS, cabinetPiece, fixturePiece, furnishingPiece, newFixturePiece, newFurnishingPiece, roomOf, studioPiece } from '../../domain/pieces/pieces';
 import type { Duplicable, MoveOptions, PieceKey, Placement, Pose, Size } from '../../domain/pieces/piece-model';
@@ -25,6 +27,8 @@ interface PieceCommandOptions {
   report: (message: string) => void;
   track?: TrackEvent | undefined;
   addKitchenUnit: ReturnType<typeof createKitchenCommands>['addKitchenUnit'];
+  /** The business's catalog: the preset a kitchen starts from (B91). */
+  catalog: Pick<CatalogPort, 'stamp'>;
   cabinet: Omit<Parameters<typeof createCabinetPieceCommands>[1], 'checkpoint' | 'report'>;
 }
 export type PieceEdit =
@@ -57,7 +61,8 @@ function straddles(room: Studio, f: StudioFixture) {
   });
 }
 /** Validate and save Studio pieces through one command set. The placement search stays specific to how each piece stands. */
-export function createPieceCommands(getScene: () => EditorScene, { checkpoint, report, track = noopAnalytics.track, cabinet, addKitchenUnit: addKitchen }: PieceCommandOptions) {
+export function createPieceCommands(getScene: () => EditorScene, options: PieceCommandOptions) {
+  const { checkpoint, report, track = noopAnalytics.track, cabinet, addKitchenUnit: addKitchen } = options;
   const roomWith = (studio = getScene().studio) => roomOf(studio, getScene().wardrobes);
   const cabinets = createCabinetPieceCommands(getScene, { ...cabinet, checkpoint, report });
   const cabinetOf = (id: string) => getScene().wardrobes.find(piece => String(piece.id) === id);
@@ -309,7 +314,8 @@ export function createPieceCommands(getScene: () => EditorScene, { checkpoint, r
       const added = studioFamilies[family].add(id, hint.wallId, hint.near);
       return added === null ? null : { family, id: added };
     }
-    const key = id === 'kitchen' ? STARTING_KITCHEN_PRESET.key : id;
+    const key = id === 'kitchen' ? startingKitchenPreset(options.catalog) : id;
+    if (key === undefined) return null;
     const added = kitchenPreset(key) ? addKitchenUnit(key, {
       ...(hint.wallId === undefined ? {} : { placementWall: hint.wallId }),
       ...(hint.near === undefined ? {} : { placementAlong: hint.near }),

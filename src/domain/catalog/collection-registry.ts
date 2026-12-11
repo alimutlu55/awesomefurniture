@@ -39,6 +39,9 @@ export interface CollectionSlot<T> {
   assign?(design: EditorDesign, id: string, item?: T): EditorDesign;
   /** A business may offer no item for this slot: then it needs no default, and what needs the item is not offered (B48). */
   readonly optional?: boolean;
+  /** Read by a piece's creator when it makes one (the preset a kitchen starts from, B91), never stamped on a piece: a
+   * default without `assign`. */
+  readonly readAtCreation?: true;
 }
 
 /** Helpers passed to `ownItem.build` when resolving a business's own items. */
@@ -106,6 +109,9 @@ export interface CollectionDefinition<T, Key extends string = string> {
   readonly ownItem?: OwnItemDefinition<T> | undefined;
   /** Whether a business may show an item under its own name (`labels`). Default: false. */
   readonly renamable?: boolean;
+  /** False for a collection with no offer: its items are only pointed at by id by other items (material families), so
+   * nothing reads what it offers and a profile lists none of them in `allow` or `declined` (B91). Default: true. */
+  readonly offer?: false;
 }
 
 export type Collection<T = unknown, Key extends string = string> = Readonly<Omit<CollectionDefinition<T, Key>, 'slots' | 'layerOf'>>

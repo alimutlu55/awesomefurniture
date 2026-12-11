@@ -6,6 +6,7 @@ import type { FurnitureKind } from '../furniture/furniture-module';
 import { chosenCollections, platformEntries, type Collection, type CollectionEntry, type OwnItemBuildContext, type OwnItemDefinition, type OwnItemExpansion } from './collection-registry';
 import { resolvingItems, type ResolvedLookup } from './resolving-items';
 import { resolveAssetRef } from './resolve-asset';
+import { offerLists } from './offer-lists';
 import { newDesignOf } from './new-designs';
 
 /**
@@ -25,6 +26,8 @@ export interface CollectionChoice {
   readonly own?: readonly Readonly<Record<string, unknown>>[] | undefined;
   /** `defaults[slot][kind]`: the id the business wants a new piece of that kind to start with. */
   readonly defaults?: Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
+  /** Exact ids of the platform's items the business does not offer (B91): with `allow`, every platform item once. */
+  readonly declined?: readonly string[] | undefined;
   /** Ids no longer offered. They stay known, so saved designs keep opening. */
   readonly retired?: readonly string[] | undefined;
   /** `labels[id]`: the business's own name for an item. Only for a renamable collection. */
@@ -80,13 +83,6 @@ const BUSINESS_FIELD: CodeFieldDescriptor = { kind: 'code', key: 'business', lab
 export const checkBusinessId = (id: string) => checkField(BUSINESS_FIELD, id, () => false);
 
 export const ownItemId = (business: string, id: string) => `b:${business}:${id}`;
-
-/** Why an `allow` entry is not an exact id: a glob or a layer would offer a platform item added later, unasked (B91). */
-export function patternProblem(entry: string): string | undefined {
-  if (entry.startsWith('layer:')) return 'must be an exact id: a layer would offer every new item of it unasked';
-  if (entry.includes('*')) return 'must be an exact id: a glob would offer every new item it matches unasked';
-  return undefined;
-}
 
 /** Freezes what this module made (the defaults). Never an item: an own item may be built from platform objects that must stay as they are. */
 function deepFreeze<V>(value: V): V {
@@ -306,20 +302,12 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
   const known = [...platform, ...own].map(relabel);
   const byId = new Map(known.map(entry => [entry.id, entry] as const));
 
-  // Allow: exact ids of the platform's items, matched as a set. An id that is no item is a typo, never an empty list.
-  let allowed: readonly CollectionEntry<T>[];
+  // Allow and declined: exact ids of the platform's items, each once across both (offer-lists.ts).
   const knownPlatform = known.slice(0, platform.length);
-  if (choice.allow === undefined) allowed = knownPlatform.filter(entry => entry.layer === 'platform');
-  else {
-    const platformIds = new Set(knownPlatform.map(entry => entry.id)), allowIds = new Set<string>();
-    choice.allow.forEach((entry, index) => {
-      const pattern = patternProblem(entry);
-      if (pattern) add(`allow[${index}]`, pattern);
-      else if (!platformIds.has(entry)) add(`allow[${index}]`, 'matches no item');
-      else allowIds.add(entry);
-    });
-    allowed = knownPlatform.filter(entry => allowIds.has(entry.id));
-  }
+  const { allow: allowIds, declined: declinedIds, problems: listProblems } = offerLists(choice, knownPlatform.map(entry => entry.id));
+  problems.push(...listProblems);
+  const allowed = choice.allow === undefined ? knownPlatform.filter(entry => entry.layer === 'platform' && !declinedIds.has(entry.id))
+    : knownPlatform.filter(entry => allowIds.has(entry.id));
 
   // Retire: known ids only. A retired item stays known and is not offered.
   const retired = new Set<string>();
@@ -344,7 +332,7 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
       const at = `defaults.${slotKey}.${kind}`;
       if (!(kinds as readonly string[]).includes(kind)) add(at, 'is not a kind of furniture');
       else if (!slot.kinds(kind as FurnitureKind)) add(at, `the ${slotKey} slot does not apply to ${kind}`);
-      else if (!slot.assign) add(at, 'cannot be set on a piece yet');
+      else if (!slot.assign && !slot.readAtCreation) add(at, 'cannot be set on a piece yet');
       else if (!byId.has(id)) add(at, `"${id}" is not an item of this collection`);
       else if (retired.has(id)) add(at, `"${id}" is retired`);
       else if (!offeredIds.has(id)) add(at, `"${id}" is not offered`);
