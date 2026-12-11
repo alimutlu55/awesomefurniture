@@ -1,6 +1,7 @@
 import { returnPrompt, KEEP_SAFE_SNOOZE_MS } from '../domain/project/next-step';
 import { hasDesignWork } from '../application/account/guest-work';
-import { appStudio } from './audience';
+import { appCatalog, appStudio } from './audience';
+import { untouchedStart } from '../application/projects/editor-model';
 import { daysAway } from '../application/retention/visits';
 import type { VisitHistory } from '../infrastructure/analytics/visit-history';
 import type { KeepWorkOffer, ReturnVisit } from '../presentation/retention/return-card.ports';
@@ -19,7 +20,8 @@ export function returnVisitFor(url: URL, session: Pick<SessionPlatform, 'draft' 
   const linked = allowDesignLink ? /(?:^#|&)(?:design|spec)=/.test(url.hash) : /(?:^#|&)spec=/.test(url.hash);
   const own = !linked && !starter && !session.sharedSession && url.searchParams.get('view') !== 'designs' && session.handover.status !== 'offer';
   const awayMs = asked === '1' ? Math.max(visits.visit.awayMs ?? 0, 86_400_000) : visits.visit.awayMs;
-  const prompt = returnPrompt({ awayMs, resumable: own && hasDesignWork(session.draft.document, appStudio().startingRoom),
+  const prompt = returnPrompt({ awayMs, resumable: own && hasDesignWork(session.draft.document, appStudio().startingRoom,
+    untouchedStart(appCatalog(), appStudio().startingRoom)),
     // No identity (cloud saving unavailable) means no account can be made now: the card does not offer one.
     guest: !!session.user?.is_anonymous, keepSafeSnoozed: visits.keepSafeSnoozed() });
   if (!prompt) return null;

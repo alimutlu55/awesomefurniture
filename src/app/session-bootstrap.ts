@@ -4,7 +4,8 @@ import { loadPublicSession, SupabaseProjectRepository } from '../infrastructure/
 import { resolveSupabaseProject } from '../infrastructure/supabase/project-config';
 import { handOver, refreshGuest, type Handover } from '../infrastructure/account/guest-handover';
 import { activeCatalog } from '../domain/catalog/active-catalog';
-import { appStudio } from './audience';
+import { appCatalog, appStudio } from './audience';
+import { untouchedStart } from '../application/projects/editor-model';
 import { knownItems } from '../domain/catalog/known-items';
 import { createProject, type ProjectDocument } from '../domain/project/project';
 import type { SessionDraft } from '../application/projects/session-autosave';
@@ -37,7 +38,8 @@ export async function prepareSession(url: URL, starter?: ProjectDocument | null,
       ? await navigator.locks.request('wardrobe-identity', identity) : await identity();
   } catch { warning = 'Cloud saving is unavailable. Your design can still be edited in this browser.'; }
   const known = knownItems(activeCatalog());
-  const handover: Handover = client && user ? await handOver(client, { url: project.url, key: project.publishableKey }, localStorage, known, fetch, appStudio().startingRoom) : { status: 'none' };
+  const handover: Handover = client && user ? await handOver(client, { url: project.url, key: project.publishableKey }, localStorage, known, fetch,
+    appStudio().startingRoom, untouchedStart(appCatalog(), appStudio().startingRoom)) : { status: 'none' };
   // Another tab signed in or out: this one stops saving as the old identity and reloads (src/app/account-platform.ts).
   let switched = false;
   client?.auth.onAuthStateChange((event, session) => {

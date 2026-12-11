@@ -4,6 +4,8 @@ import type { ProjectDocument } from '../../domain/project/project';
 import { buildFromSpec } from '../../application/spec/build-from-spec';
 import { describeScene } from '../../application/spec/describe-scene';
 import { createStudio, DEFAULT_STARTING_ROOM, type BuiltInStudioId } from '../../domain/studio/studio-templates';
+import { sceneToProject } from '../../application/projects/editor-mapper';
+import { isUntouchedStart } from '../../application/account/guest-work';
 import type { CameraPose, CameraState } from '../viewport/camera-types';
 import type { LampSetting, LightSetting } from '../viewport/scene-lighting';
 import { roomLighting } from '../viewport/room-lighting';
@@ -58,6 +60,8 @@ export interface ExperiencePorts {
   readonly offer: import('../../application/spec/build-from-spec').SpecOffer;
   /** The business's starting room (B81): untouched, it is nothing yet, as the bedroom is when none is named. */
   readonly startingRoom?: BuiltInStudioId | undefined;
+  /** The session's own start in that room, its first piece untouched (`untouchedStart`): nothing yet either. */
+  readonly start?: ProjectDocument | undefined;
 }
 
 const KNOCKS: Record<AssemblyPhase, 'board' | 'fitting' | 'door'> = { base: 'board', side: 'board', back: 'board', top: 'board', fitting: 'fitting', door: 'door' };
@@ -278,7 +282,11 @@ export function mountExperience(ports: ExperiencePorts) {
     lifetime.cleanup(() => item.remove());
 
     // Nothing here yet: no piece, and no room or the starting room untouched (the business's, B81, else the bedroom).
-    const fresh = () => { const s = ports.scene(); return !s.wardrobes.length && (!s.studio || JSON.stringify(s.studio) === JSON.stringify(createStudio(ports.startingRoom ?? DEFAULT_STARTING_ROOM))); };
+    const fresh = () => {
+      const s = ports.scene(), start = ports.start;
+      if (start && isUntouchedStart(sceneToProject(start, s), start)) return true;
+      return !s.wardrobes.length && (!s.studio || JSON.stringify(s.studio) === JSON.stringify(createStudio(ports.startingRoom ?? DEFAULT_STARTING_ROOM)));
+    };
     const params = new URLSearchParams(view?.location.search ?? ''), hash = view?.location.hash ?? '';
     const asked = params.get('welcome'), automated = !!(view?.navigator as Navigator | undefined)?.webdriver;
     // Automated browsers (scripted checks, assistants) drive the editor directly unless they ask for the welcome.
