@@ -1,6 +1,6 @@
 import { horizontalDividerOrdinate, plinthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 import type { OffersFitting } from '../wardrobe/fitting-offer';
-import { findDecor, type BoardDecorSKU } from '../materials/decor-catalog';
+import { findDecor, isMirror, type BoardDecorSKU } from '../materials/decor-catalog';
 import { createInitialDesign } from '../wardrobe/default-design';
 import { cabinetDoorAreas, cabinetDoorLeaves } from '../wardrobe/door-layout';
 import { leafKey, savedFronts, type LeafSettings } from '../wardrobe/front-styles';
@@ -77,16 +77,16 @@ function hangFronts(s: Sketch, design: EditorDesign, doors: EditorDesign['doors'
   });
 }
 
-/** The decor a glazed or mirrored door takes: the catalogue's first glass (or mirror) front, found by its kind, never by name
- * copied here. */
+/** The decor a glazed or mirrored door takes: the first glass (or mirror, `isMirror`) front among `items`, the business's
+ * offered materials; never found by name. */
 export function glassDecor(kind: SketchGlass, items: readonly BoardDecorSKU[]): string | undefined {
   const fronts = items.filter(d => d.category === 'glass_mirror' && d.allowedZones.includes('fronts'));
-  return fronts.find(d => /mirror/i.test(d.name) === (kind === 'mirror'))?.id;
+  return fronts.find(d => isMirror(d) === (kind === 'mirror'))?.id;
 }
 /** The kind of a glass or mirror decor, the other way round. */
 export const glassKind = (decor: string | undefined): SketchGlass | undefined => {
   const d = decor ? findDecor(decor) : undefined;
-  return d?.category === 'glass_mirror' ? (/mirror/i.test(d.name) ? 'mirror' : 'glass') : undefined;
+  return d?.category === 'glass_mirror' ? (isMirror(d) ? 'mirror' : 'glass') : undefined;
 };
 const definedOnly = <T extends object>(o: T | undefined): Partial<T> => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v !== undefined)) as Partial<T>;
 

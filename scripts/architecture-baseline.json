@@ -136,9 +136,6 @@
       "BACK_FIXINGS",
       "JOINT_SYSTEMS"
     ],
-    "src/domain/materials/configured-materials.ts": [
-      "LegacyFinish"
-    ],
     "src/domain/planner/daily-storage-composer.ts": [
       "<anonymous>"
     ],
@@ -215,16 +212,13 @@
       "back",
       "basketStyle",
       "basketStyle@2",
-      "f",
-      "finish",
       "joints",
       "kindEnum",
       "product",
       "template"
     ],
     "src/infrastructure/serialization/sketch-schema.ts": [
-      "fill",
-      "glass"
+      "fill"
     ]
   }
 }

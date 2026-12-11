@@ -67,3 +67,10 @@ export const PLATFORM_MATERIAL_FAMILIES: readonly MaterialFamily[] = (Object.ent
 
 /** Whether an id is one of the platform's families, not a business's own. */
 export const isPlatformFamily = (id: string): id is DecorCategory => Object.hasOwn(MATERIAL_FAMILIES, id);
+
+/**
+ * Whether a glass front is a mirror: made as one (`construction`), or glazed as one (`glassStyle`). The one rule that tells
+ * a mirror from glass (B82): never its name, so an own mirror is one whatever it is called.
+ */
+export const isMirror = (decor: Pick<BoardDecorSKU, 'construction' | 'glassStyle'>): boolean =>
+  decor.construction === 'mirror' || decor.glassStyle === 'silver_mirror' || decor.glassStyle === 'bronze_mirror';

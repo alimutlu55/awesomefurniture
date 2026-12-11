@@ -81,8 +81,7 @@
   },
   "src/domain/materials/configured-materials.ts": {
     "LegacyFinish": {
-      "collection": "materials",
-      "opens": "B20"
+      "platform": "Maps designs saved before the catalog to platform decors; a saved name, never offered."
     }
   },
   "src/domain/materials/decor-types.ts": {
@@ -368,12 +367,10 @@
       "platform": "Signed left and right sides of the installation."
     },
     "f": {
-      "collection": "materials",
-      "opens": "B20"
+      "platform": "Maps designs saved before the catalog to platform decors; a saved name, never offered."
     },
     "finish": {
-      "collection": "materials",
-      "opens": "B20"
+      "platform": "Maps designs saved before the catalog to platform decors; a saved name, never offered."
     },
     "finish@2": {
       "platform": "Wall paint sheen is a scene rendering property."
@@ -445,8 +442,7 @@
       "platform": "Sketch front geometry is open, one leaf or a pair."
     },
     "glass": {
-      "collection": "materials",
-      "opens": "B20"
+      "platform": "Glazed or mirrored: a kind of door; its decor is the first glass or mirror front among the business's materials (`glassDecor`)."
     },
     "hinge": {
       "platform": "The geometry supplies a left or right side."
