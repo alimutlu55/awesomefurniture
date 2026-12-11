@@ -10,7 +10,7 @@ import { findHandleFinish, handlePlacement, resolveLeafHandle } from '../../doma
 import { handleHeightOf } from '../../domain/wardrobe/front-values';
 import { createDecorMaterial } from './cabinet-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
-import { cabinetDoorLeaves, doorFit, doorTop, leafGlass, leafThickness } from '../../domain/wardrobe/door-layout';
+import { cabinetDoorLeaves, doorFit, doorTop, leafClamped, leafHingeCount, leafThickness } from '../../domain/wardrobe/door-layout';
 import { dividerBoardRect, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { resolveHinge, staggerHingeStations } from '../../domain/wardrobe/hinges';
 import { buildHingeConfig, hingeFixedBox } from '../../domain/wardrobe/hinge-kinematics';
@@ -113,7 +113,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
     const usedPlates = new Map<string, number[]>(), openingStations = new Map<string, number[]>();
     const uprightKeyOf = (bay: number, left: boolean, edgeX: number) =>
         String(Math.round((uprightFaces(bay, left, edgeX) - (left ? stock / 2 : -stock / 2)) * 10));
-    const pickStations = (openingKey: string, area: typeof leaves[number], edgeTop: number, pitch: number, hasPair: boolean): number[] => {
+    const pickStations = (openingKey: string, area: typeof leaves[number], edgeTop: number, pitch: number, hasPair: boolean, count: number): number[] => {
         const cached = openingStations.get(openingKey);
         if (cached) return cached;
         const base = area.y0;
@@ -123,7 +123,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             : [uprightKeyOf(area.bay, area.hinge === 'left', area.hinge === 'left' ? area.x0 : area.x1)];
         const taken = keys.flatMap(k => usedPlates.get(k) ?? []);
         const stations = staggerHingeStations(base, edgeTop, rawSpans, pitch,
-            y => y >= base + 7 && y <= edgeTop - 7 && taken.every(t => Math.abs(t - y) >= pitch - .1));
+            y => y >= base + 7 && y <= edgeTop - 7 && taken.every(t => Math.abs(t - y) >= pitch - .1), count);
         for (const k of keys) usedPlates.set(k, [...(usedPlates.get(k) ?? []), ...stations]);
         openingStations.set(openingKey, stations);
         return stations;
@@ -187,7 +187,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             mounted.position.set(at.x - (left ? area.x0 : area.x1), at.y, 0);
             pivot.add(mounted);
         }
-        const kind = resolveHinge(area, design, leafGlass(design, area)), angle = kind.angle * Math.PI / 180;
+        const kind = resolveHinge(area, design, leafClamped(design, area)), angle = kind.angle * Math.PI / 180;
         const dir: 1 | -1 = left ? 1 : -1;
         const edgeXFromLeft = left ? area.x0 : area.x1;
         const uprightFaceFromLeft = uprightFaces(area.bay, left, edgeXFromLeft);
@@ -201,7 +201,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             plateSetbackMm: kind.plate.line, maxAngleRad: angle,
         }) : undefined;
         // Place visible hinges at pullout- & shelf-cleared stations, aligned across 2-door pairs and staggered on shared partitions.
-        const stations = hingeCfg ? pickStations(leafKey(area.bay, area.row), area, edgeTop, kind.plate.pitch / 10, area.of === 2) : [];
+        const stations = hingeCfg ? pickStations(leafKey(area.bay, area.row), area, edgeTop, kind.plate.pitch / 10, area.of === 2, leafHingeCount(design, area, kind, edgeTop - base)) : [];
         const hinges: HingeAssembly3D[] = hingeCfg ? stations.map(yCm => {
             const asm = createHingeAssembly3D(hingeCfg, dir, yCm, hingeSteel, hingePin);
             group.add(asm.group);

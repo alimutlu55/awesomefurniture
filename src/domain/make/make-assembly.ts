@@ -152,10 +152,13 @@ export function buyList(fittings: readonly Fitting[]): BuyLine[] {
 /** A drilling finding: two bores that clash or meet, one too near an edge, one breaking out, or one running into a
  * sliding track's groove (`groove`). */
 export interface Finding { readonly board: number; readonly kind: 'clash' | 'edge' | 'breakout' | 'meet' | 'groove'; readonly a: FlatHole; readonly b?: FlatHole; readonly gap: number }
-export function drillingChecks(boards: readonly Board[], holes: readonly Hole[], grooves: readonly Groove[] = []): Finding[] {
+export function drillingChecks(boards: readonly Board[], holes: readonly Hole[], grooves: readonly Groove[] = [],
+  /** How much of a board a blind hole in its face may be bored in, mm: its thickness, or less where its face is not
+   * board (a mirror on its carrier: substrate.ts boreableCm). */
+  boreable: (board: Board) => number = board => board.cut.thickness * 10): Finding[] {
   const out: Finding[] = [];
   boards.forEach((board, i) => {
-    const own = holes.filter(h => h.board === i), mine = flatHoles(board, own), L = board.cut.length * 10, W = board.cut.width * 10, T = board.cut.thickness * 10;
+    const own = holes.filter(h => h.board === i), mine = flatHoles(board, own), L = board.cut.length * 10, W = board.cut.width * 10, T = boreable(board);
     const onFace = (h: FlatHole) => h.face === '+' || h.face === '-';
     own.forEach((h,k)=>{for(const f of boreMaterial(board,h)) out.push({board:i,a:mine[k]!,...f});});
     for (const h of mine.filter(onFace)) {

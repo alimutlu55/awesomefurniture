@@ -167,6 +167,7 @@ export const HINGE_RULES: readonly HingeRule[] = [
     applies: leaf => !!leaf.corner,
   },
   {
+    // `glass` is a leaf clamped at its edge (door-layout.ts leafClamped): a pane. A mirror on a carrier board is not.
     role: GLASS_ROLE,
     slot: 'glass',
     label: 'Glass and mirror doors',
@@ -259,17 +260,31 @@ const EDGE_INSET_CM = (HINGE_ENTRY.rules.edgeInsetMm ?? 100) / 10;
  * above five. */
 export const hingesFor = (heightMm: number) => (THRESHOLDS.find(([max]) => heightMm <= max) ?? THRESHOLDS.at(-1)!)[1];
 
-/** Hinge centres along a door `length` cm tall: 10 cm from each end and evenly between. */
-export function hingeStations(length: number): number[] {
-  const n = hingesFor(Math.round(length * 10));
+/** Two hinges on one edge are never nearer than this, centimetres. */
+const MIN_HINGE_GAP = 8;
+
+/**
+ * The hinges a door takes along `heightMm` of its hinge edge: as many as its height asks for (`hingesFor`), and enough
+ * to carry its weight, `kg`, at `loadKg` a hinge (the hinge's own rating). A chipboard door within the leaf limits is
+ * carried by its height's count; a heavier one (MDF, a mirror on its carrier) takes more. Never more than fit along the
+ * edge MIN_HINGE_GAP apart: a door heavier than that is over its hinges' rating, and the engine's hinge-load check says so.
+ */
+export function hingesCarrying(heightMm: number, kg: number, loadKg: number): number {
+  const byHeight = hingesFor(heightMm), byWeight = loadKg > 0 ? Math.ceil(kg / loadKg - 1e-9) : 0;
+  const fit = Math.floor((heightMm / 10 - 2 * EDGE_INSET_CM) / MIN_HINGE_GAP + 1e-9) + 1;
+  return Math.max(byHeight, Math.min(byWeight, fit));
+}
+
+/** Hinge centres along a door `length` cm tall: 10 cm from each end and evenly between. `count` hinges where the door's
+ * weight asks for more than its height does (`hingesCarrying`), else as many as its height takes. */
+export function hingeStations(length: number, count?: number): number[] {
+  const n = Math.max(2, count ?? hingesFor(Math.round(length * 10)));
   return Array.from({ length: n }, (_, k) => EDGE_INSET_CM + (length - 2 * EDGE_INSET_CM) * k / (n - 1));
 }
 
 const MIN_INSET_CM = (HINGE_ENTRY.rules.minEdgeInsetMm ?? 70) / 10;
 /** How far a hinge's plate and arm stay from anything that pulls out past them, centimetres. */
 export const HINGE_PULLOUT_CLEAR = (HINGE_ENTRY.rules.clearanceMm.pullout ?? 30) / 10;
-/** Two hinges on one edge are never nearer than this, centimetres. */
-const MIN_HINGE_GAP = 8;
 /** Moved hinges still span at least this share of the usual distance between the outer two. */
 const MIN_SPREAD = .5;
 
@@ -283,8 +298,8 @@ const MIN_SPREAD = .5;
  * such place, or the free stretches are too short to spread the hinges (MIN_SPREAD), they stay where hingeStations has
  * them and the clash is reported (`hingeClashes`, the hinge-drawer rule) so the drawers move instead.
  */
-export function hingeStationsClear(length: number, blocked: readonly (readonly [number, number])[]): number[] {
-  const even = hingeStations(length), spans = blocked.map(([a, b]) => [a - HINGE_PULLOUT_CLEAR, b + HINGE_PULLOUT_CLEAR] as const);
+export function hingeStationsClear(length: number, blocked: readonly (readonly [number, number])[], count?: number): number[] {
+  const even = hingeStations(length, count), spans = blocked.map(([a, b]) => [a - HINGE_PULLOUT_CLEAR, b + HINGE_PULLOUT_CLEAR] as const);
   if (!hingeClashes(even, blocked).length) return even;
   const lo = Math.min(MIN_INSET_CM, length / 2), hi = Math.max(length - MIN_INSET_CM, length / 2);
   const free = (y: number) => y >= lo - 1e-9 && y <= hi + 1e-9 && !spans.some(([a, b]) => y > a + 1e-9 && y < b - 1e-9);
@@ -322,10 +337,11 @@ export function staggerHingeStations(
   blocked: readonly (readonly [number, number])[],
   pitch: number,
   isClear: (worldY: number) => boolean,
+  count?: number,
 ): number[] {
   const steps = [0, pitch, -pitch, 2 * pitch, -2 * pitch, 3 * pitch, -3 * pitch];
   const hung: number[] = [];
-  return hingeStationsClear(edgeTop - base, blocked).map(s => {
+  return hingeStationsClear(edgeTop - base, blocked, count).map(s => {
     const ok = (dy: number) => isClear(base + s + dy) && hung.every(q => Math.abs(q - (s + dy)) >= 2 * pitch);
     const dy = steps.find(d => ok(d) && !hingeClashes([s + d], blocked).length) ?? steps.find(ok) ?? 0;
     hung.push(s + dy);

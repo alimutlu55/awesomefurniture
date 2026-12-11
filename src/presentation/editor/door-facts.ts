@@ -1,7 +1,7 @@
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
-import { cabinetDoorLeaves, leafGlass } from '../../domain/wardrobe/door-layout';
+import { cabinetDoorLeaves, leafClamped, leafHingeCount } from '../../domain/wardrobe/door-layout';
 import { leafKey, styleGrips } from '../../domain/wardrobe/front-styles';
-import { hingeDisplayName, hingesFor, hingeStations, resolveHinge } from '../../domain/wardrobe/hinges';
+import { hingeDisplayName, hingeStations, resolveHinge } from '../../domain/wardrobe/hinges';
 import { handleLabel, handlePlacement, resolveLeafHandle } from '../../domain/wardrobe/handles';
 import { handleHeightOf } from '../../domain/wardrobe/front-values';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
@@ -47,8 +47,10 @@ export function doorFacts(input: DrawingInput, wardrobe: number, key: string): D
   if (!leaf || !front) return null;
   const boards = pieceBoards(p, pieces), index = boards.findIndex(b => (b.stock === 'door' || b.stock === 'front') && isFrontBoard(front, b)), board = boards[index];
   const height = (board ? board.y1 : front.y1) - front.y0, materials = resolveMaterials(d);
-  const kind = resolveHinge(front, d, front.glass ?? leafGlass(d, leaf), p.sides), handle = resolveLeafHandle(materials, leaf.handle), made = frontMadeStyle(d, pieceFront(d, { ...front, ...leaf, opens: 'side' }));
+  const kind = resolveHinge(front, d, front.glass ?? leafClamped(d, leaf), p.sides), handle = resolveLeafHandle(materials, leaf.handle), made = frontMadeStyle(d, pieceFront(d, { ...front, ...leaf, opens: 'side' }));
   const place = handlePlacement({ x0: front.x0, x1: front.x1, y0: front.y0, y1: front.y0 + height, outline: board?.outline, door: true, hinge: front.hinge }, handle, handleHeightOf(d));
+  // Its hinges as Make sets them out; else as many as its height and its weight take (door-layout.ts leafHingeCount).
+  const centres = hingeCentres(p, pieces, index) ?? hingeStations(height, leafHingeCount(d, leaf, kind, height)).map(y => Math.round(y * 10));
   const findings = RULES.flatMap(rule => rule(input, pieces)).filter(f => f.at?.mark === p.mark && f.at.board === index);
   const madePiece = index >= 0 ? makePlacedPiece(p, pieces) : null;
   const clearance = madePiece ? analyzeFrontClearance(madePiece).blocked.find(b => b.blockedByDoor === index) : undefined;
@@ -57,8 +59,7 @@ export function doorFacts(input: DrawingInput, wardrobe: number, key: string): D
   return {
     key, width: mm(front.x1 - front.x0), height: mm(height), thickness: board ? Math.round(board.cut.thickness * 10) : 0,
     decor: decorBadge(getDecor(leaf.decorId ?? materials.frontDecorId)),
-    hinges: { name: hingeDisplayName(kind), count: hingesFor(mm(height)), softClose: kind.softClose, angle: kind.angle, side: front.hinge ?? 'left',
-      at: hingeCentres(p, pieces, index) ?? hingeStations(height).map(y => Math.round(y * 10)) },
+    hinges: { name: hingeDisplayName(kind), count: centres.length, softClose: kind.softClose, angle: kind.angle, side: front.hinge ?? 'left', at: centres },
     ...(styleGrips(made) ? { handle: null, grip: made.name } : { handle: handle.none ? null : { label: handleLabel(handle), x: mm(place.x - front.x0), y: mm(place.y - front.y0) } }),
     status: worst ? { severity: worst.severity, rule: worst.rule, fix: worst.fix } : { severity: 'ok' },
   };

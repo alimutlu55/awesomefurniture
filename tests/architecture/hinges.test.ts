@@ -2,7 +2,10 @@ import '../helpers/install-platform';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
-import { DEFAULT_HINGE, HINGES, HINGE_KINDS, HINGE_SOURCE, hinge, hingesFor, hingeStations, type HingeDef } from '../../src/domain/wardrobe/hinges';
+import { DEFAULT_HINGE, HINGES, HINGE_KINDS, HINGE_SOURCE, hinge, hingesCarrying, hingesFor, hingeStations, resolveHinge, type HingeDef } from '../../src/domain/wardrobe/hinges';
+import { cabinetDoorLeaves, leafClamped, leafHingeCount, leafKg } from '../../src/domain/wardrobe/door-layout';
+import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
+import { buildModel } from '../../src/domain/engine/build-model';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
@@ -69,6 +72,41 @@ test('hinges · for every kind, the hardware list and Make agree on how many and
     assert.equal(cups.length, h.cup ? Number(listed[0]![2]) : 0, `${kind}: a cup per hinge, none in glass`);
     for (const c of cups) assert.deepEqual([c.d, c.depth], [h.cup!.d, h.cup!.depth], `${kind}: cup size`);
     assert.deepEqual(made.findings, [], `${kind}: nothing drilled runs into anything`);
+  }
+});
+
+test('hinges · a door takes as many as its height asks for and as many as carry its weight, never closer than they fit', () => {
+  // A light door: its height alone.
+  assert.deepEqual([900, 1600, 2000, 2400].map(mm => hingesCarrying(mm, 1, 4)), [2, 3, 4, 5]);
+  // By weight: 20 kg hangs on five 4 kg hinges, a little more takes a sixth; five 5 kg hinges carry 25.
+  assert.deepEqual([hingesCarrying(2400, 20, 4), hingesCarrying(2400, 20.1, 4), hingesCarrying(2400, 25, 5), hingesCarrying(900, 12, 4)], [5, 6, 5, 3]);
+  // Never more than fit along the edge, 10 cm in from each end and 8 cm apart: a 400 mm door has room for three.
+  assert.equal(hingesCarrying(400, 100, 4), 3);
+  assert.equal(hingesCarrying(2400, 20, 0), 5, 'a hinge with no rating is counted by height');
+  assert.deepEqual(hingeStations(240, 6), [10, 54, 98, 142, 186, 230]);
+
+  // On a piece: every leaf's count is the one Make drills and buys, and what the engine weighs is within the rating.
+  const MIRROR = 'agc-glass-mirox-silver-mnge';
+  const cases: [string, EditorState][] = [['chipboard', wardrobe()], ['a mirror leaf', Object.assign(wardrobe(), { fronts: { leaves: { '0.0.0': { decor: MIRROR } } } })],
+    ['26 mm fronts', Object.assign(wardrobe(), { frontThickness: 2.6 })], ['low and wide', Object.assign(wardrobe(), { h: 90, frontThickness: 2.6 })]];
+  for (const [name, s] of cases) {
+    const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: s }] }, made = makePiece(input, 1)!;
+    const doors = made.boards.map((b, i) => ({ b, i })).filter(({ b }) => b.stock === 'door').sort((a, b) => a.b.x0 - b.b.x0);
+    const leaves = cabinetDoorLeaves(s, createWardrobeGeometry(() => s).widths()).sort((a, b) => a.x0 - b.x0);
+    assert.equal(doors.length, leaves.length, name);
+    const loads = buildModel(input).pieces[0]!.loads.filter(l => l.kind === 'hinge-load');
+    assert.equal(loads.length, doors.length, `${name}: every door is weighed`);
+    leaves.forEach((leaf, k) => {
+      const { b, i } = doors[k]!, kind = resolveHinge(leaf, s, leafClamped(s, leaf)), length = b.y1 - b.y0;
+      const count = leafHingeCount(s, leaf, kind, length), kg = leafKg(s, leaf, length);
+      assert.ok(Number.isFinite(kg) && kg > 0, `${name}: leaf ${k} weighs ${kg} kg`);
+      assert.equal(count, hingesCarrying(Math.round(length * 10), kg, kind.loadKg), `${name}: leaf ${k}`);
+      assert.equal(made.holes.filter(h => h.board === i && h.kind === 'cup').length, count, `${name}: leaf ${k} takes ${count} cups`);
+      const load = loads.find(l => l.board === i)!;
+      assert.ok(Math.abs(load.measured - kg) < 1e-6, `${name}: the engine weighs leaf ${k} as the count does (${load.measured} against ${kg})`);
+      assert.ok(load.utilisation <= 1 + 1e-9, `${name}: leaf ${k} is carried (${Math.round(load.utilisation * 100)}%)`);
+    });
+    assert.equal(made.buy.filter(x => x.kind === 'hinge').reduce((n, x) => n + x.qty, 0), made.holes.filter(h => h.kind === 'cup').length, `${name}: as many bought as bored`);
   }
 });
 
