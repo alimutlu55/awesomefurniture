@@ -4359,6 +4359,32 @@ addresses or audit; a non-member reads nothing.
 **Verify.** New `feature-endpoints.test.ts`, `credits.test.ts`, `ai-design-images.test.ts`, `security-hardening.test.ts`,
 `analytics.test.ts`, golden tests.
 
+**As built** (2026-12-11):
+- **Catalog.** `entryCatalog(entry)` (`src/infrastructure/business/entry-catalog.ts`; beside the directory adapter, since
+  `parseBusinessProfile` is infrastructure and application may not import it) parses and resolves an entry's profile,
+  cached per isolate by id and by the agreement, assets and profile text; a failure logs `business_catalog_failed` with
+  the id and throws (500 with the request id). The Worker resolves it only for an `/api/` path, so a broken profile never
+  stops the entry's pages. `handleApi(request, env, { business: { entry, catalog }, ... })` (`RequestBusiness`,
+  `application/business/business-directory.ts`); `designImageDev()` resolves the host with `resolveDevBusinessHost`
+  over `devSourceDirs(root)` and refuses (404) what `entryRoute` does not send to the API. `sessionAudience` moved to
+  `src/app/session-audience.ts` (re-exported by `audience.ts`) so the Worker can name the audience.
+- **Endpoints.** `featureForEndpoint` matches a listed path or one under it; `account` lists `/api/account/merge`,
+  `credits` also the test-mode `/api/payments/test/checkout` and `/complete`. `featureRefusal` (`src/app/api-features.ts`)
+  runs first in `handleApi`: 403 `{ error: 'feature-off', feature }`, and for a spend the `paidAs` feature too.
+  `UNOWNED_ENDPOINTS`: `PAYMENT_WEBHOOK` (exported by `credit-http.ts`) and `/api/security/csp-report`.
+- **Images.** `parseDesignImageRequest(value, known)` with a contract built per `KnownItems`; `selectedDecors`,
+  `decorSwatchInputs`, `serializeConfigurationSummary`, `serializeConfiguredDecorManifest`, `handlesDescription` and
+  `generateDesignImage` take `known`; `findDecor`/`getDecor`, `frontStyle`, `resolveFronts`, `madeStyle`,
+  `findHandleKind`/`handleKind`, `resolveHandle`, `findHandleFinish`/`handleFinishDef`, `findAccessoryFinish`,
+  `hardwareDescription` and `accessoryDescription` take it as an optional last argument that, when given, is the only
+  source (the browser passes nothing). `handleDesignImage` requires `known` in its options. `materialsSchema` and
+  `frontsSchema` are gone.
+- **Analytics.** `20261211120000_analytics_business.sql`; `handleAnalytics(request, runtime, business)`; `checkout_started`
+  carries the request's business; orders record no business, so `payment_settled` leaves the column to its default.
+- **Tests.** `feature-endpoints.test.ts` (refusals through the Worker, the webhook on a credits-off entry, the route walk,
+  joinery's own items), `entry-catalog.test.ts`, `supabase/tests/analytics_business.sql` and an upgrade hook; tests that
+  call `handleApi` or the image handler directly pass furnidraw's through `tests/architecture/furnidraw-business.ts`.
+
 ### B38 Designs belong to their business
 
 **Handoff** [B38-designs-belong-to-their-business.md](handoffs/B38-designs-belong-to-their-business.md)

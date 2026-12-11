@@ -39,10 +39,11 @@ with its tokens and latency).
 | Domain | `src/domain/analytics/analytics-validation.ts` | Cleans properties (flat, short, no personal keys or values) and checks a browser's event |
 | Application | `src/application/analytics/analytics-port.ts` | `AnalyticsPort` (`track`, `setDesign`, `flush`) for the editor, `ServerAnalytics` for the Worker, no-op defaults |
 | Infrastructure | `src/infrastructure/analytics/analytics-client.ts` | Browser queue: sends every 5 s, at 20 events, and on `pagehide` (a `keepalive` request) |
-| Infrastructure | `src/infrastructure/analytics/analytics-http.ts` | `POST /api/analytics`: at most 25 events and 32 KiB; adds the verified person and the country |
+| Infrastructure | `src/infrastructure/analytics/analytics-http.ts` | `POST /api/analytics`: at most 25 events and 32 KiB; adds the verified person, the country and the request's business |
 | Infrastructure | `src/infrastructure/analytics/analytics-store.ts` | Writes `public.analytics_events`; the server recorder; pruning |
 | App | `src/app/analytics-platform.ts` | When analytics are on, how the visitor arrived, `editor_session_started` |
 | Migration | `supabase/migrations/20261108120000_analytics.sql` | The table, `analytics_prune()`, the views |
+| Migration | `supabase/migrations/20261211120000_analytics_business.sql` | `business_id` on each event (B90) |
 
 Presentation modules take an optional `track` (or, for the AI image dialog, `analytics`) in their ports and default
 to doing nothing, so tests and embedded editors need no change. `editor-runtime.ts` hands the editor's `track` to
@@ -99,13 +100,21 @@ sees every event on its way out). See [retention.md](retention.md).
 
 Money is only ever recorded by the Worker (`server: true`): a browser cannot claim a payment.
 
+**The business (B90).** Every event carries `business_id` (`text not null default 'furnidraw'`, a foreign key to
+`businesses`). The Worker writes it from the request host's entry: `handleAnalytics` puts the entry's id on every
+browser event (the batch can never name it), and `checkout_started` carries the business of the checkout's request.
+Orders record no business, so `payment_settled` (by the webhook, a return poll or the reconcile) leaves the column out
+and the default, furnidraw, applies; so do the events recorded before the column. `supabase/tests/analytics_business.sql`
+checks the default and the foreign key. Views that split by business are B38's.
+
 ## Privacy
 
 - Analytics is the `analytics` feature (`src/domain/features/feature-registry.ts`, B88): the editor sends events only
   while the installed catalog's agreement includes it (`appAgrees('analytics')`, `src/app/audience.ts`), read each time
   an event is tracked or sent. furnidraw's own source has no agreement, so it is on; nothing is sent before the catalog
   is installed or after an install that failed. The feature needs a business id (`requiresBusinessId`), so the pilot
-  directory refuses it and a business sends nothing until B38 tags events with their business.
+  directory refuses it and a business sends nothing until B38 lifts that limit; the server already tags each event with
+  its business (B90).
 - Off in automated browsers (`navigator.webdriver`; `?analytics=1` turns it on for checking the pipeline), with Do Not
   Track or Global Privacy Control, and with `?analytics=0`.
 - The browser keeps one random id in `localStorage` (`furnidraw.analytics.id`) and one per tab in `sessionStorage`. They
