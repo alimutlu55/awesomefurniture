@@ -337,7 +337,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B29 | Edge banding | 4 | B19, B27 | M | Conditional (after the call) |
 | B30 | Drawer systems | 4 | B21, B27 | L | Conditional (after the call) |
 | B31 | Carcass layout and drilling line | 4 | B27 | M | Conditional (after the call) |
-| B32 | The live check reads the piece | 4 | B26, B28, B48 | M | — |
+| B32 | The live check reads the piece | 4 | B26, B28, B48 | M | Handoff ready |
 | B59 | Certification sweep and coverage | 4 | B32, B17, B55, B19–B24, B63, B29–B31, B48, B58 | M | Deferred |
 | B33 | Washing machine and tumble dryer | 5 Kitchen, laundry, dressing | B23, B24, B47 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B34 | ~~Dressings~~ | 5 | — | — | Merged into B33, then split out as B81 |
@@ -3738,6 +3738,23 @@ read by every hardware hole pattern, and the stand-up clearance (`STAND_UP_CLEAR
 It must cover the methods and hardware the milestone adds: the method kit (B26), legs (B28) and the other hardware
 (B48). It does not need B17 or B55: they change what Auto design proposes, and a proposal is checked by the same live
 check once it is in the piece. (decided by the orchestrator, 2026-12-10)
+
+**Handoff** [B32-live-check.md](handoffs/B32-live-check.md)
+
+**Handoff decisions** (decided by the orchestrator, 2026-12-11, from a trace at `b20d9e6b`). Three defects found:
+- a saved setting outside its method's or hardware's limit passes everything (a joinery wardrobe at 16 cm on Sockel
+  120);
+- the release ignores the gate's drilling and buildability blockers;
+- since B20, `listFindings` counts boards by name while the cutting list counts styled parts, so every styled front is
+  refused for manufacture.
+
+The fixes:
+- `listFindings` counts Make's parts;
+- one `methodLimitBreach` (`parameter-limits.ts`), shared with the profile check;
+- a `methodLimits` manufacturing rule over the parameter registry (only method and hardware limits: business ranges
+  bind edits, D3);
+- `engineBlockers` (`engine/release-blockers.ts`), so the release fails closed on every blocker the gate holds;
+- one live-check test file per fixture.
 
 **Do.**
 - **Live check (D6).** Confirm by test that the engine's evaluation, the assembly gate and the drawing release read each

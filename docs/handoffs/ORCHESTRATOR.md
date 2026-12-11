@@ -583,5 +583,8 @@ the owner in one line.
   height fields (`heightMinMm`, `heightMaxMm`), a method's `hardwareLimits` (`legs`: `plinthHeight` by its `leg`), one
   `methodLimitsFor` list read by the range and the profile check, which stamps the business's default leg from the
   profile itself. Review: a leg limits the plinth whenever the piece is on legs, a 0 cm plinth included.
-- **Next, in the Order of work:** B32, B66, B38.
+- **B32 handoff written** (2026-12-11): the list check counts Make's parts (styled fronts were refused for manufacture),
+  one `methodLimitBreach` shared by the profile check and a new `methodLimits` manufacturing rule (a saved plinth past its
+  leg is blocked), and the release fails closed on the gate's blockers (`engineBlockers`).
+- **Next, in the Order of work:** B32 (with B66 beside it), B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
