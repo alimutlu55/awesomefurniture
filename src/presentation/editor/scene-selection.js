@@ -1,4 +1,5 @@
 import { fittingAtOpening } from './scene-picking.js';
+import { boardUnder } from './board-focus';
 /** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'dom' | 'picking' | 'renderState' | 'inspector' | 'selectionState' | 'model' | 'resources' | 'camera' | 'room'>} ports */
 export function createSceneSelection({ dom, picking, renderState, inspector, selectionState, model, resources, camera, room }) {
     /** The wall or opening under the pointer, when no wardrobe is in front of it. */
@@ -25,6 +26,7 @@ export function createSceneSelection({ dom, picking, renderState, inspector, sel
         // A click anywhere else leaves the room part it had selected, and the door leaf.
         selectionState.room = null;
         selectionState.leaf = null;
+        selectionState.board = null;
         // Clicking a door leaf (shut or swung open) selects that leaf; clicking into an open bay reaches its fittings.
         const state = !studioMode && selectionState.focusOn ? model.activeCabinet().state : null;
         const door = state && state.doors !== 'none' ? picking.leafAt(e) : undefined;
@@ -93,7 +95,10 @@ export function createSceneSelection({ dom, picking, renderState, inspector, sel
             selectionState.deep = true;
             selectionState.pillOn = false;
             model.activeCabinet().state.sel = item.i;
-            model.activeCabinet().state.item = item.j;
+            // On the board an opening brings with it, the board is what is chosen (board-focus.ts), not the room.
+            const at = picking.frontPoint(e), board = at ? boardUnder(model.activeCabinet().state, item.i, at) : null;
+            model.activeCabinet().state.item = board ? board.item : item.j;
+            selectionState.board = board ? { ...board, wardrobe: model.scene.activeWardrobe } : null;
             inspector.update();
             if (replacePanel) inspector.showPop(e, '#pop3');
             return;

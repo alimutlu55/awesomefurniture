@@ -3,6 +3,7 @@ import type { ItemKind } from '../../domain/wardrobe/wardrobe';
 import type { ItemEdit, ItemMovePlan, ItemResizeSession, ItemResizeTarget } from './command-types';
 import { shelfPossession } from '../../domain/wardrobe/possessions';
 import { itemName, MODS } from '../../domain/wardrobe/catalog.js';
+import { hasTrait } from '../../domain/wardrobe/fittings';
 import { heightEdit, sectionAfterEdgeResize } from './item-edge-resize';
 import { kitchenFitHeight } from '../../domain/kitchen/kitchen-fit';
 import { cargoTiersProblem } from '../../domain/kitchen/cargo-pullout';
@@ -22,6 +23,10 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
     /** Height a new fitting takes where `free` cm are open; a kitchen unit's fronts close it (domain/kitchen/kitchen-fit.ts). */
     const addHeight = (k: ItemKind, free: number) => getDesign().product === 'kitchen'
         ? kitchenFitHeight(getDesign(), k, free) : Math.min(rules.usualHeight(k), free);
+    /** In a chosen room, an opening put to a use (folded clothes, boxes, shoes) takes the whole room where the heights set
+     * for that use allow: the room is already between its boards, and no board is added to part it. */
+    const roomHeight = (k: ItemKind, free: number) => getDesign().product !== 'kitchen' && hasTrait(k, 'opening') && free <= rules.effectiveMax(k) + .01
+        ? Math.round(free * 1000) / 1000 : addHeight(k, free);
     function applyItemEdgeSize(a: ItemResizeSession, target: ItemResizeTarget) {
         const sec = sectionAfterEdgeResize(a, target);
         if (!sec)
@@ -107,7 +112,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
             // Under a sloped or stepped top the fitting fills the space and is cut to
             // the angle; its working core keeps the default height where it fits.
             const y0 = space.y0 - rules.interiorFloor(), fit = (h: number) => rules.itemFit(getDesign().sel, { x0: space.x0!, x1: space.x1!, relY0: y0, relY1: y0 + h }, rules.newItem(k, h));
-            let hh = addHeight(k, space.h), place = fit(hh);
+            let hh = roomHeight(k, space.h), place = fit(hh);
             for (let h = hh; !place && h >= mn - .01; h = Math.round((h - .5) * 10) / 10) {
                 if ((place = fit(h))) hh = h;
             }

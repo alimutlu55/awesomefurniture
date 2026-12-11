@@ -73,5 +73,11 @@ A trait names something several fitting kinds have in common, so that rules ask
 2. Add it to the `traits` of each kind that has it.
 3. Use `hasTrait(kind, trait)` where the rule needs it.
 
+The `opening` trait marks a kind that is open room between boards put to a use (folded clothes, boxes, shoes, or
+left free) rather than a product with a body. The interior model (`domain/interior/interior.ts`) reads such a fitting
+as a use on an opening, its boards can be chosen, dragged and removed as boards, and Add item lets it take a chosen
+room whole (see [shelf boards and rooms](millwork-precision.md#shelf-boards-and-rooms)). A kind with a body of its
+own (a drawer, a rail, a basket) does not have it.
+
 Add a trait only when more than one place needs it. A list used once, for a local
 reason, can stay local; the architecture baseline already lists the older ones.

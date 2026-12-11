@@ -2,6 +2,7 @@
  * Event bindings only: each binder reads controls and calls commands or presenters it is given. */
 import { cancelCanvasSession, releaseCanvasPointer } from './canvas-pointer-lifecycle.js';
 import { fittingAtOpening } from '../scene-picking.js';
+import { boardUnder, chosenBoard } from '../board-focus';
 import { pointerTapSlop } from '../interaction-state.js';
 import { wheelZoom } from '../../viewport/wheel-zoom';
 export { bindCanvasPointercancel, bindCanvasLostpointercapture, bindCanvasGestureBlur } from './canvas-pointer-lifecycle.js';
@@ -97,6 +98,15 @@ export function bindCanvasPointerdown({ dom, camera, touch, interactions, inspec
         if (onPart && part.userData.divider === undefined && !covered) {
             const p = point, g = geometry.itemGeom(u.i, u.j);
             if (!g) return;
+            // A chosen shelf board is dragged as the edge it lies on (board-focus.ts); the room under it is not moved.
+            const board = chosenBoard(selectionState, model.scene.activeWardrobe, state, renderState.buildStamp);
+            const grip = board && p && boardUnder(state, u.i, p)?.edge === board.edge ? renderState.itemEdgeHandles.find(h => h.dataset.edge === board.edge) : null;
+            if (grip) {
+                // The handle owns the press from here, as when it is pressed itself: the canvas lets the pointer go.
+                releaseCanvasPointer(interactionState, resources.cv, e.pointerId);
+                interactions.beginItemEdgeResize(e, board.edge, grip);
+                return;
+            }
             // Cut fittings use an extruded outline with its mesh at the origin.
             // Grabbing is measured from the model, independent of mesh shape.
             const cx = (g.x0 + g.x1) / 2 - state.w / 2, cy = (g.y0 + g.y1) / 2;

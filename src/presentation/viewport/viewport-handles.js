@@ -3,6 +3,7 @@ import { createActionBar } from '../editor/action-bar.js';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { turnButtonAt, turnRing } from './turn-ring';
 import { TURN_KEY_STEP, TURN_MARKUP, TURN_TITLE } from '../editor/turn-gesture';
+import { chosenBoard } from '../editor/board-focus';
 /** The least distance, in pixels, between the centres of a fitting's opposite resize handles (44 px targets). */
 const HANDLE_GAP = 52;
 /** @param {Pick<import('./cabinet-renderer.ports').CreateCabinetRendererPorts, 'dom' | 'model' | 'renderState' | 'interactionState' | 'interactions' | 'shell' | 'inspector' | 'resources' | 'selectionState'> & { getRenderDesign(): import('../../domain/wardrobe/editor-design').EditorDesign & { sel: number; item: number; divider: number; open: boolean; space?: any } } & { callbacks: Pick<ReturnType<typeof import('./cabinet-renderer.js').createCabinetRenderer>, 'dimensionStroke' | 'drawSnapGuides'> } & { geometry: ReturnType<typeof createWardrobeGeometry> }} ports */
@@ -115,9 +116,11 @@ export function createViewportHandles({ dom, geometry, callbacks, model, renderS
         const g = selectionState.focusOn && getRenderDesign().item >= 0 && !interactionState.drag?.started && !interactionState.moveMode && !(getRenderDesign().doors !== 'none' && !getRenderDesign().open) ? geometry.itemGeom(getRenderDesign().sel, getRenderDesign().item) : null;
         const front = g && renderState.Gr.worldToLocal(resources.cam.position.clone()).z > getRenderDesign().d / 2;
         const r = resources.cv.getBoundingClientRect(), at = {};
+        // A chosen shelf board has one handle: the edge it lies on.
+        const board = front ? chosenBoard(selectionState, model.scene.activeWardrobe, model.activeCabinet().state, renderState.buildStamp) : null;
         renderState.itemEdgeHandles.forEach(handle => {
-            handle.hidden = !front;
-            if (!front) {
+            handle.hidden = !front || (!!board && handle.dataset.edge !== board.edge);
+            if (handle.hidden) {
                 return;
             }
             const edge = handle.dataset.edge, x = edge === 'left' ? g.x0 : edge === 'right' ? g.x1 : (g.x0 + g.x1) / 2, y = edge === 'top' ? g.y1 : edge === 'bottom' ? g.y0 : (g.y0 + g.y1) / 2, q = renderState.Gr.localToWorld(new THREE.Vector3(x - getRenderDesign().w / 2, y, getRenderDesign().d / 2 + 1)).project(resources.cam);

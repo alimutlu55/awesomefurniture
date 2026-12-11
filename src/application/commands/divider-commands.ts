@@ -1,7 +1,8 @@
+import { removeShelfBoard as shelfBoardOut, type ShelfBoardRef } from '../../domain/interior/shelf-boards';
 import { horizontalDividerOrdinate, horizontalDividerUnderside, interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 type Ports = {
     getDesign(): import('../projects/editor-scene').EditorState;
-    effects: Pick<Required<import('./command-effects').CommandEffects>, 'report' | 'selectionChanged' | 'milestone' | 'closeInspector'>;
+    effects: Pick<Required<import('./command-effects').CommandEffects>, 'report' | 'selectionChanged' | 'milestone' | 'closeInspector' | 'requestUndo'>;
     rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'dividerBounds' | 'dividerValid' | 'dividerMeasurements' | 'sectionSpaceMeasurements' | 'dividerDupSpot' | 'clampDivider' | 'ceilingIn' | 'sectionSpaces'
         | 'moveWithAttachments' | 'sectionLayoutValid' | 'ceilingTop' | 'widths'>;
     run(fn: () => void): void;
@@ -180,6 +181,24 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
         effects.selectionChanged({ pillOn: true });
         effects.closeInspector();
     }
+    /** Take out the shelf board an opening brings with it (shelf-boards.ts): the two rooms it parted join, within the
+     * heights set for the piece, and the joined room is chosen. A board that has to stay says why. */
+    function removeShelfBoard(ref: ShelfBoardRef) {
+        const plan = shelfBoardOut(getDesign(), ref);
+        if (plan.ok === false) {
+            effects.report(plan.reason);
+            return false;
+        }
+        run(() => {
+            Object.assign(getDesign(), { dividers: plan.dividers, sel: ref.bay, item: plan.item, divider: -1, proposal: null,
+                space: plan.item < 0 ? { i: ref.bay, ...plan.at } : null });
+            getDesign().secs[ref.bay] = plan.secs;
+            effects.selectionChanged({ pillOn: plan.item < 0, deep: true });
+        });
+        if (plan.item < 0) effects.closeInspector();
+        effects.report('Shelf removed.' + (plan.note ? ' ' + plan.note : ''), { label: 'Undo', fn: effects.requestUndo });
+        return true;
+    }
     function duplicateDivider() {
         const index = getDesign().divider, d = getDesign().dividers?.[index], v = rules.dividerDupSpot(index);
         if (!d) {
@@ -203,5 +222,5 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
         effects.report(word.charAt(0).toUpperCase() + word.slice(1) + ' duplicated');
         return true;
     }
-    return { moveDividerTo, setDividerHeight, setDividerClearance, addSpaceDivider, addShelfBoard, removeDivider, duplicateDivider };
+    return { moveDividerTo, setDividerHeight, setDividerClearance, addSpaceDivider, addShelfBoard, removeDivider, removeShelfBoard, duplicateDivider };
 }

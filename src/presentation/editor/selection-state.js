@@ -28,6 +28,10 @@ export function createSelectionState() {
         /** The door leaf chosen by a tap on it ('bay.row.leaf'), with its wardrobe and bay. Not saved, not an undo step;
          * read it through chosenLeaf. @type {{ wardrobe: number, bay: number, key: string } | null} */
         leaf: null,
+        /** The shelf board chosen by a tap on it: the opening it belongs to (its wardrobe, bay and fitting) and the edge it
+         * lies on. Not saved, not an undo step; read it through chosenBoard (board-focus.ts).
+         * @type {import('./board-focus').ChosenBoard | null} */
+        board: null,
         /** Placing doors on the chosen piece (Doors & handles › Draw doors on the piece, door-mode.ts): its open spaces are outlined, and a drag
          * or tap on its front shapes its doors. Not saved. */
         placingDoors: false,
