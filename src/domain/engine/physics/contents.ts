@@ -7,7 +7,7 @@ import { interiorFloorOf, wardrobePanelThickness } from '../../wardrobe/carcass'
 import { FITTING_HARDWARE_KEYS, type FittingHardware, applianceKg, fitting, hasTrait } from '../../wardrobe/fittings';
 import type { EditorDesign } from '../../wardrobe/editor-design';
 import { purposeDef } from '../../wardrobe/purposes';
-import { type StorageLoad, storedMass } from '../../wardrobe/storage-load';
+import { type StorageLoad, lyingLoad, storedMass } from '../../wardrobe/storage-load';
 
 /**
  * What is kept in a piece and what carries it: every fitting's contents (from its purpose's load in the registry), and
@@ -139,13 +139,16 @@ export function piecesContents(design: EditorDesign, boards: readonly Board[], b
         out.push({ ...base, kg, fixed: true, carried: { kind: 'boards', shares: under >= 0 ? [{ board: under, kg, fixed: true }] : [] } });
         return;
       }
-      const load = purposeDef(purpose)?.load;
-      if (!load) return;
+      const said = purposeDef(purpose)?.load;
+      if (!said) return;
       const carrier = carrierOf(it.k), hardware = hardwareKeyOf(it.k), high = pos.y1 - pos.y0;
       if (carrier === 'rail' || carrier === 'lift') {
-        out.push({ ...base, kg: storedMass(load, pos.w * design.d / 1e4, pos.w / 100), carried: { kind: carrier, spanCm: pos.w, hardware } });
+        out.push({ ...base, kg: storedMass(said, pos.w * design.d / 1e4, pos.w / 100), carried: { kind: carrier, spanCm: pos.w, hardware } });
         return;
       }
+      // Off a rail, what hangs by the metre lies folded (storage-load.ts lyingLoad): on a shelf, in a drawer, in a
+      // basket. A rack things hang on (a trouser pull-out: a pull-out that is no box) keeps the figure by the metre.
+      const load = carrier === 'pullout' && !hasTrait(it.k, 'drawerBox') ? said : lyingLoad(said);
       if (carrier === 'drawer') {
         const drawer = drawers.findIndex(d => { const f = boards[d.applied ?? d.front]; return !!f && within(box, (f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2); });
         const inside = (drawer >= 0 ? drawerInside(drawers[drawer]!, boards) : null)

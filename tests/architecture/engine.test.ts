@@ -25,7 +25,7 @@ import { buildModel } from '../../src/domain/engine/build-model';
 import { derivingOnce, derivedOf } from '../../src/domain/drawings/derive-once';
 import { passport, allParts } from '../../src/domain/engine/passport';
 import { shelfSag, drawerSelfKg, weightOf, SAG_LIMIT, STAYS, CLIMB_KG, FEET_INSET } from '../../src/domain/engine/physics/structure';
-import { type StorageLoad, storedMass, stackShare, STACK_MOST } from '../../src/domain/wardrobe/storage-load';
+import { type StorageLoad, lyingLoad, storedMass, stackShare, STACK_MOST } from '../../src/domain/wardrobe/storage-load';
 import { substrateOf, boardKgM2, SUBSTRATES, MIRROR_GLASS } from '../../src/domain/materials/substrate';
 import { evaluate, RULE_PACKS } from '../../src/domain/engine/rules/rule-packs';
 import { BUILDER_PROFILES } from '../../src/domain/engine/catalog/builder-profiles';
@@ -36,7 +36,7 @@ import { inspect } from '../../src/domain/engine/inspect';
 import { assemblyGate } from '../../src/domain/engine/assembly-gate';
 import { engineBlockers } from '../../src/domain/engine/release-blockers';
 import { PURPOSES } from '../../src/domain/wardrobe/purposes';
-import { applianceKg } from '../../src/domain/wardrobe/fittings';
+import { FITTINGS, applianceKg, hasTrait } from '../../src/domain/wardrobe/fittings';
 import { POSSESSIONS } from '../../src/domain/wardrobe/possessions';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -123,6 +123,36 @@ test('engine · every purpose and possession says how heavy it is', () => {
     const value = 'kgPerM2' in p.load ? p.load.kgPerM2 : p.load.kgPerMetre;
     assert.ok(Number.isFinite(value) && value >= 0, p.key);
   }
+});
+
+test('engine · what hangs by the metre lies folded off a rail: trousers on a shelf or in a drawer are a stack, on a rack they hang', () => {
+  const pants = POSSESSIONS.find(p => p.key === 'pants')!.load;
+  assert.ok('kgPerMetre' in pants && pants.folded);
+  assert.equal(lyingLoad(pants), pants.folded);
+  const folded = POSSESSIONS.find(p => p.key === 'folded')!.load;
+  assert.equal(lyingLoad(folded), folded, 'a load by the square metre lies as it is');
+  // Every purpose a fitting keeps on a surface says what it weighs there (asked of the registry, not listed).
+  for (const f of FITTINGS) {
+    if (hasTrait(f.key, 'hanging') || hasTrait(f.key, 'pullout') && !hasTrait(f.key, 'drawerBox')) continue;
+    for (const key of f.purposes) assert.ok('kgPerM2' in lyingLoad(PURPOSES.find(p => p.key === key)!.load), `${f.key} keeps ${key} on a surface`);
+  }
+  const piece = buildModel(one(wide([[{ k: 'shelf', h: 30, purpose: 'pants' }, { k: 'drawer', h: 25, purpose: 'pants' }, { k: 'pants', h: 75 }]], 84))).pieces[0]!;
+  const [shelf, drawer, rack] = piece.contents;
+  // On the shelf: the folded figure over the board it lies on, by the room over it.
+  const share = shelf!.carried.kind === 'boards' ? shelf!.carried.shares[0]! : null, board = piece.make.boards[share!.board]!;
+  const area = (board.x1 - board.x0) * (board.z1 - board.z0) / 1e4;
+  assert.ok(share!.kg > 0 && share!.kg <= pants.folded.kgPerM2 * area * STACK_MOST + 1e-9);
+  const over = Math.min(...piece.make.boards.filter(q => (q.name === 'Shelf' || q.name === 'Top') && q.y0 >= board.y1).map(q => q.y0));
+  assert.ok(Math.abs(share!.kg - storedMass(pants.folded, area, 0, over - board.y1)) < 1e-9, `${share!.kg} kg on the shelf`);
+  assert.ok(Math.abs(share!.kg - pants.kgPerMetre * (board.x1 - board.x0) / 100) > .5, 'not the rack\'s figure by the metre of shelf');
+  // In the drawer: what its box holds, folded.
+  const d = piece.make.drawers[drawer!.carried.kind === 'drawer' ? drawer!.carried.drawer! : 0]!, boards = piece.make.boards;
+  const inside = (Math.max(boards[d.sides[0]]!.x0, boards[d.sides[1]]!.x0) - Math.min(boards[d.sides[0]]!.x1, boards[d.sides[1]]!.x1)) * (Math.max(boards[d.sides[0]]!.z1, boards[d.sides[1]]!.z1) - boards[d.back]!.z1) / 1e4;
+  const clear = boards[d.sides[0]]!.y1 - boards[d.bottom]!.y1;
+  assert.ok(Math.abs(drawer!.kg - storedMass(pants.folded, inside, 0, clear)) < 1e-9, `${drawer!.kg} kg in the drawer`);
+  // On the trouser pull-out they hang: by the metre of its width.
+  assert.equal(rack!.carried.kind, 'pullout');
+  assert.ok(Math.abs(rack!.kg - pants.kgPerMetre * (rack!.box.x1 - rack!.box.x0) / 100) < 1e-9, `${rack!.kg} kg on the rack`);
 });
 
 test('engine · shelf sag is a beam on two supports: it grows with the fourth power of the span and falls with the cube of the thickness', () => {

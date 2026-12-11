@@ -8,6 +8,7 @@ import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { plinthOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import { KITCHEN_UNITS, kitchenUnit, type KitchenUnitKey } from './kitchen-units';
 import type { FurnitureCategoryId } from '../furniture/furniture-taxonomy';
+import type { Purpose } from '../wardrobe/purposes';
 
 /**
  * Kitchen presets: a unit and what it holds, offered in the Cabinets add panel. Each part is
@@ -16,6 +17,8 @@ import type { FurnitureCategoryId } from '../furniture/furniture-taxonomy';
  * A preset only names a unit and its contents: sizes and rules come from the unit and fittings registries.
  * `category` files it under a taxonomy leaf other than the kitchen module's (B80: a laundry preset); the Cabinets panel's
  * sections, the phone cards and the Add sheet's tiles read it (`kitchenPresetCategory`).
+ * `keeps` is what its storage is for where that is not the fitting's usual (a cleaning cupboard keeps cleaning things,
+ * not plates): each part whose fitting offers that purpose starts with it, so the engine weighs what is really kept.
  */
 export const KITCHEN_PRESETS = [
   { key: 'filler', unit: 'filler', name: 'Installation strip', parts: [] },
@@ -44,12 +47,12 @@ export const KITCHEN_PRESETS = [
   { key: 'laundry-washer', unit: 'base', name: 'Washer under the worktop', parts: [['washer', 1]], category: 'laundry' },
   { key: 'laundry-dryer', unit: 'base', name: 'Dryer under the worktop', parts: [['dryer', 1]], category: 'laundry' },
   { key: 'laundry-tower', unit: 'tall', name: 'Washer and dryer tower', parts: [['washer', 85], ['basket', 33.4], ['dryer', 85]], category: 'laundry' },
-  { key: 'laundry-cleaning', unit: 'tall', name: 'Cleaning cupboard', parts: [['basket', 40], ['cupboard', 163.4]], category: 'laundry' },
+  { key: 'laundry-cleaning', unit: 'tall', name: 'Cleaning cupboard', parts: [['basket', 40], ['cupboard', 163.4]], category: 'laundry', keeps: 'cleaning' },
   { key: 'laundry-baskets', unit: 'base', name: 'Laundry baskets', parts: [['basket', 1], ['basket', 1]], category: 'laundry' },
   { key: 'laundry-sink', unit: 'sink-top', name: 'Laundry sink', parts: [], category: 'laundry' },
-  { key: 'laundry-wall', unit: 'upper', name: 'Laundry wall cupboard', parts: [['cupboard', 1]], category: 'laundry' },
+  { key: 'laundry-wall', unit: 'upper', name: 'Laundry wall cupboard', parts: [['cupboard', 1]], category: 'laundry', keeps: 'cleaning' },
 ] as const satisfies readonly { key: string; unit: KitchenUnitKey; name: string; parts: readonly (readonly [string, number])[]; size?: { w?: number; h?: number };
-  category?: FurnitureCategoryId }[];
+  category?: FurnitureCategoryId; keeps?: Purpose }[];
 export type KitchenPresetKey = typeof KITCHEN_PRESETS[number]['key'];
 export type KitchenPreset = typeof KITCHEN_PRESETS[number];
 export const kitchenPreset = (key: string | undefined) => KITCHEN_PRESETS.find(p => p.key === key);
@@ -101,14 +104,15 @@ type HeightClamp = (kind: string) => { readonly min: number; readonly max: numbe
 const registryHeights: HeightClamp = kind => fitting(kind)!;
 
 /** Items that share `height` in proportion to their parts, rounded so they fill it exactly, each held to `clamp`. */
-function shareHeight(parts: readonly (readonly [string, number])[], height: number, clamp: HeightClamp = registryHeights): EditorItem[] {
+function shareHeight(parts: readonly (readonly [string, number])[], height: number, clamp: HeightClamp = registryHeights, keeps?: Purpose): EditorItem[] {
   const total = parts.reduce((s, [, share]) => s + share, 0);
   let used = 0;
   return parts.map(([k, share], i) => {
     const h = i === parts.length - 1 ? Math.round((height - used) * 100) / 100 : Math.round(height * share / total * 100) / 100;
     used += h;
     const { min, max } = clamp(k);
-    return { k: k as ItemKind, h: Math.max(min, Math.min(max, h)), purpose: fitting(k)!.purpose };
+    const def = fitting(k)!, purposes: readonly Purpose[] = def.purposes;
+    return { k: k as ItemKind, h: Math.max(min, Math.min(max, h)), purpose: keeps && purposes.includes(keeps) ? keeps : def.purpose };
   });
 }
 
@@ -118,7 +122,7 @@ export function createKitchenDesign(unitKey: KitchenUnitKey, presetKey?: string)
   const design = createInitialDesign();
   const secs: EditorItem[][] = [[], [], [], [], [], []];
   const own = preset && preset.unit === unitKey ? preset : undefined, size = presetSize(own), h = size.h ?? unit.h;
-  secs[0] = shareHeight(own ? own.parts : unit.storage, kitchenInside(h, unitKey));
+  secs[0] = shareHeight(own ? own.parts : unit.storage, kitchenInside(h, unitKey), registryHeights, own && 'keeps' in own ? own.keeps : undefined);
   return { ...design, w: size.w ?? unit.w, h, d: unit.d, n: 1, secs, fin: 'White', materials: defaultMaterials('White'), doors: 'none', product: 'kitchen', unit: unitKey };
 }
 

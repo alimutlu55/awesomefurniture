@@ -74,8 +74,16 @@ test('kitchen presets · contents fit their unit, within each fitting limit, and
       assert.ok(def.min <= it.h && it.h <= def.max, `${p.key}/${it.k}: height ${it.h} within ${def.min}-${def.max}`);
       assert.ok(module.allows(it.k, design), `${p.key}/${it.k}: allowed in a ${p.unit} unit`);
       assert.ok(design.w >= def.minWidth && design.d >= def.minDepth, `${p.key}/${it.k}: fits the default size`);
+      // What it keeps is a purpose its fitting offers: the preset's own (`keeps`) where the fitting offers it, else the fitting's.
+      const purposes: readonly string[] = def.purposes, keeps: string | undefined = 'keeps' in p ? p.keeps : undefined;
+      assert.ok(purposes.includes(it.purpose!), `${p.key}/${it.k}: keeps ${it.purpose}, which the fitting offers`);
+      assert.equal(it.purpose, keeps && purposes.includes(keeps) ? keeps : def.purpose, `${p.key}/${it.k}`);
     }
+    if ('keeps' in p) assert.ok(design.secs[0]!.some(it => it.purpose === p.keeps), `${p.key}: something in it keeps ${p.keeps}`);
   }
+  // A cleaning cupboard keeps cleaning things, not plates; its basket keeps laundry.
+  assert.deepEqual(createKitchenDesign('tall', 'laundry-cleaning').secs[0]!.map(it => [it.k, it.purpose]), [['basket', 'laundry'], ['cupboard', 'cleaning']]);
+  assert.deepEqual(createKitchenDesign('upper', 'laundry-wall').secs[0]!.map(it => it.purpose), ['cleaning']);
 });
 
 test('kitchen module · each unit offers only the fittings that fit it', () => {

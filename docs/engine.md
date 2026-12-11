@@ -115,6 +115,9 @@ Agents get the same through `window.furnidraw.inspect(spec?, currency?)` and the
 - **What is kept follows the room for it.** A drawer holds what its box holds, as Make cuts it, and weighs what its own
   boards weigh (a wide 18 mm box with its front is about 10 kg, not 3). A stacked load grows with the height over the
   shelf up to 1.5 times its figure. A pull-out frame holds one layer in each basket.
+- **What hangs by the metre lies folded off a rail** (`lyingLoad` in `storage-load.ts`): trousers on a shelf, in a
+  drawer or in a basket are a folded stack by the square metre, by the room over them; on the trouser pull-out and on a
+  rail they hang, by the metre.
 - **Each check is said for what it is.** A box on drawer runners is a drawer wherever it is (a kitchen pan drawer too); a
   cargo frame is held to its own rating, not the runners'; a pull-down rail is the only thing that "lifts". Every hinged
   front is checked, kitchen doors included.
