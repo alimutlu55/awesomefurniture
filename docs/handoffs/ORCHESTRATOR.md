@@ -586,5 +586,8 @@ the owner in one line.
 - **B32 handoff written** (2026-12-11): the list check counts Make's parts (styled fronts were refused for manufacture),
   one `methodLimitBreach` shared by the profile check and a new `methodLimits` manufacturing rule (a saved plinth past its
   leg is blocked), and the release fails closed on the gate's blockers (`engineBlockers`).
-- **Next, in the Order of work:** B32 (with B66 beside it), B66, B38.
+- **B66 split and its handoff written** (2026-12-11): B66 is FurniDraw's identity as its profile
+  (`src/app/furnidraw-profile.json`, a studio `title` field, `PLATFORM_STUDIO`, `isPlatform` and `studioOf` gone). B86 is
+  hosts and serving from the directory, and B38 now depends on it. B87 is no catalog fallback.
+- **Next, in the Order of work:** B32 and B66 (in progress together), then B86, B87, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

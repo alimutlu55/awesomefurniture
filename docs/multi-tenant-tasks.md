@@ -345,9 +345,11 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B81 | Dressings: the category, presets and the walk-in start | 5 | B23, B24, B74 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | Done (in `feature/business-studios`, 2026-12-08). Live pilot setup pending. |
 | B36 | ~~Studio opens as the business~~ | 6 | — | — | Merged into B35 |
-| B66 | The public app is a configured studio | 6 | B35, B45, B70, B78, B79 | L | — |
+| B66 | The public app is a configured studio: FurniDraw's studio is its profile | 6 | B35, B45, B70, B78, B79 | M | Handoff ready |
+| B86 | FurniDraw is served from the directory | 6 | B66 | L | — |
+| B87 | No catalog fallback | 6 | B66 | M | — |
 | B37 | Database: businesses and each design's business | 6 | B35 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B38 | Designs and features belong to their business | 6 | B35, B37, B45, B66 | L | — |
+| B38 | Designs and features belong to their business | 6 | B35, B37, B45, B66, B86 | L | — |
 | B60 | Database: addresses, members, stored profiles, audit | 6 | B37, B59 | M | Deferred |
 | B61 | Directory from the database | 6 | B38, B60 | M | Deferred |
 | B46 | ~~The server enforces features per business~~ | 6 | — | — | Merged into B38 |
@@ -361,7 +363,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 
 **Milestones.**
 - **First customer** (current, decided by the owner for the First customer milestone, 2026-12-10): B00, B17, B56, B24, B23, B65, B64, B67, B68, B69, B76, B77, B70, B78, B79, B63,
-  B71, B47, B33, B80, B81, B20, B48, B26, B28, B85, B32, B66, B37, B38, then the pilot with the customer. See "First customer" at the top.
+  B71, B47, B33, B80, B81, B20, B48, B26, B28, B85, B32, B66, B86, B87, B37, B38, then the pilot with the customer. See "First customer" at the top.
 - **M1 Frameworks** (B01–B07, B45): foundation for later tasks. B07 narrows the public editor's thickness ranges.
 - **M2 Pilot** (M1 + B18, B19, B21, B35): a real business's studio, from a profile file, on a preview address,
   with its materials and hardware. Show it to the businesses from B00 before the long refactor in Part 2 is finished.
@@ -377,7 +379,7 @@ loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, 
 only a task paired with it below may start beside it.
 1. **First customer:** B00 (human-led: the owner's call and intake) and B17 (in progress), then
    B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B76 → B77 → B63 → B71 → B72 → B73 → B74 → B75 → B70 → B78 → B79 → B47 → B33 → B80 → B81 → B84 → B20 → B82 → B83 → B48 → B26 → B28 → B85 → B32 → B66 →
-   B37 → B38. Then the pilot with the customer. (B20 split into B20, B82, B83 and B84; B84 runs beside B81; decided by
+   B86 → B87 → B37 → B38. (B66 split into B66, B86 and B87; decided by the orchestrator, 2026-12-11.) Then the pilot with the customer. (B20 split into B20, B82, B83 and B84; B84 runs beside B81; decided by
    the orchestrator, 2026-12-11.) (B70 after B63 and B71, so it catches their callers and B71's codec
    change lands first; decided by the orchestrator, 2026-12-10.)
 2. **Conditional (after the call):** B55, B58, B27, B29, B30, B31, B25, B39. Started only when the owner says so.
@@ -4003,7 +4005,21 @@ and the pilot smoke test are still pending.
 
 ### B66 The public app is a configured studio
 
-**Size** L · **Depends on** B35, B45, B70 (added by the orchestrator, 2026-12-10, at the owner's request relayed from the
+**Split** (decided by the orchestrator, 2026-12-11, from a trace at `18e42535`). The Do list below is the whole goal,
+and it is shared by three tasks:
+- **B66 (this task)** is FurniDraw's identity: its profile file (`src/app/furnidraw-profile.json`), a studio `title`
+  field, and every reader taking the installed studio. `PLATFORM_STUDIO`, `isPlatform` and the fallback in `studioOf`
+  go.
+- **B86** is hosts and serving from the directory: furnidraw's entry and addresses, what a host serves from its entry,
+  the operator's grant, and the page signals `!businessSource` and `hasBusinessScript`.
+- **B87** is the "No fallback" item.
+
+Why: identity can move to data now without touching serving. Serving decides how furnidraw's page carries its entry,
+which is a change to the Worker, the dev server and the build, and it is one PR on its own.
+
+**Handoff** [B66-furnidraw-studio-profile.md](handoffs/B66-furnidraw-studio-profile.md)
+
+**Size** M (was L before the split) · **Depends on** B35, B45, B70 (added by the orchestrator, 2026-12-10, at the owner's request relayed from the
 owner's product session `session_01AfDXVjEYxEywR31LZUGH9F`: "my purpose is not to create two way of doing things in
 the app! I want everything configurable! so public app settings will be a configuration as well"). Before B37; B38
 builds on it.
@@ -4066,6 +4082,53 @@ platform-or-business branch in the code. Its construction values, libraries and 
 
 **Verify.** `business-host.test.ts`, `business-directory-build.test.ts`, `business-worker.test.ts`,
 `cloudflare-production.test.ts`, the feature tests, `npm run check`.
+
+### B86 FurniDraw is served from the directory
+
+**Size** L · **Depends on** B66 (split from B66 by the orchestrator, 2026-12-11).
+
+**Do.** B66's Do items about hosts and serving:
+- `furnidraw` is an entry in `businesses/directory.json` like any business:
+  - its profile moves there from `src/app/furnidraw-profile.json`;
+  - its addresses are furnidraw.com and www, and the development hosts (localhost, 127.0.0.1, `[::1]`, `*.workers.dev`)
+    map to it once, as the directory's development mapping;
+  - it has an explicit agreement.
+- Hosts come from the directory, not `PLATFORM_HOSTS`. The Worker and the dev server answer every host from its entry:
+  there is no `kind: 'platform'`.
+- furnidraw's editor page carries its entry (`#fd-business`) like a business's. It is written so the public page is
+  otherwise unchanged.
+- What a host serves (the marketing site, `/llms.txt`, the sitemap, robots, indexing, `/api/*`, CSP reporting) is read
+  from its entry's agreed features.
+- The page signals that tell furnidraw from a business read the installed catalog's features instead of the page:
+  - `!businessSource` (cloud saving, the console line);
+  - `hasBusinessScript` (analytics, the error page).
+  - A business keeps exactly B35's pilot limits until B38 lifts them.
+- `platformOnly` becomes "a feature only the operator grants", granted to furnidraw in its agreement. A business still
+  has no price estimates (D9).
+- The guard (B66's `business-code.mjs` rule) also fails on `kind === 'platform'`, a fixed host list and `platformOnly`.
+
+**Acceptance criteria.** B66's criteria about furnidraw.com unchanged, `PLATFORM_HOSTS` and `kind === 'platform'` gone,
+and price estimates only by the operator's grant.
+
+**Verify.** `business-host.test.ts`, `business-directory-build.test.ts`, `business-worker.test.ts`,
+`cloudflare-production.test.ts`, the feature tests, the SEO and business-build checks.
+
+### B87 No catalog fallback
+
+**Size** M · **Depends on** B66 (split from B66 by the orchestrator, 2026-12-11).
+
+**Do.** B66's "No fallback" item:
+- `activeCatalog()` throws when nothing is installed.
+- `app/editor.ts` creates `window.furnidraw` only after a successful install.
+- The id lookups (`decor-catalog.ts`, `hinges.ts` `findHinge`, `handles.ts` `findHandleKind`) throw when nothing is
+  installed.
+- `hinge()` and `handleKind()` lose their `?? HINGES[0]` and `?? HANDLES[0]` defaults.
+- Tests that relied on the fallback install the catalog they mean.
+
+**Acceptance criteria.** B66's: with nothing installed, `activeCatalog()`, `findHinge` and `findHandleKind` throw, and a
+business whose install throws has no `window.furnidraw`.
+
+**Verify.** `active-catalog.test.ts`, the hinge and handle tests, `npm run check`.
 
 ### B37 Database: businesses and each design's business
 
@@ -4135,7 +4198,7 @@ addresses or audit; a non-member reads nothing.
 
 ### B38 Designs and features belong to their business
 
-**Size** L · **Depends on** B35, B37, B45, B66 (B46 is merged into this task; B66 so the server's feature checks are built
+**Size** L · **Depends on** B35, B37, B45, B66, B86 (B46 is merged into this task; B66 and B86 so the server's feature checks are built
 on the general path, not on `kind === 'platform'`). Split (decided by the owner for the First customer milestone, 2026-12-10): the
 database directory is **B61** (Deferred); B35's file directory stays the directory.
 
