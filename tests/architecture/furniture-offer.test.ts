@@ -81,14 +81,14 @@ test('the platform offers today\'s lists: every kind, category, room and shape, 
   assert.ok(!offer.offersShape('room'), 'room is the code\'s own shape, never offered as a template');
 });
 
-test('kitchen-studio: kitchens only, one tile, the five rooms, a base unit first', () => {
+test('kitchen-studio: kitchens only, one tile, the six rooms, a base unit first', () => {
   const offer = fixture('kitchen-studio');
   assert.deepEqual(ids(offer.kinds), ['kitchen']);
   assert.deepEqual(ids(offer.tiles), ['kitchen']);
   assert.deepEqual(labels(offer.tiles), ['Kitchen cabinets']);
-  assert.deepEqual(ids(offer.rooms), ['bedroom', 'living', 'hallway', 'kitchen', 'laundry']);
-  // No laundry preset among its four (B80): the Laundry room is in the filter with no tile.
-  for (const room of ['bedroom', 'living', 'hallway', 'laundry']) assert.deepEqual(ids(offer.tilesIn(room)), [], room);
+  assert.deepEqual(ids(offer.rooms), ['bedroom', 'living', 'hallway', 'kitchen', 'laundry', 'dressing']);
+  // No laundry preset among its four (B80), and no wardrobe kind for a dressing (B81): those rooms are in the filter with no tile.
+  for (const room of ['bedroom', 'living', 'hallway', 'laundry', 'dressing']) assert.deepEqual(ids(offer.tilesIn(room)), [], room);
   assert.deepEqual(ids(offer.tilesIn('kitchen')), ['kitchen']);
   assert.equal(offer.firstKind, 'kitchen');
   assert.ok(!offer.offersKind('wardrobe'));
@@ -112,7 +112,7 @@ test('joinery: every kind, its own category and room names', () => {
   assert.deepEqual(ids(offer.kinds), ['wardrobe', 'kitchen']);
   assert.deepEqual(ids(offer.tiles), leafCategories().map(c => c.id));
   assert.deepEqual(labels(offer.tiles), ['Armoires', 'Commodes', 'Buffets et meubles TV', 'Meubles à chaussures', 'Cuisines', 'Buanderie']);
-  assert.deepEqual(labels(offer.rooms), ['Chambre', 'Salon', 'Entrée', 'Cuisine', 'Buanderie']);
+  assert.deepEqual(labels(offer.rooms), ['Chambre', 'Salon', 'Entrée', 'Cuisine', 'Buanderie', 'Dressing room']);
   assert.deepEqual(offer.categoryPath('wardrobe'), ['Furniture', 'Cabinets and storage'], 'the parents keep the registry\'s names');
   assert.equal(offer.shapes.length, SHAPE_TEMPLATES.length);
 });

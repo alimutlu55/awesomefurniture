@@ -12,6 +12,9 @@
   "src/domain/furniture/furniture-taxonomy.ts": {
     "rooms": {
       "platform": "The platform's rooms. A business narrows and renames them through rooms (B24), and no task adds own rooms."
+    },
+    "rooms@2": {
+      "platform": "The rooms a platform category is filed in (the Dressings, B81). A business narrows and renames rooms and categories through rooms and furniture-categories (B24)."
     }
   },
   "src/domain/furniture/piece-presets.ts": {

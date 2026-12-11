@@ -14,6 +14,7 @@ export const ROOMS = [
   { key: 'hallway', label: 'Hallway' },
   { key: 'kitchen', label: 'Kitchen' },
   { key: 'laundry', label: 'Laundry' },
+  { key: 'dressing', label: 'Dressing room' },
 ] as const;
 export type RoomKey = typeof ROOMS[number]['key'];
 
@@ -36,6 +37,7 @@ export const FURNITURE_CATEGORIES = [
   { id: 'shoe-cabinets', label: 'Shoe cabinets', parent: 'cabinets-storage', rooms: ['hallway'] },
   { id: 'kitchen', label: 'Kitchen cabinets', parent: 'cabinets-storage', rooms: ['kitchen'] },
   { id: 'laundry', label: 'Laundry', parent: 'cabinets-storage', rooms: ['laundry'] },
+  { id: 'dressings', label: 'Dressings', parent: 'cabinets-storage', rooms: ['dressing', 'bedroom'] },
 ] as const satisfies readonly FurnitureCategory[];
 
 export type FurnitureCategoryId = typeof FURNITURE_CATEGORIES[number]['id'];
