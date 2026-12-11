@@ -68,8 +68,9 @@ export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
     for (const f of piecefronts(d, cornerFaceWidths(p, pieces)).fronts) {
       // A sliding leaf's gear, dampers, profiles and routed pull come from Make (below).
       if (f.own || f.opens === 'open' || f.opens === 'fixed' || f.opens === 'slide') continue;
-      // A front made in a style that is its own grip (made-fronts.ts): its profile, as long as the front is wide, in place of a handle.
-      const gripping = !f.label && frontGrips(d, pieceFront(d, f));
+      // A front made in a style that is its own grip (made-fronts.ts), an integrated appliance's too: its profile, as long as
+      // the front is wide, in place of a handle.
+      const gripping = frontGrips(d, pieceFront(d, f));
       if (gripping) { add(p, 'Handle rail profile', mm(f.x1 - f.x0) + ' mm long', 1); continue; }
       const handle = resolveHandle(resolveMaterials(d));
       if (handle.none) add(p, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1);
