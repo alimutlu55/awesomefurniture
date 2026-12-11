@@ -15,7 +15,12 @@ import type { ResolvedParameter, ResolvedParameters } from './parameters-section
 import { presetStartingSize, presetStorageStartingSize, presetStorageStartingValues } from './starting-values';
 import { applyDefaults, type StampCatalog } from './stamp-defaults';
 import { stampMethods, type ResolvedMethods } from '../construction/methods-section';
-import { methodLimitsFor } from '../construction/piece-methods';
+import { methodHardware, methodLimitsFor, type VariantOf } from '../construction/piece-methods';
+import { hardwareCollectionKey } from '../hardware/hardware-collections';
+import { hardware } from '../hardware/hardware-registry';
+import type { HardwareVariantSpec } from '../hardware/hardware-types';
+import { pieceVariant, withHardwareVariant } from '../hardware/piece-variants';
+import type { EditorDesign } from '../wardrobe/editor-design';
 import { isOff } from '../construction/parameter-limits';
 import { allows, limitEnds, limitText, type ParameterLimit } from '../construction/parameter-limit';
 import { defaultMaterials } from '../materials/configured-materials';
@@ -304,16 +309,20 @@ export const listedStocksAreOffered: CatalogCheck = ({ parameters, collections }
 
 /** B28: a business's parameter default for a kind is one the kind's new piece can be built with on the business's own
  * default methods (`stampMethods`): inside every method limit on it, or the parameter's `off` (no plinth). A wardrobe
- * default of 3 cm is refused on a plinth frame and taken on legs. */
-export const parameterDefaultsBuildOnMethods: CatalogCheck = ({ parameters, methods }, registries) => {
+ * default of 3 cm is refused on a plinth frame and taken on legs. B85: the piece also takes the business's default
+ * variant of each hardware its methods fit, looked up in the profile's own collections (never the installed catalog), so
+ * an own leg's height range limits the default too ("16 cm cannot be built on Sockel 120"). */
+export const parameterDefaultsBuildOnMethods: CatalogCheck = ({ parameters, collections, methods }, registries) => {
   if (!parameters) return [];
   const known = knownParameters(parameters, registries);
+  const variantOf = profileVariantOf(collections);
   return registries.kinds.flatMap(module => {
-    const piece = methods ? stampMethods(module.newDesign(), methods, module.key) : module.newDesign();
+    const stamped = methods ? stampMethods(module.newDesign(), methods, module.key) : module.newDesign();
+    const piece = withDefaultHardware(stamped, collections, module.key, registries);
     return known.list.flatMap(({ key, parameter }) => {
       const value = known.get(key).defaultFor(module.key);
       if (value === undefined || !parameter.appliesTo(piece) || isOff(parameter, value)) return [];
-      const limit = methodLimitsFor(piece, parameter, registries.methods).find(found => !allows(rangeOf(found.limit), value));
+      const limit = methodLimitsFor(piece, parameter, registries.methods, variantOf).find(found => !allows(rangeOf(found.limit), value));
       if (!limit) return [];
       const { min, max } = limitEnds(limit.limit), { unit } = parameter;
       const ends = limit.limit.kind === 'list' ? limitText(limit.limit, unit) : max === Infinity ? `${min} ${unit} or more` : `${min}–${max} ${unit}`;
@@ -322,6 +331,29 @@ export const parameterDefaultsBuildOnMethods: CatalogCheck = ({ parameters, meth
     });
   });
 };
+
+/** The piece with the business's default variant of each hardware its methods fit, as the stamp writes it (the collection's
+ * `pieces` slot), and nothing else of the stamp. */
+function withDefaultHardware(piece: EditorDesign, collections: ResolvedCollections | undefined, kind: string, registries: Required<ProfileRegistries>): EditorDesign {
+  if (!collections) return piece;
+  return methodHardware(piece, registries.methods).reduce((design, key) => {
+    const entry = hardware(key), collection = entry && hardwareCollectionKey(entry);
+    // A test's own registries may hold no such collection.
+    const id = collection !== undefined && collections.keys.includes(collection) ? collections.get(collection).defaultFor('pieces', kind) : undefined;
+    return id === undefined ? design : withHardwareVariant(design, key, id);
+  }, piece);
+}
+
+/** A piece's variant of a hardware entry, from the profile being checked: its collection's item, else `pieceVariant`. */
+function profileVariantOf(collections: ResolvedCollections | undefined): VariantOf {
+  return (design, entry) => {
+    const collection = hardwareCollectionKey(entry), id = design.construction?.hardware?.[entry.key];
+    const item = collections && collection !== undefined && id !== undefined && collections.keys.includes(collection)
+      ? collections.get(collection).get(id)?.item : undefined;
+    return (item as HardwareVariantSpec | undefined) ?? pieceVariant(design, entry);
+  };
+}
+
 /** A method's limit as it bounds a value: a range as it is, a list by its lowest and highest (`rangeForParameter`'s rule). */
 const rangeOf = (limit: ParameterLimit): ParameterLimit =>
   limit.kind === 'range' ? limit : { kind: 'range', ...limitEnds(limit), step: 1 };

@@ -115,3 +115,19 @@ test('no range, no change · an own leg with no range gives every piece the plat
     }
   }
 });
+
+test('the profile check · a business default its default leg cannot reach is refused, named by the leg', () => {
+  const profile = (defaults: object, legs: object = { own: [{ ...leg, heightMinMm: 100, heightMaxMm: 150 }] }) => resolveCatalog({
+    schemaVersion: 1,
+    collections: { legs: { ...legs, defaults: { pieces: { wardrobe: 'b:fixture:tall', kitchen: 'b:fixture:tall' } } } },
+    methods: { base: { defaults: { wardrobe: 'legs' } } },
+    parameters: { plinthHeight: { defaults } },
+  } as never, { business: 'fixture' });
+  const problems = (result: ReturnType<typeof resolveCatalog>) => result.ok ? [] : result.problems.map(problem => [problem.path, problem.message]);
+  assert.deepEqual(problems(profile({ wardrobe: 16 })),
+    [['parameters.plinthHeight.defaults.wardrobe', '16 cm cannot be built on Tall leg (10–15 cm; 0 for none)']]);
+  assert.deepEqual(problems(profile({ kitchen: 9 })),
+    [['parameters.plinthHeight.defaults.kitchen', '9 cm cannot be built on Tall leg (10–15 cm; 0 for none)']]);
+  for (const ok of [{ wardrobe: 0 }, { wardrobe: 10 }, { wardrobe: 15, kitchen: 12 }]) assert.deepEqual(problems(profile(ok)), [], JSON.stringify(ok));
+  assert.deepEqual(problems(profile({ wardrobe: 16 }, { own: [leg] })), [], 'a leg with no range limits nothing');
+});
