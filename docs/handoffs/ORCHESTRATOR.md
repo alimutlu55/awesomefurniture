@@ -592,5 +592,9 @@ the owner in one line.
   fails closed, `PLATFORM_STUDIO`, `StudioIdentity`, `isPlatform` and `studioOf` gone (guarded), no FurniDraw default for
   the support menu or the PDF producer, refusals prefixed only when the catalog has a studio. B86 is hosts and serving
   from the directory, and B38 depends on it. B87 is no catalog fallback.
-- **Next, in the Order of work:** B86, B87, B38.
+- **B88 split from B86 and its handoff written** (2026-12-11): B86 would put `#fd-business` on furnidraw's page, which
+  the page signals read, so they go first. B88: `platformOnly` becomes `operatorGrant` (refused by the pilot directory),
+  `marketing-site` and `analytics` features, `appAgrees(key)` behind analytics, cloud saving and the `/llms.txt` lines.
+  B86 and B87 then run as a pair.
+- **Next, in the Order of work:** B88, then B86 with B87, then B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

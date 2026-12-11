@@ -346,10 +346,11 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | Done (in `feature/business-studios`, 2026-12-08). Live pilot setup pending. |
 | B36 | ~~Studio opens as the business~~ | 6 | — | — | Merged into B35 |
 | B66 | The public app is a configured studio: FurniDraw's studio is its profile | 6 | B35, B45, B70, B78, B79 | M | Done (in `feature/business-studios`, 2026-12-11) |
-| B86 | FurniDraw is served from the directory | 6 | B66 | L | — |
+| B88 | What tells FurniDraw from a business is its features | 6 | B66 | M | — |
+| B86 | FurniDraw is served from the directory | 6 | B66, B88 | L | — |
 | B87 | No catalog fallback | 6 | B66 | M | — |
 | B37 | Database: businesses and each design's business | 6 | B35 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B38 | Designs and features belong to their business | 6 | B35, B37, B45, B66, B86 | L | — |
+| B38 | Designs and features belong to their business | 6 | B35, B37, B45, B66, B88, B86 | L | — |
 | B60 | Database: addresses, members, stored profiles, audit | 6 | B37, B59 | M | Deferred |
 | B61 | Directory from the database | 6 | B38, B60 | M | Deferred |
 | B46 | ~~The server enforces features per business~~ | 6 | — | — | Merged into B38 |
@@ -363,7 +364,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 
 **Milestones.**
 - **First customer** (current, decided by the owner for the First customer milestone, 2026-12-10): B00, B17, B56, B24, B23, B65, B64, B67, B68, B69, B76, B77, B70, B78, B79, B63,
-  B71, B47, B33, B80, B81, B20, B48, B26, B28, B85, B32, B66, B86, B87, B37, B38, then the pilot with the customer. See "First customer" at the top.
+  B71, B47, B33, B80, B81, B20, B48, B26, B28, B85, B32, B66, B88, B86, B87, B37, B38, then the pilot with the customer. See "First customer" at the top.
 - **M1 Frameworks** (B01–B07, B45): foundation for later tasks. B07 narrows the public editor's thickness ranges.
 - **M2 Pilot** (M1 + B18, B19, B21, B35): a real business's studio, from a profile file, on a preview address,
   with its materials and hardware. Show it to the businesses from B00 before the long refactor in Part 2 is finished.
@@ -379,7 +380,7 @@ loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, 
 only a task paired with it below may start beside it.
 1. **First customer:** B00 (human-led: the owner's call and intake) and B17 (in progress), then
    B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B76 → B77 → B63 → B71 → B72 → B73 → B74 → B75 → B70 → B78 → B79 → B47 → B33 → B80 → B81 → B84 → B20 → B82 → B83 → B48 → B26 → B28 → B85 → B32 → B66 →
-   B86 → B87 → B37 → B38. (B66 split into B66, B86 and B87; decided by the orchestrator, 2026-12-11.) Then the pilot with the customer. (B20 split into B20, B82, B83 and B84; B84 runs beside B81; decided by
+   B88 → B86 → B87 → B37 → B38. (B66 split into B66, B86 and B87, and B88 from B86; decided by the orchestrator, 2026-12-11.) Then the pilot with the customer. (B20 split into B20, B82, B83 and B84; B84 runs beside B81; decided by
    the orchestrator, 2026-12-11.) (B70 after B63 and B71, so it catches their callers and B71's codec
    change lands first; decided by the orchestrator, 2026-12-10.)
 2. **Conditional (after the call):** B55, B58, B27, B29, B30, B31, B25, B39. Started only when the owner says so.
@@ -399,6 +400,8 @@ alone. Chosen by the files each touches (checked by the orchestrator at `dc4dfef
 - **B76** with B72: B76 is the editor's fields (`kitchen-construction-fields.ts`, `wardrobe-shelf-thickness.ts`); B72 is
   drawer boxes, drawings and stock selection (decided by the orchestrator, 2026-12-10).
 - **B47** with B26; **B33** with B28; **B32** with B66.
+- **B86** with B87: B86 is the directory, the Worker and the dev server; B87 is the catalog fallback and the id lookups
+  (decided by the orchestrator, 2026-12-11). Both touch `src/app/editor.ts` lightly; the second to merge merges the first in.
 - **B84** with B81: B84 is the materials collection's own-item fields and stocks (`material-collections.ts`,
   `material-stocks.ts`, joinery's materials); B81 is the taxonomy, piece presets, the profile's starting room and
   `minimal.json` (decided by the orchestrator, 2026-12-11).
@@ -4118,7 +4121,8 @@ platform-or-business branch in the code. Its construction values, libraries and 
 
 ### B86 FurniDraw is served from the directory
 
-**Size** L · **Depends on** B66 (split from B66 by the orchestrator, 2026-12-11).
+**Size** L · **Depends on** B66, B88 (split from B66 by the orchestrator, 2026-12-11; the page signals and the
+operator's grant moved to B88, which runs first because B86 puts `#fd-business` on furnidraw's page).
 
 **Do.** B66's Do items about hosts and serving:
 - `furnidraw` is an entry in `businesses/directory.json` like any business:
@@ -4145,6 +4149,27 @@ and price estimates only by the operator's grant.
 
 **Verify.** `business-host.test.ts`, `business-directory-build.test.ts`, `business-worker.test.ts`,
 `cloudflare-production.test.ts`, the feature tests, the SEO and business-build checks.
+
+### B88 What tells FurniDraw from a business is its features
+
+**Size** M · **Depends on** B66 (split from B86 by the orchestrator, 2026-12-11).
+
+**Do.** B86's items about page signals and the operator's grant, so that B86 can put `#fd-business` on furnidraw's page:
+- `platformOnly` becomes `operatorGrant`: an agreement may list it, and it is agreed only when listed. The pilot
+  directory's check refuses it, so a business still has no price estimates (D9).
+- Two features: `marketing-site` (operator-granted; the marketing pages, `/llms.txt`, the sitemap and indexing, read by
+  B86's serving) and `analytics` (`requiresBusinessId`, lifted by B38).
+- `appAgrees(key)` reads the installed catalog's agreement (false when nothing is installed). Analytics, cloud saving
+  and the `/llms.txt` lines read it instead of `hasBusinessScript` and `!businessSource`.
+- The guard refuses `platformOnly` and `hasBusinessScript`.
+
+**Handoff** [B88-what-differs-is-features.md](handoffs/B88-what-differs-is-features.md)
+
+**Acceptance criteria.** furnidraw and every business behave as today; no page signal is left; the pilot directory
+refuses `price-estimates`, `marketing-site` and `analytics`; with nothing installed nothing is agreed.
+
+**Verify.** `features.test.ts`, `configurability.test.ts`, `business-directory-build.test.ts`, the analytics tests,
+`check-businesses.cjs`, `check-business-build.mjs`, the whole `npm test` once.
 
 ### B87 No catalog fallback
 
@@ -4231,7 +4256,7 @@ addresses or audit; a non-member reads nothing.
 
 ### B38 Designs and features belong to their business
 
-**Size** L · **Depends on** B35, B37, B45, B66, B86 (B46 is merged into this task; B66 and B86 so the server's feature checks are built
+**Size** L · **Depends on** B35, B37, B45, B66, B88, B86 (B46 is merged into this task; B66 and B86 so the server's feature checks are built
 on the general path, not on `kind === 'platform'`). Split (decided by the owner for the First customer milestone, 2026-12-10): the
 database directory is **B61** (Deferred); B35's file directory stays the directory.
 
