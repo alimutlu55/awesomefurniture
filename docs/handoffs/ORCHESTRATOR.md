@@ -637,5 +637,5 @@ the owner in one line.
   not exist; a pilot record may now agree `sharing`, `account` and `analytics` (`pilot` stays for `credits` until B61);
   the fixture `joinery` agrees all three, `kitchen-studio` `sharing` and `account`. Round 1: the migration version
   collided with B90's; after B90 merged, joinery's `/api/credits` answers 403 `feature-off`.
-- **Next, in the Order of work:** B87 (start the worker).
+- **Next, in the Order of work:** B87 (in progress, worker `session_01AfDXVk57CtU3dtK1S6QJY1`; it runs alone).
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
