@@ -18,6 +18,7 @@ import { HINGE_RULES, type HingeRole } from './hinges';
 import { frontRevealFallbackMm, frontRevealMmOf, frontRevealSteps, isFrontRevealIn, type RevealDesign } from './front-values';
 import type { HandleFinish } from '../materials/configured-materials';
 import type { HandleKind, HandleSize } from './handles';
+import { fittedStyle, frontGeometry, type FrontLeaf, type FrontNumbers } from './front-geometries';
 
 /** How a leaf sits on the carcass: what share of the side board's front edge it covers, and whether it sits inside the
  * carcass faces instead of in front of them. */
@@ -41,18 +42,16 @@ export type FrontOverlay = typeof FRONT_OVERLAYS[number]['key'];
 export interface FrontStyleDef {
   readonly key: string;
   readonly name: string;
+  /** Its geometry (front-geometries.ts FRONT_GEOMETRIES): how it is shaped. */
+  readonly geometry: string;
+  /** Its geometry's numbers and choices, each within the geometry's platform limits. */
+  readonly numbers: FrontNumbers;
   /** Overlays it can be hung with. The first is its default. */
   readonly overlays: readonly FrontOverlay[];
   /** Decor categories it can be made from: a frame and panel, or a routed edge, needs a board that can be machined. */
   readonly decors: readonly DecorCategory[];
-  /** Handles it takes: any handle kind, or none because the front is its own grip. */
-  readonly handles: 'any' | 'none';
-  /** Shaker: the frame round a recessed centre panel. */
-  readonly frame?: { readonly stileMm: number; readonly railMm: number; readonly recessMm: number };
-  /** Profiled edge: the width of the moulding run round the face. */
-  readonly edgeProfileMm?: number;
-  /** Handle rail: the grip routed (or a J-profile fitted) along the leaf's top edge. */
-  readonly grip?: { readonly heightMm: number; readonly depthMm: number };
+  /** The platform style it is made as on a leaf its geometry does not fit; absent: the platform slab. */
+  readonly fallback?: string | undefined;
   /** The `frontProfile` value in saved materials that already means this style (designs saved before styles). */
   readonly materialProfile?: 'slab' | 'micro_shaker';
 }
@@ -61,17 +60,20 @@ const ALL_FRONT_DECORS = ['wood_melamine', 'natural_veneer', 'unicolor_matte', '
   'stone_mineral', 'metallic_brushed', 'glass_mirror'] as const satisfies readonly DecorCategory[];
 
 export const FRONT_STYLES = [
-  { key: 'slab', name: 'Slab', overlays: ['full', 'half', 'inset'], decors: ALL_FRONT_DECORS, handles: 'any', materialProfile: 'slab' },
-  { key: 'shaker', name: 'Shaker', overlays: ['full', 'inset'], decors: ['unicolor_matte', 'natural_veneer'], handles: 'any',
-    frame: { stileMm: 65, railMm: 65, recessMm: 6 }, materialProfile: 'micro_shaker' },
-  { key: 'profiled', name: 'Profiled edge', overlays: ['full', 'half'], decors: ['unicolor_matte', 'natural_veneer'], handles: 'any',
-    edgeProfileMm: 10 },
-  { key: 'rail', name: 'Handle rail', overlays: ['full', 'half'], decors: ['wood_melamine', 'unicolor_matte', 'high_gloss', 'natural_veneer'],
-    handles: 'none', grip: { heightMm: 30, depthMm: 20 } },
+  { key: 'slab', name: 'Slab', geometry: 'slab', numbers: { edge: 'square', profileMm: 10 }, overlays: ['full', 'half', 'inset'],
+    decors: ALL_FRONT_DECORS, materialProfile: 'slab' },
+  { key: 'shaker', name: 'Shaker', geometry: 'shaker', numbers: { build: 'routed', stileMm: 65, railMm: 65, recessMm: 6, innerProfile: 'square' },
+    overlays: ['full', 'inset'], decors: ['unicolor_matte', 'natural_veneer'], materialProfile: 'micro_shaker' },
+  { key: 'profiled', name: 'Profiled edge', geometry: 'slab', numbers: { edge: 'moulded', profileMm: 10 }, overlays: ['full', 'half'],
+    decors: ['unicolor_matte', 'natural_veneer'] },
+  { key: 'rail', name: 'Handle rail', geometry: 'grip', numbers: { build: 'routed', edge: 'top', heightMm: 30, depthMm: 20 }, overlays: ['full', 'half'],
+    decors: ['wood_melamine', 'unicolor_matte', 'high_gloss', 'natural_veneer'] },
 ] as const satisfies readonly FrontStyleDef[];
 export type FrontStyle = typeof FRONT_STYLES[number]['key'];
 
 export const frontStyle = (key: string | undefined): FrontStyleDef | undefined => (FRONT_STYLES as readonly FrontStyleDef[]).find(s => s.key === key);
+/** The front is its own grip (its geometry's): no handle on it anywhere. */
+export const styleGrips = (style: Pick<FrontStyleDef, 'geometry'>): boolean => frontGeometry(style.geometry)?.grips ?? false;
 export const frontOverlay = (key: string | undefined): FrontOverlayDef | undefined => (FRONT_OVERLAYS as readonly FrontOverlayDef[]).find(o => o.key === key);
 
 /** What a design has when it says nothing about its fronts: today's slab leaves, full overlay. Its reveal is the
@@ -334,11 +336,13 @@ export function withFrontHinge<D extends FrontDesign>(design: D, role: HingeRole
   return { ...design, fronts: { ...design.fronts, hinges: { ...design.fronts?.hinges, [role]: id } } };
 }
 
-/** The style a door leaf is made in: its own override or the cabinet's, when its decor is one that style is
- * made in; else a slab. The 3D view, the hardware list and Make all ask this, so a handle-rail door has no handle anywhere. */
+/** The style a door leaf is made in: its own override or the cabinet's, when its decor is one that style is made in, and
+ * when its geometry fits the leaf (`fittedStyle`); else what it falls back to. The 3D view, the hardware list and Make all
+ * ask this, so a handle-rail door has no handle anywhere. With no leaf, the style is not fitted (a picture prompt). */
 export function madeStyle(design: { fronts?: DesignFronts | undefined; materials?: { frontProfile?: string | undefined; frontDecorId?: string | undefined } | undefined; doors?: string | undefined },
-  decorId?: string | undefined, styleOverride?: FrontStyle | undefined): FrontStyleDef {
+  decorId?: string | undefined, styleOverride?: FrontStyle | undefined, leaf?: FrontLeaf | undefined): FrontStyleDef {
   const style = frontStyle(styleOverride ?? resolveFronts(design).style)!, id = decorId ?? design.materials?.frontDecorId;
   const decor = id === undefined ? undefined : findDecor(id);
-  return design.doors !== 'glass' && decor && (style.decors as readonly string[]).includes(decor.category) ? style : frontStyle(DEFAULT_FRONT.style)!;
+  const made = design.doors !== 'glass' && decor && (style.decors as readonly string[]).includes(decor.category) ? style : frontStyle(DEFAULT_FRONT.style)!;
+  return fittedStyle(made, leaf, frontStyle);
 }

@@ -1,6 +1,7 @@
 import { decorCode, getDecor, type BoardDecorSKU } from '../../domain/materials/decor-catalog';
 import { accessoryDescription, hardwareDescription, resolveMaterials, type ConfiguredMaterialsState, type LegacyFinish } from '../../domain/materials/configured-materials';
-import { frontOverlay, madeStyle, resolveFronts, type DesignFronts, type FrontStyleDef } from '../../domain/wardrobe/front-styles';
+import { frontOverlay, madeStyle, resolveFronts, styleGrips, type DesignFronts, type FrontStyleDef } from '../../domain/wardrobe/front-styles';
+import { frontGeometry } from '../../domain/wardrobe/front-geometries';
 import { resolveHandle } from '../../domain/wardrobe/handles';
 import { materialSurfaceRule } from './material-surface-rules';
 import { leafDecorPlaces } from './selected-decors';
@@ -28,17 +29,13 @@ type FrontsDesign = { materials?: ConfiguredMaterialsState | undefined; fronts?:
 /** How the fronts are made, from the front style registry: the style the fronts' decor can be made in, its overlay and reveal. */
 function frontStyleDescription(design: FrontsDesign): string {
   const style: FrontStyleDef = madeStyle(design), { overlay, reveal } = resolveFronts(design);
-  const make = style.frame
-    ? `${style.frame.stileMm}mm stiles and ${style.frame.railMm}mm rails framing a ${style.frame.recessMm}mm recessed centre panel on every door and drawer front`
-    : style.edgeProfileMm ? `a ${style.edgeProfileMm}mm moulded profile run round the face of every door and drawer front`
-      : style.grip ? `a ${style.grip.heightMm}mm-high, ${style.grip.depthMm}mm-deep finger grip routed along the top edge of every front`
-        : 'flat, unframed door and drawer fronts';
+  const make = frontGeometry(style.geometry)?.describe(style.numbers) ?? 'flat, unframed door and drawer fronts';
   return `${style.name} — ${make}; ${frontOverlay(overlay)?.name.toLowerCase() ?? overlay}, ${reveal}mm reveal round each leaf`;
 }
 
 /** The handles: their kind, size and finish from the handle registry, or none where the fronts have a grip rail or a push latch. */
 export function handlesDescription(design: FrontsDesign): string {
-  if (madeStyle(design).handles === 'none') return 'No handles or pulls: every front opens by its routed grip rail; never add handles';
+  if (styleGrips(madeStyle(design))) return 'No handles or pulls: every front opens by its routed grip rail; never add handles';
   const handle = resolveHandle(resolveMaterials({ materials: design.materials }));
   if (handle.none) return hardwareDescription(handle.finish);
   const size = handle.size === undefined ? '' : handle.size === 'full' ? ', running the full length of each front' : `, ${handle.size}mm hole centres`;

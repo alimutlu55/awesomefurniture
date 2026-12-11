@@ -32,7 +32,7 @@ import { ventilationGrille } from '../kitchen/ventilation';
 import { resolveMaterials } from '../materials/configured-materials';
 import { handleFittingSize, handleLabel, resolveHandle } from '../wardrobe/handles';
 import { slides, slidingPull } from '../wardrobe/sliding-doors';
-import { madeStyle } from '../wardrobe/front-styles';
+import { madeStyle, styleGrips } from '../wardrobe/front-styles';
 import { fitting, FITTING_HARDWARE, type FittingHardware } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { installationKind } from '../kitchen/kitchen-units';
@@ -69,7 +69,7 @@ export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
       // A sliding leaf's gear, dampers, profiles and routed pull come from Make (below).
       if (f.own || f.opens === 'open' || f.opens === 'fixed' || f.opens === 'slide') continue;
       // A handle-rail door is its own grip: its profile, as long as the door is wide, in place of a handle.
-      if (f.opens === 'side' && !f.label && madeStyle({ ...d, materials: resolveMaterials(d) }, f.decorId).grip) { add(p, 'Handle rail profile', mm(f.x1 - f.x0) + ' mm long', 1); continue; }
+      if (f.opens === 'side' && !f.label && styleGrips(madeStyle({ ...d, materials: resolveMaterials(d) }, f.decorId))) { add(p, 'Handle rail profile', mm(f.x1 - f.x0) + ' mm long', 1); continue; }
       const handle = resolveHandle(resolveMaterials(d));
       if (handle.none) add(p, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1);
 

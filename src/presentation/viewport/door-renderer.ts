@@ -18,7 +18,8 @@ import { createHingeAssembly3D, type HingeAssembly3D } from './hinge-3d';
 import { hasTrait } from '../../domain/wardrobe/fittings';
 import { drawerPull } from '../../domain/make/make-hardware';
 import { slidingPart } from './drawer-slide';
-import { leafKey, madeStyle } from '../../domain/wardrobe/front-styles';
+import { leafKey, madeStyle, styleGrips } from '../../domain/wardrobe/front-styles';
+import { frontLeafOf } from '../../domain/wardrobe/front-geometries';
 import { styledFrontGeometry, styleLines } from './front-style-geometry';
 import { boardSeed, boardUVs } from './board-geometry';
 import { decorateFront } from './front-surface';
@@ -133,8 +134,8 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         const outline = [{ x: 0, y: base }, { x: w, y: base }, ...top.slice().reverse()].map(p => ({ x: left ? p.x : p.x - w, y: p.y }));
         const t = leafThickness(design, area), face = leafMaterial(area.decorId);
         pivot.position.set(hingeX, 0, design.d / 2 + fit.standoff + t / 2);
-        // The cabinet's door style (Shaker, profiled edge, handle rail) as one mesh, in a decor it is made in; else a slab.
-        const style = madeStyle({ ...design, materials: resolveMaterials(design) }, area.decorId, area.style), shaped = styledFrontGeometry(outline, t, style);
+        // The leaf's made style (in a decor it is made in, fitting the leaf; else its fallback) as one mesh, drawn from its numbers.
+        const style = madeStyle({ ...design, materials: resolveMaterials(design) }, area.decorId, area.style, frontLeafOf(outline)), shaped = styledFrontGeometry(outline, t, style);
         if (shaped) {
             if (face.userData.board) boardUVs(shaped, boardSeed(hingeX, base, 0), face.userData.grainDirection, face.userData.boardMapping);
             const leafMesh = new Mesh(shaped, face);
@@ -181,8 +182,8 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             return m;
         })() : hardware;
         const pull = handleMesh(handle, edgeTop - base, handleMat, true), at = handlePlacement({ x0: area.x0, x1: area.x1, y0: base, y1: Math.max(...top.map(p => p.y)), outline: [{ x: area.x0, y: base }, { x: area.x1, y: base }, ...top.slice().reverse().map(p => ({ x: p.x + ax, y: p.y }))], door: true, hinge: area.hinge }, handle, handleHeightOf(design));
-        // A handle-rail door is its own grip: no handle.
-        const mounted = pull && !(shaped && style.grip) ? pull : null;
+        // A front that is its own grip (a handle rail) has no handle.
+        const mounted = pull && !styleGrips(style) ? pull : null;
         if (mounted) {
             mounted.position.set(at.x - (left ? area.x0 : area.x1), at.y, 0);
             pivot.add(mounted);

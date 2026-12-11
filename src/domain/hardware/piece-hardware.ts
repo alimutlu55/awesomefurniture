@@ -7,7 +7,7 @@ import { getDecor } from '../materials/decor-catalog';
 import { plinthOf } from '../wardrobe/carcass';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { fitting, FITTING_HARDWARE_KEYS } from '../wardrobe/fittings';
-import { madeStyle } from '../wardrobe/front-styles';
+import { madeStyle, styleGrips } from '../wardrobe/front-styles';
 import { resolveHandle } from '../wardrobe/handles';
 import { frontThicknessOf } from '../wardrobe/front-values';
 import { hingesByThickness, type HingeDef, type HingeLeaf, type SideRoom } from '../wardrobe/hinges';
@@ -66,7 +66,7 @@ export function pieceHardware(design: EditorDesign, layout?: PiecefrontsResult):
 
   const materials = resolveMaterials(design);
   const handled = made.some(front => !front.label && front.opens !== 'fixed' && front.opens !== 'slide'
-    && !(front.opens === 'side' && madeStyle({ ...design, materials }, front.decorId).grip));
+    && !(front.opens === 'side' && styleGrips(madeStyle({ ...design, materials }, front.decorId))));
   const openDrawer = !unit && design.doors === 'none' && items.some(item => fitting(item.k)?.innerFront);
   if (!resolveHandle(materials).none && (handled || openDrawer)) entries.add(HANDLE_ENTRY);
   const slides = made.flatMap(front => front.sliding ? [front.sliding] : []);

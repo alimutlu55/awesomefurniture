@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_FRONT, FRONT_OVERLAYS, FRONT_STYLES, frontOverlay, frontStyle,
   type FrontOverlayDef, type FrontStyleDef } from '../../src/domain/wardrobe/front-styles';
+import { frontGeometry } from '../../src/domain/wardrobe/front-geometries';
+import { checkField } from '../../src/domain/construction/field-descriptors';
 import { FRONT_REVEAL_MM, frontRevealMmOf, frontRevealSteps, isFrontRevealIn } from '../../src/domain/wardrobe/front-values';
 import { cabinetDoorAreas } from '../../src/domain/wardrobe/door-layout';
 import { PLINTH } from '../fixtures/platform-carcass';
@@ -40,10 +42,11 @@ test('front styles · every style names overlays, decors and handles that exist'
       assert.ok(c in MATERIAL_FAMILIES, `${s.key}: unknown decor category ${c}`);
       assert.ok(frontCategories.has(c), `${s.key}: no decor in ${c} is allowed for fronts`);
     }
-    assert.ok(s.handles === 'any' || s.handles === 'none', `${s.key}: handles is "any" or "none"`);
-    if (s.handles === 'none') assert.ok(s.grip, `${s.key}: a front with no handle needs its own grip`);
-    if (s.frame) for (const [k, v] of Object.entries(s.frame)) assert.ok(v > 0, `${s.key}: frame ${k} is positive`);
-    if (s.edgeProfileMm !== undefined) assert.ok(s.edgeProfileMm > 0, `${s.key}: edge profile is positive`);
+    // Its handles, frame, moulding and grip are its geometry's numbers (front-geometries.ts), each within its field's limits.
+    const geometry = frontGeometry(s.geometry);
+    assert.ok(geometry, `${s.key}: unknown geometry ${s.geometry}`);
+    assert.deepEqual(Object.keys(s.numbers).sort(), geometry.numbers.map(f => f.key).sort(), `${s.key}: exactly its geometry's numbers`);
+    for (const f of geometry.numbers) assert.deepEqual(checkField(f, s.numbers[f.key], () => true), [], `${s.key}: ${f.key}`);
     assert.equal(frontStyle(s.key), s);
   }
   assert.equal(frontStyle('nope'), undefined);
