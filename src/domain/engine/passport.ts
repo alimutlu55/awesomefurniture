@@ -33,6 +33,8 @@ export interface Passport {
   /** Empty weight of the boards (the pieces' and the kitchen runs' parts), and what is planned to be kept inside, kilograms. */
   readonly kg: number;
   readonly contentsKg: number;
+  /** The appliances built into the pieces, empty (fittings.ts `applianceKg`), kilograms. */
+  readonly appliancesKg: number;
   readonly assemblyMinutes: number;
   /** The part working hardest, if anything carries a load (a part's load, not the piece's tip-over). */
   readonly hardest: LoadCheck | null;
@@ -93,7 +95,8 @@ export function passport(model: BuildModel): Passport {
     hardware: lines, hardwareCount: lines.reduce((s, l) => s + l.qty, 0),
     runParts: model.runs.length,
     kg: model.pieces.reduce((s, p) => s + p.kg, 0) + model.runs.reduce((s, r) => s + r.kg, 0),
-    contentsKg: model.pieces.reduce((s, p) => s + p.contents.reduce((t, c) => t + c.kg, 0), 0),
+    contentsKg: model.pieces.reduce((s, p) => s + p.contents.reduce((t, c) => t + (c.fixed ? 0 : c.kg), 0), 0),
+    appliancesKg: model.pieces.reduce((s, p) => s + p.contents.reduce((t, c) => t + (c.fixed ? c.kg : 0), 0), 0),
     assemblyMinutes: assemblyMinutes(model),
     hardest: loads.reduce<LoadCheck | null>((a, l) => !a || l.utilisation > a.utilisation ? l : a, null),
     layout,

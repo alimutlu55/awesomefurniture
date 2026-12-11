@@ -74,12 +74,22 @@ export const CLIMB_KG = 27;
  * kept by (1 + STAYS · kDef). Eurocode 5's final deflection. */
 const finalSag = (ownMm: number, keptMm: number, kDef: number) => ownMm * (1 + kDef) + keptMm * (1 + STAYS * kDef);
 
-/** How much a shelf bends, millimetres, under `kg` spread over it: at mid-span, after years. */
-export function shelfSag(b: Board, spanCm: number, kg: number, decorId: string): number {
+/** How far in from each end of the shelf an appliance's weight comes down, centimetres: an appliance is a stiff body on
+ * its feet or its side edges, a few centimetres in from its sides, never spread over the board. A usual figure, as recalled. */
+export const FEET_INSET = 5;
+
+/**
+ * How much a shelf bends, millimetres, at mid-span, after years: under `kg` of things kept on it, spread evenly, and
+ * `fixedKg` standing on it for good (an appliance), which comes down in two lines FEET_INSET in from the shelf's ends
+ * (F·a·(3L² − 4a²) / (4·E·depth·t³), two equal loads on a beam on two supports). The fixed part creeps in full, as the
+ * shelf's own weight does.
+ */
+export function shelfSag(b: Board, spanCm: number, kg: number, decorId: string, fixedKg = 0): number {
   const s = substrateOf(decorId, b.cut.thickness), L = spanCm * 10, t = b.cut.thickness * 10, depth = (b.z1 - b.z0) * 10;
   if (L <= 0 || t <= 0 || depth <= 0) return 0;
   const bend = (pressure: number) => 5 * pressure * L ** 4 / (32 * s.bendingModulusMpa * t ** 3);
-  return finalSag(bend(s.densityKgM3 * G * t / 1e9), bend(kg * G / (L * depth)), s.kDef);
+  const a = Math.min(FEET_INSET * 10, L / 2), onFeet = fixedKg * G * a * (3 * L * L - 4 * a * a) / (4 * s.bendingModulusMpa * depth * t ** 3);
+  return finalSag(bend(s.densityKgM3 * G * t / 1e9) + onFeet, bend(kg * G / (L * depth)), s.kDef);
 }
 
 /** A board's own weight, kilograms. */
@@ -114,19 +124,23 @@ function railSpanMm(entry: HardwareEntry, kgPerMetre: number): number | undefine
   return heavy && kgPerMetre >= heavy.fromKgPerMetre ? Math.min(plain, heavy.maxSpanMm) : plain;
 }
 
-function kgByBoard(contents: readonly Content[]): Map<number, number> {
-  const byBoard = new Map<number, number>();
-  for (const c of contents) if (c.carried.kind === 'boards') for (const s of c.carried.shares) byBoard.set(s.board, (byBoard.get(s.board) ?? 0) + s.kg);
+/** What stands on each board: things kept there, and what is there for good (an appliance). Kilograms. */
+function kgByBoard(contents: readonly Content[]): Map<number, { kept: number; fixed: number }> {
+  const byBoard = new Map<number, { kept: number; fixed: number }>();
+  for (const c of contents) if (c.carried.kind === 'boards') for (const s of c.carried.shares) {
+    const on = byBoard.get(s.board) ?? { kept: 0, fixed: 0 };
+    byBoard.set(s.board, s.fixed ? { ...on, fixed: on.fixed + s.kg } : { ...on, kept: on.kept + s.kg });
+  }
   return byBoard;
 }
 
 function shelfChecks(make: MakePiece, contents: readonly Content[]): LoadCheck[] {
   const out: LoadCheck[] = [], pinKg = ratedKg(make, SHELF_PIN_ENTRY);
-  for (const [board, kg] of kgByBoard(contents)) {
-    const b = make.boards[board];
+  for (const [board, on] of kgByBoard(contents)) {
+    const b = make.boards[board], kg = on.kept + on.fixed;
     if (!b || b.name !== 'Shelf' || kg <= 0) continue;
     const decor = decorOf(b, make.piece.design);
-    const span = clearSpan(b, make.boards), sag = shelfSag(b, span, kg, decor), limit = span * 10 * SAG_LIMIT;
+    const span = clearSpan(b, make.boards), sag = shelfSag(b, span, on.kept, decor, on.fixed), limit = span * 10 * SAG_LIMIT;
     out.push({ kind: 'shelf-sag', board, utilisation: sag / limit, measured: sag, limit, unit: 'mm', kg });
     // A shelf on supports with a rating: its weight and what stands on it, shared by them.
     const pins = make.fittings.filter(f => f.kind === SHELF_PIN_ENTRY.key && f.boards[0] === board).length;

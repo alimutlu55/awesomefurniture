@@ -2,15 +2,17 @@ import type { Board } from '../../drawings/cabinet-boards';
 import { createWardrobeGeometry } from '../../geometry/wardrobe-geometry.js';
 import type { DrawerBox } from '../../make/drawer-box';
 import type { Fitting } from '../../make/make-joints';
-import { wardrobePanelThickness } from '../../wardrobe/carcass';
-import { FITTING_HARDWARE_KEYS, type FittingHardware, fitting, hasTrait } from '../../wardrobe/fittings';
+import { seatHeight } from '../../kitchen/kitchen-seats';
+import { interiorFloorOf, wardrobePanelThickness } from '../../wardrobe/carcass';
+import { FITTING_HARDWARE_KEYS, type FittingHardware, applianceKg, fitting, hasTrait } from '../../wardrobe/fittings';
 import type { EditorDesign } from '../../wardrobe/editor-design';
 import { purposeDef } from '../../wardrobe/purposes';
 import { type StorageLoad, storedMass } from '../../wardrobe/storage-load';
 
 /**
  * What is kept in a piece and what carries it: every fitting's contents (from its purpose's load in the registry), and
- * the boards, rail, pull-out or runners its weight rests on. Centimetres in the piece's frame (x from its left face,
+ * the boards, rail, pull-out or runners its weight rests on; and every appliance built into it, with its own weight
+ * (fittings.ts `applianceKg`) on the board it stands on. Centimetres in the piece's frame (x from its left face,
  * y up from the floor, z from its back), kilograms. Pure: it reads the design, the board list and what Make built of
  * the piece (its drawer boxes, its pull-out frames), nothing else.
  *
@@ -18,8 +20,8 @@ import { type StorageLoad, storedMass } from '../../wardrobe/storage-load';
  * a shelf what stands between it and the board over it, a pull-out frame what its baskets hold (storage-load.ts).
  */
 
-/** A board's share of what stands on it. */
-export interface BoardShare { readonly board: number; readonly kg: number }
+/** A board's share of what stands on it. `fixed`: it is there for good (an appliance), not kept and taken out. */
+export interface BoardShare { readonly board: number; readonly kg: number; readonly fixed?: boolean | undefined }
 
 export type Carrier =
   /** Stands on boards: a shelf, the base, a cupboard's adjustable shelves. The shares are what each board carries; the
@@ -41,6 +43,8 @@ export interface Content {
   readonly fitting: string;
   readonly purpose: string;
   readonly kg: number;
+  /** An appliance: its own weight, there for good, not something kept in the piece. */
+  readonly fixed?: boolean | undefined;
   readonly carried: Carrier;
   /** Where the fitting is, in the piece's frame. */
   readonly box: { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number };
@@ -112,7 +116,7 @@ export const bayAt = (design: EditorDesign, x: number) => bayExtents(design).fin
 export function piecesContents(design: EditorDesign, boards: readonly Board[], built: Built = {}): Content[] {
   if (!design.secs?.length) return [];
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing);
-  const widths: number[] = geometry.widths(), out: Content[] = [], stock = wardrobePanelThickness(design);
+  const widths: number[] = geometry.widths(), out: Content[] = [], stock = wardrobePanelThickness(design), floor = interiorFloorOf(design);
   const drawers = built.drawers ?? [], frames = (built.fittings ?? []).flatMap(f => f.cargo && f.kind === 'support' ? [{ at: f.at, cargo: f.cargo }] : []);
   const mass = (load: StorageLoad, areaM2: number, metres: number, clearCm: number) => storedMass(load, areaM2, metres, clearCm);
   // Bays start after the left side and each partition, as cabinetBoards lays them.
@@ -121,10 +125,22 @@ export function piecesContents(design: EditorDesign, boards: readonly Board[], b
     const items = design.secs[i] ?? [];
     geometry.computeLayout(i).forEach((pos: { y0: number; y1: number; off: number; w: number }, j: number) => {
       const it = items[j];
-      if (!it || hasTrait(it.k, 'appliance')) return;
-      const purpose = it.purpose ?? fitting(it.k)?.purpose ?? 'free', load = purposeDef(purpose)?.load;
-      if (!load) return;
+      if (!it) return;
+      const purpose = it.purpose ?? fitting(it.k)?.purpose ?? 'free';
       const box: Box = { x0: bayL + pos.off, x1: bayL + pos.off + pos.w, y0: pos.y0, y1: pos.y1 }, base = { bay: i, item: j, fitting: it.k, purpose, box };
+      if (hasTrait(it.k, 'appliance')) {
+        // An appliance weighs what it weighs, whatever its space is for. One that stands in the unit rests on the board
+        // under it (the base, or its own fixed shelf: kitchen-seats.ts); one in the worktop or hung in a wall unit is
+        // carried by the piece as a whole.
+        const kg = applianceKg(it.k, pos.y1 - pos.y0);
+        if (kg <= 0) return;
+        const stands = pos.y0 + seatHeight(it.k, pos.y0, floor, stock);
+        const under = hasTrait(it.k, 'seated') ? boards.findIndex(b => carries(b) && Math.abs(b.y1 - stands) < .05 && Math.min(b.x1, box.x1) - Math.max(b.x0, box.x0) > 5) : -1;
+        out.push({ ...base, kg, fixed: true, carried: { kind: 'boards', shares: under >= 0 ? [{ board: under, kg, fixed: true }] : [] } });
+        return;
+      }
+      const load = purposeDef(purpose)?.load;
+      if (!load) return;
       const carrier = carrierOf(it.k), hardware = hardwareKeyOf(it.k), high = pos.y1 - pos.y0;
       if (carrier === 'rail' || carrier === 'lift') {
         out.push({ ...base, kg: storedMass(load, pos.w * design.d / 1e4, pos.w / 100), carried: { kind: carrier, spanCm: pos.w, hardware } });

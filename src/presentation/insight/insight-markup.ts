@@ -82,6 +82,7 @@ export function passportMarkup(p: Passport | null): string {
     stat(p.sheets + ' · ' + Math.round(p.yield * 100) + '%', 'sheets · yield'), stat(p.edgeBandingM + ' m', 'edge banding'),
     stat(String(p.holes), 'holes'), stat(String(p.hardwareCount), 'hardware items'),
     stat(Math.round(p.kg) + ' kg', 'empty weight'), stat(Math.round(p.contentsKg) + ' kg', 'planned contents'),
+    ...(p.appliancesKg > 0 ? [stat(Math.round(p.appliancesKg) + ' kg', 'appliances')] : []),
     stat(hours(p.assemblyMinutes), 'to assemble'),
   ].join('')}</div>${hardest}<p class="in-note">Counted from the parts Make builds: the same boards, holes and hardware as the cutting list and drawings.</p>`;
 }
