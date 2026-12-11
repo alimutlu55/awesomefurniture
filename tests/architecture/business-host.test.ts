@@ -198,6 +198,40 @@ test('a missing or unreadable index answers unknown for every host, furnidraw.co
   assert.equal((await flaky.byHost('site.example')).kind, 'entry');
 });
 
+test('only a good read is remembered: a missing index or profile is read again on the next request (B89)', async () => {
+  const index = JSON.stringify({ businesses: [{ id: 'site', status: 'active', name: 'Site', agreement: [], profile: 'site/profile.json', assets: 'site/assets/', hosts: ['furnidraw.com'] }] });
+  const profile = JSON.stringify({ schemaVersion: 1, studio: { name: 'Site' } });
+  // The first read of index.json fails (a transient ASSETS error reads as null), the second gives the index.
+  const reads: string[] = [];
+  const directory = createFileBusinessDirectory({
+    read: async path => {
+      reads.push(path);
+      if (path === 'index.json') return reads.filter(p => p === path).length === 1 ? null : index;
+      return profile;
+    },
+  });
+  assert.deepEqual(await directory.byHost('furnidraw.com'), { kind: 'unknown' });
+  const second = await directory.byHost('furnidraw.com');
+  assert.equal(second.kind === 'entry' && second.entry.id, 'site');
+  assert.equal((await directory.byHost('furnidraw.com')).kind, 'entry');
+  assert.deepEqual(reads, ['index.json', 'index.json', 'site/profile.json'], 'the index and profile are read once they are good, not again');
+
+  // The same for a profile: the first read fails, the second gives it, a third request reads nothing.
+  const profileReads: string[] = [];
+  const flakyProfile = createFileBusinessDirectory({
+    read: async path => {
+      profileReads.push(path);
+      if (path === 'index.json') return index;
+      return profileReads.filter(p => p === path).length === 1 ? null : profile;
+    },
+  });
+  assert.deepEqual(await flakyProfile.byHost('furnidraw.com'), { kind: 'unknown' });
+  const entry = await flakyProfile.byHost('furnidraw.com');
+  assert.equal(entry.kind === 'entry' && entry.entry.profile, profile);
+  assert.equal((await flakyProfile.byHost('furnidraw.com')).kind, 'entry');
+  assert.deepEqual(profileReads, ['index.json', 'site/profile.json', 'site/profile.json']);
+});
+
 test('businessAssetRelativePath accepts safe relative asset paths and rejects traversal or bad encoding', () => {
   assert.equal(businessAssetRelativePath('/business-assets/studio/logo.png'), 'studio/logo.png');
   assert.equal(businessAssetRelativePath('/business-assets/textures/oak.webp'), 'textures/oak.webp');

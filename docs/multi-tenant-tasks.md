@@ -4196,8 +4196,8 @@ is gone. Tests: `page-entry-install.test.ts` (fails closed; installs from the bu
 - **Host rule.** `hostEntry(host, table, baseDomain)` (own host, development host or suffix, then a label naming a record
   without hosts); `businessHost`, `PLATFORM_HOSTS`, `RESERVED_HOST_LABELS`, `SITE_ORIGIN` and the `platform` kind are
   gone. `HostAnswer` is `entry{entry}` | `unavailable{name}` | `unknown`. The file directory reads the index for every
-  host, answers unknown for all of them without a readable index, and remembers the index and each profile; the Worker
-  keeps one per ASSETS binding (`WeakMap`). The dev server resolves through `directoryHosts` and `hostEntry`.
+  host, answers unknown for all of them without a readable index, and remembers the index and each profile only once read
+  well (a null read or a throw is read again on the next request); the Worker keeps one per ASSETS binding (`WeakMap`). The dev server resolves through `directoryHosts` and `hostEntry`.
 - **Serving.** `entryRoute(path, entry)` (`src/infrastructure/business/entry-serving.ts`) is the one rule, by agreement
   (`account`: API and CSP reporting; `marketing-site`: the built files; neither: the B35 business answers); the Worker's
   `serveEntry` and the dev middleware only adapt it.

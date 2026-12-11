@@ -54,15 +54,16 @@ function parseIndex(raw: string | null): DirectoryFile | null {
   }
 }
 
-/** Remembers what `load` gives for a key; a load that throws is not remembered, so the next call tries again. */
-function remembered<T>(load: (key: string) => Promise<T>): (key: string) => Promise<T> {
-  const results = new Map<string, Promise<T>>();
+/** Remembers what `load` gives for a key, but only a good result (not null): a missing or unreadable file and a load
+ * that throws are not remembered, so the next call reads again (a transient ASSETS failure never sticks to an isolate). */
+function remembered<T>(load: (key: string) => Promise<T | null>): (key: string) => Promise<T | null> {
+  const results = new Map<string, Promise<T | null>>();
   return key => {
     let result = results.get(key);
     if (!result) {
       result = load(key);
       results.set(key, result);
-      result.catch(() => results.delete(key));
+      result.then(value => { if (value === null) results.delete(key); }, () => results.delete(key));
     }
     return result;
   };
@@ -72,7 +73,7 @@ function remembered<T>(load: (key: string) => Promise<T>): (key: string) => Prom
  * File-backed BusinessDirectory adapter used by the Worker (over ASSETS) and Vite dev (over the filesystem).
  * Never parses or resolves profiles: the build validates every profile before publishing. Every host is looked up in the
  * index (B89): a record's own hosts, the development mapping, then a record's label. The index and each profile are read
- * once per directory, so a Worker isolate that keeps one directory reads them once.
+ * once per directory (only a good read is remembered), so a Worker isolate that keeps one directory reads them once.
  */
 export function createFileBusinessDirectory({
   read,
