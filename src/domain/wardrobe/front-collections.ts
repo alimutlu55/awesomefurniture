@@ -4,17 +4,21 @@ import { HINGE_ENTRY } from '../hardware/hinges-hardware';
 import { OWN_PRODUCT_FIELDS } from '../hardware/own-product-fields';
 import { resolveMaterials, withHandle } from '../materials/configured-materials';
 import { FITTINGS } from './fittings';
-import { FRONT_OVERLAYS, FRONT_STYLES, resolveFronts, withFrontHinge, withFrontOverlay, withFrontStyle } from './front-styles';
+import { FRONT_OVERLAYS, FRONT_STYLES, resolveFronts, withFrontHinge, withFrontOverlay, withFrontStyle, type FrontStyleDef } from './front-styles';
+import { buildFrontStyle, frontStyleProblems, ownFrontStyleFields } from './front-style-items';
 import { HANDLES, handleFromVariant, resolveHandle, variantFromHandle, type HandleDef } from './handles';
 import { HINGES, HINGE_RULES, hingeFromVariant, variantFromHinge, type HingeDef } from './hinges';
 import { SLIDING_SYSTEMS } from './sliding-doors';
 
 /** The libraries of a piece's fronts and fittings, each reading the registry that owns it. */
-export const FRONT_STYLES_COLLECTION = defineCollection({
+export const FRONT_STYLES_COLLECTION = defineCollection<FrontStyleDef, 'front-styles'>({
   key: 'front-styles', label: 'Front styles',
   items: () => FRONT_STYLES,
   idOf: style => style.key, labelOf: style => style.name,
+  pictureOf: style => style.picture ? { image: style.picture } : undefined,
   slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: design => resolveFronts(design).style, assign: withFrontStyle }],
+  // A business's own style: a geometry and its numbers within the platform's limits (front-style-items.ts).
+  ownItem: { fields: ownFrontStyleFields(), build: buildFrontStyle, check: frontStyleProblems },
 });
 
 export const FRONT_OVERLAYS_COLLECTION = defineCollection({

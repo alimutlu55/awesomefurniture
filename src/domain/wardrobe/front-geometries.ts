@@ -109,8 +109,8 @@ export const FRONT_GEOMETRIES = [
   {
     key: 'grip', name: 'Handle-less grip',
     numbers: [
-      choice('build', 'Made', [['routed', 'Routed grip'], ['j-pull', 'J-pull profile']], 'A grip routed into the board, or a J-shaped profile fitted to it.'),
-      choice('edge', 'Edge', [['top', 'Top'], ['bottom', 'Bottom']], 'The edge the grip runs along: the top on a base unit, the bottom on a wall unit.'),
+      choice('kind', 'Grip', [['routed', 'Routed grip'], ['j-pull', 'J-pull profile']], 'A grip routed into the board, or a J-shaped profile fitted to it.'),
+      choice('side', 'Along', [['top', 'Top edge'], ['bottom', 'Bottom edge']], 'The edge the grip runs along: the top on a base unit, the bottom on a wall unit.'),
       mm('heightMm', 'Grip height', 10, 60, 'How far the grip runs down the face from its edge.'),
       mm('depthMm', 'Grip depth', 5, 40, 'How deep the grip is cut behind the face.'),
     ],
@@ -119,7 +119,7 @@ export const FRONT_GEOMETRIES = [
     overlays: (overlay: OverlayHang) => proud(overlay),
     grips: true,
     label: n => `${frontNumber(n, 'heightMm')}/${frontNumber(n, 'depthMm')}`,
-    describe: n => `a ${frontNumber(n, 'heightMm')}mm-high, ${frontNumber(n, 'depthMm')}mm-deep finger grip routed along the ${frontChoice(n, 'edge')} edge of every front`,
+    describe: n => `a ${frontNumber(n, 'heightMm')}mm-high, ${frontNumber(n, 'depthMm')}mm-deep finger grip routed along the ${frontChoice(n, 'side')} edge of every front`,
     infill: false,
   },
 ] as const satisfies readonly FrontGeometryDef[];

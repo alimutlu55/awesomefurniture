@@ -10,7 +10,7 @@ import { checkField } from '../../src/domain/construction/field-descriptors';
 const geometries = FRONT_GEOMETRIES as readonly FrontGeometryDef[];
 const shaker: GeometricStyle = { geometry: 'shaker', numbers: { build: 'routed', stileMm: 65, railMm: 65, recessMm: 6, innerProfile: 'square' } };
 const profiled: GeometricStyle = { geometry: 'slab', numbers: { edge: 'moulded', profileMm: 10 } };
-const rail: GeometricStyle = { geometry: 'grip', numbers: { build: 'routed', edge: 'top', heightMm: 30, depthMm: 20 } };
+const rail: GeometricStyle = { geometry: 'grip', numbers: { kind: 'routed', side: 'top', heightMm: 30, depthMm: 20 } };
 const slab: GeometricStyle = { geometry: 'slab', numbers: { edge: 'square', profileMm: 10 } };
 const leaf = (width: number, height: number, rectangular = true) => ({ width, height, rectangular });
 
@@ -105,4 +105,13 @@ test('front geometries · one division rule: whole millimetres, the remainder wh
   assert.deepEqual(divideRun(20, { ...run, remainder: 'ends' }), [], 'too short for one');
   // One rhythm across a row: a leaf starting 415 mm from the piece's left edge continues its neighbour's grid (pitch 40).
   assert.deepEqual(divideRun(200, { ...run, remainder: 'ends', rhythm: 'row', offsetMm: 415 }).slice(0, 2), [[25, 55], [65, 95]]);
+});
+
+test('front geometries · a field key two geometries share is the same field in each (an own style has one field per key)', () => {
+  const seen = new Map<string, string>();
+  for (const g of geometries) for (const f of g.numbers) {
+    const json = JSON.stringify(f), earlier = seen.get(f.key);
+    if (earlier !== undefined) assert.equal(json, earlier, `${g.key}.${f.key} differs from another geometry's ${f.key}: rename one`);
+    else seen.set(f.key, json);
+  }
 });

@@ -74,14 +74,14 @@ const FRONT_BUILDERS: Record<FrontGeometryKey, FrontBuilder> = {
     parts: (outline, t, n) => {
       const xs = outline.map(p => p.x), ys = outline.map(p => p.y), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
       const grip = frontNumber(n, 'heightMm') / 10, back = Math.min(frontNumber(n, 'depthMm') / 10, t * .55), x0 = Math.min(...xs);
-      const bottom = frontChoice(n, 'edge') === 'bottom', y0 = Math.min(...ys), top = Math.max(...ys);
+      const bottom = frontChoice(n, 'side') === 'bottom', y0 = Math.min(...ys), top = Math.max(...ys);
       const face = new THREE.BoxGeometry(w, h - grip, t).translate(x0 + w / 2, bottom ? top - (h - grip) / 2 : y0 + (h - grip) / 2, 0);
       const cut = new THREE.BoxGeometry(w, grip, t - back).translate(x0 + w / 2, bottom ? y0 + grip / 2 : top - grip / 2, -back / 2);
       return [face.toNonIndexed(), cut.toNonIndexed()];
     },
     lines: (outline, n) => {
       const xs = outline.map(p => p.x), ys = outline.map(p => p.y), grip = frontNumber(n, 'heightMm') / 10;
-      const y = frontChoice(n, 'edge') === 'bottom' ? Math.min(...ys) + grip : Math.max(...ys) - grip;
+      const y = frontChoice(n, 'side') === 'bottom' ? Math.min(...ys) + grip : Math.max(...ys) - grip;
       return { loops: [], runs: [[new THREE.Vector2(Math.min(...xs), y), new THREE.Vector2(Math.max(...xs), y)]] };
     },
   },

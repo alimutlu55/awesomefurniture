@@ -52,6 +52,12 @@ export interface FrontStyleDef {
   readonly decors: readonly DecorCategory[];
   /** The platform style it is made as on a leaf its geometry does not fit; absent: the platform slab. */
   readonly fallback?: string | undefined;
+  /** A framed infill geometry's infill: a material allowed on fronts (glass, mirror, cane). */
+  readonly infill?: string | undefined;
+  /** An own style's product code, supplier and picture (OWN_PRODUCT_FIELDS). */
+  readonly code?: string | undefined;
+  readonly supplier?: string | undefined;
+  readonly picture?: string | undefined;
   /** The `frontProfile` value in saved materials that already means this style (designs saved before styles). */
   readonly materialProfile?: 'slab' | 'micro_shaker';
 }
@@ -66,7 +72,7 @@ export const FRONT_STYLES = [
     decors: ['unicolor_matte', 'natural_veneer'], materialProfile: 'micro_shaker' },
   { key: 'profiled', name: 'Profiled edge', geometry: 'slab', numbers: { edge: 'moulded', profileMm: 10 },
     decors: ['unicolor_matte', 'natural_veneer'] },
-  { key: 'rail', name: 'Handle rail', geometry: 'grip', numbers: { build: 'routed', edge: 'top', heightMm: 30, depthMm: 20 },
+  { key: 'rail', name: 'Handle rail', geometry: 'grip', numbers: { kind: 'routed', side: 'top', heightMm: 30, depthMm: 20 },
     decors: ['wood_melamine', 'unicolor_matte', 'high_gloss', 'natural_veneer'] },
 ] as const satisfies readonly FrontStyleDef[];
 export type FrontStyle = typeof FRONT_STYLES[number]['key'];
