@@ -50,7 +50,8 @@ merges.
 - **`src/domain/business/business-host.ts`.**
   - `SITE_ORIGIN = 'https://furnidraw.com'` (:3).
   - `PLATFORM_HOSTS` (:8-14): `furnidraw.com`, `www.furnidraw.com`, `localhost`, `127.0.0.1`, `[::1]`.
-  - `RESERVED_BUSINESS_IDS` (:16, which B86 narrows to host labels).
+  - `RESERVED_BUSINESS_IDS` (:16). B86 renamed it `RESERVED_HOST_LABELS` (read only by `matchSingleLabel`) and
+    `isValidBusinessId` `isBusinessRecordId` (the record id pattern alone).
   - `BUSINESS_ID_PATTERN` (:20).
   - `BusinessHostMatch` (`platform` | `business{id}` | `unknown`, :22-25).
   - `matchSingleLabel` (:43-50) and `isValidBusinessId` (:52).
@@ -130,8 +131,7 @@ merges.
      - a record that lists `hosts` in a pilot directory (fixtures): a pilot business is served on its label only, until
        B38.
    - A record that lists `hosts` is served on those hosts only, never on a label (`<id>.<base>`, `<id>.localhost`).
-     This replaces the host-label reservation of `furnidraw` that B86 kept: `RESERVED_BUSINESS_IDS` and its renamed
-     form go, and `furnidraw.localhost` stays unknown because furnidraw's record lists hosts.
+     This replaces the host-label reservation of `furnidraw` that B86 kept: `RESERVED_HOST_LABELS` goes, and `furnidraw.localhost` stays unknown because furnidraw's record lists hosts.
 2. **The development mapping.**
    - `businesses/directory.json` holds
      `"development": { "entry": "furnidraw", "hosts": ["localhost", "127.0.0.1", "[::1]"], "hostSuffixes": [".workers.dev"] }`.
@@ -149,7 +149,7 @@ merges.
      1. a record's own host;
      2. a development host or suffix;
      3. a single label before the base domain or `localhost` that names a record without `hosts`.
-   - `PLATFORM_HOSTS`, `SITE_ORIGIN` (decision 6), `RESERVED_BUSINESS_IDS` and `BusinessHostMatch`'s `platform` go.
+   - `PLATFORM_HOSTS`, `SITE_ORIGIN` (decision 6), `RESERVED_HOST_LABELS` and `BusinessHostMatch`'s `platform` go.
    - `HostAnswer` becomes `entry{business}` | `unavailable{name}` | `unknown`. Name it for what it is, and rename its
      readers to match.
    - `byHost` reads the index for every host. A missing or unreadable index answers `unknown` for every host, including
@@ -220,7 +220,7 @@ merges.
 
 ## Acceptance criteria
 
-- [ ] **No platform kind.** `grep -rn "PLATFORM_HOSTS\|'platform'\|RESERVED_BUSINESS_IDS\|SITE_ORIGIN" src scripts`
+- [ ] **No platform kind.** `grep -rn "PLATFORM_HOSTS\|'platform'\|RESERVED_HOST_LABELS\|SITE_ORIGIN" src scripts`
   finds only the guard's own lists. Report what it prints.
 - [ ] **furnidraw.com is unchanged.** A node test (or script) runs the Worker over the built `dist/` (an ASSETS that
   reads files) on the base and on your branch, for the paths in "What must not change", on `furnidraw.com`,
