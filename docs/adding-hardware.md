@@ -49,6 +49,10 @@ hardware keys outside `src/domain/hardware/`.
      `code`, `supplier`, optional `picture`), builds the variant through `ownVariant.build`, maps it
      to the collection's typed def, and validates it with `ownVariant.check`. See
      [adding-an-accessory-for-a-business.md](adding-an-accessory-for-a-business.md).
+     A new entry with a collection, or a new variant of one, is a gap in every profile (B91): each lists every variant
+     in `allow` or `declined` and states the `pieces` default where it offers one the slot accepts. Add it with
+     `npm run profile -- adopt collections.<collection>.<variant> --into <business>`, `decline <collection> <variant>
+     --all`, or `adopt collections.<collection> --all` for a whole new collection.
      An entry with a generated collection takes the shared builder: wrap it in `withOwnProducts({...})`
      (`ownProductVariant`: `OWN_PRODUCT_RANGE_FIELDS`, an optional board range and load). The runner has a
      collection and no own products until B30.

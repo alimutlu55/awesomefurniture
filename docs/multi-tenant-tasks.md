@@ -111,7 +111,8 @@ they need. It is **not** cached by object identity: editor states are changed in
 `constructionOf` (`make-construction.ts`) and the kitchen readers fall back to built-in defaults. On the public app those
 defaults change only with a platform change, as today. On a business's studio, the business can change its defaults
 at any time, so **a piece created there is stamped with the business's resolved values**, and later default changes
-never move existing designs. The public app does not stamp, so its saved files stay as they are.
+never move existing designs. Since B91 every profile states every value, and the stamp writes a stated default only
+where the piece would not already read it. The public app does not stamp, so its saved files stay as they are.
 
 **D4. Board thickness belongs to the material's stock.** Every material has a finished `thicknessMm`
 (`decor-types.ts:14`). Fronts and worktops already fall back to it (`kitchenFrontThickness`, `installation-parts.ts:25`;
@@ -4315,6 +4316,43 @@ and minimal are unchanged; a profile missing any choice is refused with the choi
 behaves as before.
 
 **Verify.** `resolved-catalogs.test.ts`, `profile-completeness.test.ts`, the business profile tests, `npm run check`.
+
+**As built** (2026-12-11, worker `session_01AfDXVmvuu4kz7utCfoMdMb`):
+- **Gate.** `resolved-catalogs.test.ts` records platform, furnidraw, joinery, kitchen-studio and minimal, each in its own
+  process (`tests/helpers/resolved-catalog-record.ts`): every collection's known, offered, retired and slot defaults,
+  every parameter's limit and each kind's start, `featureOn`, methods, the studio as the app reads it and the 54 creation
+  paths' stamped pieces as leaf values. Its fixtures did not change after the first commit. It also times parse plus
+  resolve of furnidraw's profile, best of 5 (at most 40 ms; about 20 ms in Node).
+- **D3.** The stamp writes a stated default only where the piece would not already read it: slots without
+  `hasBusinessDefault` (idempotent assigns), methods only where they differ from `pieceMethods`, parameters skipped where
+  equal to `saved ?? fallback` except on the nine entries with `unsaved` (always written, with their stock role) and a
+  preset's own starting values.
+- **Shape.** `allow` and `declined` hold exact platform ids, matched as sets (`offer-lists.ts`); globs and `layer:` are
+  refused. Parameter defaults take `"unsaved"` on an entry with `unsaved` (`stated(kind)`; `defaultFor` stays a number).
+  The kitchen's starting preset is the kitchen-presets `starting` slot (`readAtCreation`, read by
+  `startingKitchenPreset`). `material-families` declares `offer: false`. New pieces are made once per check or resolve
+  (`new-designs.ts`), frozen.
+- **Complete profiles.** `profileGaps` (`profile-completeness.ts`) runs in the codec (once a profile's shape passes) and in
+  `resolveCatalog` (per section, once its shape passes); every fallback in Decision 5 is gone, and a slot needs a default
+  only where it can take one. `registryProfile` (`registry-profile.ts`, importers kept to `platform-catalog.ts` by
+  `business-code.mjs`) is what `platformCatalog()` and the install helpers resolve. The four profiles were written out by
+  the one-time `fill` (removed in the next commit): furnidraw 2,311 lines, joinery 2,560 (421 declined materials).
+- **Studio.** `name`, `lengthUnit`, `accent` and `startingRoom` are required; `accent` and `startingRoom` take `null`
+  (`FieldBase.nullable`), which the resolved studio leaves out (`studioSettings`). furnidraw states `cm`, `null` and
+  `null`: the code disagreed with the handoff's `"bedroom"`, which places a wardrobe's room where an absent room starts
+  without one (`editor-model.ts` `FIRST_PIECES`), so `null` is how furnidraw states "as before".
+- **Loud.** `buildBusinessDirectory` checks every business before failing and lists each one's problems as `path:
+  message`. `npm run profile -- gaps | decline | adopt | new` (`scripts/business-profile.ts`). `check:architecture` rule
+  11 (`saved-fields.mjs`): a `savedField(` reader outside a definition belongs to an entry with `unsaved`.
+- **Tests.** `tests/helpers/complete-profile.ts` (`completeProfile`, `completeCollection`, `changeCollections`,
+  `changeParameters`) with fill's rules; 112 existing test files, `method-walk.ts` and `scripts/check-business-build.mjs`
+  changed, 45 of them only to install the platform (the stamp now reaches lookups for every profile), and two test files
+  are new. Golden tests unchanged.
+- **Left as they are (Decision 11).** The `defaultFor(...) ??` registry arms in `starting-values.ts` and
+  `catalog-checks.ts` are unreachable for a complete profile and stay for test registries; `familyDefault` stays for
+  pieces saved before methods; slot `platformDefault` is read only by `registryProfile`; `DEFAULT_LENGTH_UNIT` is the
+  visitor's own preference before a studio's unit applies; the agreement's "absent means every feature" path is unused
+  by the directory and stays.
 
 ### B37 Database: businesses and each design's business
 

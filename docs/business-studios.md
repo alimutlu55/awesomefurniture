@@ -20,18 +20,40 @@ The profile follows the registries and field descriptors in code. The admin will
 
 ## The profile
 
-A version 1 profile needs only `{ "schemaVersion": 1 }`. Each section may be omitted to inherit the platform choices.
+**Every profile is complete (B91).** A version 1 profile states every setting its sections cover: each business-level
+parameter's limit and its default for every kind it applies to, each collection's offer (every platform item in `allow`
+or `declined`, by exact id) and the slot defaults a new piece needs, each feature for `clients` and `staff`, and each
+method family's `allow`, `declined` and defaults. Nothing is taken from code by omission: registry values only describe
+what the app can build (the outer limits and the items that exist), and an absent setting is refused at its path by the
+codec, `resolveCatalog` and the directory build (`profileGaps`, `catalog/profile-completeness.ts`). A new platform item
+therefore reaches a studio, furnidraw included, only when someone adds it to that studio's profile. Version 1 means
+complete: there were no stored profiles to migrate (B60 is deferred), and a migration could only fill values in from code.
 The directory supplies the business identity and the namespace for its own items, so a profile can be copied to
 another business. Features (B45) and construction methods (B26) have their own sections, `features` and `methods`.
 
+Profiles are files in the repo, written and updated by the generator (`scripts/business-profile.ts`), each write a
+reviewed diff:
+- `npm run profile -- gaps` lists what any profile in the directories leaves out;
+- `npm run profile -- decline <collection> <id> (--into <business> | --all)` states a new platform item declined;
+- `npm run profile -- adopt <setting> (--into <business> | --all)` offers an item (`collections.<key>.<id>`,
+  `methods.<family>.<method>`) or writes any other setting from the registries' own profile (`parameters.<key>`,
+  `parameters.<key>.defaults.<kind>`, `features.<key>`, `collections.<key>.defaults.<slot>.<kind>`, a whole collection);
+- `npm run profile -- new <id> --name <name> --agreement <keys>` starts a business from furnidraw's profile without its
+  studio identity, every feature outside the agreement (and what requires one) off.
+
+The registries' own complete profile (`registryProfile`, `catalog/registry-profile.ts`) is the tests' and scripts'
+standard, which `platformCatalog()` resolves: never a studio's (`business-code.mjs` keeps it out of `src/` but for
+`platform-catalog.ts`). Tests write theirs with `completeProfile(changes)` (`tests/helpers/complete-profile.ts`): the
+registries' profile overlaid with what a test changes.
+
 | Section | Source and choices |
 |---|---|
-| `studio` | `STUDIO_FIELDS` in `src/domain/catalog/business-profile.ts`. If supplied, it needs a name. The logo is an `asset:` reference. Accent colour, default length unit and default language are optional. Choices come from `LENGTH_UNITS` and `APP_LANGUAGES`. |
+| `studio` | `STUDIO_FIELDS` in `src/domain/catalog/business-profile.ts`. Required for a business served by address (the directory refuses one without). It states a name, a length unit, an accent and a starting room (B91); the accent and the starting room take `null` for none (the app's own colours; no starting room), which the resolved studio leaves out, so readers see what they saw before. The logo, the title, the language and the support email are optional: absent means the name, the letter icon, the visitor's language, no address, none of them a code value. The logo is an `asset:` reference. Choices come from `LENGTH_UNITS` and `APP_LANGUAGES`. |
 | `studio.title` | Optional (B66): the page title, up to 80 characters. Without it the page title is the studio's name. The editor sets it for every studio (`setDocumentTitle(studio.title ?? studio.name)`), and `language.ts` translates it: FurniDraw's title is one of the app's messages, so it follows the visitor's language; a business's title or name is not a message and shows as written. |
-| `studio.startingRoom` | Optional (B81): a built-in room (`STUDIO_TEMPLATES`, its ids read by the field's choices, so the codec refuses any other at `studio.startingRoom`). A session with nothing in it starts in that room, its first piece against the room's wardrobe wall (placed as `placeStudio` places a room; a business that offers no category of its first kind's own but storage pieces of that kind starts with the first of them, `furnitureOffer(...).firstPreset`), and Reset, an empty project and starter links start in it (`startingScene(room)`). An untouched starting room, and the session's own untouched start in it (`untouchedStart`, compared by `isUntouchedStart` without the ids a saved design is given), is no work for the welcome's fresh check and `hasDesignWork`. It is passed down as a value (`StudioSettings`, `appStudio()`): domain and application never read the profile. Absent, sessions start as on the platform: a wardrobe with no room, a kitchen in the bedroom. Not a collection: no piece takes a room. A room's sizes are not parameters (parameters apply to pieces); a client sizes the room in Studio. |
-| `parameters` | Parameters with the `business` level in `PARAMETERS`. A workshop standard has one limit, a range (`min`, `max`) or a list of allowed values (`values`, rising, each once; never both; B69), and a default per kind whose new piece uses it. Values use the parameter's registered unit and must fit its platform range and step. |
-| `collections` | Entries in `COLLECTIONS`. Each uses `CollectionChoice` for selections, own item values, defaults by slot and kind, and retired IDs. |
-| `methods` | Families in `METHODS` (B26). Each takes `allow` (the methods offered; all when left out) and `defaults` per kind. See [Construction methods](#construction-methods). |
+| `studio.startingRoom` | Optional (B81): a built-in room (`STUDIO_TEMPLATES`, its ids read by the field's choices, so the codec refuses any other at `studio.startingRoom`). A session with nothing in it starts in that room, its first piece against the room's wardrobe wall (placed as `placeStudio` places a room; a business that offers no category of its first kind's own but storage pieces of that kind starts with the first of them, `furnitureOffer(...).firstPreset`), and Reset, an empty project and starter links start in it (`startingScene(room)`). An untouched starting room, and the session's own untouched start in it (`untouchedStart`, compared by `isUntouchedStart` without the ids a saved design is given), is no work for the welcome's fresh check and `hasDesignWork`. It is passed down as a value (`StudioSettings`, `appStudio()`): domain and application never read the profile. `null`, sessions start as on the platform: a wardrobe with no room, a kitchen in the bedroom (stating `bedroom` is not the same: it places a wardrobe's room). Not a collection: no piece takes a room. A room's sizes are not parameters (parameters apply to pieces); a client sizes the room in Studio. |
+| `parameters` | Every parameter with the `business` level in `PARAMETERS`. A workshop standard has one limit, a range (`min`, `max`) or a list of allowed values (`values`, rising, each once; never both; B69), and a default for every kind it applies to: a number, or `"unsaved"` on an entry whose unsaved piece follows a rule of its own (`Parameter.unsaved`: the stock-backed thicknesses, the worktop thickness, the end panel thickness and the vent grille sizes; new pieces then save nothing and follow their material, carcass or grille rule). Values use the parameter's registered unit and must fit its platform range and step. |
+| `collections` | Every entry in `COLLECTIONS`. Each uses `CollectionChoice`: `allow` and `declined` (exact platform ids, together every platform item once; a glob or a `layer:` is refused), own item values, defaults by slot and kind (every kind whose new piece has an item in the slot; an optional slot's only where the business offers an item it accepts; the kitchen's `starting` preset among them), and retired IDs. A collection with no offer (`material-families`) states none. |
+| `methods` | Every family in `METHODS` (B26). Each takes `allow` and `declined` (every method of the family once) and a default for every kind the family applies to. See [Construction methods](#construction-methods). |
 
 **The parameters a business fills in (B56).** Each parameter sits in one group of `PARAMETER_GROUPS`
 (`construction/parameter-groups.ts`: carcass boards, backs and setbacks, plinth, fronts, interior, kitchen units, worktop,
@@ -46,20 +68,24 @@ registered unit, so groups, labels, help and measure are never saved.
 then checks the shape and field values. Problems carry their field paths. B35 uses the studio settings when opening
 the editor. B42 uses the field descriptors to build the admin form.
 
+An excerpt (a complete profile is about 2,300 lines, one setting per line):
+
 ```json
 {
   "schemaVersion": 1,
   "studio": {
     "name": "Atelier du Bois",
+    "accent": null,
     "lengthUnit": "mm",
-    "language": "fr"
+    "language": "fr",
+    "startingRoom": null
   },
   "parameters": {
-    "plinthHeight": {
-      "min": 10,
-      "max": 16,
-      "defaults": { "kitchen": 12 }
-    }
+    "plinthHeight": { "min": 10, "max": 16, "defaults": { "wardrobe": 8, "kitchen": 12 } },
+    "frontThickness": { "min": 1.6, "max": 2.5, "defaults": { "wardrobe": "unsaved", "kitchen": "unsaved" } }
+  },
+  "collections": {
+    "hinges": { "allow": ["standard", "wide-angle"], "declined": ["push-open"], "defaults": { "hinge": { "wardrobe": "standard" } } }
   }
 }
 ```
@@ -84,22 +110,24 @@ at full paths such as `collections.materials.defaults.fronts.kitchen`. The profi
 
 - `catalog.collections.get(key).known` includes platform and supplier items and the business's own items, including
   retired items. Saved designs can still find them with `get(id)`. `offered` contains what clients can pick.
-- `defaultFor(slot, kind)` gives the offered item a new piece starts with. If the business leaves a default unset,
-  the slot reads its platform default from a new piece of that kind.
+- `defaultFor(slot, kind)` gives the offered item a new piece starts with, as the profile states it (B91: never the
+  platform's by omission).
 - An own item's choice field may reference another collection. That collection resolves first. Lookups use known
   items, including retired ones, and enforce the target slot's acceptance rule when the field names a slot.
 - `catalog.parameters.get(key)` gives a parameter's chosen `limit` and its buildable `limitFor(design)`, each a
   `ParameterLimit` (`construction/parameter-limit.ts`): a range (`min`, `max`, the platform's `step`) or a list
   (`values`). For business-level parameters, a profile may narrow either bound, or list the values it allows, and set
-  per-kind defaults. `defaultFor(kind)` returns `undefined` when the piece should use the parameter's fallback. A limit
-  that leaves out what a new piece of a kind starts at (8 cm plinth, 18 mm board) must give a default for every kind the
-  parameter applies to, or a new piece of that kind would start outside the studio's own limit (`checkParameterChoice`).
+  per-kind defaults. `defaultFor(kind)` returns the number a new piece is stamped with, and `undefined` for `"unsaved"`
+  (the piece uses the parameter's fallback); `stated(kind)` gives what the profile says. A limit that leaves out what a
+  new piece of a kind starts at (8 cm plinth, 18 mm board) must give a number in it for every kind the parameter applies
+  to (`"unsaved"` is no number), or a new piece of that kind would start outside the studio's own limit
+  (`checkParameterChoice`).
   A list's defaults must be among its values; a value read at creation takes a range only.
 - `limitFor(design)` cuts a range to the piece's own range (its entry's rule and hardware) and keeps the listed values
   inside it, naming the hardware at an end that removed one. With no choice it is `parameterRange` with `kind` and
   `step`. `allows`, `limitValues` (a list's values, or a range's steps) and `limitText` ("10–16 cm", "1.8 or 2.5 cm")
   read either form.
-- `platformCatalog()` resolves the version-only profile on first use and caches it under the public business ID `PUBLIC_BUSINESS` (`furnidraw`).
+- `platformCatalog()` resolves the registries' own complete profile (`registryProfile`) on first use and caches it under the public business ID `PUBLIC_BUSINESS` (`furnidraw`).
 
 The catalog freezes its studio copy, resolved parameter ranges and defaults, collection wrappers and lists, and the
 entries in those lists. Registry objects, platform items and the caller's profile retain their original mutability.
@@ -197,9 +225,13 @@ The editor installs the page's entry before startup creates any pieces.
 
 **FurniDraw's studio is its profile (B66), and FurniDraw is a directory entry (B86).** The public app is one configured
 studio, one record in `businesses/directory.json` like any business: `{ "id": "furnidraw", "pilot": false, "agreement":
-[…], "profile": "furnidraw/profile.json" }`, with no assets folder. Its profile (`businesses/furnidraw/profile.json`) has a
-`studio` section (name, title, support email) and nothing else, so its catalog is the registries' own and a new public
-design saves as before (D3). Its agreement lists every key in `FEATURES`, in registry order: operator data, and
+[…], "profile": "furnidraw/profile.json" }`, with no assets folder. Its profile (`businesses/furnidraw/profile.json`) is
+complete like every profile (B91): its studio (name, title, support email, `cm`, no accent, no starting room) and every
+setting, each the registries' own, so its catalog is the registries' own and a new public design saves as before (D3).
+`resolved-catalogs.test.ts` holds furnidraw, the platform and the three fixtures to what they resolved and created before
+B91 (every collection, parameter, feature and method, and all 54 creation paths' stamped pieces), and times parse plus
+resolve of furnidraw's profile (at most 40 ms in Node; about 20 ms). The page embeds the whole profile as `#fd-business`:
+about 30 KB compact, 5 KB gzipped. Its agreement lists every key in `FEATURES`, in registry order: operator data, and
 `furnidraw-entry.test.ts` fails when a new feature is not listed, so the operator decides. The page is the only source in
 the browser: `src/app/editor.ts` and `src/app/main.ts` install `readBusinessCatalogSource(document)`, and a page without
 `#fd-business` fails closed ("This page has no studio entry.", the editor's start-up error; the marketing client logs it
@@ -231,7 +263,9 @@ studio from the page's entry, as the two examples do.
 
 ## Stamping
 
-`stampNewPiece(design, catalog)` applies the business's explicit defaults to new wardrobes and kitchen units. Presets,
+`stampNewPiece(design, catalog)` applies the business's stated defaults to new wardrobes and kitchen units. D3, as B91
+words it: **the stamp writes a stated default only where the piece would not already read it**, so a complete profile
+stating what a new piece already reads changes nothing in its saved file. Presets,
 starter links, design specs and new Sketch pieces use these creation paths. Reset reapplies the defaults to these pieces
 while keeping the existing envelope and shape.
 
@@ -244,10 +278,14 @@ ceiling commands get the same catalog and its `fittingLimit`), the sketch comman
 take the port from their caller. `buildFromSpec` reads it from `SpecOffer.port`. No function in `src/domain` or
 `src/application` falls back to the platform's catalog (the platform-defaults rule, docs/architecture.md).
 
-1. The collection slots apply explicit business defaults for the piece's kind. Materials are set before thickness
-   parameters so a parameter can depend on the material.
-   The business's default method in each family for the piece's kind follows (B26, [Construction methods](#construction-methods)).
-2. Parameters apply in registry order (`catalog.parameters.list`, the registry the catalog was resolved with) when they apply to the piece. Defaults outside the piece's range or refused by
+1. The collection slots apply the business's stated defaults for the piece's kind; their assigns leave a piece that
+   already has the item as it is. Materials are set before thickness parameters so a parameter can depend on the material.
+   The business's default method in each family for the piece's kind follows, written only where it differs from the
+   method the piece reads (B26, [Construction methods](#construction-methods)).
+2. Parameters apply in registry order (`catalog.parameters.list`, the registry the catalog was resolved with) when they apply to the piece. `"unsaved"` writes
+   nothing; a number on an entry with `unsaved` is always written, with its stock role (a stated 1.8 cm front makes the
+   fronts stock-backed); any other number is skipped where it equals what the piece reads at that point
+   (`saved ?? fallback`). A preset's own starting values are written as before. Defaults outside the piece's range or refused by
    its assignment leave the piece's value in place. The result lists their keys, values and reasons in `skipped`.
 
 Duplicates, pulled arrays and narrowed copies retain the source's choices. Corner covers, fillers and end panels also
@@ -256,7 +294,7 @@ these inherited settings. A standalone filler or end panel takes the business's 
 parameter defaults. A plinth default changes the height of a standalone filler. An end panel has no plinth. A
 `plinthHeight` default applies to wardrobes and storage pieces as well as kitchen floor units (keyed by kind), and
 `plinthSetback` sets how far a kitchen run's plinth stands back from the fronts. The public
-catalog returns the original design unchanged. A saved piece supplies its own values to the editor and model, so later
+catalog states what every new piece already reads, so it returns the original design unchanged. A saved piece supplies its own values to the editor and model, so later
 profile default changes affect future pieces.
 
 ## Saved designs and their catalog
@@ -808,8 +846,8 @@ holds their variants declare `collection` and get it from one generator, `HARDWA
   the business's defaults.
 - **An optional slot.** Each generated collection has one slot, `pieces`, with `optional: true`
   (`CollectionSlot.optional`): a business may offer no item for it, and then the slot needs no default and
-  `resolveCollection` raises no problem. When it offers items but not the platform's, it names a default as for any
-  slot ("the platform default adjustable-leg is not offered; choose one").
+  `resolveCollection` raises no problem. When it offers an item the slot accepts, it states a default as for any slot
+  (B91: one left out is a gap, `collections.legs.defaults.pieces.wardrobe: is not stated`).
 - **The offer rule.** A fitting is offered only when every alternatives entry it names that has a collection offers
   an item: `fittingHardwareOffered` (`wardrobe/fitting-offer.ts`), asked by `furnitureOffer` before `fittingLimitOf` and
   `offersFitting`, so every reader of the offer follows. `kitchen-studio` offers no lift fittings, so its flap drops. A
@@ -924,7 +962,7 @@ The feature registry (`src/domain/features/feature-registry.ts`) classifies ever
 | `account` | — | all | Account sign-in / sign-up sheet and keep-work offer; agreed, the editor saves to the cloud; `/api/account/merge` |
 | `analytics` | — (needs a business id) | all | First-party product analytics, `/api/analytics` ([analytics.md](analytics.md)) |
 
-Each feature resolves under `profile.features["<key>"]: { clients, staff }` (defaulting missing entries to `defaultFor`, rejecting unknown keys and rejecting switching a feature on when something in `requires` is off). `CatalogSource.agreement` carries the operator's allowed feature keys outside the business profile; switched-on features outside `agreement` resolve off and record notes in `catalog.notes`. Features marked `operatorGrant: true` (`price-estimates`, D9, and `marketing-site`) are granted by the operator only: an agreement may list one, and it is agreed only when listed by name; with no agreement (`platformCatalog()`) every feature is agreed. The pilot directory (`checkPilotAgreement`) refuses them beside `credits` and what requires it, so a pilot record has neither until B61; furnidraw's own record (`pilot: false`, B86) lists every feature, the grants included.
+Each feature resolves under `profile.features["<key>"]: { clients, staff }`, both stated in every profile (B91: a feature left out is refused, never `defaultFor`, which only the registries' own profile and `npm run profile -- adopt features.<key>` read), rejecting unknown keys and rejecting switching a feature on when something in `requires` is stated off. `CatalogSource.agreement` carries the operator's allowed feature keys outside the business profile; switched-on features outside `agreement` resolve off and record notes in `catalog.notes`. Features marked `operatorGrant: true` (`price-estimates`, D9, and `marketing-site`) are granted by the operator only: an agreement may list one, and it is agreed only when listed by name; with no agreement (`platformCatalog()`) every feature is agreed. The pilot directory (`checkPilotAgreement`) refuses them beside `credits` and what requires it, so a pilot record has neither until B61; furnidraw's own record (`pilot: false`, B86) lists every feature, the grants included.
 
 What tells furnidraw from a business is these agreements, not the page (B88). `appAgrees(key)` (`src/app/audience.ts`) is `false` while nothing is installed, otherwise the installed catalog's `features.get(key).agreed`: the operator's agreement, not the audience's switches, so a business's choice for clients never switches off cloud saving. Product analytics asks `appAgrees('analytics')` each time it tracks or sends, cloud saving `appAgrees('account')` (`prepareSession`), and the console line and the WebGL error page name `/llms.txt` when `appAgrees('marketing-site')`.
 
@@ -939,29 +977,27 @@ way of making it is one method entry (`src/domain/construction/method-registry.t
 `methods.ts`; [adding-a-construction-method.md](adding-a-construction-method.md)). B26 built the kit; B28 added the
 platform's first family, `base` (`construction/base-methods.ts`): `plinth` (a plinth frame, wardrobes' and storage
 pieces' default, not offered for kitchen units, whose run's plinth board is the kitchen's) and `legs` (adjustable legs
-with a clip-on plinth board, kitchen units' default, on any piece). The public app stamps and saves no method: every
-piece reads its kind's default. B58 adds the joints and backs.
+with a clip-on plinth board, kitchen units' default, on any piece). The public app states each kind's platform default
+(`familyDefault`), which every new piece already reads, so it saves no method. B58 adds the joints and backs.
 
-A business chooses under `profile.methods["<family>"]: { allow?, defaults? }`:
+A business chooses under `profile.methods["<family>"]: { allow, declined, defaults }`, every method of the family in one
+of the lists and a default for every kind the family applies to (B91):
 
 ```json
 {
-  "schemaVersion": 1,
   "methods": {
-    "base": { "allow": ["legs"], "defaults": { "kitchen": "legs", "wardrobe": "legs" } }
+    "base": { "allow": ["legs"], "declined": ["plinth"], "defaults": { "kitchen": "legs", "wardrobe": "legs" } }
   }
 }
 ```
 
 `checkMethods` (`construction/methods-section.ts`) refuses, each at its path: an unknown family (`methods.<family>`), an
-unknown method (`methods.<family>.allow[<i>]` or `.defaults.<kind>`), a default for a kind the family does not apply to
-or that `allow` leaves out, and an `allow` that drops the family's default for a kind it applies to without the
-business's own default for that kind (`methods.<family>.defaults.<kind>`: "the platform default … is not allowed; choose
-one", the rule collection slots follow), and a default whose method does not apply to the kind
-(`methods.base.defaults.kitchen`: "plinth does not apply to Cabinets"). `resolveMethods` gives `offered(family)`, `defaultFor(family, kind)` and
-`hasBusinessDefault(family, kind)`; the port gives `offeredMethods(family)` and `defaultMethod(family, kind)`.
+unknown method (`methods.<family>.allow[<i>]`, `.declined[<i>]` or `.defaults.<kind>`), a method listed twice, a default
+for a kind the family does not apply to or that `allow` leaves out, and a default whose method does not apply to the kind
+(`methods.base.defaults.kitchen`: "plinth does not apply to Cabinets"). A family, list or default left out is a gap (`profileGaps`). `resolveMethods` gives `offered(family)` and
+`defaultFor(family, kind)`, the business's; the port gives `offeredMethods(family)` and `defaultMethod(family, kind)`.
 
-The stamp writes a family's method only where the business set the default for the piece's kind (`stampMethods`),
+The stamp writes a family's default method for the piece's kind only where it differs from the method the piece reads (`stampMethods`),
 after the collection slots and before the parameters, so a method's own parameters, which apply only while it is the
 piece's (`gateByMethods`), are stamped after it. A piece saves its methods as `construction.methods`; domain code reads
 them with `pieceMethods(design)`. A saved method the registry no longer knows is dropped by the codec and the piece kept.

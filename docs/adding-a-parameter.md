@@ -120,12 +120,29 @@ the business level to separate values that never add anything: `endPanelDefaultT
 is added with no thickness of its own) and `ventGrilleWidth` / `ventGrilleHeight` (the size a grille takes when a person
 switches it on). B57 gives fridge dimensions to appliance models.
 
+## Every profile states it (B91)
+
+A profile states every setting: a business-level entry's limit (`min` and `max`, or `values`) and its default for every
+kind it applies to (with any of the kind's methods). A new entry is therefore a gap in every profile until it is added:
+`npm run profile -- adopt parameters.<key> --all` writes the registries' own choice (the platform range and what each
+kind's new piece starts at) into each profile file, as a reviewed diff; then narrow it where a studio wants another.
+`npm run profile -- gaps` lists what any profile leaves out, and the codec and the directory build refuse it at its path.
+
+The stamp writes a stated default only where the piece would not already read it (D3). That is enough when what a piece
+reads with nothing saved is a number. Where it is a rule of its own, declare it with `unsaved`, one sentence saying what
+the piece reads: the five stock-backed thicknesses (the material's stock), `worktopThickness` (the worktop material),
+`endPanelDefaultThickness` (the unit's carcass board) and the vent grille sizes (no size: auto-sizing stays off). A
+profile may then state the default `"unsaved"`: new pieces save nothing and follow that rule; a stated number on such an
+entry is always written, with its stock role, so a business that changes a material while stating a thickness sees the
+thickness held, and states `"unsaved"` to follow the material instead. `check:architecture` rule 11 (`saved-fields.mjs`)
+asks for `unsaved` on any entry whose saved field is read without its fallback (`savedField(` outside the definition).
+
 ## What follows from the entry
 
 - **The editor field**: `numberField(parameter)` gives the descriptor; the kitchen Size panel loops over the length parameters with a field (`p.field && p.measure === 'length'`), so a new one appears there, in order, with its range and visibility. The board stock rows (`wardrobe-shelf-thickness.ts`) take their fixed unit from the descriptor's `measure`.
 - **How it is shown**: `parameterDisplay(field, unit)`, `toShown` and `fromShown` (`presentation/editor/parameter-display.ts`) show the value in the studio's length unit and read a typed one back, rounded to the platform step; a `stock` value stays whole mm. The domain and the profile keep the parameter's own unit.
 - **The business's form**: its group (`PARAMETER_GROUPS`, in `order`), label and help; parameters keep registry order inside a group.
-- **The business profile** accepts entries with the `business` level automatically. The codec uses `numberField(parameter)` and declines out-of-range values.
+- **The business profile** accepts entries with the `business` level automatically, and requires them in every profile (B91). The codec uses `numberField(parameter)` and declines out-of-range values.
 - **The saved file**: `parameterSchema(parameter)` gives the codec's rule for the value.
 - **The piece's construction**: `pieceConstruction(design)` includes it where `appliesTo` is true.
 - **The command that changes it** asks `ParameterLimits.refusal(key, design, value)` (from its `CatalogPort`'s `limits`, B69) before it assigns, and reports the refusal's message: a value the piece cannot be built with, or one the business's range or list leaves out. Then it calls `assign` for the piece edit, and handles scene validation, reporting and undo. A command never reads `parameterRange` itself (the editor's fields still do until B76).

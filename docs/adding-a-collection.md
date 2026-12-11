@@ -51,6 +51,14 @@ export const HINGES_COLLECTION = defineCollection({
 Every item is presented as `{ id, label, picture?, layer, item }`. `item` is the registry's own object, the same
 reference. `layer` is `platform`, `supplier:<name>` or `own`.
 
+## Every profile states it (B91)
+
+A profile lists every platform item of every collection with an offer in `allow` or `declined`, and states each slot
+default it needs. A new collection or a new item is a gap in every profile until it is added: `npm run profile -- adopt
+collections.<key>.<id> --into <business>` offers it there, `npm run profile -- decline <key> <id> --all` states it
+declined everywhere (nothing is offered differently), and `adopt collections.<key> --all` writes a whole new collection
+as the registries give it. `npm run profile -- gaps` lists what any profile leaves out.
+
 ## The operations
 
 `resolveCollection(collection, choice, { business, lookup?, kinds? })` is pure. It returns the resolved collection or **every
@@ -59,15 +67,15 @@ problem, each with a path** (`allow[2]`, `own[0].colour`, `defaults.fronts.kitch
 
 | Operation | `choice` | Rule |
 |---|---|---|
-| **Allow** | `allow`: ids, globs (`egger-*`) or layers (`layer:platform`, `layer:supplier:egger`) | Absent: every platform item. An entry that matches nothing is a problem (a typo never empties a list). An explicit empty list offers no platform item. |
+| **Allow** and **decline** | `allow` and `declined`: exact ids of the platform's items | Together every platform item, each once (B91): an item in neither is a gap (`collections.hinges: "soft-close" is a new platform item; add it to allow or declined`), so a new platform item is never offered by omission. A glob or a `layer:` is refused: it would offer a new item unasked. An id that matches no item is a problem (a typo never empties a list). An empty `allow` offers no platform item. A collection with no offer (`offer: false`, material families: its items are only pointed at by id) states neither and holds every item. |
 | **Add own** | `own`: values for the collection's own-item fields, each with an `id` | Refused where the collection has no `ownItem`. Each value is checked field by field, then by `check`. Ids follow the code pattern, are unique, and become `b:<business>:<id>`. The business name is a parameter; nothing in `src/` compares it. |
-| **Default** | `defaults[slot][kind]` | The slot must exist, apply to the kind and have an `assign` function. The item must be offered and accepted by the slot. Where the business sets none, the platform default applies, and if the business does not offer it that is a problem (`defaults.fronts.kitchen: the platform default egger-w1100-st9 is not offered; choose one`). A slot with no platform default has none unless the business sets one. |
+| **Default** | `defaults[slot][kind]` | The slot must exist, apply to the kind and have an `assign` function (or be read at creation, `readAtCreation`: the kitchen's `starting` preset). The item must be offered and accepted by the slot (`Doors against a wall: offer an item for this` when nothing offered fits). Every kind whose new piece has an item in the slot (`platformDefault` defined) needs one stated (B91); an `optional` slot only where the business offers an item it accepts. Nothing falls back to the platform's. |
 | **Retire** | `retired`: ids | Each id must be known. A retired item stays known (saved designs keep opening), is not offered, and cannot be a default. Once a version is published, an own item's values are fixed under its id (B71): to change them, retire the old id and add the new values under a new one; `checkRetirement` refuses values changed under the same id. It compares the field values the business wrote (the own entry's `values`), except the asset fields (pictures, textures, swatches), which may change. |
 | **Rename** | `labels`: `{ [id]: name }` | Only for a `renamable` collection, else a problem at `labels` (the profile codec refuses the key as unknown). Each id must be known (`labels.<id>`); each name is checked by `checkField` with `LABEL_FIELD` (plain text, at most 40 characters). The entry's `label` becomes the business's name in `known` and `offered`, so a retired or unoffered item keeps it where it is still shown; `item` stays the registry's own object. |
 
 The result has `known` (every platform and supplier item whatever `allow` says, plus the business's own items),
 `offered` (allowed items plus own items, minus retired: registry order, then own order), `get(id)`, `isKnown`,
-`isOffered` and `defaultFor(slot, kind)`. `hasBusinessDefault(slot, kind)` identifies a default explicitly chosen by the business. Its own structure is frozen, and an own item at its top level only: the platform's items are the registry's objects
+`isOffered` and `defaultFor(slot, kind)`, the default the profile states. Its own structure is frozen, and an own item at its top level only: the platform's items are the registry's objects
 and are left as they are, and an own item may be built from them. Own items are always referred to by their full id (`b:acme:oak`).
 
 ## Slots, and why defaults are per furniture kind
@@ -79,7 +87,8 @@ A slot declares where a default applies. Its fields are `{ key, label, kinds, ac
 - `accepts(item)`: whether an item may fill it (a decor whose `allowedZones` includes the zone).
 - `platformDefault(design)`: the id today's code gives a new piece, **read from a new piece of that kind**
   (`FurnitureModule.newDesign()`), through today's readers (`resolveMaterials`, `resolveFronts`, `resolveHandle`). It is
-  `undefined` where the slot follows another (backing, drawers and backsplash follow the carcass).
+  `undefined` where the slot follows another (backing, drawers and backsplash follow the carcass). Since B91 only the
+  registries' own profile reads it (`registryProfile`): a studio states its own.
 - `assign(design, id)` applies an explicit business default to a fresh piece using the same domain edit as the editor.
   Return the resulting design without changing the input. Leave `assign` absent until the design can store the choice,
   as with the hinge slot until B21. The resolver then refuses a business default at `collections.<key>.defaults.<slot>.<kind>`.

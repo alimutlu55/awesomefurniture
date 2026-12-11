@@ -3,8 +3,16 @@
 These fictional profiles are placeholders until B00 provides real construction sheets as `real-*.json`. When a task
 registers something the plan expects a fixture to exercise, add its values to that fixture.
 
-- `joinery.json` exercises studio branding (name, logo, accent, support email), units and language, different workshop ranges and defaults, a material
-  glob mixed with exact IDs, own plywood oak materials in four stock thicknesses (18 mm, 19 mm, 22 mm fronts and 8 mm backing) with
+Every profile is complete (B91): it states every parameter, collection, feature and method family, and its studio's name,
+length unit, accent and starting room (`null` for none). A new platform item or setting is added to each with
+`npm run profile -- adopt <setting> --into <business>` or `npm run profile -- decline <collection> <id> --all`;
+`npm run profile -- gaps` lists what any profile leaves out. What each fixture resolves to and creates is held by
+`tests/architecture/resolved-catalogs.test.ts` (`tests/fixtures/resolved-catalogs/`). The choices below are what each
+states differently from the registries' own profile; everything else it states as the registries do (`"unsaved"` for a
+thickness or grille size it leaves to the piece's own rule).
+
+- `joinery.json` exercises studio branding (name, logo, accent, support email), units and language, different workshop ranges and defaults, a materials
+  offer of exact IDs (B91: its `egger-h3170-*` glob written out as the two ids it matched, the other 421 declined), own plywood oak materials in four stock thicknesses (18 mm, 19 mm, 22 mm fronts and 8 mm backing) with
   `asset:` textures, entered once as one material with its `thicknesses` (B84: each stock names its old id, `oak`, `oak-19`,
   `oak-22` and `oak-backing`, and gives its own name, description, zones and edge band where it differs), 22 mm kitchen fronts and 18 mm wardrobe fronts stamped from the front material's stock (B13), a 2 mm reveal round kitchen fronts (`frontReveal`, B49; wardrobes keep the platform's 2 mm), a 30 mm worktop overhang (`worktopOverhang`, B52: a drawer unit's worktop is 61 deep and a sink or hob added over it stands at 96 cm), 22 mm end panels and 600 × 80 mm vent grilles (`endPanelDefaultThickness` 22, `ventGrilleWidth` 600 and `ventGrilleHeight` 80 mm, B54: an End/Separator pane added beside a base unit is 2.2 cm, and a grille switched on by typing its width 45 on a fridge unit is 8 cm high), a 500 mm hanging depth for slim hangers (`minHangingDepth` 500–560 mm, B14: a 53 cm hinged wardrobe keeps side-facing rails), 18–25 cm wardrobe drawers and 12–18 cm kitchen cutlery drawers (`drawerMinHeight` 180 and `drawerMaxHeight` 250, `cutleryMinHeight` 120 and `cutleryMaxHeight` 180 mm defaults, B50), wardrobes at most 300 cm wide and 260 cm tall (`wardrobeMaxWidth` 3000 and `wardrobeMaxHeight` 2600 mm defaults, B15), chests of drawers that start 100 cm wide and are held to 120 and TV units that start 55 cm high (`chestPieceDefaultWidth` 1000, `chestPieceMaxWidth` 1200 and `tvUnitPieceDefaultHeight` 550 mm defaults, B53; a sideboard and a shoe cabinet keep their own sizes and the platform's limits), new wardrobes 240 × 240 cm, base units 92 cm high with their contents laid out for it, corner units 90 cm wide and wall units hung at 150 cm (`wardrobeDefaultWidth` 2400, `wardrobeDefaultHeight` 2400, `baseUnitDefaultHeight` 920, `cornerPresetWidth` 900 and `upperUnitElevation` 1500 mm defaults, B51; a lift-up unit keeps its own 80 × 40, a wall shelf its 142 cm), own hinges (`blum-110`, 40 mm cup, 16–22 mm doors; `thick-23`, a thick-door hinge for 23–28 mm doors, offered without a default) and an own handle (`oak-bar`) with pictures,
   per-kind material defaults, retirement, its own names for the Add furniture categories and rooms in French
@@ -50,6 +58,7 @@ registers something the plan expects a fixture to exercise, add its values to th
   board leaves only (`sliding-leaf-builds`, B83: no aluminium frame, so no panel layouts and, with no glass offered, no
   glass swatches); a design saved with an aluminium leaf still opens with it.
 
-B02 resolves slot defaults against every registered kind. Where a fixture removes the platform default from an
-offered list, it supplies the replacement for every affected kind, even when it narrows the furniture kinds.
+B02 resolves slot defaults against every registered kind, and since B91 each profile states them all. Where a fixture
+removes the platform default from an offered list, it states the replacement for every affected kind, even when it
+narrows the furniture kinds.
 The JSON files use the codec's two-space formatting and end immediately after the final brace for byte-for-byte tests.

@@ -28,6 +28,10 @@ or possessions.
      `parameters.test.ts` and `business-profile.test.ts` by itself, since both generate the list.
    - **`formerKeys`**: when a kind is renamed, its old keys, so its height parameters keep answering to the old
      `<old>MinHeight` / `<old>MaxHeight` in business profiles (D10).
+   - **Every profile states it (B91)**: a new kind is a new item of the `fittings` collection and, with a menu, two new
+     height parameters. Each is a gap in every profile until it is added: `npm run profile -- adopt
+     collections.fittings.<key> --into <business>` (or `decline fittings <key> --all`), and `adopt
+     parameters.<key>MinHeight --all` / `<key>MaxHeight`. A new kitchen preset that holds it is added the same way.
    - **`zone`**: colour and label in layout diagrams, with a `ZONE_PRIORITY` level.
    - **`icon`**: a 24 px line icon path.
    - **`kitchen`**: only for a kitchen cabinet fitting: the units it fits in, its Add item score,

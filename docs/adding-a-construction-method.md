@@ -108,10 +108,14 @@ parameter numbers.
 
 ## The business's choice
 
-The profile's `methods` section (see [business-studios.md](business-studios.md#construction-methods)) allows methods
-and sets defaults per kind. The catalog port gives `offeredMethods(family)` and `defaultMethod(family, kind)`; the
-stamp writes a family's method only where the business set the default for that kind, before the parameters, so the
-method's own parameters are stamped after it.
+The profile's `methods` section (see [business-studios.md](business-studios.md#construction-methods)) lists each
+family's methods in `allow` or `declined` and sets a default for every kind the family applies to (B91: every profile
+states them; a new method or family is a gap until it is added, `npm run profile -- adopt methods.<family>.<method>
+--into <business>` or `adopt methods.<family> --all`, and its own parameters with `adopt parameters.<key> --all`). The
+catalog port gives `offeredMethods(family)` and `defaultMethod(family, kind)`; the stamp writes a family's default
+method only where the piece would not already read it (D3), before the parameters, so the method's own parameters are
+stamped after it. `familyDefault` remains what a piece saved before methods existed reads, and the registries' own
+profile's default; it is never a studio's choice.
 
 ## What a method builds
 
