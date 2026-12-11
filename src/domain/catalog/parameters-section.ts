@@ -4,6 +4,7 @@ import type { Parameter, ParameterDesign } from '../construction/parameter-regis
 import { businessParameters, checkParameterChoice, type ParameterChoice } from './business-profile';
 import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from './profile-shape';
 import type { ProfileSectionContext } from './profile-sections';
+import { newDesignOf } from './new-designs';
 
 export type ParameterChoices = Readonly<Record<string, ParameterChoice>>;
 
@@ -72,7 +73,7 @@ function checkEach(choices: ParameterChoices, parameters: readonly Parameter[], 
       if (!problems.length && parameter.boards?.length) {
         for (const [kind, value] of Object.entries(defaults ?? {})) {
           if (typeof value !== 'number') continue;
-          const design = registries.kinds.find(module => module.key === kind)!.newDesign();
+          const design = newDesignOf(registries.kinds.find(module => module.key === kind)!);
           const range = rangeForParameter(parameter, design);
           if (value >= range.min && value <= range.max) continue;
           const { lower, upper } = parameterHardwareLimits(parameter, design);

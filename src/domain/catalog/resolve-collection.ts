@@ -3,10 +3,10 @@ import {
 } from '../construction/field-descriptors';
 import { FURNITURE, type FurnitureModule } from '../furniture/furniture';
 import type { FurnitureKind } from '../furniture/furniture-module';
-import type { EditorDesign } from '../wardrobe/editor-design';
 import { chosenCollections, platformEntries, type Collection, type CollectionEntry, type OwnItemBuildContext, type OwnItemDefinition, type OwnItemExpansion } from './collection-registry';
 import { resolvingItems, type ResolvedLookup } from './resolving-items';
 import { resolveAssetRef } from './resolve-asset';
+import { newDesignOf } from './new-designs';
 
 /**
  * The operations a business has on one collection: **allow** some of the platform's items, **add own** items,
@@ -333,11 +333,7 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
   // Defaults per slot and furniture kind: the business's, else the platform's, which must itself be offered.
   const modules = options.kinds ?? FURNITURE;
   const kinds = modules.map(module => module.key);
-  const newDesigns = new Map<FurnitureKind, EditorDesign>();
-  const newDesign = (kind: FurnitureKind) => {
-    if (!newDesigns.has(kind)) newDesigns.set(kind, modules.find(module => module.key === kind)!.newDesign());
-    return newDesigns.get(kind)!;
-  };
+  const newDesign = (kind: FurnitureKind) => newDesignOf(modules.find(module => module.key === kind)!);
   const items = resolvingItems(options.business, collection.key, { known, offered, get: id => byId.get(id), isKnown: id => byId.has(id) }, options.resolved);
   const chosen = choice.defaults ?? {};
   const businessDefaults: Record<string, Set<string>> = Object.create(null);

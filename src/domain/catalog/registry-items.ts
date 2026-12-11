@@ -2,6 +2,7 @@ import { platformEntries, type CollectionEntry } from './collection-registry';
 import { COLLECTIONS } from './collections';
 import { whileResolving } from './installed-items';
 import type { KnownItems } from './known-items';
+import { withNewDesigns } from './new-designs';
 
 interface RegistryCollection {
   readonly key: string;
@@ -35,8 +36,9 @@ export function registryItems(business: string, collections: readonly RegistryCo
 
 /**
  * Runs a profile check or resolve with the registries' items answering every lookup it reaches (`whileResolving`): the
- * given registries' collections first, then the platform's. Never reads or installs the active catalog (B87).
+ * given registries' collections first, then the platform's, and each kind's new pieces made once (`withNewDesigns`, B91).
+ * Never reads or installs the active catalog (B87).
  */
 export function withRegistryItems<T>(business: string, collections: readonly RegistryCollection[], run: () => T): T {
-  return whileResolving(registryItems(business, [...collections, ...COLLECTIONS]), run);
+  return whileResolving(registryItems(business, [...collections, ...COLLECTIONS]), () => withNewDesigns(run));
 }

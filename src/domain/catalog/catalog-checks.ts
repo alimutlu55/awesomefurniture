@@ -30,6 +30,7 @@ import { toMillimetres } from '../construction/parameter-units';
 import { BOARD_STOCK_ZONES } from '../make/make-construction';
 import type { BoardDecorSKU } from '../materials/decor-types';
 import type { SlidingSystem } from '../wardrobe/sliding-doors';
+import { newDesignOf, newDesignsOf } from './new-designs';
 
 /**
  * Checks across sections, run by `resolveCatalog` once every section has resolved: what one section offers must agree
@@ -67,7 +68,7 @@ function limitsOf(parameters: ResolvedParameters, kind: SizeKind, axis: SizeAxis
 /** The new piece a size kind starts as, and the furniture kind its business defaults are kept under. */
 function newPieceOf(kind: SizeKind, registries: Required<ProfileRegistries>) {
   for (const module of registries.kinds) {
-    const piece = module.newDesigns().find(design => sizeKindOf(design)?.key === kind.key);
+    const piece = newDesignsOf(module).find(design => sizeKindOf(design)?.key === kind.key);
     if (piece) return { piece, furniture: furnitureModule(piece).key };
   }
   return undefined;
@@ -252,7 +253,7 @@ function shapesCanStart(kinds: readonly FurnitureModule[], collections: Resolved
   if (!registered('wardrobe-shapes')) return [];
   const shapes = collections.get('wardrobe-shapes');
   return kinds.filter(module => module.shaped).flatMap(module => {
-    const start = module.newDesign().shape?.template ?? 'regular';
+    const start = newDesignOf(module).shape?.template ?? 'regular';
     return shapes.isOffered(start) ? [] : [{
       path: 'collections.wardrobe-shapes',
       message: `offers ${module.noun}s but not the ${start} shape: a plain ${module.noun}, the first piece of a session and the welcome start ${start}; offer it`,
@@ -316,7 +317,7 @@ export const parameterDefaultsBuildOnMethods: CatalogCheck = ({ parameters, coll
   const known = knownParameters(parameters, registries);
   const variantOf = profileVariantOf(collections);
   return registries.kinds.flatMap(module => {
-    const stamped = methods ? stampMethods(module.newDesign(), methods, module.key) : module.newDesign();
+    const stamped = methods ? stampMethods(newDesignOf(module), methods, module.key) : newDesignOf(module);
     const piece = withDefaultHardware(stamped, collections, module.key, registries);
     return known.list.flatMap(({ key, parameter }) => {
       const value = known.get(key).defaultFor(module.key);

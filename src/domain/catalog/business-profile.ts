@@ -12,6 +12,7 @@ import { checkOwnItem, LABEL_FIELD, type CollectionChoice } from './resolve-coll
 
 import type { ProfileChoices } from './profile-sections';
 import { STUDIO_TEMPLATES, type BuiltInStudioId } from '../studio/studio-templates';
+import { newDesignsOf } from './new-designs';
 
 export const CURRENT_PROFILE_VERSION = 1;
 
@@ -101,7 +102,7 @@ export function checkParameterChoice(
     const module = kinds.find(module => module.key === kind);
     if (!module) problems.push({ path, message: 'is not a kind of furniture' });
     // A method's own parameter applies to a kind when a new piece of it applies with one of the kind's methods (B26).
-    else if (!module.newDesigns().flatMap(piece => withEachMethod(piece, methods)).some(piece => parameter.appliesTo(piece))) {
+    else if (!newDesignsOf(module).flatMap(piece => withEachMethod(piece, methods)).some(piece => parameter.appliesTo(piece))) {
       problems.push({ path, message: 'this parameter does not apply to this kind' });
     }
 
@@ -116,7 +117,7 @@ export function checkParameterChoice(
   // Every piece a new one of the kind can start as (each kitchen unit) is checked; the first left out is named.
   for (const module of limitProblems ? [] : kinds) {
     if (Object.hasOwn(defaults ?? {}, module.key)) continue;
-    const outside = module.newDesigns().filter(piece => parameter.appliesTo(piece))
+    const outside = newDesignsOf(module).filter(piece => parameter.appliesTo(piece))
       .map(piece => parameter.saved(piece) ?? parameter.fallback(piece))
       .find(outsideLimit);
     if (outside !== undefined) {
