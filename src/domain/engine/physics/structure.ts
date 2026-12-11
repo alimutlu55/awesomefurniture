@@ -48,6 +48,10 @@ export interface LoadCheck {
   readonly unit: 'mm' | 'kg' | '%';
   /** The weight involved, kilograms. */
   readonly kg: number;
+  /** The same measure counting only what is certain: the piece's own boards and its appliances, nothing of what is
+   * estimated to be kept in it. Over 1, the part is overloaded however the piece is used. Absent where the load is all
+   * estimate (a rail of clothes, a drawer's contents). */
+  readonly sure?: number | undefined;
   /** A tip-over check: the piece is fixed to the wall (Make's wall brackets), so it stands as long as they are fitted. */
   readonly wallFixed?: boolean | undefined;
 }
@@ -141,12 +145,14 @@ function shelfChecks(make: MakePiece, contents: readonly Content[]): LoadCheck[]
     if (!b || b.name !== 'Shelf' || kg <= 0) continue;
     const decor = decorOf(b, make.piece.design);
     const span = clearSpan(b, make.boards), sag = shelfSag(b, span, on.kept, decor, on.fixed), limit = span * 10 * SAG_LIMIT;
-    out.push({ kind: 'shelf-sag', board, utilisation: sag / limit, measured: sag, limit, unit: 'mm', kg });
+    // What is certain of it: the shelf's own weight and an appliance standing on it.
+    const sure = on.fixed > 0 ? shelfSag(b, span, 0, decor, on.fixed) / limit : undefined;
+    out.push({ kind: 'shelf-sag', board, utilisation: sag / limit, measured: sag, limit, unit: 'mm', kg, sure });
     // A shelf on supports with a rating: its weight and what stands on it, shared by them.
     const pins = make.fittings.filter(f => f.kind === SHELF_PIN_ENTRY.key && f.boards[0] === board).length;
     if (pinKg && pins) {
-      const each = (kg + weightOf(b, decor)) / pins;
-      out.push({ kind: 'support-load', board, utilisation: each / pinKg, measured: each, limit: pinKg, unit: 'kg', kg: kg + weightOf(b, decor) });
+      const own = weightOf(b, decor), each = (kg + own) / pins;
+      out.push({ kind: 'support-load', board, utilisation: each / pinKg, measured: each, limit: pinKg, unit: 'kg', kg: kg + own, sure: (on.fixed + own) / pins / pinKg });
     }
   }
   return out;
@@ -187,7 +193,8 @@ function hingeChecks(make: MakePiece): LoadCheck[] {
   }
   for (const [board, rating] of byDoor) {
     const kg = weightAt(make, board);
-    if (rating > 0 && kg > 0) out.push({ kind: 'hinge-load', board, utilisation: kg / rating, measured: kg, limit: rating, unit: 'kg', kg });
+    // A door's weight is its own: nothing of it is an estimate.
+    if (rating > 0 && kg > 0) out.push({ kind: 'hinge-load', board, utilisation: kg / rating, measured: kg, limit: rating, unit: 'kg', kg, sure: kg / rating });
   }
   return out;
 }
@@ -198,9 +205,11 @@ export interface PieceWeight { readonly kg: number; readonly onTopKg?: number | 
 /** The piece on what it hangs from or stands on: wall hangers, legs, where the product says what it carries. */
 function standingChecks(make: MakePiece, contents: readonly Content[], weight: PieceWeight): LoadCheck[] {
   const out: LoadCheck[] = [], kg = weight.kg + (weight.onTopKg ?? 0) + contents.reduce((s, c) => s + c.kg, 0);
+  // What is certain of it: the piece empty, what stands on it and its appliances.
+  const sureKg = weight.kg + (weight.onTopKg ?? 0) + contents.reduce((s, c) => s + (c.fixed ? c.kg : 0), 0);
   const share = (kind: LoadCheckKind, entry: HardwareEntry) => {
     const n = make.fittings.filter(f => f.kind === entry.key).length, rated = ratedKg(make, entry);
-    if (n && rated) out.push({ kind, utilisation: kg / n / rated, measured: kg / n, limit: rated, unit: 'kg', kg });
+    if (n && rated) out.push({ kind, utilisation: kg / n / rated, measured: kg / n, limit: rated, unit: 'kg', kg, sure: sureKg / n / rated });
   };
   share('hanger-load', CABINET_HANGER_ENTRY);
   share('leg-load', LEG_ENTRY);
