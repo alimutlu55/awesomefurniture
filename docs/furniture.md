@@ -103,6 +103,18 @@ an 80 cm sink beside a 40 cm cupboard.
 Presets name a unit and its contents, and may give their own width and height (`size`): the lift-up wall
 cabinet is 80 × 40 cm and the microwave wall unit 60 × 50 cm, both wall units.
 
+**Laundry presets** (B80). A preset may name its own `category`, a taxonomy leaf; left out, it is filed under the kitchen
+module's (`kitchenPresetCategory` in `kitchen-module.ts`). The laundry presets are filed under Laundry, each one unit (a
+pair side by side is two units): a washer and a dryer under the worktop (the base unit's whole front, 74.4 cm), a washer
+and dryer tower (washer, pull-out basket, dryer: 85 / 33.4 / 85 cm in the 215 cm tall unit), a cleaning cupboard (a 40 cm
+basket under a 163.4 cm cupboard), two laundry baskets sharing a base unit (37.2 cm each), a laundry sink (the sink unit)
+and a laundry wall cupboard. The Cabinets panel shows a preset filed elsewhere under that category's name (Laundry, or a
+business's name for it) after Tall cabinets; the phone cards carry their preset's category, and the Add sheet's tiles add
+the categories of the kitchen presets a business offers, so the Laundry tile shows in the Laundry room.
+
+The pull-out laundry basket goes in kitchen base and tall units as well as wardrobes (`kitchen.inWardrobes`,
+`fitsProduct` in `fittings.ts`); in the kitchen Add item menu it follows the dryer (`kitchen.order`).
+
 **Runs are not stored.** Units side by side on one back line form a run (`kitchenRuns`); each
 run of base units gets one worktop and each run of floor units one plinth (`kitchenSpans`). Moving a
 unit away splits the worktop; pushing it back joins it. The run renderer rebuilds only when a
@@ -178,12 +190,16 @@ The wall and tall units' 30 cm width floor comes from the engine's 25 cm minimum
 - Corner units and worktops that turn a corner are not modelled: each straight run has its own.
 - A washing machine or tumble dryer under the worktop (B33) is fitted in the base unit's carcass, like the dishwasher, so
   its housing is about 74 cm high (86 cm less the 8 cm plinth and two 1.8 cm boards) where a real machine needs
-  82–85 cm. A housing with no carcass, sized by the appliance model, is B57. No preset holds either yet (B80): they are
-  added with Add item.
+  82–85 cm. A housing with no carcass, sized by the appliance model, is B57. The laundry presets (B80) hold them the same
+  way.
 - In a tall unit, a stack whose last fitting reaches its highest can leave a strip lower than any front: Add item's
   washer, pull-out, then dryer leaves 1.4 cm open at the top of a 215 cm unit, since the dryer grows no higher than
   89 cm (`kitchenFitHeight` grows only the fitting being added). Adding the washer, the dryer, then the pull-out closes
   it, and so does a preset sharing the height (B80, `shareHeight`).
+- The pull-out basket's height parameters (`basketMinHeight`, `basketMaxHeight`, B50) apply to wardrobes and storage
+  pieces only, its home: in a kitchen unit it takes its entry's 25–45 cm whatever a business sets (B80). In a kitchen
+  unit the 3D and the front elevation draw a front over it (as over every kitchen fitting), but it has no `front` trait, so
+  Make and the cutting list set out no front board for it.
 
 
 ## Piece presets: storage furniture that is not a wardrobe
@@ -204,8 +220,9 @@ layouts are buildable in every joint system.
 
 What Add furniture offers is filed in one tree, `FURNITURE_CATEGORIES` (`src/domain/furniture/furniture-taxonomy.ts`):
 Furniture › Cabinets and storage › Wardrobes, Chests of drawers, Sideboards and TV units, Shoe cabinets, Kitchen cabinets,
-named as furniture shops name them and mapped to the Google Product Taxonomy where it has the category. Every item points
-at a category by id: a furniture module (`category` in `wardrobe-module.ts`, `kitchen-module.ts`) or a piece preset.
+Laundry, named as furniture shops name them and mapped to the Google Product Taxonomy where it has the category. Every item
+points at a category by id: a furniture module (`category` in `wardrobe-module.ts`, `kitchen-module.ts`), a piece preset,
+or a kitchen preset that names its own (B80: the laundry presets, in the Laundry room).
 Rooms (`ROOMS`) are an attribute of a category, used as a filter, never as categories of their own.
 
 The sheet (`presentation/editor/furniture-catalog.ts`) opens on a room filter and a tile per category that has items,

@@ -35,6 +35,10 @@ or possessions.
      Sizes follow real products, not the editor's convenience. Kitchen fittings draw their own fronts in
      `src/presentation/viewport/kitchen-fitting-renderer.ts` and their card in `kitchen-art.ts`.
      See [furniture](furniture.md).
+     A fitting with a `kitchen` field goes in kitchen units only, unless it says **`inWardrobes: true`**: then it goes in
+     both, and wardrobes stay its home (B80: the pull-out laundry basket). Its wardrobe menu place, card art and height
+     parameters stay the wardrobe's; `kitchen.order` places it in the kitchen Add item menu. Ask
+     `fitsProduct(kind, 'wardrobe' | 'kitchen')`, never whether it has a `kitchen` field.
 2. Run `npm test`. `tests/architecture/fittings.test.ts` checks the new entry everywhere it is
    used: catalogue, planner limits, saved projects, Add item, zone style, icon.
    The golden Add item snapshots also change, because the menu has a new card. Re-record them

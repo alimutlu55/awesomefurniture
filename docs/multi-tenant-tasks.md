@@ -3458,8 +3458,8 @@ share the height.
 - Each new preset gets its `parameter-baseline.json` and `parameter-limits.json` entries (appended).
 
 **Acceptance criteria.**
-- [ ] A laundry room with a stacked tower and a washer under a worktop can be designed from the Add sheet's Laundry tile.
-- [ ] Every platform laundry preset passes `buildability.test.ts`; existing kitchen presets and goldens are unchanged.
+- [x] A laundry room with a stacked tower and a washer under a worktop can be designed from the Add sheet's Laundry tile.
+- [x] Every platform laundry preset passes `buildability.test.ts`; existing kitchen presets and goldens are unchanged.
 
 **Verify.** `buildability.test.ts`, `furniture-taxonomy.test.ts`, `kitchen-registries.test.ts`, `laundry.test.ts`.
 
