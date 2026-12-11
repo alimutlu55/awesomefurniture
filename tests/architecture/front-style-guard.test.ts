@@ -2,15 +2,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { frontStyleIssues, frontStyleKeys } from '../../scripts/architecture/front-styles.mjs';
 import { parseSource } from '../../scripts/architecture/source.mjs';
+import { FRONT_STYLES } from '../../src/domain/wardrobe/front-styles';
+import { FRONT_GEOMETRIES } from '../../src/domain/wardrobe/front-geometries';
 
 /** B20: check:architecture rule 10. A planted style key or a style's number read by name fails outside the registry. */
 const keys = frontStyleKeys();
 const issues = (file: string, text: string) => frontStyleIssues(parseSource(file, text), keys);
 
-test('front style guard · it reads every platform style and geometry key', () => {
-  for (const key of ['slab', 'shaker', 'profiled', 'rail', 'grip', 'grooved', 'slatted', 'louvre', 'framed-infill', 'aluminium-frame', 'raised', 'arched', 'mock-inframe']) {
-    assert.ok(keys.has(key), key);
-  }
+test('front style guard · it reads exactly the platform style and geometry keys', () => {
+  assert.deepEqual([...keys].sort(), [...new Set([...FRONT_STYLES.map(s => s.key), ...FRONT_GEOMETRIES.map(g => g.key)])].sort());
 });
 
 test('front style guard · a planted key or number fails outside the registry', () => {
@@ -19,7 +19,9 @@ test('front style guard · a planted key or number fails outside the registry', 
     "const fronts = { style: 'shaker' };", "if (design.fronts?.style === 'rail') draw();", "withFrontStyle(design, 'profiled');",
     "commands.setLeafStyle('0.0.0', 'slab');", "const preset = { frontStyle: 'shaker' };", "if (style.geometry !== 'slatted') return;",
     "const stile = frontNumber(style.numbers, 'stileMm');", 'const stile = style.numbers.stileMm;', "const recess = style.numbers['recessMm'];",
+    "switch (style.geometry) { case 'shaker': draw(); }", "if (['shaker'].includes(style.key)) draw();",
   ]) assert.equal(issues(file, snippet).length, 1, snippet);
+  assert.equal(issues(file, "if (['shaker', 'rail'].includes(design.fronts.style)) draw();").length, 2, 'each key of a list');
 });
 
 test('front style guard · the registry, the geometries and their drawings may; other uses of the same words are not keys', () => {
@@ -29,6 +31,7 @@ test('front style guard · the registry, the geometries and their drawings may; 
   }
   const file = 'src/domain/wardrobe/fittings.ts';
   for (const snippet of ["if (k === 'rail') hang();", "materials.frontProfile = 'slab';", "const decor = { name: 'Shaker oak' };",
+    "switch (k) { case 'rail': hang(); }", "if (['rail', 'shelf'].includes(k)) hang();",
     'for (const f of g.numbers) check(style.numbers[f.key]);', 'const n = style.numbers;']) {
     assert.deepEqual(issues(file, snippet), [], snippet);
   }

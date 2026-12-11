@@ -50,6 +50,6 @@ test('when · on a multiple choice it holds when any chosen value is listed', ()
   const at = (record: Record<string, unknown>) => checkFieldValues(fields, record, () => false, 'x').map(p => `${p.path}: ${p.message}`);
   assert.deepEqual(at({ finishes: ['oil', 'lacquer'], coats: 2 }), []);
   assert.deepEqual(at({ finishes: ['oil', 'lacquer'] }), ['x.coats: is required']);
-  assert.deepEqual(at({ finishes: ['oil', 'wax'], coats: 2 }), ['x.coats: is not a field of a oil,wax finishes']);
+  assert.deepEqual(at({ finishes: ['oil', 'wax'], coats: 2 }), ['x.coats: is not a field of an oil or wax finishes']);
   assert.deepEqual(at({ finishes: ['oil'] }), []);
 });

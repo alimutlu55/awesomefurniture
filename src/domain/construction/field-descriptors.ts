@@ -178,7 +178,9 @@ export function checkFieldValues(fields: readonly FieldDescriptor[], record: Rea
     // On a multiple choice, the condition holds when any chosen value is one of `values`.
     const holds = !when || (Array.isArray(other) ? other.some(value => when.values.includes(value as string)) : when.values.includes(other as string));
     if (holds) return checkField(field, record[field.key], lookup, path);
-    return record[field.key] === undefined ? [] : [{ path, message: `is not a field of a ${String(record[when.key])} ${when.key}` }];
+    if (record[field.key] === undefined) return [];
+    const chosen = Array.isArray(other) ? other.join(' or ') : String(other);
+    return [{ path, message: `is not a field of ${/^[aeiou]/i.test(chosen) ? 'an' : 'a'} ${chosen} ${when.key}` }];
   });
 }
 

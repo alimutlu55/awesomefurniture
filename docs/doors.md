@@ -136,9 +136,11 @@ their unit (`…Mm`, `…Deg`); a field two geometries share (`frameMm`, `recess
   inset, the rest take all, in `FRONT_OVERLAYS` order; an own style may narrow its geometry's with `overlays`.
 - **The division rule**: `divideRun(lengthMm, { widthMm, gapMm, remainder, rhythm, offsetMm })` shares a run of grooves,
   slats or louvre slats in whole millimetres (`shareMillimetres`): as many as fit, the millimetres left over split between
-  the two ends (`ends`), put into the middle element (`centre`) or all at the start (`start`). With the `row` rhythm the
-  elements sit on one grid from the piece's left edge, so neighbouring doors line up (the 3D view passes where a hinged
-  leaf starts; a kitchen or drawer front is measured on itself).
+  the two ends (`ends`), put into the middle element (`centre`) or all at the start (`start`); the run and a row's offset
+  are first taken to whole millimetres. With the `row` rhythm the elements sit on one grid from the piece's left edge, so
+  neighbouring fronts line up: every front drawn in a style is given where it starts from the piece's left edge (hinged
+  leaves, kitchen fronts, drawer fronts, sliding board leaves). A front that starts at a fractional millimetre (a kitchen
+  door half a 3 mm reveal in) keeps the grid to within half a millimetre.
 - **3D** (`viewport/front-style-geometry.ts`, `FRONT_BUILDERS`, one builder per geometry in `front-*-3d.ts`): each leaf
   is one merged geometry per material (its face, an aluminium frame's metal, its infill), repeated elements merged, and
   its detail drawn as shadow lines with the reveal line. Kitchen fronts, drawer fronts on show and sliding board leaves
@@ -175,7 +177,7 @@ catalog `business-front-styles-joinery.test.ts` and `business-door-style-picker-
 - A drag is read on the piece's front plane: turned far to one side, the spaces under the finger are where the front
   would be, not the sides.
 - A door joined across two bays takes its hinge choice (the zero-protrusion hinge beside drawers) from its first bay.
-- Front styles: the fit rule knows a leaf's size and outline only; a row rhythm is measured from the piece's left edge on
-  hinged leaves only (kitchen and drawer fronts are measured on themselves); grooved, slatted, louvre and arched fronts
-  need a straight-topped leaf (a sloped one is its fallback). Platform limits on style numbers are wide until sourced.
-  Integrated appliance fronts already differ between 3D (a handle drawn) and Make (none drilled) as slabs.
+- Front styles: the fit rule knows a leaf's size and outline only; grooved, slatted, louvre and arched fronts need a
+  straight-topped leaf (a sloped one is its fallback); a row rhythm keeps its grid to within half a millimetre on a front
+  that starts at a fractional millimetre. Platform limits on style numbers are wide until sourced. A tall kitchen
+  cupboard Make cuts as two stacked doors is drawn in 3D as one door (a door layout difference, not a style's).

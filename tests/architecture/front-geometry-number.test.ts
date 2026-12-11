@@ -45,7 +45,14 @@ test('a test-only geometry number reaches the own-item fields, their check, the 
   const seen: string[] = [], geometryLabel = slatted.label, builder = FRONT_BUILDERS.slatted, parts = builder.parts;
   (slatted as { label: FrontGeometryDef['label'] }).label = n => { seen.push(`label ${n['testNibMm']}`); return geometryLabel(n); };
   builder.parts = (outline, t, n, at) => { seen.push(`3D ${n['testNibMm']}`); return parts(outline, t, n, at); };
-  assert.equal(styleLabel(style), 'Nibbed slats 30/10');
-  assert.ok(styledFront([{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 80 }, { x: 0, y: 80 }], 1.8, style)?.face);
-  assert.deepEqual(seen, ['label 4', '3D 4']);
+  try {
+    assert.equal(styleLabel(style), 'Nibbed slats 30/10');
+    assert.ok(styledFront([{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 80 }, { x: 0, y: 80 }], 1.8, style)?.face);
+    assert.deepEqual(seen, ['label 4', '3D 4']);
+  } finally {
+    // Put the registry back, so a test added to this file later runs against the geometries as they are.
+    (slatted as { label: FrontGeometryDef['label'] }).label = geometryLabel;
+    builder.parts = parts;
+    (slatted.numbers as FrontNumberField[]).splice((slatted.numbers as FrontNumberField[]).indexOf(NIB), 1);
+  }
 });

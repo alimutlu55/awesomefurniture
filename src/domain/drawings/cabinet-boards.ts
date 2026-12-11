@@ -220,7 +220,8 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
           if (sp.left > 0) out.push(board('Hinge spacer', 'carcass', 'partition', { x0: bayL + pos.off, x1: bayL + pos.off + sp.left, y0: front.y0, y1: front.y1, z0: deck.z0, z1: front.z0 }, 'L1', 'y'));
           if (sp.right > 0) out.push(board('Hinge spacer', 'carcass', 'partition', { x0: bayL + pos.off + pos.w - sp.right, x1: bayL + pos.off + pos.w, y0: front.y0, y1: front.y1, z0: deck.z0, z1: front.z0 }, 'L1', 'y'));
           const extent = { x0: bayL + pos.off + sp.left + innerFit.side, x1: bayL + pos.off + pos.w - sp.right - innerFit.side, y0: front.y0, y1: front.y1, z0: front.z0, z1: front.z1 };
-          const decorId = it.f ? defaultMaterials(it.f).frontDecorId : undefined, behind = innerFrontBehindDoor(design, it);
+          // Its decor as the 3D view draws its face: the drawer's own (the Finish panel's), else its legacy finish's front decor.
+          const decorId = it.decor ?? (it.f ? defaultMaterials(it.f).frontDecorId : undefined), behind = innerFrontBehindDoor(design, it);
           // A drawer's front on show is made in the piece's style (made-fronts.ts); behind doors it is a plain board.
           const style = behind ? {} : frontStyleMark(design, { ...extent, decorId });
           out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', 'y', { kind: it.k, ...(decorId ? { decorId } : {}),
