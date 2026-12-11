@@ -10,7 +10,7 @@ import { catalogPort, type CatalogPort } from '../../src/domain/catalog/catalog-
 import { platformCatalog, studioOf } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog, type Catalog } from '../../src/domain/catalog/resolve-catalog';
 import { deserializeBusinessProfile, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { createEditorModel } from '../../src/application/projects/editor-model';
+import { createEditorModel, untouchedStart } from '../../src/application/projects/editor-model';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { projectToScene, sceneToProject, startingScene } from '../../src/application/projects/editor-mapper';
 import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
@@ -84,12 +84,17 @@ for (const preset of DRESSINGS) test(`dressings · ${preset.name} opens furnishe
   }
 });
 
-test('minimal: a session with nothing in it starts in the walk-in, its first piece against wall 1; a dressing unit is a second piece in the room', () => {
-  const minimal = catalogOf('minimal'), port = catalogPort(minimal);
+test('minimal: a session with nothing in it starts in the walk-in, its first offered dressing against wall 1; a dressing unit is a second piece in the room', () => {
+  const minimal = catalogOf('minimal'), port = catalogPort(minimal), offer = furnitureOffer(port);
   assert.equal(studioOf(minimal).startingRoom, 'walk-in');
+  // It offers no Wardrobes category: the first piece is the first storage piece it offers, in offer order.
+  assert.ok(!offer.categories.some(category => category.id === 'wardrobe'));
+  assert.equal(offer.firstPreset?.id, offer.storagePresets[0]!.id);
+  assert.equal(offer.firstPreset?.id, 'dressing-hanging');
   const scene = freshSession(minimal);
   assert.equal(scene.studio?.template, 'walk-in');
-  assert.equal(scene.wardrobes.length, 1);
+  assert.deepEqual(scene.wardrobes.map(piece => [piece.name, piece.state.piecePreset]), [['Hanging unit 1', 'dressing-hanging']]);
+  assert.ok(scene.wardrobes[0]!.state.secs.flat().length > 0, 'opened furnished');
   assert.deepEqual(againstWallOne(scene), [scene.wardrobes[0]!.id], 'the first piece stands against the wardrobe wall');
   const added = createSceneCommands(() => scene, { catalog: port }).addCabinet(false, 'regular', undefined, presetChoice('dressing-hanging'));
   assert.ok(added, 'added');
@@ -104,6 +109,8 @@ test('the platform, joinery and kitchen-studio start a session as before: a ward
   for (const catalog of [platform, catalogOf('joinery'), catalogOf('kitchen-studio')]) {
     const port = catalogPort(catalog), name = studioOf(catalog).name;
     assert.equal(studioOf(catalog).startingRoom, undefined, name);
+    assert.equal(furnitureOffer(port).firstPreset, undefined, `${name}: the first piece is its first kind's own`);
+    assert.equal(untouchedStart(port, studioOf(catalog).startingRoom), undefined, name);
     // The editor's own path: an empty project is today's empty bedroom, and a session given no scene makes its first piece.
     assert.deepEqual(projectToScene(emptyProject(), studioOf(catalog).startingRoom), startingScene(), name);
     assert.deepEqual(createEditorModel(port, undefined, undefined, furnitureOffer(port).firstKind, studioOf(catalog).startingRoom).scene,
@@ -153,6 +160,24 @@ test('the fresh checks: an untouched walk-in start is no design work, a resized 
   const studio = createStudio('walk-in'), resized = setInsideLength(studio, studio.walls[0]!.id, 260);
   assert.ok(resized);
   assert.equal(hasDesignWork({ ...untouched, studio: resized }, 'walk-in'), true);
+});
+
+test('the fresh checks: the session\'s own untouched start is no design work; moving its piece or adding one is', () => {
+  const minimal = catalogOf('minimal'), port = catalogPort(minimal), start = untouchedStart(port, 'walk-in');
+  assert.ok(start);
+  const draft = emptyProject(), scene = freshSession(minimal);
+  assert.equal(hasDesignWork(sceneToProject(draft, scene), 'walk-in', start), false);
+  // Under another project's id (the ids a saved design is given), it is still nothing yet.
+  assert.equal(hasDesignWork(sceneToProject(createProject('other-id', 'Untitled design'), scene), 'walk-in', start), false);
+  const moved = structuredClone(scene);
+  moved.wardrobes[0]!.x += 5;
+  assert.equal(hasDesignWork(sceneToProject(draft, moved), 'walk-in', start), true, 'moved');
+  const added = structuredClone(scene);
+  assert.ok(createSceneCommands(() => added, { catalog: port }).addCabinet(false, 'regular', undefined, presetChoice('dressing-shoes')));
+  assert.equal(hasDesignWork(sceneToProject(draft, added), 'walk-in', start), true, 'a second piece');
+  const emptied = structuredClone(scene);
+  emptied.wardrobes[0]!.state.secs[0] = [];
+  assert.equal(hasDesignWork(sceneToProject(draft, emptied), 'walk-in', start), true, 'its fittings taken out');
 });
 
 test('a profile whose starting room is not a built-in room is refused at studio.startingRoom', () => {

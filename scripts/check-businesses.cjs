@@ -235,7 +235,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
       await context.close();
     }
 
-    // 5. Minimal Dressing (B81): the session starts in the walk-in with one piece; a dressing unit from the Dressings tile;
+    // 5. Minimal Dressing (B81): the session starts in the walk-in with a hanging unit; a second from the Dressings tile;
     //    Make is ON for clients, verify Make's estimate card is ABSENT
     if (runs('minimal')) {
       const context = await browser.newContext({ viewport: { width: 1365, height: 844 }, reducedMotion: 'reduce' });
@@ -251,7 +251,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
         const scene = window.__furnidrawEditor.scene();
         return { template: scene.studio?.template, pieces: scene.wardrobes.map(w => w.state.piecePreset ?? null) };
       });
-      assert.deepEqual(await room(), { template: 'walk-in', pieces: [null] }, 'minimal starts in the walk-in with one piece');
+      assert.deepEqual(await room(), { template: 'walk-in', pieces: ['dressing-hanging'] }, 'minimal starts in the walk-in with its first dressing');
       await page.locator('[data-editor-id="add-furniture-btn"]').first().click(T);
       await page.locator('[data-editor-id="pop2"].show').waitFor(T);
       const dressings = page.locator('[data-fc-category="dressings"]').first();
@@ -260,7 +260,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
       await dressings.click(T);
       await page.locator('[data-add-piece="dressing-hanging"]:visible').first().click(T);
       await page.waitForFunction(() => window.__furnidrawEditor.scene().wardrobes.length === 2, null, T);
-      assert.deepEqual(await room(), { template: 'walk-in', pieces: [null, 'dressing-hanging'] }, 'the hanging unit is a second piece in the room');
+      assert.deepEqual(await room(), { template: 'walk-in', pieces: ['dressing-hanging', 'dressing-hanging'] }, 'a second dressing in the room');
       await page.waitForTimeout(500);
       if (shots) await page.screenshot({ path: path.join(shots, 'minimal-0-walk-in.png') });
       // Open Make from toolbar/more menu, then open Parts panel
