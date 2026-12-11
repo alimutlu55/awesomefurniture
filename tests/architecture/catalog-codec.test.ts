@@ -25,6 +25,7 @@ import {
 import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { parameterDesigns } from '../fixtures/parameter-designs';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { ownMaterialStock } from './own-material-stock';
 const platformPort = catalogPort(platformCatalog());
 
 function materialsWithOwnItem(): AnyCollection {
@@ -382,8 +383,7 @@ test('checkRetirement · dropping a previously offered item without retiring it 
 // ----- B71: an item's values are fixed under its id. ------------------------------------------------------------------
 
 const JOINERY_PROFILE = JSON.parse(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8')) as BusinessProfile;
-const JOINERY_OAK = (JOINERY_PROFILE.collections!['materials']!.own as readonly Record<string, unknown>[])
-  .find(item => item['id'] === 'oak')!;
+const JOINERY_OAK = ownMaterialStock(JOINERY_PROFILE.collections!['materials']!.own as readonly Record<string, unknown>[], 'oak');
 const OWN_HINGE = {
   id: 'h-110', name: 'Atelier 110°', code: 'ADB-H110', supplier: 'Atelier du Bois', picture: 'asset:hardware/hinge-110.webp', role: 'standard',
   angleDeg: 110, loadKg: 5, softClose: 'yes', cupDiameterMm: 35, cupDepthMm: 13, cupRimMm: 5, boardMinMm: 16, boardMaxMm: 22,

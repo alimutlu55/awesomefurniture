@@ -7,6 +7,7 @@ import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-c
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { ownMaterialStock } from './own-material-stock';
 const installedPort = () => catalogPort(activeCatalog());
 
 /**
@@ -16,7 +17,7 @@ const installedPort = () => catalogPort(activeCatalog());
  */
 const joinery = JSON.parse(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const own = joinery.collections.materials.own as { id: string; name: string; code: string }[];
-const oak = own.find(m => m.id === 'oak')!;
+const oak = ownMaterialStock(own, 'oak');
 const oak30 = { ...oak, id: 'oak-30', name: 'Atelier Oiled Oak 30mm', thicknessMm: 30, zones: ['carcass'] };
 const beech30 = { ...oak, id: 'beech-30', name: 'Atelier Beech 30mm', code: 'ADB-BEE', thicknessMm: 30, zones: ['carcass'] };
 const profile = deserializeBusinessProfile(JSON.stringify({
