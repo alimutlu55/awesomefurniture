@@ -348,7 +348,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B66 | The public app is a configured studio: FurniDraw's studio is its profile | 6 | B35, B45, B70, B78, B79 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B88 | What tells FurniDraw from a business is its features | 6 | B66 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B86 | FurniDraw is a directory entry | 6 | B66, B88 | L | Done (in `feature/business-studios`, 2026-12-11) |
-| B89 | Every host is served from its entry | 6 | B86 | L | In progress (worker `session_01AfDXVkjEPq8sWMizRTVgD9`) |
+| B89 | Every host is served from its entry | 6 | B86 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B87 | No catalog fallback | 6 | B66, B90 | L | — |
 | B37 | Database: businesses and each design's business | 6 | B35 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B90 | The server enforces features and reads the business's catalog | 6 | B89 | L | — |
@@ -4184,7 +4184,7 @@ is gone. Tests: `page-entry-install.test.ts` (fails closed; installs from the bu
 **Verify.** `business-host.test.ts`, `business-directory-build.test.ts`, `business-worker.test.ts`,
 `cloudflare-production.test.ts`, the SEO and business-build checks.
 
-**As built** (2026-12-11, worker `session_01AfDXVkjEPq8sWMizRTVgD9`):
+**As built** (2026-12-11, PR #106, `760d375b9efd1b10fcb31ee9487f5579c82b6883`, 2 review rounds):
 - **Directory.** A record may list `hosts`; furnidraw's lists `furnidraw.com` and `www.furnidraw.com`, and
   `businesses/directory.json` holds the `development` mapping (localhost, 127.0.0.1, `[::1]`, `.workers.dev`, to
   furnidraw). `recordHosts` and `directoryHosts` (`scripts/business-directory.ts`) refuse a bad host name, a host twice
@@ -4396,6 +4396,8 @@ business host). Split (decided by the owner for the First customer milestone, 20
 - The directory returns the business's `agreement` with its profile; it reaches `installCatalog` as
   `CatalogSource.agreement` (B45). Operators may agree `credits`, `account` and `sharing` once their routes enforce
   business isolation. Resolve and cache the published profile and its page branding by business and revision.
+- When `pilot` goes, give the build another way to know the fixtures directory: B89's `directoryHosts` refuses `hosts`
+  on a pilot record and a `development` mapping in a directory that holds one (noted by the orchestrator, 2026-12-11).
 
 **Acceptance criteria.**
 - [ ] A newly published profile is served within 60 seconds with no deploy.

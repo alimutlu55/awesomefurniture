@@ -50,7 +50,12 @@ Read first, in this order:
 Check each line against the base after B89 merges. B89 changes `worker.ts`, the directory port and the host rule.
 
 - **Routing.**
-  - `worker.ts:102-131` (before B89) calls `handleApi(request, env, { waitUntil })` on platform hosts only.
+  - `worker.ts:102-131` (before B89) called `handleApi(request, env, { waitUntil })` on platform hosts only. Since B89
+    (checked by the orchestrator against B89's as-built), `serveEntry(request, env, entry, waitUntil)` in `worker.ts`
+    calls it for every entry whose `entryRoute` (`infrastructure/business/entry-serving.ts`) gives `api: true` (the
+    entry agrees `account`), with the entry in hand. The directory remembers the index and each profile once read well
+    (`file-business-directory.ts`, `remembered`), one directory per ASSETS binding. In dev, the middleware sends
+    `/api/*` to `next()` when `route.api`, after `resolveDevBusinessHost` has found the entry.
   - `api-router.ts:19-37`:
     - `/api/account/*` → `handleAccount` (only `/api/account/merge`, `account-http.ts:67`);
     - `/api/analytics` → `handleAnalytics`;

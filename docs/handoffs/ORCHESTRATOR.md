@@ -191,7 +191,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83, B48, B28, B85, B32, B66, B88, B86 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83, B48, B28, B85, B32, B66, B88, B86, B89 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -604,17 +604,17 @@ the owner in one line.
   every feature, no assets); one `marketingSiteHolder` rule (one holder, active) for the build and the page stamp; every
   page the build and the dev server make carries its `#fd-business`; `editor.ts` and `main.ts` install from the page
   only ("This page has no studio entry."); scripts and tests read it through `siteEntry()`; `src/app/furnidraw.ts` gone.
-- **B89 handoff written** (2026-12-11, traced before B86 at `bf7ff8f1`): a record's own `hosts` (served on them only,
-  never on a label; the `furnidraw` label reservation goes), one `development` mapping in `businesses/directory.json`,
-  `hostEntry(host, table, baseDomain)` from the index for every host, one serving path by the entry's agreement
-  (`account`: `/api/*` and `report-uri`; `marketing-site`: the built pages), the site's origin from its entry, a `main`
-  build without a `marketing-site` entry with hosts fails, the guard refuses `kind === 'platform'`, `PLATFORM_HOSTS` and
-  fixed host lists. Start it when B86 is merged; check its trace against B86's as-built first.
+- **B89 merged** (2026-12-11, `760d375b9efd1b10fcb31ee9487f5579c82b6883`, PR #106, 2 review rounds): records list their own `hosts` (furnidraw:
+  `furnidraw.com`, `www`), one `development` mapping in `businesses/directory.json`, `hostEntry` from the index for every
+  host, one serving rule by agreement (`entryRoute`, `infrastructure/business/entry-serving.ts`) for the Worker and the
+  dev server, the site origin from `siteEntry().origin`, a `main` build fails without a marketing-site entry with hosts,
+  the guard's `hostRuleIssues`. Round 1: a failed read was remembered for the isolate's life; now only a good read is.
+  B61 notes the fixtures marker `directoryHosts` reads from `pilot`.
 - **B90 split from B38, and the B90 and B38 handoffs written** (2026-12-11): B90 is the server (the entry's catalog
   resolved per isolate and passed to `handleApi`, each endpoint's feature checked with 403, the webhook and CSP report
   unowned, the image chain on the request's `knownItems`, analytics rows with `business_id`). B38 is the designs (saved,
   listed and loaded with the business, drafts stay per origin, `shared_session_elsewhere` for the other-studio message,
   then the pilot limits lifted for `sharing`, `account` and `analytics`; `pilot` stays for `credits` until B61). They run
   side by side after B89; B38 merges after B90. B87 now depends on B90.
-- **Next, in the Order of work:** B89 (in progress), then B90 and B38 side by side (B38 merges after B90), then B87.
+- **Next, in the Order of work:** B90 and B38 side by side (B38 merges after B90), then B87.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
