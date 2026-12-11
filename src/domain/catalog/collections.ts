@@ -1,6 +1,5 @@
 import { collectionRegistry } from './collection-registry';
-import { ACCESSORY_FINISHES_COLLECTION, HANDLE_FINISHES_COLLECTION, MATERIALS } from '../materials/material-collections';
-import { MATERIAL_FAMILIES_COLLECTION } from '../materials/material-collections';
+import { ACCESSORY_FINISHES_COLLECTION, HANDLE_FINISHES_COLLECTION, MATERIAL_FAMILIES_COLLECTION, MATERIALS } from '../materials/material-collections';
 import {
   FITTINGS_COLLECTION, FRONT_OVERLAYS_COLLECTION, FRONT_STYLES_COLLECTION, HANDLES_COLLECTION, HINGES_COLLECTION, SLIDING_SYSTEMS_COLLECTION,
 } from '../wardrobe/front-collections';
