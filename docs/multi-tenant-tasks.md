@@ -345,7 +345,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B81 | Dressings: the category, presets and the walk-in start | 5 | B23, B24, B74 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | Done (in `feature/business-studios`, 2026-12-08). Live pilot setup pending. |
 | B36 | ~~Studio opens as the business~~ | 6 | — | — | Merged into B35 |
-| B66 | The public app is a configured studio: FurniDraw's studio is its profile | 6 | B35, B45, B70, B78, B79 | M | Handoff ready |
+| B66 | The public app is a configured studio: FurniDraw's studio is its profile | 6 | B35, B45, B70, B78, B79 | M | In progress (worker `session_01AfDXVkkUKAvNVyaJJRinyg`) |
 | B86 | FurniDraw is served from the directory | 6 | B66 | L | — |
 | B87 | No catalog fallback | 6 | B66 | M | — |
 | B37 | Database: businesses and each design's business | 6 | B35 | M | Done (in `feature/business-studios`, 2026-12-10) |
