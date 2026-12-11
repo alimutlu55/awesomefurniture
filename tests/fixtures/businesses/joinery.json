@@ -430,7 +430,9 @@
           "code": "SK120",
           "supplier": "Joinery stock",
           "boardMinMm": 18,
-          "boardMaxMm": 22
+          "boardMaxMm": 22,
+          "heightMinMm": 100,
+          "heightMaxMm": 150
         }
       ],
       "defaults": {

@@ -18,7 +18,7 @@ exactly as before.
 | `src/domain/construction/method-registry.ts` | `defineMethodFamily`, `defineMethod`, `methodRegistry` (the lookups), `familyDefault`. No entries. |
 | `src/domain/construction/methods.ts` | `METHODS`, the platform's registry: the base family. |
 | `src/domain/construction/base-methods.ts` | The base family (B28): `plinth` and `legs`, `PLINTH_FRAME_MIN_CM`. |
-| `src/domain/construction/piece-methods.ts` | `pieceMethods(design)`: the piece's method in each family that applies to its kind. `withMethod`, `withEachMethod`, `builtMethods`, `methodHardware`, `methodLimits`, `methodLimitFor`, `methodDeclares`. |
+| `src/domain/construction/piece-methods.ts` | `pieceMethods(design)`: the piece's method in each family that applies to its kind. `withMethod`, `withEachMethod`, `builtMethods`, `methodHardware`, `methodLimits`, `methodLimitsFor`, `methodDeclares`. |
 | `src/domain/make/method-parts.ts` | `METHOD_PARTS` (parts key → builder: where the sides start, boards, Make fittings), `pieceSidesFrom`, `pieceMethodBoards`, `pieceMethodFittings`. |
 | `src/domain/construction/method-parameters.ts` | `gateByMethods(parameters)`: a method's own parameters apply only while it is the piece's. |
 | `src/domain/construction/methods-section.ts` | The profile's `methods` section: `checkMethods`, `resolveMethods`, `stampMethods`. |
@@ -50,7 +50,9 @@ export const BASE_METHODS = [
     appliesTo: module => !module.sharedPlinth,
     limits: { plinthHeight: { kind: 'range', min: PLINTH_FRAME_MIN_CM, max: Infinity, step: .1 } } }),
   defineMethod({ family: 'base', key: 'legs', label: 'Adjustable legs', model3d: 'legs', parts: 'legs',
-    parameters: ['plinthSetback'], hardware: ['leg', 'plinthClip'] }),
+    parameters: ['plinthSetback'], hardware: ['leg', 'plinthClip'],
+    // B85: the piece's leg limits the plinth to its height range, when the leg gives one.
+    hardwareLimits: { plinthHeight: 'leg' } }),
 ];
 
 // methods.ts
@@ -78,11 +80,19 @@ The three fields B28 added, for every later family:
   of them. A business may set a default for it for a kind when a new piece of that kind applies with one of its methods.
 - `hardware` names keys in `HARDWARE`; `limits` are parameter limits (`ParameterLimit`). Both are wired once for every
   family (B28): `methodHardware(design)` joins the piece's hardware (`pieceHardwareLimits`, so board limits and Make's
-  buy list follow), and `rangeForParameter` narrows a piece's range by its method's limit on that key (a range's ends, a
-  list's lowest and highest), after the entry's rule and before the hardware, naming the method by its label in
-  `limitedBy`. A parameter's `off` (`plinthHeight`: 0) stays buildable whatever the method says; `refusal` checks it
-  against the business's own limit. A business default its default methods cannot build is refused by
-  `parameterDefaultsBuildOnMethods` (`catalog-checks.ts`).
+  buy list follow), and `rangeForParameter` narrows a piece's range by each of its methods' limits on that key in turn
+  (`methodLimitsFor`: a range's ends, a list's lowest and highest), after the entry's rule and before the hardware's board
+  thickness, naming each end by the entry that set it in `limitedBy` (a method by its label). A parameter's `off`
+  (`plinthHeight`: 0) stays buildable whatever the method says; `refusal` checks it against the business's own limit. A
+  business default its default methods cannot build is refused by `parameterDefaultsBuildOnMethods` (`catalog-checks.ts`).
+- `hardwareLimits` (B85) names the hardware whose height limits a parameter: parameter key → a key in the method's own
+  `hardware` (`defineMethod` refuses any other). While the method is the piece's and the piece builds its family, the
+  piece's variant of that hardware (`pieceVariant`) limits the parameter to the variant's `heightMm`, in the parameter's
+  unit, named by the variant (`Sockel 120`); a variant with no `heightMm`, as every platform variant, limits nothing.
+  `methodLimitsFor(design, parameter, registry, variantOf)` lists, in family order, each method's own limit and then its
+  hardware's height; `rangeForParameter` and the profile check read that one list. The profile check gives the piece the
+  business's default variant of each hardware its methods fit and looks it up in the profile being checked
+  (`variantOf`), never in the installed catalog.
 - `model3d` names a key in `METHOD_MODELS`.
 
 ## A piece's methods

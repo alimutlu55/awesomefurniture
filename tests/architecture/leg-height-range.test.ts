@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { useInstalledItems } from '../../src/domain/catalog/installed-items';
+import { knownItems } from '../../src/domain/catalog/known-items';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/domain/construction/method-registry';
 import { METHODS } from '../../src/domain/construction/methods';
 import { rangeForParameter } from '../../src/domain/construction/parameter-limits';
@@ -130,4 +135,18 @@ test('the profile check · a business default its default leg cannot reach is re
     [['parameters.plinthHeight.defaults.kitchen', '9 cm cannot be built on Tall leg (10–15 cm; 0 for none)']]);
   for (const ok of [{ wardrobe: 0 }, { wardrobe: 10 }, { wardrobe: 15, kitchen: 12 }]) assert.deepEqual(problems(profile(ok)), [], JSON.stringify(ok));
   assert.deepEqual(problems(profile({ wardrobe: 16 }, { own: [leg] })), [], 'a leg with no range limits nothing');
+});
+
+test('the profile check · joinery with the platform catalog installed: its Sockel 120 is read from the profile itself', () => {
+  // The platform catalog installed, as in the public app: it knows no Sockel 120.
+  useInstalledItems(knownItems(platformCatalog()));
+  const joinery = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
+  const check = (parameters: object) => {
+    const result = resolveCatalog({ ...joinery, parameters: { ...joinery.parameters, ...parameters } } as never, { business: 'joinery', assets: '/businesses/joinery/' });
+    return result.ok ? [] : result.problems.map(problem => [problem.path, problem.message]);
+  };
+  assert.deepEqual(check({}), [], 'joinery as it is: its 12 cm default stands on Sockel 120');
+  const plinth = (joinery.parameters as Record<string, object>)['plinthHeight']!;
+  assert.deepEqual(check({ plinthHeight: { ...plinth, defaults: { wardrobe: 16, kitchen: 12 } } }),
+    [['parameters.plinthHeight.defaults.wardrobe', '16 cm cannot be built on Sockel 120 (10–15 cm; 0 for none)']]);
 });

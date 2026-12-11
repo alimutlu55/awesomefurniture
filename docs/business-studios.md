@@ -917,6 +917,23 @@ and 5–30 cm and refuses 3 cm ("Choose 5–30 cm here: anything else cannot be 
 There is no per-piece base picker in the editor yet: a business sets the base per kind and the stamp writes it. The
 `joinery` fixture puts its wardrobes on its own Sockel 120 legs (`methods.base.defaults.wardrobe: "legs"`).
 
+### An own leg's height
+
+An adjustable leg winds only between its lowest and highest height. A business's own leg (the `legs` collection) may give
+them, `heightMinMm` and `heightMaxMm` (20–400 mm, both or neither, the lowest first), built into the variant's `heightMm`
+(B85). The `legs` method names the leg as the hardware that limits the plinth (`hardwareLimits: { plinthHeight: 'leg' }`),
+so on a piece that stands on that leg `plinthHeight` is limited to the range, named by the leg, in the same
+`rangeForParameter` step as the method's own limits (`methodLimitsFor`). The platform leg gives no range, so the public app
+keeps its ranges, and an own leg with none changes nothing. `off` (0, no plinth) is never refused by a leg; whether a
+business offers it is its own limit's.
+
+`joinery`'s Sockel 120 is 100–150 mm. A joinery base unit or wardrobe, stamped on it, takes 10–15 cm: 9 or 16 is refused
+with "Choose 10–15 cm here: anything else cannot be built with Sockel 120.", and the kitchen plinth field offers 10–15 cm
+(joinery's own 10–16 cm is wider). The profile check stamps the business's default leg for each kind and looks it up in
+the profile itself, so a default of 16 cm for wardrobes is refused at `parameters.plinthHeight.defaults.wardrobe`: "16 cm
+cannot be built on Sockel 120 (10–15 cm; 0 for none)". A plinth saved outside the leg's range opens as it is (D3); only
+new values are refused.
+
 ## The studio by address
 
 A business's studio is selected by the request host through `BusinessDirectory` (`src/application/business/business-directory.ts`). B35 provides the file adapter (`src/infrastructure/business/file-business-directory.ts`); B38 swaps in the database adapter behind the same port.

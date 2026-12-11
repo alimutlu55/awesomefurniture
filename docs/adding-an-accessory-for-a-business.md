@@ -75,6 +75,19 @@ A range given half, or with its ends the wrong way round, is refused naming the 
 both ends, the lowest first (Adjustable leg rules)"). The product's list name is its `name` and its `sizeLabel` its
 `code`.
 
+An entry may add fields of its own after these: `withOwnProducts(entry, extra)` passes an `OwnProductExtra` (its fields,
+how they build into the variant and how they are checked) to `ownProductVariant`. Only the leg does (B85),
+`OWN_PRODUCT_HEIGHT_FIELDS`:
+
+| Field | Kind | Rules |
+|---|---|---|
+| `heightMinMm` | `number` (`mm`, optional) | 20–400 mm, step 1. "Lowest height": how low the leg winds, floor to the underside of what it carries; give it with `heightMaxMm`. |
+| `heightMaxMm` | `number` (`mm`, optional) | 20–400 mm, step 1. "Highest height"; not below `heightMinMm`. |
+
+They build `heightMm`, and half a range or a reversed one is refused at the field ("the height range needs both ends, the
+lowest first (Adjustable leg rules)"); the board range and the height range share one two-ended range helper. A piece
+standing on the leg takes a plinth only within its height (see [an own leg's height](business-studios.md#an-own-legs-height)).
+
 - **The piece's choice.** Each of these collections has one slot, `pieces`, for every kind: a business's default is
   stamped on a new piece into `construction.hardware` (entry key → item id), only where it differs from the platform's
   product, and read by `pieceVariant` (`piece-variants.ts`). The slot is optional: a business may offer none of a

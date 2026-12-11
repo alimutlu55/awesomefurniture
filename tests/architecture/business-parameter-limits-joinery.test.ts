@@ -8,6 +8,7 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { parameterRange } from '../../src/domain/construction/parameters';
+import { withHardwareVariant } from '../../src/domain/hardware/piece-variants';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { resolveFronts } from '../../src/domain/wardrobe/front-styles';
 import { plinthOf, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
@@ -25,10 +26,17 @@ const room = () => {
   return { scene, said, commands: createSceneCommands(() => scene, { report: message => { said.push(message); }, catalog }) };
 };
 
-test('joinery · the base unit\'s plinth keeps to 10–16 cm, named with the studio', () => {
+test('joinery · the base unit\'s plinth keeps to 10–16 cm, named with the studio; on Sockel 120 to its 10–15 cm (B85)', () => {
   const { commands, said } = room();
   const base = commands.addKitchenUnit('base')!;
   assert.equal(catalog.limits.studio, 'Atelier du Bois');
+  // B85: joinery's units stand on Sockel 120, which winds from 10 to 15 cm, inside the studio's 10–16 cm.
+  for (const value of [20, 16]) {
+    assert.equal(commands.setKitchenConstruction('plinthHeight', value), false, String(value));
+    assert.equal(said.at(-1), 'Choose 10–15 cm here: anything else cannot be built with Sockel 120.', String(value));
+  }
+  // On the platform's leg, which gives no height, the studio's own range speaks.
+  base.state = withHardwareVariant(base.state, 'leg', 'adjustable-leg');
   assert.equal(commands.setKitchenConstruction('plinthHeight', 20), false);
   assert.equal(said.at(-1), 'Atelier du Bois: Plinth height is 10–16 cm here.');
   assert.notEqual(plinthOf(base.state), 20);
