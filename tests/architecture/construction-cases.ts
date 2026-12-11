@@ -3,6 +3,7 @@ import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createKitchenDesign, kitchenInside, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { KITCHEN_UNITS } from '../../src/domain/kitchen/kitchen-units';
 import { createFromTemplate, SHAPE_TEMPLATES } from '../../src/domain/wardrobe/shape/shape-templates';
+import { fitting } from '../../src/domain/wardrobe/fittings';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 
 export const constructionCases: [string, EditorDesign][] = [
@@ -25,7 +26,7 @@ for (const file of readdirSync('tests/fixtures/golden').filter(f => f.startsWith
 // whole front, and a tall unit with a washer, a pull-out and a dryer stacked.
 const laundry = (unit: 'base' | 'tall', parts: readonly (readonly [string, number])[]): EditorDesign => {
   const design = createKitchenDesign(unit);
-  return { ...design, secs: [parts.map(([k, h]) => ({ k, h, purpose: k === 'pan' ? 'cookware' : 'laundry' })), [], [], [], [], []] } as EditorDesign;
+  return { ...design, secs: [parts.map(([k, h]) => ({ k, h, purpose: fitting(k)!.purpose })), [], [], [], [], []] } as EditorDesign;
 };
 const baseInside = kitchenInside(createKitchenDesign('base').h, 'base'), tallInside = kitchenInside(createKitchenDesign('tall').h, 'tall');
 constructionCases.push(['laundry-washer', laundry('base', [['washer', baseInside]])], ['laundry-dryer', laundry('base', [['dryer', baseInside]])],

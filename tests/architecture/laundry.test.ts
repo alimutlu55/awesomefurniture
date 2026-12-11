@@ -86,7 +86,7 @@ test('laundry · a washer and a dryer stack in a tall unit with Add item, a pull
 });
 
 test('laundry · a tall unit holding a washer, a pull-out and a dryer shares its height with each inside its range', () => {
-  const start = { ...createKitchenDesign('tall'), secs: [[{ k: 'washer', h: 85, purpose: 'laundry' }, { k: 'pan', h: 33.4, purpose: 'cookware' }, { k: 'dryer', h: 85, purpose: 'laundry' }], [], [], [], [], []] } as EditorDesign;
+  const start = { ...createKitchenDesign('tall'), secs: [([['washer', 85], ['pan', 33.4], ['dryer', 85]] as const).map(([k, h]) => ({ k, h, purpose: fitting(k)!.purpose })), [], [], [], [], []] } as EditorDesign;
   for (const h of [200, 210, kitchenUnit('tall').h]) {
     const shared = reshareKitchenContents(start, h)!, inside = kitchenInside(h, 'tall');
     assert.ok(shared, `${h} cm`);
