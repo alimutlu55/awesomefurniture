@@ -42,7 +42,8 @@ const before = (name: string, size: { w: number; h: number; d: number }, z: numb
     sel: 0, item: -1, divider: -1, space: null, open: false, piecePreset,
   },
 });
-const BEFORE_B53: Record<PiecePresetId, EditorCabinet> = {
+/** The presets there were before B53; the dressings (B81) came after it and open furnished (dressings.test.ts). */
+const BEFORE_B53: Partial<Record<PiecePresetId, EditorCabinet>> = {
   chest: before('Chest of drawers 1', { w: 80, h: 90, d: 45 }, 22.5, 'chest', { folded: 24, small: 30 }),
   sideboard: before('Sideboard 1', { w: 180, h: 75, d: 45 }, 22.5, 'sideboard', { small: 30 }),
   'tv-unit': before('TV unit 1', { w: 200, h: 50, d: 40 }, 20, 'tv-unit', { small: 24 }),
@@ -63,7 +64,7 @@ const fromStarter = (id: PiecePresetId) => {
   return piece && JSON.parse(JSON.stringify(piece)) as EditorCabinet;
 };
 
-for (const preset of PIECE_PRESETS) test(`storage pieces · a new ${preset.name} is the design it was before B53, from every creator`, () => {
+for (const preset of PIECE_PRESETS.filter(p => p.id in BEFORE_B53)) test(`storage pieces · a new ${preset.name} is the design it was before B53, from every creator`, () => {
   for (const [creator, make] of [['Add sheet', fromAddSheet], ['addPiece', fromAddPiece], ['starter link', fromStarter]] as const) {
     const piece = make(preset.id);
     assert.ok(piece, creator);
@@ -79,14 +80,16 @@ const sizes = (design: EditorDesign) => {
 const scene = (piece: EditorCabinet) => ({ activeWardrobe: piece.id, nextWardrobeId: piece.id + 1, wardrobes: [piece] });
 
 test('storage pieces · a size kind each, generated from PIECE_PRESETS after the kitchen units', () => {
-  assert.deepEqual(SIZE_KINDS.slice(-4).map(kind => kind.key), ['chestPiece', 'sideboardPiece', 'tvUnitPiece', 'shoeCabinetPiece']);
-  assert.deepEqual(SIZE_KINDS.slice(-4).map(kind => kind.preset), PIECE_PRESETS.map(preset => preset.id));
+  const storage = SIZE_KINDS.slice(-PIECE_PRESETS.length);
+  assert.deepEqual(storage.map(kind => kind.key), ['chestPiece', 'sideboardPiece', 'tvUnitPiece', 'shoeCabinetPiece',
+    'dressingHangingPiece', 'dressingDoublePiece', 'dressingDrawersPiece', 'dressingShoesPiece']);
+  assert.deepEqual(storage.map(kind => kind.preset), PIECE_PRESETS.map(preset => preset.id));
   assert.equal(sizeKindOf({ piecePreset: 'chest' })?.key, 'chestPiece');
   assert.equal(sizeKindOf({ product: 'wardrobe', piecePreset: 'tv-unit' })?.key, 'tvUnitPiece');
   assert.equal(sizeKindOf({ piecePreset: 'no-such-piece' }), undefined);
   // Each storage kind brings its own nine: a starting size and a lowest and highest value on each axis.
   const keys = new Set(PARAMETERS.map(p => p.key as string));
-  for (const kind of SIZE_KINDS.slice(-4)) {
+  for (const kind of storage) {
     for (const name of ['DefaultWidth', 'DefaultHeight', 'DefaultDepth', 'MinWidth', 'MaxWidth', 'MinHeight', 'MaxHeight', 'MinDepth', 'MaxDepth']) {
       assert.ok(keys.has(kind.key + name), kind.key + name);
     }

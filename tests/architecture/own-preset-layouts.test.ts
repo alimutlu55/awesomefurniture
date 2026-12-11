@@ -4,7 +4,7 @@ import test from 'node:test';
 import { z } from 'zod';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { checkRetirement } from '../../src/domain/catalog/retirement';
-import type { PiecePreset } from '../../src/domain/furniture/piece-presets';
+import { PIECE_PRESETS, type PiecePreset } from '../../src/domain/furniture/piece-presets';
 import { FITTINGS } from '../../src/domain/wardrobe/fittings';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 
@@ -56,9 +56,11 @@ test('own preset layouts · an own preset without them is as before: no layout, 
   assert.ok(resolved.ok);
   const oak = resolved.catalog.collections.get('piece-presets').get(OAK)!.item as PiecePreset;
   assert.ok(!('layout' in oak) && !('frontStyle' in oak) && !('handle' in oak));
+  // The platform's own: a front style and handle never; a layout only on the dressings (B81), in the registry.
   for (const entry of resolved.catalog.collections.get('piece-presets').known.filter(e => e.layer === 'platform')) {
     const preset = entry.item as PiecePreset;
-    assert.ok(!preset.layout && !preset.frontStyle && !preset.handle, preset.id);
+    assert.ok(!preset.frontStyle && !preset.handle, preset.id);
+    assert.equal(preset.layout, (PIECE_PRESETS as readonly PiecePreset[]).find(p => p.id === preset.id)!.layout, preset.id);
   }
 });
 

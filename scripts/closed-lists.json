@@ -29,6 +29,18 @@
     },
     "fittings@4": {
       "platform": "What each platform preset takes. A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
+    },
+    "fittings@5": {
+      "platform": "What each platform preset takes (the dressings, B81, come first in the file). A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
+    },
+    "fittings@6": {
+      "platform": "What each platform preset takes (the dressings, B81, come first in the file). A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
+    },
+    "fittings@7": {
+      "platform": "What each platform preset takes (the dressings, B81, come first in the file). A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
+    },
+    "fittings@8": {
+      "platform": "What each platform preset takes (the dressings, B81, come first in the file). A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
     }
   },
   "src/domain/geometry/wardrobe-rules/boxes.js": {

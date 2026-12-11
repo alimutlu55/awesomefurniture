@@ -24,7 +24,7 @@ import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
 
-for (const preset of PIECE_PRESETS) test(`piece preset · ${preset.name} starts empty and offers compatible fittings and plans`, () => {
+for (const preset of PIECE_PRESETS) test(`piece preset · ${preset.name} starts ${'layout' in preset ? 'furnished' : 'empty'} and offers compatible fittings and plans`, () => {
   const scene = startingScene(), undo: number[] = [];
   const commands = createSceneCommands(() => scene, { catalog: platformPort, checkpoint: () => { undo.push(1); } });
   const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(preset.id));
@@ -35,16 +35,23 @@ for (const preset of PIECE_PRESETS) test(`piece preset · ${preset.name} starts 
   assert.equal(piece.state.doors, preset.doors);
   assert.equal(piece.state.piecePreset, preset.id);
   assert.equal(piece.state.n, 1);
-  assert.ok(piece.state.secs.every(items => items.length === 0));
-  assert.deepEqual(piece.state.dividers, []);
   assert.equal(piece.state.proposal, null);
   for (const k of POSSESSION_KEYS) assert.equal(piece.state.profile.needs[k], (preset.holds as Record<string, number>)[k] ?? 0, k);
   const geometry = createWardrobeGeometry(() => piece.state);
-  const suggestions = createAddSuggestions(() => piece.state, geometry, PLATFORM_OFFER.offersFitting).addSuggestions().list;
-  assert.deepEqual(suggestions.filter(item => item.k !== 'divider').map(item => item.k).sort(), [...preset.fittings].sort());
   const designCommands = createDesignCommands(() => piece.state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
-  designCommands.addMod('short');
-  assert.ok(piece.state.secs.every(items => items.length === 0), 'hanging rail is rejected');
+  if ('layout' in preset) {
+    // A preset with a layout (the dressings, B81) opens with its layout's fittings, each one the preset takes.
+    const kinds = piece.state.secs.flat().map(item => item.k);
+    assert.ok(kinds.length > 0, 'opens furnished');
+    for (const kind of kinds) assert.ok(allowsPresetFitting(preset, kind), `${kind} is a fitting the preset takes`);
+  } else {
+    assert.ok(piece.state.secs.every(items => items.length === 0));
+    assert.deepEqual(piece.state.dividers, []);
+    const suggestions = createAddSuggestions(() => piece.state, geometry, PLATFORM_OFFER.offersFitting).addSuggestions().list;
+    assert.deepEqual(suggestions.filter(item => item.k !== 'divider').map(item => item.k).sort(), [...preset.fittings].sort());
+    designCommands.addMod('short');
+    assert.ok(piece.state.secs.every(items => items.length === 0), 'hanging rail is rejected');
+  }
   const ideas = generateDesignedLayouts(geometry.plannerConfig());
   assert.ok(ideas.length, 'Auto design is available on request');
   assert.ok(ideas.every(idea => idea.sections.every(section => section.items.every(item => allowsPresetFitting(preset, item.k)))));

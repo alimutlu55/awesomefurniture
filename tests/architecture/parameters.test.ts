@@ -42,10 +42,10 @@ test('parameters · the registry holds the thirty-six settings, the generated fi
   const heights = FITTING_HEIGHT_PARAMETERS.map(p => p.key), sizes = SIZE_LIMIT_PARAMETERS.map(p => p.key);
   const starting = STARTING_PARAMETERS.map(p => p.key);
   assert.equal(heights.length, 40);
-  assert.equal(sizes.length, 48);
-  assert.equal(starting.length, 35);
-  // B53's storage kinds bring nine each: 155; B16's stock sheet four more: 159 in all.
-  assert.equal(PARAMETERS.length, 159);
+  assert.equal(sizes.length, 72);
+  assert.equal(starting.length, 47);
+  // B53's storage kinds bring nine each: 155; B16's stock sheet four more: 159; B81's four dressing kinds nine each: 195 in all.
+  assert.equal(PARAMETERS.length, 195);
   assert.deepEqual(PARAMETERS.map(p => p.key), ['plinthHeight', 'plinthSetback', 'cornerStrip', 'leftPanelThickness', 'rightPanelThickness', 'endPanelThickness',
     'endPanelDefaultThickness', 'frontThickness', 'worktopThickness', 'worktopOverhang', 'ventilationWidth', 'ventilationHeight',
     'ventGrilleWidth', 'ventGrilleHeight', 'fridgeSplit', 'carcassThickness', 'shelfThickness', 'drawerThickness',

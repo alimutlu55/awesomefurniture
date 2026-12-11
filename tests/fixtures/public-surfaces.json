@@ -1274,6 +1274,34 @@
         "kind": "piece",
         "preset": "shoe-cabinet"
       }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=dressing-hanging",
+      "parsed": {
+        "kind": "piece",
+        "preset": "dressing-hanging"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=dressing-double",
+      "parsed": {
+        "kind": "piece",
+        "preset": "dressing-double"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=dressing-drawers",
+      "parsed": {
+        "kind": "piece",
+        "preset": "dressing-drawers"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=dressing-shoes",
+      "parsed": {
+        "kind": "piece",
+        "preset": "dressing-shoes"
+      }
     }
   ]
 }

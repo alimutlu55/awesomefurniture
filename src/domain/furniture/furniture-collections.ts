@@ -25,7 +25,7 @@ const OWN_PRESET_FIELDS: readonly FieldDescriptor[] = [
     min: STORAGE_PLATFORM[axis][0], max: STORAGE_PLATFORM[axis][1], help: 'The size a new one starts at. Absent: the starting size of the piece it is based on.',
   })),
   // B74: what a new one opens with, in the design spec's `layout` form, held to the piece it would make (checkOwnPreset).
-  { kind: 'sketch', key: 'layout', label: 'Layout', optional: true, help: 'The boards, fills and fronts a new one opens with. Absent: it starts empty.' },
+  { kind: 'sketch', key: 'layout', label: 'Layout', optional: true, help: 'The boards, fills and fronts a new one opens with. Absent: the layout of the piece it is based on (a dressing unit has one, B81), else it starts empty.' },
   { kind: 'choice', key: 'frontStyle', label: 'Front style', optional: true, from: { collection: 'front-styles' }, help: 'Absent: the business\'s own default.' },
   { kind: 'choice', key: 'handle', label: 'Handle', optional: true, from: { collection: 'handles' }, help: 'Absent: the business\'s own default.' },
 ];

@@ -98,7 +98,7 @@ test('kitchen-studio: kitchens only, one tile, the six rooms, a base unit first'
 test('minimal: wardrobes and storage pieces, no kitchen, and the regular shape alone', () => {
   const offer = fixture('minimal');
   assert.deepEqual(ids(offer.kinds), ['wardrobe']);
-  assert.deepEqual(labels(offer.tiles), ['Wardrobes', 'Chests of drawers', 'Sideboards and TV units', 'Shoe cabinets']);
+  assert.deepEqual(labels(offer.tiles), ['Wardrobes', 'Chests of drawers', 'Sideboards and TV units', 'Shoe cabinets', 'Dressings']);
   assert.deepEqual(labels(offer.shapes), ['Regular']);
   assert.equal(offer.firstKind, 'wardrobe');
   assert.ok(!offer.offersKind('kitchen'));
@@ -111,7 +111,7 @@ test('joinery: every kind, its own category and room names', () => {
   const offer = fixture('joinery');
   assert.deepEqual(ids(offer.kinds), ['wardrobe', 'kitchen']);
   assert.deepEqual(ids(offer.tiles), leafCategories().map(c => c.id));
-  assert.deepEqual(labels(offer.tiles), ['Armoires', 'Commodes', 'Buffets et meubles TV', 'Meubles à chaussures', 'Cuisines', 'Buanderie']);
+  assert.deepEqual(labels(offer.tiles), ['Armoires', 'Commodes', 'Buffets et meubles TV', 'Meubles à chaussures', 'Cuisines', 'Buanderie', 'Dressings']);
   assert.deepEqual(labels(offer.rooms), ['Chambre', 'Salon', 'Entrée', 'Cuisine', 'Buanderie', 'Dressing room']);
   assert.deepEqual(offer.categoryPath('wardrobe'), ['Furniture', 'Cabinets and storage'], 'the parents keep the registry\'s names');
   assert.equal(offer.shapes.length, SHAPE_TEMPLATES.length);
@@ -152,7 +152,7 @@ test('a business\'s names: tiles, rooms, shapes and the path use them, a parent 
 test('the room filter: offered rooms only; a tile shows under each room it is filed in, and every tile under all', () => {
   const offer = offerOf({ collections: { rooms: { allow: ['bedroom', 'kitchen'] } } });
   assert.deepEqual(ids(offer.rooms), ['bedroom', 'kitchen']);
-  assert.deepEqual(ids(offer.tilesIn('bedroom')), ['wardrobe', 'chests']);
+  assert.deepEqual(ids(offer.tilesIn('bedroom')), ['wardrobe', 'chests', 'dressings']);
   assert.deepEqual(ids(offer.tilesIn('kitchen')), ['kitchen']);
   // Sideboards are filed only in the living room, which is not offered: they show under All rooms alone.
   assert.ok(ids(offer.tilesIn('all')).includes('sideboards'));

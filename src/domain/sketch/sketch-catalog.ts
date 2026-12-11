@@ -1,4 +1,4 @@
-import { piecePreset, type PiecePreset, type PiecePresetId } from '../furniture/piece-presets';
+import { PIECE_PRESETS, piecePreset, type PiecePreset, type PiecePresetId } from '../furniture/piece-presets';
 import { presetLayoutSketch } from '../furniture/preset-layout';
 import type { SketchDrawing } from './sketch-panels';
 import { drawingFromSketch } from './sketch-recognize';
@@ -51,8 +51,11 @@ const across = (y: number, below: SketchNode, above: SketchNode): SketchNode => 
 /** A wardrobe bay: a top box of `box` cm under the top, and below it `low`. */
 const topBox = (H: number, box: number, low: SketchNode, front: SketchCell['front']): SketchNode => across(H - box - T, low, cell('empty', front));
 
+/** A platform preset that opens empty: one with a `layout` of its own (the dressings, B81) is not a template here. */
+type EmptyPresetId = Exclude<typeof PIECE_PRESETS[number], { readonly layout: unknown }>['id'];
+
 /** What a storage piece holds as a template, by platform preset id: its layout drawn across the clear interior W × H. */
-export const STORAGE_LAYOUTS: Readonly<Record<PiecePresetId, (W: number, H: number) => SketchNode>> = {
+export const STORAGE_LAYOUTS: Readonly<Record<EmptyPresetId, (W: number, H: number) => SketchNode>> = {
   chest: () => cell('drawers', 'open', { count: 4 }),
   sideboard: W => bays(W, [
     cell('drawers', 'open', { count: 3 }), cell('shelves', 'pair', { count: 1 }), cell('shelves', 'pair', { count: 1 }),
@@ -64,7 +67,7 @@ export const STORAGE_LAYOUTS: Readonly<Record<PiecePresetId, (W: number, H: numb
 };
 
 /** A storage template: a piece of the preset at the size it starts at, its layout drawn by `STORAGE_LAYOUTS`. */
-const storage = (startOf: StartOf, id: PiecePresetId): SketchTemplate => {
+const storage = (startOf: StartOf, id: EmptyPresetId): SketchTemplate => {
   const { w, h, d } = startOf(id);
   return { id, group: 'storage', name: piecePreset(id)!.name, preset: id, sketch: piece(w, h, d, STORAGE_LAYOUTS[id]) };
 };
@@ -72,7 +75,7 @@ const storage = (startOf: StartOf, id: PiecePresetId): SketchTemplate => {
 /** A business's own preset as a template: at the size it starts at, drawn with its own layout, else its base preset's.
  * None when it has neither. */
 function ownTemplate(startOf: StartOf, preset: PiecePreset): SketchTemplate | undefined {
-  const size = startOf(preset.id), base = preset.basedOn && STORAGE_LAYOUTS[preset.basedOn];
+  const size = startOf(preset.id), base = preset.basedOn && (STORAGE_LAYOUTS as Partial<Record<PiecePresetId, (W: number, H: number) => SketchNode>>)[preset.basedOn];
   const sketch = preset.layout ? presetLayoutSketch(preset.layout, size) : base ? piece(size.w, size.h, size.d, base) : undefined;
   return sketch && { id: preset.id, group: 'storage', name: preset.name, preset: preset.id, sketch };
 }
@@ -103,7 +106,7 @@ export const sketchCatalog = (startOf: StartOf, presets: readonly PiecePreset[] 
     sketch: piece(100, 240, 60, (_W, H) => across(mm((H - T) / 2), cell('rail'), cell('rail'))) },
   { id: 'shelves', group: 'sections', name: 'Shelf tower · 60 cm',
     sketch: piece(60, 230, 60, () => cell('shelves', 'open', { count: 6 })) },
-  ...(Object.keys(STORAGE_LAYOUTS) as PiecePresetId[]).map(id => storage(startOf, id)),
+  ...(Object.keys(STORAGE_LAYOUTS) as EmptyPresetId[]).map(id => storage(startOf, id)),
   ...presets.filter(preset => preset.basedOn).flatMap(preset => ownTemplate(startOf, preset) ?? []),
 ];
 

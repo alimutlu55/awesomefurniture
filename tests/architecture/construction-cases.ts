@@ -4,11 +4,17 @@ import { createKitchenDesign, KITCHEN_PRESETS } from '../../src/domain/kitchen/k
 import { KITCHEN_UNITS } from '../../src/domain/kitchen/kitchen-units';
 import { createFromTemplate, SHAPE_TEMPLATES } from '../../src/domain/wardrobe/shape/shape-templates';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 
 export const constructionCases: [string, EditorDesign][] = [
   ['wardrobe', createInitialDesign()],
   ...KITCHEN_UNITS.map(u => [u.key, createKitchenDesign(u.key)] as [string, EditorDesign]),
   ...KITCHEN_PRESETS.map(p => ['preset-' + p.key, createKitchenDesign(p.unit, p.key)] as [string, EditorDesign]),
+  // A storage preset that opens with a layout (the dressings, B81), as a new one is laid out on the platform.
+  ...PIECE_PRESETS.filter(p => 'layout' in p).map(p => ['piece-preset-' + p.id, createEditorState(catalogPort(platformCatalog()), p.id)] as [string, EditorDesign]),
 ];
 for (const template of SHAPE_TEMPLATES) for (const doors of ['none', 'hinged'] as const) {
   const base = createInitialDesign(), shape = createFromTemplate(template.id, { w: base.w, h: base.h, maxN: 6 });

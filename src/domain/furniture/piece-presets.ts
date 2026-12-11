@@ -5,6 +5,8 @@ import type { FittingKind } from '../wardrobe/fittings';
 import type { FurnitureCategoryId } from './furniture-taxonomy';
 import { installedItems } from '../catalog/installed-items';
 import type { SketchNode } from '../sketch/sketch';
+import { STUDIO_DEFAULTS } from '../studio/studio';
+import { tallestToStandUp } from '../make/stand-up';
 
 /**
  * Empty storage furniture. Each preset supplies the carcass size, fittings offered in Add, and the demand
@@ -30,12 +32,48 @@ export interface PiecePreset {
   readonly basedOn?: PiecePresetId;
   /** A business's own preset only: the axes of `size` the business set (cm); the others are its base's. */
   readonly ownSize?: Partial<Readonly<Record<'w' | 'h' | 'd', number>>>;
-  /** A business's own preset only (B74): the boards, fills and fronts a new one opens with, in the design spec's
-   * `layout` form, applied once when the piece is created (createEditorState); absent: it starts empty. */
+  /** The boards, fills and fronts a new one opens with, in the design spec's `layout` form, applied once when the piece
+   * is created (createEditorState): a platform preset's (the dressings, B81) or a business's own (B74); absent: it starts
+   * empty. Positions are measured up from the interior's floor, so a taller piece gains its space at the top. */
   readonly layout?: SketchNode;
   /** A business's own preset only (B74): the front style (`front-styles`) and handle (`handles`) a new one takes. */
   readonly frontStyle?: string;
   readonly handle?: string;
+}
+
+/** A dressing unit is as deep as a hanging rail needs, and as tall as can still be stood up, once built lying down,
+ * under the walls of a room a person adds (stand-up.ts: the clearance Design check asks for over the diagonal). */
+const DRESSING_DEPTH = 60;
+const DRESSING_HEIGHT = Math.floor(tallestToStandUp(STUDIO_DEFAULTS.height, DRESSING_DEPTH));
+
+/** The open units of a walk-in dressing room (B81), each opening furnished with its `layout` (Auto design may be off).
+ * `at` is a board's centre line, up from the interior's floor; a rail hangs the tallest garments its space allows. */
+function dressings() {
+  const size = (w: number) => ({ w, h: DRESSING_HEIGHT, d: DRESSING_DEPTH });
+  return [
+    {
+      id: 'dressing-hanging', category: 'dressings', name: 'Hanging unit', description: 'Long hanging under a top shelf',
+      size: size(100), holds: { long: 16 }, fittings: ['long', 'short', 'shelf'], doors: 'none', look: 'doors',
+      layout: { axis: 'h', at: 180.9, a: { fill: 'rail', front: 'open' }, b: { fill: 'empty', front: 'open' } },
+    },
+    {
+      id: 'dressing-double', category: 'dressings', name: 'Double hanging unit', description: 'Two rails of shirts and jackets',
+      size: size(100), holds: { short: 40 }, fittings: ['short', 'shelf'], doors: 'none', look: 'doors',
+      layout: { axis: 'h', at: 118.9, a: { fill: 'rail', front: 'open' }, b: { fill: 'rail', front: 'open' } },
+    },
+    {
+      id: 'dressing-drawers', category: 'dressings', name: 'Drawers and shelves', description: 'Drawers below, open shelves above',
+      size: size(60), holds: { folded: 30, small: 30 }, fittings: ['drawer', 'sdrawer', 'folded', 'shelf'], doors: 'none', look: 'drawers',
+      layout: { axis: 'h', at: 66.9, a: { fill: 'drawers', count: 3, front: 'open' }, b: { fill: 'shelves', count: 4, front: 'open' } },
+    },
+    {
+      id: 'dressing-shoes', category: 'dressings', name: 'Shoe unit', description: 'Shoe racks, a shelf above',
+      size: size(60), holds: { shoes: 24 }, fittings: ['shoe', 'shelf'], doors: 'none', look: 'doors',
+      layout: { axis: 'h', at: 144.9,
+        a: { fill: 'fittings', front: 'open', items: [0, 24, 48, 72, 96, 120].map(y => ({ k: 'shoe', h: 24, y })) },
+        b: { fill: 'shelves', count: 3, front: 'open' } },
+    },
+  ] as const satisfies readonly PiecePreset[];
 }
 
 export const PIECE_PRESETS = [
@@ -59,6 +97,7 @@ export const PIECE_PRESETS = [
     size: { w: 80, h: 120, d: 35 }, holds: { shoes: 16 },
     fittings: ['shoe', 'shelf'], doors: 'none', look: 'doors',
   },
+  ...dressings(),
 ] as const satisfies readonly PiecePreset[];
 
 export type PiecePresetId = typeof PIECE_PRESETS[number]['id'];
