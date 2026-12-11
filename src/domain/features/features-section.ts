@@ -26,9 +26,10 @@ export interface ResolvedFeatures<Keys extends string = string> {
 const AUDIENCES = ['clients', 'staff'] as const;
 
 /**
- * Checks a file-backed business directory agreement against the feature registry: rejects features
- * (directly or through `requires`) that need per-business database isolation (B38), and features only the operator
- * grants, which the pilot directory cannot agree (B38).
+ * Checks a pilot record's agreement against the feature registry: rejects features (directly or through `requires`)
+ * that need per-business credits (`credits`, so also `drawings` and `ai-images`, until B61), and features only the
+ * operator grants, which the pilot directory cannot agree (until B61). Since B38 `sharing`, `account` and `analytics`
+ * may be agreed.
  */
 export function checkPilotAgreement(
   agreement: readonly string[],
@@ -51,14 +52,14 @@ export function checkPilotAgreement(
     const entry = byKey.get(key);
     if (!entry) continue;
     if (entry.operatorGrant) {
-      problems.push({ path: 'agreement', message: `${entry.label} is granted by the operator only and cannot be agreed in the pilot directory (B38)` });
+      problems.push({ path: 'agreement', message: `${entry.label} is granted by the operator only and cannot be agreed in the pilot directory (B61)` });
       continue;
     }
     const blocker = needsBusinessId(entry);
     if (blocker) {
       const detail = blocker.key === entry.key
-        ? `${entry.label} requires per-business database storage (B38) and cannot be agreed yet`
-        : `${entry.label} requires ${blocker.label}, which needs per-business database storage (B38) and cannot be agreed yet`;
+        ? `${entry.label} requires per-business credits (B61) and cannot be agreed yet`
+        : `${entry.label} requires ${blocker.label}, which requires per-business credits (B61) and cannot be agreed yet`;
       problems.push({ path: 'agreement', message: detail });
     }
   }

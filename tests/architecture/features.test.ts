@@ -350,9 +350,9 @@ test('operator-granted features (price-estimates) are on for the public app and 
   assert.equal(featureOn(granted.catalog, 'price-estimates', 'clients'), true);
   assert.equal(biz.catalog.features.get('price-estimates').agreed, false);
 
-  // The pilot directory cannot agree it (B38).
+  // The pilot directory cannot agree it (until B61).
   assert.ok(checkPilotAgreement(['design-check', 'price-estimates'])
-    .some(p => /Price estimates is granted by the operator only and cannot be agreed in the pilot directory \(B38\)/.test(p.message)));
+    .some(p => /Price estimates is granted by the operator only and cannot be agreed in the pilot directory \(B61\)/.test(p.message)));
   assert.deepEqual(checkPilotAgreement(['design-check', 'make']), []);
 
   const spec = { specVersion: 1, wardrobes: [{ width: 120, height: 220, depth: 60 }] } as const;
@@ -378,7 +378,7 @@ test('operator-granted features (price-estimates) are on for the public app and 
   assert.doesNotMatch(inspectTool.description, /price three ways/i);
 });
 
-test('marketing-site is granted by the operator and analytics waits for B38 (B88)', () => {
+test('marketing-site is granted by the operator, and since B38 a pilot may agree analytics, sharing and account (B88)', () => {
   const site = feature('marketing-site');
   assert.equal(site.operatorGrant, true);
   assert.equal(site.requiresBusinessId, undefined);
@@ -386,7 +386,15 @@ test('marketing-site is granted by the operator and analytics waits for B38 (B88
   assert.deepEqual(Object.values(site.surfaces).flat(), []);
 
   const analytics = feature('analytics');
-  assert.equal(analytics.requiresBusinessId, true);
+  assert.equal(analytics.requiresBusinessId, undefined);
+  assert.equal(feature('credits').requiresBusinessId, true);
+  for (const key of ['sharing', 'account'] as const) assert.equal(feature(key).requiresBusinessId, undefined);
+  assert.deepEqual(checkPilotAgreement(['sharing', 'account', 'analytics']), []);
+  assert.deepEqual(checkPilotAgreement(['credits', 'drawings', 'ai-images']).map(p => p.message), [
+    'Credits requires per-business credits (B61) and cannot be agreed yet',
+    'Technical drawings requires Credits, which requires per-business credits (B61) and cannot be agreed yet',
+    'AI images requires Credits, which requires per-business credits (B61) and cannot be agreed yet',
+  ]);
   assert.equal(analytics.operatorGrant, undefined);
   assert.deepEqual(analytics.defaultFor, { clients: true, staff: true });
   assert.equal(featureForEndpoint('/api/analytics'), analytics);
@@ -400,5 +408,5 @@ test('marketing-site is granted by the operator and analytics waits for B38 (B88
   assert.equal(biz.catalog.features.get('marketing-site').agreed, false);
   assert.equal(biz.catalog.features.get('analytics').agreed, false);
   assert.equal(checkPilotAgreement(['marketing-site']).length, 1);
-  assert.equal(checkPilotAgreement(['analytics']).length, 1);
+  assert.equal(checkPilotAgreement(['analytics']).length, 0);
 });

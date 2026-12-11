@@ -1,7 +1,9 @@
 // Business studios by address (B35): verifies each fixture business on <id>.localhost:4173,
 // suspended (503) and unknown (404) hosts, branding on first paint, first-visit unit/language,
-// own material texture & handle picture, no Supabase/analytics requests, no Price tab or Make estimate card,
-// browser draft persistence across reload, and the Size fields offering joinery's limits (B76).
+// own material texture & handle picture, no Price tab or Make estimate card, browser draft persistence across reload,
+// and the Size fields offering joinery's limits (B76). Cloud saving (B38): joinery agrees `account`, so it asks its
+// Supabase project (answered here with an error, as check-design-workspace.cjs does), and sends no analytics; minimal
+// agrees neither and asks nothing.
 // Starts its own Vite dev server (scripts/vite-dev-server.mjs: no file watching) on BUSINESS_TEST_PORT, else 4173;
 // a busy port fails. SHOTS=<dir> saves screenshots. BUSINESSES=minimal,joinery runs only those hosts' checks (closed, unknown,
 // joinery, kitchen-studio, minimal); unset, all.
@@ -47,19 +49,23 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
     }
 
     // 3. Joinery (Atelier du Bois): branding, mm + French, own oak texture, own handle picture,
-    //    no Supabase/analytics, no Price tab, browser draft survives reload.
+    //    cloud saving asked for (B38) and no analytics, no Price tab, browser draft survives reload.
     if (runs('joinery')) {
       const context = await browser.newContext({ viewport: { width: 1365, height: 844 }, reducedMotion: 'reduce' });
       const page = await context.newPage();
       page.setDefaultTimeout(20000);
       const errors = [];
       const blockedRequests = [];
+      const supabaseRequests = [];
       page.on('pageerror', err => errors.push(err.message));
+      // The Supabase project answers with an error, so the check runs without the network: browser drafts carry on.
+      await context.route('https://*.supabase.co/**', route => {
+        supabaseRequests.push(route.request().url());
+        return route.fulfill({ status: 400, contentType: 'application/json', body: '{}' });
+      });
       page.on('request', req => {
         const url = req.url();
-        if (url.includes('supabase.co') || url.includes('/api/analytics')) {
-          blockedRequests.push(url);
-        }
+        if (url.includes('/api/analytics')) blockedRequests.push(url);
       });
 
       const response = await page.goto(`http://joinery.localhost:${port}/?analytics=1`, { waitUntil: 'domcontentloaded' });
@@ -203,7 +209,8 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
       if (shots) await page.screenshot({ path: path.join(shots, 'joinery-5-kitchen-limits.png') });
       await page.keyboard.press('Escape');
 
-      assert.deepEqual(blockedRequests, [], `no Supabase or analytics requests allowed on joinery: ${blockedRequests.join(', ')}`);
+      assert.deepEqual(blockedRequests, [], `no analytics requests allowed on joinery: ${blockedRequests.join(', ')}`);
+      assert.ok(supabaseRequests.length > 0, 'joinery agrees account: cloud saving asks its Supabase project (B38)');
       assert.deepEqual(errors, [], `unexpected page errors on joinery: ${errors.join('; ')}`);
       await context.close();
     }
@@ -243,7 +250,12 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
       const page = await context.newPage();
       page.setDefaultTimeout(20000);
       const errors = [];
+      const cloudRequests = [];
       page.on('pageerror', err => errors.push(err.message));
+      page.on('request', req => {
+        const url = req.url();
+        if (url.includes('supabase.co') || url.includes('/api/analytics')) cloudRequests.push(url);
+      });
 
       const response = await page.goto(`http://minimal.localhost:${port}/`, { waitUntil: 'domcontentloaded' });
       assert.equal(response.status(), 200);
@@ -276,6 +288,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
       await page.locator('.make-panel.show').waitFor(T);
       assert.equal(await page.locator('.make-estimate').count(), 0, 'Make estimate card must be absent on business studio');
       if (shots) await page.screenshot({ path: path.join(shots, 'minimal-1-make.png') });
+      assert.deepEqual(cloudRequests, [], `minimal agrees neither account nor analytics: ${cloudRequests.join(', ')}`);
       assert.deepEqual(errors, [], `unexpected page errors on minimal: ${errors.join('; ')}`);
       await context.close();
     }

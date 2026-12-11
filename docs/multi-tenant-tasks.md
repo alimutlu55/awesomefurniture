@@ -4393,7 +4393,12 @@ you." or "This shared design is private, removed, or unavailable." (also when th
 of every business: a guest identity lives in one origin's storage, so it holds one business's designs. Tests: a fake
 `design_sessions` table behind the real client (`tests/architecture/design-sessions-table.ts`) with designs under two
 businesses (`design-collection.test.ts`, `automatic-session.test.ts`), `shared-session.test.ts`, and
-`business_sessions.sql` extended.
+`business_sessions.sql` extended. The pilot limits (last commit): `sharing`, `account` and `analytics` lose `requiresBusinessId`;
+`credits` keeps it, so `drawings` and `ai-images` stay refused ("requires per-business credits (B61)"), and the operator
+grants stay refused ("cannot be agreed in the pilot directory (B61)"); `pilot` stays until B61, and a pilot record still
+lists no hosts. The fixtures `joinery` and `kitchen-studio` agree `sharing` and `account` (`minimal` and `closed` do
+not), so joinery's `/api/*` reaches the API; `check-businesses.cjs` expects joinery to ask its Supabase project and
+minimal to ask nothing. `joinery` agrees `analytics` once B90 has merged (its events are tagged by B90's server).
 
 **Acceptance criteria.**
 - [ ] A design saved on a business's host carries its `business_id`; its library lists only that business's designs; its

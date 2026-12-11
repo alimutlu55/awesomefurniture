@@ -109,10 +109,11 @@ export interface SourceDirectoryRecord {
    * `asset:` file, nothing is copied, and `/business-assets/*` answers 404 on its host. */
   readonly assets?: string | undefined;
   /** Whether B35's pilot limits (`checkPilotAgreement`) hold this record's agreement: true unless the record says
-   * `false` (B86, furnidraw's own record). B38 removes this field and the limits for every record. */
+   * `false` (B86, furnidraw's own record). Since B38 they hold only `credits` (and what requires it) and the operator
+   * grants; the field stays until B61. */
   readonly pilot?: boolean | undefined;
   /** The record's own exact hosts (B89): served on these only, never on a label. Only a record with `pilot: false` may
-   * list them: a pilot business is served on its label only, until B38. */
+   * list them: a pilot business is served on its label only, until B61. */
   readonly hosts?: readonly string[] | undefined;
 }
 
@@ -128,7 +129,7 @@ export interface ValidatedBusiness {
 
 /**
  * Shared loader and validator used by both `buildBusinessDirectory` and the Vite dev middleware:
- * validates the directory record, B38 pilot agreement limits, profile schema, `studio.name`,
+ * validates the directory record, the pilot agreement limits, profile schema, `studio.name`,
  * catalog resolution, and every referenced `asset:` file.
  */
 export async function loadValidatedBusiness(
@@ -158,7 +159,7 @@ export async function loadValidatedBusiness(
   }
   const hosts = recordHosts(record, indexPath);
 
-  // B35's pilot limits are a record's own: they hold unless the record says `pilot: false` (B38 lifts them for all).
+  // B35's pilot limits are a record's own: they hold unless the record says `pilot: false` (B61 lifts them for all).
   const pilotProblems = record.pilot === false ? [] : checkPilotAgreement(record.agreement as readonly FeatureKey[]);
   if (pilotProblems.length > 0) {
     const detail = pilotProblems.map(p => `${p.path}: ${p.message}`).join('; ');
@@ -245,7 +246,7 @@ function recordHosts(record: SourceDirectoryRecord, indexPath: string): readonly
   const where = `Business "${record.id}" (${indexPath})`;
   if (!Array.isArray(record.hosts)) throw new Error(`${where}: hosts must be a list of host names`);
   if (record.pilot !== false) {
-    throw new Error(`${where}: a pilot record may not list hosts: a pilot business is served on its label only, until B38`);
+    throw new Error(`${where}: a pilot record may not list hosts: a pilot business is served on its label only, until B61`);
   }
   const seen = new Set<string>();
   for (const host of record.hosts as readonly unknown[]) {

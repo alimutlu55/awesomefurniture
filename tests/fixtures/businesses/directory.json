@@ -12,7 +12,9 @@
         "studio",
         "design-check",
         "welcome",
-        "moods"
+        "moods",
+        "sharing",
+        "account"
       ],
       "profile": "joinery.json",
       "assets": "assets/joinery/"
@@ -29,7 +31,9 @@
         "studio",
         "design-check",
         "welcome",
-        "moods"
+        "moods",
+        "sharing",
+        "account"
       ],
       "profile": "kitchen-studio.json",
       "assets": "assets/kitchen-studio/"

@@ -37,10 +37,11 @@ test('furnidraw\'s own entry agrees analytics, accounts, the marketing site and 
   });
 });
 
-for (const id of ['joinery', 'kitchen-studio', 'minimal']) {
-  test(`${id}, from the pilot directory, agrees none of them`, () => {
+// Since B38 a pilot record may agree accounts (cloud saving): joinery and kitchen-studio do, minimal does not.
+for (const [id, account] of [['joinery', true], ['kitchen-studio', true], ['minimal', false]] as const) {
+  test(`${id}, from the pilot directory, agrees ${account ? 'accounts only' : 'none of them'}`, () => {
     assert.deepEqual(agreesAfter(`installCatalog(business('${id}'));`), {
-      analytics: false, account: false, 'marketing-site': false, 'price-estimates': false, priceEstimatesOn: false,
+      analytics: false, account, 'marketing-site': false, 'price-estimates': false, priceEstimatesOn: false,
     });
   });
 }

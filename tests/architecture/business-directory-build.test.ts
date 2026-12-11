@@ -151,14 +151,19 @@ test('buildBusinessDirectory fails naming the business and path on bad profile, 
       await assert.rejects(
         () => buildBusinessDirectory({ sourceDirs: [src], outputDir: out }),
         (error: Error) => /priced/.test(error.message)
-          && error.message.includes(`${label} is granted by the operator only and cannot be agreed in the pilot directory (B38)`),
+          && error.message.includes(`${label} is granted by the operator only and cannot be agreed in the pilot directory (B61)`),
         `expected buildBusinessDirectory to reject operator-granted feature "${granted}"`,
       );
     });
   }
 
-  // 5. Pilot feature limits (credits, account, sharing, drawings, ai-images, analytics) rejected via feature registry for any new business
-  for (const forbidden of ['sharing', 'account', 'credits', 'drawings', 'ai-images', 'analytics'] as const) {
+  // 5. Pilot feature limits (credits and what requires it: drawings, ai-images) rejected via feature registry for any new
+  //    business, with B38's message.
+  for (const [forbidden, message] of [
+    ['credits', 'Credits requires per-business credits (B61) and cannot be agreed yet'],
+    ['drawings', 'Technical drawings requires Credits, which requires per-business credits (B61) and cannot be agreed yet'],
+    ['ai-images', 'AI images requires Credits, which requires per-business credits (B61) and cannot be agreed yet'],
+  ] as const) {
     await withTempDir(async dir => {
       const src = join(dir, 'src'), out = join(dir, 'out');
       mkdirSync(src, { recursive: true });
@@ -168,11 +173,23 @@ test('buildBusinessDirectory fails naming the business and path on bad profile, 
       }));
       await assert.rejects(
         () => buildBusinessDirectory({ sourceDirs: [src], outputDir: out }),
-        (error: Error) => /newbiz/.test(error.message) && /B38/.test(error.message),
+        (error: Error) => /newbiz/.test(error.message) && error.message.includes(message),
         `expected buildBusinessDirectory to reject pilot-disallowed feature "${forbidden}"`,
       );
     });
   }
+
+  // 6. B38: a pilot record may agree sharing, account and analytics (its designs and events belong to its business).
+  await withTempDir(async dir => {
+    const src = join(dir, 'src'), out = join(dir, 'out');
+    mkdirSync(src, { recursive: true });
+    writeFileSync(join(src, 'newbiz.json'), JSON.stringify(validBase));
+    writeFileSync(join(src, 'directory.json'), JSON.stringify({
+      businesses: [{ id: 'newbiz', status: 'active', name: 'New Biz', agreement: ['studio', 'sharing', 'account', 'analytics'], profile: 'newbiz.json', assets: 'assets/newbiz/' }],
+    }));
+    const index = await buildBusinessDirectory({ sourceDirs: [src], outputDir: out });
+    assert.deepEqual(index.businesses[0]!.agreement, ['studio', 'sharing', 'account', 'analytics']);
+  });
 });
 
 test('a record\'s pilot limits are its own: pilot false may agree price-estimates, pilot omitted may not (B86)', async () => {
@@ -201,7 +218,7 @@ test('a record\'s pilot limits are its own: pilot false may agree price-estimate
       await assert.rejects(
         () => buildBusinessDirectory({ sourceDirs: [src], outputDir: out }),
         (error: Error) => /piloted/.test(error.message)
-          && error.message.includes('Price estimates is granted by the operator only and cannot be agreed in the pilot directory (B38)'),
+          && error.message.includes('Price estimates is granted by the operator only and cannot be agreed in the pilot directory (B61)'),
         `expected pilot ${String(pilot)} to refuse price-estimates`,
       );
     });
@@ -415,7 +432,7 @@ test('a production build fails without an active marketing-site entry that lists
   });
 });
 
-test('resolveDevBusinessHost isolates broken profiles and enforces the same B38 pilot limits as the build', async () => {
+test('resolveDevBusinessHost isolates broken profiles and enforces the same pilot limits as the build', async () => {
   await withTempDir(async dir => {
     const src = join(dir, 'src');
     mkdirSync(src, { recursive: true });
@@ -430,6 +447,7 @@ test('resolveDevBusinessHost isolates broken profiles and enforces the same B38 
         { id: 'priced', status: 'active', name: 'Priced Woodwork', agreement: ['studio', 'price-estimates'], profile: 'shared.json', assets: 'assets/priced/' },
         { id: 'marketed', status: 'active', name: 'Marketed Woodwork', agreement: ['studio', 'marketing-site'], profile: 'shared.json', assets: 'assets/marketed/' },
         { id: 'tracked', status: 'active', name: 'Tracked Woodwork', agreement: ['studio', 'analytics'], profile: 'shared.json', assets: 'assets/tracked/' },
+        { id: 'paid', status: 'active', name: 'Paid Woodwork', agreement: ['studio', 'credits'], profile: 'shared.json', assets: 'assets/paid/' },
       ],
     }));
 
@@ -453,15 +471,13 @@ test('resolveDevBusinessHost isolates broken profiles and enforces the same B38 
       (error: Error) => /broken/.test(error.message) && /invalid JSON/.test(error.message),
     );
 
-    // Pilot B38 limits are enforced in dev just like in the build.
-    await assert.rejects(
-      () => resolveDevBusinessHost('shared.localhost:5173', [src]),
-      (error: Error) => /shared/.test(error.message) && /B38/.test(error.message),
-    );
+    // The pilot limits are enforced in dev just like in the build; since B38 sharing and analytics are allowed.
+    assert.equal((await resolveDevBusinessHost('shared.localhost:5173', [src])).answer.kind, 'entry');
+    assert.equal((await resolveDevBusinessHost('tracked.localhost:5173', [src])).answer.kind, 'entry');
     for (const [host, message] of [
-      ['priced', 'Price estimates is granted by the operator only and cannot be agreed in the pilot directory (B38)'],
-      ['marketed', 'Marketing site is granted by the operator only and cannot be agreed in the pilot directory (B38)'],
-      ['tracked', 'Product analytics requires per-business database storage (B38) and cannot be agreed yet'],
+      ['priced', 'Price estimates is granted by the operator only and cannot be agreed in the pilot directory (B61)'],
+      ['marketed', 'Marketing site is granted by the operator only and cannot be agreed in the pilot directory (B61)'],
+      ['paid', 'Credits requires per-business credits (B61) and cannot be agreed yet'],
     ] as const) {
       await assert.rejects(
         () => resolveDevBusinessHost(`${host}.localhost:5173`, [src]),
@@ -478,13 +494,20 @@ test('Vite dev middleware chain enforces business routing before API and static 
     // The config the check builds does not watch the file system.
     assert.equal(Object.keys(server.watcher.getWatched()).length, 0, 'the dev server for checks must not watch files');
 
-    // Business host /api/design-images must be 404 (never reaches designImageDev).
-    const apiRes = await request(`http://joinery.localhost:${port}/api/design-images`, {
+    // A business host without `account` answers 404 on /api/design-images (never reaches designImageDev).
+    const apiRes = await request(`http://minimal.localhost:${port}/api/design-images`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: '{}',
     });
-    assert.equal(apiRes.status, 404, 'business host /api/design-images must return 404 before designImageDev');
+    assert.equal(apiRes.status, 404, 'a business host without account must return 404 on /api/design-images before designImageDev');
+    // Since B38 joinery agrees `account`, so its /api/* reaches the API (B89); B90 refuses a feature's endpoint there.
+    const joineryApi = await request(`http://joinery.localhost:${port}/api/design-images`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    assert.notEqual(joineryApi.status, 404, 'joinery agrees account: its /api/* is served by the API');
 
     // Raw studio source files must be blocked on both business and platform hosts, including Vite /@fs/ paths (D13).
     for (const url of [

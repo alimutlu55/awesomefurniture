@@ -29,7 +29,8 @@ export interface FeatureDefinition<Key extends string = string> {
   readonly paidAs?: CreditFeatureKey;
   /** True for features only the operator grants: agreed only when an agreement lists them by name (or when there is no agreement). */
   readonly operatorGrant?: true;
-  /** True for features that need per-business database isolation (B38) and cannot be agreed for a file-backed business yet. */
+  /** True for features that need per-business credits (B61) and cannot be agreed for a pilot record yet. Since B38 that is
+   * `credits` only: designs, sharing, accounts and analytics belong to their business. */
   readonly requiresBusinessId?: true;
   readonly defaultFor: { readonly clients: boolean; readonly staff: boolean };
   readonly surfaces: FeatureSurfaces;
@@ -279,21 +280,18 @@ export const {
   defineFeature({
     key: 'sharing', label: 'Sharing',
     help: 'Shares a design link from the menu and opens shared #design= links.',
-    requiresBusinessId: true,
     defaultFor: { clients: true, staff: true },
     surfaces: { panels: ['share'], links: ['design'] },
   }),
   defineFeature({
     key: 'account', label: 'Accounts',
     help: 'Allows signing in, creating an account and keeping guest work in an account.',
-    requiresBusinessId: true,
     defaultFor: { clients: true, staff: true },
     surfaces: { panels: ['account'] },
   }),
   defineFeature({
     key: 'analytics', label: 'Product analytics',
     help: 'Sends first-party product analytics (docs/analytics.md) for this studio\'s visitors.',
-    requiresBusinessId: true,
     defaultFor: { clients: true, staff: true },
     surfaces: { endpoints: ['/api/analytics'] },
   }),

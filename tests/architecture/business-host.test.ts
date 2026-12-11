@@ -156,8 +156,9 @@ test('createFileBusinessDirectory answers every host from the built index (B89)'
       assert.equal(joinery.entry.assets, BUSINESS_ASSETS_PREFIX);
       assert.ok(joinery.entry.agreement.includes('studio'));
       assert.ok(!joinery.entry.agreement.includes('credits'));
-      assert.ok(!joinery.entry.agreement.includes('account'));
-      assert.ok(!joinery.entry.agreement.includes('sharing'));
+      // Since B38 a pilot record may agree accounts and sharing; joinery does.
+      assert.ok(joinery.entry.agreement.includes('account'));
+      assert.ok(joinery.entry.agreement.includes('sharing'));
       assert.equal(joinery.entry.profile, readFileSync(resolve('tests/fixtures/businesses/joinery.json'), 'utf8'));
     }
 

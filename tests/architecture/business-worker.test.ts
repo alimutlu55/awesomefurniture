@@ -172,8 +172,14 @@ test('Worker routes business, suspended, unknown and platform hosts according to
       assert.ok(res.headers.get('Content-Security-Policy'));
       const reportOnly = res.headers.get('Content-Security-Policy-Report-Only') ?? '';
       assert.ok(reportOnly.includes("default-src 'self'"), 'business page keeps CSP directives');
-      assert.ok(!reportOnly.includes('report-uri'), 'business page omits /api/security/csp-report reporting');
+      // Since B38 joinery agrees `account`, so its /api/* is served and its CSP reports there (B89).
+      assert.ok(reportOnly.includes('report-uri'), 'a business with account reports to /api/security/csp-report');
     }
+    // A business without `account` (minimal) does not report.
+    const minimalPage = await worker.fetch(new Request('https://minimal.studio.furnidraw.com/'), env);
+    assert.equal(minimalPage.status, 200);
+    assert.ok(!(minimalPage.headers.get('Content-Security-Policy-Report-Only') ?? '').includes('report-uri'),
+      'a business without account omits /api/security/csp-report reporting');
 
     const manifestRes = await worker.fetch(new Request('https://joinery.studio.furnidraw.com/manifest.json'), env);
     assert.equal(manifestRes.status, 200);
@@ -207,11 +213,12 @@ test('Worker routes business, suspended, unknown and platform hosts according to
     assert.match(ksHtml, /style="--acc:#b45309"/);
     assert.match(ksHtml, /data:image\/svg\+xml,/);
 
-    // Marketing pages, /llms.txt, /sitemap.xml, /api/*, and /_businesses/* are 404 on a business host; non-HTML chunks pass through.
+    // Marketing pages, /llms.txt, /sitemap.xml and /_businesses/* are 404 on a business host, and /api/* on one without
+    // `account` (minimal; joinery agrees it since B38); non-HTML chunks pass through.
     assert.equal((await worker.fetch(new Request('https://joinery.studio.furnidraw.com/guides/'), env)).status, 404);
     assert.equal((await worker.fetch(new Request('https://joinery.studio.furnidraw.com/llms.txt'), env)).status, 404);
     assert.equal((await worker.fetch(new Request('https://joinery.studio.furnidraw.com/sitemap.xml'), env)).status, 404);
-    assert.equal((await worker.fetch(new Request('https://joinery.studio.furnidraw.com/api/credits'), env)).status, 404);
+    assert.equal((await worker.fetch(new Request('https://minimal.studio.furnidraw.com/api/credits'), env)).status, 404);
     assert.equal((await worker.fetch(new Request('https://joinery.studio.furnidraw.com/_businesses/index.json'), env)).status, 404);
     assert.equal((await worker.fetch(new Request('https://joinery.studio.furnidraw.com/assets/chunk.js'), env)).status, 200);
 
