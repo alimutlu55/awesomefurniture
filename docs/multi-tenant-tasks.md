@@ -337,7 +337,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B29 | Edge banding | 4 | B19, B27 | M | Conditional (after the call) |
 | B30 | Drawer systems | 4 | B21, B27 | L | Conditional (after the call) |
 | B31 | Carcass layout and drilling line | 4 | B27 | M | Conditional (after the call) |
-| B32 | The live check reads the piece | 4 | B26, B28, B48 | M | Handoff ready |
+| B32 | The live check reads the piece | 4 | B26, B28, B48 | M | In progress (worker `session_01AfDXVmkwcEu9J4w8mCNiDh`) |
 | B59 | Certification sweep and coverage | 4 | B32, B17, B55, B19–B24, B63, B29–B31, B48, B58 | M | Deferred |
 | B33 | Washing machine and tumble dryer | 5 Kitchen, laundry, dressing | B23, B24, B47 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B34 | ~~Dressings~~ | 5 | — | — | Merged into B33, then split out as B81 |
