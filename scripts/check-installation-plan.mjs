@@ -8,8 +8,15 @@ import { projectToScene } from '../src/application/projects/editor-mapper.ts';
 import { cornerCabinetWidths } from '../src/domain/kitchen/corner-widths.ts';
 import { installCatalog } from '../src/domain/catalog/active-catalog.ts';
 import { siteEntry } from './lib/site-entry.ts';
+import { marketingSitePageEntry } from './business-directory.ts';
+import { withPageEntry } from '../src/infrastructure/business/business-page.ts';
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 installCatalog((await siteEntry()).source);
+// The fixture page carries the site's entry, stamped by the writer the build and the dev server use (B86), so the page
+// installs what it serves (platform-mount.mjs).
+const fixturePage = withPageEntry('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">'
+  + '<style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style></head><body><div id="editor"></div></body></html>',
+  await marketingSitePageEntry(['businesses']));
 const [source, output = 'output/installation-plan'] = process.argv.slice(2), base = 'http://127.0.0.1:5177';
 const sourceBytes = source ? await readFile(source, 'utf8') : null;
 const scene = sourceBytes ? projectToScene(JSON.parse(sourceBytes)) : installationDrawingFixture();
@@ -27,7 +34,7 @@ try {
     page.setDefaultTimeout(30000);
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await page.route(base + '/installation-fixture', r => r.fulfill({ contentType: 'text/html', body:
-      '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
+      fixturePage }));
     await page.goto(base + '/installation-fixture');
     await page.evaluate(async ({ scene, selectedId }) => {
       const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');

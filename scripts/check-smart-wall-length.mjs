@@ -10,8 +10,15 @@ import { createKitchenDesign } from '../src/domain/kitchen/kitchen-design.ts';
 import { projectToScene, sceneToProject } from '../src/application/projects/editor-mapper.ts';
 import { installCatalog } from '../src/domain/catalog/active-catalog.ts';
 import { siteEntry } from './lib/site-entry.ts';
+import { marketingSitePageEntry } from './business-directory.ts';
+import { withPageEntry } from '../src/infrastructure/business/business-page.ts';
 // The entry the site serves: building the fixture below reads the installed catalog (B87).
 installCatalog((await siteEntry()).source);
+// The fixture page carries the site's entry, stamped by the writer the build and the dev server use (B86), so the page
+// installs what it serves (platform-mount.mjs).
+const fixturePage = withPageEntry('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">'
+  + '<style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style></head><body><div id="editor"></div></body></html>',
+  await marketingSitePageEntry(['businesses']));
 
 const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5177';
 const studio = { template: 'custom', corners: [{ id: 'c1', x: -176, z: 260 }, { id: 'c2', x: -176, z: -74 }, { id: 'c3', x: 241, z: -74 }],
@@ -28,7 +35,7 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: width < 500, isMobile: width < 500, reducedMotion: 'reduce' });
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await page.route(base + '/smart-wall-fixture', route => route.fulfill({ contentType: 'text/html', body:
-      '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
+      fixturePage }));
     await page.goto(base + '/smart-wall-fixture');
     await page.evaluate(async scene => {
       const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
