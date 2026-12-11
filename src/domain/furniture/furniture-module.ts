@@ -54,6 +54,9 @@ export interface FurnitureModule {
   readonly shaped: boolean;
   /** It can be drawn from the front and redrawn with the Sketch tool (domain/sketch; wardrobes and storage pieces). */
   readonly sketch: boolean;
+  /** Its floor units stand in runs that share one plinth board, drawn and listed by the run (kitchen cabinets); otherwise
+   * each piece's base is its own (B28). */
+  readonly sharedPlinth: boolean;
   /** Outer width, height and depth limits in centimetres: today's range narrowed by the piece's saved size limits
    * (furniture/size-limit-values.ts). */
   sizes(design: FurnitureDesign): { readonly w: SizeRange; readonly h: SizeRange; readonly d: SizeRange };

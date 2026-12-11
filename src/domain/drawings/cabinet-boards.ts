@@ -22,10 +22,10 @@ import { fittingPanels, sectionDividerBoards, sectionUprights } from '../geometr
 import { shelfHeights } from '../kitchen/kitchen-fronts';
 import { kitchenShelfSpan } from '../kitchen/kitchen-shelves';
 import { frontRevealOf, innerFrontFit, innerFrontThickness } from '../wardrobe/front-values';
-import { kitchenUnit } from '../kitchen/kitchen-units';
 import { isKitchen } from '../furniture/furniture';
 import { innerFrontBehindDoor, piecefronts } from './fronts';
-import { infillCm, infillRects, slides } from '../wardrobe/sliding-doors';
+import { infillCm, infillRects } from '../wardrobe/sliding-doors';
+import { pieceMethodBoards, pieceSidesFrom } from '../make/method-parts';
 import type { P } from './drawing';
 import { frontStyleMark, pieceFront } from '../wardrobe/made-fronts';
 
@@ -65,6 +65,8 @@ export type BoardRole = Exclude<MountTarget, 'wall' | 'floor' | 'worktop'>
   | 'fixed-front' | 'end-panel' | 'drawer-bottom' | 'sliding-door' | 'sliding-infill';
 export interface MountedBoard extends Board { readonly role: BoardRole }
 
+/** Makes one board, its cutting size from its extent (`board`): what a method's parts builder is given (method-parts.ts). */
+export type BoardMaker = typeof board;
 function board(name: string, stock: BoardStock, role: BoardRole, box: { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number }, edges: string, grain: 'x' | 'y' | 'z', extra: Partial<Board> = {}): MountedBoard {
   const extent = { x: box.x1 - box.x0, y: box.y1 - box.y0, z: box.z1 - box.z0 }, thin = (Object.keys(extent) as ('x' | 'y' | 'z')[]).sort((a, b) => extent[a] - extent[b])[0]!;
   const along = grain === thin ? (grain === 'x' ? 'y' : 'x') : grain, across = (['x', 'y', 'z'] as const).find(k => k !== along && k !== thin)!;
@@ -131,7 +133,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
   const { w, d } = design, kitchen = isKitchen(design), lift = plinthOf(design), out: MountedBoard[] = [];
   const shelfThickness = wardrobeShelfThickness(design);
   const stock = wardrobePanelThickness(design), back = wardrobeBackThickness(design);
-  const sidesFrom = kitchen ? (kitchenUnit(design.unit).plinth ? plinthOf(design) : 0) : 0, part = baseDepthOf(design), inside = frontInside(design), fit = fittingDepthOf(design);
+  const sidesFrom = pieceSidesFrom(design), part = baseDepthOf(design), inside = frontInside(design), fit = fittingDepthOf(design);
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing), widths = geometry.widths(), iy = lift + stock;
   const lines = partitionLines(widths, stock), materials = resolveMaterials(design), carcass = materials.carcassDecorId, shelfDecor = materials.shelfDecorId;
   const innerFit = innerFrontFit(design), sheet = stockSheetOf(design);
@@ -164,19 +166,9 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
   const baseSeams = seamsOf(bases);
   out.push(...bases);
   out.push(...overPartitions(stock, w - stock, lines, materials.backingDecorId ?? carcass, sheet, (x0, x1) => upright('Back', 'back', 'back', design, x0, x1, lift, 0, back, '—')));
-  if (!kitchen && lift > 0) {
-    // The plinth: a frame of a front and a back rail with a bearer between them at each end and one under each rail end
-    // where rails are split to fit the sheet, set back as the 3D plinth.
-    // Keep the plinth screws behind the routed track grooves with custom stock.
-    const setback = slides(design) && design.construction?.panelThicknessMm !== undefined ? Math.max(4, inside) : 4;
-    const z0 = 2, z1 = d - setback, inner = { y0: 0, y1: lift };
-    const front = overPartitions(stock, w - stock, lines, carcass, sheet, (x0, x1) => board('Plinth rail', 'plinth', 'plinth', { x0, x1, ...inner, z0: z1 - stock, z1 }, 'L1', 'x'));
-    const rear = overPartitions(stock, w - stock, lines, carcass, sheet, (x0, x1) => board('Plinth rail', 'plinth', 'plinth', { x0, x1, ...inner, z0, z1: z0 + stock }, '—', 'x'));
-    const bearer = (x0: number) => board('Plinth bearer', 'plinth', 'plinth', { x0, x1: x0 + stock, ...inner, z0: z0 + stock, z1: z1 - stock }, '—', 'z');
-    // Where the rails are split, a bearer stands under each end of the base beside the partition that runs through it,
-    // so the base, the rails and the bearers are all screwed through the middle of a board.
-    out.push(...front, ...rear, bearer(stock), ...front.slice(1).flatMap(r => [bearer(r.x0 - stock * 1.5), bearer(r.x0 + stock / 2)]), bearer(w - 2 * stock));
-  }
+  // The base the piece's methods build (method-parts.ts): a plinth frame's rails and bearers, legs' own plinth board.
+  out.push(...pieceMethodBoards({ design, stock, inside, board,
+    across: (x0, x1, make) => overPartitions(x0, x1, lines, carcass, sheet, make) }));
   let bayL = stock;
   widths.forEach((sw, i) => {
     if (i < widths.length - 1) {

@@ -9,11 +9,11 @@ import { resolveMaterials } from '../materials/configured-materials';
 import { getDecor } from '../materials/decor-catalog';
 import {
   APPLIANCE_KIT_ENTRY, CABINET_HANGER_ENTRY, CARGO_MECHANISM_ENTRY, HANDLE_ENTRY,
-  LEG_ENTRY, RAIL_ENTRY, RUNNER_ENTRY, SHELF_BRACKET_ENTRY,
+  RAIL_ENTRY, RUNNER_ENTRY, SHELF_BRACKET_ENTRY,
   SHELF_PIN_ENTRY, WALL_BRACKET_ENTRY, hardware as hardwareEntry,
 } from '../hardware/hardware-registry';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { backFaceOf, interiorFloorOf, type PanelStockDesign, plinthOf, wardrobePanelThickness } from '../wardrobe/carcass';
+import { backFaceOf, interiorFloorOf, type PanelStockDesign, wardrobePanelThickness } from '../wardrobe/carcass';
 import { fitting, FITTING_HARDWARE_KEYS, hasTrait, type FittingHardware } from '../wardrobe/fittings';
 import { drawerExtension } from '../wardrobe/drawer-runners';
 import { drawerTravel } from '../wardrobe/drawer-mechanism';
@@ -31,6 +31,7 @@ import { cargoPulloutGeometry, onPulloutFrame } from '../kitchen/cargo-pullout';
 import { slidingGlides, slidingHardware } from './make-sliding';
 import { frontGrips } from '../wardrobe/made-fronts';
 import { withPieceItem } from '../hardware/piece-variants';
+import { pieceMethodFittings } from './method-parts';
 
 /** The System 32 line: holes for plates, runners and pins sit 37 mm in from a board's front edge. */
 export const SYSTEM_LINE = (RUNNER_ENTRY.rules.systemLineMm ?? 37) / 10;
@@ -338,13 +339,10 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
     const b = boards[0]!, count = 2 + Math.floor((Math.round((b.x1 - b.x0) * 10) - 1) / (SHELF_BRACKET_ENTRY.rules.maxSpacingMm ?? 800)), inset = Math.min(5, (b.x1 - b.x0) / 4);
     for (let k = 0; k < count; k++) fittings.push({ kind: 'shelfBracket', at: [b.x0 + inset + (b.x1 - b.x0 - 2 * inset) * k / (count - 1), b.y0, b.z0], axis: 1, boards: [0], size: 'for ' + Math.round(design.d * 10) + ' deep' });
   }
-  // Standing, hanging and fixing: legs under a kitchen floor unit, hangers on a wall unit, brackets on tall pieces.
-  const unit = kitchen ? kitchenUnit(design.unit) : null, base = boards.findIndex(b => b.name === 'Base');
-  const legInset = (LEG_ENTRY.rules.edgeInsetMm ?? 50) / 10;
-  // Legs are screwed under a base: a filler strip or an end panel, one board with no base, stands on none.
-  if (unit?.plinth && plinthOf(design) > 0 && base >= 0) for (const [x, z] of [[legInset, legInset], [design.w - legInset, legInset], [legInset, design.d - legInset], [design.w - legInset, design.d - legInset]] as const) {
-    fittings.push({ kind: 'leg', at: [x, 0, z], axis: 1, boards: base >= 0 ? [base] : [], size: String(Math.round(plinthOf(design) * 10)) });
-  }
+  // Standing, hanging and fixing: what the piece's base methods set out (method-parts.ts: legs and their clips), hangers
+  // on a wall unit, brackets on tall pieces.
+  const unit = kitchen ? kitchenUnit(design.unit) : null;
+  fittings.push(...pieceMethodFittings({ design, boards }));
   const hangerDrop = (CABINET_HANGER_ENTRY.rules.clearanceMm.topDrop ?? 30) / 10;
   // A wall shelf stands on its brackets (below); only a cabinet hangs on hangers.
   if (piece.hung && piece.fixture !== 'shelf') fittings.push({ kind: 'hanger', at: [design.w / 2, design.h - hangerDrop, 0], axis: 2, boards: [], size: CABINET_HANGER_ENTRY.display.listLine.defaultSpec });
