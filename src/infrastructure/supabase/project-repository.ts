@@ -94,3 +94,18 @@ export async function loadPublicSession(
   if (!data) throw new Error('This shared session is private, removed, or unavailable.');
   return { ...record(data, known), ownerId: data.owner_id };
 }
+
+/** What a person sees when a shared link (`?session=`) does not open here (B38). */
+export const SHARED_ELSEWHERE_MESSAGE = 'This design belongs to another studio. Open it from the link that studio gave you.';
+export const SHARED_UNAVAILABLE_MESSAGE = 'This shared design is private, removed, or unavailable.';
+
+/**
+ * Why a shared design did not open under `business`: another studio's public design (`shared_session_elsewhere`, which
+ * names no business and returns no document), or a private, removed or unknown one, also when the question fails.
+ */
+export async function unopenedShareMessage(client: SupabaseClient<Database>, id: string, business: string) {
+  try {
+    const { data, error } = await client.rpc('shared_session_elsewhere', { p_id: id, p_business: business });
+    return !error && data === true ? SHARED_ELSEWHERE_MESSAGE : SHARED_UNAVAILABLE_MESSAGE;
+  } catch { return SHARED_UNAVAILABLE_MESSAGE; }
+}

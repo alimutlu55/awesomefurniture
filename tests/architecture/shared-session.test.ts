@@ -1,8 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '../../src/infrastructure/supabase/database.types';
-import { loadPublicSession } from '../../src/infrastructure/supabase/project-repository';
+import {
+  loadPublicSession, SHARED_ELSEWHERE_MESSAGE, SHARED_UNAVAILABLE_MESSAGE, unopenedShareMessage,
+} from '../../src/infrastructure/supabase/project-repository';
 import { activeCatalog } from '../../src/domain/catalog/active-catalog';
 import { PUBLIC_BUSINESS } from '../../src/domain/catalog/platform-catalog';
 import { createProject } from '../../src/domain/project/project';
@@ -48,4 +51,26 @@ test('a failed read keeps the server\'s message', async () => {
 
 test('the public app asks as its own business, so its shared links open as before', () => {
   assert.equal(activeCatalog().business, PUBLIC_BUSINESS);
+});
+
+test('a link that does not open says whether it is another studio\'s design or private, removed or unavailable', async () => {
+  const elsewhere = recordingClient(true);
+  assert.equal(await unopenedShareMessage(elsewhere.client, 'studio-design', 'furnidraw'), SHARED_ELSEWHERE_MESSAGE);
+  assert.deepEqual(elsewhere.calls, [{
+    method: 'POST', path: '/rest/v1/rpc/shared_session_elsewhere', body: { p_id: 'studio-design', p_business: 'furnidraw' },
+  }]);
+  assert.equal(SHARED_ELSEWHERE_MESSAGE, 'This design belongs to another studio. Open it from the link that studio gave you.');
+  assert.equal(await unopenedShareMessage(recordingClient(false).client, 'gone', 'furnidraw'), SHARED_UNAVAILABLE_MESSAGE);
+  assert.equal(SHARED_UNAVAILABLE_MESSAGE, 'This shared design is private, removed, or unavailable.');
+  // When the question itself fails, nothing is claimed about another studio.
+  const failed = recordingClient({ message: 'permission denied', code: '42501' }, 403);
+  assert.equal(await unopenedShareMessage(failed.client, 'studio-design', 'furnidraw'), SHARED_UNAVAILABLE_MESSAGE);
+});
+
+test('the bootstrap warns with that message and still opens the person\'s own work as an invalid share', async () => {
+  const source = readFileSync(new URL('../../src/app/session-bootstrap.ts', import.meta.url), 'utf8');
+  const fallback = source.slice(source.indexOf('loadPublicSession(client'), source.indexOf("} else if (requestedId)"));
+  assert.match(fallback, /sharedSession = 'invalid';/);
+  assert.match(fallback, /unopenedShareMessage\(client, requestedId, activeCatalog\(\)\.business\)/);
+  assert.match(fallback, /await restore\(\);\s+warning \?\?= unopened;/);
 });

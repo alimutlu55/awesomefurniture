@@ -1,4 +1,4 @@
--- Disposable integration fixtures for each design's business (B37), rolled back at the end. Run on development.
+-- Disposable integration fixtures for each design's business (B37, B38), rolled back at the end. Run on development.
 begin;
 insert into public.businesses (id) values ('b-one'), ('b-two');
 insert into public.businesses (id, status) values ('b-closed', 'suspended');
@@ -56,6 +56,15 @@ do $$ begin
   if (select count(*) from public.design_sessions where id like 'business-%') <> 5 then
     raise exception 'The owner does not see their own designs';
   end if;
+  -- B38: the library lists the owner's designs under one business, as the repository asks.
+  if (select array_agg(id order by id) from public.design_sessions where owner_id = '88888888-8888-4888-8888-888888888888'
+      and business_id = 'b-one' and deleted_at is null) <> array['business-one'] then
+    raise exception 'b-one''s library lists another business''s designs';
+  end if;
+  if (select array_agg(id order by id) from public.design_sessions where owner_id = '88888888-8888-4888-8888-888888888888'
+      and business_id = 'furnidraw' and deleted_at is null) <> array['business-private', 'business-public'] then
+    raise exception 'furnidraw''s library does not list exactly its own designs';
+  end if;
 end $$;
 reset role;
 
@@ -112,6 +121,20 @@ do $$ begin
   if exists (select 1 from public.design_sessions) then
     raise exception 'Another account reads designs directly';
   end if;
+  -- B38: a link that does not open says whether it is another studio's public design, and nothing more.
+  if not public.shared_session_elsewhere('business-one', 'furnidraw') then
+    raise exception 'A shared b-one design is not reported as another studio''s under furnidraw';
+  end if;
+  if not public.shared_session_elsewhere('business-public', 'b-one') then
+    raise exception 'A shared furnidraw design is not reported as another studio''s under b-one';
+  end if;
+  if public.shared_session_elsewhere('business-one', 'b-one') or public.shared_session_elsewhere('business-public', 'furnidraw') then
+    raise exception 'A design is reported as another studio''s under its own business';
+  end if;
+  if public.shared_session_elsewhere('business-two', 'furnidraw') or public.shared_session_elsewhere('business-private', 'b-one')
+    or public.shared_session_elsewhere('business-deleted', 'b-one') or public.shared_session_elsewhere('business-nowhere', 'b-one') then
+    raise exception 'A private, deleted or unknown design is reported as another studio''s';
+  end if;
 end $$;
 -- Following a public design and its creator still works; following a private one does not.
 insert into public.session_follows (follower_id, session_id) values ('99999999-9999-4999-8999-999999999999', 'business-public');
@@ -138,6 +161,9 @@ do $$ begin
     raise exception 'anon opened a b-one design under furnidraw';
   end if;
   if exists (select 1 from public.design_sessions) then raise exception 'anon reads designs directly'; end if;
+  if not public.shared_session_elsewhere('business-one', 'furnidraw') then
+    raise exception 'anon is not told a b-one link is another studio''s';
+  end if;
 end $$;
 reset role;
 
@@ -158,4 +184,4 @@ do $$ begin
   end if;
 end $$;
 rollback;
-select 'PASS: businesses, each design''s business, the shared read by business, following and account merge' as result;
+select 'PASS: businesses, each design''s business, the shared read by business, another studio''s link, following and account merge' as result;

@@ -172,6 +172,10 @@ export type Database = {
           updated_at: string
         }[]
       }
+      shared_session_elsewhere: {
+        Args: { p_business: string; p_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

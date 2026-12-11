@@ -1,6 +1,6 @@
 import { createBrowserSupabase } from '../infrastructure/supabase/client';
 import { createBrowserDrafts } from '../infrastructure/persistence/browser-drafts';
-import { loadPublicSession, SupabaseProjectRepository } from '../infrastructure/supabase/project-repository';
+import { loadPublicSession, SupabaseProjectRepository, unopenedShareMessage } from '../infrastructure/supabase/project-repository';
 import { resolveSupabaseProject } from '../infrastructure/supabase/project-config';
 import { handOver, refreshGuest, type Handover } from '../infrastructure/account/guest-handover';
 import { activeCatalog } from '../domain/catalog/active-catalog';
@@ -103,8 +103,11 @@ export async function prepareSession(url: URL, starter?: ProjectDocument | null,
         sharedSession = 'opened';
       } catch {
         sharedSession = 'invalid';
-        // Removed, private or never shared (an old address, or one from before signing in): open the person's own work.
+        // Another studio's link, or removed, private or never shared (an old address, or one from before signing in):
+        // say which, and open the person's own work. A warning from the restore itself is kept.
+        const unopened = await unopenedShareMessage(client, requestedId, activeCatalog().business);
         await restore();
+        warning ??= unopened;
       }
     }
   } else if (requestedId) {
