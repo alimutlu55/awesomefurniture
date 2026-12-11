@@ -253,11 +253,38 @@ test('only one entry may hold the marketing site, across every source directory 
     // One holder builds.
     const one = await buildBusinessDirectory({ sourceDirs: [first], outputDir: out });
     assert.deepEqual(one.businesses.map(b => b.id), ['site-a']);
-    // A second holder in another source directory is refused.
+    // A second holder in another source directory is refused, by the build and by the page stamp alike.
     await assert.rejects(
       () => buildBusinessDirectory({ sourceDirs: [first, second], outputDir: out }),
       (error: Error) => error.message.includes('only one entry may hold the marketing site: site-a, site-b'),
     );
+    await assert.rejects(
+      () => marketingSitePageEntry([first, second]),
+      (error: Error) => error.message.includes('only one entry may hold the marketing site: site-a, site-b'),
+    );
+  });
+  // A suspended holder counts: beside an active one it is a second holder, and alone it is refused as not active.
+  await withTempDir(async dir => {
+    const active = join(dir, 'active'), suspended = join(dir, 'suspended'), out = join(dir, 'out');
+    for (const [src, id, status] of [[active, 'site-a', 'active'], [suspended, 'site-z', 'suspended']] as const) {
+      mkdirSync(src, { recursive: true });
+      writeFileSync(join(src, 'site.json'), JSON.stringify({ schemaVersion: 1, studio: { name: `Site ${id}` } }));
+      writeFileSync(join(src, 'directory.json'), JSON.stringify({
+        businesses: [{ id, status, name: `Site ${id}`, pilot: false, agreement: ['studio', 'marketing-site'], profile: 'site.json' }],
+      }));
+    }
+    for (const run of [
+      () => buildBusinessDirectory({ sourceDirs: [active, suspended], outputDir: out }),
+      () => marketingSitePageEntry([active, suspended]),
+    ]) {
+      await assert.rejects(run, (error: Error) => error.message.includes('only one entry may hold the marketing site: site-a, site-z'));
+    }
+    for (const run of [
+      () => buildBusinessDirectory({ sourceDirs: [suspended], outputDir: out }),
+      () => marketingSitePageEntry([suspended]),
+    ]) {
+      await assert.rejects(run, (error: Error) => error.message.includes("the marketing site's entry must be active: site-z"));
+    }
   });
 });
 

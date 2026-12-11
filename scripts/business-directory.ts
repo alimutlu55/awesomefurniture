@@ -219,12 +219,20 @@ export async function loadValidatedBusiness(
   };
 }
 
+/** A record as it stands in its source dir, before validation. */
+interface SourceRecordAt {
+  readonly dir: string;
+  readonly indexPath: string;
+  readonly record: SourceDirectoryRecord;
+}
+
 /**
- * The one record in `sourceDirs` that agrees `marketing-site`, validated as the build validates it, or undefined when no
- * record holds it. Refuses a second holder across every source dir, as the build does (B86).
+ * The one rule for who holds the marketing site, read by the build and by the page stamp alike (B86): every record in
+ * `sourceDirs` that agrees `marketing-site` counts, whatever its status; a second holder is refused, and so is a holder
+ * that is not active. Returns the holder unvalidated, or undefined when no record holds it.
  */
-export async function marketingSiteEntry(sourceDirs: readonly string[]): Promise<ValidatedBusiness | undefined> {
-  const holders: { readonly dir: string; readonly indexPath: string; readonly record: SourceDirectoryRecord }[] = [];
+async function marketingSiteHolder(sourceDirs: readonly string[]): Promise<SourceRecordAt | undefined> {
+  const holders: SourceRecordAt[] = [];
   for (const dir of sourceDirs) {
     const indexPath = resolve(dir, 'directory.json');
     if (!(await exists(indexPath))) continue;
@@ -235,9 +243,19 @@ export async function marketingSiteEntry(sourceDirs: readonly string[]): Promise
     }
   }
   if (holders.length > 1) {
-    throw new Error(`Business directory: only one entry may hold the marketing site: ${holders.map(h => h.record.id).join(', ')}`);
+    throw new Error(`Business directory: only one entry may hold the marketing site: ${holders.map(h => String(h.record.id)).join(', ')}`);
   }
   const [holder] = holders;
+  if (holder && holder.record.status !== 'active') {
+    throw new Error(`Business directory: the marketing site's entry must be active: ${String(holder.record.id)}`);
+  }
+  return holder;
+}
+
+/** The record in `sourceDirs` that holds the marketing site (`marketingSiteHolder`), validated as the build validates it,
+ * or undefined when no record holds it. */
+export async function marketingSiteEntry(sourceDirs: readonly string[]): Promise<ValidatedBusiness | undefined> {
+  const holder = await marketingSiteHolder(sourceDirs);
   return holder && loadValidatedBusiness(holder.dir, holder.indexPath, holder.record);
 }
 
@@ -263,7 +281,8 @@ export async function buildBusinessDirectory({ sourceDirs, outputDir }: BuildBus
   const seen = new Set<string>();
   const builtRecords: DirectoryRecord[] = [];
   const staged: ValidatedBusiness[] = [];
-  const marketing: string[] = [];
+  // Who holds the marketing site: the same rule the page stamp reads (one holder at most, and active).
+  await marketingSiteHolder(sourceDirs);
 
   for (const dir of sourceDirs) {
     const indexPath = resolve(dir, 'directory.json');
@@ -279,10 +298,6 @@ export async function buildBusinessDirectory({ sourceDirs, outputDir }: BuildBus
         throw new Error(`Business "${record.id}" (${indexPath}): duplicate business id`);
       }
       const validated = await loadValidatedBusiness(dir, indexPath, record);
-      if (validated.record.agreement.includes(MARKETING_SITE)) marketing.push(validated.record.id);
-      if (marketing.length > 1) {
-        throw new Error(`Business directory: only one entry may hold the marketing site: ${marketing.join(', ')}`);
-      }
       seen.add(validated.record.id);
       builtRecords.push(validated.record);
       staged.push(validated);
@@ -409,13 +424,12 @@ export function businessDirectory({ marketingPaths }: BusinessDirectoryOptions):
     },
     configureServer(server) {
       const marketingPagePaths = new Set(marketingPaths());
-      const devSourceDirs = [resolve(server.config.root, 'businesses'), resolve(server.config.root, 'tests/fixtures/businesses')];
       server.middlewares.use(async (request, response, next) => {
         try {
           const url = new URL(request.url ?? '/', 'http://local.test');
           const path = url.pathname;
           const host = request.headers.host ?? '';
-          const { answer, assetDir } = await resolveDevBusinessHost(host, devSourceDirs);
+          const { answer, assetDir } = await resolveDevBusinessHost(host, sourceDirs());
 
           if (isPrivateBusinessSourcePath(path)) {
             response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
