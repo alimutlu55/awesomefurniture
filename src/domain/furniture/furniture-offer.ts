@@ -31,6 +31,10 @@ export interface FurnitureOffer {
   readonly tiles: readonly CollectionEntry<FurnitureCategory>[];
   /** The kind a session with nothing in it starts with: the first offered. */
   readonly firstKind: FurnitureKind;
+  /** The storage preset that first piece is (B81): when the business does not offer the first kind's own category (no
+   * Wardrobes tile, as a business of dressings only) but offers storage pieces of that kind, the first of them in offer
+   * order; else none, and the first piece is the kind's own new piece. */
+  readonly firstPreset: PiecePreset | undefined;
   offersKind(kind: string): boolean;
   offersShape(id: string): boolean;
   /** Whether a storage piece preset is offered (`piece-presets`) and its kind too: one of `storagePresets`. */
@@ -97,9 +101,11 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): Fu
   // Known, not offered: a parent the business does not offer still carries its name.
   const labels = new Map(port.known('furniture-categories').map(entry => [entry.id, entry.label] as const));
   const categoryLabel = (id: string) => labels.get(id) ?? furnitureCategory(id)?.label ?? id;
+  const firstModule = kinds[0]?.item ?? FURNITURE[0]!, categoryIds = idsOf(categories);
+  const firstPreset = categoryIds.has(firstModule.category) ? undefined : storagePresets.find(preset => presetKind(preset) === firstModule.key);
   return Object.freeze({
     kinds, categories, rooms, shapes, tiles,
-    firstKind: kinds[0]?.item.key ?? FURNITURE[0]!.key,
+    firstKind: firstModule.key, firstPreset,
     offersKind,
     offersShape: (id: string) => shapeIds.has(id),
     offersPreset, storagePresets,

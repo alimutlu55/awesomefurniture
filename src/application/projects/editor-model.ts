@@ -8,6 +8,9 @@ import type { FurnitureKind } from '../../domain/furniture/furniture';
 import { ensureEditorIdentities } from './editor-identities';
 import type { BuiltInStudioId } from '../../domain/studio/studio-templates';
 import { createSceneCommands } from '../commands/scene-commands';
+import { furnitureOffer } from '../../domain/furniture/furniture-offer';
+import { createProject, type ProjectDocument } from '../../domain/project/project';
+import { sceneToProject } from './editor-mapper';
 /** Working model shared by commands and the viewport. Snapshots are detached;
  * replacing one restores every cabinet and the active editing context together. */
 
@@ -17,13 +20,24 @@ import { createSceneCommands } from '../commands/scene-commands';
  * by the registry's kinds, so a new kind must say how. */
 const FIRST_PIECES: Record<FurnitureKind, (catalog: CatalogPort, room?: BuiltInStudioId) => EditorScene | null> = {
     wardrobe: (catalog, room) => {
-        const scene: EditorScene = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(catalog) }], activeWardrobe: 1, nextWardrobeId: 2 };
+        // A business that offers no plain wardrobe but storage pieces starts with the first of them (B81: minimal's dressings).
+        const preset = furnitureOffer(catalog).firstPreset;
+        const scene: EditorScene = { wardrobes: [{ id: 1, name: `${preset?.name ?? 'Wardrobe'} 1`, x: 0, y: 0, z: 0, angle: 0, state: createEditorState(catalog, preset?.id) }],
+            activeWardrobe: 1, nextWardrobeId: 2 };
         // The room is placed as a person places one: its wardrobe wall behind the piece. A room it does not fit leaves it on the floor.
         if (room) createSceneCommands(() => scene, { catalog }).placeStudio(room);
         return scene;
     },
     kitchen: kitchenStartingScene,
 };
+
+/** What a session with nothing in it opens as under a business's starting room (B81), as a document: its room with the
+ * first piece in it, untouched (`isUntouchedStart`, guest-work.ts). None without a starting room: an empty project then
+ * opens as the empty starting room, which the fresh checks know already. */
+export function untouchedStart(catalog: CatalogPort, startingRoom: BuiltInStudioId | undefined): ProjectDocument | undefined {
+    if (!startingRoom) return undefined;
+    return sceneToProject(createProject('start', 'Untitled design'), createEditorModel(catalog, undefined, undefined, furnitureOffer(catalog).firstKind, startingRoom).scene);
+}
 
 /** `catalog`: the business's, which a first piece and the spare shown with none are made under (B78). `startingRoom`: the
  * business's (B81), which a session with nothing in it starts in. */
