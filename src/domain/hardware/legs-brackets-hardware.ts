@@ -23,6 +23,7 @@ export const LEG_ENTRY: HardwareEntry = withOwnProducts({
     },
     boardThicknessMm: { min: 16, max: 25, standard: [16, 18] },
     edgeInsetMm: 50,
+    footprintMm: 44,
     costEur: 3,
   },
   drilling: [],
@@ -92,7 +93,7 @@ export const PLINTH_CLIP_ENTRY: HardwareEntry = {
     },
   ],
   assembly: {
-    stage: 'plinth',
+    stage: 'plinth-board',
     tools: ['hand'],
     cue: 'Clip the plinth onto the legs',
     requires: [],

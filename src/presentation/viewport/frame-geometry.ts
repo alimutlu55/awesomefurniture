@@ -1,4 +1,4 @@
-import { cabinetBoards } from '../../domain/drawings/cabinet-boards';
+import { cabinetBoards, type MountedBoard } from '../../domain/drawings/cabinet-boards';
 import { pieceSidesFrom } from '../../domain/make/method-parts';
 import { rearShape } from '../../domain/wardrobe/shape/depth-shape';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
@@ -40,14 +40,15 @@ export function boardUnderTop(design: Pick<EditorDesign, 'w' | 'h' | 'n' | 'wt' 
 
 /** The carcass: its top, sides, base and back. The sides start where the piece's base methods put them
  * (`pieceSidesFrom`: the floor beside a frame, the plinth over legs); the base itself (a plinth frame, legs and their
- * board) is drawn by the methods' models (`renderPieceMethods`, method-models.ts). */
+ * board) is drawn by the methods' models (`renderPieceMethods`, method-models.ts). `boards`: the piece's `cabinetBoards`,
+ * when the caller has them already (the renderer builds them once for the frame and the models). */
 export function renderCabinetFrame(design: EditorDesign, box: BoxBuilder, prism: PrismBuilder, materials: {
     panel: Material;
     back: Material;
-}): void {
+}, boards: readonly MountedBoard[] = cabinetBoards(design)): void {
     const { w, d } = design, panel = panelBuilder(box, prism), shape = resolveShape(design), sidesFrom = pieceSidesFrom(design), lift = plinthOf(design);
     if (!shape.back) {
-        const frame = cabinetBoards(design).filter(b => ['Top','Top riser','Side','Base','Back'].includes(b.name));
+        const frame = boards.filter(b => ['Top','Top riser','Side','Base','Back'].includes(b.name));
         for (const b of frame) {
             const material = b.stock === 'back' ? materials.back : materials.panel;
             if (b.outline) panel(b.outline.map(p=>({x:p.x-w/2,y:p.y})), b.z1-b.z0, (b.z0+b.z1-d)/2, material);

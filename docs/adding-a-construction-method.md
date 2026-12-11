@@ -110,8 +110,9 @@ A method's boards and Make fittings are one entry in `METHOD_PARTS` (`make/metho
 `cabinetBoards`: a frame's rails and bearers, legs' own plinth board) and `fittings(context)` (set out by Make: legs and
 their clips). `cabinetBoards` and `make-hardware.ts` call `pieceSidesFrom`, `pieceMethodBoards` and
 `pieceMethodFittings` once, over the piece's built methods in family order: never a branch on a method or a kind. A
-board a method holds with its own fittings (a plinth board clipped onto legs) is `clipped`: Make joins it to nothing and
-`verifyPiece` holds it by those fittings.
+board a method holds with its own fittings (a plinth board clipped onto legs) is `clipped` with the stage those fittings
+go in (their entry's `assembly.stage`, `plinth-board` after `wall`): Make joins it to nothing, puts it in at that stage
+and `verifyPiece` holds it by those fittings.
 
 ## Drawing a method
 

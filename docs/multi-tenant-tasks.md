@@ -3617,9 +3617,11 @@ the method registry; from `plinth-values.ts` that made a load-order cycle throug
 draws a kitchen floor unit's legs. `joinery` puts its wardrobes on Sockel 120 legs. Known gaps: no per-piece base picker in
 the editor; no leg spacing rule (a wide bay stands on legs at its ends only, no load or sag check); a kitchen run's
 plinth clips are not set out in a unit's Make, as its plinth board is not; a field cannot offer `off` beside a range
-(B42); an own leg's height range does not limit the plinth yet (B85); the front legs stand 50 mm in from the front and
-the plinth board's face 60 mm (the leg entry's numbers), so a front leg shows through the board in 3D; a clip-on plinth
-board is fitted in the plinth stage, first, in Make's steps.
+(B42); an own leg's height range does not limit the plinth yet (B85). Review round 1: the front row of legs stands behind
+the plinth board (the larger of the leg's inset and setback + board + half the leg's `footprintMm`), kitchen units
+included, an intended change to their Make leg positions; each base board of a split base stands on its own legs; a
+piece's own plinth board is split to fit the sheet; the clip-on board goes on in its own `plinth-board` stage, after the
+piece stands where it will stay.
 
 ### B85 Own legs' height range
 

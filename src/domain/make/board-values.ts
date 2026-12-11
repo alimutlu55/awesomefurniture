@@ -178,9 +178,10 @@ export function hasLegacyWholePieceStock(design: PanelStockDesign): boolean {
 /** Carcass board thickness in centimetres. */
 export const wardrobePanelThickness = (design: PanelStockDesign) => carcassThicknessMm(design) / 10;
 
-/** A kitchen run's plinth board thickness. Centimetres. */
+/** A plinth board's thickness when nothing else sets it (a legacy kitchen's). Centimetres. */
 const PLINTH_BOARD = 1.6;
-/** Resolved kitchen plinth board thickness (cm): 16 mm for legacy unconfigured kitchens, else the carcass stock. */
+/** The thickness of every plinth board on legs (cm): a kitchen run's, and a piece's own clipped to its legs (B28). 16 mm
+ * for legacy unconfigured kitchens, else the carcass stock. */
 export const plinthBoardThickness = (d: PanelStockDesign) =>
   d.materials || savedCarcassThicknessMm(d) !== undefined ? wardrobePanelThickness(d) : PLINTH_BOARD;
 

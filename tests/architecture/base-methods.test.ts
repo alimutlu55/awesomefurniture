@@ -19,6 +19,9 @@ import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { KITCHEN_UNIT_KEYS } from '../../src/domain/kitchen/kitchen-units';
 import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
 import { makePiece } from '../../src/domain/make/make-parts';
+import { assemblyPlan } from '../../src/domain/make/assembly-plan';
+import { plinthBoardThickness } from '../../src/domain/make/board-values';
+import { LEG_ENTRY } from '../../src/domain/hardware/legs-brackets-hardware';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
@@ -60,7 +63,8 @@ test('base · a wardrobe on 120 mm legs: legs, clips, its own plinth board, no f
   const design = plinth(withMethod(createInitialDesign(), 'base', 'legs'), 12);
   const mp = makePiece(alone(design), 1)!;
   const legs = mp.fittings.filter(f => f.kind === 'leg'), clips = mp.fittings.filter(f => f.kind === 'plinthClip');
-  assert.deepEqual(legs.map(f => [f.at[0], f.at[2], f.size]), [[5, 5, '120'], [design.w - 5, 5, '120'], [5, 55, '120'], [design.w - 5, 55, '120']]);
+  // The front row stands behind the plinth board: 6 cm setback, a 16 mm board (an unconfigured piece's), a 22 mm half foot.
+  assert.deepEqual(legs.map(f => [f.at[0], f.at[2], f.size]), [[5, 5, '120'], [design.w - 5, 5, '120'], [5, 50.2, '120'], [design.w - 5, 50.2, '120']]);
   const board = mp.boards.find(b => b.name === 'Plinth board')!;
   assert.deepEqual([board.x0, board.x1, board.y0, board.y1, board.z1], [0, design.w, 0, 12, design.d - 6], 'full width, 12 cm high, 6 cm behind the front');
   assert.equal(clips.length, 2);
@@ -75,6 +79,10 @@ test('base · a wardrobe on 120 mm legs: legs, clips, its own plinth board, no f
   assert.ok(hardware.some(row => /Plinth clip/.test(row)), hardware.join('\n'));
   assert.ok(cuttingList(pieces).flatMap(table => table.rows).some(row => row[1] === 'Plinth board' && row[3] === String(design.w * 10)));
 
+  for (const clip of clips) {
+    const leg = legs.find(f => f.at[0] === clip.at[0] && f.at[2] > 10)!;
+    assert.ok(clip.at[2] - leg.at[2] >= LEG_ENTRY.rules.footprintMm! / 20 - 1e-9, 'each clip on the board, in front of its leg');
+  }
   const three = plinth(withMethod({ ...createInitialDesign(), n: 3, wt: [1, 1, 1] } as EditorDesign, 'base', 'legs'), 12);
   const wide = makePiece(alone(three), 1)!;
   assert.equal(wide.fittings.filter(f => f.kind === 'leg').length, 8, 'two partitions: legs under each');
@@ -87,7 +95,11 @@ test('base · a kitchen run on 120 mm legs: four legs a unit, one plinth along t
   const input: DrawingInput = { pieces: units };
   for (const { id } of units) {
     const mp = makePiece(input, id)!;
-    assert.deepEqual(mp.fittings.filter(f => f.kind === 'leg').map(f => f.size), ['120', '120', '120', '120']);
+    const legs = mp.fittings.filter(f => f.kind === 'leg');
+    assert.deepEqual(legs.map(f => f.size), ['120', '120', '120', '120']);
+    // Behind the run's plinth board: its 6 cm setback, its thickness and the leg's half foot.
+    const behind = units[0]!.design.d - 6 - plinthBoardThickness(units[0]!.design) - LEG_ENTRY.rules.footprintMm! / 20;
+    assert.deepEqual(legs.map(f => f.at[2]), [5, 5, behind, behind].map(z => Math.round(z * 1e9) / 1e9));
     assert.equal(mp.boards.some(b => b.stock === 'plinth'), false, 'no plinth board of its own');
     assert.deepEqual(verifyPiece(mp), []);
   }
@@ -95,6 +107,38 @@ test('base · a kitchen run on 120 mm legs: four legs a unit, one plinth along t
   assert.equal(spans.length, 1);
   assert.equal(spans[0]!.height, 12);
   assert.deepEqual(blocking(input), []);
+});
+
+test('base · a 360 cm three-bay wardrobe on legs: each base board on its own legs, a plinth board split to the sheet', () => {
+  const design = plinth(withMethod({ ...createInitialDesign(), w: 360, n: 3, wt: [1, 1, 1] } as EditorDesign, 'base', 'legs'), 12);
+  const mp = makePiece(alone(design), 1)!;
+  const bases = mp.boards.map((b, i) => [b, i] as const).filter(([b]) => b.name === 'Base');
+  assert.equal(bases.length, 2, 'the base is split to fit the sheet');
+  const legs = mp.fittings.filter(f => f.kind === 'leg');
+  for (const leg of legs) {
+    const base = mp.boards[leg.boards[0]!]!;
+    assert.equal(base.name, 'Base');
+    assert.ok(leg.at[0] >= base.x0 && leg.at[0] <= base.x1, `the leg at ${leg.at[0]} stands under the base it holds`);
+  }
+  for (const [, i] of bases) assert.ok(legs.filter(f => f.boards[0] === i).length >= 4, 'each base board on its own legs');
+  const partitions = mp.boards.filter(b => b.name === 'Partition');
+  assert.ok(!legs.some(f => partitions.some(p => p.y0 < 12 + .5 && f.at[0] > p.x0 && f.at[0] < p.x1)), 'no leg under a partition that runs through a split');
+  const boards = mp.boards.map((b, i) => [b, i] as const).filter(([b]) => b.name === 'Plinth board');
+  assert.equal(boards.length, 2, 'the plinth board is split over a partition to fit the sheet');
+  for (const [, i] of boards) assert.ok(mp.fittings.filter(f => f.kind === 'plinthClip' && f.boards[0] === i).length >= 2, 'each part on two clips');
+  assert.deepEqual(verifyPiece(mp), []);
+  assert.deepEqual(blocking(alone(design)), []);
+});
+
+test('base · the clip-on plinth board goes on after the piece stands on its legs', () => {
+  const design = plinth(withMethod(createInitialDesign(), 'base', 'legs'), 12), mp = makePiece(alone(design), 1)!;
+  const steps = mp.steps;
+  const legs = steps.findIndex(step => step.items.some(i => mp.fittings[i]!.kind === 'leg'));
+  const board = steps.findIndex(step => step.boards.some(i => mp.boards[i]!.name === 'Plinth board'));
+  assert.ok(legs >= 0 && board > legs, `the legs in step ${legs + 1}, the plinth board in step ${board + 1}`);
+  assert.ok(steps[board]!.items.some(i => mp.fittings[i]!.kind === 'plinthClip'), 'with its clips');
+  const plan = assemblyPlan(mp).steps.map(step => step.stage);
+  assert.ok(plan.indexOf('plinth-board') > plan.indexOf('carcass'), plan.join(' > '));
 });
 
 test('base · certified on the buildability designs (the frame not tried on kitchen units)', () => {

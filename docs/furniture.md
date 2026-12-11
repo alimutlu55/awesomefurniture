@@ -178,9 +178,7 @@ The wall and tall units' 30 cm width floor comes from the engine's 25 cm minimum
   on adjustable legs, chosen per kind by a business. There is no per-piece base picker in the editor. Legs stand at a
   piece's ends and under its partitions only: no spacing rule, load or sag check for a wide bay. A kitchen run's plinth
   clips are not set out in a unit's Make, as its plinth board is not. A field cannot offer `off` (0, no plinth) beside a
-  range yet (B42), and an own leg's height range does not limit the plinth yet (B85). The front legs stand 50 mm in
-  from the front while the plinth board's face is 60 mm in (the leg entry's own numbers), so in 3D a front leg shows
-  through the board's face.
+  range yet (B42), and an own leg's height range does not limit the plinth yet (B85).
 - A sink or hob stands on the worktop under it when it is added, duplicated or moved (B52), and a plinth or worktop
   thickness change on the unit under it carries it. Resizing that unit's height does not: a lower unit leaves the sink
   above its worktop until the sink is moved (a taller one is refused while the sink stands on it).

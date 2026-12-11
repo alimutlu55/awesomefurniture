@@ -193,6 +193,12 @@ export const ASSEMBLY_STAGE_SPECS: readonly AssemblyStageSpec[] = [
     avoid: ["Do not load the cabinet before it is fixed to the wall."],
   },
   {
+    stage: 'plinth-board',
+    requires: ['wall'],
+    title: 'Clip on the plinth board',
+    summary: 'With the piece standing level on its legs where it will stay, screw the clips to the back of the plinth board and press it onto the front legs.',
+  },
+  {
     stage: 'sliding-tracks',
     requires: ['wall'],
     title: 'Fit the upper and lower sliding tracks',

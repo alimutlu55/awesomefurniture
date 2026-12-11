@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { sceneMeasurementBadge } from '../editor/scene-measurement-badge';
 import { createShapeHandleButtons } from './shape-handle-buttons';
 import { createCabinetMaterials } from './cabinet-materials';
+import { cabinetBoards } from '../../domain/drawings/cabinet-boards';
 import { renderCabinetFrame, renderUpright, panelBuilder } from './frame-geometry';
 import { renderPieceMethods } from './method-models';
 import { resolveShape, isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
@@ -133,8 +134,9 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
         addCabinetLighting(getRenderDesign(), renderState.Gr);
         renderState.Gr.userData.ownedMaterials = materials.owned;
         // The carcass, then the base its methods build (a plinth frame; legs and their board, a kitchen unit's board the run's).
-        renderCabinetFrame(getRenderDesign(), box, prism, materials);
-        renderPieceMethods(getRenderDesign(), renderState.Gr, { box, prism, materials });
+        const boards = cabinetBoards(getRenderDesign());
+        renderCabinetFrame(getRenderDesign(), box, prism, materials, boards);
+        renderPieceMethods(getRenderDesign(), renderState.Gr, { box, prism, materials, boards });
         addCabinetVentilation(getRenderDesign(), box, mh);
         /** Section-local outline of a span under the top, in cabinet-centred coordinates. */
         const sectionOutline = (i, sx, x0, x1, y0 = 0) => [{ x: sx + x0, y: iy + y0 }, { x: sx + x1, y: iy + y0 }, ...geometry.ceilingOutline(i, x0, x1).reverse().map(p => ({ x: sx + p.x, y: iy + p.y }))];

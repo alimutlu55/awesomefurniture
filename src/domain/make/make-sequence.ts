@@ -97,6 +97,8 @@ export function buildSequence(boards: readonly Board[], joints: readonly Joint[]
   const stage = boards.map((b, i): Stage => {
     const drawer = box.get(i);
     if (drawer) return drawer;
+    // A board held by its own fittings goes in with them (a plinth board clipped onto legs, once the piece stands).
+    if (b.clipped) return b.clipped;
     if (b.stock === 'plinth') return 'plinth';
     if (b.stock === 'door') return slidingBoards.has(i) ? 'sliding-leaves' : 'doors';
     if (b.stock === 'front') return 'fronts';

@@ -62,6 +62,8 @@ export interface HardwareRulesSpec {
   readonly maxSpacingMm?: number;
   /** How far a board must reach past the face of what is fixed to it to take the fixing (a nail through a back). */
   readonly minReachMm?: number;
+  /** How wide a fitting stands, across its foot (a leg's diameter): what it needs clear around it. */
+  readonly footprintMm?: number;
   readonly systemLineMm?: number;
   readonly pitchMm?: number;
   readonly exclusions?: readonly HardwareExclusionRule[];

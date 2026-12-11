@@ -40,9 +40,11 @@ test('joinery · a wardrobe on 120 mm Sockel 120 legs with its own plinth board'
   const design = newWardrobe({ w: 200, h: 230 });
   assert.deepEqual(pieceMethods(design), { base: 'legs' });
   const mp = makePiece(alone(design), 1)!;
+  // The front row stands behind the plinth board: 60 − 6 (setback) − 1.9 (joinery's 19 mm carcass stock) − 2.2 (half the
+  // leg's 44 mm foot) = 49.9 cm.
   const legs = mp.fittings.filter(f => f.kind === 'leg'), clips = mp.fittings.filter(f => f.kind === 'plinthClip');
   assert.deepEqual(legs.map(f => [f.at[0], f.at[2], f.size, f.item]), [[5, 5, '120', 'b:joinery:sockel-120'],
-    [195, 5, '120', 'b:joinery:sockel-120'], [5, 55, '120', 'b:joinery:sockel-120'], [195, 55, '120', 'b:joinery:sockel-120']]);
+    [195, 5, '120', 'b:joinery:sockel-120'], [5, 49.9, '120', 'b:joinery:sockel-120'], [195, 49.9, '120', 'b:joinery:sockel-120']]);
   const legLine = mp.buy.find(line => line.kind === 'leg')!;
   assert.equal(hardwareDisplay(legLine).name, 'Sockel 120 · SK120');
   const boards = mp.boards.filter(b => b.name === 'Plinth board');

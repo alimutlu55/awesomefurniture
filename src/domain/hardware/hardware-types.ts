@@ -57,6 +57,7 @@ export type AssemblyStage =
   | 'drawer-test'
   | 'doors'
   | 'wall'
+  | 'plinth-board'
   | 'sliding-tracks'
   | 'sliding-leaves'
   | 'sliding-hang'

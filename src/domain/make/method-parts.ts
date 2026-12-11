@@ -64,31 +64,48 @@ const PLINTH_FRAME: MethodParts = {
   fittings: () => [],
 };
 
-/** Adjustable legs: the sides stand on the plinth, the legs under the base, in a front and a rear row (at each end and
- * under each partition's centre line). A piece whose kind does not share its plinth along a run has its own plinth
- * board, clipped to the front legs; a kitchen unit's board is its run's (kitchen-runs.ts), drawn and listed by the run. */
+/** The leg's foot, half across (cm): a front leg stands this far behind the back of the plinth board it is clipped to. */
+const legRadius = () => (LEG_ENTRY.rules.footprintMm ?? 0) / 20;
+/** How far in from the front the front row of legs stands (cm): the leg's own inset, or behind the plinth board (its
+ * setback, its thickness and the leg's foot), whichever is further, so a leg never stands in the board. */
+const frontRowInset = (design: EditorDesign) =>
+  Math.max((LEG_ENTRY.rules.edgeInsetMm ?? 50) / 10, plinthSetbackOf(design) + plinthBoardThickness(design) + legRadius());
+
+/** Adjustable legs: the sides stand on the plinth, the legs under the base, in a front and a rear row. Each base board
+ * stands on its own legs: at the piece's ends, under each partition that runs over it, and beside the partition at
+ * each end of a base split to fit the sheet (where a frame puts a bearer). A piece whose kind does not share its plinth
+ * along a run has its own plinth board, split over partitions to fit the sheet as a frame's rails are, clipped to the
+ * front legs; a kitchen unit's board is its run's (kitchen-runs.ts), drawn and listed by the run. */
 const LEGS: MethodParts = {
   sidesFrom: plinthOf,
-  boards({ design, board }) {
+  boards({ design, board, across }) {
     if (sharesRunPlinth(design)) return [];
     const front = design.d - plinthSetbackOf(design), t = plinthBoardThickness(design);
-    return [board('Plinth board', 'plinth', 'plinth', { x0: 0, x1: design.w, y0: 0, y1: plinthOf(design), z0: front - t, z1: front }, 'L1', 'x', { clipped: true })];
+    return across(0, design.w, (x0, x1) => board('Plinth board', 'plinth', 'plinth', { x0, x1, y0: 0, y1: plinthOf(design), z0: front - t, z1: front },
+      'L1', 'x', { clipped: PLINTH_CLIP_ENTRY.assembly.stage }));
   },
   fittings({ design, boards }) {
-    const base = boards.findIndex(b => b.name === 'Base'), inset = (LEG_ENTRY.rules.edgeInsetMm ?? 50) / 10;
+    const inset = (LEG_ENTRY.rules.edgeInsetMm ?? 50) / 10, r = legRadius(), near = .01;
+    const partitions = [...new Set(boards.filter(b => b.name === 'Partition').map(b => Math.round((b.x0 + b.x1) / 2 * 100) / 100))];
     // Legs are screwed under a base: a filler strip or an end panel, one board with no base, stands on none.
-    if (base < 0) return [];
-    const partitions = boards.filter(b => b.name === 'Partition').map(b => Math.round((b.x0 + b.x1) / 2 * 100) / 100);
-    const xs = [inset, ...[...new Set(partitions)].sort((a, b) => a - b), design.w - inset];
+    const stations = boards.flatMap((b, i) => {
+      if (b.name !== 'Base') return [];
+      const thick = b.y1 - b.y0, split = (end: number) => partitions.some(x => Math.abs(x - end) < thick);
+      const left = split(b.x0) ? b.x0 + r : inset, right = split(b.x1) ? b.x1 - r : design.w - inset;
+      const under = partitions.filter(x => x > b.x0 + near && x < b.x1 - near);
+      return [left, ...under, right].map(x => ({ x: Math.round(x * 100) / 100, base: i }));
+    }).sort((a, b) => a.x - b.x);
     const size = String(Math.round(plinthOf(design) * 10));
-    // The rear row first, then the front (a kitchen unit, one bay, keeps its four legs in today's order).
-    const legs = [inset, design.d - inset].flatMap(z => xs.map((x): Fitting => ({ kind: 'leg', at: [x, 0, z], axis: 1, boards: [base], size })));
-    const plinth = boards.findIndex(b => b.name === 'Plinth board');
-    if (plinth < 0) return legs;
-    // One clip per front leg, screwed to the back of the piece's own plinth board and snapped onto the leg.
-    const board = boards[plinth]!, y = (board.y0 + board.y1) / 2;
-    const clips = xs.map((x): Fitting => ({ kind: 'plinthClip', at: [x, y, board.z0], axis: 2, boards: [plinth],
-      size: PLINTH_CLIP_ENTRY.display.listLine.defaultSpec }));
+    // The rear row first, then the front (a kitchen unit, one bay, keeps its four legs in this order).
+    const legs = [inset, design.d - frontRowInset(design)].flatMap(z => stations.map(({ x, base }): Fitting =>
+      ({ kind: 'leg', at: [x, 0, z], axis: 1, boards: [base], size })));
+    // One clip per front leg, screwed to the back of the plinth board part in front of it and snapped onto the leg.
+    const clips = stations.flatMap(({ x }): Fitting[] => {
+      const part = boards.findIndex(b => b.name === 'Plinth board' && b.x0 - near <= x && x <= b.x1 + near);
+      if (part < 0) return [];
+      const board = boards[part]!;
+      return [{ kind: 'plinthClip', at: [x, (board.y0 + board.y1) / 2, board.z0], axis: 2, boards: [part], size: PLINTH_CLIP_ENTRY.display.listLine.defaultSpec }];
+    });
     return [...legs, ...clips];
   },
 };

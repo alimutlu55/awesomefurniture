@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Method, MethodRegistry } from '../../domain/construction/method-registry';
 import { METHODS } from '../../domain/construction/methods';
 import { builtMethods } from '../../domain/construction/piece-methods';
-import { cabinetBoards } from '../../domain/drawings/cabinet-boards';
+import { cabinetBoards, type MountedBoard } from '../../domain/drawings/cabinet-boards';
 import { pieceMethodFittings } from '../../domain/make/method-parts';
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { resolveShape } from '../../domain/wardrobe/shape/wardrobe-shape';
@@ -17,17 +17,21 @@ export interface MethodMaterials {
   readonly hardware: THREE.Material;
 }
 
-/** The builders a method's model is drawn with: the same as the cabinet frame's (`renderCabinetFrame`). */
+/** The builders a method's model is drawn with: the same as the cabinet frame's (`renderCabinetFrame`), and the piece's
+ * boards when the caller has built them already. */
 export interface MethodBuilders {
   readonly box: BoxBuilder;
   readonly prism: PrismBuilder;
   readonly materials: MethodMaterials;
+  readonly boards?: readonly MountedBoard[] | undefined;
 }
 
-/** What a method's model is built from: the piece, the method being drawn and the frame's builders and materials. */
+/** What a method's model is built from: the piece, its boards (`cabinetBoards`, built once per render), the method being
+ * drawn and the frame's builders and materials. */
 export interface MethodModelContext extends MethodBuilders {
   readonly design: EditorDesign;
   readonly method: Method;
+  readonly boards: readonly MountedBoard[];
 }
 
 /** Builds one method's model for a piece (built from the hardware-models.ts builders, never new meshes for the same
@@ -38,9 +42,9 @@ const LEG_ROD = new THREE.CylinderGeometry(1, 1, 1, 14);
 
 /** The piece's plinth-stock boards as `cabinetBoards` sets them out (a frame's rails and bearers, legs' own plinth
  * board), drawn as the frame draws its boards: cabinet-centred, in the plinth material. */
-function plinthBoards({ design, box, prism, materials }: MethodModelContext, group: THREE.Group) {
+function plinthBoards({ design, boards, box, prism, materials }: MethodModelContext, group: THREE.Group) {
   const { w, d } = design, panel = panelBuilder(box, prism);
-  for (const b of cabinetBoards(design).filter(board => board.stock === 'plinth')) {
+  for (const b of boards.filter(board => board.stock === 'plinth')) {
     if (b.outline) panel(b.outline.map(p => ({ x: p.x - w / 2, y: p.y })), b.z1 - b.z0, (b.z0 + b.z1 - d) / 2, materials.plinth, group);
     else box(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0, (b.x0 + b.x1 - w) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1 - d) / 2, materials.plinth, group);
   }
@@ -64,9 +68,9 @@ export const METHOD_MODELS: Readonly<Record<string, MethodModel>> = Object.freez
   /** Adjustable legs where Make sets them out, and the piece's own plinth board when it has one (a kitchen unit's is
    * its run's, drawn by the run). */
   legs: context => {
-    const group = new THREE.Group(), { design, materials } = context;
+    const group = new THREE.Group(), { design, boards, materials } = context;
     plinthBoards(context, group);
-    for (const leg of pieceMethodFittings({ design, boards: cabinetBoards(design) }).filter(f => f.kind === 'leg')) {
+    for (const leg of pieceMethodFittings({ design, boards }).filter(f => f.kind === 'leg')) {
       const at = new THREE.Vector3(leg.at[0] - design.w / 2, leg.at[1], leg.at[2] - design.d / 2);
       group.add(cabinetLegMesh(at, plinthOf(design), LEG_ROD, materials.hardware));
     }
@@ -81,8 +85,11 @@ export function renderPieceMethods(
   design: EditorDesign, group: Pick<THREE.Group, 'add'>, builders: MethodBuilders,
   models: Readonly<Record<string, MethodModel>> = METHOD_MODELS, registry: MethodRegistry = METHODS,
 ) {
-  for (const method of builtMethods(design, registry)) {
-    const model = Object.hasOwn(models, method.model3d) ? models[method.model3d]!({ design, method, ...builders }) : null;
+  const built = builtMethods(design, registry);
+  if (!built.length) return;
+  const boards = builders.boards ?? cabinetBoards(design);
+  for (const method of built) {
+    const model = Object.hasOwn(models, method.model3d) ? models[method.model3d]!({ ...builders, design, method, boards }) : null;
     if (model) group.add(model);
   }
 }

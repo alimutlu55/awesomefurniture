@@ -1,4 +1,4 @@
-import type { MountTarget } from '../hardware/hardware-types';
+import type { AssemblyStage, MountTarget } from '../hardware/hardware-types';
 import { backBoards } from '../make/back-construction';
 import type { FaceWidth } from '../kitchen/corner-widths';
 import { installationSlab } from '../kitchen/installation-parts';
@@ -56,8 +56,8 @@ export interface Board {
   readonly styleKey?: string | undefined;
   readonly styleLabel?: string | undefined;
   /** Held by its own fittings, joined to no board (a plinth board clipped onto legs, B28): Make sets out no connector
-   * between it and the boards it touches. */
-  readonly clipped?: true | undefined;
+   * between it and the boards it touches, and puts it in in the stage those fittings go in (their entry's). */
+  readonly clipped?: AssemblyStage | undefined;
 }
 
 const span = (pts: readonly P[], axis: 'x' | 'y') => Math.max(...pts.map(p => p[axis])) - Math.min(...pts.map(p => p[axis]));
