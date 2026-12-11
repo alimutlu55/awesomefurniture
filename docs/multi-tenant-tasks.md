@@ -341,7 +341,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B33 | Washing machine and tumble dryer | 5 Kitchen, laundry, dressing | B23, B24, B47 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B34 | ~~Dressings~~ | 5 | — | — | Merged into B33, then split out as B81 |
 | B80 | Laundry presets and the Laundry category | 5 | B33 | M | Done (in `feature/business-studios`, 2026-12-11) |
-| B81 | Dressings: the category, presets and the walk-in start | 5 | B23, B24, B74 | M | In progress (worker `session_01AfDXVm1ZuZgvA5N2nEL498`) |
+| B81 | Dressings: the category, presets and the walk-in start | 5 | B23, B24, B74 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | Done (in `feature/business-studios`, 2026-12-08). Live pilot setup pending. |
 | B36 | ~~Studio opens as the business~~ | 6 | — | — | Merged into B35 |
 | B66 | The public app is a configured studio | 6 | B35, B45, B70, B78, B79 | L | — |
@@ -3676,6 +3676,27 @@ walk-in start.
 **Known limit** (decided by the orchestrator, 2026-12-11): a room's sizes are not parameters. Parameters apply to pieces,
 and B81 keeps it so: a business chooses the starting room (`studio.startingRoom`), and a client sizes the walk-in in
 Studio.
+
+**As built** (PR #95, `3c1dff63f0eaf63afcda39d87e3e26bf43ffff9d`, 3 review rounds):
+- **Taxonomy.** `ROOMS` gains `dressing` ("Dressing room"). `FURNITURE_CATEGORIES` gains `dressings` under Cabinets and
+  storage, filed in the dressing room and the bedroom, with no Google category.
+- **Presets.** Four open dressing units in `PIECE_PRESETS`: hanging (100), double hanging (100), drawers and shelves (60) and
+  shoes (60). All are 60 deep and 251 tall, the height computed as `tallestToStandUp(STUDIO_DEFAULTS.height, 60)`. Each
+  opens furnished from its own `layout`. Each is a size kind; its parameter entries were appended to the fixtures. They
+  are not Sketch templates (`STORAGE_LAYOUTS` lists the presets that open empty). `construction-cases.ts` adds every
+  preset with a layout, so `buildability.test.ts` walks them.
+- **Starting room.** `studio.startingRoom` (a built-in room, checked by the codec) is passed down as a value. With it:
+  - an empty project opens in that room with its first piece against wall 1;
+  - Reset, starter links and a kitchen start in that room.
+
+  The session's own untouched start (`untouchedStart`, compared by `isUntouchedStart` without ids) is no work for the
+  return card, the guest handover and the welcome's `fresh()`. Without it, nothing changes.
+- **First piece.** `furnitureOffer(...).firstPreset`: when the first kind's own category is not offered but storage
+  pieces of that kind are, a session's first piece is the first of them in offer order.
+- **Fixtures.** `minimal` is dressings only: it starts in the walk-in with a hanging unit, offers the Dressings tile in the
+  Dressing room, and has Studio on. joinery names them "Dressings" and "Dressing". `scripts/check-businesses.cjs` takes
+  `BUSINESSES=<list>`.
+- **Tests:** `dressings.test.ts`; `own-storage-presets.test.ts` now reads the preset list from `PIECE_PRESETS`.
 
 ### B34 Dressings
 
