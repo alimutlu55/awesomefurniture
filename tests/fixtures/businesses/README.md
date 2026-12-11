@@ -27,7 +27,8 @@ registers something the plan expects a fixture to exercise, add its values to th
   offers a small choice of materials and handles, and switches `credits` (disabling `ai-images` and `drawings`),
   `auto-design` and `sketch` off.
 - `minimal.json` sets a studio name and sells dressings only (B81): a session starts in the walk-in room
-  (`studio.startingRoom`), its first piece against the wardrobe wall, and Add furniture offers the Dressings tile alone, in
+  (`studio.startingRoom`) with a hanging unit against the wardrobe wall (with no Wardrobes category offered, the first piece
+  is the first storage piece offered: `firstPreset`), and Add furniture offers the Dressings tile alone, in
   the Dressing room alone (`furniture-categories`, `rooms`), with the four dressing presets (`piece-presets`), each opening
   furnished. It keeps the wardrobe kind: the dressing units are its pieces. It offers one material per wardrobe zone,
   one handle, one handle finish and one front style, with explicit defaults, the regular wardrobe shape alone

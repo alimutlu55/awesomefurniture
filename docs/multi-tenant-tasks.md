@@ -263,7 +263,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 |---|---|
 | `joinery.json` | Kitchens, laundry rooms and dressings. 19 mm carcass stock, 8 mm grooved backs, 22 mm fronts, 2 mm reveals, 120 mm legs, own unit heights; own oak and lacquer with textures; own hinge and handle with datasheet geometry (own runner: B30); a supplier library's handles; own washing machine model; own laundry preset; own category names; dowels, legs with a clip-on plinth, 1 mm edge banding on visible edges, side-mount drawer runners, top between the sides |
 | `kitchen-studio.json` | Kitchens only. 18 mm stock, 100 mm plinth, narrowed base unit widths; a narrow selection of platform materials and accessories; cam joints only |
-| `minimal.json` | Dressings only (wardrobes stand in until B81 adds the Dressing category). One material, one handle, one value or method wherever a choice exists, to catch anything that assumes more |
+| `minimal.json` | Dressings only (B81): sessions start in the walk-in room with a hanging unit, and Add furniture offers the four dressing presets under the Dressings tile. One material, one handle, one value or method wherever a choice exists, to catch anything that assumes more |
 | `real-*.json` | From B00: the construction sheets of real businesses, replacing placeholders where they cover the same ground |
 
 ---
@@ -598,7 +598,7 @@ into a registry before B26 and B45 add theirs.
   Value rules come from `checkField` and the domain section checks. The codec caps JSON at 2 MB in UTF-8 (D11).
   B04 calls `resolveCollection` to match allow entries, check whether a default is offered and look up retired IDs.
 - The placeholder fixtures in `tests/fixtures/businesses/` with a README; values for things registered later are added
-  by the task that registers them. `minimal` uses wardrobes until dressings are registered in B81.
+  by the task that registers them. `minimal` sells dressings since B81: the walk-in start and the four dressing presets.
 
 **Acceptance criteria.**
 - [ ] The fixtures parse, resolve and round-trip byte for byte.
