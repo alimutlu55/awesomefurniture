@@ -13,7 +13,7 @@ import { technicalDrawings } from '../../src/domain/drawings/technical-drawings'
 import { makePiece } from '../../src/domain/make/make-parts';
 import { cutLayout } from '../../src/domain/make/make-cut-layout';
 import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
-import { substrateOf } from '../../src/domain/engine/physics/substrate';
+import { substrateOf } from '../../src/domain/materials/substrate';
 import { buildModel } from '../../src/domain/engine/build-model';
 import { boardEurM2 } from '../../src/domain/engine/catalog/price-list';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';

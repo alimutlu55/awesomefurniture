@@ -40,7 +40,7 @@ Agents get the same through `window.furnidraw.inspect(spec?, currency?)` and the
 | File | What it owns |
 |---|---|
 | `domain/engine/build-model.ts` | `buildModel(input, { construction? })`: every piece from Make, its contents, loads and weight; a revision |
-| `domain/engine/physics/substrate.ts` | What a board is made of under its decor (density, stiffness, creep), from the decor's construction |
+| `domain/materials/substrate.ts` | What a board is made of under its decor (density, stiffness, creep), from the decor's construction |
 | `domain/engine/physics/contents.ts` | What each fitting holds (its purpose's `load` in the registry) and what carries it: boards, a rail, runners |
 | `domain/engine/physics/structure.ts` | Load checks: shelf sag, rail span, lift and runner load, hinge load, as a share of the limit |
 | `domain/engine/rules/` | `EngineFinding`, `Fix`, rule packs and `RULE_PACKS` |

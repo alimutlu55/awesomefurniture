@@ -19,7 +19,7 @@ import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
 import { buildModel } from '../../src/domain/engine/build-model';
 import { passport, allParts } from '../../src/domain/engine/passport';
 import { shelfSag, SAG_LIMIT } from '../../src/domain/engine/physics/structure';
-import { substrateOf } from '../../src/domain/engine/physics/substrate';
+import { substrateOf } from '../../src/domain/materials/substrate';
 import { evaluate, RULE_PACKS } from '../../src/domain/engine/rules/rule-packs';
 import { BUILDER_PROFILES } from '../../src/domain/engine/catalog/builder-profiles';
 import { quote, QUOTE_GROUPS } from '../../src/domain/engine/catalog/quote';

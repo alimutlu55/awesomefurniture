@@ -1,5 +1,5 @@
-import { getDecor } from '../../materials/decor-catalog';
-import type { BoardDecorSKU } from '../../materials/decor-types';
+import { getDecor } from './decor-catalog';
+import type { BoardDecorSKU } from './decor-types';
 
 /**
  * What a board is made of underneath its decor, as the engine's physics and prices read it: how heavy it is and how

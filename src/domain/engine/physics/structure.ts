@@ -5,7 +5,7 @@ import type { HardwareEntry } from '../../hardware/hardware-types';
 import { carcassThicknessMm } from '../../make/board-values';
 import { type MakePiece, decorOf } from '../../make/make-parts';
 import type { Content } from './contents';
-import { boardMass, substrateOf } from './substrate';
+import { boardMass, substrateOf } from '../../materials/substrate';
 
 /**
  * Load checks: how hard each part that carries something is working, as a share of its limit (1 is the limit). They
