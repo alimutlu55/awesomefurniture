@@ -117,6 +117,8 @@ test('a handle-rail leaf its grip does not fit (a sloped top) is made as a slab 
 const SAMPLES: Record<string, Record<string, number | string>> = {
   'mock-inframe': { insetMm: 60, grooveWidthMm: 6, grooveDepthMm: 3 },
   grooved: { grooveShape: 'v', grooveWidthMm: 6, grooveDepthMm: 3, pitchMm: 100, direction: 'vertical', remainder: 'ends', rhythm: 'leaf' },
+  slatted: { slatWidthMm: 30, gapMm: 10, slatDepthMm: 8, direction: 'vertical', backing: 'board', remainder: 'ends', rhythm: 'leaf' },
+  louvre: { frameMm: 60, slatWidthMm: 40, gapMm: 10, angleDeg: 45, remainder: 'ends' },
 };
 const sampleStyle = async (geometry: string) => {
   const { frontGeometry } = await import('../../src/domain/wardrobe/front-geometries');
@@ -149,4 +151,14 @@ test('a grooved front\'s grooves keep one rhythm along a row when its rhythm say
   assert.ok(row.every(x => Math.abs(((x * 10) % 100 + 100) % 100 - 97) < 1e-6), `on one 100 mm grid from the piece's left edge: ${row}`);
   const own = at(0, 'leaf');
   assert.ok(Math.abs(own[0]! - (45 - own.at(-1)!)) < .11, 'centred on the leaf');
+});
+
+test('open slats stand on two battens; a slatted front counts its slats by the division rule', async () => {
+  const { styledFront, styleLines } = await import('../../src/presentation/viewport/front-style-geometry');
+  const style = await sampleStyle('slatted'), outline = [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 90 }, { x: 0, y: 90 }];
+  // 400 mm: 10 slats of 30 with 9 gaps of 10 take 390, 5 mm at each end: 9 gaps drawn as lines.
+  assert.equal(styleLines(outline, style).runs.length, 9);
+  const open = styledFront(outline, 1.8, { ...style, numbers: { ...style.numbers, backing: 'none' } })!.face!;
+  open.computeBoundingBox();
+  assert.ok(Math.abs(open.boundingBox!.min.z + .9) < 1e-6, 'the battens reach the back');
 });

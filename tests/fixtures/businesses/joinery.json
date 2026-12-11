@@ -231,6 +231,23 @@
             "natural_veneer",
             "unicolor_matte"
           ]
+        },
+        {
+          "id": "slatted-oak",
+          "name": "Slatted oak",
+          "code": "ADB-SL30",
+          "supplier": "Atelier du Bois",
+          "geometry": "slatted",
+          "direction": "vertical",
+          "remainder": "ends",
+          "rhythm": "row",
+          "slatWidthMm": 30,
+          "gapMm": 10,
+          "slatDepthMm": 8,
+          "backing": "board",
+          "decors": [
+            "natural_veneer"
+          ]
         }
       ]
     },

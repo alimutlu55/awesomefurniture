@@ -68,3 +68,17 @@ test('joinery · its leaves are drawn from its numbers: 80 mm stiles', () => {
     assert.ok(xs.some(x => Math.abs(x - x0 - 8) < 1e-6), 'the frame\'s inner edge 8 cm in');
   }
 });
+
+test('joinery · its Slatted oak is offered and drawn from its numbers: one rhythm along a row of doors', async () => {
+  const { styleLines } = await import('../../src/presentation/viewport/front-style-geometry');
+  const { frontStyle } = await import('../../src/domain/wardrobe/front-styles');
+  const style = frontStyle('b:joinery:slatted-oak')!;
+  assert.ok(port.offered('front-styles').some(e => e.id === style.key) && doorStyleHtml(port).includes('>Slatted oak<'));
+  const state = wardrobe();
+  state.fronts = { style: style.key };
+  assert.equal(madeStyle(state).key, 'slab', 'not in a matte: it is made in veneers');
+  assert.equal(madeStyle(state, 'alpi-10-87-open-pore').key, style.key);
+  const leaf = [{ x: 0, y: 0 }, { x: 49.7, y: 0 }, { x: 49.7, y: 200 }, { x: 0, y: 200 }];
+  const gaps = (offsetCm: number) => styleLines(leaf, style, { offsetCm }).runs.map(r => Math.round((r[0]!.x + offsetCm) * 10));
+  assert.ok([...gaps(1.9), ...gaps(52)].every(x => (x % 40 + 40) % 40 === 35), 'every gap on the row\'s 40 mm grid');
+});

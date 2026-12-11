@@ -17,7 +17,8 @@ registers something the plan expects a fixture to exercise, add its values to th
   opens a new one with four drawers and open fronts.
   It offers its own front styles beside the platform's (`front-styles.own`, B20), allowed only in joinery: Shaker 80/8
   (`b:joinery:shaker-80`, a Shaker routed from one board with 80 mm stiles and rails and an 8 mm recess, made in veneers
-  and mattes).
+  and mattes) and Slatted oak (`b:joinery:slatted-oak`, upright 30 mm slats with 10 mm gaps on a backing board, the
+  remainder shared at both ends and one rhythm along a row, in veneers).
 - `kitchen-studio.json` sets a studio name and accent colour (with no logo, exercising the generated letter icon),
   offers only kitchens (an empty session opens an empty room and Add furniture shows Kitchen cabinets alone;
   wardrobe starter links are refused, B24), narrows the kitchen unit and preset libraries (the Cabinets panel shows Base

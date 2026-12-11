@@ -32,6 +32,17 @@ const FRONT_ART: Record<FrontGeometryKey, (n: FrontNumbers) => string> = {
       ? `<path d="M${DOOR.x + first + k * step} ${DOOR.y}v${DOOR.h}" stroke-width=".6"/>`
       : `<path d="M${DOOR.x} ${DOOR.y + first + k * step}h${DOOR.w}" stroke-width=".6"/>`).join('');
   },
+  slatted: n => {
+    // Slats and gaps to scale for a 600 × 900 mm door.
+    const across = frontChoice(n, 'direction') === 'vertical', run = across ? DOOR.w : DOOR.h, k = across ? DOOR.w / 600 : DOOR.h / 900;
+    const pitch = (frontNumber(n, 'slatWidthMm') + frontNumber(n, 'gapMm')) * k, count = Math.max(1, Math.min(16, Math.floor(run / pitch)));
+    return Array.from({ length: count - 1 }, (_, i) => DOOR.x * +across + DOOR.y * +!across + (i + 1) * run / count).map(at => across
+      ? `<path d="M${at} ${DOOR.y}v${DOOR.h}"/>` : `<path d="M${DOOR.x} ${at}h${DOOR.w}"/>`).join('');
+  },
+  louvre: n => {
+    const s = art(frontNumber(n, 'frameMm')), y0 = DOOR.y + s, y1 = DOOR.y + DOOR.h - s, count = Math.max(2, Math.floor((y1 - y0) / 2.6));
+    return frame(s, s) + Array.from({ length: count - 1 }, (_, i) => `<path d="M${DOOR.x + s} ${y0 + (i + 1) * (y1 - y0) / count}l${DOOR.w - 2 * s} -1" stroke-width=".6"/>`).join('');
+  },
   grip: n => {
     const drop = art(frontNumber(n, 'heightMm'), 6), y = frontChoice(n, 'side') === 'bottom' ? DOOR.y + DOOR.h - drop : DOOR.y + drop;
     return `<path d="M${DOOR.x} ${y}h${DOOR.w}" stroke-width="2.2"/>`;

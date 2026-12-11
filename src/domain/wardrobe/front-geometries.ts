@@ -13,6 +13,7 @@
  */
 import { shareMillimetres } from '../geometry/millimetres';
 import { GROOVE_GEOMETRIES } from './front-geometries-grooves';
+import { SLAT_GEOMETRIES } from './front-geometries-slats';
 import { REMAINDERS, RHYTHMS, choice, frameFits, framed, frontChoice, frontNumber, mm, proud, type FrontGeometryDef, type FrontLeaf,
   type FrontNumbers, type OverlayHang } from './front-geometry-fields';
 
@@ -74,6 +75,7 @@ export const FRONT_GEOMETRIES = [
     infill: false,
   },
   ...GROOVE_GEOMETRIES,
+  ...SLAT_GEOMETRIES,
 ] as const satisfies readonly FrontGeometryDef[];
 export type FrontGeometryKey = typeof FRONT_GEOMETRIES[number]['key'];
 

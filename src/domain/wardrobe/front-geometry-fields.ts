@@ -73,3 +73,6 @@ export const RHYTHM_FIELD = choice('rhythm', 'Rhythm', [['leaf', 'Each front on 
   'Measured on each front, or from the piece\'s left edge so neighbouring fronts line up.');
 export const GROOVE_WIDTH_FIELD = mm('grooveWidthMm', 'Groove width', 2, 20, 'How wide each groove is cut.');
 export const GROOVE_DEPTH_FIELD = mm('grooveDepthMm', 'Groove depth', 1, 8, 'How deep each groove is cut into the face.');
+export const FRAME_FIELD = mm('frameMm', 'Frame width', 20, 150, 'The frame\'s width round the front.');
+export const SLAT_WIDTH_FIELD = mm('slatWidthMm', 'Slat width', 10, 120, 'How wide each slat is.');
+export const GAP_FIELD = mm('gapMm', 'Gap', 2, 40, 'The gap between two slats.');
