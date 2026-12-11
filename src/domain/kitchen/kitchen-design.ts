@@ -7,12 +7,15 @@ import { fittingHeightsOf } from '../wardrobe/fitting-size-values';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { plinthOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import { KITCHEN_UNITS, kitchenUnit, type KitchenUnitKey } from './kitchen-units';
+import type { FurnitureCategoryId } from '../furniture/furniture-taxonomy';
 
 /**
  * Kitchen presets: a unit and what it holds, offered in the Cabinets add panel. Each part is
  * [kind, share]; parts share the unit's inside height in proportion, from the floor up. The plain
  * units start empty, to be filled with Add item; the others come ready made.
  * A preset only names a unit and its contents: sizes and rules come from the unit and fittings registries.
+ * `category` files it under a taxonomy leaf other than the kitchen module's (B80: a laundry preset); the Cabinets panel's
+ * sections, the phone cards and the Add sheet's tiles read it (`kitchenPresetCategory`).
  */
 export const KITCHEN_PRESETS = [
   { key: 'filler', unit: 'filler', name: 'Installation strip', parts: [] },
@@ -37,7 +40,8 @@ export const KITCHEN_PRESETS = [
   { key: 'fridge-tall', unit: 'tall', name: 'Tall fridge-freezer', parts: [['fridge', 1]], size: { h: 190 } },
   { key: 'oven-tower', unit: 'tall', name: 'Oven tower', parts: [['pan', 28], ['cupboard', 52.4], ['oven', 60], ['microwave', 38], ['cupboard', 25]] },
   { key: 'larder', unit: 'tall', name: 'Pantry', parts: [['pantry', 160], ['cupboard', 43.4]] },
-] as const satisfies readonly { key: string; unit: KitchenUnitKey; name: string; parts: readonly (readonly [string, number])[]; size?: { w?: number; h?: number } }[];
+] as const satisfies readonly { key: string; unit: KitchenUnitKey; name: string; parts: readonly (readonly [string, number])[]; size?: { w?: number; h?: number };
+  category?: FurnitureCategoryId }[];
 export type KitchenPresetKey = typeof KITCHEN_PRESETS[number]['key'];
 export type KitchenPreset = typeof KITCHEN_PRESETS[number];
 export const kitchenPreset = (key: string | undefined) => KITCHEN_PRESETS.find(p => p.key === key);

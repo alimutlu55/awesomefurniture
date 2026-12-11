@@ -3,10 +3,13 @@ import assert from 'node:assert/strict';
 import { FURNITURE_CATEGORIES, ROOMS, categoryPath, furnitureCategory, leafCategories } from '../../src/domain/furniture/furniture-taxonomy';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
+import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
+import { kitchenPresetCategory } from '../../src/domain/kitchen/kitchen-module';
 
 /** Every kind of thing Add furniture offers, with the category it is filed under. */
 const items = [...FURNITURE.map(m => ({ what: 'module ' + m.key, category: m.category as string })),
-  ...PIECE_PRESETS.map(p => ({ what: 'preset ' + p.id, category: p.category as string }))];
+  ...PIECE_PRESETS.map(p => ({ what: 'preset ' + p.id, category: p.category as string })),
+  ...KITCHEN_PRESETS.map(p => ({ what: 'kitchen preset ' + p.key, category: kitchenPresetCategory(p) }))];
 
 test('the taxonomy is one tree: unique ids and names, every parent exists, one root', () => {
   const ids = FURNITURE_CATEGORIES.map(c => c.id), labels = FURNITURE_CATEGORIES.map(c => c.label);

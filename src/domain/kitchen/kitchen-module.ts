@@ -6,6 +6,10 @@ import { widestKitchenWidth } from './kitchen-fit';
 import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 import { narrowSizes } from '../furniture/size-limit-values';
 
+/** The taxonomy leaf a Cabinets card is filed under (B80): its preset's own `category`, else the kitchen module's. */
+export const kitchenPresetCategory = (preset: object): string =>
+  ('category' in preset && typeof preset.category === 'string' ? preset.category : undefined) ?? KITCHEN_MODULE.category;
+
 /** Kitchen cabinets: modular base, wall and tall units that share a worktop and plinth along a run.
  * Their fronts are the fittings themselves (drawers, doors, appliances), so there are no whole-front doors. */
 export const KITCHEN_MODULE: FurnitureModule = {

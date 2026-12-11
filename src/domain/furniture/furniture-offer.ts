@@ -6,6 +6,7 @@ import type { FittingDef, FittingKind } from '../wardrobe/fittings';
 import { KITCHEN_PRESETS, unitAppliance } from '../kitchen/kitchen-design';
 import { ownUnitPreset, type CabinetPreset } from '../kitchen/kitchen-unit-types';
 import { kitchenPresetOffered } from '../kitchen/kitchen-preset-offer';
+import { KITCHEN_MODULE, kitchenPresetCategory } from '../kitchen/kitchen-module';
 import { fittingLimitOf } from '../wardrobe/fitting-offer';
 import { FURNITURE, furnitureKind, type FurnitureKind, type FurnitureModule } from './furniture';
 import { categoryAncestors, furnitureCategory, type FurnitureCategory, type ROOMS } from './furniture-taxonomy';
@@ -25,7 +26,8 @@ export interface FurnitureOffer {
   readonly categories: readonly CollectionEntry<FurnitureCategory>[];
   readonly rooms: readonly CollectionEntry<typeof ROOMS[number]>[];
   readonly shapes: readonly CollectionEntry<ShapeTemplate>[];
-  /** The offered categories that hold an offered kind's module or a preset of an offered kind: the Add sheet's tiles. */
+  /** The offered categories that hold an offered kind's module, a preset of an offered kind or an offered kitchen preset
+   * (B80: the Laundry tile): the Add sheet's tiles. */
   readonly tiles: readonly CollectionEntry<FurnitureCategory>[];
   /** The kind a session with nothing in it starts with: the first offered. */
   readonly firstKind: FurnitureKind;
@@ -89,6 +91,7 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): Fu
   const held = new Set<string>([
     ...kinds.map(entry => entry.item.category),
     ...storagePresets.map(preset => preset.category),
+    ...(offersKind(KITCHEN_MODULE.key) ? kitchenPresets.map(entry => kitchenPresetCategory(entry.item)) : []),
   ]);
   const tiles = Object.freeze(categories.filter(entry => held.has(entry.id)));
   // Known, not offered: a parent the business does not offer still carries its name.
