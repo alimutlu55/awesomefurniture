@@ -100,6 +100,15 @@ the `front` trait has one; the registry test checks it). Door leaves, the fridge
 spacing are `hingedLeaves`, `fridgeSplit` and `shelfHeights` in `domain/kitchen/kitchen-fronts.ts`, shared
 with the 3D view.
 
+What stands on a board in a kitchen unit has one under it (`domain/kitchen/kitchen-seats.ts`). A fitting with the
+`seated` trait (a cupboard, an open shelf, a flap, an oven, a microwave, a fridge, a dishwasher, a washer, a dryer)
+stands on the unit's base when it is the lowest fitting; over another fitting it takes a fixed shelf of its own, a
+carcass board between the sides in the lowest board thickness of its space (note `fixed` in the cutting list). The
+cupboard's loose shelves share the room over it, an appliance's allocation starts on it, and the 3D view draws it from
+the same rule. A drawer, a basket or a pull-out frame runs on the sides and takes none. The manufacturing rule
+`fitting-seat.ts` blocks a seated fitting with no board under it, and an appliance whose space over its shelf is lower
+than the lowest its kind takes (`min` in `fittings.ts`: the model's height, not an appliance maker's niche size).
+
 ## Manufacturing check (fail-closed export)
 
 Before the set is shown or saved, `validateForManufacture` (`domain/drawings/manufacturing-validation.ts`) checks the
