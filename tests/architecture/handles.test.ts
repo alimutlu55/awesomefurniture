@@ -37,6 +37,8 @@ test('handles · kinds, sizes and finishes are complete', () => {
     for (const s of sizes) assert.ok(handleSizeFits(h.key as never, s), `${h.key}: ${s} fits`);
     assert.equal(handleKind(h.key), h);
   }
+  // B87: an unknown id throws, never the first handle instead.
+  assert.throws(() => handleKind('b:joinery:oak-bar'), { message: 'Unknown handle: b:joinery:oak-bar' });
   assert.deepEqual(HANDLE_FINISH_DEFS.map(f => f.key), ['matte_black', 'brushed_brass', 'anodized_champagne', 'handleless_tip_on'], 'saved finish keys stay');
   for (const f of HANDLE_FINISH_DEFS) assert.match(f.colour, /^#[0-9a-f]{6}$/, `${f.key}: colour`);
   assert.match(HANDLE_SOURCE, /common practice; check the maker's template/);

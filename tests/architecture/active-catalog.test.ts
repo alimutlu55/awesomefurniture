@@ -1,13 +1,51 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { activeCatalog, installCatalog, installedCatalogSource } from '../../src/domain/catalog/active-catalog';
+import { NO_CATALOG } from '../../src/domain/catalog/installed-items';
 import { PUBLIC_BUSINESS, platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { piecePreset } from '../../src/domain/furniture/piece-presets';
+import { findAccessoryFinish } from '../../src/domain/materials/configured-materials';
+import { findDecor, getDecor, knownDecors } from '../../src/domain/materials/decor-catalog';
+import { frontStyle } from '../../src/domain/wardrobe/front-styles';
+import { findHandleFinish, findHandleKind, handleKind } from '../../src/domain/wardrobe/handles';
+import { findHinge, hinge } from '../../src/domain/wardrobe/hinges';
+import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 
-test('an uninstalled runtime reads the public catalog', () => {
-  assert.strictEqual(activeCatalog(), platformCatalog());
-  assert.equal(activeCatalog().business, PUBLIC_BUSINESS);
+/** B87: nothing falls back to the platform. Runs first, before this file installs anything. */
+test('an uninstalled runtime has no catalog: the catalog and every id lookup throw', () => {
+  const noCatalog = { message: NO_CATALOG };
+  assert.equal(NO_CATALOG, 'No studio catalog is installed.');
+  assert.throws(() => activeCatalog(), noCatalog);
+  assert.throws(() => findHinge('standard'), noCatalog);
+  assert.throws(() => hinge('standard'), noCatalog);
+  // An own hinge's id never reads as the platform's first hinge.
+  assert.throws(() => hinge('b:joinery:blum-110'), noCatalog);
+  assert.throws(() => findHandleKind('bar'), noCatalog);
+  assert.throws(() => handleKind('bar'), noCatalog);
+  assert.throws(() => frontStyle('slab'), noCatalog);
+  assert.throws(() => findDecor('egger-h1145-st10'), noCatalog);
+  assert.throws(() => getDecor('egger-h1145-st10'), noCatalog);
+  assert.throws(() => knownDecors(), noCatalog);
+  assert.throws(() => findHandleFinish('brushed_brass'), noCatalog);
+  assert.throws(() => findAccessoryFinish('matte_black'), noCatalog);
+  assert.throws(() => piecePreset('b:joinery:oak-chest'), noCatalog);
+  // A platform preset is the registry's own entry, not a lookup in a catalog.
+  assert.equal(piecePreset('chest')?.id, 'chest');
+  assert.equal(installedCatalogSource(), undefined);
+});
+
+test('a catalog resolves with nothing installed: the platform\'s and a business\'s own items', () => {
+  assert.equal(platformCatalog().business, PUBLIC_BUSINESS);
   assert.match(PUBLIC_BUSINESS, /^furnidraw$/);
+  const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
+  const joinery = resolveCatalog(profile, { business: 'joinery', assets: '/business-assets/' });
+  assert.ok(joinery.ok, joinery.ok ? '' : JSON.stringify(joinery.problems));
+  assert.equal(joinery.catalog.collections.get('hinges').get('b:joinery:blum-110')?.layer, 'own');
+  // Resolving installs nothing.
+  assert.throws(() => activeCatalog(), { message: NO_CATALOG });
+  assert.throws(() => findHinge('standard'), { message: NO_CATALOG });
   assert.equal(installedCatalogSource(), undefined);
 });
 

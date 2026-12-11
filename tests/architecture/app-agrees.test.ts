@@ -23,7 +23,8 @@ function agreesAfter(install: string): Record<string, boolean | string> {
     void siteEntry; void business;
     ${install}
     const out = Object.fromEntries(${JSON.stringify(KEYS)}.map(key => [key, appAgrees(key)]));
-    out.priceEstimatesOn = appFeatures(null).on('price-estimates');
+    // With nothing installed there are no features to read: appFeatures throws (B87).
+    try { out.priceEstimatesOn = appFeatures(null).on('price-estimates'); } catch (error) { out.priceEstimatesOn = error.message; }
     process.stdout.write(JSON.stringify(out));
   `;
   const run = spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', code], { encoding: 'utf8' });
@@ -49,8 +50,7 @@ for (const [id, account, analytics] of [['joinery', true, true], ['kitchen-studi
 
 test('with nothing installed, or after an install that threw, nothing is agreed (fails closed)', () => {
   const none = { analytics: false, account: false, 'marketing-site': false, 'price-estimates': false };
-  const { priceEstimatesOn: _unused, ...empty } = agreesAfter('');
-  assert.deepEqual(empty, none);
+  assert.deepEqual(agreesAfter(''), { ...none, priceEstimatesOn: 'No studio catalog is installed.' });
   const { priceEstimatesOn: _also, ...broken } = agreesAfter(
     `try { installCatalog({ business: 'broken', profile: { schemaVersion: 1, studio: { name: '<broken>' } } }); } catch {}`);
   assert.deepEqual(broken, none);

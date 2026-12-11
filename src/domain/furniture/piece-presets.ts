@@ -104,12 +104,11 @@ export const PIECE_PRESETS = [
 export type PiecePresetId = typeof PIECE_PRESETS[number]['id'];
 export const PIECE_PRESET_IDS = PIECE_PRESETS.map(p => p.id);
 
-/** A platform preset (the registry), else a business's own one from the installed catalog's known items, retired ones
- * included, so a saved design of an own preset keeps opening after the business retires it (D3). None on the server,
- * which installs no catalog. */
+/** A platform preset (the registry), else a business's own one from `known` or the installed catalog's known items,
+ * retired ones included, so a saved design of an own preset keeps opening after the business retires it (D3). */
 export function piecePreset(id: string | undefined, known?: KnownItems): PiecePreset | undefined {
   if (id === undefined) return undefined;
-  return PIECE_PRESETS.find(p => p.id === id) ?? (known ?? installedItems())?.get('piece-presets', id)?.item;
+  return PIECE_PRESETS.find(p => p.id === id) ?? (known ?? installedItems()).get('piece-presets', id)?.item;
 }
 
 /** The platform preset a preset is, or is based on: whose size kind sizes it. */

@@ -9,7 +9,7 @@ import { frontsSchemaFor } from '../../src/infrastructure/serialization/fronts-s
 
 /**
  * Own hinges and own handles validation (B21): profile shape checks and `resolveCatalog` refusals.
- * Runs with no catalog installed so the public app's active catalog stays clean.
+ * Runs with no catalog installed: resolving and checking a profile read no installed catalog (B87).
  */
 
 const GOOD_HINGE = {

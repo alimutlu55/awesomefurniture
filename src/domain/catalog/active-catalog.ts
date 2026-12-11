@@ -1,8 +1,7 @@
 import type { FeatureKey } from '../features/feature-registry';
 import type { BusinessProfile } from './business-profile';
-import { useInstalledItems } from './installed-items';
+import { NO_CATALOG, useInstalledItems } from './installed-items';
 import { knownItems } from './known-items';
-import { platformCatalog } from './platform-catalog';
 import { isProfileRecord } from './profile-shape';
 import { resolveCatalog, type Catalog } from './resolve-catalog';
 
@@ -41,8 +40,10 @@ export function installCatalog(source: CatalogSource): Catalog {
   return resolved.catalog;
 }
 
+/** The installed catalog; throws `NO_CATALOG` when nothing is installed (B87). */
 export function activeCatalog(): Catalog {
-  return installed?.catalog ?? platformCatalog();
+  if (!installed) throw new Error(NO_CATALOG);
+  return installed.catalog;
 }
 
 /** The parsed profile and its business, ready to send to another runtime. */

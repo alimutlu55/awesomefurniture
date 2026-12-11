@@ -9,9 +9,15 @@ let current: KnownItems | undefined;
 /** The items a catalog resolve reads while it runs (`whileResolving`): never the installed catalog (B87). */
 let resolving: KnownItems | undefined;
 
-/** The installed catalog's known items (during a resolve, the resolve's own), or undefined when nothing is installed. */
-export function installedItems(): KnownItems | undefined {
-  return resolving ?? current;
+/** What every lookup and `activeCatalog()` throw when nothing is installed (B87): there is no platform fallback. */
+export const NO_CATALOG = 'No studio catalog is installed.';
+
+/** The installed catalog's known items (during a resolve, the resolve's own); throws `NO_CATALOG` when nothing is
+ * installed. */
+export function installedItems(): KnownItems {
+  const known = resolving ?? current;
+  if (!known) throw new Error(NO_CATALOG);
+  return known;
 }
 
 export function useInstalledItems(known: KnownItems): void {

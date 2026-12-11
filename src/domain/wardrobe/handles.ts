@@ -18,11 +18,10 @@ export const HANDLE_FINISH_DEFS = HANDLE_FINISH_CATALOG;
 export type HandleFinish = string;
 /** The finish with no handle: fronts open on a push latch. */
 export const PUSH_TO_OPEN: HandleFinish = 'handleless_tip_on';
-/** A handle finish by its id: the installed catalog's (own finishes too), else the platform's; undefined when unknown. */
-/** `known`, when given, is a server request's catalog (B90): the finish is looked up there only. */
+/** A handle finish by its id: `known`'s when given (a server request's catalog, B90), else the installed catalog's (own
+ * finishes too); undefined when unknown. */
 export const findHandleFinish = (key: string | undefined, known?: KnownItems): HandleFinishDef | undefined =>
-  key === undefined ? undefined : known ? known.get('handle-finishes', key)?.item
-    : installedItems()?.get('handle-finishes', key)?.item ?? HANDLE_FINISH_DEFS.find(f => f.key === key);
+  key === undefined ? undefined : (known ?? installedItems()).get('handle-finishes', key)?.item;
 /** A handle finish to draw: an unknown id draws as the platform's first finish, never throws. */
 export const handleFinishDef = (key: string | undefined, known?: KnownItems): HandleFinishDef =>
   findHandleFinish(key, known) ?? HANDLE_FINISH_DEFS[0]!;
@@ -85,11 +84,15 @@ export const HANDLES: readonly (HandleDef & { readonly key: HandleKind })[] = (H
 );
 
 export const HANDLE_KINDS = HANDLES.map(h => h.key) as readonly HandleKind[];
-/** `known`, when given, is a server request's catalog (B90): the handle is looked up there only. */
+/** A handle by id: `known`'s when given (a server request's catalog, B90), else the installed catalog's. */
 export const findHandleKind = (key: string | undefined, known?: KnownItems): HandleDef | undefined =>
-  key === undefined ? undefined : known ? known.get('handles', key)?.item
-    : installedItems()?.get('handles', key)?.item ?? HANDLES.find(h => h.key === key);
-export const handleKind = (key: string | undefined, known?: KnownItems): HandleDef => findHandleKind(key, known) ?? HANDLES[0]!;
+  key === undefined ? undefined : (known ?? installedItems()).get('handles', key)?.item;
+/** A handle by id; throws for an id the catalog does not know (B87: never the first handle instead). */
+export const handleKind = (key: string | undefined, known?: KnownItems): HandleDef => {
+  const def = findHandleKind(key, known);
+  if (!def) throw new Error(`Unknown handle: ${key}`);
+  return def;
+};
 export const handleDisplayName = (def: HandleDef): string => def.code ? `${def.name} · ${def.code}` : def.name;
 
 /** What a design without a handle choice has: today's 128 mm bar. */

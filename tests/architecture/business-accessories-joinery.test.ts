@@ -18,6 +18,8 @@ import { createHandlesPanel } from '../../src/presentation/editor/handles-panel'
 import { hardwareDisplay } from '../../src/presentation/make/make-panel-tabs';
 import { makeFittingHandleMesh } from '../../src/presentation/viewport/hardware';
 import { alone } from './rule-fixtures';
+import { handleKind } from '../../src/domain/wardrobe/handles';
+import { hinge } from '../../src/domain/wardrobe/hinges';
 const installedPort = () => catalogPort(activeCatalog());
 
 const ASSETS = 'https://assets.example/joinery/';
@@ -31,6 +33,13 @@ function newJoineryWardrobe() {
   wardrobe.state.doors = 'hinged';
   return wardrobe.state;
 }
+
+test('with joinery installed its own hinge and handle are found by id; an id nothing knows throws (B87)', () => {
+  assert.equal(hinge('b:joinery:blum-110').key, 'b:joinery:blum-110');
+  assert.equal(handleKind('b:joinery:oak-bar').key, 'b:joinery:oak-bar');
+  assert.throws(() => hinge('b:other:blum-110'), { message: 'Unknown hinge: b:other:blum-110' });
+  assert.throws(() => handleKind('b:other:oak-bar'), { message: 'Unknown handle: b:other:oak-bar' });
+});
 
 test('joinery wardrobe hangs on blum-110 (40 × 13 mm cup at 25 mm) and uses oak-bar in Make, drawings and hardware list', () => {
   const design = newJoineryWardrobe();

@@ -101,11 +101,15 @@ export const HINGES: readonly (HingeDef & { readonly key: HingeKind })[] = (HING
 
 export const HINGE_KINDS = HINGES.map(h => h.key) as readonly HingeKind[];
 export const DEFAULT_HINGE: HingeKind = (HINGE_ENTRY.defaultVariant ?? 'standard') as HingeKind;
-/** A hinge by id: `known`'s when given, else the installed catalog's (own hinges too), else the platform's. */
+/** A hinge by id: `known`'s when given, else the installed catalog's (own hinges too); undefined when unknown. */
 export const findHinge = (key: string | undefined, known?: KnownItems): HingeDef | undefined =>
-  key === undefined ? undefined : known ? known.get('hinges', key)?.item
-    : installedItems()?.get('hinges', key)?.item ?? HINGES.find(h => h.key === key);
-export const hinge = (key: string | undefined, known?: KnownItems): HingeDef => findHinge(key, known) ?? HINGES[0]!;
+  key === undefined ? undefined : (known ?? installedItems()).get('hinges', key)?.item;
+/** A hinge by id; throws for an id the catalog does not know (B87: never the first hinge instead). */
+export const hinge = (key: string | undefined, known?: KnownItems): HingeDef => {
+  const def = findHinge(key, known);
+  if (!def) throw new Error(`Unknown hinge: ${key}`);
+  return def;
+};
 export const hingeDisplayName = (def: HingeDef): string => def.code ? `${def.name} · ${def.code}` : def.name;
 
 /** Room beside a cabinet's left and right sides (as you face it) to the nearest wall or other piece. Centimetres. */

@@ -34,17 +34,15 @@ export const decorCatalog: readonly BoardDecorSKU[] = [
     edgeBandingSpec: 'Exposed black compact HPL core; eased and polished edges' })),
 ];
 
-/** Every decor `known` knows (a server request's catalog, B90), else the installed catalog's, else the platform's. */
+/** Every decor `known` knows (a server request's catalog, B90), else the installed catalog's. */
 export function knownDecors(known?: KnownItems): readonly BoardDecorSKU[] {
-  if (known) return known.all('materials').map(entry => entry.item);
-  return installedItems()?.all('materials').map(entry => entry.item) ?? decorCatalog;
+  return (known ?? installedItems()).all('materials').map(entry => entry.item);
 }
 
-/** A decor by id: from `known` when given (a server request's catalog, B90, which never falls back to the platform's),
- * else the installed catalog's, else the platform's. */
+/** A decor by id: from `known` when given (a server request's catalog, B90), else the installed catalog's (B87: no
+ * platform fallback). */
 export function findDecor(id: string, known?: KnownItems): BoardDecorSKU | undefined {
-  if (known) return known.get('materials', id)?.item;
-  return installedItems()?.get('materials', id)?.item ?? decorCatalog.find(sku => sku.id === id);
+  return (known ?? installedItems()).get('materials', id)?.item;
 }
 
 export function getDecor(id: string, known?: KnownItems): BoardDecorSKU {

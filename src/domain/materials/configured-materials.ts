@@ -19,12 +19,11 @@ export const ACCESSORY_FINISH_CATALOG: readonly MetalFinishDef[] = [
 ];
 /** An accessory finish's id: a platform key or a business's own (`b:<business>:<id>`, B82). */
 export type AccessoryFinish = string;
-/** An accessory finish by its id: the installed catalog's (own finishes too), else the platform's; undefined when unknown.
- * `known`, when given, is a server request's catalog (B90): the finish is looked up there only. */
+/** An accessory finish by its id: `known`'s when given (a server request's catalog, B90), else the installed catalog's
+ * (own finishes too); undefined when unknown. */
 export const findAccessoryFinish = (key: string | undefined, known?: KnownItems): MetalFinishDef | undefined =>
-  key === undefined ? undefined : known ? known.get('accessory-finishes', key)?.item
-    : installedItems()?.get('accessory-finishes', key)?.item ?? ACCESSORY_FINISH_CATALOG.find(f => f.key === key);
-/** An accessory finish to draw: an unknown id draws as the platform's first finish, never throws. */
+  key === undefined ? undefined : (known ?? installedItems()).get('accessory-finishes', key)?.item;
+/** An accessory finish to draw: an id the catalog does not know draws as the platform's first finish. */
 export const accessoryFinishDef = (key: string | undefined, known?: KnownItems): MetalFinishDef =>
   findAccessoryFinish(key, known) ?? ACCESSORY_FINISH_CATALOG[0]!;
 export interface ConfiguredMaterialsState {

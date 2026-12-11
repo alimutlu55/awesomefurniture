@@ -21,17 +21,16 @@ const toolSchemas = () => {
   return new Map(tools.map(tool => [tool.name, JSON.stringify(tool.inputSchema)]));
 };
 
-// Read before the business is installed: the public app's schema, as it was before B70.
-const platformSchema = JSON.stringify(api.schema());
-const platformTools = toolSchemas();
+// The public app's schema, from its items (B87: before an install the agent API has no catalog to read).
+const platformSchema = JSON.stringify(z.toJSONSchema(designSpecSchemaFor(platformKnownItems())));
+const beforeInstall = (() => { try { return JSON.stringify(api.schema()); } catch (error) { return (error as Error).message; } })();
 
 const text = readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8');
 installCatalog({ business: 'joinery', profile: deserializeBusinessProfile(text), assets: '/businesses/joinery/' });
 
-test('with nothing installed the schema is the platform\'s and names no own hinge', () => {
-  assert.equal(platformSchema, JSON.stringify(z.toJSONSchema(designSpecSchemaFor(platformKnownItems()))));
+test('with nothing installed the agent API has no schema; the platform\'s names no own hinge', () => {
+  assert.equal(beforeInstall, 'No studio catalog is installed.');
   assert.ok(!platformSchema.includes(OWN_HINGE));
-  for (const name of ['check_design', 'build_design', 'design_link']) assert.equal(platformTools.get(name), platformSchema, name);
 });
 
 test('with joinery installed the agent API\'s schema names its own hinge', () => {

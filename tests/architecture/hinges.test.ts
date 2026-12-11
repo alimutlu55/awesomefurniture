@@ -31,7 +31,10 @@ test('hinges · keys, names and sizes are unique and every field is sensible', (
     else assert.equal(h.key, 'glass', `${h.key}: only the glass clamp has no cup`);
     assert.equal(hinge(h.key), h);
   }
-  assert.equal(hinge(undefined).key, DEFAULT_HINGE);
+  // B87: an unknown id throws, never the first hinge instead.
+  assert.throws(() => hinge(undefined), { message: 'Unknown hinge: undefined' });
+  assert.throws(() => hinge('b:joinery:blum-110'), { message: 'Unknown hinge: b:joinery:blum-110' });
+  assert.equal(hinge(DEFAULT_HINGE).key, DEFAULT_HINGE);
   assert.match(HINGE_SOURCE, /common practice; check the maker's template/);
 });
 

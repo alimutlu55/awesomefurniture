@@ -89,13 +89,11 @@ export const FRONT_STYLES = [
 /** A front style's id: a platform style's key or a business's own (`b:<business>:<id>`), as the catalog knows it. */
 export type FrontStyle = string;
 
-/** A style by id, from the installed catalog's known items (a business's own style included); the platform's where no
- * catalog is installed (tests, the Worker). */
+/** A style by id: `from`'s when given (a server request's catalog, B90), else the installed catalog's known items (a
+ * business's own style included). */
 export function frontStyle(key: string | undefined, from?: KnownItems): FrontStyleDef | undefined {
   if (key === undefined) return undefined;
-  // `from`, when given, is a server request's catalog (B90).
-  const known = from ?? installedItems();
-  return known ? known.get('front-styles', key)?.item : (FRONT_STYLES as readonly FrontStyleDef[]).find(s => s.key === key);
+  return (from ?? installedItems()).get('front-styles', key)?.item;
 }
 /** A design's style by id, or the platform slab where the id is not known here (a style of another business's catalog). */
 const styleOrSlab = (key: string | undefined, known?: KnownItems): FrontStyleDef =>

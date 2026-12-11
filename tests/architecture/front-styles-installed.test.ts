@@ -21,7 +21,7 @@ const OWN = 'b:acme:shaker-80';
 
 test('installed · an own style resolves by its id; a platform style the business does not offer is still known', () => {
   assert.equal(frontStyle(OWN)?.name, 'Shaker 80/8');
-  assert.equal(frontStyle('slab')?.key, 'slab', 'the fallback and saved designs still find the slab');
+  assert.equal(frontStyle('slab')?.key, 'slab', 'saved designs still find the slab');
   assert.equal(frontStyle('b:other:x'), undefined);
 });
 

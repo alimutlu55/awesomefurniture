@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
@@ -6,7 +7,7 @@ import { startingScene } from '../../src/application/projects/editor-mapper';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorCabinet } from '../../src/application/projects/editor-scene';
 import { installCatalog } from '../../src/domain/catalog/active-catalog';
-import { PUBLIC_BUSINESS } from '../../src/domain/catalog/platform-catalog';
+import { PUBLIC_BUSINESS, platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
@@ -15,11 +16,13 @@ import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { activeCatalog } from '../../src/domain/catalog/active-catalog';
 const installedPort = () => catalogPort(activeCatalog());
 
-test('the public catalog leaves fresh pieces and neighbour-matched parts the same as the fallback', () => {
-  function creations() {
+// B87: there is no fallback to compare with any more: the installed public catalog makes the same pieces as the
+// platform's catalog passed in by hand.
+test('the installed public catalog leaves fresh pieces and neighbour-matched parts the same as the platform\'s', () => {
+  function creations(port: () => ReturnType<typeof catalogPort>) {
     const add = () => {
       const scene = startingScene();
-      const commands = createSceneCommands(() => scene, { catalog: installedPort() });
+      const commands = createSceneCommands(() => scene, { catalog: port() });
       return [commands.addCabinet(), commands.addKitchenUnit('base')];
     };
     const extend = (x: number, z = 0, angle = 0) => {
@@ -28,27 +31,28 @@ test('the public catalog leaves fresh pieces and neighbour-matched parts the sam
         state: { ...createKitchenDesign('base'), sel: 0, item: -1, divider: -1, space: null, open: false },
       });
       const scene = { wardrobes: [unit(1, 0, 0, 0), unit(2, x, z, angle)], activeWardrobe: 1, nextWardrobeId: 3 };
-      return createSceneCommands(() => scene, { catalog: installedPort() }).extendKitchenRun(1);
+      return createSceneCommands(() => scene, { catalog: port() }).extendKitchenRun(1);
     };
     const scene = startingScene();
-    const commands = createSceneCommands(() => scene, { catalog: installedPort() });
+    const commands = createSceneCommands(() => scene, { catalog: port() });
     assert.ok(commands.addKitchenUnit('base'));
     const endPanel = commands.addKitchenUnit('end-panel');
     const standalone = (preset: string) => {
       const empty = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-      const part = createSceneCommands(() => empty, { catalog: installedPort() }).addKitchenUnit(preset);
+      const part = createSceneCommands(() => empty, { catalog: port() }).addKitchenUnit(preset);
       assert.ok(part, preset);
       return part;
     };
     return {
-      fresh: [createEditorState(installedPort()), createEditorModel(installedPort()).scene.wardrobes[0], ...add(), standalone('filler'), standalone('end-panel')],
+      fresh: [createEditorState(port()), createEditorModel(port()).scene.wardrobes[0], ...add(), standalone('filler'), standalone('end-panel')],
       inherited: [endPanel, extend(63), extend(59, 64.8, -90)],
     };
   }
-  const fallback = creations();
-  assert.ok(fallback.fresh.every(Boolean) && fallback.inherited.every(Boolean));
+  const platform = creations(() => catalogPort(platformCatalog()));
+  assert.ok(platform.fresh.every(Boolean) && platform.inherited.every(Boolean));
+  // The helper installed this very source: a repeat install is a no-op.
   installCatalog({ business: PUBLIC_BUSINESS, profile: { schemaVersion: 1 } });
-  assert.deepEqual(creations(), fallback);
+  assert.deepEqual(creations(installedPort), platform);
 });
 
 test('defaults that do not fit are skipped without changing the piece', () => {

@@ -15,11 +15,11 @@ function platformVariant(entry: HardwareEntry): HardwareVariantSpec {
   return found;
 }
 
-/** An item of the entry's collection by id: the installed catalog's (own products included) first, else the entry's own
- * variants. Undefined where neither knows it. */
+/** An item of the entry's collection by id: for an entry with a collection, `known`'s or the installed catalog's (own
+ * products included); for an entry without one, its own variants. Undefined where it is not known. */
 function variantById(entry: HardwareEntry, id: string, known?: KnownItems): HardwareVariantSpec | undefined {
-  const installed = entry.collection ? (known ?? installedItems())?.get(entry.collection.key, id)?.item as HardwareVariantSpec | undefined : undefined;
-  return installed ?? entry.variants?.find(variant => variant.key === id);
+  if (entry.collection) return (known ?? installedItems()).get(entry.collection.key, id)?.item as HardwareVariantSpec | undefined;
+  return entry.variants?.find(variant => variant.key === id);
 }
 
 /**
