@@ -19,6 +19,8 @@ export type BusinessProfile = { readonly schemaVersion: typeof CURRENT_PROFILE_V
 
 export interface StudioSettings {
   readonly name: string;
+  /** The page title (B66): translated when it is one of the app's messages. Absent: the studio's name. */
+  readonly title?: string | undefined;
   readonly logo?: string | undefined;
   readonly accent?: string | undefined;
   readonly lengthUnit?: LengthUnit | undefined;
@@ -41,6 +43,7 @@ export interface ParameterChoice {
 
 export const STUDIO_FIELDS: readonly FieldDescriptor[] = [
   { key: 'name', kind: 'text', label: 'Studio name', maxLength: 80 },
+  { key: 'title', kind: 'text', label: 'Page title', maxLength: 80, optional: true },
   { key: 'logo', kind: 'asset', label: 'Logo', optional: true },
   { key: 'accent', kind: 'colour', label: 'Accent colour', optional: true },
   {

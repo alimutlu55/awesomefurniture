@@ -31,6 +31,17 @@ test('studio supportEmail is validated as an email address and studio.logo resol
   assert.equal(withAssets.catalog.studio?.logo, '/business-assets/studio/logo.png');
 });
 
+test('a studio may name its page title: optional text up to 80 characters, kept by the codec and the catalog (B66)', () => {
+  const titled = parseBusinessProfile({ schemaVersion: 1, studio: { name: 'Atelier du Bois', title: 'Atelier du Bois — Wardrobes' } });
+  assert.equal(titled.studio?.title, 'Atelier du Bois — Wardrobes');
+  const resolved = resolveCatalog(titled, { business: 'atelier' });
+  assert.ok(resolved.ok);
+  assert.equal(resolved.catalog.studio?.title, 'Atelier du Bois — Wardrobes');
+  assert.equal(parseBusinessProfile({ schemaVersion: 1, studio: { name: 'Atelier du Bois' } }).studio?.title, undefined);
+  assert.throws(() => parseBusinessProfile({ schemaVersion: 1, studio: { name: 'Long', title: 'x'.repeat(81) } }), /title/);
+  assert.throws(() => parseBusinessProfile({ schemaVersion: 1, studio: { name: 'Number', title: 42 } }), /title/);
+});
+
 test('studioOf returns PLATFORM_STUDIO for the public catalog and the resolved studio for a business', () => {
   assert.deepEqual(studioOf(platformCatalog()), PLATFORM_STUDIO);
   assert.equal(studioOf(platformCatalog()).isPlatform, true);
