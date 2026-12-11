@@ -332,7 +332,8 @@
         "sideboards": "Buffets et meubles TV",
         "shoe-cabinets": "Meubles à chaussures",
         "kitchen": "Cuisines",
-        "laundry": "Buanderie"
+        "laundry": "Buanderie",
+        "dressings": "Dressings"
       }
     },
     "rooms": {
@@ -341,7 +342,8 @@
         "living": "Salon",
         "hallway": "Entrée",
         "kitchen": "Cuisine",
-        "laundry": "Buanderie"
+        "laundry": "Buanderie",
+        "dressing": "Dressing"
       }
     }
   },

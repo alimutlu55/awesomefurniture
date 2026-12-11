@@ -54,12 +54,14 @@ test('kitchen-studio shows nothing ready-made, and says so', () => {
   assert.ok(bar.includes('Nothing ready-made here: draw your own.') && !bar.includes('data-catalog-group'), bar);
 });
 
-test('minimal shows exactly the six templates it allows; a group with nothing shown is not drawn', () => {
+test('minimal shows the templates it allows and can build; a group with nothing shown is not drawn', () => {
   const templates = shown(catalogOf('minimal'));
-  assert.deepEqual(ids(templates), ['wardrobe-2', 'wardrobe-3', 'wardrobe-4', 'rail-shelf', 'shelves', 'chest']);
+  // It allows six, the chest among them, but offers the dressings alone of the storage pieces (B81): the chest is not shown.
+  assert.deepEqual(ids(templates), ['wardrobe-2', 'wardrobe-3', 'wardrobe-4', 'rail-shelf', 'shelves']);
   const bar = catalogMarkup('storage', templates);
-  assert.deepEqual([...bar.matchAll(/data-catalog-group="([^"]+)"/g)].map(m => m[1]), ['wardrobes', 'sections', 'storage']);
-  assert.deepEqual([...bar.matchAll(/data-sketch-template="([^"]+)"/g)].map(m => m[1]), ['chest']);
+  assert.deepEqual([...bar.matchAll(/data-catalog-group="([^"]+)"/g)].map(m => m[1]), ['wardrobes', 'sections']);
+  assert.deepEqual([...bar.matchAll(/data-sketch-template="([^"]+)"/g)].map(m => m[1]), ['wardrobe-2', 'wardrobe-3', 'wardrobe-4'],
+    'the storage group asked for is not drawn: the first group shown opens');
   const onlyWardrobes = catalogMarkup('storage', templates.filter(t => t.group === 'wardrobes'));
   assert.deepEqual([...onlyWardrobes.matchAll(/data-catalog-group="([^"]+)"/g)].map(m => m[1]), ['wardrobes'], 'it opens on the first group shown');
 });

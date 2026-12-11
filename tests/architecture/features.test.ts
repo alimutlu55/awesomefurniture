@@ -285,7 +285,9 @@ test('business fixtures resolve client and staff feature switches accurately', (
   const minimal = loadFixture('minimal');
   assert.equal(featureOn(minimal, 'auto-design', 'clients'), false);
   assert.equal(featureOn(minimal, 'sketch', 'clients'), false);
-  assert.equal(featureOn(minimal, 'studio', 'clients'), false);
+  // On since B81, so a client sees and sizes the walk-in room the session starts in.
+  assert.equal(featureOn(minimal, 'studio', 'clients'), true);
+  assert.equal(featureOn(minimal, 'studio', 'staff'), true);
   assert.equal(featureOn(minimal, 'ai-images', 'clients'), false);
   assert.equal(featureOn(minimal, 'welcome', 'clients'), false);
   assert.equal(featureOn(minimal, 'make', 'clients'), true);
@@ -315,7 +317,9 @@ test('designs keep switched-off feature data (room, sketch, stored revision) byt
   const original = serializeProject(built.project, platformKnownItems());
 
   const minimalProfile = parseBusinessProfile(JSON.parse(readFileSync('tests/fixtures/businesses/minimal.json', 'utf8')));
-  const resolved = resolveCatalog(minimalProfile, { business: 'minimal' });
+  // minimal turned the room on in B81 (its sessions start in the walk-in): here it is switched off again, as a business may.
+  const roomOff = { ...minimalProfile, features: { ...minimalProfile.features, studio: { clients: false, staff: false } } };
+  const resolved = resolveCatalog(roomOff, { business: 'minimal' });
   assert.ok(resolved.ok);
   const port = featuresPort(resolved.catalog, 'clients');
   assert.equal(port.on('sketch'), false);

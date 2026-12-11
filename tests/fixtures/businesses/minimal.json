@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
   "studio": {
-    "name": "Minimal Dressing"
+    "name": "Minimal Dressing",
+    "startingRoom": "walk-in"
   },
   "collections": {
     "materials": {
@@ -71,9 +72,27 @@
         "sdrawer"
       ]
     },
+    "piece-presets": {
+      "allow": [
+        "dressing-hanging",
+        "dressing-double",
+        "dressing-drawers",
+        "dressing-shoes"
+      ]
+    },
     "furniture-kinds": {
       "allow": [
         "wardrobe"
+      ]
+    },
+    "furniture-categories": {
+      "allow": [
+        "dressings"
+      ]
+    },
+    "rooms": {
+      "allow": [
+        "dressing"
       ]
     },
     "wardrobe-shapes": {
@@ -106,8 +125,8 @@
       "staff": false
     },
     "studio": {
-      "clients": false,
-      "staff": false
+      "clients": true,
+      "staff": true
     },
     "welcome": {
       "clients": false,

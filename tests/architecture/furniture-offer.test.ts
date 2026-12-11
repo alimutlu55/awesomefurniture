@@ -95,10 +95,13 @@ test('kitchen-studio: kitchens only, one tile, the six rooms, a base unit first'
   for (const preset of PIECE_PRESETS) assert.ok(!offer.offersPreset(preset.id), `${preset.id} is a piece of the wardrobe module`);
 });
 
-test('minimal: wardrobes and storage pieces, no kitchen, and the regular shape alone', () => {
+test('minimal: dressings only, no kitchen, and the regular shape alone', () => {
   const offer = fixture('minimal');
   assert.deepEqual(ids(offer.kinds), ['wardrobe']);
-  assert.deepEqual(labels(offer.tiles), ['Wardrobes', 'Chests of drawers', 'Sideboards and TV units', 'Shoe cabinets', 'Dressings']);
+  // Dressings only (B81): one tile in one room, the wardrobe kind still offered (the dressing units are its pieces).
+  assert.deepEqual(labels(offer.tiles), ['Dressings']);
+  assert.deepEqual(ids(offer.rooms), ['dressing']);
+  assert.deepEqual(ids(offer.tilesIn('dressing')), ['dressings']);
   assert.deepEqual(labels(offer.shapes), ['Regular']);
   assert.equal(offer.firstKind, 'wardrobe');
   assert.ok(!offer.offersKind('kitchen'));
@@ -112,7 +115,7 @@ test('joinery: every kind, its own category and room names', () => {
   assert.deepEqual(ids(offer.kinds), ['wardrobe', 'kitchen']);
   assert.deepEqual(ids(offer.tiles), leafCategories().map(c => c.id));
   assert.deepEqual(labels(offer.tiles), ['Armoires', 'Commodes', 'Buffets et meubles TV', 'Meubles à chaussures', 'Cuisines', 'Buanderie', 'Dressings']);
-  assert.deepEqual(labels(offer.rooms), ['Chambre', 'Salon', 'Entrée', 'Cuisine', 'Buanderie', 'Dressing room']);
+  assert.deepEqual(labels(offer.rooms), ['Chambre', 'Salon', 'Entrée', 'Cuisine', 'Buanderie', 'Dressing']);
   assert.deepEqual(offer.categoryPath('wardrobe'), ['Furniture', 'Cabinets and storage'], 'the parents keep the registry\'s names');
   assert.equal(offer.shapes.length, SHAPE_TEMPLATES.length);
 });
@@ -320,8 +323,9 @@ test('minimal: eight wardrobe fittings, told to Auto design; free space is never
   assert.deepEqual(offer.fittingLimit, eight);
   for (const kind of ['pants', 'basket', 'lift', 'cupboard', 'oven']) assert.ok(!offer.offersFitting(kind), kind);
   assert.ok(offer.offersFitting('void'));
-  // Every storage piece is still offered: a piece that takes fewer fittings.
-  for (const preset of PIECE_PRESETS) assert.ok(offer.offersPreset(preset.id), preset.id);
+  // The storage pieces it offers are the dressings alone (B81), each taking only offered fittings.
+  assert.deepEqual(PIECE_PRESETS.filter(preset => offer.offersPreset(preset.id)).map(preset => preset.id),
+    PIECE_PRESETS.filter(preset => preset.category === 'dressings').map(preset => preset.id));
 });
 
 test('a storage piece needs piece-presets to offer it; a kitchen preset its unit and every fitting in its parts', () => {
