@@ -1,4 +1,6 @@
 import { getDecor } from '../materials/decor-catalog';
+import { boardMass, isPane, substrateOf } from '../materials/substrate';
+import { type HingeDef, hingesCarrying } from './hinges';
 import { resolveMaterials } from '../materials/configured-materials';
 import type { EditorDesign } from './editor-design';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';
@@ -20,10 +22,17 @@ export const DOOR_LIMITS = {
 /** A leaf's front decor: its own (set per leaf), else the cabinet's. */
 export const leafDecorId = (design: Pick<EditorDesign, 'materials'>, leaf: { readonly decorId?: string | undefined }) =>
   leaf.decorId ?? resolveMaterials(design).frontDecorId;
-/** A glass or mirror leaf: one in a glass decor, or every leaf of a cabinet whose doors are glass. Nothing is drilled in
- * it; it hangs on clamp hinges. */
+/** A glass or mirror leaf: one in a glass decor, or every leaf of a cabinet whose doors are glass. Its face is glass:
+ * no handle is screwed through it. */
 export const leafGlass = (design: Pick<EditorDesign, 'materials' | 'doors'>, leaf: { readonly decorId?: string | undefined }) =>
   design.doors === 'glass' || getDecor(leafDecorId(design, leaf)).category === 'glass_mirror';
+/** A leaf that hangs on clamp hinges with nothing bored in it: glass through and through (substrate.ts isPane), or every
+ * leaf of a cabinet whose doors are glass over a wooden front. A mirror on its carrier board is a board door: it hangs
+ * on cup hinges bored in the carrier. */
+export const leafClamped = (design: Pick<EditorDesign, 'materials' | 'doors'>, leaf: { readonly decorId?: string | undefined }) => {
+  const decor = getDecor(leafDecorId(design, leaf));
+  return decor.category === 'glass_mirror' ? isPane(decor.id) : design.doors === 'glass';
+};
 type DoorStock = Pick<EditorDesign, 'materials' | 'doors' | 'frontThickness'> & PanelStockDesign;
 /** A leaf's thickness. Glass keeps the thickness of the glazing stock (a new piece's door for glass doors over a wooden
  * front); an old whole-piece stock's wooden leaves follow its carcass; a leaf with its own decor takes that decor's;
@@ -38,6 +47,17 @@ export function leafThickness(design: DoorStock, leaf: { readonly decorId?: stri
   return leaf.decorId ? getDecor(leaf.decorId).thicknessMm / 10 : frontThicknessOf(design);
 }
 export const doorThickness = (design: DoorStock) => leafThickness(design, {});
+/** A leaf's weight, kilograms: its board, its glass, or its mirror on its carrier (substrate.ts), `height` cm tall. */
+export function leafKg(design: DoorStock, leaf: { readonly decorId?: string | undefined; readonly x0: number; readonly x1: number }, height: number): number {
+  const t = leafThickness(design, leaf);
+  return boardMass(substrateOf(leafDecorId(design, leaf), t), (leaf.x1 - leaf.x0) * height * t);
+}
+/** The hinges a leaf takes along `length` cm of its hinge edge, on `hinge`: by that length and by the leaf's weight
+ * (hinges.ts hingesCarrying), weighed as the blank it is cut from, up to the highest point of its top (a full-height
+ * leaf's `y1` is open: the piece's top closes it). One count for Make, the 3D view, the drawer spacers and the door's facts. */
+export const leafHingeCount = (design: EditorDesign, leaf: { readonly decorId?: string | undefined; readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number },
+  hinge: Pick<HingeDef, 'loadKg'>, length: number) =>
+  hingesCarrying(Math.round(length * 10), leafKg(design, leaf, Math.min(leaf.y1, Math.max(...doorTop(design, leaf.x0, leaf.x1).map(p => p.y))) - leaf.y0), hinge.loadKg);
 
 /** How a cabinet's door leaves sit on it, from its fronts' overlay and reveal (front-styles.ts). Centimetres. */
 export interface DoorFit {

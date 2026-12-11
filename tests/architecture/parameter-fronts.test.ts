@@ -131,7 +131,8 @@ test('fronts · a 26 mm door hangs on the thick-door hinge; 25 mm and glass do n
 test('fronts · a 26 mm door over a pull-out or at a wall keeps its zero or wide hinge; in open floor it takes thick', () => {
   const overBasket = assign(base({ w: 60, n: 1, secs: [[{ k: 'basket', y: 32, h: 20 }]] as never }), 2.6);
   assert.ok(leaves(overBasket).every(f => hingeFor(f, overBasket, false) === 'zero'), 'the basket clears the door');
-  assert.deepEqual(boughtHinges(overBasket), [[hinge('zero').size, 5]], 'five 155° zero-protrusion hinges, as at 18 mm');
+  // At 26 mm the leaf weighs more than five 4 kg hinges carry (hinges.ts hingesCarrying): six, where 18 mm takes five.
+  assert.deepEqual(boughtHinges(overBasket), [[hinge('zero').size, 6]], 'six 155° zero-protrusion hinges, by the door\'s weight');
   assert.deepEqual(verifyPiece(make(overBasket)).map(f => f.what), []);
   const basketRange = parameterRange(overBasket, 'frontThickness');
   assert.deepEqual([basketRange.min, basketRange.max], [1.6, 2.8], 'the zero hinge’s own 16–28 mm');

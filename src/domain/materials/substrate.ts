@@ -79,6 +79,23 @@ export function substrateOf(decorId: string, thicknessCm: number): Substrate {
   return SUBSTRATES[key];
 }
 
+/**
+ * Whether a front of `decorId` is glass through and through: a pane of glass, or a mirror no thicker than a pane. It is
+ * clamped at its edge and never bored. A mirror on a carrier board is a board door (its hinge cups are bored in the
+ * carrier), and so is every other decor.
+ */
+export function isPane(decorId: string): boolean {
+  try {
+    const decor = getDecor(decorId);
+    return decor.category === 'glass_mirror' && substrateOf(decorId, decor.thicknessMm / 10).key !== 'mirror';
+  } catch { return false; }
+}
+
+/** How much of a board of `decorId`, `thicknessCm` thick, a blind hole in its back may be bored in, centimetres: all of
+ * it, or the carrier board behind a mirror's glass (the mirror itself is never bored). */
+export const boreableCm = (decorId: string, thicknessCm: number) =>
+  substrateOf(decorId, thicknessCm).key === 'mirror' ? thicknessCm - MIRROR_GLASS : thicknessCm;
+
 /** Kilograms of a board of `volumeCm3` cubic centimetres. */
 export const boardMass = (s: Substrate, volumeCm3: number) => s.densityKgM3 * volumeCm3 / 1e6;
 /** Kilograms of a square metre of a board of `decorId`, `thicknessCm` thick. */

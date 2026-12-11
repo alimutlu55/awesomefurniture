@@ -4,7 +4,7 @@ import { plinthOf } from '../wardrobe/carcass';
 import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { interiorFloorOf } from '../wardrobe/carcass';
 import { railDropOf } from '../wardrobe/interior-values';
-import { cabinetDoorLeaves, leafGlass } from '../wardrobe/door-layout';
+import { cabinetDoorLeaves, leafClamped } from '../wardrobe/door-layout';
 import type { FrontStyle, LeafHandleOverride } from '../wardrobe/front-styles';
 import { slidingLeaves, type SlidingLeaf } from '../wardrobe/sliding-doors';
 import { fitting, hasTrait, kitchenFrontOpening, type FrontOpening } from '../wardrobe/fittings';
@@ -42,7 +42,7 @@ export interface Front extends Box {
   readonly style?: FrontStyle | undefined;
   /** A wardrobe door: its own handle override, when it has one (front-styles LeafSettings.handle). */
   readonly handle?: LeafHandleOverride | undefined;
-  /** A wardrobe door of glass or mirror (leafGlass): clamp hinges, nothing drilled. */
+  /** A wardrobe door clamped at its edge (leafClamped: a pane of glass or mirror): clamp hinges, nothing bored. */
   readonly glass?: boolean | undefined;
   /** A sliding door leaf (opens 'slide'): its track, depth, grip and panels (sliding-doors.ts). */
   readonly sliding?: SlidingLeaf | undefined;
@@ -166,7 +166,7 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
   const covered = !kitchen && design.doors !== 'none';
   if (covered) for (const a of cabinetDoorLeaves(design, widths)) {
     const set = { ...(a.hingeKind ? { hingeKind: a.hingeKind } : {}), ...(a.decorId ? { decorId: a.decorId } : {}), ...(a.style ? { style: a.style } : {}), ...(a.handle ? { handle: a.handle } : {}) };
-    fronts.push({ x0: a.x0, x1: a.x1, y0: a.y0, y1: a.y1, opens: 'side', hinge: a.hinge, name: 'Door', of: a.of, bay: a.bay, glass: leafGlass(design, a), ...set });
+    fronts.push({ x0: a.x0, x1: a.x1, y0: a.y0, y1: a.y1, opens: 'side', hinge: a.hinge, name: 'Door', of: a.of, bay: a.bay, glass: leafClamped(design, a), ...set });
   }
   // Sliding doors: the leaves running across the whole front (sliding-doors.ts); no opening has a door of its own then.
   if (covered) for (const l of slidingLeaves(design)) fronts.push({ x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, opens: 'slide', name: 'Sliding door', of: l.of,

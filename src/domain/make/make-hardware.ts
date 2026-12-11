@@ -7,6 +7,7 @@ import { isKitchen } from '../furniture/furniture';
 import { installationKind, kitchenUnit } from '../kitchen/kitchen-units';
 import { resolveMaterials } from '../materials/configured-materials';
 import { getDecor } from '../materials/decor-catalog';
+import { boardMass, isPane, substrateOf } from '../materials/substrate';
 import {
   APPLIANCE_KIT_ENTRY, CABINET_HANGER_ENTRY, CARGO_MECHANISM_ENTRY, HANDLE_ENTRY,
   RAIL_ENTRY, RUNNER_ENTRY, SHELF_BRACKET_ENTRY,
@@ -18,7 +19,7 @@ import { fitting, FITTING_HARDWARE_KEYS, hasTrait, type FittingHardware } from '
 import { drawerExtension } from '../wardrobe/drawer-runners';
 import { drawerTravel } from '../wardrobe/drawer-mechanism';
 import type { DrawerBox } from './drawer-box';
-import { resolveHinge, staggerHingeStations } from '../wardrobe/hinges';
+import { hingesCarrying, resolveHinge, staggerHingeStations } from '../wardrobe/hinges';
 import { buildHingeConfig, type HingeKinematicsConfig } from '../wardrobe/hinge-kinematics';
 import { doorFit } from '../wardrobe/door-layout';
 import { handleFittingSize, handlePlacement, resolveHandle, resolveLeafHandle } from '../wardrobe/handles';
@@ -92,12 +93,20 @@ export const frontOf = (fronts: readonly Front[], b: Board) => fronts.find(f => 
 
 /** Hinges, runners, shelf pins and handles, with the holes each needs, and the rails, legs, hangers and wall brackets.
  * `drilled`: the holes the joints already have, which runner screws keep clear of. */
+/** A front board's decor: its own, else the piece's fronts'. */
+const frontDecorOf = (design: PlacedPiece['design'], b: Board) => b.decorId ?? resolveMaterials(design).frontDecorId;
+/** A front clamped at its edge, with nothing bored in it: a wardrobe door says so itself (door-layout.ts leafClamped);
+ * another front is by its decor, a pane of glass or mirror (substrate.ts isPane). A mirror on a carrier board is bored. */
+const clampedFront = (design: PlacedPiece['design'], f: Front, b: Board) => f.glass ?? isPane(frontDecorOf(design, b));
+/** A front board's weight, kilograms (substrate.ts): what its hinges carry. */
+const frontKg = (design: PlacedPiece['design'], b: Board) =>
+  boardMass(substrateOf(frontDecorOf(design, b), b.cut.thickness), b.cut.length * b.cut.width * b.cut.thickness);
+
 export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[], boards: readonly Board[], drilled: readonly Hole[] = []) {
   const { design } = piece, holes: Hole[] = [], fittings: Fitting[] = [], h = design.h, kitchen = isKitchen(design);
   const { fronts, inside } = piecefronts(design, cornerFaceWidths(piece, pieces)), handle = resolveHandle(resolveMaterials(design));
-  // Glass and mirror doors hang on their own hinges, clamped to the glass: nothing is drilled in them.
-  // A wardrobe door says whether it is glass (leafGlass); another front by its decor.
-  const glass = (b: Board) => { try { return frontOf(fronts, b)?.glass ?? getDecor(b.decorId ?? resolveMaterials(design).frontDecorId).category === 'glass_mirror'; } catch { return false; } };
+  // A glass or mirror face takes no screw through it: no handle holes.
+  const glass = (b: Board) => { try { return getDecor(frontDecorOf(design, b)).category === 'glass_mirror' || !!frontOf(fronts, b)?.glass; } catch { return false; } };
   boards.forEach((b, i) => {
     if (b.stock !== 'door' && b.stock !== 'front') return;
     const f = frontOf(fronts, b);
@@ -108,7 +117,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
       const post = hinge === 'left' ? left : right, edgeTop = Math.min(b.y1, post?.b.y1 ?? b.y1);
       // The leaf's hinge (resolveHinge: set, corner, glass clamp, zero-protrusion, wide by a wall, else standard): its cup in the door
       // (none in glass) and its plate's two screws on the upright, a pitch apart on its System 32 line.
-      const kind = resolveHinge(f, design, glass(b), piece.sides), { plate } = kind, pitch = plate.pitch / 10;
+      const kind = resolveHinge(f, design, clampedFront(design, f, b), piece.sides), { plate } = kind, pitch = plate.pitch / 10;
       const face = post ? (hinge === 'left' ? post.b.x1 : post.b.x0) : 0, sign = hinge === 'left' ? -1 : 1, z = post ? post.b.z1 - plate.line / 10 : 0;
       // A partition with doors hinged on both faces (a pair either side of it): a plate whose screws would meet the other
       // face's, or a connector, inside the board steps one System 32 pitch along it.
@@ -118,7 +127,9 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
       const shelfSpans: [number, number][] = post ? boards.filter(q => thinAxis(q) === 'y' && q.stock === 'carcass' && q.z1 > b.z0 - 12
         && q.y0 > b.y0 + 2 && q.y1 < b.y1 - 2 && (hinge === 'left' ? Math.abs(q.x0 - face) < 1 : Math.abs(q.x1 - face) < 1)).map(q => [q.y0 - b.y0, q.y1 - b.y0]) : [];
       const spans = post ? [...pulloutSpans(boards, post.b, hinge, b), ...shelfSpans] : [];
-      for (const y of staggerHingeStations(b.y0, edgeTop, spans, PITCH, clear)) {
+      // As many hinges as the edge's length takes, and enough to carry the door's weight (hinges.ts hingesCarrying).
+      const count = hingesCarrying(Math.round((edgeTop - b.y0) * 10), frontKg(design, b), kind.loadKg);
+      for (const y of staggerHingeStations(b.y0, edgeTop, spans, PITCH, clear, count)) {
         const inset = (kind.cup?.fromEdge ?? 22.5) / 10, cup: Vec3 = [edgeX + (hinge === 'left' ? inset : -inset), y, b.z0];
         if (kind.cup) holes.push({ board: i, kind: 'cup', at: cup, axis: 2, sign: 1, d: kind.cup.d, depth: kind.cup.depth, of: fittings.length });
         const crank = post ? (hinge === 'left' ? post.b.x1 - edgeX : edgeX - post.b.x0) * 10 : 16;
@@ -370,7 +381,7 @@ export function frontMotions(piece: PlacedPiece, pieces: readonly PlacedPiece[],
     const f = frontOf(fronts, b);
     if (f?.opens === 'side' && !f.label) {
       const left = (f.hinge ?? 'left') === 'left', dir: 1 | -1 = left ? 1 : -1, edgeX = left ? b.x0 : b.x1;
-      const kind = resolveHinge(f, piece.design, f.glass ?? false, piece.sides), angle = kind.angle * Math.PI / 180;
+      const kind = resolveHinge(f, piece.design, clampedFront(piece.design, f, b), piece.sides), angle = kind.angle * Math.PI / 180;
       const { left: upL, right: upR } = uprightsAround(boards, left ? edgeX + 3 : edgeX - 3, b.y0 + 10, piece.design.h), post = left ? upL : upR;
       const hinge = post ? buildHingeConfig({
         kind: kind.role, doorThicknessCm: b.z1 - b.z0, revealCm: reveal,

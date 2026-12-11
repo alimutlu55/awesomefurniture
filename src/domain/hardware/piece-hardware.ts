@@ -4,6 +4,7 @@ import { ventilationGrille } from '../kitchen/ventilation';
 import { constructionOf } from '../make/make-construction';
 import { resolveMaterials } from '../materials/configured-materials';
 import { getDecor } from '../materials/decor-catalog';
+import { isPane } from '../materials/substrate';
 import { hasPlinth } from '../wardrobe/carcass';
 import { methodHardware } from '../construction/piece-methods';
 import type { EditorDesign } from '../wardrobe/editor-design';
@@ -30,6 +31,9 @@ export interface HardwareThicknessRecord {
   readonly mountsOn: readonly MountTarget[];
   readonly boardThicknessMm: { readonly min: number; readonly max: number };
 }
+
+/** The piece's fronts are panes of glass or mirror, clamped at their edge: no cup hinge goes in them (substrate.ts isPane). */
+const clampedFronts = (design: EditorDesign): boolean => isPane(resolveMaterials(design).frontDecorId);
 
 export function hasGlassFronts(design: EditorDesign): boolean {
   return getDecor(resolveMaterials(design).frontDecorId).category === 'glass_mirror';
@@ -62,7 +66,7 @@ export function pieceHardware(design: EditorDesign, layout?: PiecefrontsResult):
   const made = fronts.filter(front => !front.own && front.opens !== 'open');
   const hinged = made.filter(front => front.opens === 'side' && !front.label);
   if (hinged.length) entries.add(PLATE_ENTRY);
-  if (hinged.some(front => !(front.glass ?? hasGlassFronts(design)))) entries.add(HINGE_ENTRY);
+  if (hinged.some(front => !(front.glass ?? clampedFronts(design)))) entries.add(HINGE_ENTRY);
   if (made.some(front => front.label && (front.opens === 'side' || front.opens === 'down'))) entries.add(APPLIANCE_KIT_ENTRY);
   if (made.some(front => front.opens === 'fixed')) entries.add(SCREW_ENTRY);
   if (inside.some(part => part.kind === 'shelf')) entries.add(SHELF_PIN_ENTRY);
@@ -100,7 +104,7 @@ export function pieceHardware(design: EditorDesign, layout?: PiecefrontsResult):
  */
 function hingeRecords(design: EditorDesign, layout?: PiecefrontsResult): readonly HardwareThicknessRecord[] {
   const { fronts } = layout ?? piecefronts(design);
-  const glassFronts = hasGlassFronts(design);
+  const glassFronts = clampedFronts(design);
   const hinged = fronts.filter(front => !front.own && front.opens === 'side' && !front.label && !(front.glass ?? glassFronts));
   const out: HardwareThicknessRecord[] = [];
   const seen = new Set<string>();

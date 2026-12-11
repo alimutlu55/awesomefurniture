@@ -4,6 +4,7 @@ import type { Board, BoardStock } from '../drawings/cabinet-boards';
 import { type DrawingInput, type PlacedPiece, placePieces } from '../drawings/room-pieces';
 import { pieceBoards } from '../drawings/unit-detail';
 import { resolveMaterials } from '../materials/configured-materials';
+import { boreableCm } from '../materials/substrate';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { assemblySteps, buyList, drillingChecks, drillingSignature, type BuyLine, type Finding, type Step } from './make-assembly';
 import { type Construction, constructionOf } from './make-construction';
@@ -145,7 +146,7 @@ function makeOf(piece: PlacedPiece, pieces: readonly PlacedPiece[]): MakePiece |
   const { w, h, d } = piece.design;
   return {
     piece, parts: makeParts(boards, piece.design, holes), size: { w, h, d }, boards, construction, holes, grooves: [...back.grooves, ...box.grooves, ...hardware.grooves], fittings,
-    steps: assemblySteps(boards, fittings, sequence, box.drawers), buy: buyList(fittings), findings: drillingChecks(boards, holes, tracks), motions: frontMotions(piece, pieces, boards, box.drawers),
+    steps: assemblySteps(boards, fittings, sequence, box.drawers), buy: buyList(fittings), findings: drillingChecks(boards, holes, tracks, b => boreableCm(decorOf(b, piece.design), b.cut.thickness) * 10), motions: frontMotions(piece, pieces, boards, box.drawers),
     drawers: box.drawers, sequence, joints: choices, sliding,
   };
 }

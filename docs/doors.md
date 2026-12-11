@@ -73,13 +73,22 @@ shelf or a partition (`door-groups.ts`). Its leaves (one, or a pair meeting in t
   at that thickness and marks the fronts stock-backed (`'front'` in `construction.stockBacked`, `make/front-stock.ts`).
   Choosing a front finish then moves the thickness with it within the hinges' range, or is refused with the limit;
   glass drops the mark.
-- **Which hinge** (`HINGE_RULES` in `hinges.ts`, first match): beside a blind corner, glass or mirror (clamped), pull-outs
+- **Which hinge** (`HINGE_RULES` in `hinges.ts`, first match): beside a blind corner, a pane of glass (clamped), pull-outs
   behind, against a wall or neighbour, a door at least as thick as the piece's thick-door hinge takes (26 mm on the
   platform's; a business's own thick-door hinge sets its own), else standard. The zero-protrusion and by-a-wall hinges take
   doors up to 28 mm, so the thick-door hinge replaces only the standard one. Each rule is a slot of the `hinges` collection
   (`thick-doors` for the thick-door rule). The range a piece's fronts may take joins the hinge a leaf takes on a thinner door
   to the thick-door hinge's, where the two meet (`pieceHardwareLimits`): 16–28 mm on the platform. A door over a pull-out or
   at a tight wall keeps its zero or wide hinge's 16–28 mm.
+- **Glass against mirror** (`leafClamped` in `door-layout.ts`, `isPane` in `materials/substrate.ts`): a pane of glass is
+  clamped at its edge with nothing bored in it. A mirror door is 4 mm of mirror on a carrier board (20 mm finished, a
+  16 mm carrier): a board door. It hangs on cup hinges bored in the carrier, and Make checks each bore against the
+  carrier alone (`boreableCm`), never the glass. No handle is screwed through either face (`leafGlass`).
+- **How many hinges** (`hingesCarrying` in `hinges.ts`, read through `leafHingeCount`): by the hinge edge's length (2 up
+  to 900 mm, 3 to 1600, 4 to 2000, then 5), and enough to carry the leaf's weight at the hinge's own rating (`loadKg`),
+  whichever is more; never closer than 8 cm apart between the end insets. An 18 mm chipboard leaf within the leaf limits
+  hangs on its height's count; a 26 mm leaf 240 cm high takes six, a mirror leaf six. Make, the 3D view, the drawer
+  spacers and the door's facts read the one count.
 
 ## Reveals, inner fronts and the handle height
 

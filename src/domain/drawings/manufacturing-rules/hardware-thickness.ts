@@ -3,7 +3,7 @@ import { HINGE_ENTRY, NAIL_ENTRY, SLIDING_PROFILE_ENTRY, DRAWER_LOCK_ENTRY } fro
 import { pieceHardwareLimits } from '../../hardware/piece-hardware';
 import { hingeDisplayName, resolveHinge } from '../../wardrobe/hinges';
 import { drawerBoxes } from '../../make/drawer-box';
-import { getDecor } from '../../materials/decor-catalog';
+import { isPane } from '../../materials/substrate';
 import { resolveMaterials } from '../../materials/configured-materials';
 import type { MountedBoard } from '../cabinet-boards';
 import { cornerFaceWidths } from '../corner-widths';
@@ -25,7 +25,8 @@ export function hardwareThicknessFindings(piece: PlacedPiece, pieces: readonly P
   boards.forEach((board, index) => {
     const { role } = board, isFront = board.stock === 'door' || board.stock === 'front';
     const front = isFront ? fronts.find(front => isFrontBoard(front, board)) : undefined;
-    if (isFront && (front?.glass ?? getDecor(board.decorId ?? frontDecor).category === 'glass_mirror')) return;
+    // A pane of glass or mirror is clamped: no hinge or screw goes in it. A mirror on a carrier board is a board door.
+    if (isFront && (front?.glass ?? isPane(board.decorId ?? frontDecor))) return;
 
     const measured = Number((board.cut.thickness * 10).toPrecision(12));
     const common = { severity: 'critical' as const, area: 'assembly' as const, marks: [mark],

@@ -85,9 +85,11 @@ export const glassDecors: readonly BoardDecorSKU[] = [
       pbr: { baseHex: '#e1e8e5', roughness: .12, metalness: 0, transmission: .88, ior: 1.5, thickness: .6, relief: 'fluted' } }),
   ...(['Silver', 'Bronze'] as const).map(tint => sku('AGC Glass', `Mirox ${tint}`, 'MNGE', `${tint} Mirror`, 'glass_mirror',
     `full-height architectural ${tint.toLowerCase()} mirror, reflecting the opposite room wall and floor perspective`,
-    { glassStyle: tint === 'Silver' ? 'silver_mirror' : 'bronze_mirror', construction: 'mirror', thicknessMm: 18,
+    // A hinged mirror door is 4 mm of mirror on a carrier board the hinge cups are bored in: 16 mm, the thinnest board a
+    // 13 mm cup leaves enough behind in (hinges-hardware.ts). 20 mm finished.
+    { glassStyle: tint === 'Silver' ? 'silver_mirror' : 'bronze_mirror', construction: 'mirror', thicknessMm: 20,
       edgeBand: { thicknessMm: 0, matching: false },
-      edgeBandingSpec: 'Polished edges; safety backing on 14mm carrier, finished assembly 18mm',
+      edgeBandingSpec: 'Polished edges; safety backing on 16mm carrier, finished assembly 20mm',
       sourceUrl: 'https://www.agc-yourglass.com/en-UK/brands/mirox-mnge',
       pbr: { baseHex: tint === 'Silver' ? '#f0f1ef' : '#bca084', roughness: .02, metalness: 1, transmission: 0 } })),
 ];

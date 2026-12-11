@@ -9,6 +9,8 @@ import { hardwareList } from '../../src/domain/drawings/hardware-list';
 import { cuttingList } from '../../src/domain/drawings/cutting-list';
 import { placePieces, type DrawingInput } from '../../src/domain/drawings/room-pieces';
 import { makePiece } from '../../src/domain/make/make-parts';
+import { verifyPiece } from '../../src/domain/make/make-verify';
+import { boardMass, boreableCm, isPane, substrateOf } from '../../src/domain/materials/substrate';
 import { designerPalettes } from '../../src/domain/materials/designer-palettes';
 import { decorCode, getDecor } from '../../src/domain/materials/decor-catalog';
 import { frontsProblems } from '../../src/domain/wardrobe/front-styles';
@@ -22,8 +24,9 @@ import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platform = catalogPort(platformCatalog());
 
-/** Glass and mirror (P1-16): a front material any style that allows it can use, per leaf, hanging on glass hinges with
- * nothing drilled; designs with glass doors open as they were. */
+/** Glass and mirror (P1-16): a front material any style that allows it can use, per leaf. A pane of glass hangs on clamp
+ * hinges with nothing drilled; a mirror on its carrier board hangs on cup hinges bored in the carrier. Designs with glass
+ * doors open as they were. */
 
 const MIRROR = 'agc-glass-mirox-silver-mnge';
 const scene = (state: EditorState): EditorScene => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
@@ -49,16 +52,27 @@ test('designs with glass doors open and save unchanged', () => {
   }
 });
 
-test('one mirror leaf among wood ones hangs on glass hinges, alone, and is cut from mirror', () => {
+test('one mirror leaf among wood ones is a mirror on its carrier board: cup hinges bored in the carrier, as many as its weight takes, cut from mirror', () => {
   const s = wardrobe({ fronts: { leaves: { '0.0.0': { decor: MIRROR } } } }), pieces = placePieces(input(s));
   const rows = hardwareList(pieces).flatMap(t => t.rows).filter(r => /hinge/i.test(r[0]!)).map(r => [r[0], Number(r[2])]);
-  assert.deepEqual(rows.sort(), [[hinge('glass').name, 5], [hinge('standard').name, 15]].sort(), 'glass hinges for the mirror leaf only');
+  // A mirror on a board is no pane: clamp hinges rated for 3 kg of glass do not carry it. Five hinges a wood leaf by its
+  // height; the mirror leaf weighs more than five carry, so it takes six.
+  assert.deepEqual(rows, [[hinge('standard').name, 21]], 'cup hinges on every leaf, one more on the mirror');
   const piece = makePiece(input(s), 1)!, doors = piece.boards.map((b, i) => ({ b, i })).filter(({ b }) => b.stock === 'door');
   const mirror = doors.filter(({ b }) => b.decorId === MIRROR);
   assert.equal(mirror.length, 1);
-  assert.ok(Math.abs(mirror[0]!.b.z1 - mirror[0]!.b.z0 - getDecor(MIRROR).thicknessMm / 10) < 1e-9, 'at the mirror\'s thickness');
-  assert.deepEqual(piece.holes.filter(h => h.board === mirror[0]!.i), [], 'nothing drilled in the mirror');
-  assert.ok(doors.filter(({ i }) => i !== mirror[0]!.i).every(({ i }) => piece.holes.some(h => h.board === i && h.kind === 'cup')), 'the wood leaves keep their cups');
+  const { b: leaf, i: at } = mirror[0]!, thickness = getDecor(MIRROR).thicknessMm / 10;
+  assert.ok(Math.abs(leaf.z1 - leaf.z0 - thickness) < 1e-9, 'at the mirror\'s thickness');
+  assert.equal(substrateOf(MIRROR, thickness).key, 'mirror');
+  assert.equal(isPane(MIRROR), false, 'a mirror on a carrier is a board door');
+  const kg = boardMass(substrateOf(MIRROR, thickness), leaf.cut.length * leaf.cut.width * leaf.cut.thickness), each = hinge('standard').loadKg;
+  assert.ok(kg > 5 * each && kg <= 6 * each, `${kg.toFixed(1)} kg is more than five hinges carry and no more than six`);
+  const drilled = piece.holes.filter(h => h.board === at);
+  assert.deepEqual(drilled.map(h => h.kind), Array(6).fill('cup'), 'six cups and nothing else: no handle screws through the glass');
+  // The cups are bored in the carrier, behind the glass: what is left behind each is the carrier less the cup.
+  assert.ok(drilled.every(h => boreableCm(MIRROR, thickness) * 10 - h.depth >= 2), 'every cup leaves 2 mm of carrier or more');
+  assert.deepEqual(verifyPiece(piece).map(f => f.what), []);
+  assert.ok(doors.filter(({ i }) => i !== at).every(({ i }) => piece.holes.filter(h => h.board === i && h.kind === 'cup').length === 5), 'the wood leaves keep their five cups');
   const cut = cuttingList(pieces).flatMap(t => t.rows).filter(r => r[1] === 'Door' && r[6]!.includes(decorCode(getDecor(MIRROR))));
   assert.equal(cut.length, 1, 'the cutting list lists the mirror leaf in mirror');
 });
