@@ -4,7 +4,7 @@ import { createKitchenDesign } from '../src/domain/kitchen/kitchen-design';
 import { defaultMaterials } from '../src/domain/materials/configured-materials';
 import { catalogPort } from '../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../src/domain/catalog/platform-catalog';
-import { furnidrawSource } from '../src/app/furnidraw';
+import { readBusinessCatalogSource } from '../src/app/business-entry';
 import { specOffer } from '../src/application/spec/build-from-spec';
 import { featuresPort } from '../src/domain/features/feature-on';
 
@@ -16,7 +16,7 @@ const state = kitchen ? { ...createEditorState(platform), ...createKitchenDesign
     secs: [[{ k: 'drawer' as const, h: 30 }, { k: 'drawer' as const, h: 30 }, { k: 'drawer' as const, h: 30 }, { k: 'shelf' as const, h: 70 }]] };
 
 /** Isolated mobile QA fixture. No cloud session, account, persistence or changes to the user's design. */
-const editor = mountEditor({ features: featuresPort(platformCatalog(), 'clients'), specOffer: specOffer(platformCatalog()), studio: furnidrawSource().profile.studio!, root: document.querySelector<HTMLElement>('#editor')!, initialScene: {
+const editor = mountEditor({ features: featuresPort(platformCatalog(), 'clients'), specOffer: specOffer(platformCatalog()), studio: readBusinessCatalogSource(document).profile.studio!, root: document.querySelector<HTMLElement>('#editor')!, initialScene: {
   activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{
     id: 1, name: 'Drawer camera review', x: 0, y: 0, z: 0, angle: 0,
     state,

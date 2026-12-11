@@ -1,6 +1,5 @@
 import { activeCatalog, installCatalog } from '../domain/catalog/active-catalog';
 import { knownItems } from '../domain/catalog/known-items';
-import { furnidrawSource } from './furnidraw';
 import { initializeLanguage, setDocumentTitle } from '../presentation/i18n/language';
 import { useFirstVisitLengthUnit } from '../presentation/editor/length-unit-state';
 import { readBusinessCatalogSource } from './business-entry';
@@ -52,8 +51,9 @@ Object.defineProperty(window,'furnidraw',{value:agents,configurable:true});
 // The app's earlier name, kept so agents and links written for it still work.
 Object.defineProperty(window,'wardrobeForge',{value:agents,configurable:true});
 async function main(): Promise<void> {
- const businessSource = readBusinessCatalogSource(document);
- installCatalog(businessSource ?? furnidrawSource());
+ // The page's entry is the only source (B86): furnidraw's on its own pages, a business's on its host. Without one this
+ // throws "This page has no studio entry." and the start-up error page shows it.
+ installCatalog(readBusinessCatalogSource(document));
  const studio = appStudio();
  setDocumentTitle(studio.title ?? studio.name);
  if (studio.lengthUnit) useFirstVisitLengthUnit(studio.lengthUnit);

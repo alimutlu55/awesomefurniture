@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { BUSINESS_SCRIPT_ID, readBusinessCatalogSource } from '../../src/app/business-entry';
+import { BUSINESS_SCRIPT_ID, NO_PAGE_ENTRY, readBusinessCatalogSource } from '../../src/app/business-entry';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { chooseLanguage, LANGUAGE_KEY } from '../../src/presentation/i18n/languages';
 import { currentLanguage, initializeLanguage, setLanguage } from '../../src/presentation/i18n/language';
@@ -12,8 +12,10 @@ const fakeDoc = (content: string | null): Pick<Document, 'getElementById'> => ({
   getElementById: (id: string) => (id === BUSINESS_SCRIPT_ID && content !== null ? ({ textContent: content } as HTMLElement) : null),
 });
 
-test('readBusinessCatalogSource returns null when absent, parses valid payloads, and throws on invalid ones', () => {
-  assert.equal(readBusinessCatalogSource(fakeDoc(null)), null);
+test('readBusinessCatalogSource throws when absent, parses valid payloads, and throws on invalid ones', () => {
+  // The page is the only source (B86): no entry fails closed.
+  assert.throws(() => readBusinessCatalogSource(fakeDoc(null)), { message: NO_PAGE_ENTRY });
+  assert.equal(NO_PAGE_ENTRY, 'This page has no studio entry.');
 
   const profile = readFileSync(resolve('tests/fixtures/businesses/joinery.json'), 'utf8');
   const payload = JSON.stringify({

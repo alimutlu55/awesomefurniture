@@ -4,6 +4,10 @@ import { parseBusinessProfile } from '../infrastructure/serialization/business-p
 
 export const BUSINESS_SCRIPT_ID = 'fd-business';
 
+/** The start-up error when the page carries no entry: every page the build, the dev server and the Worker write has one
+ * (B86), so the browser never falls back to a catalog of its own. */
+export const NO_PAGE_ENTRY = 'This page has no studio entry.';
+
 interface SerializedBusinessEntry {
   readonly id?: unknown;
   readonly agreement?: unknown;
@@ -12,13 +16,13 @@ interface SerializedBusinessEntry {
 }
 
 /**
- * Reads and parses `#fd-business` embedded by the Worker or dev middleware.
- * Returns null on the public app (when the element is absent); throws on any malformed payload
- * so startup fails closed instead of falling back to the public catalog.
+ * Reads and parses the page's `#fd-business`, written by the build, the dev server or the Worker (furnidraw's entry, or a
+ * business's in its place). The page is the only source in the browser (B86): throws when the element is absent
+ * (`NO_PAGE_ENTRY`) and on any malformed payload, so startup fails closed.
  */
-export function readBusinessCatalogSource(doc: Pick<Document, 'getElementById'>): CatalogSource | null {
+export function readBusinessCatalogSource(doc: Pick<Document, 'getElementById'>): CatalogSource {
   const element = doc.getElementById(BUSINESS_SCRIPT_ID);
-  if (!element) return null;
+  if (!element) throw new Error(NO_PAGE_ENTRY);
 
   const raw = JSON.parse(element.textContent ?? '') as SerializedBusinessEntry;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {

@@ -2,9 +2,9 @@ import { designLink } from './design-link';
 import { startMarketing } from '../presentation/marketing/marketing';
 import { createAnalyticsPlatform } from './analytics-platform';
 import { cleanPath } from '../domain/analytics/analytics-validation';
-import { catalogPort } from '../domain/catalog/catalog-port';
-import { activeCatalog } from '../domain/catalog/active-catalog';
-import { furnidrawCatalog } from './furnidraw';
+import { activeCatalog, installCatalog } from '../domain/catalog/active-catalog';
+import { readBusinessCatalogSource } from './business-entry';
+import { appAgrees, appCatalog } from './audience';
 import { knownItems } from '../domain/catalog/known-items';
 import type { EditorScene } from '../application/projects/editor-scene';
 
@@ -13,11 +13,17 @@ const shareLink = (scene: EditorScene, href: string, name?: string) => designLin
 (window as unknown as { __furniShareLink?: typeof shareLink }).__furniShareLink = shareLink;
 
 // The marketing site's own analytics, first-party as the editor's: a page seen, and what is done on the wardrobe
-// designer's Sketch (docs/analytics.md). The editor's visits carry the page they came from.
-// The marketing pages are furnidraw's own, so analytics is on here; once B86 makes this page install its entry, it reads
-// appAgrees('analytics') as the editor does.
-const analytics = createAnalyticsPlatform(new URL(location.href), () => null, document, () => true);
-// The wardrobe designer's Sketch builds with what the site offers (B23). The marketing site is furnidraw's own page, so
-// its catalog is furnidraw's profile, as scripts/marketing-site.ts builds it (B66).
-const catalog = catalogPort(furnidrawCatalog());
-if (startMarketing({ track: (event, properties) => analytics.track(event, properties), catalog })) analytics.track('landing_viewed', { page: cleanPath(location.pathname) ?? '/' });
+// designer's Sketch (docs/analytics.md). The editor's visits carry the page they came from. Sent only while the installed
+// entry agrees `analytics`, as in the editor (B88).
+const analytics = createAnalyticsPlatform(new URL(location.href), () => null, document, () => appAgrees('analytics'));
+// The page's entry is the only source (B86): the marketing pages carry the marketing-site entry (furnidraw's), the same
+// one scripts/marketing-site.ts builds the figures under. The wardrobe designer's Sketch builds with what it offers
+// (B23). Without an entry nothing starts, and the error is logged.
+let installed = false;
+try {
+  installCatalog(readBusinessCatalogSource(document));
+  installed = true;
+} catch (error) {
+  console.error(error);
+}
+if (installed && startMarketing({ track: (event, properties) => analytics.track(event, properties), catalog: appCatalog() })) analytics.track('landing_viewed', { page: cleanPath(location.pathname) ?? '/' });

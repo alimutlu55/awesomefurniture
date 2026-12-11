@@ -18,6 +18,9 @@ import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { BUSINESS_ASSETS_PREFIX } from '../../src/infrastructure/business/file-business-directory';
 import { deserializeBusinessProfile, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { siteEntry } from '../../scripts/lib/site-entry';
+import { sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createProject } from '../../src/domain/project/project';
+import { serializeProject } from '../../src/infrastructure/serialization/project-codec';
 
 /** B66, B86: FurniDraw is one configured studio, an entry in the business directory like any business. Its identity is
  * its profile file; the profile has a studio and nothing else, so the public app's catalog is the registries' own and a
@@ -93,4 +96,20 @@ test('with furnidraw installed, the app\'s studio is furnidraw\'s profile, and a
   // Every refusal furnidraw gives on its own pieces is the piece's, in today's words: none is the business's.
   const limits = parameterLimits(activeCatalog());
   assert.equal(limits.refusal('plinthHeight', onLegs, 20), undefined);
+});
+
+test('D3: with furnidraw\'s entry installed, a new public wardrobe and kitchen unit save the same document as on the base', () => {
+  installCatalog(site.source);
+  // The base installed furnidraw's profile with no agreement and no assets prefix (furnidrawSource(), B66).
+  const base = resolveCatalog(site.source.profile, { business: PUBLIC_BUSINESS });
+  assert.ok(base.ok);
+  const save = (state: object, known: ReturnType<typeof knownItems>) => serializeProject(sceneToProject(createProject('d3', 'D3'), {
+    activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, state }],
+  } as never), known);
+  const entryPort = catalogPort(activeCatalog()), basePort = catalogPort(base.catalog);
+  const entryKnown = knownItems(activeCatalog()), baseKnown = knownItems(base.catalog);
+  assert.equal(save(createEditorState(entryPort), entryKnown), save(createEditorState(basePort), baseKnown), 'wardrobe');
+  const kitchen = (stamp: typeof entryPort.stamp) => stampNewPiece(createKitchenDesign('base'), stamp);
+  assert.equal(save({ ...createEditorState(entryPort), ...kitchen(entryPort.stamp) }, entryKnown),
+    save({ ...createEditorState(basePort), ...kitchen(basePort.stamp) }, baseKnown), 'kitchen unit');
 });
