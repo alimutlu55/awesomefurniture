@@ -4,19 +4,10 @@
 // the page as '/scripts/lib/platform-mount.mjs'. Nothing in src/ hands these to a caller that left them out.
 import { specOffer } from '../../src/application/spec/build-from-spec.ts';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog.ts';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog.ts';
 import { featuresPort } from '../../src/domain/features/feature-on.ts';
-import { furnidrawSource } from '../../src/app/furnidraw.ts';
-
-/** furnidraw's studio, resolved from src/app/furnidraw-profile.json as the public app installs it. */
-function furnidrawStudio() {
-  const { business, profile } = furnidrawSource();
-  const resolved = resolveCatalog(profile, { business });
-  if (!resolved.ok || !resolved.catalog.studio) throw new Error('furnidraw-profile.json does not resolve to a studio.');
-  return resolved.catalog.studio;
-}
+import { furnidrawCatalog } from '../../src/app/furnidraw.ts';
 
 /** The platform's features for clients, its spec offer and furnidraw's studio, for `mountEditor({ ...platformMount(), root })`. */
 export function platformMount() {
-  return { features: featuresPort(platformCatalog(), 'clients'), specOffer: specOffer(platformCatalog()), studio: furnidrawStudio() };
+  return { features: featuresPort(platformCatalog(), 'clients'), specOffer: specOffer(platformCatalog()), studio: furnidrawCatalog().studio };
 }

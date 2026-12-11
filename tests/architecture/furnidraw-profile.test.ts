@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { appStudio } from '../../src/app/audience';
-import { furnidrawSource } from '../../src/app/furnidraw';
+import { furnidrawCatalog, furnidrawSource } from '../../src/app/furnidraw';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -38,6 +38,9 @@ test('furnidraw resolves with its studio and the registries\' own items, as plat
   const resolved = resolveCatalog(profile, { business });
   assert.ok(resolved.ok);
   assert.deepEqual(resolved.catalog.studio, FURNIDRAW_STUDIO);
+  // The one resolution the marketing site, its build and Playwright mounts read, resolved once.
+  assert.deepEqual(furnidrawCatalog().studio, FURNIDRAW_STUDIO);
+  assert.strictEqual(furnidrawCatalog(), furnidrawCatalog());
   assert.equal(platformCatalog().studio, undefined);
   const own = knownItems(resolved.catalog), platform = knownItems(platformCatalog());
   assert.equal(own.business, platform.business);

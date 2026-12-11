@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import type { Plugin } from 'vite';
@@ -11,18 +10,13 @@ import { homeBody } from '../src/presentation/marketing/home-page';
 import { seoHead, siteOrigin, escapeHtml } from '../src/presentation/marketing/seo';
 import { agentGuide } from '../src/app/agent-api';
 import { specOffer } from '../src/application/spec/build-from-spec';
-import { PUBLIC_BUSINESS } from '../src/domain/catalog/platform-catalog';
-import { resolveCatalog } from '../src/domain/catalog/resolve-catalog';
+import { furnidrawCatalog } from '../src/app/furnidraw';
 import { knownItems } from '../src/domain/catalog/known-items';
 import { parameterLimits } from '../src/domain/catalog/parameter-limits-port';
-import { parseBusinessProfile } from '../src/infrastructure/serialization/business-profile-codec';
 
-/** The marketing site is furnidraw's own: its figures are built under furnidraw's profile (B23, B66), read from the
- * same file the editor installs. */
-const furnidrawProfile = parseBusinessProfile(JSON.parse(readFileSync(new URL('../src/app/furnidraw-profile.json', import.meta.url), 'utf8')));
-const resolvedSite = resolveCatalog(furnidrawProfile, { business: PUBLIC_BUSINESS });
-if (resolvedSite.ok === false) throw new Error(`Invalid furnidraw profile: ${resolvedSite.problems.map(({ path, message }) => `${path}: ${message}`).join(', ')}`);
-const siteCatalog = resolvedSite.catalog;
+/** The marketing site is furnidraw's own: its figures are built under furnidraw's profile (B23, B66), the same file the
+ * editor installs (the Vite config bundles its JSON import). */
+const siteCatalog = furnidrawCatalog();
 const siteOffer = specOffer(siteCatalog);
 
 const contentPages = [...guides, ...informationPages];

@@ -3,9 +3,8 @@ import { startMarketing } from '../presentation/marketing/marketing';
 import { createAnalyticsPlatform } from './analytics-platform';
 import { cleanPath } from '../domain/analytics/analytics-validation';
 import { catalogPort } from '../domain/catalog/catalog-port';
-import { resolveCatalog } from '../domain/catalog/resolve-catalog';
 import { activeCatalog } from '../domain/catalog/active-catalog';
-import { furnidrawSource } from './furnidraw';
+import { furnidrawCatalog } from './furnidraw';
 import { knownItems } from '../domain/catalog/known-items';
 import type { EditorScene } from '../application/projects/editor-scene';
 
@@ -18,8 +17,5 @@ const shareLink = (scene: EditorScene, href: string, name?: string) => designLin
 const analytics = createAnalyticsPlatform(new URL(location.href), () => null);
 // The wardrobe designer's Sketch builds with what the site offers (B23). The marketing site is furnidraw's own page, so
 // its catalog is furnidraw's profile, as scripts/marketing-site.ts builds it (B66).
-const { business, profile } = furnidrawSource();
-const resolved = resolveCatalog(profile, { business });
-if (resolved.ok === false) throw new Error(`Invalid furnidraw profile: ${resolved.problems.map(({ path, message }) => `${path}: ${message}`).join(', ')}`);
-const catalog = catalogPort(resolved.catalog);
+const catalog = catalogPort(furnidrawCatalog());
 if (startMarketing({ track: (event, properties) => analytics.track(event, properties), catalog })) analytics.track('landing_viewed', { page: cleanPath(location.pathname) ?? '/' });

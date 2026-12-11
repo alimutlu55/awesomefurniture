@@ -4021,9 +4021,10 @@ which is a change to the Worker, the dev server and the build, and it is one PR 
 
 **As built** (branch `claude/biz-B66-furnidraw-studio-profile`):
 - **Profile.** `src/app/furnidraw-profile.json` (a `studio` section: name, title, support email; nothing else) and
-  `src/app/furnidraw.ts` (`furnidrawSource()`, parsed with the codec, no agreement). `app/editor.ts` installs
-  `businessSource ?? furnidrawSource()`; the marketing site (`app/main.ts`), `scripts/marketing-site.ts` (with
-  `readFileSync`) and `scripts/lib/platform-mount.mjs` resolve the same file. `furnidraw-profile.test.ts` checks the
+  `src/app/furnidraw.ts` (`furnidrawSource()`, parsed with the codec, no agreement; `furnidrawCatalog()`, the profile
+  resolved once, throwing "Invalid furnidraw profile: …"). `app/editor.ts` installs `businessSource ??
+  furnidrawSource()`; the marketing site (`app/main.ts`), `scripts/marketing-site.ts` (the Vite config bundles the JSON
+  import) and `scripts/lib/platform-mount.mjs` read `furnidrawCatalog()`. `furnidraw-profile.test.ts` checks the
   file, its `knownItems` against `platformCatalog()`'s collection by collection, and D3 (a new wardrobe and every
   kitchen unit stamp as under `platformCatalog()`).
 - **`title`.** `STUDIO_FIELDS` gains `title` (optional text, 80 characters). `setDocumentTitle(studio.title ??

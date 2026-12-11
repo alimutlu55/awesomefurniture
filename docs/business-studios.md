@@ -180,7 +180,7 @@ B86 gives furnidraw its directory entry. Every reader takes the studio from the 
 returns `activeCatalog().studio` and throws when the installed profile has none; the menu title is always the studio's
 name with the version; a refusal by the business is named with the catalog's studio (`parameterLimits`), and a catalog
 with no studio (the registries', in a test or a script) gives the message alone. The marketing site (`app/main.ts`) and
-`scripts/marketing-site.ts` resolve the same file. `platformCatalog()` stays the registries' catalog from an empty
+`scripts/marketing-site.ts` read the same file through `furnidrawCatalog()`. `platformCatalog()` stays the registries' catalog from an empty
 profile, for tests and build scripts, and has no studio. The guard (`scripts/architecture/business-code.mjs`) refuses
 `isPlatform`, `PLATFORM_STUDIO` and `StudioIdentity` by exact name. What still tells furnidraw's page from a business's
 by the page itself (`!businessSource`, `hasBusinessScript`, `PLATFORM_HOSTS`, `kind === 'platform'`, `platformOnly`) is
