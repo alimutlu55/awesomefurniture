@@ -19,11 +19,12 @@ import { placePieces, type DrawingInput } from '../../src/domain/drawings/room-p
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
 import { cutLayout } from '../../src/domain/make/make-cut-layout';
+import { decorOf } from '../../src/domain/make/make-parts';
 import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
 import { buildModel } from '../../src/domain/engine/build-model';
 import { derivingOnce, derivedOf } from '../../src/domain/drawings/derive-once';
 import { passport, allParts } from '../../src/domain/engine/passport';
-import { shelfSag, drawerSelfKg, weightOf, SAG_LIMIT, STAYS, CLIMB_KG } from '../../src/domain/engine/physics/structure';
+import { shelfSag, drawerSelfKg, weightOf, SAG_LIMIT, STAYS, CLIMB_KG, FEET_INSET } from '../../src/domain/engine/physics/structure';
 import { type StorageLoad, storedMass, stackShare, STACK_MOST } from '../../src/domain/wardrobe/storage-load';
 import { substrateOf, boardKgM2, SUBSTRATES, MIRROR_GLASS } from '../../src/domain/materials/substrate';
 import { evaluate, RULE_PACKS } from '../../src/domain/engine/rules/rule-packs';
@@ -33,6 +34,7 @@ import { boardEurM2, perEuro } from '../../src/domain/engine/catalog/price-list'
 import { cuttingList } from '../../src/domain/drawings/cutting-list';
 import { inspect } from '../../src/domain/engine/inspect';
 import { PURPOSES } from '../../src/domain/wardrobe/purposes';
+import { applianceKg } from '../../src/domain/wardrobe/fittings';
 import { POSSESSIONS } from '../../src/domain/wardrobe/possessions';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -209,6 +211,39 @@ test('engineering · a wall unit hangs on its hangers with what is kept in it', 
   assert.equal(load.limit, CABINET_HANGER_ENTRY.rules.ratedLoadKg);
   assert.ok(Math.abs(load.measured - (hung.kg + hung.contents.reduce((s, c) => s + c.kg, 0))) < 1e-9);
   assert.ok(!hung.loads.some(l => l.kind === 'tip-over'));
+});
+
+test('engineering · an appliance weighs what it weighs and rests on its feet on the shelf under it', () => {
+  const preset = (key: string) => kitchens.find((_d, i) => KITCHEN_PRESETS[i]!.key === key)!;
+  const tower = buildModel(one(preset('oven-tower'))).pieces[0]!;
+  const oven = tower.contents.find(c => c.fitting === 'oven')!, microwave = tower.contents.find(c => c.fitting === 'microwave')!;
+  assert.equal(oven.kg, applianceKg('oven', 60));
+  assert.ok(oven.fixed && microwave.fixed && oven.kg > 30 && microwave.kg > 10);
+  // It stands on its own fixed shelf, and that shelf is checked under it.
+  const share = oven.carried.kind === 'boards' ? oven.carried.shares[0] : undefined, shelf = tower.make.boards[share!.board]!;
+  assert.equal(shelf.note, 'fixed');
+  assert.ok(Math.abs(shelf.y1 - (oven.box.y0 + 1.8)) < 1e-9, 'the oven stands on the top of its shelf');
+  const sag = tower.loads.find(l => l.kind === 'shelf-sag' && l.board === share!.board)!;
+  assert.equal(sag.kg, oven.kg);
+  // On its feet a weight bends the shelf less than the same weight spread over it, and it creeps in full.
+  const decor = decorOf(shelf, tower.piece.design), span = shelf.x1 - shelf.x0, own = shelfSag(shelf, span, 0, decor);
+  const onFeet = shelfSag(shelf, span, 0, decor, 35) - own, spread = shelfSag(shelf, span, 35, decor) - own;
+  const kDef = substrateOf(decor, shelf.cut.thickness).kDef, L = span * 10, a = FEET_INSET * 10;
+  // Two equal loads a from the ends against an even load: a(3L² − 4a²) / (5L³/8), each with its own creep.
+  const ratio = a * (3 * L * L - 4 * a * a) / (5 * L ** 3 / 8) * (1 + kDef) / (1 + STAYS * kDef);
+  assert.ok(Math.abs(onFeet / spread - ratio) < 1e-9, `${onFeet / spread} against ${ratio}`);
+  assert.ok(onFeet < spread);
+  // A fridge follows its height; a sink is in the worktop and a hood hangs: the piece carries them, no board of its own.
+  const tall = buildModel(one(preset('fridge'))).pieces[0]!.contents.find(c => c.fixed)!, low = buildModel(one(preset('fridge-under'))).pieces[0]!.contents.find(c => c.fixed)!;
+  assert.ok(tall.kg > 2 * low.kg);
+  const hood = buildModel(one(preset('hood'))).pieces[0]!;
+  assert.deepEqual(hood.contents.map(c => [c.fitting, c.kg, c.carried.kind === 'boards' ? c.carried.shares.length : -1]), [['hood', applianceKg('hood', 0), 0]]);
+  // A wall unit hangs with its appliance; the passport says appliances apart from what is kept.
+  const hung = buildModel({ pieces: [{ id: 4, name: 'W', x: 0, y: 140, z: 0, angle: 0, design: preset('microwave') }] });
+  const load = hung.pieces[0]!.loads.find(l => l.kind === 'hanger-load')!;
+  assert.ok(Math.abs(load.measured - (hung.pieces[0]!.kg + applianceKg('microwave', 0))) < 1e-9);
+  assert.equal(passport(hung).appliancesKg, applianceKg('microwave', 0));
+  assert.equal(passport(hung).contentsKg, 0);
 });
 
 test('engineering · a chest of drawers that would tip standing free is told to be fixed to the wall; a wardrobe is not', () => {

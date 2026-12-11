@@ -44,10 +44,15 @@ function subject(p: BuiltPiece, l: LoadCheck): string {
   return ' ' + (c ? (fitting(c.fitting)?.name ?? c.fitting) + ' in bay ' + (c.bay + 1) : 'Fitting');
 }
 
+/** What a check's load is: the contents of the fitting it is about, or everything standing on the board it is about. */
+const loadOf = (p: BuiltPiece, l: LoadCheck) => l.board === undefined && l.bay === undefined ? [] : p.contents.filter(c => l.board === undefined
+  ? c.bay === l.bay && c.item === l.item : c.carried.kind === 'boards' && c.carried.shares.some(s => s.board === l.board));
+
 function fixesFor(p: BuiltPiece, l: LoadCheck): Fix[] {
   const fix = KIND[l.kind].fix, b = l.board !== undefined ? p.make.boards[l.board] : undefined;
   const bay = l.bay ?? (b ? bayAt(p.piece.design, (b.x0 + b.x1) / 2) : -1);
-  const split: Fix[] = fix && bay >= 0 ? [{ label: fix, action: { kind: 'split-bay', piece: p.piece.id, bay } }] : [];
+  // A bay an appliance stands in is as wide as the appliance: it is not split.
+  const split: Fix[] = fix && bay >= 0 && !loadOf(p, l).some(c => c.fixed) ? [{ label: fix, action: { kind: 'split-bay', piece: p.piece.id, bay } }] : [];
   return [...split, showPiece(p.piece.id)];
 }
 
@@ -57,9 +62,7 @@ function finding(p: BuiltPiece, l: LoadCheck): EngineFinding | null {
     : l.utilisation > 1 ? 'warning' : l.utilisation > NEAR ? 'advice' : null;
   if (!severity) return null;
   const k = KIND[l.kind], what = subject(p, l), unit = l.unit, held = SAYS_LOAD.has(l.kind) ? ' with ' + Math.round(l.kg) + ' kg' : '';
-  const contents = l.board === undefined && l.bay === undefined ? [] : p.contents.filter(c => l.board === undefined ? c.bay === l.bay && c.item === l.item
-    : c.carried.kind === 'boards' && c.carried.shares.some(s => s.board === l.board));
-  const of = [...new Set(contents.map(c => purposeDef(c.purpose)?.label).filter(Boolean))].join(', ');
+  const of = [...new Set(loadOf(p, l).map(c => c.fixed ? fitting(c.fitting)?.name : purposeDef(c.purpose)?.label).filter(Boolean))].join(', ');
   return {
     id: 'engineering:' + l.kind + ':' + p.piece.mark + ':' + (l.board ?? (l.bay === undefined ? 'piece' : l.bay + '.' + l.item)), pack: 'engineering', severity,
     title: l.kind === 'tip-over' ? p.piece.mark + ' must be fixed to the wall: standing free it tips with its drawers open'

@@ -125,6 +125,11 @@ export interface FittingDef {
   /** The appliance shows its own front (steel and glass), not a panel in the cabinet's finish: nothing is cut for it and
    * it takes no handle. */
   readonly ownFront?: boolean;
+  /** An appliance's own weight, empty, kilograms: a usual model of its kind, which the load checks take until the
+   * appliance's own figure is known (`applianceKg`). With `weightByHeight` it is the weight at the kind's `height` and
+   * follows the fitting's height (a fridge). */
+  readonly weightKg?: number;
+  readonly weightByHeight?: boolean;
   /** Inside a wardrobe, it has a front of its own cut from board (a drawer behind the doors). */
   readonly innerFront?: boolean;
   /** What it is built with (see FITTING_HARDWARE). */
@@ -201,40 +206,43 @@ export const FITTINGS = [
   { key: 'niche', name: 'Open shelf', code: 'Q', height: 30, min: 15, max: 60, minWidth: 25, minDepth: 20, price: 20, purpose: 'dishes',
     purposes: KITCHEN_PURPOSES, menu: { order: 15, group: 'shelves' }, zone: { ...KITCHEN, label: 'Open' },
     icon: 'M4 5h16v14H4zM4 12h16', traits: ['openShelf', 'seated'], kitchen: { units: ['base', 'upper', 'tall'], score: 30, why: 'Things on show, within reach' } },
-  { key: 'sink', name: 'Sink and tap', code: 'I', height: 72, min: 50, max: 90, minWidth: 41, maxWidth: 117, minDepth: 50, price: 180, purpose: 'cleaning',
+  // Appliance weights (`weightKg`) are a usual model's, empty. Ovens (31–46 kg), dishwashers (30–47), washing machines
+  // (66–70), heat-pump dryers (47–49) and 177 cm fridge-freezers (50–65) follow one maker's published net weights, read
+  // in December 2026; the sink, hob, microwave and hood are figures as recalled. The appliance's own datasheet rules.
+  { key: 'sink', name: 'Sink and tap', code: 'I', height: 72, min: 50, max: 90, weightKg: 10, minWidth: 41, maxWidth: 117, minDepth: 50, price: 180, purpose: 'cleaning',
     purposes: ['cleaning'], menu: { order: 16, group: 'appliances' }, zone: { color: '#6b8ea8', label: 'Sink', priority: Z.fitting },
     icon: 'M3 12h18M5 12l1.5 7h11L19 12M12 12V6a2 2 0 0 1 4 0', opens: 'side', traits: ['front', 'sideHandle', 'appliance', 'worktop'],
     kitchen: { units: ['base'], score: 40, why: 'Sink in the worktop, doors below', whole: ['base'] } },
-  { key: 'hob', name: 'Hob', code: 'O', height: 14, min: 10, max: 20, minWidth: 55, maxWidth: 87, minDepth: 50, price: 220, purpose: 'appliance',
+  { key: 'hob', name: 'Hob', code: 'O', height: 14, min: 10, max: 20, weightKg: 11, minWidth: 55, maxWidth: 87, minDepth: 50, price: 220, purpose: 'appliance',
     purposes: ['appliance'], menu: { order: 17, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Hob' },
     icon: 'M3 6h18v12H3zM8.5 10a1.5 1.5 0 1 0 0 .01M15.5 10a1.5 1.5 0 1 0 0 .01M8.5 15h.01M15.5 15h.01', opens: 'pull', hardware: ['runners'], traits: ['front', 'appliance', 'worktop'],
     kitchen: { units: ['base'], score: 35, why: 'Cooktop in the worktop over a shallow drawer' } },
-  { key: 'oven', name: 'Built-in oven', code: 'E', height: 60, min: 58, max: 60, minWidth: 55, maxWidth: 57, minDepth: 55, price: 320, purpose: 'appliance',
+  { key: 'oven', name: 'Built-in oven', code: 'E', height: 60, min: 58, max: 60, weightKg: 35, minWidth: 55, maxWidth: 57, minDepth: 55, price: 320, purpose: 'appliance',
     purposes: ['appliance'], menu: { order: 18, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Oven' },
     icon: 'M4 4h16v16H4zM4 8h16M7 12h10v5H7z', opens: 'down', ownFront: true, traits: ['front', 'appliance', 'seated'], kitchen: { units: ['base', 'tall'], score: 35, why: 'Oven at a comfortable height' } },
-  { key: 'fridge', name: 'Integrated fridge', code: 'G', height: 178, min: 70, max: 220, minWidth: 55, maxWidth: 57, minDepth: 55, price: 450, purpose: 'food',
+  { key: 'fridge', name: 'Integrated fridge', code: 'G', height: 178, min: 70, max: 220, weightKg: 55, weightByHeight: true, minWidth: 55, maxWidth: 57, minDepth: 55, price: 450, purpose: 'food',
     purposes: ['food'], menu: { order: 19, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Fridge' },
     icon: 'M6 3h12v18H6zM6 10h12M9 6v2M9 13v3', opens: 'side', traits: ['front', 'sideHandle', 'appliance', 'seated'], kitchen: { units: ['tall', 'base'], score: 40, why: 'Fridge behind a matching door', whole: ['base'] } },
-  { key: 'microwave', name: 'Built-in microwave', code: 'W', height: 38, min: 36, max: 46, minWidth: 55, maxWidth: 57, minDepth: 30, price: 240, purpose: 'appliance',
+  { key: 'microwave', name: 'Built-in microwave', code: 'W', height: 38, min: 36, max: 46, weightKg: 18, minWidth: 55, maxWidth: 57, minDepth: 30, price: 240, purpose: 'appliance',
     purposes: ['appliance'], menu: { order: 21, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Microwave' },
     icon: 'M3 6h18v12H3zM15 6v12M6 9.5h6v5H6zM17.5 9h.01M17.5 12h.01', opens: 'fixed', ownFront: true, traits: ['front', 'appliance', 'seated'],
     kitchen: { units: ['upper', 'tall'], score: 36, why: 'Microwave at eye level, out of the worktop' } },
-  { key: 'dishwasher', name: 'Built-in dishwasher', code: 'X', height: 74, min: 70, max: 89, minWidth: 41, maxWidth: 57, minDepth: 55, price: 420, purpose: 'cleaning',
+  { key: 'dishwasher', name: 'Built-in dishwasher', code: 'X', height: 74, min: 70, max: 89, weightKg: 38, minWidth: 41, maxWidth: 57, minDepth: 55, price: 420, purpose: 'cleaning',
     purposes: ['cleaning'], menu: { order: 23, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Dishwasher' },
     icon: 'M4 3h16v18H4zM4 8h16M7 5.5h.01M10 5.5h.01M8 14h8v4H8z', opens: 'down', traits: ['front', 'appliance', 'seated'],
     kitchen: { units: ['base'], score: 38, why: 'Dishwasher next to the sink, behind a matching door', whole: ['base'] } },
   // A washer and a dryer show their own porthole door. Under the worktop each is the base unit's whole front, in its
   // carcass like the dishwasher (about 74 cm inside where a real machine is 82–85 cm: a known limit until B57); in a tall
   // unit they stack at about 85 cm each with a pull-out between (203.4 cm inside a 215 cm unit).
-  { key: 'washer', name: 'Washing machine', code: '1', height: 85, min: 70, max: 89, minWidth: 41, maxWidth: 57, minDepth: 55, price: 420, purpose: 'laundry',
+  { key: 'washer', name: 'Washing machine', code: '1', height: 85, min: 70, max: 89, weightKg: 70, minWidth: 41, maxWidth: 57, minDepth: 55, price: 420, purpose: 'laundry',
     purposes: ['laundry'], menu: { order: 23.1, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Washer' },
     icon: 'M4 3h16v18H4zM4 7h16M7 5h.01M12 9.5a4 4 0 1 0 0 8a4 4 0 1 0 0-8', opens: 'side', ownFront: true, traits: ['front', 'appliance', 'seated'],
     kitchen: { units: ['base', 'tall'], score: 37, why: 'Washing machine under the worktop or in a tower', whole: ['base'] } },
-  { key: 'dryer', name: 'Tumble dryer', code: '2', height: 85, min: 70, max: 89, minWidth: 41, maxWidth: 57, minDepth: 55, price: 420, purpose: 'laundry',
+  { key: 'dryer', name: 'Tumble dryer', code: '2', height: 85, min: 70, max: 89, weightKg: 48, minWidth: 41, maxWidth: 57, minDepth: 55, price: 420, purpose: 'laundry',
     purposes: ['laundry'], menu: { order: 23.2, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Dryer' },
     icon: 'M4 3h16v18H4zM4 7h16M15 5h2M12 9.5a4 4 0 1 0 0 8a4 4 0 1 0 0-8M10 13.5h4', opens: 'side', ownFront: true, traits: ['front', 'appliance', 'seated'],
     kitchen: { units: ['base', 'tall'], score: 36, why: 'Dryer stacked on the washer', whole: ['base'] } },
-  { key: 'hood', name: 'Cooker hood', code: 'A', height: 24, min: 15, max: 60, minWidth: 45, maxWidth: 87, minDepth: 25, price: 210, purpose: 'appliance',
+  { key: 'hood', name: 'Cooker hood', code: 'A', height: 24, min: 15, max: 60, weightKg: 10, minWidth: 45, maxWidth: 87, minDepth: 25, price: 210, purpose: 'appliance',
     purposes: ['appliance'], menu: { order: 24, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Hood' },
     icon: 'M3 13h18l-3-6H6zM8 13v3M16 13v3M12 16v4', opens: 'fixed', ownFront: true, traits: ['front', 'appliance'],
     kitchen: { units: ['upper'], score: 34, why: 'Extractor over the hob' } },
@@ -294,6 +302,14 @@ export const HEIGHT_SET_KINDS = FITTING_KINDS.filter(hasHeightSettings) as reado
 export function fittingHeightPlatformMm(kind: FittingKind | Pick<FittingDef, 'min' | 'max'>): { readonly min: number; readonly max: number; readonly step: number } {
   const def = typeof kind === 'string' ? fitting(kind)! : kind;
   return { min: def.min * 10, max: def.max * 10, step: 5 };
+}
+
+/** What an appliance of `kind` weighs, empty, in a space `h` high (cm): its entry's weight, following the height where
+ * the kind's does (a fridge). Kilograms; 0 for anything that is not an appliance. */
+export function applianceKg(kind: string | undefined, h: number): number {
+  const def = fitting(kind);
+  if (!def?.weightKg) return 0;
+  return def.weightByHeight ? def.weightKg * h / def.height : def.weightKg;
 }
 
 /** The least height the planner gives a kind (cm): its `planner.min`, else its `min`. */
