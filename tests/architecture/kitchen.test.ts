@@ -40,7 +40,7 @@ test('kitchen fittings · each names units that exist and fits inside at least o
     const room = f.kitchen!.units.map(u => kitchenUnit(u)).some(u => f.min <= kitchenInside(u.sizes.h[1], u.key as KitchenUnitKey) && f.minWidth <= u.sizes.w[1] && f.minDepth <= u.sizes.d[1]);
     assert.ok(room, `${f.key}: fits inside one of its units`);
     assert.ok(KITCHEN_MENU_KINDS.includes(f.key as never), `${f.key}: offered in the kitchen Add item menu`);
-    assert.ok(!MENU_KINDS.includes(f.key as never), `${f.key}: not offered in a wardrobe`);
+    assert.equal(MENU_KINDS.includes(f.key as never), !!f.kitchen!.inWardrobes, `${f.key}: offered in a wardrobe only when it says inWardrobes`);
   }
   for (const k of MENU_KINDS) assert.ok(fitsProduct(k, 'wardrobe'), `${k}: wardrobe kinds stay wardrobe kinds`);
 });

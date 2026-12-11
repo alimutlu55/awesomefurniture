@@ -133,7 +133,9 @@ export interface FittingDef {
    * nothing stacks with it (domain/kitchen/kitchen-fit.ts). */
   readonly kitchen?: { readonly units: readonly KitchenUnitKey[]; readonly score: number; readonly why: string; readonly whole?: readonly KitchenUnitKey[];
     /** A kitchen fitting that also goes in wardrobes, its home (B80): the pull-out laundry basket. */
-    readonly inWardrobes?: true };
+    readonly inWardrobes?: true;
+    /** Its place in the kitchen Add item menu where it differs from `menu.order`: a kind at home in wardrobes (B80). */
+    readonly order?: number };
 }
 
 const HANG = { color: '#477fac', priority: Z.hanging } as const;
@@ -178,7 +180,8 @@ export const FITTINGS = [
     menu: { order: 5, group: 'storage', mobileRank: 3 }, zone: { color: '#b78a4d', label: 'Boxes', priority: Z.fitting }, icon: 'M3.5 8 12 4l8.5 4v8L12 20l-8.5-4zM3.5 8 12 12m0 0 8.5-4M12 12v8', traits: [] },
   { key: 'basket', name: 'Pull-out basket', code: 'B', height: 32, min: 25, max: 45, minWidth: 30, minDepth: 35, price: 40, purpose: 'laundry',
     purposes: ['laundry', 'accessories', 'folded', 'pants'],
-    menu: { order: 9, group: 'storage' }, zone: { color: '#86928c', label: 'Basket', priority: Z.fitting }, icon: 'M4 10h16l-1.5 9h-13zM8 10l3-5M16 10l-3-5', hardware: ['basket'], traits: ['drawerBox', 'pullout', 'foldedStacks'] },
+    menu: { order: 9, group: 'storage' }, zone: { color: '#86928c', label: 'Basket', priority: Z.fitting }, icon: 'M4 10h16l-1.5 9h-13zM8 10l3-5M16 10l-3-5', hardware: ['basket'], traits: ['drawerBox', 'pullout', 'foldedStacks'],
+    kitchen: { units: ['base', 'tall'], score: 33, why: 'A pull-out laundry basket', inWardrobes: true, order: 23.3 } },
   { key: 'lift', name: 'Pull-down rail', code: 'P', height: 106, min: 100, max: 120, minWidth: 55, minDepth: 55, price: 130, purpose: 'short',
     purposes: ['short', 'seasonal'], frontName: 'Front-facing short hang',
     menu: { order: 10, group: 'hanging' }, zone: { ...HANG, label: 'Pull-down' }, icon: 'M12 4v12M7 11l5 5 5-5M5 20h14', hardware: ['pullDownRail'], traits: ['hanging'] },
@@ -266,8 +269,8 @@ export const fitsProduct = (key: string | undefined, product: 'wardrobe' | 'kitc
   const kitchen = fitting(key)?.kitchen;
   return product === 'kitchen' ? !!kitchen : !kitchen || kitchen.inWardrobes === true;
 };
-const menuOrder = (product: 'wardrobe' | 'kitchen') => (FITTINGS as readonly FittingDef[])
-  .filter(f => f.menu && fitsProduct(f.key, product)).sort((a, b) => a.menu!.order - b.menu!.order).map(f => f.key as FittingKind);
+const menuOrder = (product: 'wardrobe' | 'kitchen', place = (f: FittingDef) => (product === 'kitchen' ? f.kitchen?.order : undefined) ?? f.menu!.order) =>
+  (FITTINGS as readonly FittingDef[]).filter(f => f.menu && fitsProduct(f.key, product)).sort((a, b) => place(a) - place(b)).map(f => f.key as FittingKind);
 /** Wardrobe kinds in Add item menu order. */
 export const MENU_KINDS = menuOrder('wardrobe');
 /** Kitchen cabinet kinds in Add item menu order. */
