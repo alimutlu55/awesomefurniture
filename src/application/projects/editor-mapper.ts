@@ -6,7 +6,7 @@ import type { EditorScene, EditorState } from './editor-scene';
 import type { EditorItem, EditorDivider } from '../../domain/wardrobe/editor-design';
 import type { StoragePurpose } from '../../domain/wardrobe/wardrobe';
 import { defaultNeeds } from '../../domain/wardrobe/possessions';
-import { createStudio } from '../../domain/studio/studio-templates';
+import { createStudio, DEFAULT_STARTING_ROOM, type BuiltInStudioId } from '../../domain/studio/studio-templates';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { MODS } from '../../domain/wardrobe/catalog.js';
@@ -79,14 +79,18 @@ export function sceneToProject(project: ProjectDocument, scene: EditorScene): Pr
  })};
 }
 
-/** A new design, and what Reset returns to: a furnished-free room, no wardrobe, so the user picks the furniture to add. */
-export function startingScene(): EditorScene {
- return {wardrobes:[],activeWardrobe:0,nextWardrobeId:1,studio:createStudio('bedroom')};
+/** A new design, and what Reset returns to: a furnished-free room, no wardrobe, so the user picks the furniture to add.
+ * `room`: the business's starting room (B81), the bedroom when it names none. */
+export function startingScene(room: BuiltInStudioId = DEFAULT_STARTING_ROOM): EditorScene {
+ return {wardrobes:[],activeWardrobe:0,nextWardrobeId:1,studio:createStudio(room)};
 }
-export function projectToScene(project: ProjectDocument): EditorScene | undefined {
+/** `startingRoom`: the business's (B81). With one, a project with nothing in it (no piece, no room, no reach) is no scene:
+ * the editor model starts it in that room with its first piece (createEditorModel). */
+export function projectToScene(project: ProjectDocument, startingRoom?: BuiltInStudioId): EditorScene | undefined {
  // A room whose wardrobes were all removed stays empty. An empty project with no room starts with the default room, so the user picks furniture to add.
  const reach = project.maxReach===undefined?{}:{maxReach:project.maxReach};
  if (!project.wardrobes.length) {
+  if (startingRoom && !project.studio && project.maxReach===undefined) return undefined;
   const empty: EditorScene = project.studio ? {wardrobes:[],activeWardrobe:0,nextWardrobeId:1,studio:structuredClone(project.studio)} : startingScene();
   return {...empty,...reach};
  }

@@ -11,6 +11,7 @@ import type { AnyCollection } from './collection-registry';
 import { checkOwnItem, LABEL_FIELD, type CollectionChoice } from './resolve-collection';
 
 import type { ProfileChoices } from './profile-sections';
+import { STUDIO_TEMPLATES, type BuiltInStudioId } from '../studio/studio-templates';
 
 export const CURRENT_PROFILE_VERSION = 1;
 
@@ -23,6 +24,10 @@ export interface StudioSettings {
   readonly lengthUnit?: LengthUnit | undefined;
   readonly language?: AppLanguage | undefined;
   readonly supportEmail?: string | undefined;
+  /** The built-in room a session with nothing in it starts in, its first piece against the room's wardrobe wall, and the
+   * room Reset, an empty project and a starter link start in (B81). Absent: as the platform (no room for a wardrobe, the
+   * bedroom for a kitchen). How a session looks when it starts, like `lengthUnit`: not a collection, as no piece takes it. */
+  readonly startingRoom?: BuiltInStudioId | undefined;
 }
 
 /** A business's limit on a setting: a range (`min`, `max`) or a list of allowed values (`values`, rising), never both
@@ -47,6 +52,10 @@ export const STUDIO_FIELDS: readonly FieldDescriptor[] = [
     from: { options: APP_LANGUAGES.map(({ code, name }) => ({ value: code, label: name })) },
   },
   { key: 'supportEmail', kind: 'text', label: 'Support email', maxLength: 120, optional: true },
+  {
+    key: 'startingRoom', kind: 'choice', label: 'Starting room', optional: true,
+    from: { options: STUDIO_TEMPLATES.map(({ id, name, description }) => ({ value: id, label: `${name}: ${description}` })) },
+  },
 ];
 
 const EMAIL_PATTERN = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;

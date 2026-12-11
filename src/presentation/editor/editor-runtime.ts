@@ -91,7 +91,9 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
     const studioOn = features.on('studio'), makeOn = features.on('make'), drawingsOn = features.on('drawings'),
         designCheckOn = features.on('design-check'), autoDesignOn = features.on('auto-design'), sketchOn = features.on('sketch'), { $ } = dom;
     const lifetime = createEditorLifetime(); lifetime.cleanup(() => dom.dispose());
-    const offer = furnitureOffer(catalog), model = createEditorModel(catalog, initialScene, undefined, offer.firstKind), settings = { budget: 900 }, elements = getEditorElements(dom);
+    // The business's starting room (B81): a session with nothing in it, Reset and an empty design start in it.
+    const startingRoom = studio.startingRoom;
+    const offer = furnitureOffer(catalog), model = createEditorModel(catalog, initialScene, undefined, offer.firstKind, startingRoom), settings = { budget: 900 }, elements = getEditorElements(dom);
     const cameraState = createCameraState({ reducedMotion: dom.matchMedia('(prefers-reduced-motion: reduce)') }), interactionState = createInteractionState(), renderState = createRenderState(), selectionState = createSelectionState();
     elements.app.classList.add('props-hidden');
     const plannerState = createPlannerState(), shellState = createShellState();
@@ -137,7 +139,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
                 inspector.histUI();
             } };
         const sceneCommands = withDesignAnalytics(createSceneCommands(() => model.scene, { checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
-            report: message => shell.toast(message), track, catalog }), track);
+            report: message => shell.toast(message), track, catalog, startingRoom }), track);
         const commands = createDesignCommands(() => model.activeCabinet().state, {
             getBudget: () => settings.budget, report: (message, action) => shell.toast(message, action), changed: keep => inspector.update(keep),
             checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
@@ -154,7 +156,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         }, { ...fittings, items: catalog, limits: catalog.limits });
         const viewport = createThreeViewport({
             renderModel: (project, session) => {
-                const next = projectToScene(project) ?? createEditorModel(catalog, undefined, undefined, offer.firstKind).scene;
+                const next = projectToScene(project, startingRoom) ?? createEditorModel(catalog, undefined, undefined, offer.firstKind, startingRoom).scene;
                 const flags = applyViewportSession(project, next, session);
                 model.restore(JSON.stringify(next));
                 renderState.frontMotion.reset();
@@ -303,7 +305,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             design: { preview: project => showDesign(project), replace: project => showDesign(project, history.checkpoint), snapshot: model.snapshot, restore: snapshot => showScene(snapshot, true) },
             ...(drawingsOn ? { drawings: () => drawings?.open() } : {}),
             ...(autoDesignOn ? { autoDesign: (cabinetId?: number) => { if (cabinetId !== undefined && model.select(cabinetId)) inspector.update(false); planner.openWizard(); } } : {}),
-            welcome: features.on('welcome') && offer.offersKind('wardrobe'), moods: features.on('moods'), autoDesignOn, drawingsOn, closeMenu: () => shell.closeDD(), track, offer: specOffered });
+            welcome: features.on('welcome') && offer.offersKind('wardrobe'), moods: features.on('moods'), autoDesignOn, drawingsOn, closeMenu: () => shell.closeDD(), track, offer: specOffered, startingRoom });
         // Coming back: the design they left, the one step that moves it on, and for a guest an account to keep it in.
         const startStep = (step: NextStep) => {
             if (step === 'add-furniture') dom.$('#add-furniture-btn').click();
@@ -353,7 +355,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         /** Shows a design, framed whole: as one undo step, or as a preview that leaves the history and the open
          * panel (the welcome showing it) alone. */
         function showDesign(project: ProjectDocument, checkpoint?: () => void) {
-            const next = projectToScene(project) ?? createEditorModel(catalog, undefined, undefined, offer.firstKind).scene;
+            const next = projectToScene(project, startingRoom) ?? createEditorModel(catalog, undefined, undefined, offer.firstKind, startingRoom).scene;
             checkpoint?.();
             showScene(JSON.stringify(next), !checkpoint);
             checkInstallation();

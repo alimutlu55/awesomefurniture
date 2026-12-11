@@ -82,11 +82,15 @@ export const STUDIO_TEMPLATES = [
 
 /** A built-in studio, or 'custom' once a person has edited the walls. */
 export type StudioTemplateId = typeof STUDIO_TEMPLATES[number]['id'] | 'custom';
+/** A built-in studio: what a session can start in (a business's `studio.startingRoom`, B81). */
+export type BuiltInStudioId = typeof STUDIO_TEMPLATES[number]['id'];
+/** The room a session starts in when its business names none: a kitchen's, Reset's and an empty project's. */
+export const DEFAULT_STARTING_ROOM: BuiltInStudioId = 'bedroom';
 
 export const studioTemplate = (id: string) => (STUDIO_TEMPLATES as readonly StudioTemplate[]).find(t => t.id === id);
 
 /** A fresh copy of a built-in studio. */
-export function createStudio(id: typeof STUDIO_TEMPLATES[number]['id']): Studio {
+export function createStudio(id: BuiltInStudioId): Studio {
   const template = studioTemplate(id);
   if (!template) throw new Error('Unknown studio ' + id);
   return { template: id, ...structuredClone(template.build()) };

@@ -68,7 +68,7 @@ async function main(): Promise<void> {
  const offer = furnitureOffer(appCatalog());
  const requestedStarter = starterDesignFromUrl(url, offer);
  // The starter is built under the same catalog's offer and items (B67).
- const starter = requestedStarter && buildStarterDesign(requestedStarter, crypto.randomUUID(), appSpecOffer());
+ const starter = requestedStarter && buildStarterDesign(requestedStarter, crypto.randomUUID(), appSpecOffer(), studio.startingRoom);
  const initialFeatures = appFeatures(null);
  platform=await prepareSession(url, starter, initialFeatures.link('design'), !businessSource);
  const session=platform;

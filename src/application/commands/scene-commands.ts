@@ -27,6 +27,7 @@ import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { furnitureOffer } from '../../domain/furniture/furniture-offer';
 import { kitchenPreset } from '../../domain/kitchen/kitchen-design';
+import type { BuiltInStudioId } from '../../domain/studio/studio-templates';
 export interface ShapeFrame { w: number; x: number; z: number }
 interface SceneCommandOptions {
     initialDesign?: (preset?: string) => EditorState;
@@ -37,9 +38,11 @@ interface SceneCommandOptions {
     /** What the studio offers (materials for stock-backed fronts, the kitchen presets `addKitchenUnit` adds) and what a
      * new piece is stamped with: the business's, always given (B78). */
     catalog: CatalogPort;
+    /** The room Reset starts in: the business's starting room (B81), else the bedroom. */
+    startingRoom?: BuiltInStudioId | undefined;
 }
 export function createSceneCommands(getScene: () => EditorScene, { catalog, initialDesign = preset => createEditorState(catalog, preset), checkpoint = () => { },
-    discardCheckpoint = () => { }, report = () => { }, track = noopAnalytics.track }: SceneCommandOptions) {
+    discardCheckpoint = () => { }, report = () => { }, track = noopAnalytics.track, startingRoom }: SceneCommandOptions) {
     let spare: EditorCabinet | null = null;
     const active = (): EditorCabinet => { if (!getScene().wardrobes.length) return spare ??= emptyCabinet(catalog);
         const cabinet = getScene().wardrobes.find(w => w.id === getScene().activeWardrobe); if (!cabinet)
@@ -106,7 +109,7 @@ export function createSceneCommands(getScene: () => EditorScene, { catalog, init
             checkpoint();
             const scene = getScene();
             delete scene.studio;
-            Object.assign(scene, startingScene());
+            Object.assign(scene, startingScene(startingRoom));
         },
         shapeEditProblem,
         growFrontShape: (shape: WardrobeShape, original = resolveShape(active().state), frame?: ShapeFrame) => growCabinetFront(active(), shape, original, frame),

@@ -3,7 +3,7 @@ import type { EditorScene } from '../../application/projects/editor-scene';
 import type { ProjectDocument } from '../../domain/project/project';
 import { buildFromSpec } from '../../application/spec/build-from-spec';
 import { describeScene } from '../../application/spec/describe-scene';
-import { createStudio } from '../../domain/studio/studio-templates';
+import { createStudio, DEFAULT_STARTING_ROOM, type BuiltInStudioId } from '../../domain/studio/studio-templates';
 import type { CameraPose, CameraState } from '../viewport/camera-types';
 import type { LampSetting, LightSetting } from '../viewport/scene-lighting';
 import { roomLighting } from '../viewport/room-lighting';
@@ -56,6 +56,8 @@ export interface ExperiencePorts {
   drawingsOn?: boolean;
   /** What the business offers: the welcome's spec is held to it (B23). */
   readonly offer: import('../../application/spec/build-from-spec').SpecOffer;
+  /** The business's starting room (B81): untouched, it is nothing yet, as the bedroom is when none is named. */
+  readonly startingRoom?: BuiltInStudioId | undefined;
 }
 
 const KNOCKS: Record<AssemblyPhase, 'board' | 'fitting' | 'door'> = { base: 'board', side: 'board', back: 'board', top: 'board', fitting: 'fitting', door: 'door' };
@@ -275,7 +277,8 @@ export function mountExperience(ports: ExperiencePorts) {
     lifetime.listen(item, 'click', () => { ports.closeMenu(); reveal?.hide(); welcome.open('menu_plan_from_owned'); });
     lifetime.cleanup(() => item.remove());
 
-    const fresh = () => { const s = ports.scene(); return !s.wardrobes.length && (!s.studio || JSON.stringify(s.studio) === JSON.stringify(createStudio('bedroom'))); };
+    // Nothing here yet: no piece, and no room or the starting room untouched (the business's, B81, else the bedroom).
+    const fresh = () => { const s = ports.scene(); return !s.wardrobes.length && (!s.studio || JSON.stringify(s.studio) === JSON.stringify(createStudio(ports.startingRoom ?? DEFAULT_STARTING_ROOM))); };
     const params = new URLSearchParams(view?.location.search ?? ''), hash = view?.location.hash ?? '';
     const asked = params.get('welcome'), automated = !!(view?.navigator as Navigator | undefined)?.webdriver;
     // Automated browsers (scripted checks, assistants) drive the editor directly unless they ask for the welcome.

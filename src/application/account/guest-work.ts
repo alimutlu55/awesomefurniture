@@ -1,4 +1,4 @@
-import { createStudio } from '../../domain/studio/studio-templates';
+import { createStudio, DEFAULT_STARTING_ROOM, type BuiltInStudioId } from '../../domain/studio/studio-templates';
 import { singleWallStudio } from '../../domain/studio/studio-edit';
 import type { ProjectDocument } from '../../domain/project/project';
 
@@ -14,7 +14,8 @@ const same = (a: unknown, b: unknown) => JSON.stringify(canonical(a)) === JSON.s
  * fixtures), a reach set. The editor saves a fresh design as no wardrobe and the single starting wall, which is the same
  * rule the welcome uses for "nothing here yet": that is not work, and not worth asking about. Anything else is.
  */
-export function hasDesignWork(document: ProjectDocument): boolean {
+export function hasDesignWork(document: ProjectDocument, startingRoom: BuiltInStudioId = DEFAULT_STARTING_ROOM): boolean {
   if (document.wardrobes.length || document.maxReach !== undefined) return true;
-  return !!document.studio && !same(document.studio, createStudio('bedroom')) && !same(document.studio, singleWallStudio());
+  // The business's starting room untouched (B81) is no work, as the bedroom is when it names none.
+  return !!document.studio && !same(document.studio, createStudio(startingRoom)) && !same(document.studio, singleWallStudio());
 }
