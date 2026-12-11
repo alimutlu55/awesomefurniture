@@ -62,6 +62,11 @@
  #wizard .mobile-bottom-sheet[data-sheet-dragging]{height:var(--mobile-sheet-drag-height);max-height:calc(100vh - var(--safe-top))}
  #app.adding #pop2.mobile-bottom-sheet{padding:0 var(--mobile-sheet-padding) var(--safe-bottom);overflow:hidden}
  #app.adding #pop2.mobile-bottom-sheet>.mobile-sheet-handle{top:0;margin:0}
+ /* Add is a catalogue to browse, as Finish is (decor-picker.css): it opens at its own height, and its handle (a drag or a
+    tap) takes it up to the editor's full height, over the top pills, and back down. */
+ #app.adding #pop2.mobile-bottom-sheet{--catalogue-sheet-full:calc(100% - var(--safe-top) - 8px)}
+ #app.adding #pop2.mobile-bottom-sheet[data-sheet-position="expanded"]{height:var(--catalogue-sheet-full);max-height:var(--catalogue-sheet-full);z-index:42}
+ #app.adding #pop2.mobile-bottom-sheet[data-sheet-dragging]{max-height:var(--catalogue-sheet-full);z-index:42}
 }
 
 @container (min-width:600px) and (max-width:900px) and (max-height:500px){

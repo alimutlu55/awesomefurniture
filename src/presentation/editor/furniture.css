@@ -75,6 +75,12 @@ svg.kitchen-art{filter:none}
  #app.adding:has(#pop2[data-add-context="furniture"]){--catalog-height:min(480px,66vh)}
  /* On a phone: three smaller tiles a row and compact room chips, so every category is in view; the rest scrolls. */
  #pop2[data-add-context="furniture"] .furniture-catalog{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+ /* The sheet is a column: the browser takes the height left under the handle, and the catalogue scrolls inside it, so the
+    last row is reached at any sheet height. */
+ #app.adding #pop2.show[data-add-context="furniture"]{display:flex;flex-direction:column}
+ #app.adding #pop2.show[data-add-context="furniture"]>*{flex:none}
+ #app.adding #pop2.show[data-add-context="furniture"]>.mobile-add-browser{flex:1 1 0;min-height:0}
+ #app.adding #pop2[data-add-context="furniture"] .mobile-add-browser>:not(.furniture-catalog){flex:none}
  #pop2[data-add-context="furniture"] .fc-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
  #app #pop2[data-add-context="furniture"] .fc-tile{padding:6px 4px 8px;border-radius:12px;min-height:0}
  #pop2[data-add-context="furniture"] .fc-tile .product-art{height:50px}

@@ -8,9 +8,12 @@ const base=process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
  try {
   for (const [width,height] of [[390,844],[844,390]].filter(([w])=>!process.env.SHEET_WIDTH||w===Number(process.env.SHEET_WIDTH))) for (const [name,id] of [['Settings','left'],['Add item','pop2'],['Item settings','pop3'],['Divider settings','pop4'],['Auto design','wizard']].filter(([,id])=>!process.env.SHEET_ID||id===process.env.SHEET_ID)) {
    const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
-   // Mount a known editor independently of the design library and saved sessions.
+   // Mount a known editor independently of the design library and saved sessions. The page carries the studio entry every
+   // page Vite serves has (B86), taken from the editor page, as the editor installs its catalog from it.
+   const entry=(await (await page.request.get(base+'/editor.html')).text()).match(/<script[^>]*id="fd-business"[^>]*>[\s\S]*?<\/script>/)?.[0];
+   assert.ok(entry,'the editor page carries its studio entry');
    await page.route(base+'/mobile-sheet-fixture',route=>route.fulfill({contentType:'text/html',body:
-    '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor-root{margin:0;width:100%;height:100%;overflow:hidden}</style></head><body><div id="editor-root"></div></body></html>'}));
+    '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor-root{margin:0;width:100%;height:100%;overflow:hidden}</style>'+entry+'</head><body><div id="editor-root"></div></body></html>'}));
    await page.goto(base+'/mobile-sheet-fixture');
    await page.evaluate(async id=>{
     const {mountEditor}=await import('/src/presentation/editor/mount-editor.ts');const {platformMount}=await import('/scripts/lib/platform-mount.mjs');
@@ -49,10 +52,14 @@ const base=process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
    const panel=id==='wizard'?control(id).locator('.wizard-shell'):control(id);
    await panel.waitFor();
    assert.equal(await control('toolbar').isVisible(),false,`${name}: panel takes over toolbar`);
+   // Add is a catalogue, as Finish is: it rises to the editor's full height. The other drawers stay within half.
+   const catalogue=id==='pop2';
    const bounded=async()=>{
     if(id==='wizard')return;
     const sheet=await panel.boundingBox(),editor=await control('app').boundingBox();
-    assert.ok(sheet.height<=editor.height/2+1,`${name}: drawer must stay within half the visible editor (${sheet.height}/${editor.height})`);
+    const rising=catalogue&&await panel.evaluate(e=>e.dataset.sheetPosition==='expanded'||e.hasAttribute('data-sheet-dragging'));
+    if(rising)assert.ok(sheet.y>=editor.y-1&&sheet.height<=editor.height+1,`${name}: catalogue stays within the editor (${sheet.y}+${sheet.height}/${editor.height})`);
+    else assert.ok(sheet.height<=editor.height/2+1,`${name}: drawer must stay within half the visible editor (${sheet.height}/${editor.height})`);
    };
    await bounded();
    const drag=async distance=>{
@@ -75,6 +82,11 @@ const base=process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
    await drag(-100);
    assert.equal(await panel.getAttribute('data-sheet-position'),id==='wizard'?'full':'expanded',`${name}: expand from the handle`);
    await bounded();
+   if(catalogue){
+    await page.waitForTimeout(400);
+    const sheet=await panel.boundingBox(),editor=await control('app').boundingBox();
+    assert.ok(sheet.y<=editor.y+8+1&&sheet.y+sheet.height>=editor.y+editor.height-1,`${name}: expanded, the catalogue fills the editor (${sheet.y}+${sheet.height}/${editor.height})`);
+   }
    await drag(100);
    assert.equal(await panel.getAttribute('data-sheet-position'),'compact',`${name}: lower from the body`);
    if(id!=='wizard') {
