@@ -34,7 +34,7 @@ export interface Hole {
   readonly of?: number | undefined;
 }
 /** Bought hardware, where it goes and the boards it joins or sits on. */
-export type FittingKind = 'confirmat' | 'dowel' | 'cam' | 'bolt' | 'screw' | 'nail' | 'pin' | 'hinge' | 'plate' | 'runner' | 'handle' | 'rail' | 'support' | 'leg' | 'hanger'
+export type FittingKind = 'confirmat' | 'dowel' | 'cam' | 'bolt' | 'screw' | 'nail' | 'pin' | 'hinge' | 'plate' | 'runner' | 'handle' | 'rail' | 'support' | 'leg' | 'plinthClip' | 'hanger'
   | 'bracket' | 'drawerLock'
   /** Sets bought whole and mounted by their maker's template: each is its hardware registry entry's key. */
   | 'pullDownRail' | 'trouserRack' | 'basket' | 'liftFitting' | 'cornerMechanism' | 'applianceKit' | 'shelfBracket'
@@ -84,10 +84,10 @@ const isPanel = (b: Board) => b.stock !== 'door' && b.stock !== 'front' && b.sto
 export function findJoints(boards: readonly Board[]): Joint[] {
   const out: Joint[] = [];
   boards.forEach((A, a) => {
-    if (!isPanel(A)) return;
+    if (!isPanel(A) || A.clipped) return;
     const ta = thin(A);
     boards.forEach((B, b) => {
-      if (a === b || !isPanel(B) || thin(B) === ta) return;
+      if (a === b || !isPanel(B) || B.clipped || thin(B) === ta) return;
       const other = ([0, 1, 2] as Axis[]).filter(k => k !== ta);
       if (other.some(k => Math.min(hi(A)[k], hi(B)[k]) - Math.max(lo(A)[k], lo(B)[k]) < .5)) return;
       if (Math.abs(lo(B)[ta] - hi(A)[ta]) < EPS) out.push({ face: a, edge: b, axis: ta, plane: hi(A)[ta], side: 1 });

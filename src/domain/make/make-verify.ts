@@ -168,6 +168,11 @@ function held(mp: MakePiece, report: Report) {
       } else unheld(i, b.name + ' is not fixed to anything', 'A front is hung on hinges, carried by its drawer or mechanism, or screwed on.');
       return;
     }
+    // A board clipped on (a plinth board on legs) is held by its own clips, at least two, and joined to nothing.
+    if (b.clipped) {
+      atTwo(i, naming(i, f => f.boards.length === 1 && f.purpose !== 'fixing'), b.name + ' is held by nothing', 'A board clipped on is held by its clips.');
+      return;
+    }
     // A carcass or plinth board: joined to the boards it meets, or (a piece of one board) fixed where it is installed.
     if (!isStructural(b) && !isTilted(b) && b.stock !== 'plinth' && b.stock !== 'shelf') return;
     const joined = naming(i, f => connects(f) || f.purpose === 'front-fixing' || f.kind === 'shelfBracket');

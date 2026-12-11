@@ -4,7 +4,7 @@ import type { Fitting, Hole } from '../../domain/make/make-joints';
 import type { MakePiece } from '../../domain/make/make-parts';
 import { WAIT } from '../../domain/make/make-fixing';
 import { drawerRunnerMeshes } from './drawer-runner-3d';
-import { hardware } from '../../domain/hardware/hardware-registry';
+import { hardware, PLINTH_CLIP_ENTRY } from '../../domain/hardware/hardware-registry';
 import { cargoPulloutGeometry, cargoTierCount, isTallCargo, onPulloutFrame } from '../../domain/kitchen/cargo-pullout';
 import { hardwareStagingLayout, stagingLayout } from '../../domain/make/make-staging';
 import {
@@ -12,6 +12,7 @@ import {
   railEndSupportMesh, railTubeMesh, wallBracketOrHangerMesh,
 } from '../viewport/hardware';
 import { buildMakeHinges, syncMakeHingeVisibility, type MakeHingeBinding } from '../viewport/hinge-3d';
+import { buildEntryPrimitivesGroup } from '../viewport/hardware-models';
 
 /**
  * What is drilled and bought, drawn in Make's 3D: every hole as a dark ring at its mouth, and the hardware a maker can
@@ -98,7 +99,9 @@ export function createMakeFittings(layer: number): FittingsLayer {
       return tag(makeFittingHandleMesh(piece, f, at, metal));
     }
     if (f.kind === 'rail' && !f.size?.includes('cargo')) return tag(railTubeMesh(at, size, rod, metal));
+    const placed = (o: THREE.Object3D, p: THREE.Vector3) => { o.position.copy(p); return o; };
     if (f.kind === 'leg') return tag(cabinetLegMesh(at, size, rod, metal));
+    if (f.kind === 'plinthClip') return tag(placed(buildEntryPrimitivesGroup(PLINTH_CLIP_ENTRY, 'make', bar, rod, rod, metal), at));
     if (f.kind === 'support' && (f.size?.includes('cargo frame') || f.size?.includes('cargo pull-out'))) {
       const parts = f.size.split(':'), tiers = Number(parts[1]) || undefined, style = parts[2] === 'solid' ? 'solid' : 'wire';
       const b = piece.boards[f.boards[0]!] ?? piece.boards.find(q => onPulloutFrame(q));

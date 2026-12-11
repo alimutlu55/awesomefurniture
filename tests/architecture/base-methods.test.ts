@@ -1,0 +1,99 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { METHODS } from '../../src/domain/construction/methods';
+import { PLINTH_FRAME_MIN_CM } from '../../src/domain/construction/base-methods';
+import { methodHardware, pieceMethods, withMethod } from '../../src/domain/construction/piece-methods';
+import { parameter, parameterRange } from '../../src/domain/construction/parameters';
+import { certifyFamily } from '../../src/domain/construction/method-certify';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { cuttingList } from '../../src/domain/drawings/cutting-list';
+import { hardwareList } from '../../src/domain/drawings/hardware-list';
+import { placePieces, type DrawingInput } from '../../src/domain/drawings/room-pieces';
+import { inspect } from '../../src/domain/engine/inspect';
+import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
+import { createPresetDesign } from '../../src/domain/wardrobe/default-design';
+import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { KITCHEN_UNIT_KEYS } from '../../src/domain/kitchen/kitchen-units';
+import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
+import { makePiece } from '../../src/domain/make/make-parts';
+import { verifyPiece } from '../../src/domain/make/make-verify';
+import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
+import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { constructionCases } from './construction-cases';
+import { alone, goldenWardrobes } from './rule-fixtures';
+
+const limits = catalogPort(platformCatalog()).limits;
+const plinth = (design: EditorDesign, cm: number) => parameter('plinthHeight').assign!(design, cm)!;
+const blocking = (input: DrawingInput) => inspect(input, { profiles: [] }).evaluation.findings.filter(f => f.severity === 'blocking');
+
+test('base · the public app: wardrobes and storage pieces on a plinth frame, kitchen units on legs', () => {
+  assert.deepEqual(pieceMethods(createInitialDesign()), { base: 'plinth' });
+  for (const preset of PIECE_PRESETS) assert.deepEqual(pieceMethods(createPresetDesign(preset.id)!), { base: 'plinth' }, preset.id);
+  for (const unit of KITCHEN_UNIT_KEYS) assert.deepEqual(pieceMethods(createKitchenDesign(unit)), { base: 'legs' }, unit);
+  assert.deepEqual(methodHardware(createKitchenDesign('base')), ['leg', 'plinthClip']);
+  assert.deepEqual(methodHardware(plinth(createKitchenDesign('base'), 0)), [], 'a kitchen unit at 0 cm builds no base');
+  assert.deepEqual(methodHardware(createKitchenDesign('upper')), [], 'a wall unit builds no base');
+  assert.deepEqual(methodHardware(createInitialDesign()), [], 'a frame fits no hardware of its own');
+});
+
+test('base · the frame\'s lowest height: 0 and 5 cm or more on a wardrobe; legs carry no limit', () => {
+  const wardrobe = createInitialDesign();
+  assert.equal(PLINTH_FRAME_MIN_CM, 5);
+  const three = limits.refusal('plinthHeight', wardrobe, 3);
+  assert.equal(three?.reason, 'cannot-be-built');
+  assert.equal(three?.limitedBy, 'Plinth frame');
+  assert.equal(three?.message, 'Choose 5–30 cm here: anything else cannot be built with Plinth frame.');
+  for (const value of [0, 5, 12]) assert.equal(limits.refusal('plinthHeight', wardrobe, value), undefined, `${value} cm`);
+  assert.deepEqual(parameterRange(wardrobe, 'plinthHeight'), { min: 5, max: 30, limitedBy: { min: 'Plinth frame' } });
+  assert.equal(limits.refusal('plinthHeight', createKitchenDesign('base'), 3), undefined, 'a kitchen base unit takes 3 cm');
+  assert.equal(limits.refusal('plinthHeight', withMethod(wardrobe, 'base', 'legs'), 3), undefined, 'so does a wardrobe on legs');
+  const low = { ...wardrobe, plinthHeight: 3 };
+  assert.equal(makePiece(alone(low), 1) !== null, true, 'a wardrobe saved below 5 cm still opens as it is');
+});
+
+test('base · a wardrobe on 120 mm legs: legs, clips, its own plinth board, no frame', () => {
+  const design = plinth(withMethod(createInitialDesign(), 'base', 'legs'), 12);
+  const mp = makePiece(alone(design), 1)!;
+  const legs = mp.fittings.filter(f => f.kind === 'leg'), clips = mp.fittings.filter(f => f.kind === 'plinthClip');
+  assert.deepEqual(legs.map(f => [f.at[0], f.at[2], f.size]), [[5, 5, '120'], [design.w - 5, 5, '120'], [5, 55, '120'], [design.w - 5, 55, '120']]);
+  const board = mp.boards.find(b => b.name === 'Plinth board')!;
+  assert.deepEqual([board.x0, board.x1, board.y0, board.y1, board.z1], [0, design.w, 0, 12, design.d - 6], 'full width, 12 cm high, 6 cm behind the front');
+  assert.equal(clips.length, 2);
+  assert.ok(clips.every(f => mp.boards[f.boards[0]!] === board));
+  assert.equal(mp.boards.find(b => b.name === 'Side')!.y0, 12, 'the sides stand on the plinth');
+  assert.equal(mp.boards.some(b => b.name === 'Plinth rail' || b.name === 'Plinth bearer'), false);
+  assert.deepEqual(verifyPiece(mp), []);
+  assert.deepEqual(blocking(alone(design)), []);
+  const pieces = placePieces(alone(design));
+  const hardware = hardwareList(pieces).flatMap(table => table.rows.map(row => row.join(' | ')));
+  assert.ok(hardware.some(row => /Adjustable leg/.test(row) && /\b4\b/.test(row)), hardware.join('\n'));
+  assert.ok(hardware.some(row => /Plinth clip/.test(row)), hardware.join('\n'));
+  assert.ok(cuttingList(pieces).flatMap(table => table.rows).some(row => row[1] === 'Plinth board' && row[3] === String(design.w * 10)));
+
+  const three = plinth(withMethod({ ...createInitialDesign(), n: 3, wt: [1, 1, 1] } as EditorDesign, 'base', 'legs'), 12);
+  const wide = makePiece(alone(three), 1)!;
+  assert.equal(wide.fittings.filter(f => f.kind === 'leg').length, 8, 'two partitions: legs under each');
+  assert.equal(wide.fittings.filter(f => f.kind === 'plinthClip').length, 4);
+  assert.deepEqual(verifyPiece(wide), []);
+});
+
+test('base · a kitchen run on 120 mm legs: four legs a unit, one plinth along the run', () => {
+  const units = [0, 60, 120].map((x, i) => ({ id: i + 1, name: `K${i + 1}`, x, y: 0, z: 0, angle: 0, design: plinth(createKitchenDesign('base'), 12) }));
+  const input: DrawingInput = { pieces: units };
+  for (const { id } of units) {
+    const mp = makePiece(input, id)!;
+    assert.deepEqual(mp.fittings.filter(f => f.kind === 'leg').map(f => f.size), ['120', '120', '120', '120']);
+    assert.equal(mp.boards.some(b => b.stock === 'plinth'), false, 'no plinth board of its own');
+    assert.deepEqual(verifyPiece(mp), []);
+  }
+  const spans = kitchenSpans(units.map(u => ({ id: u.id, x: u.x, y: u.y, z: u.z, angle: u.angle, state: u.design }))).filter(s => s.kind === 'plinth');
+  assert.equal(spans.length, 1);
+  assert.equal(spans[0]!.height, 12);
+  assert.deepEqual(blocking(input), []);
+});
+
+test('base · certified on the buildability designs (the frame not tried on kitchen units)', () => {
+  const designs = [...constructionCases.map(([, design]) => design), ...goldenWardrobes().map(([, design]) => design)];
+  assert.deepEqual(certifyFamily(METHODS, 'base', designs), { plinth: [], legs: [] });
+});

@@ -55,6 +55,9 @@ export interface Board {
    * 80/8); absent on a plain slab and on every other board. */
   readonly styleKey?: string | undefined;
   readonly styleLabel?: string | undefined;
+  /** Held by its own fittings, joined to no board (a plinth board clipped onto legs, B28): Make sets out no connector
+   * between it and the boards it touches. */
+  readonly clipped?: true | undefined;
 }
 
 const span = (pts: readonly P[], axis: 'x' | 'y') => Math.max(...pts.map(p => p[axis])) - Math.min(...pts.map(p => p[axis]));

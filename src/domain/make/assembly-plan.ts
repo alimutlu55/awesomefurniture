@@ -202,7 +202,8 @@ function checks(mp: MakePiece, step: Step): PlanCheck[] {
   const B = mp.boards, out: PlanCheck[] = [], carcass = B.filter(b => isStructural(b) || isTilted(b));
   const box = (boards: readonly Board[]) => ({ w: Math.max(...boards.map(b => b.x1)) - Math.min(...boards.map(b => b.x0)), h: Math.max(...boards.map(b => b.y1)) - Math.min(...boards.map(b => b.y0)),
     d: Math.max(...boards.map(b => b.z1)) - Math.min(...boards.map(b => b.z0)) });
-  if (step.stage === 'plinth') {
+  // A frame is squared on its diagonals; a plinth board clipped onto legs (B28) has none.
+  if (step.stage === 'plinth' && step.boards.some(i => !B[i]!.clipped)) {
     const frame = box(step.boards.map(i => B[i]!));
     out.push({ text: 'The plinth frame is square: its two diagonals measure the same', value: mm(Math.hypot(frame.w, frame.d)), tolerance: 1 });
   }
