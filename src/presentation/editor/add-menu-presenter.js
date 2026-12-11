@@ -1,10 +1,10 @@
 import { categoriesForSpace, createAddSuggestions, menuGroup, orderForSpace } from './add-suggestions.js';
 import { productArt as wardrobeFittingArt } from './product-art.js';
 import { kitchenFittingArt } from './kitchen-art';
-import { fittingProduct } from '../../domain/wardrobe/fittings';
+import { fitsProduct } from '../../domain/wardrobe/fittings';
 import { FURNITURE, furnitureModule } from '../../domain/furniture/furniture';
 /** Card art: a kitchen fitting's front, or the wardrobe fitting's drawing. @param {string} k */
-const productArt = k => fittingProduct(k) === 'kitchen' ? kitchenFittingArt(k) : wardrobeFittingArt(k);
+const productArt = k => fitsProduct(k, 'wardrobe') ? wardrobeFittingArt(k) : kitchenFittingArt(k);
 import { shelfPossession } from '../../domain/wardrobe/possessions';
 import { fitting } from '../../domain/wardrobe/fittings';
 import { tags } from './storage-tags.js';

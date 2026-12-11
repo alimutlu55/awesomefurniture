@@ -156,7 +156,7 @@
     }
   },
   "src/domain/wardrobe/fittings.ts": {
-    "fittingProduct": {
+    "fitsProduct": {
       "platform": "A furniture kind is a module (code). A business narrows the kinds through furniture-kinds (B24) but cannot add one, and saved ids keep every known kind."
     },
     "menuOrder": {

@@ -177,7 +177,6 @@
       "order@2"
     ],
     "src/domain/wardrobe/fittings.ts": [
-      "fittingProduct",
       "menuOrder",
       "units",
       "units@2",

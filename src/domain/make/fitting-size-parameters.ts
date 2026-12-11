@@ -1,5 +1,5 @@
 import { defineParameter, nameInSentence, type ParameterAssignContext, type ParameterDesign, type ParameterRange } from '../construction/parameter-registry';
-import { fitting, fittingHeightPlatformMm, fittingProduct, HEIGHT_SET_KINDS, type FittingDef, type HeightSetKind } from '../wardrobe/fittings';
+import { fitting, fittingHeightPlatformMm, fitsProduct, HEIGHT_SET_KINDS, type FittingDef, type HeightSetKind } from '../wardrobe/fittings';
 import { fittingHeightFallbackMm, savedFittingHeightMm, type HeightSide } from '../wardrobe/fitting-size-values';
 import { isCabinetPiece, isKitchenCarcass } from './board-values';
 import { constructionOf, type Construction } from './make-construction';
@@ -36,7 +36,8 @@ type HeightSetDef<Kind extends HeightSetKind> = FittingDef & { readonly key: Kin
 function heightParameter<const Kind extends HeightSetKind, const Side extends HeightSide>(def: HeightSetDef<Kind>, side: Side) {
   const kind = def.key;
   const platform = fittingHeightPlatformMm(def);
-  const appliesTo = fittingProduct(kind) === 'kitchen' ? isKitchenCarcass : isCabinetPiece;
+  // A kind that goes in wardrobes keeps its heights there, its home, even where it also goes in kitchen units (B80).
+  const appliesTo = fitsProduct(kind, 'wardrobe') ? isCabinetPiece : isKitchenCarcass;
   const range = pairRange(kind, side);
   const key = `${kind}${SIDE_KEY[side]}` as `${Kind}${typeof SIDE_KEY[Side]}`;
   const assign = (design: ParameterDesign, mm: number, context?: ParameterAssignContext): ParameterDesign | null => {

@@ -131,7 +131,9 @@ export interface FittingDef {
   /** Kitchen cabinets only: the units it fits in, and how the Add item menu ranks and explains it. `whole` names the units
    * whose whole front it is (a dishwasher or a corner pull-out in a base unit): it fills the unit's inside height and
    * nothing stacks with it (domain/kitchen/kitchen-fit.ts). */
-  readonly kitchen?: { readonly units: readonly KitchenUnitKey[]; readonly score: number; readonly why: string; readonly whole?: readonly KitchenUnitKey[] };
+  readonly kitchen?: { readonly units: readonly KitchenUnitKey[]; readonly score: number; readonly why: string; readonly whole?: readonly KitchenUnitKey[];
+    /** A kitchen fitting that also goes in wardrobes, its home (B80): the pull-out laundry basket. */
+    readonly inWardrobes?: true };
 }
 
 const HANG = { color: '#477fac', priority: Z.hanging } as const;
@@ -258,10 +260,14 @@ const TRAIT_KINDS = Object.fromEntries((Object.keys(FITTING_TRAITS) as FittingTr
 /** Whether a fitting kind has a trait. Use this instead of listing kinds. */
 export const hasTrait = (kind: string | undefined, trait: FittingTrait) => kind !== undefined && TRAIT_KINDS[trait].has(kind);
 
-/** Which furniture a fitting kind goes in: kitchen cabinets when it names its kitchen units, else wardrobes. */
-export const fittingProduct = (key: string | undefined): 'wardrobe' | 'kitchen' => fitting(key)?.kitchen ? 'kitchen' : 'wardrobe';
+/** Whether a fitting kind goes in a product (B80): in kitchen cabinets when it names its kitchen units, in wardrobes when
+ * it names none or says `inWardrobes`. A kind may go in both. */
+export const fitsProduct = (key: string | undefined, product: 'wardrobe' | 'kitchen'): boolean => {
+  const kitchen = fitting(key)?.kitchen;
+  return product === 'kitchen' ? !!kitchen : !kitchen || kitchen.inWardrobes === true;
+};
 const menuOrder = (product: 'wardrobe' | 'kitchen') => (FITTINGS as readonly FittingDef[])
-  .filter(f => f.menu && fittingProduct(f.key) === product).sort((a, b) => a.menu!.order - b.menu!.order).map(f => f.key as FittingKind);
+  .filter(f => f.menu && fitsProduct(f.key, product)).sort((a, b) => a.menu!.order - b.menu!.order).map(f => f.key as FittingKind);
 /** Wardrobe kinds in Add item menu order. */
 export const MENU_KINDS = menuOrder('wardrobe');
 /** Kitchen cabinet kinds in Add item menu order. */

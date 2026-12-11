@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
-import { FITTINGS, KITCHEN_MENU_KINDS, MENU_KINDS, fittingProduct, type FittingDef } from '../../src/domain/wardrobe/fittings';
+import { FITTINGS, KITCHEN_MENU_KINDS, MENU_KINDS, fitsProduct, type FittingDef } from '../../src/domain/wardrobe/fittings';
 import { KITCHEN_UNITS, KITCHEN_UNIT_KEYS, kitchenUnit, type KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
 import { KITCHEN_PRESETS, createKitchenDesign, duplicateKitchenDesign, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
 import { FURNITURE, furnitureKind, furnitureModule } from '../../src/domain/furniture/furniture';
@@ -34,7 +34,7 @@ test('furniture · every module is listed once and old designs are wardrobes', (
 test('kitchen fittings · each names units that exist and fits inside at least one of them', () => {
   assert.ok(kitchenDefs.length >= 8);
   for (const f of kitchenDefs) {
-    assert.equal(fittingProduct(f.key), 'kitchen');
+    assert.ok(fitsProduct(f.key, 'kitchen'));
     assert.ok(f.kitchen!.units.length, `${f.key}: names its units`);
     for (const unit of f.kitchen!.units) assert.ok(KITCHEN_UNIT_KEYS.includes(unit), `${f.key}: unknown unit ${unit}`);
     const room = f.kitchen!.units.map(u => kitchenUnit(u)).some(u => f.min <= kitchenInside(u.sizes.h[1], u.key as KitchenUnitKey) && f.minWidth <= u.sizes.w[1] && f.minDepth <= u.sizes.d[1]);
@@ -42,7 +42,7 @@ test('kitchen fittings · each names units that exist and fits inside at least o
     assert.ok(KITCHEN_MENU_KINDS.includes(f.key as never), `${f.key}: offered in the kitchen Add item menu`);
     assert.ok(!MENU_KINDS.includes(f.key as never), `${f.key}: not offered in a wardrobe`);
   }
-  for (const k of MENU_KINDS) assert.equal(fittingProduct(k), 'wardrobe', `${k}: wardrobe kinds stay wardrobe kinds`);
+  for (const k of MENU_KINDS) assert.ok(fitsProduct(k, 'wardrobe'), `${k}: wardrobe kinds stay wardrobe kinds`);
 });
 
 test('kitchen units · defaults are inside their limits and their plain storage fills them', () => {
@@ -140,7 +140,7 @@ test('kitchen Add item · every kitchen fitting is offered inside a unit it fits
     assert.match(intent, /Inside the/);
     for (const card of list) {
       if (card.k === 'divider') continue;
-      assert.equal(fittingProduct(card.k), 'kitchen', `${unit}: ${card.k} is a kitchen fitting`);
+      assert.ok(fitsProduct(card.k, 'kitchen'), `${unit}: ${card.k} is a kitchen fitting`);
       if (card.fit) offered.add(card.k);
     }
   }
