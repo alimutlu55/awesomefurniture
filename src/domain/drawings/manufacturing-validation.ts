@@ -156,7 +156,7 @@ function assemblyFindings(pieces: readonly PlacedPiece[]): ManufacturingFinding[
   return out;
 }
 
-/** The cutting list counts every board of every piece, once, under its mark: part by part, so a kitchen run's own
+/** The cutting list counts every board of every piece, once, under its mark: part by part (Make's parts), so a kitchen run's own
  * worktop and plinth (listed under the mark of a run of one unit) are not taken for the unit's boards. */
 export function listFindings(pieces: readonly PlacedPiece[], list: readonly Table[]): ManufacturingFinding[] {
   const out: ManufacturingFinding[] = [], listed = new Map<string, number>(), key = (mark: string, part: string) => mark + '\u0000' + part;
@@ -164,7 +164,8 @@ export function listFindings(pieces: readonly PlacedPiece[], list: readonly Tabl
   for (const p of pieces) {
     if (p.fixture === 'sink' || p.fixture === 'hob') continue;
     const model = new Map<string, number>();
-    for (const b of makePlacedPiece(p, pieces)?.boards ?? []) model.set(b.name, (model.get(b.name) ?? 0) + 1);
+    // Make's parts, named as the cutting list names them (a styled front is `Door, Shaker 65/6`): one rule read the same way on both sides.
+    for (const part of makePlacedPiece(p, pieces)?.parts ?? []) model.set(part.name, (model.get(part.name) ?? 0) + part.boards.length);
     for (const [part, boards] of model) {
       const count = listed.get(key(p.mark, part)) ?? 0;
       if (count !== boards) out.push({ id: 'list:' + p.mark + ':' + part, severity: 'critical', area: 'export', marks: [p.mark],
