@@ -1,8 +1,10 @@
-import { checkField, type CodeFieldDescriptor, type TextFieldDescriptor, type CollectionLookup, type FieldProblem } from '../construction/field-descriptors';
+import {
+  checkField, type CodeFieldDescriptor, type TextFieldDescriptor, type CollectionLookup, type FieldDescriptor, type FieldProblem,
+} from '../construction/field-descriptors';
 import { FURNITURE, type FurnitureModule } from '../furniture/furniture';
 import type { FurnitureKind } from '../furniture/furniture-module';
 import type { EditorDesign } from '../wardrobe/editor-design';
-import { platformEntries, type Collection, type CollectionEntry } from './collection-registry';
+import { platformEntries, type Collection, type CollectionEntry, type OwnItemDefinition, type OwnItemExpansion } from './collection-registry';
 import { resolveAssetRef } from './resolve-asset';
 
 /**
@@ -104,12 +106,44 @@ export interface CheckOwnItemOptions {
   readonly assets?: string | 'defer' | undefined;
 }
 
+/** One item an own entry gave: its full id, the built item, the values it was built from and where it is reported. */
+export interface CheckedOwnItem<T> {
+  readonly id: string;
+  readonly item: T;
+  readonly values: Readonly<Record<string, unknown>>;
+  /** `own[0]`, or the part's path (`own[0].<list>[2]`) for one of several items an entry gives. */
+  readonly path: string;
+}
+
 export type OwnItemCheckResult<T> =
-  | { readonly ok: true; readonly id: string; readonly item: T }
+  | { readonly ok: true; readonly items: readonly CheckedOwnItem<T>[] }
   | { readonly ok: false; readonly problems: readonly FieldProblem[] };
 
+const prefixed = (at: string, problems: readonly FieldProblem[]) =>
+  problems.map(p => ({ path: p.path ? `${at}.${p.path}` : at, message: p.message }));
+
+/** The parts an entry gives: the collection's own expansion, else the entry itself. */
+function partsOf(definition: OwnItemDefinition<unknown>, record: Readonly<Record<string, unknown>>): OwnItemExpansion {
+  if (!definition.expand) return { ok: true, parts: [{ id: record['id'], values: record }] };
+  try {
+    return definition.expand(record);
+  } catch (error) {
+    return { ok: false, problems: [{ path: '', message: error instanceof Error ? error.message : 'could not be read' }] };
+  }
+}
+
+/** The ids an own entry asks for, before the business prefix, even when it fails its checks: its parts' where they can be read. */
+export function requestedOwnIds(collection: Collection<unknown>, values: unknown): readonly string[] {
+  if (values === null || typeof values !== 'object' || Array.isArray(values)) return [];
+  const record = values as Readonly<Record<string, unknown>>;
+  const expanded = collection.ownItem ? partsOf(collection.ownItem, record) : { ok: false as const, problems: [] };
+  const ids = expanded.ok ? expanded.parts.map(part => part.id) : [record['id']];
+  return ids.filter((id): id is string => typeof id === 'string');
+}
+
 /**
- * Checks one own item's fields, builds it through `ownItem.build` and runs `ownItem.check`. Shared by the profile
+ * Checks one own entry's fields, expands it into its parts (`ownItem.expand`; one part where there is none), then
+ * checks each part's id and values, builds it through `ownItem.build` and runs `ownItem.check`. Shared by the profile
  * shape check (`checkCollectionShape`) and `resolveCollection` so own-item validation lives in one place.
  */
 export function checkOwnItem<T>(
@@ -124,20 +158,50 @@ export function checkOwnItem<T>(
     return { ok: false, problems: [{ path: at, message: 'must be an object of values' }] };
   }
   const record = values as Readonly<Record<string, unknown>>;
-  const fieldKeys = new Set(definition.fields.map(f => f.key));
-  const problems: FieldProblem[] = [];
-  problems.push(...checkField(OWN_ID_FIELD, record['id'], options.lookup, `${at}.id`));
-  for (const key of Object.keys(record)) if (key !== 'id' && !fieldKeys.has(key)) problems.push({ path: `${at}.${key}`, message: 'is not a field of this item' });
-  for (const field of definition.fields) problems.push(...checkField(field, record[field.key], options.lookup, `${at}.${field.key}`));
+  const problems = checkValues(definition.fields, record, options.lookup, at);
   if (problems.length > 0) return { ok: false, problems };
 
-  const full = ownItemId(options.business, record['id'] as string);
+  const expanded = partsOf(definition as OwnItemDefinition<unknown>, record);
+  if (expanded.ok === false) return { ok: false, problems: prefixed(at, expanded.problems) };
+  const items: CheckedOwnItem<T>[] = [];
+  const seen = new Map<unknown, string>();
+  for (const part of expanded.parts) {
+    const partAt = part.path ? `${at}.${part.path}` : at;
+    // Each part is checked like a separate entry: its own id, and the item fields it holds (an entry's lists stay the entry's).
+    const found = checkValues(definition.fields.filter(field => field.kind !== 'list'), { ...part.values, id: part.id }, options.lookup, partAt);
+    const earlier = seen.get(part.id);
+    if (earlier !== undefined) found.push({ path: `${partAt}.id`, message: `is already used by ${earlier}` });
+    else seen.set(part.id, partAt);
+    if (found.length > 0) { problems.push(...found); continue; }
+    const built = buildPart(collection, definition, part.values, ownItemId(options.business, part.id as string), partAt, options.assets);
+    if (built.ok === false) problems.push(...built.problems);
+    else items.push({ id: built.id, item: built.item, values: part.values, path: partAt });
+  }
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, items };
+}
+
+/** An entry's or a part's id, its keys (fields only) and every field's value. */
+function checkValues(fields: readonly FieldDescriptor[], record: Readonly<Record<string, unknown>>, lookup: CollectionLookup, at: string): FieldProblem[] {
+  const fieldKeys = new Set(fields.map(f => f.key));
+  const problems: FieldProblem[] = [];
+  problems.push(...checkField(OWN_ID_FIELD, record['id'], lookup, `${at}.id`));
+  for (const key of Object.keys(record)) if (key !== 'id' && !fieldKeys.has(key)) problems.push({ path: `${at}.${key}`, message: 'is not a field of this item' });
+  for (const field of fields) problems.push(...checkField(field, record[field.key], lookup, `${at}.${field.key}`));
+  return problems;
+}
+
+type BuiltPart<T> = { readonly ok: true; readonly id: string; readonly item: T } | { readonly ok: false; readonly problems: readonly FieldProblem[] };
+
+function buildPart<T>(
+  collection: Collection<T>, definition: OwnItemDefinition<T>, record: Readonly<Record<string, unknown>>,
+  full: string, at: string, assets: CheckOwnItemOptions['assets'],
+): BuiltPart<T> {
   const missingAssets: FieldProblem[] = [];
   const context = {
     asset(ref: string): string {
-      if (options.assets === 'defer') return ref;
+      if (assets === 'defer') return ref;
       const field = definition.fields.find(f => f.kind === 'asset' && record[f.key] === ref);
-      const resolved = resolveAssetRef(ref, options.assets, field ? `${at}.${field.key}` : at);
+      const resolved = resolveAssetRef(ref, assets, field ? `${at}.${field.key}` : at);
       if (resolved.ok === false) {
         missingAssets.push(resolved.problem);
         return '';
@@ -154,9 +218,7 @@ export function checkOwnItem<T>(
       return { ok: false, problems: [{ path: at, message: 'the item was not built with the id it was given' }] };
     }
     const found = definition.check?.(item) ?? [];
-    if (found.length > 0) {
-      return { ok: false, problems: found.map(p => ({ path: p.path ? `${at}.${p.path}` : at, message: p.message })) };
-    }
+    if (found.length > 0) return { ok: false, problems: prefixed(at, found) };
     return { ok: true, id: full, item };
   } catch (error) {
     return { ok: false, problems: [{ path: at, message: error instanceof Error ? error.message : 'could not be built' }] };
@@ -176,25 +238,26 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
   const ownRequested = choice.own ?? [];
   if (ownRequested.length > 0 && !collection.ownItem) add('own', 'this collection takes no items of its own');
   else if (collection.ownItem) {
-    const seen = new Map<string, number>();
+    // Every id an entry gives, from the first entry that gave it: an id given twice is refused wherever it comes from.
+    const seen = new Map<string, string>();
     ownRequested.forEach((values, index) => {
-      const at = `own[${index}]`, before = problems.length;
-      if (values !== null && typeof values === 'object' && !Array.isArray(values)) {
-        const id = values['id'];
-        if (typeof id === 'string' && checkField(OWN_ID_FIELD, id, lookup, `${at}.id`).length === 0) {
-          const earlier = seen.get(id);
-          if (earlier !== undefined) add(`${at}.id`, `is already used by own[${earlier}]`);
-          else seen.set(id, index);
-        }
-      }
+      const at = `own[${index}]`;
       const checked = checkOwnItem(collection, values, { business: options.business, lookup, path: at, assets: options.assets });
-      if (checked.ok === false) {
-        problems.push(...checked.problems);
-        return;
+      // An entry that fails still claims the ids it asks for, so a later entry repeating one is told.
+      const ids = checked.ok ? checked.items.map(item => ({ id: item.id, at: item.path }))
+        : [...new Set(requestedOwnIds(collection, values))].filter(id => checkField(OWN_ID_FIELD, id, lookup).length === 0)
+          .map(id => ({ id: ownItemId(options.business, id), at }));
+      let repeated = false;
+      for (const { id, at: itemAt } of ids) {
+        const earlier = seen.get(id);
+        if (earlier !== undefined) { add(`${itemAt}.id`, `is already used by ${earlier}`); repeated = true; }
+        else seen.set(id, itemAt);
       }
-      if (problems.length === before) {
-        own.push(freezeEntry({ id: checked.id, label: collection.labelOf(checked.item), picture: collection.pictureOf?.(checked.item),
-          layer: 'own', item: Object.freeze(checked.item), values: ownValues(collection, values as Readonly<Record<string, unknown>>) }));
+      if (checked.ok === false) { problems.push(...checked.problems); return; }
+      if (repeated) return;
+      for (const { id, item, values: written } of checked.items) {
+        own.push(freezeEntry({ id, label: collection.labelOf(item), picture: collection.pictureOf?.(item),
+          layer: 'own', item: Object.freeze(item), values: ownValues(collection, written) }));
       }
     });
   }
