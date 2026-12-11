@@ -3,7 +3,8 @@
 // own material texture & handle picture, no Supabase/analytics requests, no Price tab or Make estimate card,
 // browser draft persistence across reload, and the Size fields offering joinery's limits (B76).
 // Starts its own Vite dev server (scripts/vite-dev-server.mjs: no file watching) on BUSINESS_TEST_PORT, else 4173;
-// a busy port fails. SHOTS=<dir> saves screenshots.
+// a busy port fails. SHOTS=<dir> saves screenshots. BUSINESSES=minimal,joinery runs only those hosts' checks (closed, unknown,
+// joinery, kitchen-studio, minimal); unset, all.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -13,6 +14,8 @@ const { selectFurniture } = require('./lib/select-furniture.cjs');
 const port = Number(process.env.BUSINESS_TEST_PORT || '4173');
 const shots = process.env.SHOTS;
 const T = { timeout: 60000 };
+const only = (process.env.BUSINESSES || '').split(',').map(name => name.trim()).filter(Boolean);
+const runs = name => !only.length || only.includes(name);
 
 if (shots) fs.mkdirSync(shots, { recursive: true });
 
@@ -23,7 +26,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
   try {
     browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
     // 1. Suspended business: closed.localhost -> 503 with its name and no FurniDraw branding
-    {
+    if (runs('closed')) {
       const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
       const page = await context.newPage();
       const response = await page.goto(`http://closed.localhost:${port}/`, { waitUntil: 'domcontentloaded' });
@@ -35,7 +38,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
     }
 
     // 2. Unknown host: unknown.localhost -> 404
-    {
+    if (runs('unknown')) {
       const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
       const page = await context.newPage();
       const response = await page.goto(`http://unknown.localhost:${port}/`, { waitUntil: 'domcontentloaded' });
@@ -45,7 +48,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
 
     // 3. Joinery (Atelier du Bois): branding, mm + French, own oak texture, own handle picture,
     //    no Supabase/analytics, no Price tab, browser draft survives reload.
-    {
+    if (runs('joinery')) {
       const context = await browser.newContext({ viewport: { width: 1365, height: 844 }, reducedMotion: 'reduce' });
       const page = await context.newPage();
       page.setDefaultTimeout(20000);
@@ -205,7 +208,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
     }
 
     // 4. Kitchen Studio: letter SVG icon, #b45309 accent, hidden support item
-    {
+    if (runs('kitchen-studio')) {
       const context = await browser.newContext({ viewport: { width: 1365, height: 844 }, reducedMotion: 'reduce' });
       const page = await context.newPage();
       page.setDefaultTimeout(20000);
@@ -232,8 +235,9 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
       await context.close();
     }
 
-    // 5. Minimal Dressing: Make is ON for clients, verify Make's estimate card is ABSENT
-    {
+    // 5. Minimal Dressing (B81): the session starts in the walk-in with one piece; a dressing unit from the Dressings tile;
+    //    Make is ON for clients, verify Make's estimate card is ABSENT
+    if (runs('minimal')) {
       const context = await browser.newContext({ viewport: { width: 1365, height: 844 }, reducedMotion: 'reduce' });
       const page = await context.newPage();
       page.setDefaultTimeout(20000);
@@ -243,13 +247,22 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
       const response = await page.goto(`http://minimal.localhost:${port}/`, { waitUntil: 'domcontentloaded' });
       assert.equal(response.status(), 200);
       await page.waitForFunction(() => Boolean(window.__furnidrawEditor), null, T);
+      const room = () => page.evaluate(() => {
+        const scene = window.__furnidrawEditor.scene();
+        return { template: scene.studio?.template, pieces: scene.wardrobes.map(w => w.state.piecePreset ?? null) };
+      });
+      assert.deepEqual(await room(), { template: 'walk-in', pieces: [null] }, 'minimal starts in the walk-in with one piece');
       await page.locator('[data-editor-id="add-furniture-btn"]').first().click(T);
       await page.locator('[data-editor-id="pop2"].show').waitFor(T);
-      const minWardrobeCat = page.locator('[data-fc-category="wardrobe"]').first();
-      await minWardrobeCat.waitFor(T);
-      await minWardrobeCat.click(T);
-      await page.locator('[data-add-shape="regular"]:visible').first().click(T);
+      const dressings = page.locator('[data-fc-category="dressings"]').first();
+      await dressings.waitFor(T);
+      assert.equal(await page.locator('[data-fc-category="wardrobe"]').count(), 0, 'dressings only: no Wardrobes tile');
+      await dressings.click(T);
+      await page.locator('[data-add-piece="dressing-hanging"]:visible').first().click(T);
+      await page.waitForFunction(() => window.__furnidrawEditor.scene().wardrobes.length === 2, null, T);
+      assert.deepEqual(await room(), { template: 'walk-in', pieces: [null, 'dressing-hanging'] }, 'the hanging unit is a second piece in the room');
       await page.waitForTimeout(500);
+      if (shots) await page.screenshot({ path: path.join(shots, 'minimal-0-walk-in.png') });
       // Open Make from toolbar/more menu, then open Parts panel
       const makeBtn = page.locator('[data-action="make"]').first();
       if (await makeBtn.isVisible().catch(() => false)) {
@@ -266,7 +279,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
       await context.close();
     }
 
-    console.log('Business studio Playwright checks passed (joinery, kitchen-studio, minimal, closed, unknown).');
+    console.log(`Business studio Playwright checks passed (${only.length ? only.join(', ') : 'joinery, kitchen-studio, minimal, closed, unknown'}).`);
   } finally {
     await browser?.close();
     await dev.close();
