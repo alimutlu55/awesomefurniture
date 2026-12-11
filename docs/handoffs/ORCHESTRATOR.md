@@ -573,5 +573,9 @@ the owner in one line.
   products (`ownProductVariant`; runners in B30); a piece saves its choice in `construction.hardware` (`pieceVariant`);
   `pieceHardwareLimits` is one step over `VARIANTS_IN_USE`; one `offeredFittings` rule drops a fitting whose hardware is
   not offered, read by `furnitureOffer` and the catalog checks. Make and the hardware list name own products.
-- **Next, in the Order of work:** B28, B32, B66, B38.
+- **B28 handoff written** (2026-12-11): a `base` family with `plinth` (frame) and `legs`; the kit gains `builds`,
+  `Method.appliesTo` and `Method.parts` (`METHOD_PARTS`, the domain twin of `METHOD_MODELS`); `methodHardware` and
+  `methodLimits` wired once; `ParameterDefinition.off` (0: no plinth); the frame's lowest is 5 cm (measured 4.8);
+  `joinery` wardrobes on Sockel 120 legs. Size now L. The own leg's height range is split out as **B85** (S, after B28).
+- **Next, in the Order of work:** B28, B85, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

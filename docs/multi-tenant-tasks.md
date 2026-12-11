@@ -332,7 +332,8 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B26 | Method registry kit | 4 Construction methods | B06 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B58 | Joint and back methods: domain | 4 | B26 | L | Conditional (after the call) |
 | B27 | Joint methods: editor and 3D | 4 | B58 | M | Conditional (after the call) |
-| B28 | Base methods: plinth, legs | 4 | B11, B26, B48 | M | — |
+| B28 | Base methods: plinth, legs | 4 | B11, B26, B48 | L | Handoff ready |
+| B85 | Own legs' height range | 4 | B28 | S | — |
 | B29 | Edge banding | 4 | B19, B27 | M | Conditional (after the call) |
 | B30 | Drawer systems | 4 | B21, B27 | L | Conditional (after the call) |
 | B31 | Carcass layout and drilling line | 4 | B27 | M | Conditional (after the call) |
@@ -360,7 +361,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 
 **Milestones.**
 - **First customer** (current, decided by the owner for the First customer milestone, 2026-12-10): B00, B17, B56, B24, B23, B65, B64, B67, B68, B69, B76, B77, B70, B78, B79, B63,
-  B71, B47, B33, B80, B81, B20, B48, B26, B28, B32, B66, B37, B38, then the pilot with the customer. See "First customer" at the top.
+  B71, B47, B33, B80, B81, B20, B48, B26, B28, B85, B32, B66, B37, B38, then the pilot with the customer. See "First customer" at the top.
 - **M1 Frameworks** (B01–B07, B45): foundation for later tasks. B07 narrows the public editor's thickness ranges.
 - **M2 Pilot** (M1 + B18, B19, B21, B35): a real business's studio, from a profile file, on a preview address,
   with its materials and hardware. Show it to the businesses from B00 before the long refactor in Part 2 is finished.
@@ -375,7 +376,7 @@ through, pointing at the task that now holds it.
 loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, step 2b); while one task is in progress,
 only a task paired with it below may start beside it.
 1. **First customer:** B00 (human-led: the owner's call and intake) and B17 (in progress), then
-   B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B76 → B77 → B63 → B71 → B72 → B73 → B74 → B75 → B70 → B78 → B79 → B47 → B33 → B80 → B81 → B84 → B20 → B82 → B83 → B48 → B26 → B28 → B32 → B66 →
+   B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B76 → B77 → B63 → B71 → B72 → B73 → B74 → B75 → B70 → B78 → B79 → B47 → B33 → B80 → B81 → B84 → B20 → B82 → B83 → B48 → B26 → B28 → B85 → B32 → B66 →
    B37 → B38. Then the pilot with the customer. (B20 split into B20, B82, B83 and B84; B84 runs beside B81; decided by
    the orchestrator, 2026-12-11.) (B70 after B63 and B71, so it catches their callers and B71's codec
    change lands first; decided by the orchestrator, 2026-12-10.)
@@ -3524,7 +3525,10 @@ own parameters apply only with it (`gateByMethods` in `parameters.ts`). `METHOD_
 
 **Size** L · **Depends on** B26 · **Conditional (after the call)** (decided by the owner for the First customer milestone, 2026-12-10)
 
-**Do.** (Moved from B26.) Today `'confirmat' | 'cam' | 'dowel'` is branched in about ten files.
+**Do.** (Moved from B26.) Today `'confirmat' | 'cam' | 'dowel'` is branched in about ten files. Since B28 a method can
+name a builder in `METHOD_PARTS` (`make/method-parts.ts`: where the sides start, the boards, the Make fittings), say
+which kinds it applies to (`Method.appliesTo`) and its family whether a piece builds it (`builds`); the joint and back
+methods use the same fields (added by the orchestrator, 2026-12-11).
 - `joint` family: one entry per joint method with its hardware, hole pattern per joint, fixing and verify rules, bore
   spacing, assembly steps and their wording keys, 3D model key, and whether it needs drilling or grooving by machine.
   Move the per-method branches out of `make-joints.ts`, `make-fixing.ts`, `make-verify.ts`, `bore-clearance.ts`,
@@ -3553,7 +3557,9 @@ own parameters apply only with it (`gateByMethods` in `parameters.ts`). `METHOD_
 
 **Do.** Move the remaining branches in `viewport/hardware.ts`, `viewport/hardware-models.ts`, `make/make-play-3d.ts`
 and `make/assembly-plan-text.ts` to the entries. Make's joint and back choices offer the business's allowed methods;
-new pieces are stamped with its defaults (D3). Add the method rows to `CLAUDE.md`.
+new pieces are stamped with its defaults (D3). Add the method rows to `CLAUDE.md`. Since B28 the editor has no per-piece
+base picker (a business sets the base per kind): the editor's method choices here cover every family, the base
+included (added by the orchestrator, 2026-12-11).
 
 **Acceptance criteria.**
 - [ ] No method comparisons remain in `src/`.
@@ -3564,7 +3570,22 @@ new pieces are stamped with its defaults (D3). Add the method rows to `CLAUDE.md
 
 ### B28 Base methods: plinth, legs
 
-**Size** M · **Depends on** B11, B26, B48 (not B27 (decided by the owner for the First customer milestone, 2026-12-10))
+**Size** L (was M: the kit's three new fields and the parts builders are in it, decided by the orchestrator, 2026-12-11) ·
+**Depends on** B11, B26, B48 (not B27 (decided by the owner for the First customer milestone, 2026-12-10)) ·
+**Handoff** [B28-base-methods.md](handoffs/B28-base-methods.md)
+
+**Handoff decisions** (decided by the orchestrator, 2026-12-11): a `base` family (`base-methods.ts`) with `plinth` (the
+frame, wardrobes' default, not offered for kitchen units) and `legs` (kitchen units' default; adjustable legs with a
+clip-on plinth board on any piece). One `plinthHeight` for both (D10); `plinthSetback` becomes the legs method's
+parameter. The kit gains `MethodFamily.builds(design)`, `Method.appliesTo(module)` and `Method.parts`, a key into
+`METHOD_PARTS` (`make/method-parts.ts`, the domain twin of `METHOD_MODELS`: where the sides start, the boards, the Make
+fittings), so `cabinet-boards.ts`, `make-hardware.ts` and the viewport call the piece's methods and never branch on the
+kind. `methodHardware` and `methodLimits` are wired once for every family (`pieceHardwareLimits`, `rangeForParameter`),
+with a generic `ParameterDefinition.off` (0: no plinth) that limits never refuse. The frame's lowest is 5 cm (measured: it
+builds from 4.8 cm in every joint system, back and board). A profile default a business's base cannot build is refused
+(`parameterDefaultsBuildOnMethods`). `joinery` puts its wardrobes on its Sockel 120 legs. Known gaps: no per-piece base
+picker in the editor; no leg spacing rule; a kitchen run's clips stay out of a unit's Make; a field cannot show `off`
+beside a range (B42); an own leg's height range is B85.
 
 **Condition.** Legs and the plinth are drawn through the method entry's 3D model key (B26) with no new branch in the
 viewport, so B27 does not redo this work.
@@ -3582,6 +3603,25 @@ clips, the drawings show them, the 3D draws them. Since B48 the leg a piece uses
 - [ ] Public app unchanged (plinth stays the default).
 
 **Verify.** `buildability.test.ts`, `kitchen.test.ts`, `make.test.ts`.
+
+### B85 Own legs' height range
+
+**Size** S · **Depends on** B28 (split from B28 by the orchestrator, 2026-12-11: the leg's adjustment range limits a
+setting through hardware, a second kind of hardware limit beside board thickness)
+
+**Do.** An own leg (the `legs` collection, B48) may give its height range, `heightMinMm` and `heightMaxMm` (its adjustment
+range), as own-product fields of the leg entry only. On a piece that stands on legs (B28) and uses that leg
+(`pieceVariant(design, LEG_ENTRY)`), `plinthHeight` is limited to that range, named by the leg, in the same
+`rangeForParameter` step as B28's method limits (`off`, 0, stays allowed). The platform leg declares none, so the public
+app keeps its range. The kitchen plinth field, the kitchen command and B28's profile check follow with no change of
+their own.
+
+**Acceptance criteria.**
+- [ ] `joinery`'s Sockel 120 given 100–150 mm: a joinery kitchen unit refuses 9 cm ("cannot be built with Sockel 120"),
+      its plinth field offers 10–15 cm, and a joinery profile default of 16 cm for wardrobes is refused.
+- [ ] An own leg with no range, and the platform leg, change nothing; the public app is unchanged.
+
+**Verify.** `parameter-plinth*.test.ts`, `business-hardware-types.test.ts`, the joinery tests.
 
 ### B29 Edge banding
 
