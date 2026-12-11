@@ -20,7 +20,8 @@ import { hardwareDisplay } from '../../src/presentation/make/make-panel-tabs';
 import { alone } from './rule-fixtures';
 
 /** B48 with joinery installed (own file: it installs a catalog for the whole process): its own leg, Sockel 120 (18–22 mm
- * boards), is the kitchen's default; a wardrobe keeps the platform leg, which stays offered. */
+ * boards), is the kitchen's default and, since B28 puts joinery's wardrobes on legs, the wardrobe's; the platform leg stays
+ * offered. */
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 installCatalog({ business: 'joinery', profile, assets: '/businesses/joinery/' });
 const catalog = catalogPort(activeCatalog());
@@ -72,10 +73,11 @@ test('joinery · the choice saves and reloads', () => {
   assert.equal(reloaded.wardrobes[0]!.state.construction?.hardware?.leg, 'b:joinery:sockel-120');
 });
 
-test('joinery · a wardrobe keeps the platform leg and saves no hardware choice', () => {
+test('joinery · a wardrobe stands on Sockel 120 legs (B28: joinery puts its wardrobes on legs)', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const wardrobe = createSceneCommands(() => scene, { catalog }).addCabinet();
   assert.ok(wardrobe);
-  assert.equal(wardrobe.state.construction?.hardware, undefined);
-  assert.equal(pieceVariant(wardrobe.state, LEG_ENTRY).key, 'adjustable-leg');
+  assert.deepEqual(wardrobe.state.construction?.hardware, { leg: 'b:joinery:sockel-120' });
+  assert.deepEqual(wardrobe.state.construction?.methods, { base: 'legs' });
+  assert.equal(pieceVariant(wardrobe.state, LEG_ENTRY).name, 'Sockel 120');
 });

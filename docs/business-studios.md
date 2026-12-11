@@ -875,9 +875,11 @@ Each feature resolves under `profile.features["<key>"]: { clients, staff }` (def
 
 A method family is one choice about how a piece is built (on a plinth or on legs; how the carcass is joined), and each
 way of making it is one method entry (`src/domain/construction/method-registry.ts`, the platform's list in
-`methods.ts`; [adding-a-construction-method.md](adding-a-construction-method.md)). B26 built the kit; the platform
-registers no family yet, so the public app stamps, saves, draws and gates nothing. B28 adds the base family, B58 the
-joints and backs.
+`methods.ts`; [adding-a-construction-method.md](adding-a-construction-method.md)). B26 built the kit; B28 added the
+platform's first family, `base` (`construction/base-methods.ts`): `plinth` (a plinth frame, wardrobes' and storage
+pieces' default, not offered for kitchen units, whose run's plinth board is the kitchen's) and `legs` (adjustable legs
+with a clip-on plinth board, kitchen units' default, on any piece). The public app stamps and saves no method: every
+piece reads its kind's default. B58 adds the joints and backs.
 
 A business chooses under `profile.methods["<family>"]: { allow?, defaults? }`:
 
@@ -894,15 +896,26 @@ A business chooses under `profile.methods["<family>"]: { allow?, defaults? }`:
 unknown method (`methods.<family>.allow[<i>]` or `.defaults.<kind>`), a default for a kind the family does not apply to
 or that `allow` leaves out, and an `allow` that drops the family's default for a kind it applies to without the
 business's own default for that kind (`methods.<family>.defaults.<kind>`: "the platform default … is not allowed; choose
-one", the rule collection slots follow). `resolveMethods` gives `offered(family)`, `defaultFor(family, kind)` and
+one", the rule collection slots follow), and a default whose method does not apply to the kind
+(`methods.base.defaults.kitchen`: "plinth does not apply to Cabinets"). `resolveMethods` gives `offered(family)`, `defaultFor(family, kind)` and
 `hasBusinessDefault(family, kind)`; the port gives `offeredMethods(family)` and `defaultMethod(family, kind)`.
 
 The stamp writes a family's method only where the business set the default for the piece's kind (`stampMethods`),
 after the collection slots and before the parameters, so a method's own parameters, which apply only while it is the
 piece's (`gateByMethods`), are stamped after it. A piece saves its methods as `construction.methods`; domain code reads
 them with `pieceMethods(design)`. A saved method the registry no longer knows is dropped by the codec and the piece kept.
-The method's hardware and limits are declared and exposed (`methodHardware`, `methodLimits`); B28 wires them into the
-hardware lists and limit checks.
+
+What a method builds reaches every consumer through the kit (B28): its boards and Make fittings through its `parts`
+builder (`METHOD_PARTS`, `make/method-parts.ts`), its hardware through `methodHardware` (the piece's hardware limits,
+Make's buy list), its 3D model through `METHOD_MODELS`, and its limits through `rangeForParameter`, which narrows a
+piece's range by them and names the method (`Plinth frame`). A parameter's `off` (`plinthHeight`: 0, no plinth) is
+buildable on every piece; whether a business offers it is its own limit's. So on a plinth frame `plinthHeight` takes 0
+and 5–30 cm and refuses 3 cm ("Choose 5–30 cm here: anything else cannot be built with Plinth frame."); on legs it takes
+3 cm. A business default its own default method cannot build is refused by `parameterDefaultsBuildOnMethods`
+(`parameters.plinthHeight.defaults.wardrobe`: "3 cm cannot be built on Plinth frame (5 cm or more; 0 for none)").
+
+There is no per-piece base picker in the editor yet: a business sets the base per kind and the stamp writes it. The
+`joinery` fixture puts its wardrobes on its own Sockel 120 legs (`methods.base.defaults.wardrobe: "legs"`).
 
 ## The studio by address
 

@@ -435,6 +435,7 @@
       ],
       "defaults": {
         "pieces": {
+          "wardrobe": "b:joinery:sockel-120",
           "kitchen": "b:joinery:sockel-120"
         }
       }
@@ -456,6 +457,13 @@
     "ai-images": {
       "clients": false,
       "staff": true
+    }
+  },
+  "methods": {
+    "base": {
+      "defaults": {
+        "wardrobe": "legs"
+      }
     }
   }
 }

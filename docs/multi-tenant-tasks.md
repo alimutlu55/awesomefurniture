@@ -3604,6 +3604,23 @@ clips, the drawings show them, the 3D draws them. Since B48 the leg a piece uses
 
 **Verify.** `buildability.test.ts`, `kitchen.test.ts`, `make.test.ts`.
 
+**As built** (branch `claude/biz-B28-base-methods`): the `base` family (`construction/base-methods.ts`) with `plinth`
+(Plinth frame, `appliesTo: !sharedPlinth`, `plinthHeight` at least `PLINTH_FRAME_MIN_CM` = 5 cm) and `legs` (Adjustable
+legs, `plinthSetback`, `leg` and `plinthClip`). The kit's `MethodFamily.builds`, `Method.appliesTo` and `Method.parts`;
+`METHOD_PARTS` (`make/method-parts.ts`) builds the frame (moved from `cabinet-boards.ts`) and the legs (moved from
+`make-hardware.ts`, then under partitions too, with clips and a piece's own clipped `Plinth board`);
+`FurnitureModule.sharedPlinth`. `methodHardware` joins `pieceHardwareLimits`; `rangeForParameter` narrows by method limits
+(named by label); `ParameterDefinition.off` (0 for `plinthHeight`) is always buildable; `parameterDefaultsBuildOnMethods`
+refuses a business default its methods cannot build. The setback readers moved to `wardrobe/plinth-setback.ts` (they ask
+the method registry; from `plinth-values.ts` that made a load-order cycle through `carcass.ts`). `METHOD_MODELS` draws
+`plinth-frame` and `legs`; `renderCabinetFrame` and the layout renderer lost their kitchen branch, so the 3D view now
+draws a kitchen floor unit's legs. `joinery` puts its wardrobes on Sockel 120 legs. Known gaps: no per-piece base picker in
+the editor; no leg spacing rule (a wide bay stands on legs at its ends only, no load or sag check); a kitchen run's
+plinth clips are not set out in a unit's Make, as its plinth board is not; a field cannot offer `off` beside a range
+(B42); an own leg's height range does not limit the plinth yet (B85); the front legs stand 50 mm in from the front and
+the plinth board's face 60 mm (the leg entry's numbers), so a front leg shows through the board in 3D; a clip-on plinth
+board is fitted in the plinth stage, first, in Make's steps.
+
 ### B85 Own legs' height range
 
 **Size** S · **Depends on** B28 (split from B28 by the orchestrator, 2026-12-11: the leg's adjustment range limits a

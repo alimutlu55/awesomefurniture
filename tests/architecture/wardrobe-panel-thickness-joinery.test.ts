@@ -37,5 +37,6 @@ test('joinery · 19.5 mm is not a whole millimetre: the field\'s own words', () 
   assert.equal(applied, 0);
   assert.equal(said.length, 1);
   assert.match(said[0]!, /^Enter a whole number/);
-  assert.equal(said[0], 'Enter a whole number from 19 to 22 mm');
+  // B28: a joinery wardrobe stands on Sockel 120 legs (18–22 mm boards), which hold the range's upper end with joinery's.
+  assert.equal(said[0], 'Enter a whole number from 19 to 22 mm (Sockel 120)');
 });
