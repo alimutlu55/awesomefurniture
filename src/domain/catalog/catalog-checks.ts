@@ -15,7 +15,7 @@ import type { ResolvedParameter, ResolvedParameters } from './parameters-section
 import { presetStartingSize, presetStorageStartingSize, presetStorageStartingValues } from './starting-values';
 import { applyDefaults, type StampCatalog } from './stamp-defaults';
 import { stampMethods, type ResolvedMethods } from '../construction/methods-section';
-import { methodLimitFor } from '../construction/piece-methods';
+import { methodLimitsFor } from '../construction/piece-methods';
 import { isOff } from '../construction/parameter-limits';
 import { allows, limitEnds, limitText, type ParameterLimit } from '../construction/parameter-limit';
 import { defaultMaterials } from '../materials/configured-materials';
@@ -313,8 +313,8 @@ export const parameterDefaultsBuildOnMethods: CatalogCheck = ({ parameters, meth
     return known.list.flatMap(({ key, parameter }) => {
       const value = known.get(key).defaultFor(module.key);
       if (value === undefined || !parameter.appliesTo(piece) || isOff(parameter, value)) return [];
-      const limit = methodLimitFor(piece, key, registries.methods);
-      if (!limit || allows(rangeOf(limit.limit), value)) return [];
+      const limit = methodLimitsFor(piece, parameter, registries.methods).find(found => !allows(rangeOf(found.limit), value));
+      if (!limit) return [];
       const { min, max } = limitEnds(limit.limit), { unit } = parameter;
       const ends = limit.limit.kind === 'list' ? limitText(limit.limit, unit) : max === Infinity ? `${min} ${unit} or more` : `${min}–${max} ${unit}`;
       const none = parameter.off === undefined ? '' : `; ${parameter.off} for none`;

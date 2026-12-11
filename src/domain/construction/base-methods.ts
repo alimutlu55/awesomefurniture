@@ -32,5 +32,7 @@ export const BASE_METHODS = [
   defineMethod({
     family: 'base', key: 'legs', label: 'Adjustable legs', model3d: 'legs', parts: 'legs',
     parameters: ['plinthSetback'], hardware: ['leg', 'plinthClip'],
+    // B85: the piece's leg winds only between its lowest and highest height; an own leg may give them.
+    hardwareLimits: { plinthHeight: 'leg' },
   }),
 ];

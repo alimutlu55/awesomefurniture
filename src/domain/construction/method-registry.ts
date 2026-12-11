@@ -44,13 +44,18 @@ export interface MethodDefinition<Family extends string = string, Key extends st
   readonly hardware?: readonly string[] | undefined;
   /** Limits the method puts on parameters, by parameter key. */
   readonly limits?: Readonly<Record<string, ParameterLimit>> | undefined;
+  /** B85: the hardware whose height limits a parameter, parameter key → a `HARDWARE` key in `hardware`. While the method
+   * is the piece's and builds, the piece's variant of that hardware limits the parameter to its `heightMm` (in the
+   * parameter's unit), named by the variant; a variant with no height limits nothing. */
+  readonly hardwareLimits?: Readonly<Record<string, string>> | undefined;
 }
 
 export type Method<Family extends string = string, Key extends string = string> = Readonly<Omit<MethodDefinition<Family, Key>,
-  'parameters' | 'hardware' | 'limits'>> & {
+  'parameters' | 'hardware' | 'limits' | 'hardwareLimits'>> & {
   readonly parameters: readonly string[];
   readonly hardware: readonly string[];
   readonly limits: Readonly<Record<string, ParameterLimit>>;
+  readonly hardwareLimits: Readonly<Record<string, string>>;
 };
 
 const KEY_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
@@ -76,11 +81,16 @@ export function defineMethod<const Family extends string, const Key extends stri
   const parameters = [...(definition.parameters ?? [])], hardware = [...(definition.hardware ?? [])];
   if (new Set(parameters).size !== parameters.length) throw new Error(`${name}: a parameter is named twice`);
   if (new Set(hardware).size !== hardware.length) throw new Error(`${name}: a hardware key is named twice`);
+  const hardwareLimits = { ...(definition.hardwareLimits ?? {}) };
+  for (const [parameter, key] of Object.entries(hardwareLimits)) {
+    if (!hardware.includes(key)) throw new Error(`${name}: ${parameter} is limited by ${key}, which is not one of its hardware`);
+  }
   return Object.freeze({
     ...definition,
     parameters: Object.freeze(parameters),
     hardware: Object.freeze(hardware),
     limits: Object.freeze({ ...(definition.limits ?? {}) }),
+    hardwareLimits: Object.freeze(hardwareLimits),
   });
 }
 

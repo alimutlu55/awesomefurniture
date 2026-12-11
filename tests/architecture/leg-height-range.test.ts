@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/domain/construction/method-registry';
+import { METHODS } from '../../src/domain/construction/methods';
+import { rangeForParameter } from '../../src/domain/construction/parameter-limits';
+import { parameter, PARAMETERS } from '../../src/domain/construction/parameters';
+import { methodLimitsFor, withMethod, type VariantOf } from '../../src/domain/construction/piece-methods';
+import { pieceVariant } from '../../src/domain/hardware/piece-variants';
+import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
+import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { parameterDesigns } from '../fixtures/parameter-designs';
 import { HARDWARE, LEG_ENTRY } from '../../src/domain/hardware/hardware-registry';
 import { hardwareCollectionKey } from '../../src/domain/hardware/hardware-collections';
 import type { HardwareVariantSpec } from '../../src/domain/hardware/hardware-types';
@@ -40,4 +50,68 @@ test('only the leg\'s own product has the height fields; the platform leg gives 
   assert.deepEqual(heightFields(LEG_ENTRY.ownVariant?.fields), ['heightMinMm', 'heightMaxMm']);
   for (const entry of HARDWARE.filter(other => other !== LEG_ENTRY)) assert.deepEqual(heightFields(entry.ownVariant?.fields), [], entry.key);
   for (const entry of HARDWARE) for (const variant of entry.variants ?? []) assert.equal(variant.heightMm, undefined, `${entry.key}/${variant.key}`);
+});
+
+/** A piece's leg as a profile would give it: `tall` with 100–150 mm, `plain` with no range; anything else the platform's. */
+const TALL: HardwareVariantSpec = { key: 'b:fixture:tall', name: 'Tall leg', sizeLabel: 'T1', heightMm: { min: 100, max: 150 } };
+const PLAIN: HardwareVariantSpec = { key: 'b:fixture:plain', name: 'Plain leg', sizeLabel: 'P1' };
+const legOf = (variant: HardwareVariantSpec): VariantOf => (design, entry) => entry === LEG_ENTRY ? variant : pieceVariant(design, entry);
+const plinth = parameter('plinthHeight');
+const withPlinth = (design: EditorDesign, cm: number) => ({ ...design, plinthHeight: cm }) as EditorDesign;
+
+test('hardwareLimits names hardware of the method\'s own', () => {
+  assert.throws(() => defineMethod({ family: 'test-base', key: 'feet', label: 'Feet', model3d: 'test-feet', hardwareLimits: { plinthHeight: 'leg' } }),
+    /test-base\/feet: plinthHeight is limited by leg, which is not one of its hardware/);
+  const method = defineMethod({ family: 'test-base', key: 'feet', label: 'Feet', model3d: 'test-feet', hardware: ['leg'], hardwareLimits: { plinthHeight: 'leg' } });
+  assert.deepEqual(method.hardwareLimits, { plinthHeight: 'leg' });
+  assert.deepEqual(defineMethod({ family: 'test-base', key: 'flat', label: 'Flat', model3d: 'test-flat' }).hardwareLimits, {});
+});
+
+test('methodLimitsFor · a test registry: the method\'s own limit, then its hardware\'s height, named by the variant', () => {
+  const registry = methodRegistry([
+    defineMethodFamily({ key: 'test-base', label: 'Test base', appliesTo: module => module.autoDesign, default: 'flat',
+      builds: design => (design.plinthHeight ?? 0) > 0 }),
+  ], [
+    defineMethod({ family: 'test-base', key: 'flat', label: 'Flat', model3d: 'test-flat' }),
+    defineMethod({ family: 'test-base', key: 'raised', label: 'Raised', model3d: 'test-raised', hardware: ['leg'],
+      limits: { plinthHeight: { kind: 'range', min: 8, max: 12, step: .1 } }, hardwareLimits: { plinthHeight: 'leg' } }),
+  ]);
+  const raised = withPlinth(withMethod(createInitialDesign(), 'test-base', 'raised'), 10);
+  assert.deepEqual(methodLimitsFor(raised, plinth, registry, legOf(TALL)), [
+    { limit: { kind: 'range', min: 8, max: 12, step: .1 }, label: 'Raised' },
+    { limit: { kind: 'range', min: 10, max: 15, step: .1 }, label: 'Tall leg' },
+  ]);
+  assert.deepEqual(methodLimitsFor(raised, { key: 'plinthHeight', unit: 'mm' }, registry, legOf(TALL))[1]?.limit,
+    { kind: 'range', min: 100, max: 150, step: 1 }, 'in the parameter\'s unit');
+  assert.deepEqual(methodLimitsFor(raised, plinth, registry, legOf(PLAIN)).map(found => found.label), ['Raised'], 'a leg with no height');
+  assert.deepEqual(methodLimitsFor(raised, plinth, registry).map(found => found.label), ['Raised'], 'the platform leg');
+  assert.deepEqual(methodLimitsFor(withPlinth(raised, 0), plinth, registry, legOf(TALL)).map(found => found.label), ['Raised'],
+    'a family the piece does not build has no leg');
+  assert.deepEqual(methodLimitsFor(withPlinth(createInitialDesign(), 10), plinth, registry, legOf(TALL)), [], 'flat fits no leg');
+  // Each end is named by the entry that set it: 10 by the leg, 12 by the method.
+  assert.deepEqual(rangeForParameter(plinth, raised, undefined, registry, legOf(TALL)),
+    { min: 10, max: 12, limitedBy: { min: 'Tall leg', max: 'Raised' } });
+});
+
+test('the platform · an own leg with a range narrows the plinth on legs and names itself', () => {
+  const unit = createKitchenDesign('base');
+  assert.deepEqual(rangeForParameter(plinth, unit), { min: 0, max: 22 }, 'the platform leg: as before');
+  assert.deepEqual(rangeForParameter(plinth, unit, undefined, METHODS, legOf(TALL)), { min: 10, max: 15, limitedBy: { min: 'Tall leg', max: 'Tall leg' } });
+  const wardrobe = createInitialDesign();
+  assert.deepEqual(rangeForParameter(plinth, wardrobe, undefined, METHODS, legOf(TALL)), { min: 5, max: 30, limitedBy: { min: 'Plinth frame' } },
+    'a wardrobe on a plinth frame stands on no leg');
+  assert.deepEqual(rangeForParameter(plinth, withMethod(wardrobe, 'base', 'legs'), undefined, METHODS, legOf(TALL)),
+    { min: 10, max: 15, limitedBy: { min: 'Tall leg', max: 'Tall leg' } });
+  assert.deepEqual(rangeForParameter(plinth, createKitchenDesign('upper'), undefined, METHODS, legOf(TALL)),
+    rangeForParameter(plinth, createKitchenDesign('upper')), 'a wall unit has no leg');
+});
+
+test('no range, no change · an own leg with no range gives every piece the platform leg\'s range, on its base and on legs', () => {
+  for (const [name, design] of Object.entries(parameterDesigns())) {
+    for (const piece of [design, withMethod(design, 'base', 'legs')]) {
+      for (const entry of PARAMETERS.filter(other => other.appliesTo(piece))) {
+        assert.deepEqual(rangeForParameter(entry, piece, undefined, METHODS, legOf(PLAIN)), rangeForParameter(entry, piece), `${name} ${entry.key}`);
+      }
+    }
+  }
 });

@@ -10,12 +10,13 @@ import type { ParameterDefinition, ParameterDesign, ParameterRange } from './par
 import { fromMillimetres } from './parameter-units';
 import { limitEnds } from './parameter-limit';
 import type { MethodRegistry } from './method-registry';
-import { methodLimitFor } from './piece-methods';
+import { methodLimitsFor, type VariantOf } from './piece-methods';
+import { pieceVariant } from '../hardware/piece-variants';
 import { METHODS } from './methods';
 
 type HardwareLimitInput = HardwareThicknessRecord | HardwareEntry;
 type HardwareFor = (design: ParameterDesign, layout?: PiecefrontsResult) => readonly HardwareLimitInput[];
-/** What a range is worked out from. `key` brings the piece's method limits (B28); a board range asked without one
+/** What a range is worked out from. `key` brings the piece's method limits (B28) and its hardware's heights (B85); a board range asked without one
  * (a stock selection) is limited by the hardware alone. */
 type RangeDefinition = Pick<ParameterDefinition, 'boards' | 'platform' | 'range' | 'unit'> & { readonly key?: string };
 interface ThicknessLimit extends ParameterRange { readonly key: string; readonly sizeLabel?: string }
@@ -72,21 +73,26 @@ export function parameterHardwareLimits(
 }
 
 /**
- * The values a piece can be built with: the platform range, narrowed by the entry's rule, then by the piece's methods
- * (a method's limit on this key: a range's ends, a list's lowest and highest), then by the hardware's board thickness.
- * `limitedBy` names what set an end: a method by its label (`Plinth frame`), hardware by its key.
+ * The values a piece can be built with: the platform range, narrowed by the entry's rule, then by each of the piece's
+ * method limits in turn (`methodLimitsFor`: a method's limit on this key, a range's ends or a list's lowest and highest,
+ * then the height of the hardware a method names, B85), then by the hardware's board thickness. `limitedBy` names what
+ * set an end: a method by its label (`Plinth frame`), a hardware height by its variant's name (`Sockel 120`), board
+ * thickness by the hardware's key. `variantOf` finds the piece's variant of a hardware entry.
  */
 export function rangeForParameter(
   parameter: RangeDefinition, design: ParameterDesign, hardwareFor: HardwareFor = pieceHardwareLimits,
-  methods: MethodRegistry = METHODS,
+  methods: MethodRegistry = METHODS, variantOf: VariantOf = pieceVariant,
 ): LimitedParameterRange {
   const { min, max } = parameter.platform;
   const rule = parameter.range?.(design, { min, max });
-  const ruled = { min: Math.max(min, rule?.min ?? min), max: Math.min(max, rule?.max ?? max) };
-  const method = parameter.key === undefined ? undefined : methodLimitFor(design, parameter.key, methods);
-  const ends = method ? limitEnds(method.limit) : { min: -Infinity, max: Infinity };
-  const byMethod = { min: ends.min > ruled.min ? method?.label : undefined, max: ends.max < ruled.max ? method?.label : undefined };
-  const base = { min: Math.max(ruled.min, ends.min), max: Math.min(ruled.max, ends.max) };
+  const base = { min: Math.max(min, rule?.min ?? min), max: Math.min(max, rule?.max ?? max) };
+  const byMethod: { min?: string; max?: string } = {};
+  const limits = parameter.key === undefined ? [] : methodLimitsFor(design, { key: parameter.key, unit: parameter.unit }, methods, variantOf);
+  for (const { limit: methodLimit, label } of limits) {
+    const ends = limitEnds(methodLimit);
+    if (ends.min > base.min) { base.min = ends.min; byMethod.min = label; }
+    if (ends.max < base.max) { base.max = ends.max; byMethod.max = label; }
+  }
   const limit = parameterHardwareLimits(parameter, design, hardwareFor);
   const low = fromMillimetres(limit.min, parameter.unit), high = fromMillimetres(limit.max, parameter.unit);
   const lower = (low > base.min || low > high ? limit.lower?.key : undefined) ?? byMethod.min;

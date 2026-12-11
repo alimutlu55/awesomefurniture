@@ -1,10 +1,14 @@
 import { furnitureModule } from '../furniture/furniture';
+import { hardware } from '../hardware/hardware-registry';
+import type { HardwareEntry, HardwareVariantSpec } from '../hardware/hardware-types';
+import { pieceVariant, type HardwareChoiceDesign } from '../hardware/piece-variants';
 import type { FurnitureDesign } from '../furniture/furniture-module';
 import { constructionOf, type Construction } from '../make/make-construction';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import type { ParameterLimit } from './parameter-limit';
 import { familyBuilds, familyDefault, type Method, type MethodRegistry } from './method-registry';
 import { METHODS } from './methods';
+import { fromMillimetres, type ParameterUnit } from './parameter-units';
 
 /** What `pieceMethods` reads of a piece: its kind and its saved construction. */
 export type MethodDesign = Pick<FurnitureDesign, 'product'> & { readonly construction?: Partial<Construction> | undefined };
@@ -68,21 +72,47 @@ export function methodDeclares(design: MethodDesign, key: string, registry: Meth
   return Object.entries(pieceMethods(design, registry)).some(([family, method]) => registry.method(family, method).parameters.includes(key));
 }
 
-/** The parameter limits the piece's methods declare, by parameter key (a later family's wins on a shared key).
- * `rangeForParameter` narrows a piece's range by them (`methodLimitFor`). */
+/** The parameter limits the piece's methods declare, by parameter key (a later family's wins on a shared key). */
 export function methodLimits(design: MethodDesign, registry: MethodRegistry = METHODS): Readonly<Record<string, ParameterLimit>> {
   const limits = Object.entries(pieceMethods(design, registry)).map(([family, key]) => registry.method(family, key).limits);
   return Object.freeze(Object.assign({}, ...limits) as Record<string, ParameterLimit>);
 }
 
-/** The limit the piece's methods put on parameter `key`, with the label of the method that puts it (a later family's
- * wins, as in `methodLimits`), or undefined. */
-export function methodLimitFor(design: MethodDesign, key: string, registry: MethodRegistry = METHODS):
-  { readonly limit: ParameterLimit; readonly label: string } | undefined {
-  let found: { limit: ParameterLimit; label: string } | undefined;
-  for (const [family, method] of Object.entries(pieceMethods(design, registry))) {
-    const entry = registry.method(family, method);
-    if (Object.hasOwn(entry.limits, key)) found = { limit: entry.limits[key]!, label: entry.label };
-  }
-  return found;
+/** One limit the piece's methods put on a parameter, and what puts it: a method's label, or the name of the hardware
+ * variant whose height it is. */
+export interface MethodLimit { readonly limit: ParameterLimit; readonly label: string }
+
+/** How a piece's variant of a hardware entry is found: `pieceVariant` (the installed catalog), or a profile's own items
+ * while the profile is checked. */
+export type VariantOf = (design: HardwareChoiceDesign, entry: HardwareEntry) => HardwareVariantSpec;
+
+/**
+ * The limits the piece's methods put on `parameter`, in family order: each method's own `limits[key]`, labelled by the
+ * method, then its `hardwareLimits[key]` (B85), where the piece builds the family and its variant of that hardware
+ * (`variantOf`) gives a `heightMm`, in the parameter's unit and labelled by the variant's name. `rangeForParameter` and
+ * the profile check narrow by each.
+ */
+export function methodLimitsFor(
+  design: EditorDesign, parameter: { readonly key: string; readonly unit: ParameterUnit }, registry: MethodRegistry = METHODS,
+  variantOf: VariantOf = pieceVariant,
+): readonly MethodLimit[] {
+  const { key, unit } = parameter;
+  const built = new Set(builtMethods(design, registry));
+  return Object.entries(pieceMethods(design, registry)).flatMap(([family, method]) => {
+    const entry = registry.method(family, method), found: MethodLimit[] = [];
+    if (Object.hasOwn(entry.limits, key)) found.push({ limit: entry.limits[key]!, label: entry.label });
+    const hardwareKey = built.has(entry) && Object.hasOwn(entry.hardwareLimits, key) ? entry.hardwareLimits[key]! : undefined;
+    const variant = hardwareKey === undefined ? undefined : variantOf(design, hardwareEntry(hardwareKey));
+    if (variant?.heightMm) {
+      const { min, max } = variant.heightMm;
+      found.push({ limit: { kind: 'range', min: fromMillimetres(min, unit), max: fromMillimetres(max, unit), step: fromMillimetres(1, unit) }, label: variant.name });
+    }
+    return found;
+  });
+}
+
+function hardwareEntry(key: string): HardwareEntry {
+  const entry = hardware(key);
+  if (!entry) throw new Error(`Unknown hardware entry "${key}"`);
+  return entry;
 }
