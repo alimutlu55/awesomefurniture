@@ -5,7 +5,7 @@ import type { BusinessProfile } from '../../src/domain/catalog/business-profile'
 import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-items';
 import { frontsProblems } from '../../src/domain/wardrobe/front-styles';
 import { businessProfileSchema } from '../../src/infrastructure/serialization/business-profile-codec';
-import { frontsSchema, frontsSchemaFor } from '../../src/infrastructure/serialization/fronts-schema';
+import { frontsSchemaFor } from '../../src/infrastructure/serialization/fronts-schema';
 
 /**
  * Own hinges and own handles validation (B21): profile shape checks and `resolveCatalog` refusals.
@@ -137,8 +137,8 @@ test('fronts.hinges refuses a hinge whose role does not match its rule in both f
   assert.ok(problems.some(p => /glass.*standard.*role "standard", not "glass"/.test(p)));
   assert.ok(problems.some(p => /standard.*glass.*role "glass", not "standard"/.test(p)));
 
-  const parsed = frontsSchema.safeParse(mismatched);
-  assert.equal(parsed.success, false, 'frontsSchema must refuse mismatched hinge roles');
+  const parsed = frontsSchemaFor(platformKnownItems()).safeParse(mismatched);
+  assert.equal(parsed.success, false, 'the platform\'s fronts schema must refuse mismatched hinge roles');
   if (!parsed.success) {
     assert.ok(parsed.error.issues.some(i => i.path.join('.') === 'hinges.glass' && /role "standard", not "glass"/.test(i.message)));
     assert.ok(parsed.error.issues.some(i => i.path.join('.') === 'hinges.standard' && /role "glass", not "standard"/.test(i.message)));

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { platformKnownItems, type KnownItems } from '../../domain/catalog/known-items';
+import type { KnownItems } from '../../domain/catalog/known-items';
 import type { TargetZone } from '../../domain/materials/decor-types';
 import type { AccessoryFinish, ConfiguredMaterialsState } from '../../domain/materials/configured-materials';
 import { sameBoardStock } from '../../domain/materials/material-stocks';
@@ -53,5 +53,3 @@ export function materialsSchemaFor(known: KnownItems): z.ZodType<ConfiguredMater
   cache.set(known, schema);
   return schema;
 }
-
-export const materialsSchema = materialsSchemaFor(platformKnownItems());

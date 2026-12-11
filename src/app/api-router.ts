@@ -7,6 +7,7 @@ import { safeError } from '../infrastructure/http/safe-error';
 import { createAnalyticsRuntime, pruneAnalytics, serverAnalyticsFor, type AnalyticsEnvironment } from '../infrastructure/analytics/analytics-store';
 import { handleAnalytics } from '../infrastructure/analytics/analytics-http';
 import type { RequestBusiness } from '../application/business/business-directory';
+import { knownItems } from '../domain/catalog/known-items';
 import { featureRefusal } from './api-features';
 
 export interface ApiEnvironment extends ImageServiceEnvironment, CreditEnvironment, AccountEnvironment, AnalyticsEnvironment {}
@@ -30,15 +31,17 @@ export async function handleApi(request: Request, env: ApiEnvironment, { busines
   if (url.pathname.startsWith('/api/account/')) return handleAccount(request, createAccountRuntime(env));
   if (url.pathname === '/api/analytics') return handleAnalytics(request, createAnalyticsRuntime(env, { allowTest }));
   const analytics = serverAnalyticsFor(env, { allowTest });
-  try { return await handleRest(request, env, url, analytics, allowTest); }
+  try { return await handleRest(request, env, url, analytics, allowTest, business); }
   finally { waitUntil?.(analytics.drain()); }
 }
 
-async function handleRest(request: Request, env: ApiEnvironment, url: URL, analytics: ReturnType<typeof serverAnalyticsFor>, allowTest: boolean) {
+async function handleRest(request: Request, env: ApiEnvironment, url: URL, analytics: ReturnType<typeof serverAnalyticsFor>, allowTest: boolean,
+  business: RequestBusiness) {
   const credits = createCreditRuntime(env, url.origin, { allowTest, analytics });
   // An image is always paid for: without a credit runtime the charge refuses before Gemini is called.
   if (url.pathname === '/api/design-images') {
-    return handleDesignImage(request, env, fetch, featureCharge(credits, 'ai-image'), { allowMock: allowTest });
+    // The design is read with the request business's items (B90), never the platform's.
+    return handleDesignImage(request, env, fetch, featureCharge(credits, 'ai-image'), { allowMock: allowTest, known: knownItems(business.catalog) });
   }
   return await handleCredits(request, credits)
     ?? Response.json({ error: { code: 'NOT_FOUND', message: 'Unknown API endpoint.' } }, { status: 404 });

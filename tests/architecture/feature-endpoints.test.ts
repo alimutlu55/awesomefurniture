@@ -10,7 +10,17 @@ import { requestBusiness } from '../../src/infrastructure/business/entry-catalog
 import { createCreditRuntime } from '../../src/infrastructure/credits/credit-environment';
 import { featureForEndpoint } from '../../src/domain/features/feature-registry';
 import { sourceFiles } from '../../scripts/architecture/source.mjs';
-import { FURNIDRAW_BUSINESS } from './furnidraw-business';
+import { FURNIDRAW_BUSINESS, FURNIDRAW_KNOWN, handleFurnidrawImage } from './furnidraw-business';
+import { PLATFORM_OFFER } from './platform-offer';
+import { buildFromSpec } from '../../src/application/spec/build-from-spec';
+import { projectToScene } from '../../src/application/projects/editor-mapper';
+import { imageDesignSpecification } from '../../src/application/projects/image-design-specification';
+import { IMAGE_VIEWS } from '../../src/application/projects/design-image';
+import { knownItems } from '../../src/domain/catalog/known-items';
+import { resolveMaterials } from '../../src/domain/materials/configured-materials';
+import { serializeConfigurationSummary } from '../../src/application/projects/configuration-summary';
+import { handleDesignImage } from '../../src/infrastructure/gemini/design-image-handler';
+import { parseDesignImageRequest } from '../../src/infrastructure/gemini/design-image-contract';
 
 const fixture = (name: string) => readFileSync(resolve('tests/fixtures/businesses', name), 'utf8');
 const fixtureAgreement = (id: string) => (JSON.parse(fixture('directory.json')) as { businesses: { id: string; agreement: string[] }[] })
@@ -154,4 +164,48 @@ test('every route the API answers belongs to exactly one feature or is listed as
       assert.ok(known.has(literal), `${file} names ${literal}, which the route walk does not know`);
     }
   }
+});
+
+test('a business\'s own material, front style and handle reach the image on its host, and are refused on furnidraw.com', async () => {
+  const joineryKnown = knownItems(requestBusiness(entryOf(joinery)).catalog);
+  const built = buildFromSpec({ specVersion: 1, room: { width: 360, depth: 220, height: 260 },
+    wardrobes: [{ against: 1, width: 180, height: 220, depth: 60 }] }, 'project', { offer: PLATFORM_OFFER });
+  assert.ok(built.ok);
+  const platformDesign = imageDesignSpecification(projectToScene(built.project)!);
+  assert.equal(serializeConfigurationSummary(platformDesign, FURNIDRAW_KNOWN), serializeConfigurationSummary(platformDesign),
+    'a platform design\'s prompt text is the same, byte for byte, read with furnidraw\'s catalog');
+  const specification = imageDesignSpecification(projectToScene(built.project)!);
+  const piece = specification.design.furniture[0]!;
+  piece.materials = { ...resolveMaterials(piece), carcassDecorId: 'b:joinery:oak', frontDecorId: 'b:joinery:oak',
+    handleKind: 'b:joinery:oak-bar', handleSize: 160, handleFinish: 'b:joinery:smoked-bronze', linkedDecors: true };
+  piece.fronts = { style: 'b:joinery:shaker-80' };
+  const swatch = 'UklGRhIAAABXRUJQVlA4TAYAAAAvAAAAAAA=';
+  const body = { specification, decorSwatches: [{ decorId: 'b:joinery:oak', mimeType: 'image/webp', data: swatch }],
+    references: IMAGE_VIEWS.map(view => ({ view, mimeType: 'image/jpeg', data: '/9j/2Q==', width: 1024, height: 768,
+      camera: { position: [0, 180, 600], target: [0, 110, 0], fov: 35 } })) };
+  const environment = { GEMINI_API_KEY: 'gemini-test-key', AI_RATE_LIMITER: { async limit() { return { success: true }; } } };
+  const request = () => new Request('https://joinery.studio.test/api/design-images', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://joinery.studio.test' }, body: JSON.stringify(body) });
+
+  let sent: { input: { type: string; text?: string; data?: string }[] } | undefined;
+  const response = await handleDesignImage(request(), environment, async (_url, init) => {
+    sent = JSON.parse(String(init?.body));
+    return Response.json({ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'image', mime_type: 'image/png', data: swatch }] }] });
+  }, undefined, { known: joineryKnown });
+  assert.equal(response.status, 200);
+  const prompt = sent!.input.at(-1)!.text!;
+  assert.match(prompt, /Carcass & Exterior Fronts \(Unified Decor\): Atelier du Bois oiled European oak[^\n]*Atelier du Bois ADB-OAK Oiled/);
+  assert.match(prompt, /Hardware \/ Pulls: smoked bronze \(ADB-SB\) atelier oak bar, 160mm hole centres/);
+  assert.match(prompt, /front style: Shaker 80\/8 — /);
+  const swatchAt = sent!.input.findIndex(part => part.type === 'text' && /swatch for Atelier du Bois ADB-OAK Oiled Atelier Oiled Oak/.test(part.text!));
+  assert.ok(swatchAt > 0, 'the swatch is named as the business\'s own material');
+  assert.equal(sent!.input[swatchAt + 1]!.data, swatch, 'and is followed by the item\'s own swatch image');
+
+  let calls = 0;
+  const refused = await handleFurnidrawImage(request(), environment, async () => { calls++; return Response.json({}); });
+  assert.equal(refused.status, 400, 'the same design is refused with furnidraw\'s catalog');
+  assert.equal(calls, 0);
+  const sentBody = JSON.parse(JSON.stringify(body)) as unknown;
+  assert.equal(parseDesignImageRequest(sentBody, FURNIDRAW_KNOWN), null);
+  assert.ok(parseDesignImageRequest(sentBody, joineryKnown));
 });

@@ -2,6 +2,7 @@ import type { ConfigurationForImage } from './configuration-summary';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { parseLeafKey, type DesignFronts } from '../../domain/wardrobe/front-styles';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 /** Door openings and leaves that carry their own front decor (a mirror leaf among wood ones), by decor id. Bays count
  * from 1 on the left and openings from 1 at the bottom, as the module breakdown counts them. */
@@ -17,11 +18,13 @@ export function leafDecorPlaces(fronts: DesignFronts | undefined): Map<string, s
   return places;
 }
 
-export function selectedDecors(specification: ConfigurationForImage) {
+/** The decors a design selects, with the zones each covers. `known` is a server request's catalog (B90); without it the
+ * installed catalog's (the browser). */
+export function selectedDecors(specification: ConfigurationForImage, known?: KnownItems) {
   const selected = new Map<string, { sku: ReturnType<typeof getDecor>; zones: string[] }>();
   const add = (id: string, zone: string) => {
     let entry = selected.get(id);
-    if (!entry) { entry = { sku: getDecor(id), zones: [] }; selected.set(id, entry); }
+    if (!entry) { entry = { sku: getDecor(id, known), zones: [] }; selected.set(id, entry); }
     entry.zones.push(zone);
   };
   specification.design.furniture.forEach((piece, i) => {
