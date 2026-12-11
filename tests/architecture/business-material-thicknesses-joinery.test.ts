@@ -20,12 +20,13 @@ const resolve = (json: string) => {
 const now = resolve(JSON_TEXT);
 const before = resolve((() => {
   const profile = JSON.parse(JSON_TEXT);
-  profile.collections.materials.own = BEFORE;
+  // The four old oak entries in place of the one; joinery's other own materials (B82's walnut) stay as they are.
+  profile.collections.materials.own = [...BEFORE, ...profile.collections.materials.own.filter((entry: { id: string }) => entry.id !== 'oak')];
   return JSON.stringify(profile);
 })());
 
 test('joinery\'s oak is one own entry with its four thicknesses', () => {
-  const own = JSON.parse(JSON_TEXT).collections.materials.own as Record<string, unknown>[];
+  const own = (JSON.parse(JSON_TEXT).collections.materials.own as Record<string, unknown>[]).filter(entry => entry['code'] === 'ADB-OAK');
   assert.equal(own.length, 1);
   assert.deepEqual((own[0]!['thicknesses'] as { id: string; thicknessMm: number }[]).map(s => [s.id, s.thicknessMm]),
     [['oak', 18], ['oak-19', 19], ['oak-22', 22], ['oak-backing', 8]]);

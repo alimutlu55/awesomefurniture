@@ -96,9 +96,11 @@ for (const fixture of ['joinery', 'kitchen-studio', 'minimal']) {
     for (const entry of COLLECTIONS) {
       const choice = profile.collections?.[entry.key] ?? {};
       // The registry contains different item types. Each resolver gets only its own entry. An own item's choice of
-      // another collection (an own storage preset's category, B63) is looked up among the platform's items.
+      // another collection (an own storage preset's category, B63) is looked up among the platform's items, or the
+      // profile's own items of that collection (an own material's own family, B82).
+      const own = (key: string) => (profile.collections?.[key as never] as { own?: { id: unknown }[] } | undefined)?.own ?? [];
       const result = resolveCollection<unknown>(entry, choice, { business: fixture, assets: `/businesses/${fixture}/`,
-        lookup: (key, id) => platformKnownItems().has(key, id) });
+        lookup: (key, id) => platformKnownItems().has(key, id) || own(key).some(item => `b:${fixture}:${String(item.id)}` === id) });
       if (!result.ok) assert.fail(`${entry.key}: ${JSON.stringify(result.problems)}`);
     }
     assert.equal(serializeBusinessProfile(profile), json);

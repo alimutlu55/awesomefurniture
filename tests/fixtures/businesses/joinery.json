@@ -198,6 +198,25 @@
           "colour": "#b38b5d",
           "texture": "asset:textures/oak.webp",
           "description": "Atelier du Bois oiled European oak veneered birch plywood with vertical grain"
+        },
+        {
+          "id": "walnut",
+          "name": "Atelier Oiled Walnut",
+          "code": "ADB-WAL",
+          "supplier": "Atelier du Bois",
+          "surface": "Oiled",
+          "category": "b:joinery:oiled-wood",
+          "construction": "veneered_mdf",
+          "zones": [
+            "fronts"
+          ],
+          "thicknessMm": 19,
+          "edgeBandMm": 1,
+          "edgeBandMatching": "matching",
+          "edgeBanding": "1mm matching walnut veneer lipping",
+          "grain": "vertical",
+          "colour": "#5e4332",
+          "description": "Atelier du Bois oiled American black walnut veneered MDF fronts with vertical grain"
         }
       ],
       "defaults": {
@@ -213,6 +232,22 @@
       "retired": [
         "kronospan-5981-bs"
       ]
+    },
+    "handle-finishes": {
+      "own": [
+        {
+          "id": "smoked-bronze",
+          "name": "Smoked bronze",
+          "code": "ADB-SB",
+          "colour": "#5b4a3a",
+          "sheen": "satin"
+        }
+      ],
+      "defaults": {
+        "handles": {
+          "wardrobe": "b:joinery:smoked-bronze"
+        }
+      }
     },
     "front-styles": {
       "own": [
@@ -364,6 +399,15 @@
         "laundry": "Buanderie",
         "dressing": "Dressing"
       }
+    },
+    "material-families": {
+      "own": [
+        {
+          "id": "oiled-wood",
+          "name": "Oiled wood",
+          "basedOn": "natural_veneer"
+        }
+      ]
     }
   },
   "features": {
