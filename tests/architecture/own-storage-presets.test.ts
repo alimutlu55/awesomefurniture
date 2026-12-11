@@ -75,7 +75,7 @@ test('own storage presets · the base is a fixed list of the platform presets, r
 
 test('own storage presets · a bad base, category or size is refused by path', () => {
   assert.deepEqual(problemsOf(() => resolveWith([{ ...OAK, basedOn: 'wardrobe' }])),
-    ['collections.piece-presets.own[0].basedOn: must be one of: chest, sideboard, tv-unit, shoe-cabinet']);
+    [`collections.piece-presets.own[0].basedOn: must be one of: ${PIECE_PRESETS.map(p => p.id).join(', ')}`]);
   assert.deepEqual(problemsOf(() => resolveWith([{ ...OAK, category: 'no-such-category' }])),
     ['collections.piece-presets.own[0].category: is not an item of furniture-categories']);
   assert.deepEqual(problemsOf(() => resolveWith([{ ...OAK, widthCm: 700 }])),
