@@ -7,7 +7,7 @@ agree by construction (and `tests/architecture/engine.test.ts` proves the boards
 
 ```mermaid
 flowchart TD
-  Scene["Scene (designInput)"] --> BM["build-model.ts<br/>Make pieces + contents + loads + weight"]
+  Scene["Scene (designInput)"] --> BM["build-model.ts<br/>Make pieces + contents + loads + weight<br/>+ kitchen run parts"]
   Profile["catalog/builder-profiles.ts"] -. lowers .-> BM
   BM --> Rules["rules/: manufacturing · drilling · buildability · engineering packs"]
   BM --> Passport["passport.ts"]
@@ -39,7 +39,8 @@ Agents get the same through `window.furnidraw.inspect(spec?, currency?)` and the
 
 | File | What it owns |
 |---|---|
-| `domain/engine/build-model.ts` | `buildModel(input, { construction? })`: every piece from Make, its contents, loads and weight; a revision |
+| `domain/engine/build-model.ts` | `buildModel(input, { construction? })`: every piece from Make, its contents, loads and weight; the parts a kitchen run shares (`runs`: worktop, backsplash, plinth) with their weight; a revision |
+| `domain/drawings/run-parts.ts` | `runParts(placed)`: a kitchen run's worktop, backsplash and plinth, once, for the cutting list and the model |
 | `domain/materials/substrate.ts` | What a board is made of under its decor (density, stiffness, creep factor `kDef`), from the decor's construction; a mirror thicker than a pane is a mirror on a carrier board. `boardKgM2` weighs every board, the sliding leaf rule's too |
 | `domain/engine/physics/contents.ts` | What each fitting holds (its purpose's `load` in the registry, for the room it has: a drawer's own box, the height over a shelf, a frame's baskets) and what carries it: boards, a rail, a pull-down rail, runners, a pull-out frame |
 | `domain/engine/physics/structure.ts` | Load checks as a share of the limit: shelf sag, rail span, rated loads (rail, pull-down rail, runners, pull-out frame, shelf supports, wall hangers, legs), hinge load, tip-over |
@@ -73,7 +74,9 @@ Agents get the same through `window.furnidraw.inspect(spec?, currency?)` and the
 
 ## Decisions (keep them)
 
-- **One source of truth.** The model wraps Make; it never re-derives boards. A new output reads the model.
+- **One source of truth.** The model wraps Make; it never re-derives boards. A new output reads the model. What no
+  piece owns (a run's worktop, backsplash and plinth) comes from `runParts`, the list the cutting list writes them from,
+  so the passport's weight and the quote count them (a 2.7 m laminate worktop is about 40 kg and has its own price line).
 - **What cannot be built blocks.** A buildability defect or drilling that cannot be made is a closure that does not
   hold, not an estimate: it blocks, and closes the gate into assembly.
 - **The live check is one check, read three ways (D6, B32).** The evaluation, the assembly gate and the drawing release
@@ -106,7 +109,9 @@ Agents get the same through `window.furnidraw.inspect(spec?, currency?)` and the
   brackets is advice ("must be fixed to the wall"); one with nothing to fix it is a warning. Kitchen units are built
   into their run and are not checked.
 - **Prices**: boards charged by the sheets the cut layout uses (a sheet over half used is bought whole; a part sheet by its
-  parts' area plus 25%). Before VAT, in the visitor's currency at the credits' rates.
+  parts' area plus 25%). A run's worktop, backsplash and plinth are charged by their own area (bought to length; a
+  worktop never under a laminate one's price). Only a thin chipboard or MDF board is priced as HDF: thin glass keeps
+  its price. Before VAT, in the visitor's currency at the credits' rates.
 - **Fixes use the editor's commands**: a fix is what a person could do by hand, with the same checks and one undo step.
 
 ## Known limits
@@ -125,4 +130,6 @@ Agents get the same through `window.furnidraw.inspect(spec?, currency?)` and the
 - The change history lives in the open editor only (not saved with the project), and covers changes seen while the panel
   was open or the menu was opened.
 - Product events go nowhere: `NO_EVENTS` is wired. An analytics adapter in `infrastructure/` is the next step.
-- Kitchens are checked and priced, but corner runs and worktop cut-outs are not modelled (see furniture.md).
+- Kitchens are checked and priced, but corner runs and worktop cut-outs are not modelled (see furniture.md). A run's
+  parts are weighed and priced but not cut-optimised, edged or drilled in the model, and a worktop is not checked for
+  its span over an appliance gap.

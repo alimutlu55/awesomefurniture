@@ -28,7 +28,8 @@ import { substrateOf, boardKgM2, SUBSTRATES, MIRROR_GLASS } from '../../src/doma
 import { evaluate, RULE_PACKS } from '../../src/domain/engine/rules/rule-packs';
 import { BUILDER_PROFILES } from '../../src/domain/engine/catalog/builder-profiles';
 import { quote, QUOTE_GROUPS } from '../../src/domain/engine/catalog/quote';
-import { perEuro } from '../../src/domain/engine/catalog/price-list';
+import { boardEurM2, perEuro } from '../../src/domain/engine/catalog/price-list';
+import { cuttingList } from '../../src/domain/drawings/cutting-list';
 import { inspect } from '../../src/domain/engine/inspect';
 import { PURPOSES } from '../../src/domain/wardrobe/purposes';
 import { POSSESSIONS } from '../../src/domain/wardrobe/possessions';
@@ -228,6 +229,33 @@ test('engine · default designs carry what is planned for them: no engineering w
     const e = evaluate(buildModel(one(design)));
     assert.deepEqual(e.findings.filter(f => f.pack === 'engineering' && f.severity !== 'advice').map(f => f.title), []);
   }
+});
+
+test('engine · a kitchen run\'s worktop, backsplash and plinth are in the model, the weight and the price, as the cutting list has them', () => {
+  const splash = decorCatalog.find(d => d.construction === 'glass' && d.thicknessMm < 10)!.id;
+  let x = 0;
+  const pieces = ['base', 'drawers', 'cargo'].map((key, i) => {
+    const preset = createKitchenDesign('base', key), design = { ...preset, materials: { ...preset.materials, backsplashDecorId: splash } } as EditorDesign;
+    const at = { id: i + 1, name: 'K', x: x + design.w / 2, y: 0, z: 0, angle: 0, design };
+    x += design.w;
+    return at;
+  });
+  const input: DrawingInput = { pieces }, model = buildModel(input), rows = cuttingList(placePieces(input)).flatMap(t => t.rows);
+  assert.deepEqual(model.runs.map(r => r.kind).sort(), ['backsplash', 'plinth', 'worktop']);
+  for (const r of model.runs) {
+    const row = rows.find(q => q[1]!.toLowerCase() === r.kind)!;
+    assert.deepEqual([row[0], Number(row[3]), Number(row[4]), Number(row[5])], [r.run, r.length * 10, r.width * 10, r.thickness * 10].map((v, k) => k ? Math.round(v as number) : v), r.kind);
+    assert.ok(r.kg > 0);
+  }
+  const worktop = model.runs.find(r => r.kind === 'worktop')!, p = passport(model);
+  assert.ok(Math.abs(worktop.kg - SUBSTRATES.chipboard.densityKgM3 * worktop.length * worktop.width * worktop.thickness / 1e6) < 1e-9, 'a worktop with no decor chosen weighs as its chipboard core');
+  assert.equal(p.runParts, 3);
+  assert.ok(Math.abs(p.kg - (model.pieces.reduce((s, q) => s + q.kg, 0) + model.runs.reduce((s, r) => s + r.kg, 0))) < 1e-9);
+  const q = quote(model, BUILDER_PROFILES[0]!, 'eur'), lines = q.lines.filter(l => /^(Worktop|Backsplash|Plinth) /.test(l.label));
+  assert.equal(lines.length, 3);
+  assert.ok(lines.every(l => l.group === 'boards' && l.total > 0));
+  // Thin glass keeps a glass price: only a thin chipboard or MDF board is priced as HDF.
+  assert.ok(boardEurM2(splash, .6) > boardEurM2('unknown-decor', .6));
 });
 
 test('passport · counts what Make builds and lays out', () => {

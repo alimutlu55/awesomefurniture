@@ -1,10 +1,12 @@
 import { modelRevision } from '../drawings/manufacturing-validation';
 import { type DrawingInput, type PlacedPiece, placePieces } from '../drawings/room-pieces';
+import { type RunPart, runParts } from '../drawings/run-parts';
 import type { Construction } from '../make/make-construction';
 import { type MakePiece, decorOf, makePlacedPiece } from '../make/make-parts';
 import { supportsNailedBack } from '../wardrobe/carcass';
 import { type Content, piecesContents } from './physics/contents';
 import { type LoadCheck, loadChecks, weightOf } from './physics/structure';
+import { SUBSTRATES, boardMass, substrateOf } from '../materials/substrate';
 
 /**
  * The build model: every piece in a scene as it is built, in one place. It is the engine's single source of truth:
@@ -14,7 +16,9 @@ import { type LoadCheck, loadChecks, weightOf } from './physics/structure';
  * It does not derive the furniture again. Each piece comes from Make (`makePlacedPiece`), which builds from the same
  * board list as the cutting list, the drawings and the manufacturing check (`pieceBoards` → `cabinetBoards`). The model
  * adds what Make does not know: what is kept in the piece and what carries it (physics/contents.ts), how hard each
- * part works (physics/structure.ts) and what the piece weighs.
+ * part works (physics/structure.ts) and what the piece weighs. It also holds the parts a kitchen run shares and no
+ * piece owns (worktop, backsplash, plinth), from the same list the cutting list writes them from (`runParts`), so the
+ * scene's weight and price count them.
  *
  * A builder profile can lower the model: build every piece with the profile's joints and back (`construction`), the
  * way a workshop with that equipment would. Without one, each piece keeps its own construction.
@@ -29,12 +33,17 @@ export interface BuiltPiece {
   readonly kg: number;
 }
 
+/** A part a kitchen run shares (drawings/run-parts.ts), with its weight, kilograms. */
+export interface BuiltRunPart extends RunPart { readonly kg: number }
+
 export interface BuildModel {
   readonly input: DrawingInput;
   /** A fingerprint of everything the model is made from, including a construction it was lowered with. */
   readonly revision: string;
   readonly placed: readonly PlacedPiece[];
   readonly pieces: readonly BuiltPiece[];
+  /** The worktops, backsplashes and plinths of the scene's kitchen runs. */
+  readonly runs: readonly BuiltRunPart[];
   readonly construction: Construction | undefined;
 }
 
@@ -53,17 +62,35 @@ function lowered(input: DrawingInput, construction: Construction | undefined): D
 }
 
 /** One placed piece taken down to its parts, its contents and its loads; null for a fixture (a sink, a hob). */
-export function buildPiece(piece: PlacedPiece, placed: readonly PlacedPiece[]): BuiltPiece | null {
+export function buildPiece(piece: PlacedPiece, placed: readonly PlacedPiece[], onTopKg = 0): BuiltPiece | null {
   const make = makePlacedPiece(piece, placed);
   if (!make) return null;
   const contents = piecesContents(piece.design, make.boards, make);
   const kg = make.boards.reduce((s, b) => s + weightOf(b, decorOf(b, piece.design)), 0);
-  return { piece, make, contents, loads: loadChecks(make, contents, { kg }), kg };
+  return { piece, make, contents, loads: loadChecks(make, contents, { kg, onTopKg }), kg };
+}
+
+/** A run part with its weight: in its decor's substrate, or chipboard where none is chosen (a laminate worktop's core). */
+function builtRun(part: RunPart): BuiltRunPart {
+  const substrate = part.decorId ? substrateOf(part.decorId, part.thickness) : SUBSTRATES.chipboard;
+  return { ...part, kg: boardMass(substrate, part.length * part.width * part.thickness) };
+}
+
+/** What each piece carries of the worktops over it: a worktop's weight shared by the units under it, by their width. */
+function worktopShares(runs: readonly BuiltRunPart[], placed: readonly PlacedPiece[]): Map<PlacedPiece['id'], number> {
+  const shares = new Map<PlacedPiece['id'], number>();
+  for (const run of runs) {
+    if (run.kind !== 'worktop') continue;
+    const under = placed.filter(p => run.units.includes(p.id) && !p.fixture), width = under.reduce((s, p) => s + p.design.w, 0);
+    for (const p of under) if (width > 0) shares.set(p.id, (shares.get(p.id) ?? 0) + run.kg * p.design.w / width);
+  }
+  return shares;
 }
 
 export function buildModel(input: DrawingInput, options: BuildOptions = {}): BuildModel {
   const source = lowered(input, options.construction), placed = placePieces(source);
-  const pieces = placed.flatMap(p => buildPiece(p, placed) ?? []);
+  const runs = runParts(placed).map(builtRun), onTop = worktopShares(runs, placed);
+  const pieces = placed.flatMap(p => buildPiece(p, placed, onTop.get(p.id)) ?? []);
   const revision = modelRevision(input) + (options.construction ? ':' + options.construction.joints + '-' + options.construction.back : '');
-  return { input: source, revision, placed, pieces, construction: options.construction };
+  return { input: source, revision, placed, pieces, runs, construction: options.construction };
 }
