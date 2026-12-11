@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+const { fixtureRoute } = require('./lib/fixture-page.cjs');
 const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
 
 (async () => {
@@ -8,8 +9,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
   for (const [width, height] of [[375, 812], [844, 390], [1440, 900]]) for (const kind of ['wardrobe', 'drawers', 'slope']) {
    const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: width <= 900, reducedMotion: 'reduce' });
    const errors = []; page.on('pageerror', error => errors.push(error.message));
-   await page.route(base + '/size-drawer-fixture', route => route.fulfill({ contentType: 'text/html', body:
-    '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
+   await fixtureRoute(page, base, base + '/size-drawer-fixture', '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>');
    await page.goto(base + '/size-drawer-fixture');
    await page.evaluate(async kind => {
     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');

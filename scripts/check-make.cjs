@@ -7,6 +7,7 @@ const BASE=process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
 // A hand-made design the drilling check finds fault with (a drawer's runner screwed to a short divider, 0.5 mm off its
 // top edge), sent to the editor as a share link built by the app's own code.
 const findingLink=()=>execFileSync(process.execPath,['--import','tsx','--input-type=module','-e',`
+ import './tests/helpers/install-platform.ts';
  import { buildFromSpec, specOffer } from './src/application/spec/build-from-spec.ts';
  import { platformCatalog } from './src/domain/catalog/platform-catalog.ts';
  import { projectToScene } from './src/application/projects/editor-mapper.ts';

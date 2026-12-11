@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict');
 const {chromium,webkit}=require('playwright');
+const { fixtureRoute } = require('./lib/fixture-page.cjs');
 const {selectFurniture}=require('./lib/select-furniture.cjs');
 const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:5173';
 (async()=>{
@@ -9,8 +10,7 @@ const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:5173';
    const page=await browser.newPage({viewport:{width:390,height:700},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
    page.setDefaultTimeout(15000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.addInitScript(()=>localStorage.setItem('wardrobeForge.lengthUnit','mm'));
-   await page.route(base+'/size-phone-fixture',r=>r.fulfill({contentType:'text/html',body:
-    '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>'}));
+   await fixtureRoute(page, base, base+'/size-phone-fixture', '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>');
    await page.goto(base+'/size-phone-fixture');
    await page.evaluate(async room=>{
     const {mountEditor}=await import('/src/presentation/editor/mount-editor.ts');const {platformMount}=await import('/scripts/lib/platform-mount.mjs');

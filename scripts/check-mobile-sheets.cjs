@@ -1,5 +1,6 @@
 // Shared mounted-sheet gesture checks. Run with Vite running.
 const { chromium } = require('playwright');
+const { fixtureRoute } = require('./lib/fixture-page.cjs');
 const assert = require('node:assert/strict');
 const {selectFurniture}=require('./lib/select-furniture.cjs');
 const base=process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
@@ -8,12 +9,9 @@ const base=process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
  try {
   for (const [width,height] of [[390,844],[844,390]].filter(([w])=>!process.env.SHEET_WIDTH||w===Number(process.env.SHEET_WIDTH))) for (const [name,id] of [['Settings','left'],['Add item','pop2'],['Item settings','pop3'],['Divider settings','pop4'],['Auto design','wizard']].filter(([,id])=>!process.env.SHEET_ID||id===process.env.SHEET_ID)) {
    const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
-   // Mount a known editor independently of the design library and saved sessions. The page carries the studio entry every
-   // page Vite serves has (B86), taken from the editor page, as the editor installs its catalog from it.
-   const entry=(await (await page.request.get(base+'/editor.html')).text()).match(/<script[^>]*id="fd-business"[^>]*>[\s\S]*?<\/script>/)?.[0];
-   assert.ok(entry,'the editor page carries its studio entry');
-   await page.route(base+'/mobile-sheet-fixture',route=>route.fulfill({contentType:'text/html',body:
-    '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor-root{margin:0;width:100%;height:100%;overflow:hidden}</style>'+entry+'</head><body><div id="editor-root"></div></body></html>'}));
+   // Mount a known editor independently of the design library and saved sessions.
+   await fixtureRoute(page,base,base+'/mobile-sheet-fixture',
+    '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor-root{margin:0;width:100%;height:100%;overflow:hidden}</style></head><body><div id="editor-root"></div></body></html>');
    await page.goto(base+'/mobile-sheet-fixture');
    await page.evaluate(async id=>{
     const {mountEditor}=await import('/src/presentation/editor/mount-editor.ts');const {platformMount}=await import('/scripts/lib/platform-mount.mjs');

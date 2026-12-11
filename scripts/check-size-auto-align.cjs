@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+const { fixtureRoute } = require('./lib/fixture-page.cjs');
 const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
 (async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
@@ -8,7 +9,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
       const page = await browser.newPage({ viewport: { width, height: 844 } });
       const errors = [];
       page.on('pageerror', e => errors.push(e.message));
-      await page.route(base + '/auto-align-fixture', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><div id="editor" style="max-width:450px"></div>' }));
+      await fixtureRoute(page, base, base + '/auto-align-fixture', '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><div id="editor" style="max-width:450px"></div>');
       await page.goto(base + '/auto-align-fixture');
       await page.evaluate(async () => {
         await import('/src/presentation/editor/surface-shape.css');

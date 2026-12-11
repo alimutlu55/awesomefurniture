@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+const { fixtureRoute } = require('./lib/fixture-page.cjs');
 const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
 const near = (a, b, message) => assert.ok(Math.abs(a - b) < .001, `${message}: ${a} != ${b}`);
 
@@ -10,8 +11,7 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) < .001, `${message}: $
    for (const kind of (process.env.EDGE_KIND ? [process.env.EDGE_KIND] : ['oven-gap', 'fitted-drawer', 'wardrobe', 'wall-unit', 'slope-board'])) {
     const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: width < 500, isMobile: width < 500, reducedMotion: 'reduce' });
     const errors = []; page.on('pageerror', e => errors.push(e.message));
-    await page.route(base + '/edge-resize-fixture', route => route.fulfill({ contentType: 'text/html', body:
-     '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
+    await fixtureRoute(page, base, base + '/edge-resize-fixture', '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>');
     await page.goto(base + '/edge-resize-fixture');
     await page.evaluate(async kind => {
      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');

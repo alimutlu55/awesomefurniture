@@ -2,6 +2,8 @@
 // against the room's geometry. Run with node --import tsx after a production build.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
+// Node builds the design with the platform's catalog installed, as the page does from its studio entry (B87).
+require('../tests/helpers/install-platform.ts');
 const { buildFromSpec, specOffer } = require('../src/application/spec/build-from-spec.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 /** The platform's offer and items: buildFromSpec holds a spec to the offer it is given (B23, B67). */

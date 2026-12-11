@@ -1,6 +1,8 @@
 const assert=require('node:assert/strict');
 const {deflateRawSync}=require('node:zlib');
 const {chromium}=require('playwright');
+// Node builds the design with the platform's catalog installed, as the page does from its studio entry (B87).
+require('../tests/helpers/install-platform.ts');
 const {selectFurniture}=require('./lib/select-furniture.cjs');
 const {openSize,setSize,sizeField}=require('./lib/size-field.cjs');
 const {createEditorState}=require('../src/application/projects/editor-state.ts');

@@ -2,12 +2,13 @@
 // editor and the same wheel zooms it as much, with the same lens; in the guided film it holds the directed shots.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
+const { fixtureRoute } = require('./lib/fixture-page.cjs');
 const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:4173';
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH});try{
  for(const [width,height] of [[1280,800],[375,812]]){
   const phone=width<900,page=await browser.newPage({viewport:{width,height},isMobile:phone,hasTouch:phone,reducedMotion:'reduce'}),errors=[];
   page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(e.message));
-  await page.route(base+'/make-camera-fixture',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>'}));
+  await fixtureRoute(page, base, base+'/make-camera-fixture', '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>');
   await page.goto(base+'/make-camera-fixture');
   await page.evaluate(async()=>{
    const {mountEditor}=await import('/src/presentation/editor/mount-editor.ts');const {platformMount}=await import('/scripts/lib/platform-mount.mjs');const {createEditorState}=await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());

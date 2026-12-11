@@ -2,6 +2,7 @@
 // The existing snap line shows only while it holds, the board lands exactly, undo restores it, Shift is free.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+const { fixtureRoute } = require('./lib/fixture-page.cjs');
 const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
 const shots = process.argv[2] || '/tmp';
 
@@ -13,8 +14,7 @@ const shots = process.argv[2] || '/tmp';
    const page = await browser.newPage({ viewport: { width, height: 812 }, hasTouch: true, isMobile: mobile, reducedMotion: 'reduce' });
    page.setDefaultTimeout(10000);
    const errors = []; page.on('pageerror', e => errors.push(e.message));
-   await page.route(base + '/board-fixture', route => route.fulfill({ contentType: 'text/html', body:
-    '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style></head><body><div id="editor"></div></body></html>' }));
+   await fixtureRoute(page, base, base + '/board-fixture', '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style></head><body><div id="editor"></div></body></html>');
    await page.goto(base + '/board-fixture');
    await page.evaluate(async () => {
     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');

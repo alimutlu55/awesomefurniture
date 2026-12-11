@@ -3,6 +3,7 @@
 // Run with the dev or preview server up (MOBILE_TEST_URL, default http://127.0.0.1:4173). SHOTS=<dir> saves screenshots.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+const { fixtureRoute } = require('./lib/fixture-page.cjs');
 const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
 const shots = process.env.SHOTS;
 const T = { timeout: 120000 };
@@ -13,8 +14,7 @@ const T = { timeout: 120000 };
   for (const [name, width, height] of [['phone', 375, 812], ['desktop', 1440, 900]]) {
    const page = await browser.newPage({ viewport: { width, height }, hasTouch: width <= 900, isMobile: width <= 900, deviceScaleFactor: shots ? 2 : 1, reducedMotion: 'reduce' });
    const errors = []; page.on('pageerror', error => errors.push(error.message));
-   await page.route(base + '/insight-fixture', route => route.fulfill({ contentType: 'text/html', body:
-    '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
+   await fixtureRoute(page, base, base + '/insight-fixture', '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>');
    await page.goto(base + '/insight-fixture');
    await page.evaluate(async () => {
     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
