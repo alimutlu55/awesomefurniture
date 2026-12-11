@@ -117,7 +117,8 @@ test('laundry · the plan draws each as an appliance and the allocation sheet li
     assert.deepEqual(applianceAllocations(placed(underWorktop(kind))).map(a => a.name), [fitting(kind)!.zone.label]);
   }
   const p = placed(tower()), allocations = applianceAllocations(p);
-  assert.deepEqual(allocations.map(a => [a.name, Math.round(a.height * 100) / 100]), [['Washer', 85], ['Dryer', 85]]);
+  // The washer stands on the unit's base; the dryer on a fixed shelf of its own (kitchen-seats.ts), one board of its 85 cm.
+  assert.deepEqual(allocations.map(a => [a.name, Math.round(a.height * 100) / 100]), [['Washer', 85], ['Dryer', 83.2]]);
   assert.ok(allocations[1]!.y >= allocations[0]!.y + 85, 'the dryer sits on the washer');
   const rows = applianceSchedule(undefined, [p])!.rows.map(r => r[0]);
   assert.deepEqual(rows, [p.mark + '.1 Washer', p.mark + '.2 Dryer']);
