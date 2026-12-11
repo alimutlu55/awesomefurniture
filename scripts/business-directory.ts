@@ -27,6 +27,7 @@ import {
   withPageEntry,
   type PageEntry,
 } from '../src/infrastructure/business/business-page';
+import { entryRoute, ROBOTS_DISALLOW } from '../src/infrastructure/business/entry-serving';
 import { parseBusinessProfile } from '../src/infrastructure/serialization/business-profile-codec';
 
 export const BUSINESSES_DIST_DIR = '_businesses';
@@ -554,25 +555,12 @@ export function businessDirectory({ marketingPaths }: BusinessDirectoryOptions):
           const host = request.headers.host ?? '';
           const { answer, assetDir } = await resolveDevBusinessHost(host, sourceDirs());
 
-          if (isPrivateBusinessSourcePath(path)) {
+          const notFound = () => {
             response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
             response.end('Not found');
-            return;
-          }
-
-          if (answer.kind === 'entry' && answer.entry.agreement.includes(MARKETING_SITE)) {
-            if (path === '/business-assets' || path.startsWith(BUSINESS_ASSETS_PREFIX)) {
-              response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-              response.end('Not found');
-              return;
-            }
-            next();
-            return;
-          }
-
-          if (answer.kind === 'unknown') {
-            response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-            response.end('Not found');
+          };
+          if (isPrivateBusinessSourcePath(path) || answer.kind === 'unknown') {
+            notFound();
             return;
           }
 
@@ -582,33 +570,19 @@ export function businessDirectory({ marketingPaths }: BusinessDirectoryOptions):
             return;
           }
 
-          const { entry: business } = answer;
-          if (path === '/api' || path.startsWith('/api/')
-            || path === '/_businesses' || path.startsWith('/_businesses/')) {
-            response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-            response.end('Not found');
+          // The Worker's rule (B89), adapted: Vite, designImageDev() and marketingSite() serve what is built in production.
+          const { entry } = answer;
+          const route = entryRoute(path, entry);
+          if (route.kind === 'not-found') {
+            notFound();
             return;
           }
 
-          if (path === '/robots.txt') {
-            response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-            response.end('User-agent: *\nDisallow: /\n');
-            return;
-          }
-
-          if (path === '/manifest.json') {
-            const raw = await readFile(resolve(server.config.root, 'public/manifest.json'), 'utf8');
-            response.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8' });
-            response.end(businessManifest(raw, business.studio));
-            return;
-          }
-
-          if (path.startsWith(BUSINESS_ASSETS_PREFIX)) {
+          if (route.kind === 'entry-asset') {
             const rel = businessAssetRelativePath(path);
             const file = rel && assetDir ? resolve(assetDir, rel) : null;
             if (!file || !assetDir || (!file.startsWith(assetDir + '/') && file !== assetDir) || !(await isRegularFile(file))) {
-              response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-              response.end('Not found');
+              notFound();
               return;
             }
             const bytes = await readFile(file);
@@ -617,22 +591,43 @@ export function businessDirectory({ marketingPaths }: BusinessDirectoryOptions):
             return;
           }
 
-          if (path === '/' || path === '/editor' || path === '/editor/' || path === '/editor.html') {
-            const raw = await readFile(resolve(server.config.root, 'editor.html'), 'utf8');
-            const transformed = await server.transformIndexHtml(request.url ?? '/editor.html', raw);
-            response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-            response.end(businessEditorPage(transformed, business.studio, business));
+          if (route.api && path.startsWith('/api/')) {
+            next();
             return;
           }
 
-          const canonical = path.endsWith('/') ? path : `${path}/`;
-          if (path === '/sitemap.xml' || path === '/llms.txt' || marketingPagePaths.has(canonical)) {
-            response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-            response.end('Not found');
-            return;
+          switch (route.page) {
+            case 'built':
+              next();
+              return;
+            case 'robots-disallow':
+              response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+              response.end(ROBOTS_DISALLOW);
+              return;
+            case 'manifest': {
+              const raw = await readFile(resolve(server.config.root, 'public/manifest.json'), 'utf8');
+              response.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8' });
+              response.end(businessManifest(raw, entry.studio));
+              return;
+            }
+            case 'editor-page': {
+              const raw = await readFile(resolve(server.config.root, 'editor.html'), 'utf8');
+              const transformed = await server.transformIndexHtml(request.url ?? '/editor.html', raw);
+              response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+              response.end(businessEditorPage(transformed, entry.studio, entry));
+              return;
+            }
+            case 'static': {
+              // Vite cannot tell HTML by its response here: the marketing pages are the ones marketingSite() renders.
+              const canonical = path.endsWith('/') ? path : `${path}/`;
+              if (marketingPagePaths.has(canonical)) {
+                notFound();
+                return;
+              }
+              next();
+              return;
+            }
           }
-
-          next();
         } catch (error) {
           next(error);
         }

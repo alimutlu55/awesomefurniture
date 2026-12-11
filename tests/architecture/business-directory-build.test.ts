@@ -527,6 +527,23 @@ test('Vite dev middleware chain enforces business routing before API and static 
       assert.equal(res.text.split(siteScript).length - 1, 1, `${path} carries furnidraw's entry once`);
       assert.deepEqual(entryIds(res.text), ['furnidraw'], path);
     }
+
+    // The development hosts are furnidraw's entry, as in the Worker (B89): its built pages, robots and API, no business
+    // assets; a label for a record with hosts is unknown.
+    for (const host of ['localhost', '127.0.0.1', '[::1]']) {
+      const headers = { Host: `${host}:${port}` };
+      const home = await request(`http://localhost:${port}/`, { headers });
+      assert.equal(home.status, 200, host);
+      assert.deepEqual(entryIds(home.text), ['furnidraw'], host);
+      const robots = await request(`http://localhost:${port}/robots.txt`, { headers });
+      assert.equal(robots.status, 200, host);
+      assert.match(robots.text, /Sitemap: https:\/\/furnidraw\.com\/sitemap\.xml/, `${host}: the marketing site's robots`);
+      const api = await request(`http://localhost:${port}/api/missing`, { headers });
+      assert.notEqual(api.text, 'Not found', `${host}: /api/* reaches the API`);
+      const asset = await request(`http://localhost:${port}/business-assets/studio/atelier-du-bois.png`, { headers });
+      assert.equal(asset.status, 404, `${host}: furnidraw has no business assets`);
+    }
+    assert.equal((await request(`http://furnidraw.localhost:${port}/`)).status, 404, 'furnidraw.localhost stays unknown');
   } finally {
     await close();
   }
