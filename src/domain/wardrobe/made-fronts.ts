@@ -5,6 +5,9 @@
  */
 import { resolveMaterials } from '../materials/configured-materials';
 import { frontLeafOf, type FrontLeaf } from './front-geometries';
+import { doorLeafOutline } from './door-layout';
+import { isKitchen } from '../furniture/furniture';
+import type { EditorDesign } from './editor-design';
 import { madeStyle, styleGrips, type DesignFronts, type FrontStyle, type FrontStyleDef } from './front-styles';
 
 /** A front as its readers have it: its box, and its outline where its top is not square (a sloped door). */
@@ -25,6 +28,11 @@ export const madeFrontLeaf = (front: MadeFront): FrontLeaf => frontLeafOf(front.
 /** The style this front is made in. */
 export function frontMadeStyle(design: StyledDesign & { fronts?: DesignFronts | undefined }, front: MadeFront): FrontStyleDef {
   return madeStyle({ ...design, materials: resolveMaterials(design as never) }, front.decorId, front.style, madeFrontLeaf(front));
+}
+
+/** A front of a piece as made-fronts reads it: a wardrobe's hinged leaf has its outline under the piece's top (a slope). */
+export function pieceFront<F extends MadeFront & { readonly opens?: string | undefined }>(design: EditorDesign, front: F): F {
+  return front.opens === 'side' && !isKitchen(design) && !front.outline ? { ...front, outline: doorLeafOutline(design, front) } : front;
 }
 
 /** The front is its own grip in the style it is made in (a handle rail): no handle on it in 3D, Make or the lists. */

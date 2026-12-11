@@ -83,6 +83,13 @@ export function doorTop(design: EditorDesign, x0: number, x1: number): { x: numb
         : outerPolyline(shape, x0, x1).map(p => ({ x: p.x, y: p.y - fit.showing - fit.reveal }));
 }
 
+/** A door leaf's outline from the left outer face and the floor: its box, its top following the piece's top under a slope
+ * (as the 3D view draws it). */
+export function doorLeafOutline(design: EditorDesign, area: DoorArea): { x: number; y: number }[] {
+    const top = doorTop(design, area.x0, area.x1).map(p => ({ x: p.x, y: Math.min(p.y, area.y1) }));
+    return [{ x: area.x0, y: area.y0 }, { x: area.x1, y: area.y0 }, ...top.reverse()];
+}
+
 /** Front coordinates, measured from the left outer face and the floor.
  * An infinite cap means the leaf follows the outer roof profile. */
 export interface DoorArea { x0: number; x1: number; y0: number; y1: number }

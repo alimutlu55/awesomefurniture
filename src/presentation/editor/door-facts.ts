@@ -1,6 +1,6 @@
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { cabinetDoorLeaves, leafGlass } from '../../domain/wardrobe/door-layout';
-import { leafKey, madeStyle, styleGrips } from '../../domain/wardrobe/front-styles';
+import { leafKey, styleGrips } from '../../domain/wardrobe/front-styles';
 import { hingeDisplayName, hingesFor, hingeStations, resolveHinge } from '../../domain/wardrobe/hinges';
 import { handleLabel, handlePlacement, resolveLeafHandle } from '../../domain/wardrobe/handles';
 import { handleHeightOf } from '../../domain/wardrobe/front-values';
@@ -14,6 +14,7 @@ import { placePieces, type DrawingInput, type PlacedPiece } from '../../domain/d
 import { makePlacedPiece } from '../../domain/make/make-parts';
 import { analyzeFrontClearance } from '../../domain/wardrobe/front-clearance';
 import { RULES } from '../../domain/drawings/manufacturing-rules/index';
+import { frontMadeStyle, pieceFront } from '../../domain/wardrobe/made-fronts';
 
 /** One door leaf's facts, as the hardware list and the rules have them. Millimetres, except `hinges.at` and the drawing's
  * own centimetres. */
@@ -46,7 +47,7 @@ export function doorFacts(input: DrawingInput, wardrobe: number, key: string): D
   if (!leaf || !front) return null;
   const boards = pieceBoards(p, pieces), index = boards.findIndex(b => (b.stock === 'door' || b.stock === 'front') && isFrontBoard(front, b)), board = boards[index];
   const height = (board ? board.y1 : front.y1) - front.y0, materials = resolveMaterials(d);
-  const kind = resolveHinge(front, d, front.glass ?? leafGlass(d, leaf), p.sides), handle = resolveLeafHandle(materials, leaf.handle), made = madeStyle({ ...d, materials }, leaf.decorId, leaf.style);
+  const kind = resolveHinge(front, d, front.glass ?? leafGlass(d, leaf), p.sides), handle = resolveLeafHandle(materials, leaf.handle), made = frontMadeStyle(d, pieceFront(d, { ...front, ...leaf, opens: 'side' }));
   const place = handlePlacement({ x0: front.x0, x1: front.x1, y0: front.y0, y1: front.y0 + height, outline: board?.outline, door: true, hinge: front.hinge }, handle, handleHeightOf(d));
   const findings = RULES.flatMap(rule => rule(input, pieces)).filter(f => f.at?.mark === p.mark && f.at.board === index);
   const madePiece = index >= 0 ? makePlacedPiece(p, pieces) : null;

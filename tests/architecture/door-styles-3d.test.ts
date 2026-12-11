@@ -89,3 +89,26 @@ test('a leaf\'s own handle-rail style reaches the hardware list and the piece\'s
   assert.ok(!pieceHardware(design).includes(HANDLE_ENTRY), 'no handle among the piece\'s hardware');
   assert.ok(pieceHardware({ ...design, fronts: undefined }).includes(HANDLE_ENTRY), 'as slabs, it takes handles');
 });
+
+test('a handle-rail leaf its grip does not fit (a sloped top) is made as a slab everywhere: a handle in 3D, Make, the lists and its details', async () => {
+  const { hardwareList } = await import('../../src/domain/drawings/hardware-list');
+  const { placePieces } = await import('../../src/domain/drawings/room-pieces');
+  const { makePiece } = await import('../../src/domain/make/make-parts');
+  const { pieceHardware } = await import('../../src/domain/hardware/piece-hardware');
+  const { HANDLE_ENTRY } = await import('../../src/domain/hardware/hardware-registry');
+  const { doorFacts } = await import('../../src/presentation/editor/door-facts');
+  const design = { ...createEditorState(platform), w: 100, h: 220, n: 1, wt: [1], secs: [[]], doors: 'hinged' as const, fronts: { style: 'rail' as const },
+    shape: { template: 'sloped' as const, top: [{ x: 0, y: 220 }, { x: 100, y: 160 }] } };
+  design.materials = { ...defaultMaterials(), frontDecorId: 'egger-u702-st9', linkedDecors: false };
+  const materials = createCabinetMaterials({ M }, design), geometry = createWardrobeGeometry(() => design);
+  const pivots = renderCabinetDoors(design, geometry.widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware) as THREE.Object3D[];
+  const drawn = pivots.filter(p => p.children.some(c => c.userData.handle)).length;
+  const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] };
+  const drilled = makePiece(input, 1)!.fittings.filter(f => f.kind === 'handle').length;
+  const rows = hardwareList(placePieces(input)).flatMap(t => t.rows);
+  assert.ok(pivots.length > 0 && drawn === pivots.length, `every sloped leaf has its handle in 3D (${drawn} of ${pivots.length})`);
+  assert.equal(drilled, drawn, 'Make drills each');
+  assert.ok(!rows.some(r => r[0] === 'Handle rail profile'), 'no rail profile listed');
+  assert.ok(pieceHardware(design).includes(HANDLE_ENTRY));
+  assert.equal(doorFacts(input, 1, '0.0.0')?.grip, undefined);
+});

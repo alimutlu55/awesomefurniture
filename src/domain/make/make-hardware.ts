@@ -6,7 +6,6 @@ import type { PlacedPiece } from '../drawings/room-pieces';
 import { isKitchen } from '../furniture/furniture';
 import { installationKind, kitchenUnit } from '../kitchen/kitchen-units';
 import { resolveMaterials } from '../materials/configured-materials';
-import { madeStyle, styleGrips } from '../wardrobe/front-styles';
 import { getDecor } from '../materials/decor-catalog';
 import {
   APPLIANCE_KIT_ENTRY, CABINET_HANGER_ENTRY, CARGO_MECHANISM_ENTRY, HANDLE_ENTRY,
@@ -131,8 +130,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
     // A drawer's own front behind closed doors has a finger grip, not a handle (D4).
     const grip = !f && !!b.kind && innerFrontBehindDoor(design, { k: b.kind });
     // A front made in a style that is its own grip (a handle rail; made-fronts.ts): no handle drilled.
-    const rail = f?.opens === 'side' ? styleGrips(madeStyle({ ...design, materials: resolveMaterials(design) }, b.decorId, f.style))
-      : (!!f || b.name === 'Drawer front') && !grip && frontGrips(design, b);
+    const rail = (!!f || b.name === 'Drawer front') && !grip && frontGrips(design, { ...b, style: f?.style });
     const leafH = f?.handle ? resolveLeafHandle(resolveMaterials(design), f.handle) : handle;
     // A sliding leaf has no handle that stands proud: it would catch the leaf passing in front of it (make-sliding.ts).
     if (!leafH.none && !grip && !rail && f?.opens !== 'fixed' && f?.opens !== 'slide' && !f?.label && (f || b.name === 'Drawer front')) {
