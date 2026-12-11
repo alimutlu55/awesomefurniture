@@ -8,7 +8,6 @@ import { isMirror } from '../../src/domain/materials/decor-types';
 import { newSketch, type Sketch } from '../../src/domain/sketch/sketch';
 import { glassDecor, glassKind, sketchToDesign } from '../../src/domain/sketch/sketch-design';
 import { designToSketch } from '../../src/domain/sketch/sketch-read';
-import { isMirrorSku } from '../../src/presentation/editor/leaf-popover-cards';
 import { leafStylePopover } from '../../src/presentation/editor/leaf-popovers';
 
 /** B82: a mirror is told from glass by `isMirror` (how it is made), never by its name. A business's own mirror called
@@ -25,12 +24,11 @@ const port = catalogPort(activeCatalog()), offer = furnitureOffer(port);
 const offered = port.offered('materials').map(entry => entry.item);
 const MIRROR = 'b:glaserei:spiegel', GLASS = 'b:glaserei:rauch';
 
-test('isMirror reads how a decor is made: the platform mirrors and the own mirror, never a name', () => {
+test('isMirror reads how a decor is made: the platform mirrors and the own mirror, never a name (the leaf popovers ask it too)', () => {
   for (const d of decorCatalog.filter(d => d.category === 'glass_mirror')) assert.equal(isMirror(d), /mirror/i.test(d.name), d.id);
   const own = (id: string) => offered.find(d => d.id === id)!;
   assert.ok(isMirror(own(MIRROR)) && !/mirror/i.test(own(MIRROR).name));
   assert.ok(!isMirror(own(GLASS)));
-  assert.ok(isMirrorSku(own(MIRROR)) && !isMirrorSku(own(GLASS)), 'the leaf popover asks the same rule');
 });
 
 test('a sketch\'s mirrored door takes the own mirror and reads back as a mirror; a glazed door the own glass', () => {

@@ -7,10 +7,10 @@ import { leafKey as makeLeafKey } from '../../domain/wardrobe/front-styles';
 import { resolveMaterials, type HandleFinish } from '../../domain/materials/configured-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { browseMaterials, type MaterialFilter } from '../../domain/materials/material-browser';
-import type { BoardDecorSKU } from '../../domain/materials/decor-types';
+import { isMirror, type BoardDecorSKU } from '../../domain/materials/decor-types';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
-import { ROW_PREVIEW, ROW_TITLES, SOLID_ROW_ORDER, currentRow, decorCardHtml, esc, isMirrorSku, offeredDecors, scopeBar, withCurrent } from './leaf-popover-cards';
+import { ROW_PREVIEW, ROW_TITLES, SOLID_ROW_ORDER, currentRow, decorCardHtml, esc, offeredDecors, scopeBar, withCurrent } from './leaf-popover-cards';
 
 const HANDLE_ART: Partial<Record<HandleKind, readonly [number, number, boolean?]>> = {
   bar: [40, 6], knob: [12, 12, true], edge: [54, 4], recessed: [30, 10], profile: [60, 3], full: [6, 52],
@@ -28,7 +28,7 @@ function leafDoorType(design: EditorDesign, leafKey: string): LeafDoorType {
   const decorId = design.fronts?.leaves?.[leafKey]?.decor ?? resolveMaterials(design).frontDecorId;
   const decor = (() => { try { return getDecor(decorId); } catch { return undefined; } })();
   if (decor?.category !== 'glass_mirror') return design.doors === 'glass' ? 'glass' : 'solid';
-  return isMirrorSku(decor) ? 'mirror' : 'glass';
+  return isMirror(decor) ? 'mirror' : 'glass';
 }
 
 /** Native `#left` drawer panel for one door leaf's Type (Solid / Glass / Mirror) and Style (Slab / Shaker / Profiled / Handle rail). */
@@ -46,8 +46,8 @@ export function leafStylePopover(
 
   const allGlazing = browseMaterials(offeredDecors(catalog), 'fronts', '', 'glass');
   const offeredStyles = catalog.offered('front-styles').map(entry => entry.item);
-  const glassSkus = allGlazing.filter(s => !isMirrorSku(s));
-  const mirrorSkus = allGlazing.filter(s => isMirrorSku(s));
+  const glassSkus = allGlazing.filter(s => !isMirror(s));
+  const mirrorSkus = allGlazing.filter(s => isMirror(s));
   const defaultGlassId = glassSkus[0]?.id;
   const defaultMirrorId = mirrorSkus[0]?.id;
 
@@ -83,8 +83,8 @@ export function leafStylePopover(
         + `<p class="door-style-note"${incompatible ? '' : ' hidden'}>This style is not made in the current decor. Choose another in Material; until then this door renders as a slab.</p>`
       : '';
 
-    const typeSkus = activeType === 'glass' ? withCurrent(glassSkus, decorId, s => s.category === 'glass_mirror' && !isMirrorSku(s))
-      : activeType === 'mirror' ? withCurrent(mirrorSkus, decorId, isMirrorSku) : [];
+    const typeSkus = activeType === 'glass' ? withCurrent(glassSkus, decorId, s => s.category === 'glass_mirror' && !isMirror(s))
+      : activeType === 'mirror' ? withCurrent(mirrorSkus, decorId, isMirror) : [];
     const finishTitle = activeType === 'mirror' ? 'Mirror finish' : 'Glass finish';
     const finishStrip = typeSkus.length > 0
       ? `<div class="door-hang"><span>${finishTitle}</span></div><div class="mp-cards">${typeSkus.map(sku => {
@@ -257,7 +257,7 @@ export function leafMaterialPopover(
 
     const renderBody = () => {
       if (!isSolid) {
-        const ofType = (s: BoardDecorSKU) => s.category === 'glass_mirror' && (doorType === 'mirror' ? isMirrorSku(s) : !isMirrorSku(s));
+        const ofType = (s: BoardDecorSKU) => s.category === 'glass_mirror' && (doorType === 'mirror' ? isMirror(s) : !isMirror(s));
         const skus = withCurrent(browseMaterials(decors, 'fronts', '', 'glass').filter(ofType), currentId, ofType);
         const heading = doorType === 'mirror' ? 'Mirror finishes' : 'Glass finishes';
         const other = doorType === 'mirror' ? 'solid or glass' : 'solid or mirror';

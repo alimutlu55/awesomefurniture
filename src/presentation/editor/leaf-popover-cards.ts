@@ -1,6 +1,6 @@
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { browseMaterials, type MaterialFilter } from '../../domain/materials/material-browser';
-import { isMirror, type BoardDecorSKU } from '../../domain/materials/decor-types';
+import type { BoardDecorSKU } from '../../domain/materials/decor-types';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
 
 // The cards, rows and bars the per-door and drawer popovers (`leaf-popovers.ts`) draw.
@@ -24,8 +24,6 @@ export const ROW_TITLES: Partial<Record<MaterialFilter, string>> = {
 export const SOLID_ROW_ORDER: readonly MaterialFilter[] = ['neutral', 'oak', 'dark', 'color', 'stone', 'textile', 'veneer', 'gloss', 'metal'];
 export const ROW_PREVIEW = 6;
 
-/** A mirror among the glazing: the domain's one rule (`isMirror`), never its name. */
-export const isMirrorSku = (sku: Pick<BoardDecorSKU, 'construction' | 'glassStyle'>) => isMirror(sku);
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
