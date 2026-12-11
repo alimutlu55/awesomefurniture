@@ -166,9 +166,11 @@ units, fixture kinds, credit prices) into another file. Ask the registry: `HARDW
   template (docs/make.md, Known limits). Every drawer is a knock-down box on bottom-mounted runners: no side-mounted or
   undermount runners to choose and no soft-close (docs/drawer-assembly.md). A door whose drawers leave no room to spread
   its hinges is a critical finding rather than solved (the drawers must move).
-- Engine: Auto design does not read the engineering pack yet; loads are one density per purpose (no racking, tip-over or
-  wall fixing); prices are one dated indicative list; the change history and product events are not saved anywhere
-  (docs/engine.md, Known limits).
+- Engine: Auto design does not read the engineering pack yet; loads are one density per purpose (no racking, no
+  calculation of the wall fixing itself; tip-over is simple statics for wardrobes and storage pieces, kitchen units are
+  not checked); the creep factors are Eurocode figures as recalled, not checked against the text; legs, rails and shelf
+  supports are checked only where a business's own product gives a rating; prices are one dated indicative list; the
+  change history and product events are not saved anywhere (docs/engine.md, Known limits).
 - Wall paints: Dulux has only the 117 colours its colour page lists; Popular holds only colours a source names (Flügger 32,
   two NCS whites, Tikkurila's list); a wall shows the maker's screen hex under the room's light (docs/wall-paints.md).
 - Doors: Sketch keeps one door per space (Update piece splits joined doors); a door covers only spaces that tile a

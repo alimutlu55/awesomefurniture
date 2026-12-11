@@ -1,3 +1,4 @@
+import { derivingOnce } from './derive-once';
 import type { SlidingRemedy } from '../geometry/wardrobe-rules/sliding-access';
 import { makePlacedPiece } from '../make/make-parts';
 import { installationSolid, localSolid } from '../kitchen/installation-parts';
@@ -20,7 +21,7 @@ import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { mm, type Table } from './drawing';
 import { pieceTop } from './checks';
-import { type DrawingInput, type PlacedPiece, placePieces, wallGeometry } from './room-pieces';
+import { type DrawingInput, type PlacedPiece, placedOnce, wallGeometry } from './room-pieces';
 import { pieceBoards } from './unit-detail';
 import { cuttingList } from './cutting-list';
 import { cornerJointFindings } from './corner-joints';
@@ -185,8 +186,11 @@ export function listFindings(pieces: readonly PlacedPiece[], list: readonly Tabl
  * Deterministic: the same model gives the same findings in the same order.
  */
 export function validateForManufacture(input: DrawingInput, drawing: readonly ManufacturingFinding[] = [], rules: readonly Rule[] = RULES): ManufacturingValidation {
-  const pieces = placePieces(input);
-  const findings = [...geometryFindings(input.studio, pieces), ...assemblyFindings(pieces), ...cornerJointFindings(pieces),
-    ...listFindings(pieces, cuttingList(pieces)), ...drawing, ...rules.flatMap(rule => rule(input, pieces))];
-  return { ready: !findings.some(f => f.severity === 'critical'), revision: modelRevision(input), findings };
+  // One pass: the cutting list and every rule read each piece's boards and Make, derived once (derive-once.ts).
+  return derivingOnce(() => {
+    const pieces = placedOnce(input);
+    const findings = [...geometryFindings(input.studio, pieces), ...assemblyFindings(pieces), ...cornerJointFindings(pieces),
+      ...listFindings(pieces, cuttingList(pieces)), ...drawing, ...rules.flatMap(rule => rule(input, pieces))];
+    return { ready: !findings.some(f => f.severity === 'critical'), revision: modelRevision(input), findings };
+  });
 }

@@ -25,7 +25,10 @@ export const RAIL_ENTRY: HardwareEntry = withOwnProducts({
     boardThicknessMm: { min: 16, max: 25, standard: [18, 25] },
     minCarcassDepthMm: 530,
     frontFacingMm: { minWidth: 550, minDepth: 350 },
-    maxSpanMm: { 18: 1200, 25: 900 },
+    // 1.2 m between its end supports under shirts and jackets; 0.9 m under coats and long dresses, which weigh
+    // 18 kg a metre of rail (possessions.ts) and bow a longer one.
+    maxSpanMm: 1200,
+    heavySpan: { fromKgPerMetre: 16, maxSpanMm: 900 },
     costEur: 6,
   },
   drilling: [],

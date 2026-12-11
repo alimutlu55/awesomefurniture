@@ -2,6 +2,7 @@ import { type CreditCurrency } from '../../credits/credit-catalog';
 import { CURRENCY_COSTS } from '../../credits/unit-economics';
 import { getDecor } from '../../materials/decor-catalog';
 import type { BoardDecorSKU } from '../../materials/decor-types';
+import { SUBSTRATES, substrateOf } from '../../materials/substrate';
 import { hardware } from '../../hardware/hardware-registry';
 import type { HardwareCategory } from '../../hardware/hardware-types';
 
@@ -21,8 +22,10 @@ export const BOARD_EUR_M2: Readonly<Partial<Record<NonNullable<BoardDecorSKU['co
 };
 /** A thin back or drawer bottom (HDF), per square metre. */
 export const THIN_BOARD_EUR_M2 = 4.5;
-/** Thinner than this (centimetres), a board is priced as HDF. */
+/** Thinner than this (centimetres), a chipboard or MDF board is priced as HDF. */
 const THIN = 1;
+/** A laminate-faced worktop (38 to 40 mm chipboard core, postformed edge), per square metre: the least a worktop costs. */
+export const WORKTOP_EUR_M2 = 50;
 /** A stock sheet used at least this much is bought whole; a less used one is charged for its parts' area plus OFFCUT, as
  * panel shops charge a part sheet cut from their stock. */
 export const WHOLE_SHEET = .5;
@@ -57,10 +60,18 @@ export const perEuro = (currency: CreditCurrency) => CURRENCY_COSTS[currency].pe
 
 /** Price per square metre of a board of `decorId`, `thicknessCm` thick. An unknown decor is priced as melamine. */
 export function boardEurM2(decorId: string, thicknessCm: number): number {
-  if (thicknessCm < THIN) return THIN_BOARD_EUR_M2;
   let construction: NonNullable<BoardDecorSKU['construction']> = 'melamine';
   try { construction = getDecor(decorId).construction ?? 'melamine'; } catch { /* unknown decor: melamine */ }
+  // A thin board is HDF only where the substrate is (substrate.ts): thin glass, a mirror or compact laminate keeps its price.
+  if (thicknessCm < THIN && substrateOf(decorId, thicknessCm).key === SUBSTRATES.hdf.key) return THIN_BOARD_EUR_M2;
   return BOARD_EUR_M2[construction] ?? BOARD_EUR_M2.melamine!;
+}
+
+/** Price per square metre of a kitchen run's part: a worktop in its decor but never under a laminate one, a backsplash
+ * or a plinth as the board it is. */
+export function runPartEurM2(kind: 'worktop' | 'backsplash' | 'plinth', decorId: string | undefined, thicknessCm: number): number {
+  const board = decorId ? boardEurM2(decorId, thicknessCm) : 0;
+  return kind === 'worktop' ? Math.max(board, WORKTOP_EUR_M2) : board;
 }
 
 /** Price of one item of hardware `key` (a pair, a piece, a set), or of one of `sizeMm` length for hardware sold by the metre. */

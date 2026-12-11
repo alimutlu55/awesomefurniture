@@ -28,11 +28,13 @@ export interface Passport {
   readonly holes: number;
   readonly hardware: readonly HardwareLine[];
   readonly hardwareCount: number;
-  /** Empty weight of the boards, and what is planned to be kept inside, kilograms. */
+  /** The worktops, backsplashes and plinths of kitchen runs: parts no piece owns. */
+  readonly runParts: number;
+  /** Empty weight of the boards (the pieces' and the kitchen runs' parts), and what is planned to be kept inside, kilograms. */
   readonly kg: number;
   readonly contentsKg: number;
   readonly assemblyMinutes: number;
-  /** The part working hardest, if anything carries a load. */
+  /** The part working hardest, if anything carries a load (a part's load, not the piece's tip-over). */
   readonly hardest: LoadCheck | null;
   readonly layout: CutLayout;
 }
@@ -82,14 +84,15 @@ export function passport(model: BuildModel): Passport {
   const parts = allParts(model), layout = sceneLayout(model, parts), lines = hardwareLines(model);
   const partArea = parts.reduce((s, p) => s + p.boards.length * p.cut.length * p.cut.width * 100, 0);
   const sheetArea = layout.sheets.reduce((s, sheet) => s + sheet.stock.length * sheet.stock.width, 0);
-  const loads = model.pieces.flatMap(p => p.loads);
+  const loads = model.pieces.flatMap(p => p.loads).filter(l => l.kind !== 'tip-over');
   return {
     pieces: model.pieces.length, parts: parts.length, boards: parts.reduce((s, p) => s + p.boards.length, 0),
     sheets: layout.sheets.length, yield: sheetArea ? partArea / sheetArea : 0,
     edgeBandingM: Math.round(layout.band.reduce((s, b) => s + b.metres, 0) * 10) / 10,
     holes: model.pieces.reduce((s, p) => s + p.make.holes.length, 0),
     hardware: lines, hardwareCount: lines.reduce((s, l) => s + l.qty, 0),
-    kg: model.pieces.reduce((s, p) => s + p.kg, 0),
+    runParts: model.runs.length,
+    kg: model.pieces.reduce((s, p) => s + p.kg, 0) + model.runs.reduce((s, r) => s + r.kg, 0),
     contentsKg: model.pieces.reduce((s, p) => s + p.contents.reduce((t, c) => t + c.kg, 0), 0),
     assemblyMinutes: assemblyMinutes(model),
     hardest: loads.reduce<LoadCheck | null>((a, l) => !a || l.utilisation > a.utilisation ? l : a, null),

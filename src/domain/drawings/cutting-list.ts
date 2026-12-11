@@ -1,13 +1,12 @@
 import { decorCode, getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
 import type { EditorDesign } from '../wardrobe/editor-design';
-import { kitchenSpans, unitAxes } from '../kitchen/kitchen-runs';
 import { plinthSetbackOf } from '../wardrobe/plinth-setback';
 import { mm, ROWS_PER_SHEET, type Table } from './drawing';
 import type { Board, BoardStock } from './cabinet-boards';
 import { makePlacedPiece } from '../make/make-parts';
-import { plinthBoardThickness } from '../make/board-values';
 import type { PlacedPiece } from './room-pieces';
+import { runParts } from './run-parts';
 
 const COLUMNS = ['Mark', 'Part', 'Qty', 'Length', 'Width', 'Thick', 'Material', 'Edges', 'Note'];
 const STOCK_LABEL: Record<BoardStock, string> = { carcass: 'Board', shelf: 'Board', back: 'Back panel', front: 'Front', door: 'Door', plinth: 'Board' };
@@ -46,26 +45,17 @@ function rows(p: PlacedPiece, pieces: readonly PlacedPiece[]): Row[] {
  * area of each material. A list longer than a sheet runs on to the next.
  */
 export function cuttingList(pieces: readonly PlacedPiece[]): Table[] {
-  const all = pieces.flatMap(p => rows(p, pieces)), markOf = new Map(pieces.map(p => [p.id, p.mark]));
-  const poses = pieces.map(p => ({ id: p.id, x: p.x, y: p.y, z: p.z, angle: p.angle, state: p.design }));
-  for (const s of kitchenSpans(poses)) {
-    const marks = s.units.map(id => markOf.get(id as number)!).filter(Boolean), run = marks.length > 1 ? marks[0] + '–' + marks[marks.length - 1] : marks[0] ?? '';
-    const design = pieces.find(p => p.id === s.units[0])!.design, materials = resolveMaterials(design);
-    const fin = decorCode(getDecor(materials.carcassDecorId));
-    if (s.kind === 'worktop') {
-      // Sinks and hobs standing on this worktop: on its top, within its length and depth.
-      const { u, v } = unitAxes(s.angle), on = (p: PlacedPiece) => Math.abs(p.y - (s.y + s.height)) < 1
-        && Math.abs((p.x - s.x) * u.x + (p.z - s.z) * u.z) < s.length / 2 && Math.abs((p.x - s.x) * v.x + (p.z - s.z) * v.z) < s.depth / 2;
-      const holes = pieces.filter(p => (p.fixture === 'sink' || p.fixture === 'hob') && on(p));
-      all.push({ mark: run, part: 'Worktop', qty: 1, length: mm(s.length), width: mm(s.depth), thick: mm(s.height), material: materials.worktopDecorId ? decorCode(getDecor(materials.worktopDecorId)) : 'Worktop ' + mm(s.height),
-        edges: 'L1', note: holes.length ? 'cut-outs for ' + holes.map(h => h.mark).join(', ') + ': UNCONFIRMED - obtain manufacturer templates' : '' });
-    } else if (s.kind === 'backsplash') {
-      all.push({ mark: run, part: 'Backsplash', qty: 1, length: mm(s.length), width: mm(s.height), thick: mm(s.depth),
-        material: decorCode(getDecor(materials.backsplashDecorId!)), edges: 'L2 W2', note: '600mm high; sealed edges and worktop joint' });
+  const all = pieces.flatMap(p => rows(p, pieces));
+  for (const r of runParts(pieces)) {
+    const size = { mark: r.run, qty: 1, length: mm(r.length), width: mm(r.width), thick: mm(r.thickness) };
+    if (r.kind === 'worktop') {
+      all.push({ ...size, part: 'Worktop', material: r.decorId ? decorCode(getDecor(r.decorId)) : 'Worktop ' + mm(r.thickness),
+        edges: 'L1', note: r.cutouts.length ? 'cut-outs for ' + r.cutouts.join(', ') + ': UNCONFIRMED - obtain manufacturer templates' : '' });
+    } else if (r.kind === 'backsplash') {
+      all.push({ ...size, part: 'Backsplash', material: decorCode(getDecor(r.decorId!)), edges: 'L2 W2', note: '600mm high; sealed edges and worktop joint' });
     } else {
-      const pt = plinthBoardThickness(design);
-      all.push({ mark: run, part: 'Plinth', qty: 1, length: mm(s.length), width: mm(s.height), thick: mm(pt), material: 'Plinth ' + mm(pt) + ' · ' + fin,
-        edges: '—', note: 'set back ' + mm(plinthSetbackOf(design)) + ' from the fronts' });
+      all.push({ ...size, part: 'Plinth', material: 'Plinth ' + mm(r.thickness) + ' · ' + decorCode(getDecor(r.decorId!)),
+        edges: '—', note: 'set back ' + mm(plinthSetbackOf(r.design)) + ' from the fronts' });
     }
   }
   // Area of each material, for ordering boards.

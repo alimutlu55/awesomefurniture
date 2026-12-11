@@ -12,7 +12,7 @@ import { designerPalettes, offeredPalettes } from '../../src/domain/materials/de
 import { browseMaterials, materialFilters } from '../../src/domain/materials/material-browser';
 import { stocksOf } from '../../src/domain/materials/material-stocks';
 import type { TargetZone } from '../../src/domain/materials/decor-types';
-import { substrateOf } from '../../src/domain/engine/physics/substrate';
+import { substrateOf } from '../../src/domain/materials/substrate';
 import { glassDecor } from '../../src/domain/sketch/sketch-design';
 import { deserializeBusinessProfile, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { businessCodeIssues, publicBusinessId } from '../../scripts/architecture/business-code.mjs';

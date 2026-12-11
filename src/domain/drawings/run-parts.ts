@@ -1,0 +1,49 @@
+import { resolveMaterials } from '../materials/configured-materials';
+import { type KitchenSpan, kitchenSpans, unitAxes } from '../kitchen/kitchen-runs';
+import { plinthBoardThickness } from '../make/board-values';
+import type { EditorDesign } from '../wardrobe/editor-design';
+import type { PlacedPiece } from './room-pieces';
+
+/**
+ * The parts a kitchen run shares, which belong to no one piece: the worktop over a row of base units, the backsplash
+ * behind it and the plinth under a row of floor units (kitchen-runs.ts). One list for everything that counts them:
+ * the cutting list, and the engine's build model (weight, prices). Centimetres.
+ */
+export interface RunPart {
+  readonly kind: KitchenSpan['kind'];
+  /** The marks of the units it runs along: `K1–K3`, or one mark. */
+  readonly run: string;
+  /** Those units' ids, as the scene gives them. */
+  readonly units: readonly (number | string)[];
+  /** Its finished size: along the run, across, and its thickness. */
+  readonly length: number;
+  readonly width: number;
+  readonly thickness: number;
+  /** The decor chosen for it: a worktop's or a backsplash's own, a plinth's carcass decor. None for a worktop with no
+   * decor chosen. */
+  readonly decorId: string | undefined;
+  /** The run's first unit's design: where its materials and settings come from. */
+  readonly design: EditorDesign;
+  /** The marks of the sinks and hobs standing on a worktop. */
+  readonly cutouts: readonly string[];
+  readonly span: KitchenSpan;
+}
+
+export function runParts(pieces: readonly PlacedPiece[]): RunPart[] {
+  const markOf = new Map(pieces.map(p => [p.id, p.mark]));
+  const poses = pieces.map(p => ({ id: p.id, x: p.x, y: p.y, z: p.z, angle: p.angle, state: p.design }));
+  return kitchenSpans(poses).map(s => {
+    const marks = s.units.map(id => markOf.get(id as number)!).filter(Boolean), run = marks.length > 1 ? marks[0] + '–' + marks[marks.length - 1] : marks[0] ?? '';
+    const design = pieces.find(p => p.id === s.units[0])!.design, materials = resolveMaterials(design);
+    const part = { kind: s.kind, run, units: s.units, design, span: s, cutouts: [] as string[] };
+    if (s.kind === 'worktop') {
+      // Sinks and hobs standing on this worktop: on its top, within its length and depth.
+      const { u, v } = unitAxes(s.angle), on = (p: PlacedPiece) => Math.abs(p.y - (s.y + s.height)) < 1
+        && Math.abs((p.x - s.x) * u.x + (p.z - s.z) * u.z) < s.length / 2 && Math.abs((p.x - s.x) * v.x + (p.z - s.z) * v.z) < s.depth / 2;
+      const cutouts = pieces.filter(p => (p.fixture === 'sink' || p.fixture === 'hob') && on(p)).map(p => p.mark);
+      return { ...part, length: s.length, width: s.depth, thickness: s.height, decorId: materials.worktopDecorId, cutouts };
+    }
+    if (s.kind === 'backsplash') return { ...part, length: s.length, width: s.height, thickness: s.depth, decorId: materials.backsplashDecorId };
+    return { ...part, length: s.length, width: s.height, thickness: plinthBoardThickness(design), decorId: materials.carcassDecorId };
+  });
+}

@@ -7,7 +7,7 @@ agree by construction (and `tests/architecture/engine.test.ts` proves the boards
 
 ```mermaid
 flowchart TD
-  Scene["Scene (designInput)"] --> BM["build-model.ts<br/>Make pieces + contents + loads + weight"]
+  Scene["Scene (designInput)"] --> BM["build-model.ts<br/>Make pieces + contents + loads + weight<br/>+ kitchen run parts"]
   Profile["catalog/builder-profiles.ts"] -. lowers .-> BM
   BM --> Rules["rules/: manufacturing · drilling · buildability · engineering packs"]
   BM --> Passport["passport.ts"]
@@ -39,10 +39,12 @@ Agents get the same through `window.furnidraw.inspect(spec?, currency?)` and the
 
 | File | What it owns |
 |---|---|
-| `domain/engine/build-model.ts` | `buildModel(input, { construction? })`: every piece from Make, its contents, loads and weight; a revision |
-| `domain/engine/physics/substrate.ts` | What a board is made of under its decor (density, stiffness, creep), from the decor's construction |
-| `domain/engine/physics/contents.ts` | What each fitting holds (its purpose's `load` in the registry) and what carries it: boards, a rail, runners |
-| `domain/engine/physics/structure.ts` | Load checks: shelf sag, rail span, lift and runner load, hinge load, as a share of the limit |
+| `domain/engine/build-model.ts` | `buildModel(input, { construction? })`: every piece from Make, its contents, loads and weight; the parts a kitchen run shares (`runs`: worktop, backsplash, plinth) with their weight; a revision |
+| `domain/drawings/run-parts.ts` | `runParts(placed)`: a kitchen run's worktop, backsplash and plinth, once, for the cutting list and the model |
+| `domain/drawings/derive-once.ts` | `derivingOnce`: one pass over a scene in which each piece's boards and Make are derived once (the check's rules, the cutting list and the model read the same ones). Nothing is kept after the pass |
+| `domain/materials/substrate.ts` | What a board is made of under its decor (density, stiffness, creep factor `kDef`), from the decor's construction; a mirror thicker than a pane is a mirror on a carrier board. `boardKgM2` weighs every board, the sliding leaf rule's too |
+| `domain/engine/physics/contents.ts` | What each fitting holds (its purpose's `load` in the registry, for the room it has: a drawer's own box, the height over a shelf, a frame's baskets) and what carries it: boards, a rail, a pull-down rail, runners, a pull-out frame |
+| `domain/engine/physics/structure.ts` | Load checks as a share of the limit: shelf sag, rail span, rated loads (rail, pull-down rail, runners, pull-out frame, shelf supports, wall hangers, legs), hinge load, tip-over |
 | `domain/engine/rules/` | `EngineFinding`, `Fix`, rule packs and `RULE_PACKS` |
 | `domain/engine/rules/buildability-pack.ts`, `domain/engine/assembly-gate.ts` | Make's proof that each piece can be built, as blocking findings; the gate into assembly ([buildability.md](buildability.md)) |
 | `domain/engine/release-blockers.ts` | `engineBlockers(input)`: every blocking finding of the packs but `manufacturing`, as manufacturing findings, so the drawing release fails closed on every blocker the gate holds (B32) |
@@ -63,13 +65,23 @@ Agents get the same through `window.furnidraw.inspect(spec?, currency?)` and the
 - **A builder profile**: one entry in `BUILDER_PROFILES` (a construction Make builds, services, labour).
 - **Prices**: `price-list.ts`, dated by `PRICES_AS_OF`; hardware prices are each entry's `costEur` in the hardware registry.
 - **How heavy something stored is**: the `load` on its possession or purpose entry (`storage-load.ts`). The registry test
-  fails without one.
-- **A hardware rating**: `ratedLoadKg` (runners, lifts), `loadKg` on hinge variants, `maxSpanMm` (rails, shelf pins).
+  fails without one. Give `stackCm` (the height of the stack the figure was weighed at) to what is stacked, so a lower or
+  higher space holds less or more; leave it out for what stands in one layer.
+- **A hardware rating**: the product's own `loadKg` (a variant's, a business's own product's), else the entry's
+  `ratedLoadKg`, counted as Make lists the fitting: a pair of runners, a pull-down rail, a cargo frame, a pair of wall
+  hangers, one leg, one shelf support. `maxSpanMm` (rails, shelf pins) and `heavySpan` (a rail's shorter span under coats).
+  A rating in the registry is checked wherever a piece uses the product; nothing else is needed.
 - **A new consumer** (an export, a CNC format, an AR model): read `buildModel`, never the 3D renderer.
 
 ## Decisions (keep them)
 
-- **One source of truth.** The model wraps Make; it never re-derives boards. A new output reads the model.
+- **One source of truth.** The model wraps Make; it never re-derives boards. A new output reads the model. What no
+  piece owns (a run's worktop, backsplash and plinth) comes from `runParts`, the list the cutting list writes them from,
+  so the passport's weight and the quote count them (a 2.7 m laminate worktop is about 40 kg and has its own price line).
+- **One derivation a pass.** `inspect` and `validateForManufacture` run as one pass (`derivingOnce`): a piece's boards
+  and its Make are derived once and read by the cutting list, every rule and the model. It is a pass, never a store:
+  designs are changed in place by the editor, so nothing may outlive the call. A quote under a profile whose
+  construction the scene already has reuses the scene's own model.
 - **What cannot be built blocks.** A buildability defect or drilling that cannot be made is a closure that does not
   hold, not an estimate: it blocks, and closes the gate into assembly.
 - **The live check is one check, read three ways (D6, B32).** The evaluation, the assembly gate and the drawing release
@@ -79,22 +91,50 @@ Agents get the same through `window.furnidraw.inspect(spec?, currency?)` and the
   proves it on the platform and under each fixture.
 - **Loads are estimates and never block.** Engineering findings warn (over the limit) or advise (over 85%). The blocking
   rule on spans stays D2 in the manufacturing check.
-- **Shelf sag**: a beam on two supports (conservative: fixed shelves are partly restrained by their joints), long-term
-  creep 1.5 for wood-based boards, limit span/200. With these, an 80 cm 18 mm chipboard shelf of folded clothes is at about
-  65% of its limit and a 120 cm one is over, consistent with D2's 800 mm span for 18 mm.
+- **Shelf sag**: a beam on two supports (conservative: fixed shelves are partly restrained by their joints). The sag is the
+  one after years: the first day's, grown by the board's creep as Eurocode 5 sets it out (`kDef` 2.25 for chipboard and
+  MDF, 0.8 for plywood; the board's own weight creeps whole, what is kept at 0.8 of it), against span/100. An 80 cm 18 mm
+  chipboard shelf of folded clothes sags 1.8 mm on the first day and 5.3 mm in the end, 66% of its limit; a 100 cm one is
+  over, a 100 cm one in 25 mm is at 54%: consistent with D2's 800 and 1000 mm spans. The creep factors and the 0.8 are
+  the codes' figures as recalled when written, not checked against the text: check them before quoting a result.
+- **The span table follows the thickness** (`shelfSpanFor`): 18 mm spans 800 and 25 mm 1000 as D2 says; a board between
+  them takes its place between (24 mm: 971), and outside them the span grows and shrinks with the thickness (40 mm:
+  1600). It no longer steps: a 24 mm shelf is not held to an 18 mm one's span.
+- **What is kept follows the room for it.** A drawer holds what its box holds, as Make cuts it, and weighs what its own
+  boards weigh (a wide 18 mm box with its front is about 10 kg, not 3). A stacked load grows with the height over the
+  shelf up to 1.5 times its figure. A pull-out frame holds one layer in each basket.
+- **Each check is said for what it is.** A box on drawer runners is a drawer wherever it is (a kitchen pan drawer too); a
+  cargo frame is held to its own rating, not the runners'; a pull-down rail is the only thing that "lifts". Every hinged
+  front is checked, kitchen doors included.
+- **A rail's span follows what hangs on it**, never the carcass: 1200 mm under shirts, 900 mm from 16 kg a metre (coats),
+  the rail entry's `maxSpanMm` and `heavySpan`. Auto design reads the same two figures.
+- **Tip-over is told, not warned of, where the piece is fixed.** Wardrobes and storage pieces are checked standing free
+  with every drawer and door open, the drawers full, the shelves empty and 27 kg on the front of the furthest drawer
+  (the weight of a small child; a design figure, not a test of any standard). One that would tip and has Make's wall
+  brackets is advice ("must be fixed to the wall"); one with nothing to fix it is a warning. Kitchen units are built
+  into their run and are not checked.
 - **Prices**: boards charged by the sheets the cut layout uses (a sheet over half used is bought whole; a part sheet by its
-  parts' area plus 25%). Before VAT, in the visitor's currency at the credits' rates.
+  parts' area plus 25%). A run's worktop, backsplash and plinth are charged by their own area (bought to length; a
+  worktop never under a laminate one's price). Only a thin chipboard or MDF board is priced as HDF: thin glass keeps
+  its price. Before VAT, in the visitor's currency at the credits' rates.
 - **Fixes use the editor's commands**: a fix is what a person could do by hand, with the same checks and one undo step.
 
 ## Known limits
 
 - The planner does not read the engine yet: Auto design can propose a shelf the engineering pack warns about (it never
   proposes one the manufacturing check blocks).
-- Loads: one load density per purpose; no point loads, no racking of the carcass, no tip-over check, no wall-fixing
-  calculation. Hinge ratings use the hinge variant Make chose, or the default.
+- Loads: one load density per purpose; no point loads, no racking of the carcass, no calculation of the wall fixing
+  itself (the screws and the wall). Tip-over is simple statics about the front edge: no floor slope, no carpet, no
+  doors' own handles. A larder-height pull-out frame is not held to a rating (the registry has only the base-unit frame).
+  Legs, rails, shelf supports, trouser racks and baskets carry no rating in the platform registry, so they are checked
+  only where a business's own product says what it carries.
+- A kitchen fitting over another fitting has no board under it in the board list (an oven tower's oven and upper
+  cupboard): what is kept there is weighed but no board is checked for it.
 - Prices are one indicative list (Poland and the EU, late 2026). There is no supplier or workshop price list yet, and
   no delivery or installation travel.
 - The change history lives in the open editor only (not saved with the project), and covers changes seen while the panel
   was open or the menu was opened.
 - Product events go nowhere: `NO_EVENTS` is wired. An analytics adapter in `infrastructure/` is the next step.
-- Kitchens are checked and priced, but corner runs and worktop cut-outs are not modelled (see furniture.md).
+- Kitchens are checked and priced, but corner runs and worktop cut-outs are not modelled (see furniture.md). A run's
+  parts are weighed and priced but not cut-optimised, edged or drilled in the model, and a worktop is not checked for
+  its span over an appliance gap.

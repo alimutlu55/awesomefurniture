@@ -1,3 +1,4 @@
+import { derivedOf } from './derive-once';
 import { expandedEndPanels } from '../kitchen/explicit-panel-fit';
 import { automaticInstallationParts } from '../kitchen/automatic-installation';
 import type { EditorDesign } from '../wardrobe/editor-design';
@@ -82,3 +83,7 @@ export function placePieces({ studio, pieces }: DrawingInput): PlacedPiece[] {
 /** A piece's name on a drawing: the kitchen unit it is (Wall cabinet, Sink), or its own name. */
 /** A kitchen piece is named by its unit type (`<code> <name>` for a business's own, B73); anything else by its own name. */
 export const pieceName = (p: Pick<DrawingPiece, 'design' | 'name'>) => isKitchen(p.design) ? unitTypeName(unitTypeOf(p.design)) : p.name;
+
+/** The placed pieces of `input`, placed once in a pass over the scene (derive-once.ts) so everything in the pass reads
+ * the same pieces; outside a pass, placed afresh. Never change the list. */
+export const placedOnce = (input: DrawingInput): readonly PlacedPiece[] => derivedOf('placed', input, () => placePieces(input));
