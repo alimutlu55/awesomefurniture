@@ -7,7 +7,7 @@ import { KITCHEN_PRESETS, unitAppliance } from '../kitchen/kitchen-design';
 import { ownUnitPreset, type CabinetPreset } from '../kitchen/kitchen-unit-types';
 import { kitchenPresetOffered } from '../kitchen/kitchen-preset-offer';
 import { KITCHEN_MODULE, kitchenPresetCategory } from '../kitchen/kitchen-module';
-import { fittingLimitOf } from '../wardrobe/fitting-offer';
+import { fittingHardwareOffered, fittingLimitOf } from '../wardrobe/fitting-offer';
 import { FURNITURE, furnitureKind, type FurnitureKind, type FurnitureModule } from './furniture';
 import { categoryAncestors, furnitureCategory, type FurnitureCategory, type ROOMS } from './furniture-taxonomy';
 import type { PiecePreset } from './piece-presets';
@@ -77,7 +77,8 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): Fu
   const storagePresets = Object.freeze(port.offered('piece-presets').map(entry => entry.item).filter(preset => offersKind(presetKind(preset))));
   const storageIds = idsOf(storagePresets);
   const offersPreset = (id: string) => storageIds.has(id);
-  const fittings = port.offered('fittings');
+  // A fitting whose hardware the business offers none of is not offered either (B48): the flap without a lift fitting.
+  const fittings = port.offered('fittings').filter(entry => fittingHardwareOffered(entry.item.key, collection => port.offered(collection)));
   const fittingLimit = fittingLimitOf(fittings, port.known('fittings'));
   // Its own offered entries, never the static registry: a fitting the business's collection holds is offered whether or
   // not it narrows them (B47). Free space is never refused.

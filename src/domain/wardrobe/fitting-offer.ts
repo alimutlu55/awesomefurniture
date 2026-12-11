@@ -1,4 +1,5 @@
-import { fitting, type FittingKind } from './fittings';
+import { hardware } from '../hardware/hardware-registry';
+import { FITTING_HARDWARE_KEYS, fitting, type FittingKind } from './fittings';
 
 /** Whether a fitting kind is offered: asked by every place that creates a fitting (B23). */
 export type OffersFitting = (kind: string) => boolean;
@@ -19,4 +20,14 @@ export function fittingOffered(limit: readonly FittingKind[] | undefined, kind: 
  * read it and ask `fittingOffered`. */
 export function fittingLimitOf(offered: readonly { readonly item: { readonly key: string } }[], known: readonly unknown[]): readonly FittingKind[] | undefined {
   return offered.length < known.length ? Object.freeze(offered.map(entry => entry.item.key as FittingKind)) : undefined;
+}
+
+/** Whether the business offers what a fitting is built with: every alternatives entry it names that has a collection
+ *  offers at least one item. Parts and sizes have no collection and come with their set (B48). `offered` is the
+ *  catalog's offered items of a collection, by key. */
+export function fittingHardwareOffered(kind: string, offered: (collection: string) => readonly unknown[]): boolean {
+  return (fitting(kind)?.hardware ?? []).every(name => {
+    const entry = hardware(FITTING_HARDWARE_KEYS[name]);
+    return entry?.variantChoice !== 'alternatives' || !entry.collection || offered(entry.collection.key).length > 0;
+  });
 }
