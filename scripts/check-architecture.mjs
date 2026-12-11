@@ -26,7 +26,7 @@
 //   node scripts/check-architecture.mjs --report  also list every counted occurrence
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { businessCodeIssues, publicBusinessId } from './architecture/business-code.mjs';
+import { businessCodeIssues, hostRuleIssues, publicBusinessId } from './architecture/business-code.mjs';
 import { constantUseIssues, constantUseLines } from './architecture/constant-uses.mjs';
 import { featureSurfaceIssues } from './architecture/features.mjs';
 import { platformDefaultIssues } from './architecture/platform-defaults.mjs';
@@ -83,6 +83,9 @@ function measure(file, text) {
 }
 
 const errors = [];
+// B89's host rule also holds the dev server, which resolves hosts outside src/.
+const HOST_RULE_SCRIPTS = ['scripts/business-directory.ts'];
+for (const file of HOST_RULE_SCRIPTS) errors.push(...hostRuleIssues(parseSource(file, readFileSync(file, 'utf8'))));
 const sourcesByFile = new Map();
 let listed = 0;
 for (const file of files) {
@@ -90,6 +93,7 @@ for (const file of files) {
   const source = parseSource(file, text);
   sourcesByFile.set(file, source);
   errors.push(...businessCodeIssues(source, publicId));
+  errors.push(...hostRuleIssues(source));
   errors.push(...platformDefaultIssues(source));
   errors.push(...frontStyleIssues(source, frontKeys));
   const uses = constantUseLines(source);

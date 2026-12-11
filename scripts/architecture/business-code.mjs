@@ -14,6 +14,13 @@ const PLATFORM_STUDIO_NAMES = new Set(['isPlatform', 'PLATFORM_STUDIO', 'StudioI
 /** The page signals and the registry flag that told furnidraw from a business, removed by B88: what differs is a
  * feature the installed catalog's agreement holds. Exact names only. */
 const PAGE_SIGNAL_NAMES = new Set(['platformOnly', 'hasBusinessScript']);
+/** What told furnidraw's hosts from a business's, removed by B89: every host is served from its directory entry. */
+const HOST_LIST_NAMES = new Set(['PLATFORM_HOSTS']);
+/** A host as a fixed list would write it: localhost, an IPv4 or bracketed IPv6 address, or a dotted lowercase name
+ * (not a file name: one that ends in a file extension the app serves or builds from). */
+const HOST_SHAPED = /^(?:localhost|\d{1,3}(?:\.\d{1,3}){3}|\[[0-9a-f:.]+\]|(?:[a-z0-9-]+\.)+[a-z]{2,})$/;
+const FILE_NAME = /\.(?:html?|[cm]?js|ts|json|css|png|jpe?g|webp|svg|ico|txt|xml|md|map|woff2?)$/;
+const hostShaped = text => HOST_SHAPED.test(text) && !FILE_NAME.test(text);
 const equality = new Set([
   ts.SyntaxKind.EqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsToken,
   ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken,
@@ -47,6 +54,44 @@ function namesPublicBusiness(node, publicId) {
   return (ts.isIdentifier(node) && node.text === 'PUBLIC_BUSINESS') ||
     (ts.isPropertyAccessExpression(node) && node.name.text === 'PUBLIC_BUSINESS') ||
     (ts.isStringLiteralLike(node) && node.text === publicId);
+}
+
+function kindField(node) {
+  return (ts.isIdentifier(node) && node.text === 'kind') ||
+    (ts.isPropertyAccessExpression(node) && node.name.text === 'kind') ||
+    (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression) && node.argumentExpression.text === 'kind');
+}
+
+const platformLiteral = node => ts.isStringLiteralLike(node) && node.text === 'platform';
+
+/**
+ * B89's rule, run over `src/` and `scripts/business-directory.ts`: no `platform` host kind (a comparison of a `kind`
+ * with `'platform'`, or `case 'platform'` under a switch on one), no `PLATFORM_HOSTS`, and no fixed host list (an array
+ * literal whose elements are all host-shaped strings). Hosts come from the directory.
+ */
+export function hostRuleIssues(source) {
+  const issues = [];
+  const add = (node, fix) => issues.push(`${source.fileName}:${lineAt(source, node.getStart(source))} ${fix}`);
+  const compare = (node, left, right) => {
+    left = unwrap(left);
+    right = unwrap(right);
+    if ((kindField(left) && platformLiteral(right)) || (kindField(right) && platformLiteral(left))) {
+      add(node, "A 'platform' kind. Serve every host from its directory entry, by its agreement (B89).");
+    }
+  };
+  walk(source, node => {
+    if (ts.isBinaryExpression(node) && equality.has(node.operatorToken.kind)) compare(node, node.left, node.right);
+    if (ts.isCaseClause(node)) compare(node, node.parent.parent.expression, node.expression);
+    if ((ts.isIdentifier(node) || (ts.isStringLiteralLike(node) && ts.isPropertyAssignment(node.parent) && node.parent.name === node)) &&
+        HOST_LIST_NAMES.has(node.text)) {
+      add(node, `Host list ${node.text}. Hosts come from the directory: a record's hosts or the development mapping (B89).`);
+    }
+    if (ts.isArrayLiteralExpression(node) && node.elements.length > 0 &&
+        node.elements.every(element => ts.isStringLiteralLike(element) && hostShaped(element.text))) {
+      add(node, 'Fixed host list. Hosts come from the directory: a record\'s hosts or the development mapping (B89).');
+    }
+  });
+  return issues;
 }
 
 export function businessCodeIssues(source, publicId) {

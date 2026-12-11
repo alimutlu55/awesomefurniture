@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { businessCodeIssues, publicBusinessId } from '../../scripts/architecture/business-code.mjs';
+import { businessCodeIssues, hostRuleIssues, publicBusinessId } from '../../scripts/architecture/business-code.mjs';
 import { activeCatalogIssues, moduleReferences, workerCatalogIssues } from '../../scripts/architecture/catalog-boundary.mjs';
 import { constantUseIssues, constantUseLines } from '../../scripts/architecture/constant-uses.mjs';
 import { PLATFORM_DEFAULT_FOLDERS, platformDefaultIssues } from '../../scripts/architecture/platform-defaults.mjs';
@@ -133,6 +133,43 @@ test('no page signal: platformOnly and hasBusinessScript are refused by exact na
   }
   for (const text of ['const grant = entry.operatorGrant;', 'appAgrees(\'analytics\');', 'const hasBusinessScripts = 1;']) {
     assert.deepEqual(issues('src/app/editor.ts', text), [], text);
+  }
+});
+
+test('no platform host kind and no fixed host list: every host is served from its entry (B89)', () => {
+  const issues = (file: string, text: string) => hostRuleIssues(parseSource(file, text));
+  const KIND = "A 'platform' kind. Serve every host from its directory entry, by its agreement (B89).";
+  const LIST = "Fixed host list. Hosts come from the directory: a record's hosts or the development mapping (B89).";
+  for (const [file, text, fix] of [
+    ['src/app/worker.ts', "if (answer.kind === 'platform') serve();", KIND],
+    ['src/app/worker.ts', "const reportCsp = 'platform' !== match.kind;", KIND],
+    ['scripts/business-directory.ts', "if (answer['kind'] == 'platform') next();", KIND],
+    ['src/infrastructure/business/file-business-directory.ts', "if ((matched.kind as string) === 'platform') return;", KIND],
+    ['src/domain/business/business-host.ts', "const platform = kind === 'platform';", KIND],
+    ['src/app/worker.ts', "switch (answer.kind) { case 'platform': break; }", KIND],
+    ['src/domain/business/business-host.ts', 'export const PLATFORM_HOSTS = new Set<string>();', 'Host list PLATFORM_HOSTS. Hosts come from the directory: a record\'s hosts or the development mapping (B89).'],
+    ['scripts/business-directory.ts', 'if (hosts.PLATFORM_HOSTS.has(host)) next();', 'Host list PLATFORM_HOSTS. Hosts come from the directory: a record\'s hosts or the development mapping (B89).'],
+    ['src/domain/business/business-host.ts', "const own = new Set(['furnidraw.com', 'www.furnidraw.com']);", LIST],
+    ['src/domain/business/business-host.ts', "const local = ['localhost', '127.0.0.1', '[::1]'];", LIST],
+    ['scripts/business-directory.ts', "const dev = ['localhost'];", LIST],
+  ] as const) {
+    const found = issues(file, text);
+    assert.equal(found.length, 1, text);
+    assert.equal(found[0], `${file}:1 ${fix}`, text);
+  }
+  // Near misses: a kind that is not 'platform', 'platform' that is not a kind, a host list built from data, other lists.
+  for (const text of [
+    "if (answer.kind === 'entry') serve();",
+    "const layer = entry.layer === 'platform';",
+    "switch (entry.layer) { case 'platform': break; }",
+    "const context = { business: 'platform' };",
+    'const suffixes = base ? [LOCAL_LABEL_SUFFIX, base] : [LOCAL_LABEL_SUFFIX];',
+    "const pages = ['index.html', 'editor.html'];",
+    "const mixed = ['localhost', 'joinery'];",
+    'const none = [];',
+    'const PLATFORM_HOSTNAME = 1;',
+  ]) {
+    assert.deepEqual(issues('src/app/worker.ts', text), [], text);
   }
 });
 
