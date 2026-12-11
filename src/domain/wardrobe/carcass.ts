@@ -53,11 +53,22 @@ const RAW_SHELF_SPAN = typeof SHELF_PIN_ENTRY.rules.maxSpanMm === 'object' ? SHE
 export const SHELF_SPAN: Readonly<Record<number, number>> = Object.fromEntries(
   Object.entries(RAW_SHELF_SPAN).map(([thickMm, spanMm]) => [Number(thickMm), spanMm / 10]),
 );
-/** The span for a board `thickness` centimetres thick: the thickest listed board it is at least as thick as, or the
- * thinnest listed one. Centimetres. */
+/**
+ * The span for a board `thickness` centimetres thick, in centimetres to the whole millimetre below. A listed thickness
+ * takes its listed span; one between two listed takes its place between their spans. Outside the list the span follows
+ * the thickness in proportion from the nearest listed board (a beam under the same load per area keeps the same sag for
+ * its span when both grow alike): a thinner board spans less than the thinnest listed, a thicker one more than the
+ * thickest.
+ */
 export function shelfSpanFor(thickness: number): number {
-  const listed = Object.keys(SHELF_SPAN).map(Number).sort((a, b) => a - b), mm = thickness * 10 + 1e-6;
-  return SHELF_SPAN[[...listed].reverse().find(t => t <= mm) ?? listed[0]!]!;
+  const listed = Object.keys(SHELF_SPAN).map(Number).sort((a, b) => a - b), mm = Math.round(thickness * 1e4) / 1e3;
+  const first = listed[0]!, last = listed[listed.length - 1]!;
+  const below = [...listed].reverse().find(t => t <= mm), above = listed.find(t => t >= mm);
+  const span = below === undefined ? SHELF_SPAN[first]! * mm / first
+    : above === undefined ? SHELF_SPAN[last]! * mm / last
+    : above === below ? SHELF_SPAN[below]!
+    : SHELF_SPAN[below]! + (SHELF_SPAN[above]! - SHELF_SPAN[below]!) * (mm - below) / (above - below);
+  return Math.floor(span * 10 + 1e-6) / 10;
 }
 /** Height of the top face of the base board of a design: where its clear interior starts. */
 export const interiorFloorOf = (design: PanelStockDesign & { unit?: string | undefined; plinthHeight?: number | undefined }) => plinthOf(design) + wardrobePanelThickness(design);

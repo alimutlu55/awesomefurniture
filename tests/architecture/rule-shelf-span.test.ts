@@ -37,7 +37,8 @@ test('an 80 cm bay passes; a 100 cm bay is within a 25 mm board, which is the fi
 });
 
 test('a 973 mm shelf clears the span blocker starting at 25 mm, including custom stock above that', () => {
-  for (const [thickness, limit] of [[18, 800], [24, 800], [25, 1000], [28, 1000]] as const) {
+  // A 24 mm board spans nearly what a 25 mm one does (971 mm), not what an 18 mm one does; past 25 mm the span grows on.
+  for (const [thickness, limit] of [[18, 800], [24, 971], [25, 1000], [28, 1120]] as const) {
     const input = alone(bay(100.9, shelves(6), { construction: { joints: 'confirmat', back: 'nailed', shelfThicknessMm: thickness } }));
     const inspected = inspect(input, { profiles: [] }), piece = inspected.model.pieces[0]!;
     const found = assemblyGate(inspected.evaluation, piece.piece.id).blockers.filter(f => findingRule(f) === 'manufacturing:shelf-span');
@@ -58,6 +59,11 @@ test('the limits come from carcass.ts, and the planner reads the same 800 mm', (
   assert.deepEqual(SHELF_SPAN, { 18: 80, 25: 100 });
   assert.equal(shelfSpanFor(PANEL), 80);
   assert.equal(shelfSpanFor(2.5), 100);
+  // Between the listed boards the span follows the thickness; outside them it grows and shrinks with it.
+  assert.equal(shelfSpanFor(2.2), 91.4);
+  assert.ok(shelfSpanFor(2.4) < 100 && shelfSpanFor(2.4) > shelfSpanFor(2.2));
+  assert.equal(shelfSpanFor(4), 160);
+  assert.equal(shelfSpanFor(1.6), 71.1);
   assert.equal(selectionContext({}).shelfSpan, 800);
   assert.ok(RULES.includes(shelfSpan));
 });
