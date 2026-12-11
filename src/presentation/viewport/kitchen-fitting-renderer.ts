@@ -7,6 +7,7 @@ import { cargoPulloutGeometry, isTallCargo } from '../../domain/kitchen/cargo-pu
 import { createFrontParts } from './furniture-parts';
 import type { BoxBuilder } from './frame-geometry';
 import { frontCoveredByReturn, type FaceWidth } from '../../domain/kitchen/corner-widths';
+import { seatHeight } from '../../domain/kitchen/kitchen-seats';
 
 /** What a kitchen front is drawn with. Fronts use the unit's finish; appliances their own metal and glass. */
 export interface KitchenFrontMaterials {
@@ -27,7 +28,7 @@ const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 
 export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, doorHang, materials, handleless = false, shelfThickness = 1.6,
   panelThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS, faceWidths = [],
-  cabinetWidth = 0, cabinetHeight = 0, plinthHeight = 0, fridgeDoorSplit, fridgeFrontToTop = false, handle, reveal, shelfSpan, frontStyle, styleMaterials }: {
+  cabinetWidth = 0, cabinetHeight = 0, plinthHeight = 0, fridgeDoorSplit, fridgeFrontToTop = false, handle, reveal, shelfSpan, seatSpan = { z0: rearFace, z1: d }, frontStyle, styleMaterials }: {
   handleless?: boolean; shelfThickness?: number; panelThickness?: number; drawerThickness?: number;
   fridgeDoorSplit?: number | undefined; fridgeFrontToTop?: boolean;
   handle?: Parameters<typeof createFrontParts>[0]['handle'];
@@ -35,6 +36,9 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
   reveal: number;
   /** A cupboard shelf's extent across x0..x1 and its depth from the rear (kitchen-shelves.ts kitchenShelfSpan). Cm. */
   shelfSpan: Parameters<typeof createFrontParts>[0]['shelfSpan'];
+  /** The fixed shelf a cupboard or an appliance over another fitting stands on (kitchen-seats.ts): its depth from the
+   * rear, as the drawings cut it (unset: from the back's face to the carcass's front edge). Cm. */
+  seatSpan?: { readonly z0: number; readonly z1: number };
   /** The style a front of this rectangle is made in (made-fronts.ts frontMadeStyle). */
   frontStyle?: Parameters<typeof createFrontParts>[0]['frontStyle'];
   styleMaterials?: Parameters<typeof createFrontParts>[0]['styleMaterials'];
@@ -82,7 +86,8 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
   /** Draws one kitchen fitting. `inside` is the bottom and top of the unit's inside, so the end fronts can cover the boards;
    * `outer` is where the unit's left and right faces are, so the fronts at its edges can cover the side panels. */
   function kitchenFitting(it: EditorItem, cx: number, y: number, sw: number, inside: { bottom: number; top: number }, outer?: { left: number; right: number }) {
-    const hh = it.h;
+    const hh = it.h, seat = seatHeight(it.k, y, inside.bottom, panelThickness);
+    if (seat) box(sw, seat, seatSpan.z1 - seatSpan.z0, cx, y + seat / 2, (seatSpan.z0 + seatSpan.z1) / 2 - d / 2, materials.inside);
     let { x0, x1, y0, y1 } = kitchenFrontRect(unit, cx, y, sw, hh, inside, outer, fridgeFrontToTop && it.k === 'fridge', panelThickness);
     if (it.k !== 'corner' && faceWidths.some(s => s.strip)) {
       for (const s of faceWidths.filter(s => s.covered)) {
@@ -108,7 +113,7 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
         // The handle goes on the edge nearest the height a hand reaches: at the top of a door below the middle of a person's
         // reach, at the bottom of one above it (a wall unit's door, the cupboard at the top of a tall unit).
         doors(x0, x1, y0, y1, kitchenUnit(unit).elevation + mid < HANDLE_REACH, hinge, explicit);
-        if (it.k === 'cupboard') shelves(cx - sw / 2, cx + sw / 2, y, y + hh);
+        if (it.k === 'cupboard') shelves(cx - sw / 2, cx + sw / 2, y + seat, y + hh);
         break;
       case 'corner': {
         // A blind-corner unit: one half is a fixed blind panel where the perpendicular run meets it, the other half

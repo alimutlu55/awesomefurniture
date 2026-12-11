@@ -174,6 +174,8 @@ The wall and tall units' 30 cm width floor comes from the engine's 25 cm minimum
   board is its lower edge (`plinthOf` in `carcass.ts`; everything vertical starts from it), so its height is the whole
   visible height and its fittings fill it less 3.6 cm of boards.
 - Sinks and hobs are drawn on the worktop; the worktop is not cut out under them.
+- A fixed shelf under an oven or a microwave is a whole board (`kitchen-seats.ts`): the gap an appliance maker asks for
+  behind it for air is not cut, and an appliance's space is the model's height, not a maker's niche size.
 - The base (B28, [construction methods](business-studios.md#construction-methods)): a piece stands on a plinth frame or
   on adjustable legs, chosen per kind by a business. There is no per-piece base picker in the editor. Legs stand at a
   piece's ends and under its partitions only: no spacing rule, load or sag check for a wide bay. A kitchen run's plinth

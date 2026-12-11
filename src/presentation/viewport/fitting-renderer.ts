@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import type { EditorState } from '../../application/projects/editor-scene';
 import { drawerBoxWallThickness } from '../../domain/make/board-values';
-import { backFaceOf, besideInnerFrontDepth, innerFront, interiorFloorOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
+import { backFaceOf, baseDepthOf, besideInnerFrontDepth, innerFront, interiorFloorOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import { drawerHingeSpacers } from '../../domain/wardrobe/hinge-spacers';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { drawerMechanism, drawerTravel } from '../../domain/wardrobe/drawer-mechanism';
@@ -94,7 +94,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             shelfThickness: wardrobeShelfThickness(design), panelThickness: wardrobePanelThickness(design), drawerThickness: drawerBoxWallThickness(design),
             fridgeFrontToTop: fullHeightFridgeHousing(design),
             handle: resolveHandle(resolveMaterials(design)), reveal: frontRevealOf(design),
-            shelfSpan: (x0: number, x1: number) => kitchenShelfSpan(design, x0, x1), frontStyle: f => frontMadeStyle(design, f), styleMaterials }) : null;
+            shelfSpan: (x0: number, x1: number) => kitchenShelfSpan(design, x0, x1), seatSpan: { z0: backFaceOf(design), z1: baseDepthOf(design).z1 }, frontStyle: f => frontMadeStyle(design, f), styleMaterials }) : null;
     if (kitchen) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(...kitchen.owned);
     /** `cut` is present when the fitting meets a sloped or stepped top: boards and
      * fronts go through `slab`, which cuts them to the angle; working parts use

@@ -21,6 +21,7 @@ import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { fittingPanels, sectionDividerBoards, sectionUprights } from '../geometry/shared-board-spans';
 import { shelfHeights } from '../kitchen/kitchen-fronts';
 import { kitchenShelfSpan } from '../kitchen/kitchen-shelves';
+import { seatHeight } from '../kitchen/kitchen-seats';
 import { frontRevealOf, innerFrontFit, innerFrontThickness } from '../wardrobe/front-values';
 import { isKitchen } from '../furniture/furniture';
 import { innerFrontBehindDoor, piecefronts } from './fronts';
@@ -187,8 +188,12 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     const lay = geometry.computeLayout(i), items = design.secs[i] ?? [];
     if (kitchen) {
       lay.forEach((pos, j) => {
-        const it = items[j]!;
-        if (!hasTrait(it.k, 'appliance') && fitting(it.k)?.opens === 'side' && it.k !== 'corner') for (const y of shelfHeights(pos.y0, pos.y0 + it.h)) {
+        const it = items[j]!, seat = seatHeight(it.k, pos.y0, iy, stock);
+        // A cupboard or an appliance over another fitting stands on a fixed shelf of its own (kitchen-seats.ts), joined
+        // between the sides as the base is.
+        if (seat) out.push(board('Shelf', 'carcass', 'shelf', { x0: bayL + pos.off, x1: bayL + pos.off + pos.w, y0: pos.y0, y1: pos.y0 + seat,
+          z0: backFaceOf(design), z1: part.z1 }, 'L1', 'x', { note: 'fixed' }));
+        if (!hasTrait(it.k, 'appliance') && fitting(it.k)?.opens === 'side' && it.k !== 'corner') for (const y of shelfHeights(pos.y0 + seat, pos.y0 + it.h)) {
           const span = kitchenShelfSpan(design, bayL + pos.off, bayL + pos.off + pos.w);
           out.push(board('Shelf', 'shelf', 'shelf', { x0: span.x0, x1: span.x1, y0: y - shelfThickness / 2,
             y1: y + shelfThickness / 2, z0: span.z0, z1: span.z1 }, 'L1', 'x', { note: 'adjustable', ...(shelfDecor ? { decorId: shelfDecor } : {}) }));

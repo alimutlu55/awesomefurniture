@@ -2,7 +2,8 @@ import type { Studio } from '../studio/studio';
 import { kitchenSpans, unitAxes, type KitchenSpan } from '../kitchen/kitchen-runs';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { fitting, hasTrait } from '../wardrobe/fittings';
-import { interiorDepth, wardrobePanelThickness } from '../wardrobe/carcass';
+import { interiorDepth, interiorFloorOf, wardrobePanelThickness } from '../wardrobe/carcass';
+import { seatHeight } from '../kitchen/kitchen-seats';
 import { isKitchen } from '../furniture/furniture';
 import { mm, type DrawingIssue, type Item, type Table, note } from './drawing';
 import { local, plan } from './plan-symbols';
@@ -23,8 +24,10 @@ export function applianceAllocations(p: PlacedPiece): ApplianceAllocation[] {
     geometry.computeLayout(bay).forEach((pos, index) => {
       const item = p.design.secs[bay]![index]!;
       if (!hasTrait(item.k, 'appliance')) return;
+      // Over another fitting the appliance stands on its own fixed shelf (kitchen-seats.ts): the space left starts on it.
+      const seat = seatHeight(item.k, pos.y0, interiorFloorOf(p.design), stock);
       out.push({ reference: p.mark + '.' + (out.length + 1), name: fitting(item.k)!.zone.label ?? fitting(item.k)!.name,
-        x: left + pos.off, y: pos.y0, width: pos.w, height: pos.y1 - pos.y0, depth: interiorDepth(p.design) });
+        x: left + pos.off, y: pos.y0 + seat, width: pos.w, height: pos.y1 - pos.y0 - seat, depth: interiorDepth(p.design) });
     });
     left += width + stock;
   });

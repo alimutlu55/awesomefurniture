@@ -1,0 +1,126 @@
+import '../helpers/install-platform';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import type { EditorState } from '../../src/application/projects/editor-scene';
+import { applianceAllocations } from '../../src/domain/drawings/appliance-setout';
+import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
+import { placePieces } from '../../src/domain/drawings/room-pieces';
+import { pieceBoards } from '../../src/domain/drawings/unit-detail';
+import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
+import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { makePiece } from '../../src/domain/make/make-parts';
+import { interiorFloorOf, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
+import { hasTrait } from '../../src/domain/wardrobe/fittings';
+import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
+import { createFittingRenderer } from '../../src/presentation/viewport/fitting-renderer';
+import { alone } from './rule-fixtures';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
+
+/** A cupboard or an appliance over another fitting stands on a fixed shelf of its own (kitchen-seats.ts): cut, made,
+ * drawn in 3D and allowed for in the appliance's space, by one rule. */
+
+const r = (v: number) => Math.round(v * 1000) / 1000;
+type Box = { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number };
+const rounded = (b: Box): Box => ({ x0: r(b.x0), x1: r(b.x1), y0: r(b.y0), y1: r(b.y1), z0: r(b.z0), z1: r(b.z1) });
+const unit = (kind: Parameters<typeof createKitchenDesign>[0], preset?: string) => Object.assign(createEditorState(platform), createKitchenDesign(kind, preset as never)) as EditorState;
+const boardsOf = (state: EditorState) => { const placed = placePieces(alone(state)); return pieceBoards(placed[0]!, placed); };
+const fixedShelves = (state: EditorState) => boardsOf(state).filter(b => b.name === 'Shelf' && b.note === 'fixed').map(rounded);
+/** Every fitting of a unit with where its space is, from the unit's left face and the floor. */
+function spaces(state: EditorState) {
+  const geometry = createWardrobeGeometry(() => state as never), stock = wardrobePanelThickness(state), out: { k: string; x0: number; x1: number; y0: number; y1: number }[] = [];
+  let left = stock;
+  geometry.widths().forEach((sw: number, i: number) => {
+    geometry.computeLayout(i).forEach((pos: { y0: number; y1: number; off: number; w: number }, j: number) =>
+      out.push({ k: state.secs[i]![j]!.k, x0: left + pos.off, x1: left + pos.off + pos.w, y0: pos.y0, y1: pos.y1 }));
+    left += sw + stock;
+  });
+  return out;
+}
+/** The boards of carcass thickness the 3D view draws inside the unit, from its left face, the floor and its rear. */
+function drawnBoards(state: EditorState): Box[] {
+  const M = (color: string, options?: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color), ...options });
+  const materials = createCabinetMaterials({ M }, state), geometry = createWardrobeGeometry(() => state as never), group = new THREE.Group();
+  const stock = wardrobePanelThickness(state), out: Box[] = [];
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material, parent?: THREE.Object3D) => {
+    if (material === materials.panel && Math.abs(h - stock) < 1e-9 && w > 10 && d > state.d - 5) out.push(rounded({ x0: x - w / 2 + state.w / 2, x1: x + w / 2 + state.w / 2, y0: y - h / 2, y1: y + h / 2, z0: z - d / 2 + state.d / 2, z1: z + d / 2 + state.d / 2 }));
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material);
+    mesh.position.set(x, y, z);
+    (parent ?? group).add(mesh);
+    return mesh;
+  };
+  const renderer = createFittingRenderer({
+    resources: { M, wood: () => M('#d9c8b0'), shade: c => c },
+    mp: materials.panel, md: materials.drawer, mf: materials.front, door: materials.door, mh: materials.hardware,
+    h: state.h, d: state.d, box, geometry, group, getRenderDesign: () => state, garment: () => {},
+  });
+  let bayL = -state.w / 2 + stock;
+  geometry.widths().forEach((sw, i) => {
+    geometry.computeLayout(i).forEach((pos, j) => renderer.mod(state.secs[i]![j]!, bayL + pos.off + pos.w / 2, pos.y0, pos.w));
+    bayL += sw + stock;
+  });
+  return out;
+}
+
+test('every kitchen preset: what stands on a board has one under it, and nothing blocks its drawings', () => {
+  let seats = 0;
+  for (const preset of KITCHEN_PRESETS) {
+    const state = unit(preset.unit as never, preset.key), name = preset.unit + '/' + preset.key;
+    if (!state.secs?.length) continue;
+    const boards = boardsOf(state), floor = interiorFloorOf(state), stock = wardrobePanelThickness(state);
+    for (const s of spaces(state)) {
+      if (!hasTrait(s.k, 'seated')) continue;
+      const over = s.y0 > floor + .01, stands = s.y0 + (over ? stock : 0);
+      assert.ok(boards.some(b => b.stock === 'carcass' && Math.abs(b.y1 - stands) < 1e-6 && b.x0 <= s.x0 + 1e-6 && b.x1 >= s.x1 - 1e-6), `${name}: the ${s.k} at ${s.y0} stands on a board`);
+      if (over) seats++;
+    }
+    assert.equal(fixedShelves(state).length, spaces(state).filter(s => hasTrait(s.k, 'seated') && s.y0 > floor + .01).length, `${name}: one fixed shelf for each`);
+    const findings = validateForManufacture(alone(state)).findings.filter(f => f.id.startsWith('fitting-seat') || f.id.startsWith('appliance-space'));
+    assert.deepEqual(findings.map(f => f.message), [], name);
+  }
+  assert.ok(seats >= 9, `the presets hold ${seats} fittings over another`);
+});
+
+test('the oven tower: a fixed shelf under the cupboard, the oven, the microwave and the top cupboard, cut, made and drawn alike', () => {
+  const state = unit('tall', 'oven-tower');
+  const at = (y0: number): Box => ({ x0: 1.8, x1: 58.2, y0, y1: r(y0 + 1.8), z0: .6, z1: 57.5 });
+  const shelves = [at(37.8), at(90.2), at(150.2), at(188.2)];
+  assert.deepEqual(fixedShelves(state), shelves, 'the drawings');
+  assert.deepEqual(makePiece(alone(state), 1)!.boards.filter(b => b.note === 'fixed').map(rounded), shelves, 'Make');
+  assert.deepEqual(drawnBoards(state), shelves, 'the 3D view');
+  // Nothing under the pan drawer at the bottom: it runs on the sides, over the base.
+  assert.ok(!fixedShelves(state).some(b => b.y0 < 30));
+});
+
+test('a cupboard over a drawer: its loose shelves share the room over its fixed shelf', () => {
+  const state = unit('tall', 'oven-tower'), loose = boardsOf(state).filter(b => b.note === 'adjustable');
+  assert.equal(loose.length, 1);
+  // Between the fixed shelf's top (39.6) and the cupboard's top (90.2): one shelf, half way.
+  assert.equal(r((loose[0]!.y0 + loose[0]!.y1) / 2), 64.9);
+});
+
+test('an appliance\'s space starts on its shelf: the oven tower\'s oven has 582 mm, its microwave 362 mm', () => {
+  const state = unit('tall', 'oven-tower'), placed = placePieces(alone(state));
+  const spaces = applianceAllocations(placed[0]!).map(a => ({ name: a.name, y: r(a.y), height: r(a.height) }));
+  assert.deepEqual(spaces, [{ name: 'Oven', y: 92, height: 58.2 }, { name: 'Microwave', y: 152, height: 36.2 }]);
+  // At the bottom of a unit it stands on the base: the whole space is the appliance's.
+  const under = placePieces(alone(unit('base', 'dishwasher')));
+  assert.deepEqual(applianceAllocations(under[0]!).map(a => [r(a.y), r(a.height)]), [[9.8, 74.4]]);
+});
+
+test('an oven whose space over its shelf is lower than an oven takes blocks the drawings, with the numbers', () => {
+  const state = unit('base', 'oven-under');
+  const blocked = (s: EditorState) => validateForManufacture(alone(s)).findings.filter(f => f.id.startsWith('appliance-space'));
+  assert.deepEqual(blocked(state), [], '600 mm over a drawer leaves 582 mm');
+  // The drawer 20 mm higher, the oven 20 mm lower: 562 mm over the shelf, where an oven takes 580.
+  state.secs[0]![0]!.h += 2; state.secs[0]![1]!.h -= 2;
+  const [finding] = blocked(state);
+  assert.ok(finding, 'a finding');
+  assert.equal(finding.severity, 'critical');
+  assert.equal(finding.limit, 580);
+  assert.equal(finding.measured, 562);
+  assert.equal(validateForManufacture(alone(state)).ready, false);
+});
