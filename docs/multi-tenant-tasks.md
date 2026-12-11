@@ -3427,9 +3427,9 @@ washing machine or dryer.
   (`plan-symbols.ts`, `appliance-setout.ts`), Make (the housing, no boards for the appliance).
 
 **Acceptance criteria.**
-- [ ] A washer under the worktop and a washer with a dryer stacked in a tall unit can be designed with Add item.
-- [ ] The washer and dryer draw with appliance symbols and Make sets out their housings with no appliance boards.
-- [ ] `buildability.test.ts` passes; existing kitchen presets and goldens are unchanged.
+- [x] A washer under the worktop and a washer with a dryer stacked in a tall unit can be designed with Add item.
+- [x] The washer and dryer draw with appliance symbols and Make sets out their housings with no appliance boards.
+- [x] `buildability.test.ts` passes; existing kitchen presets and goldens are unchanged.
 
 **Verify.** `buildability.test.ts`, `fittings.test.ts`, `appliance-drawings.test.ts`, `kitchen-fit.test.ts`, new
 `laundry.test.ts`.

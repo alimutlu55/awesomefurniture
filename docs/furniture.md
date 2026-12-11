@@ -75,18 +75,19 @@ unit is shut by its fronts from its bottom board to its top board, never with a 
 
 - Add item gives a fitting its usual height, but grows it into a leftover lower than the smallest front the unit can
   hold (a 72 cm door in a 74.4 cm base unit becomes 74.4 cm). Drawers stack until the last one closes the unit.
-- A **whole front** (`kitchen.whole`: sink cupboard, dishwasher, under-counter fridge, corner and cargo pull-outs and
-  covers in a base unit) fills the unit and goes only into an empty one; its card says *Takes the whole cabinet front*.
-  In a tall unit a fridge, cargo or pantry still shares the height with a cupboard above.
+- A **whole front** (`kitchen.whole`: sink cupboard, dishwasher, washing machine, tumble dryer, under-counter fridge,
+  corner and cargo pull-outs and covers in a base unit) fills the unit and goes only into an empty one; its card says *Takes the whole cabinet front*.
+  In a tall unit a fridge, cargo or pantry still shares the height with a cupboard above, and a washer and dryer stack
+  (about 85 cm each) with a pull-out to close the rest.
 - Appliances and mechanisms are made in set widths (`maxWidth`): oven, microwave, integrated fridge and pantry
-  pull-out a 60 cm unit, dishwasher 45–60, base cargo 15–50, corner pull-out 90–120, hob and hood up to 90. A
+  pull-out a 60 cm unit, dishwasher, washing machine and tumble dryer 45–60, base cargo 15–50, corner pull-out 90–120, hob and hood up to 90. A
   wider bay is refused (*Made up to … wide*; add a divider or narrow the unit), and a unit holding one grows no
   wider than it (*Widest this cabinet can be…*).
 - A hob's drawer is pinned under the worktop it is set in; the space below it is selected for the drawers under it.
 - A unit made taller grows the fronts that closed it; a lower one shrinks them. An open space the user left stays open.
 
 Kitchen fittings (cutlery and pan drawers, cupboard door, lift-up flap, open shelf, sink, hob,
-oven, microwave, fridge, pantry, cargo) are entries in the one fittings registry, each with a `kitchen` field
+oven, microwave, fridge, dishwasher, washing machine, tumble dryer, pantry, cargo) are entries in the one fittings registry, each with a `kitchen` field
 naming the units it fits and how Add item ranks it. Traits carry the rules: `front` (shows its
 own front), `appliance` (an appliance fitting), `worktop` (sits in the worktop).
 
@@ -175,6 +176,10 @@ The wall and tall units' 30 cm width floor comes from the engine's 25 cm minimum
   with the type saved beside it (`unitType`), read only for its name; an own kitchen preset with parts of its own is
   not offered ([business studios](business-studios.md#own-kitchen-unit-types)).
 - Corner units and worktops that turn a corner are not modelled: each straight run has its own.
+- A washing machine or tumble dryer under the worktop (B33) is fitted in the base unit's carcass, like the dishwasher, so
+  its housing is about 74 cm high (86 cm less the 8 cm plinth and two 1.8 cm boards) where a real machine needs
+  82–85 cm. A housing with no carcass, sized by the appliance model, is B57. No preset holds either yet (B80): they are
+  added with Add item.
 
 
 ## Piece presets: storage furniture that is not a wardrobe
