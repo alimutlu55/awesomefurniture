@@ -112,3 +112,41 @@ test('a handle-rail leaf its grip does not fit (a sloped top) is made as a slab 
   assert.ok(pieceHardware(design).includes(HANDLE_ENTRY));
   assert.equal(doorFacts(input, 1, '0.0.0')?.grip, undefined);
 });
+
+/** A style of each geometry, its numbers as a business might set them (test-only). */
+const SAMPLES: Record<string, Record<string, number | string>> = {
+  'mock-inframe': { insetMm: 60, grooveWidthMm: 6, grooveDepthMm: 3 },
+  grooved: { grooveShape: 'v', grooveWidthMm: 6, grooveDepthMm: 3, pitchMm: 100, direction: 'vertical', remainder: 'ends', rhythm: 'leaf' },
+};
+const sampleStyle = async (geometry: string) => {
+  const { frontGeometry } = await import('../../src/domain/wardrobe/front-geometries');
+  const numbers = SAMPLES[geometry]!, fields = frontGeometry(geometry)!.numbers.map(f => f.key);
+  assert.deepEqual(Object.keys(numbers).sort(), [...fields].sort(), `${geometry}: the sample has its geometry's numbers`);
+  return { key: `test-${geometry}`, name: geometry, geometry, numbers, decors: ['unicolor_matte'] as const };
+};
+
+test('each new geometry draws a 60 × 90 cm leaf as one geometry per material, inside the leaf and its thickness, with its lines', async () => {
+  const { styledFront, styleLines } = await import('../../src/presentation/viewport/front-style-geometry');
+  const outline = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 90 }, { x: 0, y: 90 }];
+  for (const geometry of Object.keys(SAMPLES)) {
+    const style = await sampleStyle(geometry), drawn = styledFront(outline, 1.8, style)!;
+    const meshes = [drawn.face, drawn.metal, drawn.infill].filter(g => g !== null);
+    assert.ok(drawn.face && meshes.length === 1, `${geometry}: one draw for its face`);
+    drawn.face.computeBoundingBox();
+    const box = drawn.face.boundingBox!;
+    assert.ok(box.min.x >= -1e-6 && box.max.x <= 60 + 1e-6 && box.min.y >= -1e-6 && box.max.y <= 90 + 1e-6, `${geometry}: inside the leaf`);
+    assert.ok(Math.abs(box.min.z + .9) < 1e-6 && Math.abs(box.max.z - .9) < 1e-6, `${geometry}: 18 mm thick (${box.min.z}, ${box.max.z})`);
+    const lines = styleLines(outline, style);
+    assert.ok(lines.loops.length + lines.runs.length > 0, `${geometry}: its detail as lines`);
+  }
+});
+
+test('a grooved front\'s grooves keep one rhythm along a row when its rhythm says so, else are centred on each leaf', async () => {
+  const { styleLines } = await import('../../src/presentation/viewport/front-style-geometry');
+  const style = await sampleStyle('grooved'), leaf = [{ x: 0, y: 0 }, { x: 45, y: 0 }, { x: 45, y: 90 }, { x: 0, y: 90 }];
+  const at = (offsetCm: number, rhythm: string) => styleLines(leaf, { ...style, numbers: { ...style.numbers, rhythm } }, { offsetCm }).runs.map(r => r[0]!.x + offsetCm);
+  const row = [...at(0, 'row'), ...at(45.3, 'row')];
+  assert.ok(row.every(x => Math.abs(((x * 10) % 100 + 100) % 100 - 97) < 1e-6), `on one 100 mm grid from the piece's left edge: ${row}`);
+  const own = at(0, 'leaf');
+  assert.ok(Math.abs(own[0]! - (45 - own.at(-1)!)) < .11, 'centred on the leaf');
+});

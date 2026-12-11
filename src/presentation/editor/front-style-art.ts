@@ -23,6 +23,15 @@ const FRONT_ART: Record<FrontGeometryKey, (n: FrontNumbers) => string> = {
       ? `<path d="M${DOOR.x + sx} ${DOOR.y}v${sy}M${DOOR.x + DOOR.w - sx} ${DOOR.y}v${sy}M${DOOR.x + sx} ${DOOR.y + DOOR.h}v${-sy}M${DOOR.x + DOOR.w - sx} ${DOOR.y + DOOR.h}v${-sy}" stroke-width=".6"/>` : '';
     return frame(sx, sy) + (frontChoice(n, 'innerProfile') === 'square' ? '' : frame(sx + .9, sy + .9)) + joints;
   },
+  'mock-inframe': n => rect(art(frontNumber(n, 'insetMm'))) + rect(art(frontNumber(n, 'insetMm')) + 1.2),
+  grooved: n => {
+    // Grooves at the pitch, as many as a 600 × 900 mm door would have, centred.
+    const across = frontChoice(n, 'direction') === 'vertical', run = across ? DOOR.w : DOOR.h, step = frontNumber(n, 'pitchMm') * (across ? DOOR.w / 600 : DOOR.h / 900);
+    const count = Math.max(1, Math.min(14, Math.floor(run / step) - 1)), first = (run - (count - 1) * step) / 2;
+    return Array.from({ length: count }, (_, k) => across
+      ? `<path d="M${DOOR.x + first + k * step} ${DOOR.y}v${DOOR.h}" stroke-width=".6"/>`
+      : `<path d="M${DOOR.x} ${DOOR.y + first + k * step}h${DOOR.w}" stroke-width=".6"/>`).join('');
+  },
   grip: n => {
     const drop = art(frontNumber(n, 'heightMm'), 6), y = frontChoice(n, 'side') === 'bottom' ? DOOR.y + DOOR.h - drop : DOOR.y + drop;
     return `<path d="M${DOOR.x} ${y}h${DOOR.w}" stroke-width="2.2"/>`;

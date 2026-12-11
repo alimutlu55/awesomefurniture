@@ -63,3 +63,13 @@ export const frameFits = (leaf: FrontLeaf, stileCm: number, railCm: number) => l
 export const REMAINDERS = ['ends', 'centre', 'start'] as const;
 /** A run measured on its own leaf, or one rhythm measured from the piece's left edge across a row's leaves. */
 export const RHYTHMS = ['leaf', 'row'] as const;
+
+/** Choices the repeating geometries (grooves, slats, louvres) share: one field each, the same in every geometry. */
+export const DIRECTION_FIELD = choice('direction', 'Running', [['vertical', 'Upright'], ['horizontal', 'Across']],
+  'Whether the repeated grooves or slats run up the front or across it.');
+export const REMAINDER_FIELD = choice('remainder', 'Left over', [['ends', 'Shared at both ends'], ['centre', 'In the middle one'], ['start', 'At the start']],
+  'Where the millimetres a whole number of grooves or slats leaves over go.');
+export const RHYTHM_FIELD = choice('rhythm', 'Rhythm', [['leaf', 'Each front on its own'], ['row', 'One rhythm along the row']],
+  'Measured on each front, or from the piece\'s left edge so neighbouring fronts line up.');
+export const GROOVE_WIDTH_FIELD = mm('grooveWidthMm', 'Groove width', 2, 20, 'How wide each groove is cut.');
+export const GROOVE_DEPTH_FIELD = mm('grooveDepthMm', 'Groove depth', 1, 8, 'How deep each groove is cut into the face.');

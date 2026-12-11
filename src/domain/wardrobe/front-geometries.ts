@@ -12,6 +12,7 @@
  * Numbers are whole millimetres (`…Mm`) or degrees (`…Deg`); a leaf's size is in centimetres, as door geometry is.
  */
 import { shareMillimetres } from '../geometry/millimetres';
+import { GROOVE_GEOMETRIES } from './front-geometries-grooves';
 import { REMAINDERS, RHYTHMS, choice, frameFits, framed, frontChoice, frontNumber, mm, proud, type FrontGeometryDef, type FrontLeaf,
   type FrontNumbers, type OverlayHang } from './front-geometry-fields';
 
@@ -72,6 +73,7 @@ export const FRONT_GEOMETRIES = [
     describe: n => `a ${frontNumber(n, 'heightMm')}mm-high, ${frontNumber(n, 'depthMm')}mm-deep finger grip routed along the ${frontChoice(n, 'side')} edge of every front`,
     infill: false,
   },
+  ...GROOVE_GEOMETRIES,
 ] as const satisfies readonly FrontGeometryDef[];
 export type FrontGeometryKey = typeof FRONT_GEOMETRIES[number]['key'];
 
