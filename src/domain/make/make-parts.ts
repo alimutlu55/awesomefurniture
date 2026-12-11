@@ -146,7 +146,10 @@ function makeOf(piece: PlacedPiece, pieces: readonly PlacedPiece[]): MakePiece |
   const { w, h, d } = piece.design;
   return {
     piece, parts: makeParts(boards, piece.design, holes), size: { w, h, d }, boards, construction, holes, grooves: [...back.grooves, ...box.grooves, ...hardware.grooves], fittings,
-    steps: assemblySteps(boards, fittings, sequence, box.drawers), buy: buyList(fittings), findings: drillingChecks(boards, holes, tracks, b => boreableCm(decorOf(b, piece.design), b.cut.thickness) * 10), motions: frontMotions(piece, pieces, boards, box.drawers),
+    steps: assemblySteps(boards, fittings, sequence, box.drawers), buy: buyList(fittings),
+    // A bore is checked against what can be bored: a mirror door's carrier, not its glass (substrate.ts boreableCm).
+    findings: drillingChecks(boards, holes, tracks, b => boreableCm(decorOf(b, piece.design), b.cut.thickness) * 10),
+    motions: frontMotions(piece, pieces, boards, box.drawers),
     drawers: box.drawers, sequence, joints: choices, sliding,
   };
 }
