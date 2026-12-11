@@ -102,6 +102,7 @@ test('no platform studio identity: isPlatform, PLATFORM_STUDIO and StudioIdentit
     ['src/domain/catalog/platform-catalog.ts', 'export interface Studio { readonly isPlatform: boolean }', 'isPlatform'],
     ['src/app/audience.ts', 'const studio = { name: "x", isPlatform: true };', 'isPlatform'],
     ['src/app/audience.ts', "const studio = { name: 'x', 'isPlatform': true };", 'isPlatform'],
+    ['src/presentation/editor/mount-editor.ts', 'class Studio { #isPlatform = true; }', 'isPlatform'],
     ['src/domain/catalog/platform-catalog.ts', "export const PLATFORM_STUDIO = { name: 'FurniDraw' };", 'PLATFORM_STUDIO'],
     ['scripts/lib/platform-mount.mjs', 'const studio = catalog.PLATFORM_STUDIO;', 'PLATFORM_STUDIO'],
     ['src/presentation/editor/mount-editor.ts', 'function mount(studio: StudioIdentity) {}', 'StudioIdentity'],

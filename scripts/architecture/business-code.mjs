@@ -67,11 +67,13 @@ export function businessCodeIssues(source, publicId) {
         node.text.startsWith('b:') && !file.startsWith('src/domain/catalog/')) {
       add(node, 'Business item ID literal. Construct own IDs with ownItemId in src/domain/catalog/.');
     }
-    const named = ts.isIdentifier(node) || ts.isPrivateIdentifier(node) ||
-      (ts.isStringLiteralLike(node) && (ts.isPropertyAssignment(node.parent) || ts.isPropertySignature(node.parent) ||
-        ts.isPropertyDeclaration(node.parent) || ts.isMethodDeclaration(node.parent)) && node.parent.name === node);
-    if (named && PLATFORM_STUDIO_NAMES.has(node.text)) {
-      add(node, `Platform studio identity ${node.text}. Read the studio from the installed profile (B66).`);
+    // An identifier, a private name (#isPlatform, its text without the #) or a quoted property name.
+    const name = ts.isIdentifier(node) ? node.text : ts.isPrivateIdentifier(node) ? node.text.slice(1)
+      : ts.isStringLiteralLike(node) && (ts.isPropertyAssignment(node.parent) || ts.isPropertySignature(node.parent) ||
+        ts.isPropertyDeclaration(node.parent) || ts.isMethodDeclaration(node.parent)) && node.parent.name === node ? node.text
+      : undefined;
+    if (name !== undefined && PLATFORM_STUDIO_NAMES.has(name)) {
+      add(node, `Platform studio identity ${name}. Read the studio from the installed profile (B66).`);
     }
     if (callsNamed(node, 'installCatalog') && !file.startsWith('src/app/') && !catalogWorkers.has(file)) {
       add(node, 'Catalog installation outside an entry point. Install in src/app/ or a design worker entry point.');
