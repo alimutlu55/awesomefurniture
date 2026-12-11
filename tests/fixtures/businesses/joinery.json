@@ -408,6 +408,19 @@
           "basedOn": "natural_veneer"
         }
       ]
+    },
+    "panel-layouts": {
+      "own": [
+        {
+          "id": "low-rail",
+          "name": "Low rail",
+          "transoms": [
+            {
+              "heightPercent": 30
+            }
+          ]
+        }
+      ]
     }
   },
   "features": {

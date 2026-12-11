@@ -25,13 +25,12 @@ const portOf = (business: string, profile: BusinessProfile): CatalogPort => {
   if (resolved.ok === false) throw new Error(resolved.problems.map(p => `${p.path}: ${p.message}`).join(', '));
   return catalogPort(resolved.catalog);
 };
-/** Minimal, which narrows styles, handles, handle finishes and materials, narrowed further to two overlays and one
+/** Minimal, which narrows styles, handles, handle finishes, materials and sliding leaf builds, narrowed further to two overlays and one
  * accessory finish so that every collection a command sets has an item that is known and not offered. */
 const minimal = (() => {
   const profile = structuredClone(profileOf('minimal')) as BusinessProfile & { collections: Record<string, unknown> };
   profile.collections['front-overlays'] = { allow: ['full', 'inset'] };
   profile.collections['accessory-finishes'] = { allow: ['anodized_champagne', 'brushed_steel'] };
-  profile.collections['sliding-leaf-builds'] = { allow: ['board'] };
   return portOf('minimal', profile);
 })();
 /** The platform without Anodized champagne handles and without shaker fronts: every palette's decors are offered, and

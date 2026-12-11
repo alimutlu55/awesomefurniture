@@ -23,6 +23,8 @@ registers something the plan expects a fixture to exercise, add its values to th
   It offers its own handle finish Smoked bronze (`b:joinery:smoked-bronze`, code ADB-SB, a satin dark bronze, B82), the
   handle-finish default of its wardrobes, and its own material family Oiled wood (`b:joinery:oiled-wood`, based on
   `natural_veneer`) with an oiled walnut entered in it (`b:joinery:walnut`, 19 mm, fronts), made as real wood veneer.
+  It offers its own sliding panel layout Low rail (`panel-layouts.own`, B83: `b:joinery:low-rail`, one transom at 30 % of
+  an aluminium leaf's height), the fifth layout card after the platform's four.
 - `kitchen-studio.json` sets a studio name and accent colour (with no logo, exercising the generated letter icon),
   offers only kitchens (an empty session opens an empty room and Add furniture shows Kitchen cabinets alone;
   wardrobe starter links are refused, B24), narrows the kitchen unit and preset libraries (the Cabinets panel shows Base
@@ -44,7 +46,9 @@ registers something the plan expects a fixture to exercise, add its values to th
   (`wardrobe-shapes`, B24), eight wardrobe fittings (no trouser pull-out, pull-out basket or pull-down rail, and no
   kitchen fittings: `fittings`, B23) and six ready-made sketches (`sketch-templates`, B23; the chest's is not shown, as the
   chest is not offered), switches `studio` on so a client can see and size the room, and `auto-design`, `sketch`,
-  `ai-images` and `welcome` off. The material for the carcass also serves the fronts and drawers.
+  `ai-images` and `welcome` off. The material for the carcass also serves the fronts and drawers. Its sliding doors have
+  board leaves only (`sliding-leaf-builds`, B83: no aluminium frame, so no panel layouts and, with no glass offered, no
+  glass swatches); a design saved with an aluminium leaf still opens with it.
 
 B02 resolves slot defaults against every registered kind. Where a fixture removes the platform default from an
 offered list, it supplies the replacement for every affected kind, even when it narrows the furniture kinds.

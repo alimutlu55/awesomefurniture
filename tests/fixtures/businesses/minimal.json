@@ -109,6 +109,11 @@
         "shelves",
         "chest"
       ]
+    },
+    "sliding-leaf-builds": {
+      "allow": [
+        "board"
+      ]
     }
   },
   "features": {
