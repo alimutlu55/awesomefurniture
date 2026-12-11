@@ -349,7 +349,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B88 | What tells FurniDraw from a business is its features | 6 | B66 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B86 | FurniDraw is a directory entry | 6 | B66, B88 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B89 | Every host is served from its entry | 6 | B86 | L | Done (in `feature/business-studios`, 2026-12-11) |
-| B87 | No catalog fallback | 6 | B66, B90 | L | In progress (worker `session_01AfDXVk57CtU3dtK1S6QJY1`) |
+| B87 | No catalog fallback | 6 | B66, B90 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B37 | Database: businesses and each design's business | 6 | B35 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B90 | The server enforces features and reads the business's catalog | 6 | B89 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B38 | Designs belong to their business | 6 | B35, B37, B45, B66, B88, B86, B89, B90 | L | Done (in `feature/business-studios`, 2026-12-11) |
@@ -4266,7 +4266,7 @@ business whose install throws has no `window.furnidraw`.
 
 **Verify.** `active-catalog.test.ts`, the hinge and handle tests, `npm run check`.
 
-**As built** (2026-12-11, branch `claude/biz-B87-no-catalog-fallback`):
+**As built** (2026-12-11, PR #109, `2eea9539f5390ce52979f1e0a1dd11a726f22cea`, 2 review rounds):
 - **No fallback.** `NO_CATALOG = 'No studio catalog is installed.'` (`installed-items.ts`); `installedItems()` returns
   `KnownItems` and throws it, and so does `activeCatalog()`. Every lookup reads `known ?? installedItems()` and nothing
   after it; `knownDecors`, `findHinge`/`hinge`, `accessoryFinishDef`, `piecePreset` (the registry first) and `unitTypeOf`

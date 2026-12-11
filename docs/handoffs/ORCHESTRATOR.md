@@ -191,7 +191,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83, B48, B28, B85, B32, B66, B88, B86, B89, B90, B38 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83, B48, B28, B85, B32, B66, B88, B86, B89, B90, B38, B87 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -637,5 +637,18 @@ the owner in one line.
   not exist; a pilot record may now agree `sharing`, `account` and `analytics` (`pilot` stays for `credits` until B61);
   the fixture `joinery` agrees all three, `kitchen-studio` `sharing` and `account`. Round 1: the migration version
   collided with B90's; after B90 merged, joinery's `/api/credits` answers 403 `feature-off`.
-- **Next, in the Order of work:** B87 (in progress, worker `session_01AfDXVk57CtU3dtK1S6QJY1`; it runs alone).
+- **B87 merged** (2026-12-11, `2eea9539f5390ce52979f1e0a1dd11a726f22cea`, PR #109, 2 review rounds): with nothing installed,
+  `activeCatalog()` and every id lookup throw `No studio catalog is installed.` (`NO_CATALOG`); each lookup reads
+  `known ?? installedItems()` and nothing after it; `hinge()`/`handleKind()` throw for an unknown id. `resolveCatalog` and
+  the profile codec's checks run inside `withRegistryItems` (`registry-items.ts`): for that synchronous run the lookups
+  answer the registries' items, nothing is installed, and the scope is restored after (the guard keeps `whileResolving`
+  there; `resolve-scope.test.ts`). The editor exposes `window.furnidraw` only after a successful install
+  (`installPage`, `src/app/page-install.ts`). Tests import `tests/helpers/install-platform` (one line per file, no preload);
+  scripts install the entry they serve; `check-installation-plan` and `check-smart-wall-length` now stamp their fixture
+  pages with the site's entry. `platform-defaults.mjs` refuses `installedItems()` treated as optional and a registry after
+  an item lookup; `server-without-catalog.test.ts` proves the Worker needs no catalog. Round 1: the resolve scope's own
+  test, the two scripts' fixture pages, the edited Node scripts run, two more lookups asserted.
+- **Next, in the Order of work:** nothing qualifies. The First customer order is done; what is left is the pilot with the
+  customer (B00, human-led), and the Conditional tasks, which start only when the owner says so. The loop looks again
+  every hour.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
