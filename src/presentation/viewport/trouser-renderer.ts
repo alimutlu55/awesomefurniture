@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { accessoryFinishDef, type AccessoryFinish } from '../../domain/materials/configured-materials';
 import { createRenderAssetCache } from './render-asset-cache';
 import { createGarmentMaterials } from './garment-materials';
 import { GARMENT_COLOURS } from './fabric';
@@ -56,11 +57,12 @@ export function buildTrouserGeometry(width: number, drop: number) {
 export function createTrouserRenderer(document?: Document) {
   const cache = createRenderAssetCache();
   function trouserPullOut(parent: THREE.Group, cx: number, top: number, z: number, width: number, depth: number, drop: number, count: number,
-    finish: import('../../domain/materials/configured-materials').AccessoryFinish = 'brushed_steel') {
+    finish: AccessoryFinish = 'brushed_steel') {
     const rack = new THREE.Group();
     rack.name = 'trouser-pull-out';
     rack.position.set(cx, top, z);
-    const color = { brushed_steel: '#b4b8bd', matte_black: '#242426', anodized_champagne: '#c2b69c' }[finish];
+    // The finish's colour from the catalog (B82: steel is the catalog's #b9bdc2); a rack's wire keeps its own sheen.
+    const color = accessoryFinishDef(finish).colour;
     const [steel, dark] = cache.material('rack:' + finish, () => [
       new THREE.MeshStandardMaterial({ color: new THREE.Color(color).convertSRGBToLinear(), roughness: .4, metalness: .6 }),
       new THREE.MeshStandardMaterial({ color: new THREE.Color('#403b36').convertSRGBToLinear(), roughness: .75 }),

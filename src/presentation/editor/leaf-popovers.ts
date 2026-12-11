@@ -1,6 +1,6 @@
 import { frontStyle, madeIn, madeStyle, resolveFronts, type FrontStyle, type LeafHandleOverride } from '../../domain/wardrobe/front-styles';
 import { frontStyleArt } from './front-style-art';
-import { PUSH_TO_OPEN, handleOnEdge, resolveLeafHandle, type HandleDef, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
+import { PUSH_TO_OPEN, handleFinishDef, handleOnEdge, resolveLeafHandle, type HandleDef, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
 import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { leafKey as makeLeafKey } from '../../domain/wardrobe/front-styles';
@@ -146,7 +146,7 @@ export function leafHandlePopover(
   const pushOffered = finishes.some(f => f.key === PUSH_TO_OPEN);
   /** A finish by its key, offered or not (a saved door keeps its own, D3). */
   const knownFinish = (key: string) => catalog.known('handle-finishes').find(entry => entry.id === key)?.item
-    ?? { key, name: key, colour: '#242426' };
+    ?? { ...handleFinishDef(key), key, name: key };
   const colourOf = (key: string) => knownFinish(key).colour;
 
   const render = () => {

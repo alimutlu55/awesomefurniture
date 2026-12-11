@@ -4,7 +4,7 @@ import { pulloutNotice, slidingAccess, slidingRemedies, type PulloutAccess } fro
 import { glassDecors } from '../../domain/materials/decor-library';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
-import { HANDLE_FINISH_DEFS, handleLabel } from '../../domain/wardrobe/handles';
+import { handleFinishDef, handleLabel } from '../../domain/wardrobe/handles';
 import { SLIDING_TRACKS, type SlidingFronts } from '../../domain/wardrobe/front-styles';
 import { remedyButton } from '../../application/commands/sliding-commands';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
@@ -166,7 +166,7 @@ export function syncSlidingDoors(root: HTMLElement, design: EditorDesign) {
 function syncFinish(mine: Mounted, design: EditorDesign, leaves: readonly SlidingLeaf[]) {
   const { section } = mine, document = section.ownerDocument, front = resolveMaterials(design).frontDecorId;
   if (mine.pick && (mine.pick.leaf >= leaves.length || (mine.pick.panel ?? 0) >= (leaves[mine.pick.leaf]?.panels.length ?? 0))) mine.pick = null;
-  const metal = HANDLE_FINISH_DEFS.find(f => f.key === slidingPull(design).finish)?.colour ?? '#3a3a3c';
+  const metal = handleFinishDef(slidingPull(design).finish).colour;
   const pick = mine.pick, span = leaves.length ? leaves.at(-1)!.x1 - leaves[0]!.x0 : 1, own = design.fronts?.sliding?.decors ?? {};
   const strip = section.querySelector<HTMLElement>('[data-sd-front]')!;
   strip.replaceChildren(...leaves.map(leaf => {

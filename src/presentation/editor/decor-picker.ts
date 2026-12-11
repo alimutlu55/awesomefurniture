@@ -9,7 +9,7 @@ import { appendDoorStyle, syncDoorStyle } from './door-style-picker';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { createDesignCommands } from '../../application/commands/design-commands';
 import type { PickLoad } from './piece-picker.ports';
-import { HANDLE_FINISH_DEFS } from '../../domain/wardrobe/handles';
+import { handleFinishDef } from '../../domain/wardrobe/handles';
 import { appendSlidingDoors, syncSlidingDoors, type SlidingPanelCommands } from './sliding-doors-panel';
 
 type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setDecor' | 'setOwnDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette'
@@ -72,7 +72,7 @@ export function bindDecorPicker(root: HTMLElement, piece: Commands, all: AllPort
     accessory: finish => commands.setAccessoryFinish(finish),
     pieces: () => all?.pieces() ?? 1,
     ...(all ? { pick: h => all.pick({ change: { kind: 'handles', ...h },
-      colour: HANDLE_FINISH_DEFS.find(f => f.key === h.finish)?.colour ?? '#77736c', name: 'these handles' }) } : {}),
+      colour: handleFinishDef(h.finish).colour, name: 'these handles' }) } : {}),
   });
   handles.replaceChildren(doors.element);
   appendDoorStyle(doors.doors, commands, catalog);
