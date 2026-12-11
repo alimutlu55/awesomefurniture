@@ -11,7 +11,12 @@ const STATUS: Record<CreditErrorCode, number> = {
   UNKNOWN_PACK: 400, UNKNOWN_PROVIDER: 400, UNKNOWN_FEATURE: 400, INVALID_REQUEST: 400, SIGN_IN_REQUIRED: 401,
   INSUFFICIENT_CREDITS: 402, ACCOUNT_REQUIRED: 403, ORDER_NOT_FOUND: 404, RATE_LIMITED: 429, CREDITS_UNAVAILABLE: 503,
 };
-const MAX_BODY = 64 * 1024;
+/** The largest credits request body read. */
+export const MAX_CREDITS_BODY = 64 * 1024;
+const MAX_BODY = MAX_CREDITS_BODY;
+/** A payment provider's signed notification, `/api/payments/<provider>/webhook`: served whatever the business's features
+ * (B90), so a payment allowed at checkout is credited even after credits are switched off. */
+export const PAYMENT_WEBHOOK = /^\/api\/payments\/([a-z][a-z0-9-]{1,31})\/webhook$/;
 
 export const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const failure = (status: number, code: string, message: string, extra: object = {}) => json({ error: { code, message, ...extra } }, status);
@@ -66,7 +71,7 @@ export async function handleCredits(request: Request, runtime: CreditRuntime | n
   if (!runtime) return failure(503, 'CREDITS_UNAVAILABLE', 'Credits are temporarily unavailable. Please try again later.');
   const { service } = runtime;
   try {
-    const webhook = /^\/api\/payments\/([a-z][a-z0-9-]{1,31})\/webhook$/.exec(path);
+    const webhook = PAYMENT_WEBHOOK.exec(path);
     if (webhook) {
       if (request.method !== 'POST') return failure(405, 'METHOD_NOT_ALLOWED', 'Use POST.');
       try { return json({ received: true, result: await service.receive(webhook[1]!, await readBody(request), request.headers) }); }

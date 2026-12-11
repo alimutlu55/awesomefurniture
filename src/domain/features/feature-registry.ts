@@ -118,7 +118,16 @@ export function featureRegistry<const List extends readonly Feature[]>(list: Lis
     featureForLink: (linkKey: string) => bySurface.get('links')!.get(linkKey),
     featureForAgentTool: (toolName: string) => bySurface.get('agentTools')!.get(toolName),
     featureForShortcut: (shortcut: string) => bySurface.get('shortcuts')!.get(shortcut),
-    featureForEndpoint: (endpoint: string) => bySurface.get('endpoints')!.get(endpoint),
+    /** The feature an API path belongs to (B90): the one listing the path, or a listed path it lies under
+     * (`/api/credits/orders/<id>` is under `/api/credits/orders`). */
+    featureForEndpoint: (path: string) => {
+      const endpoints = bySurface.get('endpoints')!;
+      for (let at = path; at; at = at.slice(0, at.lastIndexOf('/'))) {
+        const owner = endpoints.get(at);
+        if (owner) return owner;
+      }
+      return undefined;
+    },
   };
 }
 
@@ -213,7 +222,8 @@ export const {
     surfaces: {
       panels: ['credits'],
       links: ['checkout', 'order'],
-      endpoints: ['/api/credits', '/api/credits/checkout', '/api/credits/spend', '/api/credits/orders'],
+      endpoints: ['/api/credits', '/api/credits/checkout', '/api/credits/spend', '/api/credits/orders',
+        '/api/payments/test/checkout', '/api/payments/test/complete'],
     },
   }),
   defineFeature({
@@ -288,7 +298,7 @@ export const {
     help: 'Allows signing in, creating an account and keeping guest work in an account.',
     requiresBusinessId: true,
     defaultFor: { clients: true, staff: true },
-    surfaces: { panels: ['account'] },
+    surfaces: { panels: ['account'], endpoints: ['/api/account/merge'] },
   }),
   defineFeature({
     key: 'analytics', label: 'Product analytics',

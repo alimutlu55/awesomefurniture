@@ -7,6 +7,7 @@ import { safeError } from '../infrastructure/http/safe-error';
 import { createAnalyticsRuntime, pruneAnalytics, serverAnalyticsFor, type AnalyticsEnvironment } from '../infrastructure/analytics/analytics-store';
 import { handleAnalytics } from '../infrastructure/analytics/analytics-http';
 import type { RequestBusiness } from '../application/business/business-directory';
+import { featureRefusal } from './api-features';
 
 export interface ApiEnvironment extends ImageServiceEnvironment, CreditEnvironment, AccountEnvironment, AnalyticsEnvironment {}
 
@@ -20,9 +21,12 @@ export interface ApiOptions {
 }
 
 /** Every `/api/*` request, in the Worker and in the Vite dev server alike. Null for any other path. */
-export async function handleApi(request: Request, env: ApiEnvironment, { allowTest = false, waitUntil }: ApiOptions): Promise<Response | null> {
+export async function handleApi(request: Request, env: ApiEnvironment, { business, allowTest = false, waitUntil }: ApiOptions): Promise<Response | null> {
   const url = new URL(request.url);
   if (!url.pathname.startsWith('/api/')) return null;
+  // Each endpoint belongs to a feature, checked before any handler (B90): the page is never trusted.
+  const refused = await featureRefusal(request, url.pathname, business.catalog);
+  if (refused) return refused;
   if (url.pathname.startsWith('/api/account/')) return handleAccount(request, createAccountRuntime(env));
   if (url.pathname === '/api/analytics') return handleAnalytics(request, createAnalyticsRuntime(env, { allowTest }));
   const analytics = serverAnalyticsFor(env, { allowTest });
