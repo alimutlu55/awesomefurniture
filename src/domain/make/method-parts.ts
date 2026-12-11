@@ -99,12 +99,16 @@ const LEGS: MethodParts = {
     // The rear row first, then the front (a kitchen unit, one bay, keeps its four legs in this order).
     const legs = [inset, design.d - frontRowInset(design)].flatMap(z => stations.map(({ x, base }): Fitting =>
       ({ kind: 'leg', at: [x, 0, z], axis: 1, boards: [base], size })));
-    // One clip per front leg, screwed to the back of the plinth board part in front of it and snapped onto the leg.
+    // One clip per front leg, screwed to the back of the plinth board part in front of it and snapped onto the leg. Where
+    // two parts of a split board meet over a leg, each part takes its own clip on that leg, half its foot to its own side,
+    // so every part is held at its ends.
     const clips = stations.flatMap(({ x }): Fitting[] => {
-      const part = boards.findIndex(b => b.name === 'Plinth board' && b.x0 - near <= x && x <= b.x1 + near);
-      if (part < 0) return [];
-      const board = boards[part]!;
-      return [{ kind: 'plinthClip', at: [x, (board.y0 + board.y1) / 2, board.z0], axis: 2, boards: [part], size: PLINTH_CLIP_ENTRY.display.listLine.defaultSpec }];
+      const parts = boards.flatMap((b, i) => b.name === 'Plinth board' && b.x0 - near <= x && x <= b.x1 + near ? [i] : []);
+      return parts.map(part => {
+        const board = boards[part]!, at = parts.length < 2 ? x : x + (board.x0 + board.x1 < 2 * x ? -r / 2 : r / 2);
+        return { kind: 'plinthClip', at: [Math.round(at * 100) / 100, (board.y0 + board.y1) / 2, board.z0], axis: 2, boards: [part],
+          size: PLINTH_CLIP_ENTRY.display.listLine.defaultSpec };
+      });
     });
     return [...legs, ...clips];
   },

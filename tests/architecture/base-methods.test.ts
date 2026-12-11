@@ -128,6 +128,23 @@ test('base · a 360 cm three-bay wardrobe on legs: each base board on its own le
   for (const [, i] of boards) assert.ok(mp.fittings.filter(f => f.kind === 'plinthClip' && f.boards[0] === i).length >= 2, 'each part on two clips');
   assert.deepEqual(verifyPiece(mp), []);
   assert.deepEqual(blocking(alone(design)), []);
+  // A plinth board split over a leg where the base is not (it is 3.6 cm shorter): each part still takes two clips.
+  for (const [w, n] of [[281, 2], [560, 4]] as const) {
+    const piece = withMethod({ ...createInitialDesign(), w, n, wt: Array(n).fill(1), plinthHeight: 12 } as EditorDesign, 'base', 'legs');
+    const made = makePiece(alone(piece), 1)!;
+    const parts = made.boards.map((b, i) => [b, i] as const).filter(([b]) => b.name === 'Plinth board');
+    assert.ok(parts.length >= 2, `${w} cm: the plinth board is split`);
+    for (const [b, i] of parts) {
+      const clips = made.fittings.filter(f => f.kind === 'plinthClip' && f.boards[0] === i);
+      assert.ok(clips.length >= 2, `${w} cm: the part ${b.x0}–${b.x1} on ${clips.length} clips`);
+      assert.ok(clips.every(f => f.at[0] >= b.x0 && f.at[0] <= b.x1), `${w} cm: each clip on its own part`);
+    }
+    // At 560 cm the top's joints to two partitions cannot be made on any base (the same defects on a plinth frame): legs
+    // add none.
+    const onFrame = makePiece(alone(withMethod(piece, 'base', 'plinth')), 1)!;
+    assert.deepEqual(verifyPiece(made).map(d => d.what), verifyPiece(onFrame).map(d => d.what), `${w} cm`);
+    if (w === 281) assert.deepEqual(verifyPiece(made), [], `${w} cm`);
+  }
 });
 
 test('base · the clip-on plinth board goes on after the piece stands on its legs', () => {
