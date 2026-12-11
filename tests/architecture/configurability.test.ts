@@ -95,6 +95,28 @@ test('only src/app and src/domain/catalog read the active catalog (B79)', () => 
   }
 });
 
+test('no platform studio identity: isPlatform, PLATFORM_STUDIO and StudioIdentity are refused by exact name (B66)', () => {
+  const issues = (file: string, text: string) => businessCodeIssues(parseSource(file, text), publicId);
+  for (const [file, text, name] of [
+    ['src/app/editor.ts', 'setDocumentTitle(studio.isPlatform ? null : studio.name);', 'isPlatform'],
+    ['src/domain/catalog/platform-catalog.ts', 'export interface Studio { readonly isPlatform: boolean }', 'isPlatform'],
+    ['src/app/audience.ts', 'const studio = { name: "x", isPlatform: true };', 'isPlatform'],
+    ['src/app/audience.ts', "const studio = { name: 'x', 'isPlatform': true };", 'isPlatform'],
+    ['src/domain/catalog/platform-catalog.ts', "export const PLATFORM_STUDIO = { name: 'FurniDraw' };", 'PLATFORM_STUDIO'],
+    ['scripts/lib/platform-mount.mjs', 'const studio = catalog.PLATFORM_STUDIO;', 'PLATFORM_STUDIO'],
+    ['src/presentation/editor/mount-editor.ts', 'function mount(studio: StudioIdentity) {}', 'StudioIdentity'],
+    ['src/domain/catalog/platform-catalog.ts', 'export interface StudioIdentity extends StudioSettings {}', 'StudioIdentity'],
+  ] as const) {
+    const found = issues(file, text);
+    assert.equal(found.length, 1, text);
+    assert.match(found[0]!, new RegExp(`^${file}:1 Platform studio identity ${name}\\. Read the studio from the installed profile \\(B66\\)\\.$`));
+  }
+  // Platform items, not the platform studio: other names stay.
+  for (const text of ['isPlatformFamily(family);', 'const unit = isPlatformUnit(key);', 'if (isPlatformFrontDecor(decor)) {}', 'const isPlatformy = 1;']) {
+    assert.deepEqual(issues('src/domain/materials/material-collections.ts', text), [], text);
+  }
+});
+
 test('infrastructure and the app take no platform default', () => {
   const codec = 'src/infrastructure/serialization/project-codec.ts';
   const link = 'src/app/design-link.ts';
@@ -103,7 +125,7 @@ test('infrastructure and the app take no platform default', () => {
     ['function parse(value: unknown, known = platformKnownItems()) {}', 'platformKnownItems'],
     ['function link({ known = knownItems(activeCatalog()) }: Options) {}', 'activeCatalog'],
     ["const ports = given ?? featuresPort(platformCatalog(), 'clients');", 'platformCatalog'],
-    ['const studio = given ?? PLATFORM_STUDIO;', 'PLATFORM_STUDIO'],
+    ['const known = given ?? platformKnownItems;', 'platformKnownItems'],
     ["const ports = given || featuresPort(platformCatalog(), 'clients');", 'platformCatalog'],
     ['let catalog; catalog ||= activeCatalog();', 'activeCatalog'],
     ['function offer(materials = decorCatalog) {}', 'decorCatalog'],
@@ -154,7 +176,7 @@ test('the presentation takes no platform default (B79)', () => {
     ['src/presentation/editor/mount-editor.ts', "export function mountEditor({ root, features = featuresPort(platformCatalog(), 'clients') }: Options) {}", 'platformCatalog'],
     ['src/presentation/editor/decor-picker.ts', 'function bindDecorPicker(dom: Dom, catalog = catalogPort(platformCatalog())) {}', 'platformCatalog'],
     ['src/presentation/editor/material-panel.ts', 'const materials = ports.materials ?? decorCatalog;', 'decorCatalog'],
-    ['src/presentation/editor/editor-runtime.ts', 'function startEditor(features: FeaturesPort, studio = PLATFORM_STUDIO) {}', 'PLATFORM_STUDIO'],
+    ['src/presentation/editor/editor-runtime.ts', 'function startEditor(features: FeaturesPort, offer = specOffer(platformCatalog())) {}', 'platformCatalog'],
     ['src/presentation/editor/add-menu-presenter.js', 'function createAddMenuPresenter({ offer = furnitureOffer(catalogPort(platformCatalog())) }) {}', 'platformCatalog'],
   ] as const) {
     const found = issues(file, text);

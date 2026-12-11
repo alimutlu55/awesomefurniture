@@ -8,6 +8,9 @@ const catalogWorkers = new Set([
   'src/presentation/editor/planner-worker.ts',
   'src/presentation/experience/spec-worker.ts',
 ]);
+/** The platform studio's identity, removed by B66: the studio is the installed profile's. Exact names only
+ * (isPlatformFamily, isPlatformUnit and isPlatformFrontDecor are about platform items, not the platform studio). */
+const PLATFORM_STUDIO_NAMES = new Set(['isPlatform', 'PLATFORM_STUDIO', 'StudioIdentity']);
 const equality = new Set([
   ts.SyntaxKind.EqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsToken,
   ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken,
@@ -63,6 +66,12 @@ export function businessCodeIssues(source, publicId) {
     if ((ts.isStringLiteralLike(node) || ts.isTemplateHead(node)) &&
         node.text.startsWith('b:') && !file.startsWith('src/domain/catalog/')) {
       add(node, 'Business item ID literal. Construct own IDs with ownItemId in src/domain/catalog/.');
+    }
+    const named = ts.isIdentifier(node) || ts.isPrivateIdentifier(node) ||
+      (ts.isStringLiteralLike(node) && (ts.isPropertyAssignment(node.parent) || ts.isPropertySignature(node.parent) ||
+        ts.isPropertyDeclaration(node.parent) || ts.isMethodDeclaration(node.parent)) && node.parent.name === node);
+    if (named && PLATFORM_STUDIO_NAMES.has(node.text)) {
+      add(node, `Platform studio identity ${node.text}. Read the studio from the installed profile (B66).`);
     }
     if (callsNamed(node, 'installCatalog') && !file.startsWith('src/app/') && !catalogWorkers.has(file)) {
       add(node, 'Catalog installation outside an entry point. Install in src/app/ or a design worker entry point.');

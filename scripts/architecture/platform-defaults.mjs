@@ -1,7 +1,7 @@
 // No platform default: a caller that leaves an argument out must not get the public app's configuration.
 //
 // Reports each parameter default, destructuring default and right side of `??`, `??=`, `||` or `||=` that refers to
-// the platform's catalog, items, ports or studio, called or named (`||` falls back just as `??` does). The caller holds the business's: pass it in.
+// the platform's catalog, items or ports, called or named (`||` falls back just as `??` does). The caller holds the business's: pass it in.
 //
 // A function that defines a platform name (the memoized activeCatalog, platformCatalog, platformKnownItems) or one
 // of the id lookups that read the installed items and fall back to the platform's when nothing is installed (B19:
@@ -19,7 +19,7 @@ export const PLATFORM_DEFAULT_FOLDERS = ['src/'];
 
 export const PLATFORM_NAMES = new Set([
   'activeCatalog', 'platformCatalog', 'platformKnownItems',
-  'PLATFORM_STUDIO', 'decorCatalog', 'kitchenPreset',
+  'decorCatalog', 'kitchenPreset',
 ]);
 
 /** The definitions whose own bodies may fall back to the platform, each tied to the file that defines it: the memoized
