@@ -309,7 +309,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B56 | Registry finish-off: parameter groups, unique labels, values in the studio's unit | 2 | B16 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
-| B20 | Front styles and overlays: own styles with their numbers | 3 | B18, B68 | M | — |
+| B20 | Front styles: real geometry from their numbers | 3 | B18, B68, B69 | L | — |
 | B82 | Own finishes, material families and glass | 3 | B20 | M | — |
 | B83 | Sliding-door choices become collections | 3 | B20 | S | — |
 | B84 | One own material, several stock thicknesses | 3 | B19 | S | In progress (worker `session_01AfDXVnsG9VtCN1CQtZiGKa`) |
@@ -2487,58 +2487,118 @@ items from dropped ones; `MemoryProjectRepository` and `src/app/agent-api.ts` al
 **Verify.** `npm run check`; `decor-catalog.test.ts`, `decor-collection.test.ts`, `decor-textures.test.ts`, new
 `business-materials.test.ts`.
 
-### B20 Front styles and overlays: own styles with their numbers
+### B20 Front styles: real geometry from their numbers
 
-**Size** M · **Depends on** B18, B68 (B68's offered-item check is reused here; added by the orchestrator, 2026-12-10)
+**Size** L · **Depends on** B18, B68, B69 (B68's offered-item check and B69's limits are reused here) · Runs alone
 
-**Split** (decided by the orchestrator, 2026-12-11, from a code trace at `791b2843`). B20 was four tasks in one, so it
-now covers front styles and overlays only:
-- Handle and accessory finishes, material families and glass moved to **B82**.
-- The sliding-door choices (carriage, leaf build, panel layout) moved to **B83**.
-- The First customer milestone's "one own material with several stock thicknesses" moved to **B84**.
+**Scope** (decided by the owner, 2026-12-11, from the product session's audit; confirmed in the orchestrator's
+session). This replaces B20's earlier front-style text. Finishes, glass and families are B82, sliding-door choices B83,
+and stock thicknesses B84.
 
-What the trace found:
-- `FRONT_STYLES_COLLECTION` and `FRONT_OVERLAYS_COLLECTION` exist (`front-collections.ts:13,20`), with no `ownItem`.
-- `frontStyle()`, `withFrontStyle`, `withFrontOverlay` and `madeStyle` (`front-styles.ts:74,321,328,339`) read the
-  platform `FRONT_STYLES`. `door-style-picker.ts:1,36,40` lists `FRONT_STYLES` and `FRONT_OVERLAYS` directly. Only
-  `frontsProblems` (`:186-193`) asks the catalog.
-- Closed lists left are the `overlays` arrays in `FRONT_STYLES` (`overlays` to `overlays@4`, → front-overlays) and
-  `frontProfile` in `materials-schema.ts:24` (→ front-styles).
+**Goal.** A business offers its own front styles. Clients see real 3D geometry built from each style's numbers. Make and
+the cut list name each front's style and numbers. Everything the cabinet depends on is right: thickness, grip, and
+whether the style fits the door. No picture or texture stands in for a style.
+
+**What exists** (audits at `7c7b90e` and `791b2843`, partly checked by probe scripts):
+- **A style is 3D only.**
+  - `front-style-geometry.ts:28-66` is the only reader of `frame`, `edgeProfileMm` and `grip` as geometry.
+  - Make treats every front as one board. Slab, Shaker and Profiled give the same parts, cut list, holes, weight and
+    price.
+  - `.grip` is read only as a yes/no flag: `hardware-list.ts:72`, `piece-hardware.ts:69`, `make-hardware.ts:133`,
+    `door-facts.ts:61`, `door-renderer.ts:185`.
+- **Lookups read the platform list.**
+  - `frontStyle()`, `withFrontStyle`, `withFrontOverlay` and `madeStyle` (`front-styles.ts:74,321,328,339`) read the
+    platform `FRONT_STYLES`.
+  - `door-style-picker.ts:1,36,40` lists `FRONT_STYLES` and `FRONT_OVERLAYS` directly.
+  - Only `frontsProblems` (`:186-193`) asks the catalog.
+  - `FRONT_STYLES_COLLECTION` and `FRONT_OVERLAYS_COLLECTION` (`front-collections.ts:13,20`) have no `ownItem`.
+- **Disagreements.**
+  - `hardware-list.ts:72` and `piece-hardware.ts:69` ignore a leaf's own `style`.
+  - `material-schedule.ts:48` reads only the legacy `frontProfile`.
+  - `cabinet-materials.ts:53` uses `frontStyle`, not `madeStyle`.
+  - `front-surface.ts:13-26` draws a fixed 2 cm / 3.5 mm legacy ring on kitchen fronts (`furniture-parts.ts:62`) and on
+    leaves that fall back to slab.
+  - Kitchen rail fronts get a handle in 3D but none in Make, since handleless comes only from tip-on
+    (`fitting-renderer.ts:78`).
+  - A rail leaf too small for its grip gets a 3D handle (`door-renderer.ts:185`), but Make drills none.
+  - Wardrobe drawer fronts (`fitting-renderer.ts:144`) and sliding leaves (`cabinet-boards.ts:244-251`) ignore style.
+  - The fits-the-door rule lives only in presentation (`front-style-geometry.ts:34,39,45`).
+- **Closed lists left:** `overlays` to `overlays@4` in `FRONT_STYLES`, and `frontProfile` (`materials-schema.ts:24`).
+
+**Styles to support** (the geometry, then the numbers a business sets):
+- **Slab:** flat board with an edge profile. Thickness; edge (square, R2, chamfer).
+- **Shaker, routed from one board:** frame line and recessed panel. Stile, rail, recess, inner profile.
+- **Shaker, 5-piece:** frame and inset panel. Same numbers.
+- **Raised and fielded:** frame and raised panel. Frame width, panel edge profile.
+- **Arched (cathedral):** frame with a curved top rail. Frame width, arch height.
+- **Mock in-frame:** a groove round a slab. Groove inset, width, depth.
+- **Tongue-and-groove / V-groove:** a repeated groove. Groove shape, width, depth, pitch, direction.
+- **Fluted / reeded:** a repeated groove or half-round. Same numbers.
+- **Slatted:** backing and repeated slats. Slat width, gap, depth, direction, backing.
+- **Louvre:** frame and angled slats. Frame width, slat width, gap, angle.
+- **Glass, mirror or cane in a frame:** frame and infill. Frame width, infill. The infill is a material from the
+  `materials` collection (`glass_mirror` decors today), so glass stays a filter over materials (this settles B82's
+  question).
+- **Handle-less J-pull / routed grip:** edge, height, depth.
+- **Aluminium frame, hinged:** profile and infill (wood, glass, mirror). A sliding aluminium leaf keeps its existing build
+  (`SLIDING_LEAF_BUILDS`, `sliding-hardware.ts`; a collection in B83) and carries only its style's name. There is no
+  second model of the same frame.
 
 **Do.**
-- The door picker and every lookup by id (styles, overlays) read the offered and known items through B19's
-  `CatalogPort` / `installed-items.ts`, never `FRONT_STYLES` or `activeCatalog()`.
-- **An own front style sets its geometry's numbers** (decided by the orchestrator, 2026-12-10, from a gap the owner's
-  product session found). Today the numbers live only in the platform entries of `FRONT_STYLES`
-  (`wardrobe/front-styles.ts`): Shaker `frame` 65/65/6 mm, Profiled edge `edgeProfileMm` 10, Handle rail `grip` 30 × 20.
-  A joinery's own door is usually a known style with its own measurements ("our Shaker: 80 mm stiles, 8 mm recess"), so
-  the own style is configuration, not a code task.
-  - Each geometry declares its numbers as own-item fields with platform limits: min, max, step, unit, label and help
-    (admin-ready, rule 15). Shaker: stile, rail, recess. Profiled: edge profile. Rail: grip height and depth.
-  - An own front style is its name, code, the geometry and its numbers within those limits. It is checked by the entry's
-    rules like own hardware (D7), and mapped to a `FrontStyleDef` with those numbers.
-  - Every reader takes the numbers from the chosen style, never from the code.
-    - Already reading the style def: the 3D front (`viewport/front-style-geometry.ts`) and the image prompt
-      (`decor-prompt-manifest.ts`).
-    - Must move to the made style: the material schedule (`drawings/material-schedule.ts:48` names "Micro-Shaker" from
-      the legacy `frontProfile`), and the drawings and Make wherever the profile shows. `materialProfile` /
-      `frontProfile` keep mapping saved designs.
-    - The trace found no reader of `stileMm`, `recessMm` or `edgeProfileMm` in Make or the drawings. `.grip` is read
-      only as a yes/no flag.
-  - Platform styles keep today's numbers, so the public app is unchanged (goldens, baseline hashes,
-    `door-styles-3d.test.ts`). The numbers are the platform items' data, not loose constants: no `fixed-constants.json`
-    entry.
-  - Out of scope: a new geometry (raised or bevelled panel, fluted fronts) is a platform entry, written in code.
+- **A front style is data:**
+  - a geometry type, from a registry in code;
+  - its numbers, as own-item fields with platform limits (min, max, step, unit, label, help; a range or a list per
+    B69; admin-ready, rule 15);
+  - one fit rule in the domain, shared by 3D and Make. For example, a Shaker becomes slab on a leaf too small for its
+    frame. The fit rule's fallback is a style number.
+
+  Slab, Shaker, Profiled and Rail move to this with no visible change. Their keys and saved designs are unchanged.
+- **One division rule for repeated things:** count, pitch, and remainder at the ends. Its choices (where the remainder
+  goes, keeping one rhythm across neighbouring doors) are style numbers, not code constants.
+- **3D** draws every geometry above from its numbers.
+- **Configurable as far as possible** (owner, 2026-12-11). Only the geometry types are code. Everything else is
+  configuration:
+  - which styles a business offers;
+  - their numbers, limits and defaults;
+  - the fit rule's fallback.
+
+  The platform's own styles are the public app's catalog configuration too (B66). A business narrows a limit and never
+  widens it.
+  - An own style is a name, a code, a geometry and its numbers within limits. It is checked like own hardware (D7) and
+    fixed under its id (B71).
+  - It is offered per piece and per leaf (B68's offered-item check).
+  - Defaults per slot (fronts), retiring and renaming follow the collection framework.
+- **Make and the cut list** carry each front's style and numbers, for example "Door 596 × 716 × 22, Shaker 80/8". The
+  front stays one part: Make does not set out its stiles, rails, slats, joints or machining.
+- **Fix the disagreements** above by reading the made style everywhere.
+- **Platform limits** need a checkable source (a maker's data sheet, or B00's real sheets). Until a limit has one, keep it
+  wide and say so in the docs.
+- **The handoff orders the commits**, each green on its own, and the orchestrator reviews them group by group:
+  1. the style model, the fit rule and the division rule, with the four existing styles moved over unchanged (goldens,
+     baseline hashes, `door-styles-3d.test.ts`);
+  2. the disagreements;
+  3. own styles in the collection framework;
+  4. the new geometries in groups: grooves; slats and louvres; frames with infill; raised-and-fielded and arched;
+  5. Make and the cut list.
+
+**Not in the task:** setting out a front's own parts, joints or machining; curved, bent or carved fronts; printed, foil or
+embossed surfaces (these are materials); a face frame (part of the carcass, not the front).
 
 **Acceptance criteria.**
-- [ ] The closed-list ratchet has no front style or overlay entry left.
-- [ ] `joinery` adds an own Shaker with 80 mm stiles and an 8 mm recess. It shows by name in Doors & handles, renders
-      with 80/8 in 3D, and is named with its numbers in the drawings and the material schedule.
+- [ ] The test business's own Shaker 80/8, a slatted front and a glazed frame front show only in its studio, and are
+      drawn from their numbers. Make lists them with their style.
+- [ ] On every leaf, in wardrobes and kitchens, 3D, Make and the hardware list agree on style, grip and handle.
+- [ ] Slab, Shaker, Profiled and Rail look as before: goldens, baseline hashes and `door-styles-3d.test.ts` unchanged.
+      Their keys and saved designs open unchanged.
 - [ ] An own style's number outside its geometry's limits is refused, with the field and the limit named.
 - [ ] A test-only geometry number added to a style reaches every reader with no other code.
-- [ ] `minimal` offers one front style and its door picker shows only it.
+- [ ] `minimal` offers one front style, and its door picker shows only it.
+- [ ] The closed-list ratchet has no front style or overlay entry left.
+- [ ] No style key, number or limit is written outside the registry's platform entries and the business profile. The
+      architecture check enforces this, as it does for the other registries.
 
-**Verify.** `front-styles.test.ts`, `fronts-saving.test.ts`, `door-styles-3d.test.ts`.
+**Verify.** `front-styles.test.ts`, `fronts-saving.test.ts`, `door-styles-3d.test.ts`, `buildability.test.ts`,
+`golden.test.ts`, the hardware-list and material-schedule tests, Make's tests.
 
 ### B82 Own finishes, material families and glass
 
@@ -2564,8 +2624,8 @@ What the trace found:
   - The own material's `category` reads the `material-families` collection, with the same ids. A family's physics stays
     keyed by the platform family it is based on.
 - **Decide and record:**
-  - Whether glass styles (`glassStyle` on four `glass_mirror` decors) need a collection of their own or stay a filter
-    over materials.
+  - Glass stays a filter over materials (decided by the owner with B20's scope, 2026-12-11): B20's framed glass, mirror
+    and cane fronts take their infill from the `materials` collection. B82 opens the `glass` sketch list accordingly.
   - Whether the trouser rack's darker steel (`trouser-renderer.ts:63`, `#b4b8bd` against the catalog's `#b9bdc2`) is on
     purpose. Then read the catalog.
   - Whether push-to-open (`handleless_tip_on`, a handle choice stored as a finish) stays one.
