@@ -135,8 +135,8 @@ export const hardwareDescription = (finish: HandleFinish) => finish === PUSH_TO_
  * its name, "Steel", is the swatch's short label); an own finish is named by its name and code.
  */
 export const accessoryDescription = (finish: AccessoryFinish) => {
-  const def = findAccessoryFinish(finish);
-  return def && ACCESSORY_FINISH_CATALOG.includes(def) ? finish.replaceAll('_', ' ') : finishWords(def ?? { name: finish });
+  if (ACCESSORY_FINISH_CATALOG.some(f => f.key === finish)) return finish.replaceAll('_', ' ');
+  return finishWords(findAccessoryFinish(finish) ?? { name: finish });
 };
 
 /** Unselected legacy worktops keep their original 40mm geometry. */
