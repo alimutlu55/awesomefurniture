@@ -605,5 +605,12 @@ the owner in one line.
   `transformIndexHtml` hook stamps that entry into every built and dev page, a business's rewrite replaces it;
   `editor.ts` and `main.ts` install from the page only; scripts and tests read the entry through `siteEntry()`. Start it
   when B88 is merged.
+- **B86 started** (2026-12-11, worker `session_01AfDXVjoXL6LU181pL9Kdhf`).
+- **B89 handoff written** (2026-12-11, traced before B86 at `bf7ff8f1`): a record's own `hosts` (served on them only,
+  never on a label; the `furnidraw` label reservation goes), one `development` mapping in `businesses/directory.json`,
+  `hostEntry(host, table, baseDomain)` from the index for every host, one serving path by the entry's agreement
+  (`account`: `/api/*` and `report-uri`; `marketing-site`: the built pages), the site's origin from its entry, a `main`
+  build without a `marketing-site` entry with hosts fails, the guard refuses `kind === 'platform'`, `PLATFORM_HOSTS` and
+  fixed host lists. Start it when B86 is merged; check its trace against B86's as-built first.
 - **Next, in the Order of work:** B86 (in progress), then B89, B38, B87.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

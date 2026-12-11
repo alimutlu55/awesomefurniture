@@ -347,7 +347,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B36 | ~~Studio opens as the business~~ | 6 | — | — | Merged into B35 |
 | B66 | The public app is a configured studio: FurniDraw's studio is its profile | 6 | B35, B45, B70, B78, B79 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B88 | What tells FurniDraw from a business is its features | 6 | B66 | M | Done (in `feature/business-studios`, 2026-12-11) |
-| B86 | FurniDraw is a directory entry | 6 | B66, B88 | L | — |
+| B86 | FurniDraw is a directory entry | 6 | B66, B88 | L | In progress (worker `session_01AfDXVjoXL6LU181pL9Kdhf`) |
 | B89 | Every host is served from its entry | 6 | B86 | L | — |
 | B87 | No catalog fallback | 6 | B66, B38 | L | — |
 | B37 | Database: businesses and each design's business | 6 | B35 | M | Done (in `feature/business-studios`, 2026-12-10) |
@@ -4164,6 +4164,8 @@ is gone. Tests: `page-entry-install.test.ts` (fails closed; installs from the bu
 (renamed; the record, the agreement, D3 saved documents), and the directory, Worker and audit tests.
 
 ### B89 Every host is served from its entry
+
+**Handoff** [B89-every-host-from-its-entry.md](handoffs/B89-every-host-from-its-entry.md)
 
 **Size** L · **Depends on** B86 (split from B86 by the orchestrator, 2026-12-11).
 
