@@ -164,7 +164,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             const cutFront = behind || cut ? undefined : drawerFrontAt(rect.x0 + rd.w / 2, rect.x1 + rd.w / 2, rect.y0);
             const made = cutFront ? frontMadeStyle(rd, cutFront) : undefined;
             const outline = [{ x: rect.x0, y: rect.y0 }, { x: rect.x1, y: rect.y0 }, { x: rect.x1, y: rect.y1 }, { x: rect.x0, y: rect.y1 }];
-            if (!(made && styledPanel(outline, frontStock, front!.centre, made, { ...styleMaterials, face: override ? P : mf }, slide)))
+            if (!(made && styledPanel(outline, frontStock, front!.centre, made, { ...styleMaterials, face: override ? P : mf }, slide, { offsetCm: rect.x0 + rd.w / 2 })))
                 slab(frontW, front!.y1 - front!.y0, frontStock, frontCx, (front!.y0 + front!.y1) / 2, front!.centre, override ? P : mf, slide);
             const handle = resolveHandle(resolveMaterials(design)), pull = behind || (made && styleGrips(made)) ? null : handleMesh(handle, frontW, mh, false);
             if (pull) {

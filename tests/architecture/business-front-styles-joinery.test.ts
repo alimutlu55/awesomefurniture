@@ -123,3 +123,27 @@ test('joinery · Make and the cut list name each front by its style and numbers:
     assert.ok(materialSchedule(placePieces(input)).flatMap(t => t.rows).some(r => r[1] === 'Front style' && r[2] === label), `${id}: the material schedule`);
   }
 });
+
+test('joinery · a kitchen unit\'s two doors in Slatted oak keep one rhythm across the joint, as a wardrobe\'s do', async () => {
+  const { FRONT_BUILDERS, styleLines } = await import('../../src/presentation/viewport/front-style-geometry');
+  const { createKitchenDesign } = await import('../../src/domain/kitchen/kitchen-design');
+  const { renderFittings } = await import('./front-style-probe');
+  const { frontStyle } = await import('../../src/domain/wardrobe/front-styles');
+  const style = frontStyle('b:joinery:slatted-oak')!, unit = createKitchenDesign('base');
+  unit.w = 80;
+  unit.fronts = { style: style.key };
+  unit.materials = { ...unit.materials!, frontDecorId: 'alpi-10-87-open-pore' };
+  const calls: { outline: readonly { x: number; y: number }[]; offsetCm: number }[] = [], parts = FRONT_BUILDERS.slatted.parts;
+  FRONT_BUILDERS.slatted.parts = (outline, t, n, at) => { calls.push({ outline, offsetCm: at.offsetCm }); return parts(outline, t, n, at); };
+  try { renderFittings(unit); } finally { FRONT_BUILDERS.slatted.parts = parts; }
+  assert.equal(calls.length, 2, 'two doors drawn in it');
+  const gaps = calls.flatMap(({ outline, offsetCm }) => {
+    const x0 = Math.min(...outline.map(p => p.x));
+    assert.ok(Math.abs(offsetCm - (x0 + unit.w / 2)) < 1e-9, 'each measured from the unit\'s left face');
+    return styleLines(outline, style, { offsetCm }).runs.map(r => (r[0]!.x - x0 + offsetCm) * 10);
+  });
+  // A door starts half a 3 mm reveal in (1.5 mm): its slats are whole millimetres on the door (divideRun), so they keep the
+  // unit's 40 mm grid to within half a millimetre.
+  const off = (mm: number) => Math.abs((((mm - 35) % 40) + 60) % 40 - 20);
+  assert.ok(gaps.length > 10 && gaps.every(x => off(x) <= .5 + 1e-9), `every gap on the unit's 40 mm grid: ${gaps.map(x => x.toFixed(1))}`);
+});

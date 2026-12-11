@@ -5,6 +5,7 @@ import type { FrontStyleDef } from '../../domain/wardrobe/front-styles';
 import type { Point2 } from './frame-geometry';
 import { inset, NO_LINES, shape, slab, type FrontAt, type FrontBuilder, type FrontParts, type Lines } from './front-parts-3d';
 import { boardSeed, boardUVs } from './board-geometry';
+import { addMirror, isMirror } from './mirror-surface';
 import { GROOVE_BUILDERS } from './front-grooves-3d';
 import { SLAT_BUILDERS } from './front-slats-3d';
 import { FRAME_BUILDERS } from './front-frames-3d';
@@ -96,9 +97,9 @@ function merged(parts: readonly THREE.BufferGeometry[] | undefined): THREE.Buffe
  * style is the made one (`madeStyle` with the leaf), so it fits the leaf. Null for a plain slab, which the slab builder draws.
  */
 export function styledFront(outline: readonly Point2[], t: number, style: FrontStyleDef, at: FrontAt = AT_LEAF):
-  { face: THREE.BufferGeometry | null; metal: THREE.BufferGeometry | null; infill: THREE.BufferGeometry | null } | null {
+  { face: THREE.BufferGeometry | null; metal: THREE.BufferGeometry | null; infill: THREE.BufferGeometry | null; pane: FrontParts['pane'] } | null {
   const parts: FrontParts | null | undefined = builderOf(style)?.parts(outline, t, style.numbers, at);
-  return parts ? { face: merged(parts.face), metal: merged(parts.metal), infill: merged(parts.infill) } : null;
+  return parts ? { face: merged(parts.face), metal: merged(parts.metal), infill: merged(parts.infill), pane: parts.pane } : null;
 }
 
 /**
@@ -135,6 +136,8 @@ export function styledPanel(outline: readonly Point2[], t: number, z: number, st
       mesh.position.z = z;
       mesh.castShadow = mesh.receiveShadow = true;
       parent.add(mesh);
+      // A mirror infill is the mirror a mirror leaf has (mirror-surface.ts), over its pane.
+      if (geometry === shaped.infill && shaped.pane && isMirror(material)) addMirror(shaped.pane.outline, shaped.pane.depth, z, material, parent);
       return mesh;
     });
   return meshes[0] ?? null;

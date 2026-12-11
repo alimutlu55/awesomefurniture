@@ -6,7 +6,8 @@ import { aluminiumFrame } from './front-surface';
 
 /** An infill's pane: glass, mirror or cane a few millimetres thick, in the middle of the leaf's depth. Cm. */
 const PANE = .4;
-const pane = (inner: readonly THREE.Vector2[], t: number) => slab(shape(inner), Math.min(PANE, t / 3), -Math.min(PANE, t / 3) / 2);
+const pane = (inner: readonly THREE.Vector2[], t: number) => ({
+  infill: [slab(shape(inner), Math.min(PANE, t / 3), -Math.min(PANE, t / 3) / 2)], pane: { outline: inner, depth: Math.min(PANE, t / 3) } });
 
 export const FRAME_BUILDERS = {
   // A frame of the leaf's board its width all round, the infill held in its opening.
@@ -14,7 +15,7 @@ export const FRAME_BUILDERS = {
     parts: (outline, t, n) => {
       const frame = frontNumber(n, 'frameMm') / 10, inner = inset(outline, frame, frame), ring = shape(outline.map(p => new THREE.Vector2(p.x, p.y)));
       ring.holes.push(new THREE.Path([...inner].reverse()));
-      return { face: [slab(ring, t, -t / 2)], infill: [pane(inner, t)] };
+      return { face: [slab(ring, t, -t / 2)], ...pane(inner, t) };
     },
     lines: (outline, n) => ({ loops: [inset(outline, frontNumber(n, 'frameMm') / 10, frontNumber(n, 'frameMm') / 10)], runs: [] }),
   },
@@ -22,7 +23,7 @@ export const FRAME_BUILDERS = {
   'aluminium-frame': {
     parts: (outline, t, n) => {
       const profile = frontNumber(n, 'profileWidthMm') / 10, frame = aluminiumFrame(outline, profile, t).translate(0, 0, -t / 2);
-      return { metal: [frame], infill: [pane(innerOf(outline, profile), t)] };
+      return { metal: [frame], ...pane(innerOf(outline, profile), t) };
     },
     lines: (outline, n) => ({ loops: [innerOf(outline, frontNumber(n, 'profileWidthMm') / 10)], runs: [] }),
   },

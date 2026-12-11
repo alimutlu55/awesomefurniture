@@ -70,7 +70,7 @@ export function renderSlidingDoors(design: EditorState, group: Object3D, box: Bo
             // pull, unless its style is its own grip.
             const m = decor(leaf.decorId), outline = rect(-w / 2, w / 2, leafBottom, leafTop);
             const made = frontMadeStyle(design, { x0: leaf.x0, x1: leaf.x1, y0: leafBottom, y1: leafTop, decorId: leaf.decorId });
-            if (!styledPanel(outline, leaf.depth, 0, made, { face: m, metal: () => hardware, infill: decor }, pivot)) {
+            if (!styledPanel(outline, leaf.depth, 0, made, { face: m, metal: () => hardware, infill: decor }, pivot, { offsetCm: leaf.x0 })) {
                 const face = build(outline, leaf.depth, 0, m, pivot);
                 face.castShadow = face.receiveShadow = true;
             }

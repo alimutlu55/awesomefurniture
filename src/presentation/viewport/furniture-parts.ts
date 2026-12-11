@@ -37,7 +37,7 @@ const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 /** Overlay fronts on a carcass whose front face is at `face`: panels, hinged doors, drawer boxes, shelves, pulls. */
 export function createFrontParts({ box, group, face, depth, rearFace, front, inside, metal, door = front, drawer = inside, handleless = false, shelfThickness = 1.6,
   frontThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS, fixedFront = () => false,
-  handle = resolveHandle(undefined), reveal, shelfSpan, frontStyle, styleMaterials }: {
+  handle = resolveHandle(undefined), reveal, shelfSpan, frontStyle, styleMaterials, pieceLeft = 0 }: {
   handleless?: boolean; shelfThickness?: number; frontThickness?: number; drawerThickness?: number;
   /** The cabinet's handle (handles.ts) and its fronts' reveal, the piece's own (front-values.ts frontRevealOf). Cm. */
   handle?: ReturnType<typeof resolveHandle>; reveal: number;
@@ -45,6 +45,8 @@ export function createFrontParts({ box, group, face, depth, rearFace, front, ins
   frontStyle?(front: MadeFront): FrontStyleDef;
   /** The metal of a style's aluminium frame and the material of its infill (by decor id); absent: drawn in the front's. */
   styleMaterials?: Omit<FrontMaterials, 'face'>;
+  /** Where the piece's left face is in these coordinates, so a style's row rhythm is measured from it. Cm. */
+  pieceLeft?: number;
   /** A shelf's extent across x0..x1 and its depth from the carcass's rear (z = 0), as the drawings cut it
    * (kitchen-shelves.ts kitchenShelfSpan). Cm. */
   shelfSpan(x0: number, x1: number): { x0: number; x1: number; z0: number; z1: number };
@@ -71,7 +73,7 @@ export function createFrontParts({ box, group, face, depth, rearFace, front, ins
     const rect = { x0: x0 + gap / 2, x1: x1 - gap / 2, y0: y0 + gap / 2, y1: y1 - gap / 2 };
     const outline = [{ x: rect.x0, y: rect.y0 }, { x: rect.x1, y: rect.y0 }, { x: rect.x1, y: rect.y1 }, { x: rect.x0, y: rect.y1 }];
     const style = frontStyle && (material === front || material === door) ? frontStyle(rect) : undefined;
-    const mesh = (style && styledPanel(outline, thickness, face, style, { ...styleMaterials, face: material }, on))
+    const mesh = (style && styledPanel(outline, thickness, face, style, { ...styleMaterials, face: material }, on, { offsetCm: rect.x0 - pieceLeft }))
       ?? box(Math.max(1, x1 - x0 - gap), Math.max(1, y1 - y0 - gap), thickness, (x0 + x1) / 2, (y0 + y1) / 2, face, material, on);
     // Its made style decides its own pull (`pull`'s `onPanel`): none when the front is its own grip.
     mesh.userData.grips = !!style && styleGrips(style);

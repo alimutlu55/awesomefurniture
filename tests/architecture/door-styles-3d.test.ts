@@ -183,3 +183,35 @@ test('open slats stand on two battens; a slatted front counts its slats by the d
   open.computeBoundingBox();
   assert.ok(Math.abs(open.boundingBox!.min.z + .9) < 1e-6, 'the battens reach the back');
 });
+
+test('a V or rounded groove is its width at the face, and meets its bottom at its middle', async () => {
+  const { styledFront, styleLines } = await import('../../src/presentation/viewport/front-style-geometry');
+  const outline = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 90 }, { x: 0, y: 90 }];
+  for (const grooveShape of ['v', 'round', 'square']) for (const direction of ['vertical', 'horizontal']) {
+    const base = await sampleStyle('grooved'), style = { ...base, numbers: { ...base.numbers, grooveShape, direction } };
+    const face = styledFront(outline, 1.8, style)!.face!, position = face.getAttribute('position');
+    const across = direction === 'vertical', at = (i: number) => across ? position.getX(i) : position.getY(i);
+    const top: number[] = [], bottom: number[] = [];
+    for (let i = 0; i < position.count; i++) if (Math.abs(position.getZ(i) - .9) < 1e-4) top.push(at(i)); else if (Math.abs(position.getZ(i) - .6) < 1e-4) bottom.push(at(i));
+    for (const run of styleLines(outline, style).runs) {
+      const middle = across ? run[0]!.x : run[0]!.y;
+      // At the face (positions are 32-bit floats): an edge at each side of the groove, 3 mm from its middle, and nothing in between.
+      assert.ok([-.3, .3].every(d => top.some(x => Math.abs(x - middle - d) < 1e-4)) && !top.some(x => Math.abs(x - middle) < .3 - 1e-4),
+        `${grooveShape} ${direction}: 6 mm at the face, at ${middle}`);
+      if (grooveShape !== 'square') assert.ok(bottom.some(x => Math.abs(x - middle) < 1e-4), `${grooveShape} ${direction}: its sides meet at its middle`);
+    }
+  }
+});
+
+test('a mirror infill is drawn as a mirror leaf\'s mirror; a glass one as its pane alone', async () => {
+  const { styledPanel } = await import('../../src/presentation/viewport/front-style-geometry');
+  const { createDecorMaterial } = await import('../../src/presentation/viewport/cabinet-materials');
+  const { getDecor } = await import('../../src/domain/materials/decor-catalog');
+  const outline = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 90 }, { x: 0, y: 90 }];
+  for (const [geometry, infill, mirror] of [['framed-infill', 'agc-glass-mirox-silver-mnge', true], ['aluminium-frame', 'agc-glass-mirox-bronze-mnge', true],
+    ['framed-infill', 'agc-glass-planibel-grey-float', false]] as const) {
+    const style = { ...await sampleStyle(geometry), infill }, parent = new THREE.Group();
+    styledPanel(outline, 1.8, 0, style, { face: M('#ccc'), metal: () => M('#333'), infill: id => createDecorMaterial({ M }, getDecor(id)) }, parent);
+    assert.equal(parent.children.some(c => c.userData.planarMirror), mirror, `${geometry} with ${infill}`);
+  }
+});

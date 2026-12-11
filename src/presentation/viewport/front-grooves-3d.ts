@@ -26,22 +26,37 @@ const run = (outline: readonly Point2[], n: FrontNumbers, at: FrontAt) => {
   return { b, across, length: across ? b.x1 - b.x0 : b.y1 - b.y0, offset: across ? at.offsetCm : 0 };
 };
 
-/** The groove's section on a board's long edges: a chamfer (V), a round (flute), or a square step. */
-const EDGE: Readonly<Record<string, number>> = { v: 1, round: 3 };
+/** The quarter of a rounded flute's section from the face down to its bottom, as points `[along, down]` of one (0 to 1). */
+const ROUND = [0, .25, .5, .75, 1].map(k => [1 - Math.cos(k * Math.PI / 2), Math.sin(k * Math.PI / 2)] as const);
+
+/**
+ * One board between grooves, as its section across the run extruded along the leaf: its face from `a` to `z` (cm along the
+ * run), its sides going down the groove's depth to the groove's middle, as a V (straight), a flute (round) or a square
+ * step. A side at the leaf's edge stands upright. So each groove is exactly its width at the face and meets its bottom.
+ */
+function board(b: ReturnType<typeof bounds>, across: boolean, a: number, z: number, length: number, shape: string, half: number, top: number, depth: number) {
+  const side = (at: number, out: 1 | -1, edge: boolean): [number, number][] => edge || shape === 'square' ? [[at, top], [at, top - depth]]
+    : shape === 'round' ? ROUND.map(([along, down]) => [at + out * along * half, top - down * depth]) : [[at, top], [at + out * half, top - depth]];
+  const left = side(a, -1, a <= 1e-6), right = side(z, 1, z >= length - 1e-6);
+  // The section in (along the run, through the leaf): its face, down its right side, back along the bottom, up its left.
+  const section = [...right, ...left.slice().reverse()].map(([u, v]) => new THREE.Vector2(u, across ? -v : v));
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(section), { depth: across ? b.y1 - b.y0 : b.x1 - b.x0, bevelEnabled: false });
+  g.clearGroups();
+  // Section x along the run, section y through the leaf, extruded along the leaf's other way (an upright run: up it).
+  return g.applyMatrix4(across ? new THREE.Matrix4().set(1, 0, 0, b.x0, 0, 0, 1, b.y0, 0, -1, 0, 0, 0, 0, 0, 1)
+    : new THREE.Matrix4().set(0, 0, 1, b.x0, 1, 0, 0, b.y0, 0, 1, 0, 0, 0, 0, 0, 1));
+}
 
 export const GROOVE_BUILDERS = {
-  // The face's boards stand proud of the grooves between them: one back board, and each board's face, merged.
+  // The face's boards stand proud of the grooves between them: one back board, and each board drawn from its section.
   grooved: {
     parts: (outline, t, n, at) => {
       const { b, across, length, offset } = run(outline, n, at), depth = Math.min(frontNumber(n, 'grooveDepthMm') / 10, t / 2);
-      const cuts = grooves(length, n, offset), raised = [0, ...cuts.flat(), length];
-      const segments = EDGE[frontChoice(n, 'grooveShape')], bevel = segments ? frontNumber(n, 'grooveWidthMm') / 20 : 0;
-      const face = [slab(rect(b.x0, b.x1, b.y0, b.y1), t - depth, -t / 2)];
+      const cuts = grooves(length, n, offset), raised = [0, ...cuts.flat(), length], half = frontNumber(n, 'grooveWidthMm') / 20;
+      const face: THREE.BufferGeometry[] = [slab(rect(b.x0, b.x1, b.y0, b.y1), t - depth, -t / 2)];
       for (let k = 0; k < raised.length; k += 2) {
-        const a = raised[k]! + bevel, z = raised[k + 1]! - bevel, bt = Math.min(bevel, depth / 2);
-        if (z - a < .1) continue;
-        const s = across ? rect(b.x0 + a, b.x0 + z, b.y0 + bevel, b.y1 - bevel) : rect(b.x0 + bevel, b.x1 - bevel, b.y0 + a, b.y0 + z);
-        face.push(segments ? slab(s, depth - 2 * bt, t / 2 - depth + bt, { size: bevel, thickness: bt, segments }) : slab(s, depth, t / 2 - depth));
+        if (raised[k + 1]! - raised[k]! < .05) continue;
+        face.push(board(b, across, raised[k]!, raised[k + 1]!, length, frontChoice(n, 'grooveShape'), half, t / 2, depth));
       }
       return { face };
     },

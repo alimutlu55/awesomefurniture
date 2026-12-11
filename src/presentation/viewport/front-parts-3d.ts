@@ -28,6 +28,8 @@ export interface FrontParts {
   readonly face?: readonly THREE.BufferGeometry[];
   readonly metal?: readonly THREE.BufferGeometry[];
   readonly infill?: readonly THREE.BufferGeometry[];
+  /** The infill's pane: its outline and how thick it is, centred on z = 0 (a mirror infill is drawn as a mirror on it). */
+  readonly pane?: { readonly outline: readonly Point2[]; readonly depth: number };
 }
 /** One geometry's 3D: its parts on a leaf of this outline, `t` thick and centred on z = 0 (null: drawn as a plain slab),
  * and its shadow lines. The leaf is one the style fits (front-geometries.ts `fittedStyle` decided). */

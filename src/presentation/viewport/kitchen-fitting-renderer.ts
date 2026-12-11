@@ -51,7 +51,7 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
   const fixedFront = (x0: number, x1: number) => frontCoveredByReturn(x0 + cabinetWidth / 2, x1 + cabinetWidth / 2, faceWidths);
   const { panel, doors, shelves, drawerBox, pull } = createFrontParts({ box, group, face, depth: d, rearFace, front: materials.front, inside: materials.inside,
     door: materials.door ?? materials.front, drawer: materials.drawer ?? materials.inside, metal: materials.hardware ?? steel, handleless, shelfThickness,
-    frontThickness, drawerThickness, fixedFront, ...(handle ? { handle } : {}), ...(frontStyle ? { frontStyle } : {}), ...(styleMaterials ? { styleMaterials } : {}), reveal, shelfSpan });
+    frontThickness, drawerThickness, fixedFront, ...(handle ? { handle } : {}), ...(frontStyle ? { frontStyle } : {}), ...(styleMaterials ? { styleMaterials } : {}), pieceLeft: -cabinetWidth / 2, reveal, shelfSpan });
 
   let enamel: THREE.Material | undefined;
   /** A washer's or dryer's own front: a white body, a dark control strip along its top and a round door (a steel ring
