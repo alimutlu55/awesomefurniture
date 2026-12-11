@@ -11,8 +11,16 @@
  * figure was weighed at, and a space lower or higher than that holds less or more in proportion, up to `STACK_MOST` times
  * the figure (nobody stacks jumpers 60 cm high). What stands in one layer (shoes, bags, bottles) has no `stackCm` and
  * weighs the same whatever the room over it.
+ *
+ * What hangs by the metre does not hang everywhere it is kept: trousers on a shelf, in a drawer or in a basket are a
+ * folded stack. Such a load says so with `folded`, and `lyingLoad` is the load as it lies on a surface. A rail and a
+ * rack things hang on keep the figure by the metre.
  */
-export type StorageLoad = { readonly kgPerM2: number; readonly stackCm?: number } | { readonly kgPerMetre: number };
+export type SurfaceLoad = { readonly kgPerM2: number; readonly stackCm?: number };
+export type StorageLoad = SurfaceLoad | { readonly kgPerMetre: number; readonly folded?: SurfaceLoad };
+
+/** The load as it lies on a surface (a shelf, a drawer bottom, a basket): what hangs by the metre lies folded there. */
+export const lyingLoad = (load: StorageLoad): StorageLoad => 'kgPerMetre' in load && load.folded ? load.folded : load;
 
 /** The most a higher space adds to a stacked load, as a multiple of its figure. */
 export const STACK_MOST = 1.5;

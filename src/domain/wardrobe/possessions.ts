@@ -88,7 +88,10 @@ export const POSSESSIONS = [
     icon: 'M9 3h6l-.8 5L19 21H5l4.8-13z',
   },
   {
-    key: 'pants', label: 'Trousers & jeans', engine: 'bespoke', need: { default: 12, max: 100 }, planner: { frequency: .9, home: [.2, .8] }, load: { kgPerMetre: 15 },
+    key: 'pants', label: 'Trousers & jeans', engine: 'bespoke', need: { default: 12, max: 100 }, planner: { frequency: .9, home: [.2, .8] },
+    // Hung over a rack's bars, 15 kg a metre. Folded on a shelf or in a drawer: a stack of eight pairs of jeans, about
+    // 5.5 kg on 30 × 40 cm, is 46 kg/m²; with the gaps a shelf keeps, about 35 kg/m², weighed 25 cm high.
+    load: { kgPerMetre: 15, folded: { kgPerM2: 35, stackCm: 25 } },
     zone: { color: '#9876ac', label: 'Trousers', priority: ZONE_PRIORITY.purpose },
     icon: 'M6.5 3h11l1 18h-4.2L12 10l-2.3 11H5.5z',
   },

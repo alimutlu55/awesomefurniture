@@ -111,6 +111,9 @@ basket under a 163.4 cm cupboard), two laundry baskets sharing a base unit (37.2
 and a laundry wall cupboard. The Cabinets panel shows a preset filed elsewhere under that category's name (Laundry, or a
 business's name for it) after Tall cabinets; the phone cards carry their preset's category, and the Add sheet's tiles add
 the categories of the kitchen presets a business offers, so the Laundry tile shows in the Laundry room.
+A preset may also say what its storage `keeps` where that is not the fitting's usual: the cleaning cupboard and the
+laundry wall cupboard start as Cleaning & bins, not Plates & glasses (each part whose fitting offers the purpose takes
+it), so the engine weighs what is really kept in them.
 
 The pull-out laundry basket goes in kitchen base and tall units as well as wardrobes (`kitchen.inWardrobes`,
 `fitsProduct` in `fittings.ts`); in the kitchen Add item menu it follows the dryer (`kitchen.order`). In a kitchen unit
