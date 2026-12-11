@@ -19,7 +19,6 @@ import {
   unavailablePage,
 } from '../src/infrastructure/business/business-page';
 import { parseBusinessProfile } from '../src/infrastructure/serialization/business-profile-codec';
-import { publicPaths } from './marketing-site';
 
 export const BUSINESSES_DIST_DIR = '_businesses';
 
@@ -219,6 +218,28 @@ export async function loadValidatedBusiness(
 }
 
 /**
+ * The one record in `sourceDirs` that agrees `marketing-site`, validated as the build validates it, or undefined when no
+ * record holds it. Refuses a second holder across every source dir, as the build does (B86).
+ */
+export async function marketingSiteEntry(sourceDirs: readonly string[]): Promise<ValidatedBusiness | undefined> {
+  const holders: { readonly dir: string; readonly indexPath: string; readonly record: SourceDirectoryRecord }[] = [];
+  for (const dir of sourceDirs) {
+    const indexPath = resolve(dir, 'directory.json');
+    if (!(await exists(indexPath))) continue;
+    const parsed = JSON.parse(await readFile(indexPath, 'utf8')) as Partial<SourceDirectoryFile>;
+    if (!Array.isArray(parsed.businesses)) continue;
+    for (const record of parsed.businesses) {
+      if (Array.isArray(record.agreement) && record.agreement.includes(MARKETING_SITE)) holders.push({ dir, indexPath, record });
+    }
+  }
+  if (holders.length > 1) {
+    throw new Error(`Business directory: only one entry may hold the marketing site: ${holders.map(h => h.record.id).join(', ')}`);
+  }
+  const [holder] = holders;
+  return holder && loadValidatedBusiness(holder.dir, holder.indexPath, holder.record);
+}
+
+/**
  * Validates every business profile, agreement and asset file in `sourceDirs`, then emits
  * `<outputDir>/_businesses/{index.json,<id>/profile.json,<id>/assets/**}`.
  * Throws naming the business and path on any problem so bad data fails the build.
@@ -334,7 +355,13 @@ const PRIVATE_BUSINESS_FS_DENY = [
   '**/_businesses/**',
 ] as const;
 
-export function businessDirectory(): Plugin {
+export interface BusinessDirectoryOptions {
+  /** The marketing site's page paths, which a business host answers 404 (`publicPaths` from `marketing-site.ts`). Passed
+   * in, not imported, because the marketing site reads its entry through this module (`scripts/lib/site-entry.ts`). */
+  readonly marketingPaths: () => readonly string[];
+}
+
+export function businessDirectory({ marketingPaths }: BusinessDirectoryOptions): Plugin {
   let root = resolve('.');
   let output = resolve('dist');
   return {
@@ -354,7 +381,7 @@ export function businessDirectory(): Plugin {
       output = resolve(config.root, config.build.outDir);
     },
     configureServer(server) {
-      const marketingPaths = new Set(publicPaths());
+      const marketingPagePaths = new Set(marketingPaths());
       const devSourceDirs = [resolve(server.config.root, 'businesses'), resolve(server.config.root, 'tests/fixtures/businesses')];
       server.middlewares.use(async (request, response, next) => {
         try {
@@ -435,7 +462,7 @@ export function businessDirectory(): Plugin {
           }
 
           const canonical = path.endsWith('/') ? path : `${path}/`;
-          if (path === '/sitemap.xml' || path === '/llms.txt' || marketingPaths.has(canonical)) {
+          if (path === '/sitemap.xml' || path === '/llms.txt' || marketingPagePaths.has(canonical)) {
             response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
             response.end('Not found');
             return;

@@ -19,18 +19,27 @@ test('buildBusinessDirectory validates and copies the fixture folder and passes 
       sourceDirs: [resolve('businesses'), resolve('tests/fixtures/businesses')],
       outputDir: out,
     });
-    assert.deepEqual(index.businesses.map(b => b.id), ['joinery', 'kitchen-studio', 'minimal', 'closed']);
+    assert.deepEqual(index.businesses.map(b => b.id), ['furnidraw', 'joinery', 'kitchen-studio', 'minimal', 'closed']);
 
     const emittedIndex = JSON.parse(readFileSync(join(out, '_businesses/index.json'), 'utf8'));
-    assert.equal(emittedIndex.businesses.length, 4);
-    assert.equal(emittedIndex.businesses[0].profile, 'joinery/profile.json');
-    assert.equal(emittedIndex.businesses[0].assets, 'joinery/assets/');
-    assert.deepEqual(emittedIndex.businesses[0].studio, {
+    assert.equal(emittedIndex.businesses.length, 5);
+    // furnidraw's own record (B86): its profile is copied, it has no assets folder, and nothing is copied for one.
+    assert.equal(emittedIndex.businesses[0].profile, 'furnidraw/profile.json');
+    assert.equal(emittedIndex.businesses[0].assets, 'furnidraw/assets/');
+    assert.deepEqual(emittedIndex.businesses[0].studio, { name: 'FurniDraw' });
+    assert.equal(
+      readFileSync(join(out, '_businesses/furnidraw/profile.json'), 'utf8'),
+      readFileSync(resolve('businesses/furnidraw/profile.json'), 'utf8'),
+    );
+    assert.equal(existsSync(join(out, '_businesses/furnidraw/assets')), false);
+    assert.equal(emittedIndex.businesses[1].profile, 'joinery/profile.json');
+    assert.equal(emittedIndex.businesses[1].assets, 'joinery/assets/');
+    assert.deepEqual(emittedIndex.businesses[1].studio, {
       name: 'Atelier du Bois',
       logo: '/business-assets/studio/atelier-du-bois.png',
       accent: '#315d49',
     });
-    assert.deepEqual(emittedIndex.businesses[1].studio, {
+    assert.deepEqual(emittedIndex.businesses[2].studio, {
       name: 'Nordic Kitchen Studio',
       accent: '#b45309',
     });

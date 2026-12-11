@@ -2,7 +2,7 @@ import type { CatalogSource } from '../domain/catalog/active-catalog';
 import { PUBLIC_BUSINESS } from '../domain/catalog/platform-catalog';
 import { resolveCatalog, type Catalog } from '../domain/catalog/resolve-catalog';
 import { parseBusinessProfile } from '../infrastructure/serialization/business-profile-codec';
-import profile from './furnidraw-profile.json';
+import profile from '../../businesses/furnidraw/profile.json';
 
 /**
  * The public app's catalog source: FurniDraw is one configured studio, its identity read from its own profile file

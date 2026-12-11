@@ -43,20 +43,38 @@ test('Cloudflare production builds select the production database without changi
   }
 });
 
-test('a main build carries an empty business directory while non-main builds include fixture businesses', async () => {
+test('a main build carries furnidraw\'s record only while non-main builds also include the fixture businesses (B86)', async () => {
   assert.equal(includeFixtureBusinesses('main'), false);
   assert.equal(includeFixtureBusinesses('develop'), true);
   assert.equal(includeFixtureBusinesses('claude/biz-B35-studio-by-address'), true);
   assert.equal(includeFixtureBusinesses(undefined), true);
 
-  const out = mkdtempSync(join(tmpdir(), 'furnidraw-main-biz-'));
-  try {
-    const sourceDirs = [resolve('businesses')];
-    if (includeFixtureBusinesses('main')) sourceDirs.push(resolve('tests/fixtures/businesses'));
-    await buildBusinessDirectory({ sourceDirs, outputDir: out });
-    const emitted = JSON.parse(readFileSync(join(out, '_businesses/index.json'), 'utf8'));
-    assert.deepEqual(emitted, { businesses: [] });
-  } finally {
-    rmSync(out, { recursive: true, force: true });
+  for (const [branch, ids] of [
+    ['main', ['furnidraw']],
+    ['develop', ['furnidraw', 'joinery', 'kitchen-studio', 'minimal', 'closed']],
+  ] as const) {
+    const out = mkdtempSync(join(tmpdir(), 'furnidraw-main-biz-'));
+    try {
+      const sourceDirs = [resolve('businesses')];
+      if (includeFixtureBusinesses(branch)) sourceDirs.push(resolve('tests/fixtures/businesses'));
+      await buildBusinessDirectory({ sourceDirs, outputDir: out });
+      const emitted = JSON.parse(readFileSync(join(out, '_businesses/index.json'), 'utf8'));
+      assert.deepEqual(emitted.businesses.map((b: { id: string }) => b.id), ids, branch);
+      if (branch === 'main') {
+        assert.deepEqual(emitted, {
+          businesses: [{
+            id: 'furnidraw',
+            status: 'active',
+            name: 'FurniDraw',
+            agreement: JSON.parse(readFileSync(resolve('businesses/directory.json'), 'utf8')).businesses[0].agreement,
+            profile: 'furnidraw/profile.json',
+            assets: 'furnidraw/assets/',
+            studio: { name: 'FurniDraw' },
+          }],
+        });
+      }
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
   }
 });

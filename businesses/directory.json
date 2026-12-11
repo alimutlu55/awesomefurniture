@@ -1,3 +1,29 @@
 {
-  "businesses": []
+  "businesses": [
+    {
+      "id": "furnidraw",
+      "status": "active",
+      "name": "FurniDraw",
+      "pilot": false,
+      "agreement": [
+        "auto-design",
+        "sketch",
+        "make",
+        "assembly",
+        "credits",
+        "drawings",
+        "ai-images",
+        "studio",
+        "design-check",
+        "price-estimates",
+        "marketing-site",
+        "welcome",
+        "moods",
+        "sharing",
+        "account",
+        "analytics"
+      ],
+      "profile": "furnidraw/profile.json"
+    }
+  ]
 }

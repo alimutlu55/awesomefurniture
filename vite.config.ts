@@ -3,7 +3,7 @@ import { designImageDev } from './scripts/design-image-dev.ts';
 import { PRODUCTION_SUPABASE_PROJECT } from './src/infrastructure/supabase/project-config.ts';
 import { auditPublicAssets } from './scripts/security-build';
 import { resolve } from 'node:path';
-import { marketingSite } from './scripts/marketing-site';
+import { marketingSite, publicPaths } from './scripts/marketing-site';
 import { businessDirectory } from './scripts/business-directory';
 
 export default defineConfig(({ mode }) => {
@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => {
         'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(productionProject.publishableKey),
       } : {}),
     },
-    plugins: [businessDirectory(), designImageDev(), marketingSite(), {
+    plugins: [businessDirectory({ marketingPaths: publicPaths }), designImageDev(), marketingSite(), {
       name: 'public-asset-security',
       apply: 'build',
       async closeBundle() { await auditPublicAssets(resolve('dist')); },

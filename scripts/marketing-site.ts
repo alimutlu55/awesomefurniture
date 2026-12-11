@@ -10,13 +10,13 @@ import { homeBody } from '../src/presentation/marketing/home-page';
 import { seoHead, siteOrigin, escapeHtml } from '../src/presentation/marketing/seo';
 import { agentGuide } from '../src/app/agent-api';
 import { specOffer } from '../src/application/spec/build-from-spec';
-import { furnidrawCatalog } from '../src/app/furnidraw';
+import { siteEntry } from './lib/site-entry';
 import { knownItems } from '../src/domain/catalog/known-items';
 import { parameterLimits } from '../src/domain/catalog/parameter-limits-port';
 
-/** The marketing site is furnidraw's own: its figures are built under furnidraw's profile (B23, B66), the same file the
- * editor installs (the Vite config bundles its JSON import). */
-const siteCatalog = furnidrawCatalog();
+/** The marketing site is its entry's: its figures and /llms.txt are built under the directory record that agrees
+ * `marketing-site` (furnidraw's, B86), the same entry every built page carries in `#fd-business`. */
+const { catalog: siteCatalog } = await siteEntry();
 const siteOffer = specOffer(siteCatalog);
 
 const contentPages = [...guides, ...informationPages];

@@ -7,7 +7,7 @@ import { technicalDrawings } from '../src/domain/drawings/technical-drawings.ts'
 import { sheetPresentation, releaseStamp } from '../src/presentation/drawings/sheet-marks.ts';
 import { marksToSvg } from '../src/presentation/drawings/paper-marks.ts';
 import { marksToPdf } from '../src/presentation/drawings/pdf-writer.ts';
-import { furnidrawCatalog } from '../src/app/furnidraw.ts';
+import { siteEntry } from './lib/site-entry.ts';
 import { PAPER } from '../src/presentation/drawings/sheet-layout.ts';
 import { projectToScene } from '../src/application/projects/editor-mapper.ts';
 import { installedCorners } from '../src/domain/drawings/corner-joints.ts';
@@ -36,5 +36,5 @@ for (const sheet of pages) {
   const name = sheet.title === 'Plan' ? 'plan' : sheet.title.startsWith('Corner ') ? 'corner-detail' : 'elevation';
   await writeFile(output + '/' + name + '.svg', marksToSvg([...presentation.marks, ...stamp], PAPER, String(sheet.number), sheet.title));
 }
-await writeFile(output + '/corner-reference.pdf', marksToPdf(pages.map(s => [...sheetPresentation(s, info).marks, ...stamp]), PAPER, info.project, furnidrawCatalog().studio.name));
+await writeFile(output + '/corner-reference.pdf', marksToPdf(pages.map(s => [...sheetPresentation(s, info).marks, ...stamp]), PAPER, info.project, (await siteEntry()).catalog.studio.name));
 console.log('Reference elevation and enlarged corner detail verified: ' + output + '/corner-reference.pdf');

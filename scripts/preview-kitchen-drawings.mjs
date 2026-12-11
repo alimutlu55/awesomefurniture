@@ -6,7 +6,7 @@ import { projectToScene } from '../src/application/projects/editor-mapper.ts';
 import { releaseDrawings } from '../src/presentation/drawings/drawing-release.ts';
 import { marksToSvg } from '../src/presentation/drawings/paper-marks.ts';
 import { marksToPdf } from '../src/presentation/drawings/pdf-writer.ts';
-import { furnidrawCatalog } from '../src/app/furnidraw.ts';
+import { siteEntry } from './lib/site-entry.ts';
 
 const [source, output = 'output/drawing-preview'] = process.argv.slice(2);
 if (!source) throw new Error('Supply a local project JSON path. The source is never modified.');
@@ -19,7 +19,7 @@ for (const [i, sheet] of release.pages.entries()) {
   const name = String(i + 1).padStart(2, '0') + '-' + sheet.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   await writeFile(output + '/' + name + '.svg', marksToSvg(release.marks[i], { w: 420, h: 297 }, name, sheet.title));
 }
-await writeFile(output + '/technical-drawings.pdf', marksToPdf(release.marks, { w: 420, h: 297 }, project.name || 'Kitchen', furnidrawCatalog().studio.name));
+await writeFile(output + '/technical-drawings.pdf', marksToPdf(release.marks, { w: 420, h: 297 }, project.name || 'Kitchen', (await siteEntry()).catalog.studio.name));
 await writeFile(output + '/validation.json', JSON.stringify(release.validation, null, 2));
 assert.deepEqual(scene, before, 'generating drawings must not modify the scene');
 assert.equal(await readFile(source, 'utf8'), bytes, 'source project must not change');

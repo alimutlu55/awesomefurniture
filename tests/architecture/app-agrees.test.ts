@@ -13,14 +13,14 @@ function agreesAfter(install: string): Record<string, boolean | string> {
     import { readFileSync } from 'node:fs';
     import { installCatalog } from './src/domain/catalog/active-catalog.ts';
     import { appAgrees, appFeatures } from './src/app/audience.ts';
-    import { furnidrawSource } from './src/app/furnidraw.ts';
+    import { siteEntry } from './scripts/lib/site-entry.ts';
     import { parseBusinessProfile } from './src/infrastructure/serialization/business-profile-codec.ts';
     const business = id => {
       const record = JSON.parse(readFileSync('tests/fixtures/businesses/directory.json', 'utf8')).businesses.find(b => b.id === id);
       const profile = parseBusinessProfile(JSON.parse(readFileSync('tests/fixtures/businesses/' + record.profile, 'utf8')));
       return { business: id, profile, agreement: record.agreement, assets: '/' + record.assets };
     };
-    void furnidrawSource; void business;
+    void siteEntry; void business;
     ${install}
     const out = Object.fromEntries(${JSON.stringify(KEYS)}.map(key => [key, appAgrees(key)]));
     out.priceEstimatesOn = appFeatures(null).on('price-estimates');
@@ -31,8 +31,8 @@ function agreesAfter(install: string): Record<string, boolean | string> {
   return JSON.parse(run.stdout);
 }
 
-test('furnidraw\'s own source agrees analytics, accounts, the marketing site and price estimates', () => {
-  assert.deepEqual(agreesAfter('installCatalog(furnidrawSource());'), {
+test('furnidraw\'s own entry agrees analytics, accounts, the marketing site and price estimates', () => {
+  assert.deepEqual(agreesAfter('installCatalog((await siteEntry()).source);'), {
     analytics: true, account: true, 'marketing-site': true, 'price-estimates': true, priceEstimatesOn: true,
   });
 });
