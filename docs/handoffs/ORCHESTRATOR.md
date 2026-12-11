@@ -553,5 +553,5 @@ the owner in one line.
   generic `ownItem.expand` step and a new `list` field kind; joinery's oak is one entry with its four stocks.
 - **B81 merged** (2026-12-11, `3c1dff63f0eaf63afcda39d87e3e26bf43ffff9d`, PR #95): four dressing presets under a Dressings category and room, a
   `studio.startingRoom` profile setting, and `minimal` dressings only, starting in the walk-in with a hanging unit.
-- **Next, in the Order of work:** B20 (rescoped by the owner, 2026-12-11: front styles as real geometry from their numbers, size L, runs alone; handoff written: a geometry registry in code, styles as data with one fit rule and one division rule, own styles through `ownItem` with a generic `when` on fields, reviewed group by group; starts after B81 merges; decided by the orchestrator, 2026-12-11), B82, B83, B48, B28, B32, B66, B38.
+- **Next, in the Order of work:** B20 (in progress; rescoped by the owner, 2026-12-11: front styles as real geometry from their numbers, size L, runs alone; handoff written: a geometry registry in code, styles as data with one fit rule and one division rule, own styles through `ownItem` with a generic `when` on fields, reviewed group by group; decided by the orchestrator, 2026-12-11), B82, B83, B48, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

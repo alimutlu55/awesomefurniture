@@ -309,7 +309,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B56 | Registry finish-off: parameter groups, unique labels, values in the studio's unit | 2 | B16 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
-| B20 | Front styles: real geometry from their numbers | 3 | B18, B68, B69 | L | Handoff ready (`docs/handoffs/B20-front-styles.md`) |
+| B20 | Front styles: real geometry from their numbers | 3 | B18, B68, B69 | L | In progress (worker `session_01AfDXVjVLSemjqiNV9rDiSo`) |
 | B82 | Own finishes, material families and glass | 3 | B20 | M | — |
 | B83 | Sliding-door choices become collections | 3 | B20 | S | — |
 | B84 | One own material, several stock thicknesses | 3 | B19 | S | Done (in `feature/business-studios`, 2026-12-11) |
