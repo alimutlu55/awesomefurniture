@@ -13,8 +13,8 @@ import { PANEL_BUILDERS } from './front-panels-3d';
 /** A face edge rounded (R2) or chamfered: the bevel grows the inset outline back out to the leaf's own. */
 const EDGE_BEVEL: Readonly<Record<string, { size: number; segments: number }>> = { r2: { size: .2, segments: 4 }, chamfer: { size: .2, segments: 1 } };
 
-/** One builder per geometry (FRONT_GEOMETRIES): a new geometry must add its own. */
-const FRONT_BUILDERS: Record<FrontGeometryKey, FrontBuilder> = {
+/** One builder per geometry (FRONT_GEOMETRIES): a new geometry must add its own. Exported for the tests that follow a number into it. */
+export const FRONT_BUILDERS: Record<FrontGeometryKey, FrontBuilder> = {
   // A plain slab is the slab builder's; a moulded edge runs its width round the face, rounding the face edge in.
   slab: {
     parts: (outline, t, n) => {
