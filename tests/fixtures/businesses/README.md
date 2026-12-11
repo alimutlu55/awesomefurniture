@@ -20,6 +20,9 @@ registers something the plan expects a fixture to exercise, add its values to th
   and mattes) and Slatted oak (`b:joinery:slatted-oak`, upright 30 mm slats with 10 mm gaps on a backing board, the
   remainder shared at both ends and one rhythm along a row, in veneers) and Glazed frame (`b:joinery:glazed-frame`, a 60 mm
   frame holding the platform's smoked grey glass, in veneers and mattes).
+  It offers its own handle finish Smoked bronze (`b:joinery:smoked-bronze`, code ADB-SB, a satin dark bronze, B82), the
+  handle-finish default of its wardrobes, and its own material family Oiled wood (`b:joinery:oiled-wood`, based on
+  `natural_veneer`) with an oiled walnut entered in it (`b:joinery:walnut`, 19 mm, fronts), made as real wood veneer.
 - `kitchen-studio.json` sets a studio name and accent colour (with no logo, exercising the generated letter icon),
   offers only kitchens (an empty session opens an empty room and Add furniture shows Kitchen cabinets alone;
   wardrobe starter links are refused, B24), narrows the kitchen unit and preset libraries (the Cabinets panel shows Base
