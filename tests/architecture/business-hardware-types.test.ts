@@ -126,3 +126,16 @@ test('withHardwareVariant leaves a piece that already uses the id; pieceVariant 
   assert.equal(unknown.construction?.hardware?.leg, 'b:x:leg');
   assert.equal(pieceVariant(unknown, LEG_ENTRY).key, 'adjustable-leg');
 });
+
+test('the catalog checks ask the same offer: joinery without drawer runners refuses its own drawer chest', () => {
+  const joinery = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
+  const check = (collections: object) => {
+    const result = resolveCatalog({ ...joinery, collections: { ...joinery.collections, ...collections } } as never, { business: 'joinery', assets: '/businesses/joinery/' });
+    return result.ok ? [] : result.problems.map(problem => `${problem.path}: ${problem.message}`);
+  };
+  assert.deepEqual(check({}), []);
+  const noRunners = check({ 'drawer-runners': { allow: [] } });
+  const retired = check({ fittings: { retired: ['drawer', 'sdrawer'] } });
+  assert.ok(noRunners.some(problem => /^collections\.piece-presets\.own\[0\]\.layout.*: Drawer is not offered here$/.test(problem)), noRunners.join('\n'));
+  assert.deepEqual(noRunners, retired, 'no runners refuses the chest as no drawers does');
+});

@@ -15,10 +15,10 @@ import type { ResolvedParameter, ResolvedParameters } from './parameters-section
 import { presetStartingSize, presetStorageStartingSize, presetStorageStartingValues } from './starting-values';
 import { applyDefaults, type StampCatalog } from './stamp-defaults';
 import type { ResolvedMethods } from '../construction/methods-section';
-import type { CollectionEntry } from './collection-registry';
 import { defaultMaterials } from '../materials/configured-materials';
 import { presetDesign } from '../wardrobe/default-design';
-import { fittingLimitOf, fittingOffered } from '../wardrobe/fitting-offer';
+import { fittingLimitOf, fittingOffered, offeredFittings } from '../wardrobe/fitting-offer';
+import { FITTINGS } from '../wardrobe/fittings';
 import { toMillimetres } from '../construction/parameter-units';
 import { BOARD_STOCK_ZONES } from '../make/make-construction';
 import type { BoardDecorSKU } from '../materials/decor-types';
@@ -190,9 +190,7 @@ export const ownStoragePresetsOpenWithOffered: CatalogCheck = ({ parameters, col
   const registered = (key: string) => registries.collections.some(collection => collection.key === key);
   if (!collections || !registered('piece-presets')) return [];
   const presets = collections.get('piece-presets');
-  const fittings = registered('fittings') ? collections.get('fittings') : undefined;
-  const limit = fittings && fittingLimitOf(fittings.offered as readonly CollectionEntry<{ key: string }>[], fittings.known);
-  const offersFitting = (kind: string) => fittingOffered(limit, kind);
+  const offersFitting = fittingOfferIn(collections, registered);
   // A glass front in a layout takes its decor from the materials the business offers (B78).
   const offeredMaterials = registered('materials') ? collections.get('materials').offered.map(entry => entry.item as BoardDecorSKU) : [];
   const known = parameters && knownParameters(parameters, registries);
@@ -219,6 +217,16 @@ export const ownStoragePresetsOpenWithOffered: CatalogCheck = ({ parameters, col
     return [...layout.map(p => ({ path: `${at}.${p.path}`, message: p.message })), ...fronts];
   });
 };
+
+/** Whether the business offers a fitting kind, as `furnitureOffer` answers it: its offered fittings whose hardware it
+ * offers (`offeredFittings`, B48). A collection the registries do not hold (a test's own) narrows nothing. */
+function fittingOfferIn(collections: ResolvedCollections, registered: (key: string) => boolean): (kind: string) => boolean {
+  const offered = (key: string) => registered(key) ? collections.get(key).offered : undefined;
+  const entries = (registered('fittings') ? collections.get('fittings').offered : FITTINGS.map(item => ({ item }))) as readonly { item: { key: string } }[];
+  const known = registered('fittings') ? collections.get('fittings').known : FITTINGS;
+  const limit = fittingLimitOf(offeredFittings(entries, offered), known);
+  return kind => fittingOffered(limit, kind);
+}
 
 /** A business offers some furniture; every shaped kind it offers (wardrobes) starts from a shape it offers (B24): a new
  * one is made at the shape its kind's new piece has (no shape: regular), by the Add sheet's plain card, the first piece
@@ -251,7 +259,7 @@ function kitchenCanStart(kinds: readonly FurnitureModule[], collections: Resolve
   if (!kinds.includes(module)) return [];
   /** Offered in a registered collection; one the registries do not hold (a test's own) narrows nothing. */
   const offers = (key: string) => (id: string) => !registered(key) || collections.get(key).isOffered(id);
-  const choices = { presets: offers('kitchen-presets'), units: offers('kitchen-units'), fittings: (kind: string) => kind === 'void' || offers('fittings')(kind), appliance: unitAppliance };
+  const choices = { presets: offers('kitchen-presets'), units: offers('kitchen-units'), fittings: fittingOfferIn(collections, registered), appliance: unitAppliance };
   return kitchenPresetOffered(preset, choices) ? [] : [{
     path: 'collections.kitchen-presets',
     message: `offers kitchen ${module.noun}s but not the ${preset.name} preset: a kitchen starts from it; offer it, its unit and its fittings`,
