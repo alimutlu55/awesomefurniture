@@ -75,9 +75,10 @@ test('a worktop sink is offered only with the sink fitting: no Sink card, the Ho
   const drawn = cards(offer);
   assert.ok(!drawn.includes('Sink') && !drawn.includes('Sink S80'), drawn.join(', '));
   assert.ok(drawn.includes('Hob') && drawn.includes('Hob H60'), drawn.join(', '));
+  assert.ok(!offer.offersKitchenPreset('laundry-sink') && !drawn.includes('Laundry sink'), 'the laundry\'s sink unit follows it too (B80)');
   // Nothing else changes: every other platform preset keeps its card.
   const platform = cards(furnitureOffer(platformPort));
-  assert.deepEqual(drawn.filter(name => name !== 'Hob H60'), platform.filter(name => name !== 'Sink'));
+  assert.deepEqual(drawn.filter(name => name !== 'Hob H60'), platform.filter(name => name !== 'Sink' && name !== 'Laundry sink'));
 });
 
 test('a worktop hob is offered only with the hob fitting', () => {

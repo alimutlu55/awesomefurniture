@@ -32,6 +32,7 @@ import { KITCHEN_PRESETS, STARTING_KITCHEN_PRESET, createKitchenDesign } from '.
 import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
 import { KITCHEN_UNITS } from '../../src/domain/kitchen/kitchen-units';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { KITCHEN_MODULE, kitchenPresetCategory } from '../../src/domain/kitchen/kitchen-module';
 const platformPort = catalogPort(platformCatalog());
 
 /** What Add furniture, the starter links and the first piece of a session offer (B24, furniture-offer.ts). */
@@ -49,11 +50,16 @@ const fixture = (business: string) => {
 };
 const ids = (entries: readonly { id: string }[]) => entries.map(entry => entry.id);
 const labels = (entries: readonly { label: string }[]) => entries.map(entry => entry.label);
-/** Every card Add furniture can draw, with the kind it makes and the category it is filed under. */
-const cards = [
+/** Every card Add furniture can draw, with the kind it makes and the category it is filed under; a kitchen preset's card
+ * only where the business offers that preset (B80). */
+type Card = { what: string; kind: string; category: string; offered?: (offer: ReturnType<typeof furnitureOffer>) => boolean };
+const cards: Card[] = [
   ...FURNITURE.map(module => ({ what: `module ${module.key}`, kind: module.key as string, category: module.category as string })),
   ...PIECE_PRESETS.map(preset => ({ what: `preset ${preset.id}`, kind: furnitureKind(createPresetDesign(preset.id)!) as string, category: preset.category as string })),
+  ...KITCHEN_PRESETS.map(preset => ({ what: `kitchen preset ${preset.key}`, kind: KITCHEN_MODULE.key, category: kitchenPresetCategory(preset),
+    offered: (offer: ReturnType<typeof furnitureOffer>) => offer.offersKitchenPreset(preset.key) })),
 ];
+const cardOffered = (card: Card, offer: ReturnType<typeof furnitureOffer>) => offer.offersKind(card.kind) && (card.offered?.(offer) ?? true);
 
 test('the platform offers today\'s lists: every kind, category, room and shape, with today\'s names', () => {
   const offer = furnitureOffer(platformPort);
@@ -75,13 +81,14 @@ test('the platform offers today\'s lists: every kind, category, room and shape, 
   assert.ok(!offer.offersShape('room'), 'room is the code\'s own shape, never offered as a template');
 });
 
-test('kitchen-studio: kitchens only, one tile, the four rooms, a base unit first', () => {
+test('kitchen-studio: kitchens only, one tile, the five rooms, a base unit first', () => {
   const offer = fixture('kitchen-studio');
   assert.deepEqual(ids(offer.kinds), ['kitchen']);
   assert.deepEqual(ids(offer.tiles), ['kitchen']);
   assert.deepEqual(labels(offer.tiles), ['Kitchen cabinets']);
-  assert.deepEqual(ids(offer.rooms), ['bedroom', 'living', 'hallway', 'kitchen']);
-  for (const room of ['bedroom', 'living', 'hallway']) assert.deepEqual(ids(offer.tilesIn(room)), [], room);
+  assert.deepEqual(ids(offer.rooms), ['bedroom', 'living', 'hallway', 'kitchen', 'laundry']);
+  // No laundry preset among its four (B80): the Laundry room is in the filter with no tile.
+  for (const room of ['bedroom', 'living', 'hallway', 'laundry']) assert.deepEqual(ids(offer.tilesIn(room)), [], room);
   assert.deepEqual(ids(offer.tilesIn('kitchen')), ['kitchen']);
   assert.equal(offer.firstKind, 'kitchen');
   assert.ok(!offer.offersKind('wardrobe'));
@@ -104,8 +111,8 @@ test('joinery: every kind, its own category and room names', () => {
   const offer = fixture('joinery');
   assert.deepEqual(ids(offer.kinds), ['wardrobe', 'kitchen']);
   assert.deepEqual(ids(offer.tiles), leafCategories().map(c => c.id));
-  assert.deepEqual(labels(offer.tiles), ['Armoires', 'Commodes', 'Buffets et meubles TV', 'Meubles à chaussures', 'Cuisines']);
-  assert.deepEqual(labels(offer.rooms), ['Chambre', 'Salon', 'Entrée', 'Cuisine']);
+  assert.deepEqual(labels(offer.tiles), ['Armoires', 'Commodes', 'Buffets et meubles TV', 'Meubles à chaussures', 'Cuisines', 'Buanderie']);
+  assert.deepEqual(labels(offer.rooms), ['Chambre', 'Salon', 'Entrée', 'Cuisine', 'Buanderie']);
   assert.deepEqual(offer.categoryPath('wardrobe'), ['Furniture', 'Cabinets and storage'], 'the parents keep the registry\'s names');
   assert.equal(offer.shapes.length, SHAPE_TEMPLATES.length);
 });
@@ -114,10 +121,10 @@ test('every tile a fixture offers holds at least one card of an offered kind', (
   for (const business of ['joinery', 'kitchen-studio', 'minimal']) {
     const offer = fixture(business);
     for (const tile of offer.tiles) {
-      assert.ok(cards.some(card => card.category === tile.id && offer.offersKind(card.kind)), `${business}: ${tile.id} holds nothing`);
+      assert.ok(cards.some(card => card.category === tile.id && cardOffered(card, offer)), `${business}: ${tile.id} holds nothing`);
     }
     // And no category that holds a card of an offered kind is missing a tile, where the category is offered.
-    for (const card of cards.filter(card => offer.offersKind(card.kind))) {
+    for (const card of cards.filter(card => cardOffered(card, offer))) {
       if (offer.categories.some(c => c.id === card.category)) assert.ok(offer.tiles.some(t => t.id === card.category), `${business}: ${card.what}`);
     }
   }
@@ -320,7 +327,7 @@ test('minimal: eight wardrobe fittings, told to Auto design; free space is never
 test('a storage piece needs piece-presets to offer it; a kitchen preset its unit and every fitting in its parts', () => {
   const offer = offerOf({ collections: { 'piece-presets': { allow: ['chest'] } } });
   assert.deepEqual(PIECE_PRESETS.filter(p => offer.offersPreset(p.id)).map(p => p.id), ['chest']);
-  assert.deepEqual(labels(offer.tiles), ['Wardrobes', 'Chests of drawers', 'Kitchen cabinets'], 'a tile with no offered preset is gone');
+  assert.deepEqual(labels(offer.tiles), ['Wardrobes', 'Chests of drawers', 'Kitchen cabinets', 'Laundry'], 'a tile with no offered preset is gone');
   const noPan = offerOf({ collections: { fittings: { retired: ['pan'] } } });
   assert.ok(!noPan.offersKitchenPreset('drawers') && !noPan.offersKitchenPreset('oven-tower'), 'pan drawers in their parts');
   assert.ok(noPan.offersKitchenPreset('base') && noPan.offersKitchenPreset('oven-under'));
