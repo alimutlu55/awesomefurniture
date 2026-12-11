@@ -309,7 +309,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B56 | Registry finish-off: parameter groups, unique labels, values in the studio's unit | 2 | B16 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
-| B20 | Front styles: real geometry from their numbers | 3 | B18, B68, B69 | L | In progress (worker `session_01AfDXVjVLSemjqiNV9rDiSo`) |
+| B20 | Front styles: real geometry from their numbers | 3 | B18, B68, B69 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B82 | Own finishes, material families and glass | 3 | B20 | M | — |
 | B83 | Sliding-door choices become collections | 3 | B20 | S | — |
 | B84 | One own material, several stock thicknesses | 3 | B19 | S | Done (in `feature/business-studios`, 2026-12-11) |
@@ -2599,6 +2599,33 @@ embossed surfaces (these are materials); a face frame (part of the carcass, not 
 
 **Verify.** `front-styles.test.ts`, `fronts-saving.test.ts`, `door-styles-3d.test.ts`, `buildability.test.ts`,
 `golden.test.ts`, the hardware-list and material-schedule tests, Make's tests.
+
+**As built** (PR #96, `0fa46b1740dec7e96cdd8b1ef58f18003d9cd85b`, 7 review rounds):
+- **Geometries in code, styles as data.** `FRONT_GEOMETRIES` (`wardrobe/front-geometries.ts`, families in
+  `front-geometries-*.ts`) holds eleven geometries: slab, shaker, grip, mock-inframe, grooved, slatted, louvre,
+  framed-infill, aluminium-frame, raised and arched. Each has its number fields with platform limits ("wide until
+  sourced"), `fits`, `overlays`, `grips`, `label`, `describe` and `infill`. A style (`FRONT_STYLES`, or a business's own
+  item) is a geometry plus its numbers. Two rules are shared by every geometry: `fittedStyle` (a leaf too small for its
+  style is made in its fallback) and `divideRun` (whole-millimetre runs; a `row` rhythm keeps one grid from the piece's
+  left edge).
+- **One made style for every reader.** `made-fronts.ts` (`frontMadeStyle`, `pieceFront`, `frontGrips`, `styleLabel`,
+  `frontStyleMark`) is read by 3D, Make, the hardware list, piece hardware, door facts and the material schedule. A
+  drawer front's style is decided on the board Make cuts (`drawings/drawer-fronts.ts`), in its own decor. Front boards
+  carry `styleKey` / `styleLabel`: Make, the cut list, CSV and PDF name them `Door, Shaker 80/8`, and the schedule lists
+  only styles a front is made in.
+- **3D.** `FRONT_BUILDERS` has one builder per geometry (`viewport/front-*-3d.ts`). Kitchen fronts, drawer fronts and
+  sliding board leaves are drawn in their style. A mirror infill is drawn as a mirror, and the micro-Shaker ring is gone.
+- **Own styles.** `FRONT_STYLES_COLLECTION.ownItem` is built in `front-style-items.ts`. A generic `when` on fields
+  (also on a multiple choice) is checked by `checkFieldValues`. `frontStyle()` reads installed items, so a style id the
+  catalog does not know is made as the platform slab. The picker is built from the catalog (`front-style-art.ts`).
+  Joinery offers Shaker 80/8, Slatted oak and Glazed frame; minimal offers Shaker alone.
+- **Guards.** `check:architecture` rule 10 (`scripts/architecture/front-styles.mjs`) refuses style or geometry keys and
+  style numbers read by name outside the registry, the geometries and their drawings. The fronts-schema `build` and
+  `carriage` closed lists now open B83.
+- **Fixed on the way.** Make drills an integrated appliance door's handle, and 3D draws a laundry basket's pull.
+- **Not fixed (not B20's).** Make cuts the laundry-cleaning 163 cm cupboard as two stacked doors; 3D draws one.
+- **B82 inherits:** a style's `infill` is a material accepted on fronts, so glass stays a filter over materials. Own
+  finishes and material families should add data, not geometry.
 
 ### B82 Own finishes, material families and glass
 

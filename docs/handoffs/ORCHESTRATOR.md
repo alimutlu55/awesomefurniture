@@ -191,7 +191,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -553,5 +553,9 @@ the owner in one line.
   generic `ownItem.expand` step and a new `list` field kind; joinery's oak is one entry with its four stocks.
 - **B81 merged** (2026-12-11, `3c1dff63f0eaf63afcda39d87e3e26bf43ffff9d`, PR #95): four dressing presets under a Dressings category and room, a
   `studio.startingRoom` profile setting, and `minimal` dressings only, starting in the walk-in with a hanging unit.
-- **Next, in the Order of work:** B20 (in progress; rescoped by the owner, 2026-12-11: front styles as real geometry from their numbers, size L, runs alone; handoff written: a geometry registry in code, styles as data with one fit rule and one division rule, own styles through `ownItem` with a generic `when` on fields, reviewed group by group; decided by the orchestrator, 2026-12-11), B82, B83, B48, B28, B32, B66, B38.
+- **B20 merged** (2026-12-11, `0fa46b1740dec7e96cdd8b1ef58f18003d9cd85b`, PR #96): front styles are geometries in code (`FRONT_GEOMETRIES`, eleven) and
+  styles as data, with one fit rule and one division rule; every reader asks `made-fronts.ts`. Make and the cut list
+  name a front by its style (`Door, Shaker 80/8`). Own styles come through `ownItem` with a generic `when` on fields,
+  and `check:architecture` rule 10 guards style keys and numbers.
+- **Next, in the Order of work:** B82, B83, B48, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
