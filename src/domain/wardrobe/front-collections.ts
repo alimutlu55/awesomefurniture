@@ -1,7 +1,7 @@
 import { defineCollection, everyKind } from '../catalog/collection-registry';
 import { HANDLE_ENTRY } from '../hardware/handles-hardware';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';
-import { OWN_PRODUCT_FIELDS } from '../hardware/own-product-fields';
+import { ownProductItem } from '../hardware/hardware-collections';
 import { resolveMaterials, withHandle } from '../materials/configured-materials';
 import { FITTINGS } from './fittings';
 import { FRONT_OVERLAYS, FRONT_STYLES, resolveFronts, withFrontHinge, withFrontOverlay, withFrontStyle, type FrontStyleDef } from './front-styles';
@@ -35,13 +35,7 @@ export const HANDLES_COLLECTION = defineCollection<HandleDef, 'handles'>({
   pictureOf: handle => handle.picture ? { image: handle.picture } : undefined,
   slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: design => resolveHandle(resolveMaterials(design)).kind.key,
     assign: (design, id) => resolveHandle(resolveMaterials(design)).kind.key === id ? design : withHandle(design, id) ?? design }],
-  ...(HANDLE_ENTRY.ownVariant ? {
-    ownItem: {
-      fields: [...OWN_PRODUCT_FIELDS, ...HANDLE_ENTRY.ownVariant.fields],
-      build: (values, id, context) => handleFromVariant(HANDLE_ENTRY.ownVariant!.build(values, id, context)),
-      check: item => HANDLE_ENTRY.ownVariant!.check(variantFromHandle(item)),
-    },
-  } : {}),
+  ownItem: ownProductItem(HANDLE_ENTRY, handleFromVariant, variantFromHandle),
 });
 
 export const HINGES_COLLECTION = defineCollection<HingeDef, 'hinges'>({
@@ -57,13 +51,7 @@ export const HINGES_COLLECTION = defineCollection<HingeDef, 'hinges'>({
     platformDefault: design => design.fronts?.hinges?.[rule.role] ?? rule.role,
     assign: (design, id) => (design.fronts?.hinges?.[rule.role] ?? rule.role) === id ? design : withFrontHinge(design, rule.role, id),
   })),
-  ...(HINGE_ENTRY.ownVariant ? {
-    ownItem: {
-      fields: [...OWN_PRODUCT_FIELDS, ...HINGE_ENTRY.ownVariant.fields],
-      build: (values, id, context) => hingeFromVariant(HINGE_ENTRY.ownVariant!.build(values, id, context)),
-      check: item => HINGE_ENTRY.ownVariant!.check(variantFromHinge(item)),
-    },
-  } : {}),
+  ownItem: ownProductItem(HINGE_ENTRY, hingeFromVariant, variantFromHinge),
 });
 
 /** Chosen by carriage and track count (`slidingSystem`); a business narrows both through this collection (B83). */

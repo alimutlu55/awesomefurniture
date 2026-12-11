@@ -98,7 +98,7 @@ export interface CollectionDefinition<T, Key extends string = string> {
   /** Where a business may choose a default. Absent: no defaults. */
   readonly slots?: readonly CollectionSlot<T>[];
   /** Absent: the business adds no items of its own to this collection yet. */
-  readonly ownItem?: OwnItemDefinition<T>;
+  readonly ownItem?: OwnItemDefinition<T> | undefined;
   /** Whether a business may show an item under its own name (`labels`). Default: false. */
   readonly renamable?: boolean;
 }
