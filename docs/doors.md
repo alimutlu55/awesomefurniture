@@ -98,6 +98,61 @@ shelf or a partition (`door-groups.ts`). Its leaves (one, or a pair meeting in t
   10 mm steps, 1000 mm unsaved) where the leaf spans it (`handlePlacement`); a kitchen unit keeps 1000 mm, and its 3D view
   still places handles by unit (`HANDLE_REACH`).
 
+## Front styles (B20)
+
+A front style is data: a **geometry** from the code registry and that geometry's **numbers**. `FRONT_GEOMETRIES`
+(`src/domain/wardrobe/front-geometries.ts`, its families in `front-geometries-*.ts`, its field helpers and shared choices
+in `front-geometry-fields.ts`) is the only place a geometry is defined: its number fields with their platform limits, `fits`
+(whether a leaf can be made in it), `overlays` (which overlays it hangs with), `grips` (the front is its own grip: no handle
+anywhere), `label` (the short numbers Make prints), `describe` (a picture prompt's words) and `infill`. Field keys end in
+their unit (`…Mm`, `…Deg`); a field two geometries share (`frameMm`, `recessMm`, `gapMm`, `direction`, `remainder`,
+`rhythm`) is the same field in each.
+
+| Geometry | Numbers | Fits | Hangs | Label |
+|---|---|---|---|---|
+| `slab` | edge (square, R2, chamfer, moulded), moulding width | moulded: 2 × width + 2 cm each way | moulded: not inset | moulded: width; R2, chamfered |
+| `shaker` | routed or five-piece, stile, rail, recess, inner profile | 2 × stile (rail) + 4 cm | full, inset | stile/recess (stile/rail/recess) |
+| `grip` | routed or J-pull, top or bottom edge, height, depth | a straight top, height + 4 cm | not inset | height/depth |
+| `mock-inframe` | groove inset, width, depth | 2 × (inset + width) + 4 cm | all | inset/width |
+| `grooved` | V, square or round groove, width, depth, pitch, direction, remainder, rhythm | a rectangle with two boards | all | width/pitch |
+| `slatted` | slat width, gap, depth, direction, backing board or open on battens, remainder, rhythm | a rectangle with two slats | all | slat/gap |
+| `louvre` | frame, slat width, gap, angle, remainder | a framed rectangle with two slats | full, inset | slat/angle° |
+| `framed-infill` | frame; the style's infill | 2 × frame + 4 cm | full, inset | frame |
+| `aluminium-frame` | profile width; the style's infill | 2 × profile + 4 cm | full, inset | profile |
+| `raised` | frame, recess, raise width, panel edge (bevel, ogee, cove) | frame and a field inside its border | full, inset | frame/raise |
+| `arched` | frame, recess, arch height | a straight top, the arch inside the panel, at most half its width | full, inset | frame/arch |
+
+- **The platform styles** (`FRONT_STYLES`): Slab is a square-edged `slab`, Profiled edge a `slab` moulded at 10 mm,
+  Shaker a routed `shaker` 65/65/6, Handle rail a routed top `grip` 30 × 20. Their keys and saved form are unchanged; a
+  design saved before styles still names one through `materials.frontProfile`, which only `resolveFronts` and
+  `material-items.ts` read.
+- **The fit rule**: `fittedStyle(style, leaf)` returns the style when its geometry fits the leaf (`frontLeafOf(outline)`:
+  width, height, and whether it is a plain rectangle), else its `fallback` (a platform style whose geometry fits every leaf;
+  absent: the platform slab). `madeStyle(design, decor, style, leaf)` asks it, and every reader asks `madeStyle`: 3D, Make,
+  the hardware list, the piece's hardware and door facts (`made-fronts.ts` `frontMadeStyle`, `frontGrips`, `pieceFront`
+  give a front its leaf: a hinged leaf's outline under a slope from `doorLeafOutline`). A style in a decor it is not made
+  in is a slab, as before.
+- **Overlays** are the geometry's rule (`styleOverlays`): framed geometries refuse a part cover, edge details refuse
+  inset, the rest take all, in `FRONT_OVERLAYS` order; an own style may narrow its geometry's with `overlays`.
+- **The division rule**: `divideRun(lengthMm, { widthMm, gapMm, remainder, rhythm, offsetMm })` shares a run of grooves,
+  slats or louvre slats in whole millimetres (`shareMillimetres`): as many as fit, the millimetres left over split between
+  the two ends (`ends`), put into the middle element (`centre`) or all at the start (`start`). With the `row` rhythm the
+  elements sit on one grid from the piece's left edge, so neighbouring doors line up (the 3D view passes where a hinged
+  leaf starts; a kitchen or drawer front is measured on itself).
+- **3D** (`viewport/front-style-geometry.ts`, `FRONT_BUILDERS`, one builder per geometry in `front-*-3d.ts`): each leaf
+  is one merged geometry per material (its face, an aluminium frame's metal, its infill), repeated elements merged, and
+  its detail drawn as shadow lines with the reveal line. Kitchen fronts, drawer fronts on show and sliding board leaves
+  are drawn in their made style too; the fixed micro-Shaker ring is gone. The aluminium frame is the glass door's own
+  (`front-surface.ts` `aluminiumFrame`). Picker cards are drawn from the numbers (`editor/front-style-art.ts`).
+- **Make and the cut list** name each front by `styleLabel(style)` (name and numbers, once: `Door, Shaker 80/8`); a plain
+  slab has no label. The front stays one part: Make sets out no stiles, rails, slats, joints or machining.
+- **Limits**: every number's platform `min` and `max` is **wide until sourced**: no maker's data sheet has been checked
+  for these limits yet, so they are wide enough for any style seen in practice and none is a proven limit
+  (`fixed-constants.json` holds none of them). A business's own style is checked against them
+  (`front-style-items.ts` `frontStyleProblems`, see [own front styles](business-studios.md#own-front-styles)).
+- **The guard**: `npm run check:architecture` rule 10 refuses a style or geometry key, or a style's number read by name,
+  outside the registry, the geometries, their 3D builders and card drawings.
+
 ## Tests
 
 `tests/architecture/door-shaping.test.ts` (joins, separate, take off, put on, saving, limits, buildability in every joint
@@ -106,7 +161,11 @@ system), `door-plans.test.ts` (layouts offered and hung, tall pieces, drags over
 `parameter-fronts-catalog.test.ts`; the per-door popovers and commands under a business's catalog:
 `business-leaf-popovers-minimal.test.ts`, `item-setting-commands.test.ts`; `hinge-choice.test.ts`, `door-geometry.test.ts`. Reveals, inner fronts and the
 handle height: `front-reveals.test.ts`, `parameter-fronts-fit.test.ts`, `inner-fronts.test.ts`, `handle-positions.test.ts`,
-and the joinery rows in `stamp-joinery.test.ts`.
+and the joinery rows in `stamp-joinery.test.ts`. Front styles: `front-geometries.test.ts` (fits, overlays, division),
+`front-styles.test.ts`, `door-styles-3d.test.ts` (every geometry's draws and bounds), `front-style-agreement.test.ts` (3D,
+Make and the hardware list agree on every leaf), `front-style-readers.test.ts`, `front-styles-own.test.ts`,
+`front-styles-installed.test.ts`, `front-geometry-number.test.ts`, `front-style-guard.test.ts`, and with a business's
+catalog `business-front-styles-joinery.test.ts` and `business-door-style-picker-minimal.test.ts`.
 
 ## Known limits
 
@@ -116,3 +175,7 @@ and the joinery rows in `stamp-joinery.test.ts`.
 - A drag is read on the piece's front plane: turned far to one side, the spaces under the finger are where the front
   would be, not the sides.
 - A door joined across two bays takes its hinge choice (the zero-protrusion hinge beside drawers) from its first bay.
+- Front styles: the fit rule knows a leaf's size and outline only; a row rhythm is measured from the piece's left edge on
+  hinged leaves only (kitchen and drawer fronts are measured on themselves); grooved, slatted, louvre and arched fronts
+  need a straight-topped leaf (a sloped one is its fallback). Platform limits on style numbers are wide until sourced.
+  Integrated appliance fronts already differ between 3D (a handle drawn) and Make (none drilled) as slabs.

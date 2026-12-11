@@ -97,8 +97,7 @@ adds only what is truly its own.
 
 ## Adding own items to a collection (`ownItem`)
 
-The task that builds a library's own items declares `ownItem` on its collection: B19 materials and stocks, B20 finishes
-and front profiles, B21 hardware and handles, B23 presets and unit types, B24 categories.
+The task that builds a library's own items declares `ownItem` on its collection: B19 materials and stocks, B20 front styles, B21 hardware and handles, B23 presets and unit types, B24 categories.
 
 ```ts
 ownItem: {
@@ -135,6 +134,15 @@ Materials (`material-collections.ts`) take `thicknessMm` or `thicknesses`, never
 a `thicknessMm` (3–60 mm, each thickness once) and may give its own `id`, `name`, `description`, `zones`, `edgeBandMm`
 and `edgeBanding`; its id is `<id>-<thickness>` (`oak-19`) unless it names one. `stocksOf` sees the stocks as separate
 items, as before.
+
+### A field for some values of another (`when`)
+
+A field may belong only to some values of another field of the same item: a front style's numbers, only for its geometry
+(B20). Give it `when: { key, values }` (any field kind, a number included): `checkOwnItem` and a list's rows
+(`checkFieldValues`) check it as any field where `values` includes the item's value of `key`, refuse a value where it does
+not (`own[0].heightMm: is not a field of a shaker geometry`) and require a non-optional field only where it holds. The
+profile codec stays a shape check (such a field may be absent there), and the admin hides it otherwise. `when` is generic:
+nothing in the registry names the collection that uses it; `field-when.test.ts` drives it with a test-only collection.
 
 ## Hardware variants mean three different things
 

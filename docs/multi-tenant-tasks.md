@@ -2585,16 +2585,16 @@ whether the style fits the door. No picture or texture stands in for a style.
 embossed surfaces (these are materials); a face frame (part of the carcass, not the front).
 
 **Acceptance criteria.**
-- [ ] The test business's own Shaker 80/8, a slatted front and a glazed frame front show only in its studio, and are
+- [x] The test business's own Shaker 80/8, a slatted front and a glazed frame front show only in its studio, and are
       drawn from their numbers. Make lists them with their style.
-- [ ] On every leaf, in wardrobes and kitchens, 3D, Make and the hardware list agree on style, grip and handle.
-- [ ] Slab, Shaker, Profiled and Rail look as before: goldens, baseline hashes and `door-styles-3d.test.ts` unchanged.
+- [x] On every leaf, in wardrobes and kitchens, 3D, Make and the hardware list agree on style, grip and handle.
+- [x] Slab, Shaker, Profiled and Rail look as before: goldens, baseline hashes and `door-styles-3d.test.ts` unchanged.
       Their keys and saved designs open unchanged.
-- [ ] An own style's number outside its geometry's limits is refused, with the field and the limit named.
-- [ ] A test-only geometry number added to a style reaches every reader with no other code.
-- [ ] `minimal` offers one front style, and its door picker shows only it.
-- [ ] The closed-list ratchet has no front style or overlay entry left.
-- [ ] No style key, number or limit is written outside the registry's platform entries and the business profile. The
+- [x] An own style's number outside its geometry's limits is refused, with the field and the limit named.
+- [x] A test-only geometry number added to a style reaches every reader with no other code.
+- [x] `minimal` offers one front style, and its door picker shows only it.
+- [x] The closed-list ratchet has no front style or overlay entry left.
+- [x] No style key, number or limit is written outside the registry's platform entries and the business profile. The
       architecture check enforces this, as it does for the other registries.
 
 **Verify.** `front-styles.test.ts`, `fronts-saving.test.ts`, `door-styles-3d.test.ts`, `buildability.test.ts`,

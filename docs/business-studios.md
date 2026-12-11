@@ -732,6 +732,35 @@ for the datasheet fields and rules.
   resolved hinge on the piece's hinged leaves so own hinge board-thickness ranges narrow front/carcass limits and
   name the hinge in the hinged-leaf finding.
 
+## Own front styles
+
+`FRONT_STYLES_COLLECTION` (`src/domain/wardrobe/front-collections.ts`) takes a business's own front styles (B20): its
+`ownItem` is built in `front-style-items.ts`. A style is a geometry from `FRONT_GEOMETRIES` and its numbers (see
+[doors.md](doors.md#front-styles-b20)); only the geometries are code.
+
+- **Fields.** `OWN_PRODUCT_FIELDS` (name, code, supplier, picture), `geometry` (a choice of `FRONT_GEOMETRIES`), every
+  geometry's number fields, each shown and accepted only for its geometry (`when: { key: 'geometry', values }`, see
+  [adding-a-collection.md](adding-a-collection.md#a-field-for-some-values-of-another-when)), `decors` (the material families
+  it is made in), and optionally `overlays` (narrowing the overlays its geometry hangs with, from `front-overlays`),
+  `fallback` (a platform style whose geometry fits every leaf: today the slab) and, for a geometry that holds one, `infill`
+  (a material accepted on fronts, so glass stays a filter over materials).
+- **Check.** `frontStyleProblems`: its numbers are exactly its geometry's, each within the platform limits (the problem
+  names the field and the limit: `own[0].stileMm: must be between 20 and 150`); a field of another geometry is refused
+  (`is not a field of a shaker geometry`); it hangs with some overlay; its fallback and infill are allowed. The limits are
+  wide until sourced. A client picks a style whole, so a business narrows a style's numbers by the values it gives its own
+  styles; there is no per-design style number for a `ParameterLimit` to bind.
+- **Lookups.** `frontStyle(id)` reads the installed catalog's known items (as `piece-presets.ts` does), so an own style
+  (`b:<business>:<id>`) resolves in `resolveFronts`, `withFrontStyle`, `madeStyle` and every reader; the platform's list
+  only where no catalog is installed. A style id the catalog does not know is made as the platform slab.
+  `LeafSettings.style` and `DesignFronts.style` are catalog ids; the saved form is unchanged.
+- **Offer.** It is fixed under its id (B71), offered per piece and per leaf (`offeredItem`, B68), has defaults per
+  `fronts` slot and retires and renames like any collection item. The Doors & handles picker
+  (`door-style-picker.ts`) lists `catalog.offered('front-styles')` and `('front-overlays')`, each card drawn from the
+  style's geometry and numbers (`front-style-art.ts`): minimal's shows only Shaker.
+- **Make and the cut list** name an own style by `styleLabel` (joinery's `Door, Shaker 80/8`).
+- **Fixtures.** joinery offers Shaker 80/8, Slatted oak and Glazed frame (`front-styles.own`); minimal offers Shaker
+  alone (`tests/fixtures/businesses/README.md`).
+
 ## Features
 
 The feature registry (`src/domain/features/feature-registry.ts`) classifies every optional tool, panel, link, agent tool and endpoint into thirteen features, with everything else recorded in `CORE_ACTIONS` and `CORE_PANELS`:
