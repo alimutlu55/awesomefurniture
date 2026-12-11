@@ -352,7 +352,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B87 | No catalog fallback | 6 | B66, B90 | L | — |
 | B37 | Database: businesses and each design's business | 6 | B35 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B90 | The server enforces features and reads the business's catalog | 6 | B89 | L | Done (in `feature/business-studios`, 2026-12-11) |
-| B38 | Designs belong to their business | 6 | B35, B37, B45, B66, B88, B86, B89, B90 | L | In progress (worker `session_01AfDXVnHwghZWFN9QcVpbBx`) |
+| B38 | Designs belong to their business | 6 | B35, B37, B45, B66, B88, B86, B89, B90 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B60 | Database: addresses, members, stored profiles, audit | 6 | B37, B59 | M | Deferred |
 | B61 | Directory from the database | 6 | B38, B60 | M | Deferred |
 | B46 | ~~The server enforces features per business~~ | 6 | — | — | Merged into B38 |
@@ -4406,7 +4406,7 @@ business host). Split (decided by the owner for the First customer milestone, 20
 - **Lift B35's pilot limits** on `sharing`, `account` and `analytics`: they lose `requiresBusinessId`. `credits` (and
   `drawings`, `ai-images`) stay out until B61, so `pilot` stays until then.
 
-**As built.** `SupabaseProjectRepository(client, ownerId, business, known)`: `session-bootstrap.ts` passes
+**As built** (2026-12-11, PR #108, `41b89fe974d0cfe4a0b4a2d7be4d95766f2d760a`, 3 review rounds): `SupabaseProjectRepository(client, ownerId, business, known)`: `session-bootstrap.ts` passes
 `activeCatalog().business` (the handoff's `installedCatalogSource().business`, which is `undefined` on the public app; the
 two name the same business); the insert writes `business_id`, and `list`, `load`, the update, `delete` and `visibility`
 filter it, so the library (`createDesignCollection`) and the restore (`repository.list()[0]`) see only that business's

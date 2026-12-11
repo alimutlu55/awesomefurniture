@@ -191,7 +191,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83, B48, B28, B85, B32, B66, B88, B86, B89, B90 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83, B48, B28, B85, B32, B66, B88, B86, B89, B90, B38 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -630,5 +630,12 @@ the owner in one line.
   `installedItems()`/`activeCatalog()` throw `No studio catalog is installed.`; the editor exposes its agent API after
   install; a guard refuses new registry fallbacks; a child-process test proves the Worker needs no catalog. Starts after
   B38 merges.
-- **Next, in the Order of work:** B38 (in progress: merge the base, agree `analytics` on joinery, then merge), then B87.
+- **B38 merged** (2026-12-11, `41b89fe974d0cfe4a0b4a2d7be4d95766f2d760a`, PR #108, 3 review rounds): every design query filters
+  by `business_id` and the insert writes it (`SupabaseProjectRepository(client, ownerId, business, known)`, the business
+  from `activeCatalog().business`); a refused insert says the studio is closed; `shared_session_elsewhere`
+  (`20261211130000_shared_session_elsewhere.sql`) tells a share link opened on another studio apart from one that does
+  not exist; a pilot record may now agree `sharing`, `account` and `analytics` (`pilot` stays for `credits` until B61);
+  the fixture `joinery` agrees all three, `kitchen-studio` `sharing` and `account`. Round 1: the migration version
+  collided with B90's; after B90 merged, joinery's `/api/credits` answers 403 `feature-off`.
+- **Next, in the Order of work:** B87 (start the worker).
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
