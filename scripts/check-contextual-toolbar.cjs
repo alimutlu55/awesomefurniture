@@ -1,4 +1,4 @@
-const {chromium}=require('playwright');
+const {chromium}=require(process.env.PLAYWRIGHT || 'playwright');
 const assert=require('node:assert/strict');
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH});
@@ -6,8 +6,13 @@ const assert=require('node:assert/strict');
   const page=await browser.newPage({viewport:{width,height},isMobile:width<=900,hasTouch:width<=900,reducedMotion:'reduce'});
   page.setDefaultTimeout(10000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const base=process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
+  // Technical drawings are charged per design (a pass on the saved design): a check whose design is never saved (no
+  // Supabase from a check's browser) has no design id, and the dev server refuses the charge. This check is about the
+  // toolbar, so the charge is answered as a free trial would be; credits have their own tests (credits.test.ts).
+  await page.route('**/api/credits/spend',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({charge:'free',cost:0,balance:0,passExpiresAt:null})}));
   // New projects start without furniture: load one wardrobe to work on.
-  await page.goto((process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173')+'/#spec='+encodeURIComponent(JSON.stringify({specVersion:1,wardrobes:[{width:200,height:230,depth:60}]})));
+  await page.goto(base+'/#spec='+encodeURIComponent(JSON.stringify({specVersion:1,wardrobes:[{width:200,height:230,depth:60}]})));
   const el=id=>page.locator(`[data-editor-id="${id}"]`);
   await el('add-furniture-btn').waitFor();
   const toolbar=el('toolbar');
@@ -70,6 +75,9 @@ const assert=require('node:assert/strict');
     const buttons=await toolbar.locator('button.tb:visible').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,width:r.width};}));
     assert.ok(buttons.length>=3);
     for(let i=1;i<buttons.length;i++){
+     // A phone's bar shares its width out in equal slots; a wide screen's floats in the middle, each tool at its own width
+     // with the bar's gap between them and a divider before history: there no tool may overlap the one before it.
+     if(width>900){ assert.ok(buttons[i].x>=buttons[i-1].x+buttons[i-1].width-.5,'Tools do not overlap: '+JSON.stringify(buttons)); continue; }
      assert.ok(Math.abs(buttons[i].width-buttons[0].width)<1,'Every visible action gets an equal-width slot: '+JSON.stringify(buttons));
      assert.ok(Math.abs(buttons[i].x-(buttons[i-1].x+buttons[i-1].width))<1,'No unused spacer between actions');
     }
@@ -78,20 +86,38 @@ const assert=require('node:assert/strict');
    await checkActionSlots();
    await selected();
    assert.equal(await toolbar.getAttribute('data-context'),'wardrobe');
-   assert.deepEqual(await toolbar.locator('.contextual-actions [data-action]').evaluateAll(es=>es.map(e=>e.dataset.action)),['add-item','resize','sketch','make','drawings','more']);
+   // A wide screen keeps Auto design on the bar; a phone's compact bar folds it into More.
+   assert.deepEqual(await toolbar.locator('.contextual-actions [data-action]').evaluateAll(es=>es.map(e=>e.dataset.action)),[...(width>900?['auto']:[]),'add-item','resize','sketch','make','drawings','more']);
    assert.equal(await page.locator('.lbl.add').isVisible(),true,'First tap shows internal Add item');
    await toolbar.locator('[data-action="add-item"]').click();
    assert.equal(await el('pop2').isVisible(),true,'Add item opens the fitting catalogue');
    assert.equal(await el('pop2').getAttribute('data-add-context'),null,'The catalogue adds to the selected furniture');
    await el('px').click();
-   assert.equal(await toolbar.locator('[data-action="auto"]').count(),0,'Auto design leaves the compact toolbar');
-   await toolbar.locator('[data-action="drawings"]').click();
+   if(width<=900) assert.equal(await toolbar.locator('[data-action="auto"]').count(),0,'Auto design leaves the compact toolbar');
+   // On a narrow phone Drawings may be folded into More: it is opened from there, and focus comes back to More. The bar
+   // folds again once the catalogue has closed: let it settle first.
+   await page.waitForTimeout(350);
+   const folded=!await toolbar.locator('[data-action="drawings"]').isVisible();
+   const shortcut=folded?toolbar.locator('.contextual-actions [data-action="more"]'):toolbar.locator('[data-action="drawings"]');
+   await shortcut.click();
+   if(folded) await page.locator('.contextual-popover [data-action="drawings"]').click();
    const drawings=page.getByRole('dialog',{name:'Technical drawings'});
    await drawings.getByRole('img',{name:'1 Plan',exact:true}).waitFor();
    await drawings.getByRole('button',{name:'Close technical drawings'}).click();
-   assert.equal(await toolbar.locator('[data-action="drawings"]').evaluate(e=>e.getRootNode().activeElement===e),true,'Drawings restores focus to its shortcut');
+   const focused=await toolbar.evaluate(t=>{const a=t.getRootNode().activeElement;return a?a.outerHTML.slice(0,160):'none';});
+   assert.equal(await shortcut.evaluate(e=>e.getRootNode().activeElement===e),true,'Drawings restores focus to its shortcut, not '+focused);
    if(width===390) await page.screenshot({path:'/tmp/contextual-selected.png'});
    await checkActionSlots();
+   if(width>900){
+    // A wide screen: the piece's More (Auto design stays on the bar), then the sheet checks below stop here, since they
+    // measure a phone's bottom sheets, handles and keyboard (check-desktop-regression.cjs covers the wide panels).
+    await toolbar.locator('.contextual-actions [data-action="more"]').click();
+    assert.deepEqual(await page.locator('.contextual-popover button').evaluateAll(es=>es.map(e=>e.dataset.action)),['fronts','handles','duplicate','reset','remove']);
+    assert.deepEqual(errors,[],'No page errors');
+    console.log(`Contextual toolbar passed at ${width}×${height} (wide: bar, Drawings and More; the phone sheets are not checked here)`);
+    await page.close();
+    continue;
+   }
    await toolbar.locator('[data-action="resize"]').click();await page.waitForTimeout(320);
    await checkEditingRatio('left',.5);
    // The safe-area inset belongs inside the drawer, rather than taking model space twice.
@@ -147,13 +173,13 @@ const assert=require('node:assert/strict');
    await closeProperties();
    assert.equal(await el('view-modes').isVisible(),true,'Leaving Shape restores mode switching');
    assert.equal(await el('topright').isVisible(),true,'Leaving Shape restores Storage and Menu');
+   // More: the tools the bar folded into it first, then Auto design (a phone's bar folds it), then the piece's own: Open /
+   // close only where a front opens (this open wardrobe has none: check-open-doors.cjs opens pieces that have), Finish,
+   // Doors & handles, Duplicate, Reset, Remove.
+   const foldedTools=await toolbar.locator('.contextual-actions [data-folded]').evaluateAll(es=>es.map(e=>e.dataset.action));
    await toolbar.locator('.contextual-actions [data-action="more"]').click();
-   assert.deepEqual(await page.locator('.contextual-popover button').allTextContents(),['Finish', 'Doors & handles', 'Sections', 'Open doors', 'Duplicate', 'Reset', 'Remove']);
-   await page.locator('.contextual-popover button').filter({hasText:'Sections'}).click();await page.waitForTimeout(320);
-   assert.equal(await el('section-row').isVisible(),true);
-   assert.equal(await el('w').isVisible(),false);
-   await closeProperties();
-   await toolbar.locator('.contextual-actions [data-action="more"]').click();
+   assert.deepEqual(await page.locator('.contextual-popover button').evaluateAll(es=>es.map(e=>e.dataset.action)),[...foldedTools,'auto','fronts','handles','duplicate','reset','remove']);
+   assert.equal(await page.locator('.contextual-popover [data-action="open-fronts"]').count(),0,'Nothing of this piece opens: no Open / close');
    await page.locator('.contextual-popover button').filter({hasText:'Finish'}).click();await page.waitForTimeout(320);
    assert.equal(await el('fins').isVisible(),true,'Finish shows the finish');
    await page.locator('.lbl.add').click();await page.waitForTimeout(320);
@@ -183,7 +209,8 @@ const assert=require('node:assert/strict');
    assert.equal(await toolbar.isVisible(),true,'Item contextual actions take over the bottom surface');
    // Select the inserted item through the scene's real hit testing.
    assert.equal(await toolbar.getAttribute('data-context'),'item');
-   assert.deepEqual(await toolbar.locator('.contextual-actions [data-action]').evaluateAll(es=>es.map(e=>e.dataset.action)),['replace','resize','duplicate','remove','more']);
+   // A hanging rail has no front: Open, Hinge side and Material stay hidden.
+   assert.deepEqual(await toolbar.locator('.contextual-actions [data-action]:not([hidden])').evaluateAll(es=>es.map(e=>e.dataset.action)),['resize','duplicate','remove','more']);
    await checkActionSlots();
    await toolbar.locator('[data-action="resize"]').click();
    await page.waitForTimeout(320);
@@ -232,9 +259,6 @@ const assert=require('node:assert/strict');
    assert.equal(await el('ipurpose').isVisible(),true,'Stores reuses the storage selector');
    assert.equal(await el('ih').isVisible(),false,'Stores only exposes storage controls');
    await page.keyboard.press('Escape');
-   await toolbar.locator('.contextual-actions [data-action="replace"]').click();
-   assert.ok(await page.locator('.contextual-popover button').count()>3);
-   await page.locator('.contextual-popover button').filter({hasText:/^Shelf$/}).click();await page.waitForTimeout(350);
    // Tap an empty corner to clear selection and restore external dimensions.
    const canvas=await el('view').boundingBox();
    await page.mouse.click(canvas.x+8,canvas.y+8);await page.waitForTimeout(350);
