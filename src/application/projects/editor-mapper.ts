@@ -1,5 +1,6 @@
 import { rememberEndPanels } from '../../domain/kitchen/end-panels';
 import { reconcileInstallation } from './installation-reconciliation';
+import { migrateKitchenDoors } from '../../domain/kitchen/kitchen-door-migration';
 import { installationKind } from '../../domain/kitchen/kitchen-units';
 import type { ProjectDocument } from '../../domain/project/project';
 import type { EditorScene, EditorState } from './editor-scene';
@@ -131,6 +132,8 @@ export function projectToScene(project: ProjectDocument, startingRoom?: BuiltInS
   return {id:layout?.cabinetId??index+1,name:w.name,x:w.position.x,y:w.position.y,z:w.position.z,angle:w.rotation,state};
  });
  const scene = {wardrobes,activeWardrobe:wardrobes[0]!.id,nextWardrobeId:Math.max(...wardrobes.map(w=>w.id))+1,...(project.studio?{studio:structuredClone(project.studio)}:{}),...reach};
+ // Kitchen units saved before they hung doors open as they looked (kitchen-door-migration.ts).
+ for (const w of scene.wardrobes) w.state = migrateKitchenDoors(w.state);
  reconcileInstallation(scene);
  rememberEndPanels(scene.wardrobes);
  return scene;
