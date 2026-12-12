@@ -9,6 +9,7 @@ import { hasLegacyWholePieceStock } from '../make/board-values';
 import { fittingDepth, fittingSetbackOf, backFaceOf, dividerBoardRect, interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness, type PanelStockDesign } from './carcass';
 import { ceilingMin, ceilingPieces, ceilingPolyline, outerPolyline, resolveShape } from './shape/wardrobe-shape';
 import { MAX_LEAVES, frontOverlay, leafKey, resolveFronts, type FrontStyle, type LeafHandleOverride } from './front-styles';
+import type { FrontTypeKey } from './front-types';
 import { handleOnEdge, resolveLeafHandle } from './handles';
 import { groupOpenings, type OpeningGroup } from './door-groups';
 import { slides, slidingDepth } from './sliding-doors';
@@ -124,7 +125,11 @@ export interface DoorArea { x0: number; x1: number; y0: number; y1: number }
 /** A door opening: its bay (from the left) and row (its place in the bay, from the bottom, then from the left). */
 export interface DoorOpening extends DoorArea { bay: number; row: number }
 /** One leaf hung in an opening: which of how many it is (from the left), and the side it hinges on. */
-export interface DoorLeaf extends DoorOpening { leaf: number; of: number; hinge: 'left' | 'right'; hingeKind?: string | undefined; decorId?: string | undefined; style?: FrontStyle | undefined; handle?: LeafHandleOverride | undefined }
+export interface DoorLeaf extends DoorOpening {
+    leaf: number; of: number; hinge: 'left' | 'right';
+    /** Its door's type (front-types.ts), as set on its opening; absent: hinged. */
+    type?: FrontTypeKey | undefined;
+    hingeKind?: string | undefined; decorId?: string | undefined; style?: FrontStyle | undefined; handle?: LeafHandleOverride | undefined }
 export type DoorHang = 'auto' | 'left' | 'right';
 
 /** Which side a wardrobe door leaf hinges on: the cabinet's chosen hang ('left' puts the handle on the right;
@@ -253,9 +258,12 @@ export function doorLeafCount(design: Pick<EditorDesign, 'materials' | 'doors' |
     door: Pick<DoorOpening, 'bay' | 'row' | 'x0' | 'x1'> & { readonly y0?: number | undefined; readonly y1?: number | undefined }): number {
     // Sliding doors run across the whole front: no opening hangs a door of its own (sliding-doors.ts).
     if (design.doors === 'none' || slides(design)) return 0;
-    const fronts = resolveFronts(design), set = fronts.leaves[leafKey(door.bay, door.row)]?.leaves;
-    if (set !== undefined) return set;
+    const fronts = resolveFronts(design), own = fronts.leaves[leafKey(door.bay, door.row)], set = own?.leaves;
+    // A door of another type than hinged (a lift-up flap, a fixed panel: front-types.ts) is one leaf over its opening.
+    const single = own?.type !== undefined && own.type !== 'hinged';
+    if (set !== undefined) return single ? Math.min(1, set) : set;
     if (fronts.openByDefault) return 0;
+    if (single) return 1;
     const tall = door.y0 === undefined || door.y1 === undefined || design.h === undefined ? Infinity : Math.min(door.y1, design.h) - door.y0;
     if (isKitchen(design) && tall < HINGE_LEAST_EDGE - 1e-9) return 0;
     return autoLeafCount(door.x1 - door.x0, doorFit(design).reveal);
@@ -289,8 +297,8 @@ export function cabinetDoorLeaves(design: EditorDesign, widths: readonly number[
             const set = of === 1 ? (settings[leafKey(opening.bay, opening.row, leaf)]?.hinge ?? settings[key]?.hinge) : undefined;
             const hinge = set ?? (of === 1 ? doorHingeSide(opening, design, widths.length) : leaf < of / 2 ? 'left' : 'right');
             const own = settings[leafKey(opening.bay, opening.row, leaf)], hingeKind = own?.hingeKind ?? settings[key]?.hingeKind, decorId = own?.decor ?? settings[key]?.decor;
-            const style = own?.style ?? settings[key]?.style, handle = own?.handle ?? settings[key]?.handle;
-            return { ...opening, x0, x1, leaf, of, hinge, ...(hingeKind ? { hingeKind } : {}), ...(decorId ? { decorId } : {}), ...(style ? { style } : {}), ...(handle ? { handle } : {}) };
+            const style = own?.style ?? settings[key]?.style, handle = own?.handle ?? settings[key]?.handle, type = settings[key]?.type;
+            return { ...opening, x0, x1, leaf, of, hinge, ...(type && type !== 'hinged' ? { type } : {}), ...(hingeKind ? { hingeKind } : {}), ...(decorId ? { decorId } : {}), ...(style ? { style } : {}), ...(handle ? { handle } : {}) };
         });
     });
     // If an auto-hinged single-leaf door has a projecting edge/profile pull whose handle edge sits right beside

@@ -1,0 +1,99 @@
+// A door's Type (C4): each front hung on the carcass, built on each kind of piece. Whether a type fits an opening is the
+// hardware that would hang it (front-type-fit.ts); the drawings, Make (its hardware and holes), the 3D motions and the
+// buildability proof follow the type set on the opening.
+import '../helpers/install-platform';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import { createFrontCommands } from '../../src/application/commands/front-commands';
+import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
+import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
+import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
+import { frontCapabilities } from '../../src/domain/furniture/part-capabilities';
+import { HUNG_FRONT_TYPES } from '../../src/domain/wardrobe/front-type-fit';
+import { FRONT_TYPES, type FrontTypeKey } from '../../src/domain/wardrobe/front-types';
+import { frontMotionKind, piecefronts } from '../../src/domain/drawings/fronts';
+import { leafKey } from '../../src/domain/wardrobe/front-styles';
+import { makePiece } from '../../src/domain/make/make-parts';
+import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
+import { verifyPiece } from '../../src/domain/make/make-verify';
+import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import type { EditorState } from '../../src/application/projects/editor-scene';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+const platform = catalogPort(platformCatalog());
+import { alone, goldenWardrobes } from './rule-fixtures';
+
+const widths = (d: EditorDesign) => createWardrobeGeometry(() => ({ ...d, sel: 0, item: -1, divider: -1, space: null }) as never).widths() as number[];
+const withType = (d: EditorDesign, key: string, type: FrontTypeKey): EditorDesign => {
+  const [bay, row] = key.split('.').map(Number) as [number, number];
+  return { ...d, fronts: { ...d.fronts, leaves: { ...d.fronts?.leaves, [leafKey(bay, row)]: { ...d.fronts?.leaves?.[leafKey(bay, row)], type } } } };
+};
+const make = (d: EditorDesign) => makePiece(alone(d), 1)!;
+
+/** A wardrobe whose first bay has a top box about 30 cm high over a tall door (a fixed shelf across it). */
+const topBox = (): EditorDesign => {
+  const [, d] = goldenWardrobes()[0]!;
+  return { ...d, doors: 'hinged', dividers: [...d.dividers, { i: 0, orientation: 'horizontal', x0: 0, x1: widths(d)[0]!, y: 190 }] };
+};
+const pieces = (): [string, EditorDesign][] => [
+  ['wardrobe with a top box', topBox()],
+  ...PIECE_PRESETS.slice(0, 2).map(p => [p.key, { ...createEditorState(platform), piecePreset: p.key, w: p.size.w, h: p.size.h, d: p.size.d, doors: 'hinged' } as EditorDesign] as [string, EditorDesign]),
+  ['kitchen base', createKitchenDesign('base', 'base')],
+  ['kitchen wall', createKitchenDesign('upper', 'upper')],
+  ['kitchen tall', createKitchenDesign('tall', 'tall')],
+];
+
+test('every hung type of door on every kind: built where its opening fits it, said why where not, and buildable', () => {
+  const built = new Map<FrontTypeKey, Set<string>>();
+  for (const [name, design] of pieces()) {
+    const doors = cabinetDoorLeaves(design, widths(design)).filter(l => l.leaf === 0);
+    assert.ok(doors.length, `${name}: has doors`);
+    for (const door of doors) for (const type of HUNG_FRONT_TYPES) {
+      const key = leafKey(door.bay, door.row, 0), can = frontCapabilities(design, key)[`type-${type}`];
+      assert.ok(can, `${name} ${key}: Type offers ${type}`);
+      if (can !== true) { assert.match(can.blocked, /\S/, `${name} ${key} ${type}: says why`); continue; }
+      const next = withType(design, key, type), front = piecefronts(next).fronts.find(f => f.leaf === key)!;
+      assert.equal(front.type, type, `${name} ${key}: the door is ${type}`);
+      assert.equal(frontMotionKind(front), FRONT_TYPES[type].motion, `${name} ${key}: ${type} moves as its type does`);
+      if (type !== 'hinged') assert.equal(piecefronts(next).fronts.filter(f => f.leaf?.startsWith(leafKey(door.bay, door.row) + '.')).length, 1, `${name} ${key}: one leaf`);
+      const mp = make(next), on = (kind: string) => mp.fittings.filter(f => f.kind === kind).length;
+      if (type === 'lift-up') assert.ok(on('liftFitting') >= 1, `${name} ${key}: a lift fitting hangs it`);
+      if (type === 'lift-up') assert.ok(mp.holes.some(h => h.kind === 'screw' && mp.fittings[h.of!]?.kind === 'liftFitting'), `${name} ${key}: drilled for its lift fitting`);
+      for (const joints of JOINT_SYSTEMS) assert.deepEqual(verifyPiece(make({ ...next, construction: { ...next.construction, joints } })).map(d => d.kind + ': ' + d.what), [], `${name} ${key} ${type} ${joints}`);
+      (built.get(type) ?? built.set(type, new Set()).get(type)!).add(name);
+    }
+  }
+  assert.ok(built.get('lift-up')?.has('wardrobe with a top box'), 'a wardrobe top box takes a lift-up front');
+  assert.ok(built.get('lift-up')?.has('kitchen wall'), 'a wall cabinet takes a lift-up front');
+  for (const name of pieces().map(([n]) => n)) assert.ok(built.get('fixed')?.has(name) && built.get('hinged')?.has(name), `${name}: hinged and fixed`);
+});
+
+test('a wardrobe opening 30 cm high takes a lift-up front; one 190 cm high cannot, and says why', () => {
+  const d = topBox(), leaves = cabinetDoorLeaves(d, widths(d)).filter(l => l.bay === 0 && l.leaf === 0);
+  const low = leaves.find(l => l.y0 > 150)!, tall = leaves.find(l => l.y0 < 50)!;
+  assert.equal(frontCapabilities(d, leafKey(low.bay, low.row, 0))['type-lift-up'], true);
+  const no = frontCapabilities(d, leafKey(tall.bay, tall.row, 0))['type-lift-up'];
+  assert.ok(no !== true && /80 cm high at most/.test(no!.blocked), JSON.stringify(no));
+});
+
+test('a wall cabinet door made lift-up: one undo step, it tilts up, the lift fitting is listed instead of hinges; a fixed panel has no handle or motion', () => {
+  const state = createKitchenDesign('upper', 'upper') as EditorState;
+  const key = piecefronts(state).fronts.find(f => f.leaf && !f.item)!.leaf!;
+  let steps = 0;
+  const commands = createFrontCommands({ getDesign: () => state, widths: () => widths(state), run: fn => { steps++; fn(); }, report: m => assert.fail(m), items: platform, limits: platform.limits } as never);
+  assert.equal(commands.setFrontType(key, 'lift-up'), leafKey(+key.split('.')[0]!, +key.split('.')[1]!, 0));
+  assert.equal(steps, 1);
+  const front = piecefronts(state).fronts.find(f => f.leaf === key)!;
+  assert.equal(frontMotionKind(front), 'tilt-top');
+  const mp = make(state);
+  assert.equal(mp.fittings.filter(f => f.kind === 'hinge').length, 0, 'no hinges');
+  assert.equal(mp.fittings.filter(f => f.kind === 'liftFitting').length, 1, 'one lift fitting pair');
+  assert.equal(commands.setFrontType(key, 'fixed'), key);
+  const panel = piecefronts(state).fronts.find(f => f.leaf === key)!;
+  assert.equal(frontMotionKind(panel), null);
+  assert.equal(FRONT_TYPES[panel.type!].handle, 'none');
+  assert.equal(make(state).fittings.filter(f => f.kind === 'handle').length, 0, 'no handle drilled');
+  assert.deepEqual(Object.keys(frontCapabilities(state, key)).filter(k => k === 'open' || k === 'handle' || k === 'hingeSide'), [], 'no Open, Handle or Hinge side');
+});

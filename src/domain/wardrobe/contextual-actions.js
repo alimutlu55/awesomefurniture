@@ -1,5 +1,7 @@
 import { FURNITURE } from '../furniture/furniture';
 import { MAX_LEAVES } from './front-styles';
+import { FRONT_TYPES } from './front-types';
+import { HUNG_FRONT_TYPES } from './front-type-fit';
 import { moduleCapabilities } from '../furniture/part-capabilities';
 /** Selection-specific editing commands, independent of DOM and viewport layout. */
 /** Furniture tools act on the selected piece. Moving needs no tool: drag the furniture, item or divider. */
@@ -17,7 +19,7 @@ const PART_TOOLS = {
     pieceMore: [['open-fronts', 'Open / close', undefined, 'open'], ['fronts', 'Finish', undefined, 'finish'], ['handles', 'Doors & handles', undefined, 'doors'],
         ['duplicate', 'Duplicate', undefined, 'duplicate'], ['reset', 'Reset', undefined, 'reset'], ['remove', 'Remove', undefined, 'remove']],
     // A chosen front hung on the carcass (a door leaf, a fitting's door or flap): every action is scoped to it.
-    front: [['leaf-open', 'Open', 'Open or close this door', 'open'], ['leaf-hinge', 'Hinge side', 'Hang on the other side', 'hingeSide'],
+    front: [['leaf-open', 'Open', 'Open or close this door', 'open'], ['leaf-type', 'Type', 'What kind of front it is', 'type'], ['leaf-hinge', 'Hinge side', 'Hang on the other side', 'hingeSide'],
         ['leaf-style', 'Style', 'Door style', 'style'], ['leaf-handle', 'Handle', 'Handle for this door', 'handle'],
         ['leaf-material', 'Material', 'Finish for this door', 'material'], ['leaf-leaves', 'Doors', 'Shape this door', 'leaves'],
         ['leaf-facts', 'Details', 'Door details', 'details']],
@@ -34,7 +36,7 @@ const PART_TOOLS = {
 const partOf = selection => FURNITURE.some(m => m.key === selection) ? 'piece' : { leaf: 'front', item: 'fitting', divider: 'board', shelf: 'board' }[selection];
 /** What a part can do when no design is read: every tool of its kind (a piece's kind states Auto design and Sketch). */
 const DEFAULT_CAPABILITIES = {
-    front: { open: true, hingeSide: true, style: true, handle: true, material: true, leaves: true, separate: true, takeOff: true, details: true },
+    front: { open: true, type: true, ...Object.fromEntries(HUNG_FRONT_TYPES.map(k => ['type-' + k, true])), hingeSide: true, style: true, handle: true, material: true, leaves: true, separate: true, takeOff: true, details: true },
     fitting: { open: true, side: true, size: true, material: true, duplicate: true, remove: true, stores: true },
     divider: { size: true, duplicate: true, remove: true },
     shelf: { size: true, remove: true },
@@ -49,7 +51,7 @@ const partTools = (list, can, more = []) => list.filter(([key, , , need]) => nee
  * @param {string} selection @param {object | undefined} capabilities @param {string} key @returns {string | undefined} */
 export function blockedReason(selection, capabilities, key) {
     const part = partOf(selection), can = part && capabilitiesOf(selection, capabilities);
-    const need = can && [...PART_TOOLS[part] ?? [], ...PART_TOOLS[part + 'More'] ?? [], ...leafCountTools].find(([k]) => k === key)?.[3];
+    const need = can && [...PART_TOOLS[part] ?? [], ...PART_TOOLS[part + 'More'] ?? [], ...leafCountTools, ...frontTypeTools].find(([k]) => k === key)?.[3];
     const value = need ? can[need] : undefined;
     return value && typeof value === 'object' ? value.blocked : undefined;
 }
@@ -114,6 +116,11 @@ export const itemMoreActions = partTools(PART_TOOLS.fittingMore, DEFAULT_CAPABIL
 const leafCountTools = [...Array.from({ length: MAX_LEAVES }, (_, n) => ['leaves-' + (n + 1), n ? n + 1 + ' doors' : '1 door', undefined, 'leaves']),
     ['leaf-separate', 'Separate doors', undefined, 'separate'], ['leaves-0', 'Take door off', undefined, 'takeOff']];
 export const leafCountActions = partTools(leafCountTools, DEFAULT_CAPABILITIES.front);
+/** A chosen front's Type menu: each front hung on the carcass an opening's door can be (front-type-fit.ts), one that does
+ * not fit its opening shown blocked with the reason. */
+const frontTypeTools = HUNG_FRONT_TYPES.map(k => ['type-' + k, FRONT_TYPES[k].name, undefined, 'type-' + k]);
+/** @param {(key: string) => boolean} [allowed] @param {object} [capabilities] */
+export const frontTypeActionsFor = (allowed = allAllowed, capabilities = undefined) => partTools(frontTypeTools, capabilities ?? DEFAULT_CAPABILITIES.front).filter(([key]) => allowed(key));
 /** Make's View menu: the camera squared on the piece, how its boards look, and part numbers beside it. */
 export const makeViewActions = [['view-iso', '3D'], ['view-front', 'Front'], ['view-side', 'Side'], ['view-top', 'Top'],
     ['look-lines', 'Lines'], ['look-material', 'Material'], ['look-xray', 'X-ray'], ['make-open', 'Open doors'], ['make-numbers', 'Part numbers'], ['make-apart', 'Take apart']];

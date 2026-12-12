@@ -208,7 +208,8 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
   const covered = design.doors !== 'none';
   if (covered) for (const a of cabinetDoorLeaves(design, widths)) {
     const set = { ...(a.hingeKind ? { hingeKind: a.hingeKind } : {}), ...(a.decorId ? { decorId: a.decorId } : {}), ...(a.style ? { style: a.style } : {}), ...(a.handle ? { handle: a.handle } : {}) };
-    fronts.push({ x0: a.x0, x1: a.x1, y0: a.y0, y1: a.y1, opens: 'side', type: 'hinged', hinge: a.hinge, name: 'Door', of: a.of, bay: a.bay, leaf: leafKey(a.bay, a.row, a.leaf),
+    const type = a.type ?? 'hinged';
+    fronts.push({ x0: a.x0, x1: a.x1, y0: a.y0, y1: a.y1, opens: FRONT_TYPES[type].opens ?? 'side', type, hinge: a.hinge, name: type === 'hinged' ? 'Door' : FRONT_TYPES[type].name, of: a.of, bay: a.bay, leaf: leafKey(a.bay, a.row, a.leaf),
       glass: leafClamped(design, a), ...set });
   }
   // Sliding doors: the leaves running across the whole front (sliding-doors.ts); no opening has a door of its own then.

@@ -1,5 +1,5 @@
 import { contextualActions, furnitureMoreFor, moreActionsFor, roomPieceMoreActions, fieldActions,
-    makeViewActionsFor, leafCountActionsFor, blockedReason } from '../../domain/wardrobe/contextual-actions.js';
+    makeViewActionsFor, leafCountActionsFor, frontTypeActionsFor, blockedReason } from '../../domain/wardrobe/contextual-actions.js';
 import { icon, ibIcon } from './editor-format.js';
 const mounted = new WeakMap();
 /** The room a label keeps clear inside its button on a phone bar (px), so neighbouring labels never touch. */
@@ -48,7 +48,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         'ceiling-size':icon('sliders'),'ceiling-shape':icon('room-stairs'),'surface-shape':icon('shape-edit'),flip:icon('flip'),
         'fixture-type':icon('fixture-type'),'furnishing-type':icon('furnishing-type'),'fixture-size':icon('sliders'),'fixture-finish':icon('material'),make:icon('make'),drawings:icon('drawings'),sketch:icon('sketch'),
         'make-done':icon('done'),'make-assembly':icon('apart'),'make-apart':icon('apart'),'make-fronts':icon('doors'),'make-measures':icon('dims'),'make-view':icon('view'),'make-parts':icon('parts'),
-        'leaf-open':icon('open'),'leaf-hinge':icon('flip'),'leaf-style':icon('doors'),'leaf-handle':icon('sliders'),
+        'leaf-open':icon('open'),'leaf-type':icon('doors'),'leaf-hinge':icon('flip'),'leaf-style':icon('doors'),'leaf-handle':icon('sliders'),
         'leaf-material':icon('material'),'leaf-leaves':icon('split'),'leaf-facts':icon('view'),
         'open-drawer':icon('open'),'open-fronts':icon('open'),'item-hinge':icon('flip'),'drawer-material':icon('material')};
     const menuIcons = {auto:icon('spark'),'add-item':icon('plus'),new:icon('plus'),
@@ -62,14 +62,14 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     const menuOf = (key, selection, capabilities, parts) => key === 'more'
         ? capabilities ? roomPieceMoreActions(capabilities, allowed) : furnitureMoreFor(selection, compactLayout?.matches, allowed, parts) ?? moreActionsFor(selection, allowed, parts)
         : key === 'replace' ? replacements() : key === 'make-view' ? makeViewActionsFor(allowed)
-        : key === 'leaf-leaves' ? leafCountActionsFor(allowed, parts) : undefined;
+        : key === 'leaf-leaves' ? leafCountActionsFor(allowed, parts) : key === 'leaf-type' ? frontTypeActionsFor(allowed, parts) : undefined;
     /** A tool the selected part can do but not now: disabled, saying why. */
     const block = (b, key) => {
         const reason = blockedReason(current.selection, current.parts, key);
         b.disabled = !!reason;
         if (reason) { b.title = reason; b.setAttribute('aria-description', reason); b.dataset.blocked = reason; }
     };
-    const opensMenu = key => key === 'more' || key === 'replace' || key === 'make-view' || key === 'leaf-leaves';
+    const opensMenu = key => key === 'more' || key === 'replace' || key === 'make-view' || key === 'leaf-leaves' || key === 'leaf-type';
     function positionMenu(trigger) {
         menuTrigger = trigger;
         const bounds = app.getBoundingClientRect(), anchor = trigger.getBoundingClientRect();

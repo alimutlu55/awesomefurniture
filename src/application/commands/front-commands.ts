@@ -9,6 +9,7 @@ import { frontRevealChoices } from '../../domain/construction/front-reveal-choic
 import { frontStyle, leafKey, parseLeafKey, MAX_LEAVES, withFrontOverlay, withFrontSettings, withFrontStyle,
     type FrontOverlay, type FrontStyle, type LeafHandleOverride, type LeafSettings } from '../../domain/wardrobe/front-styles';
 import type { EditorState } from '../projects/editor-scene';
+import type { FrontTypeKey } from '../../domain/wardrobe/front-types';
 import { offeredItem, type ItemOffer } from '../../domain/catalog/offered-item';
 import type { CollectionKey } from '../../domain/catalog/collections-section';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
@@ -104,6 +105,22 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
         });
         return true;
     }
+    /** The chosen door made another type of front hung on the carcass (front-type-fit.ts: a lift-up flap, a fixed panel, a
+     * hinged door again), one undo step; a type its opening cannot take is refused with the reason. A door of any type
+     * but hinged is one leaf over its opening. The key of the leaf to keep chosen, or null. */
+    function setFrontType(key: string, type: FrontTypeKey): string | null {
+        const leaf = leafOf(key), can = frontCapabilities(getDesign(), key)[`type-${type}` as const];
+        if (!leaf || !can) return null;
+        if (can !== true) { report?.(can.blocked); return null; }
+        const opening = leafKey(leaf.bay, leaf.row), now = getDesign().fronts?.leaves?.[opening]?.type ?? 'hinged';
+        if (leaf.item || now === type) return null;
+        write(leaves => {
+            const { type: _was, ...rest } = leaves[opening] ?? {};
+            leaves[opening] = type === 'hinged' ? rest : { ...rest, type };
+            if (type !== 'hinged') for (let n = 1; n < MAX_LEAVES; n++) delete leaves[leafKey(leaf.bay, leaf.row, n)];
+        });
+        return leafKey(leaf.bay, leaf.row, 0);
+    }
     /** The cabinet's fronts as a whole, one undo step each; false when nothing changes or the value is not offered. */
     const editFronts = (edit: (design: EditorState) => EditorState) => {
         const design = getDesign(), next = edit(design);
@@ -163,5 +180,5 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
         });
         return true;
     }
-    return { flipLeafHinge, setOpeningLeaves, setLeafStyle, setLeafHandle, setLeafDecor, joinDoor, separateDoors, takeDoorOff, putDoorOn, layOutDoors, doorAcross, setFrontStyle, setFrontOverlay, setFrontReveal };
+    return { flipLeafHinge, setOpeningLeaves, setFrontType, setLeafStyle, setLeafHandle, setLeafDecor, joinDoor, separateDoors, takeDoorOff, putDoorOn, layOutDoors, doorAcross, setFrontStyle, setFrontOverlay, setFrontReveal };
 }

@@ -8,6 +8,7 @@ import { hangsItsFront } from '../kitchen/fitting-fronts';
 import { parseLeafKey } from '../wardrobe/front-styles';
 import { doorAt } from '../wardrobe/door-shaping';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
+import { HUNG_FRONT_TYPES, frontTypeRefusal } from '../wardrobe/front-type-fit';
 
 /**
  * What each part of a piece can do, read from the model (D7): a piece, a front hung on its carcass, a fitting, a board. The
@@ -26,6 +27,10 @@ export interface PieceCapabilities {
 export interface FrontCapabilities {
   readonly open?: Can; readonly hingeSide?: Can; readonly style?: Can; readonly handle?: Can; readonly material?: Can;
   readonly leaves?: Can; readonly separate?: Can; readonly takeOff?: Can; readonly details?: Can;
+  /** Type: what kind of hung front it is, and each type it could be (`type-hinged`...), blocked with the reason it cannot
+   * (front-type-fit.ts). */
+  readonly type?: Can;
+  readonly [type: `type-${string}`]: Can | undefined;
 }
 export interface FittingCapabilities {
   readonly open?: Can; readonly side?: Can; readonly size: Can; readonly material?: Can; readonly duplicate: Can; readonly remove: Can; readonly stores: Can;
@@ -59,9 +64,16 @@ export function frontCapabilities(design: EditorDesign, key: string): FrontCapab
   const type = FRONT_TYPES[front.type], tools = type.tools, item = front.item ? design.secs[front.item[0]]?.[front.item[1]] : undefined;
   const carried = item ? blocked(`It comes with its ${(fitting(item.k)?.zone.label ?? fitting(item.k)?.name ?? 'fitting').toLowerCase()}`) : undefined;
   const pair = inPair(front, key);
-  const over = !item && (doorAt(design, createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths(), key)?.openings.length ?? 0) > 1;
+  const door = item ? undefined : doorAt(design, createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths(), key);
+  const over = (door?.openings.length ?? 0) > 1;
+  // Type: a door of the piece takes any hung type its opening fits; a front a fitting hangs keeps its fitting's.
+  const types = type.family === 'hung' && type.opens !== 'slide' ? Object.fromEntries(HUNG_FRONT_TYPES.map(k => {
+    const refusal = k === front.type ? null : carried && carried !== true ? carried.blocked : frontTypeRefusal(k, { ...(door ?? front), y1: Math.min((door ?? front).y1, design.h) }, design.d);
+    return ['type-' + k, refusal ? blocked(refusal) : true];
+  })) : undefined;
   return {
     ...(type.motion ? { open: true } : {}),
+    ...(types ? { type: true, ...types } : {}),
     // A pair hangs one leaf each side: a leaf of it has no side to choose (as on every kind).
     ...(tools.hingeSide && !pair ? { hingeSide: true } : {}),
     ...(type.cut ? { style: true, material: true } : {}),

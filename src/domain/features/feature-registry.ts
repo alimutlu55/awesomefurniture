@@ -152,6 +152,7 @@ export const CORE_ACTIONS: Readonly<Record<string, string>> = Object.freeze({
   'drawer-material': "Choose the material finish for the selected fitting's front: a drawer's, or a kitchen front's",
   'leaf-open': 'Swing the selected door leaf open or closed',
   'leaf-hinge': 'Flip the hinge side of a selected door leaf',
+  'leaf-type': 'Make the selected door another type of front hung on the carcass: hinged, lift-up, drop-down or a fixed panel',
   'leaf-style': 'Choose door type and front style for the selected door leaf',
   'leaf-leaves': 'Open the Doors menu for the selected door opening',
   'leaf-handle': 'Open handle choices for the selected door leaf',

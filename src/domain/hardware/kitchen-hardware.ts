@@ -184,7 +184,9 @@ export const LIFT_FITTING_ENTRY: HardwareEntry = withOwnProducts({
     clearanceMm: { side: 20, frontSetback: 37, reveal: 3 },
     boardThicknessMm: { min: 16, max: 25, standard: [16, 18, 19] },
     minCarcassDepthMm: 240,
-    maxLeafMm: { width: 1800, height: 600 },
+    // The tallest front it carries: a wall cabinet's 70 cm door made a lift-up front (C4); stay lifts of this class are
+    // made for fronts to about 800 mm high, the flap fitting's own front stays within its 60 cm (fittings.ts).
+    maxLeafMm: { width: 1800, height: 800 },
     systemLineMm: 37,
     pitchMm: 32,
     costEur: 55,

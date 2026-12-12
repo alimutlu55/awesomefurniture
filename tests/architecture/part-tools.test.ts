@@ -35,7 +35,7 @@ const furnished = (design: EditorDesign): EditorDesign => furnitureModule(design
 const PIECE = ['add-item', 'resize', 'make', 'drawings', 'more', 'undo', 'redo'];
 const PIECE_MORE = ['open-fronts', 'fronts', 'handles', 'duplicate', 'reset', 'remove'];
 /** A single door's: a pair's leaf has no Hinge side. */
-const DOOR = ['leaf-open', 'leaf-hinge', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts', 'undo', 'redo'];
+const DOOR = ['leaf-open', 'leaf-type', 'leaf-hinge', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts', 'undo', 'redo'];
 const DRAWER = ['open-drawer', 'resize', 'drawer-material', 'duplicate', 'remove', 'more', 'undo', 'redo'];
 const SHELF = ['resize', 'duplicate', 'remove', 'more', 'undo', 'redo'];
 
@@ -82,7 +82,7 @@ test('a tool present but blocked shows with its reason: a fridge door\'s leaves,
 
 test('a lift-up flap offers what its type does: open, style, handle, material; no hinge side, doors or details', () => {
   const lift = state(createKitchenDesign('upper', 'lift')), flap = piecefronts(lift).fronts.find(f => f.type === 'lift-up')!;
-  assert.deepEqual(keys(contextualActions('leaf', frontCapabilities(lift, flap.leaf!))), ['leaf-open', 'leaf-style', 'leaf-handle', 'leaf-material', 'undo', 'redo']);
+  assert.deepEqual(keys(contextualActions('leaf', frontCapabilities(lift, flap.leaf!))), ['leaf-open', 'leaf-type', 'leaf-style', 'leaf-handle', 'leaf-material', 'undo', 'redo']);
   assert.deepEqual(keys(contextualActions('divider', boardCapabilities('divider'))), ['resize', 'duplicate', 'remove', 'undo', 'redo']);
   assert.deepEqual(keys(contextualActions('shelf', boardCapabilities('shelf'))), ['resize', 'remove', 'undo', 'redo']);
 });

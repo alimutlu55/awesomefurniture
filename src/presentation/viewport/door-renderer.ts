@@ -33,6 +33,7 @@ import { renderSlidingDoors } from './sliding-door-renderer';
 import { slides } from '../../domain/wardrobe/sliding-doors';
 import { clipToFaceWidths } from '../../domain/kitchen/owned-fronts';
 import type { FaceWidth } from '../../domain/kitchen/corner-widths';
+import { FRONT_TYPES, type FrontTypeKey } from '../../domain/wardrobe/front-types';
 /** Render door leaves and identify each moving front in its cabinet's closed frame. */
 export function renderCabinetDoors(design: EditorState, widths: readonly number[], group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Parameters<typeof createDecorMaterial>[0], panel: Material, hardware: Material,
     picked?: { selection: ReturnType<typeof createSelectionState>; wardrobe: number | undefined; placing?: false | { readonly draft: DoorDraft | null } },
@@ -98,7 +99,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
     ((group.userData.ownedMaterials ??= []) as Material[]).push(reveal, hingeSteel, hingePin);
     // The leaves as they hang, clipped where a corner's return covers them (owned-fronts.ts clipToFaceWidths, as the drawings clip them).
     const stock = wardrobePanelThickness(design), leaves: HungLeaf[] = [...design.doors === 'none' ? [] : clipToFaceWidths(cabinetDoorLeaves(design, widths)
-        .map(l => ({ ...l, key: leafKey(l.bay, l.row, l.leaf), opening: leafKey(l.bay, l.row), opens: 'side' as HungLeaf['opens'], name: 'Door' })), faceWidths), ...hung];
+        .map(l => ({ ...l, key: leafKey(l.bay, l.row, l.leaf), opening: leafKey(l.bay, l.row), opens: unitOpens(l.type), name: 'Door' })), faceWidths), ...hung];
     // Upright inner faces in cabinet-local X (from left outer face): bay boundaries + vertical dividers.
     const bayBounds: { x0: number; x1: number }[] = [];
     let bayX = stock;
@@ -198,6 +199,21 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         registerFront(pivot, group, { kind: 'tilt', edge: 'top', angle: tiltAngle('top'), pivot: [pivot.position.y, pivot.position.z] });
         return pivot;
     }
+    /** A door made a fixed panel (front-types.ts): screwed on, with no hinge, handle or motion, chosen as a door is. */
+    function fixedPanel(area: HungLeaf) {
+        const t = leafThickness(design, area), face = leafMaterial(area.decorId), panel = new Group(), left = -design.w / 2;
+        panel.position.set(0, 0, design.d / 2 + fit.standoff + t / 2);
+        const outline = [{ x: area.x0 + left, y: area.y0 }, { x: area.x1 + left, y: area.y0 }, { x: area.x1 + left, y: area.y1 }, { x: area.x0 + left, y: area.y1 }];
+        const style = madeStyle({ ...design, materials: resolveMaterials(design) }, area.decorId, area.style, frontLeafOf(outline));
+        if (!styledPanel(outline, t, -t / 2, style, { face, metal: frameOf, infill: leafMaterial }, panel, { offsetCm: area.x0, seed: boardSeed(area.x0, area.y0, 0) })) {
+            build(outline, t, -t / 2, face, panel);
+            decorateFront(outline, t, -t / 2, face, panel);
+        }
+        panel.userData.leaf = area.key;
+        panel.userData.bay = area.bay;
+        if (area.key === chosen) chosenLook(outline, panel);
+        group.add(panel);
+    }
     leaves.forEach(area => {
         if (area.opens === 'fixed') {
             // A corner return panel: the part of a door the perpendicular run covers, fixed, with no hinge or handle.
@@ -207,6 +223,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             return;
         }
         if (area.opens === 'up') { pivots.push(liftUp(area)); return; }
+        if (area.opens === 'panel') { fixedPanel(area); return; }
         const w = area.x1 - area.x0, left = area.hinge === 'left', pivot = new Group();
         const ax = area.x0, top = doorTop(design, ax, area.x1).map(p => ({ x: p.x - ax, y: Math.min(p.y, area.y1) }));
         const hingeX = (left ? area.x0 : area.x1) - design.w / 2, base = area.y0;
@@ -283,11 +300,16 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
     return pivots;
 }
 
+/** How a door of the piece is drawn opening, by its type (front-types.ts motion): swung, tilted up, or a fixed panel. */
+const unitOpens = (type: FrontTypeKey | undefined): HungLeaf['opens'] => {
+    const motion = type ? FRONT_TYPES[type].motion : 'swing';
+    return motion === 'tilt-top' ? 'up' : motion === null ? 'panel' : 'side';
+};
 /** A front hung on the carcass as this renderer draws it: a unit door's leaf, or the front a fitting hangs (`fitting`). */
 interface HungLeaf {
     /** Its key in the fronts model, and its opening's (the leaves of one opening share hinge stations). */
     readonly key: string; readonly opening: string; readonly bay: number; readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number;
-    readonly hinge: 'left' | 'right'; readonly of: number; readonly opens: 'side' | 'fixed' | 'up';
+    readonly hinge: 'left' | 'right'; readonly of: number; readonly opens: 'side' | 'fixed' | 'up' | 'panel';
     readonly decorId?: string | undefined; readonly style?: FrontStyle | undefined; readonly handle?: LeafHandleOverride | undefined;
     readonly hingeKind?: string | undefined; readonly corner?: boolean | undefined; readonly fitting?: boolean | undefined;
 }

@@ -44,7 +44,7 @@ const { kitchenLeafTools } = require('./lib/kitchen-door-run.cjs');
       assert.equal(await toolbar.getAttribute('data-context'), 'leaf', `${width}: the toolbar is the leaf's`);
       // A leaf of a pair has no Hinge side (one leaf hangs each side): its tools are built from what it can do (D7), so the
       // tool is not there rather than hidden; it comes back once the opening is one leaf (below).
-      assert.deepEqual(await toolbar.locator('.contextual-actions button').evaluateAll(es => es.map(e => e.dataset.action)), ['leaf-open', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts']);
+      assert.deepEqual(await toolbar.locator('.contextual-actions button').evaluateAll(es => es.map(e => e.dataset.action)), ['leaf-open', 'leaf-type', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts']);
       const shut = await doors();
       // Leaves: the opening as one leaf; the chosen right leaf is gone, so the one left is chosen.
       await press(toolbar.locator('[data-action="leaf-leaves"]'));

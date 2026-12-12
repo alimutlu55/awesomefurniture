@@ -9,7 +9,7 @@ import { installationKind, kitchenUnit } from '../kitchen/kitchen-units';
 import { resolveMaterials } from '../materials/configured-materials';
 import { getDecor } from '../materials/decor-catalog';
 import {
-  APPLIANCE_KIT_ENTRY, CABINET_HANGER_ENTRY, CARGO_MECHANISM_ENTRY, HANDLE_ENTRY, HINGE_ENTRY, SCREW_ENTRY,
+  APPLIANCE_KIT_ENTRY, CABINET_HANGER_ENTRY, CARGO_MECHANISM_ENTRY, HANDLE_ENTRY, HINGE_ENTRY, LIFT_FITTING_ENTRY, SCREW_ENTRY,
   RAIL_ENTRY, RUNNER_ENTRY, SHELF_BRACKET_ENTRY,
   SHELF_PIN_ENTRY, WALL_BRACKET_ENTRY, hardware as hardwareEntry,
 } from '../hardware/hardware-registry';
@@ -319,8 +319,20 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
   });
   // An integrated appliance's door is carried by the appliance, on the fixing kit that comes with it.
   boards.forEach((b, i) => {
-    const f = b.stock === 'front' ? frontOf(fronts, b) : undefined;
-    if (f && frontHangsOn(f.type, !!f.label) === APPLIANCE_KIT_ENTRY.key) fittings.push({ kind: 'applianceKit', at: centre(b), axis: 2, boards: [i], size: APPLIANCE_KIT_ENTRY.display.listLine.defaultSpec });
+    const f = b.stock === 'front' || b.stock === 'door' ? frontOf(fronts, b) : undefined;
+    // A door of the piece made a lift-up front (front-types.ts) hangs on a lift fitting pair, on the uprights beside it and
+    // its back, as a flap's does; a flap's own comes with its fitting (above).
+    if (f && !f.item && frontHangsOn(f.type, !!f.label) === LIFT_FITTING_ENTRY.key) {
+      const { left, right } = uprightsAround(boards, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, h), lift = LIFT_FITTING_ENTRY.drilling[0]!;
+      // Each stay's housing on the System 32 line of the upright it is screwed to, just under the front's top edge.
+      for (const [post, face, sign] of [[left, left?.b.x1, -1], [right, right?.b.x0, 1]] as const) {
+        if (!post || face === undefined) continue;
+        const y = Math.min(b.y1, post.b.y1) - 5, line = post.b.z1 - (lift.lineMm ?? 37) / 10;
+        for (const dz of lift.stationsMm ?? [0]) holes.push({ board: post.i, kind: 'screw', at: [face, y, line - dz / 10], axis: 0, sign, d: lift.dMm, depth: lift.depthMm, of: fittings.length });
+      }
+      fittings.push({ kind: 'liftFitting', at: centre(b), axis: 0, boards: [i, ...[left, right].flatMap(u => u ? [u.i] : [])], size: 'for ' + Math.round((b.x1 - b.x0) * 10) + ' wide' });
+    }
+    else if (f && frontHangsOn(f.type, !!f.label) === APPLIANCE_KIT_ENTRY.key) fittings.push({ kind: 'applianceKit', at: centre(b), axis: 2, boards: [i], size: APPLIANCE_KIT_ENTRY.display.listLine.defaultSpec });
     // A front that does not open (a blind corner panel, a filler cover) is screwed on from inside the carcass.
     else if (f && frontHangsOn(f.type, !!f.label) === SCREW_ENTRY.key) for (const at of fixedPanelStations(b)) fittings.push({ kind: 'screw', at, axis: 2, boards: [i], size: FIXED_PANEL_SCREW_SIZE, purpose: 'front-fixing' });
     else if (b.name === 'Hinge spacer') {
