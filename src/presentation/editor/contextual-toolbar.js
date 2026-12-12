@@ -2,6 +2,8 @@ import { contextualActions, furnitureMenus, furnitureMoreFor, moreActionsFor, ro
     makeViewActionsFor, leafCountActionsFor } from '../../domain/wardrobe/contextual-actions.js';
 import { icon, ibIcon } from './editor-format.js';
 const mounted = new WeakMap();
+/** The room a label keeps clear inside its button on a phone bar (px), so neighbouring labels never touch. */
+const LABEL_ROOM = 4;
 /** Reusable selection toolbar. Command execution and selection stay with its host. `autoDesign` is the Auto design
  * button: it waits hidden among the defaults and the Auto design action presses it. `state`, when given, says what a tool
  * shows now (`label`, e.g. "Hinged left"), which of a menu's choices is the current one (`checked`) and which it leaves out
@@ -28,6 +30,9 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     menu.hidden = true;
     app.append(menu);
     let context;
+    /** The tools moved into More because the bar is too narrow for them, in their order on the bar. */
+    let folded = [];
+    let current = {};
     let menuTrigger;
     let borrowed = [];
     const close = () => {
@@ -105,14 +110,15 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
             b.dataset.action = key;
             b.setAttribute('role', 'menuitem');
             const textLabel = state?.label?.(key) ?? label;
-            if (menuIcons[key]) b.innerHTML = menuIcons[key];
+            if (menuIcons[key] ?? icons[key]) b.innerHTML = menuIcons[key] ?? icons[key];
             const text = document.createElement('span');
             text.textContent = textLabel;
             b.append(text);
             if (key === 'stores') b.disabled = !controls(key).length;
             const checked = state?.checked?.(key);
             if (checked !== undefined) { b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', String(checked)); }
-            b.onclick = () => key === 'stores' || fieldActions.includes(key) ? showControls(key, textLabel, trigger) : key === 'auto' && autoDesign ? (close(), autoDesign.click()) : (close(), execute(key));
+            b.onclick = () => key === 'stores' || fieldActions.includes(key) ? showControls(key, textLabel, trigger) : key === 'auto' && autoDesign ? (close(), autoDesign.click())
+                : opensMenu(key) ? showMenu(menuOf(key, current.selection, current.capabilities), trigger, true) : (close(), execute(key, trigger));
             return b;
         }));
         menu.replaceChildren(items);
@@ -121,17 +127,53 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         menu.querySelector('button')?.focus({preventScroll:true});
     }
     /** Each tool's label and visibility as it stands now: its state's, else its own. */
-    const sync = () => row.querySelectorAll('button[data-action]').forEach(b => {
-        b.hidden = state?.offered?.(b.dataset.action) === false;
+    const sync = () => row.querySelectorAll('button[data-action]:not([data-overflow])').forEach(b => {
+        b.hidden = state?.offered?.(b.dataset.action) === false || 'folded' in b.dataset;
         const text = b.querySelector('span'), now = state?.label?.(b.dataset.action) ?? b.dataset.label;
         if (text && now && text.textContent !== now) { text.textContent = now; b.setAttribute('aria-label', now); }
     });
+    /** More, with the tools folded into it first. */
+    const moreMenu = (selection, capabilities, own) => [...folded,
+        ...(own ? menuOf('more', selection, capabilities) ?? [] : []).filter(([key]) => !folded.some(([k]) => k === key))];
+    /** A label that does not fit its button's share of the bar, or a bar wider than its place. */
+    const crowded = () => root.scrollWidth > root.clientWidth + 1 || [...root.querySelectorAll('button.tb')].some(b => {
+        const text = b.querySelector('span');
+        if (b.hidden || !b.getClientRects().length || !text?.textContent) return false;
+        const range = root.ownerDocument.createRange();
+        range.selectNodeContents(text);
+        return range.getBoundingClientRect().width > b.getBoundingClientRect().width - LABEL_ROOM;
+    });
+    /** On a phone the tools share the bar equally. While a label does not fit its share, the last tool before More moves
+     * into More (a More is added where the selection has none), so the bar never runs labels into each other. */
+    function fit() {
+        row.querySelectorAll('[data-folded]').forEach(b => { delete b.dataset.folded; });
+        row.querySelector('[data-overflow]')?.remove();
+        folded = [];
+        sync();
+        if (!compactLayout?.matches || root.dataset.context === 'none' || !root.getClientRects().length || !crowded()) return;
+        const tools = [...row.querySelectorAll('button[data-action]')].filter(b => !b.hidden && b.dataset.action !== 'more');
+        if (!row.querySelector('[data-action="more"]:not([hidden])')) {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'tb'; b.dataset.action = 'more'; b.dataset.overflow = '';
+            b.setAttribute('aria-label', 'More'); b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false');
+            b.innerHTML = icons.more + '<span>More</span>';
+            b.onclick = () => showMenu(moreMenu(), b);
+            row.append(b);
+        }
+        while (tools.length > 1 && (!folded.length || crowded())) {
+            const b = tools.pop();
+            b.dataset.folded = ''; b.hidden = true;
+            folded.unshift([b.dataset.action, b.dataset.label]);
+        }
+    }
+    const refresh = () => { sync(); fit(); };
     const render = () => {
         const selection = getSelection(), capabilities = getRoomPiece?.()?.capabilities;
         const compact = compactLayout?.matches ?? false;
         const actions = contextualActions(selection, capabilities, compact, allowed);
         const next = selection + JSON.stringify(capabilities) + compact + actions.map(([k]) => k).join(',');
-        if (next === context) { sync(); return; }
+        current = { selection, capabilities };
+        if (next === context) { refresh(); return; }
         context = next;
         undo.hidden = !actions.some(([key]) => key === 'undo');
         redo.hidden = !actions.some(([key]) => key === 'redo');
@@ -149,11 +191,11 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
             b.innerHTML = icons[key] + '<span>' + label + '</span>';
             if (opensMenu(key)) {b.setAttribute('aria-haspopup','menu'); b.setAttribute('aria-expanded','false');}
             if (fieldActions.includes(key)) {b.setAttribute('aria-haspopup','dialog'); b.setAttribute('aria-expanded','false');}
-            b.onclick = () => key === 'auto' && autoDesign ? (close(), autoDesign.click()) : opensMenu(key) ? showMenu(menuOf(key, selection, capabilities),b)
-                : fieldActions.includes(key) ? (menu.hidden || menuTrigger !== b ? showControls(key,label,b) : close()) : (close(),execute(key,b),sync());
+            b.onclick = () => key === 'auto' && autoDesign ? (close(), autoDesign.click()) : opensMenu(key) ? showMenu(key === 'more' ? moreMenu(selection, capabilities, true) : menuOf(key, selection, capabilities),b)
+                : fieldActions.includes(key) ? (menu.hidden || menuTrigger !== b ? showControls(key,label,b) : close()) : (close(),execute(key,b),refresh());
             return b;
         }));
-        sync();
+        refresh();
     };
     lifetime.listen(app, 'pointerdown', e => { if (!menu.contains(e.target) && !row.contains(e.target)) close(); });
     lifetime.listen(app, 'keydown', e => {
@@ -175,6 +217,9 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         buttons[next]?.focus();
     });
     if (compactLayout) lifetime.listen(compactLayout, 'change', render);
+    const Resize = root.ownerDocument.defaultView?.ResizeObserver;
+    if (Resize) lifetime.observe(new Resize(() => fit()), app);
+    root.ownerDocument.fonts?.ready.then(() => { if (!lifetime.disposed) fit(); });
     mounted.set(root, render);
     lifetime.cleanup(() => { close(); mounted.delete(root); menu.remove(); });
     render();
