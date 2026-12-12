@@ -44,7 +44,9 @@ or possessions.
      See [furniture](furniture.md).
      **`fits`** says what it needs, on every kind of piece (C4, D4: fit rules, not product): the least and greatest width
      of the opening, the least depth, and how the piece must stand (`stands: 'worktop'` for a sink or a hob, `'hung'` for a
-     hood). `fittingFit(design, kind, bay)` (`domain/furniture/fitting-fit.ts`) reads it and is the only thing that
+     hood), and `ownFront: true` for a built-in appliance (an oven, a fridge, a dishwasher), which needs its own front in
+     the piece's face and is refused where the piece's doors stand in front of its fittings (a wardrobe's: "Needs its own
+     front, not a door over it"). `fittingFit(design, kind, bay)` (`domain/furniture/fitting-fit.ts`) reads it and is the only thing that
      refuses a fitting, with the reason. A `kitchen` field only says it **suits** kitchen units (they list it first in
      Add item, with its `score` and `why`); `inWardrobes: true` says it suits wardrobes too. Everything else that fits is
      offered under More. Ask `suits(kind, 'wardrobe' | 'kitchen')` for ordering, never whether it has a `kitchen` field.

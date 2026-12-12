@@ -32,7 +32,7 @@ function pieces(): [string, EditorDesign][] {
   const kitchen = (['base', 'upper', 'tall'] as KitchenUnitKey[]).map(u => [`kitchen ${u}`, createKitchenDesign(u)] as [string, EditorDesign]);
   // A sideboard of four 43 cm bays: a cargo pull-out fits one (D4).
   const sideboard = createPresetDesign('sideboard')!, four = ['sideboard of four bays', { ...sideboard, n: 4 }] as [string, EditorDesign];
-  // A 60 cm wardrobe: an oven, a fridge or a washer is made for its bay.
+  // A 60 cm wardrobe: an oven, a fridge or a washer is made for its bay, and still refused behind its doors.
   return [['wardrobe', wardrobe], ['narrow wardrobe', { ...wardrobe, w: 60 }], ...storage, four, ...kitchen];
 }
 /** The piece holding one fitting of `kind` alone in its first bay, as tall as its usual height in the room there is, as
@@ -90,7 +90,29 @@ test('every fitting that fits a kind of piece is built there, and verifyPiece is
     }
   }
   assert.ok(built > 100, `built ${built}`);
-  for (const one of ['cargo in sideboard of four bays', 'short in kitchen tall', 'basket in kitchen tall', 'drawer in chest', 'oven in narrow wardrobe', 'fridge in narrow wardrobe'])
+  for (const one of ['cargo in sideboard of four bays', 'short in kitchen tall', 'basket in kitchen tall', 'drawer in chest'])
     assert.ok(seen.has(one), `built ${one}`);
   assert.deepEqual([...new Set(bad)], []);
+});
+
+test('a built-in appliance needs its own front: refused in a wardrobe or storage piece behind its doors, offered in a kitchen unit as before', () => {
+  const appliances = defs.filter(f => f.traits.includes('appliance'));
+  assert.ok(appliances.length >= 6, appliances.map(f => f.key).join());
+  const behindDoors = pieces().filter(([name]) => !name.startsWith('kitchen')).map(([name, d]) => [name, { ...d, doors: 'hinged' }] as [string, EditorDesign]);
+  for (const def of appliances) {
+    // The registry states it: a built-in appliance shows its own front, a sink or hob sits in a worktop, a hood hangs.
+    assert.ok(def.fits.ownFront || def.fits.stands, `${def.key}: its fits say where it can go`);
+    for (const [name, design] of behindDoors) {
+      const fit = fittingFit(design, def.key);
+      assert.equal(fit.ok, false, `${def.key} in ${name}`);
+      if (def.fits.ownFront) assert.deepEqual(fit, { ok: false, reason: 'Needs its own front, not a door over it' }, `${def.key} in ${name}`);
+      assert.ok(!addKinds(design).some(a => a.kind === def.key), `${def.key}: not offered in ${name}, not even under More`);
+    }
+    const kitchen = (['base', 'upper', 'tall'] as KitchenUnitKey[]).filter(u => fittingFit(createKitchenDesign(u), def.key).ok);
+    assert.ok(kitchen.length, `${def.key}: offered in a kitchen unit`);
+  }
+  for (const key of ['oven', 'fridge', 'dishwasher', 'microwave']) {
+    assert.ok(['base', 'tall'].some(u => fittingFit(createKitchenDesign(u as KitchenUnitKey), key).ok), `${key} in a kitchen base or tall unit`);
+    assert.ok(['base', 'tall'].some(u => addKinds(createKitchenDesign(u as KitchenUnitKey)).some(a => a.kind === key)), `${key}: Add item offers it in a base or tall unit`);
+  }
 });

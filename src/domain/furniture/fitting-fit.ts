@@ -8,7 +8,8 @@ import { furnitureModule } from './furniture';
 /**
  * Whether a fitting goes in a piece (D4: fit rules, not product). One rule for every kind of piece, read from the fitting's
  * `fits` (fittings.ts): the opening's width (the least, and the most where it is made in set widths), the piece's depth,
- * and how the piece must stand (a sink or a hob under a worktop it sits in, a hood in a piece hung on a wall). What the
+ * how the piece must stand (a sink or a hob under a worktop it sits in, a hood in a piece hung on a wall), and whether a
+ * built-in appliance can show its own front (never behind a wardrobe's doors). What the
  * piece is called only orders Add item (addKinds): first what suits it (its preset's list, its kind's fittings), then
  * everything else that fits, under More. Centimetres.
  */
@@ -32,6 +33,9 @@ export function fittingFit(design: FitDesign, kind: string, bay = 0, width?: num
   const fits = def.fits, stands = standing(design);
   if (fits.stands === 'worktop' && !stands.worktop) return no('Needs a worktop over it');
   if (fits.stands === 'hung' && !stands.hung) return no('Needs a cabinet hung on the wall');
+  // A built-in appliance shows its own front in the piece's face: a piece whose doors stand in front of its fittings
+  // (fittingFronts 'inner', a wardrobe's) would cover it.
+  if (fits.ownFront && furnitureModule(design).fittingFronts !== 'overlay') return no('Needs its own front, not a door over it');
   const wide = width ?? sectionWidths(design as EditorDesign)[bay] ?? design.w;
   if (wide < fits.minWidth - .01) return no(`Needs ${cm(fits.minWidth)} of width`);
   if (fits.maxWidth !== undefined && wide > fits.maxWidth + .01) return no(`Made up to ${cm(fits.maxWidth)} wide`);
