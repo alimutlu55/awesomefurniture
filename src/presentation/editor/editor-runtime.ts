@@ -199,10 +199,10 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             added: selection => { inspector.hidePop(); inspector.clearFocus(); room.editor.select(selection); }, refresh: () => inspector.update(true) } }) : undefined;
         const framing = createFurnitureFraming({ model, camera });
         // Kitchen cabinets: a new unit is selected and framed with its run, ready for Add item and the pull-out gesture.
-        const kitchenPanel = createKitchenPanel({ dom, add: preset => {
+        const kitchenPanel = createKitchenPanel({ dom, add: (preset, empty) => {
             // From a selected cabinet's Add it joins that cabinet; from Add furniture it goes on the wall in view.
             const beside = dom.$('#pop2').dataset.addContext === 'kitchen';
-            const unit = sceneCommands.addKitchenUnit(preset, { ...viewedPlacement(model.scene.studio, resources.cam), beside });
+            const unit = sceneCommands.addKitchenUnit(preset, { ...viewedPlacement(model.scene.studio, resources.cam), beside, ...(empty ? { empty } : {}) });
             if (!unit) return false;
             Object.assign(selectionState, { room: null, pillOn: true, deep: true, shapeEditing: false });
             inspector.hidePop();

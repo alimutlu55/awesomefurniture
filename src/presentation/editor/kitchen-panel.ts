@@ -9,7 +9,7 @@ import { hasTrait } from '../../domain/wardrobe/fittings';
 interface KitchenPanelPorts {
   readonly dom: ReturnType<typeof import('./editor-dom.js').createEditorDom>;
   /** Adds the unit of a preset beside the kitchen it belongs to; false when it does not fit. */
-  readonly add: (preset: string) => boolean;
+  readonly add: (preset: string, empty?: boolean) => boolean;
   /** What the business offers: a card for each kitchen preset it offers (B23), and the names of the categories they are
    * filed under (B80). */
   readonly offer: Pick<FurnitureOffer, 'kitchenPresets' | 'categoryLabel'>;
@@ -27,6 +27,16 @@ export function createKitchenPanel({ dom, add, offer }: KitchenPanelPorts) {
     const title = esc(p.name + ' · ' + type.description), art = kitchenPresetArt(own ? { ...p, size: p.ownSize } : p);
     return `<button type="button" class="kitchen-product" data-add-kitchen="${esc(p.key)}"${extra} title="${title}">${art}<span>${esc(p.name)}</span></button>`;
   };
+  /** A section's empty carcass (C5): the plain unit's (a base, wall or tall unit's, its preset keyed as its unit) with
+   * nothing fitted and no door. */
+  const emptyCard = (p: CabinetPreset, extra: string) => `<button type="button" class="kitchen-product" data-add-kitchen="${esc(p.key)}" data-add-empty${extra}`
+    + ` title="An empty ${esc(kitchenUnit(p.unit).name.toLowerCase())} carcass, nothing fitted">${kitchenPresetArt({ ...p, parts: [] })}<span>Empty carcass</span></button>`;
+  const plain = (p: CabinetPreset) => p.key === p.unit && !kitchenUnit(p.unit).installation && !kitchenUnit(p.unit).fixture;
+  /** A section's empty carcass: its plain unit's; a category of its own (B80: Laundry) the first plain unit's, filed there. */
+  const emptyOf = (section: string): { preset: CabinetPreset; category: string } | undefined => {
+    const own = presets.find(p => sectionOf(p) === section && ownCategory(p) !== undefined), preset = own ? presets.find(plain) : presets.find(p => sectionOf(p) === section && plain(p));
+    return preset && { preset, category: own ? kitchenPresetCategory(own) : kitchenPresetCategory(preset) };
+  };
 
   /** The panel's sections: cabinets by where they stand, and what holds an appliance or a sink on its own. A preset filed
    * under another category than the kitchen module's (B80: Laundry) is a section of its own, named by the taxonomy. */
@@ -42,16 +52,18 @@ export function createKitchenPanel({ dom, add, offer }: KitchenPanelPorts) {
   function render() {
     const sections = SECTIONS;
     dom.$('#padd-kitchen').innerHTML = sections.map(section => {
-      const cards = presets.filter(p => sectionOf(p) === section).map(p => card(p, '')).join('');
+      const empty = emptyOf(section), cards = presets.filter(p => sectionOf(p) === section).map(p => card(p, '')).join('') + (empty ? emptyCard(empty.preset, '') : '');
       return cards ? `<p class="kitchen-group">${esc(section)}</p>${cards}` : '';
     }).join('');
   }
   /** The phone catalogue's cards, each tagged with its preset's category: Cabinets, and Laundry for a laundry preset (B80). */
-  const products = () => ordered().map(p => card(p, ` data-product-category="${esc(kitchenPresetCategory(p))}" hidden`)).join('');
+  const products = () => ordered().map(p => card(p, ` data-product-category="${esc(kitchenPresetCategory(p))}" hidden`)).join('')
+    + [...new Map(SECTIONS.flatMap(section => emptyOf(section) ?? []).map(e => [e.category + e.preset.key, e])).values()]
+      .map(e => emptyCard(e.preset, ` data-product-category="${esc(e.category)}" hidden`)).join('');
   function bind(listen: (target: EventTarget, type: string, handler: (e: Event) => void) => void) {
     listen(dom.$('#pop2'), 'click', e => {
-      const preset = (e.target as Element).closest<HTMLElement>('[data-add-kitchen]')?.dataset.addKitchen;
-      if (preset) add(preset);
+      const card = (e.target as Element).closest<HTMLElement>('[data-add-kitchen]'), preset = card?.dataset.addKitchen;
+      if (preset) add(preset, card!.dataset.addEmpty !== undefined);
     });
   }
   return { render, products, bind };
