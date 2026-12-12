@@ -16,6 +16,7 @@ import { FRONT_TYPES, type FrontTypeKey } from '../../src/domain/wardrobe/front-
 import { frontMotionKind, piecefronts } from '../../src/domain/drawings/fronts';
 import { leafKey } from '../../src/domain/wardrobe/front-styles';
 import { makePiece } from '../../src/domain/make/make-parts';
+import { resolveHinge } from '../../src/domain/wardrobe/hinges';
 import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
@@ -111,4 +112,21 @@ test('a 60 cm wall cabinet door made lift-up: one undo step, it tilts up, the li
   assert.equal(FRONT_TYPES[panel.type!].handle, 'none');
   assert.equal(make(state).fittings.filter(f => f.kind === 'handle').length, 0, 'no handle drilled');
   assert.deepEqual(Object.keys(frontCapabilities(state, key)).filter(k => k === 'open' || k === 'handle' || k === 'hingeSide'), [], 'no Open, Handle or Hinge side');
+});
+
+test('a kitchen wall cabinet\'s door made glass with the tool a wardrobe door uses: one undo step, hinges still by resolveHinge', () => {
+  const state = createKitchenDesign('upper', 'upper') as EditorState;
+  const key = piecefronts(state).fronts.find(f => f.leaf && !f.item)!.leaf!, glass = 'agc-glass-planibel-grey-float';
+  let steps = 0;
+  const commands = createFrontCommands({ getDesign: () => state, widths: () => widths(state), run: (fn: () => void) => { steps++; fn(); }, report: (m: string) => assert.fail(m), items: platform, limits: platform.limits } as never);
+  const before = make(state).fittings.filter(f => f.kind === 'hinge').map(f => f.item);
+  assert.ok(commands.setLeafDecor(key, glass), 'the door takes a glass material');
+  assert.equal(steps, 1, 'one undo step');
+  assert.equal(state.fronts?.leaves?.[key]?.decor, glass);
+  const front = piecefronts(state).fronts.find(f => f.leaf === key)!, hinges = make(state).fittings.filter(f => f.kind === 'hinge');
+  assert.ok(front.glass, 'the drawings call it a glass door');
+  assert.ok(hinges.length >= before.length, `a glass door is heavier: at least as many hinges (${before.length} → ${hinges.length})`);
+  const chosen = resolveHinge(front, state, true);
+  assert.ok(hinges.every(h => h.item === chosen.key), `every hinge is resolveHinge's for a glass door (${chosen.key}): ${hinges.map(h => h.item)}`);
+  assert.notDeepEqual(hinges.map(h => h.item), before, 'a glass door hangs on its own hinge, not the wood door\'s');
 });
