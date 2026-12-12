@@ -12,6 +12,9 @@ import { handleOnEdge, resolveLeafHandle } from './handles';
 import { groupOpenings, type OpeningGroup } from './door-groups';
 import { slides, slidingDepth } from './sliding-doors';
 import { doorStandoff, frontThicknessFallback, frontThicknessOf } from './front-values';
+import { ownsFront } from './fittings';
+import { isKitchen } from '../furniture/furniture-module';
+import { kitchenItemFrontRects } from '../kitchen/owned-fronts';
 
 /** The largest hinged door leaf that hangs true on its hinges (decision D1): wider or taller leaves sag. Centimetres. */
 export const DOOR_LIMITS = {
@@ -176,6 +179,51 @@ export function cabinetDoorAreas(design: EditorDesign, widths: readonly number[]
     return result;
 }
 
+/**
+ * The spaces a door can go on: the door openings (cabinetDoorAreas) less the fronts a fitting shows itself (fittings.ts
+ * ownsFront: a kitchen unit's drawers, appliances, pull-outs, flap and open shelves). Each opening an owned front crosses
+ * is cut into bands at the fronts' bottoms and tops, the owned stretches taken out of each band, and stretches of equal
+ * width in neighbouring bands joined again; a cut edge stands half a reveal off the owned front, as a seam between two
+ * fronts does. Rows are numbered bottom to top, then left to right, in each bay. The rectangles are the ones the drawings
+ * read (kitchen/owned-fronts.ts), so a door and a fitting's front never disagree. A wardrobe's or storage piece's
+ * fittings own no front: its door spaces are its openings.
+ */
+export function doorSpaces(design: EditorDesign, widths: readonly number[]): DoorOpening[] {
+    const areas = cabinetDoorAreas(design, widths);
+    if (!isKitchen(design)) return areas;
+    const owned = kitchenItemFrontRects(design).filter(r => ownsFront(design.secs[r.bay]?.[r.index]?.k));
+    if (!owned.length) return areas;
+    const half = doorFit(design).reveal / 2, eps = .01, result: DoorOpening[] = [];
+    for (const bay of [...new Set(areas.map(a => a.bay))]) {
+        const spaces: DoorArea[] = [];
+        for (const a of areas.filter(q => q.bay === bay)) {
+            // The opening out to the lines its edges stand half a reveal from, so owned fronts cut it on their own edges.
+            const g = { x0: a.x0 - half, x1: a.x1 + half, y0: a.y0 - half, y1: a.y1 + half };
+            const hits = owned.filter(r => r.bay === bay && r.x0 < g.x1 - eps && r.x1 > g.x0 + eps && r.y0 < g.y1 - eps && r.y1 > g.y0 + eps);
+            if (!hits.length) { spaces.push(a); continue; }
+            const within = (y: number) => Math.max(g.y0, Math.min(g.y1, y));
+            const ys = [...new Set([g.y0, g.y1, ...hits.flatMap(r => [within(r.y0), within(r.y1)])])].sort((p, q) => p - q), regions: DoorArea[] = [];
+            for (let n = 0; n < ys.length - 1; n++) {
+                const y0 = ys[n]!, y1 = ys[n + 1]!;
+                if (y1 - y0 < eps) continue;
+                const blocked = hits.filter(r => r.y0 < y1 - eps && r.y1 > y0 + eps).sort((p, q) => p.x0 - q.x0), gaps: [number, number][] = [];
+                let x = g.x0;
+                for (const r of blocked) { if (r.x0 > x + eps) gaps.push([x, Math.min(g.x1, r.x0)]); x = Math.max(x, r.x1); }
+                if (x < g.x1 - eps) gaps.push([x, g.x1]);
+                for (const [x0, x1] of gaps) {
+                    const below = regions.find(q => Math.abs(q.x0 - x0) < eps && Math.abs(q.x1 - x1) < eps && Math.abs(q.y1 - y0) < eps);
+                    if (below) below.y1 = y1; else regions.push({ x0, x1, y0, y1 });
+                }
+            }
+            // An opening reaching the top is open-ended (y1 infinite): nothing is left of it above the piece's top.
+            for (const q of regions.filter(r => r.y0 < design.h - eps)) spaces.push({ x0: q.x0 + half, x1: q.x1 - half, y0: q.y0 + half, y1: q.y1 - half });
+        }
+        spaces.filter(q => q.x1 - q.x0 > eps && q.y1 - q.y0 > eps).sort((p, q) => p.y0 - q.y0 || p.x0 - q.x0)
+            .forEach((q, row) => result.push({ ...q, bay, row }));
+    }
+    return result;
+}
+
 /** How many leaves an opening `width` wide gets (D8): the fewest equal leaves, a reveal apart, each within DOOR_LIMITS,
  * and at most MAX_LEAVES so every leaf hinges on a board (a wider opening needs a partition: the leaf-size rule says so).
  * Centimetres. */
@@ -209,7 +257,7 @@ export function doorJoinAcross(design: PanelStockDesign & { dividers?: EditorDes
 
 /** A cabinet's doors: its openings, joined as its fronts say, each with its leaf count. Open ones (0 leaves) included. */
 export function cabinetDoors(design: EditorDesign, widths: readonly number[]): CabinetDoor[] {
-    return groupOpenings(cabinetDoorAreas(design, widths), resolveFronts(design).leaves, doorJoinAcross(design)).map(g => ({ ...g, of: doorLeafCount(design, g) }));
+    return groupOpenings(doorSpaces(design, widths), resolveFronts(design).leaves, doorJoinAcross(design)).map(g => ({ ...g, of: doorLeafCount(design, g) }));
 }
 
 /** The leaves hung in a cabinet's doors: each door (one opening, or several joined) split into its leaf count, equal

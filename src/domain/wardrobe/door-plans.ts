@@ -4,7 +4,7 @@
  * left open unless a door is planned over it (`openByDefault`), or why the change cannot be made.
  */
 import type { EditorDesign } from './editor-design';
-import { autoLeafCount, cabinetDoorAreas, cabinetDoors, doorFit, doorJoinAcross, type DoorArea, type DoorOpening } from './door-layout';
+import { autoLeafCount, doorSpaces, cabinetDoors, doorFit, doorJoinAcross, type DoorArea, type DoorOpening } from './door-layout';
 import { groupOf, groupOpenings, neighbourOpening } from './door-groups';
 import { coverProblem } from './door-contents';
 import { doorsHung, look, noDoorProblem, sagProblem, sizeProblem, type DoorShapeResult } from './door-shaping';
@@ -42,7 +42,7 @@ function hang(design: Design, widths: readonly number[], blocks: readonly Block[
         if (join.length) leaves[k] = { ...leaves[k]!, join };
     }
     const fronts = { ...design.fronts, leaves, openByDefault: true };
-    const groups = groupOpenings(cabinetDoorAreas(design, widths), leaves, across);
+    const groups = groupOpenings(doorSpaces(design, widths), leaves, across);
     if (blocks.some(b => groupOf(groups, b.openings[0]!.bay, b.openings[0]!.row)?.openings.length !== b.openings.length))
         return { reason: 'A door covers a rectangle of spaces side by side or one above another.' };
     return { fronts, doors: blocks.length ? doorsHung(design) : 'none', key };
@@ -97,7 +97,7 @@ const signature = (blocks: readonly (readonly DoorOpening[])[]) => blocks.map(b 
  * closes them, or a door there would be too short for its hinges: door-shaping.ts noDoorProblem). Those are left open. */
 function planned(design: Design, widths: readonly number[], layout: typeof LAYOUTS[number]): DoorOpening[][] {
     const built = interiorOf(design);
-    return layout.plan(design, columns(cabinetDoorAreas(design, widths), doorJoinAcross(design))).filter(block => !noDoorProblem(design, widths, block, built));
+    return layout.plan(design, columns(doorSpaces(design, widths), doorJoinAcross(design))).filter(block => !noDoorProblem(design, widths, block, built));
 }
 
 /** The layouts that give this cabinet different doors, in order, each listed once (the first of any that match). */
@@ -121,7 +121,7 @@ export function layDoors(design: Design, widths: readonly number[], id: DoorLayo
 
 /** The spaces of the rectangle from one space to another (bay.row keys), when they tile it edge to edge. */
 export function spacesBetween(design: Design, widths: readonly number[], from: string, to: string): DoorOpening[] | undefined {
-    const openings = cabinetDoorAreas(design, widths), a = parseLeafKey(from), b = parseLeafKey(to);
+    const openings = doorSpaces(design, widths), a = parseLeafKey(from), b = parseLeafKey(to);
     const pick = (at: typeof a) => at && openings.find(o => o.bay === at.bay && o.row === at.row);
     const p = pick(a), q = pick(b);
     if (!p || !q) return undefined;

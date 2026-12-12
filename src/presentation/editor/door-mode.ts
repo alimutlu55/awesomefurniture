@@ -1,6 +1,6 @@
 import type { DoorModePorts } from './door-mode.ports';
 import type { EditorState } from '../../application/projects/editor-scene';
-import { cabinetDoorAreas, cabinetDoors, type DoorArea } from '../../domain/wardrobe/door-layout';
+import { doorSpaces, cabinetDoors, type DoorArea } from '../../domain/wardrobe/door-layout';
 import { doorLayouts, type DoorLayoutOption } from '../../domain/wardrobe/door-plans';
 import { openDoorSpaces } from '../../domain/wardrobe/door-shaping';
 import { leafKey } from '../../domain/wardrobe/front-styles';
@@ -49,7 +49,7 @@ export function createDoorMode(ports: DoorModePorts) {
         if (!piece || !p) return undefined;
         const x = p.x + piece.w / 2, y = p.y, top = (v: number) => Number.isFinite(v) ? v : piece.h;
         const off = (a: DoorArea) => Math.hypot(Math.max(a.x0 - x, 0, x - a.x1), Math.max(a.y0 - y, 0, y - top(a.y1)));
-        const best = cabinetDoorAreas(piece, ports.widths()).map(a => ({ a, off: off(a) })).sort((m, n) => m.off - n.off)[0];
+        const best = doorSpaces(piece, ports.widths()).map(a => ({ a, off: off(a) })).sort((m, n) => m.off - n.off)[0];
         return best && best.off <= NEAR ? leafKey(best.a.bay, best.a.row) : undefined;
     }
     /** The layout cards (the bar's and the panel's), drawn anew for the piece as it is. */
@@ -58,7 +58,7 @@ export function createDoorMode(ports: DoorModePorts) {
         // Sliding doors run across the whole front: no door is laid out or drawn space by space.
         shelf.hidden = !piece || !furnitureModule(piece).wholeDoors || slides(piece);
         if (!piece || shelf.hidden) return;
-        const widths = ports.widths(), spaces = cabinetDoorAreas(piece, widths), options = doorLayouts(piece, widths);
+        const widths = ports.widths(), spaces = doorSpaces(piece, widths), options = doorLayouts(piece, widths);
         for (const box of [cards, shelfCards]) box.replaceChildren(...options.map(option => {
             const card = doc.createElement('button');
             card.type = 'button'; card.className = 'dm-layout'; card.dataset.doorLayout = option.id;

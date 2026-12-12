@@ -7,7 +7,7 @@ import type { EditorDesign } from './editor-design';
 import { isKitchen } from '../furniture/furniture-module';
 import { getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
-import { DOOR_LIMITS, autoLeafCount, cabinetDoorAreas, cabinetDoors, doorFit, doorJoinAcross, type CabinetDoor, type DoorArea, type DoorOpening } from './door-layout';
+import { DOOR_LIMITS, autoLeafCount, doorSpaces, cabinetDoors, doorFit, doorJoinAcross, type CabinetDoor, type DoorArea, type DoorOpening } from './door-layout';
 import { groupOf, neighbourOpening, type DoorSide } from './door-groups';
 import { coverProblem } from './door-contents';
 import { MAX_LEAVES, leafKey, parseLeafKey, resolveFronts, type DesignFronts, type DoorJoin, type LeafSettings } from './front-styles';
@@ -27,7 +27,7 @@ export function doorAt(design: Design, widths: readonly number[], key: string): 
 /** The door on `side` of `door` that it can be joined with: every opening along that edge has its neighbour in the same
  * door, and that door is exactly as wide (above, below) or as tall (beside), so the two make one rectangle. */
 function besideDoor(design: Design, widths: readonly number[], door: CabinetDoor, side: DoorSide): CabinetDoor | undefined {
-    const openings = cabinetDoorAreas(design, widths), doors = cabinetDoors(design, widths), across = doorJoinAcross(design);
+    const openings = doorSpaces(design, widths), doors = cabinetDoors(design, widths), across = doorJoinAcross(design);
     const edge = door.openings.filter(o => !door.openings.includes(neighbourOpening(door.openings, o, side, across) as DoorOpening));
     const others = edge.map(o => neighbourOpening(openings, o, side, across));
     if (!others.length || others.some(o => !o)) return undefined;

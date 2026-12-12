@@ -277,6 +277,13 @@ export const hasTrait = (kind: string | undefined, trait: FittingTrait) => kind 
  * pull-out (B80: the laundry basket, whose home is wardrobes, where its `opens` stays unset), else none (an opening). */
 export const kitchenFrontOpening = (kind: string | undefined): FrontOpening | undefined =>
   fitting(kind)?.opens ?? (hasTrait(kind, 'pullout') ? 'pull' : undefined);
+/** Whether a kitchen fitting shows its own front where it stands, so no door of the unit hangs over it: one with the
+ * `front` trait (a drawer, an appliance, the flap, a pull-out with its front), a pull-out pulled by its own front (B80: the
+ * basket), or an open shelf, whose opening is its front. A fitting that is only an inside (shelves, a sink bowl) owns
+ * none: the unit's door closes it. Only kitchen fittings: no wardrobe fitting owns a front (a wardrobe's doors hang over
+ * its drawers), and the door spaces read it only in a kitchen unit (door-layout.ts doorSpaces). */
+export const ownsFront = (kind: string | undefined): boolean => !!fitting(kind)?.kitchen
+  && (hasTrait(kind, 'front') || kitchenFrontOpening(kind) === 'pull' || hasTrait(kind, 'openShelf'));
 /** Whether a fitting kind goes in a product (B80): in kitchen cabinets when it names its kitchen units, in wardrobes when
  * it names none or says `inWardrobes`. A kind may go in both. */
 export const fitsProduct = (key: string | undefined, product: 'wardrobe' | 'kitchen'): boolean => {
