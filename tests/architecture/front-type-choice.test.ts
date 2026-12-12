@@ -70,9 +70,17 @@ test('every hung type of door on every kind: built where its opening fits it, sa
   for (const name of pieces().map(([n]) => n)) assert.ok(built.get('fixed')?.has(name) && built.get('hinged')?.has(name), `${name}: hinged and fixed`);
 });
 
-test('a wardrobe opening 30 cm high takes a lift-up front; one 190 cm high cannot, and says why', () => {
-  const d = topBox(), leaves = cabinetDoorLeaves(d, widths(d)).filter(l => l.bay === 0 && l.leaf === 0);
-  const low = leaves.find(l => l.y0 > 150)!, tall = leaves.find(l => l.y0 < 50)!;
+test('a wardrobe opening 40 cm high takes a lift-up front; one 120 cm high cannot, and says why', () => {
+  // The first bay parted by fixed shelves into a door 120 cm high at the bottom and one 40 cm high at the top.
+  const [, g] = goldenWardrobes()[0]!, w = widths(g)[0]!, base: EditorDesign = { ...g, doors: 'hinged' };
+  const at = (y: number) => ({ i: 0, orientation: 'horizontal' as const, x0: 0, x1: w, y });
+  const probe = (d: EditorDesign) => cabinetDoorLeaves(d, widths(d)).filter(l => l.bay === 0 && l.leaf === 0);
+  // Place the shelves so the doors as hung (with their overlay) are 120 and 40 cm high.
+  const first = probe({ ...base, dividers: [...g.dividers, at(120), at(g.h - 40)] });
+  const low0 = first[0]!, top0 = first[first.length - 1]!, lowShift = 120 - (low0.y1 - low0.y0), topShift = 40 - (Math.min(top0.y1, g.h) - top0.y0);
+  const d = { ...base, dividers: [...g.dividers, at(120 + lowShift), at(g.h - 40 - topShift)] }, leaves = probe(d);
+  const tall = leaves[0]!, low = leaves[leaves.length - 1]!;
+  assert.ok(Math.abs(tall.y1 - tall.y0 - 120) < .6 && Math.abs(Math.min(low.y1, d.h) - low.y0 - 40) < .6, JSON.stringify(leaves));
   assert.equal(frontCapabilities(d, leafKey(low.bay, low.row, 0))['type-lift-up'], true);
   const no = frontCapabilities(d, leafKey(tall.bay, tall.row, 0))['type-lift-up'];
   assert.ok(no !== true && /80 cm high at most/.test(no!.blocked), JSON.stringify(no));

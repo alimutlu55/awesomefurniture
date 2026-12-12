@@ -222,8 +222,10 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             build(outline, leafThickness(design, area), design.d / 2 + fit.standoff, leafMaterial(area.decorId), group).userData.fixedCornerReturn = true;
             return;
         }
-        if (area.opens === 'up') { pivots.push(liftUp(area)); return; }
-        if (area.opens === 'panel') { fixedPanel(area); return; }
+        // A unit's leaf may run past the top in the layout (cabinetDoorLeaves): a flat front stops at the top as built.
+        const flat = () => ({ ...area, y1: Math.min(area.y1, Math.max(...doorTop(design, area.x0, area.x1).map(p => p.y))) });
+        if (area.opens === 'up') { pivots.push(liftUp(flat())); return; }
+        if (area.opens === 'panel') { fixedPanel(flat()); return; }
         const w = area.x1 - area.x0, left = area.hinge === 'left', pivot = new Group();
         const ax = area.x0, top = doorTop(design, ax, area.x1).map(p => ({ x: p.x - ax, y: Math.min(p.y, area.y1) }));
         const hingeX = (left ? area.x0 : area.x1) - design.w / 2, base = area.y0;
