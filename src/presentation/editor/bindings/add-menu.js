@@ -55,6 +55,10 @@ export function bindAddPanel({ dom, inspector, model, commands, lifetime }) {
         else if (d.a === 'clear') {
             commands.clearSection(i);
         }
+        else if (d.a === 'shelf-item') {
+            // A shelf on the bay's Shelves (cupboard-shelves.ts), in their largest room.
+            commands.addShelf(i, model.activeCabinet().state.item);
+        }
         else if (d.a === 'divider') {
             commands.addSpaceDivider();
             if (model.activeCabinet().state.divider >= 0) {

@@ -111,9 +111,17 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
      * fronts go through `slab`, which cuts them to the angle; working parts use
      * the core rectangle; shelf contents that would touch the top are left out. */
     function mod(it: EditorItem, cx: number, y: number, sw: number, _supported = true, _capped = false, topSpans = [{x0:0,x1:sw}], bottomSpans = [{x0:0,x1:sw}], support = [{x0:0,x1:sw,rise:y>interiorFloorOf(getRenderDesign())+.05?wardrobeShelfThickness(design,it):0}], ceiling = h - wardrobePanelThickness(design), cut?: FittingCut, sides: readonly {x0:number;x1:number}[] = [], frontSpan = {y0:y,y1:y+it.h}) {
-        if (kitchen) {
+        // One fittings list (D4): a kitchen unit draws the fittings that suit it with their fronts over its carcass; a rail, a
+        // folded shelf or a trouser pull-out in it is drawn as in a wardrobe.
+        if (kitchen && fitting(it.k)?.kitchen) {
             const stock = wardrobePanelThickness(getRenderDesign());
             kitchen.kitchenFitting(it, cx, y, sw, { bottom: interiorFloorOf(getRenderDesign()), top: ceiling }, { left: -getRenderDesign().w / 2 + stock, right: getRenderDesign().w / 2 - stock });
+            return;
+        }
+        // A kitchen fitting in a wardrobe or storage piece (a cargo pull-out in a sideboard, an oven in a tall cupboard) stands
+        // behind the piece's doors: its body, a mechanism's frame or an appliance's casing, in the space it takes.
+        if (!kitchen && fitting(it.k)?.kitchen && !fitting(it.k)!.kitchen!.inWardrobes) {
+            box(Math.max(2, sw - 1), Math.max(2, it.h - 1), Math.max(2, d - 8), cx, y + it.h / 2, -1, hasTrait(it.k, 'appliance') ? mh : mp);
             return;
         }
         const k = it.k, hh = it.h, shelf = wardrobeShelfThickness(design, it), frontStock = innerFrontThickness(design, it), fit = innerFrontFit(design);

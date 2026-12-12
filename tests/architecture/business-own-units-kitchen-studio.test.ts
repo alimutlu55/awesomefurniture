@@ -11,6 +11,7 @@ import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import type { CollectionChoice } from '../../src/domain/catalog/resolve-collection';
 import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
+import { addKinds, fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { isOwnUnitPreset } from '../../src/domain/kitchen/kitchen-unit-types';
 import { kitchenUnit } from '../../src/domain/kitchen/kitchen-units';
@@ -107,10 +108,9 @@ test('kitchen-studio · its schedule row on the technical drawings reads "B45 Ba
 
 test('kitchen-studio · Base 45 takes exactly the fittings a platform base unit takes', () => {
   const { state } = addB45(), base = { ...state, unitType: undefined };
-  const module = furnitureModule(state);
-  for (const def of FITTINGS) assert.equal(module.allows(def.key, state), furnitureModule(base).allows(def.key, base), def.key);
-  assert.deepEqual(module.fittingKinds(state), furnitureModule(base).fittingKinds(base));
-  assert.ok(FITTINGS.some(def => module.allows(def.key, state)), 'a base unit takes some fittings');
+  for (const def of FITTINGS) assert.deepEqual(fittingFit(state, def.key), fittingFit(base, def.key), def.key);
+  assert.deepEqual(addKinds(state), addKinds(base));
+  assert.ok(FITTINGS.some(def => fittingFit(state, def.key).ok), 'a base unit takes some fittings');
 });
 
 test('kitchen-studio · a saved Base 45 reopens, and still opens with its name after the business retires it', () => {

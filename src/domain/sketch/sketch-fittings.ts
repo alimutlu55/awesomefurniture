@@ -1,7 +1,7 @@
 import { fitting, hasTrait, type FittingKind } from '../wardrobe/fittings';
 import type { OffersFitting } from '../wardrobe/fitting-offer';
 import { wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
-import { furnitureModule } from '../furniture/furniture';
+import { suitedKinds } from '../furniture/fitting-fit';
 import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
 import { keptReach, mm, sketchGeometry, type SketchBoard, type SketchCell, type SketchItem, type SketchRect } from './sketch';
 import { FILL_KIND, railKind } from './sketch-rules';
@@ -89,7 +89,7 @@ export function fittingsIn(design: EditorDesign, cell: SketchCell, size: { reado
  * order and wording, each with its icon: what Inside's More opens. Only those the business offers (B23). */
 export function fittingChoices(design: EditorDesign, offersFitting: OffersFitting): { readonly kind: FittingKind; readonly name: string; readonly icon: string }[] {
   const quick = new Set<string>(Object.values(FILL_KIND));
-  return furnitureModule(design).fittingKinds(design).filter(kind => !quick.has(kind) && !hasTrait(kind, 'fixedRail') && offersFitting(kind))
+  return suitedKinds(design).filter(kind => !quick.has(kind) && !hasTrait(kind, 'fixedRail') && offersFitting(kind))
     .map(kind => ({ kind, name: fitting(kind)?.menu?.label ?? fitting(kind)?.name ?? kind, icon: fitting(kind)?.icon ?? '' }));
 }
 

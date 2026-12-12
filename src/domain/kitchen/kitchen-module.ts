@@ -1,5 +1,4 @@
 import { startingChanges, type FurnitureModule } from '../furniture/furniture-module';
-import { fitting, KITCHEN_MENU_KINDS } from '../wardrobe/fittings';
 import { kitchenUnit, KITCHEN_UNITS } from './kitchen-units';
 import { createKitchenDesign, duplicateKitchenDesign, isCoverUnit, reshareKitchenContents } from './kitchen-design';
 import { widestKitchenWidth } from './kitchen-fit';
@@ -13,7 +12,7 @@ export const kitchenPresetCategory = (preset: { readonly key: string; readonly c
   preset.category ?? KITCHEN_MODULE.category;
 
 /** Kitchen cabinets: modular base, wall and tall units that share a worktop and plinth along a run.
- * A unit hangs doors over its open spaces from the one door system a wardrobe has (door-layout.ts doorSpaces): what is
+ * What goes in it is the fitting's fit (furniture/fitting-fit.ts), as in any piece. A unit hangs doors over its open spaces from the one door system a wardrobe has (door-layout.ts doorSpaces): what is
  * inside (shelves, a sink) stays when its door comes off. Fittings that show their own front (drawers, appliances,
  * pull-outs, the flap, open shelves: fittings.ts ownsFront) keep it; no door hangs over them. */
 export const KITCHEN_MODULE: FurnitureModule = {
@@ -24,8 +23,6 @@ export const KITCHEN_MODULE: FurnitureModule = {
     const sizes = narrowSizes(design, kitchenUnit(design.unit).sizes);
     return isCoverUnit(design) ? { ...sizes, w: [5, sizes.w[1]] } : sizes;
   },
-  allows: (kind, design) => (fitting(kind)?.kitchen?.units as readonly string[] | undefined)?.includes(kitchenUnit(design.unit).key) ?? false,
-  fittingKinds: design => KITCHEN_MENU_KINDS.filter(k => KITCHEN_MODULE.allows(k, design)),
   newDesign: () => createKitchenDesign(KITCHEN_UNITS[0].key),
   newDesigns: () => KITCHEN_UNITS.map(unit => createKitchenDesign(unit.key)),
   duplicate: duplicateKitchenDesign,

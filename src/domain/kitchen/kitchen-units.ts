@@ -67,6 +67,8 @@ export const KITCHEN_UNIT_KEYS = KITCHEN_UNITS.map(u => u.key) as readonly Kitch
 /** A platform unit by key. No key is the first unit (a design that names none); a key nothing defines throws, never
  * a silent base unit: a business's own unit type is saved beside `unit` as `unitType` (B73), and the codec refuses an
  * unknown `unit` at load. */
+/** Whether a unit of this kind hangs on a wall: above the floor, and not a sink or hob standing on the worktop. */
+export const unitHangsOnWall = (unit: KitchenUnitDef): boolean => unit.elevation > 0 && (!unit.fixture || unit.fixture === 'shelf');
 export function kitchenUnit(key: string | undefined): KitchenUnitDef {
   if (key === undefined) return KITCHEN_UNITS[0];
   const found = (KITCHEN_UNITS as readonly KitchenUnitDef[]).find(u => u.key === key);

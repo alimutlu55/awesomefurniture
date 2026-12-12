@@ -34,7 +34,7 @@ test("a kitchen unit's door spaces leave out the fronts its fittings show", () =
   assert.deepEqual(doorSpaces(drawers, ws(drawers)), [], 'drawers close the whole unit');
   const empty = createKitchenDesign('base', 'base');
   assert.deepEqual(doorSpaces(empty, ws(empty)), cabinetOpenings(empty, ws(empty)), 'nothing owns a front in an empty unit');
-  const tower = { ...empty, secs: [[{ k: 'cutlery' as const, h: 15, purpose: 'utensils' as const }], ...empty.secs.slice(1)] }, spaces = doorSpaces(tower, ws(tower));
+  const tower = { ...empty, secs: [[{ k: 'drawer' as const, h: 15, purpose: 'utensils' as const }], ...empty.secs.slice(1)] }, spaces = doorSpaces(tower, ws(tower));
   assert.equal(spaces.length, 1, 'one space over the drawer');
   assert.deepEqual(spaces.map(s => s.row), [0]);
   // Each space stands half a reveal off the owned fronts round it, as a seam between two fronts does.

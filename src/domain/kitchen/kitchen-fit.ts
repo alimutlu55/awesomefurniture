@@ -1,4 +1,5 @@
-import { FITTINGS, fitting, givesWay, type FittingDef } from '../wardrobe/fittings';
+import { FITTINGS, fitting, givesWay, suits, type FittingDef } from '../wardrobe/fittings';
+import { kitchenUnit, unitHangsOnWall } from './kitchen-units';
 import { fittingHeightsOf, fittingUsualHeightOf, type FittingSizeDesign } from '../wardrobe/fitting-size-values';
 import type { KitchenUnitKey } from './kitchen-units';
 import type { EditorDesign } from '../wardrobe/editor-design';
@@ -20,7 +21,13 @@ export interface KitchenFitDesign extends FittingSizeDesign {
 }
 const unitOf = (design: KitchenFitDesign): KitchenUnitKey => design.unit ?? 'base';
 const DEFS = FITTINGS as readonly FittingDef[];
-const allowedIn = (unit: KitchenUnitKey) => DEFS.filter(f => (f.kitchen?.units as readonly string[] | undefined)?.includes(unit));
+/** The kitchen fittings a unit of this kind can hold as it is made (fitting-fit.ts's rules over the unit's own depth and
+ * how it stands). */
+const allowedIn = (key: KitchenUnitKey) => {
+  const unit = kitchenUnit(key), hung = unitHangsOnWall(unit);
+  return DEFS.filter(f => suits(f.key, 'kitchen') && f.fits.minDepth <= unit.d + .01
+    && (f.fits.stands !== 'worktop' || unit.worktop) && (f.fits.stands !== 'hung' || hung));
+};
 
 /** The lowest front a unit can hold: a leftover lower than this cannot be closed by another fitting, so the fitting
  * under it grows to close it. */

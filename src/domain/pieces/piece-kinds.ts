@@ -1,7 +1,7 @@
 import { FURNITURE, furnitureKind } from '../furniture/furniture';
 import { basePresetOf, PIECE_PRESETS, piecePreset } from '../furniture/piece-presets';
 import { KITCHEN_PRESETS } from '../kitchen/kitchen-design';
-import { KITCHEN_UNITS, kitchenUnit, type KitchenUnitDef } from '../kitchen/kitchen-units';
+import { KITCHEN_UNITS, kitchenUnit, unitHangsOnWall, type KitchenUnitDef } from '../kitchen/kitchen-units';
 import { FIXTURES, type FixtureKind } from '../studio/fixtures/fixture-kinds';
 import { FURNISHINGS, type FurnishingKind } from '../studio/furnishings/furnishing-kinds';
 import type { CabinetData } from './cabinet-piece';
@@ -9,7 +9,7 @@ import type { Mobility, Needs } from './piece-model';
 
 export function kitchenMobility(unit: KitchenUnitDef): Mobility {
   if (unit.elevation <= 0) return 'floor';
-  return unit.fixture && unit.fixture !== 'shelf' ? 'on-worktop' : 'on-wall';
+  return unitHangsOnWall(unit) ? 'on-wall' : 'on-worktop';
 }
 
 const cabinetNeeds: Needs = { front: 60, sides: 0 };

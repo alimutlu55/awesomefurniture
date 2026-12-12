@@ -2,7 +2,8 @@ import '../helpers/install-platform';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
-import { FITTINGS, FITTING_KINDS, MENU_KINDS, plannerLimits, type FittingDef } from '../../src/domain/wardrobe/fittings';
+import { FITTINGS, FITTING_KINDS, MENU_KINDS, plannerLimits, suits, type FittingDef } from '../../src/domain/wardrobe/fittings';
+import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { GENERAL_PURPOSES, PURPOSES, ALL_PURPOSES } from '../../src/domain/wardrobe/purposes';
 import { ZONE_PRIORITY } from '../../src/domain/wardrobe/zone-style';
 import { MODS, PURPOSE, ADD_ORDER, compatiblePurposes, itemName } from '../../src/domain/wardrobe/catalog.js';
@@ -77,11 +78,15 @@ test('fittings · the catalogue and the planner limits come from the registry', 
 test('fittings · Add item menu: order is unique and every menu kind is suggested', () => {
   const orders = defs.filter(f => f.menu).map(f => f.menu!.order);
   assert.equal(new Set(orders).size, orders.length, 'menu orders are unique');
-  assert.deepEqual([...ADD_ORDER], [...MENU_KINDS]);
+  assert.deepEqual([...ADD_ORDER], MENU_KINDS.filter(k => suits(k, 'wardrobe')));
   const state = createEditorState(platformPort);
   Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0 });
-  const listed = new Set(createAddSuggestions(() => state, createWardrobeGeometry(() => state), PLATFORM_OFFER.offersFitting).addSuggestions().list.map((x: { k: string }) => x.k));
-  for (const k of MENU_KINDS) assert.ok(listed.has(k), `${k}: missing from Add item`);
+  const add = createAddSuggestions(() => state, createWardrobeGeometry(() => state), PLATFORM_OFFER.offersFitting);
+  const listed = new Set(add.addSuggestions().list.map((x: { k: string }) => x.k)), more = new Set(add.moreSuggestions().map((x: { k: string }) => x.k));
+  // What suits a wardrobe first; every other kind that fits it under More (D4); a sink, a hob or a hood fits no wardrobe.
+  for (const k of MENU_KINDS) assert.ok(suits(k, 'wardrobe') ? listed.has(k) && !more.has(k) : more.has(k) === fittingFit(state, k).ok, `${k}: Add item or More`);
+  for (const k of ['sink', 'hob', 'hood']) assert.ok(!more.has(k), `${k}: not in a wardrobe`);
+  assert.deepEqual(fittingFit(state, 'sink'), { ok: false, reason: 'Needs a worktop over it' });
 });
 
 test('fittings · every kind and every purpose it offers has a zone colour, label and icon', () => {
@@ -133,10 +138,10 @@ test('fitting heights · every kind with height settings reads the piece\'s save
     const mn = rules.effectiveMin(kind);
     // Add item on a shelf puts in a shelf board (a divider), not a fitting with a height. A kitchen fitting grows to close
     // its unit (kitchen-fit.ts), within the piece's heights.
-    if (!def.kitchen && addedHeight(pieceFor(kind), kind) !== undefined) {
+    if ((!def.kitchen || def.kitchen.inWardrobes) && addedHeight(pieceFor(kind), kind) !== undefined) {
       const usual = Math.min(Math.max(def.height, mn), hi);
       assert.equal(addedHeight(pieceFor(kind, limits), kind), usual, `${kind}: Add item`);
-    } else if (def.kitchen) {
+    } else if (def.kitchen && !def.kitchen.inWardrobes) {
       const added = addedHeight(pieceFor(kind, limits), kind)!;
       assert.ok(added >= mn - .01 && added <= hi + .01, `${kind}: Add item gives ${added}, outside ${mn}–${hi}`);
     }
@@ -188,8 +193,9 @@ test('fitting heights · the public app offers each entry\'s heights, as before 
     add: 22, drag: [15, 30], field: [15, 30], move: { refused: 14, refusedValid: false, valid: 15, validValid: true },
   });
   const base = { ...createKitchenDesign('base'), sel: 0, item: -1, divider: -1, space: null } as never;
-  assert.deepEqual(editorPaths(base, 'cutlery'), {
-    add: 15, drag: [10, 22], field: [10, 22], move: { refused: 9, refusedValid: false, valid: 10, validValid: true },
+  // A kitchen unit's drawer: from a 10 cm cutlery drawer to a 40 cm pan drawer, a new one a pan drawer (D4, kinds merged).
+  assert.deepEqual(editorPaths(base, 'drawer'), {
+    add: 28, drag: [10, 40], field: [10, 40], move: { refused: 9, refusedValid: false, valid: 10, validValid: true },
   });
   assert.equal(smallestFront(base), 10);
 });

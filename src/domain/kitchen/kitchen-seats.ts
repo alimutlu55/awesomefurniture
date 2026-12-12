@@ -13,7 +13,9 @@ import { hasTrait } from '../wardrobe/fittings';
 
 /** Whether a fitting of `kind` whose space starts at `y0` takes a fixed shelf of its own: it stands on a board and
  * `floor`, the top face of the unit's base, is not under it. */
-export const takesSeat = (kind: string | undefined, y0: number, floor: number): boolean => hasTrait(kind, 'seated') && y0 > floor + .01;
+// A use of an open room (folded clothes, boxes, shoes: the `opening` trait) put in a kitchen unit stands on a board too, as
+// its own bottom board does in a wardrobe (D4).
+export const takesSeat = (kind: string | undefined, y0: number, floor: number): boolean => (hasTrait(kind, 'seated') || hasTrait(kind, 'opening')) && y0 > floor + .01;
 
 /** How much of a fitting's space its own fixed shelf takes: the board's thickness, or nothing. */
 export const seatHeight = (kind: string | undefined, y0: number, floor: number, thickness: number): number => takesSeat(kind, y0, floor) ? thickness : 0;

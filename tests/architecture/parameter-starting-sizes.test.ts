@@ -165,14 +165,14 @@ test('starting sizes · a kitchen unit is no wider than what it holds is made in
 
 test('starting sizes · a new height re-shares a kitchen unit\'s contents in the proportions they have', () => {
   const drawers = createKitchenDesign('base', 'drawers');
-  assert.deepEqual(contents(drawers), ['pan 27.9', 'pan 27.9', 'cutlery 18.6']);
+  assert.deepEqual(contents(drawers), ['drawer 27.9', 'drawer 27.9', 'drawer 18.6']);
   const taller = startAt(drawers, { h: 90 });
   assert.ok(taller);
   assert.equal(taller.h, 90);
   // Inside 78.4 (90 less the 8 cm plinth and two 1.8 cm boards), shared 3 : 3 : 2.
-  assert.deepEqual(contents(taller), ['pan 29.4', 'pan 29.4', 'cutlery 19.6']);
+  assert.deepEqual(contents(taller), ['drawer 29.4', 'drawer 29.4', 'drawer 19.6']);
   // An oven keeps its 60 cm: the piece's own fitting heights clamp the share.
-  assert.deepEqual(contents(startAt(createKitchenDesign('base', 'oven-under'), { h: 90 })!), ['cutlery 15.17', 'oven 60']);
+  assert.deepEqual(contents(startAt(createKitchenDesign('base', 'oven-under'), { h: 90 })!), ['drawer 15.17', 'oven 60']);
   assert.deepEqual(contents(startAt(createKitchenDesign('base', 'dishwasher'), { h: 90 })!), ['dishwasher 78.4']);
   // A plain unit's Shelves fill the new inside; the depth is only the depth.
   const base = startAt(createKitchenDesign('base', 'base'), { h: 90, d: 60 });
@@ -253,7 +253,7 @@ test('starting sizes · a starting height is stamped before the limits, which ho
   const drawers = newUnit('drawers', catalog);
   assert.deepEqual(drawers.skipped, []);
   assert.equal(drawers.design.h, 90);
-  assert.deepEqual(contents(drawers.design), ['pan 29.4', 'pan 29.4', 'cutlery 19.6']);
+  assert.deepEqual(contents(drawers.design), ['drawer 29.4', 'drawer 29.4', 'drawer 19.6']);
   assert.deepEqual(drawers.design.construction?.sizeLimitsMm, { kind: 'baseUnit', h: { min: 900 } });
 });
 
@@ -303,8 +303,8 @@ test('starting sizes · the public app makes every preset as before', () => {
     return [key, `${size(design).join(' × ')}: ${contents(design).join(', ')}`];
   }));
   assert.deepEqual(table, {
-    drawers: '60 × 86 × 58: pan 27.9, pan 27.9, cutlery 18.6',
-    'oven-under': '60 × 86 × 58: cutlery 14.4, oven 60',
+    drawers: '60 × 86 × 58: drawer 27.9, drawer 27.9, drawer 18.6',
+    'oven-under': '60 × 86 × 58: drawer 14.4, oven 60',
     lift: '80 × 40 × 35: flap 36.4',
     corner: '100 × 86 × 58: corner 74.4',
     'cargo-tall': '40 × 215 × 58: cargo 160, cupboard 43.4',
@@ -325,11 +325,11 @@ test('starting sizes · a height the contents do not fit in is refused, and the 
   assert.deepEqual(drawers.skipped, []);
   assert.equal(drawers.design.h, 70);
   // Inside 58.4 (70 less the 8 cm plinth and two 1.8 cm boards), shared 3 : 3 : 2.
-  assert.deepEqual(contents(drawers.design), ['pan 21.9', 'pan 21.9', 'cutlery 14.6']);
+  assert.deepEqual(contents(drawers.design), ['drawer 21.9', 'drawer 21.9', 'drawer 14.6']);
   // An oven is at least 58 cm: cutlery and oven no longer fit a 58.4 cm inside.
   const oven = newUnit('oven-under', low);
   assert.deepEqual(oven.skipped, [{ key: 'baseUnitDefaultHeight', value: 700, reason: 'does-not-fit' }]);
-  assert.deepEqual([oven.design.h, ...contents(oven.design)], [86, 'cutlery 14.4', 'oven 60']);
+  assert.deepEqual([oven.design.h, ...contents(oven.design)], [86, 'drawer 14.4', 'oven 60']);
   assert.equal(presetStartingSize(kitchenPreset('oven-under')!, low.parameters).h, 86);
   for (const key of ['oven-under', 'dishwasher', 'fridge-under'] as const) {
     const preset = kitchenPreset(key)!;

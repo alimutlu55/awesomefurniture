@@ -1,5 +1,5 @@
 import { defineParameter, nameInSentence, type ParameterAssignContext, type ParameterDesign, type ParameterRange } from '../construction/parameter-registry';
-import { fitting, fittingHeightPlatformMm, fitsProduct, HEIGHT_SET_KINDS, type FittingDef, type HeightSetKind } from '../wardrobe/fittings';
+import { fitting, fittingHeightPlatformMm, suits, HEIGHT_SET_KINDS, type FittingDef, type HeightSetKind } from '../wardrobe/fittings';
 import { fittingHeightFallbackMm, savedFittingHeightMm, type HeightSide } from '../wardrobe/fitting-size-values';
 import { isCabinetPiece, isKitchenCarcass } from './board-values';
 import { constructionOf, type Construction } from './make-construction';
@@ -19,7 +19,7 @@ const other = (side: HeightSide): HeightSide => side === 'min' ? 'max' : 'min';
 
 /** The piece's value on one side in mm: saved, else the entry's. */
 const heightMm = (design: ParameterDesign, kind: HeightSetKind, side: HeightSide) =>
-  savedFittingHeightMm(design, kind, side) ?? fittingHeightFallbackMm(kind, side);
+  savedFittingHeightMm(design, kind, side) ?? fittingHeightFallbackMm(kind, side, design);
 /** The lowest height may not rise above the piece's highest, nor the highest fall below its lowest. */
 const pairRange = (kind: HeightSetKind, side: HeightSide) => (design: ParameterDesign, platform: ParameterRange): ParameterRange =>
   side === 'min' ? { min: platform.min, max: Math.min(platform.max, heightMm(design, kind, 'max')) }
@@ -36,8 +36,10 @@ type HeightSetDef<Kind extends HeightSetKind> = FittingDef & { readonly key: Kin
 function heightParameter<const Kind extends HeightSetKind, const Side extends HeightSide>(def: HeightSetDef<Kind>, side: Side) {
   const kind = def.key;
   const platform = fittingHeightPlatformMm(def);
-  // A kind that goes in wardrobes keeps its heights there, its home, even where it also goes in kitchen units (B80).
-  const appliesTo = fitsProduct(kind, 'wardrobe') ? isCabinetPiece : isKitchenCarcass;
+  // Its heights are set where it suits (D4): a drawer or a shelf in wardrobes and kitchen units alike, each kind of furniture
+  // with its own default; a kind at home in one (a rail, a cargo pull-out) there, its entry's elsewhere.
+  const appliesTo = suits(kind, 'wardrobe') && suits(kind, 'kitchen') ? (design: ParameterDesign) => isCabinetPiece(design) || isKitchenCarcass(design)
+    : suits(kind, 'wardrobe') ? isCabinetPiece : isKitchenCarcass;
   const range = pairRange(kind, side);
   const key = `${kind}${SIDE_KEY[side]}` as `${Kind}${typeof SIDE_KEY[Side]}`;
   const assign = (design: ParameterDesign, mm: number, context?: ParameterAssignContext): ParameterDesign | null => {
@@ -66,7 +68,7 @@ function heightParameter<const Kind extends HeightSetKind, const Side extends He
     ...(side === 'min' ? { atMost: `${kind}${SIDE_KEY.max}` } : {}),
     ...(def.formerKeys?.length ? { formerKeys: def.formerKeys.map(former => `${former}${SIDE_KEY[side]}`) } : {}),
     saved: design => appliesTo(design) ? savedFittingHeightMm(design, kind, side) : undefined,
-    fallback: () => fittingHeightFallbackMm(kind, side),
+    fallback: design => fittingHeightFallbackMm(kind, side, design),
     range, assign, appliesTo,
   });
 }

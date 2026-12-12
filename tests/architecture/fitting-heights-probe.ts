@@ -1,8 +1,8 @@
+import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { createItemCommands } from '../../src/application/commands/item-commands';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { fitting, type FittingDef, type HeightSetKind } from '../../src/domain/wardrobe/fittings';
@@ -27,9 +27,9 @@ export function pieceFor(kind: HeightSetKind, heights?: Heights): EditorState {
   const def = fitting(kind) as FittingDef;
   const construction = heights ? { fittingHeightsMm: { [kind]: heights } } : undefined;
   let design: EditorDesign;
-  if (def.kitchen) {
-    const units = def.kitchen.units as readonly KitchenUnitKey[];
-    const unit = units.includes('tall') ? 'tall' : units[0]!;
+  if (def.kitchen && !def.kitchen.inWardrobes) {
+    // A kitchen kind in the unit it fits (fitting-fit.ts), a tall one first.
+    const unit = (['tall', 'base', 'upper'] as const).find(u => fittingFit(createKitchenDesign(u), kind).ok) ?? 'tall';
     const base = createKitchenDesign(unit);
     const w = Math.max(Math.min(base.w, def.fits.maxWidth ?? Infinity), def.fits.minWidth + 4);
     design = { ...base, w, secs: base.secs.map(() => []) };

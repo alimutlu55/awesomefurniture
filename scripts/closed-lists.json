@@ -165,8 +165,8 @@
     }
   },
   "src/domain/wardrobe/fittings.ts": {
-    "fitsProduct": {
-      "platform": "A furniture kind is a module (code). A business narrows the kinds through furniture-kinds (B24) but cannot add one, and saved ids keep every known kind."
+    "suits": {
+      "platform": "A furniture kind is a module (code): what suits a wardrobe or a kitchen unit only orders Add item (D4). A business narrows the kinds through furniture-kinds (B24) but cannot add one."
     },
     "menuOrder": {
       "platform": "A furniture kind is a module (code). A business narrows the kinds through furniture-kinds (B24) but cannot add one, and saved ids keep every known kind."
@@ -179,42 +179,6 @@
     },
     "purposes@3": {
       "platform": "Storage purposes declared by a fitting; these labels also occur as fitting IDs."
-    },
-    "units": {
-      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
-    },
-    "units@2": {
-      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
-    },
-    "units@3": {
-      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
-    },
-    "units@4": {
-      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
-    },
-    "units@5": {
-      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
-    },
-    "units@6": {
-      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
-    },
-    "units@7": {
-      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
-    },
-    "units@8": {
-      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
-    },
-    "units@9": {
-      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
-    },
-    "units@10": {
-      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
-    },
-    "units@11": {
-      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
-    },
-    "units@12": {
-      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
     },
     "whole": {
       "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."

@@ -1,6 +1,5 @@
 import type { EditorDesign } from '../wardrobe/editor-design';
 import type { FurnitureCategoryId } from './furniture-taxonomy';
-import type { FittingKind } from '../wardrobe/fittings';
 import type { SizeLimitDesign } from './size-limit-values';
 
 export type FurnitureKind = 'wardrobe' | 'kitchen';
@@ -69,10 +68,6 @@ export interface FurnitureModule {
   /** Outer width, height and depth limits in centimetres: today's range narrowed by the piece's saved size limits
    * (furniture/size-limit-values.ts). */
   sizes(design: FurnitureDesign): { readonly w: SizeRange; readonly h: SizeRange; readonly d: SizeRange };
-  /** Whether a fitting kind can go inside it. */
-  allows(kind: string, design: FurnitureDesign): boolean;
-  /** The kinds Add item offers, in menu order. */
-  fittingKinds(design: FurnitureDesign): readonly FittingKind[];
   /** A new piece of this kind, as today's creator makes it. The collections read their platform defaults from it (domain/catalog). */
   newDesign(): EditorDesign;
   /** Every piece a new one of this kind can start as (a wardrobe; each kitchen unit). A business default for this kind is

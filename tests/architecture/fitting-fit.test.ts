@@ -1,0 +1,96 @@
+// One fittings list (C4, D4): whether a fitting goes in a piece is its fit (furniture/fitting-fit.ts), read from its `fits`,
+// on every kind of piece; what the piece is called only orders Add item. Every entry is walked through every kind of piece;
+// each that fits is built there and proved buildable by verifyPiece in every joint system.
+import '../helpers/install-platform';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { FITTINGS, suits, type FittingDef } from '../../src/domain/wardrobe/fittings';
+import { addKinds, fittingFit, fitsPiece } from '../../src/domain/furniture/fitting-fit';
+import { createKitchenDesign, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
+import { createPresetDesign, createInitialDesign } from '../../src/domain/wardrobe/default-design';
+import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
+import { fittingHeightsOf, fittingUsualHeightOf } from '../../src/domain/wardrobe/fitting-size-values';
+import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
+import { makePiece } from '../../src/domain/make/make-parts';
+import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
+import { verifyPiece } from '../../src/domain/make/make-verify';
+import { createDesignCommands } from '../../src/application/commands/design-commands';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import type { EditorState } from '../../src/application/projects/editor-scene';
+import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
+import { alone } from './rule-fixtures';
+
+const platform = catalogPort(platformCatalog());
+const defs = (FITTINGS as readonly FittingDef[]).filter(f => f.menu);
+const state = (d: EditorDesign) => ({ ...d, sel: 0, item: -1, divider: -1, space: null, open: false }) as EditorState;
+/** Every kind of piece: a wardrobe, each storage preset, each kitchen unit with an inside. */
+function pieces(): [string, EditorDesign][] {
+  const wardrobe = { ...createInitialDesign(), w: 100, n: 1, wt: [1, 1, 1, 1, 1, 1] } as EditorDesign;
+  const storage = PIECE_PRESETS.filter(p => p.category !== 'dressings').map(p => [p.id, createPresetDesign(p.id)!] as [string, EditorDesign]);
+  const kitchen = (['base', 'upper', 'tall'] as KitchenUnitKey[]).map(u => [`kitchen ${u}`, createKitchenDesign(u)] as [string, EditorDesign]);
+  // A sideboard of four 43 cm bays: a cargo pull-out fits one (D4).
+  const sideboard = createPresetDesign('sideboard')!, four = ['sideboard of four bays', { ...sideboard, n: 4 }] as [string, EditorDesign];
+  // A 60 cm wardrobe: an oven, a fridge or a washer is made for its bay.
+  return [['wardrobe', wardrobe], ['narrow wardrobe', { ...wardrobe, w: 60 }], ...storage, four, ...kitchen];
+}
+/** The piece holding one fitting of `kind` alone in its first bay, as tall as its usual height in the room there is, as
+ * wide as the bay; a kitchen unit's fitting fills it as Add item fills it (the rest of the unit closed by Shelves). */
+function holding(design: EditorDesign, kind: string): EditorDesign | null {
+  const s = state({ ...design, secs: design.secs.map(() => []) as EditorDesign['secs'], dividers: [] });
+  const inside = s.unit ? kitchenInside(s.h, s.unit as KitchenUnitKey) : createWardrobeGeometry(() => s).ih(0) as number;
+  const { min } = fittingHeightsOf(s, kind);
+  if (min > inside + .01) return null;
+  if (s.unit) {
+    createDesignCommands(() => s, { report: () => {} }, { fittings: undefined, items: platform, limits: platform.limits }).addMod(kind as never);
+    return s.secs[0]!.some(it => it.k === kind) ? s : null;
+  }
+  s.secs[0] = [{ k: kind as never, h: Math.min(fittingUsualHeightOf(s, kind), inside), purpose: (FITTINGS as readonly FittingDef[]).find(f => f.key === kind)!.purpose }];
+  return s;
+}
+
+test('every fitting is walked through its fit on every kind of piece; a sink or hob needs a worktop, a hood a hung unit', () => {
+  for (const [name, design] of pieces()) for (const def of defs) {
+    const fit = fittingFit(design, def.key);
+    if (def.fits.stands === 'worktop') assert.equal(fit.ok, name === 'kitchen base', `${def.key} in ${name}`);
+    if (def.fits.stands === 'hung') assert.equal(fit.ok, name === 'kitchen upper', `${def.key} in ${name}`);
+    if (fit.ok === false) assert.match(fit.reason, /^(Needs|Made up to)/, `${def.key} in ${name}: says why`);
+    else assert.ok(design.d >= def.fits.minDepth, `${def.key} in ${name}: deep enough`);
+  }
+  const wardrobe = pieces()[0]![1];
+  assert.deepEqual(fittingFit(wardrobe, 'sink'), { ok: false, reason: 'Needs a worktop over it' }, 'a sink in a wardrobe');
+});
+
+test('fittings by fit: a sideboard takes a cargo pull-out, a tall kitchen unit a rail and a basket, a chest any drawer', () => {
+  const sideboard = createPresetDesign('sideboard')!, chest = createPresetDesign('chest')!, tall = createKitchenDesign('tall');
+  assert.ok(fittingFit({ ...sideboard, n: 4 }, 'cargo').ok, 'a sideboard bay 45 cm wide and 45 cm deep');
+  assert.deepEqual(fittingFit({ ...sideboard, n: 4, d: 35 }, 'cargo'), { ok: false, reason: 'Needs 40 cm of depth' });
+  for (const k of ['short', 'long', 'basket'] as const) assert.ok(fittingFit(tall, k).ok && addKinds(tall).some(a => a.kind === k), `a tall unit takes a ${k}`);
+  for (const k of defs.filter(f => f.traits.includes('drawerBox')).map(f => f.key)) assert.ok(fitsPiece(chest, k), `a chest takes a ${k}`);
+  // Add item: what suits the piece first, the rest under More.
+  const kinds = addKinds({ ...sideboard, n: 4 });
+  assert.ok(kinds.findIndex(a => a.more) > 0 && kinds.filter(a => !a.more).every(a => !suits(a.kind, 'kitchen') || suits(a.kind, 'wardrobe')));
+  assert.ok(kinds.some(a => a.kind === 'cargo' && a.more), 'a cargo under More in a sideboard of four 43 cm bays');
+});
+
+test('every fitting that fits a kind of piece is built there, and verifyPiece is clean in every joint system', () => {
+  const bad: string[] = [];
+  let built = 0;
+  const seen = new Set<string>();
+  for (const [name, design] of pieces()) for (const def of defs) {
+    if (!fitsPiece(design, def.key)) continue;
+    const piece = holding(design, def.key);
+    if (!piece) continue;
+    built++;
+    seen.add(`${def.key} in ${name}`);
+    for (const joints of JOINT_SYSTEMS) {
+      const mp = makePiece(alone({ ...piece, construction: { back: 'nailed', ...piece.construction, joints } }), 1)!;
+      for (const d of verifyPiece(mp)) bad.push(`${def.key} in ${name}, ${joints}: ${d.kind}: ${d.what}`);
+    }
+  }
+  assert.ok(built > 100, `built ${built}`);
+  for (const one of ['cargo in sideboard of four bays', 'short in kitchen tall', 'basket in kitchen tall', 'drawer in chest', 'oven in narrow wardrobe', 'fridge in narrow wardrobe'])
+    assert.ok(seen.has(one), `built ${one}`);
+  assert.deepEqual([...new Set(bad)], []);
+});

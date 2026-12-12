@@ -1,5 +1,5 @@
 import { SHELF_POSSESSIONS } from './possessions';
-import { FITTINGS, MENU_KINDS, fitting } from './fittings';
+import { FITTINGS, MENU_KINDS, fitting, suits } from './fittings';
 import { PURPOSES } from './purposes';
 /** Catalogue tables kept for existing callers. They are derived from the registries; edit
  * fittings.ts, purposes.ts or possessions.ts, never these. */
@@ -13,4 +13,5 @@ export const compatiblePurposes = k => { const f = fitting(k); return f ? [...f.
 export const itemName = it => { const f = fitting(it.k); return it.front ? (f?.frontName ?? 'Front-facing short hang') : (f?.itemName ?? f?.name ?? it.k); };
 export const FIN = { Oak: ['#b99a75', 1], White: ['#eeeeea', .9], Walnut: ['#6b4a33', 1.3], Graphite: ['#3a3d42', 1.1], Sage: ['#8fa68c', 1] };
 export const r1 = x => Math.round(x * 10) / 10;
-export const ADD_ORDER = MENU_KINDS;
+/** A wardrobe's Add item kinds, in menu order: what suits it (fittings.ts suits). */
+export const ADD_ORDER = MENU_KINDS.filter(k => suits(k, 'wardrobe'));

@@ -80,12 +80,12 @@ test('a new piece that starts outside the listed values needs a default among th
 });
 
 test('a pair that may not exceed its partner reads a list by its first and last value', () => {
-  const low = { values: [200, 250], defaults: { wardrobe: 200 } }, high = { values: [180, 190], defaults: { wardrobe: 190 } };
+  const low = { values: [200, 250], defaults: { wardrobe: 200, kitchen: 200 } }, high = { values: [180, 190], defaults: { wardrobe: 190, kitchen: 190 } };
   assert.deepEqual(pathsOf({ drawerMinHeight: low, drawerMaxHeight: high }),
-    ['parameters.drawerMinHeight.defaults.wardrobe', 'parameters.drawerMinHeight.values[0]']);
-  assert.deepEqual(pathsOf({ drawerMinHeight: low, drawerMaxHeight: { values: [190, 300], defaults: { wardrobe: 300 } } }), []);
-  assert.deepEqual(pathsOf({ drawerMinHeight: { min: 200, max: 250, defaults: { wardrobe: 200 } }, drawerMaxHeight: high }),
-    ['parameters.drawerMinHeight.defaults.wardrobe', 'parameters.drawerMinHeight.min']);
+    ['parameters.drawerMinHeight.defaults.wardrobe', 'parameters.drawerMinHeight.defaults.kitchen', 'parameters.drawerMinHeight.values[0]']);
+  assert.deepEqual(pathsOf({ drawerMinHeight: low, drawerMaxHeight: { values: [190, 300], defaults: { wardrobe: 300, kitchen: 300 } } }), []);
+  assert.deepEqual(pathsOf({ drawerMinHeight: { min: 200, max: 250, defaults: { wardrobe: 200, kitchen: 200 } }, drawerMaxHeight: high }),
+    ['parameters.drawerMinHeight.defaults.wardrobe', 'parameters.drawerMinHeight.defaults.kitchen', 'parameters.drawerMinHeight.min']);
 });
 
 test('a listed board stock must be one an offered material comes in for its zone (D4)', () => {

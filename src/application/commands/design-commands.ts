@@ -17,6 +17,7 @@ import { isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { MODS } from '../../domain/wardrobe/catalog.js';
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { furnitureModule } from '../../domain/furniture/furniture';
+import { fittingFit } from '../../domain/furniture/fitting-fit';
 import type { ItemKind } from '../../domain/wardrobe/wardrobe';
 import type { FittingKind } from '../../domain/wardrobe/fittings';
 import { fittingOffered } from '../../domain/wardrobe/fitting-offer';
@@ -56,10 +57,13 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
     const shelves = createShelfCommands({ getDesign, run, report: message => effects.report(message) });
     /** Add item › Shelf: a shelf on the bay's Shelves fitting where it has one (a kitchen cupboard's), else a loose board
      * in its open space. */
-    const addShelfBoard: typeof dividers.addShelfBoard = () => {
+    const addShelfBoard = (): boolean => {
         const d = getDesign();
-        if (shelves.takesShelf(d.sel, d.item)) { shelves.addShelf(d.sel, d.item); return; }
+        if (shelves.takesShelf(d.sel, d.item)) { shelves.addShelf(d.sel, d.item); return true; }
+        // Where fittings show their fronts (a kitchen unit), a shelf with no Shelves under it is an open shelf of its own.
+        if (furnitureModule(d).fittingFronts === 'overlay') return false;
         dividers.addShelfBoard();
+        return true;
     };
     const sizing = createSizingCommands({ getDesign, effects, rules });
     const sliding = createSlidingCommands({ getDesign, run, effects, items: offered });
@@ -87,12 +91,12 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
         layouts.autofill(i, bayHeight(i));
         sizing.fitToShape();
     };
-    /** A fitting goes only in the furniture it belongs to (no rail in a kitchen cabinet, no sink in a wardrobe), and only
-     * when the business offers it; a fitting keeps its own kind (`current`), offered or not, so a saved design edits. */
+    /** A fitting goes in only where it fits (fitting-fit.ts, D4: a sink needs a worktop over it, an oven its depth), and
+     * only when the business offers it; a fitting keeps its own kind (`current`), offered or not, so a saved design edits. */
     const refused = (k: ItemKind, current?: string) => {
-        const module = furnitureModule(getDesign());
-        if (!module.allows(k, getDesign())) {
-            effects.report(MODS[k].n + ' does not go in a ' + (getDesign().unit ? getDesign().unit + ' ' : '') + module.noun);
+        const fit = k === current ? { ok: true as const } : fittingFit(getDesign(), k, getDesign().sel);
+        if (fit.ok === false) {
+            effects.report(MODS[k].n + ': ' + fit.reason);
             return true;
         }
         return notOffered(k, current);

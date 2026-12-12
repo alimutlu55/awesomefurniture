@@ -143,7 +143,7 @@
         "egger-u115-st9 | Carat Beige | platform",
         "egger-u125-st9 | Sand Yellow | platform",
         "egger-u211-st9 | Almond Beige | platform",
-        "egger-u216-st9 | Camè Beige | platform",
+        "egger-u216-st9 | Cam\u00e8 Beige | platform",
         "egger-u222-st9 | Crema Beige | platform",
         "egger-u232-st9 | Apricot Nude | platform",
         "egger-u323-st9 | Chilli Red | platform",
@@ -214,8 +214,8 @@
         "kronospan-0522-bs | Beige | platform",
         "kronospan-k564-bs | Almond | platform",
         "kronospan-k5982-bs | Mussel | platform",
-        "kronospan-k7031-bs | Crème | platform",
-        "kronospan-k7166-bs | Latté | platform",
+        "kronospan-k7031-bs | Cr\u00e8me | platform",
+        "kronospan-k7166-bs | Latt\u00e9 | platform",
         "agc-glass-planibel-grey-float | Smoked Grey Glass | platform",
         "agc-glass-imagin-flutes-reeded | Fluted Clear Glass | platform",
         "agc-glass-mirox-silver-mnge | Silver Mirror | platform",
@@ -344,7 +344,7 @@
         "egger-u115-st9-backing-6 | Carat Beige | platform",
         "egger-u125-st9-backing-6 | Sand Yellow | platform",
         "egger-u211-st9-backing-6 | Almond Beige | platform",
-        "egger-u216-st9-backing-6 | Camè Beige | platform",
+        "egger-u216-st9-backing-6 | Cam\u00e8 Beige | platform",
         "egger-u222-st9-backing-6 | Crema Beige | platform",
         "egger-u232-st9-backing-6 | Apricot Nude | platform",
         "egger-u323-st9-backing-6 | Chilli Red | platform",
@@ -415,8 +415,8 @@
         "kronospan-0522-bs-backing-6 | Beige | platform",
         "kronospan-k564-bs-backing-6 | Almond | platform",
         "kronospan-k5982-bs-backing-6 | Mussel | platform",
-        "kronospan-k7031-bs-backing-6 | Crème | platform",
-        "kronospan-k7166-bs-backing-6 | Latté | platform",
+        "kronospan-k7031-bs-backing-6 | Cr\u00e8me | platform",
+        "kronospan-k7166-bs-backing-6 | Latt\u00e9 | platform",
         "egger-f812-st9-backsplash-12 | White Levanto Marble | platform",
         "egger-f206-st9-backsplash-12 | Black Pietra Grigia | platform",
         "egger-f244-st76-backsplash-12 | Anthracite Candela Marble | platform",
@@ -476,7 +476,7 @@
         "matte_black | Matte black | platform",
         "brushed_brass | Brushed brass | platform",
         "anodized_champagne | Anodized champagne | platform",
-        "handleless_tip_on | Handleless · push-to-open | platform",
+        "handleless_tip_on | Handleless \u00b7 push-to-open | platform",
         "b:joinery:smoked-bronze | Smoked bronze | own"
       ],
       "offered": [
@@ -588,15 +588,15 @@
     },
     "hinges": {
       "known": [
-        "standard | Concealed hinge, 110° | platform",
-        "wide | Concealed hinge, 155° | platform",
-        "widest | Concealed hinge, 170° | platform",
-        "zero | Zero-protrusion hinge, 155° | platform",
-        "thick | Thick-door hinge, 95° | platform",
+        "standard | Concealed hinge, 110\u00b0 | platform",
+        "wide | Concealed hinge, 155\u00b0 | platform",
+        "widest | Concealed hinge, 170\u00b0 | platform",
+        "zero | Zero-protrusion hinge, 155\u00b0 | platform",
+        "thick | Thick-door hinge, 95\u00b0 | platform",
         "glass | Glass/mirror door hinge | platform",
-        "corner | Blind-corner hinge, 95° | platform",
-        "b:joinery:blum-110 | Atelier 110° | own",
-        "b:joinery:thick-23 | Atelier thick door 95° | own"
+        "corner | Blind-corner hinge, 95\u00b0 | platform",
+        "b:joinery:blum-110 | Atelier 110\u00b0 | own",
+        "b:joinery:thick-23 | Atelier thick door 95\u00b0 | own"
       ],
       "offered": [
         "standard",
@@ -666,11 +666,8 @@
         "seasonal | Upper boxes | platform",
         "basket | Pull-out basket | platform",
         "lift | Pull-down rail | platform",
-        "cutlery | Cutlery drawer | platform",
-        "pan | Pan drawer | platform",
         "cupboard | Shelves | platform",
         "flap | Lift-up flap | platform",
-        "niche | Open shelf | platform",
         "sink | Sink and tap | platform",
         "hob | Hob | platform",
         "oven | Built-in oven | platform",
@@ -698,11 +695,8 @@
         "seasonal",
         "basket",
         "lift",
-        "cutlery",
-        "pan",
         "cupboard",
         "flap",
-        "niche",
         "sink",
         "hob",
         "oven",
@@ -855,7 +849,7 @@
         "wardrobe | Armoires | platform",
         "chests | Commodes | platform",
         "sideboards | Buffets et meubles TV | platform",
-        "shoe-cabinets | Meubles à chaussures | platform",
+        "shoe-cabinets | Meubles \u00e0 chaussures | platform",
         "kitchen | Cuisines | platform",
         "laundry | Buanderie | platform",
         "dressings | Dressings | platform"
@@ -878,7 +872,7 @@
       "known": [
         "bedroom | Chambre | platform",
         "living | Salon | platform",
-        "hallway | Entrée | platform",
+        "hallway | Entr\u00e9e | platform",
         "kitchen | Cuisine | platform",
         "laundry | Buanderie | platform",
         "dressing | Dressing | platform"
@@ -920,14 +914,14 @@
     },
     "sketch-templates": {
       "known": [
-        "wardrobe-2 | Two-door wardrobe · 100 cm | platform",
-        "wardrobe-2-mirror | Mirrored two-door · 100 cm | platform",
-        "wardrobe-3 | Three-door wardrobe · 150 cm | platform",
-        "wardrobe-4 | Four-door wardrobe · 200 cm | platform",
-        "rail-shelf | Hanging under a top shelf · 80 cm | platform",
-        "rail-drawers | Hanging over drawers · 80 cm | platform",
-        "two-rails | Double hanging · 100 cm | platform",
-        "shelves | Shelf tower · 60 cm | platform",
+        "wardrobe-2 | Two-door wardrobe \u00b7 100 cm | platform",
+        "wardrobe-2-mirror | Mirrored two-door \u00b7 100 cm | platform",
+        "wardrobe-3 | Three-door wardrobe \u00b7 150 cm | platform",
+        "wardrobe-4 | Four-door wardrobe \u00b7 200 cm | platform",
+        "rail-shelf | Hanging under a top shelf \u00b7 80 cm | platform",
+        "rail-drawers | Hanging over drawers \u00b7 80 cm | platform",
+        "two-rails | Double hanging \u00b7 100 cm | platform",
+        "shelves | Shelf tower \u00b7 60 cm | platform",
         "chest | Chest of drawers | platform",
         "sideboard | Sideboard | platform",
         "tv-unit | TV unit | platform",
@@ -1597,23 +1591,25 @@
     "drawerMinHeight": {
       "limit": {
         "kind": "range",
-        "min": 150,
-        "max": 300,
+        "min": 100,
+        "max": 400,
         "step": 5
       },
       "starts": {
-        "wardrobe": 180
+        "wardrobe": 180,
+        "kitchen": 120
       }
     },
     "drawerMaxHeight": {
       "limit": {
         "kind": "range",
-        "min": 150,
-        "max": 300,
+        "min": 100,
+        "max": 400,
         "step": 5
       },
       "starts": {
-        "wardrobe": 250
+        "wardrobe": 250,
+        "kitchen": 400
       }
     },
     "sdrawerMinHeight": {
@@ -1646,7 +1642,8 @@
         "step": 5
       },
       "starts": {
-        "wardrobe": 150
+        "wardrobe": 150,
+        "kitchen": 150
       }
     },
     "shelfMaxHeight": {
@@ -1657,7 +1654,8 @@
         "step": 5
       },
       "starts": {
-        "wardrobe": 650
+        "wardrobe": 650,
+        "kitchen": 600
       }
     },
     "shortMinHeight": {
@@ -1800,7 +1798,8 @@
         "step": 5
       },
       "starts": {
-        "wardrobe": 250
+        "wardrobe": 250,
+        "kitchen": 250
       }
     },
     "basketMaxHeight": {
@@ -1811,7 +1810,8 @@
         "step": 5
       },
       "starts": {
-        "wardrobe": 450
+        "wardrobe": 450,
+        "kitchen": 450
       }
     },
     "liftMinHeight": {
@@ -1834,50 +1834,6 @@
       },
       "starts": {
         "wardrobe": 1200
-      }
-    },
-    "cutleryMinHeight": {
-      "limit": {
-        "kind": "range",
-        "min": 100,
-        "max": 220,
-        "step": 5
-      },
-      "starts": {
-        "kitchen": 120
-      }
-    },
-    "cutleryMaxHeight": {
-      "limit": {
-        "kind": "range",
-        "min": 100,
-        "max": 220,
-        "step": 5
-      },
-      "starts": {
-        "kitchen": 180
-      }
-    },
-    "panMinHeight": {
-      "limit": {
-        "kind": "range",
-        "min": 180,
-        "max": 400,
-        "step": 5
-      },
-      "starts": {
-        "kitchen": 180
-      }
-    },
-    "panMaxHeight": {
-      "limit": {
-        "kind": "range",
-        "min": 180,
-        "max": 400,
-        "step": 5
-      },
-      "starts": {
-        "kitchen": 400
       }
     },
     "cupboardMinHeight": {
@@ -1917,28 +1873,6 @@
       "limit": {
         "kind": "range",
         "min": 250,
-        "max": 600,
-        "step": 5
-      },
-      "starts": {
-        "kitchen": 600
-      }
-    },
-    "nicheMinHeight": {
-      "limit": {
-        "kind": "range",
-        "min": 150,
-        "max": 600,
-        "step": 5
-      },
-      "starts": {
-        "kitchen": 150
-      }
-    },
-    "nicheMaxHeight": {
-      "limit": {
-        "kind": "range",
-        "min": 150,
         "max": 600,
         "step": 5
       },
@@ -4052,8 +3986,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
@@ -4119,8 +4052,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.frontThickness": 2.2,
       "design.fronts.reveal": 2,
@@ -4185,8 +4117,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
@@ -4646,8 +4577,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
@@ -4668,13 +4598,13 @@
       "design.wt[3]": 100,
       "design.wt[4]": 100,
       "design.wt[5]": 100,
-      "design.secs[0][0].k": "pan",
+      "design.secs[0][0].k": "drawer",
       "design.secs[0][0].h": 28.65,
       "design.secs[0][0].purpose": "cookware",
-      "design.secs[0][1].k": "pan",
+      "design.secs[0][1].k": "drawer",
       "design.secs[0][1].h": 28.65,
       "design.secs[0][1].purpose": "cookware",
-      "design.secs[0][2].k": "cutlery",
+      "design.secs[0][2].k": "drawer",
       "design.secs[0][2].h": 19.1,
       "design.secs[0][2].purpose": "utensils",
       "design.secs[1]": [],
@@ -4721,17 +4651,14 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
       "design.fronts.reveal": 2,
       "skipped[0].key": "carcassThickness",
       "skipped[0].value": 19,
-      "skipped[0].reason": "missing-stock",
-      "skipped[1].key": "cutleryMaxHeight",
-      "skipped[1].value": 180,
-      "skipped[1].reason": "does-not-fit"
+      "skipped[0].reason": "missing-stock"
     },
     "kitchen:oven-under": {
       "elevation": 0,
@@ -4745,7 +4672,7 @@
       "design.wt[3]": 100,
       "design.wt[4]": 100,
       "design.wt[5]": 100,
-      "design.secs[0][0].k": "cutlery",
+      "design.secs[0][0].k": "drawer",
       "design.secs[0][0].h": 14.79,
       "design.secs[0][0].purpose": "utensils",
       "design.secs[0][1].k": "oven",
@@ -4795,8 +4722,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
@@ -4974,8 +4900,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
@@ -5043,8 +4968,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
@@ -5111,8 +5035,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.frontThickness": 2.2,
       "design.fronts.reveal": 2,
@@ -5233,8 +5156,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.frontThickness": 2.2,
       "design.fronts.reveal": 2,
@@ -5300,8 +5222,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.frontThickness": 2.2,
       "design.fronts.reveal": 2,
@@ -5367,8 +5288,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.frontThickness": 2.2,
       "design.fronts.reveal": 2,
@@ -5435,8 +5355,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
@@ -5504,8 +5423,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
@@ -5572,8 +5490,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
@@ -5643,8 +5560,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
@@ -5711,8 +5627,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
@@ -5779,8 +5694,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
@@ -5801,7 +5715,7 @@
       "design.wt[3]": 100,
       "design.wt[4]": 100,
       "design.wt[5]": 100,
-      "design.secs[0][0].k": "pan",
+      "design.secs[0][0].k": "drawer",
       "design.secs[0][0].h": 28,
       "design.secs[0][0].purpose": "cookware",
       "design.secs[0][1].k": "cupboard",
@@ -5859,8 +5773,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
@@ -5930,8 +5843,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
@@ -5999,8 +5911,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
@@ -6068,8 +5979,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
@@ -6142,8 +6052,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
@@ -6213,8 +6122,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
@@ -6285,8 +6193,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
@@ -6408,8 +6315,7 @@
       "design.construction.endPanelThicknessMm": 22,
       "design.construction.ventGrilleHeightMm": 80,
       "design.construction.ventGrilleWidthMm": 600,
-      "design.construction.fittingHeightsMm.cutlery.min": 120,
-      "design.construction.fittingHeightsMm.cutlery.max": 180,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
       "design.frontThickness": 2.2,
       "design.fronts.reveal": 2,

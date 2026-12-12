@@ -131,7 +131,7 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
       const hung = hangsItsFront(it.k), spaces = hung ? spacesOf(design, i, j, fittingSpaces) : [], set = hung ? spaceSettings(design, spaces[0]!).hinge : it.hinge;
       const type = hung ? spaceFrontType(design, spaces[0]!) : fittingFrontType(it.k);
       const opens = (hung ? FRONT_TYPES[type!].opens : kitchenFrontOpening(it.k)) ?? 'open', label = hasTrait(it.k, 'appliance') ? def.zone.label : undefined, own = !!def.ownFront;
-      const name = (def.zone.label ?? def.name) + (opens === 'side' ? ' door' : ' front'), hinge = itemHingeSide({ k: it.k, ax: it.ax, hinge: set }, design);
+      const name = (def.kitchen?.label ?? def.zone.label ?? def.name) + (opens === 'side' ? ' door' : ' front'), hinge = itemHingeSide({ k: it.k, ax: it.ax, hinge: set }, design);
       const explicit = !!(set ?? design.doorHang);
       // A front cut from board in its own decor (the Material tool on the chosen fitting, itemFrontTools).
       const decor = { item: [i, j] as const, ...(it.decor && itemFrontTools(design, it).ownDecor ? { decorId: it.decor } : {}) };

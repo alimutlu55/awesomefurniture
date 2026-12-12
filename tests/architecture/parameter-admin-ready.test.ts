@@ -33,7 +33,7 @@ test('admin-ready · every parameter has a label, a unit, help, a known group an
 
 test('admin-ready · generated parameters take their help from their generator', () => {
   assert.equal(parameter('drawerMinHeight').help, 'The lowest height this business allows for the drawer fitting.');
-  assert.equal(parameter('nicheMinHeight').help, 'The lowest height this business allows for the open shelf fitting.');
+  assert.equal(parameter('cupboardMinHeight').help, 'The lowest height this business allows for the shelves fitting.');
   assert.equal(parameter('seasonalMaxHeight').help, 'The highest height this business allows for the upper boxes fitting.');
   assert.equal(parameter('baseUnitMaxWidth').help, 'The widest width this business allows for the base cabinet.');
   assert.equal(parameter('tvUnitPieceMinDepth').help, 'The shallowest depth this business allows for the TV unit.');

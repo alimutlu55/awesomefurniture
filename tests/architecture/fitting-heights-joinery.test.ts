@@ -28,13 +28,13 @@ test('joinery · a new wardrobe offers its 18–25 cm drawers', () => {
   });
 });
 
-test('joinery · a new base unit, emptied, offers its 12–18 cm cutlery drawers', () => {
+test('joinery · a new base unit, emptied, offers its 12–40 cm drawers (its kitchen defaults for the one drawer, D4)', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const base = createSceneCommands(() => scene, { catalog: installedPort() }).addKitchenUnit('base');
   assert.ok(base);
-  assert.deepEqual(base.state.construction?.fittingHeightsMm, { cutlery: { min: 120, max: 180 } });
-  assert.deepEqual(editorPaths(base.state, 'cutlery'), {
-    add: 15, drag: [12, 18], field: [12, 18], move: { refused: 11, refusedValid: false, valid: 12, validValid: true },
+  assert.deepEqual(base.state.construction?.fittingHeightsMm, { drawer: { min: 120 } }, 'its highest the kitchen drawer\'s own 40 cm');
+  assert.deepEqual(editorPaths(base.state, 'drawer'), {
+    add: 28, drag: [12, 40], field: [12, 40], move: { refused: 11, refusedValid: false, valid: 12, validValid: true },
   });
   // The base unit's other fittings, the hob among them, still close a 10 cm leftover.
   assert.equal(smallestFront(base.state), 10);

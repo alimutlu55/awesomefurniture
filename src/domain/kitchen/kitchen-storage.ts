@@ -16,7 +16,8 @@ export function kitchenStorage(scene: readonly Unit[], selected: Unit) {
   const kitchen = kitchenAlong(scene, selected) as Unit[];
   const items = kitchen.flatMap(u => u.state.secs.slice(0, u.state.n).flat());
   const count = (test: (it: EditorItem) => boolean) => items.filter(test).length;
-  const drawers = count(it => hasTrait(it.k, 'pullout') && hasTrait(it.k, 'front') && !hasTrait(it.k, 'appliance') && (fitting(it.k)?.height ?? 0) < 60);
+  // A drawer: a pull-out on runners of its own (a drawer, a hob's drawer under it is the hob's), not a cargo or a basket.
+  const drawers = count(it => hasTrait(it.k, 'pullout') && !!fitting(it.k)?.hardware?.includes('runners') && !hasTrait(it.k, 'appliance') && !hasTrait(it.k, 'cargoPullout') && (fitting(it.k)?.height ?? 0) < 60);
   // The doors hung (door-layout.ts cabinetDoors: one door, a pair or one over joined spaces), and the fronts fittings hang
   // that open as a door (fitting-fronts.ts: a flap; not an appliance's door, a corner mechanism's or a fixed cover).
   const hung = kitchen.reduce((sum, u) => sum + cabinetDoors(u.state, sectionWidths(u.state)).filter(door => door.of > 0).length, 0);

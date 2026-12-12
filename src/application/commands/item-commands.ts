@@ -15,7 +15,8 @@ type Ports = {
     getDesign(): import('../projects/editor-scene').EditorState;
     effects: Pick<Required<import('./command-effects').CommandEffects>, 'changed' | 'report' | 'closeInspector' | 'requestUndo' | 'milestone' | 'checkpoint'>;
     rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'computeLayout' | 'interiorFloor' | 'ih' | 'fitsCeiling' | 'sectionFits' | 'itemFit' | 'dividerOverlaps' | 'itemMeasurements' | 'itemYBounds' | 'sectionDividers' | 'sectionSpaceMeasurements' | 'effectiveMin' | 'effectiveMax' | 'usualHeight' | 'itemFeasible' | 'fitShortfall' | 'newItem' | 'widths' | 'itemFreeAbove' | 'free' | 'edgeGap' | 'splitFor' | 'sectionLayoutValid' | 'duplicateSideSpot' | 'itemMinW' | 'used' | 'itemGeom' | 'maxN' | 'carryOnMove' | 'resizeObstacles' | 'itemEdgeSize'>;
-    callbacks: Pick<ReturnType<typeof import('./divider-commands').createDividerCommands>, 'addShelfBoard'>;
+    /** Add item › Shelf: a board, or a shelf on the bay's Shelves; false where the piece takes it as an open shelf fitting. */
+    callbacks: { addShelfBoard(): boolean | void };
     run(fn: () => void): void;
     limits: Pick<ParameterLimits, 'refusal'>; // what the business allows: a new drawer keeps to its drawer box thickness (B77)
     materials(): readonly import('../../domain/materials/decor-types').BoardDecorSKU[]; // offered: a drawer's stock is chosen among them (B78)
@@ -78,8 +79,8 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
         effects.report(held.label + ' shelf added');
     }
     function addMod(k: ItemKind) {
-        if (k === 'shelf') {
-            callbacks.addShelfBoard();
+        // A shelf is a board (Add item › Shelf), unless the piece takes it as an open shelf of its own (a kitchen unit's).
+        if (k === 'shelf' && callbacks.addShelfBoard() !== false) {
             return;
         }
         getDesign().divider = -1;

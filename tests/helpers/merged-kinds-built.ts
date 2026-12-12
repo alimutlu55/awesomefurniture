@@ -1,0 +1,22 @@
+// What a scene builds (Make's boards, holes, fittings and steps, the hardware list, the fronts), with the names that the
+// kinds merged in C4 gave their parts written as their kind's now (a "Pan drawer front" is a "Drawer front"): the one
+// dump `merged-fittings.test.ts` compares, recorded from develop before the merge (tests/fixtures/c4-merged-kinds.json).
+import { createHash } from 'node:crypto';
+import { placePieces } from '../../src/domain/drawings/room-pieces';
+import { makePlacedPiece } from '../../src/domain/make/make-parts';
+import { hardwareList } from '../../src/domain/drawings/hardware-list';
+import { piecefronts } from '../../src/domain/drawings/fronts';
+import { cornerFaceWidths } from '../../src/domain/drawings/corner-widths';
+
+type Scene = { wardrobes: { id: number; name: string; x: number; y: number; z: number; angle: number; state: unknown }[] };
+const NAMES: [RegExp, string][] = [
+  [/"(?:Cutlery|Pan) drawer front"/g, '"Drawer front"'], [/(Cutlery|Pan) drawer/g, 'Drawer'], [/(cutlery|pan) drawer/g, 'drawer'],
+  [/"(k|kind)":"(?:cutlery|pan)"/g, '"$1":"drawer"'], [/"(k|kind)":"niche"/g, '"$1":"shelf"'], [/Open shelf/g, 'Shelf'], [/open shelf/g, 'shelf'],
+];
+export function mergedKindsBuilt(scene: Scene): string {
+  const pieces = placePieces({ pieces: scene.wardrobes.map(w => ({ id: w.id, name: w.name, x: w.x, y: w.y, z: w.z, angle: w.angle, design: w.state as never })) });
+  const make = pieces.map(p => { const m = makePlacedPiece(p, pieces); if (!m) return null; const { piece: _p, ...rest } = m; return rest; });
+  const fronts = pieces.map(p => piecefronts(p.design, cornerFaceWidths(p, pieces)).fronts.map(({ type: _t, leaf: _l, ...f }) => f));
+  return NAMES.reduce((s, [from, to]) => s.replace(from, to), JSON.stringify({ make, hardware: hardwareList(pieces), fronts }));
+}
+export const mergedKindsHash = (scene: Scene) => createHash('sha256').update(mergedKindsBuilt(scene)).digest('hex');

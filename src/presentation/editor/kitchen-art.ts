@@ -4,7 +4,7 @@ import { ownsFront, fitting } from '../../domain/wardrobe/fittings';
 import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
 import { DEFAULT_PLINTH_CM } from '../../domain/wardrobe/carcass';
 
-type Preset = { readonly unit: typeof KITCHEN_PRESETS[number]['unit']; readonly parts: readonly (readonly [string, number])[]; readonly size?: { readonly w?: number; readonly h?: number } };
+type Preset = { readonly unit: typeof KITCHEN_PRESETS[number]['unit']; readonly parts: readonly (readonly [string, number, ...unknown[]])[]; readonly size?: { readonly w?: number; readonly h?: number } };
 const W = 146, H = 110, FLOOR = 104;
 
 /** Front view of a kitchen preset, drawn from its unit and parts and scaled to fill the card: what the Cabinets add
@@ -31,7 +31,7 @@ export function kitchenPresetArt(preset: Preset, className = 'product-art kitche
   const S = Math.min(96 / tall, 110 / unit.w), w = unit.w * S, x = (W - w) / 2;
   const top = unit.elevation ? (H - unit.h * S) / 2 : FLOOR - unit.h * S, bottom = top + unit.h * S;
   // A card with no parts of its own (a business's own unit type) is its unit as created: the unit's own storage.
-  const parts: readonly (readonly [string, number])[] = preset.parts.length ? preset.parts : def.storage;
+  const parts: readonly (readonly [string, number, ...unknown[]])[] = preset.parts.length ? preset.parts : def.storage;
   const base = unit.elevation > 0 ? 0 : DEFAULT_PLINTH_CM, inside = unit.h - base - 2 * (DEFAULT_BOARD_MM / 10), total = parts.reduce((s, [, share]) => s + share, 0);
   const out: string[] = [];
   // The carcass, the plinth (or a wall unit's light rail) and the worktop.
@@ -78,7 +78,7 @@ export function kitchenFittingArt(kind: string): string {
   const out: string[] = [];
   const front = (fy: number, fh: number, fill = '#fbf8f3') => out.push(`<rect x="${x}" y="${fy}" width="${w}" height="${fh}" rx="1.5" fill="${fill}" stroke="#8d7d65" stroke-width="1"/>`);
   const bar = (x0: number, y0: number, dx: number, dy: number) => out.push(`<path d="M${x0} ${y0}l${dx} ${dy}" stroke="#8a8f96" stroke-width="2" stroke-linecap="round"/>`);
-  if (kind === 'niche') {
+  if (kind === 'shelf') {
     out.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e3d9ca" stroke="#8d7d65" stroke-width="1"/>`);
     for (let n = 0; n < 3; n++) out.push(`<rect x="${x + 6 + n * (w - 12) / 3}" y="${y + h - 16}" width="${(w - 12) / 3 - 4}" height="14" rx="3" fill="${['#e9e4da', '#c9b79c', '#9fb2a6'][n]}"/>`);
   } else if (kind === 'oven') {

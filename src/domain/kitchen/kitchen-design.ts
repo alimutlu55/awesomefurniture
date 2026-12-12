@@ -2,7 +2,7 @@ import type { EditorDesign, EditorItem } from '../wardrobe/editor-design';
 import type { ItemKind } from '../wardrobe/wardrobe';
 import { createInitialDesign } from '../wardrobe/default-design';
 import { defaultMaterials } from '../materials/configured-materials';
-import { fitting, hasTrait } from '../wardrobe/fittings';
+import { fitting, hasTrait, startingPurpose } from '../wardrobe/fittings';
 import { fittingHeightsOf } from '../wardrobe/fitting-size-values';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { plinthOf, wardrobePanelThickness } from '../wardrobe/carcass';
@@ -12,7 +12,8 @@ import type { Purpose } from '../wardrobe/purposes';
 
 /**
  * Kitchen presets: a unit and what it holds, offered in the Cabinets add panel. Each part is
- * [kind, share]; parts share the unit's inside height in proportion, from the floor up. The plain
+ * [kind, share] (or [kind, share, purpose] where it starts for another purpose than the kind's own in a kitchen: a pan
+ * drawer); parts share the unit's inside height in proportion, from the floor up. The plain
  * units start as a cupboard: Shelves behind a door; the others come ready made. Every unit starts closed: a door on
  * each space its fittings' own fronts leave (createKitchenDesign).
  * A preset only names a unit and its contents: sizes and rules come from the unit and fittings registries.
@@ -25,8 +26,8 @@ export const KITCHEN_PRESETS = [
   { key: 'filler', unit: 'filler', name: 'Installation strip', parts: [] },
   { key: 'end-panel', unit: 'end-panel', name: 'End/Separator pane', parts: [] },
   { key: 'base', unit: 'base', name: 'Base cabinet', parts: [['cupboard', 1]] },
-  { key: 'drawers', unit: 'base', name: 'Drawer unit', parts: [['pan', 3], ['pan', 3], ['cutlery', 2]] },
-  { key: 'oven-under', unit: 'base', name: 'Oven unit', parts: [['cutlery', 14.4], ['oven', 60]] },
+  { key: 'drawers', unit: 'base', name: 'Drawer unit', parts: [['drawer', 3, 'cookware'], ['drawer', 3, 'cookware'], ['drawer', 2]] },
+  { key: 'oven-under', unit: 'base', name: 'Oven unit', parts: [['drawer', 14.4], ['oven', 60]] },
   { key: 'sink-top', unit: 'sink-top', name: 'Sink', parts: [] },
   { key: 'hob-top', unit: 'hob-top', name: 'Hob', parts: [] },
   { key: 'dishwasher', unit: 'base', name: 'Dishwasher', parts: [['dishwasher', 1]] },
@@ -42,7 +43,7 @@ export const KITCHEN_PRESETS = [
   { key: 'cargo-tall', unit: 'tall', name: 'Tall cargo', parts: [['cargo', 160], ['cupboard', 43.4]], size: { w: 40 } },
   { key: 'fridge', unit: 'tall', name: 'Fridge housing', parts: [['fridge', 1]] },
   { key: 'fridge-tall', unit: 'tall', name: 'Tall fridge-freezer', parts: [['fridge', 1]], size: { h: 190 } },
-  { key: 'oven-tower', unit: 'tall', name: 'Oven tower', parts: [['pan', 28], ['cupboard', 52.4], ['oven', 60], ['microwave', 38], ['cupboard', 25]] },
+  { key: 'oven-tower', unit: 'tall', name: 'Oven tower', parts: [['drawer', 28, 'cookware'], ['cupboard', 52.4], ['oven', 60], ['microwave', 38], ['cupboard', 25]] },
   { key: 'larder', unit: 'tall', name: 'Pantry', parts: [['pantry', 160], ['cupboard', 43.4]] },
   // B80: the laundry, filed under its own category. A pair side by side is two units: a preset fills one bay.
   { key: 'laundry-washer', unit: 'base', name: 'Washer under the worktop', parts: [['washer', 1]], category: 'laundry' },
@@ -52,7 +53,7 @@ export const KITCHEN_PRESETS = [
   { key: 'laundry-baskets', unit: 'base', name: 'Laundry baskets', parts: [['basket', 1], ['basket', 1]], category: 'laundry' },
   { key: 'laundry-sink', unit: 'sink-top', name: 'Laundry sink', parts: [], category: 'laundry' },
   { key: 'laundry-wall', unit: 'upper', name: 'Laundry wall cupboard', parts: [['cupboard', 1]], category: 'laundry', keeps: 'cleaning' },
-] as const satisfies readonly { key: string; unit: KitchenUnitKey; name: string; parts: readonly (readonly [string, number])[]; size?: { w?: number; h?: number };
+] as const satisfies readonly { key: string; unit: KitchenUnitKey; name: string; parts: readonly (readonly [string, number] | readonly [string, number, Purpose])[]; size?: { w?: number; h?: number };
   category?: FurnitureCategoryId; keeps?: Purpose }[];
 export type KitchenPresetKey = typeof KITCHEN_PRESETS[number]['key'];
 export type KitchenPreset = typeof KITCHEN_PRESETS[number];
@@ -101,20 +102,21 @@ export function createKitchenFiller(from: EditorDesign, width?: number): EditorD
   };
 }
 
-/** A fitting's lowest and highest height: the registry's for a new unit, or a piece's own (`fittingHeightsOf`). */
+/** A fitting's lowest and highest height: the registry's for a new unit (a kitchen unit's, where its entry gives them: a
+ * drawer's), or a piece's own (`fittingHeightsOf`). */
 type HeightClamp = (kind: string) => { readonly min: number; readonly max: number };
-const registryHeights: HeightClamp = kind => fitting(kind)!;
+const registryHeights: HeightClamp = kind => fittingHeightsOf({ unit: 'base' }, kind);
 
 /** Items that share `height` in proportion to their parts, rounded so they fill it exactly, each held to `clamp`. */
-function shareHeight(parts: readonly (readonly [string, number])[], height: number, clamp: HeightClamp = registryHeights, keeps?: Purpose): EditorItem[] {
+function shareHeight(parts: readonly (readonly [string, number] | readonly [string, number, Purpose])[], height: number, clamp: HeightClamp = registryHeights, keeps?: Purpose): EditorItem[] {
   const total = parts.reduce((s, [, share]) => s + share, 0);
   let used = 0;
-  return parts.map(([k, share], i) => {
+  return parts.map(([k, share, own], i) => {
     const h = i === parts.length - 1 ? Math.round((height - used) * 100) / 100 : Math.round(height * share / total * 100) / 100;
     used += h;
     const { min, max } = clamp(k);
     const def = fitting(k)!, purposes: readonly Purpose[] = def.purposes;
-    return { k: k as ItemKind, h: Math.max(min, Math.min(max, h)), purpose: keeps && purposes.includes(keeps) ? keeps : def.purpose };
+    return { k: k as ItemKind, h: Math.max(min, Math.min(max, h)), purpose: keeps && purposes.includes(keeps) ? keeps : own ?? startingPurpose(k, true) };
   });
 }
 

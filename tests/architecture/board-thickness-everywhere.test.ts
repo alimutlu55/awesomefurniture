@@ -276,7 +276,7 @@ test('19 mm 3D viewport boards and drawer boxes match pieceBoards and Make withi
   assert.ok(rendered.some(r => Math.abs(r.w - (makeSide.x1 - makeSide.x0)) < .05 && Math.abs(r.d - (makeSide.z1 - makeSide.z0)) < .05), '3D wardrobe drawer box side matches Make at 19 mm');
 
   // 2) Kitchen at 19 mm: drawer box + plinth spanSlab
-  const kitchen = make19mmKitchenBase({ secs: [[{ k: 'pan', h: 35 }, { k: 'cutlery', h: 27 }], [], [], [], [], []] });
+  const kitchen = make19mmKitchenBase({ secs: [[{ k: 'drawer', h: 35 }, { k: 'drawer', h: 27 }], [], [], [], [], []] });
   const kState = { ...createEditorState(platformPort), ...kitchen };
   const kGeo = createWardrobeGeometry(() => kState);
   const kGroup = new THREE.Group();

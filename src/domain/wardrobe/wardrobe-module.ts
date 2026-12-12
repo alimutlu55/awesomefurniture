@@ -1,10 +1,9 @@
 import { startingChanges, type FurnitureDesign, type FurnitureModule } from '../furniture/furniture-module';
-import { fitsProduct, MENU_KINDS } from './fittings';
 import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from './cabinet-limits';
 import { resizeHeightMinimum } from './cabinet-size-limits';
 import { MAX_OUTER_HEIGHT } from './shape/wardrobe-shape';
 import { createInitialDesign, createPresetDesign } from './default-design';
-import { allowsPresetFitting, PIECE_PRESET_IDS, piecePreset } from '../furniture/piece-presets';
+import { PIECE_PRESET_IDS } from '../furniture/piece-presets';
 import { narrowSizes } from '../furniture/size-limit-values';
 import { lowestHeightOf, sizeKindOf } from '../furniture/size-kinds';
 
@@ -19,11 +18,6 @@ export const WARDROBE_MODULE: FurnitureModule = {
   key: 'wardrobe', category: 'wardrobe', label: 'Wardrobe', noun: 'wardrobe', mark: 'W', addLabel: 'New wardrobe', autoDesign: true, doorFit: { ends: 1, onEdge: false },
   fittingFronts: 'inner', shaped: true, sketch: true, sharedPlinth: false,
   sizes: design => narrowSizes(design, { w: [MIN_WARDROBE_WIDTH, MAX_WARDROBE_WIDTH], h: [lowestHeight(design), MAX_OUTER_HEIGHT], d: [MIN_CABINET_DEPTH, MAX_CABINET_DEPTH] }),
-  allows: (kind, design) => fitsProduct(kind, 'wardrobe') && allowsPresetFitting(piecePreset(design.piecePreset), kind),
-  fittingKinds: design => {
-    const preset = piecePreset(design.piecePreset);
-    return preset ? MENU_KINDS.filter(kind => allowsPresetFitting(preset, kind)) : MENU_KINDS;
-  },
   newDesign: createInitialDesign,
   // A new wardrobe, then a new piece of each storage preset: each size kind's new piece (B53).
   newDesigns: () => [createInitialDesign(), ...PIECE_PRESET_IDS.flatMap(id => createPresetDesign(id) ?? [])],

@@ -1,6 +1,7 @@
 import '../helpers/install-platform';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { PLATFORM_OFFER } from './platform-offer';
 import { fitting, KITCHEN_MENU_KINDS, MENU_KINDS } from '../../src/domain/wardrobe/fittings';
 import { createKitchenDesign, kitchenInside, KITCHEN_PRESETS, reshareKitchenContents } from '../../src/domain/kitchen/kitchen-design';
@@ -53,13 +54,14 @@ const contents = (design: Pick<EditorDesign, 'secs'>) => design.secs[0]!.map(it 
 const placed = (design: EditorDesign) => placePieces({ pieces: [{ id: 1, name: 'Laundry', x: 0, y: 0, z: 0, angle: 0, design } satisfies DrawingPiece] })[0]!;
 /** A base unit whose whole front is `kind`, and a tall unit holding a washer, a pull-out and a dryer, made with Add item. */
 const underWorktop = (kind: ItemKind) => { const u = unit('base'); u.commands.addMod(kind); return u.state as unknown as EditorDesign; };
-const tower = () => { const u = unit('tall'); for (const k of ['washer', 'dryer', 'pan'] as const) u.commands.addMod(k); return u.state as unknown as EditorDesign; };
+const tower = () => { const u = unit('tall'); for (const k of ['washer', 'dryer', 'drawer'] as const) u.commands.addMod(k); return u.state as unknown as EditorDesign; };
 
 test('laundry · both are appliances in the kitchen Add item menu, after the dishwasher', () => {
   for (const kind of LAUNDRY) {
     const def = fitting(kind)!;
     assert.ok(def.traits.includes('appliance') && def.ownFront && def.purpose === 'laundry', kind);
-    assert.deepEqual([def.kitchen!.units, def.kitchen!.whole], [['base', 'tall'], ['base']], kind);
+    assert.deepEqual(def.kitchen!.whole, ['base'], kind);
+    for (const unit of ['base', 'tall', 'upper'] as const) assert.equal(fittingFit(createKitchenDesign(unit), kind).ok, unit !== 'upper', `${kind} in a ${unit} unit by its fit`);
   }
   const menu = KITCHEN_MENU_KINDS as readonly string[], after = menu.indexOf('dishwasher');
   assert.deepEqual(menu.slice(after, after + 3), ['dishwasher', 'washer', 'dryer']);
@@ -74,8 +76,8 @@ test('laundry · Add item offers both in a base and a tall unit, and neither in 
       assert.equal(card.why, fitting(kind)!.kitchen!.why);
     }
   }
-  const wall = unit('upper').cards().map(c => c.k);
-  for (const kind of LAUNDRY) assert.ok(!wall.includes(kind), `no ${kind} in a wall unit`);
+  const wall = unit('upper').cards();
+  for (const kind of LAUNDRY) assert.equal(wall.find(c => c.k === kind)?.fit ?? false, false, `no ${kind} in a wall unit`);
 });
 
 test('laundry · under the worktop each is the base unit\'s whole front', () => {
@@ -87,25 +89,25 @@ test('laundry · under the worktop each is the base unit\'s whole front', () => 
     // Added with Add item, it takes the whole 74.4 cm inside: lower than the machine (a known limit until B57).
     assert.deepEqual(contents(underWorktop(kind)), [[kind, inside]]);
     // Beside a drawer, its card says why it does not fit.
-    const u = unit('base'); u.commands.addMod('cutlery');
+    const u = unit('base'); u.commands.addMod('drawer');
     assert.deepEqual([u.cards().find(c => c.k === kind)!.fit, u.cards().find(c => c.k === kind)!.hint], [false, 'Takes the whole cabinet front']);
   }
 });
 
 test('laundry · a washer and a dryer stack in a tall unit with Add item, a pull-out closing the rest', () => {
   const design = tower(), inside = kitchenInside(design.h, 'tall');
-  assert.deepEqual(contents(design), [['washer', 85], ['dryer', 85], ['pan', Math.round((inside - 170) * 100) / 100]]);
+  assert.deepEqual(contents(design), [['washer', 85], ['dryer', 85], ['drawer', Math.round((inside - 170) * 100) / 100]]);
   assert.equal(design.secs[0]!.reduce((s, it) => s + it.h, 0), inside, 'the fronts close the unit');
 });
 
 test('laundry · a tall unit holding a washer, a pull-out and a dryer shares its height with each inside its range', () => {
-  const start = { ...createKitchenDesign('tall'), secs: [([['washer', 85], ['pan', 33.4], ['dryer', 85]] as const).map(([k, h]) => ({ k, h, purpose: fitting(k)!.purpose })), [], [], [], [], []] } as EditorDesign;
+  const start = { ...createKitchenDesign('tall'), secs: [([['washer', 85], ['drawer', 33.4], ['dryer', 85]] as const).map(([k, h]) => ({ k, h, purpose: fitting(k)!.purpose })), [], [], [], [], []] } as EditorDesign;
   for (const h of [200, 210, kitchenUnit('tall').h]) {
     const shared = reshareKitchenContents(start, h)!, inside = kitchenInside(h, 'tall');
     assert.ok(shared, `${h} cm`);
     assert.ok(Math.abs(shared.secs[0]!.reduce((s, it) => s + it.h, 0) - inside) < .01, `${h} cm: the parts fill ${inside} cm`);
     for (const it of shared.secs[0]!) {
-      const def = fitting(it.k)!;
+      const def = fittingHeightsOf(shared, it.k);
       assert.ok(it.h >= def.min - .01 && it.h <= def.max + .01, `${h} cm: ${it.k} ${it.h} is within ${def.min}–${def.max}`);
     }
   }
@@ -231,14 +233,16 @@ test('laundry · the basket goes in kitchen base and tall units, and stays in wa
     assert.ok(card?.fit, `the basket fits an empty ${unitKey} unit: ${card?.hint}`);
     assert.equal(card.why, 'A pull-out laundry basket');
   }
-  assert.ok(!unit('upper').cards().some(c => c.k === 'basket'), 'no basket in a wall unit');
+  // In a wall unit it goes by its fit (D4): a 35 cm deep basket in a 35 cm deep unit.
+  assert.equal(unit('upper').cards().find(c => c.k === 'basket')?.fit, fittingFit(createKitchenDesign('upper'), 'basket').ok, 'a wall unit by its fit');
   const wardrobe = MENU_KINDS as readonly string[], at = wardrobe.indexOf('basket');
   assert.deepEqual(wardrobe.slice(at - 1, at + 2), ['sdrawer', 'basket', 'lift'], 'the wardrobe menu keeps it at its place');
-  // Its height parameters apply to wardrobes and storage pieces, not to kitchen units: there it takes its entry's 25–45 cm.
+  // It suits both (D4): its height parameters apply to wardrobes, storage pieces and kitchen units, each kind with its own
+  // default, at its entry's 25–45 cm.
   const wardrobeDesign = createEditorState(platformPort), kitchenDesign = createKitchenDesign('tall', 'laundry-tower');
   for (const key of ['basketMinHeight', 'basketMaxHeight'] as const) {
     assert.ok(parameter(key).appliesTo(wardrobeDesign), `${key} applies to a wardrobe`);
-    assert.ok(!parameter(key).appliesTo(kitchenDesign), `${key} does not apply to a kitchen unit`);
+    assert.ok(parameter(key).appliesTo(kitchenDesign), `${key} applies to a kitchen unit`);
   }
   assert.deepEqual(fittingHeightsOf(kitchenDesign, 'basket'), { min: fitting('basket')!.min, max: fitting('basket')!.max });
 });

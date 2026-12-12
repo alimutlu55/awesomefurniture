@@ -3,9 +3,10 @@ import { MODS, ADD_ORDER } from '../../domain/wardrobe/catalog.js';
 import { interiorFloorOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { frontRailNeeds, railDropOf, railFacesFront } from '../../domain/wardrobe/interior-values';
-import { furnitureModule, isKitchen } from '../../domain/furniture/furniture';
+import { isKitchen } from '../../domain/furniture/furniture';
 import { piecePreset } from '../../domain/furniture/piece-presets';
 import { kitchenSuggestions } from './kitchen-suggestions';
+import { addKinds } from '../../domain/furniture/fitting-fit';
 import { measureNumber, unitSuffix } from './editor-format.js';
 /** Add item menu content for the selected space: which fittings fit, ranked, with the reason and the
  * hint shown on each card, and a one-line description of the space. This is presentation copy; the
@@ -16,16 +17,20 @@ import { measureNumber, unitSuffix } from './editor-format.js';
  * @param {() => boolean} [open] Whether the piece's fronts are open, so what is behind its doors is in reach. */
 export function createAddSuggestions(getDesign, rules, offersFitting, open = () => false) {
     const { edgeGap, effectiveMin, itemFeasible, fitShortfall, sectionSpaceMeasurements, spaceSpan } = rules;
-    function addSuggestions() {
+    /** The cards for what suits the piece (`more` false), or for every other kind that fits it, under More (fitting-fit.ts,
+     * D4). @param {boolean} [more] */
+    function suggestions(more = false) {
         // A kitchen unit offers kitchen fittings, ranked by the registry.
         const design = getDesign();
-        if (isKitchen(design)) return kitchenSuggestions(design, rules, offersFitting, open());
+        if (isKitchen(design)) return kitchenSuggestions(design, rules, offersFitting, open(), more);
         // A rail hangs the piece's rail drop under the top of its space (interior-values.ts): it must be within reach.
         const railDrop = railDropOf(design);
-        const preset = piecePreset(design.piecePreset), module = furnitureModule(design);
+        const preset = piecePreset(design.piecePreset);
         const sp = sectionSpaceMeasurements(getDesign().sel), w = sp.w, H = sp.h, b = sp.y0, t = sp.y1, reach = getDesign().profile.reach, dMax = getDesign().profile.accessible ? 105 : Math.max(100, Math.min(135, Math.round(reach * .7))), onFloor = b - interiorFloorOf(design) <= 1, high = b >= reach - 1, above = Math.max(0, t - Math.max(b, reach)), eng = !!getDesign().profile.engaged, need = { short: 'short', long: 'long', pants: 'pants', folded: 'folded', drawer: 'folded', shoe: 'shoes', sdrawer: 'small' }, list = [];
-        // The Divider is a board, not a fitting: it stays.
-        [...ADD_ORDER.filter(k => module.allows(k, design) && offersFitting(k)), 'divider'].forEach((k, o) => {
+        // What suits the piece, or what else fits it under More (fitting-fit.ts, D4). The Divider is a board, not a fitting:
+        // it stays with what suits.
+        const kinds = addKinds(design).filter(a => offersFitting(a.kind) && a.more === more).map(a => /** @type {string} */ (a.kind));
+        [...kinds, ...(more ? [] : ['divider'])].forEach((k, o) => {
             let fit = true, s = 0, why = '', hint = '', warn = false;
             if (k === 'divider') {
                 fit = (w - wardrobePanelThickness(design)) / 2 >= 25;
@@ -108,8 +113,9 @@ export function createAddSuggestions(getDesign, rules, offersFitting, open = () 
                     hint = warn ? 'Out of reach' : '';
                 }
             }
-            list.push({ k, o, fit, s, why, hint, warn });
+            list.push({ k, o, fit, s, why, hint, warn, ...(more ? { more } : {}) });
         });
+        if (more) return { list, intent: '' };
         const intent = high ? '<b>High space</b>, above your ' + measureNumber(reach) + unitSuffix() + ' reach. Best for seasonal boxes and occasional storage.'
             : onFloor && H >= 130 ? '<b>Full-height space.</b> Good for hanging, long garments and pull-outs.'
                 : above >= 34 ? '<b>Reaches above your ' + measureNumber(reach) + unitSuffix() + ' line.</b> Keep daily items below it and boxes on top.'
@@ -125,7 +131,12 @@ export function createAddSuggestions(getDesign, rules, offersFitting, open = () 
         });
         return { list, intent: preset ? '<b>' + preset.name + '</b>' : intent };
     }
-    return { addSuggestions };
+    return {
+        /** Add item's cards for what suits the piece. */
+        addSuggestions: () => suggestions(false),
+        /** More's cards: every other kind that fits the piece. */
+        moreSuggestions: () => suggestions(true).list,
+    };
 }
 /** The menu group a card belongs to (fittings registry, `menu.group`); shelf possessions and anything else are storage. */
 export const menuGroup = k => k === 'divider' ? 'shelves' : fitting(k)?.menu?.group ?? 'storage';

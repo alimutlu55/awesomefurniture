@@ -1,10 +1,10 @@
 import { categoriesForSpace, createAddSuggestions, menuGroup, orderForSpace } from './add-suggestions.js';
 import { productArt as wardrobeFittingArt } from './product-art.js';
 import { kitchenFittingArt } from './kitchen-art';
-import { fitsProduct } from '../../domain/wardrobe/fittings';
+import { suits } from '../../domain/wardrobe/fittings';
 import { FURNITURE, furnitureModule } from '../../domain/furniture/furniture';
-/** Card art: a kitchen fitting's front, or the wardrobe fitting's drawing. @param {string} k */
-const productArt = k => fitsProduct(k, 'wardrobe') ? wardrobeFittingArt(k) : kitchenFittingArt(k);
+/** Card art: a kitchen fitting's front, or the wardrobe fitting's drawing (a shelf on a cupboard's pins draws as a shelf). @param {string} k */
+const productArt = k => k === 'shelf-item' ? wardrobeFittingArt('shelf') : suits(k, 'wardrobe') ? wardrobeFittingArt(k) : kitchenFittingArt(k);
 import { shelfPossession } from '../../domain/wardrobe/possessions';
 import { fitting } from '../../domain/wardrobe/fittings';
 import { tags } from './storage-tags.js';
@@ -40,10 +40,12 @@ export function createAddMenuPresenter({ $, model, selectionState, geometry, add
     function renderAddChoices() {
         selectionState.addKey = model.activeCabinet().state.sel;
         const { list, intent } = addMenu.addSuggestions(), ranked = list.slice().sort((a, c) => (Number(c.fit) - Number(a.fit)) || c.s - a.s || a.o - c.o), feat = ranked.slice(0, 6);
-        const set = new Set(feat.map(x => x.k)), rest = list.filter(x => !set.has(x.k)).sort((a, c) => (Number(c.fit) - Number(a.fit)) || c.s - a.s || a.o - c.o), nm = k => k === 'divider' ? 'Divider' : shelfPossession(k) ? shelfPossession(k).label : fitting(k)?.menu?.label ?? MODS[k].n, attr = x => x.k === 'divider' ? 'data-a="divider"' : shelfPossession(x.k) ? 'data-possession="' + x.k + '"' : 'data-m="' + x.k + '"';
+        // More: the rest of what suits the space, then everything else that fits the piece (fitting-fit.ts, D4).
+        const set = new Set(feat.map(x => x.k)), rest = [...list.filter(x => !set.has(x.k)).sort((a, c) => (Number(c.fit) - Number(a.fit)) || c.s - a.s || a.o - c.o),
+            ...addMenu.moreSuggestions().filter(x => x.fit).sort((a, c) => c.s - a.s || a.o - c.o)], nm = x => x.label ?? (x.k === 'divider' ? 'Divider' : shelfPossession(x.k) ? shelfPossession(x.k).label : fitting(x.k)?.menu?.label ?? MODS[x.k].n), attr = x => x.k === 'divider' ? 'data-a="divider"' : x.k === 'shelf-item' ? 'data-a="shelf-item"' : shelfPossession(x.k) ? 'data-possession="' + x.k + '"' : 'data-m="' + x.k + '"';
         $('#add-intent').innerHTML = tags([(intent.match(/<b>(.*?)<\/b>/)?.[1] || '').replace(/\.$/, '').replace('Low space at floor level', 'Floor zone').replace('Roomy space within reach', 'Within reach').replace('Reaches above your ', 'Above reach ')]);
-        $('#padd').innerHTML = feat.map(x => '<button type="button" ' + attr(x) + (!x.fit ? ' class="no" aria-disabled="true"' : x.warn ? ' class="warn"' : '') + ' title="' + esc(nm(x.k) + (x.fit ? (x.warn ? ' · ' + x.hint : '') : ' · ' + x.hint)) + '">' + productArt(x.k) + '<span>' + nm(x.k) + '</span>' + (x.hint ? '<small>' + esc(x.hint) + '</small>' : '') + '</button>').join('');
-        $('#padd2').innerHTML = rest.map(x => '<button type="button" ' + attr(x) + ' class="' + (!x.fit ? 'no' : x.warn ? 'warn' : '') + '" aria-disabled="' + !x.fit + '" title="' + esc(nm(x.k) + (x.hint ? ' · ' + x.hint : '')) + '">' + icon(x.k) + '<span>' + nm(x.k) + '</span>' + (x.hint ? '<small>' + esc(x.hint) + '</small>' : '') + '</button>').join('');
+        $('#padd').innerHTML = feat.map(x => '<button type="button" ' + attr(x) + (!x.fit ? ' class="no" aria-disabled="true"' : x.warn ? ' class="warn"' : '') + ' title="' + esc(nm(x) + (x.fit ? (x.warn ? ' · ' + x.hint : '') : ' · ' + x.hint)) + '">' + productArt(x.k) + '<span>' + nm(x) + '</span>' + (x.hint ? '<small>' + esc(x.hint) + '</small>' : '') + '</button>').join('');
+        $('#padd2').innerHTML = rest.map(x => '<button type="button" ' + attr(x) + ' class="' + (!x.fit ? 'no' : x.warn ? 'warn' : '') + '" aria-disabled="' + !x.fit + '" title="' + esc(nm(x) + (x.hint ? ' · ' + x.hint : '')) + '">' + icon(x.k) + '<span>' + nm(x) + '</span>' + (x.hint ? '<small>' + esc(x.hint) + '</small>' : '') + '</button>').join('');
         $('#more-count').textContent = String(rest.length);
         const browser = $('#pop2').querySelector('.mobile-add-browser');
         const categories = browser.querySelector('.mobile-add-categories'), products = browser.querySelector('.mobile-add-products');
@@ -69,7 +71,7 @@ export function createAddMenuPresenter({ $, model, selectionState, geometry, add
         const scenePills = [...(allowStudio ? [['room', 'Walls', 'room-wall']] : []), ['wardrobe', 'Wardrobe', 'wardrobe'], ['kitchen', 'Cabinets', 'cupboard'], ...wallPills, ...(allowStudio ? [['furnishings', 'Furnishings', 'bed']] : [])];
         categories.innerHTML = autoDesign + [...scenePills, ...pills].map(([key, name, ic]) => '<button type="button" data-category="' + key + '" aria-pressed="false"' + tab(key) + wallTab(key) + studioTab(key) + (SCENE_CATEGORIES.includes(key) ? ' hidden' : '') + '>' + icon(ic) + '<span>' + name + '</span></button>').join('');
         const wardrobeArt = '<svg class="product-art" viewBox="0 0 146 110" aria-hidden="true"><path d="M42 17 92 10 112 24 62 32Z" fill="#e0c49b"/><path d="M42 17v80l20 10V32Z" fill="#b59261"/><path d="M62 32 112 24v72l-50 11Z" fill="#cfad79"/><path d="m87 28 0 74m-5-43v10m10-12v10" stroke="#8d734f" stroke-width="1.5"/></svg>';
-        products.innerHTML = (wardrobes ? '<button type="button" data-product-category="wardrobe" data-add-wardrobe>'+wardrobeArt+'<span>Wardrobe</span></button>' : '') + shapes.map(t => shapeButton(t, ' data-product-category="wardrobe" hidden')).join('') + piecePresetButtons(offer.storagePresets, startOf) + forSpace.map(x => '<button type="button" '+attr(x)+' data-product-category="'+group(x.k)+'" aria-disabled="'+!x.fit+'" class="'+(!x.fit?'no':x.warn?'warn':'')+'" title="'+esc(nm(x.k)+(x.hint?' · '+x.hint:''))+'">'+productArt(x.k)+'<span>'+nm(x.k)+'</span></button>').join('') + roomProducts() + (offer.offersKind('kitchen') ? kitchenProducts() : '');
+        products.innerHTML = (wardrobes ? '<button type="button" data-product-category="wardrobe" data-add-wardrobe>'+wardrobeArt+'<span>Wardrobe</span></button>' : '') + shapes.map(t => shapeButton(t, ' data-product-category="wardrobe" hidden')).join('') + piecePresetButtons(offer.storagePresets, startOf) + forSpace.map(x => '<button type="button" '+attr(x)+' data-product-category="'+group(x.k)+'" aria-disabled="'+!x.fit+'" class="'+(!x.fit?'no':x.warn?'warn':'')+'" title="'+esc(nm(x)+(x.hint?' · '+x.hint:''))+'">'+productArt(x.k)+'<span>'+nm(x)+'</span></button>').join('') + roomProducts() + (offer.offersKind('kitchen') ? kitchenProducts() : '');
         const wardrobeCard = /** @type {HTMLButtonElement | null} */ (browser.querySelector('[data-add-wardrobe]'));
         if (wardrobeCard) wardrobeCard.onclick = () => addCabinet();
         // Wardrobe templates add a new wardrobe that starts from that skeleton.

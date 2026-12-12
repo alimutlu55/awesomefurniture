@@ -1,7 +1,7 @@
 {
   "_note": "C2: what develop built at 97cd79a (before C2) for each kitchen case (tests/architecture/kitchen-cases.ts) and golden wardrobe, saved and reopened: sha256 of Make (all but the piece), the hardware list and the fronts (all but their type). Recorded once, by running the same dump on develop; kitchen-migration.test.ts builds each case on this code and compares. Never re-record it to make that test pass.",
   "preset base": "38ef6c2c20a3920f821f9f2360cb313717fd84eafd7f7849fd6dd931b550833d",
-  "preset drawers": "28a1b23f744275f270b80d013fbac4da6a52fa2019b0267d89a6d8d3a16140a8",
+  "preset drawers": "b12e8a0fd4eb3652e3dbd3f47a691a3074c952486adeeb51d7e710469f1aab35",
   "preset oven-under": "490108d50bac15c7fc793115b2f2fa30e198a7fa702bd9b0cf03e8cc115e2992",
   "preset dishwasher": "4295fb6200d3df6cfc7b1e62b3acfd76e38101a9debf6424a8c0562829db2926",
   "preset fridge-under": "a0062f0b58ae2be6c2b3986bd93927bdd14d866b0e46d5408e8175082d8b58a4",
@@ -15,7 +15,7 @@
   "preset cargo-tall": "af26c45196fd184690a77fc7c4a5c75140b3532e3d68343420ef257b85e56d71",
   "preset fridge": "2a30dd810c70f2a3337e9322756768d16c8bfe8c659fd41f3ec77957c7ae329a",
   "preset fridge-tall": "cc0a3fd5c7e384ba25dddeba6100dd841b88c6a6756ce94228a76451bdef0142",
-  "preset oven-tower": "ff1659d4d207e840aac6caf25e6479cbad85d8294db7d0c53653416a8e70a109",
+  "preset oven-tower": "19b0105c2a9c4fffc1de388fb2c276d775de10a3d533133f3675da78fa5bbc44",
   "preset larder": "f642f54b238a5a314ef78ad0cfabca4e32f9ac055be1fd3cf7d5b303aeff4765",
   "preset laundry-washer": "2f05854d62b59b47ecec45125d3de5ad095af1ae563d72fb9bf07800117c5545",
   "preset laundry-dryer": "67b0ceda7387bbf1233f4ea23927dc08a61ae89527ea954583fd8d68b73d472e",
@@ -34,7 +34,7 @@
   "fixture kitchen-preset:filler": "6fd57c7fa185ce2cc75e593d21b3fabb672aef2820965935373cb68ea7d090ce",
   "fixture kitchen-preset:end-panel": "6cb5c428fa0618ee0c7186baeb79f78579b1528105088d1656b45ee1ff5f940d",
   "fixture kitchen-preset:base": "d3113019341b998e58925cba56f928e982176f90db9ecb2e35891394163f09a7",
-  "fixture kitchen-preset:drawers": "28a1b23f744275f270b80d013fbac4da6a52fa2019b0267d89a6d8d3a16140a8",
+  "fixture kitchen-preset:drawers": "b12e8a0fd4eb3652e3dbd3f47a691a3074c952486adeeb51d7e710469f1aab35",
   "fixture kitchen-preset:oven-under": "490108d50bac15c7fc793115b2f2fa30e198a7fa702bd9b0cf03e8cc115e2992",
   "fixture kitchen-preset:sink-top": "fbeea7f6f6e45dd8ec21af44247beed7144dee6d075f158cbc5bcaf3f8c6b7c2",
   "fixture kitchen-preset:hob-top": "fbeea7f6f6e45dd8ec21af44247beed7144dee6d075f158cbc5bcaf3f8c6b7c2",
@@ -51,7 +51,7 @@
   "fixture kitchen-preset:cargo-tall": "af26c45196fd184690a77fc7c4a5c75140b3532e3d68343420ef257b85e56d71",
   "fixture kitchen-preset:fridge": "2a30dd810c70f2a3337e9322756768d16c8bfe8c659fd41f3ec77957c7ae329a",
   "fixture kitchen-preset:fridge-tall": "cc0a3fd5c7e384ba25dddeba6100dd841b88c6a6756ce94228a76451bdef0142",
-  "fixture kitchen-preset:oven-tower": "ff1659d4d207e840aac6caf25e6479cbad85d8294db7d0c53653416a8e70a109",
+  "fixture kitchen-preset:oven-tower": "19b0105c2a9c4fffc1de388fb2c276d775de10a3d533133f3675da78fa5bbc44",
   "fixture kitchen-preset:larder": "f642f54b238a5a314ef78ad0cfabca4e32f9ac055be1fd3cf7d5b303aeff4765",
   "fixture kitchen-preset:laundry-washer": "2f05854d62b59b47ecec45125d3de5ad095af1ae563d72fb9bf07800117c5545",
   "fixture kitchen-preset:laundry-dryer": "67b0ceda7387bbf1233f4ea23927dc08a61ae89527ea954583fd8d68b73d472e",
@@ -84,5 +84,6 @@
   "golden regular-accessible": "22d62071b3583f9db3946c74219905b792408480de2901b424e9a607557ce3a6",
   "golden regular-narrow": "4bcf2491e538662aff846b20d5ceb6ec0621acc6f5e05a14d7e13ecc63946b9c",
   "golden sloped-default": "de03128b07830ea7f3c8334f809e5d984ea01e4d78d41280dd55658d745b6d9a",
-  "golden stepped-default": "b67646726b9111fcbf10ffda1d2352ae83be9dc26842d78cfb2648cf5aa12e85"
+  "golden stepped-default": "b67646726b9111fcbf10ffda1d2352ae83be9dc26842d78cfb2648cf5aa12e85",
+  "_c4": "C4 merged the cutlery and pan drawers into the drawer: the cases holding them (drawers and oven-tower, as presets and as fixtures) name their fronts \"Drawer front\" where develop wrote \"Pan drawer front\", and save their items as drawers. Their hashes are recorded again with only that change: tests/architecture/merged-fittings.test.ts proves every board, hole, fitting, step, hardware line and front is the same as develop built them, names apart."
 }

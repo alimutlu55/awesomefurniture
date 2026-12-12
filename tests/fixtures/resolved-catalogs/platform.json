@@ -135,7 +135,7 @@
         "egger-u115-st9 | Carat Beige | platform",
         "egger-u125-st9 | Sand Yellow | platform",
         "egger-u211-st9 | Almond Beige | platform",
-        "egger-u216-st9 | Camè Beige | platform",
+        "egger-u216-st9 | Cam\u00e8 Beige | platform",
         "egger-u222-st9 | Crema Beige | platform",
         "egger-u232-st9 | Apricot Nude | platform",
         "egger-u323-st9 | Chilli Red | platform",
@@ -206,8 +206,8 @@
         "kronospan-0522-bs | Beige | platform",
         "kronospan-k564-bs | Almond | platform",
         "kronospan-k5982-bs | Mussel | platform",
-        "kronospan-k7031-bs | Crème | platform",
-        "kronospan-k7166-bs | Latté | platform",
+        "kronospan-k7031-bs | Cr\u00e8me | platform",
+        "kronospan-k7166-bs | Latt\u00e9 | platform",
         "agc-glass-planibel-grey-float | Smoked Grey Glass | platform",
         "agc-glass-imagin-flutes-reeded | Fluted Clear Glass | platform",
         "agc-glass-mirox-silver-mnge | Silver Mirror | platform",
@@ -336,7 +336,7 @@
         "egger-u115-st9-backing-6 | Carat Beige | platform",
         "egger-u125-st9-backing-6 | Sand Yellow | platform",
         "egger-u211-st9-backing-6 | Almond Beige | platform",
-        "egger-u216-st9-backing-6 | Camè Beige | platform",
+        "egger-u216-st9-backing-6 | Cam\u00e8 Beige | platform",
         "egger-u222-st9-backing-6 | Crema Beige | platform",
         "egger-u232-st9-backing-6 | Apricot Nude | platform",
         "egger-u323-st9-backing-6 | Chilli Red | platform",
@@ -407,8 +407,8 @@
         "kronospan-0522-bs-backing-6 | Beige | platform",
         "kronospan-k564-bs-backing-6 | Almond | platform",
         "kronospan-k5982-bs-backing-6 | Mussel | platform",
-        "kronospan-k7031-bs-backing-6 | Crème | platform",
-        "kronospan-k7166-bs-backing-6 | Latté | platform",
+        "kronospan-k7031-bs-backing-6 | Cr\u00e8me | platform",
+        "kronospan-k7166-bs-backing-6 | Latt\u00e9 | platform",
         "egger-f812-st9-backsplash-12 | White Levanto Marble | platform",
         "egger-f206-st9-backsplash-12 | Black Pietra Grigia | platform",
         "egger-f244-st76-backsplash-12 | Anthracite Candela Marble | platform",
@@ -878,7 +878,7 @@
         "matte_black | Matte black | platform",
         "brushed_brass | Brushed brass | platform",
         "anodized_champagne | Anodized champagne | platform",
-        "handleless_tip_on | Handleless · push-to-open | platform"
+        "handleless_tip_on | Handleless \u00b7 push-to-open | platform"
       ],
       "offered": [
         "matte_black",
@@ -980,13 +980,13 @@
     },
     "hinges": {
       "known": [
-        "standard | Concealed hinge, 110° | platform",
-        "wide | Concealed hinge, 155° | platform",
-        "widest | Concealed hinge, 170° | platform",
-        "zero | Zero-protrusion hinge, 155° | platform",
-        "thick | Thick-door hinge, 95° | platform",
+        "standard | Concealed hinge, 110\u00b0 | platform",
+        "wide | Concealed hinge, 155\u00b0 | platform",
+        "widest | Concealed hinge, 170\u00b0 | platform",
+        "zero | Zero-protrusion hinge, 155\u00b0 | platform",
+        "thick | Thick-door hinge, 95\u00b0 | platform",
         "glass | Glass/mirror door hinge | platform",
-        "corner | Blind-corner hinge, 95° | platform"
+        "corner | Blind-corner hinge, 95\u00b0 | platform"
       ],
       "offered": [
         "standard",
@@ -1054,11 +1054,8 @@
         "seasonal | Upper boxes | platform",
         "basket | Pull-out basket | platform",
         "lift | Pull-down rail | platform",
-        "cutlery | Cutlery drawer | platform",
-        "pan | Pan drawer | platform",
         "cupboard | Shelves | platform",
         "flap | Lift-up flap | platform",
-        "niche | Open shelf | platform",
         "sink | Sink and tap | platform",
         "hob | Hob | platform",
         "oven | Built-in oven | platform",
@@ -1086,11 +1083,8 @@
         "seasonal",
         "basket",
         "lift",
-        "cutlery",
-        "pan",
         "cupboard",
         "flap",
-        "niche",
         "sink",
         "hob",
         "oven",
@@ -1306,14 +1300,14 @@
     },
     "sketch-templates": {
       "known": [
-        "wardrobe-2 | Two-door wardrobe · 100 cm | platform",
-        "wardrobe-2-mirror | Mirrored two-door · 100 cm | platform",
-        "wardrobe-3 | Three-door wardrobe · 150 cm | platform",
-        "wardrobe-4 | Four-door wardrobe · 200 cm | platform",
-        "rail-shelf | Hanging under a top shelf · 80 cm | platform",
-        "rail-drawers | Hanging over drawers · 80 cm | platform",
-        "two-rails | Double hanging · 100 cm | platform",
-        "shelves | Shelf tower · 60 cm | platform",
+        "wardrobe-2 | Two-door wardrobe \u00b7 100 cm | platform",
+        "wardrobe-2-mirror | Mirrored two-door \u00b7 100 cm | platform",
+        "wardrobe-3 | Three-door wardrobe \u00b7 150 cm | platform",
+        "wardrobe-4 | Four-door wardrobe \u00b7 200 cm | platform",
+        "rail-shelf | Hanging under a top shelf \u00b7 80 cm | platform",
+        "rail-drawers | Hanging over drawers \u00b7 80 cm | platform",
+        "two-rails | Double hanging \u00b7 100 cm | platform",
+        "shelves | Shelf tower \u00b7 60 cm | platform",
         "chest | Chest of drawers | platform",
         "sideboard | Sideboard | platform",
         "tv-unit | TV unit | platform",
@@ -1977,23 +1971,25 @@
     "drawerMinHeight": {
       "limit": {
         "kind": "range",
-        "min": 150,
-        "max": 300,
+        "min": 100,
+        "max": 400,
         "step": 5
       },
       "starts": {
-        "wardrobe": 150
+        "wardrobe": 150,
+        "kitchen": 100
       }
     },
     "drawerMaxHeight": {
       "limit": {
         "kind": "range",
-        "min": 150,
-        "max": 300,
+        "min": 100,
+        "max": 400,
         "step": 5
       },
       "starts": {
-        "wardrobe": 300
+        "wardrobe": 300,
+        "kitchen": 400
       }
     },
     "sdrawerMinHeight": {
@@ -2026,7 +2022,8 @@
         "step": 5
       },
       "starts": {
-        "wardrobe": 150
+        "wardrobe": 150,
+        "kitchen": 150
       }
     },
     "shelfMaxHeight": {
@@ -2037,7 +2034,8 @@
         "step": 5
       },
       "starts": {
-        "wardrobe": 650
+        "wardrobe": 650,
+        "kitchen": 600
       }
     },
     "shortMinHeight": {
@@ -2180,7 +2178,8 @@
         "step": 5
       },
       "starts": {
-        "wardrobe": 250
+        "wardrobe": 250,
+        "kitchen": 250
       }
     },
     "basketMaxHeight": {
@@ -2191,7 +2190,8 @@
         "step": 5
       },
       "starts": {
-        "wardrobe": 450
+        "wardrobe": 450,
+        "kitchen": 450
       }
     },
     "liftMinHeight": {
@@ -2214,50 +2214,6 @@
       },
       "starts": {
         "wardrobe": 1200
-      }
-    },
-    "cutleryMinHeight": {
-      "limit": {
-        "kind": "range",
-        "min": 100,
-        "max": 220,
-        "step": 5
-      },
-      "starts": {
-        "kitchen": 100
-      }
-    },
-    "cutleryMaxHeight": {
-      "limit": {
-        "kind": "range",
-        "min": 100,
-        "max": 220,
-        "step": 5
-      },
-      "starts": {
-        "kitchen": 220
-      }
-    },
-    "panMinHeight": {
-      "limit": {
-        "kind": "range",
-        "min": 180,
-        "max": 400,
-        "step": 5
-      },
-      "starts": {
-        "kitchen": 180
-      }
-    },
-    "panMaxHeight": {
-      "limit": {
-        "kind": "range",
-        "min": 180,
-        "max": 400,
-        "step": 5
-      },
-      "starts": {
-        "kitchen": 400
       }
     },
     "cupboardMinHeight": {
@@ -2297,28 +2253,6 @@
       "limit": {
         "kind": "range",
         "min": 250,
-        "max": 600,
-        "step": 5
-      },
-      "starts": {
-        "kitchen": 600
-      }
-    },
-    "nicheMinHeight": {
-      "limit": {
-        "kind": "range",
-        "min": 150,
-        "max": 600,
-        "step": 5
-      },
-      "starts": {
-        "kitchen": 150
-      }
-    },
-    "nicheMaxHeight": {
-      "limit": {
-        "kind": "range",
-        "min": 150,
         "max": 600,
         "step": 5
       },
@@ -4751,13 +4685,13 @@
       "design.wt[3]": 100,
       "design.wt[4]": 100,
       "design.wt[5]": 100,
-      "design.secs[0][0].k": "pan",
+      "design.secs[0][0].k": "drawer",
       "design.secs[0][0].h": 27.9,
       "design.secs[0][0].purpose": "cookware",
-      "design.secs[0][1].k": "pan",
+      "design.secs[0][1].k": "drawer",
       "design.secs[0][1].h": 27.9,
       "design.secs[0][1].purpose": "cookware",
-      "design.secs[0][2].k": "cutlery",
+      "design.secs[0][2].k": "drawer",
       "design.secs[0][2].h": 18.6,
       "design.secs[0][2].purpose": "utensils",
       "design.secs[1]": [],
@@ -4809,7 +4743,7 @@
       "design.wt[3]": 100,
       "design.wt[4]": 100,
       "design.wt[5]": 100,
-      "design.secs[0][0].k": "cutlery",
+      "design.secs[0][0].k": "drawer",
       "design.secs[0][0].h": 14.4,
       "design.secs[0][0].purpose": "utensils",
       "design.secs[0][1].k": "oven",
@@ -5641,7 +5575,7 @@
       "design.wt[3]": 100,
       "design.wt[4]": 100,
       "design.wt[5]": 100,
-      "design.secs[0][0].k": "pan",
+      "design.secs[0][0].k": "drawer",
       "design.secs[0][0].h": 28,
       "design.secs[0][0].purpose": "cookware",
       "design.secs[0][1].k": "cupboard",

@@ -2,7 +2,8 @@ import { installationKind, kitchenUnit } from '../../kitchen/kitchen-units';
 import { WardrobePlanner } from '../../planner/wardrobe-planner.js';
 import { MODS } from '../../wardrobe/catalog.js';
 import { wardrobePanelThickness } from '../../wardrobe/carcass';
-import { hasTrait } from '../../wardrobe/fittings';
+import { hasTrait, startingPurpose } from '../../wardrobe/fittings';
+import { furnitureModule } from '../../furniture/furniture';
 import { fittingMaxHeightOf, fittingMinHeightOf, fittingUsualHeightOf } from '../../wardrobe/fitting-size-values';
 import { fittingDepthNeed, frontRailNeeds, itemWidthIn, railFacesFront, railFacing } from '../../wardrobe/interior-values';
 import { MIN_WARDROBE_WIDTH } from '../../wardrobe/cabinet-limits';
@@ -47,7 +48,8 @@ export function createSizesRules(ctx, deps) {
         return null;
     }
     function newItem(k, h) {
-        return { k, h, purpose: MODS[k].purpose, ...(railFacesFront(getDesign(), k) ? { front: true } : {}) };
+        // A drawer in a kitchen unit starts for utensils, in a wardrobe for folded clothes (fittings.ts startingPurpose).
+        return { k, h, purpose: startingPurpose(k, furnitureModule(getDesign()).fittingFronts === 'overlay'), ...(railFacesFront(getDesign(), k) ? { front: true } : {}) };
     }
     function splitFor(k) {
         return false;

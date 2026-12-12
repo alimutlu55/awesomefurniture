@@ -1,0 +1,729 @@
+{
+ "_note": "Recorded on develop at d782375 before C4 merged the cutlery and pan drawers into the drawer and the open shelf (niche) into the shelf: each case saved as develop saved it, and the sha256 of what develop built from it (tests/helpers/merged-kinds-built.ts: Make, the hardware list and the fronts, with the merged kinds' part names written as their kind's now).",
+ "drawers": {
+  "project": {
+   "schemaVersion": 1,
+   "id": "k",
+   "name": "K",
+   "units": "cm",
+   "wardrobes": [
+    {
+     "id": "k/cabinet/1",
+     "name": "K1",
+     "dimensions": {
+      "width": 60,
+      "height": 86,
+      "depth": 58
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "rotation": 0,
+     "finish": "White",
+     "doors": "solid",
+     "materials": {
+      "carcassDecorId": "egger-w1100-st9",
+      "frontDecorId": "egger-w1100-st9",
+      "handleFinish": "brushed_brass",
+      "internalAccessoryFinish": "anodized_champagne",
+      "linkedDecors": true
+     },
+     "preferences": {
+      "needs": {
+       "short": 24,
+       "long": 6,
+       "pants": 12,
+       "folded": 30,
+       "shoes": 8,
+       "small": 30,
+       "handbags": 0
+      },
+      "reach": 185,
+      "longDrop": 160,
+      "upper": "fill",
+      "drawers": "auto",
+      "allowLift": false,
+      "density": "comfort",
+      "growth": 15,
+      "jackets": 6,
+      "coats": 2,
+      "accessible": false,
+      "budget": 900
+     },
+     "product": "kitchen",
+     "unit": "base",
+     "editorLayout": {
+      "cabinetId": 1,
+      "weights": [
+       100,
+       100,
+       100,
+       100,
+       100,
+       100
+      ],
+      "reachStd": 185,
+      "engaged": false,
+      "proposal": null
+     },
+     "sections": [
+      {
+       "id": "k/cabinet/1/section/0",
+       "width": 56.4,
+       "items": [
+        {
+         "id": "k/cabinet/1/section/0/item/0",
+         "kind": "pan",
+         "purpose": "cookware",
+         "width": 56.4,
+         "height": 27.9,
+         "x": 0,
+         "y": 0,
+         "frontFacing": false,
+         "boxes": null,
+         "tiers": null,
+         "basketStyle": null,
+         "cargoMount": null,
+         "editorItem": {
+          "k": "pan",
+          "h": 27.9,
+          "purpose": "cookware"
+         }
+        },
+        {
+         "id": "k/cabinet/1/section/0/item/1",
+         "kind": "pan",
+         "purpose": "cookware",
+         "width": 56.4,
+         "height": 27.9,
+         "x": 0,
+         "y": 27.9,
+         "frontFacing": false,
+         "boxes": null,
+         "tiers": null,
+         "basketStyle": null,
+         "cargoMount": null,
+         "editorItem": {
+          "k": "pan",
+          "h": 27.9,
+          "purpose": "cookware"
+         }
+        },
+        {
+         "id": "k/cabinet/1/section/0/item/2",
+         "kind": "cutlery",
+         "purpose": "utensils",
+         "width": 56.4,
+         "height": 18.6,
+         "x": 0,
+         "y": 55.8,
+         "frontFacing": false,
+         "boxes": null,
+         "tiers": null,
+         "basketStyle": null,
+         "cargoMount": null,
+         "editorItem": {
+          "k": "cutlery",
+          "h": 18.6,
+          "purpose": "utensils"
+         }
+        }
+       ],
+       "dividers": []
+      }
+     ]
+    }
+   ]
+  },
+  "built": "b12e8a0fd4eb3652e3dbd3f47a691a3074c952486adeeb51d7e710469f1aab35"
+ },
+ "oven-under": {
+  "project": {
+   "schemaVersion": 1,
+   "id": "k",
+   "name": "K",
+   "units": "cm",
+   "wardrobes": [
+    {
+     "id": "k/cabinet/1",
+     "name": "K1",
+     "dimensions": {
+      "width": 60,
+      "height": 86,
+      "depth": 58
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "rotation": 0,
+     "finish": "White",
+     "doors": "solid",
+     "materials": {
+      "carcassDecorId": "egger-w1100-st9",
+      "frontDecorId": "egger-w1100-st9",
+      "handleFinish": "brushed_brass",
+      "internalAccessoryFinish": "anodized_champagne",
+      "linkedDecors": true
+     },
+     "preferences": {
+      "needs": {
+       "short": 24,
+       "long": 6,
+       "pants": 12,
+       "folded": 30,
+       "shoes": 8,
+       "small": 30,
+       "handbags": 0
+      },
+      "reach": 185,
+      "longDrop": 160,
+      "upper": "fill",
+      "drawers": "auto",
+      "allowLift": false,
+      "density": "comfort",
+      "growth": 15,
+      "jackets": 6,
+      "coats": 2,
+      "accessible": false,
+      "budget": 900
+     },
+     "product": "kitchen",
+     "unit": "base",
+     "editorLayout": {
+      "cabinetId": 1,
+      "weights": [
+       100,
+       100,
+       100,
+       100,
+       100,
+       100
+      ],
+      "reachStd": 185,
+      "engaged": false,
+      "proposal": null
+     },
+     "sections": [
+      {
+       "id": "k/cabinet/1/section/0",
+       "width": 56.4,
+       "items": [
+        {
+         "id": "k/cabinet/1/section/0/item/0",
+         "kind": "cutlery",
+         "purpose": "utensils",
+         "width": 56.4,
+         "height": 14.4,
+         "x": 0,
+         "y": 0,
+         "frontFacing": false,
+         "boxes": null,
+         "tiers": null,
+         "basketStyle": null,
+         "cargoMount": null,
+         "editorItem": {
+          "k": "cutlery",
+          "h": 14.4,
+          "purpose": "utensils"
+         }
+        },
+        {
+         "id": "k/cabinet/1/section/0/item/1",
+         "kind": "oven",
+         "purpose": "appliance",
+         "width": 56.4,
+         "height": 60,
+         "x": 0,
+         "y": 14.4,
+         "frontFacing": false,
+         "boxes": null,
+         "tiers": null,
+         "basketStyle": null,
+         "cargoMount": null,
+         "editorItem": {
+          "k": "oven",
+          "h": 60,
+          "purpose": "appliance"
+         }
+        }
+       ],
+       "dividers": []
+      }
+     ]
+    }
+   ]
+  },
+  "built": "490108d50bac15c7fc793115b2f2fa30e198a7fa702bd9b0cf03e8cc115e2992"
+ },
+ "oven-tower": {
+  "project": {
+   "schemaVersion": 1,
+   "id": "k",
+   "name": "K",
+   "units": "cm",
+   "wardrobes": [
+    {
+     "id": "k/cabinet/1",
+     "name": "K1",
+     "dimensions": {
+      "width": 60,
+      "height": 215,
+      "depth": 58
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "rotation": 0,
+     "finish": "White",
+     "doors": "solid",
+     "materials": {
+      "carcassDecorId": "egger-w1100-st9",
+      "frontDecorId": "egger-w1100-st9",
+      "handleFinish": "brushed_brass",
+      "internalAccessoryFinish": "anodized_champagne",
+      "linkedDecors": true
+     },
+     "preferences": {
+      "needs": {
+       "short": 24,
+       "long": 6,
+       "pants": 12,
+       "folded": 30,
+       "shoes": 8,
+       "small": 30,
+       "handbags": 0
+      },
+      "reach": 185,
+      "longDrop": 160,
+      "upper": "fill",
+      "drawers": "auto",
+      "allowLift": false,
+      "density": "comfort",
+      "growth": 15,
+      "jackets": 6,
+      "coats": 2,
+      "accessible": false,
+      "budget": 900
+     },
+     "product": "kitchen",
+     "unit": "tall",
+     "editorLayout": {
+      "cabinetId": 1,
+      "weights": [
+       100,
+       100,
+       100,
+       100,
+       100,
+       100
+      ],
+      "reachStd": 185,
+      "engaged": false,
+      "proposal": null
+     },
+     "sections": [
+      {
+       "id": "k/cabinet/1/section/0",
+       "width": 56.4,
+       "items": [
+        {
+         "id": "k/cabinet/1/section/0/item/0",
+         "kind": "pan",
+         "purpose": "cookware",
+         "width": 56.4,
+         "height": 28,
+         "x": 0,
+         "y": 0,
+         "frontFacing": false,
+         "boxes": null,
+         "tiers": null,
+         "basketStyle": null,
+         "cargoMount": null,
+         "editorItem": {
+          "k": "pan",
+          "h": 28,
+          "purpose": "cookware"
+         }
+        },
+        {
+         "id": "k/cabinet/1/section/0/item/1",
+         "kind": "cupboard",
+         "purpose": "dishes",
+         "width": 56.4,
+         "height": 52.4,
+         "x": 0,
+         "y": 28,
+         "frontFacing": false,
+         "boxes": null,
+         "tiers": null,
+         "basketStyle": null,
+         "cargoMount": null,
+         "editorItem": {
+          "k": "cupboard",
+          "h": 52.4,
+          "purpose": "dishes",
+          "shelves": [
+           27.1
+          ]
+         }
+        },
+        {
+         "id": "k/cabinet/1/section/0/item/2",
+         "kind": "oven",
+         "purpose": "appliance",
+         "width": 56.4,
+         "height": 60,
+         "x": 0,
+         "y": 80.4,
+         "frontFacing": false,
+         "boxes": null,
+         "tiers": null,
+         "basketStyle": null,
+         "cargoMount": null,
+         "editorItem": {
+          "k": "oven",
+          "h": 60,
+          "purpose": "appliance"
+         }
+        },
+        {
+         "id": "k/cabinet/1/section/0/item/3",
+         "kind": "microwave",
+         "purpose": "appliance",
+         "width": 56.4,
+         "height": 38,
+         "x": 0,
+         "y": 140.4,
+         "frontFacing": false,
+         "boxes": null,
+         "tiers": null,
+         "basketStyle": null,
+         "cargoMount": null,
+         "editorItem": {
+          "k": "microwave",
+          "h": 38,
+          "purpose": "appliance"
+         }
+        },
+        {
+         "id": "k/cabinet/1/section/0/item/4",
+         "kind": "cupboard",
+         "purpose": "dishes",
+         "width": 56.4,
+         "height": 25,
+         "x": 0,
+         "y": 178.4,
+         "frontFacing": false,
+         "boxes": null,
+         "tiers": null,
+         "basketStyle": null,
+         "cargoMount": null,
+         "editorItem": {
+          "k": "cupboard",
+          "h": 25,
+          "purpose": "dishes",
+          "shelves": []
+         }
+        }
+       ],
+       "dividers": []
+      }
+     ]
+    }
+   ]
+  },
+  "built": "19b0105c2a9c4fffc1de388fb2c276d775de10a3d533133f3675da78fa5bbc44"
+ },
+ "open shelf over a cupboard": {
+  "project": {
+   "schemaVersion": 1,
+   "id": "k",
+   "name": "K",
+   "units": "cm",
+   "wardrobes": [
+    {
+     "id": "k/cabinet/1",
+     "name": "K1",
+     "dimensions": {
+      "width": 60,
+      "height": 86,
+      "depth": 58
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "rotation": 0,
+     "finish": "White",
+     "doors": "solid",
+     "materials": {
+      "carcassDecorId": "egger-w1100-st9",
+      "frontDecorId": "egger-w1100-st9",
+      "handleFinish": "brushed_brass",
+      "internalAccessoryFinish": "anodized_champagne",
+      "linkedDecors": true
+     },
+     "preferences": {
+      "needs": {
+       "short": 24,
+       "long": 6,
+       "pants": 12,
+       "folded": 30,
+       "shoes": 8,
+       "small": 30,
+       "handbags": 0
+      },
+      "reach": 185,
+      "longDrop": 160,
+      "upper": "fill",
+      "drawers": "auto",
+      "allowLift": false,
+      "density": "comfort",
+      "growth": 15,
+      "jackets": 6,
+      "coats": 2,
+      "accessible": false,
+      "budget": 900
+     },
+     "product": "kitchen",
+     "unit": "base",
+     "editorLayout": {
+      "cabinetId": 1,
+      "weights": [
+       100,
+       100,
+       100,
+       100,
+       100,
+       100
+      ],
+      "reachStd": 185,
+      "engaged": false,
+      "proposal": null
+     },
+     "sections": [
+      {
+       "id": "k/cabinet/1/section/0",
+       "width": 56.4,
+       "items": [
+        {
+         "id": "k/cabinet/1/section/0/item/0",
+         "kind": "cupboard",
+         "purpose": "dishes",
+         "width": 56.4,
+         "height": 44.4,
+         "x": 0,
+         "y": 0,
+         "frontFacing": false,
+         "boxes": null,
+         "tiers": null,
+         "basketStyle": null,
+         "cargoMount": null,
+         "editorItem": {
+          "k": "cupboard",
+          "h": 44.4,
+          "purpose": "dishes",
+          "shelves": [
+           22.2
+          ]
+         }
+        },
+        {
+         "id": "k/cabinet/1/section/0/item/1",
+         "kind": "niche",
+         "purpose": "dishes",
+         "width": 56.4,
+         "height": 30,
+         "x": 0,
+         "y": 44.4,
+         "frontFacing": false,
+         "boxes": null,
+         "tiers": null,
+         "basketStyle": null,
+         "cargoMount": null,
+         "editorItem": {
+          "k": "niche",
+          "h": 30,
+          "purpose": "dishes"
+         }
+        }
+       ],
+       "dividers": []
+      }
+     ]
+    }
+   ]
+  },
+  "built": "0ab41d849de813ab71b96c60ffad5de289c0421478ec571b6de9855f961be367"
+ },
+ "drawers and open shelves in a tall unit": {
+  "project": {
+   "schemaVersion": 1,
+   "id": "k",
+   "name": "K",
+   "units": "cm",
+   "wardrobes": [
+    {
+     "id": "k/cabinet/1",
+     "name": "K1",
+     "dimensions": {
+      "width": 60,
+      "height": 215,
+      "depth": 58
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "rotation": 0,
+     "finish": "White",
+     "doors": "solid",
+     "materials": {
+      "carcassDecorId": "egger-w1100-st9",
+      "frontDecorId": "egger-w1100-st9",
+      "handleFinish": "brushed_brass",
+      "internalAccessoryFinish": "anodized_champagne",
+      "linkedDecors": true
+     },
+     "preferences": {
+      "needs": {
+       "short": 24,
+       "long": 6,
+       "pants": 12,
+       "folded": 30,
+       "shoes": 8,
+       "small": 30,
+       "handbags": 0
+      },
+      "reach": 185,
+      "longDrop": 160,
+      "upper": "fill",
+      "drawers": "auto",
+      "allowLift": false,
+      "density": "comfort",
+      "growth": 15,
+      "jackets": 6,
+      "coats": 2,
+      "accessible": false,
+      "budget": 900
+     },
+     "product": "kitchen",
+     "unit": "tall",
+     "editorLayout": {
+      "cabinetId": 1,
+      "weights": [
+       100,
+       100,
+       100,
+       100,
+       100,
+       100
+      ],
+      "reachStd": 185,
+      "engaged": false,
+      "proposal": null
+     },
+     "sections": [
+      {
+       "id": "k/cabinet/1/section/0",
+       "width": 56.4,
+       "items": [
+        {
+         "id": "k/cabinet/1/section/0/item/0",
+         "kind": "pan",
+         "purpose": "cookware",
+         "width": 56.4,
+         "height": 30,
+         "x": 0,
+         "y": 0,
+         "frontFacing": false,
+         "boxes": null,
+         "tiers": null,
+         "basketStyle": null,
+         "cargoMount": null,
+         "editorItem": {
+          "k": "pan",
+          "h": 30,
+          "purpose": "cookware"
+         }
+        },
+        {
+         "id": "k/cabinet/1/section/0/item/1",
+         "kind": "niche",
+         "purpose": "food",
+         "width": 56.4,
+         "height": 40,
+         "x": 0,
+         "y": 30,
+         "frontFacing": false,
+         "boxes": null,
+         "tiers": null,
+         "basketStyle": null,
+         "cargoMount": null,
+         "editorItem": {
+          "k": "niche",
+          "h": 40,
+          "purpose": "food"
+         }
+        },
+        {
+         "id": "k/cabinet/1/section/0/item/2",
+         "kind": "cutlery",
+         "purpose": "utensils",
+         "width": 56.4,
+         "height": 12,
+         "x": 0,
+         "y": 70,
+         "frontFacing": false,
+         "boxes": null,
+         "tiers": null,
+         "basketStyle": null,
+         "cargoMount": null,
+         "editorItem": {
+          "k": "cutlery",
+          "h": 12,
+          "purpose": "utensils"
+         }
+        },
+        {
+         "id": "k/cabinet/1/section/0/item/3",
+         "kind": "cupboard",
+         "purpose": "dishes",
+         "width": 56.4,
+         "height": 121.4,
+         "x": 0,
+         "y": 82,
+         "frontFacing": false,
+         "boxes": null,
+         "tiers": null,
+         "basketStyle": null,
+         "cargoMount": null,
+         "editorItem": {
+          "k": "cupboard",
+          "h": 121.4,
+          "purpose": "dishes",
+          "shelves": [
+           31.7,
+           61.6,
+           91.5
+          ]
+         }
+        }
+       ],
+       "dividers": []
+      }
+     ]
+    }
+   ]
+  },
+  "built": "662e8c4e2f7ca5c1a7e72ec36068ddbefd47b71f85f8191264a894e381888428"
+ }
+}

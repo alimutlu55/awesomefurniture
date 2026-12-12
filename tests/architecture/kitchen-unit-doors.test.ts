@@ -76,7 +76,7 @@ test('a business that does not offer Shelves still offers the plain units: they 
   const all = { presets: () => true, units: () => true, appliance: () => undefined };
   const noShelves = (kind: string) => kind !== 'cupboard';
   assert.ok(kitchenPresetOffered(kitchenPreset('base')!, { ...all, fittings: noShelves }), 'the base preset is offered');
-  assert.ok(!kitchenPresetOffered(kitchenPreset('drawers')!, { ...all, fittings: k => k !== 'pan' }), 'a preset whose drawers are not offered is not');
+  assert.ok(!kitchenPresetOffered(kitchenPreset('drawers')!, { ...all, fittings: k => k !== 'drawer' }), 'a preset whose drawers are not offered is not');
   const empty = offeredContents(createKitchenDesign('base', 'base'), noShelves);
   assert.deepEqual(empty.secs[0], []);
   assert.equal(leaves(empty).length, 1, 'its door hangs over the empty unit');

@@ -15,6 +15,9 @@ import { tiltedFront } from './front-swing';
 import { hasTrait, ownsFront } from '../../domain/wardrobe/fittings';
 import { hangsItsFront } from '../../domain/kitchen/fitting-fronts';
 
+/** A drawer this high or more takes pots and pans: its pull goes near its top, where a hand finds it (as Make drills it). */
+const DEEP_DRAWER = 25;
+
 /** What a kitchen front is drawn with. Fronts use the unit's finish; appliances their own metal and glass. */
 export interface KitchenFrontMaterials {
   door?: THREE.Material; drawer?: THREE.Material;
@@ -160,14 +163,14 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
     const frontCentre = (x0 + x1) / 2;
     const mid = (y0 + y1) / 2, hinge = itemHingeSide(it, { doorHang }), pullX = hinge === 'right' ? x0 + 4 : x1 - 4;
     switch (it.k) {
-      case 'cutlery': case 'pan': case 'hob': {
-        // The front and its pull go on the drawer, to travel with its box.
+      case 'drawer': case 'sdrawer': case 'hob': {
+        // The front and its pull go on the drawer, to travel with its box; a deep drawer's pull near its top.
         const slide = drawerBox(cx, y, sw, hh);
         const front = panel(x0, x1, y0, y1, undefined, slide);
-        pull(x1 - x0, frontCentre, it.k === 'pan' ? y1 - Math.min(7, (y1 - y0) / 3) : mid, false, slide, front);
+        pull(x1 - x0, frontCentre, it.k !== 'hob' && hh >= DEEP_DRAWER ? y1 - Math.min(7, (y1 - y0) / 3) : mid, false, slide, front);
         break;
       }
-      case 'niche': {
+      case 'shelf': {
         // An open shelf: a board and a few bowls and jars on it.
         box(sw - 1, 1.6, d - 4, cx, y + .8, -.5, materials.inside);
         const count = Math.max(1, Math.floor(sw / 18));

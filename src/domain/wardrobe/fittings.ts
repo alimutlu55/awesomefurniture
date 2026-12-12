@@ -84,20 +84,27 @@ export const FITTING_HARDWARE_KEYS = Object.freeze({
 });
 export type FittingHardware = keyof typeof FITTING_HARDWARE;
 
-/** What a fitting needs of the opening and the piece it goes in. */
+/** What a fitting needs to go in a piece (fitting-fit.ts), whatever the piece is called. */
 export interface FittingFits {
-  /** Narrowest bay it fits in. */
+  /** Narrowest opening it fits in. */
   readonly minWidth: number;
-  /** Widest bay it fits in, for an appliance or mechanism made in set widths (an oven fits a 60 cm housing, a corner
+  /** Widest opening it fits in, for an appliance or mechanism made in set widths (an oven fits a 60 cm housing, a corner
    * pull-out a 90–120 cm blind corner unit). Leave out when it is made to any width. */
   readonly maxWidth?: number;
   /** Shallowest piece it fits in. */
   readonly minDepth: number;
+  /** How the piece must stand: `worktop`, under a worktop it sits in (a sink, a hob); `hung`, hung on a wall with nothing
+   * under it (a cooker hood). Leave out when any piece will do. */
+  readonly stands?: 'worktop' | 'hung';
 }
 export interface FittingDef {
   readonly key: string;
   /** The keys this kind answered to before it was renamed (D10). Its generated height parameters keep them too. */
   readonly formerKeys?: readonly string[];
+  /** The kinds merged into this one, that were the same thing under another name (C4, D4: a kitchen's cutlery and pan
+   * drawers are drawers): a design saved with one opens with this kind (serialization/merged-fittings.ts). Unlike a rename,
+   * their height settings do not move onto this kind's: its own cover every kind of piece. */
+  readonly mergedKeys?: readonly string[];
   /** Catalogue name. */
   readonly name: string;
   /** One-letter code used in compact layout summaries. */
@@ -106,7 +113,8 @@ export interface FittingDef {
   readonly height: number;
   readonly min: number;
   readonly max: number;
-  /** What it needs of the opening and the piece it goes in. */
+  /** What it needs of the opening and the piece it goes in (D4: fit rules, not product): furniture/fitting-fit.ts reads it
+   * for every kind of piece. Its least height is its `min`. */
   readonly fits: FittingFits;
   readonly price: number;
   /** Purpose a new fitting of this kind starts with. */
@@ -142,12 +150,21 @@ export interface FittingDef {
   readonly innerFront?: boolean;
   /** What it is built with (see FITTING_HARDWARE). */
   readonly hardware?: readonly FittingHardware[];
-  /** Kitchen cabinets only: the units it fits in, and how the Add item menu ranks and explains it. `whole` names the units
-   * whose whole front it is (a dishwasher or a corner pull-out in a base unit): it fills the unit's inside height and
-   * nothing stacks with it (domain/kitchen/kitchen-fit.ts). */
-  readonly kitchen?: { readonly units: readonly KitchenUnitKey[]; readonly score: number; readonly why: string; readonly whole?: readonly KitchenUnitKey[];
-    /** A kitchen fitting that also goes in wardrobes, its home (B80): the pull-out laundry basket. */
+  /** What suits a kitchen unit, and how the kitchen Add item menu ranks and explains it (it orders the menu only: whether it
+   * goes in is its `fits`). `whole` names the units whose whole front it is (a dishwasher or a corner pull-out in a base
+   * unit): it fills the unit's inside height and nothing stacks with it (domain/kitchen/kitchen-fit.ts). */
+  readonly kitchen?: { readonly score: number; readonly why: string; readonly whole?: readonly KitchenUnitKey[];
+    /** A kitchen fitting that suits wardrobes too, its home (B80): the pull-out laundry basket. */
     readonly inWardrobes?: true;
+    /** What a kitchen unit calls it, where it differs: its Add item card (`name`) and its zone and front (`label`). */
+    readonly name?: string;
+    readonly label?: string;
+    /** The purpose a new one starts with in a kitchen unit, where it differs from `purpose` (a drawer keeps utensils). */
+    readonly purpose?: Purpose;
+    /** Its lowest and highest height in a kitchen unit, where they differ from `min` and `max` (a kitchen drawer from a
+     * 10 cm cutlery drawer to a 40 cm pan drawer, a new one a pan drawer's 28 cm): fitting-size-values.ts reads them for a
+     * kitchen unit. */
+    readonly heights?: { readonly min: number; readonly max: number; readonly height?: number };
     /** Its place in the kitchen Add item menu where it differs from `menu.order`: a kind at home in wardrobes (B80). */
     readonly order?: number };
 }
@@ -160,18 +177,25 @@ const APPLIANCE = { color: '#8a8f96', priority: Z.fitting } as const;
 const KITCHEN_PURPOSES = ['dishes', 'utensils', 'cookware', 'food', 'cleaning'] as const;
 
 export const FITTINGS = [
-  { key: 'drawer', name: 'Drawer', code: 'D', height: 22, min: 15, max: 30, fits: { minWidth: 25, minDepth: 35 }, price: 45, purpose: 'folded',
-    purposes: ['folded', 'small', 'pants', 'accessories', 'seasonal', 'linen'],
-    menu: { order: 2, group: 'drawers', mobileRank: 0 }, zone: { ...PLAIN, label: 'Drawer' }, icon: 'M4 6h16v12H4zM9.5 12h5', innerFront: true, hardware: ['runners'], traits: ['drawerBox', 'pullout', 'foldedStacks'] },
+  // One drawer on every piece (D4): the wardrobe's and the kitchen's cutlery and pan drawers were one thing under three
+  // names (mergedKeys). Behind a wardrobe's doors it has its own inner front; in a kitchen unit it shows its front over the
+  // carcass (FurnitureModule.fittingFronts). Auto design keeps the wardrobe drawer's heights (`planner`).
+  { key: 'drawer', mergedKeys: ['cutlery', 'pan'], name: 'Drawer', code: 'D', height: 22, min: 15, max: 30, fits: { minWidth: 25, minDepth: 35 }, price: 45, purpose: 'folded',
+    purposes: ['folded', 'small', 'pants', 'accessories', 'seasonal', 'linen', ...KITCHEN_PURPOSES],
+    menu: { order: 2, group: 'drawers', mobileRank: 0 }, zone: { ...PLAIN, label: 'Drawer' }, icon: 'M4 6h16v12H4zM9.5 12h5', innerFront: true, hardware: ['runners'], traits: ['drawerBox', 'pullout', 'foldedStacks'],
+    kitchen: { score: 60, why: 'Cutlery, utensils, pots and pans at hand', purpose: 'utensils', heights: { min: 10, max: 40, height: 28 }, inWardrobes: true, order: 11 } },
   { key: 'void', name: 'Free space', code: 'V', height: 20, min: 5, max: 200, fits: { minWidth: 25, minDepth: 35 }, price: 0, purpose: 'free',
     purposes: ['free'], planner: { min: 0, max: 400, minWidth: 0, minDepth: 0, height: 1 },
     zone: { color: '#8b9bb0', label: 'Free', priority: Z.free }, icon: 'M5 5h3M11 5h2M16 5h3M5 19h3M11 19h2M16 19h3M5 8v3M5 13v3M19 8v3M19 13v3M19 8v3', traits: ['opening'] },
   { key: 'sdrawer', name: 'Small-item drawer', code: 'M', height: 14, min: 8, max: 18, fits: { minWidth: 25, minDepth: 35 }, price: 30, purpose: 'small',
     purposes: ['small'], planner: { height: 12 },
     menu: { order: 8, group: 'drawers' }, zone: PLAIN, icon: 'M4 8h16v9H4zM4 5h16M10.5 12.5h3', innerFront: true, hardware: ['runners'], traits: ['drawerBox', 'pullout'] },
-  { key: 'shelf', name: 'Shelf', code: 'S', height: 30, min: 15, max: 65, fits: { minWidth: 25, minDepth: 35 }, price: 15, purpose: 'accessories',
-    purposes: [...SHELF_PURPOSES, 'reserve'], holdsShelfPossessions: true, itemName: 'Open shelf bay',
-    menu: { order: 3, group: 'shelves', mobileRank: 1 }, zone: PLAIN, icon: 'M3 18h18M7 18v-5h4v5M13 18V9h4v9', traits: ['openShelf', 'foldedStacks', 'opening'] },
+  // One open shelf on every piece (D4): the kitchen's open shelf (mergedKeys) is this one. In a kitchen unit its opening is
+  // its front and it stands on a board of its own over another fitting (`seated`). Auto design keeps its depth (`planner`).
+  { key: 'shelf', mergedKeys: ['niche'], name: 'Shelf', code: 'S', height: 30, min: 15, max: 65, fits: { minWidth: 25, minDepth: 20 }, price: 15, purpose: 'accessories',
+    purposes: [...SHELF_PURPOSES, 'reserve', ...KITCHEN_PURPOSES], holdsShelfPossessions: true, itemName: 'Open shelf bay', planner: { minDepth: 35 },
+    menu: { order: 3, group: 'shelves', mobileRank: 1 }, zone: PLAIN, icon: 'M3 18h18M7 18v-5h4v5M13 18V9h4v9', traits: ['openShelf', 'foldedStacks', 'opening', 'seated'],
+    kitchen: { score: 30, why: 'Things on show, within reach', name: 'Open shelf', label: 'Open', purpose: 'dishes', heights: { min: 15, max: 60 }, inWardrobes: true, order: 15 } },
   { key: 'short', name: 'Short hang', code: 'H', height: 106, min: 90, max: 120, fits: { minWidth: 45, minDepth: 55 }, price: 30, purpose: 'short',
     // By hand a rail goes in from 90 cm (shirts, as the trade takes it); Auto design plans 100 cm or more.
     planner: { min: 100 }, purposes: ['short', 'seasonal'], frontName: 'Front-facing short hang',
@@ -195,81 +219,72 @@ export const FITTINGS = [
   { key: 'basket', name: 'Pull-out basket', code: 'B', height: 32, min: 25, max: 45, fits: { minWidth: 30, minDepth: 35 }, price: 40, purpose: 'laundry',
     purposes: ['laundry', 'accessories', 'folded', 'pants'],
     menu: { order: 9, group: 'storage' }, zone: { color: '#86928c', label: 'Basket', priority: Z.fitting }, icon: 'M4 10h16l-1.5 9h-13zM8 10l3-5M16 10l-3-5', hardware: ['basket'], traits: ['drawerBox', 'pullout', 'foldedStacks'],
-    kitchen: { units: ['base', 'tall'], score: 33, why: 'A pull-out laundry basket', inWardrobes: true, order: 23.3 } },
+    kitchen: { score: 33, why: 'A pull-out laundry basket', inWardrobes: true, order: 23.3 } },
   { key: 'lift', name: 'Pull-down rail', code: 'P', height: 106, min: 100, max: 120, fits: { minWidth: 55, minDepth: 55 }, price: 130, purpose: 'short',
     purposes: ['short', 'seasonal'], frontName: 'Front-facing short hang',
     menu: { order: 10, group: 'hanging' }, zone: { ...HANG, label: 'Pull-down' }, icon: 'M12 4v12M7 11l5 5 5-5M5 20h14', hardware: ['pullDownRail'], traits: ['hanging'] },
-  { key: 'cutlery', name: 'Cutlery drawer', code: 'C', height: 15, min: 10, max: 22, fits: { minWidth: 30, minDepth: 40 }, price: 55, purpose: 'utensils',
-    purposes: KITCHEN_PURPOSES, menu: { order: 11, group: 'drawers', mobileRank: 0 }, zone: { ...KITCHEN, label: 'Drawer' },
-    icon: 'M4 8h16v8H4zM9.5 12h5', opens: 'pull', hardware: ['runners'], traits: ['pullout', 'front'], kitchen: { units: ['base', 'tall'], score: 60, why: 'Cutlery and utensils at hand' } },
-  { key: 'pan', name: 'Pan drawer', code: 'N', height: 28, min: 18, max: 40, fits: { minWidth: 30, minDepth: 40 }, price: 70, purpose: 'cookware',
-    purposes: KITCHEN_PURPOSES, menu: { order: 12, group: 'drawers', mobileRank: 1 }, zone: { ...KITCHEN, label: 'Pan drawer' },
-    icon: 'M4 6h16v13H4zM9.5 10h5', opens: 'pull', hardware: ['runners'], traits: ['pullout', 'front'], kitchen: { units: ['base', 'tall'], score: 55, why: 'Deep drawer for pots and pans' } },
   // The inside of a kitchen cupboard: adjustable shelves. Its door is the unit's (door-layout.ts doorSpaces), never its own.
   { key: 'cupboard', name: 'Shelves', code: 'K', height: 72, min: 25, max: 220, fits: { minWidth: 25, minDepth: 25 }, price: 60, purpose: 'dishes',
     purposes: KITCHEN_PURPOSES, itemName: 'Cupboard shelves', menu: { order: 13, group: 'shelves', mobileRank: 2 }, zone: { ...KITCHEN, label: 'Cupboard' },
-    icon: 'M6 3h12v18H6zM15 11v2M6 12h12', hardware: ['shelfSupports'], traits: ['seated'], kitchen: { units: ['base', 'upper', 'tall'], score: 50, why: 'Adjustable shelves, behind a door or open' } },
+    icon: 'M6 3h12v18H6zM15 11v2M6 12h12', hardware: ['shelfSupports'], traits: ['seated'], kitchen: { score: 50, why: 'Adjustable shelves, behind a door or open' } },
   { key: 'flap', name: 'Lift-up flap', code: 'Y', height: 36, min: 25, max: 60, fits: { minWidth: 30, minDepth: 25 }, price: 75, purpose: 'dishes',
     purposes: KITCHEN_PURPOSES, menu: { order: 14, group: 'doors' }, zone: { ...KITCHEN, label: 'Flap' },
-    icon: 'M4 9h16v10H4zM4 9l3-5h10l3 5M10.5 15h3', opens: 'up', hardware: ['liftFitting'], traits: ['front', 'seated'], kitchen: { units: ['upper'], score: 45, why: 'Opens upwards, out of the way' } },
-  { key: 'niche', name: 'Open shelf', code: 'Q', height: 30, min: 15, max: 60, fits: { minWidth: 25, minDepth: 20 }, price: 20, purpose: 'dishes',
-    purposes: KITCHEN_PURPOSES, menu: { order: 15, group: 'shelves' }, zone: { ...KITCHEN, label: 'Open' },
-    icon: 'M4 5h16v14H4zM4 12h16', traits: ['openShelf', 'seated'], kitchen: { units: ['base', 'upper', 'tall'], score: 30, why: 'Things on show, within reach' } },
+    icon: 'M4 9h16v10H4zM4 9l3-5h10l3 5M10.5 15h3', opens: 'up', hardware: ['liftFitting'], traits: ['front', 'seated'], kitchen: { score: 45, why: 'Opens upwards, out of the way' } },
   // Appliance weights (`weightKg`) are a usual model's, empty. Ovens (31–46 kg), dishwashers (30–47), washing machines
   // (66–70), heat-pump dryers (47–49) and 177 cm fridge-freezers (50–65) follow one maker's published net weights, read
   // in December 2026; the sink, hob, microwave and hood are figures as recalled. The appliance's own datasheet rules.
-  { key: 'sink', name: 'Sink and tap', code: 'I', height: 72, min: 50, max: 90, weightKg: 10, fits: { minWidth: 41, maxWidth: 117, minDepth: 50 }, price: 180, purpose: 'cleaning',
+  { key: 'sink', name: 'Sink and tap', code: 'I', height: 72, min: 50, max: 90, weightKg: 10, fits: { minWidth: 41, maxWidth: 117, minDepth: 50, stands: 'worktop' }, price: 180, purpose: 'cleaning',
     purposes: ['cleaning'], menu: { order: 16, group: 'appliances' }, zone: { color: '#6b8ea8', label: 'Sink', priority: Z.fitting },
     icon: 'M3 12h18M5 12l1.5 7h11L19 12M12 12V6a2 2 0 0 1 4 0', traits: ['appliance', 'worktop'],
-    kitchen: { units: ['base'], score: 40, why: 'Sink in the worktop, doors below', whole: ['base'] } },
-  { key: 'hob', name: 'Hob', code: 'O', height: 14, min: 10, max: 20, weightKg: 11, fits: { minWidth: 55, maxWidth: 87, minDepth: 50 }, price: 220, purpose: 'appliance',
+    kitchen: { score: 40, why: 'Sink in the worktop, doors below', whole: ['base'] } },
+  { key: 'hob', name: 'Hob', code: 'O', height: 14, min: 10, max: 20, weightKg: 11, fits: { minWidth: 55, maxWidth: 87, minDepth: 50, stands: 'worktop' }, price: 220, purpose: 'appliance',
     purposes: ['appliance'], menu: { order: 17, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Hob' },
     icon: 'M3 6h18v12H3zM8.5 10a1.5 1.5 0 1 0 0 .01M15.5 10a1.5 1.5 0 1 0 0 .01M8.5 15h.01M15.5 15h.01', opens: 'pull', hardware: ['runners'], traits: ['front', 'appliance', 'worktop'],
-    kitchen: { units: ['base'], score: 35, why: 'Cooktop in the worktop over a shallow drawer' } },
+    kitchen: { score: 35, why: 'Cooktop in the worktop over a shallow drawer' } },
   { key: 'oven', name: 'Built-in oven', code: 'E', height: 60, min: 58, max: 60, weightKg: 35, fits: { minWidth: 55, maxWidth: 57, minDepth: 55 }, price: 320, purpose: 'appliance',
     purposes: ['appliance'], menu: { order: 18, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Oven' },
-    icon: 'M4 4h16v16H4zM4 8h16M7 12h10v5H7z', opens: 'down', ownFront: true, traits: ['front', 'appliance', 'seated'], kitchen: { units: ['base', 'tall'], score: 35, why: 'Oven at a comfortable height' } },
+    icon: 'M4 4h16v16H4zM4 8h16M7 12h10v5H7z', opens: 'down', ownFront: true, traits: ['front', 'appliance', 'seated'], kitchen: { score: 35, why: 'Oven at a comfortable height' } },
   { key: 'fridge', name: 'Integrated fridge', code: 'G', height: 178, min: 70, max: 220, weightKg: 55, weightByHeight: true, fits: { minWidth: 55, maxWidth: 57, minDepth: 55 }, price: 450, purpose: 'food',
     purposes: ['food'], menu: { order: 19, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Fridge' },
-    icon: 'M6 3h12v18H6zM6 10h12M9 6v2M9 13v3', opens: 'side', traits: ['front', 'sideHandle', 'appliance', 'seated', 'splitDoor'], kitchen: { units: ['tall', 'base'], score: 40, why: 'Fridge behind a matching door', whole: ['base'] } },
+    icon: 'M6 3h12v18H6zM6 10h12M9 6v2M9 13v3', opens: 'side', traits: ['front', 'sideHandle', 'appliance', 'seated', 'splitDoor'], kitchen: { score: 40, why: 'Fridge behind a matching door', whole: ['base'] } },
   { key: 'microwave', name: 'Built-in microwave', code: 'W', height: 38, min: 36, max: 46, weightKg: 18, fits: { minWidth: 55, maxWidth: 57, minDepth: 30 }, price: 240, purpose: 'appliance',
     purposes: ['appliance'], menu: { order: 21, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Microwave' },
     icon: 'M3 6h18v12H3zM15 6v12M6 9.5h6v5H6zM17.5 9h.01M17.5 12h.01', opens: 'fixed', ownFront: true, traits: ['front', 'appliance', 'seated'],
-    kitchen: { units: ['upper', 'tall'], score: 36, why: 'Microwave at eye level, out of the worktop' } },
+    kitchen: { score: 36, why: 'Microwave at eye level, out of the worktop' } },
   { key: 'dishwasher', name: 'Built-in dishwasher', code: 'X', height: 74, min: 70, max: 89, weightKg: 38, fits: { minWidth: 41, maxWidth: 57, minDepth: 55 }, price: 420, purpose: 'cleaning',
     purposes: ['cleaning'], menu: { order: 23, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Dishwasher' },
     icon: 'M4 3h16v18H4zM4 8h16M7 5.5h.01M10 5.5h.01M8 14h8v4H8z', opens: 'down', traits: ['front', 'appliance', 'seated'],
-    kitchen: { units: ['base'], score: 38, why: 'Dishwasher next to the sink, behind a matching door', whole: ['base'] } },
+    kitchen: { score: 38, why: 'Dishwasher next to the sink, behind a matching door', whole: ['base'] } },
   // A washer and a dryer show their own porthole door. Under the worktop each is the base unit's whole front, in its
   // carcass like the dishwasher (about 74 cm inside where a real machine is 82–85 cm: a known limit until B57); in a tall
   // unit they stack at about 85 cm each with a pull-out between (203.4 cm inside a 215 cm unit).
   { key: 'washer', name: 'Washing machine', code: '1', height: 85, min: 70, max: 89, weightKg: 70, fits: { minWidth: 41, maxWidth: 57, minDepth: 55 }, price: 420, purpose: 'laundry',
     purposes: ['laundry'], menu: { order: 23.1, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Washer' },
     icon: 'M4 3h16v18H4zM4 7h16M7 5h.01M12 9.5a4 4 0 1 0 0 8a4 4 0 1 0 0-8', opens: 'side', ownFront: true, traits: ['front', 'appliance', 'seated'],
-    kitchen: { units: ['base', 'tall'], score: 37, why: 'Washing machine under the worktop or in a tower', whole: ['base'] } },
+    kitchen: { score: 37, why: 'Washing machine under the worktop or in a tower', whole: ['base'] } },
   { key: 'dryer', name: 'Tumble dryer', code: '2', height: 85, min: 70, max: 89, weightKg: 48, fits: { minWidth: 41, maxWidth: 57, minDepth: 55 }, price: 420, purpose: 'laundry',
     purposes: ['laundry'], menu: { order: 23.2, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Dryer' },
     icon: 'M4 3h16v18H4zM4 7h16M15 5h2M12 9.5a4 4 0 1 0 0 8a4 4 0 1 0 0-8M10 13.5h4', opens: 'side', ownFront: true, traits: ['front', 'appliance', 'seated'],
-    kitchen: { units: ['base', 'tall'], score: 36, why: 'Dryer stacked on the washer', whole: ['base'] } },
-  { key: 'hood', name: 'Cooker hood', code: 'A', height: 24, min: 15, max: 60, weightKg: 10, fits: { minWidth: 45, maxWidth: 87, minDepth: 25 }, price: 210, purpose: 'appliance',
+    kitchen: { score: 36, why: 'Dryer stacked on the washer', whole: ['base'] } },
+  { key: 'hood', name: 'Cooker hood', code: 'A', height: 24, min: 15, max: 60, weightKg: 10, fits: { minWidth: 45, maxWidth: 87, minDepth: 25, stands: 'hung' }, price: 210, purpose: 'appliance',
     purposes: ['appliance'], menu: { order: 24, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Hood' },
     icon: 'M3 13h18l-3-6H6zM8 13v3M16 13v3M12 16v4', opens: 'fixed', ownFront: true, traits: ['front', 'appliance'],
-    kitchen: { units: ['upper'], score: 34, why: 'Extractor over the hob' } },
+    kitchen: { score: 34, why: 'Extractor over the hob' } },
   { key: 'cargo', name: 'Cargo pull-out', code: 'Z', height: 74, min: 50, max: 200, fits: { minWidth: 10, maxWidth: 47, minDepth: 40 }, price: 210, purpose: 'food',
     purposes: KITCHEN_PURPOSES, menu: { order: 22, group: 'storage' }, zone: { ...KITCHEN, label: 'Cargo' },
     icon: 'M8 3h8v18H8zM8 8h8M8 13h8M8 18h8M12 3v18', opens: 'pull', hardware: ['runners', 'cargoMechanism'], traits: ['pullout', 'front', 'cargoPullout'],
-    kitchen: { units: ['base', 'tall'], score: 42, why: 'Slim pull-out for bottles, jars and tins', whole: ['base'] } },
+    kitchen: { score: 42, why: 'Slim pull-out for bottles, jars and tins', whole: ['base'] } },
   { key: 'pantry', name: 'Pantry pull-out', code: 'T', height: 160, min: 90, max: 200, fits: { minWidth: 26, maxWidth: 57, minDepth: 45 }, price: 260, purpose: 'food',
     purposes: KITCHEN_PURPOSES, menu: { order: 20, group: 'storage' }, zone: { ...KITCHEN, label: 'Pantry' },
-    icon: 'M7 3h10v18H7zM7 8h10M7 13h10M12 17v1', opens: 'pull', hardware: ['runners', 'cargoMechanism'], traits: ['pullout', 'front', 'sideHandle'], kitchen: { units: ['tall'], score: 45, why: 'Tall pull-out larder for food' } },
+    icon: 'M7 3h10v18H7zM7 8h10M7 13h10M12 17v1', opens: 'pull', hardware: ['runners', 'cargoMechanism'], traits: ['pullout', 'front', 'sideHandle'], kitchen: { score: 45, why: 'Tall pull-out larder for food' } },
   { key: 'corner', name: 'Corner pull-out', code: '8', height: 72, min: 50, max: 90, fits: { minWidth: 86, maxWidth: 117, minDepth: 45 }, price: 290, purpose: 'cookware',
     purposes: KITCHEN_PURPOSES, menu: { order: 25, group: 'storage' }, zone: { ...KITCHEN, label: 'Corner' },
     icon: 'M3 5h18v14H3zM12 5v14M7 9.5a2.5 2.5 0 1 0 0 5h2.5v-5zM15 11v2', opens: 'side', hardware: ['cornerMechanism'], traits: ['pullout', 'front', 'sideHandle', 'blindCorner'],
-    kitchen: { units: ['base'], score: 44, why: 'Swing-out trays reach into a blind corner', whole: ['base'] } },
+    kitchen: { score: 44, why: 'Swing-out trays reach into a blind corner', whole: ['base'] } },
   { key: 'cover', name: 'Filler cover', code: '0', height: 72, min: 20, max: 260, fits: { minWidth: 2, minDepth: 20 }, price: 25, purpose: 'dishes',
     purposes: KITCHEN_PURPOSES, itemName: 'Corner / filler cover', menu: { order: 26, group: 'doors' }, zone: { ...KITCHEN, label: 'Cover' },
     icon: 'M6 3h12v18H6zM9 3v18', opens: 'fixed', traits: ['front', 'filler'],
-    kitchen: { units: ['base', 'upper', 'tall'], score: 25, why: 'Blank cover for a narrow gap or blind corner', whole: ['base', 'upper', 'tall'] } },
+    kitchen: { score: 25, why: 'Blank cover for a narrow gap or blind corner', whole: ['base', 'upper', 'tall'] } },
 ] as const satisfies readonly FittingDef[];
 
 export type FittingKind = typeof FITTINGS[number]['key'];
@@ -296,18 +311,26 @@ export const ownsFront = (kind: string | undefined): boolean => !!fitting(kind)?
  * puts in front of its room (kitchen-fit-commands.ts makeRoom), and a kitchen preset holds it only where the business
  * offers it (kitchen-preset-offer.ts). */
 export const givesWay = (kind: string): boolean => !!fitting(kind)?.kitchen && !ownsFront(kind) && !hasTrait(kind, 'appliance');
-/** Whether a fitting kind goes in a product (B80): in kitchen cabinets when it names its kitchen units, in wardrobes when
- * it names none or says `inWardrobes`. A kind may go in both. */
-export const fitsProduct = (key: string | undefined, product: 'wardrobe' | 'kitchen'): boolean => {
+/** Whether a fitting kind suits a kind of furniture (D4: it orders Add item, never refuses): a kitchen unit's when it has a
+ * `kitchen` entry, a wardrobe's or storage piece's when it has none or says `inWardrobes`. Whether it goes in is its fit
+ * (furniture/fitting-fit.ts). */
+export const suits = (key: string | undefined, kind: 'wardrobe' | 'kitchen'): boolean => {
   const kitchen = fitting(key)?.kitchen;
-  return product === 'kitchen' ? !!kitchen : !kitchen || kitchen.inWardrobes === true;
+  return kind === 'kitchen' ? !!kitchen : !kitchen || kitchen.inWardrobes === true;
 };
-const menuOrder = (product: 'wardrobe' | 'kitchen', place = (f: FittingDef) => (product === 'kitchen' ? f.kitchen?.order : undefined) ?? f.menu!.order) =>
-  (FITTINGS as readonly FittingDef[]).filter(f => f.menu && fitsProduct(f.key, product)).sort((a, b) => place(a) - place(b)).map(f => f.key as FittingKind);
-/** Wardrobe kinds in Add item menu order. */
+const menuOrder = (kind: 'wardrobe' | 'kitchen', place = (f: FittingDef) => (kind === 'kitchen' ? f.kitchen?.order : undefined) ?? f.menu!.order) =>
+  (FITTINGS as readonly FittingDef[]).filter(f => f.menu).sort((a, b) => place(a) - place(b)).map(f => f.key as FittingKind);
+/** Every kind Add item offers, in a wardrobe's menu order. */
 export const MENU_KINDS = menuOrder('wardrobe');
-/** Kitchen cabinet kinds in Add item menu order. */
+/** Every kind Add item offers, in a kitchen unit's menu order. */
 export const KITCHEN_MENU_KINDS = menuOrder('kitchen');
+
+/** The purpose a new fitting of `kind` starts with: in a piece whose fittings show their fronts (a kitchen unit: `kitchen`)
+ * its kitchen purpose where it has one, else its own. */
+export const startingPurpose = (kind: string, kitchen: boolean): Purpose => {
+  const def = fitting(kind)!;
+  return (kitchen ? def.kitchen?.purpose : undefined) ?? def.purpose;
+};
 
 /** Whether a workshop chooses a fitting kind's lowest and highest height (B50): a kind someone adds from Add item, other
  * than an appliance, whose heights come from its model. Free space keeps its entry's heights. */
@@ -319,9 +342,10 @@ export type HeightSetKind = Exclude<MenuFitting, ApplianceFitting<MenuFitting>>[
 /** The kinds with height settings, in FITTINGS order. */
 export const HEIGHT_SET_KINDS = FITTING_KINDS.filter(hasHeightSettings) as readonly HeightSetKind[];
 /** What a kind's height settings may hold, in whole millimetres: its entry's heights, on a 5 mm step. */
-export function fittingHeightPlatformMm(kind: FittingKind | Pick<FittingDef, 'min' | 'max'>): { readonly min: number; readonly max: number; readonly step: number } {
-  const def = typeof kind === 'string' ? fitting(kind)! : kind;
-  return { min: def.min * 10, max: def.max * 10, step: 5 };
+export function fittingHeightPlatformMm(kind: FittingKind | Pick<FittingDef, 'min' | 'max' | 'kitchen'>): { readonly min: number; readonly max: number; readonly step: number } {
+  const def = typeof kind === 'string' ? fitting(kind)! : kind, kitchen = def.kitchen?.heights;
+  // Its heights on every kind of piece: a kitchen unit's where they differ (a drawer's 10–40 cm there, 15–30 in a wardrobe).
+  return { min: Math.min(def.min, kitchen?.min ?? Infinity) * 10, max: Math.max(def.max, kitchen?.max ?? -Infinity) * 10, step: 5 };
 }
 
 /** What an appliance of `kind` weighs, empty, in a space `h` high (cm): its entry's weight, following the height where
