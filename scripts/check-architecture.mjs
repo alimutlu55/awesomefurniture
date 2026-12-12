@@ -18,6 +18,10 @@
 //      geometries and their drawings (front-styles.mjs). Ask madeStyle, styleGrips, styleOverlays, styleLabel or the geometry.
 //  11. A reader of a parameter's saved field without its fallback (`savedField(` outside a definition's `saved`) belongs to
 //      an entry that declares `unsaved` (saved-fields.mjs, B91). Read it through saved ?? fallback, or declare unsaved.
+//  12. No new product branch (`isKitchen(`, `product === 'kitchen'`) outside the kitchen's own files (src/domain/kitchen/,
+//      kitchen-*.ts): ask the furniture module (furniture-module.ts) or the fitting. Older ones are counted per file.
+//  13. No new fitting kind compared by name (`it.k === 'fridge'`) outside fittings.ts and the planner: give the kinds a
+//      trait or a field in fittings.ts and ask it. Older ones are counted per file.
 //   The same baseline tracks planned numeric exports and closed collection lists in configurability.test.ts.
 //
 // Older code that predates a rule is listed in scripts/architecture-baseline.json with its current
@@ -60,6 +64,8 @@ const RULES = {
   kindLists: { what: 'hand-written lists of fitting kinds', fix: 'Give the kinds a trait in src/domain/wardrobe/fittings.ts and use hasTrait(kind, trait).' },
   possessionLists: { what: 'hand-written lists of possessions', fix: 'Use POSSESSION_KEYS or POSSESSIONS from src/domain/wardrobe/possessions.ts.' },
   hardwareLists: { what: 'hand-written lists of hardware kinds', fix: 'Use HARDWARE, hardware(key), or hardwareByCategory(category) from src/domain/hardware/hardware-registry.ts.' },
+  productBranches: { what: "product branches (isKitchen(, product === 'kitchen')", fix: 'Ask the furniture module (src/domain/furniture/furniture-module.ts) or the fitting what differs, not the product.' },
+  kindNames: { what: 'fitting kinds compared by name', fix: 'Give the kinds a trait or a field in src/domain/wardrobe/fittings.ts and ask it.' },
   domainMarkup: { what: 'HTML markup in the domain layer', fix: 'Build markup in src/presentation; the domain returns data.' },
 };
 
@@ -79,6 +85,13 @@ function measure(file, text) {
       const items = [...m[1].matchAll(/'([a-zA-Z]+)'/g)].map(x => x[1]);
       if (items.filter(i => possessions.includes(i)).length >= 4 && items.every(i => possessions.includes(i))) add('possessionLists', at(m.index), `[${items}]`);
       if (items.length >= 3 && items.every(i => hardwareKeys.includes(i))) add('hardwareLists', at(m.index), `[${items}]`);
+    }
+  }
+  const base = file.split('/').pop();
+  if (!file.includes('/kitchen/') && !base.startsWith('kitchen')) for (const m of text.matchAll(/\bisKitchen\(|\bproduct\s*[!=]==?\s*'kitchen'|'kitchen'\s*[!=]==?\s*[\w.?]*product\b/g)) add('productBranches', at(m.index), m[0]);
+  if (file !== 'src/domain/wardrobe/fittings.ts' && !file.startsWith('src/domain/planner/')) {
+    for (const m of text.matchAll(/(?:\.k|\bk|\bkind)!?\s*[!=]==?\s*'([a-zA-Z]+)'|'([a-zA-Z]+)'\s*[!=]==?\s*[\w.?!]*(?:\.k|\bk|\bkind)\b/g)) {
+      if (kinds.includes(m[1] ?? m[2])) add('kindNames', at(m.index), m[0]);
     }
   }
   if (file.startsWith('src/domain/')) for (const m of text.matchAll(/['"`][^'"`\n]*<(?:b|i|svg|span|div|small|strong|br)\b[^'"`\n]*['"`]/g)) add('domainMarkup', at(m.index), m[0].slice(0, 60));
