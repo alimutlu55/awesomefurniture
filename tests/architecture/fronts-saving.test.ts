@@ -1,3 +1,5 @@
+import { hangsItsFront } from '../../src/domain/kitchen/fitting-fronts';
+import type { ProjectDocument } from '../../src/domain/project/project';
 import '../helpers/install-platform';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
@@ -45,7 +47,12 @@ function fixtures(): EditorState[] {
 test('fronts · every fixture project opens and saves to the same bytes', () => {
   for (const state of fixtures()) {
     const json = save(scene(state));
-    assert.ok(!json.includes('"fronts"'), 'a design that never set its fronts writes none');
+    // A design that never set its fronts writes none, but for the openings its fittings' hung fronts close (C2: a fridge's
+    // door, a flap, a corner's front, a cover), each with its type and nothing else (kitchen/fitting-fronts.ts).
+    const leaves = (JSON.parse(json) as ProjectDocument).wardrobes.flatMap(w => w.fronts ? [w.fronts] : []);
+    assert.ok(leaves.every(f => Object.keys(f).join() === 'leaves' && Object.values(f.leaves!).every(l => Object.keys(l).join() === 'type')),
+      'a design that never set its fronts writes none but its fittings\' front types');
+    assert.equal(leaves.length > 0, state.secs.some(sec => sec.some(it => hangsItsFront(it.k))), 'only a piece with a fitting\'s hung front writes them');
     assert.equal(save(reopen(json)), json, `${state.shape?.template ?? state.unit ?? 'regular'}: unchanged after load and save`);
   }
 });

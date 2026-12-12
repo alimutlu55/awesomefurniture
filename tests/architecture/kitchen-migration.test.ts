@@ -15,10 +15,15 @@ import { holdsShelves } from '../../src/domain/kitchen/cupboard-shelves';
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { cornerCabinetWidths } from '../../src/domain/kitchen/corner-widths';
+import { cornerFaceWidths } from '../../src/domain/drawings/corner-widths';
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
 import { makePlacedPiece } from '../../src/domain/make/make-parts';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { clearFittingHinges, fittingFrontSpaces, fittingHingeSide, hangsItsFront, migrateFittingFronts, setFittingHinge } from '../../src/domain/kitchen/fitting-fronts';
+import { leafKey } from '../../src/domain/wardrobe/front-styles';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { goldenWardrobes } from './rule-fixtures';
 import { kitchenCases, type Placed } from './kitchen-cases';
 
@@ -70,11 +75,14 @@ test('stacked cupboards with no board between them become one door; an appliance
   assert.equal(doors.length, 1, 'one door over both');
 });
 
-// C2: the migration runs where a saved project is read (project-codec.ts parseProject, project-migrations.ts), and a
-// kitchen saved before it opens with its Shelves' shelves written where they were. Not one board, hole, fitting or step
-// changes: every kitchen preset, every kitchen design in the fixtures, a two-bay unit and a corner unit with its
-// installation strip are built from the form saved before and from the form opened after, and compared whole.
+// C2: the migration runs where a saved project is read (project-codec.ts parseProject, project-migrations.ts). A kitchen
+// saved before C2 is read in the new form: its Shelves' shelves written, its fittings' hung fronts (a fridge's door, a
+// flap, a blind corner's front, a cover) in the fronts model with their type and hinge side. Not one board, hole,
+// fitting, step, hardware line or front changes: every case (kitchen-cases.ts, and the golden wardrobes) is built as the
+// editor opens it, both from the form saved before C2 and from a piece saved now, and compared with what develop built
+// before C2 (tests/fixtures/c2-built-before.json, recorded there by the same dump).
 const known = platformKnownItems();
+const BEFORE = JSON.parse(readFileSync('tests/fixtures/c2-built-before.json', 'utf8')) as Record<string, string>;
 function sceneOf(placed: readonly Placed[]): EditorScene {
   const scene = startingScene();
   scene.wardrobes = placed.map((p, n) => ({ id: n + 1, name: 'K' + (n + 1), x: p.x ?? n * 130, y: 0, z: p.z ?? 0, angle: p.angle ?? 0,
@@ -82,50 +90,86 @@ function sceneOf(placed: readonly Placed[]): EditorScene {
   scene.activeWardrobe = 1; scene.nextWardrobeId = placed.length + 1;
   return scene as EditorScene;
 }
-/** A scene as it was saved before C2: no Shelves fitting writes its shelves. */
+/** A scene as it was saved before C2: no Shelves fitting writes its shelves, no opening a front type; a fridge's or a
+ * corner's hinge side on its fitting. */
 function savedBeforeC2(scene: EditorScene): ProjectDocument {
-  const doc = sceneToProject(createProject('k', 'Kitchen'), scene);
-  return { ...doc, wardrobes: doc.wardrobes.map(w => ({ ...w, sections: w.sections.map(s => ({ ...s, items: s.items.map(it => {
-    if (!it.editorItem) return it;
-    const { shelves: _shelves, ...editorItem } = it.editorItem;
-    return { ...it, editorItem };
-  }) })) })) };
-}
-/** What the editor opened before C2: the saved scene, its legacy units given doors (as editor-mapper.ts did then). */
-function openedBeforeC2(doc: ProjectDocument): EditorScene {
-  const scene = projectToScene(structuredClone(doc))!;
-  for (const w of scene.wardrobes) w.state = migrateKitchenDoors(w.state);
-  return scene;
+  const doc = sceneToProject(createProject('k', 'K'), scene);
+  return { ...doc, wardrobes: doc.wardrobes.map(w => {
+    const leaves = Object.fromEntries(Object.entries(w.fronts?.leaves ?? {}).map(([k, { type: _type, ...rest }]) => [k, rest] as const).filter(([, v]) => Object.keys(v).length));
+    const { leaves: _was, ...fronts } = w.fronts ?? {};
+    return { ...w, ...(w.fronts ? { fronts: { ...fronts, ...(Object.keys(leaves).length ? { leaves } : {}) } } : {}),
+      sections: w.sections.map(s => ({ ...s, items: s.items.map(it => {
+        if (!it.editorItem) return it;
+        const { shelves: _shelves, ...editorItem } = it.editorItem;
+        return { ...it, editorItem };
+      }) })) };
+  }) };
 }
 function built(scene: EditorScene) {
   const pieces = placePieces({ pieces: scene.wardrobes.map(w => ({ id: w.id, name: w.name, x: w.x, y: w.y, z: w.z, angle: w.angle, design: w.state })) });
-  // Everything Make sets out, but the design it was given (the saved form drops an empty `fronts.leaves`).
+  // Everything Make sets out, but the design it was given (the saved form drops an empty `fronts.leaves`); the fronts as
+  // the drawings set them out, but their type (new in C2).
   const make = pieces.map(p => {
     const m = makePlacedPiece(p, pieces);
     if (!m) return null;
     const { piece: _piece, ...rest } = m;
     return rest;
   });
-  return { make, hardware: hardwareList(pieces) };
+  const fronts = pieces.map(p => piecefronts(p.design, cornerFaceWidths(p, pieces)).fronts.map(({ type: _type, ...f }) => f));
+  return { make, hardware: hardwareList(pieces), fronts };
 }
-const cases = kitchenCases();
-test('the cases include a full-height fridge housing, a split fridge, a two-bay unit and a corner with its strip', () => {
+const hash = (scene: EditorScene) => createHash('sha256').update(JSON.stringify(built(scene))).digest('hex');
+const opened = (doc: ProjectDocument) => projectToScene(parseProject(structuredClone(doc), known))!;
+const cases: [string, Placed[]][] = [...kitchenCases(), ...goldenWardrobes().map(([name, design]) => [`golden ${name}`, [{ design }]] as [string, Placed[]])];
+test('the cases include a full-height fridge housing, a split fridge, a flap, both corners and a corner with its strip', () => {
   const designs = cases.flatMap(([, placed]) => placed.map(p => p.design));
   assert.ok(designs.some(fullHeightFridgeHousing), 'full-height fridge housing');
   assert.ok(designs.some(d => piecefronts(d).fronts.filter(f => f.label && f.item).length === 2 && d.secs[0]?.[0]?.k === 'fridge'), 'a split fridge');
+  assert.ok(designs.some(d => d.secs[0]?.[0]?.k === 'flap'), 'a flap');
+  assert.ok(designs.some(d => d.secs[0]?.[0]?.k === 'corner' && d.secs[0][0].ax === 'r') && designs.some(d => d.secs[0]?.[0]?.k === 'corner' && d.secs[0][0].ax !== 'r'), 'both corners');
   const corner = cases.find(([name]) => name === 'a corner unit with its installation strip')![1];
   const [unit, ret] = corner.map((p, n) => ({ id: n + 1, x: p.x!, y: 0, z: p.z ?? 0, angle: p.angle ?? 0, state: p.design }));
   assert.ok(cornerCabinetWidths(unit!, [ret!]).some(s => s.strip), 'the corner has its installation strip');
+  assert.deepEqual(Object.keys(BEFORE).filter(k => !k.startsWith('_')), cases.map(([name]) => name), 'recorded for every case');
 });
-for (const [name, placed] of cases) test(`${name}: built the same before and after migration; saved in the new form, then unchanged`, () => {
+for (const [name, placed] of cases) test(`${name}: built as develop built it, from the form saved before C2 and from one saved now; saved again unchanged`, () => {
   const before = savedBeforeC2(sceneOf(placed)), migrated = parseProject(structuredClone(before), known);
-  assert.deepEqual(built(projectToScene(migrated)!), built(openedBeforeC2(before)), 'boards, holes, fittings, steps and the hardware list');
-  for (const w of migrated.wardrobes) for (const s of w.sections) for (const it of s.items)
+  assert.equal(hash(opened(before)), BEFORE[name], 'saved before C2, opened now: boards, holes, fittings, steps, hardware list and fronts as develop built them');
+  assert.equal(hash(opened(sceneToProject(createProject('k', 'K'), sceneOf(placed)))), BEFORE[name], 'saved now and opened: the same');
+  for (const w of migrated.wardrobes) for (const s of w.sections) for (const it of s.items) {
     if (holdsShelves(it.kind)) assert.ok(it.editorItem?.shelves, `${name}: a Shelves fitting saves its shelves`);
+    if (hangsItsFront(it.kind)) assert.equal(it.editorItem?.hinge, undefined, `${name}: a hung front's hinge side is not its fitting's`);
+  }
   assert.deepEqual(parseProject(migrated, known), migrated, 'opened again: nothing to migrate');
-  const resaved = sceneToProject(createProject('k', 'Kitchen'), projectToScene(migrated)!);
-  assert.deepEqual(parseProject(resaved, known), parseProject(sceneToProject(createProject('k', 'Kitchen'), projectToScene(parseProject(resaved, known))!), known), 'saved and opened again: the same');
+  const resaved = sceneToProject(createProject('k', 'K'), projectToScene(migrated)!);
+  assert.deepEqual(parseProject(resaved, known), parseProject(sceneToProject(createProject('k', 'K'), projectToScene(parseProject(resaved, known))!), known), 'saved and opened again: the same');
   assert.deepEqual(JSON.parse(serializeProject(migrated, known)), migrated);
+});
+
+test('a fitting\'s hung front is in the fronts model: a fridge\'s doors, a flap, a corner\'s door and blind leaf, a cover, with their hinge side', () => {
+  const doc = (n: string) => parseProject(savedBeforeC2(sceneOf(cases.find(([name]) => name === n)![1])), known).wardrobes[0]!.fronts?.leaves;
+  assert.deepEqual(doc('a split fridge hinged right'), { '0.0': { hinge: 'right', type: 'hinged' }, '0.1': { hinge: 'right', type: 'hinged' } });
+  assert.deepEqual(doc('a flap'), { '0.0': { type: 'lift-up' } });
+  assert.deepEqual(doc('a cover panel'), { '0.0': { type: 'fixed' } });
+  assert.deepEqual(doc('a left corner'), { '0.0': { type: 'hinged' }, '0.0.1': { type: 'fixed' } });
+  assert.deepEqual(doc('a right corner hinged right'), { '0.0': { hinge: 'right', type: 'hinged' }, '0.0.0': { type: 'fixed' } });
+  // A unit's own doors keep their keys: the fitting's openings are numbered after them.
+  const mixed = { ...createKitchenDesign('upper'), h: 110, secs: [[{ k: 'cupboard', h: 70 }, { k: 'flap', h: 36.4 }], [], [], [], [], []] } as EditorDesign;
+  const spaces = fittingFrontSpaces(mixed);
+  assert.deepEqual(spaces.map(s => [s.bay, s.row]), [[0, cabinetDoors(mixed, sectionWidths(mixed)).length]]);
+});
+
+test('a hung front\'s settings move with the model: Hinge side writes the opening, a door hang for all clears it', () => {
+  const corner = migrateFittingFronts(createKitchenDesign('base', 'corner'));
+  const [space] = fittingFrontSpaces(corner);
+  assert.ok(space && hangsItsFront('corner') && !hangsItsFront('dishwasher') && !hangsItsFront('oven') && !hangsItsFront('cutlery'));
+  setFittingHinge(corner, 0, 0, 'right');
+  assert.equal(corner.fronts!.leaves![leafKey(space.bay, space.row)]!.hinge, 'right');
+  assert.equal(fittingHingeSide(corner, 0, 0), 'right');
+  assert.equal(piecefronts(corner).fronts.find(f => f.opens === 'side')!.hinge, 'right', 'the drawings read it');
+  assert.equal(corner.secs[0]![0]!.hinge, undefined, 'not on the fitting');
+  clearFittingHinges(corner);
+  assert.equal(corner.fronts!.leaves![leafKey(space.bay, space.row)]!.hinge, undefined);
 });
 
 test('a shelf saved away from where it would be placed stays there, and the cutting list follows it', () => {

@@ -2,7 +2,7 @@ import { syncDecorPicker } from './decor-picker';
 import { furnitureModule, isKitchen } from '../../domain/furniture/furniture';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import { slides } from '../../domain/wardrobe/sliding-doors';
-import { itemHingeSide } from '../../domain/kitchen/kitchen-fronts';
+import { fittingHingeSide } from '../../domain/kitchen/fitting-fronts';
 import { opensAFront } from '../../domain/drawings/fronts';
 import { createAddMenuPresenter } from './add-menu-presenter.js';
 import { viewedPlacement } from './viewed-placement';
@@ -422,7 +422,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         }
         const ihinge = /** @type {HTMLElement | null} */ (p.querySelector?.('#ihinge'));
         if (ihinge) {
-            const side = itemHingeSide(it, model.activeCabinet().state);
+            const at = model.activeCabinet().state, side = fittingHingeSide(at, at.sel, at.item);
             ihinge.hidden = !hasTrait(it.k, 'sideHandle');
             ihinge.querySelectorAll('[data-hinge]').forEach(b => {
                 const on = b.getAttribute('data-hinge') === side;

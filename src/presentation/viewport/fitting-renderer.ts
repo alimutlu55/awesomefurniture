@@ -1,3 +1,4 @@
+import { fittingsAsDrawn } from '../../domain/kitchen/fitting-fronts';
 import { plinthOf } from '../../domain/wardrobe/carcass';
 import { defaultMaterials, resolveMaterials } from '../../domain/materials/configured-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
@@ -108,13 +109,15 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             shelfSpan: (x0: number, x1: number) => kitchenShelfSpan(design, x0, x1), seatSpan: { z0: backFaceOf(design), z1: baseDepthOf(design).z1 }, frontStyle: f => frontMadeStyle(design, f), styleMaterials,
             ownFront: kitchenOwnFront, hingeAngle: leaf => resolveHinge(leaf, design, false, sides).angle * Math.PI / 180 }) : null;
     if (kitchen) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(...kitchen.owned);
+    // The fittings as the kitchen renderer takes them: a hung front's hinge side read from its opening (C2's adapter).
+    const drawn = kitchen ? fittingsAsDrawn(design) : null;
     /** `cut` is present when the fitting meets a sloped or stepped top: boards and
      * fronts go through `slab`, which cuts them to the angle; working parts use
      * the core rectangle; shelf contents that would touch the top are left out. */
     function mod(it: EditorItem, cx: number, y: number, sw: number, _supported = true, _capped = false, topSpans = [{x0:0,x1:sw}], bottomSpans = [{x0:0,x1:sw}], support = [{x0:0,x1:sw,rise:y>interiorFloorOf(getRenderDesign())+.05?wardrobeShelfThickness(design,it):0}], ceiling = h - wardrobePanelThickness(design), cut?: FittingCut, sides: readonly {x0:number;x1:number}[] = [], frontSpan = {y0:y,y1:y+it.h}) {
         if (kitchen) {
             const stock = wardrobePanelThickness(getRenderDesign());
-            kitchen.kitchenFitting(it, cx, y, sw, { bottom: interiorFloorOf(getRenderDesign()), top: ceiling }, { left: -getRenderDesign().w / 2 + stock, right: getRenderDesign().w / 2 - stock });
+            kitchen.kitchenFitting(drawn?.get(it) ?? it, cx, y, sw, { bottom: interiorFloorOf(getRenderDesign()), top: ceiling }, { left: -getRenderDesign().w / 2 + stock, right: getRenderDesign().w / 2 - stock });
             return;
         }
         const k = it.k, hh = it.h, shelf = wardrobeShelfThickness(design, it), frontStock = innerFrontThickness(design, it), fit = innerFrontFit(design);

@@ -11,6 +11,7 @@
  * Sizes on fronts are small, so they are whole millimetres here (`…Mm`); door geometry works in centimetres.
  */
 import type { DecorCategory } from '../materials/decor-types';
+import type { FrontTypeKey } from './front-types';
 import type { KnownItems } from '../catalog/known-items';
 import { installedItems } from '../catalog/installed-items';
 import type { CollectionItem, CollectionKey } from '../catalog/collections-section';
@@ -145,6 +146,9 @@ export interface LeafSettings {
   /** Only on an opening's key: its door carries on over the opening above it and/or to its right, across the board
    * between (door-groups.ts). */
   readonly join?: readonly DoorJoin[] | undefined;
+  /** The type of the front over the opening (front-types.ts): saved on a kitchen fitting's opening (a fridge's door, a
+   * flap, a blind corner's front, a cover panel: kitchen/fitting-fronts.ts); absent: its fitting's own, or a hinged door. */
+  readonly type?: FrontTypeKey | undefined;
 }
 /** The sides a door opening's door can be joined on, as saved: up and right (down and left are the neighbour's). */
 export const DOOR_JOINS = ['up', 'right'] as const;

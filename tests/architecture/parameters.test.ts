@@ -11,6 +11,7 @@ import { numberField, pieceNumberField } from '../../src/domain/construction/fie
 import { parameterSchema } from '../../src/infrastructure/serialization/parameter-schema';
 import { parseProject, serializeProject, deserializeProject, validateProject } from '../../src/infrastructure/serialization/project-codec';
 import { holdsShelves } from '../../src/domain/kitchen/cupboard-shelves';
+import { hangsItsFront } from '../../src/domain/kitchen/fitting-fronts';
 import type { ProjectDocument } from '../../src/domain/project/project';
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
@@ -185,13 +186,14 @@ test('saved designs · written byte for byte as before, and reopened and written
   for (const [name, design] of Object.entries(designs)) {
     const was = savedBaseline.saved[name];
     let asSaved: string;
-    try { asSaved = JSON.stringify(validateProject(withoutShelves(documentOf(design)), platformKnownItems()), null, 2); } catch { assert.equal(was, 'rejected', `${name}: the file was accepted before`); continue; }
+    try { asSaved = JSON.stringify(validateProject(withoutC2(documentOf(design)), platformKnownItems()), null, 2); } catch { assert.equal(was, 'rejected', `${name}: the file was accepted before`); continue; }
     // The file as it was written before C2 (checked, not migrated): unchanged.
     assert.equal(createHash('sha256').update(asSaved).digest('hex'), was, `${name}: the saved file changed`);
-    // Written now: the same file, but for a kitchen with Shelves (C2), which is read and written in the new form: its
-    // Shelves' shelves written, and, saved before units hung doors, its doors hung (kitchen-migration.ts).
+    // Written now: the same file, but for a kitchen with Shelves or a fitting's hung front (C2), which is read and written
+    // in the new form: its Shelves' shelves written, its hung fronts' openings with their type and hinge side, and, saved
+    // before units hung doors, its doors hung (kitchen-migration.ts).
     const text = serializeProject(documentOf(design), platformKnownItems());
-    if (design.secs.some(sec => sec.some(it => holdsShelves(it.k)))) assert.notEqual(text, asSaved, `${name}: read in the new form`);
+    if (design.secs.some(sec => sec.some(it => holdsShelves(it.k) || hangsItsFront(it.k)))) assert.notEqual(text, asSaved, `${name}: read in the new form`);
     else assert.equal(text, asSaved, `${name}: written byte for byte as before`);
     assert.equal(serializeProject(deserializeProject(text, platformKnownItems()), platformKnownItems()), text, `${name}: a reopened file is written the same`);
     // Opened in the editor and saved again: the same file.
@@ -199,13 +201,19 @@ test('saved designs · written byte for byte as before, and reopened and written
     assert.equal(again, text, `${name}: opened in the editor and saved again, written the same`);
   }
 });
-/** A saved project as it was written before C2: no Shelves fitting wrote its shelves (cupboard-shelves.ts). */
-function withoutShelves(doc: ProjectDocument): ProjectDocument {
-  return { ...doc, wardrobes: doc.wardrobes.map(w => ({ ...w, sections: w.sections.map(sec => ({ ...sec, items: sec.items.map(it => {
-    if (!it.editorItem?.shelves) return it;
-    const { shelves: _shelves, ...editorItem } = it.editorItem;
-    return { ...it, editorItem };
-  }) })) })) };
+/** A saved project as it was written before C2: no Shelves fitting wrote its shelves (cupboard-shelves.ts), no opening a
+ * front type (fitting-fronts.ts). */
+function withoutC2(doc: ProjectDocument): ProjectDocument {
+  return { ...doc, wardrobes: doc.wardrobes.map(w => {
+    const leaves = Object.entries(w.fronts?.leaves ?? {}).map(([k, { type: _type, ...rest }]) => [k, rest] as const).filter(([, v]) => Object.keys(v).length);
+    const { leaves: _was, ...rest } = w.fronts ?? {}, fronts = { ...rest, ...(leaves.length ? { leaves: Object.fromEntries(leaves) } : {}) };
+    const { fronts: _fronts, ...piece } = w;
+    return { ...piece, ...(Object.keys(fronts).length ? { fronts } : {}), sections: w.sections.map(sec => ({ ...sec, items: sec.items.map(it => {
+      if (!it.editorItem?.shelves) return it;
+      const { shelves: _shelves, ...editorItem } = it.editorItem;
+      return { ...it, editorItem };
+    }) })) };
+  }) };
 }
 
 test('saved designs · old values open as before: below the minimum is raised, a corner strip of 0 stays 0, out of range is refused', () => {

@@ -1,3 +1,4 @@
+import { FRONT_TYPE_KEYS, type FrontTypeKey } from '../../domain/wardrobe/front-types';
 import { z } from 'zod';
 import type { KnownItems } from '../../domain/catalog/known-items';
 import { DOOR_JOINS, MAX_SLIDING_LEAVES, SLIDING_TRACKS, hingeRoleProblem, type DesignFronts } from '../../domain/wardrobe/front-styles';
@@ -54,6 +55,8 @@ export function frontsSchemaFor(known: KnownItems): z.ZodType<DesignFronts> {
     }).describe('Its own handle override; left out, the cabinet\'s handle').optional(),
     join: z.array(z.enum(DOOR_JOINS, oneOf('join side', DOOR_JOINS)))
       .describe('Only on an opening ("bay.row"): its door carries on over the opening above ("up") and/or to its right ("right"), across the board between').optional(),
+    type: z.enum(FRONT_TYPE_KEYS as unknown as [FrontTypeKey, ...FrontTypeKey[]])
+      .describe('The type of the front over the opening: ' + FRONT_TYPE_KEYS.join(', ') + '; left out, its fitting\'s own, or a hinged door').optional(),
   });
   // The reveals the frontReveal parameter's platform range offers (2, 3, 4 mm): a number on one of its steps.
   const reveals = frontRevealSteps(parameter('frontReveal').platform);

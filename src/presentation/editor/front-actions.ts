@@ -1,7 +1,7 @@
 import { leafKey, parseLeafKey } from '../../domain/wardrobe/front-styles';
 import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
 import { itemDoorLeaves, itemFrontTools, opensAFront } from '../../domain/drawings/fronts';
-import { itemHingeSide } from '../../domain/kitchen/kitchen-fronts';
+import { fittingHingeSide } from '../../domain/kitchen/fitting-fronts';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import { doorAt } from '../../domain/wardrobe/door-shaping';
 import { chosenLeaf, type createSelectionState } from './selection-state.js';
@@ -111,7 +111,7 @@ export function doorToolAction(key: string, ports: LeafActionPorts): boolean {
         const item = state ? selectedItem(ports.model) : undefined;
         if (!state || !item) return false;
         const bay = state.sel, idx = state.item, tools = itemFrontTools(state, item);
-        if (key === 'item-hinge') return !!tools.side && !!ports.commands.editItem?.(bay, idx, { hinge: itemHingeSide(item, state) === 'left' ? 'right' : 'left' });
+        if (key === 'item-hinge') return !!tools.side && !!ports.commands.editItem?.(bay, idx, { hinge: fittingHingeSide(state, bay, idx) === 'left' ? 'right' : 'left' });
         if (!tools.ownDecor) return false;
         mountLeftPanel(ports, key, doc => drawerMaterialPopover(doc, state, bay, idx, (b, i, decor) => !!ports.commands.editItem?.(b, i, { decor }), ports.catalog));
         return true;
@@ -186,7 +186,7 @@ export function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'm
             if (key === 'item-hinge') {
                 const item = selectedItem(ports.model), side = frontTools()?.side;
                 if (!item || !side) return undefined;
-                const hinge = itemHingeSide(item, ports.model.activeCabinet().state);
+                const state = ports.model.activeCabinet().state, hinge = fittingHingeSide(state, state.sel, state.item);
                 // A door hangs on its hinges; a pull-out is pulled by its handle, on the side away from them.
                 return side === 'door' ? (hinge === 'left' ? 'Hinged left' : 'Hinged right') : (hinge === 'left' ? 'Handle right' : 'Handle left');
             }

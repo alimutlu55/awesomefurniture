@@ -9,7 +9,8 @@ import type { FrontStyle, LeafHandleOverride } from '../wardrobe/front-styles';
 import { slidingLeaves, type SlidingLeaf } from '../wardrobe/sliding-doors';
 import { fitting, hasTrait, kitchenFrontOpening, ownsFront, type FrontOpening } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, fridgeSplit, hingedLeaves, itemHingeSide } from '../kitchen/kitchen-fronts';
+import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, hingedLeaves, itemHingeSide } from '../kitchen/kitchen-fronts';
+import { cornerDoorSideAt, fittingFrontSpaces, hangsItsFront, spaceFrontType, spaceSettings, spacesOf } from '../kitchen/fitting-fronts';
 import { holdsShelves, itemShelfHeights } from '../kitchen/cupboard-shelves';
 import { clipToFaceWidths, kitchenItemFrontRect } from '../kitchen/owned-fronts';
 import { seatHeight } from '../kitchen/kitchen-seats';
@@ -101,6 +102,8 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
   const fronts: Front[] = [], inside: Inside[] = [], cornerPullouts: CornerPullout[] = [], cargoPullouts: CargoPulloutDetail[] = [], overlay = overlaysFronts(design);
   let invalidFridgeSplit = false;
   const stock = wardrobePanelThickness(design), railDrop = railDropOf(design);
+  // The openings the fittings' hung fronts close, in the fronts model (kitchen/fitting-fronts.ts).
+  const fittingSpaces = overlay ? fittingFrontSpaces(design, widths) : [];
   let bayL = stock;
   widths.forEach((sw, i) => {
     for (const [j, pos] of geometry.computeLayout(i).entries()) {
@@ -118,12 +121,17 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
       }
       const r = kitchenItemFrontRect(design, bayL, pos, it.h);
       if (hasTrait(it.k, 'splitDoor') && design.fridgeSplit && design.fridgeSplit >= r.y1 - r.y0) invalidFridgeSplit = true;
-      const opens = kitchenFrontOpening(it.k) ?? 'open', type = fittingFrontType(it.k), label = hasTrait(it.k, 'appliance') ? def.zone.label : undefined, own = !!def.ownFront;
-      const name = (def.zone.label ?? def.name) + (opens === 'side' ? ' door' : ' front'), hinge = itemHingeSide(it, design), explicit = !!(it.hinge ?? design.doorHang);
+      // A hung front (a fridge's door, a flap, a blind corner's, a cover) is its opening's: its type and hinge side are
+      // set there (fronts.leaves); a carried one is its fitting's own.
+      const hung = hangsItsFront(it.k), spaces = hung ? spacesOf(design, i, j, fittingSpaces) : [], set = hung ? spaceSettings(design, spaces[0]!).hinge : it.hinge;
+      const type = hung ? spaceFrontType(design, spaces[0]!) : fittingFrontType(it.k);
+      const opens = (hung ? FRONT_TYPES[type!].opens : kitchenFrontOpening(it.k)) ?? 'open', label = hasTrait(it.k, 'appliance') ? def.zone.label : undefined, own = !!def.ownFront;
+      const name = (def.zone.label ?? def.name) + (opens === 'side' ? ' door' : ' front'), hinge = itemHingeSide({ k: it.k, ax: it.ax, hinge: set }, design);
+      const explicit = !!(set ?? design.doorHang);
       // A front cut from board in its own decor (the Material tool on the chosen fitting, itemFrontTools).
       const decor = { item: [i, j] as const, ...(it.decor && itemFrontTools(design, it).ownDecor ? { decorId: it.decor } : {}) };
       if (hasTrait(it.k, 'blindCorner')) {
-        let doorSide = cornerDoorSide(it);
+        let doorSide = hung ? cornerDoorSideAt(design, spaces[0]!) : cornerDoorSide(it);
         let { blind, door } = cornerFrontSplit(r.x0, r.x1, hinge, doorSide);
         if (faceWidths.some(s => s.strip)) {
           const hidden = faceWidths.find(s => s.covered)!, open = faceWidths.find(s => !s.covered && !s.strip)!;
@@ -159,8 +167,9 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
         fronts.push({ ...r, opens, type, label, name, own, ...decor });
         inside.push({ kind: 'box', x0: cx - mech.basketW / 2, x1: cx + mech.basketW / 2, y0: pos.y0, y1: pos.y0 + it.h });
       } else if (opens === 'side') {
-        // Only a fridge splits into fridge over freezer; any other side-hung front of its own is one door.
-        const split = hasTrait(it.k, 'splitDoor') ? fridgeSplit(r.y0, r.y1, it.h, design.fridgeSplit) : null, rows = split === null ? [[r.y0, r.y1]] : [[r.y0, split], [split, r.y1]];
+        // A hung front is a door over each of its openings (a split fridge's freezer door below its fridge door); any other
+        // side-hung front of its own is one door.
+        const rows = hung ? spaces.map(q => [q.y0, q.y1]) : [[r.y0, r.y1]];
         const spans = faceWidths.some(s => s.strip || s.covered) ? faceWidths.filter(s => !s.strip) : [{ from: r.x0, to: r.x1, covered: false }];
         for (const [y0, y1] of rows) for (const s of spans) {
           const a = Math.max(r.x0, s.from), b = Math.min(r.x1, s.to);

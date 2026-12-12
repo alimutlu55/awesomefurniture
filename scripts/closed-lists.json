@@ -325,6 +325,9 @@
     },
     "tracks": {
       "platform": "Track count selects the platform two- or three-track sliding geometry."
+    },
+    "type": {
+      "platform": "A front type selects a built-in way a front hangs, moves and is made (front-types.ts FRONT_TYPES, C2)."
     }
   },
   "src/infrastructure/serialization/materials-schema.ts": {
