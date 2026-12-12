@@ -1,4 +1,5 @@
 import { isKitchen } from '../furniture/furniture-module';
+import { kitchenUnit } from '../kitchen/kitchen-units';
 import { HANDLE_HEIGHT_MM } from '../hardware/handles-hardware';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
@@ -117,6 +118,16 @@ export const handleHeightMmOf = (d: PanelStockDesign): number =>
   isKitchen(d) ? HANDLE_HEIGHT_MM : constructionOf(d).handleHeightMm ?? HANDLE_HEIGHT_MM;
 /** The door handle's height from the floor. Centimetres. */
 export const handleHeightOf = (d: PanelStockDesign): number => handleHeightMmOf(d) / 10;
+
+/** The height a hand reaches a kitchen door's handle at, from the floor (cm): a door wholly under it takes its handle at
+ * its top edge, one wholly over it at its bottom edge (a wall unit's door, the top door of a tall unit). */
+export const HANDLE_REACH_CM = 110;
+/** Where every door's handle is aimed (handles.ts handlePlacement), centimetres up from the piece's bottom: on a kitchen
+ * unit the edge nearest HANDLE_REACH_CM against the unit's elevation (a 70 cm wall unit hung at 142 cm takes its handle at
+ * the bottom), else the piece's handle height (handleHeightOf). The 3D view, Make, the door's facts and sliding leaves
+ * read this one rule. */
+export const doorHandleHeight = (d: PanelStockDesign & { readonly unit?: string | undefined }): number =>
+  isKitchen(d) ? HANDLE_REACH_CM - kitchenUnit(d.unit).elevation : handleHeightOf(d);
 
 /** The part an inner front is cut for: its own board thickness and its own finish, if any. */
 export interface InnerFrontItem { readonly thicknessMm?: number | undefined; readonly f?: LegacyFinish | null | undefined }

@@ -11,7 +11,7 @@ import { handleMesh } from './hardware';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { handlePlacement } from '../../domain/wardrobe/handles';
-import { handleHeightOf } from '../../domain/wardrobe/front-values';
+import { doorHandleHeight } from '../../domain/wardrobe/front-values';
 import { FRAME, infillRects, slidingHeights, slidingLeaves, slidingOpenShift, slidingPull, slidingSetup } from '../../domain/wardrobe/sliding-doors';
 import { frontMadeStyle } from '../../domain/wardrobe/made-fronts';
 import { styleGrips } from '../../domain/wardrobe/front-styles';
@@ -76,7 +76,7 @@ export function renderSlidingDoors(design: EditorState, group: Object3D, box: Bo
             }
             decorateFront(outline, leaf.depth, 0, m, pivot);
             const grip = styleGrips(made) ? null : handleMesh(pull, leafTop - leafBottom, hardware, true);
-            const place = handlePlacement({ x0: leaf.x0, x1: leaf.x1, y0: leafBottom, y1: leafTop, door: true, hinge: leaf.grip === 'left' ? 'right' : 'left' }, pull, handleHeightOf(design));
+            const place = handlePlacement({ x0: leaf.x0, x1: leaf.x1, y0: leafBottom, y1: leafTop, door: true, hinge: leaf.grip === 'left' ? 'right' : 'left' }, pull, doorHandleHeight(design));
             if (grip) { grip.position.set(at(place.x), place.y, leaf.depth / 2); pivot.add(grip); }
         }
         pivot.userData.sliding = leaf.index;

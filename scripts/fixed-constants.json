@@ -277,6 +277,10 @@
     }
   },
   "src/domain/wardrobe/front-values.ts": {
+    "HANDLE_REACH_CM": {
+      "reason": "not-construction",
+      "note": "Ergonomics, not a dimension anything is built to: the height a hand reaches a kitchen door's handle at, which picks the door's top or bottom edge for it (doorHandleHeight)."
+    },
     "FRONT_REVEAL_MM": {
       "reason": {
         "parameter": "frontReveal"

@@ -14,6 +14,7 @@ import { slides, slidingDepth } from './sliding-doors';
 import { doorStandoff, frontThicknessFallback, frontThicknessOf } from './front-values';
 import { ownsFront } from './fittings';
 import { isKitchen } from '../furniture/furniture-module';
+import { furnitureModule } from '../furniture/furniture';
 import { kitchenItemFrontRects } from '../kitchen/owned-fronts';
 
 /** The largest hinged door leaf that hangs true on its hinges (decision D1): wider or taller leaves sag. Centimetres. */
@@ -64,8 +65,10 @@ export const leafHingeCount = (design: EditorDesign, leaf: { readonly decorId?: 
 
 /** How a cabinet's door leaves sit on it, from its fronts' overlay and reveal (front-styles.ts). Centimetres. */
 export interface DoorFit {
-    /** The gap between neighbouring leaves, and between a leaf and the plinth or the top. */
+    /** The gap between neighbouring leaves. */
     readonly reveal: number;
+    /** The gap between a leaf and the plinth or the top: the piece's module's share of the reveal (FurnitureModule.doorFit). */
+    readonly ends: number;
     /** Leaves sit between the carcass faces, their faces flush with its front edges. */
     readonly inset: boolean;
     /** How much of an outer board's front edge shows beside a leaf: none under a full overlay, half a board under half. */
@@ -82,12 +85,12 @@ export function doorFit(design: Pick<EditorDesign, 'materials' | 'doors' | 'fron
     const fronts = resolveFronts(design), overlay = frontOverlay(fronts.overlay)!, t = doorThickness(design);
     if (slides(design)) {
         const track = slidingDepth({ ...design, w: design.w ?? 200 });
-        return { reveal: fronts.reveal / 10, inset: false, showing: 0, standoff: -track / 2, inside: track, partitions: track };
+        return { reveal: fronts.reveal / 10, ends: fronts.reveal / 10, inset: false, showing: 0, standoff: -track / 2, inside: track, partitions: track };
     }
-    const inset = overlay.inset && design.doors !== 'none' && design.product !== 'kitchen';
+    const module = furnitureModule(design).doorFit, inset = overlay.inset && design.doors !== 'none' && !module.onEdge;
     const stock = wardrobePanelThickness(design);
-    return { reveal: fronts.reveal / 10, inset, showing: inset ? stock : stock * (1 - overlay.cover),
-        standoff: doorStandoff(t, inset), inside: inset ? t : 0, partitions: 0 };
+    return { reveal: fronts.reveal / 10, ends: fronts.reveal / 10 * module.ends, inset, showing: inset ? stock : stock * (1 - overlay.cover),
+        standoff: module.onEdge ? t / 2 : doorStandoff(t, inset), inside: inset ? t : 0, partitions: 0 };
 }
 /** Depth a design's closed doors take from inside its carcass (see DoorFit.inside). */
 export const frontInside = (design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product' | 'construction'> & { w?: number | undefined }) => doorFit(design).inside;
@@ -103,7 +106,7 @@ export const fittingDepthOf = (design: Pick<EditorDesign, 'd' | 'materials' | 'd
 export function doorTop(design: EditorDesign, x0: number, x1: number): { x: number; y: number }[] {
     const fit = doorFit(design), shape = resolveShape(design);
     return fit.inset ? ceilingPolyline(ceilingPieces(shape, wardrobePanelThickness(design)), x0, x1).map(p => ({ x: p.x, y: p.y - fit.reveal }))
-        : outerPolyline(shape, x0, x1).map(p => ({ x: p.x, y: p.y - fit.showing - fit.reveal }));
+        : outerPolyline(shape, x0, x1).map(p => ({ x: p.x, y: p.y - fit.showing - fit.ends }));
 }
 
 /** A door leaf's outline from the left outer face and the floor: its box, its top following the piece's top under a slope
@@ -172,7 +175,7 @@ export function cabinetDoorAreas(design: EditorDesign, widths: readonly number[]
         };
         // A leaf covers the outer sides (as its overlay says) and half of each partition: neighbours meet on its centre line.
         const x0 = section === 0 ? outer : origin - stock / 2 + seam, x1 = section === widths.length - 1 ? origin + width + stock - outer : origin + width + stock / 2 - seam;
-        visit({ x0: 0, x1: width, y0: 0, y1: Infinity }, { x0, x1, y0: plinthOf(design) + fit.showing + fit.reveal, y1: Infinity }, boards);
+        visit({ x0: 0, x1: width, y0: 0, y1: Infinity }, { x0, x1, y0: plinthOf(design) + fit.showing + (fit.inset ? fit.reveal : fit.ends), y1: Infinity }, boards);
         bay.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0).forEach((area, row) => result.push({ ...area, bay: section, row }));
         origin += width + stock;
     });

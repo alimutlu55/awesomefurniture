@@ -50,6 +50,11 @@ export interface FurnitureModule {
   readonly autoDesign: boolean;
   /** Doors across the whole front (wardrobes); otherwise each fitting shows its own front. */
   readonly wholeDoors: boolean;
+  /** How its hinged doors sit on its carcass (door-layout.ts doorFit): `ends`, the share of a reveal left between a door
+   * and the plinth or the top (a whole reveal on a wardrobe; half on a kitchen unit, whose doors reach over its bottom and
+   * top boards as its fittings' fronts do); `onEdge`, a door whose middle stands half its thickness in front of the
+   * carcass edge (a kitchen front) rather than at its hinge's standoff. */
+  readonly doorFit: { readonly ends: number; readonly onEdge: boolean };
   /** Its top can be reshaped with the Shape tool (wardrobes only). */
   readonly shaped: boolean;
   /** It can be drawn from the front and redrawn with the Sketch tool (domain/sketch; wardrobes and storage pieces). */

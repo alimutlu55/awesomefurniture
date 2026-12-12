@@ -3,7 +3,7 @@ import { cabinetDoorLeaves, leafClamped, leafHingeCount } from '../../domain/war
 import { leafKey, styleGrips } from '../../domain/wardrobe/front-styles';
 import { hingeDisplayName, hingeStations, resolveHinge } from '../../domain/wardrobe/hinges';
 import { handleLabel, handlePlacement, resolveLeafHandle } from '../../domain/wardrobe/handles';
-import { handleHeightOf } from '../../domain/wardrobe/front-values';
+import { doorHandleHeight } from '../../domain/wardrobe/front-values';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { decorBadge, getDecor } from '../../domain/materials/decor-catalog';
 import { mm } from '../../domain/drawings/drawing';
@@ -48,7 +48,7 @@ export function doorFacts(input: DrawingInput, wardrobe: number, key: string): D
   const boards = pieceBoards(p, pieces), index = boards.findIndex(b => (b.stock === 'door' || b.stock === 'front') && isFrontBoard(front, b)), board = boards[index];
   const height = (board ? board.y1 : front.y1) - front.y0, materials = resolveMaterials(d);
   const kind = resolveHinge(front, d, front.glass ?? leafClamped(d, leaf), p.sides), handle = resolveLeafHandle(materials, leaf.handle), made = frontMadeStyle(d, pieceFront(d, { ...front, ...leaf, opens: 'side' }));
-  const place = handlePlacement({ x0: front.x0, x1: front.x1, y0: front.y0, y1: front.y0 + height, outline: board?.outline, door: true, hinge: front.hinge }, handle, handleHeightOf(d));
+  const place = handlePlacement({ x0: front.x0, x1: front.x1, y0: front.y0, y1: front.y0 + height, outline: board?.outline, door: true, hinge: front.hinge }, handle, doorHandleHeight(d));
   // Its hinges as Make sets them out; else as many as its height and its weight take (door-layout.ts leafHingeCount).
   const centres = hingeCentres(p, pieces, index) ?? hingeStations(height, leafHingeCount(d, leaf, kind, height)).map(y => Math.round(y * 10));
   const findings = RULES.flatMap(rule => rule(input, pieces)).filter(f => f.at?.mark === p.mark && f.at.board === index);

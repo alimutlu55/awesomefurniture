@@ -22,7 +22,7 @@ import { hingesCarrying, resolveHinge, staggerHingeStations } from '../wardrobe/
 import { buildHingeConfig, type HingeKinematicsConfig } from '../wardrobe/hinge-kinematics';
 import { doorFit } from '../wardrobe/door-layout';
 import { handleFittingSize, handlePlacement, resolveHandle, resolveLeafHandle } from '../wardrobe/handles';
-import { handleHeightOf } from '../wardrobe/front-values';
+import { doorHandleHeight } from '../wardrobe/front-values';
 import { boreIsClear } from './bore-clearance';
 import { clampedFront, frontDecorOf, frontKg } from './front-weight';
 import { completeDrawerHardware } from './drawer-installation';
@@ -138,7 +138,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
     const leafH = f?.handle ? resolveLeafHandle(resolveMaterials(design), f.handle) : handle;
     // A sliding leaf has no handle that stands proud: it would catch the leaf passing in front of it (make-sliding.ts).
     if (!leafH.none && !grip && !rail && f?.opens !== 'fixed' && f?.opens !== 'slide' && !f?.own && (f || b.name === 'Drawer front')) {
-      const at = handlePlacement({ ...b, door: f?.opens === 'side', hinge: f?.hinge }, leafH, handleHeightOf(design)), back = at.back, z = back ? b.z0 : b.z1;
+      const at = handlePlacement({ ...b, door: f?.opens === 'side', hinge: f?.hinge }, leafH, doorHandleHeight(design)), back = at.back, z = back ? b.z0 : b.z1;
       const holeSpec = back ? HANDLE_BACK_HOLE : HANDLE_THROUGH_HOLE;
       if (!glass(b)) for (const [x, y] of at.screws) holes.push({ board: i, kind: 'handle', at: [x, y, z], axis: 2, sign: back ? 1 : -1, d: holeSpec.dMm, depth: holeSpec.depthMm, of: fittings.length });
       fittings.push({ kind: 'handle', at: [at.x, at.y, b.z1], axis: 2, boards: [i], size: handleFittingSize(leafH), item: leafH.kind.key });

@@ -15,7 +15,7 @@ export const kitchenPresetCategory = (preset: { readonly key: string; readonly c
 /** Kitchen cabinets: modular base, wall and tall units that share a worktop and plinth along a run.
  * Their fronts are the fittings themselves (drawers, doors, appliances), so there are no whole-front doors. */
 export const KITCHEN_MODULE: FurnitureModule = {
-  key: 'kitchen', category: 'kitchen', label: 'Cabinets', noun: 'cabinet', mark: 'K', addLabel: 'Add cabinet', autoDesign: false, wholeDoors: false, shaped: false, sketch: false, sharedPlinth: true,
+  key: 'kitchen', category: 'kitchen', label: 'Cabinets', noun: 'cabinet', mark: 'K', addLabel: 'Add cabinet', autoDesign: false, wholeDoors: false, doorFit: { ends: .5, onEdge: true }, shaped: false, sketch: false, sharedPlinth: true,
   sizes: design => {
     // A cover unit fills the gap a corner leaves: it keeps its 5 cm and takes the unit's (saved) widest width.
     const sizes = narrowSizes(design, kitchenUnit(design.unit).sizes);
