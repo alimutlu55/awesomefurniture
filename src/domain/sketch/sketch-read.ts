@@ -62,7 +62,9 @@ function readBay(design: EditorDesign, rules: Rules, bay: { i: number; width: nu
     const d = boards[k]!, rest = boards.filter((_, n) => n !== k), r = dividerBoardRect(design, d);
     const axis = d.orientation === 'horizontal' ? 'h' : 'v', at = axis === 'h' ? (r.y0 + r.y1) / 2 : d.x!;
     const [ra, rb] = axis === 'h' ? [{ ...rect, y1: r.y0 }, { ...rect, y0: r.y1 }] : [{ ...rect, x1: r.x0 }, { ...rect, x0: r.x1 }];
-    return { axis, at: mm(axis === 'v' ? origin + at : at), a: visit(ra, rest.filter(o => inRect(design, o, ra))), b: visit(rb, rest.filter(o => inRect(design, o, rb))) };
+    // A board across of its own thickness (sketch.ts thicknessMm) keeps it; its centre line is then on a half millimetre.
+    const own = axis === 'h' && d.thicknessMm !== undefined ? { thicknessMm: d.thicknessMm } : {}, line = own.thicknessMm ? Math.round(at * 20) / 20 : mm(axis === 'v' ? origin + at : at);
+    return { axis, at: line, ...own, a: visit(ra, rest.filter(o => inRect(design, o, ra))), b: visit(rb, rest.filter(o => inRect(design, o, rb))) };
   };
   // Uprights are read in the sketch's x (origin + the bay's own); everything else in the bay's coordinates.
   return visit({ x0: 0, x1: width, y0: 0, y1: H }, design.dividers.filter(d => d.i === i));

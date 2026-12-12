@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { SketchGlass, SketchNode } from '../../domain/sketch/sketch';
+import { FITTING_KINDS, type FittingKind } from '../../domain/wardrobe/fittings';
 
 /**
  * A wardrobe's front as drawn (domain/sketch): a tree of boards, each splitting the space it is drawn in, and the
@@ -7,11 +8,15 @@ import type { SketchGlass, SketchNode } from '../../domain/sketch/sketch';
  * agent writes and one a person draws are built by the same code.
  */
 const cell = z.strictObject({
-  fill: z.enum(['empty', 'shelves', 'drawers', 'rail']).describe('What the space holds: nothing, shelves or drawers spread evenly, or a hanging rail'),
+  fill: z.enum(['empty', 'shelves', 'drawers', 'rail', 'fittings']).describe('What the space holds: nothing, shelves or drawers spread evenly, a hanging rail, or the fittings it names (items)'),
   count: z.number().int().min(1).max(40).describe('How many shelves or drawers').optional(),
   front: z.enum(['open', 'door', 'pair']).describe('How the space closes: open, one door, or a pair of doors'),
   hinge: z.enum(['left', 'right']).describe('The side a single door hinges on').optional(),
   glass: z.enum(['glass', 'mirror'] satisfies readonly SketchGlass[]).describe("Glazed or mirrored doors (the decor catalogue's glass or mirror); left out: the piece's front decor").optional(),
+  items: z.array(z.strictObject({
+    k: z.enum(FITTING_KINDS as [FittingKind, ...FittingKind[]]).describe('The fitting kind'), h: z.number().finite().positive().describe('Its height, centimetres'),
+    y: z.number().finite().nonnegative().describe("Its place up from the space's floor, centimetres"),
+  })).max(40).describe('The fittings of a "fittings" space, bottom first (a shoe cabinet\'s racks)').optional(),
 }).describe('A space between boards');
 
 export const sketchNodeSchema: z.ZodType<SketchNode> = z.lazy(() => z.union([cell, z.strictObject({
