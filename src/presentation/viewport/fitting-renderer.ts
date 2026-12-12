@@ -28,7 +28,7 @@ import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import type { createViewportResources } from './viewport-resources.js';
 import type { BoxBuilder } from './frame-geometry';
 import { createKitchenFittingRenderer } from './kitchen-fitting-renderer';
-import { resolveHinge } from '../../domain/wardrobe/hinges';
+import { resolveHinge, type SideRoom } from '../../domain/wardrobe/hinges';
 import { fullHeightFridgeHousing } from '../../domain/kitchen/kitchen-fronts';
 import { kitchenShelfSpan } from '../../domain/kitchen/kitchen-shelves';
 import { frontRevealOf, handleHeightOf, innerFrontFit, innerFrontThickness } from '../../domain/wardrobe/front-values';
@@ -42,6 +42,8 @@ import { frameMetal } from './front-surface';
 import { drawerFronts } from '../../domain/drawings/drawer-fronts';
 interface FittingRendererPorts {
     faceWidths?: readonly FaceWidth[];
+    /** Room beside the piece as it stands (room-pieces.ts `sides`): its doors' hinges are chosen with it, as Make's are. */
+    sides?: SideRoom | undefined;
     resources: Pick<ReturnType<typeof createViewportResources>, 'M' | 'wood' | 'shade'> & Partial<Pick<ReturnType<typeof createViewportResources>, 'fabric'>>;
     mp: THREE.Material;
     md: THREE.Material;
@@ -71,7 +73,7 @@ export interface FittingCut {
 /** How much deeper a hung garment stands than its shoulders, turned on its hanger with its sleeves and hem: measured on
  * the drawn coats and shirts. */
 const GARMENT_SPREAD = 1.45;
-export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h, box, d, mh, ma = mh, group, getRenderDesign, garment, handbag, trouserPullOut, faceWidths = [] }: FittingRendererPorts) {
+export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h, box, d, mh, ma = mh, group, getRenderDesign, garment, handbag, trouserPullOut, faceWidths = [], sides }: FittingRendererPorts) {
     /** Woven cloth for folded clothes, or a plain material where no cloth is provided (renderer tests). */
     const cloth = (color: string) => resources.fabric ? resources.fabric(color) : resources.M(color);
     /** Leather by colour, made once per build: a shoe shelf holds many shoes. */
@@ -104,7 +106,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             fridgeFrontToTop: fullHeightFridgeHousing(design),
             handle: resolveHandle(resolveMaterials(design)), reveal: frontRevealOf(design),
             shelfSpan: (x0: number, x1: number) => kitchenShelfSpan(design, x0, x1), seatSpan: { z0: backFaceOf(design), z1: baseDepthOf(design).z1 }, frontStyle: f => frontMadeStyle(design, f), styleMaterials,
-            ownFront: kitchenOwnFront, hingeAngle: leaf => resolveHinge(leaf, design, false).angle * Math.PI / 180 }) : null;
+            ownFront: kitchenOwnFront, hingeAngle: leaf => resolveHinge(leaf, design, false, sides).angle * Math.PI / 180 }) : null;
     if (kitchen) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(...kitchen.owned);
     /** `cut` is present when the fitting meets a sloped or stepped top: boards and
      * fronts go through `slab`, which cuts them to the angle; working parts use

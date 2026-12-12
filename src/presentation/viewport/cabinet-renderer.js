@@ -1,4 +1,5 @@
 import { poseFronts } from './front-animation';
+import { placePieces } from '../../domain/drawings/room-pieces';
 import { drawingInputOf } from '../../application/engine/scene-input';
 import { loftGeometry } from './loft-geometry';
 import { sizeCanvasAdd } from './canvas-add-sizing';
@@ -223,7 +224,9 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
         inspector.dividerUI();
     }
     const widthSegments = () => cornerCabinetWidths(renderState.renderCabinet ?? model.activeCabinet(), model.scene.wardrobes);
-    const { buildCabinet, moveSplitHandles } = createCabinetLayoutRenderer({ maxReach: () => model.scene.maxReach, getWidthSegments: widthSegments, dom, createDividerClearances, renderState,
+    // The room beside the piece being built as it stands, which its doors' hinges are chosen with (as Make's are).
+    const sideRoom = () => placePieces(drawingInputOf(model.scene)).find(p => p.id === (renderState.renderCabinet ?? model.activeCabinet()).id)?.sides;
+    const { buildCabinet, moveSplitHandles } = createCabinetLayoutRenderer({ maxReach: () => model.scene.maxReach, getWidthSegments: widthSegments, getSideRoom: sideRoom, dom, createDividerClearances, renderState,
         geometry, resources, getRenderDesign: () => renderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag,
         trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState });
 

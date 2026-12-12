@@ -23,7 +23,7 @@ import { isKitchen } from '../../domain/furniture/furniture';
 import { kitchenUnit as kitchenUnitDef } from '../../domain/kitchen/kitchen-units';
 import { drawKitchenFixture } from './kitchen-fixture-renderer';
 import { decorateMeasurementBadge } from '../components/measurement-badge';
-export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWidthSegments = () => [], dom, createDividerClearances, renderState, geometry, resources, getRenderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag, trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState }) {
+export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWidthSegments = () => [], getSideRoom = () => undefined, dom, createDividerClearances, renderState, geometry, resources, getRenderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag, trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState }) {
     const minFittingDepth = () => fittingDepth(MIN_CABINET_DEPTH, 0, backFaceOf(getRenderDesign()), fittingSetbackOf(getRenderDesign())).depth; // in the shallowest cabinet
     const boardFocus = () => chosenBoard(selectionState, renderState.renderCabinet?.id, getRenderDesign(), renderState.buildStamp);
     const drawItemDims = createItemDimensions({ geometry, renderState, interactionState, inspector, label, bindRuler, dimensionStroke, minFittingDepth, boardFocus });
@@ -148,7 +148,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
             return el;
         };
         const { mod } = createFittingRenderer({ resources, mp, md: materials.drawer, mf, ma, door: materials.door, geometry, h, box, d, mh,
-            group: renderState.Gr, getRenderDesign, garment, handbag, trouserPullOut, faceWidths: getWidthSegments() });
+            group: renderState.Gr, getRenderDesign, garment, handbag, trouserPullOut, faceWidths: getWidthSegments(), sides: getSideRoom() });
         const itemDims = (i, j) => drawItemDims(i, j, w, d, h, maxReach());
         const stock = wardrobePanelThickness(getRenderDesign());
         let x = -w / 2 + stock, noFreeSpace = false;
@@ -379,7 +379,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
             sceneMeasurementBadge(reachLabel, { kind: 'reach' }, 'Max reach height', reach, 'vertical', 100, 250);
             renderState.labs[renderState.labs.length - 1].reachFrom = new V(-w / 2 - 5, ry, d / 2 + 5);
         }
-        renderState.pivots = renderCabinetDoors(getRenderDesign(), ws, renderState.Gr, box, prism, resources, materials.door, mh, { selection: selectionState, wardrobe: renderState.renderCabinet?.id, placing }, renderState.itemGroups, getWidthSegments());
+        renderState.pivots = renderCabinetDoors(getRenderDesign(), ws, renderState.Gr, box, prism, resources, materials.door, mh, { selection: selectionState, wardrobe: renderState.renderCabinet?.id, placing }, renderState.itemGroups, getWidthSegments(), getSideRoom());
         placeShapeHandles();
         renderState.Gr.updateMatrixWorld(true);
     }

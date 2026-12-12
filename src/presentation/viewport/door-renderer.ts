@@ -12,7 +12,7 @@ import { createDecorMaterial } from './cabinet-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { cabinetDoorLeaves, doorFit, doorTop, leafClamped, leafHingeCount, leafThickness } from '../../domain/wardrobe/door-layout';
 import { dividerBoardRect, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { resolveHinge, staggerHingeStations } from '../../domain/wardrobe/hinges';
+import { resolveHinge, staggerHingeStations, type SideRoom } from '../../domain/wardrobe/hinges';
 import { buildHingeConfig, hingeFixedBox } from '../../domain/wardrobe/hinge-kinematics';
 import { createHingeAssembly3D, type HingeAssembly3D } from './hinge-3d';
 import { hasTrait } from '../../domain/wardrobe/fittings';
@@ -36,7 +36,10 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
     picked?: { selection: ReturnType<typeof createSelectionState>; wardrobe: number | undefined; placing?: false | { readonly draft: DoorDraft | null } },
     items: readonly { readonly it: { readonly k: string }; readonly group: Object3D; readonly hit?: Object3D }[] = [],
     /** A kitchen unit's widths along its face as it stands in a corner (corner-widths.ts): a door a return covers is a fixed panel there. */
-    faceWidths: readonly FaceWidth[] = []): Object3D[] {
+    faceWidths: readonly FaceWidth[] = [],
+    /** Room beside the piece as it stands (room-pieces.ts `sides`): a door at an end by a wall takes the wide hinge, as Make
+     * and the door's Details choose it (resolveHinge). */
+    sides?: SideRoom): Object3D[] {
     const pivots: Object3D[] = [];
     // Only what travels slides: a drawer's front, box and runner members (drawer-slide.ts), never the boards round it; a
     // kitchen fitting whose own front slides out (kitchenFrontMotion: a hob's drawer too). A pull-out behind a door that
@@ -213,7 +216,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             mounted.position.set(at.x - (left ? area.x0 : area.x1), at.y, 0);
             pivot.add(mounted);
         }
-        const kind = resolveHinge(area, design, leafClamped(design, area)), angle = kind.angle * Math.PI / 180;
+        const kind = resolveHinge(area, design, leafClamped(design, area), sides), angle = kind.angle * Math.PI / 180;
         const dir: 1 | -1 = left ? 1 : -1;
         const edgeXFromLeft = left ? area.x0 : area.x1;
         const uprightFaceFromLeft = uprightFaces(area.bay, left, edgeXFromLeft);
