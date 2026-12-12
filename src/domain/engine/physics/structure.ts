@@ -1,7 +1,7 @@
 import type { Board } from '../../drawings/cabinet-boards';
 import { clearSpan } from '../../drawings/manufacturing-rules/shelf-span';
 import { isKitchen } from '../../furniture/furniture-module';
-import { hardware } from '../../hardware/hardware-registry';
+import { LIFT_FITTING_ENTRY, hardware } from '../../hardware/hardware-registry';
 import type { HardwareEntry } from '../../hardware/hardware-types';
 import { CABINET_HANGER_ENTRY, LEG_ENTRY, WALL_BRACKET_ENTRY } from '../../hardware/legs-brackets-hardware';
 import { pieceVariant } from '../../hardware/piece-variants';
@@ -33,7 +33,7 @@ import type { Content } from './contents';
  */
 
 export type LoadCheckKind = 'shelf-sag' | 'rail-span' | 'rail-load' | 'lift-load' | 'runner-load' | 'pullout-load' | 'hinge-load'
-  | 'support-load' | 'hanger-load' | 'leg-load' | 'tip-over';
+  | 'flap-load' | 'support-load' | 'hanger-load' | 'leg-load' | 'tip-over';
 
 export interface LoadCheck {
   readonly kind: LoadCheckKind;
@@ -200,6 +200,19 @@ function hingeChecks(make: MakePiece): LoadCheck[] {
   return out;
 }
 
+/** Every lift-up front (a flap's, a door made one: front-types.ts) against what its lift fitting pair lifts, where the
+ * fitting has a rating (a product's own, or the registry's). */
+function flapChecks(make: MakePiece): LoadCheck[] {
+  const out: LoadCheck[] = [], rated = ratedKg(make, LIFT_FITTING_ENTRY);
+  if (!rated) return out;
+  for (const f of make.fittings) {
+    const board = f.kind === LIFT_FITTING_ENTRY.key ? f.boards.find(i => make.boards[i]?.stock === 'door' || make.boards[i]?.stock === 'front') : undefined;
+    const kg = board === undefined ? 0 : weightAt(make, board);
+    if (board !== undefined && kg > 0) out.push({ kind: 'flap-load', board, utilisation: kg / rated, measured: kg, limit: rated, unit: 'kg', kg, sure: kg / rated });
+  }
+  return out;
+}
+
 /** What the piece weighs empty, and what stands on it (a worktop's share). Kilograms. */
 export interface PieceWeight { readonly kg: number; readonly onTopKg?: number | undefined }
 
@@ -256,5 +269,5 @@ function tipOverCheck(make: MakePiece, contents: readonly Content[]): LoadCheck[
 /** Every load check of a piece. `weight` is what it weighs empty, and what stands on it. */
 export function loadChecks(make: MakePiece, contents: readonly Content[], weight?: PieceWeight): LoadCheck[] {
   const own = weight ?? { kg: make.boards.reduce((s, _b, i) => s + weightAt(make, i), 0) };
-  return [...shelfChecks(make, contents), ...fittingChecks(make, contents), ...hingeChecks(make), ...standingChecks(make, contents, own), ...tipOverCheck(make, contents)];
+  return [...shelfChecks(make, contents), ...fittingChecks(make, contents), ...hingeChecks(make), ...flapChecks(make), ...standingChecks(make, contents, own), ...tipOverCheck(make, contents)];
 }

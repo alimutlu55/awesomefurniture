@@ -26,6 +26,7 @@ const KIND: Readonly<Record<LoadCheckKind, { what: string; why: string; fix?: st
   'runner-load': { what: 'carries', why: 'Drawer runners are rated for a load per pair, the box and its front included.' },
   'pullout-load': { what: 'carries', why: 'A pull-out frame is rated for what its baskets hold together; over that its slides wear and it drops out of line.' },
   'hinge-load': { what: 'weighs', why: 'Each hinge carries part of a door\'s weight; a door heavier than its hinges are rated for drops out of line.', fix: 'Split the bay' },
+  'flap-load': { what: 'weighs', why: 'A lift-up front is held open by its lift fitting pair; one heavier than it lifts drops or will not stay up.' },
   'support-load': { what: 'puts on each support', why: 'A shelf\'s supports share its weight and what stands on it; each carries at most its rating.' },
   'hanger-load': { what: 'hangs', why: 'A wall unit hangs on its hangers with everything kept in it; a pair carries at most its rating on the wall rail.' },
   'leg-load': { what: 'puts on each leg', why: 'The legs share the piece\'s weight and what is kept in it; each carries at most its rating.' },
