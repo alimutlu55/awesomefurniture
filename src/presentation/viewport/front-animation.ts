@@ -52,6 +52,17 @@ function moveFront(pivot: Object3D, travel: number) {
   else pivot.position.x = rest.x + motion.by * travel;
 }
 
+/** Puts freshly built fronts where their fronts stand now (the travel each has reached), without waiting for the next
+ * frame to bind them: a tap between a rebuild and that frame meets an open door where it is drawn open. */
+export function poseFronts(pivots: readonly Object3D[], fronts: FrontMotionState): void {
+  for (const pivot of pivots) {
+    if (!pivot.userData.frontMotion) continue;
+    moveFront(pivot, fronts.travel(frontKey(pivot, fronts)));
+    // Measured shut when it was registered: its world matrices follow it now, for a raycast before the next render.
+    pivot.updateMatrixWorld(true);
+  }
+}
+
 function frontKey(pivot: Object3D, fronts: FrontMotionState) {
   const { wardrobe, leaf, sliding, item, part } = pivot.userData;
   if (typeof leaf === 'string') return doorFrontKey(wardrobe, leaf);

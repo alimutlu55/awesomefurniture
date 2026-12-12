@@ -1,3 +1,4 @@
+import { poseFronts } from './front-animation';
 import { drawingInputOf } from '../../application/engine/scene-input';
 import { loftGeometry } from './loft-geometry';
 import { sizeCanvasAdd } from './canvas-add-sizing';
@@ -351,6 +352,8 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
         const usedLabels = new Set(combinedLabs.map(l => l.el));
         previousShapeHandles.forEach(l => { if (!usedLabels.has(l.el)) l.el.remove(); });
         renderState.pivots = combinedPivots;
+        // Rebuilt fronts stand where they are open now, before the next frame: a tap in between meets them as drawn.
+        poseFronts(combinedPivots, renderState.frontMotion);
         renderState.renderActive = true;
         renderState.moveIcons = [];
         dom.$('#app').toggleAttribute('data-no-wardrobe', !model.scene.wardrobes.length);
