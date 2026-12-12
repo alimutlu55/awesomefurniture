@@ -13,6 +13,9 @@ const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:4173';
   await furniture.waitFor();
   await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
   const check=async(expected)=>{
+   // A tool whose label does not fit its share of a phone bar moves into More (check-toolbar-fit.cjs), and a More is
+   // added where the selection has none.
+   expected+=await toolbar.locator('.contextual-actions [data-overflow]').count()-await toolbar.locator('.contextual-actions [data-folded]').count();
    const b=await toolbar.locator('button.tb:visible').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height};}));
    assert.equal(b.length,expected);
    assert.ok(b.every(r=>r.x>=0 && r.x+r.w<=width+1));
