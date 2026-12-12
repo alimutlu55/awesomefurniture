@@ -61,18 +61,25 @@ async function kitchenShelves(browser, width, height, touch) {
   if (process.env.SHOT_DIR) await k.page.screenshot({ path: `${process.env.SHOT_DIR}/kitchen-shelf-chosen-${width}x${height}.png` });
   await k.press(k.el('undo2'));
   assert.equal((await k.read()).shelves[1].held, 'pins', `${width}: one undo puts it back on pins`);
-  // A drag moves it (with a mouse; a finger drags the same gesture, not driven here).
-  if (!touch) {
-    if (await k.toolbar.getAttribute('data-context') !== 'shelf') await k.tap(await k.at(first.w / 2, shelf.y));
-    const from = await k.at(first.w / 2, shelf.y), to = await k.at(first.w / 2, shelf.y - 4);
+  // A drag moves it: with a mouse, or a finger (touch events, moving off at once past the tap slop).
+  if (await k.toolbar.getAttribute('data-context') !== 'shelf') await k.tap(await k.at(first.w / 2, shelf.y));
+  const from = await k.at(first.w / 2, shelf.y), to = await k.at(first.w / 2, shelf.y - 4);
+  if (touch) {
+    const cdp = await k.page.context().newCDPSession(k.page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: from.x, y: from.y, id: 1 }] });
+    for (let s = 1; s <= 10; s++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x, y: from.y + (to.y - from.y) * s / 10, id: 1 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+  } else {
     await k.page.mouse.move(from.x, from.y); await k.page.mouse.down();
     for (let s = 1; s <= 8; s++) await k.page.mouse.move(from.x, from.y + (to.y - from.y) * s / 8);
-    await k.page.mouse.up(); await k.page.waitForTimeout(500);
-    const moved = (await k.read()).shelves;
-    assert.ok(Math.abs(moved[1].y - (shelf.y - 4)) < 1.5, `${width}: dragged 4 cm down (${shelf.y} → ${moved[1].y})`);
-    await k.press(k.el('undo2'));
-    assert.ok(Math.abs((await k.read()).shelves[1].y - shelf.y) < .05, `${width}: one undo puts it back`);
+    await k.page.mouse.up();
   }
+  await k.page.waitForTimeout(500);
+  const moved = (await k.read()).shelves;
+  assert.ok(Math.abs(moved[1].y - (shelf.y - 4)) < 1.5, `${width}: dragged 4 cm down (${shelf.y} → ${moved[1].y})`);
+  await k.press(k.el('undo2'));
+  assert.ok(Math.abs((await k.read()).shelves[1].y - shelf.y) < .05, `${width}: one undo puts it back`);
   // Remove takes them out one by one, down to none.
   for (let n = 3; n > 0; n--) {
     const now = (await k.read()).shelves;
@@ -86,7 +93,7 @@ async function kitchenShelves(browser, width, height, touch) {
   assert.equal((await k.read()).shelves.length, 1, `${width}: one undo brings the last back`);
   assert.deepEqual(k.errors, [], `${width}: no page errors`);
   await k.page.close();
-  console.log(`${width}×${height}: shelves in a wall cabinet: a third added, chosen, held fixed, ${touch ? '' : 'dragged, '}removed to none, each undone: ok`);
+  console.log(`${width}×${height}: shelves in a wall cabinet: a third added, chosen, held fixed, dragged${touch ? ' by a finger' : ''}, removed to none, each undone: ok`);
 }
 
 async function kitchenMore(browser, width, height, touch) {
