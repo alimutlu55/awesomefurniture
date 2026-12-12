@@ -224,14 +224,21 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
         inspector.dividerUI();
     }
     const widthSegments = () => cornerCabinetWidths(renderState.renderCabinet ?? model.activeCabinet(), model.scene.wardrobes);
-    // The room beside the piece being built as it stands, which its doors' hinges are chosen with (as Make's are).
-    const sideRoom = () => placePieces(drawingInputOf(model.scene)).find(p => p.id === (renderState.renderCabinet ?? model.activeCabinet()).id)?.sides;
+    // The room beside the piece being built as it stands, which its doors' hinges are chosen with (as Make's are). Laying
+    // the room out walks every piece (placePieces), so it is done at most once per rebuild of the scene, not for each
+    // piece built: build() clears it.
+    let roomSides = null;
+    const sideRoom = () => {
+        roomSides ??= new Map(placePieces(drawingInputOf(model.scene)).map(p => [p.id, p.sides]));
+        return roomSides.get((renderState.renderCabinet ?? model.activeCabinet()).id);
+    };
     const { buildCabinet, moveSplitHandles } = createCabinetLayoutRenderer({ maxReach: () => model.scene.maxReach, getWidthSegments: widthSegments, getSideRoom: sideRoom, dom, createDividerClearances, renderState,
         geometry, resources, getRenderDesign: () => renderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag,
         trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState });
 
     let frontSceneKey;
     function build() {
+        roomSides = null;
         if (!model.scene.wardrobes.length) selectionState.shapeEditing = false;
         studio?.sync(model.scene.studio, wardrobeFootprints());
         fitLight();
