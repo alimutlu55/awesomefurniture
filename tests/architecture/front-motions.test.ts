@@ -1,0 +1,150 @@
+// Every front opens (C1): each cut front gets its motion from how it opens (fronts.ts frontMotionKind, front-motions.ts
+// frontMotions). Walked over every fitting in the registry whose front opens and is cut from board, in every kitchen unit
+// it goes in, and over the presets named in the task: doors swing (an appliance's too), a flap lifts, a dishwasher's
+// door drops, drawers and pull-outs slide; an appliance's own face and a fixed panel stay. Angles come from the hardware.
+import '../helpers/install-platform';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { FITTINGS, fitting, kitchenFrontOpening } from '../../src/domain/wardrobe/fittings';
+import { createKitchenDesign, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
+import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
+import { frontMotionKind, kitchenFrontMotion, piecefronts } from '../../src/domain/drawings/fronts';
+import { placePieces } from '../../src/domain/drawings/room-pieces';
+import { pieceBoards } from '../../src/domain/drawings/unit-detail';
+import { frontMotions, tiltAngle, tiltPoint, type Motion } from '../../src/domain/make/front-motions';
+import { frontOf } from '../../src/domain/make/make-hardware';
+import { APPLIANCE_KIT_ENTRY, LIFT_FITTING_ENTRY } from '../../src/domain/hardware/hardware-registry';
+import { resolveHinge } from '../../src/domain/wardrobe/hinges';
+import { clampedFront } from '../../src/domain/make/front-weight';
+import { frontSolids } from '../../src/domain/wardrobe/front-travel';
+import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { alone } from './rule-fixtures';
+
+type FittingShape = { key: string; kitchen?: { units: readonly string[] }; maxWidth?: number; minWidth?: number; ownFront?: boolean };
+
+/** A kitchen unit of `unit` holding one fitting of `kind`, filling it. */
+function holding(kind: string, unit: KitchenUnitKey): EditorDesign {
+  const def = fitting(kind) as unknown as FittingShape, base = createKitchenDesign(unit);
+  const w = Math.min(def.maxWidth ?? 60, Math.max(60, def.minWidth ?? 0));
+  return { ...base, w, item: -1, dividers: [], secs: [[{ k: kind, h: kitchenInside(base.h, unit) }]] } as unknown as EditorDesign;
+}
+
+/** The cut fronts of a piece (doors and fronts the cutting list cuts), each with the front it is and its motion. */
+function cutFronts(design: EditorDesign) {
+  const placed = placePieces(alone(design)), piece = placed[0]!, boards = pieceBoards(piece, placed), motions = frontMotions(piece, placed, boards);
+  const { fronts } = piecefronts(design);
+  return boards.flatMap((b, i) => b.stock === 'door' || b.stock === 'front' ? [{ b, front: frontOf(fronts, b), motion: motions[i] ?? null, piece }] : []);
+}
+
+const kinds = (motion: readonly { motion: Motion | null }[]) => motion.map(m => m.motion?.kind ?? 'none');
+const tiltOf = (m: Motion | null) => m?.kind === 'tilt' ? m : undefined;
+
+test('the motion table: each way a front opens has its motion, an own face none', () => {
+  assert.equal(frontMotionKind({ opens: 'side' }), 'swing');
+  assert.equal(frontMotionKind({ opens: 'up' }), 'tilt-top');
+  assert.equal(frontMotionKind({ opens: 'down' }), 'tilt-bottom');
+  assert.equal(frontMotionKind({ opens: 'pull' }), 'slide');
+  assert.equal(frontMotionKind({ opens: 'slide' }), 'glide');
+  assert.equal(frontMotionKind({ opens: 'fixed' }), null);
+  assert.equal(frontMotionKind({ opens: 'open' }), null);
+  assert.equal(frontMotionKind({ opens: 'down', own: true }), null, 'an oven\'s own door is the appliance\'s');
+});
+
+// Every fitting whose front opens and is cut from board, in every kitchen unit it goes in.
+const opening = (FITTINGS as readonly FittingShape[]).filter(f => f.kitchen && !f.ownFront && kitchenFrontMotion(f.key) !== null);
+test('the walk covers the fronts of every kind of motion', () => {
+  const seen = new Set(opening.map(f => kitchenFrontMotion(f.key)));
+  for (const k of ['swing', 'tilt-top', 'tilt-bottom', 'slide'] as const) assert.ok(seen.has(k), k);
+});
+for (const def of opening) for (const unit of def.kitchen!.units as readonly KitchenUnitKey[]) {
+  test(`${def.key} in a ${unit} unit: each of its cut fronts has a motion`, () => {
+    const own = cutFronts(holding(def.key, unit)).filter(c => c.front?.item && c.front.opens === kitchenFrontOpening(def.key));
+    assert.ok(own.length > 0, `${def.key}: a front is cut`);
+    for (const c of own) {
+      assert.ok(c.motion, `${def.key} in ${unit}: ${c.b.name} moves`);
+      const want = kitchenFrontMotion(def.key);
+      assert.equal(c.motion!.kind, want === 'tilt-top' || want === 'tilt-bottom' ? 'tilt' : want, `${def.key} in ${unit}: ${c.b.name}`);
+    }
+  });
+}
+
+test('appliances with their own face do not move: an oven, a microwave and a hood', () => {
+  for (const [kind, unit] of [['oven', 'base'], ['microwave', 'upper'], ['hood', 'upper']] as const) {
+    const fronts = piecefronts(holding(kind, unit)).fronts.filter(f => f.item);
+    assert.ok(fronts.length > 0 && fronts.every(f => frontMotionKind(f) === null), `${kind}: its own face stays`);
+    assert.equal(kitchenFrontMotion(kind), null, kind);
+  }
+});
+
+const preset = (key: string) => {
+  const p = (createKitchenDesign as (u: KitchenUnitKey, k?: string) => EditorDesign);
+  const units: Record<string, KitchenUnitKey> = { fridge: 'tall', 'fridge-tall': 'tall', 'fridge-under': 'base', upper: 'upper', lift: 'upper',
+    dishwasher: 'base', corner: 'base', drawers: 'base', cargo: 'base', 'cargo-tall': 'tall' };
+  return p(units[key]!, key);
+};
+
+test('Fridge housing, Tall fridge-freezer and Under-counter fridge: their doors swing, as far as their hinge opens', () => {
+  for (const key of ['fridge', 'fridge-tall', 'fridge-under']) {
+    const design = preset(key), doors = cutFronts(design).filter(c => c.front?.label);
+    assert.ok(doors.length >= 1, `${key}: a fridge door`);
+    for (const c of doors) {
+      assert.equal(c.motion?.kind, 'swing', `${key}: ${c.b.name} swings`);
+      const hinge = resolveHinge(c.front!, design, clampedFront(design, c.front!, c.b), c.piece.sides);
+      assert.ok(c.motion?.kind === 'swing' && Math.abs(c.motion.angle - hinge.angle * Math.PI / 180) < 1e-9, `${key}: the angle is its hinge's`);
+    }
+  }
+  // A split fridge (fridge over freezer) gives two doors, each swinging.
+  const split = { ...preset('fridge-tall'), fridgeSplit: 80 } as EditorDesign;
+  assert.deepEqual(kinds(cutFronts(split).filter(c => c.front?.label)), ['swing', 'swing']);
+});
+
+test('Wall cabinet and a sink base unit: their doors swing', () => {
+  assert.ok(kinds(cutFronts(preset('upper'))).every(k => k === 'swing'));
+  const sink = holding('sink', 'base');
+  assert.ok(cutFronts(sink).length > 0 && kinds(cutFronts(sink)).every(k => k === 'swing'), 'the doors under the sink swing');
+});
+
+test('Corner pull-out: the door swings and the blind panel stays', () => {
+  const fronts = cutFronts(preset('corner'));
+  assert.equal(fronts.find(c => c.front?.name === 'Corner pull-out door')?.motion?.kind, 'swing');
+  assert.equal(fronts.find(c => c.front?.name === 'Corner blind panel')?.motion, null);
+});
+
+test('Lift-up wall cabinet lifts about its top edge as far as its lift fitting opens', () => {
+  const [flap] = cutFronts(preset('lift'));
+  const tilt = tiltOf(flap!.motion);
+  assert.ok(tilt && tilt.edge === 'top', 'it tilts about its top');
+  assert.equal(tilt!.pivot[0], flap!.b.y1);
+  assert.ok(LIFT_FITTING_ENTRY.motion && 'maxAngleDeg' in LIFT_FITTING_ENTRY.motion);
+  assert.ok(Math.abs(tilt!.angle - LIFT_FITTING_ENTRY.motion.maxAngleDeg * Math.PI / 180) < 1e-9, 'its angle is the lift fitting\'s');
+  // Opened, its lower edge comes out in front of the unit and up.
+  const [y, z] = tiltPoint(tilt!, 1, flap!.b.y0, flap!.b.z1);
+  assert.ok(z > flap!.b.z1 + 10 && y > flap!.b.y0 + 10, 'its lower edge rises out');
+});
+
+test('Dishwasher drops about its bottom edge as far as the appliance lets it', () => {
+  const door = cutFronts(preset('dishwasher')).find(c => c.front?.label);
+  const tilt = tiltOf(door!.motion);
+  assert.ok(tilt && tilt.edge === 'bottom', 'it drops about its bottom');
+  assert.ok(APPLIANCE_KIT_ENTRY.motion && 'maxAngleDeg' in APPLIANCE_KIT_ENTRY.motion);
+  assert.equal(tilt!.angle, tiltAngle('bottom'));
+  assert.ok(Math.abs(tilt!.angle - APPLIANCE_KIT_ENTRY.motion.maxAngleDeg * Math.PI / 180) < 1e-9);
+  // Open, the door lies flat in front of the unit at the height of its lower edge.
+  const [y, z] = tiltPoint(tilt!, 1, door!.b.y1, door!.b.z1);
+  assert.ok(Math.abs(y - door!.b.y0) < 1e-6 && z > door!.b.z1 + 40, 'it lies flat');
+});
+
+test('drawers and cargo slide', () => {
+  for (const key of ['drawers', 'cargo', 'cargo-tall']) {
+    const fronts = cutFronts(preset(key)).filter(c => c.front?.opens === 'pull');
+    assert.ok(fronts.length > 0 && fronts.every(c => c.motion?.kind === 'slide' && c.motion.by > 0), `${key}: slides`);
+  }
+});
+
+test('a tilting front is held as boxes round its slanted board, closed exactly where it was', () => {
+  const [flap] = cutFronts(preset('lift')), tilt = tiltOf(flap!.motion)!, pose = { x: 0, y: 0, z: 0, angle: 0 };
+  const shut = frontSolids([flap!.b], pose, tilt, 0), open = frontSolids([flap!.b], pose, tilt, 1);
+  assert.equal(shut.length, open.length);
+  assert.ok(Math.abs(Math.min(...shut.map(s => s.bottom)) - flap!.b.y0) < 1e-9 && Math.abs(Math.max(...shut.map(s => s.top)) - flap!.b.y1) < 1e-9);
+  assert.ok(Math.min(...open.map(s => s.bottom)) > flap!.b.y0 + 10, 'open, it is up out of the way');
+});

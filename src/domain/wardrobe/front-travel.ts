@@ -3,7 +3,7 @@ import type { P } from '../drawings/drawing';
 import { type Obstacle, overlapDepth } from '../drawings/plan-clearances';
 import type { DrawingPiece } from '../drawings/room-pieces';
 import { unitAxes } from '../kitchen/kitchen-runs';
-import type { Motion } from '../make/front-motions';
+import { tiltPoint, type Motion } from '../make/front-motions';
 import { swingPose } from './hinge-kinematics';
 
 type Bounds = Pick<Board, 'x0' | 'x1' | 'y0' | 'y1' | 'z0' | 'z1'>;
@@ -20,6 +20,7 @@ export const swingRotation = (motion: Extract<Motion, { kind: 'swing' }>, travel
 
 export function frontSolids(boxes: readonly Bounds[], pose: Placement, motion?: Motion, travel = 0): Solid[] {
   const { u, v } = unitAxes(pose.angle);
+  if (motion?.kind === 'tilt') return boxes.flatMap(b => tiltedSolids(b, pose, motion, travel));
   const swing = motion?.kind === 'swing' ? swingPose(motion, travel) : null;
   const a = swing?.rotY ?? 0, c = Math.cos(a), s = Math.sin(a);
   const [px, pz] = motion?.kind === 'swing' ? motion.pivot : [0, 0];
@@ -32,6 +33,24 @@ export function frontSolids(boxes: readonly Bounds[], pose: Placement, motion?: 
       return { x: 10 * (pose.x + u.x * t + v.x * n), y: -10 * (pose.z + u.z * t + v.z * n) };
     }),
   }));
+}
+
+/** Slices a tilting board is held as: a slanted board is bounded closely by its slices' boxes, not one box round it all. */
+const TILT_SLICES = 8;
+/** A box tilted about a horizontal edge (tiltPoint), as the boxes round its slices up its height: each slice's corners
+ * turned in height and depth, its width unchanged. They hold the slanted board whole and close to it. */
+function tiltedSolids(b: Bounds, pose: Placement, motion: Extract<Motion, { kind: 'tilt' }>, travel: number): Solid[] {
+  const { u, v } = unitAxes(pose.angle), step = (b.y1 - b.y0) / TILT_SLICES;
+  return Array.from({ length: TILT_SLICES }, (_, k) => {
+    const lo = b.y0 + k * step, hi = lo + step;
+    const turned = ([[lo, b.z0], [hi, b.z0], [hi, b.z1], [lo, b.z1]] as const).map(([y, z]) => tiltPoint(motion, travel, y, z));
+    const ys = turned.map(p => p[0]), zs = turned.map(p => p[1]), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    return {
+      bottom: pose.y + Math.min(...ys), top: pose.y + Math.max(...ys),
+      points: ([[b.x0, z0], [b.x1, z0], [b.x1, z1], [b.x0, z1]] as const).map(([t, n]) =>
+        ({ x: 10 * (pose.x + u.x * t + v.x * n), y: -10 * (pose.z + u.z * t + v.z * n) })),
+    };
+  });
 }
 
 /** Hull of two nearby positions of the same rectangle. The corner arcs can bow slightly outside it. */
@@ -69,6 +88,11 @@ function extent(points: readonly P[]) {
 /** Maximum distance a corner moves per unit travel, in mm. */
 function speed(part: MovingFront): number {
   const { motion, boxes } = part;
+  if (motion.kind === 'tilt') {
+    const [y, z] = motion.pivot;
+    return Math.abs(motion.angle) * 10 * Math.max(0, ...boxes.map(b =>
+      Math.hypot(Math.max(Math.abs(b.y0 - y), Math.abs(b.y1 - y)), Math.max(Math.abs(b.z0 - z), Math.abs(b.z1 - z)))));
+  }
   if (motion.kind !== 'swing') return Math.abs(motion.by) * 10;
   const [x, z] = motion.pivot;
   const throwMargin = motion.hinge ? 45 : 0;
@@ -117,7 +141,7 @@ export function solveFrontTravel(parts: readonly MovingFront[], fixed: readonly 
         const boxes = at(i, value), old = poses[i]!, motion = parts[i]!.motion;
         const delta = Math.abs(value - current[i]!);
         // Radius × angle² / 8 bounds how far the circular arc bows past its chord.
-        const padding = motion.kind === 'swing' ? speeds[i]! * motion.angle * delta ** 2 / 8 : 0;
+        const padding = motion.kind === 'swing' || motion.kind === 'tilt' ? speeds[i]! * motion.angle * delta ** 2 / 8 : 0;
         const sweep = boxes.map((b, k) => ({ ...b, points: sweptPoints(old[k]!.points, b.points) }));
         return [i, { value, boxes, sweep, padding }] as const;
       }));

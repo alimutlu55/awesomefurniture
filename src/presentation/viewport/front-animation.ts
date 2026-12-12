@@ -6,7 +6,7 @@ import { placePieces } from '../../domain/drawings/room-pieces';
 import { obstacles } from '../../domain/drawings/plan-clearances';
 import { pieceBoards } from '../../domain/drawings/unit-detail';
 import { unitAxes } from '../../domain/kitchen/kitchen-runs';
-import { frontMotions, type Motion } from '../../domain/make/front-motions';
+import { frontMotions, tiltRotation, type Motion } from '../../domain/make/front-motions';
 import { frontSolids, type MovingFront, solveFrontTravel } from '../../domain/wardrobe/front-travel';
 import { swingPose } from '../../domain/wardrobe/hinge-kinematics';
 import type { HingeAssembly3D } from './hinge-3d';
@@ -48,7 +48,8 @@ function moveFront(pivot: Object3D, travel: number) {
     pivot.position.z = rest.z + shift;
     if (f.hit) f.hit.userData.pulloutTravel = shift;
     for (const { object, z } of f.hitTargets) object.position.z = z + shift;
-  } else pivot.position.x = rest.x + motion.by * travel;
+  } else if (motion.kind === 'tilt') pivot.rotation.x = tiltRotation(motion, travel);
+  else pivot.position.x = rest.x + motion.by * travel;
 }
 
 function frontKey(pivot: Object3D, fronts: FrontMotionState) {
@@ -70,7 +71,7 @@ export function createFrontAnimation(fronts: FrontMotionState) {
       keys = pivots.map(pivot => frontKey(pivot, fronts));
       fronts.bind(new Map(pivots.map((pivot, i) => {
         const { motion, boxes } = pivot.userData.frontMotion as FrontPivot;
-        const shutTravel = motion.kind === 'swing' ? SHUT_SWING_RADIANS / motion.angle : undefined;
+        const shutTravel = motion.kind === 'swing' || motion.kind === 'tilt' ? SHUT_SWING_RADIANS / motion.angle : undefined;
         return [keys[i]!, { geometry: JSON.stringify([motion, boxes]), shutTravel }];
       })));
     }

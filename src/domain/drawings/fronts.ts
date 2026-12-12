@@ -214,10 +214,24 @@ export function itemFrontTools(design: Pick<EditorDesign, 'product'>, it: Pick<E
 export const itemDoorLeaves = (design: EditorDesign, bay: number, index: number) =>
   piecefronts(design).fronts.filter(f => f.opens === 'side' && f.item?.[0] === bay && f.item[1] === index).length;
 
-/** Whether a kitchen fitting's front swings open on its hinges: a side-hung front that is not an appliance's (a cupboard's
- * door, a blind corner's door; a sink's or a fridge's door is the appliance's). The fronts Make swings (make-hardware.ts
- * frontMotions: a side front with no appliance label), which the editor opens and closes. */
-export const kitchenFrontSwings = (kind: string | undefined) => kitchenFrontOpening(kind) === 'side' && !hasTrait(kind, 'appliance');
+/** How a front moves as it opens: a side-hung door swings on its hinges (an appliance's door too), a lift-up flap tilts
+ * about its top edge, a drop-down door about its bottom edge, a drawer or pull-out slides out, a sliding door glides along
+ * the front. A fixed panel, an opening and an appliance's own face (an oven's) do not move. Make (front-motions.ts
+ * frontMotions) and the editor both read it. */
+export type FrontMotionKind = 'swing' | 'tilt-top' | 'tilt-bottom' | 'slide' | 'glide';
+const MOTION_OF: Partial<Record<Front['opens'], FrontMotionKind>> = { side: 'swing', up: 'tilt-top', down: 'tilt-bottom', pull: 'slide', slide: 'glide' };
+export const frontMotionKind = (f: Pick<Front, 'opens' | 'own'>): FrontMotionKind | null => f.own ? null : MOTION_OF[f.opens] ?? null;
+/** How a kitchen fitting's own front moves (frontMotionKind), null when it has none that moves. */
+export const kitchenFrontMotion = (kind: string | undefined) =>
+  frontMotionKind({ opens: kitchenFrontOpening(kind) ?? 'open', own: !!fitting(kind)?.ownFront });
+/** Whether a kitchen fitting's front swings open on its hinges: a side-hung front cut from board (a blind corner's door,
+ * a fridge's door), not an appliance's own face (a washer's). The fronts Make swings (front-motions.ts frontMotions). */
+export const kitchenFrontSwings = (kind: string | undefined) => kitchenFrontMotion(kind) === 'swing';
+/** Whether a piece has a front that opens (frontMotionKind): a door, a flap, a drop-down door, a sliding door, or a
+ * drawer or pull-out. A piece whose only fronts are appliances' own faces (an oven, a microwave, a hood) or fixed panels has
+ * none. The editor's Open / close reads it. */
+export const opensAFront = (design: EditorDesign) => design.secs.some(sec => sec.some(it => hasTrait(it.k, 'pullout')))
+  || piecefronts(design).fronts.some(f => frontMotionKind(f) !== null);
 
 /** Whether a cut board is this front: the same rectangle on the face, to the millimetre or so. A drawer front behind a
  * door is not the door (it lies within it). A door that runs up to the top has no finite top here, so its top is not

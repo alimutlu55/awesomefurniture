@@ -9,7 +9,7 @@ import type { Board } from '../../domain/drawings/cabinet-boards';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { apartOffset, type Vec3 } from '../../domain/make/make-measures';
 import type { MakePart, MakePiece } from '../../domain/make/make-parts';
-import type { Motion } from '../../domain/make/front-motions';
+import { tiltRotation, type Motion } from '../../domain/make/front-motions';
 import { boardBox, boardSeed, boardUVs } from '../viewport/board-geometry';
 import { createDecorMaterial } from '../viewport/cabinet-materials';
 import type { createViewportResources } from '../viewport/viewport-resources.js';
@@ -147,7 +147,7 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
     const travels = frontPath?.(open);
     for (const b of boards) {
       const at = b.face.position.set(b.rest.x + b.apart[0] * amount, b.rest.y + b.apart[1] * amount, b.rest.z + b.apart[2] * amount);
-      let turn = 0;
+      let turn = 0, tilt = 0;
       const travel = travels?.[b.index] ?? 0;
       if (b.motion?.kind === 'slide') at.z += b.motion.by * travel;
       else if (b.motion?.kind === 'glide') at.x += b.motion.by * travel;
@@ -157,8 +157,14 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
         const vx = b.rest.x - b.pivot.x, vz = b.rest.z - b.pivot.z, c = Math.cos(turn), s = Math.sin(turn);
         at.x += b.pivot.x + pose.dx + vx * c + vz * s - b.rest.x;
         at.z += b.pivot.z + pose.dz - vx * s + vz * c - b.rest.z;
+      } else if (b.motion?.kind === 'tilt' && b.pivot) {
+        // A flap or a drop-down door turns about its horizontal edge.
+        tilt = tiltRotation(b.motion, travel);
+        const vy = b.rest.y - b.pivot.y, vz = b.rest.z - b.pivot.z, c = Math.cos(tilt), s = Math.sin(tilt);
+        at.y += b.pivot.y + vy * c - vz * s - b.rest.y;
+        at.z += b.pivot.z + vy * s + vz * c - b.rest.z;
       }
-      b.face.quaternion.setFromAxisAngle(Y, turn);
+      if (tilt) b.face.quaternion.setFromAxisAngle(X, tilt); else b.face.quaternion.setFromAxisAngle(Y, turn);
       b.edges.position.copy(at);
       b.edges.quaternion.copy(b.face.quaternion);
     }
@@ -236,7 +242,8 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
         face.castShadow = true; face.receiveShadow = true;
         group.add(face, edges);
         const motion = piece.motions[part.ids[k]!] ?? null;
-        const pivot = motion?.kind === 'swing' ? new THREE.Vector3(motion.pivot[0] - piece.size.w / 2, 0, motion.pivot[1] - piece.size.d / 2) : null;
+        const pivot = motion?.kind === 'swing' ? new THREE.Vector3(motion.pivot[0] - piece.size.w / 2, 0, motion.pivot[1] - piece.size.d / 2)
+          : motion?.kind === 'tilt' ? new THREE.Vector3(0, motion.pivot[0], motion.pivot[1] - piece.size.d / 2) : null;
         const middle = new THREE.Vector3((board.x0 + board.x1) / 2 - piece.size.w / 2, (board.y0 + board.y1) / 2, (board.z0 + board.z1) / 2 - piece.size.d / 2);
         boards.push({ part, board, index: part.ids[k]!, face, edges, rest: centre, apart: apartOffset(board, piece.size, top), motion, pivot, centre: middle });
       });

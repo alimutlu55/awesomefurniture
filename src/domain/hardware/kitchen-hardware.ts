@@ -291,6 +291,8 @@ export const APPLIANCE_KIT_ENTRY: HardwareEntry = {
   fixings: [
     { target: 'front', fromFace: 'back', fastenerKind: 'screw', size: '4 × 16', qtyPerUnit: 6 },
   ],
+  // A drop-down appliance door (a dishwasher's) falls on the appliance's own hinges, about its bottom edge, to lie flat.
+  motion: { kind: 'swing', axis: 'x', maxAngleDeg: 90 },
   assembly: {
     stage: 'fronts',
     tools: ['pozidriv'],
