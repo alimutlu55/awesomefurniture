@@ -96,8 +96,9 @@ export interface FittingFits {
   /** How the piece must stand: `worktop`, under a worktop it sits in (a sink, a hob); `hung`, hung on a wall with nothing
    * under it (a cooker hood). Leave out when any piece will do. */
   readonly stands?: 'worktop' | 'hung';
-  /** A built-in appliance (an oven, a fridge, a dishwasher): it needs its own front or a fascia of its own in the piece's
-   * face, never a door over it, so a piece whose doors stand in front of its fittings (a wardrobe's) cannot take it. */
+  /** A built-in appliance (an oven, a fridge, a dishwasher) or a fitting that hangs its own front on the carcass (a flap, a
+   * corner's door, a cover): it needs its own front in the piece's face, never a door over it, so a piece whose doors
+   * stand in front of its fittings (a wardrobe's) cannot take it. */
   readonly ownFront?: true;
 }
 export interface FittingDef {
@@ -230,7 +231,7 @@ export const FITTINGS = [
   { key: 'cupboard', name: 'Shelves', code: 'K', height: 72, min: 25, max: 220, fits: { minWidth: 25, minDepth: 25 }, price: 60, purpose: 'dishes',
     purposes: KITCHEN_PURPOSES, itemName: 'Cupboard shelves', menu: { order: 13, group: 'shelves', mobileRank: 2 }, zone: { ...KITCHEN, label: 'Cupboard' },
     icon: 'M6 3h12v18H6zM15 11v2M6 12h12', hardware: ['shelfSupports'], traits: ['seated'], kitchen: { score: 50, why: 'Adjustable shelves, behind a door or open' } },
-  { key: 'flap', name: 'Lift-up flap', code: 'Y', height: 36, min: 25, max: 60, fits: { minWidth: 30, minDepth: 25 }, price: 75, purpose: 'dishes',
+  { key: 'flap', name: 'Lift-up flap', code: 'Y', height: 36, min: 25, max: 60, fits: { minWidth: 30, minDepth: 25, ownFront: true }, price: 75, purpose: 'dishes',
     purposes: KITCHEN_PURPOSES, menu: { order: 14, group: 'doors' }, zone: { ...KITCHEN, label: 'Flap' },
     icon: 'M4 9h16v10H4zM4 9l3-5h10l3 5M10.5 15h3', opens: 'up', hardware: ['liftFitting'], traits: ['front', 'seated'], kitchen: { score: 45, why: 'Opens upwards, out of the way' } },
   // Appliance weights (`weightKg`) are a usual model's, empty. Ovens (31–46 kg), dishwashers (30–47), washing machines
@@ -280,11 +281,11 @@ export const FITTINGS = [
   { key: 'pantry', name: 'Pantry pull-out', code: 'T', height: 160, min: 90, max: 200, fits: { minWidth: 26, maxWidth: 57, minDepth: 45 }, price: 260, purpose: 'food',
     purposes: KITCHEN_PURPOSES, menu: { order: 20, group: 'storage' }, zone: { ...KITCHEN, label: 'Pantry' },
     icon: 'M7 3h10v18H7zM7 8h10M7 13h10M12 17v1', opens: 'pull', hardware: ['runners', 'cargoMechanism'], traits: ['pullout', 'front', 'sideHandle'], kitchen: { score: 45, why: 'Tall pull-out larder for food' } },
-  { key: 'corner', name: 'Corner pull-out', code: '8', height: 72, min: 50, max: 90, fits: { minWidth: 86, maxWidth: 117, minDepth: 45 }, price: 290, purpose: 'cookware',
+  { key: 'corner', name: 'Corner pull-out', code: '8', height: 72, min: 50, max: 90, fits: { minWidth: 86, maxWidth: 117, minDepth: 45, ownFront: true }, price: 290, purpose: 'cookware',
     purposes: KITCHEN_PURPOSES, menu: { order: 25, group: 'storage' }, zone: { ...KITCHEN, label: 'Corner' },
     icon: 'M3 5h18v14H3zM12 5v14M7 9.5a2.5 2.5 0 1 0 0 5h2.5v-5zM15 11v2', opens: 'side', hardware: ['cornerMechanism'], traits: ['pullout', 'front', 'sideHandle', 'blindCorner'],
     kitchen: { score: 44, why: 'Swing-out trays reach into a blind corner', whole: ['base'] } },
-  { key: 'cover', name: 'Filler cover', code: '0', height: 72, min: 20, max: 260, fits: { minWidth: 2, minDepth: 20 }, price: 25, purpose: 'dishes',
+  { key: 'cover', name: 'Filler cover', code: '0', height: 72, min: 20, max: 260, fits: { minWidth: 2, minDepth: 20, ownFront: true }, price: 25, purpose: 'dishes',
     purposes: KITCHEN_PURPOSES, itemName: 'Corner / filler cover', menu: { order: 26, group: 'doors' }, zone: { ...KITCHEN, label: 'Cover' },
     icon: 'M6 3h12v18H6zM9 3v18', opens: 'fixed', traits: ['front', 'filler'],
     kitchen: { score: 25, why: 'Blank cover for a narrow gap or blind corner', whole: ['base', 'upper', 'tall'] } },
