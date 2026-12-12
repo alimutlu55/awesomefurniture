@@ -5,7 +5,8 @@ import { ceilingClearance, CEILING_CLEARANCE_TOLERANCE } from '../../domain/stud
 import type { EditorScene, EditorState, EditorCabinet } from '../projects/editor-scene';
 import { createEditorState, emptyCabinet, resetCabinetState } from '../projects/editor-state';
 import { startingScene } from '../projects/editor-mapper';
-import { placeCreatedCabinet, type CreationSize } from './place-created-cabinet';
+import type { CreationSize } from './place-created-cabinet';
+import { studioBounds } from '../../domain/studio/studio';
 import { createStudioCommands } from './studio-commands';
 import { createPieceCommands } from './piece-commands';
 import { createCeilingCommands } from './ceiling-commands';
@@ -53,14 +54,18 @@ export function createSceneCommands(getScene: () => EditorScene, { catalog, init
     const design = createDesignCommands(() => active().state, { report }, { fittings, items: catalog, limits: catalog.limits });
     const studio = createStudioCommands(getScene, { checkpoint, discardCheckpoint, report });
     const ceilings = createCeilingCommands(getScene, report, { fittings, items: catalog, limits: catalog.limits });
-    /** A cabinet with nothing to stand beside goes where a new wardrobe would: beside the others, or against a free
-     * wall (the wall in view, from the point in view, when `placement` names them). */
-    const placeAlone = (cabinet: EditorCabinet, placement: CreationSize = {}) => {
-        const scene = getScene(), bounds = collision.sceneBounds();
-        if (scene.wardrobes.length) cabinet.x = Math.round((bounds.x + bounds.w / 2 + collision.cabinetBounds(cabinet).hw + 15) * 10) / 10;
-        const placed = placeCreatedCabinet(scene, cabinet, false, undefined, placement);
-        if (placed) createDesignCommands(() => placed.state, { report }, { fittings, items: catalog, limits: catalog.limits }).fitToShape();
-        return placed;
+    /** A kitchen unit added from Add furniture goes straight into the middle of the room (beside the others when there is
+     * no room), with no search for a free place: the person moves it where they want it. Searching every wall for room
+     * worked out every board of every piece for each place tried, which froze a full kitchen for many seconds. */
+    const placeAlone = (cabinet: EditorCabinet, _placement: CreationSize = {}) => {
+        const scene = getScene(), room = scene.studio ? studioBounds(scene.studio) : null;
+        if (room) Object.assign(cabinet, { x: Math.round((room.x0 + room.x1) / 2), z: Math.round((room.z0 + room.z1) / 2), angle: 0 });
+        else if (scene.wardrobes.length) {
+            const bounds = collision.sceneBounds();
+            cabinet.x = Math.round((bounds.x + bounds.w / 2 + collision.cabinetBounds(cabinet).hw + 15) * 10) / 10;
+        }
+        createDesignCommands(() => cabinet.state, { report }, { fittings, items: catalog, limits: catalog.limits }).fitToShape();
+        return cabinet;
     };
     /** A platform preset, else a card of a business's own unit type it offers (B73); an own one it does not offer is none. */
     const presetOf = (key: string) => kitchenPreset(key) ?? offer.kitchenPresets.find(entry => entry.id === key)?.item;

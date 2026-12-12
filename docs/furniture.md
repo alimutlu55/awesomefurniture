@@ -66,7 +66,7 @@ tap on a piece's W, H or D with Size closed opens Size with that field focused (
 | `domain/kitchen/cupboard-shelves.ts` | A Shelves fitting's adjustable shelves: saved on it (`shelves`), read by the drawings and the 3D view (`itemShelfHeights`) |
 | `domain/kitchen/kitchen-runs.ts` | Runs, shared worktop and plinth spans, poses beside a unit or a run |
 | `domain/kitchen/kitchen-storage.ts` | What a kitchen holds, for the Storage panel |
-| `application/commands/kitchen-commands.ts` | Add a unit beside the kitchen it belongs to, duplicate, pull-to-array |
+| `application/commands/kitchen-commands.ts` | Add a unit: from Add furniture straight into the middle of the room (no search for a place); from a selected unit's Add, beside it. Duplicate, pull-to-array |
 | `presentation/viewport/kitchen-fitting-renderer.ts` | The fronts fittings own (drawers, pull-outs, appliances), Shelves; doors are `door-renderer.ts`'s |
 | `presentation/viewport/kitchen-run-renderer.ts` | Worktop, plinth, sinks with taps, hobs |
 | `presentation/editor/kitchen-panel.ts`, `kitchen-art.ts` | The Cabinets add panel and card art |
