@@ -41,9 +41,12 @@ const DEFAULT_CAPABILITIES = {
 };
 const capabilitiesOf = (selection, capabilities) => capabilities
     ?? (partOf(selection) === 'piece' ? moduleCapabilities(FURNITURE.find(m => m.key === selection)) : DEFAULT_CAPABILITIES[partOf(selection) === 'board' ? selection : partOf(selection)]);
-/** A part's tools from `list`, those it can do (`more` stays when its menu has any). */
+/** A part's tools from `list`, those it can do (`more` stays when its menu has any).
+ * @param {readonly (readonly (string | undefined)[])[]} list @param {object} can @param {readonly unknown[]} [more]
+ * @returns {string[][]} */
 const partTools = (list, can, more = []) => list.filter(([key, , , need]) => need ? can[need] : key !== 'more' || more.length).map(([key, label, name]) => name ? [key, label, name] : [key, label]);
-/** Why a part's tool cannot be used now (its capability is blocked), or undefined. */
+/** Why a part's tool cannot be used now (its capability is blocked), or undefined.
+ * @param {string} selection @param {object | undefined} capabilities @param {string} key @returns {string | undefined} */
 export function blockedReason(selection, capabilities, key) {
     const part = partOf(selection), can = part && capabilitiesOf(selection, capabilities);
     const need = can && [...PART_TOOLS[part] ?? [], ...PART_TOOLS[part + 'More'] ?? [], ...leafCountTools].find(([k]) => k === key)?.[3];
@@ -73,12 +76,14 @@ const allAllowed = _key => true;
 export const furnitureMenus = Object.fromEntries(FURNITURE.map(m => [m.key, { more: partTools(PART_TOOLS.pieceMore, moduleCapabilities(m)) }]));
 /** The More menu of each kind of furniture, by its furniture kind. */
 export const furnitureMoreActions = Object.fromEntries(FURNITURE.map(m => [m.key, furnitureMenus[m.key].more]));
-export function furnitureMoreActionsFor(selection, allowed = allAllowed, capabilities = undefined) {
+/** @param {string} selection @param {(key: string) => boolean} [allowed] @param {object} [capabilities] @returns {string[][] | undefined} */
+export function furnitureMoreActionsFor(selection, allowed = allAllowed, capabilities) {
     return furnitureMoreFor(selection, false, allowed, capabilities);
 }
 /** A piece's More: what it can do of its kind's More (Open / close stays, blocked, when nothing on it opens); on a phone
  * Auto design first. */
-export function furnitureMoreFor(selection, compact = false, allowed = allAllowed, capabilities = undefined) {
+/** @param {string} selection @param {boolean} [compact] @param {(key: string) => boolean} [allowed] @param {object} [capabilities] @returns {string[][] | undefined} */
+export function furnitureMoreFor(selection, compact = false, allowed = allAllowed, capabilities) {
     if (partOf(selection) !== 'piece') return undefined;
     const can = capabilitiesOf(selection, capabilities), menu = partTools(PART_TOOLS.pieceMore, can);
     const items = compact && can.autoDesign ? [['auto', 'Auto design'], ...menu] : menu;
@@ -113,8 +118,10 @@ export const leafCountActions = partTools(leafCountTools, DEFAULT_CAPABILITIES.f
 export const makeViewActions = [['view-iso', '3D'], ['view-front', 'Front'], ['view-side', 'Side'], ['view-top', 'Top'],
     ['look-lines', 'Lines'], ['look-material', 'Material'], ['look-xray', 'X-ray'], ['make-open', 'Open doors'], ['make-numbers', 'Part numbers'], ['make-apart', 'Take apart']];
 export const makeViewActionsFor = (allowed = allAllowed) => makeViewActions.filter(([key]) => allowed(key));
+/** @param {(key: string) => boolean} [allowed] @param {object} [capabilities] */
 export const leafCountActionsFor = (allowed = allAllowed, capabilities = undefined) => partTools(leafCountTools, capabilities ?? DEFAULT_CAPABILITIES.front).filter(([key]) => allowed(key));
-export function moreActionsFor(selection, allowed = allAllowed, capabilities = undefined) {
+/** @param {string} selection @param {(key: string) => boolean} [allowed] @param {object} [capabilities] @returns {string[][] | undefined} */
+export function moreActionsFor(selection, allowed = allAllowed, capabilities) {
     const list = furnitureMoreFor(selection, false, allAllowed, capabilities)
         ?? (partOf(selection) === 'fitting' ? partTools(PART_TOOLS.fittingMore, capabilitiesOf(selection, capabilities)) : undefined)
         ?? ({ installation: installationMoreActions, wall: wallMoreActions, studio: studioMoreActions }[selection])

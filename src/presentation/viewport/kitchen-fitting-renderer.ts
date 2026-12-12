@@ -6,7 +6,7 @@ import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, itemHingeSide,
 import { cargoPulloutGeometry, isTallCargo } from '../../domain/kitchen/cargo-pullout';
 import { createFrontParts } from './furniture-parts';
 import type { BoxBuilder } from './frame-geometry';
-import { frontCoveredByReturn, type FaceWidth } from '../../domain/kitchen/corner-widths';
+import type { FaceWidth } from '../../domain/kitchen/corner-widths';
 import { seatHeight } from '../../domain/kitchen/kitchen-seats';
 import { kitchenFrontMotion } from '../../domain/drawings/fronts';
 import { holdsShelves, itemShelfHeights } from '../../domain/kitchen/cupboard-shelves';
@@ -62,7 +62,6 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
   const owned: THREE.Material[] = [steel, glass];
   const frontThickness = materials.front.userData.panelThickness ?? DEFAULT_THICKNESS;
   const face = d / 2 + frontThickness / 2;
-  const fixedFront = (x0: number, x1: number) => frontCoveredByReturn(x0 + cabinetWidth / 2, x1 + cabinetWidth / 2, faceWidths);
   /** The parts fronts are made of: in the unit's front and door materials, or every front in one decor of its own. */
   const partsIn = (front: THREE.Material, door: THREE.Material) => createFrontParts({ box, group, face, depth: d, rearFace, front, inside: materials.inside,
     door, drawer: materials.drawer ?? materials.inside, metal: materials.hardware ?? steel, handleless, shelfThickness,
@@ -154,7 +153,7 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
       x0 = open.a; x1 = open.b;
     }
     const frontCentre = (x0 + x1) / 2;
-    const mid = (y0 + y1) / 2, hinge = itemHingeSide(it, { doorHang }), explicit = !!(it.hinge ?? doorHang), pullX = hinge === 'right' ? x0 + 4 : x1 - 4;
+    const mid = (y0 + y1) / 2, hinge = itemHingeSide(it, { doorHang }), pullX = hinge === 'right' ? x0 + 4 : x1 - 4;
     switch (it.k) {
       case 'cutlery': case 'pan': case 'hob': {
         // The front and its pull go on the drawer, to travel with its box.
