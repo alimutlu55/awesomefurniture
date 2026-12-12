@@ -8,9 +8,9 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { installCatalog } from '../../src/domain/catalog/active-catalog';
 import { storagePieceSize } from '../../src/domain/catalog/stamp';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
-import { presetChoice } from '../../src/domain/furniture/piece-presets';
-import { sketchInterior } from '../../src/domain/sketch/sketch';
-import { STORAGE_LAYOUTS, sketchCatalog, sketchTemplate, templateDrawing } from '../../src/domain/sketch/sketch-catalog';
+import { piecePreset, presetChoice } from '../../src/domain/furniture/piece-presets';
+import { SKETCH_BOARD, sketchInterior, type SketchSplit } from '../../src/domain/sketch/sketch';
+import { storageLayout, sketchCatalog, sketchTemplate, templateDrawing } from '../../src/domain/sketch/sketch-catalog';
 import { offeredSketchTemplates } from '../../src/domain/sketch/sketch-catalog-offer';
 import { recognize } from '../../src/domain/sketch/sketch-recognize';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
@@ -38,8 +38,11 @@ test('own preset with no layout · its template is the sideboard\'s layout drawn
   const size = storagePieceSize(OWN, installedPort().stamp);
   assert.equal(size.w, 150);
   assert.deepEqual({ w: template.sketch.w, h: template.sketch.h, d: template.sketch.d }, size);
-  const { W, H } = sketchInterior(template.sketch);
-  assert.deepEqual(template.sketch.root, STORAGE_LAYOUTS.sideboard(W, H), 'the sideboard\'s layout across its own width');
+  // The sideboard preset's own layout (C5: the one preset form), its uprights kept in their places across this width.
+  assert.deepEqual(template.sketch.root, storageLayout(piecePreset('sideboard')!, size), 'the sideboard\'s layout across its own width');
+  const { W } = sketchInterior(template.sketch), root = template.sketch.root as SketchSplit, inner = root.b as SketchSplit;
+  const clears = [root.at - SKETCH_BOARD / 2, inner.at - root.at - SKETCH_BOARD, W - inner.at - SKETCH_BOARD / 2];
+  for (const clear of clears) assert.ok(Math.abs(clear - clears[0]!) < .3, `three bays alike: ${clears.join(', ')}`);
 });
 
 test('own preset with no layout · its template builds a piece of that preset', () => {

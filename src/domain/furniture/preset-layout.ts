@@ -10,6 +10,7 @@ import type { BoardDecorSKU } from '../materials/decor-types';
 import { fitting } from '../wardrobe/fittings';
 import { withFrontStyle } from '../wardrobe/front-styles';
 import { PIECE_PRESETS, type PiecePreset } from './piece-presets';
+import { buildPreset } from './preset-builder';
 
 /**
  * A business's own storage preset's layout (B74): the boards, fills and fronts a new piece of it opens with, in the
@@ -21,7 +22,10 @@ import { PIECE_PRESETS, type PiecePreset } from './piece-presets';
 /** Where a layout is wrong: the place a sketch rule names (`layout.a.b`; the frame at `layout`). */
 const layoutPath = (path: SketchPath | 'frame') => path === 'frame' ? 'layout' : ['layout', ...path].join('.');
 
-const baseName = (preset: PiecePreset) => (PIECE_PRESETS.find(p => p.id === preset.basedOn)?.name ?? preset.name).toLowerCase();
+/** What a layout reads of its preset: its name, the fittings it takes and the platform preset it is based on. */
+export type LayoutPreset = Pick<PiecePreset, 'name' | 'fittings' | 'basedOn'>;
+
+const baseName = (preset: LayoutPreset) => (PIECE_PRESETS.find(p => p.id === preset.basedOn)?.name ?? preset.name).toLowerCase();
 
 /** A preset's layout as a sketch of a piece of outer size `size` (cm): the one way a layout is drawn out. */
 export const presetLayoutSketch = (layout: SketchNode, size: { readonly w: number; readonly h: number; readonly d: number }): Sketch =>
@@ -30,7 +34,7 @@ export const presetLayoutSketch = (layout: SketchNode, size: { readonly w: numbe
 /** The layout built on `base` (a new piece of the preset, at its size), with what is wrong with it: each problem at
  * the space it is in. A fitting is taken when the preset takes it and `offersFitting` (the business's offer) offers it. */
 export function presetLayoutDesign(
-  preset: PiecePreset, layout: SketchNode, base: EditorDesign, offersFitting: OffersFitting, materials: readonly BoardDecorSKU[],
+  preset: LayoutPreset, layout: SketchNode, base: EditorDesign, offersFitting: OffersFitting, materials: readonly BoardDecorSKU[],
 ): { design: EditorDesign; problems: FieldProblem[] } {
   const takes = (kind: string) => preset.fittings.some(k => k === kind) && offersFitting(kind);
   const refusal = (kind: string) => preset.fittings.some(k => k === kind)
@@ -69,13 +73,14 @@ function fillsNotTaken(node: SketchNode, path: SketchPath, takes: OffersFitting,
  * opening the piece empty without saying why.
  */
 export function withPresetLayout(design: EditorDesign, preset: PiecePreset, offersFitting: OffersFitting, materials: readonly BoardDecorSKU[]): EditorDesign {
-  let next = design;
-  if (preset.layout) {
-    const built = presetLayoutDesign(preset, preset.layout, design, offersFitting, materials);
-    if (built.problems.length) {
-      throw new Error(`${preset.name}'s layout does not fit a new one: ${built.problems.map(p => `${p.path}: ${p.message}`).join('; ')}`);
-    }
-    next = built.design;
+  // The one preset builder (preset-builder.ts): its layout, the way it stands and its drawer fronts.
+  const built = buildPreset(preset, design, { offersFitting, materials });
+  let next = built.design;
+  if (built.problems.length) {
+    // A platform preset whose layout holds a fitting the business does not offer opens as its empty carcass, as it did
+    // before it came built; a business's own layout is checked with its profile (catalog-checks.ts), so it always applies.
+    if (!preset.basedOn) next = buildPreset((({ layout: _laid, ...empty }) => empty)(preset), design, { offersFitting, materials }).design;
+    else throw new Error(`${preset.name}'s layout does not fit a new one: ${built.problems.map(p => `${p.path}: ${p.message}`).join('; ')}`);
   }
   if (preset.frontStyle !== undefined) next = withFrontStyle(next, preset.frontStyle);
   if (preset.handle !== undefined) {

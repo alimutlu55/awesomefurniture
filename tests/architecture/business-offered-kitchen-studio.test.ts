@@ -44,12 +44,14 @@ const kitchen = () => {
   return { scene, said, commands: createSceneCommands(() => scene, { report: message => said.push(message), catalog }) };
 };
 
-test('kitchen-studio · the Cabinets panel: four preset cards and its own unit type\'s, in three sections', () => {
+test('kitchen-studio · the Cabinets panel: four preset cards and its own unit type\'s, in three sections, each with its empty carcass', () => {
   assert.deepEqual(panel(offer), [
-    '# Base cabinets', 'Base cabinet', 'Drawer unit', 'Base 45', '# Wall cabinets', 'Wall cabinet', '# Tall cabinets', 'Tall cabinet',
+    '# Base cabinets', 'Base cabinet', 'Drawer unit', 'Base 45', 'Empty carcass', '# Wall cabinets', 'Wall cabinet', 'Empty carcass',
+    '# Tall cabinets', 'Tall cabinet', 'Empty carcass',
   ]);
-  // On the platform every preset has its card.
-  assert.equal(panel(furnitureOffer(platformPort)).filter(line => !line.startsWith('# ')).length, KITCHEN_PRESETS.length);
+  // On the platform every preset has its card, and each section of cabinets its empty carcass (C5).
+  const cards = panel(furnitureOffer(platformPort)).filter(line => !line.startsWith('# '));
+  assert.equal(cards.filter(line => line !== 'Empty carcass').length, KITCHEN_PRESETS.length);
 });
 
 test('kitchen-studio · addKitchenUnit refuses the oven tower with a message and adds nothing', () => {

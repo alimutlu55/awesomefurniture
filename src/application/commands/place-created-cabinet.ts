@@ -18,7 +18,9 @@ export interface CreationSize { w?: number; h?: number; d?: number; from?: numbe
   /** Add furniture can look elsewhere when the wall in view is full. */
   fallbackToRoom?: boolean;
   /** The piece preset it is added from (piece-presets.ts). */
-  preset?: string }
+  preset?: string;
+  /** Its preset's empty carcass, not the piece as the preset builds it (C5: every category offers one). */
+  empty?: boolean }
 /** Prepare detached candidates. A failed search never changes the scene, its
  * selection, identity counters or undo history. Requested dimensions stay exact;
  * unrequested default width/depth can shrink to the available room. */

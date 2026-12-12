@@ -24,7 +24,7 @@ interface CabinetCommandOptions {
   discardCheckpoint(): void;
   report(message: string): void;
   active(): EditorCabinet;
-  initialDesign(preset?: string): EditorState;
+  initialDesign(preset?: string, empty?: boolean): EditorState;
   collision: ReturnType<typeof createCabinetGeometry>;
   ceilings: ReturnType<typeof createCeilingCommands>;
   geometry: ReturnType<typeof createWardrobeGeometry>;
@@ -75,7 +75,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
         // A kitchen unit is copied along its run, without its appliances.
         if (copy && isKitchen(source.state)) return duplicateKitchenUnit(source.id);
         const scene = getScene(), original = source, bounds = collision.sceneBounds(), id = scene.nextWardrobeId;
-        const state = copy ? structuredClone(original.state) : initialDesign(size.preset);
+        const state = copy ? structuredClone(original.state) : initialDesign(size.preset, size.empty);
         // A storage piece's stamped size is exact, as an asked size is: never shrunk to the room. An axis asked for wins
         // (a sketch of a storage template is drawn at its own size, B75); the stamped size fills the rest.
         const asked: CreationSize = !copy && state.piecePreset

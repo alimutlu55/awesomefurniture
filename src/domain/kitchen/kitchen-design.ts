@@ -7,7 +7,9 @@ import { plinthOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import { KITCHEN_UNITS, kitchenUnit, type KitchenUnitKey } from './kitchen-units';
 import type { FurnitureCategoryId } from '../furniture/furniture-taxonomy';
 import type { Purpose } from '../wardrobe/purposes';
-import { closed, kitchenInside, registryHeights, shareHeight } from './kitchen-fill';
+import { kitchenInside, shareHeight } from './kitchen-fill';
+import { buildPreset } from '../furniture/preset-builder';
+import type { CabinetPresetForm } from '../furniture/cabinet-preset';
 export { kitchenInside } from './kitchen-fill';
 
 /**
@@ -53,8 +55,8 @@ export const KITCHEN_PRESETS = [
   { key: 'laundry-baskets', unit: 'base', name: 'Laundry baskets', parts: [['basket', 1], ['basket', 1]], category: 'laundry' },
   { key: 'laundry-sink', unit: 'sink-top', name: 'Laundry sink', parts: [], category: 'laundry' },
   { key: 'laundry-wall', unit: 'upper', name: 'Laundry wall cupboard', parts: [['cupboard', 1]], category: 'laundry', keeps: 'cleaning' },
-] as const satisfies readonly { key: string; unit: KitchenUnitKey; name: string; parts: readonly (readonly [string, number] | readonly [string, number, Purpose])[]; size?: { w?: number; h?: number };
-  category?: FurnitureCategoryId; keeps?: Purpose }[];
+] as const satisfies readonly (CabinetPresetForm & { key: string; unit: KitchenUnitKey; parts: readonly (readonly [string, number] | readonly [string, number, Purpose])[];
+  size?: { w?: number; h?: number }; category?: FurnitureCategoryId })[];
 export type KitchenPresetKey = typeof KITCHEN_PRESETS[number]['key'];
 export type KitchenPreset = typeof KITCHEN_PRESETS[number];
 export const kitchenPreset = (key: string | undefined) => KITCHEN_PRESETS.find(p => p.key === key);
@@ -101,14 +103,16 @@ export function createKitchenFiller(from: EditorDesign, width?: number): EditorD
 
 
 
-/** A new kitchen unit with the contents of a preset (or the unit's plain storage). */
-export function createKitchenDesign(unitKey: KitchenUnitKey, presetKey?: string): EditorDesign {
+/** A new kitchen unit with the contents of a preset (or the unit's plain storage), or `empty`. */
+export function createKitchenDesign(unitKey: KitchenUnitKey, presetKey?: string, empty = false): EditorDesign {
   const unit = kitchenUnit(unitKey), preset = kitchenPreset(presetKey);
   const design = createInitialDesign();
   const secs: EditorItem[][] = [[], [], [], [], [], []];
   const own = preset && preset.unit === unitKey ? preset : undefined, size = presetSize(own), h = size.h ?? unit.h;
-  secs[0] = shareHeight(own ? own.parts : unit.storage, kitchenInside(h, unitKey), registryHeights, own && 'keeps' in own ? own.keeps : undefined);
-  return closed({ ...design, w: size.w ?? unit.w, h, d: unit.d, n: 1, secs, fin: 'White', materials: defaultMaterials('White'), doors: 'none', product: 'kitchen', unit: unitKey });
+  const base: EditorDesign = { ...design, w: size.w ?? unit.w, h, d: unit.d, n: 1, secs, fin: 'White', materials: defaultMaterials('White'), doors: 'none', product: 'kitchen', unit: unitKey };
+  // The one preset builder (preset-builder.ts): the preset's parts, else the unit's plain storage, fill its opening.
+  // `empty`: its empty carcass, which every category offers (C5): the unit with nothing fitted and no door.
+  return empty ? { ...base, doors: 'none' } : buildPreset(own ?? { name: unit.name, parts: unit.storage }, base).design;
 }
 
 

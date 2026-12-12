@@ -33,7 +33,8 @@ const OWN_PRESET_FIELDS: readonly FieldDescriptor[] = [
 const basePreset = (id: unknown) => PIECE_PRESETS.find(preset => preset.id === id)!;
 
 function buildOwnPreset(values: Readonly<Record<string, unknown>>, id: string): PiecePreset {
-  const base = basePreset(values['basedOn']);
+  // Its base's layout is the base's, drawn at the base's size: an own preset opens with its own layout or none (B74).
+  const { layout: _baseLayout, ...base } = basePreset(values['basedOn']);
   const ownSize = Object.fromEntries(SIZE_AXES.flatMap(axis => {
     const cm = values[SIZE_FIELDS[axis][0]];
     return typeof cm === 'number' ? [[axis, cm]] : [];

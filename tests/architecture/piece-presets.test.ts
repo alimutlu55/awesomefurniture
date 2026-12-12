@@ -23,36 +23,53 @@ import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { isSplit, type SketchNode } from '../../src/domain/sketch/sketch';
+import { drawerFronts } from '../../src/domain/drawings/drawer-fronts';
+import { pieceHardware } from '../../src/domain/hardware/piece-hardware';
+import { HANDLE_ENTRY } from '../../src/domain/hardware/handles-hardware';
+import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 const platformPort = catalogPort(platformCatalog());
 
-for (const preset of PIECE_PRESETS) test(`piece preset · ${preset.name} starts ${'layout' in preset ? 'furnished' : 'empty'} and offers compatible fittings and plans`, () => {
+/** Whether a layout hangs a door anywhere: a sketch front of one leaf or a pair. */
+const hangsDoors = (node: SketchNode): boolean => isSplit(node) ? hangsDoors(node.a) || hangsDoors(node.b) : node.front !== 'open';
+
+for (const preset of PIECE_PRESETS) for (const empty of [false, true]) test(`piece preset · ${preset.name} ${empty ? 'as an empty carcass starts empty' : 'starts built'} and offers compatible fittings and plans`, () => {
   const scene = startingScene(), undo: number[] = [];
   const commands = createSceneCommands(() => scene, { catalog: platformPort, checkpoint: () => { undo.push(1); } });
-  const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(preset.id));
+  const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(preset.id, empty));
   assert.ok(piece, 'added');
   assert.equal(undo.length, 1, 'one undo step');
   assert.equal(piece.name, `${preset.name} ${piece.id}`);
   assert.deepEqual({ w: piece.state.w, h: piece.state.h, d: piece.state.d }, preset.size);
-  assert.equal(piece.state.doors, preset.doors);
+  assert.equal(piece.state.doors, !empty && hangsDoors(preset.layout) ? 'hinged' : preset.doors);
   assert.equal(piece.state.piecePreset, preset.id);
-  assert.equal(piece.state.n, 1);
+  assert.equal(piece.state.drawerFronts, 'drawerFronts' in preset ? preset.drawerFronts : undefined, 'its drawer fronts as the preset says');
   assert.equal(piece.state.proposal, null);
   for (const k of POSSESSION_KEYS) assert.equal(piece.state.profile.needs[k], (preset.holds as Record<string, number>)[k] ?? 0, k);
   const geometry = createWardrobeGeometry(() => piece.state);
   const designCommands = createDesignCommands(() => piece.state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
-  if ('layout' in preset) {
-    // A preset with a layout (the dressings, B81) opens with its layout's fittings, each one the preset takes.
+  if (!empty) {
+    // Every preset comes built (C5): its layout's fittings, each one the preset takes.
     const kinds = piece.state.secs.flat().map(item => item.k);
     assert.ok(kinds.length > 0, 'opens furnished');
     for (const kind of kinds) assert.ok(allowsPresetFitting(preset, kind), `${kind} is a fitting the preset takes`);
   } else {
+    assert.equal(piece.state.n, 1);
     assert.ok(piece.state.secs.every(items => items.length === 0));
     assert.deepEqual(piece.state.dividers, []);
     const suggestions = createAddSuggestions(() => piece.state, geometry, PLATFORM_OFFER.offersFitting).addSuggestions().list;
     assert.deepEqual(suggestions.filter(item => item.k !== 'divider').map(item => item.k).sort(), [...preset.fittings].sort());
+    // A rail goes in by its fit (D4): a 60 cm deep dressing unit takes one, a 45 cm chest does not.
+    const fits = fittingFit(piece.state, 'short').ok;
     designCommands.addMod('short');
-    assert.ok(piece.state.secs.every(items => items.length === 0), 'hanging rail is rejected');
+    assert.equal(piece.state.secs.some(items => items.length > 0), fits, fits ? 'a hanging rail fits' : 'a hanging rail is rejected');
   }
+  for (const joints of JOINT_SYSTEMS) {
+    const mp = makePiece(alone({ ...piece.state, construction: { joints, back: 'nailed' } }), 1);
+    assert.ok(mp, 'Make takes it down');
+    assert.deepEqual(verifyPiece(mp).map(d => d.kind + ': ' + d.what), [], joints);
+  }
+  if (!empty) return;
   const ideas = generateDesignedLayouts(geometry.plannerConfig());
   assert.ok(ideas.length, 'Auto design is available on request');
   assert.ok(ideas.every(idea => idea.sections.every(section => section.items.every(item => allowsPresetFitting(preset, item.k)))));
@@ -64,18 +81,36 @@ for (const preset of PIECE_PRESETS) test(`piece preset · ${preset.name} starts 
   }
 });
 
-test('a shoe cabinet starter stays empty and carries its fitting context through saved projects and Reset', () => {
+test('a shoe cabinet starter opens built and carries its fitting context through saved projects and Reset', () => {
   const starter = buildStarterDesign({ kind: 'piece', preset: 'shoe-cabinet' }, 'shoe-starter', PLATFORM_OFFER);
   assert.ok(starter);
   const scene = projectToScene(deserializeProject(serializeProject(starter, platformKnownItems()), platformKnownItems()));
   assert.ok(scene);
   const state = scene.wardrobes[0]!.state;
   assert.equal(state.piecePreset, 'shoe-cabinet');
-  assert.ok(state.secs.every(items => items.length === 0));
+  assert.deepEqual(state.secs.flat().map(item => item.k), ['shoe', 'shoe', 'shoe', 'shoe'], 'its racks');
+  assert.equal(state.doors, 'hinged', 'behind a pair of doors');
   assert.equal(createSceneCommands(() => scene, { catalog: platformPort }).resetCabinet(), true);
   assert.equal(state.profile.needs.shoes, 16);
   assert.equal(state.profile.needs.short, 0);
   assert.equal(state.piecePreset, 'shoe-cabinet');
+  assert.deepEqual(state.secs.flat().map(item => item.k), ['shoe', 'shoe', 'shoe', 'shoe'], 'Reset builds it again');
+});
+
+test('piece presets · the chest starter opens the built chest: four overlay drawers with handles', () => {
+  const starter = buildStarterDesign({ kind: 'piece', preset: 'chest' }, 'chest-starter', PLATFORM_OFFER);
+  assert.ok(starter);
+  const scene = projectToScene(deserializeProject(serializeProject(starter, platformKnownItems()), platformKnownItems()))!;
+  const state = scene.wardrobes[0]!.state;
+  assert.deepEqual(state.secs.flat().map(item => item.k), ['drawer', 'drawer', 'drawer', 'drawer']);
+  assert.equal(state.drawerFronts, 'overlay');
+  const fronts = drawerFronts(state);
+  assert.equal(fronts.length, 4);
+  for (const f of fronts) {
+    assert.ok(f.overlay && !f.behindDoor, 'an overlay front on show');
+    assert.ok(f.z0 >= state.d - 1e-6, 'standing on the carcass edge');
+  }
+  assert.ok(pieceHardware(state).some(entry => entry.key === HANDLE_ENTRY.key), 'with handles');
 });
 
 test('piece presets · an unknown preset adds nothing special', () => {

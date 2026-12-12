@@ -23,7 +23,8 @@ import { roomHeight } from '../../domain/studio/studio';
 import { CEILING_CLEARANCE_TOLERANCE } from '../../domain/studio/studio-clearance';
 
 /** Where a new unit goes: against the wall in view from the point in view, or `beside` the selected unit. */
-export interface KitchenPlacement { readonly placementWall?: string; readonly placementAlong?: number; readonly beside?: boolean }
+/** `empty`: the preset's unit as an empty carcass (C5). */
+export interface KitchenPlacement { readonly placementWall?: string; readonly placementAlong?: number; readonly beside?: boolean; readonly empty?: boolean }
 
 interface KitchenCommandOptions {
   checkpoint?: () => void;
@@ -110,7 +111,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       const typed = isOwnUnitPreset(preset) ? { unitType: preset.unitType } : {};
       const name = isOwnUnitPreset(preset) ? named({ unit: preset.unit, ...typed }, id) : preset.name + ' ' + id;
       const pose = { id, name, x: 0, y: start.elevation, z: 0, angle: 0 };
-      const anchor = anchorFor(), { beside, ...spot } = placement;
+      const anchor = anchorFor(), { beside, empty: _empty, ...spot } = placement;
       if (preset.unit === 'end-panel' && anchor) {
         if (anchor.state.unit === 'end-panel') { scene.activeWardrobe = anchor.id; return anchor; }
         // A kitchen carcass sizes its own panels (its saved endPanelDefaultThickness, else its board). Beside a unit that
@@ -126,7 +127,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
         return keep(null, preset.name);
       }
       // Shelves the business does not offer are left out: the unit stands empty behind its door (kitchen-preset-offer.ts).
-      const raw = offeredContents(createKitchenDesign(preset.unit, preset.key), furnitureOffer(catalog).offersFitting);
+      const raw = offeredContents(createKitchenDesign(preset.unit, preset.key, placement.empty), furnitureOffer(catalog).offersFitting);
       const installation = installationKind(raw);
       // A preset's own size wins over its unit's starting size.
       const design = stampNewPiece(raw, catalog.stamp, start.own).design;

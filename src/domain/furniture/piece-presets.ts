@@ -9,12 +9,13 @@ import type { SketchNode } from '../sketch/sketch';
 import { STUDIO_DEFAULTS } from '../studio/studio';
 import { tallestToStandUp } from '../make/stand-up';
 import type { PieceStand } from './piece-stand';
+import type { CabinetPresetForm } from './cabinet-preset';
 
 /**
- * Empty storage furniture. Each preset supplies the carcass size, fittings offered in Add, and the demand
- * shown when the user opens Auto design.
+ * Storage furniture, in the one preset form (cabinet-preset.ts): a factory default, built as a workshop delivers it (its
+ * `layout`), with the fittings Add item offers first, and the demand shown when the user opens Auto design.
  */
-export interface PiecePreset {
+export interface PiecePreset extends CabinetPresetForm {
   readonly id: string;
   /** Where the Add sheet files it (furniture-taxonomy.ts). */
   readonly category: FurnitureCategoryId;
@@ -27,10 +28,8 @@ export interface PiecePreset {
   readonly fittings: readonly FittingKind[];
   readonly smallItemsLabel?: string;
   readonly doors: 'none' | 'hinged';
-  /** How its card is drawn: rows of drawers, or a pair of doors. */
-  readonly look: 'drawers' | 'doors';
   /** A business's own preset only (B63): the platform preset it is, under the business's name, place and size. It
-   * keeps that preset's holds, fittings, doors and look, and is sized through its size kind (size-kinds.ts). */
+   * keeps that preset's holds, fittings and doors, and is sized through its size kind (size-kinds.ts). */
   readonly basedOn?: PiecePresetId;
   /** A business's own preset only: the axes of `size` the business set (cm); the others are its base's. */
   readonly ownSize?: Partial<Readonly<Record<'w' | 'h' | 'd', number>>>;
@@ -43,6 +42,8 @@ export interface PiecePreset {
   readonly handle?: string;
   /** How a new one stands, then the other ways it may (piece-stand.ts); absent: on its plinth or on the floor. */
   readonly stands?: readonly PieceStand[];
+  /** Not a ready-made sketch (Sketch's catalogue, sketch-catalog.ts): the walk-in dressing units. */
+  readonly sketched?: false;
 }
 
 /** How a wardrobe, or a storage piece whose preset says nothing, may stand: on its plinth (as a new one does) or on the floor. */
@@ -60,22 +61,22 @@ function dressings() {
   return [
     {
       id: 'dressing-hanging', category: 'dressings', name: 'Hanging unit', description: 'Long hanging under a top shelf',
-      size: size(100), holds: { long: 16 }, fittings: ['long', 'short', 'shelf'], doors: 'none', look: 'doors',
+      size: size(100), holds: { long: 16 }, fittings: ['long', 'short', 'shelf'], doors: 'none', sketched: false,
       layout: { axis: 'h', at: 180.9, a: { fill: 'rail', front: 'open' }, b: { fill: 'empty', front: 'open' } },
     },
     {
       id: 'dressing-double', category: 'dressings', name: 'Double hanging unit', description: 'Two rails of shirts and jackets',
-      size: size(100), holds: { short: 40 }, fittings: ['short', 'shelf'], doors: 'none', look: 'doors',
+      size: size(100), holds: { short: 40 }, fittings: ['short', 'shelf'], doors: 'none', sketched: false,
       layout: { axis: 'h', at: 118.9, a: { fill: 'rail', front: 'open' }, b: { fill: 'rail', front: 'open' } },
     },
     {
       id: 'dressing-drawers', category: 'dressings', name: 'Drawers and shelves', description: 'Drawers below, open shelves above',
-      size: size(60), holds: { folded: 30, small: 30 }, fittings: ['drawer', 'sdrawer', 'folded', 'shelf'], doors: 'none', look: 'drawers',
+      size: size(60), holds: { folded: 30, small: 30 }, fittings: ['drawer', 'sdrawer', 'folded', 'shelf'], doors: 'none', sketched: false,
       layout: { axis: 'h', at: 66.9, a: { fill: 'drawers', count: 3, front: 'open' }, b: { fill: 'shelves', count: 4, front: 'open' } },
     },
     {
       id: 'dressing-shoes', category: 'dressings', name: 'Shoe unit', description: 'Shoe racks, a shelf above',
-      size: size(60), holds: { shoes: 24 }, fittings: ['shoe', 'shelf'], doors: 'none', look: 'doors',
+      size: size(60), holds: { shoes: 24 }, fittings: ['shoe', 'shelf'], doors: 'none', sketched: false,
       layout: { axis: 'h', at: 144.9,
         a: { fill: 'fittings', front: 'open', items: [0, 24, 48, 72, 96, 120].map(y => ({ k: 'shoe', h: 24, y })) },
         b: { fill: 'shelves', count: 3, front: 'open' } },
@@ -87,22 +88,28 @@ export const PIECE_PRESETS = [
   {
     id: 'chest', category: 'chests', name: 'Chest of drawers', description: 'Drawers for a bedroom',
     size: { w: 80, h: 90, d: 45 }, holds: { folded: 24, small: 30 },
-    fittings: ['drawer', 'sdrawer', 'folded', 'shelf'], doors: 'none', look: 'drawers',
+    fittings: ['drawer', 'sdrawer', 'folded', 'shelf'], doors: 'none', drawerFronts: 'overlay',
+    layout: { fill: 'drawers', count: 4, front: 'open' },
   },
   {
     id: 'sideboard', category: 'sideboards', name: 'Sideboard', description: 'Low and wide, for a living or dining room',
     size: { w: 180, h: 75, d: 45 }, holds: { small: 30 }, smallItemsLabel: 'Small items',
-    fittings: ['shelf', 'drawer', 'sdrawer'], doors: 'none', look: 'drawers',
+    fittings: ['shelf', 'drawer', 'sdrawer'], doors: 'none', drawerFronts: 'overlay', stands: ['plinth', 'floor', 'wall'],
+    layout: { axis: 'v', at: 58.5, a: { fill: 'drawers', count: 3, front: 'open' },
+      b: { axis: 'v', at: 117.9, a: { fill: 'shelves', count: 1, front: 'pair' }, b: { fill: 'shelves', count: 1, front: 'pair' } } },
   },
   {
     id: 'tv-unit', category: 'sideboards', name: 'TV unit', description: 'Low under a screen',
     size: { w: 200, h: 50, d: 40 }, holds: { small: 24 }, smallItemsLabel: 'Small items',
-    fittings: ['shelf', 'drawer', 'sdrawer'], doors: 'none', look: 'drawers',
+    fittings: ['shelf', 'drawer', 'sdrawer'], doors: 'none', drawerFronts: 'overlay', stands: ['plinth', 'floor', 'wall'],
+    layout: { axis: 'v', at: 65.2, a: { fill: 'drawers', count: 2, front: 'open' },
+      b: { axis: 'v', at: 131.2, a: { fill: 'empty', front: 'open' }, b: { fill: 'drawers', count: 2, front: 'open' } } },
   },
   {
     id: 'shoe-cabinet', category: 'shoe-cabinets', name: 'Shoe cabinet', description: 'For the hallway',
     size: { w: 80, h: 120, d: 35 }, holds: { shoes: 16 },
-    fittings: ['shoe', 'shelf'], doors: 'none', look: 'doors',
+    fittings: ['shoe', 'shelf'], doors: 'none', drawerFronts: 'overlay',
+    layout: { fill: 'fittings', front: 'pair', items: [0, 27, 54, 81].map(y => ({ k: 'shoe', h: 27, y })) },
   },
   ...dressings(),
 ] as const satisfies readonly PiecePreset[];
@@ -133,8 +140,12 @@ export function allowsPresetFitting(preset: PiecePreset | undefined, kind: strin
   return !preset || kind === 'void' || preset.fittings.some(fitting => fitting === kind);
 }
 
-/** The preset to add a piece from, so the new piece is made that kind at its own starting size; empty for no preset. */
-export function presetChoice(id: string | undefined): { preset?: string } {
+/** The preset to add a piece from, so the new piece is made that kind at its own starting size; empty for no preset.
+ * `empty`: its empty carcass (every category offers one, C5). */
+export function presetChoice(id: string | undefined, empty = false): { preset?: string; empty?: true } {
   const preset = id ? piecePreset(id) : undefined;
-  return preset ? { preset: preset.id } : {};
+  return preset ? { preset: preset.id, ...(empty ? { empty: true as const } : {}) } : {};
 }
+
+/** A preset's empty carcass: the preset as it stands, with nothing laid out in it. */
+export const emptyCarcass = (preset: PiecePreset): PiecePreset => (({ layout: _layout, ...rest }) => rest)(preset);

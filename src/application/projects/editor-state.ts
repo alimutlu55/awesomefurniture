@@ -10,7 +10,7 @@ import { createInitialDesign, createPresetDesign } from '../../domain/wardrobe/d
 import type { EditorCabinet, EditorState } from './editor-scene';
 import { defaultMaterials } from '../../domain/materials/configured-materials';
 import { furnitureModule } from '../../domain/furniture/furniture';
-import { piecePreset } from '../../domain/furniture/piece-presets';
+import { emptyCarcass, piecePreset } from '../../domain/furniture/piece-presets';
 
 /** The materials the business offers: a layout's glass fronts take their decor from them (B78). */
 const offeredMaterials = (catalog: CatalogPort) => catalog.offered('materials').map(entry => entry.item);
@@ -21,13 +21,15 @@ const initialSelection = { sel: 0, item: -1, divider: -1, space: null, open: fal
  * nothing knows gives a plain wardrobe. A business's own preset then opens with its layout, front style and handle
  * (B74), applied once to the stamped piece at its stamped size, with the fittings the business offers. `catalog`: the
  * business's, which stamps the piece and offers the fittings (B78). */
-export function createEditorState(catalog: CatalogPort, preset?: string): EditorState {
+export function createEditorState(catalog: CatalogPort, preset?: string, empty = false): EditorState {
   const piece = preset === undefined ? undefined : createPresetDesign(preset);
   const fresh = { ...piece ?? createInitialDesign(), materials: defaultMaterials() };
   const stamped = stampNewPiece(fresh, catalog.stamp, piece ? storagePieceStart(preset!, catalog.stamp) : {}).design;
   const own = piece && piecePreset(preset);
-  const opened = own && (own.layout || own.frontStyle !== undefined || own.handle !== undefined)
-    ? withPresetLayout(stamped, own, furnitureOffer(catalog).offersFitting, offeredMaterials(catalog)) : stamped;
+  // Every preset opens built as the one preset builder makes it (its layout, stand and drawer fronts), then its own front
+  // style and handle (preset-layout.ts withPresetLayout).
+  // `empty`: its empty carcass, which every category offers, standing as its preset does, with nothing in it.
+  const opened = own ? withPresetLayout(stamped, empty ? emptyCarcass(own) : own, furnitureOffer(catalog).offersFitting, offeredMaterials(catalog)) : stamped;
   return { ...opened, ...initialSelection };
 }
 

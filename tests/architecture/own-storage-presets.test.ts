@@ -48,7 +48,8 @@ test('own storage presets · an own preset resolves to its base under its own id
   assert.ok(entry);
   assert.equal(entry.layer, 'own');
   assert.equal(entry.label, 'Oak chest');
-  const chest = piecePreset('chest')!, oak = entry.item;
+  // Its base's layout is drawn at the base's size: an own preset opens with its own layout or none (B74).
+  const { layout: _chestLayout, ...chest } = piecePreset('chest')!, oak = entry.item;
   assert.deepEqual(oak, {
     ...chest, id: 'b:joinery:oak-chest', name: 'Oak chest', description: chest.description, category: 'chests',
     basedOn: 'chest', size: { w: 100, h: chest.size.h, d: chest.size.d }, ownSize: { w: 100 },

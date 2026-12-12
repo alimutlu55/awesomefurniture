@@ -64,13 +64,14 @@ test('joinery own preset layouts · a new Oak chest from createEditorState is 10
   assert.deepEqual(ys, [...ys].sort((a, b) => a - b), 'stacked from the bottom');
 });
 
-test('joinery own preset layouts · Add furniture makes an Oak chest with its four drawers, a platform chest still empty', () => {
+test('joinery own preset layouts · Add furniture makes an Oak chest with its four drawers, a platform chest built as its preset builds it', () => {
   const { commands } = room();
   const oak = commands.addCabinet(false, 'regular', undefined, presetChoice(OAK))!;
   fourDrawers(oak.state);
   builds(oak.state);
   const chest = commands.addCabinet(false, 'regular', undefined, presetChoice('chest'))!;
-  assert.equal(chest.state.secs.flat().length, 0, 'the platform chest starts empty, as before');
+  // C5: the platform chest comes built, its four overlay drawers.
+  assert.deepEqual(chest.state.secs.flat().map(item => item.k), ['drawer', 'drawer', 'drawer', 'drawer'], 'the platform chest comes built');
 });
 
 test('joinery own preset layouts · a starter link opens an Oak chest with its four drawers', () => {
