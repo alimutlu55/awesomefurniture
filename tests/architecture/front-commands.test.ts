@@ -15,6 +15,10 @@ import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
 import { piecefronts } from '../../src/domain/drawings/fronts';
+import { placePieces } from '../../src/domain/drawings/room-pieces';
+import { hardwareList } from '../../src/domain/drawings/hardware-list';
+import { makePlacedPiece } from '../../src/domain/make/make-parts';
+import { resolveHinge } from '../../src/domain/wardrobe/hinges';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platform = catalogPort(platformCatalog());
 
@@ -146,4 +150,25 @@ test('a fridge housing\'s door is a leaf: Hinge side flips its doors as one, one
   assert.equal(commands.takeDoorOff(key), null);
   assert.deepEqual(out.said, ['It comes with its fridge', 'It comes with its fridge']);
   assert.equal(out.steps, 1);
+});
+
+test('the cutting list, the hardware list and Make follow a kitchen door\'s change: its leaves, hinges by resolveHinge, a fitting door\'s own handle', () => {
+  const built = (state: EditorState) => {
+    const pieces = placePieces({ pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design: state }] }), made = makePlacedPiece(pieces[0]!, pieces)!;
+    return { made, list: hardwareList(pieces).flatMap(t => t.rows.map(r => r.join(' | '))) };
+  };
+  const base = kitchen('base', 'base'), { commands } = kitchenCommands(base);
+  assert.ok(commands.setOpeningLeaves('0.0.0', 2));
+  const { made } = built(base), doors = made.boards.flatMap((b, i) => b.stock === 'door' ? [i] : []);
+  assert.equal(doors.length, 2, 'two doors cut');
+  for (const [n, i] of doors.entries()) {
+    const front = piecefronts(base).fronts.filter(f => f.type === 'hinged')[n]!, kind = resolveHinge(front, base, false);
+    const hinges = made.fittings.filter(f => f.kind === 'hinge' && f.boards[0] === i);
+    assert.ok(hinges.length >= 2 && hinges.every(h => h.item === kind.key), `door ${n}: ${hinges.length} × ${kind.key}`);
+  }
+  const fridge = kitchen('tall', 'fridge'), key = piecefronts(fridge).fronts.find(f => f.type === 'hinged')!.leaf!;
+  assert.ok(kitchenCommands(fridge).commands.setLeafHandle(key, { kind: 'knob' }));
+  const after = built(fridge);
+  assert.ok(after.made.fittings.some(f => f.kind === 'handle' && f.item === 'knob'), 'Make drills the knob');
+  assert.ok(after.list.some(row => row.startsWith('Handle | Knob')), 'the hardware list lists it');
 });

@@ -32,7 +32,7 @@ import { hardwareVariantName, ownHardwareItem } from '../hardware/piece-variants
 import type { FittingKind } from '../make/make-joints';
 import { ventilationGrille } from '../kitchen/ventilation';
 import { resolveMaterials } from '../materials/configured-materials';
-import { handleFittingSize, handleLabel, resolveHandle } from '../wardrobe/handles';
+import { handleFittingSize, handleLabel, resolveHandle, resolveLeafHandle } from '../wardrobe/handles';
 import { slides, slidingPull } from '../wardrobe/sliding-doors';
 import { fitting, FITTING_HARDWARE, type FittingHardware } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
@@ -124,11 +124,14 @@ export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
       slidingTrack: SLIDING_TRACK_ENTRY.display.listLine.label, slidingDamper: SLIDING_DAMPER_ENTRY.display.listLine.label,
       slidingProfile: SLIDING_PROFILE_ENTRY.display.listLine.label,
     };
+    // A door's own handle (front-styles LeafSettings.handle: a unit door's or a fitting's hung door's) is listed as its own.
+    const piece = resolveHandle(resolveMaterials(d)), handleOf = (item: string | undefined) =>
+      item && item !== piece.kind.key ? resolveLeafHandle(resolveMaterials(d), { kind: item }) : piece;
     for (const line of makePlacedPiece(p,pieces)?.buy ?? []) {
       const def = line.kind === 'hinge' ? (line.item ? hinge(line.item) : HINGES.find(h => h.size === line.size)) : undefined;
       // A sliding leaf's pull is its own handle when the design's stands proud (sliding-doors.ts slidingPull).
       const size = line.kind === 'handle' && slides(d) && line.size === handleFittingSize(slidingPull(d)) ? handleLabel(slidingPull(d))
-        : line.kind === 'handle' ? handleLabel(resolveHandle(resolveMaterials(d)))
+        : line.kind === 'handle' ? handleLabel(handleOf(line.item))
         : line.kind === 'slidingProfile' ? line.size + ' mm long'
         : def ? def.cup ? def.cup.d+' mm cup' : 'compatible with frame/carrier; no cup drilling in glass' : line.kind==='runner' ? line.size+' mm' : line.size ?? '';
       // An own product of an entry with a collection (an own leg, an own flap stay) is named by its name and code (B48).
