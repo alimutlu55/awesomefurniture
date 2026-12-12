@@ -1,3 +1,4 @@
+import { hasTrait } from '../wardrobe/fittings';
 import { unitDetailViews } from './unit-detail';
 import { kitchenUnit, installationKind } from '../kitchen/kitchen-units';
 import { kitchenFrontThickness } from '../kitchen/installation-parts';
@@ -92,7 +93,7 @@ function backPanel(boardThickness = DEFAULT_T, backThickness = DEFAULT_BACK_MM /
  * the shelves and doors of wardrobes; the back panel of any cabinet. Drawn from the same rules the model is built with. */
 export function constructionDetails(pieces: readonly PlacedPiece[]): View[][] {
   const cabinets = pieces.filter(p => !p.fixture && !installationKind(p.design)), kitchen = cabinets.some(p => isKitchen(p.design)), wardrobe = cabinets.some(p => !isKitchen(p.design));
-  const corners = cabinets.filter(p => p.design.secs.flat().some(it => it.k === 'corner'));
+  const corners = cabinets.filter(p => p.design.secs.flat().some(it => hasTrait(it.k, 'blindCorner')));
   // At most three to a sheet, so each is drawn at 1:2.
   const sheets: View[][] = [];
   if (kitchen) {

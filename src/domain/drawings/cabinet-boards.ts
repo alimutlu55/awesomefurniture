@@ -23,8 +23,7 @@ import { holdsShelves, itemShelfHeights } from '../kitchen/cupboard-shelves';
 import { kitchenShelfSpan } from '../kitchen/kitchen-shelves';
 import { seatHeight } from '../kitchen/kitchen-seats';
 import { frontRevealOf, innerFrontFit, innerFrontThickness } from '../wardrobe/front-values';
-import { isKitchen } from '../furniture/furniture';
-import { frontMotionKind, piecefronts } from './fronts';
+import { frontMotionKind, overlaysFronts, piecefronts } from './fronts';
 import { FRONT_TYPES } from '../wardrobe/front-types';
 import { frontsBehindDoors } from '../wardrobe/door-contents';
 import { infillCm, infillRects } from '../wardrobe/sliding-doors';
@@ -138,8 +137,9 @@ export function legacyPartStock(carcassDecorId: string, thicknessMm: number): st
 export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWidth[] = []): MountedBoard[] {
   const slab = installationSlab(design);
   if (slab) return [slab];
-  // A kitchen unit's shelves and fronts are its own (below); its base is its methods', as every piece's.
-  const kitchen = isKitchen(design);
+  // A piece whose fittings show fronts over its carcass (a kitchen unit's) seats them and cuts their fronts (below); its
+  // base is its methods', as every piece's.
+  const overlay = overlaysFronts(design);
   const { w, d } = design, lift = plinthOf(design), out: MountedBoard[] = [];
   const shelfThickness = wardrobeShelfThickness(design);
   const stock = wardrobePanelThickness(design), back = wardrobeBackThickness(design);
@@ -192,7 +192,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
       out.push(through === undefined ? standing : board('Partition', 'carcass', 'partition', { x0: standing.x0, x1: standing.x1, y0: from, y1: through, z0: between.z0, z1: between.z1 }, 'L1', 'y'));
     }
     const lay = geometry.computeLayout(i), items = design.secs[i] ?? [];
-    if (kitchen) {
+    if (overlay) {
       lay.forEach((pos, j) => {
         const it = items[j]!, seat = seatHeight(it.k, pos.y0, iy, stock);
         // A cupboard or an appliance over another fitting stands on a fixed shelf of its own (kitchen-seats.ts), joined
@@ -253,7 +253,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     // An appliance's own front and an open shelf's opening are not cut (front-types.ts `cut`).
     if (!f.type || !FRONT_TYPES[f.type].cut || f.own) continue;
     // A kitchen fitting's own front (a door of the unit is a leaf below, cut as a wardrobe's is).
-    if (kitchen && f.bay === undefined) {
+    if (overlay && f.bay === undefined) {
       const gap = f.installation ? 0 : frontRevealOf(design) / 2, box = { x0: f.x0 + gap, x1: f.x1 - gap, y0: f.y0 + gap, y1: f.y1 - gap };
       // A front in its own decor (the fitting's) is cut from it, in the unit's front thickness, as the 3D view draws it.
       const own = f.decorId ? { decorId: f.decorId } : {}, style = f.installation ? {} : frontStyleMark(design, { ...box, ...own });

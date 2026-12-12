@@ -55,6 +55,12 @@ export interface FurnitureModule {
    * top boards as its fittings' fronts do); `onEdge`, a door whose middle stands half its thickness in front of the
    * carcass edge (a kitchen front) rather than at its hinge's standoff. */
   readonly doorFit: { readonly ends: number; readonly onEdge: boolean };
+  /** How its fittings show their fronts (C2: the overlay is a default of its kind). `overlay`: a fitting that carries a
+   * front shows it over the carcass boards round it (kitchen-fronts.ts kitchenFrontRect), the piece's fronts are cut to
+   * the widths it shows along a corner (clipToFaceWidths), and a fitting over another stands on a fixed shelf of its own
+   * (kitchen-seats.ts). `inner`: a fitting's front is set inside the carcass, behind the piece's doors (carcass.ts
+   * innerFront), and the drawings show the fitting itself. */
+  readonly fittingFronts: 'overlay' | 'inner';
   /** Its top can be reshaped with the Shape tool (wardrobes only). */
   readonly shaped: boolean;
   /** It can be drawn from the front and redrawn with the Sketch tool (domain/sketch; wardrobes and storage pieces). */
