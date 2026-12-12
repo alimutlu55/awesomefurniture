@@ -2,6 +2,7 @@ import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import type { ItemKind } from '../../domain/wardrobe/wardrobe';
 import type { ItemEdit, ItemMovePlan, ItemResizeSession, ItemResizeTarget } from './command-types';
 import { shelfPossession } from '../../domain/wardrobe/possessions';
+import { hangsItsFront, setFittingHinge } from '../../domain/kitchen/fitting-fronts';
 import { itemName, MODS } from '../../domain/wardrobe/catalog.js';
 import { hasTrait } from '../../domain/wardrobe/fittings';
 import { heightEdit, sectionAfterEdgeResize } from './item-edge-resize';
@@ -345,7 +346,9 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
                 it.purpose = edit.purpose;
             }
             if (edit.hinge !== undefined) {
-                if (edit.hinge === null) delete it.hinge;
+                // A fitting's hung front (a corner's door, a fridge's) hinges as its opening says (fitting-fronts.ts).
+                if (hangsItsFront(it.k)) { delete it.hinge; setFittingHinge(getDesign(), i, j, edit.hinge); }
+                else if (edit.hinge === null) delete it.hinge;
                 else it.hinge = edit.hinge;
                 effects.milestone('tune');
             }

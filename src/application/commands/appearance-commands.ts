@@ -1,3 +1,4 @@
+import { clearFittingHinges } from '../../domain/kitchen/fitting-fronts';
 import { offeredItem, offeredItems, type ItemOffer } from '../../domain/catalog/offered-item';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import { materialItemIds, paletteMaterials } from '../../domain/catalog/material-items';
@@ -211,6 +212,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
             if (!doorHang) delete getDesign().doorHang;
             else getDesign().doorHang = doorHang;
             for (const sec of getDesign().secs) for (const it of sec) delete it.hinge;
+            clearFittingHinges(getDesign());
         });
     }
     function setReachLine(enabled: boolean) {

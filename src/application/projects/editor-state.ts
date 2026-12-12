@@ -1,3 +1,4 @@
+import { withoutFittingFrontSettings } from '../../domain/kitchen/fitting-fronts';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { stampNewPiece, storagePieceStart } from '../../domain/catalog/stamp';
 import { furnitureOffer } from '../../domain/furniture/furniture-offer';
@@ -45,7 +46,8 @@ export function resetCabinetState(current: EditorState, initialDesign: (preset?:
   const { w, h, d, shape } = current;
   // Steps in a fitted top can follow the partitions between sections.
   const fittedSections = shape ? { n: current.n, wt: current.wt } : {};
-  const state = { ...current, ...defaults, w, h, d, shape, ...fittedSections, open: false };
+  // The fronts the old fittings hung go with them (kitchen/fitting-fronts.ts).
+  const state = { ...withoutFittingFrontSettings(current), ...defaults, w, h, d, shape, ...fittedSections, open: false };
   // The reset finish and its stock-backed construction are one choice, including an unset construction.
   if (!inherits && isStockBacked(current)) state.construction = defaults.construction;
   const own = design ? undefined : piecePreset(preset);

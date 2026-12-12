@@ -1,4 +1,6 @@
 import { fitting, hasTrait } from '../wardrobe/fittings';
+import { FRONT_TYPES } from '../wardrobe/front-types';
+import { fittingFrontSpaces, spaceFrontType } from './fitting-fronts';
 import type { EditorDesign, EditorItem } from '../wardrobe/editor-design';
 import { cabinetDoors } from '../wardrobe/door-layout';
 import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
@@ -15,9 +17,14 @@ export function kitchenStorage(scene: readonly Unit[], selected: Unit) {
   const items = kitchen.flatMap(u => u.state.secs.slice(0, u.state.n).flat());
   const count = (test: (it: EditorItem) => boolean) => items.filter(test).length;
   const drawers = count(it => hasTrait(it.k, 'pullout') && hasTrait(it.k, 'front') && !hasTrait(it.k, 'appliance') && (fitting(it.k)?.height ?? 0) < 60);
-  // The doors hung (door-layout.ts cabinetDoors: one door, a pair or one over joined spaces), and a flap's own front.
+  // The doors hung (door-layout.ts cabinetDoors: one door, a pair or one over joined spaces), and the fronts fittings hang
+  // that open as a door (fitting-fronts.ts: a flap; not an appliance's door, a corner mechanism's or a fixed cover).
   const hung = kitchen.reduce((sum, u) => sum + cabinetDoors(u.state, sectionWidths(u.state)).filter(door => door.of > 0).length, 0);
-  const doors = hung + count(it => hasTrait(it.k, 'front') && !hasTrait(it.k, 'pullout') && !hasTrait(it.k, 'appliance') && !hasTrait(it.k, 'filler'));
+  const fronted = kitchen.reduce((sum, u) => sum + fittingFrontSpaces(u.state).filter(s => {
+    const kind = u.state.secs[s.item[0]]![s.item[1]]!.k;
+    return s.part === 0 && FRONT_TYPES[spaceFrontType(u.state, s)].motion !== null && !hasTrait(kind, 'appliance') && !hasTrait(kind, 'pullout');
+  }).length, 0);
+  const doors = hung + fronted;
   const open = count(it => hasTrait(it.k, 'openShelf'));
   const tall = count(it => hasTrait(it.k, 'pullout') && (fitting(it.k)?.height ?? 0) >= 60);
   const appliances = [...new Set(items.filter(it => hasTrait(it.k, 'appliance')).map(it => fitting(it.k)!.name))];
