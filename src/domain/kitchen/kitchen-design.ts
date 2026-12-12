@@ -9,11 +9,14 @@ import { plinthOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import { KITCHEN_UNITS, kitchenUnit, type KitchenUnitKey } from './kitchen-units';
 import type { FurnitureCategoryId } from '../furniture/furniture-taxonomy';
 import type { Purpose } from '../wardrobe/purposes';
+import { doorsEverywhere, doorsHung } from '../wardrobe/door-shaping';
+import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 
 /**
  * Kitchen presets: a unit and what it holds, offered in the Cabinets add panel. Each part is
  * [kind, share]; parts share the unit's inside height in proportion, from the floor up. The plain
- * units start empty, to be filled with Add item; the others come ready made.
+ * units start as a cupboard: Shelves behind a door; the others come ready made. Every unit starts closed: a door on
+ * each space its fittings' own fronts leave (createKitchenDesign).
  * A preset only names a unit and its contents: sizes and rules come from the unit and fittings registries.
  * `category` files it under a taxonomy leaf other than the kitchen module's (B80: a laundry preset); the Cabinets panel's
  * sections, the phone cards and the Add sheet's tiles read it (`kitchenPresetCategory`).
@@ -23,21 +26,21 @@ import type { Purpose } from '../wardrobe/purposes';
 export const KITCHEN_PRESETS = [
   { key: 'filler', unit: 'filler', name: 'Installation strip', parts: [] },
   { key: 'end-panel', unit: 'end-panel', name: 'End/Separator pane', parts: [] },
-  { key: 'base', unit: 'base', name: 'Base cabinet', parts: [] },
+  { key: 'base', unit: 'base', name: 'Base cabinet', parts: [['cupboard', 1]] },
   { key: 'drawers', unit: 'base', name: 'Drawer unit', parts: [['pan', 3], ['pan', 3], ['cutlery', 2]] },
   { key: 'oven-under', unit: 'base', name: 'Oven unit', parts: [['cutlery', 14.4], ['oven', 60]] },
   { key: 'sink-top', unit: 'sink-top', name: 'Sink', parts: [] },
   { key: 'hob-top', unit: 'hob-top', name: 'Hob', parts: [] },
   { key: 'dishwasher', unit: 'base', name: 'Dishwasher', parts: [['dishwasher', 1]] },
   { key: 'fridge-under', unit: 'base', name: 'Under-counter fridge', parts: [['fridge', 1]] },
-  { key: 'upper', unit: 'upper', name: 'Wall cabinet', parts: [] },
+  { key: 'upper', unit: 'upper', name: 'Wall cabinet', parts: [['cupboard', 1]] },
   { key: 'shelf', unit: 'shelf', name: 'Wall shelf', parts: [] },
   { key: 'lift', unit: 'upper', name: 'Lift-up wall cabinet', parts: [['flap', 1]], size: { w: 80, h: 40 } },
   { key: 'microwave', unit: 'upper', name: 'Microwave wall unit', parts: [['microwave', 1]], size: { w: 60, h: 48 } },
   { key: 'hood', unit: 'upper', name: 'Cooker hood', parts: [['hood', 1]], size: { w: 60, h: 40 } },
   { key: 'cargo', unit: 'base', name: 'Cargo pull-out', parts: [['cargo', 1]], size: { w: 30 } },
   { key: 'corner', unit: 'base', name: 'Corner pull-out', parts: [['corner', 1]], size: { w: 100 } },
-  { key: 'tall', unit: 'tall', name: 'Tall cabinet', parts: [] },
+  { key: 'tall', unit: 'tall', name: 'Tall cabinet', parts: [['cupboard', 1]] },
   { key: 'cargo-tall', unit: 'tall', name: 'Tall cargo', parts: [['cargo', 160], ['cupboard', 43.4]], size: { w: 40 } },
   { key: 'fridge', unit: 'tall', name: 'Fridge housing', parts: [['fridge', 1]] },
   { key: 'fridge-tall', unit: 'tall', name: 'Tall fridge-freezer', parts: [['fridge', 1]], size: { h: 190 } },
@@ -62,10 +65,11 @@ export const unitAppliance = (unit: string): string | undefined => {
   const fixture = kitchenUnit(unit).fixture;
   return fixture && hasTrait(fixture, 'appliance') ? fixture : undefined;
 };
-/** The platform's starting preset: the first plain preset of the kitchen module's starting unit, the first unit type. Only
+/** The platform's starting preset: the plain preset of the kitchen module's starting unit (the first unit type), named as
+ * that unit is. Only
  * the registry's start for the kitchen-presets `starting` slot (B91): a studio's starting preset is that slot's default
  * (`startingKitchenPreset`), which it must offer (catalog-checks.ts). */
-export const STARTING_KITCHEN_PRESET: KitchenPreset = KITCHEN_PRESETS.find(p => p.unit === KITCHEN_UNITS[0].key && p.parts.length === 0)!;
+export const STARTING_KITCHEN_PRESET: KitchenPreset = KITCHEN_PRESETS.find(p => p.key === KITCHEN_UNITS[0].key)!;
 /** A preset's own width and height where it differs from its unit's default (a wide, low lift-up cabinet). */
 export const presetSize = (preset: object | undefined): { w?: number; h?: number } => (preset && 'size' in preset ? (preset as { size: { w?: number; h?: number } }).size : {});
 
@@ -123,7 +127,20 @@ export function createKitchenDesign(unitKey: KitchenUnitKey, presetKey?: string)
   const secs: EditorItem[][] = [[], [], [], [], [], []];
   const own = preset && preset.unit === unitKey ? preset : undefined, size = presetSize(own), h = size.h ?? unit.h;
   secs[0] = shareHeight(own ? own.parts : unit.storage, kitchenInside(h, unitKey), registryHeights, own && 'keeps' in own ? own.keeps : undefined);
-  return { ...design, w: size.w ?? unit.w, h, d: unit.d, n: 1, secs, fin: 'White', materials: defaultMaterials('White'), doors: 'none', product: 'kitchen', unit: unitKey };
+  return closed({ ...design, w: size.w ?? unit.w, h, d: unit.d, n: 1, secs, fin: 'White', materials: defaultMaterials('White'), doors: 'none', product: 'kitchen', unit: unitKey });
+}
+
+/** A new kitchen unit as it starts: closed. It hangs doors (doorsHung) on every space that has something to close
+ * (door-shaping.ts doorsEverywhere: a space too low for two hinges stays open, written so), never spaces that start
+ * open, so a space its fittings' own fronts leave later takes a door too. A unit whose fittings' own fronts close it all
+ * (drawers, an appliance) hangs none yet. An installation strip, an end panel and a worktop fixture have no spaces and no
+ * doors. */
+function closed(design: EditorDesign): EditorDesign {
+  const unit = kitchenUnit(design.unit);
+  if (unit.installation || unit.fixture) return design;
+  const widths = sectionWidths(design), hung = { ...design, doors: doorsHung(design) }, { leaves = {}, ...rest } = doorsEverywhere(hung, widths);
+  const fronts = Object.keys(leaves).length ? { ...rest, leaves } : rest;
+  return { ...hung, ...(Object.keys(fronts).length ? { fronts } : {}) };
 }
 
 /** A kitchen unit at height `h`, its first bay's items shared over the new inside height in the proportions they have

@@ -174,9 +174,9 @@ test('starting sizes · a new height re-shares a kitchen unit\'s contents in the
   // An oven keeps its 60 cm: the piece's own fitting heights clamp the share.
   assert.deepEqual(contents(startAt(createKitchenDesign('base', 'oven-under'), { h: 90 })!), ['cutlery 15.17', 'oven 60']);
   assert.deepEqual(contents(startAt(createKitchenDesign('base', 'dishwasher'), { h: 90 })!), ['dishwasher 78.4']);
-  // A plain unit has nothing to share; the depth is only the depth.
+  // A plain unit's Shelves fill the new inside; the depth is only the depth.
   const base = startAt(createKitchenDesign('base', 'base'), { h: 90, d: 60 });
-  assert.deepEqual([base?.h, base?.d, contents(base!)], [90, 60, []]);
+  assert.deepEqual([base?.h, base?.d, contents(base!)], [90, 60, ['cupboard 78.4']]);
   assert.equal(startAt(drawers, { h: 101 }), null);
 });
 

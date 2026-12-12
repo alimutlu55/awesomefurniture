@@ -1,6 +1,6 @@
 import { KITCHEN_PRESETS } from '../../domain/kitchen/kitchen-design';
 import { kitchenUnit, WORKTOP } from '../../domain/kitchen/kitchen-units';
-import { fitting } from '../../domain/wardrobe/fittings';
+import { ownsFront, fitting } from '../../domain/wardrobe/fittings';
 import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
 import { DEFAULT_PLINTH_CM } from '../../domain/wardrobe/carcass';
 
@@ -30,7 +30,9 @@ export function kitchenPresetArt(preset: Preset, className = 'product-art kitche
   const unit = { ...def, ...own }, tall = unit.h + (unit.worktop ? WORKTOP.thickness : 0);
   const S = Math.min(96 / tall, 110 / unit.w), w = unit.w * S, x = (W - w) / 2;
   const top = unit.elevation ? (H - unit.h * S) / 2 : FLOOR - unit.h * S, bottom = top + unit.h * S;
-  const base = unit.elevation > 0 ? 0 : DEFAULT_PLINTH_CM, inside = unit.h - base - 2 * (DEFAULT_BOARD_MM / 10), total = preset.parts.reduce((s, [, share]) => s + share, 0);
+  // A card with no parts of its own (a business's own unit type) is its unit as created: the unit's own storage.
+  const parts: readonly (readonly [string, number])[] = preset.parts.length ? preset.parts : def.storage;
+  const base = unit.elevation > 0 ? 0 : DEFAULT_PLINTH_CM, inside = unit.h - base - 2 * (DEFAULT_BOARD_MM / 10), total = parts.reduce((s, [, share]) => s + share, 0);
   const out: string[] = [];
   // The carcass, the plinth (or a wall unit's light rail) and the worktop.
   out.push(`<rect x="${x}" y="${top}" width="${w}" height="${unit.h * S}" rx="1" fill="#efe9df" stroke="#8d7d65" stroke-width="1"/>`);
@@ -39,9 +41,9 @@ export function kitchenPresetArt(preset: Preset, className = 'product-art kitche
   const railY = bottom - base * S;
   if (base) out.push(`<rect x="${x + (unit.plinth ? 3 : 0)}" y="${railY}" width="${w - (unit.plinth ? 6 : 0)}" height="${base * S}" fill="#cbbfac"/>`);
   // An empty unit shows its open inside; a filled one its fronts from the floor up, in proportion to their parts.
-  if (!preset.parts.length) out.push(`<rect x="${x + 2}" y="${top + 2}" width="${w - 4}" height="${railY - top - 3}" fill="#ddd2c2"/>`);
+  if (!parts.length) out.push(`<rect x="${x + 2}" y="${top + 2}" width="${w - 4}" height="${railY - top - 3}" fill="#ddd2c2"/>`);
   let y = railY;
-  for (const [kind, share] of preset.parts) {
+  for (const [kind, share] of parts) {
     const h = inside * share / total * S, def = fitting(kind);
     y -= h;
     // An appliance that shows its own front (an oven's glass) is dark; every other front matches the unit.
@@ -56,7 +58,8 @@ export function kitchenPresetArt(preset: Preset, className = 'product-art kitche
       out.push(drawer ? `<path d="M${x + w / 2 - 7} ${y + Math.min(5, h / 2)}h14" stroke="#8a8f96" stroke-width="1.4" stroke-linecap="round"/>`
         : `<path d="M${x + w - 6} ${y + h / 2 - 4}v8" stroke="#8a8f96" stroke-width="1.4" stroke-linecap="round"/>`);
     }
-    if (w > 30 && (kind === 'cupboard' || kind === 'sink') && unit.w > 62) out.push(`<path d="M${x + w / 2} ${y + 1}v${h - 2}" stroke="#8d7d65" stroke-width=".7"/>`);
+    // A space no fitting's own front closes (Shelves, a sink) starts with a door: a pair across a unit wider than one leaf.
+    if (w > 30 && !ownsFront(kind) && unit.w > 62) out.push(`<path d="M${x + w / 2} ${y + 1}v${h - 2}" stroke="#8d7d65" stroke-width=".7"/>`);
   }
   // What sits in the worktop: a tap over a sink, a hob's glass.
   const worktopTop = top - WORKTOP.thickness * S;
@@ -114,6 +117,13 @@ export function kitchenFittingArt(kind: string): string {
   } else if (def.traits.includes('pullout') || kind === 'hob' || kind === 'flap') {
     front(y, h);
     bar(x + w / 2 - 12, kind === 'flap' ? y + h - 6 : y + Math.min(8, h / 2), 24, 0);
+  } else if (def.hardware?.includes('shelfSupports')) {
+    // Shelves: the open inside with its adjustable shelves; the unit's door closes it.
+    out.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e3d9ca" stroke="#8d7d65" stroke-width="1"/>`);
+    for (let n = 1; n <= 2; n++) out.push(`<path d="M${x + 2} ${y + h * n / 3}h${w - 4}" stroke="#8d7d65" stroke-width="1.6"/>`);
+  } else if (!ownsFront(kind)) {
+    // An inside under the worktop (a sink's bowl and pipes): the unit's door closes it.
+    out.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e3d9ca" stroke="#8d7d65" stroke-width="1"/>`);
   } else {
     // Doors: two leaves across a wide unit.
     front(y, h);

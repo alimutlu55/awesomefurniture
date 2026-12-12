@@ -88,7 +88,8 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): Fu
   const choices = { presets: (key: string) => presetIds.has(key), units: (key: string) => unitIds.has(key), fittings: offersFitting, appliance: unitAppliance };
   const platformPresets = port.offered('kitchen-presets').filter(entry => kitchenPresetOffered(entry.item, choices));
   const platformPresetIds = idsOf(platformPresets);
-  const plainOffered = (unit: string) => KITCHEN_PRESETS.some(preset => preset.unit === unit && preset.parts.length === 0 && platformPresetIds.has(preset.key));
+  // A unit's plain preset is named as its unit (kitchen-design.ts): an own unit type is offered where its unit's is.
+  const plainOffered = (unit: string) => KITCHEN_PRESETS.some(preset => preset.unit === unit && preset.key === unit && platformPresetIds.has(preset.key));
   const ownUnitCards = port.offered('kitchen-units').filter(entry => entry.item.id !== entry.item.unit && unitIds.has(entry.item.unit) && plainOffered(entry.item.unit))
     .map((entry): CollectionEntry<CabinetPreset> => Object.freeze({ ...entry, item: ownUnitPreset(entry.item) }));
   const kitchenPresets: readonly CollectionEntry<CabinetPreset>[] = Object.freeze([...platformPresets, ...ownUnitCards]);

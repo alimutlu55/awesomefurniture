@@ -42,7 +42,8 @@ const LAUNDRY = ['washer', 'dryer'] as const;
 
 /** An empty unit of `unitKey` with Add item's commands, as the editor holds it. */
 function unit(unitKey: KitchenUnitKey) {
-  const design = createKitchenDesign(unitKey, unitKey);
+  // The plain unit with its Shelves taken out.
+  const plain = createKitchenDesign(unitKey, unitKey), design = { ...plain, secs: plain.secs.map(() => []) as typeof plain.secs };
   const state = { ...design, sel: 0, item: -1, divider: -1, space: null, open: false };
   const commands = createDesignCommands(() => state, { report: () => {} }, { fittings: undefined, items: platformPort, limits: platformPort.limits });
   const cards = () => createAddSuggestions(() => state as never, createWardrobeGeometry(() => state as never, () => 0) as never, PLATFORM_OFFER.offersFitting).addSuggestions().list;
