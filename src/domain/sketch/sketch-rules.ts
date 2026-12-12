@@ -88,7 +88,7 @@ export function sketchProblems(s: Sketch, design: EditorDesign, offersFitting: O
     }
     if (cell.fill === 'shelves' || cell.fill === 'drawers') {
       const kind = FILL_KIND[cell.fill], fits = fillRange(cell.fill, h, shelf), noun = cell.fill === 'drawers' ? 'drawers' : 'shelves';
-      if (!rules.itemFeasible(kind, w)) out.push({ path, message: `${cell.fill === 'drawers' ? 'Drawers' : 'Shelves'} need ${fitting(kind)!.minWidth} cm of width and ${fitting(kind)!.minDepth} cm of depth.` });
+      if (!rules.itemFeasible(kind, w)) out.push({ path, message: `${cell.fill === 'drawers' ? 'Drawers' : 'Shelves'} need ${fitting(kind)!.fits.minWidth} cm of width and ${fitting(kind)!.fits.minDepth} cm of depth.` });
       else if (!fits) out.push({ path, message: `This space is too low for ${noun}.` });
       else if (!cell.count || cell.count < fits[0] || cell.count > fits[1]) out.push({ path, message: `${range(fits)} ${noun} fit this space, not ${cell.count ?? 0}.` });
     }
@@ -120,7 +120,7 @@ function fittingProblems(rules: ReturnType<typeof sketchGeometry>, cell: SketchC
   const out: string[] = [], { top, right } = keptReach(cell, thickness, shelfThickness), cm = (v: number) => Math.round(v * 10) / 10;
   for (const it of cell.items ?? []) {
     const def = fitting(it.k);
-    if (def && !rules.okItem(it, w)) out.push(`${def.name} needs ${def.minWidth} cm of width and ${def.minDepth} cm of depth.`);
+    if (def && !rules.okItem(it, w)) out.push(`${def.name} needs ${def.fits.minWidth} cm of width and ${def.fits.minDepth} cm of depth.`);
   }
   if (top > h + .05) out.push(`What is in here needs ${cm(top)} cm of height and the space has ${cm(h)} cm: take something out or make the space taller.`);
   if (right > w + .05) out.push(`What is in here needs ${cm(right)} cm of width and the space has ${cm(w)} cm: take something out or make the space wider.`);

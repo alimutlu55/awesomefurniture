@@ -20,12 +20,12 @@ import { frontSolids } from '../../src/domain/wardrobe/front-travel';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { alone } from './rule-fixtures';
 
-type FittingShape = { key: string; kitchen?: { units: readonly string[] }; maxWidth?: number; minWidth?: number; ownFront?: boolean };
+type FittingShape = { key: string; kitchen?: { units: readonly string[] }; fits: { maxWidth?: number; minWidth?: number }; ownFront?: boolean };
 
 /** A kitchen unit of `unit` holding one fitting of `kind`, filling it. */
 function holding(kind: string, unit: KitchenUnitKey): EditorDesign {
   const def = fitting(kind) as unknown as FittingShape, base = createKitchenDesign(unit);
-  const w = Math.min(def.maxWidth ?? 60, Math.max(60, def.minWidth ?? 0));
+  const w = Math.min(def.fits.maxWidth ?? 60, Math.max(60, def.fits.minWidth ?? 0));
   return { ...base, w, item: -1, dividers: [], secs: [[{ k: kind, h: kitchenInside(base.h, unit) }]] } as unknown as EditorDesign;
 }
 

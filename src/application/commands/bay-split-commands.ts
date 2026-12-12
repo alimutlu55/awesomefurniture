@@ -36,7 +36,7 @@ export function planBaySplit(state: EditorState): BaySplitPlan {
   const stock = wardrobePanelThickness(state), widths = sectionWidths(state), bw = widths[i]!, inner = toMm(bw - stock), left = Math.floor(inner / 2) / 10, right = (inner - Math.floor(inner / 2)) / 10;
   const halves: [EditorItem[], EditorItem[]] = [[], []], layout = WardrobePlanner.layoutSection(items, bw);
   for (let j = 0; j < items.length; j++) {
-    const it = items[j]!, pos = layout[j]!, min = fitting(it.k)?.minWidth ?? 0, pinned = { ...structuredClone(it), y: pos.y0 };
+    const it = items[j]!, pos = layout[j]!, min = fitting(it.k)?.fits.minWidth ?? 0, pinned = { ...structuredClone(it), y: pos.y0 };
     delete pinned.id;
     if (pos.w >= bw - WHOLE) {
       if (min > Math.min(left, right) + .01) return { ok: false, reason: nameOf(it) + ' needs ' + min + ' cm; each half would be ' + Math.min(left, right) + ' cm' };

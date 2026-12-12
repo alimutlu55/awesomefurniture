@@ -40,7 +40,7 @@ test('kitchen fittings · each names units that exist and fits inside at least o
     assert.ok(fitsProduct(f.key, 'kitchen'));
     assert.ok(f.kitchen!.units.length, `${f.key}: names its units`);
     for (const unit of f.kitchen!.units) assert.ok(KITCHEN_UNIT_KEYS.includes(unit), `${f.key}: unknown unit ${unit}`);
-    const room = f.kitchen!.units.map(u => kitchenUnit(u)).some(u => f.min <= kitchenInside(u.sizes.h[1], u.key as KitchenUnitKey) && f.minWidth <= u.sizes.w[1] && f.minDepth <= u.sizes.d[1]);
+    const room = f.kitchen!.units.map(u => kitchenUnit(u)).some(u => f.min <= kitchenInside(u.sizes.h[1], u.key as KitchenUnitKey) && f.fits.minWidth <= u.sizes.w[1] && f.fits.minDepth <= u.sizes.d[1]);
     assert.ok(room, `${f.key}: fits inside one of its units`);
     assert.ok(KITCHEN_MENU_KINDS.includes(f.key as never), `${f.key}: offered in the kitchen Add item menu`);
     assert.equal(MENU_KINDS.includes(f.key as never), !!f.kitchen!.inWardrobes, `${f.key}: offered in a wardrobe only when it says inWardrobes`);
@@ -74,7 +74,7 @@ test('kitchen presets · contents fit their unit, within each fitting limit, and
       const def = defs.find(f => f.key === it.k)!;
       assert.ok(def.min <= it.h && it.h <= def.max, `${p.key}/${it.k}: height ${it.h} within ${def.min}-${def.max}`);
       assert.ok(module.allows(it.k, design), `${p.key}/${it.k}: allowed in a ${p.unit} unit`);
-      assert.ok(design.w >= def.minWidth && design.d >= def.minDepth, `${p.key}/${it.k}: fits the default size`);
+      assert.ok(design.w >= def.fits.minWidth && design.d >= def.fits.minDepth, `${p.key}/${it.k}: fits the default size`);
       // What it keeps is a purpose its fitting offers: the preset's own (`keeps`) where the fitting offers it, else the fitting's.
       const purposes: readonly string[] = def.purposes, keeps: string | undefined = 'keeps' in p ? p.keeps : undefined;
       assert.ok(purposes.includes(it.purpose!), `${p.key}/${it.k}: keeps ${it.purpose}, which the fitting offers`);

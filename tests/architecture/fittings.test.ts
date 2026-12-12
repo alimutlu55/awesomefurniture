@@ -33,7 +33,7 @@ test('fittings · keys, codes and sizes are valid', () => {
     assert.match(f.key, /^[a-z]+$/, `${f.key}: one lowercase word, it is saved in projects`);
     assert.match(f.code, /^[A-Z0-9]$/, `${f.key}: code is one capital letter or digit`);
     assert.ok(f.min <= f.height && f.height <= f.max, `${f.key}: default height is between min and max`);
-    assert.ok(f.price >= 0 && f.minWidth >= 0 && f.minDepth >= 0, `${f.key}: price and sizes are not negative`);
+    assert.ok(f.price >= 0 && f.fits.minWidth >= 0 && f.fits.minDepth >= 0, `${f.key}: price and sizes are not negative`);
   }
 });
 
@@ -67,9 +67,9 @@ test('fittings · purposes they offer exist, and every purpose is offered somewh
 test('fittings · the catalogue and the planner limits come from the registry', () => {
   for (const f of defs) {
     const m = (MODS as Record<string, { n: string; h: number; mn: number; mx: number; w: number; d: number; p: number; k: string; purpose: string }>)[f.key]!;
-    assert.deepEqual([m.n, m.h, m.mn, m.mx, m.w, m.d, m.p, m.k, m.purpose], [f.name, f.height, f.min, f.max, f.minWidth, f.minDepth, f.price, f.code, f.purpose], `${f.key}: catalogue entry`);
+    assert.deepEqual([m.n, m.h, m.mn, m.mx, m.w, m.d, m.p, m.k, m.purpose], [f.name, f.height, f.min, f.max, f.fits.minWidth, f.fits.minDepth, f.price, f.code, f.purpose], `${f.key}: catalogue entry`);
     const l = plannerLimits()[f.key]!, p = f.planner ?? {};
-    assert.deepEqual(l, [p.min ?? f.min, p.max ?? f.max, p.minWidth ?? f.minWidth, p.minDepth ?? f.minDepth, p.height ?? f.height, f.price], `${f.key}: planner limits`);
+    assert.deepEqual(l, [p.min ?? f.min, p.max ?? f.max, p.minWidth ?? f.fits.minWidth, p.minDepth ?? f.fits.minDepth, p.height ?? f.height, f.price], `${f.key}: planner limits`);
     assert.ok(itemName({ k: f.key }).length > 0, `${f.key}: has a name`);
   }
 });

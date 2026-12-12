@@ -25,12 +25,12 @@ const DECOR = 'kronospan-5981-bs';
 const platform = catalogPort(platformCatalog());
 
 /** What `holding` reads of a fitting entry (not every entry declares each of these). */
-type FittingShape = { kitchen?: { units: readonly string[] }; maxWidth?: number; minWidth?: number; height: number };
+type FittingShape = { kitchen?: { units: readonly string[] }; fits: { maxWidth?: number; minWidth?: number }; height: number };
 
 /** One piece holding one fitting of `kind`, filling it: a kitchen unit it names, else a wardrobe bay. */
 function holding(kind: string, decor?: string): EditorDesign {
   const def = FITTINGS.find(f => f.key === kind) as unknown as FittingShape, unit = def.kitchen?.units[0] as KitchenUnitKey | undefined;
-  const w = Math.min(def.maxWidth ?? 60, Math.max(60, def.minWidth ?? 0));
+  const w = Math.min(def.fits.maxWidth ?? 60, Math.max(60, def.fits.minWidth ?? 0));
   const base = unit ? { ...createKitchenDesign(unit), w } : { ...createEditorState(platform), n: 1, w: 100, h: 230, d: 60, doors: 'none' as const, wt: [1] };
   const h = unit ? kitchenInside(base.h, unit) : def.height;
   return { ...base, item: -1, dividers: [], secs: [[{ k: kind, h, ...(decor ? { decor } : {}) }]] } as unknown as EditorDesign;

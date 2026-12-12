@@ -245,7 +245,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       if (unblockedW >= 30) {
         const id = scene.nextWardrobeId, state = copyOf(original);
         state.w = unblockedW;
-        for (const it of state.secs[0]!) if ((fitting(it.k)?.minWidth ?? 0) > unblockedW - 2 * wardrobePanelThickness(state)) it.k = 'cupboard';
+        for (const it of state.secs[0]!) if ((fitting(it.k)?.fits.minWidth ?? 0) > unblockedW - 2 * wardrobePanelThickness(state)) it.k = 'cupboard';
         const narrowed = at({ ...structuredClone(original), id, name: named(state, id), state }, besidePanel(end, { ...original, state: { ...original.state, w: unblockedW } }, side, y));
         if (!fits(narrowed)) return null;
         if (recordHistory) checkpoint();

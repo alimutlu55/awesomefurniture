@@ -109,7 +109,7 @@ export function addFitting(design: EditorDesign, cell: SketchCell, size: { reado
   if (!def) return { message: 'That fitting is not in the catalogue.' };
   const short = rules.fitShortfall(kind, size.w, size.h);
   if (short?.what === 'limits') return { message: `${def.name} needs ${short.need} cm of height, more than this piece's highest, ${short.have} cm.` };
-  if (!rules.itemFeasible(kind, size.w)) return { message: `${def.name} needs ${def.minWidth} cm of width and ${def.minDepth} cm of depth.` };
+  if (!rules.itemFeasible(kind, size.w)) return { message: `${def.name} needs ${def.fits.minWidth} cm of width and ${def.fits.minDepth} cm of depth.` };
   const items = fittingsIn(design, cell, size, offersFitting), top = Math.max(keptReach({ ...cell, items }, wardrobePanelThickness(design), wardrobeShelfThickness(design)).top, 0);
   const free = mm(size.h - top), least = rules.effectiveMin(kind);
   if (free < least - 1e-6) {

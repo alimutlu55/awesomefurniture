@@ -132,7 +132,7 @@ const mmText = (cm: number) => Math.round(cm * 10) + ' mm';
 
 /** Whether a design with these bay widths still holds every fitting of each bay (each at least its narrowest). */
 function widthsHold(design: EditorDesign, widths: readonly number[]): boolean {
-  return widths.every((w, i) => w >= 25 - 1e-6 && (design.secs[i] ?? []).every(it => w >= (fitting(it.k)?.minWidth ?? 25) - 1e-6));
+  return widths.every((w, i) => w >= 25 - 1e-6 && (design.secs[i] ?? []).every(it => w >= (fitting(it.k)?.fits.minWidth ?? 25) - 1e-6));
 }
 /** The design with these bay widths. */
 const withWidths = (design: EditorDesign, widths: readonly number[]): EditorDesign => ({ ...design, wt: [...widths, ...design.wt.slice(widths.length)] });

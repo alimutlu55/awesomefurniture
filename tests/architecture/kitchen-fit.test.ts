@@ -23,7 +23,7 @@ const platformPort = catalogPort(platformCatalog());
  * whole unit, and appliances and pull-outs go only in the cabinet widths they are made for.
  */
 const kitchenDefs = (FITTINGS as readonly FittingDef[]).filter(f => f.kitchen);
-const madeWidth = (def: FittingDef) => Math.min(def.maxWidth ?? 56.4, Math.max(def.minWidth, 56.4));
+const madeWidth = (def: FittingDef) => Math.min(def.fits.maxWidth ?? 56.4, Math.max(def.fits.minWidth, 56.4));
 
 function unitScene(unitKey: KitchenUnitKey, w: number, h?: number) {
   // The plain unit with its Shelves taken out: empty, ready for Add item (Shelves giving way is its own test below).
@@ -97,7 +97,7 @@ test('kitchen fit · appliances and mechanisms go only in the cabinet widths the
     const design = createKitchenDesign(p.unit, p.key), bay = design.w - 2 * PANEL;
     for (const it of design.secs[0]!) {
       const def = kitchenDefs.find(f => f.key === it.k)!;
-      assert.ok(bay <= (def.maxWidth ?? Infinity) + .01, `${p.key}: ${it.k} is made for its ${design.w} cm preset`);
+      assert.ok(bay <= (def.fits.maxWidth ?? Infinity) + .01, `${p.key}: ${it.k} is made for its ${design.w} cm preset`);
     }
   }
 });

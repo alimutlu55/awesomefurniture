@@ -29,10 +29,10 @@ export function kitchenSuggestions(design: Pick<EditorState, 'sel' | 'n' | 'd' |
     const def = fitting(k)!, mn = rules.effectiveMin(k), given = stacked ? roomGiven(design.secs[design.sel] ?? [], k, unit.key as KitchenUnitKey) : 0, H = free + given;
     // A dishwasher or corner pull-out in a base unit is its whole front; an oven or cargo is made in set widths.
     const whole = wholeFrontProblem(k, unit.key as KitchenUnitKey, H, inside);
-    const fit = rules.itemFeasible(k, w) && mn <= H + .01 && !whole && (given > 0 || !!rules.spaceSpan(design.sel, sp, mn, def.minWidth));
+    const fit = rules.itemFeasible(k, w) && mn <= H + .01 && !whole && (given > 0 || !!rules.spaceSpan(design.sel, sp, mn, def.fits.minWidth));
     const needs = (cm: number, what: string) => 'Needs ' + measureNumber(cm) + unitSuffix() + ' ' + what;
-    const tooWide = !withinMadeWidth(k, w) ? 'Made up to ' + measureNumber(def.maxWidth!) + unitSuffix() + ' wide' : '';
-    const hint = fit ? '' : w < def.minWidth - .01 ? needs(def.minWidth, 'width') : tooWide || (design.d < def.minDepth ? needs(def.minDepth, 'depth')
+    const tooWide = !withinMadeWidth(k, w) ? 'Made up to ' + measureNumber(def.fits.maxWidth!) + unitSuffix() + ' wide' : '';
+    const hint = fit ? '' : w < def.fits.minWidth - .01 ? needs(def.fits.minWidth, 'width') : tooWide || (design.d < def.fits.minDepth ? needs(def.fits.minDepth, 'depth')
       : whole || needs(mn, 'height'));
     const s = def.kitchen!.score - (hasTrait(k, 'worktop') && has(k) ? 40 : 0);
     return { k: k as string, o, fit, s, why: def.kitchen!.why, hint, warn: false };

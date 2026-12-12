@@ -45,7 +45,7 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
      const url = performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name;
      const THREE = f.THREE = await import(url), original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
      THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); f.camera = this; };
-     const def = FITTINGS.find(d => d.key === kind), unit = def.kitchen?.units[0], w = Math.min(def.maxWidth ?? 60, Math.max(60, def.minWidth ?? 0));
+     const def = FITTINGS.find(d => d.key === kind), unit = def.kitchen?.units[0], w = Math.min(def.fits.maxWidth ?? 60, Math.max(60, def.fits.minWidth ?? 0));
      const platform = catalogPort(platformCatalog());
      const state = unit ? { ...createEditorState(platform), ...createKitchenDesign(unit), w } : { ...createEditorState(platform), n: 1, w: 100, h: 230, d: 60, wt: [1] };
      Object.assign(state, { doors: 'none', item: -1, dividers: [], secs: [[{ k: kind, h: unit ? kitchenInside(state.h, unit) : def.height }]] });

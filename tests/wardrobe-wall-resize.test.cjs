@@ -81,7 +81,7 @@ for (const preset of KITCHEN_PRESETS) test(`${preset.key}: ranges use the furnit
         z: 30, angle: 0, state: { ...createEditorState(platformPort), w: 100 } })));
     const before = f.model.snapshot(), limits = createCabinetSizeRange(() => f.model.scene, platformPort)();
     // An appliance housing grows no wider than the appliance it is made for (kitchen-fit-commands.ts).
-    const made = Math.min(...f.cabinet().state.secs[0].map(it => fitting(it.k).maxWidth ?? Infinity));
+    const made = Math.min(...f.cabinet().state.secs[0].map(it => fitting(it.k).fits.maxWidth ?? Infinity));
     close(limits.w[1], Math.min(initial + .8, Math.floor((made + 2 * PANEL) * 10) / 10), 'the range consumes both gaps exactly, up to the appliance');
     assert.equal(f.model.snapshot(), before);
     assert.equal(f.commands.setCabinetSize('w', limits.w[1], false), true); f.fits();

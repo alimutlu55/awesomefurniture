@@ -62,7 +62,7 @@ export function roomGiven(items: readonly { readonly k: string; readonly h: numb
 }
 
 /** Whether a bay `width` cm wide is within the widths a fitting is made for. */
-export const withinMadeWidth = (kind: string, width: number) => width <= (fitting(kind)?.maxWidth ?? Infinity) + .01;
+export const withinMadeWidth = (kind: string, width: number) => width <= (fitting(kind)?.fits.maxWidth ?? Infinity) + .01;
 
 /** The widest a kitchen unit can be while every fitting across a whole bay stays within the width it is made in (an
  * oven housing stays an oven housing), given its bays' inside `widths` now. Infinity when nothing limits it. */
@@ -70,7 +70,7 @@ export function widestKitchenWidth(design: Pick<EditorDesign, 'n' | 'secs'> & Pa
   const ws = widths.slice(0, design.n), inner = ws.reduce((s, w) => s + w, 0);
   let most = Infinity;
   ws.forEach((w, i) => {
-    const limit = Math.min(...(design.secs[i] ?? []).filter(it => !it.w || it.w >= w - .01).map(it => fitting(it.k)?.maxWidth ?? Infinity));
+    const limit = Math.min(...(design.secs[i] ?? []).filter(it => !it.w || it.w >= w - .01).map(it => fitting(it.k)?.fits.maxWidth ?? Infinity));
     if (Number.isFinite(limit) && w > 0) most = Math.min(most, limit * inner / w);
   });
   return Number.isFinite(most) ? Math.floor((most + (design.n + 1) * wardrobePanelThickness(design)) * 10) / 10 : Infinity;

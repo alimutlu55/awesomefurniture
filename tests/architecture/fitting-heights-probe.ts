@@ -31,7 +31,7 @@ export function pieceFor(kind: HeightSetKind, heights?: Heights): EditorState {
     const units = def.kitchen.units as readonly KitchenUnitKey[];
     const unit = units.includes('tall') ? 'tall' : units[0]!;
     const base = createKitchenDesign(unit);
-    const w = Math.max(Math.min(base.w, def.maxWidth ?? Infinity), def.minWidth + 4);
+    const w = Math.max(Math.min(base.w, def.fits.maxWidth ?? Infinity), def.fits.minWidth + 4);
     design = { ...base, w, secs: base.secs.map(() => []) };
   } else {
     const base = createInitialDesign();
