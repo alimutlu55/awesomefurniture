@@ -73,7 +73,7 @@ function hangFronts(s: Sketch, design: EditorDesign, doors: EditorDesign['doors'
   design.fronts = savedFronts({ ...design.fronts, leaves }, design);
   return cabinetDoorLeaves(design, widths).flatMap(l => {
     const cell = owner.get(leafKey(l.bay, l.row));
-    return cell ? [{ path: cell.path, x0: l.x0, x1: l.x1, y0: l.y0, y1: Number.isFinite(l.y1) ? l.y1 : s.h }] : [];
+    return cell ? [{ path: cell.path, x0: l.x0, x1: l.x1, y0: l.y0, y1: Number.isFinite(l.y1) ? l.y1 : s.h, bay: l.bay, row: l.row }] : [];
   });
 }
 

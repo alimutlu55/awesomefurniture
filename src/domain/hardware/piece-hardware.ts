@@ -74,9 +74,9 @@ export function pieceHardware(design: EditorDesign, layout?: PiecefrontsResult):
   const materials = resolveMaterials(design);
   const handled = made.some(front => front.opens !== 'fixed' && front.opens !== 'slide'
     && !frontGrips(design, pieceFront(design, front)));
-  // A drawer's own front on an open piece, unless its style is its own grip: decided on the front as Make cuts it.
-  const openDrawer = !unit && design.doors === 'none' && items.some(item => fitting(item.k)?.innerFront)
-    && drawerFronts(design).some(b => !frontGrips(design, b));
+  // A drawer's own front on show (no door covers it), unless its style is its own grip: decided on the front as Make cuts it.
+  const openDrawer = !unit && items.some(item => fitting(item.k)?.innerFront)
+    && drawerFronts(design).some(b => !b.behindDoor && !frontGrips(design, b));
   if (!resolveHandle(materials).none && (handled || openDrawer)) entries.add(HANDLE_ENTRY);
   const slides = made.flatMap(front => front.sliding ? [front.sliding] : []);
   if (slides.length) {

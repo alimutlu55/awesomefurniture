@@ -2,6 +2,7 @@ import type { DoorModePorts } from './door-mode.ports';
 import type { EditorState } from '../../application/projects/editor-scene';
 import { cabinetDoorAreas, cabinetDoors, type DoorArea } from '../../domain/wardrobe/door-layout';
 import { doorLayouts, type DoorLayoutOption } from '../../domain/wardrobe/door-plans';
+import { openDoorSpaces } from '../../domain/wardrobe/door-shaping';
 import { leafKey } from '../../domain/wardrobe/front-styles';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { slides } from '../../domain/wardrobe/sliding-doors';
@@ -65,14 +66,16 @@ export function createDoorMode(ports: DoorModePorts) {
             card.innerHTML = thumbnail(piece, spaces, option) + `<span>${option.name}</span>`;
             return card;
         }));
-        if (active()) view.dataset.doorSpaces = String(cabinetDoors(piece, widths).filter(d => piece.doors === 'none' || d.of === 0).length);
+        if (active()) view.dataset.doorSpaces = String(openDoorSpaces(piece, widths).length);
     }
     /** Keeps the cards on show true to the piece after any change (an undo too), and ends drawing when the piece is let go. */
     function watch() {
         const piece = ports.piece();
         if (active() && (!selectionState.placingDoors || !selectionState.focusOn || !piece)) stop();
         if (active() || shelf.offsetParent) {
-            const now = [piece, piece?.fronts, piece?.doors, piece?.dividers, piece?.w, piece?.h, piece?.n, active()];
+            // What a door closes decides the layouts too (door-contents.ts): the fittings, by kind, height and place.
+            const held = piece?.secs.map(bay => bay.map(it => [it.k, it.h, it.y ?? '', it.x ?? '', it.w ?? ''].join(':')).join()).join('|');
+            const now = [piece, piece?.fronts, piece?.doors, piece?.dividers, piece?.w, piece?.h, piece?.n, held, active()];
             if (now.some((v, i) => v !== seen[i])) { seen = now; render(); }
         }
         frame = win?.requestAnimationFrame(watch) ?? 0;

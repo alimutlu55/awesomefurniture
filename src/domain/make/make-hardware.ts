@@ -1,6 +1,6 @@
 import { FIXED_PANEL_SCREW_SIZE } from '../hardware/fixed-panel-screw';
 import type { Board } from '../drawings/cabinet-boards';
-import { innerFrontBehindDoor, isFrontBoard, piecefronts, type Front } from '../drawings/fronts';
+import { isFrontBoard, piecefronts, type Front } from '../drawings/fronts';
 import { cornerFaceWidths } from '../drawings/corner-widths';
 import type { PlacedPiece } from '../drawings/room-pieces';
 import { isKitchen } from '../furniture/furniture';
@@ -131,8 +131,8 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
         fittings.push({ kind: 'plate', at: [face, y, z], axis: 0, boards: [post.i], size: crank < -0.5 && kind.key === 'zero' ? '9 mm' : '0 mm' });
       }
     }
-    // A drawer's own front behind closed doors has a finger grip, not a handle (D4).
-    const grip = !f && !!b.kind && innerFrontBehindDoor(design, { k: b.kind });
+    // A drawer's own front behind a door that covers it has a finger grip, not a handle (D4).
+    const grip = !f && !!b.behindDoor;
     // A front made in a style that is its own grip (a handle rail; made-fronts.ts): no handle drilled.
     const rail = (!!f || b.name === 'Drawer front') && !grip && frontGrips(design, { ...b, style: f?.style });
     const leafH = f?.handle ? resolveLeafHandle(resolveMaterials(design), f.handle) : handle;

@@ -263,7 +263,7 @@ test('a top and base longer than a sheet stop either side of a partition that ru
 test('drawers behind hinged doors buy no handles: handles go on the doors only, and the hardware list agrees', async () => {
   const { hardwareList } = await import('../../src/domain/drawings/hardware-list');
   const { placePieces } = await import('../../src/domain/drawings/room-pieces');
-  const { innerFrontBehindDoor } = await import('../../src/domain/drawings/fronts');
+  const { drawerFronts } = await import('../../src/domain/drawings/drawer-fronts');
   const handles = (design: EditorDesign) => piece(design).buy.filter(l => l.kind === 'handle').reduce((s, l) => s + l.qty, 0);
   const listed = (design: EditorDesign) => hardwareList(placePieces({ pieces: [{ id: 7, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] }))
     .flatMap(t => t.rows).filter(r => r[0] === 'Handle').reduce((s, r) => s + Number(r[2]), 0);
@@ -272,9 +272,9 @@ test('drawers behind hinged doors buy no handles: handles go on the doors only, 
   assert.equal(handles(wardrobe), doors, 'one handle per door, none on the drawers');
   assert.equal(listed(wardrobe), doors, 'the hardware list buys the same');
   assert.ok(drawers.every(b => b.note === 'finger grip'), 'each drawer front behind the doors is drawn with a finger grip');
-  assert.equal(innerFrontBehindDoor(wardrobe, { k: 'drawer' }), true);
+  assert.ok(drawerFronts(wardrobe).every(b => b.behindDoor), 'each stands behind a door that covers it');
   const open: EditorDesign = { ...wardrobe, doors: 'none' };
-  assert.equal(innerFrontBehindDoor(open, { k: 'drawer' }), false);
+  assert.ok(drawerFronts(open).every(b => !b.behindDoor));
   assert.equal(handles(open), 2, 'without doors the drawers keep their handles');
   assert.equal(listed(open), 2);
   assert.ok(cabinetBoards(open).filter(b => b.name === 'Drawer front').every(b => b.note === undefined));
