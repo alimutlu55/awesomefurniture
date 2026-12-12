@@ -43,7 +43,6 @@ svg.kitchen-art{filter:none}
 #left[data-context-section="drawer-material"] [data-wardrobe-controls="leaf-panel"]{display:block}
 #app #left:is([data-context-section="fronts"],[data-context-section="handles"]) [data-wardrobe-controls] > h2{display:block!important;margin:4px 0 10px;font-size:13px;font-weight:600}
 /* The door choice (none, hinged, glass) sits in Doors & handles, for pieces whose doors are whole fronts. */
-#left:not([data-whole-doors]) .hp-doors > :is(.door-grid:not(.door-styles),[data-doors-title]){display:none}
 .hp-doors > .door-grid:not(.door-styles){margin:0 0 14px}
 /* The existing outline controls and dimensions share Size. Other furniture keeps its size fields. */
 .cabinet-shape-controls{display:none}

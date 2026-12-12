@@ -4,7 +4,6 @@ import { doorSpaces, cabinetDoors, type DoorArea } from '../../domain/wardrobe/d
 import { doorLayouts, type DoorLayoutOption } from '../../domain/wardrobe/door-plans';
 import { openDoorSpaces, ownedFrontProblem } from '../../domain/wardrobe/door-shaping';
 import { leafKey } from '../../domain/wardrobe/front-styles';
-import { furnitureModule } from '../../domain/furniture/furniture';
 import { slides } from '../../domain/wardrobe/sliding-doors';
 
 const UNDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>';
@@ -56,7 +55,7 @@ export function createDoorMode(ports: DoorModePorts) {
     function render() {
         const piece = ports.piece();
         // Sliding doors run across the whole front: no door is laid out or drawn space by space.
-        shelf.hidden = !piece || !furnitureModule(piece).wholeDoors || slides(piece);
+        shelf.hidden = !piece || slides(piece);
         if (!piece || shelf.hidden) return;
         const widths = ports.widths(), spaces = doorSpaces(piece, widths), options = doorLayouts(piece, widths);
         for (const box of [cards, shelfCards]) box.replaceChildren(...options.map(option => {
@@ -82,7 +81,7 @@ export function createDoorMode(ports: DoorModePorts) {
     }
     function start(): boolean {
         const piece = ports.piece();
-        if (!piece || !furnitureModule(piece).wholeDoors || slides(piece)) return false;
+        if (!piece || slides(piece)) return false;
         ports.closeFronts();
         Object.assign(selectionState, { placingDoors: true, doorDraft: null, leaf: null });
         bar.hidden = false; view.classList.add('placing-doors');

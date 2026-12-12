@@ -17,7 +17,7 @@ export const kitchenPresetCategory = (preset: { readonly key: string; readonly c
  * inside (shelves, a sink) stays when its door comes off. Fittings that show their own front (drawers, appliances,
  * pull-outs, the flap, open shelves: fittings.ts ownsFront) keep it; no door hangs over them. */
 export const KITCHEN_MODULE: FurnitureModule = {
-  key: 'kitchen', category: 'kitchen', label: 'Cabinets', noun: 'cabinet', mark: 'K', addLabel: 'Add cabinet', autoDesign: false, wholeDoors: true, doorFit: { ends: .5, onEdge: true },
+  key: 'kitchen', category: 'kitchen', label: 'Cabinets', noun: 'cabinet', mark: 'K', addLabel: 'Add cabinet', autoDesign: false, doorFit: { ends: .5, onEdge: true },
   fittingFronts: 'overlay', shaped: false, sketch: false, sharedPlinth: true,
   sizes: design => {
     // A cover unit fills the gap a corner leaves: it keeps its 5 cm and takes the unit's (saved) widest width.

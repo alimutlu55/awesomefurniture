@@ -4,7 +4,6 @@ import type { EditorState } from '../../application/projects/editor-scene';
 import { doorFit, type DoorArea } from '../../domain/wardrobe/door-layout';
 import { doorOver, spaceArea } from '../../domain/wardrobe/door-plans';
 import { openDoorSpaces } from '../../domain/wardrobe/door-shaping';
-import { furnitureModule } from '../../domain/furniture/furniture';
 
 /** A drag across spaces while placing doors: from one space to another (bay.row). */
 export interface DoorDraft { readonly from: string; readonly to: string }
@@ -37,7 +36,6 @@ function outline(group: Object3D, area: DoorArea, z: number, w: number, material
  * (door-mode.ts), not from these.
  */
 export function renderDoorSpaces(design: EditorState, widths: readonly number[], group: Object3D, draft?: DoorDraft | null): void {
-    if (!furnitureModule(design).wholeDoors) return;
     const z = design.d / 2 + Math.max(doorFit(design).standoff, 0) + 1.6, top = (y: number) => Number.isFinite(y) ? y : design.h;
     const dash = flat('#2a2520', .6), owned = ((group.userData.ownedMaterials ??= []) as Material[]);
     owned.push(dash);

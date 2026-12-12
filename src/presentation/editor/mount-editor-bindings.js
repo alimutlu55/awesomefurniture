@@ -257,7 +257,6 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
         delete $('#left').dataset.roomResize;
         $('#left').dataset.contextSection = key;
         $('#left').toggleAttribute('data-shaped', module.shaped);
-        $('#left').toggleAttribute('data-whole-doors', module.wholeDoors);
         leftTitle.textContent = sectionTitles[key] || ($('#left').dataset.studioResize ? 'Wall Size' : 'Settings');
         elements.app.classList.add('props-open');
         elements.app.classList.remove('props-hidden', 'inspecting', 'adding');
