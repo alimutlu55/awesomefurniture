@@ -27,9 +27,11 @@ export function createSceneSelection({ dom, picking, renderState, inspector, sel
         selectionState.room = null;
         selectionState.leaf = null;
         selectionState.board = null;
-        // Clicking a door leaf (shut or swung open) selects that leaf; clicking into an open bay reaches its fittings.
+        // Clicking a front hung on the carcass (shut or swung open) chooses it, on every kind of furniture: a door leaf, a
+        // fridge's door, a flap (door-renderer.ts hangs each as a leaf). Clicking into an open bay reaches its fittings; a
+        // front a fitting carries (a drawer's, a dishwasher's, an oven's) chooses its fitting.
         const state = !studioMode && selectionState.focusOn ? model.activeCabinet().state : null;
-        const door = state && state.doors !== 'none' ? picking.leafAt(e) : undefined;
+        const door = state ? picking.leafAt(e) : undefined;
         if (door && door.wardrobe === model.scene.activeWardrobe) {
             camera.camRelease();
             emptyTap = null;

@@ -1,9 +1,12 @@
 import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
+import { frontMotionKind, hungFrontAt } from '../../domain/drawings/fronts';
+import { frontCapabilities, frontLeafCount } from '../../domain/furniture/part-capabilities';
+import { setFittingHinge } from '../../domain/kitchen/fitting-fronts';
 import { addDoor, joinDoors, removeDoor, separateDoor, type DoorShapeResult } from '../../domain/wardrobe/door-shaping';
 import type { DoorSide } from '../../domain/wardrobe/door-groups';
 import { doorOver, layDoors, type DoorLayoutId } from '../../domain/wardrobe/door-plans';
 import { frontRevealChoices } from '../../domain/construction/front-reveal-choices';
-import { frontStyle, leafKey, MAX_LEAVES, withFrontOverlay, withFrontSettings, withFrontStyle,
+import { frontStyle, leafKey, parseLeafKey, MAX_LEAVES, withFrontOverlay, withFrontSettings, withFrontStyle,
     type FrontOverlay, type FrontStyle, type LeafHandleOverride, type LeafSettings } from '../../domain/wardrobe/front-styles';
 import type { EditorState } from '../projects/editor-scene';
 import { offeredItem, type ItemOffer } from '../../domain/catalog/offered-item';
@@ -34,7 +37,14 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
         if (offer.ok === false) report?.(offer.message);
         return offer.ok;
     };
-    const leafOf = (key: string) => getDesign().doors === 'none' ? undefined : cabinetDoorLeaves(getDesign(), widths()).find(l => leafKey(l.bay, l.row, l.leaf) === key);
+    /** The leaf under `key`: a unit door's, or a front a fitting hangs on the carcass (a fridge's door, a flap, a blind
+     * corner's door), which keeps its settings under its opening's key as a door does (kitchen/fitting-fronts.ts). */
+    const leafOf = (key: string): { readonly of: number; readonly hinge: 'left' | 'right'; readonly bay: number; readonly row: number; readonly item?: readonly [number, number] } | undefined => {
+        const design = getDesign(), door = design.doors === 'none' ? undefined : cabinetDoorLeaves(design, widths()).find(l => leafKey(l.bay, l.row, l.leaf) === key);
+        if (door) return door;
+        const front = hungFrontAt(design, key), at = parseLeafKey(key);
+        return front?.item && at && frontMotionKind(front) ? { of: frontLeafCount(front, key), hinge: front.hinge ?? 'left', bay: at.bay, row: at.row, item: front.item } : undefined;
+    };
     const write = (edit: (leaves: Record<string, LeafSettings>) => void) => run(() => {
         const design = getDesign(), leaves = { ...design.fronts?.leaves };
         edit(leaves);
@@ -44,8 +54,10 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
      * A leaf in a 2-door pair only has an upright on its outer edge, so it cannot flip into mid-air. */
     function flipLeafHinge(key: string) {
         const leaf = leafOf(key);
-        if (!leaf || leaf.of > 1) return false;
-        write(leaves => { leaves[key] = { ...leaves[key], hinge: leaf.hinge === 'left' ? 'right' : 'left' }; });
+        if (!leaf || leaf.of > 1 || (leaf.item && !hingedFront(key))) return false;
+        // A fitting's doors hang on one side together (a fridge's over its freezer's): set on each of its openings.
+        if (leaf.item) run(() => setFittingHinge(getDesign(), leaf.item![0], leaf.item![1], leaf.hinge === 'left' ? 'right' : 'left'));
+        else write(leaves => { leaves[key] = { ...leaves[key], hinge: leaf.hinge === 'left' ? 'right' : 'left' }; });
         return true;
     }
     /** A door shaped (door-shaping.ts) as one undo step: the key of the leaf to keep chosen, or null with the reason
@@ -55,8 +67,14 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
         run(() => { const design = getDesign(); design.fronts = made.fronts; design.doors = made.doors; design.open = false; });
         return made.key;
     };
-    const shaped = (key: string, make: (design: EditorState, ws: readonly number[], key: string) => DoorShapeResult) =>
-        shape(make(getDesign(), widths(), key));
+    const shaped = (key: string, make: (design: EditorState, ws: readonly number[], key: string) => DoorShapeResult) => {
+        // A fitting's door is shaped with its fitting, not here (part-capabilities.ts says why).
+        const carried = leafOf(key)?.item ? frontCapabilities(getDesign(), key).takeOff : undefined;
+        if (carried && carried !== true) { report?.(carried.blocked); return null; }
+        return shape(make(getDesign(), widths(), key));
+    };
+    /** Whether the front under `key` hangs on hinges (its type's hinge side: a lift-up flap has none). */
+    const hingedFront = (key: string) => frontCapabilities(getDesign(), key).hingeSide === true;
     /** The chosen door and the one on its `side` (up, down, left, right) as one door over both. */
     const joinDoor = (key: string, side: DoorSide) => shaped(key, (d, ws, k) => joinDoors(d, ws, k, side));
     /** The chosen door, where it covers several spaces, back as one door on each. */
@@ -74,6 +92,9 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
      * that are gone go with them. False when nothing changes or the count is not allowed. */
     function setOpeningLeaves(key: string, count: number) {
         const leaf = leafOf(key);
+        // A fitting's door comes and goes with its fitting: its leaves and taking it off are its fitting's (part-capabilities.ts).
+        const carried = leaf?.item ? frontCapabilities(getDesign(), key).leaves : undefined;
+        if (carried && carried !== true) { if (count !== leaf!.of) report?.(carried.blocked); return false; }
         if (leaf && count === 0) return takeDoorOff(key) !== null;
         if (!leaf || !Number.isInteger(count) || count < 1 || count > MAX_LEAVES || count === leaf.of) return false;
         const opening = leafKey(leaf.bay, leaf.row);

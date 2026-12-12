@@ -12,6 +12,9 @@ import { createProject } from '../../src/domain/project/project';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
+import { piecefronts } from '../../src/domain/drawings/fronts';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platform = catalogPort(platformCatalog());
 
@@ -87,4 +90,60 @@ test('the cabinet\'s door style, gap and overlay: one undo step each, an overlay
   assert.deepEqual(frontsProblems(state.fronts!, undefined, platformKnownItems()), []);
   const loaded = projectToScene(deserializeProject(save(scene(state)), platformKnownItems()))!.wardrobes[0]!.state;
   assert.deepEqual(resolveFronts(loaded), resolveFronts(state), 'saved and loaded');
+});
+
+/** C3: a kitchen unit's doors are doors, chosen and edited as a wardrobe's: each door command works on one, one undo step
+ * each, and a fridge's door (a front its fitting hangs) is a leaf too, whose leaves are its fitting's. */
+const kitchen = (unit: KitchenUnitKey, preset: string): EditorState => ({ ...createEditorState(platform), ...createKitchenDesign(unit, preset) } as EditorState);
+const kitchenCommands = (state: EditorState) => {
+  const out = { steps: 0, said: [] as string[] };
+  const commands = createDesignCommands(() => state, { checkpoint: () => { out.steps++; }, report: (m: string) => { out.said.push(m); } },
+    { fittings: undefined, items: platform, limits: platform.limits });
+  return { commands, out };
+};
+const doorsOf = (state: EditorState) => cabinetDoorLeaves(state, createWardrobeGeometry(() => state).widths()).map(l => `${leafKey(l.bay, l.row, l.leaf)} ${l.hinge}`);
+
+test('a base cupboard\'s door: hinge side, 2 doors, take off and put on, each one undo step; its shelves show when it is off', () => {
+  const state = kitchen('base', 'base'), { commands, out } = kitchenCommands(state);
+  const [first] = doorsOf(state), [key, side] = first!.split(' ') as [string, string];
+  assert.ok(commands.flipLeafHinge(key));
+  assert.deepEqual(doorsOf(state), [`${key} ${side === 'left' ? 'right' : 'left'}`]);
+  assert.ok(commands.setOpeningLeaves(key, 2));
+  assert.deepEqual(doorsOf(state).map(d => d.split(' ')[0]), ['0.0.0', '0.0.1']);
+  assert.ok(commands.setOpeningLeaves('0.0.0', 0), 'Take door off');
+  assert.equal(state.doors, 'none');
+  assert.equal(piecefronts(state).fronts.filter(f => f.type === 'hinged').length, 0);
+  assert.ok(piecefronts(state).inside.some(i => i.kind === 'shelf'), 'its shelves show');
+  assert.equal(commands.putDoorOn('0.0'), '0.0.0');
+  assert.deepEqual(doorsOf(state).map(d => d.split(' ')[0]), ['0.0.0']);
+  assert.equal(out.steps, 4);
+});
+
+test('a tall kitchen unit: its doors laid out, separated, joined, and drawn over two openings as one door', () => {
+  const state = kitchen('tall', 'tall'), ws = createWardrobeGeometry(() => state).widths(), { commands, out } = kitchenCommands(state);
+  state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: ws[0]!, y: 100 }];
+  assert.deepEqual(doorsOf(state).map(d => d.split(' ')[0]), ['0.0.0', '0.1.0'], 'a fixed shelf: two openings, a door each');
+  assert.equal(commands.layOutDoors('none'), '');
+  assert.equal(doorsOf(state).length, 0);
+  assert.equal(commands.doorAcross('0.0', '0.1'), '0.0.0', 'a drag over both openings hangs one door over both');
+  assert.equal(doorsOf(state).length, 1);
+  assert.equal(commands.separateDoors('0.0.0'), '0.0.0');
+  assert.deepEqual(doorsOf(state).map(d => d.split(' ')[0]), ['0.0.0', '0.1.0']);
+  assert.equal(commands.joinDoor('0.0.0', 'up'), '0.0.0');
+  assert.equal(doorsOf(state).length, 1);
+  assert.equal(out.steps, 4);
+  assert.deepEqual(out.said, []);
+});
+
+test('a fridge housing\'s door is a leaf: Hinge side flips its doors as one, one undo step; its leaves are its fridge\'s', () => {
+  const state = kitchen('tall', 'fridge'), { commands, out } = kitchenCommands(state);
+  const hinges = () => piecefronts(state).fronts.filter(f => f.type === 'hinged').map(f => `${f.leaf} ${f.hinge}`);
+  const before = hinges(), key = piecefronts(state).fronts.find(f => f.type === 'hinged')!.leaf!;
+  assert.ok(commands.flipLeafHinge(key));
+  assert.equal(out.steps, 1);
+  assert.deepEqual(hinges(), before.map(h => h.replace(/left|right/, s => s === 'left' ? 'right' : 'left')), 'the fridge and freezer doors together');
+  assert.equal(commands.setOpeningLeaves(key, 2), false);
+  assert.equal(commands.takeDoorOff(key), null);
+  assert.deepEqual(out.said, ['It comes with its fridge', 'It comes with its fridge']);
+  assert.equal(out.steps, 1);
 });

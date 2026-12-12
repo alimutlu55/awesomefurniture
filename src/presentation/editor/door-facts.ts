@@ -40,10 +40,11 @@ export interface DoorFacts {
  */
 export function doorFacts(input: DrawingInput, wardrobe: number, key: string): DoorFacts | null {
   const pieces = placePieces(input), p = pieces.find(x => x.id === wardrobe);
-  if (!p || p.design.doors === 'none') return null;
+  if (!p) return null;
   const d = p.design, editing = { ...d, sel: 0, item: -1, divider: -1, space: null };
-  const leaf = cabinetDoorLeaves(d, createWardrobeGeometry(() => editing).widths()).find(l => leafKey(l.bay, l.row, l.leaf) === key);
-  const front = leaf && piecefronts(d, cornerFaceWidths(p, pieces)).fronts.find(f => f.opens === 'side' && Math.abs(f.x0 - leaf.x0) < .01 && Math.abs(f.y0 - leaf.y0) < .01);
+  // The door under its key in the fronts model: a unit door's leaf, or a door a fitting hangs (a fridge's).
+  const front = piecefronts(d, cornerFaceWidths(p, pieces)).fronts.find(f => f.opens === 'side' && f.leaf === key);
+  const leaf = d.doors === 'none' ? front : cabinetDoorLeaves(d, createWardrobeGeometry(() => editing).widths()).find(l => leafKey(l.bay, l.row, l.leaf) === key) ?? front;
   if (!leaf || !front) return null;
   const boards = pieceBoards(p, pieces), index = boards.findIndex(b => (b.stock === 'door' || b.stock === 'front') && isFrontBoard(front, b)), board = boards[index];
   const height = (board ? board.y1 : front.y1) - front.y0, materials = resolveMaterials(d);
