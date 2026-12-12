@@ -61,7 +61,7 @@ tap on a piece's W, H or D with Size closed opens Size with that field focused (
 |---|---|
 | `domain/kitchen/kitchen-units.ts` | Base, wall and tall units: sizes, limits, height above the floor, worktop and plinth |
 | `domain/kitchen/kitchen-design.ts` | Presets for the Cabinets panel (a plain unit is Shelves behind a door), new designs (closed: a door on every space that has something to close), copies including appliances |
-| `domain/kitchen/kitchen-door-migration.ts` | Kitchens saved before units hung doors, opened as they looked (`projectToScene`) |
+| `domain/kitchen/kitchen-migration.ts` | Kitchens saved before units hung doors, opened as they looked (`projectToScene`) |
 | `domain/kitchen/kitchen-runs.ts` | Runs, shared worktop and plinth spans, poses beside a unit or a run |
 | `domain/kitchen/kitchen-storage.ts` | What a kitchen holds, for the Storage panel |
 | `application/commands/kitchen-commands.ts` | Add a unit beside the kitchen it belongs to, duplicate, pull-to-array |

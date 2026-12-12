@@ -308,7 +308,7 @@ business's catalog `business-sliding-doors-minimal.test.ts` and `business-slidin
   straight-topped leaf (a sloped one is its fallback); a row rhythm keeps its grid to within half a millimetre on a front
   that starts at a fractional millimetre. Platform limits on style numbers are wide until sourced.
 - Kitchen units: the overlay choice is hidden (their doors sit on the carcass edge as their fronts do). A kitchen saved
-  before units hung doors opens with a door on each space that held a cupboard or a sink (`kitchen-door-migration.ts`):
+  before units hung doors opens with a door on each space that held a cupboard or a sink (`kitchen-migration.ts`):
   stacked cupboards with no board between them become one door. A fridge's door is the appliance's own front and has no
   Hinge side tool; it swings about its edge (no cup hinge's path), as far as the hinge `resolveHinge` gives it.
 - A flap's and a drop-down door's angle is the platform's lift fitting's and appliance kit's: a business's own lift

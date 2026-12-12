@@ -187,7 +187,7 @@ test('saved designs · written byte for byte as before, and reopened and written
     assert.equal(createHash('sha256').update(text).digest('hex'), was, `${name}: the saved file changed`);
     assert.equal(serializeProject(deserializeProject(text, platformKnownItems()), platformKnownItems()), text, `${name}: a reopened file is written the same`);
     // Opened in the editor and saved again: the same file, but for a kitchen saved before units hung doors that held a
-    // cupboard or a sink, which opens with its doors hung (kitchen-door-migration.ts), each named below.
+    // cupboard or a sink, which opens with its doors hung (kitchen-migration.ts), each named below.
     const project = deserializeProject(text, platformKnownItems()), again = serializeProject(sceneToProject(project, projectToScene(project)!), platformKnownItems());
     if (MIGRATED.has(name)) assert.notEqual(again, text, `${name}: opens with its doors hung`);
     else assert.equal(again, text, `${name}: opened in the editor and saved again, written the same`);

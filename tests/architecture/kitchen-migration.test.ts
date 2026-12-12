@@ -5,7 +5,7 @@ import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createProject } from '../../src/domain/project/project';
 import { projectToScene, sceneToProject, startingScene } from '../../src/application/projects/editor-mapper';
 import { cabinetDoorLeaves, cabinetDoors } from '../../src/domain/wardrobe/door-layout';
-import { isLegacyKitchenUnit, migrateKitchenDoors } from '../../src/domain/kitchen/kitchen-door-migration';
+import { isLegacyKitchenUnit, migrateKitchenDoors } from '../../src/domain/kitchen/kitchen-migration';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
