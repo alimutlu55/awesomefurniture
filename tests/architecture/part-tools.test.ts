@@ -9,7 +9,7 @@ import { furnitureKind, furnitureModule } from '../../src/domain/furniture/furni
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { fittingFrontType } from '../../src/domain/wardrobe/front-types';
 import { holdsShelves } from '../../src/domain/kitchen/cupboard-shelves';
-import { boardCapabilities, fittingCapabilities, frontCapabilities, pieceCapabilities } from '../../src/domain/furniture/part-capabilities';
+import { boardCapabilities, fittingCapabilities, frontCapabilities, frontLeafCount, pieceCapabilities } from '../../src/domain/furniture/part-capabilities';
 import { blockedReason, contextualActions, furnitureMoreFor, leafCountActionsFor } from '../../src/domain/wardrobe/contextual-actions.js';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -34,6 +34,7 @@ const furnished = (design: EditorDesign): EditorDesign => furnitureModule(design
 
 const PIECE = ['add-item', 'resize', 'make', 'drawings', 'more', 'undo', 'redo'];
 const PIECE_MORE = ['open-fronts', 'fronts', 'handles', 'duplicate', 'reset', 'remove'];
+/** A single door's: a pair's leaf has no Hinge side. */
 const DOOR = ['leaf-open', 'leaf-hinge', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts', 'undo', 'redo'];
 const DRAWER = ['open-drawer', 'resize', 'drawer-material', 'duplicate', 'remove', 'more', 'undo', 'redo'];
 const SHELF = ['resize', 'duplicate', 'remove', 'more', 'undo', 'redo'];
@@ -49,7 +50,9 @@ test('every preset of every category: a piece, a hinged door, a drawer and a she
     assert.deepEqual(keys(furnitureMoreFor(kind, false, undefined, can)!), PIECE_MORE, `${name}: More`);
     for (const f of piecefronts(design).fronts) {
       if (f.type !== 'hinged' || !f.leaf) continue;
-      assert.deepEqual(keys(contextualActions('leaf', frontCapabilities(design, f.leaf))), DOOR, `${name}: ${f.name} ${f.leaf}`);
+      // A leaf of a pair hangs one each side: it has no side to choose, on every kind.
+      const expected = frontLeafCount(f, f.leaf) > 1 ? DOOR.filter(k => k !== 'leaf-hinge') : DOOR;
+      assert.deepEqual(keys(contextualActions('leaf', frontCapabilities(design, f.leaf))), expected, `${name}: ${f.name} ${f.leaf}`);
       seen.doors.add(f.item ? 'fitting' : furnitureKind(design));
     }
     design.secs.forEach((sec, bay) => sec.forEach((it, index) => {
@@ -63,9 +66,9 @@ test('every preset of every category: a piece, a hinged door, a drawer and a she
   assert.deepEqual([...seen.shelves].sort(), ['kitchen', 'wardrobe']);
 });
 
-test('a tool present but blocked shows with its reason: a pair\'s hinge side, a fridge door\'s leaves, an oven alone\'s Open / close', () => {
+test('a tool present but blocked shows with its reason: a fridge door\'s leaves, an oven alone\'s Open / close; a pair\'s leaf has no side', () => {
   const pair = state({ ...createEditorState(platform), w: 50, doors: 'hinged', fronts: { leaves: { '0.0': { leaves: 2 } } } } as EditorDesign);
-  assert.equal(blockedReason('leaf', frontCapabilities(pair, '0.0.0'), 'leaf-hinge'), 'A pair hangs one leaf each side');
+  assert.deepEqual(keys(contextualActions('leaf', frontCapabilities(pair, '0.0.0'))), DOOR.filter(k => k !== 'leaf-hinge'), 'a pair hangs one leaf each side');
   assert.equal(blockedReason('leaf', frontCapabilities(pair, '0.0.0'), 'leaf-open'), undefined);
   const fridge = state(createKitchenDesign('tall', 'fridge')), door = piecefronts(fridge).fronts.find(f => f.label && f.leaf)!;
   const can = frontCapabilities(fridge, door.leaf!);

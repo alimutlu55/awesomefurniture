@@ -62,7 +62,8 @@ export function frontCapabilities(design: EditorDesign, key: string): FrontCapab
   const over = !item && (doorAt(design, createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths(), key)?.openings.length ?? 0) > 1;
   return {
     ...(type.motion ? { open: true } : {}),
-    ...(tools.hingeSide ? { hingeSide: pair ? blocked('A pair hangs one leaf each side') : true } : {}),
+    // A pair hangs one leaf each side: a leaf of it has no side to choose (as on every kind).
+    ...(tools.hingeSide && !pair ? { hingeSide: true } : {}),
     ...(type.cut ? { style: true, material: true } : {}),
     ...(tools.handle ? { handle: true } : {}),
     ...(tools.leaves ? { leaves: carried ?? true } : {}),
