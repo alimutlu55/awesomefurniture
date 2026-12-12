@@ -3,11 +3,43 @@
 // over it two. No layout draws a door on either; drawing doors, their spaces are not outlined, "1 per space" leaves them
 // open and a tap on one says why. Hinged, in the panel, hangs the same, and the drawers keep their handles.
 // Run with Vite on port 4173 (or MOBILE_TEST_URL); in cloud sessions with NODE_PATH=/opt/node-tools/node_modules.
+// Then a kitchen drawer unit (mounted on a fixture page, kitchen-fixture.cjs): its drawers own their fronts, so Draw doors
+// outlines no space, 1 per space hangs none, and a tap on the drawers says "Drawers alone take no door".
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const assert = require('node:assert/strict');
+const { mountKitchen } = require('./lib/kitchen-fixture.cjs');
 const space = { fill: 'empty', front: 'open' }, drawers = count => ({ fill: 'drawers', count, front: 'open' });
 const column = (a, b) => ({ axis: 'h', at: 30, a, b: { axis: 'h', at: 62, a: b, b: { axis: 'h', at: 94, a: space, b: space } } });
 const spec = { specVersion: 1, wardrobes: [{ width: 100, height: 140, depth: 40, layout: { axis: 'v', at: 48.2, a: column(drawers(1), drawers(2)), b: column(space, space) } }] };
+/** A kitchen drawer unit: no space for a door, and a tap on its drawers says why. */
+async function kitchenDrawers(browser, width, height, touch) {
+  const page = await browser.newPage({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: 'reduce' });
+  page.setDefaultTimeout(10000);
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await page.route('https://*.supabase.co/**', r => r.fulfill({ status: 400, contentType: 'application/json', body: '{}' }));
+  const { at, read } = await mountKitchen(page, process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173', { unit: 'base', preset: 'drawers' });
+  const el = id => page.locator(`#editor [data-editor-id="${id}"]`), settle = () => page.waitForTimeout(450);
+  const tap = async p => { if (touch) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y); await settle(); };
+  const before = await read();
+  assert.deepEqual([before.leaves.length, before.spaces.length], [0, 0], `${width} kitchen drawers: no door and no space for one`);
+  await tap(await at(before.w - .5, 20));
+  await el('toolbar').locator('[data-action="more"]').click(); await page.waitForTimeout(250);
+  await page.locator('#editor .contextual-popover [data-action="handles"]').click(); await page.waitForTimeout(800);
+  await page.locator('#editor .dm-panel [data-door-draw]').click(); await page.waitForTimeout(1000);
+  assert.equal(Number(await el('view').getAttribute('data-door-spaces')), 0, `${width} kitchen drawers: no space is outlined`);
+  await page.locator('#editor .door-bar [data-door-layout="space"]').click().catch(() => {}); await settle();
+  assert.equal((await read()).leaves.length, 0, `${width} kitchen drawers: 1 per space hangs none`);
+  await tap(await at(before.w / 2, 40));
+  const said = page.locator('#editor .mobile-feedback');
+  assert.ok(await said.isVisible(), `${width} kitchen drawers: the reason is shown`);
+  assert.match(await said.textContent(), /Drawers alone take no door: their own fronts close the space/, `${width} kitchen drawers: and says why`);
+  assert.equal((await read()).leaves.length, 0, `${width} kitchen drawers: still no door`);
+  if (await page.locator('#editor [data-door-done]').isVisible()) { await page.locator('#editor [data-door-done]').click(); await settle(); }
+  assert.deepEqual(errors, [], `${width} kitchen drawers: no page errors`);
+  await page.close();
+  console.log(`${width}×${height}: kitchen drawer unit: no space, 1 per space hangs none, a tap says Drawers alone take no door: ok`);
+}
+
 (async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
   try {
@@ -95,6 +127,7 @@ const spec = { specVersion: 1, wardrobes: [{ width: 100, height: 140, depth: 40,
       await shot('hinged');
       assert.deepEqual(errors, [], `${width}: no page errors`);
       console.log(`${width}×${height}: layouts, outlines, 1 per space, refused taps with their reason, a door beside the drawers, Hinged: ok`);
+      await kitchenDrawers(browser, width, height, touch);
       await page.close();
     }
   } finally {
