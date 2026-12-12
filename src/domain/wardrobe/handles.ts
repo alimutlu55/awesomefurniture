@@ -174,7 +174,10 @@ const DRAWER_TOP_DROP = (HANDLE_ENTRY.rules.clearanceMm.topDrop ?? 60) / 10;
 export function handlePlacement(front: { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number; readonly door: boolean;
   readonly hinge?: 'left' | 'right' | undefined; readonly outline?: readonly { x: number; y: number }[] | undefined;
   /** Along its bottom edge (a lift-up flap, lifted from below) rather than its top. */
-  readonly bottom?: boolean | undefined },
+  readonly bottom?: boolean | undefined;
+  /** Across its middle: a drawer's overlay front on a wardrobe or storage piece (C5), its handle at the same place on
+   * every drawer whatever each front's height. */
+  readonly centred?: boolean | undefined },
   handle: { readonly kind: HandleDef; readonly size: HandleSize | undefined }, heightCm: number) {
   const { x0, x1, y0, door } = front, onEdge = handleOnEdge(handle.kind), back = handle.kind.fixing === 'back';
   let y1 = front.y1;
@@ -199,6 +202,6 @@ export function handlePlacement(front: { readonly x0: number; readonly x1: numbe
     const y = onEdge ? y0 + EDGE_LIP_INSET : short ? (y0 + y1) / 2 : y0 + DRAWER_TOP_DROP;
     return { x, y, vertical: false, back, screws: along.map(t => [x + t, back ? y0 + 1 : y] as const) };
   }
-  const y = onEdge ? y1 - EDGE_LIP_INSET : short ? (y0 + y1) / 2 : y1 - DRAWER_TOP_DROP;
+  const y = onEdge ? y1 - EDGE_LIP_INSET : short || front.centred ? (y0 + y1) / 2 : y1 - DRAWER_TOP_DROP;
   return { x, y, vertical: false, back, screws: along.map(t => [x + t, back ? y1 - 1 : y] as const) };
 }

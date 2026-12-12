@@ -10,7 +10,7 @@ import { createFrontCommands } from '../../src/application/commands/front-comman
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { presetChoice } from '../../src/domain/furniture/piece-presets';
+import { PIECE_PRESETS, presetChoice } from '../../src/domain/furniture/piece-presets';
 import { drawerFronts } from '../../src/domain/drawings/drawer-fronts';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { cabinetDoorLeaves, doorFit } from '../../src/domain/wardrobe/door-layout';
@@ -70,4 +70,23 @@ test('overlay drawer fronts · a chest saved before C5 (no drawerFronts) keeps i
   const { drawerFronts: _overlay, ...old } = state;
   for (const f of drawerFronts(old as EditorDesign)) assert.ok(!f.overlay && f.z1 <= old.d, 'inner');
   clean(old as EditorDesign);
+});
+
+test('overlay drawer fronts · on every built preset each overlay drawer front\'s handle is across its middle, as Make drills it and the 3D view draws it', () => {
+  let overlaid = 0;
+  for (const preset of PIECE_PRESETS) {
+    const { state } = piece(preset.id), made = makePiece(alone(state), 1)!;
+    // Inner fronts on show (a wardrobe's drawers with no door) keep their handle near the top, as on develop.
+    const fronts = made.boards.map((b, i) => ({ b, i })).filter(({ b }) => b.name === 'Drawer front' && b.overlay);
+    if (state.drawerFronts === 'overlay') assert.ok(fronts.length > 0 || !drawerFronts(state).length, `${preset.id}: overlay fronts`);
+    overlaid += fronts.length;
+    for (const { b, i } of fronts) {
+      const handle = made.fittings.find(f => f.kind === 'handle' && f.boards.includes(i));
+      assert.ok(handle, `${preset.id}: a handle on each drawer front on show`);
+      assert.ok(Math.abs(handle.at[0] - (b.x0 + b.x1) / 2) < .01 && Math.abs(handle.at[1] - (b.y0 + b.y1) / 2) < .01,
+        `${preset.id}: the handle at the middle of its front (${handle.at[1]} on ${b.y0}–${b.y1})`);
+      const holes = made.holes.filter(h => h.kind === 'handle' && h.board === i);
+      assert.ok(holes.length > 0 && holes.every(h => Math.abs(h.at[1] - (b.y0 + b.y1) / 2) < .01), `${preset.id}: drilled at that height`);
+    }
+  }
 });

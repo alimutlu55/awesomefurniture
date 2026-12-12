@@ -237,7 +237,8 @@ boxes round eight slices of it.
   finger grip; with no door over it, on a piece set to overlay (`drawerFronts: 'overlay'`, saved on the piece; Size ›
   Drawer fronts, inset or overlay), it is an overlay front over the carcass edges round it, as a door over its space would
   hang (`overlayDrawerFront`: the one front geometry, `leafRect`, in the piece's overlay and reveal), standing on the
-  carcass edge, with its handle. Its drawer box takes a box front behind the applied one (`drawer-box.ts`), Make screws the
+  carcass edge, with its handle across its middle, the same place on every drawer (`handlePlacement`'s `centred`, read by
+  the 3D view and Make's holes alike; doors keep the handle-height rule). Its drawer box takes a box front behind the applied one (`drawer-box.ts`), Make screws the
   front on from inside the box (`drawer-installation.ts`), the cut list cuts it as cut (`cabinetBoards`, `overlay` on the
   board) and the 3D view draws it from that board. A design saved before keeps inner fronts. Kitchen units' fittings show
   their own fronts whatever this says (`FurnitureModule.fittingFronts`).
