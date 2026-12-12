@@ -2,7 +2,7 @@ import { defineParameter, nameInSentence, type ParameterAssignContext, type Para
 import { KITCHEN_PRESETS } from '../kitchen/kitchen-design';
 import { kitchenUnit, type KITCHEN_UNITS } from '../kitchen/kitchen-units';
 import { createInitialDesign } from '../wardrobe/default-design';
-import { furnitureModule } from './furniture';
+import { furnitureModule, type FurnitureKind } from './furniture';
 import { piecePreset } from './piece-presets';
 import { camelCase, SIZE_AXES, SIZE_KINDS, sizeKindOf, type CamelCase, type SizeAxis, type SizeKind, type SizeKindKey } from './size-kinds';
 
@@ -14,6 +14,7 @@ import { camelCase, SIZE_AXES, SIZE_KINDS, sizeKindOf, type CamelCase, type Size
  *   limits (construction/parameters.ts), so the limits are stamped against the starting size.
  * - `<preset>PresetWidth|Height`: a kitchen preset's own size, on each axis the preset declares one;
  * - `<kind>Elevation`: how high a hanging unit hangs.
+ * - `<kind>HangHeight`: how high a storage piece that may hang (a sideboard, a TV unit, C5) hangs when it is hung.
  *   These two are read at creation (`readAtCreation`) by the kitchen command through catalog/starting-values.ts.
  * Whole mm, business level only, no editor field, never saved on a piece.
  */
@@ -86,6 +87,25 @@ function elevationParameter(kind: SizeKind) {
   });
 }
 
+/** From a hand's width over the floor to the height a 150 cm piece can still hang under a 260 cm room's ceiling. */
+const HANG_PLATFORM = { min: 100, max: 1100, step: 1 } as const;
+/** Where a floating sideboard or TV unit usually hangs, to its underside: clear of the skirting and a robot cleaner. */
+const HANG_HEIGHT_MM = 300;
+type HangKey = `${SizeKindKey}HangHeight`;
+const hangKey = (kind: SizeKind) => `${kind.key}HangHeight` as HangKey;
+/** Whether a size kind's pieces may hang on a wall: a storage preset whose `stands` lists the wall. */
+const hangs = (kind: SizeKind) => !!kind.preset && !!piecePreset(kind.preset)?.stands?.includes('wall');
+function hangHeightParameter(kind: SizeKind) {
+  return defineParameter({
+    key: hangKey(kind), unit: 'mm', platform: HANG_PLATFORM, levels: ['business'], group: GROUP, field: false, addedLater: { defaults: { ['wardrobe' satisfies FurnitureKind]: HANG_HEIGHT_MM } },
+    readAtCreation: true, label: `${kind.name}: hanging height`,
+    help: `How high above the floor a ${nameInSentence(kind.name)} hangs when it is hung on a wall, to its underside.`,
+    saved: () => undefined, fallback: () => HANG_HEIGHT_MM, appliesTo: appliesToKind(kind),
+  });
+}
+
+/** The key of how high a hung piece of a size kind hangs, or none when its pieces do not hang. */
+export const hangHeightKeyOf = (kind: SizeKind): HangKey | undefined => hangs(kind) ? hangKey(kind) : undefined;
 /** The key of a size kind's starting size on one axis. */
 export const startingSizeKeyOf = startingSizeKey;
 /** The key of a kitchen preset's own size on one axis, or none when the preset declares none there or its unit is not a
@@ -106,5 +126,7 @@ export const PRESET_SIZE_PARAMETERS = (KITCHEN_PRESETS as readonly (typeof KITCH
 });
 /** How high each hanging size kind hangs. */
 export const ELEVATION_PARAMETERS = SIZE_KINDS.filter(kind => elevationKeyOf(kind)).map(elevationParameter);
+/** How high each size kind whose pieces may hang hangs when hung. */
+export const HANG_HEIGHT_PARAMETERS = SIZE_KINDS.filter(hangs).map(hangHeightParameter);
 /** Every parameter for what size a new piece starts at, in registration order. */
-export const STARTING_PARAMETERS = [...STARTING_SIZE_PARAMETERS, ...PRESET_SIZE_PARAMETERS, ...ELEVATION_PARAMETERS];
+export const STARTING_PARAMETERS = [...STARTING_SIZE_PARAMETERS, ...PRESET_SIZE_PARAMETERS, ...ELEVATION_PARAMETERS, ...HANG_HEIGHT_PARAMETERS];

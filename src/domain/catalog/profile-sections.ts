@@ -105,12 +105,19 @@ const studioSection = defineProfileSection({
   },
 });
 
+/** A profile written before a parameter was added (`addedLater`) states the registries' choice for it, as read. */
+function withLaterParameters(raw: unknown, registries: Required<ProfileRegistries>): unknown {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return raw;
+  const values = raw as Record<string, unknown>, later = registries.parameters.filter(p => p.addedLater && !Object.hasOwn(values, p.key));
+  return later.length ? { ...values, ...Object.fromEntries(later.map(p => [p.key, { min: p.platform.min, max: p.platform.max, defaults: { ...p.addedLater!.defaults } }])) } : raw;
+}
+
 const parametersSection = defineProfileSection({
   key: 'parameters', label: 'Parameters',
   check: checkParameters,
   renames: (choice, { registries }) => {
     const renamed = renameKeys(choice, registries.parameters), merged = mergeParameterKeys(renamed.value, registries.parameters);
-    return { value: merged.value, problems: [...renamed.problems, ...merged.problems] };
+    return { value: withLaterParameters(merged.value, registries), problems: [...renamed.problems, ...merged.problems] };
   },
   resolve(choices: ParameterChoices | undefined, context) {
     return { ok: true, value: resolveParameters(choices, context) };

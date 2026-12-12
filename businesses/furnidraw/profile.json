@@ -806,6 +806,20 @@
         "kitchen": 1420
       }
     },
+    "sideboardPieceHangHeight": {
+      "min": 100,
+      "max": 1100,
+      "defaults": {
+        "wardrobe": 300
+      }
+    },
+    "tvUnitPieceHangHeight": {
+      "min": 100,
+      "max": 1100,
+      "defaults": {
+        "wardrobe": 300
+      }
+    },
     "wardrobeMinWidth": {
       "min": 200,
       "max": 6000,

@@ -13,7 +13,7 @@ import { piecePreset } from '../../src/domain/furniture/piece-presets';
 import { SIZE_KINDS, sizeKindOf } from '../../src/domain/furniture/size-kinds';
 import { SIZE_LIMIT_PARAMETERS } from '../../src/domain/furniture/size-limit-parameters';
 import {
-  ELEVATION_PARAMETERS, PRESET_SIZE_PARAMETERS, STARTING_PARAMETERS, STARTING_SIZE_PARAMETERS,
+  ELEVATION_PARAMETERS, HANG_HEIGHT_PARAMETERS, PRESET_SIZE_PARAMETERS, STARTING_PARAMETERS, STARTING_SIZE_PARAMETERS,
 } from '../../src/domain/furniture/starting-size-parameters';
 import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-parameters';
 import { createKitchenDesign, kitchenPreset, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
@@ -39,9 +39,9 @@ const shape = (p: typeof STARTING_PARAMETERS[number]) => ({
   read: p.readAtCreation ?? false,
 });
 
-test('starting sizes · forty-seven parameters: thirty-six starting sizes, ten preset sizes, one wall unit height', () => {
-  // B81's four dressing presets brought three starting sizes each: 35 became 47.
-  assert.equal(STARTING_PARAMETERS.length, 47);
+test('starting sizes · forty-nine parameters: thirty-six starting sizes, ten preset sizes, one wall unit height, two hanging heights', () => {
+  // B81's four dressing presets brought three starting sizes each: 35 became 47; C5's hung sideboard and TV unit two more.
+  assert.equal(STARTING_PARAMETERS.length, 49);
   const wardrobe = createInitialDesign();
   // Starting sizes: from each size kind, its platform, today's new wardrobe, the unit's registry size or the storage
   // preset's size (B53).
@@ -76,6 +76,11 @@ test('starting sizes · forty-seven parameters: thirty-six starting sizes, ten p
   // The wall unit's height: 1000–2000 mm, today's 142 cm.
   assert.deepEqual(ELEVATION_PARAMETERS.map(shape),
     [{ key: 'upperUnitElevation', label: 'Wall cabinet: height above the floor', min: 1000, max: 2000, fallback: 1420, read: true }]);
+  // C5: where a storage piece that may hang (a sideboard, a TV unit) hangs, to its underside: 100–1100 mm, 300 mm.
+  assert.deepEqual(HANG_HEIGHT_PARAMETERS.map(shape), [
+    { key: 'sideboardPieceHangHeight', label: 'Sideboard: hanging height', min: 100, max: 1100, fallback: 300, read: true },
+    { key: 'tvUnitPieceHangHeight', label: 'TV unit: hanging height', min: 100, max: 1100, fallback: 300, read: true },
+  ]);
   for (const p of STARTING_PARAMETERS) {
     assert.equal(p.unit, 'mm', p.key);
     assert.equal(p.platform.step, 1, p.key);
@@ -88,7 +93,7 @@ test('starting sizes · forty-seven parameters: thirty-six starting sizes, ten p
   // Registered after the fitting heights and before the size limits, which stay last.
   const keys = PARAMETERS.map(p => p.key), first = keys.indexOf(STARTING_PARAMETERS[0]!.key);
   assert.equal(keys[first - 1], FITTING_HEIGHT_PARAMETERS.at(-1)!.key);
-  assert.deepEqual(keys.slice(first, first + 47), STARTING_PARAMETERS.map(p => p.key));
+  assert.deepEqual(keys.slice(first, first + 49), STARTING_PARAMETERS.map(p => p.key));
   assert.deepEqual(keys.slice(-72), SIZE_LIMIT_PARAMETERS.map(p => p.key));
   // Keys are literal types.
   assert.equal(parameter('liftPresetWidth').label, 'Lift-up wall cabinet: width');

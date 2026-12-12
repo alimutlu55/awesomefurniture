@@ -36,6 +36,10 @@ export interface ParameterDefinition<Key extends string = string> {
   readonly key: Key;
   readonly formerKeys?: readonly string[];
   readonly merges?: ParameterMerges;
+  /** Added after profiles were written (C5: where a hung sideboard hangs): a profile that states no choice for it is read
+   * as stating its platform range and these defaults, the registries' own (catalog/profile-sections.ts; checked equal to
+   * the registries' profile by test), so a profile saved before still opens as it did. */
+  readonly addedLater?: { readonly defaults: Readonly<Record<string, number>> };
   readonly unit: ParameterUnit;
   /** What the saved format and the domain accept. A business may only choose inside it. */
   readonly platform: PlatformRange;

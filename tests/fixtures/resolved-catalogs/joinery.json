@@ -2485,6 +2485,28 @@
         "kitchen": 1500
       }
     },
+    "sideboardPieceHangHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 100,
+        "max": 1100,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 300
+      }
+    },
+    "tvUnitPieceHangHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 100,
+        "max": 1100,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 300
+      }
+    },
     "wardrobeMinWidth": {
       "limit": {
         "kind": "range",

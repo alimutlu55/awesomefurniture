@@ -1,7 +1,7 @@
 import type { ParameterKey } from '../construction/parameters';
 import { furnitureModule } from '../furniture/furniture';
-import { SIZE_AXES, SIZE_KINDS, storageKindOf, type SizeAxis } from '../furniture/size-kinds';
-import { elevationKeyOf, presetSizeKeyOf, startingSizeKeyOf } from '../furniture/starting-size-parameters';
+import { SIZE_AXES, SIZE_KINDS, sizeKindOf, storageKindOf, type SizeAxis } from '../furniture/size-kinds';
+import { elevationKeyOf, hangHeightKeyOf, presetSizeKeyOf, startingSizeKeyOf } from '../furniture/starting-size-parameters';
 import { createKitchenDesign, presetSize, type KITCHEN_PRESETS } from '../kitchen/kitchen-design';
 import { kitchenUnit, type KitchenUnitKey } from '../kitchen/kitchen-units';
 import type { KitchenUnitType } from '../kitchen/kitchen-unit-types';
@@ -95,6 +95,14 @@ export function startingElevation(unitKey: KitchenUnitKey, parameters: ResolvedP
   const kind = kindOfUnit(unitKey), key = kind ? elevationKeyOf(kind) : undefined;
   const mm = key ? parameters.get(key).defaultFor(furnitureOf(unitKey)) : undefined;
   return mm === undefined ? kitchenUnit(unitKey).elevation : mm / 10;
+}
+
+/** How high a piece hangs when it is hung on a wall (cm, to its underside): its size kind's hanging height under the
+ * business, none for a piece whose kind does not hang (a kitchen wall unit hangs where it was added). */
+export function hangingHeight(design: Parameters<typeof sizeKindOf>[0], parameters: ResolvedParameters): number | undefined {
+  const kind = sizeKindOf(design), key = kind ? hangHeightKeyOf(kind) : undefined;
+  const mm = key ? parameters.get(key).defaultFor(furnitureModule(design as never).key) : undefined;
+  return mm === undefined ? undefined : mm / 10;
 }
 
 /** The size a new unit of `preset` will have (cm): its new design, with on each axis the value the stamp would apply (the
