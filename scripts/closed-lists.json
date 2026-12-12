@@ -431,6 +431,9 @@
     },
     "hinge": {
       "platform": "The geometry supplies a left or right side."
+    },
+    "k": {
+      "platform": "Saved and drawn ids keep every known fitting kind (FITTING_KINDS); a business narrows the kinds a layout takes through fittings (B23), checked by the sketch rules."
     }
   }
 }
