@@ -8,6 +8,8 @@ import type { KnownItems } from '../catalog/known-items';
 import type { SketchNode } from '../sketch/sketch';
 import { STUDIO_DEFAULTS } from '../studio/studio';
 import { tallestToStandUp } from '../make/stand-up';
+import { SHELF_SPAN } from '../wardrobe/carcass';
+import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import type { PieceStand } from './piece-stand';
 import type { CabinetPresetForm } from './cabinet-preset';
 
@@ -53,6 +55,12 @@ export const WARDROBE_STANDS: readonly PieceStand[] = ['plinth', 'floor'];
  * under the walls of a room a person adds (stand-up.ts: the clearance Design check asks for over the diagonal). */
 const DRESSING_DEPTH = 60;
 const DRESSING_HEIGHT = Math.floor(tallestToStandUp(STUDIO_DEFAULTS.height, DRESSING_DEPTH));
+/** The hanging units' width. */
+const DRESSING_WIDTH = 100;
+
+/** The board of a shelf that spans a whole 100 cm dressing unit over its rail: thicker than an 18 mm shelf, which spans at
+ * most 80 cm (carcass.ts SHELF_SPAN, D2), the thickness that spans it. */
+const SPANNING_SHELF_MM = Object.keys(SHELF_SPAN).map(Number).sort((a, b) => a - b).find(mm => SHELF_SPAN[mm]! >= DRESSING_WIDTH - 2 * DEFAULT_BOARD_MM / 10)!;
 
 /** The open units of a walk-in dressing room (B81), each opening furnished with its `layout` (Auto design may be off).
  * `at` is a board's centre line, up from the interior's floor; a rail hangs the tallest garments its space allows. */
@@ -61,13 +69,13 @@ function dressings() {
   return [
     {
       id: 'dressing-hanging', category: 'dressings', name: 'Hanging unit', description: 'Long hanging under a top shelf',
-      size: size(100), holds: { long: 16 }, fittings: ['long', 'short', 'shelf'], doors: 'none', sketched: false,
-      layout: { axis: 'h', at: 180.9, a: { fill: 'rail', front: 'open' }, b: { fill: 'empty', front: 'open' } },
+      size: size(DRESSING_WIDTH), holds: { long: 16 }, fittings: ['long', 'short', 'shelf'], doors: 'none', sketched: false,
+      layout: { axis: 'h', at: 181.25, thicknessMm: SPANNING_SHELF_MM, a: { fill: 'rail', front: 'open' }, b: { fill: 'empty', front: 'open' } },
     },
     {
       id: 'dressing-double', category: 'dressings', name: 'Double hanging unit', description: 'Two rails of shirts and jackets',
-      size: size(100), holds: { short: 40 }, fittings: ['short', 'shelf'], doors: 'none', sketched: false,
-      layout: { axis: 'h', at: 118.9, a: { fill: 'rail', front: 'open' }, b: { fill: 'rail', front: 'open' } },
+      size: size(DRESSING_WIDTH), holds: { short: 40 }, fittings: ['short', 'shelf'], doors: 'none', sketched: false,
+      layout: { axis: 'h', at: 119.25, thicknessMm: SPANNING_SHELF_MM, a: { fill: 'rail', front: 'open' }, b: { fill: 'rail', front: 'open' } },
     },
     {
       id: 'dressing-drawers', category: 'dressings', name: 'Drawers and shelves', description: 'Drawers below, open shelves above',

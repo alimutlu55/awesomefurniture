@@ -17,6 +17,7 @@ const cell = z.strictObject({
 export const sketchNodeSchema: z.ZodType<SketchNode> = z.lazy(() => z.union([cell, z.strictObject({
   axis: z.enum(['v', 'h']).describe('An upright board ("v") or one across ("h")'),
   at: z.number().finite().positive().describe("The board's centre line, in centimetres: from the inside of the left side (an upright) or from the top of the base board (across)"),
+  thicknessMm: z.number().int().min(16).max(40).describe('A board across of its own thickness, millimetres (a long shelf of thicker board); left out: the piece\'s shelves').optional(),
   a: sketchNodeSchema.describe('What is left of the board, or below it'),
   b: sketchNodeSchema.describe('What is right of the board, or above it'),
 }).describe('A board across a space')]));

@@ -58,6 +58,9 @@ export type SketchGlass = 'glass' | 'mirror';
 export interface SketchSplit {
   readonly axis: SketchAxis;
   readonly at: number;
+  /** A board across of its own thickness (mm), thicker than the piece's shelves where it spans further than they may
+   * (D2: a dressing unit's shelf over its rail); absent: the piece's shelf thickness. Only a board across (`h`). */
+  readonly thicknessMm?: number | undefined;
   readonly a: SketchNode;
   readonly b: SketchNode;
 }
@@ -122,6 +125,9 @@ export const interiorRect = (s: Pick<Sketch, 'w' | 'h'>, thickness = SKETCH_BOAR
 };
 
 /** The two parts of a rectangle either side of a board's centre line. */
+/** A board across's own thickness (cm), where it has one. */
+export const ownThickness = (node: SketchSplit): number | undefined => node.axis === 'h' && node.thicknessMm !== undefined ? node.thicknessMm / 10 : undefined;
+
 export function splitRect(r: SketchRect, axis: SketchAxis, at: number, thickness = SKETCH_BOARD): [SketchRect, SketchRect] {
   const t = thickness / 2;
   return axis === 'v'
@@ -140,7 +146,7 @@ export function layoutSketch(s: Sketch, thickness = SKETCH_BOARD, shelfThickness
   const visit = (node: SketchNode, rect: SketchRect, path: SketchPath) => {
     if (!isSplit(node)) { cells.push({ path, cell: node, rect }); return; }
     boards.push({ path, split: node, rect });
-    const [a, b] = splitRect(rect, node.axis, node.at, node.axis === 'h' ? shelfThickness : thickness);
+    const [a, b] = splitRect(rect, node.axis, node.at, node.axis === 'h' ? ownThickness(node) ?? shelfThickness : thickness);
     visit(node.a, a, path + 'a');
     visit(node.b, b, path + 'b');
   };

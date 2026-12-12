@@ -7,7 +7,7 @@ import { leafKey, savedFronts, type LeafSettings } from '../wardrobe/front-style
 import type { EditorDesign, EditorDivider } from '../wardrobe/editor-design';
 import type { SketchLeaf } from './sketch-rules';
 import { placedBoard, spaceItems } from './sketch-fittings';
-import { sketchGeometry, isSplit, layoutSketch, mm, sketchBays, sketchInterior, splitRect, type PlacedCell, type Sketch, type SketchGlass, type SketchNode, type SketchRect } from './sketch';
+import { sketchGeometry, isSplit, layoutSketch, mm, sketchBays, sketchInterior, splitRect, ownThickness, type PlacedCell, type Sketch, type SketchGlass, type SketchNode, type SketchRect } from './sketch';
 
 /**
  * A sketch as a design: the bays its full-height uprights make, the boards inside each bay as the carcass's own
@@ -41,11 +41,13 @@ export function sketchToDesign(
         if (node.fill === 'fittings') design.dividers.push(...(node.boards ?? []).map(b => placedBoard(b, i, local)));
         return;
       }
+      const own = ownThickness(node), across = own ?? shelf;
       const divider: EditorDivider = node.axis === 'h'
-        ? { i, orientation: 'horizontal', x0: local.x0, x1: local.x1, y: Math.round(horizontalDividerOrdinate(node.at - shelf / 2) * 100) / 100, area: local }
+        ? { i, orientation: 'horizontal', x0: local.x0, x1: local.x1, y: Math.round(horizontalDividerOrdinate(node.at - across / 2) * 100) / 100, area: local,
+          ...(own === undefined ? {} : { thicknessMm: node.thicknessMm }) }
         : { i, orientation: 'vertical', x: at(node.at), y0: local.y0, y1: local.y1, area: local, want: local.y1, roofFit: local.y1 >= H - 1e-6 };
       design.dividers.push(divider);
-      const [a, b] = splitRect(rect, node.axis, node.at, node.axis === 'h' ? shelf : panel);
+      const [a, b] = splitRect(rect, node.axis, node.at, node.axis === 'h' ? across : panel);
       visit(node.a, a);
       visit(node.b, b);
     };
