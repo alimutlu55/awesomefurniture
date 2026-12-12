@@ -334,10 +334,10 @@ test('a storage piece needs piece-presets to offer it; a kitchen preset its unit
   const offer = offerOf({ collections: { 'piece-presets': { allow: ['chest'] } } });
   assert.deepEqual(PIECE_PRESETS.filter(p => offer.offersPreset(p.id)).map(p => p.id), ['chest']);
   assert.deepEqual(labels(offer.tiles), ['Wardrobes', 'Chests of drawers', 'Kitchen cabinets', 'Laundry'], 'a tile with no offered preset is gone');
-  const noPan = offerOf({ collections: { fittings: { retired: ['pan'] } } });
-  assert.ok(!noPan.offersKitchenPreset('drawers') && !noPan.offersKitchenPreset('oven-tower'), 'pan drawers in their parts');
-  assert.ok(noPan.offersKitchenPreset('base') && noPan.offersKitchenPreset('oven-under'));
-  assert.equal(noPan.kitchenPresets.length, KITCHEN_PRESETS.length - 2);
+  const noDrawer = offerOf({ collections: { fittings: { retired: ['drawer'] } } });
+  assert.ok(!noDrawer.offersKitchenPreset('drawers') && !noDrawer.offersKitchenPreset('oven-tower') && !noDrawer.offersKitchenPreset('oven-under'), 'drawers in their parts');
+  assert.ok(noDrawer.offersKitchenPreset('base'));
+  assert.equal(noDrawer.kitchenPresets.length, KITCHEN_PRESETS.length - 3);
   const noTall = offerOf({ collections: { 'kitchen-units': { allow: ['base', 'upper'] } } });
   assert.deepEqual(KITCHEN_PRESETS.filter(p => p.unit === 'tall').filter(p => noTall.offersKitchenPreset(p.key)), []);
 });
@@ -372,13 +372,13 @@ test('plannerTakes: the storage preset\'s fittings and the offered ones; free sp
 });
 
 test('Add item in a kitchen unit keeps to the offered fittings; the Divider stays', () => {
-  const offer = offerOf({ collections: { fittings: { retired: ['pan', 'cutlery'] } } });
+  const offer = offerOf({ collections: { fittings: { retired: ['drawer'] } } });
   const state = { ...createEditorState(platformPort), ...createKitchenDesign('base'), sel: 0, item: -1, space: null } as never;
   const geometry = createWardrobeGeometry(() => state);
   const all = createAddSuggestions(() => state, geometry, PLATFORM_OFFER.offersFitting).addSuggestions().list.map(card => card.k);
   const offered = createAddSuggestions(() => state, geometry, offer.offersFitting).addSuggestions().list.map(card => card.k);
-  assert.ok(all.includes('pan') && all.includes('cutlery'));
-  assert.deepEqual(offered, all.filter(k => k !== 'pan' && k !== 'cutlery'));
+  assert.ok(all.includes('drawer'));
+  assert.deepEqual(offered, all.filter(k => k !== 'drawer'));
   assert.ok(offered.includes('divider'));
 });
 

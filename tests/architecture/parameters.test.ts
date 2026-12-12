@@ -45,11 +45,12 @@ const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Param
 test('parameters · the registry holds the thirty-six settings, the generated fitting heights, starting values and size limits, once each, in a stable order', () => {
   const heights = FITTING_HEIGHT_PARAMETERS.map(p => p.key), sizes = SIZE_LIMIT_PARAMETERS.map(p => p.key);
   const starting = STARTING_PARAMETERS.map(p => p.key);
-  assert.equal(heights.length, 40);
+  // C4 merged the cutlery and pan drawers into the drawer and the niche into the shelf: two heights each fewer, 34.
+  assert.equal(heights.length, 34);
   assert.equal(sizes.length, 72);
   assert.equal(starting.length, 47);
-  // B53's storage kinds bring nine each: 155; B16's stock sheet four more: 159; B81's four dressing kinds nine each: 195 in all.
-  assert.equal(PARAMETERS.length, 195);
+  // B53's storage kinds bring nine each: 155; B16's stock sheet four more: 159; B81's four dressing kinds nine each: 195; C4's three merged kinds two heights each fewer: 189 in all.
+  assert.equal(PARAMETERS.length, 189);
   assert.deepEqual(PARAMETERS.map(p => p.key), ['plinthHeight', 'plinthSetback', 'cornerStrip', 'leftPanelThickness', 'rightPanelThickness', 'endPanelThickness',
     'endPanelDefaultThickness', 'frontThickness', 'worktopThickness', 'worktopOverhang', 'ventilationWidth', 'ventilationHeight',
     'ventGrilleWidth', 'ventGrilleHeight', 'fridgeSplit', 'carcassThickness', 'shelfThickness', 'drawerThickness',

@@ -1,4 +1,5 @@
 {
+ "_c4": "C4 merged the cutlery and pan drawers into the drawer: the drawers, oven-under and oven-tower presets now save their drawers as kind drawer where develop wrote cutlery or pan. Their hashes are recorded again with only that change (every other line of the saved file is the same as on develop); a file saved with the old kinds is read as drawers (merged-fittings.ts).",
  "saved": {
   "unit:base": "54567b7fef63b3ee24cfd34f6db9dfb9b02528c77ca2aca99b99f67b1bf69a6d",
   "unit:upper": "bc7c2eb5f7c4c90b40ea7902f1d932428713e124b1778a897156fef48d1bfb22",
@@ -11,8 +12,8 @@
   "kitchen-preset:filler": "8820ebc37ec7a967c0e240711f980673e480942aa8132938830baeb3e038ac40",
   "kitchen-preset:end-panel": "dd8f227dd049ee4d607cd894acddb5e2af04a6b8c627552dd3cdd565e67e7522",
   "kitchen-preset:base": "bf6f2051eb951c867d2631fc8d53489bc5308c5cd53eb7255bae27dcd92a7d81",
-  "kitchen-preset:drawers": "71e6d92da9cff5786cbb7a45c2253683dca66a09a2ee6e9f9f7128bc033ade3d",
-  "kitchen-preset:oven-under": "f448fbe3f23dfde70d09f906f44a142956bb53954c3e806e240c086456c38095",
+  "kitchen-preset:drawers": "a38a2c974aafa9d16aa6b293c3ec04c6d03b419bc87a47b4e248fd59b567126b",
+  "kitchen-preset:oven-under": "89e7367d1b2329ede9e203388bd3252b0dac198fb47020b83df5d4a579659ac2",
   "kitchen-preset:sink-top": "eba02c9f39da0345025f82ec7730ea29d70913864cc21c98e4b56b8e479758c2",
   "kitchen-preset:hob-top": "a1778d83f9578bd7671fc847335432feeb221e9f6aee06548fb16536bbb3085a",
   "kitchen-preset:dishwasher": "89e669b6bf8a29fbb959fd3bad58756a020a3eeeb712d924738d7c3043fdce1b",
@@ -28,7 +29,7 @@
   "kitchen-preset:cargo-tall": "5a8bd06005d69ee0ce346a310d1bad426763fe5379e8fa1f574a6009ef4d6841",
   "kitchen-preset:fridge": "5f933cb1aff3980e06e5810e70650321ea0ac4af990fd5aa248beeedc265d39d",
   "kitchen-preset:fridge-tall": "967864e4a1fe1276caf6cdc6b5cfbe3821fb12fe8b5d068984ef48337497fab2",
-  "kitchen-preset:oven-tower": "bfbced1bb69990d74692b6e42ac5a561c07587cc94399298e34eca98fe0e4571",
+  "kitchen-preset:oven-tower": "2537fcb9660fe48369cb635e2a3d8970bd53c0aaa833b2a6198e115305b4827d",
   "kitchen-preset:larder": "bdb59e1256e7c7fac52f18205ffff52227c5530d370b985686988051ea674564",
   "piece-preset:chest": "c75321f45f9bfed5704add9e8921e88ef16f8fcf0fb0110e6e7d6705ccd5c3f5",
   "piece-preset:sideboard": "a767f27575e867c8ed5795e8a57e2625edecd3737a4e2a19394f44d6e6657f43",

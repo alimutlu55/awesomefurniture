@@ -3,6 +3,7 @@
 // (and then the cutting list cuts it from that decor), a side to choose only where it hangs or is pulled from one side, and
 // the doors the editor swings open the ones Make swings.
 import '../helpers/install-platform';
+import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FITTINGS, hasTrait } from '../../src/domain/wardrobe/fittings';
@@ -25,12 +26,13 @@ const DECOR = 'kronospan-5981-bs';
 const platform = catalogPort(platformCatalog());
 
 /** What `holding` reads of a fitting entry (not every entry declares each of these). */
-type FittingShape = { kitchen?: { units: readonly string[] }; fits: { maxWidth?: number; minWidth?: number }; height: number };
+type FittingShape = { kitchen?: object; fits: { maxWidth?: number; minWidth?: number }; height: number };
 
 /** One piece holding one fitting of `kind`, filling it: a kitchen unit it names, else a wardrobe bay. */
 function holding(kind: string, decor?: string): EditorDesign {
-  const def = FITTINGS.find(f => f.key === kind) as unknown as FittingShape, unit = def.kitchen?.units[0] as KitchenUnitKey | undefined;
-  const w = Math.min(def.fits.maxWidth ?? 60, Math.max(60, def.fits.minWidth ?? 0));
+  const def = FITTINGS.find(f => f.key === kind) as unknown as FittingShape, w = Math.min(def.fits.maxWidth ?? 60, Math.max(60, def.fits.minWidth ?? 0));
+  // The first kitchen unit it fits (fitting-fit.ts), a tall one before a wall one.
+  const unit = def.kitchen ? (['base', 'tall', 'upper'] as const).find(u => fittingFit(createKitchenDesign(u), kind, 0, def.fits.minWidth ?? 0).ok) as KitchenUnitKey | undefined : undefined;
   const base = unit ? { ...createKitchenDesign(unit), w } : { ...createEditorState(platform), n: 1, w: 100, h: 230, d: 60, doors: 'none' as const, wt: [1] };
   const h = unit ? kitchenInside(base.h, unit) : def.height;
   return { ...base, item: -1, dividers: [], secs: [[{ k: kind, h, ...(decor ? { decor } : {}) }]] } as unknown as EditorDesign;

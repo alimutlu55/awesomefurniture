@@ -165,8 +165,8 @@ test('the cutting list: every board as built, length with the grain, the run\'s 
     'Side 1 762 580 18 Board 18 · Egger W1100 ST9 L1',
     'Base 1 564 575 18 Board 18 · Egger W1100 ST9 L1',
     'Back 1 756 576 6 Back panel 6 —',
-    'Pan drawer front 1 294 597 18 Front 18 · Egger W1100 ST9 L2 W2',
-    'Pan drawer front 1 276 597 18 Front 18 · Egger W1100 ST9 L2 W2',
+    'Drawer front 1 294 597 18 Front 18 · Egger W1100 ST9 L2 W2',
+    'Drawer front 1 276 597 18 Front 18 · Egger W1100 ST9 L2 W2',
     'Drawer front 1 201 597 18 Front 18 · Egger W1100 ST9 L2 W2',
     // Each drawer box: a box front behind its applied front, two sides between it and a back as wide as the box, and a
     // bottom in their grooves (drawer-box.ts).

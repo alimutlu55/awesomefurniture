@@ -3,6 +3,7 @@
 // it goes in, and over the presets named in the task: doors swing (an appliance's too), a flap lifts, a dishwasher's
 // door drops, drawers and pull-outs slide; an appliance's own face and a fixed panel stay. Angles come from the hardware.
 import '../helpers/install-platform';
+import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FITTINGS, fitting, kitchenFrontOpening } from '../../src/domain/wardrobe/fittings';
@@ -20,7 +21,7 @@ import { frontSolids } from '../../src/domain/wardrobe/front-travel';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { alone } from './rule-fixtures';
 
-type FittingShape = { key: string; kitchen?: { units: readonly string[] }; fits: { maxWidth?: number; minWidth?: number }; ownFront?: boolean };
+type FittingShape = { key: string; kitchen?: object; fits: { maxWidth?: number; minWidth?: number }; ownFront?: boolean };
 
 /** A kitchen unit of `unit` holding one fitting of `kind`, filling it. */
 function holding(kind: string, unit: KitchenUnitKey): EditorDesign {
@@ -57,7 +58,7 @@ test('the walk covers the fronts of every kind of motion', () => {
   const seen = new Set(opening.map(f => kitchenFrontMotion(f.key)));
   for (const k of ['swing', 'tilt-top', 'tilt-bottom', 'slide'] as const) assert.ok(seen.has(k), k);
 });
-for (const def of opening) for (const unit of def.kitchen!.units as readonly KitchenUnitKey[]) {
+for (const def of opening) for (const unit of (['base', 'upper', 'tall'] as const).filter(u => fittingFit(createKitchenDesign(u), def.key, 0, def.fits.minWidth ?? 0).ok)) {
   test(`${def.key} in a ${unit} unit: each of its cut fronts has a motion`, () => {
     const own = cutFronts(holding(def.key, unit)).filter(c => c.front?.item && c.front.opens === kitchenFrontOpening(def.key));
     assert.ok(own.length > 0, `${def.key}: a front is cut`);

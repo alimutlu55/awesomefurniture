@@ -45,7 +45,10 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
      const url = performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name;
      const THREE = f.THREE = await import(url), original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
      THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); f.camera = this; };
-     const def = FITTINGS.find(d => d.key === kind), unit = def.kitchen?.units[0], w = Math.min(def.fits.maxWidth ?? 60, Math.max(60, def.fits.minWidth ?? 0));
+     const { fittingFit } = await import('/src/domain/furniture/fitting-fit.ts');
+     const def = FITTINGS.find(d => d.key === kind), w = Math.min(def.fits.maxWidth ?? 60, Math.max(60, def.fits.minWidth ?? 0));
+     // The first kitchen unit a kitchen fitting fits (fitting-fit.ts), else a wardrobe bay.
+     const unit = def.kitchen ? ['base', 'tall', 'upper'].find(u => fittingFit(createKitchenDesign(u), kind, 0, def.fits.minWidth).ok) : undefined;
      const platform = catalogPort(platformCatalog());
      const state = unit ? { ...createEditorState(platform), ...createKitchenDesign(unit), w } : { ...createEditorState(platform), n: 1, w: 100, h: 230, d: 60, wt: [1] };
      Object.assign(state, { doors: 'none', item: -1, dividers: [], secs: [[{ k: kind, h: unit ? kitchenInside(state.h, unit) : def.height }]] });

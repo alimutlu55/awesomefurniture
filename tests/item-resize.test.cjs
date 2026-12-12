@@ -128,8 +128,10 @@ test('bottom resizing uses the actual base and overlapping supports in every bay
   c.S.secs[bay]=[{k:'shelf',h:20,y:50,w:40,x:20},{k:'drawer',h:20,y:0,w:30,x:30},{k:'drawer',h:30,y:0,w:20,x:65}];
   const geom=c.itemGeom(bay,0),obstacles=c.resizeObstacles(bay);
   const target=c.itemEdgeSize(geom,'bottom',-1000,obstacles,0,25,15,65);
-  assert.ok(Math.abs(target.y-15)<1e-9,'only the support it overlaps limits the bottom, at that support\'s least height');
-  assert.ok(Math.abs(target.h-55)<1e-9);assert.deepEqual(target.others,[{index:1,h:15}]);
+  // A drawer's least height is the piece's: 15 cm in a wardrobe, 10 cm in a kitchen unit (C4: the cutlery drawer's range).
+  const least=design.product?10:15;
+  assert.ok(Math.abs(target.y-least)<1e-9,'only the support it overlaps limits the bottom, at that support\'s least height');
+  assert.ok(Math.abs(target.h-(70-least))<1e-9);assert.deepEqual(target.others,[{index:1,h:least}]);
   const base=c.itemEdgeSize(geom,'bottom',-1000,[obstacles[0]],0,25,15,100);
   assert.ok(Math.abs(base.y)<1e-9);assert.ok(Math.abs(base.h-70)<1e-9);
  }
