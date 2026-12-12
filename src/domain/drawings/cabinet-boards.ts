@@ -26,6 +26,7 @@ import { frontRevealOf, innerFrontFit, innerFrontThickness } from '../wardrobe/f
 import { frontMotionKind, overlaysFronts, piecefronts } from './fronts';
 import { FRONT_TYPES } from '../wardrobe/front-types';
 import { frontsBehindDoors } from '../wardrobe/door-contents';
+import { drawerFrontForm, overlayDrawerFront } from '../wardrobe/drawer-fronts';
 import { infillCm, infillRects } from '../wardrobe/sliding-doors';
 import { pieceMethodBoards, pieceSidesFrom } from '../make/method-parts';
 import type { P } from './drawing';
@@ -55,6 +56,8 @@ export interface Board {
   readonly kind?: FittingKind | undefined;
   /** A drawer front a door covers (door-contents.ts frontsBehindDoors): a plain board with a finger grip, no handle (D4). */
   readonly behindDoor?: boolean | undefined;
+  /** A drawer front over the carcass, where no door covers it on a piece set to overlay (wardrobe/drawer-fronts.ts). */
+  readonly overlay?: boolean | undefined;
   /** A front's made style (made-fronts.ts frontStyleMark): its id, and its label as Make and the cut list name it (Shaker
    * 80/8); absent on a plain slab and on every other board. */
   readonly styleKey?: string | undefined;
@@ -222,7 +225,18 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
       panels.forEach((p, j) => {
         const it = items[j]!, pos = lay[j]!;
         const frontStock = innerFrontThickness(design, it);
-        const front = fitting(it.k)?.innerFront ? innerFront(d, p.front.y0, p.front.y1 - p.front.y0, innerFit, inside, frontStock) : null;
+        // A drawer with no door over it on a piece set to overlay shows its front over the carcass (drawer-fronts.ts); any
+        // other drawer's front is set inside it.
+        const form = drawerFrontForm(design, i, j, behindDoors);
+        const front = form === 'inner' ? innerFront(d, p.front.y0, p.front.y1 - p.front.y0, innerFit, inside, frontStock) : null;
+        if (form === 'overlay') {
+          const x0 = bayL + pos.off, x1 = x0 + pos.w;
+          const extent = overlayDrawerFront(design, { x0, x1, y0: p.front.y0, y1: p.front.y1, atLeft: Math.abs(x0 - stock) < .05, atRight: Math.abs(x1 - (w - stock)) < .05,
+            floor: iy, ceiling: iy + geometry.ceilingTop(i, pos.off, pos.off + pos.w), under: p.bottom.length > 0, over: p.top.length > 0, stock }, frontStock);
+          const decorId = it.decor ?? (it.f ? defaultMaterials(it.f).frontDecorId : undefined);
+          out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', 'y', { kind: it.k, overlay: true, ...(decorId ? { decorId } : {}),
+            ...frontStyleMark(design, { ...extent, decorId }) }));
+        }
         // The boards over and under a drawer stop behind its front (carcass.ts).
         const deck = front ? besideInnerFrontDepth(d, inside, backFaceOf(design), innerFit, frontStock) : fit;
         const itemShelfDecor = partStockDecorId(it, shelfDecor);

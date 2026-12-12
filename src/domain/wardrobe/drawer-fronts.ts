@@ -1,0 +1,57 @@
+import { furnitureModule } from '../furniture/furniture';
+import type { EditorDesign } from './editor-design';
+import { fitting } from './fittings';
+import { doorFit } from './door-layout';
+import { leafRect, type FrontEdge, type FrontEdges } from './front-rect';
+import { wardrobePanelThickness } from '../make/board-values';
+
+/**
+ * How a drawer's front follows its opening (C5). Behind a door it is an inner front, set inside the carcass with a finger
+ * grip (carcass.ts innerFront). With no door over it, it is an inner front with its handle, or, on a piece set to overlay
+ * (`drawerFronts: 'overlay'`), an overlay front over the carcass edges round it, in the piece's overlay and reveal (the
+ * one front geometry, front-rect.ts), with its handle. The setting is saved on the piece; a design saved before it keeps
+ * inner fronts. A kitchen unit's fittings show their own fronts over its carcass whatever this says
+ * (FurnitureModule.fittingFronts), so the choice is a piece's whose fittings' fronts are set inside it.
+ */
+export type DrawerFrontForm = 'inner' | 'overlay';
+export const DRAWER_FRONT_LABELS: Readonly<Record<DrawerFrontForm, string>> = { inner: 'Inset', overlay: 'Overlay' };
+
+/** The drawer front forms the piece offers: both on a piece whose drawers' fronts are its own to set, none on a kitchen unit. */
+export const drawerFrontChoices = (design: Pick<EditorDesign, 'product'>): readonly DrawerFrontForm[] =>
+  furnitureModule(design).fittingFronts === 'inner' ? ['inner', 'overlay'] : [];
+
+/** Whether the piece shows a drawer's front over its carcass where no door covers it. */
+export const overlaysDrawers = (design: Pick<EditorDesign, 'product' | 'drawerFronts'>): boolean =>
+  design.drawerFronts === 'overlay' && drawerFrontChoices(design).includes('overlay');
+
+/** How the drawer `index` of bay `bay` shows its front: `behind` is whether a door covers it (door-contents.ts
+ * frontsBehindDoors); null for a fitting with no front of its own inside the carcass. */
+export function drawerFrontForm(design: EditorDesign, bay: number, index: number, behind: ReadonlySet<string>): DrawerFrontForm | null {
+  if (!fitting(design.secs[bay]?.[index]?.k)?.innerFront) return null;
+  return overlaysDrawers(design) && !behind.has(bay + '.' + index) ? 'overlay' : 'inner';
+}
+
+/** What is round a drawer's front: the board or seam at each edge, from the piece's left outer face and the floor. `left`
+ * and `right` are the drawer's sides, true where it meets the carcass's side; `under` and `over` a board of its own under
+ * or over it (its stack's), its thickness; `floor` and `ceiling` where the clear interior starts and ends. */
+export interface DrawerSurround {
+  readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number;
+  readonly atLeft: boolean; readonly atRight: boolean; readonly floor: number; readonly ceiling: number;
+  readonly under: boolean; readonly over: boolean; readonly stock: number;
+}
+
+/** A drawer's overlay front, as a door over its space would hang (front-rect.ts leafRect): over the carcass side at the
+ * piece's edge as far as the piece's overlay covers it, to a partition's or a stack side's centre line, over the base and
+ * the top board, to the centre of a board of its own under or over it, and to the seam with the next drawer of its stack;
+ * each edge its share of the piece's reveal. Standing on the carcass edge, `thickness` thick (in it, on an inset piece). */
+export function overlayDrawerFront(design: EditorDesign, s: DrawerSurround, thickness: number) {
+  const fit = doorFit(design), board = (at: number): FrontEdge => ({ board: at, thickness: s.stock });
+  const edges: FrontEdges = {
+    left: s.atLeft ? { outer: true } : board(s.x0 - s.stock / 2),
+    right: s.atRight ? { outer: true } : board(s.x1 + s.stock / 2),
+    bottom: Math.abs(s.y0 - s.floor) < .05 ? { outer: true } : s.under ? board(s.y0 + s.stock / 2) : { seam: s.y0 },
+    top: Math.abs(s.y1 - s.ceiling) < .05 ? { over: s.y1, by: wardrobePanelThickness(design) - fit.showing } : s.over ? board(s.y1 - s.stock / 2) : { seam: s.y1 },
+  };
+  const r = leafRect(design, fit, edges), z1 = fit.inset ? design.d : design.d + thickness;
+  return { ...r, z0: z1 - thickness, z1 };
+}

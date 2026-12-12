@@ -86,6 +86,9 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
     let cutDrawerFronts: ReturnType<typeof drawerFronts> | undefined;
     const drawerFrontAt = (x0: number, x1: number, y0: number) => (cutDrawerFronts ??= getRenderDesign().secs ? drawerFronts(getRenderDesign()) : [])
         .find(b => b.x0 < x1 && b.x1 > x0 && Math.abs(b.y0 - y0) < .05);
+    /** A drawer's overlay front as Make cuts it (drawer-fronts.ts), found by the drawer's span: its middle is in it. */
+    const overlayFrontOver = (x0: number, x1: number, y0: number, y1: number) => (cutDrawerFronts ??= getRenderDesign().secs ? drawerFronts(getRenderDesign()) : [])
+        .find(b => b.overlay && b.x0 < x1 && b.x1 > x0 && (b.y0 + b.y1) / 2 > y0 && (b.y0 + b.y1) / 2 < y1);
     // A kitchen fitting's front in its own decor, cut at the unit's front thickness as the cutting list cuts it (cabinet-boards.ts):
     // one material per decor, made once per build.
     const ownFronts = new Map<string, THREE.Material | undefined>();
@@ -130,8 +133,12 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
         if (override) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(P, D);
         // A drawer's own front, and the boards over and under it stopping behind that front (carcass.ts).
         // A drawer's front covers its share of its stack (shared-board-spans.ts): fronts stand at one even reveal.
-        const inside = frontInside(getRenderDesign()), front = fitting(k)?.innerFront ? innerFront(d, frontSpan.y0, frontSpan.y1 - frontSpan.y0, fit, inside, frontStock) : null;
-        const slab: BoxBuilder = cut ? cut.slab : box, board = front ? besideInnerFrontDepth(d, inside, backFaceOf(design), fit, frontStock) : fittingDepthOf(design);
+        // A drawer with no door over it on a piece set to overlay shows its front over the carcass, as Make cuts it
+        // (drawer-fronts.ts): drawn from that board; the boards over and under it run to the front edge.
+        const overlay = fitting(k)?.innerFront ? overlayFrontOver(cx - sw / 2 + getRenderDesign().w / 2, cx + sw / 2 + getRenderDesign().w / 2, frontSpan.y0, frontSpan.y1) : undefined;
+        const inside = frontInside(getRenderDesign()), front = overlay ? { y0: overlay.y0, y1: overlay.y1, z0: overlay.z0, z1: overlay.z1, centre: (overlay.z0 + overlay.z1) / 2 - d / 2 }
+            : fitting(k)?.innerFront ? innerFront(d, frontSpan.y0, frontSpan.y1 - frontSpan.y0, fit, inside, frontStock) : null;
+        const slab: BoxBuilder = cut ? cut.slab : box, board = front && !overlay ? besideInnerFrontDepth(d, inside, backFaceOf(design), fit, frontStock) : fittingDepthOf(design);
         // Working core: the full fitting unless the top cuts into it.
         const coreX = cut ? cx - sw / 2 + (cut.core.x0 + cut.core.x1) / 2 : cx, coreW = cut ? cut.core.x1 - cut.core.x0 : sw, coreH = cut ? cut.core.h : hh;
         const clears = (x0: number, x1: number, top: number) => !cut || top <= cut.clearAt(x0, x1) + .01;
@@ -153,7 +160,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             const inR0 = Math.max(0, ...sides.filter(s => s.x0 >= sw / 2).map(s => s.x1 - s.x0));
             const rd = getRenderDesign();
             let sp = { left: 0, right: 0 };
-            if (rd.doors && rd.doors !== 'none' && !slides(rd) && Array.isArray(rd.wt)) {
+            if (!overlay && rd.doors && rd.doors !== 'none' && !slides(rd) && Array.isArray(rd.wt)) {
                 const geo = createWardrobeGeometry(() => rd), ws = geo.widths(), stock = wardrobePanelThickness(rd);
                 const itemLeft = cx - sw / 2 + rd.w / 2, itemRight = cx + sw / 2 + rd.w / 2;
                 let bx = stock, bayIdx = 0;
@@ -175,12 +182,12 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             const mechanism = drawerMechanism({ x0: coreX - coreW / 2 + inL, x1: coreX + coreW / 2 - inR, floor, ceiling: y + coreH - (capped ? shelf : 0),
                 frontY1: front!.y1, frontBack: front!.centre - frontStock / 2, rear: backFaceOf(design) - d / 2, thickness: drawerBoxWallThickness(design, frontStock) });
             const slide = drawerSlide(group, box, mechanism, { box: D, metal: mh });
-            const frontW = sw - sp.left - sp.right - 2 * fit.side, frontCx = cx + (sp.left - sp.right) / 2;
+            const frontW = overlay ? overlay.x1 - overlay.x0 : sw - sp.left - sp.right - 2 * fit.side, frontCx = overlay ? (overlay.x0 + overlay.x1) / 2 - rd.w / 2 : cx + (sp.left - sp.right) / 2;
             // A drawer's front on show is made in the piece's front style (made-fronts.ts); behind a door that covers it, it is a
             // plain board with a finger grip: a handle would reach through the door (D4). Decided drawer by drawer.
             const rect = { x0: frontCx - frontW / 2, x1: frontCx + frontW / 2, y0: front!.y0, y1: front!.y1 };
             // Its style is decided on the front as Make cuts it (drawer-fronts.ts), the one every reader uses.
-            const asCut = drawerFrontAt(rect.x0 + rd.w / 2, rect.x1 + rd.w / 2, rect.y0), behind = asCut ? asCut.behindDoor : rd.doors !== 'none';
+            const asCut = overlay ?? drawerFrontAt(rect.x0 + rd.w / 2, rect.x1 + rd.w / 2, rect.y0), behind = asCut ? asCut.behindDoor : rd.doors !== 'none';
             const cutFront = behind || cut ? undefined : asCut;
             const made = cutFront ? frontMadeStyle(rd, cutFront) : undefined;
             const outline = [{ x: rect.x0, y: rect.y0 }, { x: rect.x1, y: rect.y0 }, { x: rect.x1, y: rect.y1 }, { x: rect.x0, y: rect.y1 }];
