@@ -1,4 +1,4 @@
-import { FITTINGS, fitting, type FittingDef } from '../wardrobe/fittings';
+import { FITTINGS, fitting, hasTrait, ownsFront, type FittingDef } from '../wardrobe/fittings';
 import { fittingHeightsOf, fittingUsualHeightOf, type FittingSizeDesign } from '../wardrobe/fitting-size-values';
 import type { KitchenUnitKey } from './kitchen-units';
 import type { EditorDesign } from '../wardrobe/editor-design';
@@ -51,6 +51,16 @@ export function kitchenFitHeight(design: KitchenFitDesign, kind: string, free: n
 export function wholeFrontProblem(kind: string, unit: KitchenUnitKey | undefined, free: number, inside: number): string {
   if (!takesWholeFront(kind, unit) || free >= inside - .05) return '';
   return 'Takes the whole cabinet front';
+}
+
+/** A fitting that is only an inside (Shelves): no front of its own and no appliance, so it gives way to what Add item
+ * puts in front of its room (kitchen-fit-commands.ts makeRoom). */
+export const givesWay = (kind: string) => !ownsFront(kind) && !hasTrait(kind, 'appliance');
+/** The height the fittings that give way hold in a bay: room Add item can have there, as they shrink or go. A whole front
+ * can have it only when they are all the bay holds. */
+export function roomGiven(items: readonly { readonly k: string; readonly h: number }[], kind: string, unit: KitchenUnitKey | undefined): number {
+  if (takesWholeFront(kind, unit) && !items.every(it => givesWay(it.k))) return 0;
+  return items.filter(it => givesWay(it.k)).reduce((sum, it) => sum + it.h, 0);
 }
 
 /** Whether a bay `width` cm wide is within the widths a fitting is made for. */

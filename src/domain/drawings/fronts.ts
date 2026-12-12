@@ -203,7 +203,9 @@ export interface ItemFrontTools {
 }
 export function itemFrontTools(design: Pick<EditorDesign, 'product'>, it: Pick<EditorItem, 'k'>): ItemFrontTools {
   const def = fitting(it.k), opens = kitchenFrontOpening(it.k);
-  const side = hasTrait(it.k, 'sideHandle') ? opens === 'side' ? 'door' as const : 'handle' as const : undefined;
+  // A door of the unit is a leaf with the leaf's own tools (front-actions.ts); a fitting's own side is a pull-out's: the
+  // pantry's handle, the blind corner's door on its mechanism.
+  const side = hasTrait(it.k, 'sideHandle') && hasTrait(it.k, 'pullout') ? opens === 'side' ? 'door' as const : 'handle' as const : undefined;
   const ownDecor = isKitchen(design) ? !!def && !def.ownFront && (opens ?? 'open') !== 'open' : !!def?.innerFront;
   return { ...(side ? { side } : {}), ownDecor };
 }

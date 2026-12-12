@@ -1,3 +1,4 @@
+import { furnitureModule } from '../../domain/furniture/furniture';
 import { frontStyle, madeIn, madeStyle, resolveFronts, styleOverlays, type FrontOverlay } from '../../domain/wardrobe/front-styles';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { frontStyleArt } from './front-style-art';
@@ -64,7 +65,7 @@ export function syncDoorStyle(root: HTMLElement, design: EditorDesign, limits: P
   const section = root.querySelector<HTMLElement>('[data-door-style]');
   if (!section) return;
   // Sliding leaves have their own settings (sliding-doors-panel.ts): no style, gap or overlay.
-  section.hidden = design.doors === 'none' || design.product === 'kitchen' || slides(design);
+  section.hidden = design.doors === 'none' || slides(design);
   const fronts = resolveFronts(design), style = frontStyle(fronts.style) ?? madeStyle(design);
   const reveals = gapChoices(design, limits);
   const gap = section.querySelector<HTMLElement>('[data-front-reveal]')?.parentElement;
@@ -76,7 +77,8 @@ export function syncDoorStyle(root: HTMLElement, design: EditorDesign, limits: P
   for (const b of section.querySelectorAll<HTMLElement>('[data-front-reveal]')) mark(b, Number(b.dataset.frontReveal) === fronts.reveal);
   for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-overlay]')) {
     mark(b, b.dataset.frontOverlay === fronts.overlay);
-    b.hidden = !styleOverlays(style).some(o => o.key === b.dataset.frontOverlay);
+    // A kitchen unit's doors sit on its carcass edge as its fittings' fronts do (FurnitureModule.doorFit): no overlay to choose.
+    b.hidden = furnitureModule(design).doorFit.onEdge || !styleOverlays(style).some(o => o.key === b.dataset.frontOverlay);
   }
   // A frame and panel, or a routed edge, is machined: only in the decors the style is made in.
   const decor = getDecor(resolveMaterials(design).frontDecorId), note = section.querySelector<HTMLElement>('.door-style-note')!;

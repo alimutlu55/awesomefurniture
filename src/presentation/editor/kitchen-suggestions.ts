@@ -3,7 +3,7 @@ import { furnitureModule } from '../../domain/furniture/furniture';
 import { kitchenUnit, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
 import { unitTypeOf } from '../../domain/kitchen/kitchen-unit-types';
 import { kitchenInside } from '../../domain/kitchen/kitchen-design';
-import { wholeFrontProblem, withinMadeWidth } from '../../domain/kitchen/kitchen-fit';
+import { roomGiven, wholeFrontProblem, withinMadeWidth } from '../../domain/kitchen/kitchen-fit';
 import { wardrobePanelThickness, type PanelStockDesign } from '../../domain/wardrobe/carcass';
 import type { EditorState } from '../../application/projects/editor-scene';
 import type { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
@@ -15,17 +15,20 @@ type Rules = Pick<ReturnType<typeof createWardrobeGeometry>, 'effectiveMin' | 'i
 /** Add item cards for a space in a kitchen unit: the fittings its unit allows and the business offers, ranked by the fittings registry
  * (`kitchen.score`), with the reason it gives and a hint when one does not fit. A unit's sink or hob is
  * suggested once: a second one goes last. Same shape as the wardrobe suggestions (add-suggestions.js). */
-export function kitchenSuggestions(design: Pick<EditorState, 'sel' | 'n' | 'd' | 'secs' | 'unit' | 'unitType' | 'product' | 'w' | 'h' | 'wt' | 'shape'> & PanelStockDesign, rules: Rules,
+export function kitchenSuggestions(design: Pick<EditorState, 'sel' | 'n' | 'd' | 'secs' | 'space' | 'dividers' | 'unit' | 'unitType' | 'product' | 'w' | 'h' | 'wt' | 'shape'> & PanelStockDesign, rules: Rules,
   offersFitting: OffersFitting) {
-  const sp = rules.sectionSpaceMeasurements(design.sel), w = sp.w, H = sp.h, unit = kitchenUnit(design.unit);
+  const sp = rules.sectionSpaceMeasurements(design.sel), w = sp.w, free = sp.h, unit = kitchenUnit(design.unit);
+  // Add item fills the bay's stack unless a space of its own is chosen (a space by a divider: as before).
+  const stacked = !(design.space?.i === design.sel) && !design.dividers?.some(d => d.i === design.sel);
   const inside = kitchenInside(design.h, unit.key as KitchenUnitKey);
   const has = (k: FittingKind) => design.secs.slice(0, design.n).some(items => items.some(it => it.k === k));
   const kinds = furnitureModule(design).fittingKinds(design).filter(offersFitting);
   const list = kinds.map((k, o) => {
-    const def = fitting(k)!, mn = rules.effectiveMin(k);
+    // Shelves give way to what is added (kitchen-fit.ts roomGiven), where Add item fills the bay's stack.
+    const def = fitting(k)!, mn = rules.effectiveMin(k), given = stacked ? roomGiven(design.secs[design.sel] ?? [], k, unit.key as KitchenUnitKey) : 0, H = free + given;
     // A dishwasher or corner pull-out in a base unit is its whole front; an oven or cargo is made in set widths.
     const whole = wholeFrontProblem(k, unit.key as KitchenUnitKey, H, inside);
-    const fit = rules.itemFeasible(k, w) && mn <= H + .01 && !whole && !!rules.spaceSpan(design.sel, sp, mn, def.minWidth);
+    const fit = rules.itemFeasible(k, w) && mn <= H + .01 && !whole && (given > 0 || !!rules.spaceSpan(design.sel, sp, mn, def.minWidth));
     const needs = (cm: number, what: string) => 'Needs ' + measureNumber(cm) + unitSuffix() + ' ' + what;
     const tooWide = !withinMadeWidth(k, w) ? 'Made up to ' + measureNumber(def.maxWidth!) + unitSuffix() + ' wide' : '';
     const hint = fit ? '' : w < def.minWidth - .01 ? needs(def.minWidth, 'width') : tooWide || (design.d < def.minDepth ? needs(def.minDepth, 'depth')

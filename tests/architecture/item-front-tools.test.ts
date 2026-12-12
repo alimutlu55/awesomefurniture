@@ -18,6 +18,8 @@ import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { frontMotions } from '../../src/domain/make/make-hardware';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { alone } from './rule-fixtures';
+import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
+import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 
 const DECOR = 'kronospan-5981-bs';
 const platform = catalogPort(platformCatalog());
@@ -60,7 +62,8 @@ for (const { kind, product } of cases) {
 
   test(`${kind} (${product}): a side to choose only where it hangs or is pulled from one side`, () => {
     const design = holding(kind), tools = itemFrontTools(design, design.secs[0]![0]!);
-    assert.equal(!!tools.side, hasTrait(kind, 'sideHandle'), `${kind}: side`);
+    // A door of the unit is a leaf, with the leaf's tools: only a pull-out's own side is the fitting's.
+    assert.equal(!!tools.side, hasTrait(kind, 'sideHandle') && hasTrait(kind, 'pullout'), `${kind}: side`);
     if (tools.side === 'door') assert.ok(itemDoorLeaves(design, 0, 0) >= 1, `${kind}: a side-hung fitting has a door`);
   });
 }
@@ -79,8 +82,10 @@ test('a kitchen front with no decor of its own is cut from the unit\'s fronts, a
   assert.ok(cabinetBoards(design).filter(b => b.stock === 'front').every(b => b.decorId === undefined));
 });
 
-test('a wide cupboard hangs as a pair, a narrow one as one door', () => {
-  const narrow = holding('cupboard'), wide = { ...narrow, w: 100 };
-  assert.equal(itemDoorLeaves(narrow, 0, 0), 1);
-  assert.equal(itemDoorLeaves(wide, 0, 0), 2);
+test("Shelves have no front tools: the unit's door over them is a leaf, one on a narrow unit, a pair on a wide one", () => {
+  const narrow = holding('cupboard'), wide = { ...narrow, w: 100 }, tools = itemFrontTools(narrow, narrow.secs[0]![0]!);
+  assert.deepEqual(tools, { ownDecor: false });
+  assert.equal(itemDoorLeaves(narrow, 0, 0), 0, 'no door of its own');
+  assert.equal(cabinetDoorLeaves(narrow, sectionWidths(narrow)).length, 1);
+  assert.equal(cabinetDoorLeaves(wide, sectionWidths(wide)).length, 2);
 });

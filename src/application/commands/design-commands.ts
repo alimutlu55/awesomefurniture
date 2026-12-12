@@ -100,8 +100,15 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
         return !!problem;
     };
     const addMod: typeof items.addMod = k => {
-        if (refused(k) || blocked(k)) return;
+        if (refused(k)) return;
         const i = getDesign().sel, before = (getDesign().secs[i] ?? []).map(it => JSON.stringify(it));
+        // In a kitchen unit Shelves give way to what is added (kitchen-fit-commands.ts makeRoom); else as before.
+        if (kitchenFit.makeRoom(k, run, rules.newItem)) {
+            kitchenFit.closeGaps(i);
+            if (kitchenFit.underWorktop(i, before)) effects.changed(true);
+            return;
+        }
+        if (blocked(k)) return;
         items.addMod(k);
         if (kitchenFit.underWorktop(i, before)) effects.changed(true);
     };

@@ -1,3 +1,4 @@
+import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
 import '../helpers/install-platform';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
@@ -143,9 +144,10 @@ test('kitchen Add item · every kitchen fitting is offered inside a unit it fits
   // unit takes (a corner pull-out is made 90–120 cm).
   for (const unit of KITCHEN_UNIT_KEYS) for (const w of [kitchenUnit(unit).w, 30, 100]) {
     if (w > kitchenUnit(unit).sizes.w[1] || w < kitchenUnit(unit).sizes.w[0]) continue;
-    // The plain unit of each kind starts empty (its preset has the unit's key).
+    // The plain unit of each kind (its preset has the unit's key): Shelves, which give way to what Add item puts in, or
+    // nothing at all.
     const design = { ...createKitchenDesign(unit, unit), w, sel: 0, item: -1, divider: -1, space: null, open: false };
-    assert.equal(design.secs[0]!.length, 0);
+    assert.ok(design.secs[0]!.every(it => it.k === 'cupboard'));
     const { list, intent } = kitchenSuggestions(design, createWardrobeGeometry(() => design), PLATFORM_OFFER.offersFitting);
     assert.match(intent, /Inside the/);
     for (const card of list) {
@@ -154,7 +156,7 @@ test('kitchen Add item · every kitchen fitting is offered inside a unit it fits
       if (card.fit) offered.add(card.k);
     }
   }
-  for (const f of kitchenDefs) assert.ok(offered.has(f.key), `${f.key}: fits an empty unit of one of its kinds`);
+  for (const f of kitchenDefs) assert.ok(offered.has(f.key), `${f.key}: fits a plain unit of one of its kinds`);
 });
 
 test('wall units · a lift-up cabinet and a microwave unit, at their own size, with a microwave offered in wall and tall units', () => {
@@ -223,7 +225,7 @@ test('a sink and a hob are placed on their own on a worktop, sized by themselves
   assert.equal(KITCHEN_PRESETS.filter(p => (p.parts as readonly (readonly [string, number])[]).some(([k]) => k === 'sink' || k === 'hob')).length, 0, 'no cabinet comes with a sink or hob');
 });
 
-test('door and handle side · wardrobe doorHang and kitchen item hinge control 2D drawings, 3D pivots and persistence', async () => {
+test("door and handle side · wardrobe doorHang and a kitchen leaf's hinge control 2D drawings, 3D pivots and persistence", async () => {
   const { createDesignCommands } = await import('../../src/application/commands/design-commands');
   const { piecefronts } = await import('../../src/domain/drawings/fronts');
   const { renderCabinetDoors } = await import('../../src/presentation/viewport/door-renderer');
@@ -245,15 +247,15 @@ test('door and handle side · wardrobe doorHang and kitchen item hinge control 2
   assert.deepEqual({ dir: pivots[0]!.userData.frontMotion.motion.dir, angle: pivots[0]!.userData.frontMotion.motion.angle },
     { dir: -1, angle: 110 * Math.PI / 180 }, 'the right-hung leaf registers its 110° swing');
 
-  // Kitchen cabinet and item-level hinge override:
+  // A kitchen unit's door is a leaf as a wardrobe's is: the cabinet's doorHang, then the leaf's own side.
   const base = { ...createKitchenDesign('base'), sel: 0, item: 0, divider: -1, space: null, open: false };
   const kCmd = createDesignCommands(() => base, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
-  assert.equal(piecefronts(base).fronts[0]!.hinge, 'left', 'a 60 cm base door hinges on the left by default');
+  const door = () => piecefronts(base).fronts.find(f => f.name === 'Door')!;
+  assert.equal(door().hinge, 'left', 'a 60 cm base door hinges on the left by default');
   kCmd.setDoorHang('right');
-  assert.equal(piecefronts(base).fronts[0]!.hinge, 'right', 'cabinet doorHang sets the default hinge side');
-  kCmd.editItem(0, 0, { hinge: 'left' });
-  assert.equal(base.secs[0]![0]!.hinge, 'left');
-  assert.equal(piecefronts(base).fronts[0]!.hinge, 'left', 'item hinge overrides the cabinet default');
+  assert.equal(door().hinge, 'right', 'cabinet doorHang sets the default hinge side');
+  kCmd.flipLeafHinge('0.0.0');
+  assert.equal(door().hinge, 'left', "the leaf's own side overrides the cabinet default");
 
   // Persistence round-trip for both wardrobe doorHang and kitchen item hinge:
   const scene: EditorScene = { activeWardrobe: 1, nextWardrobeId: 3, wardrobes: [
@@ -263,7 +265,7 @@ test('door and handle side · wardrobe doorHang and kitchen item hinge control 2
   const reopened = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'Hinges'), scene), platformKnownItems()), platformKnownItems()))!;
   assert.equal(reopened.wardrobes[0]!.state.doorHang, 'right');
   assert.equal(reopened.wardrobes[1]!.state.doorHang, 'right');
-  assert.equal(reopened.wardrobes[1]!.state.secs[0]![0]!.hinge, 'left');
+  assert.equal(cabinetDoorLeaves(reopened.wardrobes[1]!.state, [56.4])[0]!.hinge, 'left');
 });
 
 test('corner pull-out and filler cover · blind panel + hinged door, kidney mechanism hardware, and 5 cm filler width', async () => {

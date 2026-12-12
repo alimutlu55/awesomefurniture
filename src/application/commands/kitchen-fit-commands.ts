@@ -1,11 +1,13 @@
 import type { EditorState } from '../projects/editor-scene';
 import type { ItemKind } from '../../domain/wardrobe/wardrobe';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
-import { smallestFront, takesWholeFront, wholeFrontProblem, widestKitchenWidth } from '../../domain/kitchen/kitchen-fit';
+import { fittingUsualHeightOf } from '../../domain/wardrobe/fitting-size-values';
+import type { EditorItem } from '../../domain/wardrobe/editor-design';
+import { givesWay, smallestFront, takesWholeFront, wholeFrontProblem, widestKitchenWidth } from '../../domain/kitchen/kitchen-fit';
 import { fullHeightFridgeHousing } from '../../domain/kitchen/kitchen-fronts';
 
 type Rules = Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>,
-  'computeLayout' | 'effectiveMax' | 'free' | 'ih' | 'interiorFloor' | 'itemFreeAbove' | 'sectionDividers' | 'sectionLayoutValid' | 'sectionSpaceMeasurements' | 'widths'>;
+  'computeLayout' | 'effectiveMax' | 'effectiveMin' | 'free' | 'ih' | 'interiorFloor' | 'itemFreeAbove' | 'sectionDividers' | 'sectionLayoutValid' | 'sectionSpaceMeasurements' | 'widths'>;
 
 /**
  * Keeps a kitchen unit's fronts closed (domain/kitchen/kitchen-fit.ts): a whole front goes only into an empty unit, a
@@ -49,6 +51,44 @@ export function createKitchenFitCommands({ getDesign, rules, report }: { getDesi
     });
   }
 
+  /**
+   * Room for `k` in the selected kitchen bay when Shelves fill it: the Shelves nearest the top shrink by what `k` needs
+   * (its usual height; a whole front the unit's whole inside), down to their own lowest height (`effectiveMin`), and go
+   * when that is not enough, the next ones below then giving way. `k` goes where the Shelves that made room for it were
+   * (below them), a fitting set in the worktop on top. Done as one undo step with `run`; false when nothing needs to give
+   * way (Add item goes on as before) or giving way is not enough. Never moves a limit: each fitting keeps its heights.
+   */
+  function makeRoom(k: ItemKind, run: (fn: () => void) => void, newItem: (k: ItemKind, h: number) => EditorItem): boolean {
+    const d = getDesign(), i = d.sel, sec = d.secs[i] ?? [];
+    if (!kitchen() || givesWay(k) || !fitting(k) || d.item >= 0 || d.space?.i === i || rules.sectionDividers(i).length) return false;
+    if (!sec.some(it => givesWay(it.k))) return false;
+    const free = rules.free(i), whole = takesWholeFront(k, unit());
+    if (whole && !sec.every(it => givesWay(it.k))) return false;
+    const need = whole ? rules.ih(i) : fittingUsualHeightOf(d, k);
+    let deficit = Math.round((need - free) * 100) / 100;
+    if (deficit <= .05) return false;
+    const heights = new Map<number, number | null>();
+    let at = sec.length;
+    for (let j = sec.length - 1; j >= 0 && deficit > .05; j--) {
+      const it = sec[j]!;
+      if (!givesWay(it.k)) continue;
+      const spare = it.h - rules.effectiveMin(it.k);
+      if (!whole && spare >= deficit - .001) { heights.set(j, Math.round((it.h - deficit) * 100) / 100); deficit = 0; }
+      else { heights.set(j, null); deficit -= it.h; }
+      at = j;
+    }
+    if (deficit > .05) return false;
+    run(() => {
+      const items = getDesign().secs[i]!;
+      for (const [j, h] of heights) if (h !== null) items[j]!.h = h;
+      const kept = items.filter((_, j) => heights.get(j) !== null), place = hasTrait(k, 'worktop') ? kept.length : at - [...heights].filter(([j, h]) => h === null && j < at).length;
+      kept.splice(place, 0, newItem(k, Math.round(need * 100) / 100));
+      getDesign().secs[i] = kept;
+      getDesign().item = place;
+    });
+    return true;
+  }
+
   /** The widest the kitchen unit can be for what it holds (domain/kitchen/kitchen-fit.ts). Infinity when nothing limits it. */
   const widestWidth = () => kitchen() ? widestKitchenWidth(getDesign(), rules.widths()) : Infinity;
 
@@ -78,5 +118,5 @@ export function createKitchenFitCommands({ getDesign, rules, report }: { getDesi
     return true;
   }
 
-  return { addProblem, closeGaps, limitWidth, underWorktop };
+  return { addProblem, closeGaps, limitWidth, makeRoom, underWorktop };
 }
