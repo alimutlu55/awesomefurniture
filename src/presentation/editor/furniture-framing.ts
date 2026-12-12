@@ -1,6 +1,6 @@
 import { worktopThickness } from '../../domain/materials/configured-materials';
 import { FRAME_MIN } from '../viewport/framed-extent';
-import { isKitchen } from '../../domain/furniture/furniture';
+import { standsInRuns } from '../../domain/furniture/furniture';
 import { kitchenAlong, unitAxes } from '../../domain/kitchen/kitchen-runs';
 
 interface FurnitureFramingPorts {
@@ -14,7 +14,7 @@ export function createFurnitureFraming({ model, camera }: FurnitureFramingPorts)
   return {
     frame() {
       const unit = model.activeCabinet();
-      if (!model.scene.wardrobes.length || !isKitchen(unit.state)) { camera.frameWardrobe(); return; }
+      if (!model.scene.wardrobes.length || !standsInRuns(unit.state)) { camera.frameWardrobe(); return; }
       const xs: number[] = [], zs: number[] = [];
       let h = 0;
       for (const c of kitchenAlong(model.scene.wardrobes, unit)) {

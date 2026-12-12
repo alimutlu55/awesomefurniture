@@ -15,3 +15,11 @@ export const FURNITURE_KINDS = FURNITURE.map(m => m.key);
 
 export const furnitureModule = (design: Pick<FurnitureDesign, 'product'>): FurnitureModule =>
   FURNITURE.find(m => m.key === furnitureKind(design)) ?? WARDROBE_MODULE;
+
+/** Whether a piece's fittings show their own fronts over its carcass, no door of the piece over them (FurnitureModule
+ * .fittingFronts `overlay`: a kitchen unit's), rather than behind its doors. */
+export const fittingsShowFronts = (design: Pick<FurnitureDesign, 'product'>): boolean => furnitureModule(design).fittingFronts === 'overlay';
+/** Whether a piece stands in a run with its neighbours, under one plinth (FurnitureModule.sharedPlinth: kitchen units). */
+export const standsInRuns = (design: Pick<FurnitureDesign, 'product'>): boolean => furnitureModule(design).sharedPlinth;
+/** Whether a piece of this kind may have sliding doors (FurnitureModule.slidingDoors). */
+export const takesSlidingDoors = (design: Pick<FurnitureDesign, 'product'>): boolean => furnitureModule(design).slidingDoors;

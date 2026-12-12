@@ -1,3 +1,4 @@
+import { fittingsShowFronts } from '../furniture/furniture';
 /**
  * Hinges: every kind of concealed hinge a door leaf can hang on, and the one rule for how many a leaf takes and where.
  *
@@ -9,7 +10,7 @@ import { installedItems } from '../catalog/installed-items';
 import type { KnownItems } from '../catalog/known-items';
 import { HINGE_ENTRY, PLATE_ENTRY } from '../hardware/hinges-hardware';
 import type { HardwareVariantSpec } from '../hardware/hardware-types';
-import { isKitchen, type FurnitureKind } from '../furniture/furniture-module';
+import { type FurnitureKind } from '../furniture/furniture-module';
 import { getDecor } from '../materials/decor-catalog';
 import { hasTrait, ownsFront } from './fittings';
 import type { EditorDesign } from './editor-design';
@@ -180,7 +181,7 @@ export const HINGE_RULES: readonly HingeRule[] = [
     label: 'Doors with pull-outs behind',
     kinds: () => true,
     // A kitchen pull-out that shows its own front (a drawer, a cargo) is never behind a door: the door spaces leave it out.
-    applies: (leaf, design) => leaf.bay !== undefined && !!design.secs[leaf.bay]?.some(it => hasTrait(it.k, 'pullout') && !(isKitchen(design) && ownsFront(it.k))),
+    applies: (leaf, design) => leaf.bay !== undefined && !!design.secs[leaf.bay]?.some(it => hasTrait(it.k, 'pullout') && !(fittingsShowFronts(design) && ownsFront(it.k))),
   },
   {
     role: 'wide',

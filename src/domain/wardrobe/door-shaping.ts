@@ -1,3 +1,4 @@
+import { fittingsShowFronts } from '../furniture/furniture';
 /**
  * Shaping a cabinet's doors one by one: a door joined with its neighbour over a fixed shelf or a partition, separated
  * back into one door per opening, taken off, or hung on an open space. Each returns the fronts as they become (or why
@@ -8,7 +9,7 @@ import { getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
 import { DOOR_LIMITS, autoLeafCount, doorSpaces, cabinetDoors, doorFit, doorJoinAcross, type CabinetDoor, type DoorArea, type DoorOpening } from './door-layout';
 import { groupOf, neighbourOpening, type DoorSide } from './door-groups';
-import { isKitchen } from '../furniture/furniture-module';
+
 import { fitting, hasTrait, ownsFront } from './fittings';
 import { kitchenItemFrontRects } from '../kitchen/owned-fronts';
 import { coverProblem } from './door-contents';
@@ -187,7 +188,7 @@ export function addDoor(design: Design, widths: readonly number[], key: string):
  * front: a fitting there shows its own front (fittings.ts ownsFront), so it is no door space. Nothing when no such front
  * is there. Drawers in the words door-contents.ts uses for a wardrobe's drawers alone. */
 export function ownedFrontProblem(design: Design, x: number, y: number): string | undefined {
-    if (!isKitchen(design)) return undefined;
+    if (!fittingsShowFronts(design)) return undefined;
     const at = kitchenItemFrontRects(design).filter(r => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1)
         .map(r => design.secs[r.bay]?.[r.index]).find(it => it && ownsFront(it.k));
     if (!at) return undefined;

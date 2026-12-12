@@ -1,3 +1,4 @@
+import { standsInRuns } from '../furniture/furniture';
 /**
  * The one place a piece is made from its data: `cabinetPiece`, `fixturePiece`, `furnishingPiece`, and the bodies of a
  * room's own pieces. Every rule, tool and test asks these, never a family's data directly. See docs/room-pieces.md.
@@ -10,7 +11,7 @@ import { fixturePieceKind, furnishingPieceKind, pieceMobility } from './piece-ki
 import { Furnishing, Rug } from './furnishing-piece';
 import { Fixture } from './fixture-piece';
 import { Cabinet, KitchenUnit, WallUnit, WorktopPiece, type CabinetData } from './cabinet-piece';
-import { isKitchen } from '../furniture/furniture';
+
 import { bodyBox } from './piece';
 import type { Body, PieceFamily, PieceKey, Room } from './piece-model';
 
@@ -31,7 +32,7 @@ export function pieceOf(data: CabinetData | StudioFixture | StudioFurnishing): R
     const mobility = pieceMobility(data.state);
     if (mobility === 'on-wall') return new WallUnit(data);
     if (mobility === 'on-worktop') return new WorktopPiece(data);
-    return isKitchen(data.state) ? new KitchenUnit(data) : new Cabinet(data);
+    return standsInRuns(data.state) ? new KitchenUnit(data) : new Cabinet(data);
   }
   if ('wall' in data) return new Fixture(data);
   // Catalogue-only callers may read fixture capabilities before a wall is assigned.

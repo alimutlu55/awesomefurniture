@@ -2,7 +2,7 @@ import { reconcileInstallation } from '../projects/installation-reconciliation';
 import type { EditorCabinet, EditorScene, EditorState } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
-import { isKitchen } from '../../domain/furniture/furniture';
+import { standsInRuns } from '../../domain/furniture/furniture';
 import { piecePreset } from '../../domain/furniture/piece-presets';
 import type { Pose } from '../../domain/pieces/piece-model';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
@@ -73,7 +73,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
      * fills that wall's free stretch instead, as wide as it allows. */
     addCabinet(copy = false, template?: ShapeTemplateId, wall?: string, size: CreationSize = {}, source = active()) {
         // A kitchen unit is copied along its run, without its appliances.
-        if (copy && isKitchen(source.state)) return duplicateKitchenUnit(source.id);
+        if (copy && standsInRuns(source.state)) return duplicateKitchenUnit(source.id);
         const scene = getScene(), original = source, bounds = collision.sceneBounds(), id = scene.nextWardrobeId;
         const state = copy ? structuredClone(original.state) : initialDesign(size.preset, size.empty);
         // A storage piece's stamped size is exact, as an asked size is: never shrunk to the room. An axis asked for wins

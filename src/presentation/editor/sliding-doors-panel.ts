@@ -1,3 +1,4 @@
+import { takesSlidingDoors } from '../../domain/furniture/furniture';
 import { SLIDING_CARRIAGES, slides, slidingLeafCounts, slidingLeafWidth, slidingLeaves, slidingProblem, slidingPull, slidingSetup, slidingSpan,
   type SlidingLeaf } from '../../domain/wardrobe/sliding-doors';
 import { pulloutNotice, slidingAccess, slidingRemedies, type PulloutAccess } from '../../domain/geometry/wardrobe-rules/sliding-access';
@@ -155,7 +156,7 @@ export function syncSlidingDoors(root: HTMLElement, design: EditorDesign) {
   if (card) {
     mark(card, on);
     // Not offered on a piece without sliding doors when the business offers none (slidingStart).
-    card.hidden = design.product === 'kitchen' || (!on && !slidingChoices(design, mine.catalog).offered);
+    card.hidden = !takesSlidingDoors(design) || (!on && !slidingChoices(design, mine.catalog).offered);
     card.title = on ? '' : slidingProblem({ ...design, doors: design.doors === 'none' ? 'hinged' : design.doors, fronts: { ...design.fronts, sliding: {} } }) ?? '';
   }
   section.hidden = !on;

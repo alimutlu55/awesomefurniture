@@ -1,4 +1,5 @@
-import { isKitchen } from '../../furniture/furniture-module';
+import { fittingsShowFronts } from '../../furniture/furniture';
+
 import { closedByOwnFront, doorContents } from '../../wardrobe/door-contents';
 import { cabinetDoorLeaves, cabinetDoors } from '../../wardrobe/door-layout';
 import { sectionWidths } from '../../wardrobe/shape/wardrobe-shape';
@@ -17,7 +18,7 @@ import type { Rule } from './index';
 export const doorCover: Rule = (_input, pieces) => {
   const out: ManufacturingFinding[] = [];
   for (const p of pieces) {
-    if (p.fixture || isKitchen(p.design) || p.design.doors === 'none') continue;
+    if (p.fixture || fittingsShowFronts(p.design) || p.design.doors === 'none') continue;
     const widths = sectionWidths(p.design), doors = cabinetDoors(p.design, widths).filter(d => d.of > 0);
     if (!doors.length) continue;
     const built = interiorOf(p.design), leaves = cabinetDoorLeaves(p.design, widths), boards = pieceBoards(p, pieces);

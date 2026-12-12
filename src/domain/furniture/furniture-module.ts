@@ -66,6 +66,9 @@ export interface FurnitureModule {
   /** Its floor units stand in runs that share one plinth board, drawn and listed by the run (kitchen cabinets); otherwise
    * each piece's base is its own (B28). */
   readonly sharedPlinth: boolean;
+  /** Its pieces may have sliding doors (sliding-doors.ts): a wardrobe's or storage piece's; a kitchen unit takes hinged
+   * or lift-up fronts. */
+  readonly slidingDoors: boolean;
   /** The ways a piece of this kind may stand (piece-stand.ts), the one it stands as when nothing is saved first: what Size
    * offers. A kitchen unit stands as its unit does; a wardrobe on its plinth or on the floor; a storage piece as its preset
    * allows (a sideboard may hang). */

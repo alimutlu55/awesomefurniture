@@ -18,7 +18,7 @@ export const kitchenPresetCategory = (preset: { readonly key: string; readonly c
  * pull-outs, the flap, open shelves: fittings.ts ownsFront) keep it; no door hangs over them. */
 export const KITCHEN_MODULE: FurnitureModule = {
   key: 'kitchen', category: 'kitchen', label: 'Cabinets', noun: 'cabinet', mark: 'K', addLabel: 'Add cabinet', autoDesign: false, doorFit: { ends: .5, onEdge: true },
-  fittingFronts: 'overlay', shaped: false, sketch: false, sharedPlinth: true,
+  fittingFronts: 'overlay', shaped: false, sketch: false, sharedPlinth: true, slidingDoors: false,
   // A unit stands as its unit does: a wall unit hangs, a base or tall unit stands on the run's plinth.
   stands: design => [kindStand(design)],
   sizes: design => {

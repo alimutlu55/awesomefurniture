@@ -1,6 +1,6 @@
 import type { Board } from '../drawings/cabinet-boards';
 import type { PlacedPiece } from '../drawings/room-pieces';
-import { isKitchen } from '../furniture/furniture';
+import { takesSlidingDoors } from '../furniture/furniture';
 import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { handleFittingSize, handlePlacement } from '../wardrobe/handles';
 import { doorHandleHeight } from '../wardrobe/front-values';
@@ -33,7 +33,7 @@ export function slidingTravelLimits(leaves: readonly SlidingLeaf[], i: number, x
 
 export function slidingHardware(piece: PlacedPiece, boards: readonly Board[], grooves: Groove[], fittings: Fitting[]) {
   const { design } = piece;
-  if (isKitchen(design) || !slides(design)) return;
+  if (!slides(design)) return;
   const setup = slidingSetup(design), leaves = slidingLeaves(design), { x0, x1 } = slidingSpan(design), pull = slidingPull(design);
   const z = design.d - slidingDepth(design) / 2, run = Math.round((x1 - x0) * 10);
   const sold = setup.system.lengthsMm.find(l => l >= run) ?? setup.system.lengthsMm.at(-1) ?? run;
@@ -67,7 +67,7 @@ export function slidingHardware(piece: PlacedPiece, boards: readonly Board[], gr
  * Top and in the Base, across the run, as deep as the gear says. Connectors keep clear of them (make-joints.ts). */
 export function slidingTrackGrooves(piece: PlacedPiece, boards: readonly Board[]): Groove[] {
   const { design } = piece;
-  if (isKitchen(design)) return [];
+  if (!takesSlidingDoors(design)) return [];
   return trackGrooves(design).flatMap(cut => boards.flatMap((b, i): Groove[] => {
     if (b.name !== (cut.at === 'head' ? 'Top' : 'Base')) return [];
     const x0 = Math.max(b.x0, cut.x0), x1 = Math.min(b.x1, cut.x1), z0 = Math.max(b.z0, cut.z0), z1 = Math.min(b.z1, cut.z1);
@@ -80,6 +80,6 @@ export function slidingTrackGrooves(piece: PlacedPiece, boards: readonly Board[]
 /** The leaves' boards and how far each runs along its track when the piece is shown open (cm, negative: to the left):
  * each as far as it goes to show what is behind it. */
 export function slidingGlides(piece: PlacedPiece, boards: readonly Board[]): [number[], number][] {
-  const leaves = isKitchen(piece.design) ? [] : slidingLeaves(piece.design), shift = slidingOpenShift(leaves);
+  const leaves = takesSlidingDoors(piece.design) ? slidingLeaves(piece.design) : [], shift = slidingOpenShift(leaves);
   return leaves.flatMap((leaf, k) => shift[k] ? [[leafBoards(boards, leaf), shift[k]!]] : []);
 }

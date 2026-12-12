@@ -1,3 +1,4 @@
+import { takesSlidingDoors } from '../furniture/furniture';
 /**
  * Sliding doors: leaves that run across a wardrobe's whole front on a track, instead of hinged doors over its openings.
  *
@@ -152,9 +153,9 @@ export function slidingStart(builds: readonly string[], systems: readonly Slidin
   };
 }
 
-/** Whether a design's doors slide: it has doors, its fronts say they slide, and it is not a kitchen unit. */
+/** Whether a design's doors slide: it has doors, its fronts say they slide, and its kind takes sliding doors. */
 export const slides = (design: Pick<EditorDesign, 'doors' | 'fronts' | 'product'>): boolean =>
-  design.doors !== 'none' && !!design.fronts?.sliding && design.product !== 'kitchen';
+  design.doors !== 'none' && !!design.fronts?.sliding && takesSlidingDoors(design);
 
 /** The run the leaves share between the sides, a reveal clear of each. */
 export function slidingSpan(design: Pick<EditorDesign, 'w'> & PanelStockDesign): { x0: number; x1: number } {
@@ -331,7 +332,7 @@ export const infillCm = (decorId: string) => isGlass(decorId) ? FRAME.infill.gla
 
 /** Why a design cannot have sliding doors as `change` would set them, in a sentence; undefined when it can. */
 export function slidingProblem(design: SlidingDesign, change: SlidingFronts = {}): string | undefined {
-  if (design.product === 'kitchen') return 'Kitchen units take hinged or lift-up fronts, not sliding doors.';
+  if (!takesSlidingDoors(design)) return 'Kitchen units take hinged or lift-up fronts, not sliding doors.';
   if (!isRegularShape(design.shape)) return 'Sliding doors run on a straight track: they need a flat top, and this piece\'s top is shaped.';
   if (design.d < SLIDING_LIMITS.depth - 1e-9) return `A sliding track needs a piece at least ${SLIDING_LIMITS.depth} cm deep; this one is ${round(design.d)} cm.`;
   const { x0, x1 } = slidingSpan(design);

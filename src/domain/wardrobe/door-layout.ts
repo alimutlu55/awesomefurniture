@@ -15,8 +15,8 @@ import { groupOpenings, type OpeningGroup } from './door-groups';
 import { slides, slidingDepth } from './sliding-doors';
 import { doorStandoff, frontThicknessFallback, frontThicknessOf } from './front-values';
 import { ownsFront } from './fittings';
-import { isKitchen } from '../furniture/furniture-module';
-import { furnitureModule } from '../furniture/furniture';
+
+import { furnitureModule, fittingsShowFronts } from '../furniture/furniture';
 import { kitchenItemFrontRects } from '../kitchen/owned-fronts';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 
@@ -200,7 +200,7 @@ export function cabinetOpenings(design: EditorDesign, widths: readonly number[])
  * openings.
  */
 export function doorSpaces(design: EditorDesign, widths: readonly number[]): DoorOpening[] {
-    if (!isKitchen(design)) return cabinetOpenings(design, widths);
+    if (!fittingsShowFronts(design)) return cabinetOpenings(design, widths);
     // An installation strip, an end panel and a sink, hob or wall shelf on its own have no inside to close.
     const unit = kitchenUnit(design.unit);
     if (unit.installation || unit.fixture) return [];
@@ -265,7 +265,7 @@ export function doorLeafCount(design: Pick<EditorDesign, 'materials' | 'doors' |
     if (fronts.openByDefault) return 0;
     if (single) return 1;
     const tall = door.y0 === undefined || door.y1 === undefined || design.h === undefined ? Infinity : Math.min(door.y1, design.h) - door.y0;
-    if (isKitchen(design) && tall < HINGE_LEAST_EDGE - 1e-9) return 0;
+    if (fittingsShowFronts(design) && tall < HINGE_LEAST_EDGE - 1e-9) return 0;
     return autoLeafCount(door.x1 - door.x0, doorFit(design).reveal);
 }
 

@@ -1,4 +1,3 @@
-import { isKitchen } from '../../furniture/furniture';
 import { pulloutNotice, slidingAccess, slidingRemedies } from '../../geometry/wardrobe-rules/sliding-access';
 import { leafKg, slides, slidingLeaves, slidingProblem, slidingSetup } from '../../wardrobe/sliding-doors';
 import { mm } from '../drawing';
@@ -15,7 +14,7 @@ import type { Rule } from './index';
 export const sliding: Rule = (_input, pieces) => {
   const out: ManufacturingFinding[] = [];
   for (const p of pieces) {
-    if (p.fixture || isKitchen(p.design) || !slides(p.design)) continue;
+    if (p.fixture || !slides(p.design)) continue;
     const problem = slidingProblem(p.design);
     if (problem) {
       out.push({ id: 'sliding-fit:' + p.mark, severity: 'critical', area: 'assembly', marks: [p.mark], message: p.mark + ' sliding doors: ' + problem,

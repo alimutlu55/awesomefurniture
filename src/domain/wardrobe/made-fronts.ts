@@ -1,3 +1,4 @@
+import { fittingsShowFronts } from '../furniture/furniture';
 /**
  * The style each front of a piece is made in, on its own leaf: the one rule the 3D view, Make, the hardware list, the
  * piece's hardware and door facts share (madeStyle with the front's decor, its own style and its leaf, so a leaf too
@@ -6,7 +7,7 @@
 import { resolveMaterials } from '../materials/configured-materials';
 import { frontGeometry, frontLeafOf, type FrontLeaf } from './front-geometries';
 import { doorLeafOutline } from './door-layout';
-import { isKitchen } from '../furniture/furniture';
+
 import type { EditorDesign } from './editor-design';
 import { DEFAULT_FRONT, madeStyle, styleGrips, type DesignFronts, type FrontStyle, type FrontStyleDef } from './front-styles';
 
@@ -33,7 +34,7 @@ export function frontMadeStyle(design: StyledDesign & { fronts?: DesignFronts | 
 /** A front of a piece as made-fronts reads it: a hinged leaf has its outline under the piece's top (a slope). A kitchen
  * fitting's own side-hung front (a fridge's) is its rectangle; a kitchen door reaching the top is a leaf like any other. */
 export function pieceFront<F extends MadeFront & { readonly opens?: string | undefined }>(design: EditorDesign, front: F): F {
-  const leaf = front.opens === 'side' && !front.outline && (!isKitchen(design) || !Number.isFinite(front.y1));
+  const leaf = front.opens === 'side' && !front.outline && (!fittingsShowFronts(design) || !Number.isFinite(front.y1));
   return leaf ? { ...front, outline: doorLeafOutline(design, front) } : front;
 }
 

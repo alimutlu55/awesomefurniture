@@ -1,7 +1,8 @@
+import { fittingsShowFronts } from '../furniture/furniture';
 import { wardrobeShelfThickness } from '../wardrobe/carcass';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { hasTrait } from '../wardrobe/fittings';
-import { isKitchen } from '../furniture/furniture-module';
+
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { fittingPanels, sectionDividerBoards, sectionUprights } from '../geometry/shared-board-spans';
 
@@ -65,7 +66,7 @@ function openRects(width: number, floor: number, top: number, solids: readonly R
 
 /** Every bay of a wardrobe or storage piece, as built. A kitchen unit answers with no bays. */
 export function interiorOf(design: EditorDesign): InteriorBay[] {
-  if (isKitchen(design)) return [];
+  if (fittingsShowFronts(design)) return [];
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing);
   const floor: number = geometry.interiorFloor(), shelf = wardrobeShelfThickness(design);
   return (geometry.widths() as number[]).map((width, index) => {

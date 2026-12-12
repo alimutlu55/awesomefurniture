@@ -1,3 +1,4 @@
+import { fittingsShowFronts } from '../../domain/furniture/furniture';
 import { cornerDoorSides } from '../../domain/kitchen/fitting-fronts';
 import { plinthOf } from '../../domain/wardrobe/carcass';
 import { defaultMaterials, resolveMaterials } from '../../domain/materials/configured-materials';
@@ -32,7 +33,7 @@ import { createKitchenFittingRenderer } from './kitchen-fitting-renderer';
 import { cornerDoorSide } from '../../domain/kitchen/kitchen-fronts';
 import { kitchenShelfSpan } from '../../domain/kitchen/kitchen-shelves';
 import { frontRevealOf, handleHeightOf, innerFrontFit, innerFrontThickness } from '../../domain/wardrobe/front-values';
-import { isKitchen } from '../../domain/furniture/furniture';
+
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import type { FaceWidth } from '../../domain/kitchen/corner-widths';
 import { frontMadeStyle } from '../../domain/wardrobe/made-fronts';
@@ -101,7 +102,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
     // Kitchen cabinets draw the fronts their fittings carry (drawers, appliances, pull-outs); the fronts hung on the carcass
     // (doors, a fridge's doors, a flap, a blind corner's) are door-renderer.ts's.
     let corners: ReturnType<typeof cornerDoorSides> | undefined;
-    const design = getRenderDesign(), kitchen = isKitchen(design)
+    const design = getRenderDesign(), kitchen = fittingsShowFronts(design)
         ? createKitchenFittingRenderer({ box, group, d, rearFace: backFaceOf(design), unit: design.unit, doorHang: design.doorHang, faceWidths, cabinetWidth: design.w, cabinetHeight: design.h, plinthHeight: plinthOf(design),
             materials: { front: mf, inside: mp, drawer: md, door, hardware: mh, M: resources.M },
             handleless: resolveHandle(resolveMaterials(design)).none,

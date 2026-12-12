@@ -6,7 +6,7 @@
  * from those solid parts (cabinet-geometry.js); moving, turning, resizing and the wording stay the base classes'. One
  * mixin gives them to the floor cabinets and the wall units alike. */
 import type { Studio } from '../studio/studio';
-import { furnitureModule, isKitchen } from '../furniture/furniture';
+import { furnitureModule, standsInRuns } from '../furniture/furniture';
 import { knownDecors } from '../materials/decor-catalog';
 import { boardFinishGroups, withBoardFinish, type ConfiguredMaterialsState, type LegacyFinish } from '../materials/configured-materials';
 import type { FurnitureDesign } from '../furniture/furniture-module';
@@ -116,7 +116,7 @@ function cabinetPiece<B extends PieceClass>(Base: B) {
           next = candidate;
           continue;
         }
-        const pose = solids.cabinetResizePose(next, dimension[axis], value, isKitchen(next.state));
+        const pose = solids.cabinetResizePose(next, dimension[axis], value, standsInRuns(next.state));
         if (!pose) return null;
         next = { ...next, ...pose, state };
       }

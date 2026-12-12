@@ -16,7 +16,7 @@ function lowestHeight(design: FurnitureDesign): number {
 /** Wardrobes: one carcass divided into bays of rails, drawers and shelves, planned by Auto design. */
 export const WARDROBE_MODULE: FurnitureModule = {
   key: 'wardrobe', category: 'wardrobe', label: 'Wardrobe', noun: 'wardrobe', mark: 'W', addLabel: 'New wardrobe', autoDesign: true, doorFit: { ends: 1, onEdge: false },
-  fittingFronts: 'inner', shaped: true, sketch: true, sharedPlinth: false,
+  fittingFronts: 'inner', shaped: true, sketch: true, sharedPlinth: false, slidingDoors: true,
   // A storage piece as its preset allows (a sideboard may hang on the wall); a wardrobe on its plinth or on the floor.
   stands: design => piecePreset(design.piecePreset)?.stands ?? WARDROBE_STANDS,
   sizes: design => narrowSizes(design, { w: [MIN_WARDROBE_WIDTH, MAX_WARDROBE_WIDTH], h: [lowestHeight(design), MAX_OUTER_HEIGHT], d: [MIN_CABINET_DEPTH, MAX_CABINET_DEPTH] }),
