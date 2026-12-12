@@ -103,7 +103,7 @@ async function openKitchenUnits(browser, width, height, touch, shot) {
     await page.close();
     console.log(`${width}×${height}: ${name}${reduced ? '' : ' (moving)'} opens and closes from More: ok`);
   }
-  // An oven alone: nothing opens, Open / close is not offered.
+  // An oven alone: nothing opens, Open / close is shown disabled with its reason (D7).
   const page = await browser.newPage({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: 'reduce' });
   await page.route('https://*.supabase.co/**', r => r.fulfill({ status: 400, contentType: 'application/json', body: '{}' }));
   const [, unit, preset, edit] = STILL, { at, read } = await mountKitchen(page, base, { unit, preset, edit }), { w, h } = await read();
@@ -112,10 +112,13 @@ async function openKitchenUnits(browser, width, height, touch, shot) {
   await page.waitForTimeout(450);
   const toolbar = page.locator('#editor [data-editor-id="toolbar"]');
   await (touch ? toolbar.locator('[data-action="more"]').tap() : toolbar.locator('[data-action="more"]').click()); await page.waitForTimeout(250);
-  assert.equal(await page.locator('#editor .contextual-popover [data-action="open-fronts"]').count(), 0, `${width} ${STILL[0]}: no Open / close`);
+  // Open / close is on every piece (D7): here it is blocked, saying why.
+  const entry = page.locator('#editor .contextual-popover [data-action="open-fronts"]');
+  assert.equal(await entry.isDisabled(), true, `${width} ${STILL[0]}: Open / close is disabled in More`);
+  assert.equal(await entry.getAttribute('data-blocked'), 'Nothing on it opens', `${width} ${STILL[0]}: and says why`);
   assert.equal(await page.locator('#editor [data-editor-id="open"]').isDisabled(), true, `${width} ${STILL[0]}: Open / close is off`);
   await page.close();
-  console.log(`${width}×${height}: ${STILL[0]}: Open / close is not offered: ok`);
+  console.log(`${width}×${height}: ${STILL[0]}: Open / close is disabled, saying why: ok`);
 }
 
 module.exports = { openKitchenUnits };
