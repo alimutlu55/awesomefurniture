@@ -18,7 +18,7 @@ what is inside: taking it off leaves the shelves, putting it back closes them ag
 
 ## Where they go
 
-A door opening is a space between structural boards (fixed shelves, partitions, the frame): `cabinetDoorAreas` in
+A door opening is a space between structural boards (fixed shelves, partitions, the frame): `cabinetOpenings` in
 `door-layout.ts`, unchanged. A **door space** is an opening less the fronts a fitting shows itself (`doorSpaces`): each
 opening such a front crosses is cut into bands at the fronts' bottoms and tops, the owned stretches taken out, equal
 neighbours joined again, and rows numbered bottom to top, then left to right. A cut edge stands half a reveal off the

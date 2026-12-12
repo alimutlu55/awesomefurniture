@@ -139,7 +139,7 @@ export function doorHingeSide(area: Pick<DoorArea, 'x0' | 'x1'> & { readonly bay
  * fittings do not, and a free-standing partial divider cannot support a seam.
  * Clear bounds follow board faces; front bounds meet at board centre lines (partitions between bays included) and
  * stop half a reveal inside the outer faces. */
-export function cabinetDoorAreas(design: EditorDesign, widths: readonly number[]): DoorOpening[] {
+export function cabinetOpenings(design: EditorDesign, widths: readonly number[]): DoorOpening[] {
     const stock = wardrobePanelThickness(design), floor = interiorFloorOf(design);
     const pieces = ceilingPieces(resolveShape(design), stock), result: DoorOpening[] = [], fit = doorFit(design);
     // Where a leaf edge stands from a board: inside an outer face by what the overlay leaves showing and half a reveal
@@ -184,7 +184,7 @@ export function cabinetDoorAreas(design: EditorDesign, widths: readonly number[]
 }
 
 /**
- * The spaces a door can go on: the door openings (cabinetDoorAreas) less the fronts a fitting shows itself (fittings.ts
+ * The spaces a door can go on: the door openings (cabinetOpenings) less the fronts a fitting shows itself (fittings.ts
  * ownsFront: a kitchen unit's drawers, appliances, pull-outs, flap and open shelves). Each opening an owned front crosses
  * is cut into bands at the fronts' bottoms and tops, the owned stretches taken out of each band, and stretches of equal
  * width in neighbouring bands joined again; a cut edge stands half a reveal off the owned front, as a seam between two
@@ -194,11 +194,11 @@ export function cabinetDoorAreas(design: EditorDesign, widths: readonly number[]
  * openings.
  */
 export function doorSpaces(design: EditorDesign, widths: readonly number[]): DoorOpening[] {
-    if (!isKitchen(design)) return cabinetDoorAreas(design, widths);
+    if (!isKitchen(design)) return cabinetOpenings(design, widths);
     // An installation strip, an end panel and a sink, hob or wall shelf on its own have no inside to close.
     const unit = kitchenUnit(design.unit);
     if (unit.installation || unit.fixture) return [];
-    const areas = cabinetDoorAreas(design, widths);
+    const areas = cabinetOpenings(design, widths);
     const owned = kitchenItemFrontRects(design).filter(r => ownsFront(design.secs[r.bay]?.[r.index]?.k));
     if (!owned.length) return areas;
     const half = doorFit(design).reveal / 2, eps = .01, result: DoorOpening[] = [];

@@ -2,7 +2,7 @@ import { horizontalDividerOrdinate, plinthOf, wardrobePanelThickness, wardrobeSh
 import type { OffersFitting } from '../wardrobe/fitting-offer';
 import { findDecor, isMirror, type BoardDecorSKU } from '../materials/decor-catalog';
 import { createInitialDesign } from '../wardrobe/default-design';
-import { cabinetDoorAreas, cabinetDoorLeaves } from '../wardrobe/door-layout';
+import { cabinetOpenings, cabinetDoorLeaves } from '../wardrobe/door-layout';
 import { leafKey, savedFronts, type LeafSettings } from '../wardrobe/front-styles';
 import type { EditorDesign, EditorDivider } from '../wardrobe/editor-design';
 import type { SketchLeaf } from './sketch-rules';
@@ -63,7 +63,7 @@ function hangFronts(s: Sketch, design: EditorDesign, doors: EditorDesign['doors'
   design.doors = doors;
   const widths = sketchGeometry(design).widths(), interior = sketchInterior(s, panel, plinth), floor = interior.floor + panel, top = interior.H;
   const leaves: Record<string, LeafSettings> = {}, owner = new Map<string, PlacedCell>();
-  for (const opening of cabinetDoorAreas(design, widths)) {
+  for (const opening of cabinetOpenings(design, widths)) {
     const cell = coveredCell(cells, (opening.x0 + opening.x1) / 2 - panel, opening.y0 - floor, Math.min(opening.y1 - floor, top));
     if (!cell) continue;
     const key = leafKey(opening.bay, opening.row), { front, hinge, glass } = cell.cell, decor = glass && glassDecor(glass, materials);

@@ -8,7 +8,7 @@ import type { FrontOverlay, FrontStyle } from '../wardrobe/front-styles';
  * A sketch: a piece of furniture drawn from the front, as a person draws it on paper. The frame (the carcass's outer
  * size), then boards that split it, each one across the whole space it is drawn in, then what each space holds and
  * whether it closes with a door. It is a tree of splits, the same way the carcass's boards divide it and its doors
- * (door-layout.ts `cabinetDoorAreas` walks the boards the same way), so a sketch becomes a design without guessing
+ * (door-layout.ts `cabinetOpenings` walks the boards the same way), so a sketch becomes a design without guessing
  * (sketch-design.ts) and a design whose boards form such a tree reads back as a sketch.
  *
  * Centimetres, whole millimetres. Positions are a board's centre line in the carcass's clear interior: x from the inside

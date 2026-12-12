@@ -1,6 +1,6 @@
 /**
  * Doors shaped by the person: a door covers one door opening (a compartment between structural boards, door-layout.ts
- * `cabinetDoorAreas`) or several neighbouring ones joined into a rectangle, across a fixed shelf or a partition.
+ * `cabinetOpenings`) or several neighbouring ones joined into a rectangle, across a fixed shelf or a partition.
  *
  * A join is saved on the opening below or to the left of the board it crosses (`LeafSettings.join`: 'up', 'right').
  * A door takes the settings (leaves, hinge, hinge kind, decor) of its first opening: the lowest of its leftmost bay.

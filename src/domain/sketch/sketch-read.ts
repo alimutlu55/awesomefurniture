@@ -1,6 +1,6 @@
 import { dividerBoardRect, plinthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 import type { OffersFitting } from '../wardrobe/fitting-offer';
-import { cabinetDoorAreas, autoLeafCount, doorFit } from '../wardrobe/door-layout';
+import { cabinetOpenings, autoLeafCount, doorFit } from '../wardrobe/door-layout';
 import { leafKey, resolveFronts } from '../wardrobe/front-styles';
 import { hasTrait } from '../wardrobe/fittings';
 import { isRegularShape, sectionWidths } from '../wardrobe/shape/wardrobe-shape';
@@ -102,7 +102,7 @@ function readFronts(design: EditorDesign, sketch: Sketch, widths: readonly numbe
   const plinth = plinthOf(design), cells = layoutSketch(sketch, panel, shelf, plinth).cells, interior = sketchInterior(sketch, panel, plinth);
   const floor = interior.floor + panel, { leaves } = resolveFronts(design), reveal = doorFit(design).reveal;
   let root = sketch.root;
-  for (const o of cabinetDoorAreas(design, widths)) {
+  for (const o of cabinetOpenings(design, widths)) {
     const x = (o.x0 + o.x1) / 2 - panel, y0 = o.y0 - floor, y1 = Math.min(o.y1 - floor, interior.H);
     const cell = cells.filter(c => x > c.rect.x0 && x < c.rect.x1).sort((a, b) => overlap(b.rect, y0, y1) - overlap(a.rect, y0, y1))[0];
     if (!cell) continue;

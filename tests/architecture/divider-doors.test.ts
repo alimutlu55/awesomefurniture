@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { Group, Mesh, BoxGeometry, MeshBasicMaterial } from 'three';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorState } from '../../src/application/projects/editor-scene';
-import { cabinetDoorAreas } from '../../src/domain/wardrobe/door-layout';
+import { cabinetOpenings } from '../../src/domain/wardrobe/door-layout';
 import { PANEL, PLINTH } from '../fixtures/platform-carcass';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
@@ -23,28 +23,28 @@ const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-5, `${a} 
 test('a full-height divider creates two leaves with a seam at the board centre', () => {
     const s = design(), width = sectionWidths(s)[0]!;
     s.dividers = [{ i: 0, orientation: 'vertical', x: width / 2, y0: 0, y1: 230 - PLINTH - 2 * PANEL }];
-    const areas = cabinetDoorAreas(s, [width]);
+    const areas = cabinetOpenings(s, [width]);
     assert.equal(areas.length, 2);
     close(areas[0]!.x1, 100 - .1);
     close(areas[1]!.x0, 100 + .1);
     // Moving, removing and duplicating the board derive a fresh layout, without stored door state.
     s.dividers[0]!.x = 60;
-    close(cabinetDoorAreas(s, [width])[0]!.x1, PANEL + 60 - .1);
+    close(cabinetOpenings(s, [width])[0]!.x1, PANEL + 60 - .1);
     s.dividers.push({ ...s.dividers[0]!, x: 130 });
-    assert.equal(cabinetDoorAreas(s, [width]).length, 3);
+    assert.equal(cabinetOpenings(s, [width]).length, 3);
     s.dividers = [];
-    assert.equal(cabinetDoorAreas(s, [width]).length, 1);
+    assert.equal(cabinetOpenings(s, [width]).length, 1);
 });
 
 test('section boundaries and unequal divider bays both determine doors; fittings do not', () => {
     const s = Object.assign(design(), { n: 2, wt: [1, 2], secs: [[{ k: 'shelf' as const, h: 60 }], []] });
     const widths = sectionWidths(s);
     s.dividers = [{ i: 1, orientation: 'vertical', x: 40, y0: 0, y1: 300 }];
-    const areas = cabinetDoorAreas(s, widths);
+    const areas = cabinetOpenings(s, widths);
     assert.equal(areas.length, 3);
     close(areas[1]!.x1, 2 * PANEL + widths[0]! + 40 - .1);
     s.dividers[0]!.y1 = 100;
-    assert.equal(cabinetDoorAreas(s, widths).length, 2, 'partial free-standing boards do not split a full front');
+    assert.equal(cabinetOpenings(s, widths).length, 2, 'partial free-standing boards do not split a full front');
 });
 
 test('nested structural divisions split only the enclosed compartment, independent of board order', () => {
@@ -53,19 +53,19 @@ test('nested structural divisions split only the enclosed compartment, independe
         { i: 0, orientation: 'vertical', x: 60, y0: 0, y1: y - PANEL / 2 },
         { i: 0, orientation: 'horizontal', x0: 0, x1: width, y },
     ];
-    const areas = cabinetDoorAreas(s, [width]);
+    const areas = cabinetOpenings(s, [width]);
     assert.equal(areas.length, 3);
     close(areas[0]!.y1, PLINTH + PANEL + y - .1);
     close(areas[2]!.y0, PLINTH + PANEL + y + .1);
     s.dividers.reverse();
-    assert.deepEqual(cabinetDoorAreas(s, [width]), areas);
+    assert.deepEqual(cabinetOpenings(s, [width]), areas);
 });
 
 test('roof-clamped dividers still split doors under slopes and rear ceiling constraints', () => {
     const s = design(), width = sectionWidths(s)[0]!;
     s.shape = { template: 'sloped', top: [{ x: 0, y: 140 }, { x: 200, y: 230 }], back: [130, 220] };
     s.dividers = [{ i: 0, orientation: 'vertical', x: width / 2, y0: 0, y1: 170, want: 230 }];
-    assert.equal(cabinetDoorAreas(s, [width]).length, 2);
+    assert.equal(cabinetOpenings(s, [width]).length, 2);
 });
 
 test('hinged and glass leaves render separately, with opposing hinges and working open state', () => {

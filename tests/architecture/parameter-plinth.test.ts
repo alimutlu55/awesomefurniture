@@ -12,7 +12,7 @@ import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import { DEFAULT_PLINTH_CM, DEFAULT_PLINTH_SETBACK_CM, interiorFloorOf, plinthOf, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import { plinthSetbackOf } from '../../src/domain/wardrobe/plinth-setback';
 import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
-import { cabinetDoorAreas, cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
+import { cabinetOpenings, cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
 import { sectionWidths, shapeProblems } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';
 import { designToSketch } from '../../src/domain/sketch/sketch-read';
@@ -91,7 +91,7 @@ for (const cm of [10, 15]) test(`plinth · a wardrobe on a ${cm * 10} mm plinth 
   near(boards.find(b => b.name === 'Base')!.y0, cm, 'the base board sits on the plinth');
   for (const rail of boards.filter(b => b.stock === 'plinth')) near(rail.y1 - rail.y0, cm, rail.name + ' height');
   const widths = sectionWidths(design);
-  for (const area of cabinetDoorAreas(design, widths)) assert.ok(area.y0 > cm && area.y0 < cm + 1, `door starts at ${area.y0}, above the plinth`);
+  for (const area of cabinetOpenings(design, widths)) assert.ok(area.y0 > cm && area.y0 < cm + 1, `door starts at ${area.y0}, above the plinth`);
   for (const leaf of cabinetDoorLeaves(design, widths)) assert.ok(leaf.y0 > cm, 'leaf above the plinth');
   const read = designToSketch(design, PLATFORM_OFFER.offersFitting);
   assert.ok(read.ok);

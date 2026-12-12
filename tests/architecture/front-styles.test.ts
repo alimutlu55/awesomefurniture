@@ -6,7 +6,7 @@ import { DEFAULT_FRONT, FRONT_OVERLAYS, FRONT_STYLES, frontOverlay, frontStyle, 
 import { frontGeometry } from '../../src/domain/wardrobe/front-geometries';
 import { checkField } from '../../src/domain/construction/field-descriptors';
 import { FRONT_REVEAL_MM, frontRevealMmOf, frontRevealSteps, isFrontRevealIn } from '../../src/domain/wardrobe/front-values';
-import { cabinetDoorAreas } from '../../src/domain/wardrobe/door-layout';
+import { cabinetOpenings } from '../../src/domain/wardrobe/door-layout';
 import { PLINTH } from '../fixtures/platform-carcass';
 import { MATERIAL_FAMILIES } from '../../src/domain/materials/decor-types';
 import { decorCatalog as DECORS } from '../../src/domain/materials/decor-catalog';
@@ -85,7 +85,7 @@ test('front styles · the default is slab, full overlay, 2 mm on a wardrobe: equ
   // Today's leaves: half a reveal inside the left outer face, one reveal apart where they meet, one reveal above the plinth.
   const state = createEditorState(platformPort);
   Object.assign(state, { n: 2, wt: [60, 60], dividers: [] });
-  const half = frontRevealMmOf(state) / 20, [a, b] = cabinetDoorAreas(state as never, [60, 60]);
+  const half = frontRevealMmOf(state) / 20, [a, b] = cabinetOpenings(state as never, [60, 60]);
   assert.ok(Math.abs(a!.x0 - half) < 1e-9, 'left edge sits half a reveal inside the outer face');
   assert.ok(Math.abs(b!.x0 - a!.x1 - 2 * half) < 1e-9, 'leaves meet one reveal apart');
   assert.ok(Math.abs(a!.y0 - (PLINTH + 2 * half)) < 1e-9, 'bottom sits one reveal above the plinth');

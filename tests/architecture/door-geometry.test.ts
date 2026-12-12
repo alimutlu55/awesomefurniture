@@ -1,7 +1,7 @@
 import '../helpers/install-platform';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cabinetDoorAreas } from '../../src/domain/wardrobe/door-layout';
+import { cabinetOpenings } from '../../src/domain/wardrobe/door-layout';
 import { PANEL, PLINTH } from '../fixtures/platform-carcass';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
@@ -13,7 +13,7 @@ const close = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) 
 function doors(change: Partial<EditorState> = {}) {
   const state = createEditorState(platformPort);
   Object.assign(state, { doors: 'hinged', dividers: [] }, change);
-  return { state, areas: cabinetDoorAreas(state, createWardrobeGeometry(() => state).widths()) };
+  return { state, areas: cabinetOpenings(state, createWardrobeGeometry(() => state).widths()) };
 }
 
 test('full overlay: leaves cover both outer sides and meet on the partitions\' centre lines', () => {

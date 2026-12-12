@@ -18,7 +18,7 @@ import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { HANDLE_ENTRY } from '../../src/domain/hardware/handles-hardware';
 import { pieceHardware } from '../../src/domain/hardware/piece-hardware';
 import { makePiece as makeOf } from '../../src/domain/make/make-parts';
-import { cabinetDoorAreas, cabinetDoors } from '../../src/domain/wardrobe/door-layout';
+import { cabinetOpenings, cabinetDoors } from '../../src/domain/wardrobe/door-layout';
 import { doorLayouts, doorOver, layDoors, type DoorLayoutId } from '../../src/domain/wardrobe/door-plans';
 import { addDoor, doorsEverywhere, doorsHung, openDoorSpaces, separateDoor, sizeProblem } from '../../src/domain/wardrobe/door-shaping';
 import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
@@ -41,7 +41,7 @@ const board = (underside: number) => ({ i: 0, orientation: 'horizontal' as const
 /** One bay with fixed boards whose undersides are at `boards` cm over the inside floor, holding `secs`. */
 const piece = (secs: EditorItem[], boards: number[], over: Partial<EditorDesign> = {}) => wardrobe({ ...base, secs: [secs], dividers: boards.map(board), ...over });
 const ws = (design: EditorDesign) => sectionWidths(design);
-const space = (design: EditorDesign, row: number) => cabinetDoorAreas(design, ws(design)).find(a => a.bay === 0 && a.row === row)!;
+const space = (design: EditorDesign, row: number) => cabinetOpenings(design, ws(design)).find(a => a.bay === 0 && a.row === row)!;
 const hung = (design: EditorDesign) => cabinetDoors(design, ws(design)).filter(d => d.of > 0).map(d => d.openings.map(o => leafKey(o.bay, o.row)).join('+'));
 const applied = (design: EditorDesign, r: ReturnType<typeof layDoors>): EditorDesign => {
   assert.ok(!('reason' in r), 'reason' in r ? r.reason : '');
