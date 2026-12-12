@@ -51,9 +51,9 @@ const BEFORE_B53: Partial<Record<PiecePresetId, EditorCabinet>> = {
   'shoe-cabinet': before('Shoe cabinet 1', { w: 80, h: 120, d: 35 }, 17.5, 'shoe-cabinet', { shoes: 16 }),
 };
 
-const fromAddSheet = (id: PiecePresetId) => {
+const fromAddSheet = (id: PiecePresetId, empty = false) => {
   const scene = startingScene();
-  return createSceneCommands(() => scene, { catalog: platformPort }).addCabinet(false, 'regular', undefined, presetChoice(id));
+  return createSceneCommands(() => scene, { catalog: platformPort }).addCabinet(false, 'regular', undefined, presetChoice(id, empty));
 };
 const fromAddPiece = (id: PiecePresetId) => {
   const scene = startingScene(), added = createSceneCommands(() => scene, { catalog: platformPort }).addPiece({ family: 'cabinet', id });
@@ -65,11 +65,19 @@ const fromStarter = (id: PiecePresetId) => {
   return piece && JSON.parse(JSON.stringify(piece)) as EditorCabinet;
 };
 
-for (const preset of PIECE_PRESETS.filter(p => p.id in BEFORE_B53)) test(`storage pieces · a new ${preset.name} is the design it was before B53, from every creator`, () => {
-  for (const [creator, make] of [['Add sheet', fromAddSheet], ['addPiece', fromAddPiece], ['starter link', fromStarter]] as const) {
+/** C5: a storage piece comes built, its drawers in overlay fronts; its empty carcass is the piece before B53 was, with them. */
+const asSaved = (piece: EditorCabinet) => JSON.parse(JSON.stringify(piece)) as EditorCabinet;
+const carcassOf = (id: PiecePresetId) => { const b = BEFORE_B53[id]!; return { ...b, state: { ...b.state, drawerFronts: 'overlay' as const } }; };
+for (const preset of PIECE_PRESETS.filter(p => p.id in BEFORE_B53)) test(`storage pieces · a new ${preset.name} is the carcass it was before B53, built as its preset, from every creator`, () => {
+  const empty = fromAddSheet(preset.id, true);
+  assert.ok(empty);
+  assert.deepEqual(asSaved(empty), carcassOf(preset.id), 'its empty carcass');
+  const built = asSaved(fromAddSheet(preset.id)!);
+  assert.ok(built.state.secs.flat().length > 0, 'it comes built');
+  for (const [creator, make] of [['addPiece', fromAddPiece], ['starter link', fromStarter]] as const) {
     const piece = make(preset.id);
     assert.ok(piece, creator);
-    assert.deepEqual(piece, BEFORE_B53[preset.id], creator);
+    assert.deepEqual(asSaved(piece), built, `${creator}: the piece the Add sheet adds`);
     assert.equal(piece.state.construction?.sizeLimitsMm, undefined, creator);
   }
 });
