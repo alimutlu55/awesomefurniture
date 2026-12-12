@@ -42,10 +42,16 @@ or possessions.
      pull-out): no door of the unit hangs over it (`ownsFront`, `doorSpaces`). Leave it off a fitting that is only an
      inside (Shelves, a sink): the unit's door closes it, and stays when the fitting is taken out.
      See [furniture](furniture.md).
-     A fitting with a `kitchen` field goes in kitchen units only, unless it says **`inWardrobes: true`**: then it goes in
-     both, and wardrobes stay its home (B80: the pull-out laundry basket). Its wardrobe menu place, card art and height
-     parameters stay the wardrobe's; `kitchen.order` places it in the kitchen Add item menu. Ask
-     `fitsProduct(kind, 'wardrobe' | 'kitchen')`, never whether it has a `kitchen` field.
+     **`fits`** says what it needs, on every kind of piece (C4, D4: fit rules, not product): the least and greatest width
+     of the opening, the least depth, and how the piece must stand (`stands: 'worktop'` for a sink or a hob, `'hung'` for a
+     hood). `fittingFit(design, kind, bay)` (`domain/furniture/fitting-fit.ts`) reads it and is the only thing that
+     refuses a fitting, with the reason. A `kitchen` field only says it **suits** kitchen units (they list it first in
+     Add item, with its `score` and `why`); `inWardrobes: true` says it suits wardrobes too. Everything else that fits is
+     offered under More. Ask `suits(kind, 'wardrobe' | 'kitchen')` for ordering, never whether it has a `kitchen` field.
+     A kitchen unit may give it its own heights (`kitchen.heights`: the drawer's 10–40 cm) and purpose (`kitchen.purpose`).
+     Two kinds that are one thing merge into one with **`mergedKeys`** (C4: the drawer took the cutlery and pan drawers,
+     the shelf the kitchen's open shelf); designs saved with the old kinds are read as the new one
+     (`infrastructure/serialization/merged-fittings.ts`).
 2. Run `npm test`. `tests/architecture/fittings.test.ts` checks the new entry everywhere it is
    used: catalogue, planner limits, saved projects, Add item, zone style, icon.
    The golden Add item snapshots also change, because the menu has a new card. Re-record them

@@ -125,6 +125,17 @@ list's cut and fixed fronts (`cabinet-boards.ts`) and the hardware list's handle
 fitting's name. `front-types.test.ts` walks every entry through those readers over every kitchen preset, the golden
 wardrobes and a sliding wardrobe.
 
+**A door's Type** (C4, `domain/wardrobe/front-type-fit.ts`): a chosen door's tools offer Type, the fronts hung on the
+carcass an opening's door can be (`HUNG_FRONT_TYPES`: hinged, lift-up, drop-down, fixed panel), on every kind of piece.
+Whether one fits is the hardware that would hang it, read from the registry (`frontTypeRefusal`: the lift fitting's
+largest front, 80 cm high, 180 cm wide, a carcass 24 cm deep; a drop-down door hangs only on an appliance's kit), and a
+type that does not fit is shown blocked with its reason. The type is saved on the opening (`fronts.leaves["bay.row"].type`;
+hinged is not written), a door of any other type is one leaf (`doorLeafCount`), and every reader follows it: the drawings
+(`piecefronts`), the 3D view (a lift-up door tilts up, a fixed panel stays), Make (a lift fitting pair on the System 32
+line instead of hinges; a fixed panel screwed on, with no handle), the hardware list and the engine (`flap-load`, where the
+lift fitting is rated). A fitting's own hung front (a fridge's door) keeps its fitting's type; the others are offered
+blocked ("It comes with its fridge"). `setFrontType` in `front-commands.ts` is one undo step.
+
 **Fronts a kitchen fitting hangs** (`kitchen/fitting-fronts.ts`): a fridge's door (two, one over the other, where it
 splits), a lift-up flap, a blind corner's door and its fixed blind panel, and a cover's fixed panel are hung on the
 carcass, so they are in the fronts model: each closes an opening of its own (`fittingFrontSpaces`, its fitting's front

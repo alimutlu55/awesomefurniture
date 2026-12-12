@@ -696,7 +696,7 @@ own kitchen unit types are B73.
   fixtures state `base`, the slot's platform default), which the business offers with its unit and its fittings
   (`offeredFurnitureCanStart`, at `collections.kitchen-presets`).
 - **Not readers.** Saved-design codecs, `fitting()`, `kitchenPreset()`, `kitchenUnit()`, `piecePreset()`,
-  duplication, Reset, `module.allows` and `module.fittingKinds` (what a piece **can** take, on every known kind), the
+  duplication, Reset, `fittingFit` and `addKinds` (`furniture/fitting-fit.ts`: what a piece **can** take, on every known kind), the
   drawings, Make and the engine. A saved design holding what is no longer offered opens, edits and saves as before.
   The fixed lists of per-kind rules (the planner's, `costing.js`, `ANGLE_CUT_KINDS`, the presets' `fittings`, the codecs'
   kind lists, the kitchen fittings' `units`) are the platform's (`scripts/closed-lists.json`): a fitting kind and a unit

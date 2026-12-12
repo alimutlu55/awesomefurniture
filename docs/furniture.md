@@ -71,7 +71,8 @@ tap on a piece's W, H or D with Size closed opens Size with that field focused (
 | `domain/kitchen/kitchen-design.ts` | Presets for the Cabinets panel (a plain unit is Shelves behind a door), new designs (closed: a door on every space that has something to close), copies including appliances |
 | `domain/kitchen/kitchen-migration.ts` | Kitchens saved before units hung doors, read as they looked (run by the codec, `infrastructure/serialization/project-migrations.ts`) |
 | `domain/kitchen/fitting-fronts.ts` | The fronts a fitting hangs on the carcass (a fridge's door, a flap, a corner's door and blind panel, a cover) in the fronts model: their openings, type and hinge side; the side a corner's mechanism stands (`cornerDoorSides`) |
-| `domain/kitchen/cupboard-shelves.ts` | A Shelves fitting's adjustable shelves: saved on it (`shelves`), read by the drawings and the 3D view (`itemShelfHeights`) |
+| `domain/kitchen/cupboard-shelves.ts` | A Shelves fitting's shelves as shelf items (C4): saved on it (`shelves`, a height on pins or `{ at, held: 'fixed' }`), read by the drawings and the 3D view (`itemShelves`); added, moved, copied, held and removed through `shelfEdits` (`application/commands/shelf-commands.ts`); a new cupboard's placed by `placedShelves`, the one caller of `shelfHeights` |
+| `domain/furniture/fitting-fit.ts` | Whether a fitting goes in a piece, on every kind of piece (D4): `fittingFit` from the fitting's `fits`; Add item's order, what suits the piece first (`suitedKinds`, a preset's `fittings`) then everything else that fits under More (`addKinds`) |
 | `domain/kitchen/kitchen-runs.ts` | Runs, shared worktop and plinth spans, poses beside a unit or a run |
 | `domain/kitchen/kitchen-storage.ts` | What a kitchen holds, for the Storage panel |
 | `application/commands/kitchen-commands.ts` | Add a unit: from Add furniture straight into the middle of the room (no search for a place); from a selected unit's Add, beside it. Duplicate, pull-to-array |
@@ -81,6 +82,13 @@ tap on a piece's W, H or D with Size closed opens Size with that field focused (
 | `presentation/editor/kitchen-suggestions.ts` | Add item cards inside a kitchen unit |
 | `presentation/editor/kitchen-array-gesture.ts` | Pull-to-array grips and long press |
 | `presentation/editor/kitchen-plan.ts`, `furniture-framing.ts` | Storage panel for a kitchen; framing a kitchen run |
+
+**Shelves behind a door** (C4). A Shelves fitting's shelves are items: a tap on one with the piece open (or with no door
+over it) chooses it as a board, with Size, Duplicate, Held (on pins or fixed) and Remove, and it is dragged up or down;
+Add item › Shelf adds one in the largest room, with the piece open or where no door closes the fitting. Each is one undo
+step (a drag when it is let go). A shelf on pins rests on four pins Make drills; a fixed one is a structural board joined
+between the sides. The same Held choice is a loose shelf board's in a wardrobe (`EditorDivider.held`), refused where
+something stands on it (`interior/shelf-hold.ts`). A kitchen unit's shelf thickness is set on the piece.
 
 **Fronts close the unit** (`domain/kitchen/kitchen-fit.ts`, `application/commands/kitchen-fit-commands.ts`). A kitchen
 unit is shut by its fronts from its bottom board to its top board, never with a strip of open carcass between them:
@@ -164,7 +172,7 @@ laundry wall cupboard start as Cleaning & bins, not Plates & glasses (each part 
 it), so the engine weighs what is really kept in them.
 
 The pull-out laundry basket goes in kitchen base and tall units as well as wardrobes (`kitchen.inWardrobes`,
-`fitsProduct` in `fittings.ts`); in the kitchen Add item menu it follows the dryer (`kitchen.order`). In a kitchen unit
+`suits` in `fittings.ts`; whether it goes in is its fit, `fitting-fit.ts`); in the kitchen Add item menu it follows the dryer (`kitchen.order`). In a kitchen unit
 it is a pull-out front (`kitchenFrontOpening`: a pull-out with no `opens` of its own pulls), cut in Make and carried by
 the basket set on its own runners, with no drawer box behind it; in a wardrobe it stays as it was.
 
