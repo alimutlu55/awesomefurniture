@@ -3,7 +3,7 @@
 // and Draw doors on the piece, which shows a bar of layouts and outlines the open spaces; a layout card hangs its doors; Undo takes them back; a drag over two spaces makes one door,
 // a tap on an open space puts a door on it and a tap on a door takes it off; a drag over both bays makes one door of two
 // leaves over the doors it crosses; Done ends it. A door's own menu offers Separate doors and Take door off.
-// Then kitchen units (mounted on a fixture page, kitchen-fixture.cjs): a base unit with a fixed shelf takes 1 per space
+// Then kitchen units (mounted on a fixture page, kitchen-fixture.cjs): a base and a tall unit with a fixed shelf take 1 per space
 // (two doors) and a drag over its two stacked spaces makes one door; a wall unit's door is tapped off, its Shelves stay,
 // and tapped back on.
 // Run with Vite on port 5173 (or MOBILE_TEST_URL); in cloud sessions with PLAYWRIGHT=/opt/node-tools/node_modules/playwright.
@@ -16,13 +16,14 @@ const spec = { specVersion: 1, wardrobes: [{ width: 100, height: 140, depth: 40,
 /** Kitchen units hang doors as a wardrobe does: laid out, drawn over stacked spaces, taken off and put back. */
 async function kitchenDoors(browser, width, height, touch) {
   const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
-  for (const unit of ['base', 'upper']) {
+  for (const unit of ['base', 'tall', 'upper']) {
     const page = await browser.newPage({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: 'reduce' });
     page.setDefaultTimeout(10000);
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await page.route('https://*.supabase.co/**', r => r.fulfill({ status: 400, contentType: 'application/json', body: '{}' }));
-    // The base unit empty with a fixed shelf across its middle: two spaces, one over the other.
-    const edit = unit === 'base' ? "design.secs = design.secs.map(() => []); design.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: design.w - 3.6, y: 36 }];" : '';
+    // The base and the tall unit empty with a fixed shelf across: two spaces, one over the other.
+    const shelfAt = { base: 36, tall: 100 }[unit];
+    const edit = shelfAt ? `design.secs = design.secs.map(() => []); design.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: design.w - 3.6, y: ${shelfAt} }];` : '';
     const { at, read } = await mountKitchen(page, base, { unit, edit });
     const el = id => page.locator(`#editor [data-editor-id="${id}"]`), settle = () => page.waitForTimeout(450);
     const cdp = touch ? await page.context().newCDPSession(page) : null;
@@ -46,23 +47,23 @@ async function kitchenDoors(browser, width, height, touch) {
     await tap(await at(before.w - .5, before.h * .3));
     await el('toolbar').locator('[data-action="more"]').click(); await page.waitForTimeout(250);
     await page.locator('#editor .contextual-popover [data-action="handles"]').click(); await page.waitForTimeout(800);
-    if (unit === 'base') {
-      assert.equal(before.spaces.length, 2, `${width} kitchen base: two spaces over its fixed shelf`);
+    if (shelfAt) {
+      assert.equal(before.spaces.length, 2, `${width} kitchen ${unit}: two spaces over its fixed shelf`);
       await page.locator('#editor .dm-panel [data-door-layout="none"]').click(); await settle();
-      assert.equal((await read()).leaves.length, 0, `${width} kitchen base: No doors takes them off`);
+      assert.equal((await read()).leaves.length, 0, `${width} kitchen ${unit}: No doors takes them off`);
       // 1 per space: on two stacked spaces it is the same as Top & bottom, so the panel shows that card for it.
       const cards = await page.locator('#editor .dm-panel [data-door-layout]').evaluateAll(bs => bs.map(b => [b.dataset.doorLayout, b.querySelectorAll('.dm-door').length]));
       const each = cards.find(([, n]) => n === 2);
-      assert.ok(each, `${width} kitchen base: a layout with a door on each space (${JSON.stringify(cards)})`);
+      assert.ok(each, `${width} kitchen ${unit}: a layout with a door on each space (${JSON.stringify(cards)})`);
       await page.locator(`#editor .dm-panel [data-door-layout="${each[0]}"]`).click(); await settle();
-      assert.equal((await read()).leaves.length, 2, `${width} kitchen base: a door on each space`);
+      assert.equal((await read()).leaves.length, 2, `${width} kitchen ${unit}: a door on each space`);
       // Draw doors over the two stacked spaces: one door.
       await page.locator('#editor .dm-panel [data-door-draw]').click(); await page.waitForTimeout(1000);
       const [low, high] = before.spaces;
       await drag(await middle(low), await middle(high));
       const one = (await read()).leaves;
-      assert.equal(one.length, 1, `${width} kitchen base: a drag over both spaces makes one door`);
-      assert.ok(one[0].y0 <= low.y0 + .01 && one[0].y1 >= high.y1 - .01, `${width} kitchen base: over both spaces`);
+      assert.equal(one.length, 1, `${width} kitchen ${unit}: a drag over both spaces makes one door`);
+      assert.ok(one[0].y0 <= low.y0 + .01 && one[0].y1 >= high.y1 - .01, `${width} kitchen ${unit}: over both spaces`);
     } else {
       // A wall unit's door tapped off while drawing: its Shelves stay; tapped again, it is back.
       await page.locator('#editor .dm-panel [data-door-draw]').click(); await page.waitForTimeout(1000);
@@ -76,7 +77,7 @@ async function kitchenDoors(browser, width, height, touch) {
     if (await page.locator('#editor [data-door-done]').isVisible()) { await page.locator('#editor [data-door-done]').click(); await settle(); }
     assert.deepEqual(errors, [], `${width} kitchen ${unit}: no page errors`);
     await page.close();
-    console.log(`${width}×${height}: kitchen ${unit === 'base' ? 'base unit: 1 per space, one door drawn over two spaces' : 'wall unit: door off, Shelves stay, door on'}: ok`);
+    console.log(`${width}×${height}: kitchen ${shelfAt ? `${unit} unit: 1 per space, one door drawn over two spaces` : 'wall unit: door off, Shelves stay, door on'}: ok`);
   }
 }
 

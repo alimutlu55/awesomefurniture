@@ -112,7 +112,9 @@ const assert=require('node:assert/strict');
     // A wide screen: the piece's More (Auto design stays on the bar), then the sheet checks below stop here, since they
     // measure a phone's bottom sheets, handles and keyboard (check-desktop-regression.cjs covers the wide panels).
     await toolbar.locator('.contextual-actions [data-action="more"]').click();
-    assert.deepEqual(await page.locator('.contextual-popover button').evaluateAll(es=>es.map(e=>e.dataset.action)),['fronts','handles','duplicate','reset','remove']);
+    // Open / close is there on every piece (D7), blocked with its reason where nothing opens (this open wardrobe).
+    assert.deepEqual(await page.locator('.contextual-popover button').evaluateAll(es=>es.map(e=>e.dataset.action)),['open-fronts','fronts','handles','duplicate','reset','remove']);
+    assert.equal(await page.locator('.contextual-popover [data-action="open-fronts"]').getAttribute('data-blocked'),'Nothing on it opens');
     assert.deepEqual(errors,[],'No page errors');
     console.log(`Contextual toolbar passed at ${width}×${height} (wide: bar, Drawings and More; the phone sheets are not checked here)`);
     await page.close();
@@ -174,12 +176,13 @@ const assert=require('node:assert/strict');
    assert.equal(await el('view-modes').isVisible(),true,'Leaving Shape restores mode switching');
    assert.equal(await el('topright').isVisible(),true,'Leaving Shape restores Storage and Menu');
    // More: the tools the bar folded into it first, then Auto design (a phone's bar folds it), then the piece's own: Open /
-   // close only where a front opens (this open wardrobe has none: check-open-doors.cjs opens pieces that have), Finish,
-   // Doors & handles, Duplicate, Reset, Remove.
+   // close (on every piece, D7; blocked, saying why, where nothing opens, as on this open wardrobe: check-open-doors.cjs
+   // opens pieces that have fronts), Finish, Doors & handles, Duplicate, Reset, Remove.
    const foldedTools=await toolbar.locator('.contextual-actions [data-folded]').evaluateAll(es=>es.map(e=>e.dataset.action));
    await toolbar.locator('.contextual-actions [data-action="more"]').click();
-   assert.deepEqual(await page.locator('.contextual-popover button').evaluateAll(es=>es.map(e=>e.dataset.action)),[...foldedTools,'auto','fronts','handles','duplicate','reset','remove']);
-   assert.equal(await page.locator('.contextual-popover [data-action="open-fronts"]').count(),0,'Nothing of this piece opens: no Open / close');
+   assert.deepEqual(await page.locator('.contextual-popover button').evaluateAll(es=>es.map(e=>e.dataset.action)),[...foldedTools,'auto','open-fronts','fronts','handles','duplicate','reset','remove']);
+   assert.ok(await page.locator('.contextual-popover [data-action="open-fronts"]').isDisabled(),'Nothing of this piece opens: Open / close is disabled');
+   assert.equal(await page.locator('.contextual-popover [data-action="open-fronts"]').getAttribute('data-blocked'),'Nothing on it opens');
    await page.locator('.contextual-popover button').filter({hasText:'Finish'}).click();await page.waitForTimeout(320);
    assert.equal(await el('fins').isVisible(),true,'Finish shows the finish');
    await page.locator('.lbl.add').click();await page.waitForTimeout(320);

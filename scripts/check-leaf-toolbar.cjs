@@ -1,8 +1,10 @@
 // Real browser check: a chosen door leaf's toolbar (P1-05b) at 1440×900 and 375×812. Leaves makes its opening one leaf,
 // Hinge side hangs that leaf on its other side, each redrawn at once and undone in one step (the doors look as they did);
-// Handle opens the door's own handle choice in the side panel. Screenshots go to SHOT_DIR when it is set.
+// Handle opens the door's own handle choice in the side panel. Then a kitchen run (lib/kitchen-door-run.cjs): Hinge side,
+// Doors › 2 doors and Take door off on kitchen doors, each undone. Screenshots go to SHOT_DIR when it is set.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
+const { kitchenLeafTools } = require('./lib/kitchen-door-run.cjs');
 (async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
   try {
@@ -40,7 +42,9 @@ const assert = require('node:assert/strict');
       await tap(.5, .4); await tap(.62);
       assert.equal(await app.getAttribute('data-leaf'), '0.0.1', `${width}: the right leaf is chosen`);
       assert.equal(await toolbar.getAttribute('data-context'), 'leaf', `${width}: the toolbar is the leaf's`);
-      assert.deepEqual(await toolbar.locator('.contextual-actions button').evaluateAll(es => es.map(e => e.dataset.action)), ['leaf-open', 'leaf-hinge', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts']);
+      // A leaf of a pair has no Hinge side (one leaf hangs each side): its tools are built from what it can do (D7), so the
+      // tool is not there rather than hidden; it comes back once the opening is one leaf (below).
+      assert.deepEqual(await toolbar.locator('.contextual-actions button').evaluateAll(es => es.map(e => e.dataset.action)), ['leaf-open', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts']);
       const shut = await doors();
       // Leaves: the opening as one leaf; the chosen right leaf is gone, so the one left is chosen.
       await press(toolbar.locator('[data-action="leaf-leaves"]'));
@@ -74,6 +78,8 @@ const assert = require('node:assert/strict');
       assert.deepEqual(errors, [], `${width}: no page errors`);
       await page.close();
       console.log(`Leaf toolbar ${width}×${height} passed`);
+      // A kitchen run: a base cupboard's, a wall cabinet's and a fridge housing's door take the same tools (C3).
+      await kitchenLeafTools(browser, width, height, touch);
     }
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

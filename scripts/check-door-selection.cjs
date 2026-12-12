@@ -1,9 +1,11 @@
 // Real browser check: a tap or click on a shut door of the chosen wardrobe chooses that one leaf (named on the editor as
 // bay.row.leaf), with the mouse at 1440×900 and by touch at 375×812; Escape or a tap on empty space lets it go, and with
 // the doors opened by Open / close a tap where a door stood reaches the bay behind it (scene-selection.js). Choosing a
-// leaf is not an undo step and is not saved.
+// leaf is not an undo step and is not saved. Then a kitchen run (lib/kitchen-door-run.cjs): a base cupboard's, a wall
+// cabinet's and a fridge housing's door are chosen the same way, and a drawer, dishwasher, oven or cargo front chooses its fitting.
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const assert = require('node:assert/strict');
+const { kitchenSelection } = require('./lib/kitchen-door-run.cjs');
 (async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
   try {
@@ -63,6 +65,8 @@ const assert = require('node:assert/strict');
       assert.deepEqual(errors, [], `${width}: no page errors`);
       await page.close();
       console.log(`Door selection ${width}×${height} passed: ${seen.join(', ')}`);
+      // A kitchen run: its doors are chosen as these are; the fronts its fittings carry choose their fittings (C3).
+      await kitchenSelection(browser, width, height, touch);
     }
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
