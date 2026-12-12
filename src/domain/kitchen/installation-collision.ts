@@ -7,13 +7,29 @@ import type { InstallationPose } from './installation-layout';
 /** Reserved footprints plus actual stock outside them. Finished fronts constrain installation parts
  * even where the front is beyond its carcass. Plain geometry-only clients need no fitting data. */
 type Envelope = { state: { w: number; h: number; d: number } };
+/**
+ * A kitchen unit's boards at its front face (its fronts and what stands out with them), by its design and its corner
+ * widths. Placing a new piece tries many poses and asks for every unit's solids at each (pieces/cabinet-placement.ts):
+ * the boards of a unit that did not change are the same each time, so they are worked out once and kept, by the design's
+ * content (a design may be changed in place). The catalog they depend on is installed once per runtime.
+ */
+const FACE_CACHE_SIZE = 400;
+const faceCache = new Map<string, ReturnType<typeof cabinetBoards>>();
+function frontFaces(unit: InstallationPose, widths: ReturnType<typeof cornerCabinetWidths>) {
+  const key = JSON.stringify([unit.state, widths]), kept = faceCache.get(key);
+  if (kept) return kept;
+  const faces = cabinetBoards(unit.state, widths).filter(b => b.z0 >= unit.state.d - 1e-7);
+  if (faceCache.size >= FACE_CACHE_SIZE) faceCache.delete(faceCache.keys().next().value!);
+  faceCache.set(key, faces);
+  return faces;
+}
 export function installationCollisionSolids<T extends Envelope>(poses: readonly T[], context: readonly Envelope[] = poses) {
   return poses.flatMap<T | (ReturnType<typeof installationSolid> & { frontStock?: boolean; installationStock?: boolean })>(p => {
     const unit = p as unknown as InstallationPose;
     if (installationKind(unit.state)) return [p, { ...installationSolid(unit), installationStock: true }];
     if (!unit.state.secs || unit.state.product !== 'kitchen') return [p];
-    const faces = cabinetBoards(unit.state, cornerCabinetWidths(unit, context as unknown as InstallationPose[]))
-      .filter(b => b.z0 >= unit.state.d - 1e-7).map(b => ({ ...localSolid(unit, b), frontStock: true }));
+    const faces = frontFaces(unit, cornerCabinetWidths(unit, context as unknown as InstallationPose[]))
+      .map(b => ({ ...localSolid(unit, b), frontStock: true }));
     return [p, ...faces];
   });
 }
