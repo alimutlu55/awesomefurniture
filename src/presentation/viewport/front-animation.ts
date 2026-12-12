@@ -6,7 +6,7 @@ import { placePieces } from '../../domain/drawings/room-pieces';
 import { obstacles } from '../../domain/drawings/plan-clearances';
 import { pieceBoards } from '../../domain/drawings/unit-detail';
 import { unitAxes } from '../../domain/kitchen/kitchen-runs';
-import { frontMotions, type Motion } from '../../domain/make/make-hardware';
+import { frontMotions, type Motion } from '../../domain/make/front-motions';
 import { frontSolids, type MovingFront, solveFrontTravel } from '../../domain/wardrobe/front-travel';
 import { swingPose } from '../../domain/wardrobe/hinge-kinematics';
 import type { HingeAssembly3D } from './hinge-3d';

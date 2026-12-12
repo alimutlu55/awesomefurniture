@@ -9,7 +9,7 @@ import type { Board } from '../../domain/drawings/cabinet-boards';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { apartOffset, type Vec3 } from '../../domain/make/make-measures';
 import type { MakePart, MakePiece } from '../../domain/make/make-parts';
-import type { Motion } from '../../domain/make/make-hardware';
+import type { Motion } from '../../domain/make/front-motions';
 import { boardBox, boardSeed, boardUVs } from '../viewport/board-geometry';
 import { createDecorMaterial } from '../viewport/cabinet-materials';
 import type { createViewportResources } from '../viewport/viewport-resources.js';

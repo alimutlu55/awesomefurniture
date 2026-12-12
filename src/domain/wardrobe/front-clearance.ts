@@ -12,7 +12,7 @@
  */
 import type { Obstacle } from '../drawings/plan-clearances';
 import { unitAxes } from '../kitchen/kitchen-runs';
-import type { Motion } from '../make/make-hardware';
+import type { Motion } from '../make/front-motions';
 import type { MakePiece } from '../make/make-parts';
 import { frontSolids, type MovingFront, solveFrontTravel } from './front-travel';
 import { hingeFixedBox } from './hinge-kinematics';

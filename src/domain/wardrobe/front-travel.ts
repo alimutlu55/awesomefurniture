@@ -3,7 +3,7 @@ import type { P } from '../drawings/drawing';
 import { type Obstacle, overlapDepth } from '../drawings/plan-clearances';
 import type { DrawingPiece } from '../drawings/room-pieces';
 import { unitAxes } from '../kitchen/kitchen-runs';
-import type { Motion } from '../make/make-hardware';
+import type { Motion } from '../make/front-motions';
 import { swingPose } from './hinge-kinematics';
 
 type Bounds = Pick<Board, 'x0' | 'x1' | 'y0' | 'y1' | 'z0' | 'z1'>;

@@ -15,7 +15,7 @@ import { itemDoorLeaves, itemFrontTools, kitchenFrontSwings, piecefronts } from 
 import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';
-import { frontMotions } from '../../src/domain/make/make-hardware';
+import { frontMotions } from '../../src/domain/make/front-motions';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { alone } from './rule-fixtures';
 import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';

@@ -2,7 +2,7 @@ import type { Obstacle } from '../drawings/plan-clearances';
 import { unitAxes } from '../kitchen/kitchen-runs';
 import { frontSolids, type MovingFront, solveFrontTravel } from '../wardrobe/front-travel';
 import { hingeFixedBox } from '../wardrobe/hinge-kinematics';
-import type { Motion } from './make-hardware';
+import type { Motion } from './front-motions';
 import type { MakePiece } from './make-parts';
 
 /** The boards are measured from the left and back. Convert that origin to the room before solving. */

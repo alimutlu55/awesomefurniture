@@ -9,7 +9,7 @@ import {
 import { fittingDepthOf } from '../../src/domain/wardrobe/door-layout';
 import { drawerExtension } from '../../src/domain/wardrobe/drawer-runners';
 import { drawerTravel } from '../../src/domain/wardrobe/drawer-mechanism';
-import { drawerPull } from '../../src/domain/make/make-hardware';
+import { drawerPull } from '../../src/domain/make/front-motions';
 
 /** B12 (d) moved the readers that assumed a 6 mm nailed back onto the piece's own back. On a default piece (6 mm back,
  * nailed, 5 mm partition setback, 14 mm fitting setback) every one of them gives exactly what it gave before. */

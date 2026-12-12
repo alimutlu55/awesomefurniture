@@ -16,7 +16,7 @@ import { resolveHinge, staggerHingeStations } from '../../domain/wardrobe/hinges
 import { buildHingeConfig, hingeFixedBox } from '../../domain/wardrobe/hinge-kinematics';
 import { createHingeAssembly3D, type HingeAssembly3D } from './hinge-3d';
 import { hasTrait } from '../../domain/wardrobe/fittings';
-import { drawerPull } from '../../domain/make/make-hardware';
+import { drawerPull } from '../../domain/make/front-motions';
 import { slidingPart } from './drawer-slide';
 import { swingingFronts } from './front-swing';
 import { kitchenFrontSwings } from '../../domain/drawings/fronts';
