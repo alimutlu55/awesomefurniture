@@ -1,3 +1,4 @@
+import { leafRect, type FrontEdge, type FrontEdges } from './front-rect';
 import { getDecor } from '../materials/decor-catalog';
 import { boardMass, isPane, substrateOf } from '../materials/substrate';
 import { HINGE_LEAST_EDGE, type HingeDef, hingesCarrying } from './hinges';
@@ -5,7 +6,7 @@ import { resolveMaterials } from '../materials/configured-materials';
 import type { EditorDesign } from './editor-design';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';
 import { hasLegacyWholePieceStock } from '../make/board-values';
-import { fittingDepth, fittingSetbackOf, backFaceOf, dividerBoardRect, interiorFloorOf, plinthOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness, type PanelStockDesign } from './carcass';
+import { fittingDepth, fittingSetbackOf, backFaceOf, dividerBoardRect, interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness, type PanelStockDesign } from './carcass';
 import { ceilingMin, ceilingPieces, ceilingPolyline, outerPolyline, resolveShape } from './shape/wardrobe-shape';
 import { MAX_LEAVES, frontOverlay, leafKey, resolveFronts, type FrontStyle, type LeafHandleOverride } from './front-styles';
 import { handleOnEdge, resolveLeafHandle } from './handles';
@@ -142,15 +143,13 @@ export function doorHingeSide(area: Pick<DoorArea, 'x0' | 'x1'> & { readonly bay
 export function cabinetOpenings(design: EditorDesign, widths: readonly number[]): DoorOpening[] {
     const stock = wardrobePanelThickness(design), floor = interiorFloorOf(design);
     const pieces = ceilingPieces(resolveShape(design), stock), result: DoorOpening[] = [], fit = doorFit(design);
-    // Where a leaf edge stands from a board: inside an outer face by what the overlay leaves showing and half a reveal
-    // (a whole reveal from an inset leaf to the board); either side of a board between two leaves by half a reveal from
-    // its centre line (a whole reveal from its face when inset).
-    const outer = fit.showing + (fit.inset ? fit.reveal : fit.reveal / 2), seam = fit.inset ? stock / 2 + fit.reveal : fit.reveal / 2;
+    // Each edge of a door is the piece's outer side, base or top, or a board it meets (front-rect.ts): its leaf stands
+    // off it as the overlay and reveal say.
     let origin = stock;
     widths.forEach((width, section) => {
         const boards = design.dividers.filter(d => d.i === section), bay: DoorArea[] = [];
         type Clear = { x0: number; x1: number; y0: number; y1: number };
-        const visit = (clear: Clear, front: DoorArea, remaining: typeof boards): void => {
+        const visit = (clear: Clear, front: FrontEdges, remaining: typeof boards): void => {
             const index = remaining.findIndex(d => {
                 const r = dividerBoardRect(design, d);
                 if (d.orientation === 'horizontal') {
@@ -162,21 +161,23 @@ export function cabinetOpenings(design: EditorDesign, widths: readonly number[])
                 return r.x0 > clear.x0 + .02 && r.x1 < clear.x1 - .02
                     && r.y0 <= clear.y0 + .02 && (d.want ?? d.y1!) >= Math.min(clear.y1, roof) - .02;
             });
-            if (index < 0) { bay.push(front); return; }
+            if (index < 0) { bay.push(leafRect(design, fit, front)); return; }
             const board = remaining[index]!, rest = remaining.filter((_, i) => i !== index), r = dividerBoardRect(design, board);
             if (board.orientation === 'vertical') {
-                const at = origin + board.x!, offset = fit.inset ? (r.x1 - r.x0) / 2 + fit.reveal : seam;
-                visit({ ...clear, x1: r.x0 }, { ...front, x1: at - offset }, rest);
-                visit({ ...clear, x0: r.x1 }, { ...front, x0: at + offset }, rest);
+                const at: FrontEdge = { board: origin + board.x!, thickness: r.x1 - r.x0 };
+                visit({ ...clear, x1: r.x0 }, { ...front, right: at }, rest);
+                visit({ ...clear, x0: r.x1 }, { ...front, left: at }, rest);
             } else {
-                const at = floor + (r.y0 + r.y1) / 2, offset = fit.inset ? (r.y1 - r.y0) / 2 + fit.reveal : seam;
-                visit({ ...clear, y1: r.y0 }, { ...front, y1: at - offset }, rest);
-                visit({ ...clear, y0: r.y1 }, { ...front, y0: at + offset }, rest);
+                const at: FrontEdge = { board: floor + (r.y0 + r.y1) / 2, thickness: r.y1 - r.y0 };
+                visit({ ...clear, y1: r.y0 }, { ...front, top: at }, rest);
+                visit({ ...clear, y0: r.y1 }, { ...front, bottom: at }, rest);
             }
         };
         // A leaf covers the outer sides (as its overlay says) and half of each partition: neighbours meet on its centre line.
-        const x0 = section === 0 ? outer : origin - stock / 2 + seam, x1 = section === widths.length - 1 ? origin + width + stock - outer : origin + width + stock / 2 - seam;
-        visit({ x0: 0, x1: width, y0: 0, y1: Infinity }, { x0, x1, y0: plinthOf(design) + fit.showing + (fit.inset ? fit.reveal : fit.ends), y1: Infinity }, boards);
+        const outer = { outer: true } as const;
+        const left: FrontEdge = section === 0 ? outer : { board: origin - stock / 2, thickness: stock };
+        const right: FrontEdge = section === widths.length - 1 ? { outer: true, face: origin + width + stock } : { board: origin + width + stock / 2, thickness: stock };
+        visit({ x0: 0, x1: width, y0: 0, y1: Infinity }, { left, right, bottom: outer, top: outer }, boards);
         bay.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0).forEach((area, row) => result.push({ ...area, bay: section, row }));
         origin += width + stock;
     });

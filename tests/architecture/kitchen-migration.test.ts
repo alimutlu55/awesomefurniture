@@ -10,11 +10,8 @@ import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import type { ProjectDocument } from '../../src/domain/project/project';
-import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
-import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { fullHeightFridgeHousing } from '../../src/domain/kitchen/kitchen-fronts';
 import { holdsShelves } from '../../src/domain/kitchen/cupboard-shelves';
-import { isKitchen } from '../../src/domain/furniture/furniture-module';
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { cornerCabinetWidths } from '../../src/domain/kitchen/corner-widths';
@@ -22,8 +19,8 @@ import { hardwareList } from '../../src/domain/drawings/hardware-list';
 import { makePlacedPiece } from '../../src/domain/make/make-parts';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
-import { parameterDesigns } from '../fixtures/parameter-designs';
 import { goldenWardrobes } from './rule-fixtures';
+import { kitchenCases, type Placed } from './kitchen-cases';
 
 /** A unit as kitchens were saved before they hung doors: no doors, its items as they are. */
 const legacy = (design: EditorDesign): EditorDesign => {
@@ -78,7 +75,6 @@ test('stacked cupboards with no board between them become one door; an appliance
 // changes: every kitchen preset, every kitchen design in the fixtures, a two-bay unit and a corner unit with its
 // installation strip are built from the form saved before and from the form opened after, and compared whole.
 const known = platformKnownItems();
-type Placed = { design: EditorDesign; x?: number; z?: number; angle?: number };
 function sceneOf(placed: readonly Placed[]): EditorScene {
   const scene = startingScene();
   scene.wardrobes = placed.map((p, n) => ({ id: n + 1, name: 'K' + (n + 1), x: p.x ?? n * 130, y: 0, z: p.z ?? 0, angle: p.angle ?? 0,
@@ -112,19 +108,7 @@ function built(scene: EditorScene) {
   });
   return { make, hardware: hardwareList(pieces) };
 }
-const twoBay = (() => {
-  const d = createKitchenDesign('base');
-  return { ...d, w: 120, n: 2, secs: d.secs.map((s, i) => i === 1 ? structuredClone(d.secs[0]!) : s) } as EditorDesign;
-})();
-const presetCases = KITCHEN_PRESETS.filter(p => ['base', 'upper', 'tall'].includes(p.unit))
-  .map(p => [`preset ${p.key}`, [{ design: createKitchenDesign(p.unit as KitchenUnitKey, p.key) }]] as [string, Placed[]]);
-const fixtureCases = Object.entries(parameterDesigns()).filter(([, d]) => isKitchen(d)).map(([name, design]) => [`fixture ${name}`, [{ design }]] as [string, Placed[]]);
-const cases: [string, Placed[]][] = [
-  ...presetCases, ...fixtureCases,
-  ['a two-bay unit', [{ design: twoBay }]],
-  ['a corner unit with its installation strip', [{ design: { ...createKitchenDesign('base', 'corner'), w: 117.9 }, x: 0 },
-    { design: createKitchenDesign('base'), x: 29.95, z: 59, angle: 270 }]],
-];
+const cases = kitchenCases();
 test('the cases include a full-height fridge housing, a split fridge, a two-bay unit and a corner with its strip', () => {
   const designs = cases.flatMap(([, placed]) => placed.map(p => p.design));
   assert.ok(designs.some(fullHeightFridgeHousing), 'full-height fridge housing');

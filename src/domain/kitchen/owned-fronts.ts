@@ -1,7 +1,10 @@
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { interiorFloorOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { fullHeightFridgeHousing, kitchenFrontRect } from './kitchen-fronts';
+import { fullHeightFridgeHousing } from './kitchen-fronts';
+import { doorFit } from '../wardrobe/door-layout';
+import { frontRect, type FrontEdge } from '../wardrobe/front-rect';
+import { kitchenUnit } from './kitchen-units';
 import type { FaceWidth } from './corner-widths';
 
 /**
@@ -13,11 +16,23 @@ interface Rect { readonly x0: number; readonly x1: number; readonly y0: number; 
 interface Laid { readonly off: number; readonly w: number; readonly y0: number }
 
 /** The front rectangle of a kitchen fitting `h` high laid at `pos` in the bay whose inside starts `bayLeft` from the
- * unit's left face (kitchen-fronts.ts kitchenFrontRect: over the boards round it). */
+ * unit's left face, by the one front geometry (front-rect.ts frontRect) with a kitchen unit's overlay, its kind's default:
+ * over the whole side panel at the unit's edge, to a partition's centre line (where a fitting narrower than its bay stops,
+ * half a board past its edge), over the bottom board (a wall unit's down to its lower edge) and the top board where it is
+ * the lowest or the highest, else to its own edge where it meets the next fitting's front. A full-height fridge housing's
+ * front runs to the top. Equal to kitchen-fronts.ts kitchenFrontRect (cabinet-openings.test.ts). */
 export function kitchenItemFrontRect(design: EditorDesign, bayLeft: number, pos: Laid, h: number): Rect {
-  const stock = wardrobePanelThickness(design), cx = bayLeft + pos.off + pos.w / 2;
-  return kitchenFrontRect(design.unit, cx, pos.y0, pos.w, h, { bottom: interiorFloorOf(design), top: design.h - stock },
-    { left: stock, right: design.w - stock }, fullHeightFridgeHousing(design), stock);
+  const stock = wardrobePanelThickness(design), fit = doorFit(design), cx = bayLeft + pos.off + pos.w / 2;
+  const x0 = cx - pos.w / 2, x1 = cx + pos.w / 2, bottom = interiorFloorOf(design), top = design.h - stock;
+  // Over the whole side panel at the unit's edge, else over half the board there (a partition's centre line).
+  const side = (x: number, face: number): FrontEdge => ({ over: x, by: Math.abs(x - face) < stock + .01 ? stock : stock / 2 });
+  const lowest = Math.abs(pos.y0 - bottom) < .05, highest = Math.abs(pos.y0 + h - top) < .05;
+  return frontRect(design, fit, {
+    left: side(x0, stock), right: side(x1, design.w - stock),
+    // Over the bottom board on a unit standing on its plinth; a wall unit's front runs down to its lower edge.
+    bottom: !lowest ? { seam: pos.y0 } : kitchenUnit(design.unit).plinth ? { over: pos.y0, by: stock } : { outer: true },
+    top: fullHeightFridgeHousing(design) ? { over: top, by: stock } : highest ? { over: pos.y0 + h, by: stock } : { seam: pos.y0 + h },
+  });
 }
 
 /** Every fitting's front rectangle in a kitchen unit, with its bay and its index there. */
