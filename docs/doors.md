@@ -233,6 +233,14 @@ boxes round eight slices of it.
   board), else the carcass board. It does not follow `frontThickness`. Its fit is `innerFrontFit`: the gap behind the
   carcass front (`innerFrontGap`, 3 mm), the reveal between stacked fronts (`innerFrontReveal`, the hinge's 3 mm) and the
   gap each side (`innerFrontSideGap`, 2 mm), saved on `Construction` in whole mm for wardrobes and storage pieces.
+- **A drawer's front follows its opening** (C5, `wardrobe/drawer-fronts.ts`): behind a door it is an inner front with a
+  finger grip; with no door over it, on a piece set to overlay (`drawerFronts: 'overlay'`, saved on the piece; Size ›
+  Drawer fronts, inset or overlay), it is an overlay front over the carcass edges round it, as a door over its space would
+  hang (`overlayDrawerFront`: the one front geometry, `leafRect`, in the piece's overlay and reveal), standing on the
+  carcass edge, with its handle. Its drawer box takes a box front behind the applied one (`drawer-box.ts`), Make screws the
+  front on from inside the box (`drawer-installation.ts`), the cut list cuts it as cut (`cabinetBoards`, `overlay` on the
+  board) and the 3D view draws it from that board. A design saved before keeps inner fronts. Kitchen units' fittings show
+  their own fronts whatever this says (`FurnitureModule.fittingFronts`).
 - **Handle height**: one rule for every door, `doorHandleHeight` in `front-values.ts`, read by the 3D view, Make, the
   door's facts and sliding leaves. A wardrobe's or storage piece's door takes its handle at the piece's `handleHeight`
   (`construction.handleHeightMm`, 800–1200 mm in 10 mm steps, 1000 mm unsaved) where the leaf spans it

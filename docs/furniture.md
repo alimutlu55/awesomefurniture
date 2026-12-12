@@ -279,8 +279,13 @@ The wall and tall units' 30 cm width floor comes from the engine's 25 cm minimum
 ## Piece presets: storage furniture that is not a wardrobe
 
 `PIECE_PRESETS` (`src/domain/furniture/piece-presets.ts`) lists the chest of drawers, sideboard, TV unit and shoe cabinet:
-a size, fitting options, inventory defaults and fronts. A preset starts empty when added from the catalogue or opened
-through a starter link (`/editor/?starter=piece&preset=chest`), made by `createPresetDesign` and stamped as itself. Each
+a size, fitting options, inventory defaults and fronts. They are factory defaults (C5): each comes built as a workshop
+delivers it, from the layouts the Sketch templates proved buildable: a chest of four overlay drawers, a sideboard of three
+drawers and two pairs of doors with a shelf behind each, a TV unit of drawers either side of an open space, a shoe
+cabinet of four shoe racks behind a pair of doors. Added from the catalogue or opened through a starter link
+(`/editor/?starter=piece&preset=chest`), a piece is made by `createPresetDesign`, stamped as itself, then built by the one
+preset builder (below). Each category's last card is its empty carcass (`presetChoice(id, true)`: the first piece of the
+category, nothing fitted). Each
 preset is a size kind of its own (B53, `furniture/size-kinds.ts`), so a business can set its starting size and limits.
 A business may add presets of its own (B63): each names the platform preset it is (`basedOn`) and keeps that preset's
 fittings, holds, fronts and look under its own name, category and starting size (`ownSize`), sized through its base's
@@ -289,6 +294,32 @@ kind (`basePresetOf`). It is a profile entry, not a code entry; see
 determines the fittings offered in Add and the inventory shown in Auto design. Sections and fittings use the
 selected space's dimensions. Auto design builds a layout when requested. The preset tests check that the resulting
 layouts are buildable in every joint system.
+
+### One preset form, one builder (C5)
+
+`CabinetPresetForm` (`furniture/cabinet-preset.ts`) is the form every cabinet preset is written in, `KITCHEN_PRESETS` and
+`PIECE_PRESETS` alike, and a business's own storage preset is one: its category, how it stands (`stands`: the first is a new
+one's, the rest what Size offers), its size, what is in each opening with its front, and its drawer fronts. What is in
+the openings is a sketch `layout` for a storage piece (bays, fixed boards, fills, fronts), or `parts` for a kitchen unit:
+the fittings of its one opening sharing its height in proportion (a kitchen unit's height is its business's, so its parts
+are shares), a door closing what their fronts leave (`kitchen-fill.ts`). `buildPreset` (`furniture/preset-builder.ts`)
+builds both: `createKitchenDesign` and `withPresetLayout` call it. A platform preset's layout follows the width a business
+starts the piece at, its bays grown alike (`presetLayoutAt`); a layout holding a fitting the business does not offer opens
+the empty carcass. A board across in a layout may have its own thickness (`SketchSplit.thicknessMm`): the dressing units'
+shelf over the rail is 25 mm, the thinnest that spans 96 cm (D2). A storage card is drawn from a new piece of its preset
+as built (`piece-preset-art.ts`, `presetPiece`); a kitchen card from its unit and parts (`kitchen-art.ts`).
+
+### How a piece stands (C5)
+
+A design says how it stands (`stands`, `furniture/piece-stand.ts`): on a plinth, on the floor (its base board at the
+floor), or hung on a wall. Absent, it stands as its kind always has: a wardrobe or storage piece on its plinth, a kitchen
+unit as its unit does. `plinthOf`, `hasPlinth`, a kitchen front's lower edge, the room's mobility (`pieceMobility`: a hung
+piece is a `WallUnit`, moving along and up its wall), the fit rules (a hood needs a hung piece) and Make (a pair of
+`CABINET_HANGER_ENTRY` over each bay of a hung piece, no wall bracket) read it. Each module states the ways its pieces may
+stand (`FurnitureModule.stands`): a kitchen unit only as its unit does, a wardrobe on its plinth or the floor, a storage
+piece as its preset lists (a sideboard and a TV unit may hang). Size shows them as a row of buttons
+(`piece-stand-fields.ts`); `setPieceStand` keeps the carcass as it was, the plinth going or coming under it (the outer
+height changes by the plinth where the kind's heights allow; a hung piece's top stays where it was). One undo step each.
 
 ### Dressings (B81)
 
@@ -301,7 +332,7 @@ in `piece-presets.ts`). Unlike the others they open furnished: each carries a `l
 laid out by `createEditorState` as a business's own preset's is (B74), so a business with Auto design off still gets
 a furnished unit. Positions in a layout are measured up from the interior's floor, so a taller unit gains its space at
 the top. Their `holds` and `fittings` say what each holds, so Auto design, where it is on, plans the same kind of unit.
-They are not Sketch templates (`STORAGE_LAYOUTS` lists the presets that open empty). `construction-cases.ts` adds every
+They are not Sketch templates (`sketched: false`). `construction-cases.ts` adds every
 preset with a layout, so `buildability.test.ts` walks them in every joint system; `dressings.test.ts` checks the tile,
 the layouts and the walk-in start. An own preset based on a dressing keeps its base's layout unless it gives one.
 
