@@ -160,7 +160,8 @@ function panel(offer: Parameters<typeof createKitchenPanel>[0]['offer']) {
   built.render();
   const sections: Record<string, string[]> = {};
   let section = '';
-  for (const m of element.innerHTML.matchAll(/<p class="kitchen-group">([^<]*)<\/p>|data-add-kitchen="([^"]*)"/g)) {
+  // A section's empty carcass card (C5, data-add-empty) is counted apart from its presets' cards.
+  for (const m of element.innerHTML.matchAll(/<p class="kitchen-group">([^<]*)<\/p>|data-add-kitchen="([^"]*)"(?! data-add-empty)/g)) {
     if (m[1] !== undefined) sections[section = m[1]] = [];
     else sections[section]!.push(m[2]!);
   }

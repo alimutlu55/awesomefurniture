@@ -189,7 +189,10 @@ function addSheet(offer: ReturnType<typeof furnitureOffer>) {
   const attrs = (html: string, name: string) => [...html.matchAll(new RegExp(`${name}="([^"]*)"`, 'g'))].map(match => match[1]);
   return { wardrobe: products.innerHTML.includes('data-add-wardrobe'), kitchen: products.innerHTML.includes('data-kitchen-card'),
     shapes: attrs(products.innerHTML, 'data-add-shape'), shapeNames: [...shapes.innerHTML.matchAll(/<span>([^<]*)<\/span>/g)].map(m => m[1]),
-    padShapes: attrs(shapes.innerHTML, 'data-add-shape'), presets: attrs(products.innerHTML, 'data-add-piece') };
+    padShapes: attrs(shapes.innerHTML, 'data-add-shape'),
+    // Each category's empty carcass card (C5) is its first piece's, marked data-add-empty: counted apart.
+    presets: [...products.innerHTML.matchAll(/data-add-piece="([^"]*)"(?! data-add-empty)/g)].map(m => m[1]),
+    empties: [...products.innerHTML.matchAll(/data-add-piece="([^"]*)" data-add-empty/g)].map(m => m[1]) };
 }
 
 test('the Add sheet: kitchen-studio draws no wardrobe, shape or storage card; minimal no kitchen card and only Regular', () => {
@@ -198,6 +201,7 @@ test('the Add sheet: kitchen-studio draws no wardrobe, shape or storage card; mi
   assert.deepEqual(platform.shapes, SHAPE_TEMPLATES.map(t => t.id));
   assert.deepEqual(platform.padShapes, SHAPE_TEMPLATES.map(t => t.id));
   assert.deepEqual(platform.presets, PIECE_PRESETS.map(p => p.id));
+  assert.deepEqual(platform.empties, [...new Set(PIECE_PRESETS.map(p => p.category))].map(c => PIECE_PRESETS.find(p => p.category === c)!.id), 'each category\'s empty carcass');
 
   const kitchen = addSheet(fixture('kitchen-studio'));
   assert.deepEqual([kitchen.wardrobe, kitchen.kitchen, kitchen.shapes, kitchen.padShapes, kitchen.presets], [false, true, [], [], []]);
