@@ -344,6 +344,9 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B34 | ~~Dressings~~ | 5 | — | — | Merged into B33, then split out as B81 |
 | B80 | Laundry presets and the Laundry category | 5 | B33 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B81 | Dressings: the category, presets and the walk-in start | 5 | B23, B24, B74 | M | Done (in `feature/business-studios`, 2026-12-11) |
+| B92 | Door openings ready for fitting fronts | 5 | B91 | M | Not started |
+| B93 | Kitchen units hang doors | 5 | B92 | L | Not started |
+| B94 | One toolbar for every front, checked in the browser | 5 | B93 | M | Not started |
 | B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | Done (in `feature/business-studios`, 2026-12-08). Live pilot setup pending. |
 | B36 | ~~Studio opens as the business~~ | 6 | — | — | Merged into B35 |
 | B66 | The public app is a configured studio: FurniDraw's studio is its profile | 6 | B35, B45, B70, B78, B79 | M | Done (in `feature/business-studios`, 2026-12-11) |
@@ -384,7 +387,7 @@ loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, 
 only a task paired with it below may start beside it.
 1. **First customer:** B00 (human-led: the owner's call and intake) and B17 (in progress), then
    B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B76 → B77 → B63 → B71 → B72 → B73 → B74 → B75 → B70 → B78 → B79 → B47 → B33 → B80 → B81 → B84 → B20 → B82 → B83 → B48 → B26 → B28 → B85 → B32 → B66 →
-   B88 → B86 → B89 → B90 with B38 (B38 merges after B90) → B87 → B91 (added by the owner, 2026-12-11). (B66 split into B66, B86 and B87, and B88 from B86; B87 after B38; B90 split from B38, B87 after B90; decided by the orchestrator, 2026-12-11.) Then the pilot with the customer. (B20 split into B20, B82, B83 and B84; B84 runs beside B81; decided by
+   B88 → B86 → B89 → B90 with B38 (B38 merges after B90) → B87 → B91 (added by the owner, 2026-12-11) → B92 → B93 → B94 (added by the owner, 2026-12-12: kitchen units on the wardrobe door system). (B66 split into B66, B86 and B87, and B88 from B86; B87 after B38; B90 split from B38, B87 after B90; decided by the orchestrator, 2026-12-11.) Then the pilot with the customer. (B20 split into B20, B82, B83 and B84; B84 runs beside B81; decided by
    the orchestrator, 2026-12-11.) (B70 after B63 and B71, so it catches their callers and B71's codec
    change lands first; decided by the orchestrator, 2026-12-10.)
 2. **Conditional (after the call):** B55, B58, B27, B29, B30, B31, B25, B39. Started only when the owner says so.
@@ -410,7 +413,7 @@ alone. Chosen by the files each touches (checked by the orchestrator at `dc4dfef
 - **B84** with B81: B84 is the materials collection's own-item fields and stocks (`material-collections.ts`,
   `material-stocks.ts`, joinery's materials); B81 is the taxonomy, piece presets, the profile's starting room and
   `minimal.json` (decided by the orchestrator, 2026-12-11).
-- **Alone:** B91 (every profile, every collection and the tests' installs), B73, B74, B75 (each widens the same preset and unit lookups B63 opens), B72 (drawer boxes, the drawings' boards and the stock selection that the board tasks share), B77 (the same stock
+- **Alone:** B92, B93 and B94 (the door code every piece shares, one after the other), B91 (every profile, every collection and the tests' installs), B73, B74, B75 (each widens the same preset and unit lookups B63 opens), B72 (drawer boxes, the drawings' boards and the stock selection that the board tasks share), B77 (the same stock
   selection as B72), B70, B78 and B79 (the call sites of every layer and most test files), B38 (saving, sharing and the server; needs B66 and B37), B20, B82, B83 and
   B48 (all add collections and own items: the same registries, fixtures and own-item tests), B69 with anything but
   B71 (the parameter forms every later parameter task uses).
@@ -3951,6 +3954,57 @@ Studio.
 ### B34 Dressings
 
 **Merged into B33**, then split out again as **B81** (decided by the orchestrator, 2026-12-10).
+
+### B92 Door openings ready for fitting fronts
+
+**Why** (decided by the owner, 2026-12-12: "Do the right design… I want consistency all over the app"). A kitchen unit
+has no doors of its own: its fronts are fittings that are door and inside in one item. So taking a wall cabinet's door
+off deletes its shelves, and a plain Base, Wall or Tall cabinet starts without a door. Kitchen units move onto the
+wardrobe door system in three tasks: B92 prepares the shared door code, B93 switches kitchens, and B94 brings every
+toolbar and browser check into line. The owner's decision covers furnidraw.com too: for this change only, it
+overrides B91's "nothing changes on furnidraw.com".
+
+**Do** (handoff `docs/handoffs/B92-door-openings-for-fitting-fronts.md`):
+- A door opening leaves out the fronts a fitting shows itself (`doorOpenings`, `ownsFront` from the registry).
+- Behind a door is decided per space (`behindDoor`), not per piece.
+- A module states its door fit (kitchen edge reveal and standoff).
+- One handle height for every door (`doorHandleHeight`), which fixes a wall unit's handle sitting at the bottom in 3D
+  and at the top in Make.
+- The corner-return clipping is shared.
+- A kitchen unit's vertical dividers are cut.
+
+No visible change in a kitchen otherwise; wardrobes unchanged (golden, buildability).
+
+**Accept:** the handoff's criteria. Every wardrobe opening is identical; Make and 3D agree on wall-unit handles.
+
+### B93 Kitchen units hang doors
+
+**Do** (handoff `docs/handoffs/B93-kitchen-units-hang-doors.md`):
+- `KITCHEN_MODULE.wholeDoors: true`.
+- `cupboard` becomes the inside only ("Shelves", same key, heights and limits); `sink` becomes the inside only.
+- Plain Base, Wall and Tall cabinets start with a door over their shelves.
+- `piecefronts`, the cutting list and 3D draw kitchen doors as door-system leaves.
+- Draw doors, the layouts and the leaf toolbar work on kitchen units.
+- A load migration keeps saved kitchens looking as they did.
+
+Fixes on the way:
+- a sink's door gets hinges in Make, not an appliance kit;
+- a tall cupboard is one door in both Make and 3D.
+
+**Accept:** taking a wall cabinet's door off leaves its shelves, and putting it back restores the door. Make and 3D agree
+for every kitchen preset; saved kitchens open unchanged; buildability is green.
+
+### B94 One toolbar for every front, checked in the browser
+
+**Do** (handoff `docs/handoffs/B94-one-toolbar-for-every-front.md`):
+- One registry rule for what a fitting's front offers (`itemFrontTools`: Material where the front is cut, handle side
+  on a pull-out, Open where it moves). Every door is a leaf with the same toolbar.
+- Material on kitchen drawer fronts reaches the cutting list and 3D.
+- A tap with the doors open reaches inside.
+- Add item shrinks Shelves to make room.
+- `check-fitting-tools.cjs` taps every fitting and door kind on a desktop and a phone.
+
+**Accept:** every fitting and door kind passes the browser check at 1440, and the named cases at 375.
 
 ---
 
