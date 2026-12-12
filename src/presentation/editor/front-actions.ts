@@ -13,6 +13,8 @@ import { drawingInputOf } from '../../application/engine/scene-input';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { boardCapabilities, fittingCapabilities, frontCapabilities, frontLeafCount, pieceCapabilities, type PartCapabilities } from '../../domain/furniture/part-capabilities';
 import { furnitureContexts } from '../../domain/wardrobe/contextual-actions.js';
+import { itemShelves, shelfSpanOf, type ShelfHold } from '../../domain/kitchen/cupboard-shelves';
+import { pinsRefusal } from '../../domain/interior/shelf-hold';
 
 type Model = Pick<ReturnType<typeof createEditorModel>, 'scene' | 'activeCabinet'>;
 type SelectionState = ReturnType<typeof createSelectionState>;
@@ -125,6 +127,23 @@ export function doorToolAction(key: string, ports: LeafActionPorts): boolean {
     return leafAction(key, ports) || openAction(key, ports);
 }
 
+/** How the chosen shelf is held (a loose shelf board, or a Shelves fitting's shelf: cupboard-shelves.ts), or undefined. */
+export function chosenShelfHold({ selectionState, model }: Pick<LeafActionPorts, 'selectionState' | 'model'>): ShelfHold | undefined {
+    if (!model.scene.wardrobes.length) return undefined;
+    const state = model.activeCabinet().state, d = state.dividers?.[state.divider];
+    if (d) return d.orientation === 'horizontal' ? d.held ?? 'fixed' : undefined;
+    const board = selectionState.board;
+    if (!board || board.shelf === undefined || state.item !== board.item) return undefined;
+    const it = state.secs[board.bay]?.[board.item], span = shelfSpanOf(state, board.bay, board.item);
+    return it && span ? itemShelves(it, span.y0, span.from, span.to)[board.shelf]?.held : undefined;
+}
+/** Holds the chosen shelf the other way: on pins, or fixed (one undo step). */
+export function flipShelfHold(ports: Pick<LeafActionPorts, 'selectionState' | 'model'> & { readonly commands: Pick<ReturnType<typeof createDesignCommands>, 'setShelfHold' | 'setDividerHold'> }) {
+    const held = chosenShelfHold(ports), state = ports.model.activeCabinet().state, board = ports.selectionState.board, next = held === 'pins' ? 'fixed' : 'pins';
+    if (!held) return false;
+    if (state.divider >= 0) return ports.commands.setDividerHold(state.divider, next);
+    return !!board && board.shelf !== undefined && !!ports.commands.setShelfHold({ bay: board.bay, item: board.item, shelf: board.shelf }, next);
+}
 /** The chosen fitting of the active piece, or undefined. */
 function selectedItem(model: Model): EditorItem | undefined {
     if (!model.scene.wardrobes.length) return undefined;
@@ -161,7 +180,12 @@ export function partCapabilitiesFor(selection: string, ports: Pick<LeafActionPor
     if ((furnitureContexts as readonly string[]).includes(selection)) return pieceCapabilities(state);
     if (selection === 'leaf') { const key = chosen(ports); return key ? frontCapabilities(state, key) : undefined; }
     if (selection === 'item') return fittingCapabilities(state, state.sel, state.item);
-    return selection === 'divider' || selection === 'shelf' ? boardCapabilities(selection) : undefined;
+    if (selection === 'divider') {
+        const shelf = state.dividers[state.divider]?.orientation === 'horizontal';
+        // A fixed shelf with something standing on it stays fixed (shelf-hold.ts); one on pins can always be fixed.
+        return boardCapabilities('divider', shelf, shelf && state.dividers[state.divider]!.held !== 'pins' ? pinsRefusal(state, state.divider) : null);
+    }
+    return selection === 'shelf' ? boardCapabilities('shelf', ports.selectionState.board?.shelf !== undefined) : undefined;
 }
 
 /** Popover contents for the chosen door leaf's Details (`leaf-facts`). */
@@ -193,6 +217,7 @@ export function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'm
         label(key: string | undefined) {
             const cabinet = ports.model.scene.activeWardrobe;
             if (key === 'open-fronts') return ports.model.scene.wardrobes.length ? ports.frontMotion.cabinetLabel(cabinet) : undefined;
+            if (key === 'shelf-held') { const held = chosenShelfHold(ports); return held ? (held === 'pins' ? 'On pins' : 'Fixed') : undefined; }
             if (key === 'open-drawer') {
                 const keys = selectedFronts(ports.model, ports.frontMotion);
                 return keys.length ? keys.some(k => ports.frontMotion.label(k) === 'Open') ? 'Open' : 'Close' : undefined;

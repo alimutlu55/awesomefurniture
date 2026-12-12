@@ -9,6 +9,7 @@ import { createSlidingCommands } from './sliding-commands';
 import { createBaySplitCommands } from './bay-split-commands';
 import { createCommandWorkflow } from './command-workflow';
 import { createKitchenFitCommands } from './kitchen-fit-commands';
+import { createShelfCommands } from './shelf-commands';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import type { EditorState } from '../projects/editor-scene';
 import type { CommandEffects } from './command-effects';
@@ -52,10 +53,18 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
         const aligned = raw === undefined ? null : dividerAlign.alignDividerTo(index, raw, { tolerance: AUTO_ALIGN_CM });
         return !!(moved || aligned?.moved);
     };
+    const shelves = createShelfCommands({ getDesign, run, report: message => effects.report(message) });
+    /** Add item › Shelf: a shelf on the bay's Shelves fitting where it has one (a kitchen cupboard's), else a loose board
+     * in its open space. */
+    const addShelfBoard: typeof dividers.addShelfBoard = () => {
+        const d = getDesign();
+        if (shelves.takesShelf(d.sel, d.item)) { shelves.addShelf(d.sel, d.item); return; }
+        dividers.addShelfBoard();
+    };
     const sizing = createSizingCommands({ getDesign, effects, rules });
     const sliding = createSlidingCommands({ getDesign, run, effects, items: offered });
     // A fitting added, moved or resized behind sliding doors: say if the doors now stand in front of a drawer.
-    const items = createItemCommands({ getDesign, effects, rules, run: fn => sliding.watching(() => run(fn)), callbacks: { addShelfBoard: dividers.addShelfBoard }, limits, materials });
+    const items = createItemCommands({ getDesign, effects, rules, run: fn => sliding.watching(() => run(fn)), callbacks: { addShelfBoard }, limits, materials });
     const layouts = createLayoutCommands({ getDesign, effects, rules, limits, materials });
     const appearance = createAppearanceCommands({ getDesign, effects, run, items: offered, limits });
     const fronts = createFrontCommands({ getDesign, widths: () => rules.widths(), run, report: message => effects.report(message), items: offered, limits });
@@ -137,6 +146,6 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
     // Section changes validate detached geometry before committing; a shape refit
     // afterward could compact or remove the very fittings the command preserves.
     const changeSections: typeof layouts.changeSections = delta => layouts.changeSections(delta);
-    return { run, ...dividers, ...dividerAlign, setDividerClearance, ...sizing, ...items, addMod, editItem, addPossessionShelf,
+    return { run, ...dividers, addShelfBoard, ...shelves, ...dividerAlign, setDividerClearance, ...sizing, ...items, addMod, editItem, addPossessionShelf,
         ...layouts, applyProposal, autofill, changeSections, ...appearance, ...fronts, ...sliding, ...baySplit, refitAfterSize, limitWidth: kitchenFit.limitWidth };
 }

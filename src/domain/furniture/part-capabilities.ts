@@ -35,7 +35,7 @@ export interface FrontCapabilities {
 export interface FittingCapabilities {
   readonly open?: Can; readonly side?: Can; readonly size: Can; readonly material?: Can; readonly duplicate: Can; readonly remove: Can; readonly stores: Can;
 }
-export interface BoardCapabilities { readonly size: Can; readonly duplicate?: Can; readonly remove: Can }
+export interface BoardCapabilities { readonly size: Can; readonly duplicate?: Can; readonly held?: Can; readonly remove: Can }
 export type PartCapabilities = PieceCapabilities | FrontCapabilities | FittingCapabilities | BoardCapabilities;
 
 /** What every piece of a kind can do, before its design is read: the kind states only Auto design and Sketch. */
@@ -99,7 +99,8 @@ export function fittingCapabilities(design: EditorDesign, bay: number, index: nu
 }
 
 /** A chosen board: a divider is sized, copied and removed; the shelf board an opening brings with it (board-focus.ts) is
- * sized and removed, its two rooms joined. */
-export function boardCapabilities(kind: 'divider' | 'shelf'): BoardCapabilities {
-  return { size: true, ...(kind === 'divider' ? { duplicate: true } : {}), remove: true };
+ * sized and removed, its two rooms joined; a shelf item (a loose shelf board, a Shelves fitting's shelf) is copied and
+ * held on pins or fixed too (`shelf`: it is one). */
+export function boardCapabilities(kind: 'divider' | 'shelf', shelf = false, held: string | null = null): BoardCapabilities {
+  return { size: true, ...(kind === 'divider' || shelf ? { duplicate: true } : {}), ...(shelf ? { held: held ? blocked(held) : true } : {}), remove: true };
 }

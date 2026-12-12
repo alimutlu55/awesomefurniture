@@ -20,7 +20,7 @@ export function createEditorGestures({ dom, camera, rendering, inspector, shell,
     const { beginRotation, rotateFromPointer, finishRotation, beginWardrobeDrag, moveWardrobeFromPointer, finishWardrobeDrag } = createCabinetDrag({ dom, camera, inspector, model, picking, interactionState, cameraState, resources, sceneCommands, renderState, history, cabinetGeometry, callbacks: { get cancelMovement() {
                 return cancelMovement;
             }, wallGuide: segment => rendering.wallGuide(segment), assist: sides => rendering.assist(sides) } });
-    const { beginDividerDrag, moveDividerDrag, finishDividerDrag } = createDividerDrag({ dom, resources, model, picking, camera, cameraState, interactionState, commands, rendering, history, inspector });
+    const { beginDividerDrag, beginShelfDrag, moveDividerDrag, finishDividerDrag } = createDividerDrag({ dom, resources, model, picking, camera, cameraState, interactionState, commands, rendering, history, inspector });
     function cancelMovement() {
         rendering.holdOverlay(false);
         if (interactionState.panelWasOpen) {
@@ -214,5 +214,5 @@ export function createEditorGestures({ dom, camera, rendering, inspector, shell,
             performMove(geometry.planItemMove(from, to, model.activeCabinet().state.secs[to]?.length || 0));
         }
     }
-    return { beginDividerDrag, moveDividerDrag, finishDividerDrag, frontPoint: picking.frontPoint, cancelMovement, armMovement, previewAt, commitItemMove, cast: picking.cast, hitAt: picking.hitAt, pick, hover, groundPoint: picking.groundPoint, beginRotation, rotateFromPointer, finishRotation, screenPoint: picking.screenPoint, beginWardrobeDrag, moveWardrobeFromPointer, finishWardrobeDrag, beginItemEdgeResize, moveItemEdgeResize, finishItemEdgeResize, buildSnapContext, snapPxPerCm, snapItemEdge, performMove, keyboardMove, setManualItemSize };
+    return { beginDividerDrag, beginShelfDrag, moveDividerDrag, finishDividerDrag, frontPoint: picking.frontPoint, cancelMovement, armMovement, previewAt, commitItemMove, cast: picking.cast, hitAt: picking.hitAt, pick, hover, groundPoint: picking.groundPoint, beginRotation, rotateFromPointer, finishRotation, screenPoint: picking.screenPoint, beginWardrobeDrag, moveWardrobeFromPointer, finishWardrobeDrag, beginItemEdgeResize, moveItemEdgeResize, finishItemEdgeResize, buildSnapContext, snapPxPerCm, snapItemEdge, performMove, keyboardMove, setManualItemSize };
 }

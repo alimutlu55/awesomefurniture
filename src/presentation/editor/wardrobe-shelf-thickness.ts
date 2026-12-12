@@ -1,4 +1,5 @@
 import { isKitchen } from '../../domain/furniture/furniture';
+import { holdsShelves } from '../../domain/kitchen/cupboard-shelves';
 import type { ThicknessTarget } from '../../domain/make/panel-thickness';
 import type { EditorState } from '../../application/projects/editor-scene';
 import { validShelfThickness } from '../../domain/make/make-construction';
@@ -96,7 +97,9 @@ export function bindWardrobePanelThickness({ dom, model, lifetime, apply, change
   function render() {
     const { state } = model.activeCabinet(), wardrobe = model.scene.wardrobes.length > 0 && !isKitchen(state);
     const item = state.secs[state.sel]?.[state.item], divider = state.dividers[state.divider];
-    const visible = [wardrobe, wardrobe && !!item, wardrobe && !!divider];
+    // A Shelves fitting's shelves take a thickness too (on a kitchen unit, one for the piece).
+    const shelves = model.scene.wardrobes.length > 0 && holdsShelves(item?.k);
+    const visible = [wardrobe, (wardrobe || shelves) && !!item, wardrobe && !!divider];
     const values = [wardrobePanelThickness(state), wardrobeShelfThickness(state, item), divider ? wardrobeDividerThickness(state, divider) : 0];
     const mixed = state.construction?.shelfThicknessMm !== undefined || [...state.dividers, ...state.secs.flat()].some(part => part.thicknessMm !== undefined);
     fields.forEach(({ row, input, all, field, group }, i) => {

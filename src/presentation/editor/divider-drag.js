@@ -18,6 +18,18 @@ export function createDividerDrag({ dom, resources, model, picking, camera, came
             tolerance, lock: null, guide: null };
         target.setPointerCapture(e.pointerId);
     }
+    /** A Shelves fitting's shelf (board-focus.ts ShelfItemRef) dragged up or down as the gesture a divider's is: it goes
+     * as far as the shelves and boards round it let it (cupboard-shelves.ts), one undo step when it is let go.
+     * @param {PointerEvent} e @param {{ bay: number, item: number, shelf: number, y0: number, y1: number }} shelf @param {(ref: { bay: number, item: number, shelf: number }) => void} chosen */
+    function beginShelfDrag(e, shelf, chosen) {
+        const point = picking.frontPoint(e);
+        if (!point) return false;
+        camera.camRelease();
+        interactionState.dividerGesture = { index: -1, shelf: { bay: shelf.bay, item: shelf.item, shelf: shelf.shelf }, from: (shelf.y0 + shelf.y1) / 2, chosen,
+            point, original: null, snapshot: model.snapshot(), pointer: e.pointerId, target: resources.cv, pressX: e.clientX, pressY: e.clientY, moved: false, tolerance: 0, lock: null, guide: null };
+        resources.cv.setPointerCapture(e.pointerId);
+        return true;
+    }
     function moveDividerDrag(e) {
         const g = interactionState.dividerGesture;
         if (!g || e.pointerId !== g.pointer) {
@@ -27,6 +39,16 @@ export function createDividerDrag({ dom, resources, model, picking, camera, came
             return;
         }
         g.moved = true;
+        if (g.shelf) {
+            const point = picking.frontPoint(e);
+            if (!point) return;
+            // Each step starts from the design as it was pressed, so the shelf follows the pointer, not its last place.
+            model.restore(g.snapshot);
+            const next = commands.moveShelfTo(g.shelf, g.from + point.y - g.point.y);
+            if (next) g.chosen(next);
+            rendering.build();
+            return;
+        }
         // While it moves, its gaps read clearly and nothing else on the model competes with them.
         const labels = dom.$?.('#labels');
         if (labels) labels.dataset.assist = 'divider';
@@ -63,9 +85,9 @@ export function createDividerDrag({ dom, resources, model, picking, camera, came
             g.target.releasePointerCapture(g.pointer);
         }
         inspector.update(true);
-        if (!g.moved && !cancel) {
+        if (!g.moved && !cancel && !g.shelf) {
             inspector.showPop(null, '#pop4');
         }
     }
-    return { beginDividerDrag, moveDividerDrag, finishDividerDrag };
+    return { beginDividerDrag, beginShelfDrag, moveDividerDrag, finishDividerDrag };
 }

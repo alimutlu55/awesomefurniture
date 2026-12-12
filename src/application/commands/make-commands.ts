@@ -1,4 +1,5 @@
 import { isKitchen } from '../../domain/furniture/furniture';
+import { holdsShelves } from '../../domain/kitchen/cupboard-shelves';
 import { type Construction, constructionOf, isDefaultConstruction, validShelfThickness } from '../../domain/make/make-construction';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import { CARCASS_THICKNESS, DRAWER_THICKNESS, SHELF_THICKNESS } from '../../domain/make/board-parameters';
@@ -40,8 +41,15 @@ export function createMakeCommands(getScene: () => EditorScene, { checkpoint, li
   return {
     setPanelThickness(id: number, target: ThicknessTarget, mm: number): boolean {
       const cabinet = getScene().wardrobes.find(c => c.id === id);
-      if (!cabinet || isKitchen(cabinet.state) || !validShelfThickness(mm)) return false;
+      if (!cabinet || !validShelfThickness(mm)) return false;
       const state = cabinet.state;
+      // A kitchen unit's shelves share one thickness (its Shelves' shelves): set on the piece, as its other boards are.
+      if (isKitchen(state)) {
+        if (target.kind !== 'item' || !holdsShelves(state.secs[target.bay]?.[target.index]?.k) || refused('shelfThickness', state, mm)) return false;
+        const context = hasStockBackedRole(state, 'carcass') || hasStockBackedRole(state, 'shelf') ? { materials } : undefined;
+        const candidate = SHELF_THICKNESS.assign!(state, mm, context);
+        return candidate !== null && JSON.stringify(candidate) !== JSON.stringify(state) && save(state, candidate);
+      }
       if (target.kind === 'wardrobe') {
         if (refused('carcassThickness', state, mm)) return false;
         const context = hasStockBackedRole(state, 'carcass') ? { materials } : undefined;
@@ -65,8 +73,7 @@ export function createMakeCommands(getScene: () => EditorScene, { checkpoint, li
     },
     setConstruction(id: number, change: Partial<Construction>): boolean {
       const cabinet = getScene().wardrobes.find(c => c.id === id);
-      if (!cabinet || change.shelfThicknessMm !== undefined
-        && (isKitchen(cabinet.state) || !validShelfThickness(change.shelfThicknessMm))) return false;
+      if (!cabinet || change.shelfThicknessMm !== undefined && !validShelfThickness(change.shelfThicknessMm)) return false;
       if (change.back === 'nailed' && !supportsNailedBack(cabinet.state)) return false;
       const now = constructionOf(cabinet.state), next = constructionOf({ construction: { ...now, ...change } });
       const resize = next.shelfThicknessMm !== now.shelfThicknessMm;

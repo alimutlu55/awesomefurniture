@@ -30,12 +30,13 @@ const SCENE_CATEGORIES = ['room', 'wall', 'utilities', 'openings', 'ceilings', '
  *   startOf: import('./piece-preset-art').PresetStartOf;
  *   allowAutoDesign?: (piece: import('../../domain/features/feature-registry').FeaturePiece) => boolean;
  *   allowSketch?: boolean;
- *   allowStudio?: boolean }} ports */
+ *   allowStudio?: boolean;
+ *   open?: () => boolean }} ports */
 export function createAddMenuPresenter({ $, model, selectionState, geometry, addCabinet, roomProducts = () => '', kitchenProducts = () => '', offer, startOf,
-    allowAutoDesign = piece => furnitureModule(piece).autoDesign, allowSketch = true, allowStudio = true }) {
+    allowAutoDesign = piece => furnitureModule(piece).autoDesign, allowSketch = true, allowStudio = true, open = () => false }) {
     /** Add furniture's place: the room filter kept while the editor is open, the category picked each time it opens. */
     const catalog = { room: /** @type {import('./furniture-catalog').CatalogState['room']} */ ('all'), category: null };
-    const addMenu = createAddSuggestions(() => model.activeCabinet().state, geometry, offer.offersFitting);
+    const addMenu = createAddSuggestions(() => model.activeCabinet().state, geometry, offer.offersFitting, open);
     function renderAddChoices() {
         selectionState.addKey = model.activeCabinet().state.sel;
         const { list, intent } = addMenu.addSuggestions(), ranked = list.slice().sort((a, c) => (Number(c.fit) - Number(a.fit)) || c.s - a.s || a.o - c.o), feat = ranked.slice(0, 6);

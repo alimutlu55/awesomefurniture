@@ -22,14 +22,21 @@ export function createItemActions({ dom, selectionState, model, commands, intera
         }
         // A chosen shelf board (board-focus.ts) is taken out as a board: its two rooms join. It has no copy of its own.
         const board = chosenShelf();
+        // A Shelves fitting's shelf (board-focus.ts ShelfItemRef) is copied and taken out as a shelf of its own; the copy is chosen.
+        const shelf = board && board.shelf !== undefined ? { bay: board.bay, item: board.item, shelf: board.shelf } : null;
         if (a === 'dup') {
-            if (!board) commands.duplicateItem();
+            if (shelf) {
+                const next = commands.duplicateShelf(shelf);
+                if (next) selectionState.board = { ...next, wardrobe: model.scene.activeWardrobe };
+            }
+            else if (!board) commands.duplicateItem();
         }
         else if (a === 'del') {
             // Once it is out no board is chosen: the room its rooms became is. A board that has to stay stays chosen.
             const held = selectionState.board;
             if (board) selectionState.board = null;
-            if (board && !commands.removeShelfBoard(board)) selectionState.board = held;
+            if (shelf) { if (commands.removeShelf(shelf) === false) selectionState.board = held; }
+            else if (board && !commands.removeShelfBoard(/** @type {import('../../domain/interior/shelf-boards').ShelfBoardRef} */ (board))) selectionState.board = held;
             if (!board) commands.deleteItem();
         }
         else if (a === 'swap') {

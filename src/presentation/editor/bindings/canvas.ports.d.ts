@@ -18,7 +18,7 @@ export interface BindCanvasPointerdownPorts {
 readonly dom: ReturnType<typeof import('../editor-dom.js').createEditorDom>;
 readonly touch: TouchCamera;
 readonly camera: Readonly<Pick<ReturnType<typeof import('../../viewport/camera-controller.js').createCameraController>, 'camRelease' | 'panBy'>>;
-readonly interactions: Readonly<Pick<ReturnType<typeof import('../editor-gestures.js').createEditorGestures>, 'beginDividerDrag' | 'beginItemEdgeResize' | 'beginWardrobeDrag' | 'cancelMovement' | 'finishDividerDrag' | 'finishRotation' | 'finishWardrobeDrag'>>;
+readonly interactions: Readonly<Pick<ReturnType<typeof import('../editor-gestures.js').createEditorGestures>, 'beginDividerDrag' | 'beginShelfDrag' | 'beginItemEdgeResize' | 'beginWardrobeDrag' | 'cancelMovement' | 'finishDividerDrag' | 'finishRotation' | 'finishWardrobeDrag'>>;
 readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'inside' | 'selectCabinet' | 'update'>>;
 readonly picking: Readonly<Pick<ReturnType<typeof import('../scene-picking.js').createScenePicking>, 'cast' | 'frontPoint' | 'frontBlocks' | 'pieceAt'>>;
 readonly geometry: Readonly<Pick<ReturnType<typeof import('../../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'itemGeom'>>;

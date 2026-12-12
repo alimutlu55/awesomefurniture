@@ -39,7 +39,7 @@ const topBox = (): EditorDesign => {
 };
 const pieces = (): [string, EditorDesign][] => [
   ['wardrobe with a top box', topBox()],
-  ...PIECE_PRESETS.slice(0, 2).map(p => [p.key, { ...createEditorState(platform), piecePreset: p.key, w: p.size.w, h: p.size.h, d: p.size.d, doors: 'hinged' } as EditorDesign] as [string, EditorDesign]),
+  ...PIECE_PRESETS.filter(p => p.category !== 'dressings').slice(0, 2).map(p => [p.id, { ...createEditorState(platform), piecePreset: p.id, w: p.size.w, h: p.size.h, d: p.size.d, doors: 'hinged' } as EditorDesign] as [string, EditorDesign]),
   ['kitchen base', createKitchenDesign('base', 'base')],
   ['kitchen wall', createKitchenDesign('upper', 'upper')],
   ['kitchen tall', createKitchenDesign('tall', 'tall')],
@@ -61,7 +61,7 @@ test('every hung type of door on every kind: built where its opening fits it, sa
       const mp = make(next), on = (kind: string) => mp.fittings.filter(f => f.kind === kind).length;
       if (type === 'lift-up') assert.ok(on('liftFitting') >= 1, `${name} ${key}: a lift fitting hangs it`);
       if (type === 'lift-up') assert.ok(mp.holes.some(h => h.kind === 'screw' && mp.fittings[h.of!]?.kind === 'liftFitting'), `${name} ${key}: drilled for its lift fitting`);
-      for (const joints of JOINT_SYSTEMS) assert.deepEqual(verifyPiece(make({ ...next, construction: { ...next.construction, joints } })).map(d => d.kind + ': ' + d.what), [], `${name} ${key} ${type} ${joints}`);
+      for (const joints of JOINT_SYSTEMS) assert.deepEqual(verifyPiece(make({ ...next, construction: { back: 'nailed', ...next.construction, joints } })).map(d => d.kind + ': ' + d.what), [], `${name} ${key} ${type} ${joints}`);
       (built.get(type) ?? built.set(type, new Set()).get(type)!).add(name);
     }
   }
@@ -82,7 +82,7 @@ test('a wall cabinet door made lift-up: one undo step, it tilts up, the lift fit
   const state = createKitchenDesign('upper', 'upper') as EditorState;
   const key = piecefronts(state).fronts.find(f => f.leaf && !f.item)!.leaf!;
   let steps = 0;
-  const commands = createFrontCommands({ getDesign: () => state, widths: () => widths(state), run: fn => { steps++; fn(); }, report: m => assert.fail(m), items: platform, limits: platform.limits } as never);
+  const commands = createFrontCommands({ getDesign: () => state, widths: () => widths(state), run: (fn: () => void) => { steps++; fn(); }, report: (m: string) => assert.fail(m), items: platform, limits: platform.limits } as never);
   assert.equal(commands.setFrontType(key, 'lift-up'), leafKey(+key.split('.')[0]!, +key.split('.')[1]!, 0));
   assert.equal(steps, 1);
   const front = piecefronts(state).fronts.find(f => f.leaf === key)!;

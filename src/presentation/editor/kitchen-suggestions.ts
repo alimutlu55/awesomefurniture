@@ -9,6 +9,7 @@ import type { EditorState } from '../../application/projects/editor-scene';
 import type { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { measureNumber, unitSuffix } from './editor-format.js';
 import type { OffersFitting } from '../../domain/wardrobe/fitting-offer';
+import { holdsShelves, shelvesBehindDoor } from '../../domain/kitchen/cupboard-shelves';
 
 type Rules = Pick<ReturnType<typeof createWardrobeGeometry>, 'effectiveMin' | 'itemFeasible' | 'sectionSpaceMeasurements' | 'spaceSpan'>;
 
@@ -16,7 +17,7 @@ type Rules = Pick<ReturnType<typeof createWardrobeGeometry>, 'effectiveMin' | 'i
  * (`kitchen.score`), with the reason it gives and a hint when one does not fit. A unit's sink or hob is
  * suggested once: a second one goes last. Same shape as the wardrobe suggestions (add-suggestions.js). */
 export function kitchenSuggestions(design: Pick<EditorState, 'sel' | 'n' | 'd' | 'secs' | 'space' | 'dividers' | 'unit' | 'unitType' | 'product' | 'w' | 'h' | 'wt' | 'shape'> & PanelStockDesign, rules: Rules,
-  offersFitting: OffersFitting) {
+  offersFitting: OffersFitting, open = false) {
   const sp = rules.sectionSpaceMeasurements(design.sel), w = sp.w, free = sp.h, unit = kitchenUnit(design.unit);
   // Add item fills the bay's stack unless a space of its own is chosen (a space by a divider: as before).
   const stacked = !(design.space?.i === design.sel) && !design.dividers?.some(d => d.i === design.sel);
@@ -36,6 +37,12 @@ export function kitchenSuggestions(design: Pick<EditorState, 'sel' | 'n' | 'd' |
     const s = def.kitchen!.score - (hasTrait(k, 'worktop') && has(k) ? 40 : 0);
     return { k: k as string, o, fit, s, why: def.kitchen!.why, hint, warn: false };
   });
+  // A shelf on the bay's Shelves (cupboard-shelves.ts): reached with the piece open, or where no door closes them.
+  const shelvesAt = (design.secs[design.sel] ?? []).findIndex(it => holdsShelves(it.k));
+  if (shelvesAt >= 0) {
+    const reach = open || !shelvesBehindDoor(design as EditorState, design.sel, shelvesAt);
+    list.push({ k: 'shelf', o: list.length, fit: reach, s: 48, why: 'One more shelf on the cupboard\'s pins', hint: reach ? '' : 'Open the cabinet to reach inside', warn: false });
+  }
   const divider = (w - wardrobePanelThickness(design)) / 2 >= 25;
   list.push({ k: 'divider', o: list.length, fit: divider, s: w >= 80 ? 35 : 10, why: 'Splits this space side by side', hint: divider ? '' : 'Space too narrow', warn: false });
   const intent = '<b>Inside the ' + unitTypeOf(design).name.toLowerCase() + '.</b> Drawers, doors and shelves' + worktopClause(kinds) + '.';

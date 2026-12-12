@@ -3,7 +3,7 @@ import { takeMobilePanel } from './mobile-panel-owner.js';
 import { bindTactileCanvas } from './tactile-canvas';
 import { animateMobileSheetClose } from './mobile-sheet-motion.js';
 import { createContextualToolbar } from './contextual-toolbar.js';
-import { doorToolAction, leafContext, leafControls, leafToolState, openPiece, partCapabilitiesFor } from './front-actions';
+import { doorToolAction, flipShelfHold, leafContext, leafControls, leafToolState, openPiece, partCapabilitiesFor } from './front-actions';
 import { createViewModes } from './view-modes';
 import { createDoorMode } from './door-mode';
 import { createStudio2DPlanner } from './studio-2d-planner';
@@ -386,7 +386,8 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
                 if (state.divider >= 0) $('#divider-remove').click();
                 else if (state.item >= 0) inspector.itemAction('del');
                 else $('#remove-wardrobe').click();
-            } else if (key === 'reset') $('#reset-all').click();
+            } else if (key === 'shelf-held') flipShelfHold({ selectionState, model, commands });
+            else if (key === 'reset') $('#reset-all').click();
             else if (key === 'place-doors') doors.toggle();
             else if (!doorToolAction(key, { selectionState, model, commands, openControls, $, frontMotion, redraw: () => rendering.build(), catalog })) openControls(key);
         }

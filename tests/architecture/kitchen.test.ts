@@ -151,7 +151,7 @@ test('kitchen Add item · every kitchen fitting is offered inside a unit it fits
     const { list, intent } = kitchenSuggestions(design, createWardrobeGeometry(() => design), PLATFORM_OFFER.offersFitting);
     assert.match(intent, /Inside the/);
     for (const card of list) {
-      if (card.k === 'divider') continue;
+      if (card.k === 'divider' || card.k === 'shelf') continue; // a shelf on its Shelves (cupboard-shelves.ts), not a fitting
       assert.ok(fitsProduct(card.k, 'kitchen'), `${unit}: ${card.k} is a kitchen fitting`);
       if (card.fit) offered.add(card.k);
     }

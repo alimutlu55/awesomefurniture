@@ -12,13 +12,14 @@ import { measureNumber, unitSuffix } from './editor-format.js';
  * sizing rules it asks come from the wardrobe rules (domain/geometry/wardrobe-rules).
  * @param {import('../../domain/geometry/wardrobe-rules/context.js').GeometryContext['getDesign']} getDesign
  * @param {Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'edgeGap' | 'effectiveMin' | 'itemFeasible' | 'fitShortfall' | 'sectionSpaceMeasurements' | 'spaceSpan'>} rules
- * @param {(kind: string) => boolean} offersFitting Whether the business offers a fitting (`FurnitureOffer.offersFitting`). */
-export function createAddSuggestions(getDesign, rules, offersFitting) {
+ * @param {(kind: string) => boolean} offersFitting Whether the business offers a fitting (`FurnitureOffer.offersFitting`).
+ * @param {() => boolean} [open] Whether the piece's fronts are open, so what is behind its doors is in reach. */
+export function createAddSuggestions(getDesign, rules, offersFitting, open = () => false) {
     const { edgeGap, effectiveMin, itemFeasible, fitShortfall, sectionSpaceMeasurements, spaceSpan } = rules;
     function addSuggestions() {
         // A kitchen unit offers kitchen fittings, ranked by the registry.
         const design = getDesign();
-        if (isKitchen(design)) return kitchenSuggestions(design, rules, offersFitting);
+        if (isKitchen(design)) return kitchenSuggestions(design, rules, offersFitting, open());
         // A rail hangs the piece's rail drop under the top of its space (interior-values.ts): it must be within reach.
         const railDrop = railDropOf(design);
         const preset = piecePreset(design.piecePreset), module = furnitureModule(design);

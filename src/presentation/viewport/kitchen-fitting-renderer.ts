@@ -9,7 +9,7 @@ import type { BoxBuilder } from './frame-geometry';
 import type { FaceWidth } from '../../domain/kitchen/corner-widths';
 import { seatHeight } from '../../domain/kitchen/kitchen-seats';
 import { kitchenFrontMotion } from '../../domain/drawings/fronts';
-import { holdsShelves, itemShelfHeights } from '../../domain/kitchen/cupboard-shelves';
+import { holdsShelves, itemShelfHeights, itemShelves } from '../../domain/kitchen/cupboard-shelves';
 import { tiltAngle } from '../../domain/make/front-motions';
 import { tiltedFront } from './front-swing';
 import { hasTrait, ownsFront } from '../../domain/wardrobe/fittings';
@@ -132,7 +132,12 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
     if (seat) box(sw, seat, seatSpan.z1 - seatSpan.z0, cx, y + seat / 2, (seatSpan.z0 + seatSpan.z1) / 2 - d / 2, materials.inside);
     // A fitting that is only an inside (shelves, a sink) shows no front: the unit's door closes it (door-renderer.ts).
     if (!ownsFront(it.k)) {
-      if (holdsShelves(it.k)) shelves(cx - sw / 2, cx + sw / 2, itemShelfHeights(it, y, y + seat, y + hh));
+      if (holdsShelves(it.k)) {
+        const all = itemShelves(it, y, y + seat, y + hh);
+        shelves(cx - sw / 2, cx + sw / 2, all.filter(s => s.held === 'pins').map(s => s.y));
+        // A fixed shelf is a board between the sides, as deep as the seat a fitting stands on.
+        for (const s of all.filter(q => q.held === 'fixed')) box(sw, panelThickness, seatSpan.z1 - seatSpan.z0, cx, s.y, (seatSpan.z0 + seatSpan.z1) / 2 - d / 2, materials.inside);
+      }
       return;
     }
     // A front it hangs on the carcass (a fridge's doors, a flap, a blind corner's door and blind panel, a cover) is a leaf of

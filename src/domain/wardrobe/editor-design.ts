@@ -13,10 +13,12 @@ export interface EditorItem {
   tiers?: number | undefined; basketStyle?: 'wire' | 'solid' | undefined; cargoMount?: 'left' | 'right' | 'bottom' | undefined;
   /** Which side a side-hung door or upright pull hinges on ('left' puts the handle on the right; 'right' on the left). */
   hinge?: 'left' | 'right' | undefined;
-  /** A Shelves fitting's adjustable shelves, each one's height in centimetres above the fitting's bottom; none: where they
-   * are placed over its span (kitchen/cupboard-shelves.ts). */
-  shelves?: number[] | undefined;
+  /** A Shelves fitting's shelves, each one's height in centimetres above the fitting's bottom (on pins), or with how it is
+   * held (`{ at, held: 'fixed' }`); none: where they are placed over its span (kitchen/cupboard-shelves.ts). */
+  shelves?: ShelfEntry[] | undefined;
 }
+/** One shelf of a Shelves fitting: its height above the fitting's bottom, resting on pins, or a fixed one. */
+export type ShelfEntry = number | { at: number; held: 'pins' | 'fixed' };
 export interface EditorDivider {
   id?: string | undefined;
   thicknessMm?: number | undefined;
@@ -24,6 +26,9 @@ export interface EditorDivider {
   i: number; orientation: 'horizontal' | 'vertical';
   /** Wanted top, in section coordinates. The drawn top is the lower of this and the slope, so a divider grows back when the slope rises. */
   want?: number | undefined;
+  /** How a loose shelf board is held (kitchen/cupboard-shelves.ts ShelfHold): on four pins, adjusted up and down; absent,
+   * fixed between the boards beside it. */
+  held?: 'pins' | undefined;
   /** An automatic divider follows the roof across its depth, rather than ending on a flat plane. */
   roofFit?: boolean | undefined;
   x?: number | undefined; y?: number | undefined; x0?: number | undefined; x1?: number | undefined; y0?: number | undefined; y1?: number | undefined;

@@ -176,7 +176,7 @@ test('a shelf saved away from where it would be placed stays there, and the cutt
   const doc = parseProject(savedBeforeC2(sceneOf([{ design: createKitchenDesign('upper') }])), known);
   const item = doc.wardrobes[0]!.sections[0]!.items[0]!;
   assert.equal(item.kind, 'cupboard');
-  const placedAt = item.editorItem!.shelves!;
+  const placedAt = item.editorItem!.shelves! as number[];
   assert.ok(placedAt.length > 0);
   const moved = structuredClone(doc);
   moved.wardrobes[0]!.sections[0]!.items[0]!.editorItem!.shelves = [placedAt[0]! + 5];

@@ -30,7 +30,8 @@ const PART_TOOLS = {
     fittingMore: [['stores', 'Stores', undefined, 'stores']],
     // A chosen board: a divider, or the shelf board an opening brings with it (board-focus.ts: Size is the room under it,
     // Remove joins its two rooms).
-    board: [['resize', 'Size', undefined, 'size'], ['duplicate', 'Duplicate', undefined, 'duplicate'], ['remove', 'Remove', undefined, 'remove']],
+    board: [['resize', 'Size', undefined, 'size'], ['duplicate', 'Duplicate', undefined, 'duplicate'], ['shelf-held', 'Held', 'Held on pins or fixed', 'held'],
+        ['remove', 'Remove', undefined, 'remove']],
 };
 /** The part a selection is: a piece of any furniture kind, a front (`leaf`), a fitting (`item`), a board. */
 const partOf = selection => FURNITURE.some(m => m.key === selection) ? 'piece' : { leaf: 'front', item: 'fitting', divider: 'board', shelf: 'board' }[selection];
