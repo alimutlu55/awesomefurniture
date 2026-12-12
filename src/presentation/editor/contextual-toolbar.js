@@ -218,7 +218,9 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     });
     if (compactLayout) lifetime.listen(compactLayout, 'change', render);
     const Resize = root.ownerDocument.defaultView?.ResizeObserver;
-    if (Resize) lifetime.observe(new Resize(() => fit()), app);
+    // The bar fits its tools again when the editor is resized and when it is shown again: while hidden (a panel took its
+    // place) it cannot measure its labels, so it unfolds them, and only its own resize says it is back.
+    if (Resize) { const resized = new Resize(() => fit()); lifetime.observe(resized, app); lifetime.observe(resized, root); }
     root.ownerDocument.fonts?.ready.then(() => { if (!lifetime.disposed) fit(); });
     mounted.set(root, render);
     lifetime.cleanup(() => { close(); mounted.delete(root); menu.remove(); });
