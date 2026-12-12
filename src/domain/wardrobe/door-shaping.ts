@@ -4,7 +4,6 @@
  * the change cannot be made); the commands write them as one undo step.
  */
 import type { EditorDesign } from './editor-design';
-import { isKitchen } from '../furniture/furniture-module';
 import { getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
 import { DOOR_LIMITS, autoLeafCount, doorSpaces, cabinetDoors, doorFit, doorJoinAcross, type CabinetDoor, type DoorArea, type DoorOpening } from './door-layout';
@@ -195,8 +194,7 @@ export function doorsEverywhere(design: Design, widths: readonly number[]): Desi
     const { openByDefault: _open, leaves: before = {}, ...fronts } = design.fronts ?? {};
     const leaves: Leaves = Object.fromEntries(Object.entries(before).map(([k, { leaves: _count, ...own }]) => [k, own]));
     const hung = { ...design, doors: doorsHung(design), fronts: { ...fronts, leaves } }, built = interiorOf(design);
-    // A kitchen unit's doors are its fittings' own fronts (kitchen-fronts.ts): it has no spaces to leave open.
-    if (!isKitchen(design)) for (const door of cabinetDoors(hung, widths)) {
+    for (const door of cabinetDoors(hung, widths)) {
         if (noDoorProblem(design, widths, door.openings, built)) leaves[leafKey(door.bay, door.row)] = { ...leaves[leafKey(door.bay, door.row)], leaves: 0 };
     }
     return { ...fronts, leaves };

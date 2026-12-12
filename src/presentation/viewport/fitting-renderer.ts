@@ -95,7 +95,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
         m.userData.panelThickness = mf.userData.panelThickness;
         return m;
     })()).get(id);
-    // Kitchen cabinets draw their own fronts (drawers, doors, appliances).
+    // Kitchen cabinets draw the fronts their fittings own (drawers, appliances, pull-outs); doors are door-renderer.ts's.
     const design = getRenderDesign(), kitchen = isKitchen(design)
         ? createKitchenFittingRenderer({ box, group, d, rearFace: backFaceOf(design), unit: design.unit, doorHang: design.doorHang, fridgeDoorSplit: design.fridgeSplit, faceWidths, cabinetWidth: design.w, cabinetHeight: design.h, plinthHeight: plinthOf(design),
             materials: { front: mf, inside: mp, drawer: md, door, hardware: mh, M: resources.M },

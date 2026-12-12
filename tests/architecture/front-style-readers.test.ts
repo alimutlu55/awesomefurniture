@@ -37,8 +37,10 @@ test('the material schedule lists the made style, not the saved frontProfile', (
   assert.deepEqual(styleRows(wardrobe(undefined)), [], 'a plain slab has no row');
 });
 
+// A drawer unit: the fronts its fittings own are drawn by the fitting renderer (its doors by the door renderer, as a
+// wardrobe's: front-style-agreement.test.ts).
 const kitchenUnit = (style: string | undefined, frontDecorId = 'egger-u702-st9') => {
-  const unit = createKitchenDesign('base');
+  const unit = createKitchenDesign('base', 'drawers');
   unit.materials = { ...defaultMaterials(), ...unit.materials, frontDecorId };
   if (style) unit.fronts = { style: style as never };
   return unit;

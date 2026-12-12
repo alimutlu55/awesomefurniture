@@ -198,9 +198,10 @@ export const FITTINGS = [
   { key: 'pan', name: 'Pan drawer', code: 'N', height: 28, min: 18, max: 40, minWidth: 30, minDepth: 40, price: 70, purpose: 'cookware',
     purposes: KITCHEN_PURPOSES, menu: { order: 12, group: 'drawers', mobileRank: 1 }, zone: { ...KITCHEN, label: 'Pan drawer' },
     icon: 'M4 6h16v13H4zM9.5 10h5', opens: 'pull', hardware: ['runners'], traits: ['pullout', 'front'], kitchen: { units: ['base', 'tall'], score: 55, why: 'Deep drawer for pots and pans' } },
-  { key: 'cupboard', name: 'Cupboard door', code: 'K', height: 72, min: 25, max: 220, minWidth: 25, minDepth: 25, price: 60, purpose: 'dishes',
-    purposes: KITCHEN_PURPOSES, itemName: 'Cupboard', menu: { order: 13, group: 'doors', mobileRank: 2 }, zone: { ...KITCHEN, label: 'Cupboard' },
-    icon: 'M6 3h12v18H6zM15 11v2M6 12h12', opens: 'side', hardware: ['shelfSupports'], traits: ['front', 'sideHandle', 'seated'], kitchen: { units: ['base', 'upper', 'tall'], score: 50, why: 'Hinged door, shelves inside' } },
+  // The inside of a kitchen cupboard: adjustable shelves. Its door is the unit's (door-layout.ts doorSpaces), never its own.
+  { key: 'cupboard', name: 'Shelves', code: 'K', height: 72, min: 25, max: 220, minWidth: 25, minDepth: 25, price: 60, purpose: 'dishes',
+    purposes: KITCHEN_PURPOSES, itemName: 'Cupboard shelves', menu: { order: 13, group: 'shelves', mobileRank: 2 }, zone: { ...KITCHEN, label: 'Cupboard' },
+    icon: 'M6 3h12v18H6zM15 11v2M6 12h12', hardware: ['shelfSupports'], traits: ['seated'], kitchen: { units: ['base', 'upper', 'tall'], score: 50, why: 'Adjustable shelves, behind a door or open' } },
   { key: 'flap', name: 'Lift-up flap', code: 'Y', height: 36, min: 25, max: 60, minWidth: 30, minDepth: 25, price: 75, purpose: 'dishes',
     purposes: KITCHEN_PURPOSES, menu: { order: 14, group: 'doors' }, zone: { ...KITCHEN, label: 'Flap' },
     icon: 'M4 9h16v10H4zM4 9l3-5h10l3 5M10.5 15h3', opens: 'up', hardware: ['liftFitting'], traits: ['front', 'seated'], kitchen: { units: ['upper'], score: 45, why: 'Opens upwards, out of the way' } },
@@ -212,7 +213,7 @@ export const FITTINGS = [
   // in December 2026; the sink, hob, microwave and hood are figures as recalled. The appliance's own datasheet rules.
   { key: 'sink', name: 'Sink and tap', code: 'I', height: 72, min: 50, max: 90, weightKg: 10, minWidth: 41, maxWidth: 117, minDepth: 50, price: 180, purpose: 'cleaning',
     purposes: ['cleaning'], menu: { order: 16, group: 'appliances' }, zone: { color: '#6b8ea8', label: 'Sink', priority: Z.fitting },
-    icon: 'M3 12h18M5 12l1.5 7h11L19 12M12 12V6a2 2 0 0 1 4 0', opens: 'side', traits: ['front', 'sideHandle', 'appliance', 'worktop'],
+    icon: 'M3 12h18M5 12l1.5 7h11L19 12M12 12V6a2 2 0 0 1 4 0', traits: ['appliance', 'worktop'],
     kitchen: { units: ['base'], score: 40, why: 'Sink in the worktop, doors below', whole: ['base'] } },
   { key: 'hob', name: 'Hob', code: 'O', height: 14, min: 10, max: 20, weightKg: 11, minWidth: 55, maxWidth: 87, minDepth: 50, price: 220, purpose: 'appliance',
     purposes: ['appliance'], menu: { order: 17, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Hob' },

@@ -10,6 +10,7 @@ import { interiorFloorOf } from '../../src/domain/wardrobe/carcass';
 import { PANEL } from '../fixtures/platform-carcass';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { createKitchenFittingRenderer } from '../../src/presentation/viewport/kitchen-fitting-renderer';
+import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
@@ -19,26 +20,39 @@ import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
 
 const design = { ...createKitchenDesign('base'), w: 117.9 };
 const subject = { id: 1, x: 0, y: 0, z: 0, angle: 0, state: design };
-const right = { id: 2, x: 29.95, y: 0, z: 59, angle: 270, state: createKitchenDesign('base', 'base') };
+// The return: an empty unit with no doors, so the counts below are the subject's own.
+const empty = createKitchenDesign('base', 'base');
+const right = { id: 2, x: 29.95, y: 0, z: 59, angle: 270, state: { ...empty, secs: empty.secs.map(() => []) as typeof empty.secs, doors: 'none' as const } };
 const left = { ...right, x: -29.95, angle: 90 };
 type Neighbours = Parameters<typeof cornerCabinetWidths>[1];
 
-/** Render real front meshes and pulls. The supplied box builder only supplies their Three.js geometry. */
+/** Render real front meshes and pulls: the fronts the fittings own (kitchen-fitting-renderer.ts) and the unit's doors
+ * (door-renderer.ts, clipped where the return covers them). The supplied box builder only supplies their Three.js geometry. */
 function render(d: EditorDesign, neighbours: Neighbours, handleless = false) {
+  if (handleless) d = { ...d, materials: { ...d.materials!, handleFinish: 'handleless_tip_on' } };
   const group = new THREE.Group(), material = new THREE.MeshStandardMaterial();
-  const box = (w: number, h: number, depth: number, x: number, y: number, z: number, m: THREE.Material) => {
+  const box = (w: number, h: number, depth: number, x: number, y: number, z: number, m: THREE.Material, parent: THREE.Object3D = group) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), m);
-    mesh.position.set(x, y, z); group.add(mesh); return mesh;
+    mesh.position.set(x, y, z); parent.add(mesh); return mesh;
+  };
+  const prism = (outline: { x: number; y: number }[], t: number, z: number, m: THREE.Material, parent: THREE.Object3D = group) => {
+    const shape = new THREE.Shape(outline.map(p => new THREE.Vector2(p.x, p.y))), mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false }), m);
+    mesh.position.z = z - t / 2; parent.add(mesh); return mesh;
   };
   const widths = cornerCabinetWidths({ ...subject, state: d }, neighbours);
   const renderer = createKitchenFittingRenderer({ box, group, d: d.d, rearFace: .6, unit: d.unit, faceWidths: widths, cabinetWidth: d.w, handleless, reveal: frontRevealOf(d),
     shelfSpan: (x0, x1) => kitchenShelfSpan(d, x0, x1), materials: { front: material, inside: material, M: () => material } });
-  const geometry = createWardrobeGeometry(() => ({ ...d, sel: 0, item: -1, divider: -1, space: null }));
+  const editing = { ...d, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing);
   for (const [j, pos] of geometry.computeLayout(0).entries()) renderer.kitchenFitting(d.secs[0]![j]!, -d.w / 2 + PANEL + pos.off + pos.w / 2,
     pos.y0, pos.w, { bottom: interiorFloorOf(d), top: d.h - PANEL }, { left: -d.w / 2 + PANEL, right: d.w / 2 - PANEL });
-  const handles = group.children.filter(o => o instanceof THREE.Group && o.children.length === 3
-    && o.children.every(c => c instanceof THREE.Mesh && c.geometry.type === 'CylinderGeometry'));
-  const result = { handles: handles.map(h => h.position.x + d.w / 2), fixed: group.children.filter(o => o.userData.fixedCornerReturn).length };
+  renderCabinetDoors({ ...editing, open: false } as never, geometry.widths(), group, box as never, prism as never, { M: () => material } as never, material, material, undefined, [], widths);
+  group.updateMatrixWorld(true);
+  const handles: number[] = [];
+  group.traverse(o => {
+    if (o instanceof THREE.Group && o.children.length === 3 && o.children.every(c => c instanceof THREE.Mesh && c.geometry.type === 'CylinderGeometry'))
+      handles.push(o.getWorldPosition(new THREE.Vector3()).x + d.w / 2);
+  });
+  const result = { handles, fixed: group.children.filter(o => o.userData.fixedCornerReturn).length };
   group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
   new Set([material, ...renderer.owned]).forEach(m => m.dispose());
   return result;
@@ -74,7 +88,8 @@ test('installed drawings and hardware reserve the strip and leave only the expos
   const widths = cornerCabinetWidths(subject, [right]);
   const before = piecefronts(design).fronts, after = piecefronts(design, widths).fronts;
   assert.equal(before.length, 2);
-  assert.deepEqual(after.map(f => Math.round((f.x1 - f.x0) * 10)), [559, 580, 40]);
+  // The doors are leaves of the unit (door-layout.ts): their widths are the leaves' own, the reveals between them taken.
+  assert.deepEqual(after.map(f => Math.round((f.x1 - f.x0) * 10)), [558, 578, 40]);
   assert.deepEqual(after.map(f => f.opens), ['side', 'fixed', 'fixed']);
   const pieces = placePieces({ pieces: [subject, right].map(p => ({ ...p, name: 'Cabinet', design: p.state })) });
   const hardware = hardwareList(pieces).flatMap(t => t.rows);

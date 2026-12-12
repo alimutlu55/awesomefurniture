@@ -98,7 +98,7 @@ export function createFrontAnimation(fronts: FrontMotionState) {
         if (!movingOwners.has(p.id)) return [];
         const boards = pieceBoards(p, placed), motions = frontMotions(p, placed, boards), { u, v } = unitAxes(p.angle);
         const { w, d } = p.design;
-        // What moves is in the registered moving groups: drawers, door leaves (a kitchen cupboard's too, front-swing.ts).
+        // What moves is in the registered moving groups: drawers, door leaves (a kitchen unit's too), a blind corner's door (front-swing.ts).
         const still = boards.filter((_, i) => !motions[i]);
         return frontSolids(still, { ...p, x: p.x - (u.x * w + v.x * d) / 2, z: p.z - (u.z * w + v.z * d) / 2 });
       });

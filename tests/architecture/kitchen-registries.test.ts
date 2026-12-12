@@ -39,7 +39,7 @@ test('the kitchen reveal is the registry\'s 3 mm, and the fronts can set another
   wide.fronts = { reveal: 4 };
   assert.equal(frontRevealOf(plain), .3);
   assert.equal(frontRevealOf(wide), .4);
-  const width = (s: EditorState) => { const pieces = placePieces(input(s)); const b = pieceBoards(pieces[0]!, pieces).find(x => x.stock === 'front')!; return b.x1 - b.x0; };
+  const width = (s: EditorState) => { const pieces = placePieces(input(s)); const b = pieceBoards(pieces[0]!, pieces).find(x => x.stock === 'front' || x.stock === 'door')!; return b.x1 - b.x0; };
   assert.ok(Math.abs(width(plain) - width(wide) - .1) < 1e-9, 'a 4 mm reveal cuts the front 1 mm narrower');
 });
 

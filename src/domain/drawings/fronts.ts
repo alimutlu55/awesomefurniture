@@ -7,10 +7,11 @@ import { railDropOf } from '../wardrobe/interior-values';
 import { cabinetDoorLeaves, leafClamped } from '../wardrobe/door-layout';
 import type { FrontStyle, LeafHandleOverride } from '../wardrobe/front-styles';
 import { slidingLeaves, type SlidingLeaf } from '../wardrobe/sliding-doors';
-import { fitting, hasTrait, kitchenFrontOpening, type FrontOpening } from '../wardrobe/fittings';
+import { fitting, hasTrait, kitchenFrontOpening, ownsFront, type FrontOpening } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, fridgeSplit, hingedLeaves, itemHingeSide, shelfHeights } from '../kitchen/kitchen-fronts';
 import { clipToFaceWidths, kitchenItemFrontRect } from '../kitchen/owned-fronts';
+import { seatHeight } from '../kitchen/kitchen-seats';
 import { cargoPulloutGeometry, isTallCargo, type CargoPullout } from '../kitchen/cargo-pullout';
 import { isKitchen } from '../furniture/furniture';
 import { type FaceWidth } from '../kitchen/corner-widths';
@@ -102,6 +103,12 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
         if (hasTrait(it.k, 'hanging')) inside.push({ kind: 'rail', x0: bayL + pos.off, x1: bayL + pos.off + pos.w, y0: pos.y1 - railDrop, y1: pos.y1 - railDrop });
         continue;
       }
+      // A fitting that is only an inside (shelves, a sink) shows no front: the unit's door closes it (doorSpaces).
+      if (!ownsFront(it.k)) {
+        if (fitting(it.k)?.hardware?.includes('shelfSupports')) for (const y of shelfHeights(pos.y0 + seatHeight(it.k, pos.y0, interiorFloorOf(design) + stock, stock), pos.y0 + it.h))
+          inside.push({ kind: 'shelf', x0: cx - pos.w / 2, x1: cx + pos.w / 2, y0: y, y1: y });
+        continue;
+      }
       const r = kitchenItemFrontRect(design, bayL, pos, it.h);
       if (it.k === 'fridge' && design.fridgeSplit && design.fridgeSplit >= r.y1 - r.y0) invalidFridgeSplit = true;
       const opens = kitchenFrontOpening(it.k) ?? 'open', label = hasTrait(it.k, 'appliance') ? def.zone.label : undefined, own = !!def.ownFront;
@@ -145,7 +152,8 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
         fronts.push({ ...r, opens, label, name, own, ...decor });
         inside.push({ kind: 'box', x0: cx - mech.basketW / 2, x1: cx + mech.basketW / 2, y0: pos.y0, y1: pos.y0 + it.h });
       } else if (opens === 'side') {
-        const split = fridgeSplit(r.y0, r.y1, it.h, it.k === 'fridge' ? design.fridgeSplit : undefined), rows = split === null ? [[r.y0, r.y1]] : [[r.y0, split], [split, r.y1]];
+        // Only a fridge splits into fridge over freezer; any other side-hung front of its own is one door.
+        const split = it.k === 'fridge' ? fridgeSplit(r.y0, r.y1, it.h, design.fridgeSplit) : null, rows = split === null ? [[r.y0, r.y1]] : [[r.y0, split], [split, r.y1]];
         const spans = faceWidths.some(s => s.strip || s.covered) ? faceWidths.filter(s => !s.strip) : [{ from: r.x0, to: r.x1, covered: false }];
         for (const [y0, y1] of rows) for (const s of spans) {
           const a = Math.max(r.x0, s.from), b = Math.min(r.x1, s.to);
@@ -153,7 +161,6 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
           if (s.covered) fronts.push({ x0: a, x1: b, y0: y0!, y1: y1!, opens: 'fixed', name: 'Corner return panel', ...decor });
           else for (const leaf of hingedLeaves(a, b, hinge, explicit)) fronts.push({ ...leaf, y0: y0!, y1: y1!, opens, label, name, own, ...decor });
         }
-        if (!label) for (const y of shelfHeights(pos.y0, pos.y0 + it.h)) inside.push({ kind: 'shelf', x0: cx - pos.w / 2, x1: cx + pos.w / 2, y0: y, y1: y });
       // A pull-out on its own hardware, not on drawer runners (B80: the laundry basket on its runners): no box is built behind it.
       } else fronts.push({ ...r, opens, label, name, own, ...decor, ...(opens === 'pull' && !def.hardware?.includes('runners') ? { drawerBox: false as const } : {}) });
     }
@@ -166,8 +173,9 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
     }
     bayL += sw + stock;
   });
-  // Wardrobe doors: each opening's leaves (cabinetDoorLeaves), single leaves hinged nearer the wardrobe's end unless set.
-  const covered = !kitchen && design.doors !== 'none';
+  // Doors: each door space's leaves (cabinetDoorLeaves), single leaves hinged nearer the piece's end unless set; on a
+  // kitchen unit over the spaces its fittings' own fronts leave (door-layout.ts doorSpaces).
+  const covered = design.doors !== 'none';
   if (covered) for (const a of cabinetDoorLeaves(design, widths)) {
     const set = { ...(a.hingeKind ? { hingeKind: a.hingeKind } : {}), ...(a.decorId ? { decorId: a.decorId } : {}), ...(a.style ? { style: a.style } : {}), ...(a.handle ? { handle: a.handle } : {}) };
     fronts.push({ x0: a.x0, x1: a.x1, y0: a.y0, y1: a.y1, opens: 'side', hinge: a.hinge, name: 'Door', of: a.of, bay: a.bay, glass: leafClamped(design, a), ...set });

@@ -67,8 +67,6 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
         if (!group || cabinet.state.doors === 'none') return false;
         const doors = renderState.pivots.filter(pivot => pivot.userData.wardrobe === cabinet.id
             && pivot.userData.frontMotion.motion.kind !== 'slide');
-        // A kitchen unit's fittings are behind their own fronts, open or shut.
-        if (cabinet.state.product === 'kitchen') return true;
         const depth = cabinet.state.d / 2;
         const distance = Math.max(cabinet.state.w, cabinet.state.d) + 10;
         group.updateWorldMatrix(true, true);

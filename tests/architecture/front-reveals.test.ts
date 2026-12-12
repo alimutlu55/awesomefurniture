@@ -80,7 +80,9 @@ function frontPanelWidth(state: EditorState) {
 }
 
 test('3D: a handleless kitchen base draws its fronts at the unit\'s 3 mm reveal (was 2 mm)', () => {
-  const plain = kitchen(), handleless = kitchen();
+  // The fronts a kitchen base unit's fittings own (its drawers): its doors are the door system's, below.
+  const drawers = () => Object.assign(createEditorState(platform), createKitchenDesign('base', 'drawers')) as EditorState;
+  const plain = drawers(), handleless = drawers();
   handleless.materials = { ...handleless.materials!, handleFinish: 'handleless_tip_on' };
   assert.ok(Math.abs(frontPanelWidth(plain) - 59.7) < 1e-9, `with handles: ${frontPanelWidth(plain)}`);
   assert.ok(Math.abs(frontPanelWidth(handleless) - 59.7) < 1e-9, `handleless: ${frontPanelWidth(handleless)}`);
@@ -97,7 +99,7 @@ test('a default kitchen base: doorFit, Make\'s hinges and the drawings all read 
   const hinges = make.motions.flatMap(m => m?.kind === 'swing' && m.hinge ? [m.hinge.revealMm] : []);
   assert.ok(hinges.length > 0);
   for (const mm of hinges) assert.ok(Math.abs(mm - 3) < 1e-9, `hinge revealMm ${mm}`);
-  const placed = placePieces(input(unit)), fronts = pieceBoards(placed[0]!, placed).filter(b => b.stock === 'front');
+  const placed = placePieces(input(unit)), fronts = pieceBoards(placed[0]!, placed).filter(b => b.stock === 'front' || b.stock === 'door');
   assert.deepEqual(fronts.map(b => [+(b.x1 - b.x0).toFixed(2), +(b.y1 - b.y0).toFixed(2)]), [[59.7, 77.7]]);
   assert.equal(resolveFronts(createEditorState(platform)).reveal, 2, 'a wardrobe keeps 2 mm');
 });

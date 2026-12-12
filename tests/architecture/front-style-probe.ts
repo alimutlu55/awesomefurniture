@@ -47,9 +47,8 @@ export function renderFittings(design: EditorDesign) {
   return { handles: at.length, at, styled };
 }
 
-/** The handles 3D draws on a wardrobe's or storage piece's doors (hinged or sliding), where each is on the piece. */
+/** The handles 3D draws on a piece's doors (hinged or sliding; a kitchen unit's too), where each is on the piece. */
 export function renderDoorHandles(design: EditorDesign): { x: number; y: number }[] {
-  if (design.product === 'kitchen') return [];
   const state = stateOf(design), group = new THREE.Group(), materials = createCabinetMaterials({ M }, state);
   renderCabinetDoors(state, createWardrobeGeometry(() => state).widths(), group, boxIn(group), () => new THREE.Group(), { M }, materials.front, materials.hardware);
   return handlesIn(group, state.w);

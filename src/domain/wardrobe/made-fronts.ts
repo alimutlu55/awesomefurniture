@@ -30,9 +30,11 @@ export function frontMadeStyle(design: StyledDesign & { fronts?: DesignFronts | 
   return madeStyle({ ...design, materials: resolveMaterials(design as never) }, front.decorId, front.style, madeFrontLeaf(front));
 }
 
-/** A front of a piece as made-fronts reads it: a wardrobe's hinged leaf has its outline under the piece's top (a slope). */
+/** A front of a piece as made-fronts reads it: a hinged leaf has its outline under the piece's top (a slope). A kitchen
+ * fitting's own side-hung front (a fridge's) is its rectangle; a kitchen door reaching the top is a leaf like any other. */
 export function pieceFront<F extends MadeFront & { readonly opens?: string | undefined }>(design: EditorDesign, front: F): F {
-  return front.opens === 'side' && !isKitchen(design) && !front.outline ? { ...front, outline: doorLeafOutline(design, front) } : front;
+  const leaf = front.opens === 'side' && !front.outline && (!isKitchen(design) || !Number.isFinite(front.y1));
+  return leaf ? { ...front, outline: doorLeafOutline(design, front) } : front;
 }
 
 /** The front is its own grip in the style it is made in (a handle rail): no handle on it in 3D, Make or the lists. */

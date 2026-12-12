@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
-import { kitchenUnit, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
+import type { KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
 import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
 import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, fridgeSplit, itemHingeSide, kitchenFrontRect } from '../../domain/kitchen/kitchen-fronts';
 import { cargoPulloutGeometry, isTallCargo } from '../../domain/kitchen/cargo-pullout';
@@ -10,6 +10,7 @@ import { frontCoveredByReturn, type FaceWidth } from '../../domain/kitchen/corne
 import { seatHeight } from '../../domain/kitchen/kitchen-seats';
 import { kitchenFrontSwings } from '../../domain/drawings/fronts';
 import { hingedFront } from './front-swing';
+import { fitting, ownsFront } from '../../domain/wardrobe/fittings';
 
 /** What a kitchen front is drawn with. Fronts use the unit's finish; appliances their own metal and glass. */
 export interface KitchenFrontMaterials {
@@ -57,13 +58,11 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
   const owned: THREE.Material[] = [steel, glass];
   const frontThickness = materials.front.userData.panelThickness ?? DEFAULT_THICKNESS;
   const face = d / 2 + frontThickness / 2;
-  /** Doors whose middle is lower than this (cm from the floor) take their handle at the top, higher ones at the bottom. */
-  const HANDLE_REACH = 110;
   const fixedFront = (x0: number, x1: number) => frontCoveredByReturn(x0 + cabinetWidth / 2, x1 + cabinetWidth / 2, faceWidths);
   /** The parts fronts are made of: in the unit's front and door materials, or every front in one decor of its own. */
   const partsIn = (front: THREE.Material, door: THREE.Material) => createFrontParts({ box, group, face, depth: d, rearFace, front, inside: materials.inside,
     door, drawer: materials.drawer ?? materials.inside, metal: materials.hardware ?? steel, handleless, shelfThickness,
-    frontThickness, drawerThickness, fixedFront, ...(handle ? { handle } : {}), ...(frontStyle ? { frontStyle } : {}), ...(styleMaterials ? { styleMaterials } : {}), pieceLeft: -cabinetWidth / 2, reveal, shelfSpan });
+    frontThickness, drawerThickness, ...(handle ? { handle } : {}), ...(frontStyle ? { frontStyle } : {}), ...(styleMaterials ? { styleMaterials } : {}), pieceLeft: -cabinetWidth / 2, reveal, shelfSpan });
   const unitParts = partsIn(materials.front, materials.door ?? materials.front), ownParts = new Map<string, ReturnType<typeof partsIn>>();
   const partsFor = (it: EditorItem) => {
     const own = it.decor ? ownFront?.(it.decor) : undefined;
@@ -107,8 +106,13 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
   /** Draws one kitchen fitting. `inside` is the bottom and top of the unit's inside, so the end fronts can cover the boards;
    * `outer` is where the unit's left and right faces are, so the fronts at its edges can cover the side panels. */
   function kitchenFitting(it: EditorItem, cx: number, y: number, sw: number, inside: { bottom: number; top: number }, outer?: { left: number; right: number }) {
-    const hh = it.h, seat = seatHeight(it.k, y, inside.bottom, panelThickness), { panel, doors, shelves, drawerBox, pull } = partsFor(it);
+    const hh = it.h, seat = seatHeight(it.k, y, inside.bottom, panelThickness), { panel, shelves, drawerBox, pull } = partsFor(it);
     if (seat) box(sw, seat, seatSpan.z1 - seatSpan.z0, cx, y + seat / 2, (seatSpan.z0 + seatSpan.z1) / 2 - d / 2, materials.inside);
+    // A fitting that is only an inside (shelves, a sink) shows no front: the unit's door closes it (door-renderer.ts).
+    if (!ownsFront(it.k)) {
+      if (fitting(it.k)?.hardware?.includes('shelfSupports')) shelves(cx - sw / 2, cx + sw / 2, y + seat, y + hh);
+      return;
+    }
     let { x0, x1, y0, y1 } = kitchenFrontRect(unit, cx, y, sw, hh, inside, outer, fridgeFrontToTop && it.k === 'fridge', panelThickness);
     if (it.k !== 'corner' && faceWidths.some(s => s.strip)) {
       for (const s of faceWidths.filter(s => s.covered)) {
@@ -130,13 +134,6 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
         pull(x1 - x0, frontCentre, it.k === 'pan' ? y1 - Math.min(7, (y1 - y0) / 3) : mid, false, slide, front);
         break;
       }
-      case 'cupboard': case 'sink':
-        // The handle goes on the edge nearest the height a hand reaches: at the top of a door below the middle of a person's
-        // reach, at the bottom of one above it (a wall unit's door, the cupboard at the top of a tall unit).
-        const swing = hang(it);
-        doors(x0, x1, y0, y1, kitchenUnit(unit).elevation + mid < HANDLE_REACH, hinge, explicit, swing && ((leaf, part) => swing({ ...leaf, y0, y1 }, part)));
-        if (it.k === 'cupboard') shelves(cx - sw / 2, cx + sw / 2, y + seat, y + hh);
-        break;
       case 'corner': {
         // A blind-corner unit: one half is a fixed blind panel where the perpendicular run meets it, the other half
         // is the hinged door with two swing-out kidney trays on a post inside.

@@ -5,7 +5,7 @@ import { RUNNER_ENTRY } from '../../domain/hardware/hardware-registry';
 import { drawerSlide } from './drawer-slide';
 import { handleMesh } from './hardware';
 import { resolveHandle } from '../../domain/wardrobe/handles';
-import { hingedLeaves, shelfHeights } from '../../domain/kitchen/kitchen-fronts';
+import { shelfHeights } from '../../domain/kitchen/kitchen-fronts';
 import type { BoxBuilder } from './frame-geometry';
 import { boardBox, boardUVs } from './board-geometry';
 import { decorateFront } from './front-surface';
@@ -14,7 +14,7 @@ import { styleGrips, type FrontStyleDef } from '../../domain/wardrobe/front-styl
 import type { MadeFront } from '../../domain/wardrobe/made-fronts';
 
 /**
- * Parts any furniture is assembled from: front panels, hinged doors, drawer boxes, shelves inside a cupboard,
+ * Parts any furniture is assembled from: front panels, drawer boxes, shelves inside a cupboard,
  * pulls, continuous spans along a run (worktops, plinths), and fixtures that sit in a worktop (a sink with its
  * tap, a hob). Each takes its place and materials and adds itself to a group; nothing here knows which kind of
  * furniture it is building. Centimetres; x along the width, y up, z towards the front.
@@ -34,9 +34,10 @@ export function partMesh(geometry: THREE.BufferGeometry, material: THREE.Materia
 
 const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 
-/** Overlay fronts on a carcass whose front face is at `face`: panels, hinged doors, drawer boxes, shelves, pulls. */
+/** Overlay fronts on a carcass whose front face is at `face`: panels, drawer boxes, shelves, pulls. Doors are the door
+ * system's (door-renderer.ts). */
 export function createFrontParts({ box, group, face, depth, rearFace, front, inside, metal, door = front, drawer = inside, handleless = false, shelfThickness = 1.6,
-  frontThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS, fixedFront = () => false,
+  frontThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS,
   handle = resolveHandle(undefined), reveal, shelfSpan, frontStyle, styleMaterials, pieceLeft = 0 }: {
   handleless?: boolean; shelfThickness?: number; frontThickness?: number; drawerThickness?: number;
   /** The cabinet's handle (handles.ts) and its fronts' reveal, the piece's own (front-values.ts frontRevealOf). Cm. */
@@ -54,7 +55,6 @@ export function createFrontParts({ box, group, face, depth, rearFace, front, ins
   /** The back's face, from the rear of the carcass (backFaceOf): where a drawer box's runners end. */
   rearFace: number;
   door?: THREE.Material; drawer?: THREE.Material;
-  fixedFront?(x0: number, x1: number): boolean;
 }) {
   const gap = reveal;
   /** The cabinet's handle on a front `run` long along it, across (drawers, flaps) or upright (doors); none on a front (the
@@ -80,17 +80,6 @@ export function createFrontParts({ box, group, face, depth, rearFace, front, ins
     decorateFront(outline, thickness, face, material, on);
     return mesh;
   };
-  /** Hinged leaves across a span (hingedLeaves: one within the leaf limit, else a pair), each with its pull by its free edge.
-   * `hang`, when given, is what each leaf that opens and its pull are drawn on (a pivot at its hinge edge, front-swing.ts). */
-  const doors = (x0: number, x1: number, y0: number, y1: number, pullAtTop: boolean, hinge: 'left' | 'right' = 'left', explicit = false,
-    hang?: (leaf: { x0: number; x1: number; hinge: 'left' | 'right' }, part: number) => THREE.Object3D) => {
-    const py = pullAtTop ? y1 - Math.min(12, (y1 - y0) / 4) : y0 + Math.min(12, (y1 - y0) / 4);
-    hingedLeaves(x0, x1, hinge, explicit).forEach((leaf, part) => {
-      if (fixedFront(leaf.x0, leaf.x1)) { panel(leaf.x0, leaf.x1, y0, y1, door).userData.fixedCornerReturn = true; return; }
-      const on = hang?.(leaf, part) ?? group, mesh = panel(leaf.x0, leaf.x1, y0, y1, door, on);
-      pull(y1 - y0, leaf.hinge === 'left' ? leaf.x1 - 4 : leaf.x0 + 4, py, true, on, mesh);
-    });
-  };
   /** Adjustable shelves inside a cupboard, about one every 34 cm, each across the span the drawings cut it to. */
   const shelves = (x0: number, x1: number, y0: number, y1: number) => {
     const s = shelfSpan(x0, x1);
@@ -101,7 +90,7 @@ export function createFrontParts({ box, group, face, depth, rearFace, front, ins
   const drawerBox = (cx: number, y: number, w: number, h: number) => drawerSlide(group, box, drawerMechanism({
     x0: cx - w / 2, x1: cx + w / 2, floor: y, ceiling: y + h, frontY1: y + h, frontBack: depth / 2 - STANDOFF, rear: rearFace - depth / 2, applied: true, thickness: drawerThickness,
   }), { box: drawer, metal });
-  return { panel, doors, shelves, drawerBox, pull };
+  return { panel, shelves, drawerBox, pull };
 }
 
 /** A slab along a run: `length` along its direction, `depth` from its footprint's back. A plinth is a board set

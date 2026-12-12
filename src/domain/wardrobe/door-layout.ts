@@ -16,6 +16,7 @@ import { ownsFront } from './fittings';
 import { isKitchen } from '../furniture/furniture-module';
 import { furnitureModule } from '../furniture/furniture';
 import { kitchenItemFrontRects } from '../kitchen/owned-fronts';
+import { kitchenUnit } from '../kitchen/kitchen-units';
 
 /** The largest hinged door leaf that hangs true on its hinges (decision D1): wider or taller leaves sag. Centimetres. */
 export const DOOR_LIMITS = {
@@ -188,12 +189,16 @@ export function cabinetDoorAreas(design: EditorDesign, widths: readonly number[]
  * is cut into bands at the fronts' bottoms and tops, the owned stretches taken out of each band, and stretches of equal
  * width in neighbouring bands joined again; a cut edge stands half a reveal off the owned front, as a seam between two
  * fronts does. Rows are numbered bottom to top, then left to right, in each bay. The rectangles are the ones the drawings
- * read (kitchen/owned-fronts.ts), so a door and a fitting's front never disagree. A wardrobe's or storage piece's
- * fittings own no front: its door spaces are its openings.
+ * read (kitchen/owned-fronts.ts), so a door and a fitting's front never disagree. A kitchen installation strip, end
+ * panel or worktop fixture has none. A wardrobe's or storage piece's fittings own no front: its door spaces are its
+ * openings.
  */
 export function doorSpaces(design: EditorDesign, widths: readonly number[]): DoorOpening[] {
+    if (!isKitchen(design)) return cabinetDoorAreas(design, widths);
+    // An installation strip, an end panel and a sink, hob or wall shelf on its own have no inside to close.
+    const unit = kitchenUnit(design.unit);
+    if (unit.installation || unit.fixture) return [];
     const areas = cabinetDoorAreas(design, widths);
-    if (!isKitchen(design)) return areas;
     const owned = kitchenItemFrontRects(design).filter(r => ownsFront(design.secs[r.bay]?.[r.index]?.k));
     if (!owned.length) return areas;
     const half = doorFit(design).reveal / 2, eps = .01, result: DoorOpening[] = [];

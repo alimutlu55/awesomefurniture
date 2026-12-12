@@ -16,7 +16,7 @@ import {
 import { ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../wardrobe/shape/wardrobe-shape';
 import { doorFit, doorTop, fittingDepthOf, frontInside, leafThickness, partitionInside } from '../wardrobe/door-layout';
 import { drawerHingeSpacers } from '../wardrobe/hinge-spacers';
-import { fitting, hasTrait, type FittingKind } from '../wardrobe/fittings';
+import { fitting, type FittingKind } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { fittingPanels, sectionDividerBoards, sectionUprights } from '../geometry/shared-board-spans';
 import { shelfHeights } from '../kitchen/kitchen-fronts';
@@ -198,7 +198,8 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
         // between the sides as the base is.
         if (seat) out.push(board('Shelf', 'carcass', 'shelf', { x0: bayL + pos.off, x1: bayL + pos.off + pos.w, y0: pos.y0, y1: pos.y0 + seat,
           z0: backFaceOf(design), z1: part.z1 }, 'L1', 'x', { note: 'fixed' }));
-        if (!hasTrait(it.k, 'appliance') && fitting(it.k)?.opens === 'side' && it.k !== 'corner') for (const y of shelfHeights(pos.y0 + seat, pos.y0 + it.h)) {
+        // Shelves on their supports: the fitting's own (Shelves), whether a door closes them or not.
+        if (fitting(it.k)?.hardware?.includes('shelfSupports')) for (const y of shelfHeights(pos.y0 + seat, pos.y0 + it.h)) {
           const span = kitchenShelfSpan(design, bayL + pos.off, bayL + pos.off + pos.w);
           out.push(board('Shelf', 'shelf', 'shelf', { x0: span.x0, x1: span.x1, y0: y - shelfThickness / 2,
             y1: y + shelfThickness / 2, z0: span.z0, z1: span.z1 }, 'L1', 'x', { note: 'adjustable', ...(shelfDecor ? { decorId: shelfDecor } : {}) }));
@@ -235,21 +236,23 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
             ...(behind ? { note: 'finger grip', behindDoor: true } : {}), ...style }));
         }
       });
-      for (const q of geometry.sectionDividers(i)) {
-        const r = geometry.visibleRect(q);
-        const shelf = q.orientation === 'horizontal';
-        const dividerDecor = partStockDecorId(q, shelf ? shelfDecor : undefined);
-        out.push(board(shelf ? 'Shelf' : 'Divider', 'carcass', shelf ? 'shelf' : 'partition',
-          { x0: bayL + r.x0, x1: bayL + r.x1, y0: iy + r.y0, y1: iy + r.y1, z0: fit.z0, z1: fit.z1 }, 'L1', shelf ? 'x' : 'y',
-          dividerDecor ? { decorId: dividerDecor } : {}));
-      }
+    }
+    // A loose board in the bay, a kitchen unit's included: a divider is what a door between two spaces hinges on.
+    for (const q of geometry.sectionDividers(i)) {
+      const r = geometry.visibleRect(q);
+      const shelf = q.orientation === 'horizontal';
+      const dividerDecor = partStockDecorId(q, shelf ? shelfDecor : undefined);
+      out.push(board(shelf ? 'Shelf' : 'Divider', 'carcass', shelf ? 'shelf' : 'partition',
+        { x0: bayL + r.x0, x1: bayL + r.x1, y0: iy + r.y0, y1: iy + r.y1, z0: fit.z0, z1: fit.z1 }, 'L1', shelf ? 'x' : 'y',
+        dividerDecor ? { decorId: dividerDecor } : {}));
     }
     bayL += sw + stock;
   });
   for (const f of piecefronts(design, faceWidths).fronts) {
     // An appliance's own front and an open shelf's opening are not cut.
     if (f.own || f.opens === 'open') continue;
-    if (kitchen) {
+    // A kitchen fitting's own front (a door of the unit is a leaf below, cut as a wardrobe's is).
+    if (kitchen && f.bay === undefined) {
       const gap = f.installation ? 0 : frontRevealOf(design) / 2, box = { x0: f.x0 + gap, x1: f.x1 - gap, y0: f.y0 + gap, y1: f.y1 - gap };
       // A front in its own decor (the fitting's) is cut from it, in the unit's front thickness, as the 3D view draws it.
       const own = f.decorId ? { decorId: f.decorId } : {}, style = f.installation ? {} : frontStyleMark(design, { ...box, ...own });
@@ -276,7 +279,9 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     const sloped = Math.max(...top.map(p => p.y)) - Math.min(...top.map(p => p.y)) > .05;
     // A leaf in its own decor (a glass or mirror leaf among wood ones) is cut from it, at its thickness.
     const t = leafThickness(design, f), own = f.decorId ? { decorId: f.decorId } : {}, style = frontStyleMark(design, pieceFront(design, f));
-    out.push(board('Door', 'door', 'door', { x0: f.x0, x1: f.x1, y0: f.y0, y1: Math.max(...top.map(p => p.y)), z0: z - t / 2, z1: z + t / 2 }, 'L2 W2', 'y',
+    // Where a perpendicular return covers a door (a corner, clipToFaceWidths), that part is a fixed panel.
+    const fixed = f.opens === 'fixed';
+    out.push(board(fixed ? f.name : 'Door', 'door', fixed ? 'fixed-front' : 'door', { x0: f.x0, x1: f.x1, y0: f.y0, y1: Math.max(...top.map(p => p.y)), z0: z - t / 2, z1: z + t / 2 }, 'L2 W2', 'y',
       { ...own, ...style, ...(sloped ? { outline: [{ x: f.x0, y: f.y0 }, { x: f.x1, y: f.y0 }, ...top.slice().reverse()], note: 'top cut to the slope, see Front' } : {}) }));
   }
   return backBoards(out, design);

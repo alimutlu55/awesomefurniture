@@ -29,10 +29,14 @@ import { chosenLeaf, type createSelectionState } from '../editor/selection-state
 import { renderDoorSpaces, type DoorDraft } from './door-spaces';
 import { renderSlidingDoors } from './sliding-door-renderer';
 import { slides } from '../../domain/wardrobe/sliding-doors';
+import { clipToFaceWidths } from '../../domain/kitchen/owned-fronts';
+import type { FaceWidth } from '../../domain/kitchen/corner-widths';
 /** Render door leaves and identify each moving front in its cabinet's closed frame. */
 export function renderCabinetDoors(design: EditorState, widths: readonly number[], group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Parameters<typeof createDecorMaterial>[0], panel: Material, hardware: Material,
     picked?: { selection: ReturnType<typeof createSelectionState>; wardrobe: number | undefined; placing?: false | { readonly draft: DoorDraft | null } },
-    items: readonly { readonly it: { readonly k: string }; readonly group: Object3D; readonly hit?: Object3D }[] = []): Object3D[] {
+    items: readonly { readonly it: { readonly k: string }; readonly group: Object3D; readonly hit?: Object3D }[] = [],
+    /** A kitchen unit's widths along its face as it stands in a corner (corner-widths.ts): a door a return covers is a fixed panel there. */
+    faceWidths: readonly FaceWidth[] = []): Object3D[] {
     const pivots: Object3D[] = [];
     // Only what travels slides: a drawer's front, box and runner members (drawer-slide.ts), never the boards round it. A
     // pull-out behind a door that swings (a blind corner's trays) opens by its door.
@@ -80,7 +84,8 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
     const hingeSteel = resources.M('#b2b7be', { roughness: .35, metalness: .72 });
     const hingePin = resources.M('#6f747b', { roughness: .42, metalness: .65 });
     ((group.userData.ownedMaterials ??= []) as Material[]).push(reveal, hingeSteel, hingePin);
-    const stock = wardrobePanelThickness(design), leaves = cabinetDoorLeaves(design, widths);
+    // The leaves as they hang, clipped where a corner's return covers them (owned-fronts.ts clipToFaceWidths, as the drawings clip them).
+    const stock = wardrobePanelThickness(design), leaves = clipToFaceWidths(cabinetDoorLeaves(design, widths).map(l => ({ ...l, opens: 'side' as 'side' | 'fixed', name: 'Door' })), faceWidths);
     // Upright inner faces in cabinet-local X (from left outer face): bay boundaries + vertical dividers.
     const bayBounds: { x0: number; x1: number }[] = [];
     let bayX = stock;
@@ -139,6 +144,13 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         return stations;
     };
     leaves.forEach(area => {
+        if (area.opens === 'fixed') {
+            // A corner return panel: the part of a door the perpendicular run covers, fixed, with no hinge or handle.
+            const top = doorTop(design, area.x0, area.x1).map(p => ({ x: p.x - design.w / 2, y: Math.min(p.y, area.y1) }));
+            const outline = [{ x: area.x0 - design.w / 2, y: area.y0 }, { x: area.x1 - design.w / 2, y: area.y0 }, ...top.reverse()];
+            build(outline, leafThickness(design, area), design.d / 2 + fit.standoff, leafMaterial(area.decorId), group).userData.fixedCornerReturn = true;
+            return;
+        }
         const w = area.x1 - area.x0, left = area.hinge === 'left', pivot = new Group();
         const ax = area.x0, top = doorTop(design, ax, area.x1).map(p => ({ x: p.x - ax, y: Math.min(p.y, area.y1) }));
         const hingeX = (left ? area.x0 : area.x1) - design.w / 2, base = area.y0;

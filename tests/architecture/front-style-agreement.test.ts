@@ -21,11 +21,7 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 
 /** Fronts whose 3D and Make differ for a reason that is not a front style's (each named, with why). An appliance's own
  * front (an oven, a washer) is not cut by Make, so it is no front here: the handle 3D draws on it is the appliance's. */
-const KNOWN: Record<string, string> = {
-  // Make cuts a tall unit's 163 cm cupboard as two doors, one over the other (fronts.ts); the 3D view draws it as one door
-  // with one handle. A door-layout difference, not B20's: listed under "Not fixed" in the PR.
-  'kitchen laundry-cleaning: Cupboard door 2': 'the upper of two stacked doors 3D draws as one',
-};
+const KNOWN: Record<string, string> = {};
 
 /** A piece's fronts as Make cuts them, each with whether Make drills a handle on it and whether 3D draws one on it. */
 function fronts(design: EditorDesign) {
@@ -86,4 +82,38 @@ test('a drawer front at the grip\'s threshold is a rail or has a handle alike in
     assert.equal(front.drawn, front.drilled, `${h} cm drawer: 3D and Make agree`);
     assert.equal(rails, front.drilled ? 0 : 1, `${h} cm drawer: the list agrees`);
   }
+});
+
+test('every kitchen preset: Make and 3D agree on its doors, leaf by leaf (where, how many, which side, the handle); a wall unit\'s handle is at its bottom', async () => {
+  const { renderCabinetDoors } = await import('../../src/presentation/viewport/door-renderer');
+  const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
+  const THREE = await import('three');
+  let doors = 0;
+  for (const p of KITCHEN_PRESETS) {
+    const design = { ...createKitchenDesign(p.unit, p.key), materials: { ...defaultMaterials() } };
+    const piece = makePiece({ pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design }] }, 1);
+    if (!piece) continue;
+    const leaves = piece.boards.flatMap((b, i) => (b as MountedBoard).role === 'door' ? [{ b, i, motion: piece.motions[i] }] : []);
+    // 3D: the pivots the door renderer hangs, each with its swing and its handle.
+    const state = { ...design, sel: 0, item: -1, divider: -1, space: null, open: false }, group = new THREE.Group(), m = new THREE.MeshStandardMaterial();
+    const box = (w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material, parent: THREE.Object3D = group) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); mesh.position.set(x, y, z); parent.add(mesh); return mesh; };
+    const pivots = renderCabinetDoors(state as never, createWardrobeGeometry(() => state).widths(), group, box as never, (() => new THREE.Group()) as never, { M: () => m } as never, m, m);
+    assert.equal(pivots.length, leaves.length, `${p.key}: as many leaves in 3D as Make cuts`);
+    const handles = renderDoorHandles(design);
+    leaves.forEach(({ b, i, motion }, n) => {
+      doors++;
+      const pivot = pivots[n]!, dir = pivot.userData.frontMotion.motion.dir;
+      assert.equal(motion?.kind, 'swing', `${p.key} door ${n}: Make swings it`);
+      assert.equal(dir, motion?.kind === 'swing' ? motion.dir : 0, `${p.key} door ${n}: hinged on the same side`);
+      assert.ok(Math.abs(pivot.position.x + design.w / 2 - (dir === 1 ? b.x0 : b.x1)) < .05, `${p.key} door ${n}: its hinge edge is Make's`);
+      const drilled = piece.fittings.filter(f => f.kind === 'handle' && f.boards[0] === i), drawn = handles.filter(h => h.x >= b.x0 - 1.5 && h.x <= b.x1 + 1.5 && h.y >= b.y0 - 1.5 && h.y <= b.y1 + 1.5);
+      assert.equal(drawn.length, drilled.length, `${p.key} door ${n}: a handle in both or neither`);
+      for (const [k, f] of drilled.entries()) assert.ok(Math.abs(f.at[1] - drawn[k]!.y) < 1.5, `${p.key} door ${n}: handle at ${f.at[1]} in Make, ${drawn[k]!.y} in 3D`);
+      if (p.unit === 'upper' && drilled.length) {
+        assert.ok(drilled[0]!.at[1] - b.y0 < 10 && drawn[0]!.y - b.y0 < 10, `${p.key}: a wall unit's handle within 10 cm of its door's bottom`);
+      }
+    });
+  }
+  assert.ok(doors >= 9, `${doors} kitchen doors checked`);
 });

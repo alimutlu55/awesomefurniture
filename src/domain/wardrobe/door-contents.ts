@@ -16,7 +16,6 @@ import { fittingMinHeightOf } from './fitting-size-values';
 import { purposeDef } from './purposes';
 import { slides } from './sliding-doors';
 import type { StorageLoad } from './storage-load';
-import { isKitchen } from '../furniture/furniture-module';
 import { interiorOf, type InteriorBay, type Rect } from '../interior/interior';
 
 type Design = EditorDesign;
@@ -73,12 +72,12 @@ export function coverProblem(design: Design, widths: readonly number[], spaces: 
 /**
  * The fittings with a front of their own (drawers) that stand behind a door, each as `bay.index`: those a hung door
  * covers, or all of them behind sliding doors, which run across the whole front. A drawer in a space with no door is on
- * show, whatever doors the rest of the piece has: it keeps its handle and its style. A kitchen unit's fronts are its
- * fittings' own, so none stands behind another.
+ * show, whatever doors the rest of the piece has: it keeps its handle and its style. A kitchen unit's own fronts never
+ * stand behind its doors: its door spaces leave them out (door-layout.ts doorSpaces).
  */
 export function frontsBehindDoors(design: Design, widths: readonly number[], built?: readonly InteriorBay[]): ReadonlySet<string> {
     const behind = new Set<string>();
-    if (isKitchen(design) || design.doors === 'none') return behind;
+    if (design.doors === 'none') return behind;
     if (slides(design)) {
         design.secs.forEach((items, bay) => items.forEach((item, index) => { if (fitting(item.k)?.innerFront) behind.add(bay + '.' + index); }));
         return behind;
