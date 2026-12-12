@@ -15,13 +15,40 @@ shelf or a partition (`door-groups.ts`). Its leaves (one, or a pair meeting in t
 |---|---|
 | Openings joined into doors, neighbours | `src/domain/wardrobe/door-groups.ts` (`groupOpenings`, `neighbourOpening`) |
 | A cabinet's doors with their leaf counts; leaves | `door-layout.ts` (`cabinetDoors`, `doorLeafCount`, `cabinetDoorLeaves`) |
-| Join, separate, take off, put on, and why not (`sizeProblem`: too tall to hang true, too wide for a pair) | `src/domain/wardrobe/door-shaping.ts` |
+| Join, separate, take off, put on, and why not (`sizeProblem`: too tall to hang true, too wide for a pair, too short for two hinges; `noDoorProblem`: that or drawers alone); the spaces a door can go on (`openDoorSpaces`), doors on every space that takes one (`doorsEverywhere`) | `src/domain/wardrobe/door-shaping.ts` |
+| What a door closes, which drawers stand behind one | `src/domain/wardrobe/door-contents.ts` (`doorContents`, `coverProblem`, `frontsBehindDoors`) |
 | Layouts for the whole piece, a door over a dragged rectangle of spaces | `src/domain/wardrobe/door-plans.ts` (`doorLayouts`, `layDoors`, `doorOver`, `spacesBetween`) |
 | Saved settings | `front-styles.ts`: `LeafSettings.join` (`up`, `right`), `DesignFronts.openByDefault` |
 | Commands (one undo step each) | `application/commands/front-commands.ts`: `layOutDoors`, `doorAcross`, `putDoorOn`, `takeDoorOff`, `separateDoors`, `joinDoor` |
 | The layouts in Doors & handles, Draw doors on the piece: the bar, drag and tap | `presentation/editor/door-mode.ts`, fed by `bindings/canvas.js`; styles in `decor-picker.css` |
 | Open spaces outlined, the drag's rectangle | `presentation/viewport/door-spaces.ts`, drawn by `door-renderer.ts` while placing |
 | A chosen door's Doors menu | `presentation/editor/front-actions.ts` (`leafAction`, `leafToolState.offered`) |
+
+## What a door closes
+
+Every opening of a piece is closed once: by a door, or by the fronts of the drawers that fill it
+(`src/domain/wardrobe/door-contents.ts`, read from the piece as built, `interiorOf`).
+
+- **A door goes on a compartment**: a space where something needs closing (shelves, a rail, a basket, free room a use
+  would fit in). Drawers in such a compartment stand behind its door, as inner drawers.
+- **A space that holds drawers alone takes no door**, one drawer or several: their own fronts close it
+  (`closedByOwnFront`, `coverProblem`). No layout draws or hangs one there, such a space is not outlined while drawing,
+  a tap or a drag over it is refused with the reason, Separate doors leaves it open, and **Hinged** and **Glass** on a
+  piece without doors skip it (`doorsEverywhere` writes `leaves: 0` on it). Sketch says so on that space (`sketchProblems`).
+- **What counts as room** is the piece's own: the lowest height set for it among the uses that keep things, less the
+  shelf board (`leastRoom`). Never a number of its own.
+- **No door is shorter than its two hinges need**: twice the hinge's least distance from an end plus the least gap
+  between two hinges (`HINGE_LEAST_EDGE` in `hinges.ts`, 22 cm with the registry's 70 mm and 8 cm). A lower space gets
+  a door only joined with a neighbour. On an edge under 28 cm the two hinges move out toward the ends
+  (`hingeStations`); from 28 cm up nothing changes.
+- **A drawer is behind a door only when a door covers it** (`frontsBehindDoors`, drawer by drawer; behind sliding doors
+  all are). A drawer in a space with no door is on show whatever doors the rest of the piece has: it keeps its handle and
+  the piece's front style in the 3D view, Make, the cut list, the hardware list and the piece's hardware (all read
+  `behindDoor` on the drawer front as `cabinetBoards` cuts it, `drawer-fronts.ts`).
+- **A design saved before** keeps its doors. Design check gives advice, never a block: `door-cover` (a door over drawers
+  alone, `manufacturing-rules/door-cover.ts`) and `leaf-short` (a side-hung leaf too short for two hinges, on wardrobes,
+  storage pieces and kitchen units alike, `leaf-size.ts`).
+- A kitchen unit's fronts are its fittings' own, one to an opening by construction: only `leaf-short` applies there.
 
 ## Saved
 
@@ -196,8 +223,9 @@ A design spec is held to the same choices at `.fronts.sliding.build` and `.front
 ## Tests
 
 `tests/architecture/door-shaping.test.ts` (joins, separate, take off, put on, saving, limits, buildability in every joint
-system), `door-plans.test.ts` (layouts offered and hung, tall pieces, drags over doors, buildability), `front-commands.test.ts`, `contextual-actions.test.cjs`; in the browser `scripts/check-door-shaping.cjs`
-(1440×900 mouse, 375×812 touch). Thickness and hinge choice: `parameter-fronts.test.ts` and, with a business's catalog,
+system), `door-contents.test.ts` (what a door closes on every path that hangs one, a drawer on show keeps its handle in
+Make and the hardware list, the least door height, every piece the app builds itself), `door-plans.test.ts` (layouts offered and hung, tall pieces, drags over doors, buildability), `front-commands.test.ts`, `contextual-actions.test.cjs`; in the browser `scripts/check-door-shaping.cjs`
+and `scripts/check-door-cover.cjs` (1440×900 mouse, 375×812 touch). Thickness and hinge choice: `parameter-fronts.test.ts` and, with a business's catalog,
 `parameter-fronts-catalog.test.ts`; the per-door popovers and commands under a business's catalog:
 `business-leaf-popovers-minimal.test.ts`, `item-setting-commands.test.ts`; `hinge-choice.test.ts`, `door-geometry.test.ts`. Reveals, inner fronts and the
 handle height: `front-reveals.test.ts`, `parameter-fronts-fit.test.ts`, `inner-fronts.test.ts`, `handle-positions.test.ts`,
@@ -216,6 +244,13 @@ business's catalog `business-sliding-doors-minimal.test.ts` and `business-slidin
   it, or bays whose shelves stand at different heights (the drag shows red).
 - A drag is read on the piece's front plane: turned far to one side, the spaces under the finger are where the front
   would be, not the sides.
+- A door's hinge is chosen by its bay: a door in a bay that has drawers gets the zero-protrusion hinge also when the
+  drawers are not behind that door (it works, but is more hinge than needed). The least door height is the hinge
+  type's own (`HINGE_ENTRY.rules`); a business's own hinge cannot state another yet.
+- A drawer put into a door's compartment later, or a shelf taken out so only drawers are left, keeps the door: Design
+  check says so (`door-cover`); nothing takes a door off on its own.
+- A business cannot yet say it builds no drawers behind doors at all: it can decline the drawer fittings, nothing finer.
+- A drawer's front always sits inside the carcass, also beside overlay doors: the two are not flush.
 - A door joined across two bays takes its hinge choice (the zero-protrusion hinge beside drawers) from its first bay.
 - Front styles: the fit rule knows a leaf's size and outline only; grooved, slatted, louvre and arched fronts need a
   straight-topped leaf (a sloped one is its fallback); a row rhythm keeps its grid to within half a millimetre on a front

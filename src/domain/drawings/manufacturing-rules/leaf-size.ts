@@ -1,5 +1,6 @@
 import { DOOR_LIMITS } from '../../wardrobe/door-layout';
 import { MAX_LEAVES } from '../../wardrobe/front-styles';
+import { HINGE_LEAST_EDGE } from '../../wardrobe/hinges';
 import { mm } from '../drawing';
 import { piecefronts, isFrontBoard } from '../fronts';
 import { cornerFaceWidths } from '../corner-widths';
@@ -11,7 +12,9 @@ import type { Rule } from './index';
 const split = (size: number, limit: number) => { const n = Math.ceil(size / limit); return { n, each: Math.round(size / n) }; };
 
 /**
- * Hinged door leaf size (D1): every hinged leaf, as it is cut, at most DOOR_LIMITS wide and tall. An appliance's door
+ * Hinged door leaf size (D1): every hinged leaf, as it is cut, at most DOOR_LIMITS wide and tall, and tall enough for
+ * its two hinges (hinges.ts HINGE_LEAST_EDGE): on a wardrobe, a storage piece and every kitchen unit alike. The editor
+ * hangs no door shorter than that; one a design already has is advice, as the piece still builds. An appliance's door
  * (a fridge's) is the maker's, not checked here.
  */
 export const leafSize: Rule = (_input, pieces) => {
@@ -23,6 +26,10 @@ export const leafSize: Rule = (_input, pieces) => {
       if (f.opens !== 'side' || f.label || f.own) continue;
       const board = boards.findIndex(b => (b.stock === 'door' || b.stock === 'front') && isFrontBoard(f, b)), b = boards[board];
       if (!b) continue;
+      const tall = mm(b.y1 - b.y0), least = mm(HINGE_LEAST_EDGE);
+      if (tall < least) out.push({ id: 'leaf-short:' + p.mark + ':' + board, severity: 'warning', area: 'assembly', marks: [p.mark],
+        message: p.mark + ' ' + b.name + ' is ' + tall + ' mm tall', rule: 'A hinged leaf is at least ' + least + ' mm tall: its two hinges need that much edge',
+        limit: least, measured: tall, fix: 'Take the door off, or join it with the space beside it', at: { mark: p.mark, board } });
       const sizes = [['width', mm(b.x1 - b.x0), mm(DOOR_LIMITS.width), ' wide'], ['height', mm(b.y1 - b.y0), mm(DOOR_LIMITS.height), ' tall']] as const;
       for (const [side, measured, limit, word] of sizes) {
         if (measured <= limit) continue;

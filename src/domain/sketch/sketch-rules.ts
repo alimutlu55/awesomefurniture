@@ -2,7 +2,9 @@ import { FITTINGS, fitting, hasTrait, type FittingDef, type FittingKind } from '
 import type { OffersFitting } from '../wardrobe/fitting-offer';
 import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from '../wardrobe/cabinet-limits';
 import { MAX_OUTER_HEIGHT } from '../wardrobe/shape/wardrobe-shape';
-import { DOOR_LIMITS } from '../wardrobe/door-layout';
+import { DOOR_LIMITS, cabinetDoors } from '../wardrobe/door-layout';
+import { noDoorProblem } from '../wardrobe/door-shaping';
+import { interiorOf } from '../interior/interior';
 import { plinthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { narrowSizes } from '../furniture/size-limit-values';
@@ -103,6 +105,12 @@ export function sketchProblems(s: Sketch, design: EditorDesign, offersFitting: O
     const wide = leaf.x1 - leaf.x0 > DOOR_LIMITS.width + 1e-6, tall = leaf.y1 - leaf.y0 > DOOR_LIMITS.height + 1e-6;
     if (wide || tall) out.push({ path: leaf.path, message: `A door leaf is at most ${DOOR_LIMITS.width} cm wide and ${DOOR_LIMITS.height} cm tall: ${wide ? 'use a pair or add an upright' : 'add a board across'}.` });
   }
+  // A door on a space that takes none (door-shaping.ts noDoorProblem): one drawer its own front closes, or too low to hinge.
+  const widths = rules.widths() as number[], built = leaves.length ? interiorOf(design) : [];
+  for (const door of leaves.length ? cabinetDoors(design, widths).filter(d => d.of > 0) : []) {
+    const leaf = leaves.find(l => l.bay === door.bay && l.row === door.row), problem = leaf && noDoorProblem(design, widths, door.openings, built);
+    if (leaf && problem) out.push({ path: leaf.path, message: problem + ' Leave this space open.' });
+  }
   return out.filter((p, k) => out.findIndex(q => q.path === p.path && q.message === p.message) === k);
 }
 
@@ -120,4 +128,6 @@ function fittingProblems(rules: ReturnType<typeof sketchGeometry>, cell: SketchC
 }
 
 /** A door leaf as built, with the sketch space it closes. Centimetres, front view. */
-export interface SketchLeaf { readonly path: SketchPath; readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }
+export interface SketchLeaf { readonly path: SketchPath; readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number
+  /** The door opening it hangs in (door-layout.ts), for the rules that read what the door closes. */
+  readonly bay?: number; readonly row?: number }

@@ -12,6 +12,8 @@ import {
 import { getDecor, type TargetZone } from '../../domain/materials/decor-catalog';
 import { designerPalettes } from '../../domain/materials/designer-palettes';
 import { type HandleSize } from '../../domain/wardrobe/handles';
+import { doorsEverywhere } from '../../domain/wardrobe/door-shaping';
+import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
 import type { EditorState } from '../projects/editor-scene';
 import type { EditorProfile } from '../../domain/wardrobe/editor-design';
 import { boundedProfile } from '../../domain/wardrobe/profile-limits';
@@ -184,14 +186,15 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
         if (next) run(() => { getDesign().materials = next.materials; });
         return !!next;
     }
-    /** The Doors buttons: none, or hinged or glass doors (sliding doors are sliding-commands.ts's). Doors put on a piece that had none go on every space (as
-     * joined); shaped one by one after (door-shaping.ts). */
+    /** The Doors buttons: none, or hinged or glass doors (sliding doors are sliding-commands.ts's). Doors put on a piece that had none go on every space
+     * that takes one (as joined; door-shaping.ts doorsEverywhere); shaped one by one after. */
     function setDoors(doors: EditorState['doors']) {
         run(() => {
             const design = getDesign();
-            if (design.doors === 'none' && doors !== 'none' && design.fronts) {
-                const { openByDefault: _open, leaves = {}, ...fronts } = design.fronts;
-                design.fronts = { ...fronts, leaves: Object.fromEntries(Object.entries(leaves).map(([k, { leaves: _n, ...own }]) => [k, own])) };
+            // Every space that takes a door: one a drawer's own front closes, or too short to hinge, is left open.
+            if (design.doors === 'none' && doors !== 'none') {
+                const fronts = doorsEverywhere(design, sectionWidths(design));
+                if (design.fronts || Object.keys(fronts.leaves ?? {}).length) design.fronts = fronts;
             }
             // Hinged or glass doors in place of sliding ones; None keeps the sliding settings for when they come back.
             if (doors !== 'none' && design.fronts?.sliding) { const { sliding: _sliding, ...fronts } = design.fronts; design.fronts = fronts; }

@@ -1,0 +1,36 @@
+import { isKitchen } from '../../furniture/furniture-module';
+import { closedByOwnFront, doorContents } from '../../wardrobe/door-contents';
+import { cabinetDoorLeaves, cabinetDoors } from '../../wardrobe/door-layout';
+import { sectionWidths } from '../../wardrobe/shape/wardrobe-shape';
+import { interiorOf } from '../../interior/interior';
+import { isFrontBoard } from '../fronts';
+import { pieceBoards } from '../unit-detail';
+import type { ManufacturingFinding } from '../manufacturing-validation';
+import type { Rule } from './index';
+
+/**
+ * A door over drawers alone: every opening is closed once, and a space that holds only drawers is closed by their own
+ * fronts (wardrobe/door-contents.ts). The editor hangs no door there; this reports one a design already has (an older
+ * design, or a door whose space was later given to drawers). Advice, not a defect: the piece builds, with a front too
+ * many. A kitchen unit's doors are its fittings' own fronts, one to an opening by construction.
+ */
+export const doorCover: Rule = (_input, pieces) => {
+  const out: ManufacturingFinding[] = [];
+  for (const p of pieces) {
+    if (p.fixture || isKitchen(p.design) || p.design.doors === 'none') continue;
+    const widths = sectionWidths(p.design), doors = cabinetDoors(p.design, widths).filter(d => d.of > 0);
+    if (!doors.length) continue;
+    const built = interiorOf(p.design), leaves = cabinetDoorLeaves(p.design, widths), boards = pieceBoards(p, pieces);
+    for (const door of doors) {
+      const contents = doorContents(p.design, widths, door.openings, built), [at] = contents.ownFronts;
+      if (!closedByOwnFront(contents) || !at) continue;
+      const leaf = leaves.find(l => l.bay === door.bay && l.row === door.row);
+      const board = leaf ? boards.findIndex(b => b.stock === 'door' && isFrontBoard(leaf, b)) : -1;
+      out.push({ id: 'door-cover:' + p.mark + ':' + door.bay + '.' + door.row, severity: 'warning', area: 'assembly', marks: [p.mark],
+        message: p.mark + ' section ' + (door.bay + 1) + ': a door closes a space that holds drawers alone, which their own fronts close already',
+        rule: 'A door closes a compartment (shelves, a rail, open room); drawers alone are closed by their own fronts',
+        fix: 'Take the door off', at: { mark: p.mark, ...(board >= 0 ? { board } : {}) } });
+    }
+  }
+  return out;
+};

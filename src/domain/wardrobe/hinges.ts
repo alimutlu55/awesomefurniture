@@ -262,6 +262,10 @@ export const hingesFor = (heightMm: number) => (THRESHOLDS.find(([max]) => heigh
 
 /** Two hinges on one edge are never nearer than this, centimetres. */
 const MIN_HINGE_GAP = 8;
+const MIN_INSET_CM = (HINGE_ENTRY.rules.minEdgeInsetMm ?? 70) / 10;
+/** The shortest edge a door hangs on: two hinges, each at the hinge's least inset from an end and no nearer each other
+ * than hinges go. A shorter front is a drawer front or a flap, not a side-hung door. Centimetres. */
+export const HINGE_LEAST_EDGE = 2 * MIN_INSET_CM + MIN_HINGE_GAP;
 
 /**
  * The hinges a door takes along `heightMm` of its hinge edge: as many as its height asks for (`hingesFor`), and enough
@@ -276,13 +280,14 @@ export function hingesCarrying(heightMm: number, kg: number, loadKg: number): nu
 }
 
 /** Hinge centres along a door `length` cm tall: 10 cm from each end and evenly between. `count` hinges where the door's
- * weight asks for more than its height does (`hingesCarrying`), else as many as its height takes. */
+ * weight asks for more than its height does (`hingesCarrying`), else as many as its height takes. On an edge too short
+ * for that the end hinges move out, as far as the hinge's least inset, so they stay MIN_HINGE_GAP apart. */
 export function hingeStations(length: number, count?: number): number[] {
   const n = Math.max(2, count ?? hingesFor(Math.round(length * 10)));
-  return Array.from({ length: n }, (_, k) => EDGE_INSET_CM + (length - 2 * EDGE_INSET_CM) * k / (n - 1));
+  const inset = Math.min(EDGE_INSET_CM, Math.max(MIN_INSET_CM, (length - (n - 1) * MIN_HINGE_GAP) / 2));
+  return Array.from({ length: n }, (_, k) => inset + (length - 2 * inset) * k / (n - 1));
 }
 
-const MIN_INSET_CM = (HINGE_ENTRY.rules.minEdgeInsetMm ?? 70) / 10;
 /** How far a hinge's plate and arm stay from anything that pulls out past them, centimetres. */
 export const HINGE_PULLOUT_CLEAR = (HINGE_ENTRY.rules.clearanceMm.pullout ?? 30) / 10;
 /** Moved hinges still span at least this share of the usual distance between the outer two. */

@@ -23,7 +23,6 @@ import { HANDBAG_COLOURS, type createHandbagRenderer } from './handbag-renderer'
 import type { createTrouserRenderer } from './trouser-renderer';
 import { handleMesh } from './hardware';
 import { handlePlacement, resolveHandle } from '../../domain/wardrobe/handles';
-import { innerFrontBehindDoor } from '../../domain/drawings/fronts';
 import { GARMENT_COLOURS, SHOE_COLOURS, shoe, softBox } from './fabric';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import type { createViewportResources } from './viewport-resources.js';
@@ -85,7 +84,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
         infill: (id: string) => infills.get(id) ?? infills.set(id, owned(createDecorMaterial(resources, getDecor(id)))).get(id)! };
     // A drawer's front as Make cuts it, found by where it is (from the piece's left face): made once per build.
     let cutDrawerFronts: ReturnType<typeof drawerFronts> | undefined;
-    const drawerFrontAt = (x0: number, x1: number, y0: number) => (cutDrawerFronts ??= drawerFronts(getRenderDesign()))
+    const drawerFrontAt = (x0: number, x1: number, y0: number) => (cutDrawerFronts ??= getRenderDesign().secs ? drawerFronts(getRenderDesign()) : [])
         .find(b => b.x0 < x1 && b.x1 > x0 && Math.abs(b.y0 - y0) < .05);
     // A kitchen fitting's front in its own decor, cut at the unit's front thickness as the cutting list cuts it (cabinet-boards.ts):
     // one material per decor, made once per build.
@@ -168,11 +167,12 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
                 frontY1: front!.y1, frontBack: front!.centre - frontStock / 2, rear: backFaceOf(design) - d / 2, thickness: drawerBoxWallThickness(design, frontStock) });
             const slide = drawerSlide(group, box, mechanism, { box: D, metal: mh });
             const frontW = sw - sp.left - sp.right - 2 * fit.side, frontCx = cx + (sp.left - sp.right) / 2;
-            // A drawer's front on show is made in the piece's front style (made-fronts.ts); behind closed doors it is a plain
-            // board with a finger grip: a handle would reach through the door (D4).
-            const behind = innerFrontBehindDoor(getRenderDesign(), it), rect = { x0: frontCx - frontW / 2, x1: frontCx + frontW / 2, y0: front!.y0, y1: front!.y1 };
+            // A drawer's front on show is made in the piece's front style (made-fronts.ts); behind a door that covers it, it is a
+            // plain board with a finger grip: a handle would reach through the door (D4). Decided drawer by drawer.
+            const rect = { x0: frontCx - frontW / 2, x1: frontCx + frontW / 2, y0: front!.y0, y1: front!.y1 };
             // Its style is decided on the front as Make cuts it (drawer-fronts.ts), the one every reader uses.
-            const cutFront = behind || cut ? undefined : drawerFrontAt(rect.x0 + rd.w / 2, rect.x1 + rd.w / 2, rect.y0);
+            const asCut = drawerFrontAt(rect.x0 + rd.w / 2, rect.x1 + rd.w / 2, rect.y0), behind = asCut ? asCut.behindDoor : rd.doors !== 'none';
+            const cutFront = behind || cut ? undefined : asCut;
             const made = cutFront ? frontMadeStyle(rd, cutFront) : undefined;
             const outline = [{ x: rect.x0, y: rect.y0 }, { x: rect.x1, y: rect.y0 }, { x: rect.x1, y: rect.y1 }, { x: rect.x0, y: rect.y1 }];
             if (!(made && styledPanel(outline, frontStock, front!.centre, made, { ...styleMaterials, face: override ? P : mf }, slide, { offsetCm: rect.x0 + rd.w / 2 })))

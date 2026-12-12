@@ -24,7 +24,8 @@ import { kitchenShelfSpan } from '../kitchen/kitchen-shelves';
 import { seatHeight } from '../kitchen/kitchen-seats';
 import { frontRevealOf, innerFrontFit, innerFrontThickness } from '../wardrobe/front-values';
 import { isKitchen } from '../furniture/furniture';
-import { innerFrontBehindDoor, piecefronts } from './fronts';
+import { piecefronts } from './fronts';
+import { frontsBehindDoors } from '../wardrobe/door-contents';
 import { infillCm, infillRects } from '../wardrobe/sliding-doors';
 import { pieceMethodBoards, pieceSidesFrom } from '../make/method-parts';
 import type { P } from './drawing';
@@ -52,6 +53,8 @@ export interface Board {
   readonly note?: string | undefined;
   /** The fitting whose own front it is (a drawer front inside a wardrobe). */
   readonly kind?: FittingKind | undefined;
+  /** A drawer front a door covers (door-contents.ts frontsBehindDoors): a plain board with a finger grip, no handle (D4). */
+  readonly behindDoor?: boolean | undefined;
   /** A front's made style (made-fronts.ts frontStyleMark): its id, and its label as Make and the cut list name it (Shaker
    * 80/8); absent on a plain slab and on every other board. */
   readonly styleKey?: string | undefined;
@@ -143,6 +146,8 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing), widths = geometry.widths(), iy = lift + stock;
   const lines = partitionLines(widths, stock), materials = resolveMaterials(design), carcass = materials.carcassDecorId, shelfDecor = materials.shelfDecorId;
   const innerFit = innerFrontFit(design), sheet = stockSheetOf(design);
+  // The drawers a door covers, drawer by drawer: one in a space with no door is on show, whatever the rest has.
+  const behindDoors = frontsBehindDoors(design, widths);
   const stockBackedCarcassOrShelf = hasStockBackedRole(design, 'carcass') || hasStockBackedRole(design, 'shelf');
   const partStockDecorId = (part: { thicknessMm?: number | undefined; decorId?: string | undefined }, fallbackDecor?: string): string | undefined => {
     if (part.decorId) return part.decorId;
@@ -223,11 +228,11 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
           if (sp.right > 0) out.push(board('Hinge spacer', 'carcass', 'partition', { x0: bayL + pos.off + pos.w - sp.right, x1: bayL + pos.off + pos.w, y0: front.y0, y1: front.y1, z0: deck.z0, z1: front.z0 }, 'L1', 'y'));
           const extent = { x0: bayL + pos.off + sp.left + innerFit.side, x1: bayL + pos.off + pos.w - sp.right - innerFit.side, y0: front.y0, y1: front.y1, z0: front.z0, z1: front.z1 };
           // Its decor as the 3D view draws its face: the drawer's own (the Finish panel's), else its legacy finish's front decor.
-          const decorId = it.decor ?? (it.f ? defaultMaterials(it.f).frontDecorId : undefined), behind = innerFrontBehindDoor(design, it);
+          const decorId = it.decor ?? (it.f ? defaultMaterials(it.f).frontDecorId : undefined), behind = behindDoors.has(i + '.' + j);
           // A drawer's front on show is made in the piece's style (made-fronts.ts); behind doors it is a plain board.
           const style = behind ? {} : frontStyleMark(design, { ...extent, decorId });
           out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', 'y', { kind: it.k, ...(decorId ? { decorId } : {}),
-            ...(behind ? { note: 'finger grip' } : {}), ...style }));
+            ...(behind ? { note: 'finger grip', behindDoor: true } : {}), ...style }));
         }
       });
       for (const q of geometry.sectionDividers(i)) {

@@ -216,11 +216,6 @@ export const itemDoorLeaves = (design: EditorDesign, bay: number, index: number)
  * frontMotions: a side front with no appliance label), which the editor opens and closes. */
 export const kitchenFrontSwings = (kind: string | undefined) => kitchenFrontOpening(kind) === 'side' && !hasTrait(kind, 'appliance');
 
-/** Whether a fitting's own inner front (a drawer's, inside a wardrobe) stands behind the wardrobe's closed doors. Then it
- * has no handle, which would reach through the door, only a finger grip (decision D4). */
-export const innerFrontBehindDoor = (design: Pick<EditorDesign, 'doors' | 'product'>, item: Pick<EditorItem, 'k'>) =>
-  !isKitchen(design) && design.doors !== 'none' && !!fitting(item.k)?.innerFront;
-
 /** Whether a cut board is this front: the same rectangle on the face, to the millimetre or so. A drawer front behind a
  * door is not the door (it lies within it). A door that runs up to the top has no finite top here, so its top is not
  * compared; the board's own top is the real one. */
