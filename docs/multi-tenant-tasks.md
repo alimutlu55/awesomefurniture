@@ -344,7 +344,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B34 | ~~Dressings~~ | 5 | — | — | Merged into B33, then split out as B81 |
 | B80 | Laundry presets and the Laundry category | 5 | B33 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B81 | Dressings: the category, presets and the walk-in start | 5 | B23, B24, B74 | M | Done (in `feature/business-studios`, 2026-12-11) |
-| B92 | Door openings ready for fitting fronts | 5 | B91 | M | Not started |
+| B92 | Door openings ready for fitting fronts | 5 | B91 | M | In progress (worker `session_01AfDXVnveJ46arGP3WtTgFb`) |
 | B93 | Kitchen units hang doors | 5 | B92 | L | Not started |
 | B94 | One toolbar for every front, checked in the browser | 5 | B93 | M | Not started |
 | B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | Done (in `feature/business-studios`, 2026-12-08). Live pilot setup pending. |
