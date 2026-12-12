@@ -3,7 +3,7 @@ import { installationKind } from '../kitchen/kitchen-units';
 import { worktopThickness } from '../materials/configured-materials';
 import { backFaceOf, backLipOf, isGroovedBack, plinthOf, wardrobeBackThickness, wardrobePanelThickness } from '../wardrobe/carcass';
 import { plinthSetbackOf } from '../wardrobe/plinth-setback';
-import { fittingDepthOf } from '../wardrobe/door-layout';
+import { doorTop, fittingDepthOf } from '../wardrobe/door-layout';
 import { resolveShape } from '../wardrobe/shape/wardrobe-shape';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { kitchenUnit } from '../kitchen/kitchen-units';
@@ -142,7 +142,9 @@ function insideView(p: PlacedPiece, boards: readonly Board[], pieces: readonly P
     for (const br of cg.brackets) out.push(rect(mm(cg.cx - 2), mm(br.y - 0.8), mm(cg.cx + 2), mm(br.y + 0.8), 'thin'));
     out.push({ kind: 'arrow', at: at(cg.cx, cg.y0 + cg.hh / 2), dir: { x: 0, y: 1 } });
   }
-  if (isKitchen(d)) for (const f of fronts) out.push(rect(mm(f.x0), mm(f.y0), mm(f.x1), mm(f.y1), 'hidden'), { ...note(at((f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2), f.name.replace(/ (door|front)$/, '')), small: true });
+  // A door reaching the top is open-ended (y1 infinite): its top is where it stops under the unit's top (doorTop).
+  const topOf = (f: typeof fronts[number]) => Number.isFinite(f.y1) ? f.y1 : Math.max(...doorTop(d, f.x0, f.x1).map(p => p.y));
+  if (isKitchen(d)) for (const f of fronts) out.push(rect(mm(f.x0), mm(f.y0), mm(f.x1), mm(topOf(f)), 'hidden'), { ...note(at((f.x0 + f.x1) / 2, (f.y0 + topOf(f)) / 2), f.name.replace(/ (door|front)$/, '')), small: true });
   const geometry = createWardrobeGeometry(() => ({ ...d, sel: 0, item: -1, divider: -1, space: null })), widths = geometry.widths(), stock = wardrobePanelThickness(d), lift = plinthOf(d), iy = lift + stock;
   const clearWidths: Item[] = [];
   let bayL = stock;

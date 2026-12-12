@@ -69,3 +69,16 @@ test('a drawer unit has no door and its drawers keep their handles; an oven towe
   assert.equal(made.motions[door]?.kind, 'swing', 'it swings');
   assert.ok(!made.fittings.some(f => f.kind === 'applianceKit'), 'no appliance kit');
 });
+
+test('a business that does not offer Shelves still offers the plain units: they start empty, behind their door', async () => {
+  const { kitchenPresetOffered, offeredContents } = await import('../../src/domain/kitchen/kitchen-preset-offer');
+  const { kitchenPreset } = await import('../../src/domain/kitchen/kitchen-design');
+  const all = { presets: () => true, units: () => true, appliance: () => undefined };
+  const noShelves = (kind: string) => kind !== 'cupboard';
+  assert.ok(kitchenPresetOffered(kitchenPreset('base')!, { ...all, fittings: noShelves }), 'the base preset is offered');
+  assert.ok(!kitchenPresetOffered(kitchenPreset('drawers')!, { ...all, fittings: k => k !== 'pan' }), 'a preset whose drawers are not offered is not');
+  const empty = offeredContents(createKitchenDesign('base', 'base'), noShelves);
+  assert.deepEqual(empty.secs[0], []);
+  assert.equal(leaves(empty).length, 1, 'its door hangs over the empty unit');
+  assert.deepEqual(offeredContents(createKitchenDesign('base', 'base'), () => true).secs[0]!.map(it => it.k), ['cupboard']);
+});

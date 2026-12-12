@@ -32,6 +32,8 @@ export interface DoorModePorts {
     putDoorOn(key: string): string | null;
     takeDoorOff(key: string): string | null;
   };
+  /** Tells the person why a tap did nothing (a kitchen fitting's own front is no door space). */
+  report(message: string): void;
   /** Undoes the last change. */
   undo(): void;
   /** Rebuilds the 3D view (the outlines, the drag). */

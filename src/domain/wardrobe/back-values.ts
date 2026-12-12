@@ -38,9 +38,10 @@ export const backFaceOf = (d: BackDesign) => wardrobeBackThickness(d) + (isGroov
 export const carcassRearFaceOf = (d: BackDesign) => isGroovedBack(d) ? 0 : wardrobeBackThickness(d);
 /** How far the base and free-standing partitions stop behind the front. Centimetres. */
 export const partitionSetbackOf = (d: BackDesign) => (constructionOf(d).partitionSetbackMm ?? DEFAULT_PARTITION_SETBACK_MM) / 10;
-/** Hinged and glass doors clip onto partitions on the 37 mm line, so door-bearing partitions stay flush (unchanged rule). */
+/** Hinged and glass doors clip onto partitions on the 37 mm line, so door-bearing partitions stay flush (unchanged rule).
+ * A kitchen unit keeps its setback under its doors as under its fittings' own fronts: its carcass is built as before. */
 export const partitionSetbackFor = (d: DoorsDesign) =>
-  d.doors && d.doors !== 'none' && d.fronts?.style !== 'sliding' ? 0 : partitionSetbackOf(d);
+  d.doors && d.doors !== 'none' && d.fronts?.style !== 'sliding' && !isKitchen(d) ? 0 : partitionSetbackOf(d);
 /** How far shelves and fitting boards stop behind the front. Kitchen cupboard shelves have their own insets
  * (kitchen-shelves.ts), so a kitchen unit keeps the platform value. Centimetres. */
 export const fittingSetbackOf = (d: BackDesign) =>

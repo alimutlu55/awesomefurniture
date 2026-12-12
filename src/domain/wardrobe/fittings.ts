@@ -285,6 +285,10 @@ export const kitchenFrontOpening = (kind: string | undefined): FrontOpening | un
  * its drawers), and the door spaces read it only in a kitchen unit (door-layout.ts doorSpaces). */
 export const ownsFront = (kind: string | undefined): boolean => !!fitting(kind)?.kitchen
   && (hasTrait(kind, 'front') || kitchenFrontOpening(kind) === 'pull' || hasTrait(kind, 'openShelf'));
+/** A kitchen fitting that is only an inside (Shelves): it owns no front and is no appliance, so it gives way to what Add item
+ * puts in front of its room (kitchen-fit-commands.ts makeRoom), and a kitchen preset holds it only where the business
+ * offers it (kitchen-preset-offer.ts). */
+export const givesWay = (kind: string): boolean => !!fitting(kind)?.kitchen && !ownsFront(kind) && !hasTrait(kind, 'appliance');
 /** Whether a fitting kind goes in a product (B80): in kitchen cabinets when it names its kitchen units, in wardrobes when
  * it names none or says `inWardrobes`. A kind may go in both. */
 export const fitsProduct = (key: string | undefined, product: 'wardrobe' | 'kitchen'): boolean => {

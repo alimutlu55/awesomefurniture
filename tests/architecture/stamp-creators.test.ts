@@ -16,7 +16,7 @@ const sites: Record<string, Creation> = {
   'application/commands/cabinet-piece-commands.ts:const state = copy ? structuredClone(original.state) : initialDesign(size.preset);': 'stamps',
   'application/commands/kitchen-commands.ts:const design = endPanelDesign(anchor.state, side, width);': 'copy',
   'application/commands/kitchen-commands.ts:: stampNewPiece(createKitchenDesign(preset.unit, preset.key), catalog.stamp, start.own).design.w;': 'stamps',
-  'application/commands/kitchen-commands.ts:const raw = createKitchenDesign(preset.unit, preset.key);': 'stamps',
+  'application/commands/kitchen-commands.ts:const raw = offeredContents(createKitchenDesign(preset.unit, preset.key), furnitureOffer(catalog).offersFitting);': 'stamps',
   'application/commands/kitchen-commands.ts:const state = { ...createKitchenFiller(neighbour.state), ...typed, ...selection };': 'copy',
   'application/commands/kitchen-commands.ts:? createKitchenFiller(end.state, coverW)': 'copy',
   'application/commands/kitchen-commands.ts:: createKitchenCover(end.state, coverW);': 'copy',

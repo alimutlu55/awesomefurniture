@@ -388,8 +388,7 @@ test('one rule for an offered fitting: the offer, Auto design and the add comman
     assert.equal(plannerTakes({ fittings: limit }, kind), fittingOffered(limit, kind), kind);
     assert.equal(plannerTakes({}, kind), fittingOffered(undefined, kind), kind);
   }
-  // Shelves too: a kitchen starts from a plain unit, Shelves behind a door (catalog-checks.ts kitchenCanStart).
-  const offer = offerOf({ collections: { fittings: { allow: [...limit, 'cupboard'] } } });
+  const offer = offerOf({ collections: { fittings: { allow: [...limit] } } });
   for (const f of FITTINGS) assert.equal(offer.offersFitting(f.key), fittingOffered(offer.fittingLimit, f.key), f.key);
   assert.ok(fittingOffered(limit, 'void') && !fittingOffered(limit, 'pants'));
 });

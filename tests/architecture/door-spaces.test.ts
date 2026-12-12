@@ -58,3 +58,14 @@ test('an oven tower has exactly two door spaces, over its two Shelves', () => {
     assert.ok(Number.isFinite(r.y1) && (s.y1 === Infinity || Math.abs(s.y1 - (r.y1 - half)) < 1e-6), `top ${s.y1} against ${r.y1 - half}`);
   });
 });
+
+test("a tap on a kitchen fitting's own front says why no door goes there", async () => {
+  const { ownedFrontProblem } = await import('../../src/domain/wardrobe/door-shaping');
+  const drawers = createKitchenDesign('base', 'drawers');
+  assert.equal(ownedFrontProblem(drawers, 30, 30), 'Drawers alone take no door: their own fronts close the space.');
+  const oven = createKitchenDesign('base', 'oven-under');
+  assert.equal(ownedFrontProblem(oven, 30, 50), 'Built-in oven shows its own front: no door goes over it.');
+  const plain = createKitchenDesign('base');
+  assert.equal(ownedFrontProblem(plain, 30, 50), undefined, 'Shelves own no front: the door goes there');
+  assert.equal(ownedFrontProblem({ ...plain, product: undefined } as never, 30, 50), undefined, 'a wardrobe: never');
+});

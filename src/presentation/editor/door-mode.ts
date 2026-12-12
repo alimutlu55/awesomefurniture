@@ -2,7 +2,7 @@ import type { DoorModePorts } from './door-mode.ports';
 import type { EditorState } from '../../application/projects/editor-scene';
 import { doorSpaces, cabinetDoors, type DoorArea } from '../../domain/wardrobe/door-layout';
 import { doorLayouts, type DoorLayoutOption } from '../../domain/wardrobe/door-plans';
-import { openDoorSpaces } from '../../domain/wardrobe/door-shaping';
+import { openDoorSpaces, ownedFrontProblem } from '../../domain/wardrobe/door-shaping';
 import { leafKey } from '../../domain/wardrobe/front-styles';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { slides } from '../../domain/wardrobe/sliding-doors';
@@ -102,7 +102,12 @@ export function createDoorMode(ports: DoorModePorts) {
     function grab(event: PointerEvent): boolean {
         if (!active()) return false;
         const from = spaceAt(event);
-        if (!from) return false;
+        if (!from) {
+            // A kitchen fitting's own front (a drawer, an appliance) is no space: say why, as a refused tap on a space does.
+            const piece = ports.piece(), p = piece && ports.frontPoint(event), why = piece && p ? ownedFrontProblem(piece, p.x + piece.w / 2, p.y) : undefined;
+            if (why) { ports.report(why); return true; }
+            return false;
+        }
         drag = { from, to: from, id: event.pointerId };
         return true;
     }

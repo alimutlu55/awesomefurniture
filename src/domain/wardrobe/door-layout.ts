@@ -1,6 +1,6 @@
 import { getDecor } from '../materials/decor-catalog';
 import { boardMass, isPane, substrateOf } from '../materials/substrate';
-import { type HingeDef, hingesCarrying } from './hinges';
+import { HINGE_LEAST_EDGE, type HingeDef, hingesCarrying } from './hinges';
 import { resolveMaterials } from '../materials/configured-materials';
 import type { EditorDesign } from './editor-design';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';
@@ -246,12 +246,18 @@ export function autoLeafCount(width: number, reveal: number): number {
 export interface CabinetDoor extends OpeningGroup<DoorOpening> { readonly of: number }
 
 /** The leaves a door is hung with: none on a cabinet without doors; its first opening's own count, else none when the cabinet's spaces start open, else
- * the fewest that hang true (autoLeafCount). */
-export function doorLeafCount(design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product' | 'construction'>, door: Pick<DoorOpening, 'bay' | 'row' | 'x0' | 'x1'>): number {
+ * the fewest that hang true (autoLeafCount). A kitchen unit's spaces follow its fittings (Shelves give way, drawers come
+ * and go), so one too low for two hinges (HINGE_LEAST_EDGE) is left open unless a count is set for it. */
+export function doorLeafCount(design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product' | 'construction'> & { readonly h?: number | undefined },
+    door: Pick<DoorOpening, 'bay' | 'row' | 'x0' | 'x1'> & { readonly y0?: number | undefined; readonly y1?: number | undefined }): number {
     // Sliding doors run across the whole front: no opening hangs a door of its own (sliding-doors.ts).
     if (design.doors === 'none' || slides(design)) return 0;
     const fronts = resolveFronts(design), set = fronts.leaves[leafKey(door.bay, door.row)]?.leaves;
-    return set ?? (fronts.openByDefault ? 0 : autoLeafCount(door.x1 - door.x0, doorFit(design).reveal));
+    if (set !== undefined) return set;
+    if (fronts.openByDefault) return 0;
+    const tall = door.y0 === undefined || door.y1 === undefined || design.h === undefined ? Infinity : Math.min(door.y1, design.h) - door.y0;
+    if (isKitchen(design) && tall < HINGE_LEAST_EDGE - 1e-9) return 0;
+    return autoLeafCount(door.x1 - door.x0, doorFit(design).reveal);
 }
 
 /** Maximum gap across one board and its reveals when joining neighbouring door openings on `design`. */

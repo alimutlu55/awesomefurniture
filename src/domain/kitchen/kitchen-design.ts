@@ -9,8 +9,6 @@ import { plinthOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import { KITCHEN_UNITS, kitchenUnit, type KitchenUnitKey } from './kitchen-units';
 import type { FurnitureCategoryId } from '../furniture/furniture-taxonomy';
 import type { Purpose } from '../wardrobe/purposes';
-import { doorsEverywhere, doorsHung } from '../wardrobe/door-shaping';
-import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 
 /**
  * Kitchen presets: a unit and what it holds, offered in the Cabinets add panel. Each part is
@@ -130,17 +128,15 @@ export function createKitchenDesign(unitKey: KitchenUnitKey, presetKey?: string)
   return closed({ ...design, w: size.w ?? unit.w, h, d: unit.d, n: 1, secs, fin: 'White', materials: defaultMaterials('White'), doors: 'none', product: 'kitchen', unit: unitKey });
 }
 
-/** A new kitchen unit as it starts: closed. It hangs doors (doorsHung) on every space that has something to close
- * (door-shaping.ts doorsEverywhere: a space too low for two hinges stays open, written so), never spaces that start
- * open, so a space its fittings' own fronts leave later takes a door too. A unit whose fittings' own fronts close it all
- * (drawers, an appliance) hangs none yet. An installation strip, an end panel and a worktop fixture have no spaces and no
- * doors. */
+/** A new kitchen unit as it starts: closed. It hangs doors, never spaces that start open, so every space with something
+ * to close takes a door by default (door-layout.ts doorLeafCount: the leaves its width needs; a kitchen space too low for
+ * two hinges stays open), and so does a space its fittings' own fronts leave later. A unit whose fittings' own fronts
+ * close it all (drawers, an appliance) has no space and no leaf. An installation strip, an end panel and a worktop fixture
+ * have no spaces and no doors. A new unit is in the kitchen's default finish (never glass), so its doors are hinged; read
+ * without the installed catalog, so a unit can be made before one is installed. */
 function closed(design: EditorDesign): EditorDesign {
   const unit = kitchenUnit(design.unit);
-  if (unit.installation || unit.fixture) return design;
-  const widths = sectionWidths(design), hung = { ...design, doors: doorsHung(design) }, { leaves = {}, ...rest } = doorsEverywhere(hung, widths);
-  const fronts = Object.keys(leaves).length ? { ...rest, leaves } : rest;
-  return { ...hung, ...(Object.keys(fronts).length ? { fronts } : {}) };
+  return unit.installation || unit.fixture ? design : { ...design, doors: 'hinged' };
 }
 
 /** A kitchen unit at height `h`, its first bay's items shared over the new inside height in the proportions they have

@@ -8,6 +8,9 @@ import { getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
 import { DOOR_LIMITS, autoLeafCount, doorSpaces, cabinetDoors, doorFit, doorJoinAcross, type CabinetDoor, type DoorArea, type DoorOpening } from './door-layout';
 import { groupOf, neighbourOpening, type DoorSide } from './door-groups';
+import { isKitchen } from '../furniture/furniture-module';
+import { fitting, hasTrait, ownsFront } from './fittings';
+import { kitchenItemFrontRects } from '../kitchen/owned-fronts';
 import { coverProblem } from './door-contents';
 import { MAX_LEAVES, leafKey, parseLeafKey, resolveFronts, type DesignFronts, type DoorJoin, type LeafSettings } from './front-styles';
 import { HINGE_LEAST_EDGE } from './hinges';
@@ -178,6 +181,22 @@ export function addDoor(design: Design, widths: readonly number[], key: string):
     }
     leaves[k] = { ...leaves[k], leaves: autoLeafCount(opening.x1 - opening.x0, doorFit(design).reveal) };
     return result(design, leaves, leafKey(opening.bay, opening.row, 0), extra, doors);
+}
+
+/** Why no door goes where the point (x from the piece's left face, y from the floor; centimetres) is on a kitchen unit's
+ * front: a fitting there shows its own front (fittings.ts ownsFront), so it is no door space. Nothing when no such front
+ * is there. Drawers in the words door-contents.ts uses for a wardrobe's drawers alone. */
+export function ownedFrontProblem(design: Design, x: number, y: number): string | undefined {
+    if (!isKitchen(design)) return undefined;
+    const at = kitchenItemFrontRects(design).filter(r => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1)
+        .map(r => design.secs[r.bay]?.[r.index]).find(it => it && ownsFront(it.k));
+    if (!at) return undefined;
+    const def = fitting(at.k)!;
+    if (hasTrait(at.k, 'pullout') && !hasTrait(at.k, 'appliance')) {
+        const drawers = (design.secs.flat().filter(it => hasTrait(it.k, 'pullout') && ownsFront(it.k)).length);
+        return drawers > 1 ? 'Drawers alone take no door: their own fronts close the space.' : `A ${def.name.toLowerCase()} alone takes no door: its own front closes the space.`;
+    }
+    return `${def.name} shows its own front: no door goes over it.`;
 }
 
 /** The open spaces a door can be put on: those without one that take one (noDoorProblem). A space a drawer's own front
