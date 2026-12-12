@@ -8,8 +8,9 @@ import { createFrontParts } from './furniture-parts';
 import type { BoxBuilder } from './frame-geometry';
 import { frontCoveredByReturn, type FaceWidth } from '../../domain/kitchen/corner-widths';
 import { seatHeight } from '../../domain/kitchen/kitchen-seats';
-import { kitchenFrontSwings } from '../../domain/drawings/fronts';
-import { hingedFront } from './front-swing';
+import { kitchenFrontMotion, kitchenFrontSwings } from '../../domain/drawings/fronts';
+import { tiltAngle } from '../../domain/make/front-motions';
+import { hingedFront, tiltedFront } from './front-swing';
 import { fitting, ownsFront } from '../../domain/wardrobe/fittings';
 
 /** What a kitchen front is drawn with. Fronts use the unit's finish; appliances their own metal and glass. */
@@ -35,7 +36,7 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
   ownFront, hingeAngle }: {
   /** A fitting's front in its own decor (its `decor`, itemFrontTools), at the unit's front thickness; absent: the unit's. */
   ownFront?(decorId: string): THREE.Material | undefined;
-  /** How far a door leaf opens on its hinges, in radians (hinges.ts resolveHinge); absent: its doors stay shut. */
+  /** How far a door leaf opens on its hinges, in radians (hinges.ts resolveHinge); absent: its fronts stay shut. */
   hingeAngle?(leaf: { x0: number; x1: number; y0: number; y1: number; hinge: 'left' | 'right'; corner?: boolean }): number;
   handleless?: boolean; shelfThickness?: number; panelThickness?: number; drawerThickness?: number;
   fridgeDoorSplit?: number | undefined; fridgeFrontToTop?: boolean;
@@ -76,6 +77,13 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
     ? (leaf: { x0: number; x1: number; y0: number; y1: number; hinge: 'left' | 'right' }, part: number) => hingedFront(group,
       leaf.hinge === 'left' ? leaf.x0 : leaf.x1, face + frontThickness / 2, { dir: leaf.hinge === 'left' ? 1 : -1, angle: hingeAngle({ ...leaf, corner }), part })
     : undefined;
+  /** The front of `it` that tilts open about a horizontal edge (kitchenFrontMotion: a lift-up flap about its top, a
+   * drop-down door about its bottom), hung by that edge on its outer face, as far as its hardware opens (tiltAngle): what
+   * the front and its pull are drawn on. Its own place in the scene when its fronts stay shut. */
+  const tilt = (it: EditorItem, y0: number, y1: number) => {
+    const motion = kitchenFrontMotion(it.k), edge = motion === 'tilt-top' ? 'top' as const : motion === 'tilt-bottom' ? 'bottom' as const : undefined;
+    return edge && hingeAngle ? tiltedFront(group, edge === 'top' ? y1 : y0, face + frontThickness / 2, { tilt: edge, angle: tiltAngle(edge), part: 0 }) : undefined;
+  };
 
   let enamel: THREE.Material | undefined;
   /** A washer's or dryer's own front: a white body, a dark control strip along its top and a round door (a steel ring
@@ -169,9 +177,12 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
         }
         break;
       }
-      case 'flap':
-        pull(x1 - x0, frontCentre, y0 + 4, false, undefined, panel(x0, x1, y0, y1));
+      case 'flap': {
+        // A lift-up flap turns up about its top edge, its pull along its lower edge with it.
+        const on = tilt(it, y0, y1);
+        pull(x1 - x0, frontCentre, y0 + 4, false, on, panel(x0, x1, y0, y1, undefined, on));
         break;
+      }
       case 'niche': {
         // An open shelf: a board and a few bowls and jars on it.
         box(sw - 1, 1.6, d - 4, cx, y + .8, -.5, materials.inside);
@@ -194,8 +205,10 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
         break;
       }
       case 'dishwasher': {
-        // An integrated dishwasher: a door that matches the fronts, with its handle along the top edge and a thin control strip.
-        pull(x1 - x0, frontCentre, y1 - 5, false, undefined, panel(x0, x1, y0, y1));
+        // An integrated dishwasher: a door that matches the fronts, with its handle along the top edge; it drops open about
+        // its bottom edge.
+        const on = tilt(it, y0, y1);
+        pull(x1 - x0, frontCentre, y1 - 5, false, on, panel(x0, x1, y0, y1, undefined, on));
         break;
       }
       case 'washer': {
@@ -227,12 +240,16 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
       }
       case 'fridge': {
         // An integrated fridge behind a door that matches the fronts; a freezer door below in a tall unit.
-        const split = fridgeSplit(y0, y1, hh, fridgeDoorSplit);
+        // Each door swings on its hinges, its pull with it.
+        const split = fridgeSplit(y0, y1, hh, fridgeDoorSplit), door = (a: number, b: number, part: number) => hang(it)?.({ x0, x1, y0: a, y1: b, hinge }, part);
         if (split !== null) {
-          const lower = panel(x0, x1, y0, split), upper = panel(x0, x1, split, y1);
-          pull(split - y0, pullX, split - 14, true, undefined, lower);
-          pull(y1 - split, pullX, split + 20, true, undefined, upper);
-        } else pull(hh, pullX, y1 - 16, true, undefined, panel(x0, x1, y0, y1));
+          const below = door(y0, split, 0), above = door(split, y1, 1), lower = panel(x0, x1, y0, split, undefined, below), upper = panel(x0, x1, split, y1, undefined, above);
+          pull(split - y0, pullX, split - 14, true, below, lower);
+          pull(y1 - split, pullX, split + 20, true, above, upper);
+        } else {
+          const on = door(y0, y1, 0);
+          pull(hh, pullX, y1 - 16, true, on, panel(x0, x1, y0, y1, undefined, on));
+        }
         break;
       }
       case 'cargo': {

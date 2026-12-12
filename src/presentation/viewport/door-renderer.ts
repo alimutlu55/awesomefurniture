@@ -19,7 +19,7 @@ import { hasTrait } from '../../domain/wardrobe/fittings';
 import { drawerPull } from '../../domain/make/front-motions';
 import { slidingPart } from './drawer-slide';
 import { swingingFronts } from './front-swing';
-import { kitchenFrontSwings } from '../../domain/drawings/fronts';
+import { kitchenFrontMotion, kitchenFrontSwings } from '../../domain/drawings/fronts';
 import { leafKey, madeStyle, styleGrips } from '../../domain/wardrobe/front-styles';
 import { frontLeafOf } from '../../domain/wardrobe/front-geometries';
 import { styledPanel, styleLines } from './front-style-geometry';
@@ -38,19 +38,23 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
     /** A kitchen unit's widths along its face as it stands in a corner (corner-widths.ts): a door a return covers is a fixed panel there. */
     faceWidths: readonly FaceWidth[] = []): Object3D[] {
     const pivots: Object3D[] = [];
-    // Only what travels slides: a drawer's front, box and runner members (drawer-slide.ts), never the boards round it. A
-    // pull-out behind a door that swings (a blind corner's trays) opens by its door.
-    for (const { group: fitting, hit, it } of items.filter(x => hasTrait(x.it.k, 'pullout') && !kitchenFrontSwings(x.it.k))) {
+    // Only what travels slides: a drawer's front, box and runner members (drawer-slide.ts), never the boards round it; a
+    // kitchen fitting whose own front slides out (kitchenFrontMotion: a hob's drawer too). A pull-out behind a door that
+    // swings (a blind corner's trays) opens by its door.
+    const slidesOut = (k: string) => (hasTrait(k, 'pullout') || kitchenFrontMotion(k) === 'slide') && !kitchenFrontSwings(k);
+    for (const { group: fitting, hit, it } of items.filter(x => slidesOut(x.it.k))) {
         const { part, travel } = slidingPart(fitting, drawerPull(design));
         part.userData.item = it;
         registerFront(part, group, { kind: 'slide', by: travel }, undefined, hit);
         pivots.push(part);
     }
-    // A kitchen fitting's door leaves swing on their hinges (front-swing.ts), each on its own: a pair opens leaf by leaf.
+    // A kitchen fitting's own doors swing on their hinges and its flap or drop-down door tilts about its edge
+    // (front-swing.ts), each on its own: a split fridge opens door by door.
     for (const { group: fitting, it } of items) for (const { pivot, swing } of swingingFronts(fitting)) {
         pivot.userData.item = it;
         pivot.userData.part = swing.part;
-        registerFront(pivot, group, { kind: 'swing', dir: swing.dir, angle: swing.angle, pivot: [pivot.position.x, pivot.position.z] });
+        registerFront(pivot, group, 'dir' in swing ? { kind: 'swing', dir: swing.dir, angle: swing.angle, pivot: [pivot.position.x, pivot.position.z] }
+            : { kind: 'tilt', edge: swing.tilt, angle: swing.angle, pivot: [pivot.position.y, pivot.position.z] });
         pivots.push(pivot);
     }
     // Placing doors on the chosen piece: its open spaces and the drag (door-spaces.ts).
