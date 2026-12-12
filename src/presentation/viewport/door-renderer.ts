@@ -174,8 +174,16 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         frame.position.z = .25; frame.renderOrder = 10;
         on.add(frame);
     }
+    /** The reveal round a flat leaf (a lift-up front, a fixed panel), drawn as a hinged door's is, so it reads as a front
+     * and not as the carcass behind it. */
+    function revealRound(outline: readonly { x: number; y: number }[], parent: Object3D) {
+        const z = .02, points = outline.flatMap((p, k) => { const q = outline[(k + 1) % outline.length]!; return [new Vector3(p.x, p.y, z), new Vector3(q.x, q.y, z)]; });
+        const edge = new LineSegments(new BufferGeometry().setFromPoints(points), reveal);
+        edge.userData.reveal = true;
+        parent.add(edge);
+    }
     /** A lift-up front: hung by its top edge, it tilts up as far as its lift fitting opens (tiltAngle), its handle along its
-     * edge where Make drills it (handlePlacement). */
+     * bottom edge, the edge it is lifted by, where Make drills it (handlePlacement). */
     function liftUp(area: HungLeaf): Object3D {
         const t = leafThickness(design, area), face = leafMaterial(area.decorId), pivot = new Group(), left = -design.w / 2;
         pivot.position.set(0, area.y1, design.d / 2 + fit.standoff + t / 2);
@@ -186,9 +194,10 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             build(outline, t, -t / 2, face, pivot);
             decorateFront(outline, t, -t / 2, face, pivot);
         }
+        revealRound(outline, pivot);
         const handle = resolveLeafHandle(resolveMaterials(design), area.handle), pull = styleGrips(style) ? null : handleMesh(handle, area.x1 - area.x0, hardware, false);
         if (pull) {
-            const at = handlePlacement({ x0: area.x0, x1: area.x1, y0: area.y0, y1: area.y1, door: false }, handle, doorHandleHeight(design));
+            const at = handlePlacement({ x0: area.x0, x1: area.x1, y0: area.y0, y1: area.y1, door: false, bottom: true }, handle, doorHandleHeight(design));
             pull.position.set(at.x + left, at.y - area.y1, 0);
             pivot.add(pull);
         }
@@ -209,6 +218,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             build(outline, t, -t / 2, face, panel);
             decorateFront(outline, t, -t / 2, face, panel);
         }
+        revealRound(outline, panel);
         panel.userData.leaf = area.key;
         panel.userData.bay = area.bay;
         if (area.key === chosen) chosenLook(outline, panel);

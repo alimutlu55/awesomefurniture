@@ -6,7 +6,7 @@
   "preset dishwasher": "4295fb6200d3df6cfc7b1e62b3acfd76e38101a9debf6424a8c0562829db2926",
   "preset fridge-under": "a0062f0b58ae2be6c2b3986bd93927bdd14d866b0e46d5408e8175082d8b58a4",
   "preset upper": "d18a0b4ded439491e90a472992e6583c32aa7408563a29bcf630ea4e21318a50",
-  "preset lift": "6fc91528291e803235d66d0399c6026277171f3e6d0834dfe637bbabe40b8dd5",
+  "preset lift": "7c8f67a0943aa02ed0aed1192ba562cfe816edca224f4b72c2d855e5ba213f0e",
   "preset microwave": "1a944d06b3e16ef1e6b4609c3df75f03e9629b3ed131064e7005beaedb0f7be4",
   "preset hood": "fba534fb7d9a9c8d2e90cf1a837d9fd7025b3035feb69d99f18f38a848e56631",
   "preset cargo": "a9b39187c43f71434207d0db898acf4038c78a7f73172acf25f29a1dcbea895d",
@@ -42,7 +42,7 @@
   "fixture kitchen-preset:fridge-under": "a0062f0b58ae2be6c2b3986bd93927bdd14d866b0e46d5408e8175082d8b58a4",
   "fixture kitchen-preset:upper": "6413ed8bf5a70f5749dc8394ae9a192974328e61137c5a519a5de0b613e27e60",
   "fixture kitchen-preset:shelf": "6ce47b1c045fd1d6ee85ac25d8259f783cfc2cf4d5507cb811763e3b1121a761",
-  "fixture kitchen-preset:lift": "6fc91528291e803235d66d0399c6026277171f3e6d0834dfe637bbabe40b8dd5",
+  "fixture kitchen-preset:lift": "7c8f67a0943aa02ed0aed1192ba562cfe816edca224f4b72c2d855e5ba213f0e",
   "fixture kitchen-preset:microwave": "1a944d06b3e16ef1e6b4609c3df75f03e9629b3ed131064e7005beaedb0f7be4",
   "fixture kitchen-preset:hood": "fba534fb7d9a9c8d2e90cf1a837d9fd7025b3035feb69d99f18f38a848e56631",
   "fixture kitchen-preset:cargo": "a9b39187c43f71434207d0db898acf4038c78a7f73172acf25f29a1dcbea895d",
@@ -73,7 +73,7 @@
   "a fridge hinged right": "31359a7ba32e8fd1518892e08393c7ad3dcd6079f5392683d4507f0aebecf6f2",
   "a split fridge hinged right": "8bec8532b5c490070633889d41767a8da73920d8fcf8bf265f48e197253b7760",
   "a split fridge with its split set": "c3cb40659e96ed1c859aaac39df076e586ed03ad184a47531e37655878d40a4e",
-  "a flap": "6fc91528291e803235d66d0399c6026277171f3e6d0834dfe637bbabe40b8dd5",
+  "a flap": "7c8f67a0943aa02ed0aed1192ba562cfe816edca224f4b72c2d855e5ba213f0e",
   "a left corner": "97bbce6f11a42ae959dc1c4a91b16dcef5bf2d205562fede4dc3f15787321339",
   "a right corner hinged right": "0a937281205036f0799447fd840a41aff84a329a2427dbe150fd07f58487569d",
   "a cover panel": "684ba568c77399e0b93ecb76f134cb03d8b378e11c35e7b609a5c675fdfafdd8",
@@ -85,5 +85,5 @@
   "golden regular-narrow": "4bcf2491e538662aff846b20d5ceb6ec0621acc6f5e05a14d7e13ecc63946b9c",
   "golden sloped-default": "de03128b07830ea7f3c8334f809e5d984ea01e4d78d41280dd55658d745b6d9a",
   "golden stepped-default": "b67646726b9111fcbf10ffda1d2352ae83be9dc26842d78cfb2648cf5aa12e85",
-  "_c4": "C4 merged the cutlery and pan drawers into the drawer: the cases holding them (drawers and oven-tower, as presets and as fixtures) name their fronts \"Drawer front\" where develop wrote \"Pan drawer front\", and save their items as drawers. Their hashes are recorded again with only that change: tests/architecture/merged-fittings.test.ts proves every board, hole, fitting, step, hardware line and front is the same as develop built them, names apart."
+  "_c4": "C4 merged the cutlery and pan drawers into the drawer: the cases holding them (drawers and oven-tower, as presets and as fixtures) name their fronts \"Drawer front\" where develop wrote \"Pan drawer front\", and save their items as drawers. Their hashes are recorded again with only that change: tests/architecture/merged-fittings.test.ts proves every board, hole, fitting, step, hardware line and front is the same as develop built them, names apart. A lift-up flap (the preset lift and the flap case) has its handle along its bottom edge, the edge it is lifted by, where develop drilled it under its top: its hash is recorded again with only the handle's two holes and fitting 27.7 cm lower."
 }

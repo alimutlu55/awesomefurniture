@@ -135,7 +135,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
     // A sliding leaf has no handle that stands proud: it would catch the leaf passing in front of it (make-sliding.ts).
     const handleAt = f ? (f.type && !f.own ? FRONT_TYPES[f.type].handle : 'none') : b.name === 'Drawer front' ? FRONT_TYPES.drawer.handle : 'none';
     if (!leafH.none && !grip && !rail && handleAt !== 'none') {
-      const at = handlePlacement({ ...b, door: handleAt === 'door', hinge: f?.hinge }, leafH, doorHandleHeight(design)), back = at.back, z = back ? b.z0 : b.z1;
+      const at = handlePlacement({ ...b, door: handleAt === 'door', bottom: handleAt === 'bottom', hinge: f?.hinge }, leafH, doorHandleHeight(design)), back = at.back, z = back ? b.z0 : b.z1;
       const holeSpec = back ? HANDLE_BACK_HOLE : HANDLE_THROUGH_HOLE;
       if (!glass(b)) for (const [x, y] of at.screws) holes.push({ board: i, kind: 'handle', at: [x, y, z], axis: 2, sign: back ? 1 : -1, d: holeSpec.dMm, depth: holeSpec.depthMm, of: fittings.length });
       fittings.push({ kind: 'handle', at: [at.x, at.y, b.z1], axis: 2, boards: [i], size: handleFittingSize(leafH), item: leafH.kind.key });

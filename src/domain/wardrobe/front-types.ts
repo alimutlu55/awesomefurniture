@@ -19,8 +19,9 @@ export type FrontFamily = 'hung' | 'carried';
  * about its bottom edge, a drawer or pull-out slides out, a sliding door glides along the front. */
 export type FrontMotionKind = 'swing' | 'tilt-top' | 'tilt-bottom' | 'slide' | 'glide';
 /** Where its handle goes: `door` by the edge away from its hinges at the handle height (doorHandleHeight), `edge` centred
- * along its edge as a drawer's, `none` (it takes no handle that stands proud). */
-export type FrontHandle = 'door' | 'edge' | 'none';
+ * along its top edge as a drawer's, `bottom` centred along its bottom edge, the edge a lift-up flap is lifted by, `none`
+ * (it takes no handle that stands proud). */
+export type FrontHandle = 'door' | 'edge' | 'bottom' | 'none';
 /** How the plan and elevations draw it opening. */
 export type FrontSymbol = 'swing' | 'tilt-up' | 'tilt-down' | 'pull' | 'slide' | 'fixed' | 'none';
 /** What can be done with a chosen front of this type. */
@@ -55,7 +56,7 @@ export const FRONT_TYPES = {
     hangs: { board: HINGE_ENTRY.key, appliance: APPLIANCE_KIT_ENTRY.key }, cut: true, handle: 'door', symbol: 'swing',
     tools: tools({ hingeSide: true, leaves: true, join: true, handle: true, takeOff: true }) },
   'lift-up': { key: 'lift-up', name: 'Lift-up flap', family: 'hung', opens: 'up', motion: 'tilt-top',
-    hangs: { board: LIFT_FITTING_ENTRY.key, appliance: null }, cut: true, handle: 'edge', symbol: 'tilt-up', tools: tools({ handle: true, takeOff: true }) },
+    hangs: { board: LIFT_FITTING_ENTRY.key, appliance: null }, cut: true, handle: 'bottom', symbol: 'tilt-up', tools: tools({ handle: true, takeOff: true }) },
   'drop-down': { key: 'drop-down', name: 'Drop-down door', family: 'hung', opens: 'down', motion: 'tilt-bottom',
     hangs: { board: null, appliance: APPLIANCE_KIT_ENTRY.key }, cut: true, handle: 'edge', symbol: 'tilt-down', tools: tools({ handle: true }) },
   drawer: { key: 'drawer', name: 'Drawer front', family: 'carried', opens: 'pull', motion: 'slide',
