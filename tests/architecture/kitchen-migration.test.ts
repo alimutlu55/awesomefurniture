@@ -108,14 +108,14 @@ function savedBeforeC2(scene: EditorScene): ProjectDocument {
 function built(scene: EditorScene) {
   const pieces = placePieces({ pieces: scene.wardrobes.map(w => ({ id: w.id, name: w.name, x: w.x, y: w.y, z: w.z, angle: w.angle, design: w.state })) });
   // Everything Make sets out, but the design it was given (the saved form drops an empty `fronts.leaves`); the fronts as
-  // the drawings set them out, but their type (new in C2).
+  // the drawings set them out, but their type (new in C2) and their key in the fronts model (new in C3).
   const make = pieces.map(p => {
     const m = makePlacedPiece(p, pieces);
     if (!m) return null;
     const { piece: _piece, ...rest } = m;
     return rest;
   });
-  const fronts = pieces.map(p => piecefronts(p.design, cornerFaceWidths(p, pieces)).fronts.map(({ type: _type, ...f }) => f));
+  const fronts = pieces.map(p => piecefronts(p.design, cornerFaceWidths(p, pieces)).fronts.map(({ type: _type, leaf: _leaf, ...f }) => f));
   return { make, hardware: hardwareList(pieces), fronts };
 }
 const hash = (scene: EditorScene) => createHash('sha256').update(JSON.stringify(built(scene))).digest('hex');
