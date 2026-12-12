@@ -76,7 +76,8 @@ export function sketchNodeShapeProblems(value: unknown, path: string): SketchSha
       if (typeof item['k'] !== 'string' || !FITTING_KINDS.some(kind => kind === item['k'])) out.push({ path: `${where}.k`, message: 'must be a fitting kind' });
       for (const key of ['h', 'y'] as const) {
         const n = item[key];
-        if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || (key === 'h' && n === 0)) out.push({ path: `${where}.${key}`, message: key === 'h' ? 'must be a positive number of centimetres' : 'must be a number of centimetres, 0 or more' });
+        const message = key === 'h' ? 'must be a positive number of centimetres' : 'must be a number of centimetres, 0 or more';
+        if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || (key === 'h' && n === 0)) out.push({ path: `${where}.${key}`, message });
       }
     });
   }
