@@ -58,6 +58,62 @@ const read = page => page.evaluate(async () => {
     shelves: cabinetBoards(s).filter(b => b.name === 'Shelf').length, w: s.w, h: s.h, y: c.y || 0, sel: s.sel, item: s.item, unit: s.unit };
 });
 
+/** A sideboard hung on its wall from Size, then dragged along the wall and up by mouse or finger: it stays on its wall, off
+ * the floor, square to the wall; Undo puts it back where it was before the drag. */
+async function hungDrag(browser, width, height, touch) {
+  const page = await browser.newPage({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: 'reduce' });
+  page.setDefaultTimeout(10000);
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await page.route('https://*.supabase.co/**', r => r.fulfill({ status: 400, contentType: 'application/json', body: '{}' }));
+  await mount(page, { preset: 'sideboard' });
+  const el = id => page.locator(`#editor [data-editor-id="${id}"]`), toolbar = el('toolbar'), label = `${width} hung sideboard`;
+  const press = async locator => { if (touch) await locator.tap(); else await locator.click(); await page.waitForTimeout(450); };
+  const tap = async p => { if (touch) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y); await page.waitForTimeout(450); };
+  const pose = () => page.evaluate(async () => {
+    const { wallAgainst } = await import('/src/domain/studio/scene-gaps.ts');
+    const sc = window.cabinetFixture.editor.scene(), c = sc.wardrobes[0], wall = wallAgainst({ x: c.x, z: c.z, angle: c.angle, d: c.state.d }, sc.studio);
+    return { x: c.x, y: c.y || 0, z: c.z, angle: c.angle, wall: wall?.id ?? null, off: wall ? Math.round(wall.dist * 10) / 10 : null, h: c.state.h, w: c.state.w, stands: c.state.stands ?? null };
+  });
+  let p = await pose();
+  for (let n = 0; n < 3 && await toolbar.getAttribute('data-context') !== 'wardrobe'; n++) await tap(await at(page, p.w / 2, p.h / 2));
+  const resize = toolbar.locator('.contextual-actions [data-action="resize"]');
+  if (await resize.isVisible()) await press(resize);
+  else { await press(toolbar.locator('.contextual-actions [data-action="more"]')); await press(page.locator('#editor .contextual-popover [data-action="resize"]')); }
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/cabinet-hung-sideboard-size-${width}.png` });
+  await press(page.locator('#editor [data-stand="wall"]'));
+  const hung = await pose();
+  assert.equal(hung.stands, 'wall', `${label}: hung from Size`);
+  assert.equal(hung.y, 30, `${label}: its underside at the hanging height`);
+  assert.ok(hung.wall, `${label}: on its wall`);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  for (let n = 0; n < 3 && await toolbar.getAttribute('data-context') !== 'wardrobe'; n++) await tap(await at(page, hung.w / 2, hung.y + hung.h / 2));
+  // Dragged along the wall and up: a press on its front, moved right and up, let go.
+  const from = await at(page, hung.w / 2, hung.y + hung.h / 2), to = { x: from.x + (touch ? 60 : 140), y: from.y - (touch ? 40 : 80) };
+  if (touch) {
+    const cdp = await page.context().newCDPSession(page), point = q => [{ x: q.x, y: q.y, id: 1 }];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(from) });
+    for (let k = 1; k <= 12; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point({ x: from.x + (to.x - from.x) * k / 12, y: from.y + (to.y - from.y) * k / 12 }) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } else {
+    await page.mouse.move(from.x, from.y); await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 12 }); await page.mouse.up();
+  }
+  await page.waitForTimeout(600);
+  const moved = await pose();
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/cabinet-hung-sideboard-dragged-${width}.png` });
+  assert.ok(Math.hypot(moved.x - hung.x, moved.z - hung.z) > 1, `${label}: it slid along its wall (${JSON.stringify([hung, moved])})`);
+  assert.ok(moved.y > hung.y + .5, `${label}: and up it`);
+  assert.equal(moved.wall, hung.wall, `${label}: on the same wall`);
+  assert.equal(moved.off, hung.off, `${label}: against it`);
+  assert.equal(moved.angle, hung.angle, `${label}: square to it`);
+  await press(el('undo2'));
+  const undone = await pose();
+  assert.deepEqual({ x: undone.x, y: undone.y, z: undone.z }, { x: hung.x, y: hung.y, z: hung.z }, `${label}: Undo puts it back`);
+  assert.deepEqual(errors, [], `${label}: no page errors`);
+  await page.close();
+  console.log(`${label}: hung, dragged and undone`);
+}
+
 (async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
   const only = process.env.CABINETS?.split(',');
@@ -229,6 +285,7 @@ const read = page => page.evaluate(async () => {
         await page.close();
         console.log(`${label}: walked`);
       }
+      if (!only || only.includes('hung sideboard')) await hungDrag(browser, width, height, touch);
     }
   } finally { await browser.close(); }
   console.log('Cabinet standard walk-through passed');
