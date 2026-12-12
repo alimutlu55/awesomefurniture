@@ -384,6 +384,12 @@
     "finish@2": {
       "platform": "Wall paint sheen is a scene rendering property."
     },
+    "held": {
+      "platform": "How a shelf is held (cupboard-shelves.ts ShelfHold): on four pins or fixed between the boards beside it, the two ways a shelf board is held."
+    },
+    "held@2": {
+      "platform": "How a shelf is held (cupboard-shelves.ts ShelfHold): on four pins or fixed between the boards beside it, the two ways a shelf board is held."
+    },
     "hinge": {
       "platform": "The geometry supplies a left or right side."
     },

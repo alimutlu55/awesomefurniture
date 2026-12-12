@@ -532,6 +532,11 @@
           "Open or close this door"
         ],
         [
+          "leaf-type",
+          "Type",
+          "What kind of front it is"
+        ],
+        [
           "leaf-hinge",
           "Hinge side",
           "Hang on the other side"
@@ -575,6 +580,11 @@
           "leaf-open",
           "Open",
           "Open or close this door"
+        ],
+        [
+          "leaf-type",
+          "Type",
+          "What kind of front it is"
         ],
         [
           "leaf-hinge",

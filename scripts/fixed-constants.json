@@ -39,6 +39,12 @@
       "note": "Installation dimensions, travel and load rating of the platform GTV Cargo Movix hardware, taken from its manual. B21 moves product dimensions to the hardware variant registry."
     }
   },
+  "src/domain/kitchen/cupboard-shelves.ts": {
+    "SHELF_ROOM": {
+      "reason": "not-construction",
+      "note": "An editing rule: how close a shelf is let come to the shelf or board next to it while it is added, copied or dragged (a hand and a plate), not a dimension of how anything is built."
+    }
+  },
   "src/domain/kitchen/kitchen-runs.ts": {
     "MAX_ARRAY_COPIES": {
       "reason": "not-construction",
