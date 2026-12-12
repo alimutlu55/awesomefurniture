@@ -423,12 +423,15 @@ comes as an empty wardrobe box on a wardrobe plinth, with drawer fronts set insi
 **Do.**
 
 *How a piece stands.*
-- The design says it: on a plinth, on the floor with no plinth, or hung on a wall. Absent means what its kind does today.
-- `plinthOf`, `interiorFloorOf`, `hangsOnWall`, `kitchenMobility` and C2's front rectangle read it, instead of a kitchen
-  unit key.
-- A hung piece moves along and up its wall as kitchen wall units do (`HangingPiece`), and is set out with
-  `CABINET_HANGER_ENTRY` in Make.
-- Size offers the choices the kind allows.
+- The design says it (`stands`, `furniture/piece-stand.ts`: `standOf`): on a plinth, on the floor with no plinth, or hung
+  on a wall. Absent means what its kind does today.
+- `plinthOf` (and through it `interiorFloorOf`), `hangsOnWall`, the room's mobility and C2's front rectangle read it,
+  instead of a kitchen unit key. The room asks `pieceMobility(state)` (`pieces/piece-kinds.ts`), which reads the stand;
+  `kitchenMobility(unit)` stays only for a kitchen unit kind's own (a sink or hob on a worktop).
+- A hung piece moves along and up its wall as kitchen wall units do: it is a `WallUnit` (`pieces/cabinet-piece.ts`, a
+  `HangingPiece`), and is set out with `CABINET_HANGER_ENTRY` in Make, a pair over each bay.
+- Size offers the choices the kind allows (`FurnitureModule.stands`). A piece keeps its outer size whichever way it
+  stands; a hung one hangs at its kind's hanging height (`<kind>HangHeight`, a starting-size parameter, 300 mm).
 - Plinth height stays B11's, and legs B28's.
 
 *Drawer fronts.* A drawer's front follows its opening:
