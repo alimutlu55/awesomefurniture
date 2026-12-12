@@ -9,8 +9,8 @@ import type { FrontStyle, LeafHandleOverride } from '../wardrobe/front-styles';
 import { slidingLeaves, type SlidingLeaf } from '../wardrobe/sliding-doors';
 import { fitting, hasTrait, kitchenFrontOpening, type FrontOpening } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, fridgeSplit, fullHeightFridgeHousing,
-  hingedLeaves, itemHingeSide, kitchenFrontRect, shelfHeights } from '../kitchen/kitchen-fronts';
+import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, fridgeSplit, hingedLeaves, itemHingeSide, shelfHeights } from '../kitchen/kitchen-fronts';
+import { clipToFaceWidths, kitchenItemFrontRect } from '../kitchen/owned-fronts';
 import { cargoPulloutGeometry, isTallCargo, type CargoPullout } from '../kitchen/cargo-pullout';
 import { isKitchen } from '../furniture/furniture';
 import { type FaceWidth } from '../kitchen/corner-widths';
@@ -102,8 +102,7 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
         if (hasTrait(it.k, 'hanging')) inside.push({ kind: 'rail', x0: bayL + pos.off, x1: bayL + pos.off + pos.w, y0: pos.y1 - railDrop, y1: pos.y1 - railDrop });
         continue;
       }
-      const r = kitchenFrontRect(design.unit, cx, pos.y0, pos.w, it.h, { bottom: interiorFloorOf(design), top: design.h - stock },
-        { left: stock, right: design.w - stock }, fullHeightFridgeHousing(design), stock);
+      const r = kitchenItemFrontRect(design, bayL, pos, it.h);
       if (it.k === 'fridge' && design.fridgeSplit && design.fridgeSplit >= r.y1 - r.y0) invalidFridgeSplit = true;
       const opens = kitchenFrontOpening(it.k) ?? 'open', label = hasTrait(it.k, 'appliance') ? def.zone.label : undefined, own = !!def.ownFront;
       const name = (def.zone.label ?? def.name) + (opens === 'side' ? ' door' : ' front'), hinge = itemHingeSide(it, design), explicit = !!(it.hinge ?? design.doorHang);
@@ -176,13 +175,7 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
   // Sliding doors: the leaves running across the whole front (sliding-doors.ts); no opening has a door of its own then.
   if (covered) for (const l of slidingLeaves(design)) fronts.push({ x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, opens: 'slide', name: 'Sliding door', of: l.of,
     ...(l.decorId ? { decorId: l.decorId } : {}), glass: l.panels.every(p => isGlassDecor(p.decorId)), sliding: l });
-  const installed = !kitchen || !faceWidths.some(s => s.strip || s.covered) ? fronts : fronts.flatMap(f => {
-    if (f.installation) return [];
-    return faceWidths.filter(s => !s.strip).flatMap(s => {
-      const x0 = Math.max(f.x0, s.from), x1 = Math.min(f.x1, s.to);
-      return x1 - x0 > 1e-7 ? [{ ...f, x0, x1, ...(s.covered ? { opens: 'fixed' as const, name: 'Corner return panel' } : {}) }] : [];
-    });
-  });
+  const installed = kitchen ? clipToFaceWidths(fronts, faceWidths) : fronts;
   if (kitchen) for (const s of faceWidths.filter(s => s.strip)) installed.push({ x0: s.from, x1: s.to,
     y0: plinthOf(design), y1: design.h, opens: 'fixed', installation: true, name: 'Corner installation strip' });
   return { fronts: installed, inside, covered, cornerPullouts, cargoPullouts, ...(invalidFridgeSplit ? { invalidFridgeSplit: true } : {}) };

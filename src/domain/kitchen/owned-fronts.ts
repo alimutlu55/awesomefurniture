@@ -1,0 +1,52 @@
+import type { EditorDesign } from '../wardrobe/editor-design';
+import { interiorFloorOf, wardrobePanelThickness } from '../wardrobe/carcass';
+import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
+import { fullHeightFridgeHousing, kitchenFrontRect } from './kitchen-fronts';
+import type { FaceWidth } from './corner-widths';
+
+/**
+ * Where a kitchen unit's fittings show their fronts, centimetres from the unit's left outer face and the floor: the one
+ * place the drawings (`piecefronts`) and the door spaces (door-layout.ts) read them, so the two never disagree.
+ */
+interface Rect { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }
+/** A fitting's place in its bay as the geometry lays it out (`computeLayout`): its offset and width in the bay, its bottom. */
+interface Laid { readonly off: number; readonly w: number; readonly y0: number }
+
+/** The front rectangle of a kitchen fitting `h` high laid at `pos` in the bay whose inside starts `bayLeft` from the
+ * unit's left face (kitchen-fronts.ts kitchenFrontRect: over the boards round it). */
+export function kitchenItemFrontRect(design: EditorDesign, bayLeft: number, pos: Laid, h: number): Rect {
+  const stock = wardrobePanelThickness(design), cx = bayLeft + pos.off + pos.w / 2;
+  return kitchenFrontRect(design.unit, cx, pos.y0, pos.w, h, { bottom: interiorFloorOf(design), top: design.h - stock },
+    { left: stock, right: design.w - stock }, fullHeightFridgeHousing(design), stock);
+}
+
+/** Every fitting's front rectangle in a kitchen unit, with its bay and its index there. */
+export function kitchenItemFrontRects(design: EditorDesign): (Rect & { readonly bay: number; readonly index: number })[] {
+  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing), stock = wardrobePanelThickness(design);
+  const out: (Rect & { bay: number; index: number })[] = [];
+  let bayL = stock;
+  (geometry.widths() as number[]).forEach((sw, bay) => {
+    for (const [index, pos] of (geometry.computeLayout(bay) as Laid[]).entries()) out.push({ ...kitchenItemFrontRect(design, bayL, pos, design.secs[bay]![index]!.h), bay, index });
+    bayL += sw + stock;
+  });
+  return out;
+}
+
+/** A front as the corner clips it: its span across the face, and what it is when a return covers it. */
+interface Clippable { readonly x0: number; readonly x1: number; readonly installation?: boolean | undefined }
+
+/**
+ * Fronts as a unit stands in a corner (corner-widths.ts): each cut at the widths along its face, the part a
+ * perpendicular return covers a fixed "Corner return panel", an installation strip's own front left out (the strip is
+ * drawn by itself). Unchanged when no return or strip touches the unit.
+ */
+export function clipToFaceWidths<F extends Clippable>(fronts: readonly F[], faceWidths: readonly FaceWidth[]): F[] {
+  if (!faceWidths.some(s => s.strip || s.covered)) return [...fronts];
+  return fronts.flatMap(f => {
+    if (f.installation) return [];
+    return faceWidths.filter(s => !s.strip).flatMap(s => {
+      const x0 = Math.max(f.x0, s.from), x1 = Math.min(f.x1, s.to);
+      return x1 - x0 > 1e-7 ? [{ ...f, x0, x1, ...(s.covered ? { opens: 'fixed' as const, name: 'Corner return panel' } : {}) }] : [];
+    });
+  });
+}
