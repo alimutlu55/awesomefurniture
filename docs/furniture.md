@@ -61,7 +61,8 @@ tap on a piece's W, H or D with Size closed opens Size with that field focused (
 |---|---|
 | `domain/kitchen/kitchen-units.ts` | Base, wall and tall units: sizes, limits, height above the floor, worktop and plinth |
 | `domain/kitchen/kitchen-design.ts` | Presets for the Cabinets panel (a plain unit is Shelves behind a door), new designs (closed: a door on every space that has something to close), copies including appliances |
-| `domain/kitchen/kitchen-migration.ts` | Kitchens saved before units hung doors, opened as they looked (`projectToScene`) |
+| `domain/kitchen/kitchen-migration.ts` | Kitchens saved before units hung doors, read as they looked (run by the codec, `infrastructure/serialization/project-migrations.ts`) |
+| `domain/kitchen/cupboard-shelves.ts` | A Shelves fitting's adjustable shelves: saved on it (`shelves`), read by the drawings and the 3D view (`itemShelfHeights`) |
 | `domain/kitchen/kitchen-runs.ts` | Runs, shared worktop and plinth spans, poses beside a unit or a run |
 | `domain/kitchen/kitchen-storage.ts` | What a kitchen holds, for the Storage panel |
 | `application/commands/kitchen-commands.ts` | Add a unit beside the kitchen it belongs to, duplicate, pull-to-array |
@@ -101,6 +102,21 @@ carry the rules: `front` (shows its own front), `appliance` (an appliance fittin
 basket) and an open shelf. Shelves (`cupboard`, its key kept) and the sink are insides only: the unit's door closes
 them. Shelves are not given the interior model's `opening` trait: `interiorOf` reads no kitchen unit, and the trait
 would change wardrobe rules that read every kind (`leastRoom`).
+
+A Shelves fitting saves its adjustable shelves (`shelves`: each one's height in centimetres above its bottom). One
+reader, `itemShelfHeights` (`kitchen/cupboard-shelves.ts`), gives them to the drawings (`piecefronts`, `cabinetBoards`,
+so Make, the engine and the cutting list) and the 3D view: the saved heights, else where `shelfHeights` places them
+(about one every 34 cm over its span). A saved project writes every Shelves fitting's shelves (`withShelvesPlaced`); an
+opened one keeps only those moved from where they would be placed (`withPlacedShelvesUnset`), so a Shelves fitting that
+grows or shrinks spreads them as it always has. A kitchen saved before this is read in the new form by the codec
+(`parseProject` → `migrateProject`, `project-migrations.ts`): its shelves written where they were, and its doors hung if
+it was saved before units hung doors; every board, hole and step stays (`kitchen-migration.test.ts`).
+
+How a piece's fittings show their fronts is its module's `fittingFronts`: `overlay` on a kitchen unit (a fitting's own
+front over the carcass boards round it, fronts cut to a corner's widths, a fitting over another seated on a fixed shelf),
+`inner` on a wardrobe or storage piece. The drawings ask it, not the product. The architecture ratchet counts product
+branches (`isKitchen(`, `product === 'kitchen'`) outside the kitchen's own files and fitting kinds compared by name
+outside `fittings.ts` and the planner, per file (`productBranches`, `kindNames`); a count may only go down.
 
 A tap on a kitchen unit's door chooses the leaf, with the wardrobe leaf toolbar: Open, Hinge side, Doors (leaves, Separate doors,
 Take door off), Style, Handle, Material; Doors & handles lays out and draws them, as on a wardrobe. A chosen fitting that owns its front has the tools it can take, from

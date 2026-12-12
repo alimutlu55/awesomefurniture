@@ -112,9 +112,22 @@ Every opening of a piece is closed once: by a door, or by the fronts of the draw
   chosen when it is no longer offered (a saved design, D3); the commands behind them refuse an id that is not offered
   (`offeredItem`, see [business studios](business-studios.md)).
 
+## Front types
+
+Every front is one entry of `FRONT_TYPES` (`domain/wardrobe/front-types.ts`, C2): `hinged`, `lift-up`, `drop-down`,
+`drawer`, `pull-out`, `fixed`, `sliding` and `own-face`. An entry says its family (*hung* on the carcass, independent of
+what is inside, or *carried* by a fitting and coming and going with it), how the drawings say it opens, its motion, the
+hardware that hangs it (on the carcass, and on an appliance it is the door of: the appliance's kit), whether it is cut
+from board, where its handle goes, its drawing symbol and what can be done with it. A fitting points at its type through
+its `opens` and `ownFront` (`fittingFrontType`); each front `piecefronts` sets out carries its type (`Front.type`). Its
+motion (`frontMotionKind`), Make's hinges, handle, appliance kit and front screws (`make-hardware.ts`), the cutting
+list's cut and fixed fronts (`cabinet-boards.ts`) and the hardware list's handle lines read the entry, never `opens` or a
+fitting's name. `front-types.test.ts` walks every entry through those readers over every kitchen preset, the golden
+wardrobes and a sliding wardrobe.
+
 ## Opening fronts
 
-Every cut front moves as it opens, on every kind of piece, read from how it opens (`Front.opens`, one table:
+Every cut front moves as it opens, on every kind of piece, read from its type (`Front.type`, `FRONT_TYPES` motion:
 `frontMotionKind` in `drawings/fronts.ts`): a side-hung door **swings** about its hinge edge (an appliance's door too;
 a split fridge's two doors each on its own), a lift-up flap **tilts** up about its top edge, a drop-down door (a
 dishwasher's) tilts down about its bottom edge, a drawer or pull-out **slides** out, a sliding door **glides**. A fixed
@@ -308,7 +321,8 @@ business's catalog `business-sliding-doors-minimal.test.ts` and `business-slidin
   straight-topped leaf (a sloped one is its fallback); a row rhythm keeps its grid to within half a millimetre on a front
   that starts at a fractional millimetre. Platform limits on style numbers are wide until sourced.
 - Kitchen units: the overlay choice is hidden (their doors sit on the carcass edge as their fronts do). A kitchen saved
-  before units hung doors opens with a door on each space that held a cupboard or a sink (`kitchen-migration.ts`):
+  before units hung doors is read with a door on each space that held a cupboard or a sink (`kitchen-migration.ts`,
+  run by the codec when a project is read: `project-migrations.ts`):
   stacked cupboards with no board between them become one door. A fridge's door is the appliance's own front and has no
   Hinge side tool; it swings about its edge (no cup hinge's path), as far as the hinge `resolveHinge` gives it.
 - A flap's and a drop-down door's angle is the platform's lift fitting's and appliance kit's: a business's own lift
