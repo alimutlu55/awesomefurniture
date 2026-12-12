@@ -138,27 +138,37 @@ const read = page => page.evaluate(async () => {
           await toPiece(chosen, piece);
           await use('add-item');
           const shelfButton = () => page.locator('#editor [data-a="shelf-item"]:visible, #editor [data-m="shelf"]:visible').first();
-          await press(shelfButton());
-          await page.keyboard.press('Escape'); await page.waitForTimeout(300);
-          let added = (await read(page)).shelves > before;
-          if (!added) {
-            // A low piece's bay with its shelf has no room 15 cm clear either side of another (a sideboard's): its shelf is
-            // chosen with a tap and removed, and Add item › Shelf puts one back in the empty opening.
-            const shelf = await page.evaluate(async x => {
-              const { cabinetBoards } = await import('/src/domain/drawings/cabinet-boards.ts');
-              const s = window.cabinetFixture.editor.scene().wardrobes[0].state;
-              const b = cabinetBoards(s).find(q => q.name === 'Shelf' && q.x0 < x && q.x1 > x);
-              return b && { x, y: (b.y0 + b.y1) / 2 + .6 };
+          const open = async () => (await shelfButton().getAttribute('aria-disabled')) !== 'true' && !(await shelfButton().isDisabled());
+          let added = false;
+          if (await open()) {
+            await press(shelfButton());
+            await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+            added = (await read(page)).shelves > before;
+          } else await page.keyboard.press('Escape');
+          let emptied = before;
+          for (let n = 0; n < 6 && !added; n++) {
+            // A bay with no room 15 cm clear either side of another shelf (a sideboard's with its shelf, a shoe cabinet's full
+            // of racks): its top fitting is chosen with a tap and removed, until Add item › Shelf can put one in.
+            const top = await page.evaluate(async x => {
+              const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js');
+              const s = window.cabinetFixture.editor.scene().wardrobes[0].state, g = createWardrobeGeometry(() => ({ ...s, item: -1, divider: -1, space: null }));
+              let left = 1.8;
+              for (let i = 0; i < s.n; i++) {
+                const w = g.widths()[i];
+                if (x > left && x < left + w) { const lay = g.computeLayout(i), k = lay.length - 1; return k < 0 ? null : { x: left + lay[k].off + lay[k].w / 2, y: lay[k].y0 + s.secs[i][k].h * .5 }; }
+                left += w + 1.8;
+              }
+              return null;
             }, (door.x0 + door.x1) / 2);
-            assert.ok(shelf, `${label}: no room for a shelf, and none to take out`);
-            await tap(await at(page, shelf.x, piece.y + shelf.y));
+            assert.ok(top, `${label}: no room for a shelf, and nothing to take out`);
+            await tap(await at(page, top.x, piece.y + top.y));
             await use('remove');
-            // The two rooms joined into one, chosen: it is removed too, leaving the opening empty.
             if (await context() === 'item') await use('remove');
-            const emptied = (await read(page)).shelves;
-            assert.ok(emptied < before, `${label}: its shelf taken out`);
+            emptied = (await read(page)).shelves;
             await toPiece(chosen, piece);
-            await use('add-item'); await press(shelfButton());
+            await use('add-item');
+            if (!await open()) { await page.keyboard.press('Escape'); continue; }
+            await press(shelfButton());
             await page.keyboard.press('Escape'); await page.waitForTimeout(300);
             added = (await read(page)).shelves > emptied;
           }
@@ -166,10 +176,15 @@ const read = page => page.evaluate(async () => {
           await shot('shelf');
           // Back up to the piece (the new shelf is chosen), then More › Close.
           await toPiece(chosen, piece);
-          await press(toolbar.locator('.contextual-actions [data-action="more"]'));
           const close = page.locator('#editor .contextual-popover [data-action="open-fronts"]');
-          if (await close.count() && (await close.textContent()).trim() === 'Close') await press(close); else await page.keyboard.press('Escape');
-          await page.waitForTimeout(700);
+          // More › Close shuts every front. (Its label reads Open while any front is shut, so a door left open beside a shut
+          // one reads Open: Open first opens them all, then Close shuts them all.)
+          for (let n = 0; n < 3; n++) {
+            await press(toolbar.locator('.contextual-actions [data-action="more"]'));
+            const closing = (await close.textContent()).trim() === 'Close';
+            await press(close); await page.waitForTimeout(900);
+            if (closing) break;
+          }
           // Its door's Type changed from the door's toolbar.
           piece = await read(page);
           const shut = piece.doors[0];
