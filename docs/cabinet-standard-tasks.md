@@ -181,7 +181,7 @@ re-read their text after.
 
   Pressing again closes them to exactly where they were. The same happens in Make with Open doors on.
 - [ ] An oven, microwave and hood do not move; a piece with only those has Open / close disabled.
-- [ ] Open / close is one tap from a selected piece on every kind, is not an undo step and is not saved.
+- [ ] Open / close is on every kind (More › Open / close, and Doors & handles › Open / close), is not an undo step and is not saved.
 - [ ] With reduced motion fronts are open at once; without it they move over several frames.
 - [ ] A test walks every entry of `FITTINGS` that opens and is cut from board, in every kitchen unit it fits: each cut
       front has a motion.
