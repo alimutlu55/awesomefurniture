@@ -105,8 +105,9 @@ would change wardrobe rules that read every kind (`leastRoom`).
 A tap on a kitchen unit's door chooses the leaf, with the wardrobe leaf toolbar: Open, Hinge side, Doors (leaves, Separate doors,
 Take door off), Style, Handle, Material; Doors & handles lays out and draws them, as on a wardrobe. A chosen fitting that owns its front has the tools it can take, from
 the registry (`itemFrontTools` and `kitchenFrontSwings` in `drawings/fronts.ts`, shown by `front-actions.ts`): **Open**
-where it moves (a drawer or pull-out slides; a blind corner's door swings on its hinges as Make swings it,
-`front-swing.ts`), **Hinge side** on a pull-out with a side handle (the pantry's handle, the blind corner's door), and
+where it moves, as Make moves it (`kitchenFrontMotion`, [opening fronts](doors.md#opening-fronts)): a drawer, a hob's
+drawer or a pull-out slides; a blind corner's door and a fridge's doors swing on their hinges; a lift-up flap tilts up and
+a dishwasher's door drops (`front-swing.ts`), **Hinge side** on a pull-out with a side handle (the pantry's handle, the blind corner's door), and
 **Material** where the cutting list cuts its front: that front is cut from the decor chosen (the fitting's `decor`) at the
 unit's front thickness, and the 3D view draws it so. Shelves have no front tools. `check-fitting-tools.cjs` taps every
 fitting and uses each tool, and a kitchen wall unit's door.
@@ -201,8 +202,8 @@ The wall and tall units' 30 cm width floor comes from the engine's 25 cm minimum
   behind it for air is not cut, and an appliance's space is the model's height, not a maker's niche size. A dryer over a
   washer stands on such a shelf inside its own 85 cm, so its space is 83.2 cm where a usual machine is 84 to 85 cm: make
   its space a board higher (it goes to 89 cm) for a full-height machine.
-- An appliance's door stays shut in the editor (a fridge's, a dishwasher's, an oven's), as Make keeps it, and so
-  does a lift-up flap; a hob's drawer does not open from the toolbar either. A fridge's door has no Hinge side tool.
+- An appliance's own face (an oven's, a microwave's, a hood's, a washer's) does not open, in the editor or in Make; a
+  fridge's doors and a dishwasher's door do. A fridge's door has no Hinge side tool.
 - The Laundry sink is a sink placed on a worktop (a fixture, no carcass): it hangs no door. A sink in a base unit (Add
   item) is behind the unit's door.
 - A kitchen saved before units hung doors gets a door on each space that held a cupboard or a sink; stacked cupboards

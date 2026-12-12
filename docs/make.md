@@ -21,7 +21,7 @@ toolbar and panels as everywhere else. It reads the design and changes one thing
   across from the left face) with a tick at each board and its figure beside that tick. A label that would overlap another waits
   until the view turns; a measurement across the inside shows only while its plane faces the viewer.
 - **The toolbar holds Make's tools:** Done, Assembly (opens Assembly Studio in one tap), Doors (solid, or dashed outlines), Sizes, View (3D, Front, Side, Top; Lines, Material, X-ray;
-  Take apart (with automatic framing), Open doors, which swings doors on their hinges and slides drawers out on their runners; part numbers), Parts.
+  Take apart (with automatic framing), Open doors, which swings doors on their hinges, lifts a flap and drops a dishwasher's door about their edge and slides drawers out on their runners (`front-motions.ts`); part numbers), Parts.
 - **A tap picks a part.** The rest fades, the measurements switch to it, and the editor's panel (a bottom sheet on a
   phone) shows its size, decor, cut size after edge banding (0, 0.4, 1 or 2 mm, remembered in the browser), its flat
   drawing with every hole (a ring on the face up, filled right through, dashed from the face under it, a tick in an

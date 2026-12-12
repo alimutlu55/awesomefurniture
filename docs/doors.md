@@ -112,6 +112,28 @@ Every opening of a piece is closed once: by a door, or by the fronts of the draw
   chosen when it is no longer offered (a saved design, D3); the commands behind them refuse an id that is not offered
   (`offeredItem`, see [business studios](business-studios.md)).
 
+## Opening fronts
+
+Every cut front moves as it opens, on every kind of piece, read from how it opens (`Front.opens`, one table:
+`frontMotionKind` in `drawings/fronts.ts`): a side-hung door **swings** about its hinge edge (an appliance's door too;
+a split fridge's two doors each on its own), a lift-up flap **tilts** up about its top edge, a drop-down door (a
+dishwasher's) tilts down about its bottom edge, a drawer or pull-out **slides** out, a sliding door **glides**. A fixed
+panel (a blind corner's) and an appliance's own face (an oven's, a microwave's, a hood's, a washer's) do not move.
+`frontMotions` (`make/front-motions.ts`) gives each board its motion for Make; the editor hangs the same fronts on pivots
+(`door-renderer.ts`, `viewport/front-swing.ts`: `hingedFront`, `tiltedFront`) with the same motion and angle. The angle
+comes from the hardware: a door's is the hinge it hangs on (`resolveHinge(...).angle`), a flap's its lift fitting's
+(`LIFT_FITTING_ENTRY.motion`), a drop-down door's the appliance's (`APPLIANCE_KIT_ENTRY.motion`, `tiltAngle`). A front's
+path is checked against the boards, the other fronts and the room (`front-travel.ts`): a tilting board is held as the
+boxes round eight slices of it.
+
+- **Open / close** on a chosen piece (More › Open / close on every kind, and the button in Doors & handles) opens every
+  front it has, or closes them all; it is offered only where something opens (`opensAFront`: not on an oven, a microwave
+  or a hood alone). A chosen door or fitting has its own **Open**. Opening is a preview: not an undo step, never saved
+  (`front-motion-state.ts`). With reduced motion fronts are open at once; otherwise they move over several frames.
+- **Reaching inside**: while a front is not fully open, what is behind it cannot be dragged, resized or tapped through it
+  (`hasShutFronts`, then `frontBlocks` in `scene-picking.js`, read by the gestures and the resize handles); open, what is
+  inside can be tapped and moved.
+
 ## Thickness and hinges
 
 - **How thick a door is** (`src/domain/wardrobe/front-values.ts`, B13): the piece's `frontThickness` (centimetres, saved on
@@ -252,9 +274,10 @@ A design spec is held to the same choices at `.fronts.sliding.build` and `.front
 ## Tests
 
 `tests/architecture/door-shaping.test.ts` (joins, separate, take off, put on, saving, limits, buildability in every joint
-system), `door-contents.test.ts` (what a door closes on every path that hangs one, a drawer on show keeps its handle in
+system), `front-motions.test.ts` (every opening front's motion and angle), `door-contents.test.ts` (what a door closes on every path that hangs one, a drawer on show keeps its handle in
 Make and the hardware list, the least door height, every piece the app builds itself), `door-plans.test.ts` (layouts offered and hung, tall pieces, drags over doors, buildability), `front-commands.test.ts`, `contextual-actions.test.cjs`; in the browser `scripts/check-door-shaping.cjs`
-and `scripts/check-door-cover.cjs` (1440×900 mouse, 375×812 touch). Thickness and hinge choice: `parameter-fronts.test.ts` and, with a business's catalog,
+and `scripts/check-door-cover.cjs` (1440×900 mouse, 375×812 touch); `scripts/check-open-doors.cjs` opens and closes a
+wardrobe and each kitchen unit (fridges, wall cabinet, sink unit, corner, lift-up, dishwasher, drawers, cargo) at both. Thickness and hinge choice: `parameter-fronts.test.ts` and, with a business's catalog,
 `parameter-fronts-catalog.test.ts`; the per-door popovers and commands under a business's catalog:
 `business-leaf-popovers-minimal.test.ts`, `item-setting-commands.test.ts`; `hinge-choice.test.ts`, `door-geometry.test.ts`. Reveals, inner fronts and the
 handle height: `front-reveals.test.ts`, `parameter-fronts-fit.test.ts`, `inner-fronts.test.ts`, `handle-positions.test.ts`,
@@ -287,4 +310,6 @@ business's catalog `business-sliding-doors-minimal.test.ts` and `business-slidin
 - Kitchen units: the overlay choice is hidden (their doors sit on the carcass edge as their fronts do). A kitchen saved
   before units hung doors opens with a door on each space that held a cupboard or a sink (`kitchen-door-migration.ts`):
   stacked cupboards with no board between them become one door. A fridge's door is the appliance's own front and has no
-  Hinge side tool.
+  Hinge side tool; it swings about its edge (no cup hinge's path), as far as the hinge `resolveHinge` gives it.
+- A flap's and a drop-down door's angle is the platform's lift fitting's and appliance kit's: a business's own lift
+  fitting does not change it yet.
