@@ -1,18 +1,32 @@
 # Doors placed by the person
 
-A wardrobe or storage piece gets doors where the person puts them. Nothing hangs doors on its own: new pieces, the
-shoe cabinet preset, a designer palette and a front finish all leave a piece without doors as it is. **Doors &
-handles** lays them out in one tap, or **Draw doors on the piece** by dragging over it; its **Hinged** and **Glass** buttons
-still put doors on every space in one go.
+Every piece hangs doors from one door system: wardrobes, storage pieces and kitchen units alike. A door is separate from
+what is inside: taking it off leaves the shelves, putting it back closes them again.
+
+- A **wardrobe or storage piece** starts open and gets doors where the person puts them. Nothing hangs doors on its own:
+  new pieces, the shoe cabinet preset, a designer palette and a front finish all leave a piece without doors as it is.
+- A **kitchen unit** starts closed: `createKitchenDesign` hangs a door on every space that has something to close
+  (`doorsEverywhere`, never `openByDefault`), so a plain base, wall or tall cabinet is Shelves behind a door. Its fittings
+  that show their own front (drawers, appliances, pull-outs, the flap, an open shelf: `ownsFront` in `fittings.ts`) keep
+  it, and no door hangs over them.
+
+**Doors & handles** lays them out in one tap, or **Draw doors on the piece** by dragging over it; its **Hinged** and
+**Glass** buttons still put doors on every space in one go.
 
 ## Where they go
 
 A door opening is a space between structural boards (fixed shelves, partitions, the frame): `cabinetDoorAreas` in
-`door-layout.ts`, unchanged. A door covers one opening or several neighbouring ones joined into a rectangle, over a fixed
+`door-layout.ts`, unchanged. A **door space** is an opening less the fronts a fitting shows itself (`doorSpaces`): each
+opening such a front crosses is cut into bands at the fronts' bottoms and tops, the owned stretches taken out, equal
+neighbours joined again, and rows numbered bottom to top, then left to right. A cut edge stands half a reveal off the
+owned front, as a seam between two fronts does. The rectangles are the drawings' own (`kitchen/owned-fronts.ts`). No
+wardrobe fitting owns a front, so a wardrobe's door spaces are its openings (`door-spaces.test.ts` proves it for every
+construction case); a kitchen installation strip, end panel or worktop fixture has none. A door covers one opening or several neighbouring ones joined into a rectangle, over a fixed
 shelf or a partition (`door-groups.ts`). Its leaves (one, or a pair meeting in the middle) are cut from the whole door.
 
 | What | Where |
 |---|---|
+| Door spaces: openings less the fronts fittings own | `door-layout.ts` (`doorSpaces`), `fittings.ts` (`ownsFront`), `kitchen/owned-fronts.ts` (`kitchenItemFrontRects`, `clipToFaceWidths`) |
 | Openings joined into doors, neighbours | `src/domain/wardrobe/door-groups.ts` (`groupOpenings`, `neighbourOpening`) |
 | A cabinet's doors with their leaf counts; leaves | `door-layout.ts` (`cabinetDoors`, `doorLeafCount`, `cabinetDoorLeaves`) |
 | Join, separate, take off, put on, and why not (`sizeProblem`: too tall to hang true, too wide for a pair, too short for two hinges; `noDoorProblem`: that or drawers alone); the spaces a door can go on (`openDoorSpaces`), doors on every space that takes one (`doorsEverywhere`) | `src/domain/wardrobe/door-shaping.ts` |
@@ -48,7 +62,13 @@ Every opening of a piece is closed once: by a door, or by the fronts of the draw
 - **A design saved before** keeps its doors. Design check gives advice, never a block: `door-cover` (a door over drawers
   alone, `manufacturing-rules/door-cover.ts`) and `leaf-short` (a side-hung leaf too short for two hinges, on wardrobes,
   storage pieces and kitchen units alike, `leaf-size.ts`).
-- A kitchen unit's fronts are its fittings' own, one to an opening by construction: only `leaf-short` applies there.
+- A kitchen unit's fittings that own their front are never behind a door: its door spaces leave them out. A space with
+  Shelves, a sink or free room takes a door; a drawer owns its front, so it is never in a door space.
+- **How a kitchen door sits** is the kitchen module's (`FurnitureModule.doorFit`, read by `doorFit`): half a reveal at the
+  plinth and the top, reaching over the bottom and top boards as a kitchen front does, its middle half its thickness in
+  front of the carcass edge. A plain 60 cm base unit's door is the full-height cupboard front it had before. Where a
+  corner's return covers a door, that part is a fixed **Corner return panel** (`clipToFaceWidths`, in the drawings and
+  the 3D view alike).
 
 ## Saved
 
@@ -130,9 +150,11 @@ Every opening of a piece is closed once: by a door, or by the fronts of the draw
   board), else the carcass board. It does not follow `frontThickness`. Its fit is `innerFrontFit`: the gap behind the
   carcass front (`innerFrontGap`, 3 mm), the reveal between stacked fronts (`innerFrontReveal`, the hinge's 3 mm) and the
   gap each side (`innerFrontSideGap`, 2 mm), saved on `Construction` in whole mm for wardrobes and storage pieces.
-- **Handle height**: a door's handle sits at the piece's `handleHeight` (`construction.handleHeightMm`, 800–1200 mm in
-  10 mm steps, 1000 mm unsaved) where the leaf spans it (`handlePlacement`); a kitchen unit keeps 1000 mm, and its 3D view
-  still places handles by unit (`HANDLE_REACH`).
+- **Handle height**: one rule for every door, `doorHandleHeight` in `front-values.ts`, read by the 3D view, Make, the
+  door's facts and sliding leaves. A wardrobe's or storage piece's door takes its handle at the piece's `handleHeight`
+  (`construction.handleHeightMm`, 800–1200 mm in 10 mm steps, 1000 mm unsaved) where the leaf spans it
+  (`handlePlacement`); a kitchen unit's at the edge nearest `HANDLE_REACH_CM` (110 cm) against the unit's elevation: the
+  top of a base unit's door, the bottom of a wall unit's.
 
 ## Front styles (B20)
 
@@ -254,5 +276,8 @@ business's catalog `business-sliding-doors-minimal.test.ts` and `business-slidin
 - A door joined across two bays takes its hinge choice (the zero-protrusion hinge beside drawers) from its first bay.
 - Front styles: the fit rule knows a leaf's size and outline only; grooved, slatted, louvre and arched fronts need a
   straight-topped leaf (a sloped one is its fallback); a row rhythm keeps its grid to within half a millimetre on a front
-  that starts at a fractional millimetre. Platform limits on style numbers are wide until sourced. A tall kitchen
-  cupboard Make cuts as two stacked doors is drawn in 3D as one door (a door layout difference, not a style's).
+  that starts at a fractional millimetre. Platform limits on style numbers are wide until sourced.
+- Kitchen units: the overlay choice is hidden (their doors sit on the carcass edge as their fronts do). A kitchen saved
+  before units hung doors opens with a door on each space that held a cupboard or a sink (`kitchen-door-migration.ts`):
+  stacked cupboards with no board between them become one door. A fridge's door is the appliance's own front and has no
+  Hinge side tool.

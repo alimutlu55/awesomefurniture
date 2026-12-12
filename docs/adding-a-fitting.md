@@ -38,6 +38,9 @@ or possessions.
      the reason shown on its card, and `whole`: the units whose whole front it is (a dishwasher in a base unit).
      Sizes follow real products, not the editor's convenience. Kitchen fittings draw their own fronts in
      `src/presentation/viewport/kitchen-fitting-renderer.ts` and their card in `kitchen-art.ts`.
+     **`front`** (the trait) means the fitting shows its own front where it stands (a drawer, an appliance, the flap, a
+     pull-out): no door of the unit hangs over it (`ownsFront`, `doorSpaces`). Leave it off a fitting that is only an
+     inside (Shelves, a sink): the unit's door closes it, and stays when the fitting is taken out.
      See [furniture](furniture.md).
      A fitting with a `kitchen` field goes in kitchen units only, unless it says **`inWardrobes: true`**: then it goes in
      both, and wardrobes stay its home (B80: the pull-out laundry basket). Its wardrobe menu place, card art and height

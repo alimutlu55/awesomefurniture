@@ -29,7 +29,8 @@ flowchart LR
 | `duplicate(design)` | Duplicate, and pull-to-array |
 | `reset(design)` | More › Reset restores the design defaults while keeping the piece's size, fitted outline and position. |
 | `autoDesign` | Auto design leads the toolbar; the planner refuses others |
-| `wholeDoors` | whole-front doors (Doors & handles, where they are laid out and drawn: [doors](doors.md)); kitchen fittings show their own fronts |
+| `wholeDoors` | doors from the one door system (Doors & handles, where they are laid out and drawn: [doors](doors.md)); wardrobes and kitchen units alike, a kitchen fitting that shows its own front keeping it |
+| `doorFit` | how its doors sit: the share of a reveal at the plinth and top, and whether a door stands on the carcass edge (kitchen) or at its hinge's standoff (`doorFit` in `door-layout.ts`) |
 | `label`, `noun`, `addLabel` | Add sheet tabs, messages, the Add tool's name (New wardrobe / Add cabinet) |
 | `shaped` | a Shape tab beside Size |
 
@@ -41,7 +42,7 @@ shows the same tools in the same order, the steps furniture planners use, so lea
 | **Add** | The Add sheet on this kind: another one beside the selected piece |
 | **Interior** | A menu: Auto design (where the module plans), Sections, Add item |
 | **Size** | Width, height, depth; a Shape tab where the module is `shaped` |
-| **Fronts** | Doors (where the module has `wholeDoors`) and the finish, on one sheet |
+| **Fronts** | Doors and the finish, on one sheet |
 | **More** | Duplicate, Reset, Remove |
 
 With nothing selected, Furniture shows only Add, Undo and Redo: Add opens one sheet with a tab per kind
@@ -59,11 +60,12 @@ tap on a piece's W, H or D with Size closed opens Size with that field focused (
 | File | What it owns |
 |---|---|
 | `domain/kitchen/kitchen-units.ts` | Base, wall and tall units: sizes, limits, height above the floor, worktop and plinth |
-| `domain/kitchen/kitchen-design.ts` | Presets for the Cabinets panel (plain units start empty), new designs, copies including appliances |
+| `domain/kitchen/kitchen-design.ts` | Presets for the Cabinets panel (a plain unit is Shelves behind a door), new designs (closed: a door on every space that has something to close), copies including appliances |
+| `domain/kitchen/kitchen-door-migration.ts` | Kitchens saved before units hung doors, opened as they looked (`projectToScene`) |
 | `domain/kitchen/kitchen-runs.ts` | Runs, shared worktop and plinth spans, poses beside a unit or a run |
 | `domain/kitchen/kitchen-storage.ts` | What a kitchen holds, for the Storage panel |
 | `application/commands/kitchen-commands.ts` | Add a unit beside the kitchen it belongs to, duplicate, pull-to-array |
-| `presentation/viewport/kitchen-fitting-renderer.ts` | Drawer and door fronts, appliances |
+| `presentation/viewport/kitchen-fitting-renderer.ts` | The fronts fittings own (drawers, pull-outs, appliances), Shelves; doors are `door-renderer.ts`'s |
 | `presentation/viewport/kitchen-run-renderer.ts` | Worktop, plinth, sinks with taps, hobs |
 | `presentation/editor/kitchen-panel.ts`, `kitchen-art.ts` | The Cabinets add panel and card art |
 | `presentation/editor/kitchen-suggestions.ts` | Add item cards inside a kitchen unit |
@@ -74,8 +76,13 @@ tap on a piece's W, H or D with Size closed opens Size with that field focused (
 unit is shut by its fronts from its bottom board to its top board, never with a strip of open carcass between them:
 
 - Add item gives a fitting its usual height, but grows it into a leftover lower than the smallest front the unit can
-  hold (a 72 cm door in a 74.4 cm base unit becomes 74.4 cm). Drawers stack until the last one closes the unit.
-- A **whole front** (`kitchen.whole`: sink cupboard, dishwasher, washing machine, tumble dryer, under-counter fridge,
+  hold (72 cm Shelves in a 74.4 cm base unit become 74.4 cm). Drawers stack until the last one closes the unit.
+- **Shelves give way** (`makeRoom` in `kitchen-fit-commands.ts`): a fitting added to a unit Shelves fill takes its usual
+  height from the Shelves nearest the top, which shrink to make room, or go when that would take them under their own
+  lowest height. It goes where they were (below them; a fitting in the worktop on top), and a whole front takes the
+  place of Shelves that are all the unit holds. One undo step; no limit moves.
+- A space the fittings' own fronts leave (Shelves, a sink, free room) is closed by a door of the unit (doors.md).
+- A **whole front** (`kitchen.whole`: sink, dishwasher, washing machine, tumble dryer, under-counter fridge,
   corner and cargo pull-outs and covers in a base unit) fills the unit and goes only into an empty one; its card says
   *Takes the whole cabinet front*. In a tall unit a fridge, cargo or pantry still shares the height with a cupboard
   above, and a washer and dryer stack (about 85 cm each) with a pull-out to close the rest.
@@ -86,17 +93,23 @@ unit is shut by its fronts from its bottom board to its top board, never with a 
 - A hob's drawer is pinned under the worktop it is set in; the space below it is selected for the drawers under it.
 - A unit made taller grows the fronts that closed it; a lower one shrinks them. An open space the user left stays open.
 
-Kitchen fittings (cutlery and pan drawers, cupboard door, lift-up flap, open shelf, sink, hob,
+Kitchen fittings (cutlery and pan drawers, Shelves, lift-up flap, open shelf, sink, hob,
 oven, microwave, fridge, dishwasher, washing machine, tumble dryer, pantry, cargo) are entries in the one
 fittings registry, each with a `kitchen` field naming the units it fits and how Add item ranks it. Traits
 carry the rules: `front` (shows its own front), `appliance` (an appliance fitting), `worktop` (sits in the worktop).
+`ownsFront` says which keep their own front over a door space: the `front` trait, a pull-out pulled by its front (the
+basket) and an open shelf. Shelves (`cupboard`, its key kept) and the sink are insides only: the unit's door closes
+them. Shelves are not given the interior model's `opening` trait: `interiorOf` reads no kitchen unit, and the trait
+would change wardrobe rules that read every kind (`leastRoom`).
 
-A chosen kitchen fitting's front has the tools it can take, from the registry (`itemFrontTools` and `kitchenFrontSwings`
-in `drawings/fronts.ts`, shown by `front-actions.ts`): **Open** where it moves (a drawer or pull-out slides; a cupboard's
-door and a blind corner's door swing on their hinges as Make swings them, `front-swing.ts`), **Hinge side** where its
-single door or a pull-out's handle may go on either side (a pair hangs one leaf each side), and **Material** where the
-cutting list cuts its front: that front is cut from the decor chosen (the fitting's `decor`) at the unit's front
-thickness, and the 3D view draws it so. `check-fitting-tools.cjs` taps every fitting and uses each tool.
+A tap on a kitchen unit's door chooses the leaf, with the wardrobe leaf toolbar: Open, Hinge side, Doors (leaves, Separate doors,
+Take door off), Style, Handle, Material; Doors & handles lays out and draws them, as on a wardrobe. A chosen fitting that owns its front has the tools it can take, from
+the registry (`itemFrontTools` and `kitchenFrontSwings` in `drawings/fronts.ts`, shown by `front-actions.ts`): **Open**
+where it moves (a drawer or pull-out slides; a blind corner's door swings on its hinges as Make swings it,
+`front-swing.ts`), **Hinge side** on a pull-out with a side handle (the pantry's handle, the blind corner's door), and
+**Material** where the cutting list cuts its front: that front is cut from the decor chosen (the fitting's `decor`) at the
+unit's front thickness, and the 3D view draws it so. Shelves have no front tools. `check-fitting-tools.cjs` taps every
+fitting and uses each tool, and a kitchen wall unit's door.
 
 Built-in appliances have a unit prepared for each (Cabinets panel, under *Sinks and appliances*): a sink unit,
 hob unit, hob and oven, dishwasher, under-counter fridge, microwave and cooker hood wall units and an oven
@@ -188,8 +201,12 @@ The wall and tall units' 30 cm width floor comes from the engine's 25 cm minimum
   behind it for air is not cut, and an appliance's space is the model's height, not a maker's niche size. A dryer over a
   washer stands on such a shelf inside its own 85 cm, so its space is 83.2 cm where a usual machine is 84 to 85 cm: make
   its space a board higher (it goes to 89 cm) for a full-height machine.
-- An appliance's door stays shut in the editor (a sink's, a fridge's, a dishwasher's, an oven's), as Make keeps it, and so
-  does a lift-up flap; a hob's drawer does not open from the toolbar either.
+- An appliance's door stays shut in the editor (a fridge's, a dishwasher's, an oven's), as Make keeps it, and so
+  does a lift-up flap; a hob's drawer does not open from the toolbar either. A fridge's door has no Hinge side tool.
+- The Laundry sink is a sink placed on a worktop (a fixture, no carcass): it hangs no door. A sink in a base unit (Add
+  item) is behind the unit's door.
+- A kitchen saved before units hung doors gets a door on each space that held a cupboard or a sink; stacked cupboards
+  with no board between them become one door.
 - The base (B28, [construction methods](business-studios.md#construction-methods)): a piece stands on a plinth frame or
   on adjustable legs, chosen per kind by a business. There is no per-piece base picker in the editor. Legs stand at a
   piece's ends and under its partitions only: no spacing rule, load or sag check for a wide bay. A kitchen run's plinth
