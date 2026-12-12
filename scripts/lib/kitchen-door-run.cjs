@@ -11,12 +11,12 @@ const BASE = () => process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
 /** A single door's tools, a wardrobe's and a kitchen's alike. */
 const DOOR_TOOLS = ['leaf-open', 'leaf-type', 'leaf-hinge', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts'];
 
-async function open(browser, width, height, touch, unit, preset) {
+async function open(browser, width, height, touch, unit, preset, edit = '') {
   const page = await browser.newPage({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: 'reduce' });
   page.setDefaultTimeout(10000);
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.route('https://*.supabase.co/**', r => r.fulfill({ status: 400, contentType: 'application/json', body: '{}' }));
-  const { at } = await mountKitchen(page, BASE(), { unit, preset });
+  const { at } = await mountKitchen(page, BASE(), { unit, preset, edit });
   const el = id => page.locator(`#editor [data-editor-id="${id}"]`), toolbar = el('toolbar');
   const tap = async p => { if (touch) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y); await page.waitForTimeout(450); };
   const press = async locator => { if (touch) await locator.tap(); else await locator.click(); await page.waitForTimeout(500); };
@@ -119,7 +119,15 @@ async function kitchenLeafTools(browser, width, height, touch) {
 /** A chosen door's Type (C4): a wall cabinet's door made a lift-up front tilts up when opened, is hung on a lift fitting
  * pair (Make lists no hinge), and is one undo step; made a fixed panel it has no Open, Handle or Hinge side. */
 async function kitchenFrontType(browser, width, height, touch) {
-  const k = await open(browser, width, height, touch, 'upper', 'upper'), first = await k.read();
+  // A standard 70 cm wall door is past the registry's lift fitting (60 cm high at most): Type shows lift-up blocked, saying so.
+  const std = await open(browser, width, height, touch, 'upper', 'upper'), stdDoor = (await std.read()).fronts.find(f => f.type === 'hinged' && f.leaf);
+  await std.tap(await std.centre(stdDoor)); if (await std.el('app').getAttribute('data-leaf') !== stdDoor.leaf) await std.tap(await std.centre(stdDoor));
+  await std.use('leaf-type');
+  assert.match(await std.page.locator('#editor .contextual-popover[role="menu"] [data-action="type-lift-up"]').getAttribute('data-blocked') ?? '', /60 cm high at most/,
+    `${width}: a 70 cm wall door says why it takes no lift-up front`);
+  await std.page.close();
+  // A wall cabinet sized to 60 cm: its door is within the lift fitting's limit.
+  const k = await open(browser, width, height, touch, 'upper', 'upper', 'design.h = 60;'), first = await k.read();
   const door = first.fronts.find(f => f.type === 'hinged' && f.leaf);
   await k.tap(await k.centre(door)); await k.tap(await k.centre(door));
   assert.equal(await k.el('app').getAttribute('data-leaf'), door.leaf, `${width}: the wall cabinet's door is chosen`);
@@ -157,7 +165,7 @@ async function kitchenFrontType(browser, width, height, touch) {
   for (const gone of ['leaf-open', 'leaf-handle', 'leaf-hinge']) assert.ok(!tools.includes(gone), `${width}: a fixed panel has no ${gone} (${tools})`);
   assert.deepEqual(k.errors, [], `${width}: no page errors`);
   await k.page.close();
-  console.log(`${width}×${height}: a wall cabinet's door made lift-up (lifts, a lift fitting, one undo step) and a fixed panel: ok`);
+  console.log(`${width}×${height}: a 70 cm wall door's lift-up blocked; a 60 cm wall cabinet's door made lift-up (lifts, a lift fitting, one undo step) and a fixed panel: ok`);
 }
 
 module.exports = { kitchenSelection, kitchenLeafTools, kitchenFrontType, DOOR_TOOLS };

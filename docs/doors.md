@@ -128,7 +128,8 @@ wardrobes and a sliding wardrobe.
 **A door's Type** (C4, `domain/wardrobe/front-type-fit.ts`): a chosen door's tools offer Type, the fronts hung on the
 carcass an opening's door can be (`HUNG_FRONT_TYPES`: hinged, lift-up, drop-down, fixed panel), on every kind of piece.
 Whether one fits is the hardware that would hang it, read from the registry (`frontTypeRefusal`: the lift fitting's
-largest front, 80 cm high, 180 cm wide, a carcass 24 cm deep; a drop-down door hangs only on an appliance's kit), and a
+largest front, 60 cm high, 180 cm wide, a carcass 24 cm deep, so a standard 70 cm wall door takes a lift-up front only on
+a business's own lift fitting (`ownVariant`); a drop-down door hangs only on an appliance's kit), and a
 type that does not fit is shown blocked with its reason. The type is saved on the opening (`fronts.leaves["bay.row"].type`;
 hinged is not written), a door of any other type is one leaf (`doorLeafCount`), and every reader follows it: the drawings
 (`piecefronts`), the 3D view (a lift-up door tilts up, a fixed panel stays), Make (a lift fitting pair on the System 32

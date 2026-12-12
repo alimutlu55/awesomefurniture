@@ -37,11 +37,14 @@ const topBox = (): EditorDesign => {
   const [, d] = goldenWardrobes()[0]!;
   return { ...d, doors: 'hinged', dividers: [...d.dividers, { i: 0, orientation: 'horizontal', x0: 0, x1: widths(d)[0]!, y: 190 }] };
 };
+const shortWall = (): EditorDesign => ({ ...createKitchenDesign('upper', 'upper'), h: 60 });
 const pieces = (): [string, EditorDesign][] => [
   ['wardrobe with a top box', topBox()],
   ...PIECE_PRESETS.filter(p => p.category !== 'dressings').slice(0, 2).map(p => [p.id, { ...createEditorState(platform), piecePreset: p.id, w: p.size.w, h: p.size.h, d: p.size.d, doors: 'hinged' } as EditorDesign] as [string, EditorDesign]),
   ['kitchen base', createKitchenDesign('base', 'base')],
   ['kitchen wall', createKitchenDesign('upper', 'upper')],
+  // A wall cabinet sized to 60 cm: its door is within the lift fitting's own limit (60 cm high at most).
+  ['kitchen wall 60 cm', shortWall()],
   ['kitchen tall', createKitchenDesign('tall', 'tall')],
 ];
 
@@ -66,7 +69,11 @@ test('every hung type of door on every kind: built where its opening fits it, sa
     }
   }
   assert.ok(built.get('lift-up')?.has('wardrobe with a top box'), 'a wardrobe top box takes a lift-up front');
-  assert.ok(built.get('lift-up')?.has('kitchen wall'), 'a wall cabinet takes a lift-up front');
+  assert.ok(built.get('lift-up')?.has('kitchen wall 60 cm'), 'a 60 cm wall cabinet takes a lift-up front');
+  // A standard 70 cm wall door is past the registry's lift fitting: a business adds its own lift fitting for it.
+  const tall = createKitchenDesign('upper', 'upper'), door = cabinetDoorLeaves(tall, widths(tall))[0]!;
+  const no = frontCapabilities(tall, leafKey(door.bay, door.row, 0))['type-lift-up'];
+  assert.ok(no !== true && /60 cm high at most/.test(no!.blocked), JSON.stringify(no));
   for (const name of pieces().map(([n]) => n)) assert.ok(built.get('fixed')?.has(name) && built.get('hinged')?.has(name), `${name}: hinged and fixed`);
 });
 
@@ -83,11 +90,11 @@ test('a wardrobe opening 40 cm high takes a lift-up front; one 120 cm high canno
   assert.ok(Math.abs(tall.y1 - tall.y0 - 120) < .6 && Math.abs(Math.min(low.y1, d.h) - low.y0 - 40) < .6, JSON.stringify(leaves));
   assert.equal(frontCapabilities(d, leafKey(low.bay, low.row, 0))['type-lift-up'], true);
   const no = frontCapabilities(d, leafKey(tall.bay, tall.row, 0))['type-lift-up'];
-  assert.ok(no !== true && /80 cm high at most/.test(no!.blocked), JSON.stringify(no));
+  assert.ok(no !== true && /60 cm high at most/.test(no!.blocked), JSON.stringify(no));
 });
 
-test('a wall cabinet door made lift-up: one undo step, it tilts up, the lift fitting is listed instead of hinges; a fixed panel has no handle or motion', () => {
-  const state = createKitchenDesign('upper', 'upper') as EditorState;
+test('a 60 cm wall cabinet door made lift-up: one undo step, it tilts up, the lift fitting is listed instead of hinges; a fixed panel has no handle or motion', () => {
+  const state = shortWall() as EditorState;
   const key = piecefronts(state).fronts.find(f => f.leaf && !f.item)!.leaf!;
   let steps = 0;
   const commands = createFrontCommands({ getDesign: () => state, widths: () => widths(state), run: (fn: () => void) => { steps++; fn(); }, report: (m: string) => assert.fail(m), items: platform, limits: platform.limits } as never);

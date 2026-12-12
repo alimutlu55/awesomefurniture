@@ -81,7 +81,7 @@ const { kitchenFrontType, kitchenLeafTools } = require('./lib/kitchen-door-run.c
       // Type (C4): a 2 m wardrobe door cannot be a lift-up front, and says why; it can be a fixed panel.
       await tool('leaf-type');
       const types = page.locator('.contextual-popover[role="menu"]');
-      assert.match(await types.locator('[data-action="type-lift-up"]').getAttribute('data-blocked') ?? '', /80 cm high at most/, `${width}: a tall door is no lift-up front`);
+      assert.match(await types.locator('[data-action="type-lift-up"]').getAttribute('data-blocked') ?? '', /60 cm high at most/, `${width}: a tall door is no lift-up front`);
       assert.equal(await types.locator('[data-action="type-fixed"]').isDisabled(), false, `${width}: it can be a fixed panel`);
       if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/leaf-type-menu-${width}x${height}.png` });
       await page.keyboard.press('Escape'); await page.waitForTimeout(300);
