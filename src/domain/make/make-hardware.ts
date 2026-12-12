@@ -358,7 +358,15 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
   fittings.push(...pieceMethodFittings({ design, boards }));
   const hangerDrop = (CABINET_HANGER_ENTRY.rules.clearanceMm.topDrop ?? 30) / 10;
   // A wall shelf stands on its brackets (below); only a cabinet hangs on hangers.
-  if (piece.hung && piece.fixture !== 'shelf') fittings.push({ kind: 'hanger', at: [design.w / 2, design.h - hangerDrop, 0], axis: 2, boards: [], size: CABINET_HANGER_ENTRY.display.listLine.defaultSpec });
+  // A pair of hangers over each bay, the weight of what it holds shared between them, as a maker hangs a wide piece (one
+  // bay: one pair, in the middle).
+  if (piece.hung && piece.fixture !== 'shelf') {
+    let left = stock;
+    for (const sw of geometry.widths() as number[]) {
+      fittings.push({ kind: 'hanger', at: [left + sw / 2, design.h - hangerDrop, 0], axis: 2, boards: [], size: CABINET_HANGER_ENTRY.display.listLine.defaultSpec });
+      left += sw + stock;
+    }
+  }
   const bracketInset = (WALL_BRACKET_ENTRY.rules.edgeInsetMm ?? 100) / 10;
   if ((!kitchen && !hangsOnWall(design)) || (unit && !unit.worktop && hasPlinth(design))) for (const x of [bracketInset, design.w - bracketInset]) {
     const roof = boards.findIndex(b => b.name === 'Top' && b.x0 <= x && b.x1 >= x);
