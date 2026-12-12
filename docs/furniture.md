@@ -318,8 +318,11 @@ piece is a `WallUnit`, moving along and up its wall), the fit rules (a hood need
 `CABINET_HANGER_ENTRY` over each bay of a hung piece, no wall bracket) read it. Each module states the ways its pieces may
 stand (`FurnitureModule.stands`): a kitchen unit only as its unit does, a wardrobe on its plinth or the floor, a storage
 piece as its preset lists (a sideboard and a TV unit may hang). Size shows them as a row of buttons
-(`piece-stand-fields.ts`); `setPieceStand` keeps the carcass as it was, the plinth going or coming under it (the outer
-height changes by the plinth where the kind's heights allow; a hung piece's top stays where it was). One undo step each.
+(`piece-stand-fields.ts`); `setPieceStand` keeps the piece's outer size: the plinth goes from under its carcass or comes
+back, the inside takes the difference at its top and the fittings reaching it share it in whole millimetres
+(`stand-refit.ts`), so standing it back as it was gives back the same piece. A hung piece hangs with its underside at its
+kind's hanging height (`<kind>HangHeight`, a business starting-size parameter, 300 mm on the platform; a profile written
+before it reads the registries' value, `addedLater`). One undo step each.
 
 ### Dressings (B81)
 

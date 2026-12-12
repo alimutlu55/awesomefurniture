@@ -19,7 +19,9 @@ export function bindPieceStandFields({ dom, inspector, sceneCommands, lifetime }
   const root = dom.document.createElement('div');
   root.id = 'piece-stand'; root.hidden = true;
   root.insertAdjacentHTML('beforeend', row('stand', 'Stands') + row('drawer-fronts', 'Drawer fronts'));
-  dom.$('#sliders').append(root);
+  // After the size fields, as the wardrobe's panel thickness row is: shown for every kind of piece (#sliders holds only a
+  // kitchen unit's fields).
+  dom.$('#sliders').after(root);
   mounted.set(dom, root);
   lifetime.listen(root, 'click', (event: Event) => {
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button');

@@ -9,7 +9,11 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
-import { presetChoice } from '../../src/domain/furniture/piece-presets';
+import { PIECE_PRESETS, presetChoice } from '../../src/domain/furniture/piece-presets';
+import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { registryProfile } from '../../src/domain/catalog/registry-profile';
+import { PARAMETERS } from '../../src/domain/construction/parameters';
+import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { standOf } from '../../src/domain/furniture/piece-stand';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
 import { pieceOf, roomOf } from '../../src/domain/pieces/pieces';
@@ -37,34 +41,28 @@ function built(scene: EditorScene, id: number) {
     fittings: mp.fittings.map(f => f.kind).sort(), fronts: piecefronts(w.state).fronts.map(f => [f.name, f.type, ...[f.x0, f.x1, f.y0, f.y1].map(r)].join(' ')) };
 }
 
-for (const stand of ['wall', 'floor'] as const) for (const id of ['sideboard', 'tv-unit'] as const) test(`piece stand · a ${id} set ${stand === 'wall' ? 'on the wall' : 'on the floor'}: one undo step, no plinth board${stand === 'wall' ? ', off the floor, sliding along its wall, on hangers' : ''}`, () => {
+for (const stand of ['wall', 'floor'] as const) for (const id of ['sideboard', 'tv-unit'] as const) test(`piece stand · a ${id} set ${stand === 'wall' ? 'on the wall' : 'on the floor'}: one undo step, its size kept, no plinth board${stand === 'wall' ? ', hung at its hanging height, sliding along its wall, on hangers' : ''}`, () => {
   const { scene, commands, steps, said } = room();
-  const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(id))!, h = piece.state.h, top = piece.state.h + (piece.y || 0);
-  const base = makePiece(inputOf(scene), piece.id)!.boards.find(b => b.name === 'Base')!;
+  const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(id))!, size = { w: piece.state.w, h: piece.state.h, d: piece.state.d };
   assert.ok(makePiece(inputOf(scene), piece.id)!.boards.some(b => b.stock === 'plinth'), 'it stands on a plinth');
   const before = steps();
   assert.ok(commands.setPieceStand(stand), said.join('; '));
   assert.equal(steps() - before, 1, 'one undo step');
   assert.equal(standOf(piece.state), stand);
   assert.equal(plinthOf(piece.state), 0);
+  assert.deepEqual({ w: piece.state.w, h: piece.state.h, d: piece.state.d }, size, 'it keeps its size');
   const mp = makePiece(inputOf(scene), piece.id)!;
   assert.ok(!mp.boards.some(b => b.stock === 'plinth'), 'no plinth board');
-  // The carcass is the one it was, the plinth gone from under it, where its kind's heights allow (a 50 cm TV unit is its
-  // lowest: it keeps its height and its inside takes the 8 cm at the top).
-  const lowest = furnitureModule(piece.state).sizes(piece.state).h[0], kept = h - 8 >= lowest;
-  assert.equal(piece.state.h, kept ? h - 8 : h);
-  // Where the outer height stayed, the drawers reaching the top share the 8 cm: no gap opens over them.
+  // Its inside took the plinth at the top: the fittings reaching the top share it, no gap opens over them.
   const inside = piece.state.h - interiorFloorOf(piece.state) - 1.8;
   for (const items of piece.state.secs.slice(0, piece.state.n)) if (items.length) assert.ok(Math.abs(Math.max(...items.map(it => (it.y ?? 0) + it.h)) - inside) < .06, `${id}: its fittings reach the top`);
-  const cut = (b: { cut: { length: number; width: number; thickness: number } }) => [b.cut.length, b.cut.width, b.cut.thickness].map(r);
-  assert.deepEqual(cut(mp.boards.find(b => b.name === 'Base')!), cut(base));
   if (stand === 'floor') {
     assert.equal(piece.y || 0, 0);
     assert.equal(mp.boards.find(b => b.name === 'Base')!.y0, 0, 'its base board at the floor');
     return;
   }
-  assert.ok((piece.y || 0) > 0, 'off the floor');
-  if (kept) assert.equal(piece.state.h + piece.y, top, 'its top where it was');
+  // Hung with its underside at the kind's hanging height (the platform's 300 mm).
+  assert.equal(piece.y, 30, 'its underside 30 cm off the floor');
   const hung = pieceOf(piece);
   assert.equal(hung.mobility, 'on-wall', 'it moves along and up its wall as a wall unit does');
   const along = hung.move(roomOf(scene.studio, scene.wardrobes), { x: piece.x + 20, y: (piece.y || 0) + 10, z: piece.z + 20, angle: piece.angle });
@@ -75,11 +73,35 @@ for (const stand of ['wall', 'floor'] as const) for (const id of ['sideboard', '
   assert.equal(mp.fittings.filter(f => f.kind === 'hanger').length, piece.state.n);
   assert.ok(pieceHardware(piece.state).includes(CABINET_HANGER_ENTRY));
   assert.ok(!pieceHardware(piece.state).includes(WALL_BRACKET_ENTRY));
-  // And back on its plinth as it was.
-  assert.ok(commands.setPieceStand('plinth'));
-  assert.equal(piece.state.stands, undefined, 'its kind\'s own stand is saved as nothing');
-  // Its carcass as it hung, on the plinth again: the height it had, or that and the plinth where it kept its height.
-  assert.deepEqual({ y: piece.y, h: piece.state.h }, { y: 0, h: kept ? h : h + 8 });
+});
+
+/** What a piece is when built, its place aside: the round trip's measure. */
+const shapeOf = (scene: EditorScene, id: number) => { const { y: _y, ...rest } = built(scene, id); return rest; };
+for (const preset of PIECE_PRESETS) test(`piece stand · a ${preset.name} stood another way and back is the same piece, at its starting, lowest and highest heights`, () => {
+  const probe = room(), first = probe.commands.addCabinet(false, 'regular', undefined, presetChoice(preset.id))!;
+  const stands = furnitureModule(first.state).stands(first.state), [low, high] = furnitureModule(first.state).sizes(first.state).h;
+  for (const height of [first.state.h, low, high]) for (const stand of stands.filter(s => s !== 'plinth')) {
+    // In no room, so the kind's highest height is not held under a ceiling.
+    const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, said: string[] = [];
+    const commands = createSceneCommands(() => scene, { catalog: platform, report: m => said.push(m) });
+    const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(preset.id))!;
+    // A height its fittings and boards do not let it take (a dressing unit's fixed shelf under 180 cm) is not one it stands at.
+    if (height !== piece.state.h && !commands.setCabinetSize('h', height)) { assert.notEqual(height, first.state.h); continue; }
+    const before = { shape: shapeOf(scene, piece.id), y: piece.y || 0, state: JSON.stringify({ ...piece.state, sel: 0, item: -1, space: null }) };
+    const at = `${preset.id} at ${piece.state.h} cm, plinth → ${stand} → plinth`;
+    if (!commands.setPieceStand(stand)) { assert.match(said.at(-1) ?? '', /\S/, `${at}: refused with the reason`); continue; }
+    assert.ok(commands.setPieceStand('plinth'), `${at}: ${said.join('; ')}`);
+    assert.deepEqual(shapeOf(scene, piece.id), before.shape, `${at}: the same boards, fittings and fronts`);
+    assert.equal(piece.y || 0, before.y, `${at}: where it stood`);
+    assert.equal(JSON.stringify({ ...piece.state, sel: 0, item: -1, space: null }), before.state, `${at}: the same design`);
+  }
+});
+
+test('piece stand · a business profile saved before the hanging height states the registries\' 300 mm, read as now', () => {
+  const raw = readFileSync(new URL('../fixtures/profile-before-c5.json', import.meta.url), 'utf8');
+  const resolved = resolveCatalog(deserializeBusinessProfile(raw), { business: 'furnidraw' } as never);
+  assert.ok(resolved.ok);
+  for (const key of ['sideboardPieceHangHeight', 'tvUnitPieceHangHeight'] as const) assert.equal(resolved.catalog.parameters.get(key as never).defaultFor('wardrobe'), 300, key);
 });
 
 test('piece stand · a chest set on the floor with no plinth has its base board at the floor', () => {
@@ -120,4 +142,10 @@ test('piece stand · how it stands and its drawer fronts are saved and opened ag
   assert.equal(opened.state.stands, 'wall');
   assert.equal(opened.state.drawerFronts, 'overlay');
   assert.ok((opened.y || 0) > 0);
+});
+
+test('piece stand · what a profile written before a later parameter reads is the registries\' own choice for it', () => {
+  const registry = registryProfile();
+  for (const p of PARAMETERS.filter(p => p.addedLater)) assert.deepEqual({ min: p.platform.min, max: p.platform.max, defaults: p.addedLater!.defaults },
+    (registry.parameters as Record<string, unknown>)[p.key], p.key);
 });
