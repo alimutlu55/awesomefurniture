@@ -316,7 +316,7 @@
     "src/presentation/sketch/sketch-canvas.ts": 1,
     "src/presentation/sketch/sketch-sheet.ts": 2,
     "src/presentation/viewport/fitting-renderer.ts": 13,
-    "src/presentation/viewport/kitchen-fitting-renderer.ts": 3,
+    "src/presentation/viewport/kitchen-fitting-renderer.ts": 2,
     "src/presentation/viewport/kitchen-fixture-renderer.ts": 3,
     "src/presentation/viewport/kitchen-run-renderer.ts": 1,
     "src/presentation/viewport/studio-overlay.ts": 2

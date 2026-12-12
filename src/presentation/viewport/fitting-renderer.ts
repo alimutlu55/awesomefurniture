@@ -97,14 +97,15 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
     })()).get(id);
     // Kitchen cabinets draw the fronts their fittings carry (drawers, appliances, pull-outs); the fronts hung on the carcass
     // (doors, a fridge's doors, a flap, a blind corner's) are door-renderer.ts's.
-    const design = getRenderDesign(), corners = isKitchen(design) ? cornerDoorSides(design) : null, kitchen = isKitchen(design)
+    let corners: ReturnType<typeof cornerDoorSides> | undefined;
+    const design = getRenderDesign(), kitchen = isKitchen(design)
         ? createKitchenFittingRenderer({ box, group, d, rearFace: backFaceOf(design), unit: design.unit, doorHang: design.doorHang, faceWidths, cabinetWidth: design.w, cabinetHeight: design.h, plinthHeight: plinthOf(design),
             materials: { front: mf, inside: mp, drawer: md, door, hardware: mh, M: resources.M },
             handleless: resolveHandle(resolveMaterials(design)).none,
             shelfThickness: wardrobeShelfThickness(design), panelThickness: wardrobePanelThickness(design), drawerThickness: drawerBoxWallThickness(design),
             handle: resolveHandle(resolveMaterials(design)), reveal: frontRevealOf(design),
             shelfSpan: (x0: number, x1: number) => kitchenShelfSpan(design, x0, x1), seatSpan: { z0: backFaceOf(design), z1: baseDepthOf(design).z1 }, frontStyle: f => frontMadeStyle(design, f), styleMaterials,
-            ownFront: kitchenOwnFront, opens: true, cornerSide: it => corners?.get(it) ?? cornerDoorSide(it) }) : null;
+            ownFront: kitchenOwnFront, opens: true, cornerSide: it => (corners ??= cornerDoorSides(design)).get(it) ?? cornerDoorSide(it) }) : null;
     if (kitchen) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(...kitchen.owned);
     /** `cut` is present when the fitting meets a sloped or stepped top: boards and
      * fronts go through `slab`, which cuts them to the angle; working parts use
