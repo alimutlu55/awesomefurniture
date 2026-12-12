@@ -13,14 +13,21 @@ const installedPort = () => catalogPort(activeCatalog());
  * from the code that read these settings before the registry; adding a design here needs a matching baseline entry,
  * so add to the end only and record from the registry's own readers, never over an existing entry.
  */
+/** A kitchen unit as it was saved before units hung doors: no doors, and a plain preset (named as its unit) empty. These
+ * are saved designs: the files they were written as are the baseline (parameter-saved.json). */
+function savedBefore(design: EditorDesign, plain = false): EditorDesign {
+  const { fronts: _fronts, ...rest } = design;
+  return { ...rest, doors: 'none', ...(plain ? { secs: design.secs.map(() => []) } : {}) };
+}
+
 export function parameterDesigns(): Record<string, EditorDesign> {
   const designs: Record<string, EditorDesign> = {};
-  for (const unit of KITCHEN_UNIT_KEYS) designs['unit:' + unit] = createKitchenDesign(unit);
-  for (const preset of KITCHEN_PRESETS) designs['kitchen-preset:' + preset.key] = createKitchenDesign(preset.unit, preset.key);
+  for (const unit of KITCHEN_UNIT_KEYS) designs['unit:' + unit] = savedBefore(createKitchenDesign(unit));
+  for (const preset of KITCHEN_PRESETS) designs['kitchen-preset:' + preset.key] = savedBefore(createKitchenDesign(preset.unit, preset.key), preset.key === preset.unit);
   for (const preset of PIECE_PRESETS) {
     designs['piece-preset:' + preset.id] = { ...createEditorState(installedPort()), ...preset.size, piecePreset: preset.id, doors: preset.doors } as EditorDesign;
   }
-  const base = createKitchenDesign('base'), tall = createKitchenDesign('tall', 'fridge'), upper = createKitchenDesign('upper');
+  const base = savedBefore(createKitchenDesign('base')), tall = savedBefore(createKitchenDesign('tall', 'fridge')), upper = savedBefore(createKitchenDesign('upper'));
   const wardrobe: EditorDesign = { ...createEditorState(installedPort()), w: 200, n: 2, wt: [100, 100, 100, 100, 100, 100],
     secs: [[{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [{ k: 'long', h: 160 }], [], [], [], []],
     dividers: [{ i: 0, orientation: 'vertical', x: 100, y0: 0, y1: 200 }] };

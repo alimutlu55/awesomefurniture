@@ -10,11 +10,13 @@ import { STARTING_PARAMETERS } from '../../src/domain/furniture/starting-size-pa
 import { CONFIRMAT_ENTRY } from '../../src/domain/hardware/hardware-registry';
 import { parameterDesigns } from '../fixtures/parameter-designs';
 import { wardrobe } from './rule-fixtures';
+import { migrateKitchenDoors } from '../../src/domain/kitchen/kitchen-door-migration';
 
 const pieces = [
   ['wardrobe', wardrobe({})],
   ['wardrobe-drawers', wardrobe({ secs: [[{ k: 'drawer', h: 20 }], [], [], [], [], []] })],
-  ...Object.entries(parameterDesigns()).filter(([name]) => name.startsWith('unit:') || name.includes('-preset:')),
+  // Saved designs as they open: a kitchen saved before units hung doors gets them (kitchen-door-migration.ts).
+  ...Object.entries(parameterDesigns()).filter(([name]) => name.startsWith('unit:') || name.includes('-preset:')).map(([name, design]) => [name, migrateKitchenDoors(design)] as const),
 ] as const;
 
 const generated = new Set<string>([...FITTING_HEIGHT_PARAMETERS, ...STARTING_PARAMETERS, ...SIZE_LIMIT_PARAMETERS].map(entry => entry.key));

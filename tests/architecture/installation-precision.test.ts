@@ -102,7 +102,8 @@ test('unsupported or exhausted corner allowance is rejected atomically and block
 
 test('a standard 600 mm front has a 597 mm blank and adjacent fronts share one 3 mm joint', () => {
   const d = createKitchenDesign('base'), boards = pieceBoards(placePieces({ pieces: [{ id: 1, name: 'Base', x: 0, y: 0, z: 0, angle: 0, design: d }] })[0]!);
-  const front = boards.find(b => b.stock === 'front')!;
+  // A plain base unit's front is its door now (cut from door stock, the door system's): the same 597 mm blank.
+  const front = boards.find(b => b.stock === 'front' || b.stock === 'door')!;
   assert.equal(Math.round(front.cut.width * 10), 597);
   assert.equal(Math.round((60 + front.x0 - front.x1) * 10), 3);
 });

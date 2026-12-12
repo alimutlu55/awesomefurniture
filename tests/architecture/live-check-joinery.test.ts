@@ -1,3 +1,4 @@
+import { reshareKitchenContents } from '../../src/domain/kitchen/kitchen-design';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -48,6 +49,8 @@ test('joinery · a base unit at 16 cm is blocked the same way', () => {
     const added = commands.addKitchenUnit('base');
     assert.ok(added);
     added.state.plinthHeight = 16;
+    // Its Shelves (a plain unit holds them now) laid out for the lower inside, as the editor refits a unit's contents.
+    Object.assign(added.state, reshareKitchenContents(added.state, added.state.h));
   });
   const mark = liveCheck(input(), 1).blockers[0]?.split(':')[2] ?? '';
   assertBlocked(liveCheck(input(), 1), mark);

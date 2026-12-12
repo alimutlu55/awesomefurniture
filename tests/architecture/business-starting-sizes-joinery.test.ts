@@ -48,7 +48,8 @@ test('joinery · base units start 92 cm high, their contents laid out for the 76
   assert.deepEqual(contents(dishwasher.state), ['dishwasher 76.4']);
   const base = commands.addKitchenUnit('base')!;
   assert.deepEqual(size(base.state), [60, 92, 58]);
-  assert.deepEqual(contents(base.state), []);
+  // A plain unit is Shelves behind a door (was empty before kitchen units hung doors), laid out for the 76.4 cm inside.
+  assert.deepEqual(contents(base.state), ['cupboard 76.4']);
   const corner = commands.addKitchenUnit('corner')!;
   assert.deepEqual(size(corner.state), [90, 92, 58]);
   assert.deepEqual(contents(corner.state), ['corner 76.4']);

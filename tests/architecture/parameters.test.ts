@@ -10,7 +10,7 @@ import { pieceConstruction, pieceConstructionFor } from '../../src/domain/constr
 import { numberField, pieceNumberField } from '../../src/domain/construction/field-descriptors';
 import { parameterSchema } from '../../src/infrastructure/serialization/parameter-schema';
 import { parseProject, serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
-import { sceneToProject } from '../../src/application/projects/editor-mapper';
+import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { KITCHEN_UNIT_KEYS } from '../../src/domain/kitchen/kitchen-units';
@@ -186,8 +186,17 @@ test('saved designs · written byte for byte as before, and reopened and written
     try { text = serializeProject(documentOf(design), platformKnownItems()); } catch { assert.equal(was, 'rejected', `${name}: the file was accepted before`); continue; }
     assert.equal(createHash('sha256').update(text).digest('hex'), was, `${name}: the saved file changed`);
     assert.equal(serializeProject(deserializeProject(text, platformKnownItems()), platformKnownItems()), text, `${name}: a reopened file is written the same`);
+    // Opened in the editor and saved again: the same file, but for a kitchen saved before units hung doors that held a
+    // cupboard or a sink, which opens with its doors hung (kitchen-door-migration.ts), each named below.
+    const project = deserializeProject(text, platformKnownItems()), again = serializeProject(sceneToProject(project, projectToScene(project)!), platformKnownItems());
+    if (MIGRATED.has(name)) assert.notEqual(again, text, `${name}: opens with its doors hung`);
+    else assert.equal(again, text, `${name}: opened in the editor and saved again, written the same`);
   }
 });
+/** The saved kitchens that held a cupboard (a unit's own storage, or a preset's): they open with a door over it. */
+const MIGRATED = new Set(['unit:base', 'unit:upper', 'unit:tall', 'kitchen-preset:cargo-tall', 'kitchen-preset:oven-tower', 'kitchen-preset:larder',
+  'kitchen-preset:laundry-cleaning', 'kitchen-preset:laundry-wall', 'kitchen:everything-saved', 'kitchen:legacy-end-panels', 'kitchen:end-panels-both',
+  'kitchen:corner-strip-zero', 'kitchen:no-materials', 'kitchen:thin-front', 'kitchen:wall-unit-stray-plinth', 'kitchen:stray-board-stock']);
 
 test('saved designs · old values open as before: below the minimum is raised, a corner strip of 0 stays 0, out of range is refused', () => {
   for (const c of CODEC_CASES) {

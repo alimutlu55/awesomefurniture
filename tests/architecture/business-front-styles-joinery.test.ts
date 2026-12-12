@@ -127,7 +127,10 @@ test('joinery · Make and the cut list name each front by its style and numbers:
 test('joinery · a kitchen unit\'s two doors in Slatted oak keep one rhythm across the joint, as a wardrobe\'s do', async () => {
   const { FRONT_BUILDERS, styleLines } = await import('../../src/presentation/viewport/front-style-geometry');
   const { createKitchenDesign } = await import('../../src/domain/kitchen/kitchen-design');
-  const { renderFittings } = await import('./front-style-probe');
+  // The unit's doors are the door system's: drawn by the door renderer, as a wardrobe's (front-style-probe.ts).
+  const { renderDoorHandles } = await import('./front-style-probe');
+  const { cabinetDoorLeaves } = await import('../../src/domain/wardrobe/door-layout');
+  const { sectionWidths } = await import('../../src/domain/wardrobe/shape/wardrobe-shape');
   const { frontStyle } = await import('../../src/domain/wardrobe/front-styles');
   const style = frontStyle('b:joinery:slatted-oak')!, unit = createKitchenDesign('base');
   unit.w = 80;
@@ -135,11 +138,12 @@ test('joinery · a kitchen unit\'s two doors in Slatted oak keep one rhythm acro
   unit.materials = { ...unit.materials!, frontDecorId: 'alpi-10-87-open-pore' };
   const calls: { outline: readonly { x: number; y: number }[]; offsetCm: number }[] = [], parts = FRONT_BUILDERS.slatted.parts;
   FRONT_BUILDERS.slatted.parts = (outline, t, n, at) => { calls.push({ outline, offsetCm: at.offsetCm }); return parts(outline, t, n, at); };
-  try { renderFittings(unit); } finally { FRONT_BUILDERS.slatted.parts = parts; }
+  try { renderDoorHandles(unit); } finally { FRONT_BUILDERS.slatted.parts = parts; }
   assert.equal(calls.length, 2, 'two doors drawn in it');
-  const gaps = calls.flatMap(({ outline, offsetCm }) => {
+  const lefts = cabinetDoorLeaves(unit, sectionWidths(unit)).map(l => l.x0);
+  const gaps = calls.flatMap(({ outline, offsetCm }, n) => {
     const x0 = Math.min(...outline.map(p => p.x));
-    assert.ok(Math.abs(offsetCm - (x0 + unit.w / 2)) < 1e-9, 'each measured from the unit\'s left face');
+    assert.ok(Math.abs(offsetCm - lefts[n]!) < 1e-9, 'each measured from the unit\'s left face');
     return styleLines(outline, style, { offsetCm }).runs.map(r => (r[0]!.x - x0 + offsetCm) * 10);
   });
   // A door starts half a 3 mm reveal in (1.5 mm): its slats are whole millimetres on the door (divideRun), so they keep the

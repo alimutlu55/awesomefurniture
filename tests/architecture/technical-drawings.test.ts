@@ -30,7 +30,7 @@ const dims = (items: readonly Item[]) => items.filter((i): i is Dimensions => i.
 test('a plan, then an elevation of each wall with furniture, then each piece standing free', () => {
   const free = { id: 9, name: 'Wardrobe 1', x: 150, y: 0, z: 200, angle: 0, design: createInitialDesign() };
   assert.deepEqual(technicalDrawings({ studio: room(), pieces: [...kitchen(), free] }).map(s => s.title), ['Plan', 'Elevation A', 'Front elevation W9',
-    'K1  Tall cabinet', 'K2  Base cabinet', 'K3  Wall cabinet', 'W9  Wardrobe 1', 'K1 appliance allocations', 'Appliance schedule', 'Construction details 1 of 2', 'Construction details 2 of 2', 'Cutting list 1 of 2', 'Cutting list 2 of 2', 'Hardware list', 'Furniture schedule', 'Material & Hardware Schedule', 'Review issues']);
+    'K1  Tall cabinet', 'K2  Base cabinet', 'K3  Wall cabinet', 'W9  Wardrobe 1', 'K3 Door 7', 'K1 appliance allocations', 'Appliance schedule', 'Construction details 1 of 2', 'Construction details 2 of 2', 'Cutting list 1 of 2', 'Cutting list 2 of 2', 'Hardware list', 'Furniture schedule', 'Material & Hardware Schedule', 'Review issues']);
   assert.deepEqual(technicalDrawings({ pieces: [free] }).map(s => s.title), ['Plan', 'Front elevation W9', 'W9  Wardrobe 1', 'Construction details', 'Cutting list', 'Hardware list', 'Furniture schedule', 'Material & Hardware Schedule'],
     'no room: the piece on its own');
 });
@@ -116,10 +116,12 @@ test('a run turning a corner is seen from its end on the next wall, and a piece 
   assert.deepEqual(free.sort((a, b) => a! - b!), [1150, 1660]);
 });
 
-test('every dimension string is whole millimetres (half in a construction detail), in order, and adds up to its total', () => {
+test('every dimension string is whole millimetres (half in a construction detail or on a door sheet), in order, and adds up to its total', () => {
   for (const sheet of technicalDrawings({ studio: room(), pieces: kitchen() })) {
     for (const d of dims(all(sheet))) {
-      const step = sheet.title.startsWith('Construction details') ? 2 : 1;
+      // A door sheet sets out the hinge cups as Make drills them: 22.5 mm in from the hinge edge (the hinge's own figure),
+      // along a door that stops half a reveal inside the unit.
+      const step = sheet.title.startsWith('Construction details') || / Door \d+$/.test(sheet.title) ? 2 : 1;
       assert.ok(d.stops.every(v => Number.isInteger(v * step)), sheet.title + ': whole millimetres ' + d.stops);
       assert.ok(d.stops.every((s, k) => k === 0 || s > d.stops[k - 1]!), sheet.title + ': ascending ' + d.stops);
       const parts = d.stops.slice(1).map((s, k) => s - d.stops[k]!);
