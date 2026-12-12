@@ -5,8 +5,11 @@ what is inside: taking it off leaves the shelves, putting it back closes them ag
 
 - A **wardrobe or storage piece** starts open and gets doors where the person puts them. Nothing hangs doors on its own:
   new pieces, the shoe cabinet preset, a designer palette and a front finish all leave a piece without doors as it is.
-- A **kitchen unit** starts closed: `createKitchenDesign` hangs a door on every space that has something to close
-  (`doorsEverywhere`, never `openByDefault`), so a plain base, wall or tall cabinet is Shelves behind a door. Its fittings
+- A **kitchen unit** starts closed: `createKitchenDesign` hangs its doors (`doors: 'hinged'`, never `openByDefault`), so
+  every space takes a door by default and a plain base, wall or tall cabinet is Shelves behind a door. A kitchen space
+  too low for two hinges (`HINGE_LEAST_EDGE`) stays open unless a count is set for it (`doorLeafCount`): a kitchen unit's
+  spaces follow its fittings. A business that does not offer Shelves gets the plain units empty behind their door
+  (`offeredContents`, kitchen-preset-offer.ts). Its fittings
   that show their own front (drawers, appliances, pull-outs, the flap, an open shelf: `ownsFront` in `fittings.ts`) keep
   it, and no door hangs over them.
 
@@ -64,6 +67,10 @@ Every opening of a piece is closed once: by a door, or by the fronts of the draw
   storage pieces and kitchen units alike, `leaf-size.ts`).
 - A kitchen unit's fittings that own their front are never behind a door: its door spaces leave them out. A space with
   Shelves, a sink or free room takes a door; a drawer owns its front, so it is never in a door space.
+- While drawing doors, a tap on a kitchen fitting's own front says why no door goes there ("Drawers alone take no door:
+  their own fronts close the space.", `ownedFrontProblem` in door-shaping.ts).
+- A kitchen unit's partitions and base keep their setback behind its doors, as behind its fittings' own fronts
+  (`partitionSetbackFor`): its carcass is built as before.
 - **How a kitchen door sits** is the kitchen module's (`FurnitureModule.doorFit`, read by `doorFit`): half a reveal at the
   plinth and the top, reaching over the bottom and top boards as a kitchen front does, its middle half its thickness in
   front of the carcass edge. A plain 60 cm base unit's door is the full-height cupboard front it had before. Where a
