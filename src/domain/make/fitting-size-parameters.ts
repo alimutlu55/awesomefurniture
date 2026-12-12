@@ -67,6 +67,10 @@ function heightParameter<const Kind extends HeightSetKind, const Side extends He
     help: `The ${SIDE_HELP[side]} height this business allows for the ${nameInSentence(def.name)} fitting.`,
     ...(side === 'min' ? { atMost: `${kind}${SIDE_KEY.max}` } : {}),
     ...(def.formerKeys?.length ? { formerKeys: def.formerKeys.map(former => `${former}${SIDE_KEY[side]}`) } : {}),
+    // A profile written before C4: the kinds merged into this one fold into it, and a kitchen default it does not state
+    // (a kind that now suits kitchen units too) is the merged kinds' lowest or highest, else its wardrobe default.
+    ...(suits(kind, 'wardrobe') && suits(kind, 'kitchen') ? { merges: { keys: (def.mergedKeys ?? []).map(m => `${m}${SIDE_KEY[side]}`),
+      defaults: side === 'min' ? 'least' as const : 'most' as const, from: { kitchen: 'wardrobe' } } } : {}),
     saved: design => appliesTo(design) ? savedFittingHeightMm(design, kind, side) : undefined,
     fallback: design => fittingHeightFallbackMm(kind, side, design),
     range, assign, appliesTo,

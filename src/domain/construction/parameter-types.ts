@@ -23,9 +23,19 @@ export interface ParameterAssignContext {
  * board stock (D4) and stays in whole millimetres in every unit. */
 export type ParameterMeasure = 'length' | 'stock';
 
+/** Parameters merged into one (C4: the cutlery and pan drawers' heights into the drawer's), as a profile written before
+ * is read (`catalog/profile-merges.ts`): the merged keys' ranges join this one's; a kind this one states no default for
+ * takes the least (`defaults: 'least'`) or most of theirs, else (`from`) the default of another kind it states. */
+export interface ParameterMerges {
+  readonly keys: readonly string[];
+  readonly defaults: 'least' | 'most';
+  readonly from?: Readonly<Record<string, string>>;
+}
+
 export interface ParameterDefinition<Key extends string = string> {
   readonly key: Key;
   readonly formerKeys?: readonly string[];
+  readonly merges?: ParameterMerges;
   readonly unit: ParameterUnit;
   /** What the saved format and the domain accept. A business may only choose inside it. */
   readonly platform: PlatformRange;

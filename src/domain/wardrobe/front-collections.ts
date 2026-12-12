@@ -3,7 +3,7 @@ import { HANDLE_ENTRY } from '../hardware/handles-hardware';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';
 import { ownProductItem } from '../hardware/hardware-collections';
 import { resolveMaterials, withHandle } from '../materials/configured-materials';
-import { FITTINGS } from './fittings';
+import { FITTINGS, type FittingDef } from './fittings';
 import { FRONT_OVERLAYS, FRONT_STYLES, resolveFronts, withFrontHinge, withFrontOverlay, withFrontStyle, type FrontStyleDef } from './front-styles';
 import { buildFrontStyle, frontStyleProblems, ownFrontStyleFields } from './front-style-items';
 import { HANDLES, handleFromVariant, resolveHandle, variantFromHandle, type HandleDef } from './handles';
@@ -65,6 +65,7 @@ export const FITTINGS_COLLECTION = defineCollection({
   key: 'fittings', label: 'Interior fittings',
   items: () => FITTINGS,
   idOf: fitting => fitting.key, labelOf: fitting => fitting.name,
+  mergedIdsOf: fitting => (fitting as FittingDef).mergedKeys ?? [],
 });
 
 /** How a sliding leaf is made (B83): a geometry in code (frame depth, infill, mass), so no own items; a piece starts on

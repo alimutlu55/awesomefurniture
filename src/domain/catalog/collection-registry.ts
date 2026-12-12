@@ -107,6 +107,9 @@ export interface CollectionDefinition<T, Key extends string = string> {
   readonly slots?: readonly CollectionSlot<T>[];
   /** Absent: the business adds no items of its own to this collection yet. */
   readonly ownItem?: OwnItemDefinition<T> | undefined;
+  /** Ids of items merged into this one (C4: the cutlery and pan drawers into the drawer), read as its id in a profile
+   * written before (`profile-merges.ts`). */
+  mergedIdsOf?(item: T): readonly string[];
   /** Whether a business may show an item under its own name (`labels`). Default: false. */
   readonly renamable?: boolean;
   /** False for a collection with no offer: its items are only pointed at by id by other items (material families), so

@@ -3,6 +3,7 @@ import { checkCollectionShape } from './business-profile';
 import { platformEntries, type AnyCollection, type Collection, type CollectionEntry } from './collection-registry';
 import type { COLLECTIONS } from './collections';
 import { renameKeys, type ProfileRenames } from './profile-renames';
+import { mergeCollectionIds } from './profile-merges';
 import type { ProfileSectionContext, SectionResult } from './profile-sections';
 import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from './profile-shape';
 import { patternProblem, repeatedIds } from './offer-lists';
@@ -82,6 +83,13 @@ export function renameCollections(raw: unknown, { registries }: ProfileSectionCo
   let values = renamed.value;
   const problems = [...renamed.problems];
 
+  for (const collection of registries.collections) {
+    if (!collection.mergedIdsOf || !Object.hasOwn(values, collection.key)) continue;
+    const renamedIds = new Map(collection.items().flatMap(item => collection.mergedIdsOf!(item).map(id => [id, collection.idOf(item)] as const)));
+    const merged = mergeCollectionIds(collection.key, values[collection.key], renamedIds);
+    problems.push(...merged.problems);
+    if (merged.value !== values[collection.key]) values = { ...values, [collection.key]: merged.value };
+  }
   for (const { key, slots } of registries.collections) {
     const choice = Object.hasOwn(values, key) ? values[key] : undefined;
     if (!isProfileRecord(choice) || !Object.hasOwn(choice, 'defaults')) continue;

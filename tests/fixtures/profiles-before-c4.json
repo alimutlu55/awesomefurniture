@@ -1,0 +1,506 @@
+{
+ "_note": "C4 merged the cutlery and pan drawers into the drawer and the open shelf (niche) into the shelf. Each profile as it was on develop (d7823758) before C4 is its file today with these parameters and its fittings collection as they were (null: a key the old file did not have). sha256 is the hash of the old file read as JSON with sorted keys, so the test proves the overlay gives back develop's file. merged-profiles.test.ts reads each through the profile migration (profile-merges.ts) and expects the file as it is now.",
+ "profiles": {
+  "tests/fixtures/businesses/joinery.json": {
+   "sha256": "551b08f0aeb9f03003365779e43e90d34357597a90bd71a26e78966905dcb4d5",
+   "parameters": {
+    "drawerMinHeight": {
+     "min": 150,
+     "max": 300,
+     "defaults": {
+      "wardrobe": 180
+     }
+    },
+    "drawerMaxHeight": {
+     "min": 150,
+     "max": 300,
+     "defaults": {
+      "wardrobe": 250
+     }
+    },
+    "shelfMinHeight": {
+     "min": 150,
+     "max": 650,
+     "defaults": {
+      "wardrobe": 150
+     }
+    },
+    "shelfMaxHeight": {
+     "min": 150,
+     "max": 650,
+     "defaults": {
+      "wardrobe": 650
+     }
+    },
+    "basketMinHeight": {
+     "min": 250,
+     "max": 450,
+     "defaults": {
+      "wardrobe": 250
+     }
+    },
+    "basketMaxHeight": {
+     "min": 250,
+     "max": 450,
+     "defaults": {
+      "wardrobe": 450
+     }
+    },
+    "cutleryMinHeight": {
+     "min": 100,
+     "max": 220,
+     "defaults": {
+      "kitchen": 120
+     }
+    },
+    "cutleryMaxHeight": {
+     "min": 100,
+     "max": 220,
+     "defaults": {
+      "kitchen": 180
+     }
+    },
+    "panMinHeight": {
+     "min": 180,
+     "max": 400,
+     "defaults": {
+      "kitchen": 180
+     }
+    },
+    "panMaxHeight": {
+     "min": 180,
+     "max": 400,
+     "defaults": {
+      "kitchen": 400
+     }
+    },
+    "nicheMinHeight": {
+     "min": 150,
+     "max": 600,
+     "defaults": {
+      "kitchen": 150
+     }
+    },
+    "nicheMaxHeight": {
+     "min": 150,
+     "max": 600,
+     "defaults": {
+      "kitchen": 600
+     }
+    }
+   },
+   "fittings": {
+    "allow": [
+     "drawer",
+     "void",
+     "sdrawer",
+     "shelf",
+     "short",
+     "long",
+     "shoe",
+     "pants",
+     "folded",
+     "seasonal",
+     "basket",
+     "lift",
+     "cutlery",
+     "pan",
+     "cupboard",
+     "flap",
+     "niche",
+     "sink",
+     "hob",
+     "oven",
+     "fridge",
+     "microwave",
+     "dishwasher",
+     "washer",
+     "dryer",
+     "hood",
+     "cargo",
+     "pantry",
+     "corner",
+     "cover"
+    ],
+    "declined": []
+   }
+  },
+  "tests/fixtures/businesses/kitchen-studio.json": {
+   "sha256": "717486e66ae504c528a4c9e6b9d130459016854d8e027345669573f4c4c87724",
+   "parameters": {
+    "drawerMinHeight": {
+     "min": 150,
+     "max": 300,
+     "defaults": {
+      "wardrobe": 150
+     }
+    },
+    "drawerMaxHeight": {
+     "min": 150,
+     "max": 300,
+     "defaults": {
+      "wardrobe": 300
+     }
+    },
+    "shelfMinHeight": {
+     "min": 150,
+     "max": 650,
+     "defaults": {
+      "wardrobe": 150
+     }
+    },
+    "shelfMaxHeight": {
+     "min": 150,
+     "max": 650,
+     "defaults": {
+      "wardrobe": 650
+     }
+    },
+    "basketMinHeight": {
+     "min": 250,
+     "max": 450,
+     "defaults": {
+      "wardrobe": 250
+     }
+    },
+    "basketMaxHeight": {
+     "min": 250,
+     "max": 450,
+     "defaults": {
+      "wardrobe": 450
+     }
+    },
+    "cutleryMinHeight": {
+     "min": 100,
+     "max": 220,
+     "defaults": {
+      "kitchen": 100
+     }
+    },
+    "cutleryMaxHeight": {
+     "min": 100,
+     "max": 220,
+     "defaults": {
+      "kitchen": 220
+     }
+    },
+    "panMinHeight": {
+     "min": 180,
+     "max": 400,
+     "defaults": {
+      "kitchen": 180
+     }
+    },
+    "panMaxHeight": {
+     "min": 180,
+     "max": 400,
+     "defaults": {
+      "kitchen": 400
+     }
+    },
+    "nicheMinHeight": {
+     "min": 150,
+     "max": 600,
+     "defaults": {
+      "kitchen": 150
+     }
+    },
+    "nicheMaxHeight": {
+     "min": 150,
+     "max": 600,
+     "defaults": {
+      "kitchen": 600
+     }
+    }
+   },
+   "fittings": {
+    "allow": [
+     "drawer",
+     "void",
+     "sdrawer",
+     "shelf",
+     "short",
+     "long",
+     "shoe",
+     "pants",
+     "folded",
+     "seasonal",
+     "basket",
+     "lift",
+     "cutlery",
+     "pan",
+     "cupboard",
+     "flap",
+     "niche",
+     "sink",
+     "hob",
+     "oven",
+     "fridge",
+     "microwave",
+     "dishwasher",
+     "washer",
+     "dryer",
+     "hood",
+     "cargo",
+     "pantry",
+     "corner",
+     "cover"
+    ],
+    "declined": [],
+    "retired": [
+     "microwave",
+     "dishwasher"
+    ]
+   }
+  },
+  "tests/fixtures/businesses/minimal.json": {
+   "sha256": "93ef86384fecb050bf2c2c87e4223d70ccb009341d8e05fb7e27cd61cce12bc5",
+   "parameters": {
+    "drawerMinHeight": {
+     "min": 150,
+     "max": 300,
+     "defaults": {
+      "wardrobe": 150
+     }
+    },
+    "drawerMaxHeight": {
+     "min": 150,
+     "max": 300,
+     "defaults": {
+      "wardrobe": 300
+     }
+    },
+    "shelfMinHeight": {
+     "min": 150,
+     "max": 650,
+     "defaults": {
+      "wardrobe": 150
+     }
+    },
+    "shelfMaxHeight": {
+     "min": 150,
+     "max": 650,
+     "defaults": {
+      "wardrobe": 650
+     }
+    },
+    "basketMinHeight": {
+     "min": 250,
+     "max": 450,
+     "defaults": {
+      "wardrobe": 250
+     }
+    },
+    "basketMaxHeight": {
+     "min": 250,
+     "max": 450,
+     "defaults": {
+      "wardrobe": 450
+     }
+    },
+    "cutleryMinHeight": {
+     "min": 100,
+     "max": 220,
+     "defaults": {
+      "kitchen": 100
+     }
+    },
+    "cutleryMaxHeight": {
+     "min": 100,
+     "max": 220,
+     "defaults": {
+      "kitchen": 220
+     }
+    },
+    "panMinHeight": {
+     "min": 180,
+     "max": 400,
+     "defaults": {
+      "kitchen": 180
+     }
+    },
+    "panMaxHeight": {
+     "min": 180,
+     "max": 400,
+     "defaults": {
+      "kitchen": 400
+     }
+    },
+    "nicheMinHeight": {
+     "min": 150,
+     "max": 600,
+     "defaults": {
+      "kitchen": 150
+     }
+    },
+    "nicheMaxHeight": {
+     "min": 150,
+     "max": 600,
+     "defaults": {
+      "kitchen": 600
+     }
+    }
+   },
+   "fittings": {
+    "allow": [
+     "drawer",
+     "sdrawer",
+     "shelf",
+     "short",
+     "long",
+     "shoe",
+     "folded",
+     "seasonal"
+    ],
+    "declined": [
+     "void",
+     "pants",
+     "basket",
+     "lift",
+     "cutlery",
+     "pan",
+     "cupboard",
+     "flap",
+     "niche",
+     "sink",
+     "hob",
+     "oven",
+     "fridge",
+     "microwave",
+     "dishwasher",
+     "washer",
+     "dryer",
+     "hood",
+     "cargo",
+     "pantry",
+     "corner",
+     "cover"
+    ]
+   }
+  },
+  "businesses/furnidraw/profile.json": {
+   "sha256": "5e48c0a14cbb8517c371e3f5b9ad7d2208d05adfb40e2de01b1347ff363e779a",
+   "parameters": {
+    "drawerMinHeight": {
+     "min": 150,
+     "max": 300,
+     "defaults": {
+      "wardrobe": 150
+     }
+    },
+    "drawerMaxHeight": {
+     "min": 150,
+     "max": 300,
+     "defaults": {
+      "wardrobe": 300
+     }
+    },
+    "shelfMinHeight": {
+     "min": 150,
+     "max": 650,
+     "defaults": {
+      "wardrobe": 150
+     }
+    },
+    "shelfMaxHeight": {
+     "min": 150,
+     "max": 650,
+     "defaults": {
+      "wardrobe": 650
+     }
+    },
+    "basketMinHeight": {
+     "min": 250,
+     "max": 450,
+     "defaults": {
+      "wardrobe": 250
+     }
+    },
+    "basketMaxHeight": {
+     "min": 250,
+     "max": 450,
+     "defaults": {
+      "wardrobe": 450
+     }
+    },
+    "cutleryMinHeight": {
+     "min": 100,
+     "max": 220,
+     "defaults": {
+      "kitchen": 100
+     }
+    },
+    "cutleryMaxHeight": {
+     "min": 100,
+     "max": 220,
+     "defaults": {
+      "kitchen": 220
+     }
+    },
+    "panMinHeight": {
+     "min": 180,
+     "max": 400,
+     "defaults": {
+      "kitchen": 180
+     }
+    },
+    "panMaxHeight": {
+     "min": 180,
+     "max": 400,
+     "defaults": {
+      "kitchen": 400
+     }
+    },
+    "nicheMinHeight": {
+     "min": 150,
+     "max": 600,
+     "defaults": {
+      "kitchen": 150
+     }
+    },
+    "nicheMaxHeight": {
+     "min": 150,
+     "max": 600,
+     "defaults": {
+      "kitchen": 600
+     }
+    }
+   },
+   "fittings": {
+    "allow": [
+     "drawer",
+     "void",
+     "sdrawer",
+     "shelf",
+     "short",
+     "long",
+     "shoe",
+     "pants",
+     "folded",
+     "seasonal",
+     "basket",
+     "lift",
+     "cutlery",
+     "pan",
+     "cupboard",
+     "flap",
+     "niche",
+     "sink",
+     "hob",
+     "oven",
+     "fridge",
+     "microwave",
+     "dishwasher",
+     "washer",
+     "dryer",
+     "hood",
+     "cargo",
+     "pantry",
+     "corner",
+     "cover"
+    ],
+    "declined": []
+   }
+  }
+ }
+}

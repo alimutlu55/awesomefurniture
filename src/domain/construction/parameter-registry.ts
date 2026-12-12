@@ -61,6 +61,8 @@ export function parameterRegistry<const List extends readonly Parameter[]>(
   const keys = list.map(p => p.key);
   if (new Set(keys).size !== keys.length) throw new Error('Two parameters share a key');
   checkFormerKeys('Parameters', list);
+  // A merged key stays reserved, as a former key does.
+  checkFormerKeys('Parameter merges', list.map(p => ({ key: p.key, formerKeys: [...p.formerKeys ?? [], ...p.merges?.keys ?? []] })));
   type Key = List[number]['key'];
   const parameter = (key: Key): Parameter<Key> => {
     const found = list.find(p => p.key === key);

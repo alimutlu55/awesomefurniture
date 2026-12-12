@@ -13,6 +13,7 @@ import { METHODS } from '../construction/methods';
 import type { MethodRegistry } from '../construction/method-registry';
 import { checkMethods, resolveMethods, type MethodChoices } from '../construction/methods-section';
 import { renameKeys, type ProfileRenames } from './profile-renames';
+import { mergeParameterKeys } from './profile-merges';
 import { isProfileRecord, NOT_STATED, objectProblem, unexpectedKeys } from './profile-shape';
 import { resolveAssetRef } from './resolve-asset';
 
@@ -107,7 +108,10 @@ const studioSection = defineProfileSection({
 const parametersSection = defineProfileSection({
   key: 'parameters', label: 'Parameters',
   check: checkParameters,
-  renames: (choice, { registries }) => renameKeys(choice, registries.parameters),
+  renames: (choice, { registries }) => {
+    const renamed = renameKeys(choice, registries.parameters), merged = mergeParameterKeys(renamed.value, registries.parameters);
+    return { value: merged.value, problems: [...renamed.problems, ...merged.problems] };
+  },
   resolve(choices: ParameterChoices | undefined, context) {
     return { ok: true, value: resolveParameters(choices, context) };
   },
