@@ -5,17 +5,15 @@ import * as THREE from 'three';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { fullHeightFridgeHousing } from '../../src/domain/kitchen/kitchen-fronts';
 import { frontRevealOf } from '../../src/domain/wardrobe/front-values';
-import { interiorFloorOf } from '../../src/domain/wardrobe/carcass';
-import { PANEL } from '../fixtures/platform-carcass';
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { createKitchenFittingRenderer } from '../../src/presentation/viewport/kitchen-fitting-renderer';
+import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
+import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import type { BoxBuilder } from '../../src/presentation/viewport/frame-geometry';
-import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
@@ -42,26 +40,24 @@ test('resizing either fridge housing keeps the fronts at its top in drawings and
   }
 });
 
-test('the 3D fridge front follows the same housing top and reveal as its cutting data', () => {
+test('the 3D fridge doors are hung by the door renderer at the same housing top and reveal as its cutting data', () => {
   const state = fridge(); state.h = 254.4; state.w = 60.6;
-  const group = new THREE.Group(), material = new THREE.MeshStandardMaterial(), panels: { h: number; y: number }[] = [];
+  const group = new THREE.Group(), material = new THREE.MeshStandardMaterial();
   const box: BoxBuilder = (w, h, d, x, y, z, face, parent = group) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), face);
     mesh.position.set(x, y, z); parent.add(mesh);
-    if (face === material) panels.push({ h, y });
     return mesh;
   };
-  const renderer = createKitchenFittingRenderer({
-    box, group, d: state.d, rearFace: .6, unit: state.unit, fridgeFrontToTop: fullHeightFridgeHousing(state), reveal: frontRevealOf(state),
-    shelfSpan: (x0, x1) => kitchenShelfSpan(state, x0, x1),
-    materials: { front: material, inside: material, M: color => new THREE.MeshStandardMaterial({ color }) },
-  });
-  renderer.kitchenFitting(state.secs[0]![0]!, 0, interiorFloorOf(state), state.w - 2 * PANEL,
-    { bottom: interiorFloorOf(state), top: state.h - PANEL }, { left: -state.w / 2 + PANEL, right: state.w / 2 - PANEL });
-  assert.equal(panels.length, 2);
-  assert.ok(Math.abs(Math.max(...panels.map(p => p.y + p.h / 2)) - (state.h - frontRevealOf(state) / 2)) < .001);
+  const widths = createWardrobeGeometry(() => state).widths();
+  const pivots = renderCabinetDoors(state, widths, group, box, (() => new THREE.Group()) as never, { M: () => material } as never, material, material);
+  // Its fridge and freezer doors (each a pair this wide), leaves of the fronts model under their openings' keys, the upper
+  // reaching the housing's top less half the reveal.
+  assert.deepEqual(pivots.map(p => p.userData.leaf).sort(), ['0.0.0', '0.0.1', '0.1.0', '0.1.1']);
+  group.updateMatrixWorld(true);
+  const top = Math.max(...pivots.map(p => new THREE.Box3().setFromObject(p).max.y));
+  assert.ok(Math.abs(top - (state.h - frontRevealOf(state) / 2)) < .001, String(top));
   group.traverse(object => { if (object instanceof THREE.Mesh) object.geometry.dispose(); });
-  material.dispose(); renderer.owned.forEach(m => m.dispose());
+  material.dispose();
 });
 
 test('other fittings and deliberately separate fridge openings keep their own front heights', () => {

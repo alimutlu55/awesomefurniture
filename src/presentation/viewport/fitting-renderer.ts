@@ -1,4 +1,4 @@
-import { fittingsAsDrawn } from '../../domain/kitchen/fitting-fronts';
+import { cornerDoorSides } from '../../domain/kitchen/fitting-fronts';
 import { plinthOf } from '../../domain/wardrobe/carcass';
 import { defaultMaterials, resolveMaterials } from '../../domain/materials/configured-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
@@ -29,8 +29,7 @@ import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import type { createViewportResources } from './viewport-resources.js';
 import type { BoxBuilder } from './frame-geometry';
 import { createKitchenFittingRenderer } from './kitchen-fitting-renderer';
-import { resolveHinge, type SideRoom } from '../../domain/wardrobe/hinges';
-import { fullHeightFridgeHousing } from '../../domain/kitchen/kitchen-fronts';
+import { cornerDoorSide } from '../../domain/kitchen/kitchen-fronts';
 import { kitchenShelfSpan } from '../../domain/kitchen/kitchen-shelves';
 import { frontRevealOf, handleHeightOf, innerFrontFit, innerFrontThickness } from '../../domain/wardrobe/front-values';
 import { isKitchen } from '../../domain/furniture/furniture';
@@ -43,8 +42,6 @@ import { frameMetal } from './front-surface';
 import { drawerFronts } from '../../domain/drawings/drawer-fronts';
 interface FittingRendererPorts {
     faceWidths?: readonly FaceWidth[];
-    /** Room beside the piece as it stands (room-pieces.ts `sides`): its doors' hinges are chosen with it, as Make's are. */
-    sides?: SideRoom | undefined;
     resources: Pick<ReturnType<typeof createViewportResources>, 'M' | 'wood' | 'shade'> & Partial<Pick<ReturnType<typeof createViewportResources>, 'fabric'>>;
     mp: THREE.Material;
     md: THREE.Material;
@@ -74,7 +71,7 @@ export interface FittingCut {
 /** How much deeper a hung garment stands than its shoulders, turned on its hanger with its sleeves and hem: measured on
  * the drawn coats and shirts. */
 const GARMENT_SPREAD = 1.45;
-export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h, box, d, mh, ma = mh, group, getRenderDesign, garment, handbag, trouserPullOut, faceWidths = [], sides }: FittingRendererPorts) {
+export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h, box, d, mh, ma = mh, group, getRenderDesign, garment, handbag, trouserPullOut, faceWidths = [] }: FittingRendererPorts) {
     /** Woven cloth for folded clothes, or a plain material where no cloth is provided (renderer tests). */
     const cloth = (color: string) => resources.fabric ? resources.fabric(color) : resources.M(color);
     /** Leather by colour, made once per build: a shoe shelf holds many shoes. */
@@ -98,26 +95,24 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
         m.userData.panelThickness = mf.userData.panelThickness;
         return m;
     })()).get(id);
-    // Kitchen cabinets draw the fronts their fittings own (drawers, appliances, pull-outs); doors are door-renderer.ts's.
-    const design = getRenderDesign(), kitchen = isKitchen(design)
-        ? createKitchenFittingRenderer({ box, group, d, rearFace: backFaceOf(design), unit: design.unit, doorHang: design.doorHang, fridgeDoorSplit: design.fridgeSplit, faceWidths, cabinetWidth: design.w, cabinetHeight: design.h, plinthHeight: plinthOf(design),
+    // Kitchen cabinets draw the fronts their fittings carry (drawers, appliances, pull-outs); the fronts hung on the carcass
+    // (doors, a fridge's doors, a flap, a blind corner's) are door-renderer.ts's.
+    const design = getRenderDesign(), corners = isKitchen(design) ? cornerDoorSides(design) : null, kitchen = isKitchen(design)
+        ? createKitchenFittingRenderer({ box, group, d, rearFace: backFaceOf(design), unit: design.unit, doorHang: design.doorHang, faceWidths, cabinetWidth: design.w, cabinetHeight: design.h, plinthHeight: plinthOf(design),
             materials: { front: mf, inside: mp, drawer: md, door, hardware: mh, M: resources.M },
             handleless: resolveHandle(resolveMaterials(design)).none,
             shelfThickness: wardrobeShelfThickness(design), panelThickness: wardrobePanelThickness(design), drawerThickness: drawerBoxWallThickness(design),
-            fridgeFrontToTop: fullHeightFridgeHousing(design),
             handle: resolveHandle(resolveMaterials(design)), reveal: frontRevealOf(design),
             shelfSpan: (x0: number, x1: number) => kitchenShelfSpan(design, x0, x1), seatSpan: { z0: backFaceOf(design), z1: baseDepthOf(design).z1 }, frontStyle: f => frontMadeStyle(design, f), styleMaterials,
-            ownFront: kitchenOwnFront, hingeAngle: leaf => resolveHinge(leaf, design, false, sides).angle * Math.PI / 180 }) : null;
+            ownFront: kitchenOwnFront, opens: true, cornerSide: it => corners?.get(it) ?? cornerDoorSide(it) }) : null;
     if (kitchen) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(...kitchen.owned);
-    // The fittings as the kitchen renderer takes them: a hung front's hinge side read from its opening (C2's adapter).
-    const drawn = kitchen ? fittingsAsDrawn(design) : null;
     /** `cut` is present when the fitting meets a sloped or stepped top: boards and
      * fronts go through `slab`, which cuts them to the angle; working parts use
      * the core rectangle; shelf contents that would touch the top are left out. */
     function mod(it: EditorItem, cx: number, y: number, sw: number, _supported = true, _capped = false, topSpans = [{x0:0,x1:sw}], bottomSpans = [{x0:0,x1:sw}], support = [{x0:0,x1:sw,rise:y>interiorFloorOf(getRenderDesign())+.05?wardrobeShelfThickness(design,it):0}], ceiling = h - wardrobePanelThickness(design), cut?: FittingCut, sides: readonly {x0:number;x1:number}[] = [], frontSpan = {y0:y,y1:y+it.h}) {
         if (kitchen) {
             const stock = wardrobePanelThickness(getRenderDesign());
-            kitchen.kitchenFitting(drawn?.get(it) ?? it, cx, y, sw, { bottom: interiorFloorOf(getRenderDesign()), top: ceiling }, { left: -getRenderDesign().w / 2 + stock, right: getRenderDesign().w / 2 - stock });
+            kitchen.kitchenFitting(it, cx, y, sw, { bottom: interiorFloorOf(getRenderDesign()), top: ceiling }, { left: -getRenderDesign().w / 2 + stock, right: getRenderDesign().w / 2 - stock });
             return;
         }
         const k = it.k, hh = it.h, shelf = wardrobeShelfThickness(design, it), frontStock = innerFrontThickness(design, it), fit = innerFrontFit(design);

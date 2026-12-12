@@ -148,7 +148,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
             return el;
         };
         const { mod } = createFittingRenderer({ resources, mp, md: materials.drawer, mf, ma, door: materials.door, geometry, h, box, d, mh,
-            group: renderState.Gr, getRenderDesign, garment, handbag, trouserPullOut, faceWidths: getWidthSegments(), sides: getSideRoom() });
+            group: renderState.Gr, getRenderDesign, garment, handbag, trouserPullOut, faceWidths: getWidthSegments() });
         const itemDims = (i, j) => drawItemDims(i, j, w, d, h, maxReach());
         const stock = wardrobePanelThickness(getRenderDesign());
         let x = -w / 2 + stock, noFreeSpace = false;

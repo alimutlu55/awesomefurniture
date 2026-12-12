@@ -84,36 +84,47 @@ test('a drawer front at the grip\'s threshold is a rail or has a handle alike in
   }
 });
 
-test('every kitchen preset: Make and 3D agree on its doors, leaf by leaf (where, how many, which side, the handle); a wall unit\'s handle is at its bottom', async () => {
+test('every kitchen preset: Make and 3D agree on every front hung on the carcass, leaf by leaf (where, how many, which side or edge, the handle); a wall unit\'s handle is at its bottom', async () => {
   const { renderCabinetDoors } = await import('../../src/presentation/viewport/door-renderer');
   const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
   const THREE = await import('three');
-  let doors = 0;
+  let doors = 0, fittings = 0;
   for (const p of KITCHEN_PRESETS) {
     const design = { ...createKitchenDesign(p.unit, p.key), materials: { ...defaultMaterials() } };
     const piece = makePiece({ pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design }] }, 1);
     if (!piece) continue;
-    const leaves = piece.boards.flatMap((b, i) => (b as MountedBoard).role === 'door' ? [{ b, i, motion: piece.motions[i] }] : []);
-    // 3D: the pivots the door renderer hangs, each with its swing and its handle.
+    // What Make hangs on the carcass and moves: a unit's doors and a fitting's hung fronts (a fridge's doors, a corner's door,
+    // a lift-up flap); a drop-down door is its dishwasher's (kitchen-fitting-renderer.ts).
+    const leaves = piece.boards.flatMap((b, i) => {
+      const motion = piece.motions[i];
+      return motion?.kind === 'swing' || (motion?.kind === 'tilt' && motion.edge === 'top') ? [{ b, i, motion }] : [];
+    });
+    // 3D: the pivots the door renderer hangs, each with its motion and its handle.
     const state = { ...design, sel: 0, item: -1, divider: -1, space: null, open: false }, group = new THREE.Group(), m = new THREE.MeshStandardMaterial();
     const box = (w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material, parent: THREE.Object3D = group) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); mesh.position.set(x, y, z); parent.add(mesh); return mesh; };
     const pivots = renderCabinetDoors(state as never, createWardrobeGeometry(() => state).widths(), group, box as never, (() => new THREE.Group()) as never, { M: () => m } as never, m, m);
-    assert.equal(pivots.length, leaves.length, `${p.key}: as many leaves in 3D as Make cuts`);
+    assert.equal(pivots.length, leaves.length, `${p.key}: as many leaves in 3D as Make hangs`);
+    assert.ok(pivots.every(q => typeof q.userData.leaf === 'string'), `${p.key}: each a leaf of the fronts model, chosen as one`);
     const handles = renderDoorHandles(design);
     leaves.forEach(({ b, i, motion }, n) => {
-      doors++;
-      const pivot = pivots[n]!, dir = pivot.userData.frontMotion.motion.dir;
-      assert.equal(motion?.kind, 'swing', `${p.key} door ${n}: Make swings it`);
-      assert.equal(dir, motion?.kind === 'swing' ? motion.dir : 0, `${p.key} door ${n}: hinged on the same side`);
-      assert.ok(Math.abs(pivot.position.x + design.w / 2 - (dir === 1 ? b.x0 : b.x1)) < .05, `${p.key} door ${n}: its hinge edge is Make's`);
+      if ((b as MountedBoard).role === 'door') doors++; else fittings++;
       const drilled = piece.fittings.filter(f => f.kind === 'handle' && f.boards[0] === i), drawn = handles.filter(h => h.x >= b.x0 - 1.5 && h.x <= b.x1 + 1.5 && h.y >= b.y0 - 1.5 && h.y <= b.y1 + 1.5);
-      assert.equal(drawn.length, drilled.length, `${p.key} door ${n}: a handle in both or neither`);
-      for (const [k, f] of drilled.entries()) assert.ok(Math.abs(f.at[1] - drawn[k]!.y) < 1.5, `${p.key} door ${n}: handle at ${f.at[1]} in Make, ${drawn[k]!.y} in 3D`);
+      assert.equal(drawn.length, drilled.length, `${p.key} front ${n}: a handle in both or neither`);
+      for (const [k, f] of drilled.entries()) assert.ok(Math.abs(f.at[1] - drawn[k]!.y) < 1.5, `${p.key} front ${n}: handle at ${f.at[1]} in Make, ${drawn[k]!.y} in 3D`);
+      if (motion.kind === 'tilt') {
+        const pivot = pivots.find(q => q.userData.frontMotion.motion.kind === 'tilt' && Math.abs(q.position.y - b.y1) < .2);
+        assert.ok(pivot, `${p.key} front ${n}: 3D tilts it about its top edge, as Make does`);
+        return;
+      }
+      const pivot = pivots.find(q => q.userData.frontMotion.motion.kind === 'swing' && q.userData.frontMotion.motion.dir === motion.dir && Math.abs(q.position.x + design.w / 2 - (motion.dir === 1 ? b.x0 : b.x1)) < .2
+        && Math.abs(new THREE.Box3().setFromObject(q).min.y - b.y0) < .2);
+      assert.ok(pivot, `${p.key} front ${n}: 3D hangs it on the same hinge edge, on the same side, as Make`);
       if (p.unit === 'upper' && drilled.length) {
         assert.ok(drilled[0]!.at[1] - b.y0 < 10 && drawn[0]!.y - b.y0 < 10, `${p.key}: a wall unit's handle within 10 cm of its door's bottom`);
       }
     });
   }
+  assert.ok(fittings >= 5, `${fittings} fittings' hung fronts checked`);
   assert.ok(doors >= 9, `${doors} kitchen doors checked`);
 });

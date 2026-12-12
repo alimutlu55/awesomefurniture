@@ -122,17 +122,12 @@ export function withoutFittingFrontSettings<T extends EditorDesign>(design: T): 
   return { ...design, fronts: { ...design.fronts, leaves: Object.fromEntries(Object.entries(leaves).filter(([key]) => !mine(key))) } };
 }
 
-/** The fittings as the 3D view's fitting renderer takes them (kitchen-fitting-renderer.ts): a hung front's hinge side
- * read from its opening onto its fitting. The adapter C3 removes when the door renderer draws these fronts. */
-export function fittingsAsDrawn(design: EditorDesign): Map<EditorItem, EditorItem> {
-  const spaces = fittingFrontSpaces(design), out = new Map<EditorItem, EditorItem>();
-  for (const s of spaces) {
-    if (s.part) continue;
-    const it = design.secs[s.item[0]]![s.item[1]]!, hinge = spaceSettings(design, s).hinge, { hinge: _own, ...inside } = it;
-    // A blind corner whose blind leaf is set on the other side than its mechanism's draws its door there.
-    const side = hasTrait(it.k, 'blindCorner') ? cornerDoorSideAt(design, s) : undefined;
-    const turned = side && side !== cornerDoorSide(it) ? { ax: side === 'right' ? 'r' as const : 'l' as const } : {};
-    out.set(it, { ...inside, ...turned, ...(hinge ? { hinge } : {}) });
+/** The side each blind corner's door is on, as its opening has it (cornerDoorSideAt): where its swing-out mechanism stands. */
+export function cornerDoorSides(design: EditorDesign): Map<EditorItem, 'left' | 'right'> {
+  const out = new Map<EditorItem, 'left' | 'right'>();
+  for (const s of fittingFrontSpaces(design)) {
+    const it = design.secs[s.item[0]]![s.item[1]]!;
+    if (!s.part && hasTrait(it.k, 'blindCorner')) out.set(it, cornerDoorSideAt(design, s));
   }
   return out;
 }

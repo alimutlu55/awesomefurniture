@@ -2,17 +2,18 @@ import * as THREE from 'three';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import type { KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
 import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
-import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, fridgeSplit, itemHingeSide, kitchenFrontRect } from '../../domain/kitchen/kitchen-fronts';
+import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, itemHingeSide, kitchenFrontRect } from '../../domain/kitchen/kitchen-fronts';
 import { cargoPulloutGeometry, isTallCargo } from '../../domain/kitchen/cargo-pullout';
 import { createFrontParts } from './furniture-parts';
 import type { BoxBuilder } from './frame-geometry';
 import { frontCoveredByReturn, type FaceWidth } from '../../domain/kitchen/corner-widths';
 import { seatHeight } from '../../domain/kitchen/kitchen-seats';
-import { kitchenFrontMotion, kitchenFrontSwings } from '../../domain/drawings/fronts';
+import { kitchenFrontMotion } from '../../domain/drawings/fronts';
 import { holdsShelves, itemShelfHeights } from '../../domain/kitchen/cupboard-shelves';
 import { tiltAngle } from '../../domain/make/front-motions';
-import { hingedFront, tiltedFront } from './front-swing';
-import { ownsFront } from '../../domain/wardrobe/fittings';
+import { tiltedFront } from './front-swing';
+import { hasTrait, ownsFront } from '../../domain/wardrobe/fittings';
+import { hangsItsFront } from '../../domain/kitchen/fitting-fronts';
 
 /** What a kitchen front is drawn with. Fronts use the unit's finish; appliances their own metal and glass. */
 export interface KitchenFrontMaterials {
@@ -33,14 +34,15 @@ const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 
 export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, doorHang, materials, handleless = false, shelfThickness = 1.6,
   panelThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS, faceWidths = [],
-  cabinetWidth = 0, cabinetHeight = 0, plinthHeight = 0, fridgeDoorSplit, fridgeFrontToTop = false, handle, reveal, shelfSpan, seatSpan = { z0: rearFace, z1: d }, frontStyle, styleMaterials,
-  ownFront, hingeAngle }: {
+  cabinetWidth = 0, cabinetHeight = 0, plinthHeight = 0, handle, reveal, shelfSpan, seatSpan = { z0: rearFace, z1: d }, frontStyle, styleMaterials,
+  ownFront, opens = false, cornerSide }: {
   /** A fitting's front in its own decor (its `decor`, itemFrontTools), at the unit's front thickness; absent: the unit's. */
   ownFront?(decorId: string): THREE.Material | undefined;
-  /** How far a door leaf opens on its hinges, in radians (hinges.ts resolveHinge); absent: its fronts stay shut. */
-  hingeAngle?(leaf: { x0: number; x1: number; y0: number; y1: number; hinge: 'left' | 'right'; corner?: boolean }): number;
+  /** Whether its fronts can open (a drop-down door tilts on its pivot); absent: they stay shut. */
+  opens?: boolean;
+  /** The side a blind corner's door is on, as its opening has it (fitting-fronts.ts cornerDoorSideAt). */
+  cornerSide?(it: EditorItem): 'left' | 'right';
   handleless?: boolean; shelfThickness?: number; panelThickness?: number; drawerThickness?: number;
-  fridgeDoorSplit?: number | undefined; fridgeFrontToTop?: boolean;
   handle?: Parameters<typeof createFrontParts>[0]['handle'];
   /** The unit's reveal round its fronts (front-values.ts frontRevealOf). Cm. */
   reveal: number;
@@ -72,18 +74,12 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
     return ownParts.get(it.decor!) ?? ownParts.set(it.decor!, partsIn(own, own)).get(it.decor!)!;
   };
   const { panel } = unitParts;
-  /** A door leaf of `it` that swings open (kitchenFrontSwings), hung by its hinge edge on the front's outer face: what the
-   * leaf and its pull are drawn on. Its own place in the scene when its doors stay shut. */
-  const hang = (it: EditorItem, corner = false) => kitchenFrontSwings(it.k) && hingeAngle
-    ? (leaf: { x0: number; x1: number; y0: number; y1: number; hinge: 'left' | 'right' }, part: number) => hingedFront(group,
-      leaf.hinge === 'left' ? leaf.x0 : leaf.x1, face + frontThickness / 2, { dir: leaf.hinge === 'left' ? 1 : -1, angle: hingeAngle({ ...leaf, corner }), part })
-    : undefined;
   /** The front of `it` that tilts open about a horizontal edge (kitchenFrontMotion: a lift-up flap about its top, a
    * drop-down door about its bottom), hung by that edge on its outer face, as far as its hardware opens (tiltAngle): what
    * the front and its pull are drawn on. Its own place in the scene when its fronts stay shut. */
   const tilt = (it: EditorItem, y0: number, y1: number) => {
     const motion = kitchenFrontMotion(it.k), edge = motion === 'tilt-top' ? 'top' as const : motion === 'tilt-bottom' ? 'bottom' as const : undefined;
-    return edge && hingeAngle ? tiltedFront(group, edge === 'top' ? y1 : y0, face + frontThickness / 2, { tilt: edge, angle: tiltAngle(edge), part: 0 }) : undefined;
+    return edge && opens ? tiltedFront(group, edge === 'top' ? y1 : y0, face + frontThickness / 2, { tilt: edge, angle: tiltAngle(edge), part: 0 }) : undefined;
   };
 
   let enamel: THREE.Material | undefined;
@@ -112,6 +108,24 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
     part.userData.installationPart = true;
   }
 
+  /** A blind corner's swing-out mechanism: a post on the side its door is, and two kidney trays swinging out round it. Its
+   * door and blind panel are hung on the carcass (door-renderer.ts); the side its door is on is its opening's
+   * (`cornerSide`), or the open span where a corner's return covers the rest. */
+  function cornerMechanism(it: EditorItem, cx: number, y: number, sw: number, front: { x0: number; x1: number }) {
+    let doorSide = cornerSide?.(it) ?? cornerDoorSide(it), { blind } = cornerFrontSplit(front.x0, front.x1, itemHingeSide(it, { doorHang }), doorSide);
+    const hidden = faceWidths.find(s => s.covered), open = faceWidths.find(s => !s.covered && !s.strip);
+    if (faceWidths.some(s => s.strip) && hidden && open) {
+      blind = { x0: hidden.from - cabinetWidth / 2, x1: hidden.to - cabinetWidth / 2 };
+      doorSide = open.from < hidden.from ? 'left' : 'right';
+    }
+    const { post, trayW, trayD, trays } = cornerPulloutGeometry(cx, y, sw, it.h, d, blind, doorSide);
+    box(post.size, post.h, post.size, post.x, y + it.h / 2, 0, steel);
+    for (const t of trays) {
+      box(trayW, 1.4, trayD, cx, t.y, 0, materials.inside);
+      box(trayW + .8, 3.6, trayD + .8, cx, t.y + 2, 0, steel);
+    }
+  }
+
   /** Draws one kitchen fitting. `inside` is the bottom and top of the unit's inside, so the end fronts can cover the boards;
    * `outer` is where the unit's left and right faces are, so the fronts at its edges can cover the side panels. */
   function kitchenFitting(it: EditorItem, cx: number, y: number, sw: number, inside: { bottom: number; top: number }, outer?: { left: number; right: number }) {
@@ -122,7 +136,13 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
       if (holdsShelves(it.k)) shelves(cx - sw / 2, cx + sw / 2, itemShelfHeights(it, y, y + seat, y + hh));
       return;
     }
-    let { x0, x1, y0, y1 } = kitchenFrontRect(unit, cx, y, sw, hh, inside, outer, fridgeFrontToTop && it.k === 'fridge', panelThickness);
+    // A front it hangs on the carcass (a fridge's doors, a flap, a blind corner's door and blind panel, a cover) is a leaf of
+    // the fronts model, drawn, swung and chosen by door-renderer.ts; a blind corner keeps its swing-out mechanism here.
+    if (hangsItsFront(it.k)) {
+      if (hasTrait(it.k, 'blindCorner')) cornerMechanism(it, cx, y, sw, kitchenFrontRect(unit, cx, y, sw, hh, inside, outer, false, panelThickness));
+      return;
+    }
+    let { x0, x1, y0, y1 } = kitchenFrontRect(unit, cx, y, sw, hh, inside, outer, false, panelThickness);
     if (it.k !== 'corner' && faceWidths.some(s => s.strip)) {
       for (const s of faceWidths.filter(s => s.covered)) {
         const a = Math.max(x0, s.from - cabinetWidth / 2), b = Math.min(x1, s.to - cabinetWidth / 2);
@@ -141,47 +161,6 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
         const slide = drawerBox(cx, y, sw, hh);
         const front = panel(x0, x1, y0, y1, undefined, slide);
         pull(x1 - x0, frontCentre, it.k === 'pan' ? y1 - Math.min(7, (y1 - y0) / 3) : mid, false, slide, front);
-        break;
-      }
-      case 'corner': {
-        // A blind-corner unit: one half is a fixed blind panel where the perpendicular run meets it, the other half
-        // is the hinged door with two swing-out kidney trays on a post inside.
-        let doorSide = cornerDoorSide(it);
-        let { blind, door } = cornerFrontSplit(x0, x1, hinge, doorSide);
-        const doorPullX = door.hinge === 'left' ? door.x1 - 4 : door.x0 + 4;
-        const installed = faceWidths.some(s => s.strip);
-        if (installed) {
-          const hidden = faceWidths.find(s => s.covered)!, open = faceWidths.find(s => !s.covered && !s.strip)!;
-          if (hidden && open) {
-            blind = { x0: hidden.from - cabinetWidth / 2, x1: hidden.to - cabinetWidth / 2 };
-            doorSide = open.from < hidden.from ? 'left' : 'right';
-          }
-          const cornerHinge = explicit ? hinge : (doorSide === 'left' ? 'right' : 'left');
-          for (const s of faceWidths) {
-            const a = Math.max(x0, s.from - cabinetWidth / 2), b = Math.min(x1, s.to - cabinetWidth / 2);
-            if (b <= a || s.strip) continue;
-            // The open span is the door: it swings on its hinges, its pull with it.
-            const on = s.covered ? undefined : hang(it, true)?.({ x0: a, x1: b, y0, y1, hinge: cornerHinge }, 0), front = panel(a, b, y0, y1, undefined, on);
-            if (!s.covered) pull(y1 - y0, cornerHinge === 'left' ? b - 4 : a + 4, y1 - Math.min(12, (y1 - y0) / 4), true, on, front);
-          }
-        } else {
-        panel(blind.x0, blind.x1, y0, y1);
-        const fixed = fixedFront(door.x0, door.x1), on = fixed ? undefined : hang(it, true)?.({ ...door, y0, y1 }, 0), leaf = panel(door.x0, door.x1, y0, y1, undefined, on);
-        if (fixed) leaf.userData.fixedCornerReturn = true;
-        else pull(y1 - y0, doorPullX, y1 - Math.min(12, (y1 - y0) / 4), true, on, leaf);
-        }
-        const { post, trayW, trayD, trays } = cornerPulloutGeometry(cx, y, sw, hh, d, blind, doorSide);
-        box(post.size, post.h, post.size, post.x, y + hh / 2, 0, steel);
-        for (const t of trays) {
-          box(trayW, 1.4, trayD, cx, t.y, 0, materials.inside);
-          box(trayW + .8, 3.6, trayD + .8, cx, t.y + 2, 0, steel);
-        }
-        break;
-      }
-      case 'flap': {
-        // A lift-up flap turns up about its top edge, its pull along its lower edge with it.
-        const on = tilt(it, y0, y1);
-        pull(x1 - x0, frontCentre, y0 + 4, false, on, panel(x0, x1, y0, y1, undefined, on));
         break;
       }
       case 'niche': {
@@ -237,20 +216,6 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
         box(Math.max(4, win - 3), Math.max(4, (y1 - y0) - 8), .4, wx, mid, front, glass);
         box(2.2, Math.max(4, (y1 - y0) * .5), .6, x0 + 3 + win, mid, front + .1, materials.M('#8a8f96', { metalness: .8, roughness: .3 }));
         box(Math.max(3, fw - win - 9), Math.max(3, (y1 - y0) * .55), .4, x1 - (fw - win - 3) / 2 - 1.5, mid, front, glass);
-        break;
-      }
-      case 'fridge': {
-        // An integrated fridge behind a door that matches the fronts; a freezer door below in a tall unit.
-        // Each door swings on its hinges, its pull with it.
-        const split = fridgeSplit(y0, y1, hh, fridgeDoorSplit), door = (a: number, b: number, part: number) => hang(it)?.({ x0, x1, y0: a, y1: b, hinge }, part);
-        if (split !== null) {
-          const below = door(y0, split, 0), above = door(split, y1, 1), lower = panel(x0, x1, y0, split, undefined, below), upper = panel(x0, x1, split, y1, undefined, above);
-          pull(split - y0, pullX, split - 14, true, below, lower);
-          pull(y1 - split, pullX, split + 20, true, above, upper);
-        } else {
-          const on = door(y0, y1, 0);
-          pull(hh, pullX, y1 - 16, true, on, panel(x0, x1, y0, y1, undefined, on));
-        }
         break;
       }
       case 'cargo': {
