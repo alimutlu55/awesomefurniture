@@ -6,7 +6,7 @@ import { TURN_KEY_STEP, TURN_MARKUP, TURN_TITLE } from '../editor/turn-gesture';
 import { chosenBoard } from '../editor/board-focus';
 /** The least distance, in pixels, between the centres of a fitting's opposite resize handles (44 px targets). */
 const HANDLE_GAP = 52;
-/** @param {Pick<import('./cabinet-renderer.ports').CreateCabinetRendererPorts, 'dom' | 'model' | 'renderState' | 'interactionState' | 'interactions' | 'shell' | 'inspector' | 'resources' | 'selectionState'> & { getRenderDesign(): import('../../domain/wardrobe/editor-design').EditorDesign & { sel: number; item: number; divider: number; open: boolean; space?: any } } & { callbacks: Pick<ReturnType<typeof import('./cabinet-renderer.js').createCabinetRenderer>, 'dimensionStroke' | 'drawSnapGuides'> } & { geometry: ReturnType<typeof createWardrobeGeometry> }} ports */
+/** @param {Pick<import('./cabinet-renderer.ports').CreateCabinetRendererPorts, 'dom' | 'model' | 'renderState' | 'interactionState' | 'interactions' | 'shell' | 'inspector' | 'resources' | 'selectionState'> & { getRenderDesign(): import('../../domain/wardrobe/editor-design').EditorDesign & { sel: number; item: number; divider: number; space?: any } } & { callbacks: Pick<ReturnType<typeof import('./cabinet-renderer.js').createCabinetRenderer>, 'dimensionStroke' | 'drawSnapGuides'> } & { geometry: ReturnType<typeof createWardrobeGeometry> }} ports */
 export function createViewportHandles({ dom, geometry, callbacks, model, renderState, interactionState, interactions, shell, inspector, resources, selectionState, getRenderDesign }) {
     const { $, document } = dom;
     /** The turn handle every turnable piece has (turn-ring.ts, turn-gesture.ts), here on the selected cabinet. */
@@ -113,7 +113,7 @@ export function createViewportHandles({ dom, geometry, callbacks, model, renderS
         if (!$('#item-resize-handles').children.length) {
             return;
         }
-        const g = selectionState.focusOn && getRenderDesign().item >= 0 && !interactionState.drag?.started && !interactionState.moveMode && !(getRenderDesign().doors !== 'none' && !getRenderDesign().open) ? geometry.itemGeom(getRenderDesign().sel, getRenderDesign().item) : null;
+        const g = selectionState.focusOn && getRenderDesign().item >= 0 && !interactionState.drag?.started && !interactionState.moveMode && !renderState.frontMotion.hasShutFronts(model.scene.activeWardrobe) ? geometry.itemGeom(getRenderDesign().sel, getRenderDesign().item) : null;
         const front = g && renderState.Gr.worldToLocal(resources.cam.position.clone()).z > getRenderDesign().d / 2;
         const r = resources.cv.getBoundingClientRect(), at = {};
         // A chosen shelf board has one handle: the edge it lies on.

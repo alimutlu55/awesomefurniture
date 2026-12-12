@@ -49,14 +49,14 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         'make-done':icon('done'),'make-assembly':icon('apart'),'make-apart':icon('apart'),'make-fronts':icon('doors'),'make-measures':icon('dims'),'make-view':icon('view'),'make-parts':icon('parts'),
         'leaf-open':icon('open'),'leaf-hinge':icon('flip'),'leaf-style':icon('doors'),'leaf-handle':icon('sliders'),
         'leaf-material':icon('material'),'leaf-leaves':icon('split'),'leaf-facts':icon('view'),
-        'open-drawer':icon('open'),'item-hinge':icon('flip'),'drawer-material':icon('material')};
+        'open-drawer':icon('open'),'open-fronts':icon('open'),'item-hinge':icon('flip'),'drawer-material':icon('material')};
     const menuIcons = {auto:icon('spark'),'add-item':icon('plus'),new:icon('plus'),
         shape:icon('wardrobe'),sections:icon('divider'),fronts:icon('material'),handles:icon('doors'),material:icon('material'),doors:icon('doors'),duplicate:ibIcon('dup'),reset:icon('reset'),remove:ibIcon('del'),
         stores:icon('drawer'),replace:ibIcon('typ'),turn:icon('turn'),door:icon('room-door'),window:icon('room-window'),archway:icon('room-archway'),
         water:icon('room-water'),socket:icon('room-socket'),duct:icon('room-duct'),gas:icon('room-gas'),radiator:icon('room-radiator'),switch:icon('room-switch'),
         'add-wall':icon('room-wall'),split:icon('split'),'wall-size':icon('sliders'),
         'view-iso':icon('make'),'view-front':icon('front'),'view-side':icon('side'),'view-top':icon('top'),'look-lines':icon('lines'),'look-material':icon('material'),
-        'look-xray':icon('xray'),'make-apart':icon('apart'),'make-open':icon('open'),'make-numbers':icon('numbers'),'open-drawer':icon('open')};
+        'look-xray':icon('xray'),'make-apart':icon('apart'),'make-open':icon('open'),'make-numbers':icon('numbers'),'open-drawer':icon('open'),'open-fronts':icon('open')};
     /** The tools that open a menu, and what each lists for the selection. */
     const menuOf = (key, selection, capabilities) => key === 'more'
         ? capabilities ? roomPieceMoreActions(capabilities, allowed) : furnitureMoreFor(selection, compactLayout?.matches, allowed) ?? moreActionsFor(selection, allowed)

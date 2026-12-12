@@ -1035,6 +1035,10 @@
     "wardrobe": {
       "wide": [
         [
+          "open-fronts",
+          "Open / close"
+        ],
+        [
           "fronts",
           "Finish"
         ],
@@ -1061,6 +1065,10 @@
           "Auto design"
         ],
         [
+          "open-fronts",
+          "Open / close"
+        ],
+        [
           "fronts",
           "Finish"
         ],
@@ -1085,6 +1093,10 @@
     "kitchen": {
       "wide": [
         [
+          "open-fronts",
+          "Open / close"
+        ],
+        [
           "fronts",
           "Finish"
         ],
@@ -1106,6 +1118,10 @@
         ]
       ],
       "compact": [
+        [
+          "open-fronts",
+          "Open / close"
+        ],
         [
           "fronts",
           "Finish"

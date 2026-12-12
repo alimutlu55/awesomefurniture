@@ -3,7 +3,7 @@ import { takeMobilePanel } from './mobile-panel-owner.js';
 import { bindTactileCanvas } from './tactile-canvas';
 import { animateMobileSheetClose } from './mobile-sheet-motion.js';
 import { createContextualToolbar } from './contextual-toolbar.js';
-import { doorToolAction, leafContext, leafControls, leafToolState } from './front-actions';
+import { doorToolAction, leafContext, leafControls, leafToolState, openPiece } from './front-actions';
 import { createViewModes } from './view-modes';
 import { createDoorMode } from './door-mode';
 import { createStudio2DPlanner } from './studio-2d-planner';
@@ -86,7 +86,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     bindCabinetDimensions({ dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime, catalog });
     bindPillAddMenu({ dom, commands, elements });
     bindPillMenuDismiss({ dom, lifetime, elements });
-    bindDoorChoice({ dom, commands });
+    bindDoorChoice({ dom, commands, openFronts: () => openPiece({ model, frontMotion: renderState.frontMotion }) });
     bindUndoButton({ dom, inspector }); bindRedoButton({ dom, inspector });
     bindEditShortcuts({ dom, inspector, selectionState, model, commands, lifetime });
     bindWardrobeSelect({ dom, inspector }); bindWardrobeAdd({ dom, inspector });

@@ -1,6 +1,6 @@
 import { leafKey, parseLeafKey } from '../../domain/wardrobe/front-styles';
 import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
-import { itemDoorLeaves, itemFrontTools } from '../../domain/drawings/fronts';
+import { itemDoorLeaves, itemFrontTools, opensAFront } from '../../domain/drawings/fronts';
 import { itemHingeSide } from '../../domain/kitchen/kitchen-fronts';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import { doorAt } from '../../domain/wardrobe/door-shaping';
@@ -132,8 +132,15 @@ function selectedFronts(model: Model, frontMotion: FrontMotionState) {
     return item ? frontMotion.itemFronts(model.scene.activeWardrobe, item) : [];
 }
 
-/** Opens or closes the chosen fitting's front: its drawer, or its door's leaves together. */
+/** Opens every front of the active piece, or closes them all when none is shut (More › Open / close, and the button in
+ * Doors & handles): a preview in the view, never an undo step and never saved. False when nothing of it opens. */
+export function openPiece({ model, frontMotion }: Pick<LeafActionPorts, 'model' | 'frontMotion'>): boolean {
+    return model.scene.wardrobes.length > 0 && opensAFront(model.activeCabinet().state) && frontMotion.toggleCabinet(model.scene.activeWardrobe);
+}
+
+/** Opens or closes the chosen fitting's front: its drawer, or its door's leaves together; or the whole piece (`open-fronts`). */
 export function openAction(key: string, { model, frontMotion }: Pick<LeafActionPorts, 'model' | 'frontMotion'>): boolean {
+    if (key === 'open-fronts') return openPiece({ model, frontMotion });
     if (key !== 'open-drawer') return false;
     const keys = selectedFronts(model, frontMotion);
     // Leaves move together: open when any is shut, else close them all.
@@ -171,6 +178,7 @@ export function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'm
     return {
         label(key: string | undefined) {
             const cabinet = ports.model.scene.activeWardrobe;
+            if (key === 'open-fronts') return ports.model.scene.wardrobes.length ? ports.frontMotion.cabinetLabel(cabinet) : undefined;
             if (key === 'open-drawer') {
                 const keys = selectedFronts(ports.model, ports.frontMotion);
                 return keys.length ? keys.some(k => ports.frontMotion.label(k) === 'Open') ? 'Open' : 'Close' : undefined;
@@ -197,6 +205,8 @@ export function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'm
         /** Separate only on a door over several spaces. */
         offered(key: string) {
             if (key === 'open-drawer') return selectedFronts(ports.model, ports.frontMotion).length > 0;
+            // A piece with nothing that opens (an oven, a microwave or a hood alone) offers no Open / close.
+            if (key === 'open-fronts') return ports.model.scene.wardrobes.length > 0 && opensAFront(ports.model.activeCabinet().state);
             if (key === 'drawer-material') return !!frontTools()?.ownDecor;
             // A pair hangs one leaf each side: only a single door or pull-out has a side to choose.
             if (key === 'item-hinge') {

@@ -27,6 +27,8 @@ readonly catalog?: import('../../../domain/catalog/catalog-port').CatalogPort;
 export interface BindDoorChoicePorts {
 readonly dom: ReturnType<typeof import('../editor-dom.js').createEditorDom>;
 readonly commands: Readonly<Pick<ReturnType<typeof import('../../../application/commands/design-commands.js').createDesignCommands>, 'setDoors' | 'setDoorHang'>>;
+/** Opens or closes every front of the active piece (front-actions.ts openPiece): Open / close in Doors & handles. */
+readonly openFronts: () => boolean;
 }
 
 export interface RenderDoorChoicesPorts {

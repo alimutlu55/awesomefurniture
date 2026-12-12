@@ -61,10 +61,11 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
         while (g && !renderState.wardrobeGroups.includes(g)) g = g.parent;
         return g?.userData.wardrobe;
     }
-    /** Check whether a door covers a point on the cabinet front at its current position. */
+    /** Check whether a front that is not fully open (a door, a flap, a drop-down door: front-motion-state.ts
+     * hasShutFronts) covers a point on the cabinet front at its current position. */
     function frontBlocks(cabinet, x, y) {
         const group = renderState.wardrobeGroups.find(object => object.userData.wardrobe === cabinet.id);
-        if (!group || cabinet.state.doors === 'none') return false;
+        if (!group || !renderState.frontMotion.hasShutFronts(cabinet.id)) return false;
         const doors = renderState.pivots.filter(pivot => pivot.userData.wardrobe === cabinet.id
             && pivot.userData.frontMotion.motion.kind !== 'slide');
         const depth = cabinet.state.d / 2;

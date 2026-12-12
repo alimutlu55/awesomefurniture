@@ -37,7 +37,7 @@ export function createEditorGestures({ dom, camera, rendering, inspector, shell,
     }
     function itemBehindDoor(section, index) {
         const cabinet = model.activeCabinet(), item = geometry.itemGeom(section, index);
-        if (!item || cabinet.state.doors === 'none') return false;
+        if (!item) return false;
         const y = (item.y0 + item.y1) / 2;
         const x = item.x0 - cabinet.state.w / 2;
         return [.25, .75].some(offset => picking.frontBlocks(cabinet, x + offset * item.w, y));

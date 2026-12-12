@@ -1,6 +1,6 @@
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 
-const SHUT_TRAVEL = 0.0001;
+const SHUT_TRAVEL = 0.0001, OPEN_TRAVEL = 0.999;
 type Target = 0 | 1;
 interface FrontGeometry {
     readonly geometry: string;
@@ -72,6 +72,21 @@ export function createFrontMotionState() {
         start,
         closeCabinet(cabinet: number) {
             return start([...fronts.keys()].filter(key => key.startsWith(`${cabinet}:`)), 0);
+        },
+        /** Opens every moving front of a piece when any is shut, else closes them all. False when it has none. */
+        toggleCabinet(cabinet: number) {
+            const keys = [...fronts.keys()].filter(key => key.startsWith(`${cabinet}:`));
+            return start(keys, keys.some(key => isShut(fronts.get(key))) ? 1 : 0);
+        },
+        /** Whether a door, a flap or a drop-down front of a piece is not fully open, so what is behind it may be out of
+         * reach: the one rule the gestures that refuse behind shut fronts read. A drawer is no front over anything. */
+        hasShutFronts(cabinet: number) {
+            return [...fronts].some(([key, front]) => key.startsWith(`${cabinet}:`) && front.shutTravel !== undefined && front.travel < OPEN_TRAVEL);
+        },
+        /** 'Open' while any front of the piece is shut, else 'Close'; undefined when it has none that moves. */
+        cabinetLabel(cabinet: number) {
+            const keys = [...fronts.keys()].filter(key => key.startsWith(`${cabinet}:`));
+            return keys.length ? keys.some(key => isShut(fronts.get(key))) ? 'Open' : 'Close' : undefined;
         },
         reset() {
             for (const front of fronts.values()) front.travel = 0;

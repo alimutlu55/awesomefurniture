@@ -146,6 +146,7 @@ export const CORE_ACTIONS: Readonly<Record<string, string>> = Object.freeze({
   new: 'Open the Add sheet from an installation, fixture, wall or room selection',
   replace: 'Replace a selected fitting with another fitting kind',
   stores: 'Set the storage purpose of a selected fitting',
+  'open-fronts': 'Open or close every front of the selected piece (doors, flaps, drawers); a preview, never saved',
   'open-drawer': "Open or close the selected fitting's front: a pull-out drawer, or a kitchen cupboard's door",
   'item-hinge': "Hang the selected fitting's door, or its pull-out's handle, on the other side",
   'drawer-material': "Choose the material finish for the selected fitting's front: a drawer's, or a kitchen front's",

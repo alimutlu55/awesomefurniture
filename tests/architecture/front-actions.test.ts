@@ -75,3 +75,35 @@ test('per-leaf contextual actions: Open/Close, Style, Handle and Material act on
   assert.equal(state.fronts?.leaves?.['0.0.0']?.decor, 'agc-glass-planibel-grey-float');
   assert.equal(state.fronts?.leaves?.['0.0.1'], undefined, 'other leaf is untouched');
 });
+
+test('Open / close on a piece opens every front it has, then closes them; not an undo step, nothing saved', () => {
+  const d0 = { k: 'drawer' as const, h: 22 };
+  const state = { ...createEditorState(platform), doors: 'hinged' as const, sel: 0, item: -1, secs: [[d0], [], [], [], [], []] };
+  const model = { scene: { wardrobes: [{ id: 1, state }], activeWardrobe: 1 }, activeCabinet: () => ({ state }) } as never;
+  const frontMotion = createFrontMotionState(), door = doorFrontKey(1, '0.0.0'), drawer = frontMotion.itemKey(1, d0), other = doorFrontKey(2, '0.0.0');
+  frontMotion.bind(new Map([[door, { geometry: 'door', shutTravel: .001 }], [drawer, { geometry: 'drawer' }], [other, { geometry: 'door', shutTravel: .001 }]]));
+  const tool = leafToolState({ selectionState: { leaf: null } as never, model, widths: () => [80], frontMotion });
+  const saved = JSON.stringify(state);
+  assert.equal(tool.offered('open-fronts'), true);
+  assert.equal(tool.label('open-fronts'), 'Open');
+  assert.equal(frontMotion.hasShutFronts(1), true, 'a shut door: what is behind it cannot be reached');
+  assert.ok(openAction('open-fronts', { model, frontMotion }));
+  assert.deepEqual([...frontMotion.request()!].sort(), [[door, 1], [drawer, 1]].sort(), 'every front of this piece, no other piece\'s');
+  for (const key of [door, drawer]) frontMotion.update(key, 1);
+  frontMotion.finish(frontMotion.request()!);
+  assert.equal(tool.label('open-fronts'), 'Close');
+  assert.equal(frontMotion.hasShutFronts(1), false, 'open: the inside can be reached');
+  assert.ok(openAction('open-fronts', { model, frontMotion }));
+  assert.deepEqual([...frontMotion.request()!].sort(), [[door, 0], [drawer, 0]].sort(), 'pressed again, they close');
+  assert.equal(JSON.stringify(state), saved, 'the design is not changed');
+});
+
+test('a piece with nothing that opens (an oven alone) offers no Open / close', () => {
+  const state = { ...createEditorState(platform), product: 'kitchen' as const, unit: 'base' as const, doors: 'none' as const, n: 1, w: 60, h: 87, d: 56,
+    sel: 0, item: -1, dividers: [], secs: [[{ k: 'oven' as const, h: 72 }], [], [], [], [], []] };
+  const model = { scene: { wardrobes: [{ id: 1, state }], activeWardrobe: 1 }, activeCabinet: () => ({ state }) } as never;
+  const frontMotion = createFrontMotionState();
+  const tool = leafToolState({ selectionState: { leaf: null } as never, model, widths: () => [56.4], frontMotion });
+  assert.equal(tool.offered('open-fronts'), false);
+  assert.equal(openAction('open-fronts', { model, frontMotion }), false);
+});

@@ -5,8 +5,9 @@ import { MAX_LEAVES } from './front-styles';
 /** @param {import('../furniture/furniture').FurnitureModule} module */
 const toolsOf = module => [...(module.autoDesign ? [['auto', 'Auto design']] : []), ['add-item', 'Add'], ['resize', 'Size'],
     ...(module.sketch ? [['sketch', 'Sketch', 'Redraw it as a sketch']] : []), ['make', 'Make', 'Make: every part, measured'], ['drawings', 'Drawings'], ['more', 'More']];
-/** More: the piece's finish (its boards), its doors and handles (where its doors are laid out and drawn too). */
-const menusOf = () => ({ more: [['fronts', 'Finish'], ['handles', 'Doors & handles'], ['duplicate', 'Duplicate'], ['reset', 'Reset'], ['remove', 'Remove']] });
+/** More: open or close every front of the piece (a preview: not an undo step, never saved), the piece's finish (its
+ * boards), its doors and handles (where its doors are laid out and drawn too). The same on every kind of furniture. */
+const menusOf = () => ({ more: [['open-fronts', 'Open / close'], ['fronts', 'Finish'], ['handles', 'Doors & handles'], ['duplicate', 'Duplicate'], ['reset', 'Reset'], ['remove', 'Remove']] });
 const actions = {
     // Nothing selected in Furniture: Add opens one sheet with a tab per kind of furniture; a piece is selected by tapping it.
     none: [['add', 'Add'], ['more', 'More']],

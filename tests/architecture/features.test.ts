@@ -217,7 +217,7 @@ test('every surface filters disabled features through featuresPort and the regis
   assert.deepEqual(wardrobeKeys(false), ['add-item', 'resize', 'more', 'undo', 'redo']);
   assert.deepEqual(wardrobeKeys(true), ['add-item', 'resize', 'more', 'undo', 'redo']);
   assert.ok(!(furnitureMoreFor('wardrobe', true, allowed) ?? []).some(([k]) => k === 'auto'));
-  assert.deepEqual((furnitureMoreActionsFor('wardrobe', allowed) ?? []).map(([k]) => k), ['fronts', 'handles', 'duplicate', 'reset', 'remove']);
+  assert.deepEqual((furnitureMoreActionsFor('wardrobe', allowed) ?? []).map(([k]) => k), ['open-fronts', 'fronts', 'handles', 'duplicate', 'reset', 'remove']);
   assert.deepEqual((moreActionsFor('wall', allowed) ?? []).map(([k]: readonly string[]) => k), ['remove']);
   assert.deepEqual(roomPieceMoreActions({ mobility: 'floor', turnable: true, resizable: true, duplicable: true, finishable: true, typed: true }, allowed).map(([k]) => k), ['duplicate', 'remove']);
 

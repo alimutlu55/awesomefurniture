@@ -84,11 +84,14 @@ export function bindFinishSwatches({ dom, commands, sceneCommands, model, inspec
     return picker;
 }
 /** @param {import('./cabinet.ports').BindDoorChoicePorts} ports */
-export function bindDoorChoice({ dom, commands }) {
+export function bindDoorChoice({ dom, commands, openFronts }) {
     const { $, document } = dom;
     // The door choice moves into Doors & handles, above the doors' style.
     const doorGrid = document.querySelector('[data-d]')?.parentElement, doorSlot = $('#hnds')?.querySelector('.hp-doors');
     if (doorGrid && doorSlot) doorSlot.insertBefore(doorGrid, doorSlot.querySelector('[data-door-style]'));
+    // Open / close: every front of the piece, as More › Open / close (a preview, never saved).
+    const open = $('#open');
+    if (open) open.onclick = () => { openFronts(); };
     /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-d]')).forEach(b => b.onclick = () => commands.setDoors(/** @type {import('../../../domain/wardrobe/editor-design').EditorDesign['doors']} */ (b.dataset.d)));
     // Which side the doors hang: in Doors & handles (handles-panel.ts), else after the finishes.
     const slot = $('#hnds')?.querySelector('.hp-hang'), fins = $('#fins');
