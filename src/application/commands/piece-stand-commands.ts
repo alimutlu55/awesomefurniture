@@ -15,10 +15,12 @@ interface PieceStandOptions {
 }
 
 /**
- * How the chosen piece stands and how its drawers show their fronts (C5): each one undo step, refused with the reason. A
- * piece hung on its wall lifts off the floor by the plinth it stood on (its carcass stays where it was, the plinth goes);
- * one set back down stands on the floor again. A stand that is the kind's own is saved as nothing, so a piece set back as
- * its kind stands saves as it always has.
+ * How the chosen piece stands and how its drawers show their fronts (C5): each one undo step, refused with the reason. The
+ * carcass stays as it was, inside and out: the plinth goes or comes under it, so the outer height changes by the plinth
+ * (where the kind's heights allow it; else the outer height stays and the inside takes the difference at the top). A piece
+ * hung on its wall lifts off the floor by the plinth it stood on, its top where it was; one set back down stands on the
+ * floor again. A stand that is the kind's own is saved as nothing, so a piece set back as its kind stands saves as it
+ * always has.
  */
 export function createPieceStandCommands(getScene: () => EditorScene, options: PieceStandOptions) {
   const { checkpoint, discardCheckpoint, report, active, blocked } = options;
@@ -35,13 +37,15 @@ export function createPieceStandCommands(getScene: () => EditorScene, options: P
         report(`Move the ${module.noun} against a wall to hang it.`);
         return false;
       }
-      const before = { y: cabinet.y, stands: state.stands }, lift = plinthOf(state) || DEFAULT_PLINTH_CM;
+      const before = { y: cabinet.y, h: state.h, stands: state.stands }, plinth = plinthOf(state), lift = plinth || DEFAULT_PLINTH_CM;
       checkpoint();
       if (stand === kindStand(state)) delete state.stands; else state.stands = stand;
+      const h = Math.round((state.h - plinth + plinthOf(state)) * 10) / 10, [low, high] = module.sizes(state).h;
+      if (h >= low - 1e-9 && h <= high + 1e-9) state.h = h;
       cabinet.y = stand === 'wall' ? Math.max(cabinet.y || 0, lift) : 0;
       const problem = blocked(cabinet);
       if (problem) {
-        cabinet.y = before.y;
+        cabinet.y = before.y; state.h = before.h;
         if (before.stands === undefined) delete state.stands; else state.stands = before.stands;
         discardCheckpoint();
         report(problem);

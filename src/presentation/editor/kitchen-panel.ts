@@ -30,7 +30,7 @@ export function createKitchenPanel({ dom, add, offer }: KitchenPanelPorts) {
   /** A section's empty carcass (C5): the plain unit's (a base, wall or tall unit's, its preset keyed as its unit) with
    * nothing fitted and no door. */
   const emptyCard = (p: CabinetPreset, extra: string) => `<button type="button" class="kitchen-product" data-add-kitchen="${esc(p.key)}" data-add-empty${extra}`
-    + ` title="An empty ${esc(kitchenUnit(p.unit).name.toLowerCase())} carcass, nothing fitted">${kitchenPresetArt({ ...p, parts: [] })}<span>Empty carcass</span></button>`;
+    + ` title="An empty ${esc(kitchenUnit(p.unit).name.toLowerCase())} carcass, nothing fitted">${kitchenPresetArt({ unit: p.unit, parts: [] })}<span>Empty carcass</span></button>`;
   const plain = (p: CabinetPreset) => p.key === p.unit && !kitchenUnit(p.unit).installation && !kitchenUnit(p.unit).fixture;
   /** A section's empty carcass: its plain unit's; a category of its own (B80: Laundry) the first plain unit's, filed there. */
   const emptyOf = (section: string): { preset: CabinetPreset; category: string } | undefined => {
