@@ -53,6 +53,9 @@ for (const stand of ['wall', 'floor'] as const) for (const id of ['sideboard', '
   // lowest: it keeps its height and its inside takes the 8 cm at the top).
   const lowest = furnitureModule(piece.state).sizes(piece.state).h[0], kept = h - 8 >= lowest;
   assert.equal(piece.state.h, kept ? h - 8 : h);
+  // Where the outer height stayed, the drawers reaching the top share the 8 cm: no gap opens over them.
+  const inside = piece.state.h - interiorFloorOf(piece.state) - 1.8;
+  for (const items of piece.state.secs.slice(0, piece.state.n)) if (items.length) assert.ok(Math.abs(Math.max(...items.map(it => (it.y ?? 0) + it.h)) - inside) < .06, `${id}: its fittings reach the top`);
   const cut = (b: { cut: { length: number; width: number; thickness: number } }) => [b.cut.length, b.cut.width, b.cut.thickness].map(r);
   assert.deepEqual(cut(mp.boards.find(b => b.name === 'Base')!), cut(base));
   if (stand === 'floor') {

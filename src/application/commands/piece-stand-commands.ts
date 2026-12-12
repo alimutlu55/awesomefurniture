@@ -1,7 +1,8 @@
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { kindStand, standOf, STAND_LABELS, type PieceStand } from '../../domain/furniture/piece-stand';
-import { plinthOf, DEFAULT_PLINTH_CM } from '../../domain/wardrobe/carcass';
+import { interiorFloorOf, plinthOf, DEFAULT_PLINTH_CM, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { refitToInterior } from '../../domain/furniture/stand-refit';
 import { wallAgainst } from '../../domain/studio/scene-gaps';
 import { drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
 
@@ -37,15 +38,27 @@ export function createPieceStandCommands(getScene: () => EditorScene, options: P
         report(`Move the ${module.noun} against a wall to hang it.`);
         return false;
       }
-      const before = { y: cabinet.y, h: state.h, stands: state.stands }, plinth = plinthOf(state), lift = plinth || DEFAULT_PLINTH_CM;
+      const before = { y: cabinet.y, h: state.h, stands: state.stands, secs: state.secs }, plinth = plinthOf(state), lift = plinth || DEFAULT_PLINTH_CM;
+      const top = state.h - interiorFloorOf(state) - wardrobePanelThickness(state);
       checkpoint();
       if (stand === kindStand(state)) delete state.stands; else state.stands = stand;
       const h = Math.round((state.h - plinth + plinthOf(state)) * 10) / 10, [low, high] = module.sizes(state).h;
       if (h >= low - 1e-9 && h <= high + 1e-9) state.h = h;
+      else {
+        // Its outer height stays: the inside takes the plinth at its top, and the drawers reaching it share it.
+        const refit = refitToInterior(state, top, plinth - plinthOf(state));
+        if (!refit) {
+          if (before.stands === undefined) delete state.stands; else state.stands = before.stands;
+          discardCheckpoint();
+          report(`The ${module.noun}'s fittings do not fit its inside on a plinth: make it shorter first.`);
+          return false;
+        }
+        state.secs = refit;
+      }
       cabinet.y = stand === 'wall' ? Math.max(cabinet.y || 0, lift) : 0;
       const problem = blocked(cabinet);
       if (problem) {
-        cabinet.y = before.y; state.h = before.h;
+        cabinet.y = before.y; state.h = before.h; state.secs = before.secs;
         if (before.stands === undefined) delete state.stands; else state.stands = before.stands;
         discardCheckpoint();
         report(problem);
