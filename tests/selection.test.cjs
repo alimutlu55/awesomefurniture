@@ -11,6 +11,8 @@ function fixture(width=1200){
  context.frameMobileInspector=()=>context.frames++;
  context.camRelease=()=>context.releases++;
  context.pieceAt=()=>undefined;
+ // No door leaf under the pointer (a tap chooses a front hung on the carcass on every kind, scene-selection.js).
+ context.leafAt=()=>undefined;
  context.inside=()=>context.deep||context.S.item>=0;
  context.itemGeom=()=>({x0:75,x1:125,y0:85,y1:115,w:50,h:30});
  const ports=dependencies(context);
