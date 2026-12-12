@@ -39,15 +39,16 @@ function cutFronts(design: EditorDesign) {
 const kinds = (motion: readonly { motion: Motion | null }[]) => motion.map(m => m.motion?.kind ?? 'none');
 const tiltOf = (m: Motion | null) => m?.kind === 'tilt' ? m : undefined;
 
-test('the motion table: each way a front opens has its motion, an own face none', () => {
-  assert.equal(frontMotionKind({ opens: 'side' }), 'swing');
-  assert.equal(frontMotionKind({ opens: 'up' }), 'tilt-top');
-  assert.equal(frontMotionKind({ opens: 'down' }), 'tilt-bottom');
-  assert.equal(frontMotionKind({ opens: 'pull' }), 'slide');
-  assert.equal(frontMotionKind({ opens: 'slide' }), 'glide');
-  assert.equal(frontMotionKind({ opens: 'fixed' }), null);
-  assert.equal(frontMotionKind({ opens: 'open' }), null);
-  assert.equal(frontMotionKind({ opens: 'down', own: true }), null, 'an oven\'s own door is the appliance\'s');
+test('the motion table: each type of front has its motion, an own face none', () => {
+  assert.equal(frontMotionKind({ type: 'hinged' }), 'swing');
+  assert.equal(frontMotionKind({ type: 'lift-up' }), 'tilt-top');
+  assert.equal(frontMotionKind({ type: 'drop-down' }), 'tilt-bottom');
+  assert.equal(frontMotionKind({ type: 'drawer' }), 'slide');
+  assert.equal(frontMotionKind({ type: 'pull-out' }), 'slide');
+  assert.equal(frontMotionKind({ type: 'sliding' }), 'glide');
+  assert.equal(frontMotionKind({ type: 'fixed' }), null);
+  assert.equal(frontMotionKind({ type: null }), null);
+  assert.equal(frontMotionKind({ type: 'own-face' }), null, 'an oven\'s own door is the appliance\'s');
 });
 
 // Every fitting whose front opens and is cut from board, in every kitchen unit it goes in.

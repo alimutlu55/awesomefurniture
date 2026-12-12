@@ -2,7 +2,8 @@ import type { Board } from '../drawings/cabinet-boards';
 import { frontMotionKind, piecefronts } from '../drawings/fronts';
 import { cornerFaceWidths } from '../drawings/corner-widths';
 import type { PlacedPiece } from '../drawings/room-pieces';
-import { APPLIANCE_KIT_ENTRY, LIFT_FITTING_ENTRY, RUNNER_ENTRY } from '../hardware/hardware-registry';
+import { APPLIANCE_KIT_ENTRY, HINGE_ENTRY, LIFT_FITTING_ENTRY, RUNNER_ENTRY } from '../hardware/hardware-registry';
+import { FRONT_TYPES, frontHangsOn } from '../wardrobe/front-types';
 import { backFaceOf, type PanelStockDesign } from '../wardrobe/carcass';
 import { drawerExtension } from '../wardrobe/drawer-runners';
 import { drawerTravel } from '../wardrobe/drawer-mechanism';
@@ -50,13 +51,13 @@ export function frontMotions(piece: PlacedPiece, pieces: readonly PlacedPiece[],
   const { fronts } = piecefronts(piece.design, cornerFaceWidths(piece, pieces)), out: (Motion | null)[] = boards.map(() => null), reveal = doorFit(piece.design).reveal;
   boards.forEach((b, i) => {
     if (b.stock !== 'door' && b.stock !== 'front') return;
-    const f = frontOf(fronts, b), moves = (f ? frontMotionKind(f) : null) ?? (b.name === 'Drawer front' ? 'slide' : null);
+    const f = frontOf(fronts, b), moves = f ? frontMotionKind(f) : b.name === 'Drawer front' ? FRONT_TYPES.drawer.motion : null;
     if (f && moves === 'swing') {
       const left = (f.hinge ?? 'left') === 'left', dir: 1 | -1 = left ? 1 : -1, edgeX = left ? b.x0 : b.x1;
       const kind = resolveHinge(f, piece.design, clampedFront(piece.design, f, b), piece.sides), angle = kind.angle * DEGREE;
       const { left: upL, right: upR } = uprightsAround(boards, left ? edgeX + 3 : edgeX - 3, b.y0 + 10, piece.design.h), post = left ? upL : upR;
       // An appliance's door hangs on the appliance's own hinges, not on a cup hinge in the carcass: it turns about its edge.
-      const hinge = post && !f.label ? buildHingeConfig({
+      const hinge = post && frontHangsOn(f.type, !!f.label) === HINGE_ENTRY.key ? buildHingeConfig({
         kind: kind.role, doorThicknessCm: b.z1 - b.z0, revealCm: reveal,
         uprightFaceX: left ? post.b.x1 : post.b.x0, carcassFrontZ: post.b.z1,
         hingeEdgeX: edgeX, doorBackZ: b.z0, dir, cupFromEdgeMm: kind.cup?.fromEdge ?? null,

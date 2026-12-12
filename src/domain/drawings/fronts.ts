@@ -14,12 +14,16 @@ import { clipToFaceWidths, kitchenItemFrontRect } from '../kitchen/owned-fronts'
 import { seatHeight } from '../kitchen/kitchen-seats';
 import { cargoPulloutGeometry, isTallCargo, type CargoPullout } from '../kitchen/cargo-pullout';
 import { isKitchen } from '../furniture/furniture';
+import { FRONT_TYPES, fittingFrontType, type FrontMotionKind, type FrontTypeKey } from '../wardrobe/front-types';
 import { type FaceWidth } from '../kitchen/corner-widths';
 
 interface Box { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }
 /** A front as the drawings show it: how it opens, the side its hinges are on, and an appliance's name. */
 export interface Front extends Box {
   readonly opens: FrontOpening | 'open';
+  /** Its type in the front type registry (front-types.ts): what moves it, hangs it, cuts it and handles it. Null: an
+   * opening with no front (an open shelf). */
+  readonly type: FrontTypeKey | null;
   readonly hinge?: 'left' | 'right' | undefined;
   readonly label?: string | undefined;
   /** What it is called in the cutting list ("Cupboard door", "Drawer front"). */
@@ -111,7 +115,7 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
       }
       const r = kitchenItemFrontRect(design, bayL, pos, it.h);
       if (it.k === 'fridge' && design.fridgeSplit && design.fridgeSplit >= r.y1 - r.y0) invalidFridgeSplit = true;
-      const opens = kitchenFrontOpening(it.k) ?? 'open', label = hasTrait(it.k, 'appliance') ? def.zone.label : undefined, own = !!def.ownFront;
+      const opens = kitchenFrontOpening(it.k) ?? 'open', type = fittingFrontType(it.k), label = hasTrait(it.k, 'appliance') ? def.zone.label : undefined, own = !!def.ownFront;
       const name = (def.zone.label ?? def.name) + (opens === 'side' ? ' door' : ' front'), hinge = itemHingeSide(it, design), explicit = !!(it.hinge ?? design.doorHang);
       // A front cut from board in its own decor (the Material tool on the chosen fitting, itemFrontTools).
       const decor = { item: [i, j] as const, ...(it.decor && itemFrontTools(design, it).ownDecor ? { decorId: it.decor } : {}) };
@@ -129,11 +133,11 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
         const mech = cornerPulloutGeometry(cx, pos.y0, pos.w, it.h, design.d, blind, doorSide);
         if (faceWidths.some(s => s.strip)) {
           for (const s of faceWidths) fronts.push({ x0: Math.max(r.x0, s.from), x1: Math.min(r.x1, s.to), y0: r.y0, y1: r.y1,
-            opens: s.covered || s.strip ? 'fixed' : 'side', hinge: door.hinge, corner: true, ...(s.strip ? { installation: true } : decor),
+            opens: s.covered || s.strip ? 'fixed' : 'side', type: s.covered || s.strip ? 'fixed' : 'hinged', hinge: door.hinge, corner: true, ...(s.strip ? { installation: true } : decor),
             name: s.strip ? 'Corner installation strip' : s.covered ? 'Corner blind panel' : 'Corner pull-out door' });
         } else {
-          fronts.push({ ...blind, y0: r.y0, y1: r.y1, opens: 'fixed', name: 'Corner blind panel', ...decor });
-          fronts.push({ ...door, y0: r.y0, y1: r.y1, opens: 'side', name: 'Corner pull-out door', corner: true, ...decor });
+          fronts.push({ ...blind, y0: r.y0, y1: r.y1, opens: 'fixed', type: 'fixed', name: 'Corner blind panel', ...decor });
+          fronts.push({ ...door, y0: r.y0, y1: r.y1, opens: 'side', type: 'hinged', name: 'Corner pull-out door', corner: true, ...decor });
         }
         inside.push({ kind: 'box', x0: mech.post.x0, x1: mech.post.x1, y0: mech.post.y0, y1: mech.post.y1 });
         for (const t of mech.trays) {
@@ -149,7 +153,7 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
           isTall: isTallCargo(it.h),
         });
         cargoPullouts.push({ ...mech, bayIndex: i, cx, y0: pos.y0, sw: pos.w, hh: it.h });
-        fronts.push({ ...r, opens, label, name, own, ...decor });
+        fronts.push({ ...r, opens, type, label, name, own, ...decor });
         inside.push({ kind: 'box', x0: cx - mech.basketW / 2, x1: cx + mech.basketW / 2, y0: pos.y0, y1: pos.y0 + it.h });
       } else if (opens === 'side') {
         // Only a fridge splits into fridge over freezer; any other side-hung front of its own is one door.
@@ -158,11 +162,11 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
         for (const [y0, y1] of rows) for (const s of spans) {
           const a = Math.max(r.x0, s.from), b = Math.min(r.x1, s.to);
           if (b - a <= 1e-7) continue;
-          if (s.covered) fronts.push({ x0: a, x1: b, y0: y0!, y1: y1!, opens: 'fixed', name: 'Corner return panel', ...decor });
-          else for (const leaf of hingedLeaves(a, b, hinge, explicit)) fronts.push({ ...leaf, y0: y0!, y1: y1!, opens, label, name, own, ...decor });
+          if (s.covered) fronts.push({ x0: a, x1: b, y0: y0!, y1: y1!, opens: 'fixed', type: 'fixed', name: 'Corner return panel', ...decor });
+          else for (const leaf of hingedLeaves(a, b, hinge, explicit)) fronts.push({ ...leaf, y0: y0!, y1: y1!, opens, type, label, name, own, ...decor });
         }
       // A pull-out on its own hardware, not on drawer runners (B80: the laundry basket on its runners): no box is built behind it.
-      } else fronts.push({ ...r, opens, label, name, own, ...decor, ...(opens === 'pull' && !def.hardware?.includes('runners') ? { drawerBox: false as const } : {}) });
+      } else fronts.push({ ...r, opens, type, label, name, own, ...decor, ...(opens === 'pull' && !def.hardware?.includes('runners') ? { drawerBox: false as const } : {}) });
     }
     if (!kitchen) {
       for (const d of geometry.sectionDividers(i)) {
@@ -178,14 +182,14 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
   const covered = design.doors !== 'none';
   if (covered) for (const a of cabinetDoorLeaves(design, widths)) {
     const set = { ...(a.hingeKind ? { hingeKind: a.hingeKind } : {}), ...(a.decorId ? { decorId: a.decorId } : {}), ...(a.style ? { style: a.style } : {}), ...(a.handle ? { handle: a.handle } : {}) };
-    fronts.push({ x0: a.x0, x1: a.x1, y0: a.y0, y1: a.y1, opens: 'side', hinge: a.hinge, name: 'Door', of: a.of, bay: a.bay, glass: leafClamped(design, a), ...set });
+    fronts.push({ x0: a.x0, x1: a.x1, y0: a.y0, y1: a.y1, opens: 'side', type: 'hinged', hinge: a.hinge, name: 'Door', of: a.of, bay: a.bay, glass: leafClamped(design, a), ...set });
   }
   // Sliding doors: the leaves running across the whole front (sliding-doors.ts); no opening has a door of its own then.
-  if (covered) for (const l of slidingLeaves(design)) fronts.push({ x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, opens: 'slide', name: 'Sliding door', of: l.of,
+  if (covered) for (const l of slidingLeaves(design)) fronts.push({ x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, opens: 'slide', type: 'sliding', name: 'Sliding door', of: l.of,
     ...(l.decorId ? { decorId: l.decorId } : {}), glass: l.panels.every(p => isGlassDecor(p.decorId)), sliding: l });
   const installed = kitchen ? clipToFaceWidths(fronts, faceWidths) : fronts;
   if (kitchen) for (const s of faceWidths.filter(s => s.strip)) installed.push({ x0: s.from, x1: s.to,
-    y0: plinthOf(design), y1: design.h, opens: 'fixed', installation: true, name: 'Corner installation strip' });
+    y0: plinthOf(design), y1: design.h, opens: 'fixed', type: 'fixed', installation: true, name: 'Corner installation strip' });
   return { fronts: installed, inside, covered, cornerPullouts, cargoPullouts, ...(invalidFridgeSplit ? { invalidFridgeSplit: true } : {}) };
 }
 
@@ -214,16 +218,12 @@ export function itemFrontTools(design: Pick<EditorDesign, 'product'>, it: Pick<E
 export const itemDoorLeaves = (design: EditorDesign, bay: number, index: number) =>
   piecefronts(design).fronts.filter(f => f.opens === 'side' && f.item?.[0] === bay && f.item[1] === index).length;
 
-/** How a front moves as it opens: a side-hung door swings on its hinges (an appliance's door too), a lift-up flap tilts
- * about its top edge, a drop-down door about its bottom edge, a drawer or pull-out slides out, a sliding door glides along
- * the front. A fixed panel, an opening and an appliance's own face (an oven's) do not move. Make (front-motions.ts
- * frontMotions) and the editor both read it. */
-export type FrontMotionKind = 'swing' | 'tilt-top' | 'tilt-bottom' | 'slide' | 'glide';
-const MOTION_OF: Partial<Record<Front['opens'], FrontMotionKind>> = { side: 'swing', up: 'tilt-top', down: 'tilt-bottom', pull: 'slide', slide: 'glide' };
-export const frontMotionKind = (f: Pick<Front, 'opens' | 'own'>): FrontMotionKind | null => f.own ? null : MOTION_OF[f.opens] ?? null;
+/** How a front moves as it opens: its type's motion (front-types.ts FRONT_TYPES). A fixed panel, an opening and an
+ * appliance's own face (an oven's) do not move. Make (front-motions.ts frontMotions) and the editor both read it. */
+export type { FrontMotionKind };
+export const frontMotionKind = (f: Pick<Front, 'type'>): FrontMotionKind | null => f.type ? FRONT_TYPES[f.type].motion : null;
 /** How a kitchen fitting's own front moves (frontMotionKind), null when it has none that moves. */
-export const kitchenFrontMotion = (kind: string | undefined) =>
-  frontMotionKind({ opens: kitchenFrontOpening(kind) ?? 'open', own: !!fitting(kind)?.ownFront });
+export const kitchenFrontMotion = (kind: string | undefined) => frontMotionKind({ type: fittingFrontType(kind) });
 /** Whether a kitchen fitting's front swings open on its hinges: a side-hung front cut from board (a blind corner's door,
  * a fridge's door), not an appliance's own face (a washer's). The fronts Make swings (front-motions.ts frontMotions). */
 export const kitchenFrontSwings = (kind: string | undefined) => kitchenFrontMotion(kind) === 'swing';

@@ -1,3 +1,4 @@
+import { FRONT_TYPES } from '../wardrobe/front-types';
 import { makePlacedPiece } from '../make/make-parts';
 import {
   APPLIANCE_KIT_ENTRY,
@@ -69,7 +70,7 @@ export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
     const kitchen = isKitchen(d);
     for (const f of piecefronts(d, cornerFaceWidths(p, pieces)).fronts) {
       // A sliding leaf's gear, dampers, profiles and routed pull come from Make (below).
-      if (f.own || f.opens === 'open' || f.opens === 'fixed' || f.opens === 'slide') continue;
+      if (f.own || !f.type || FRONT_TYPES[f.type].handle === 'none') continue;
       // A front made in a style that is its own grip (made-fronts.ts), an integrated appliance's too: its profile, as long as
       // the front is wide, in place of a handle.
       const gripping = frontGrips(d, pieceFront(d, f));

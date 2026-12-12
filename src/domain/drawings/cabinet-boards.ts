@@ -24,7 +24,8 @@ import { kitchenShelfSpan } from '../kitchen/kitchen-shelves';
 import { seatHeight } from '../kitchen/kitchen-seats';
 import { frontRevealOf, innerFrontFit, innerFrontThickness } from '../wardrobe/front-values';
 import { isKitchen } from '../furniture/furniture';
-import { piecefronts } from './fronts';
+import { frontMotionKind, piecefronts } from './fronts';
+import { FRONT_TYPES } from '../wardrobe/front-types';
 import { frontsBehindDoors } from '../wardrobe/door-contents';
 import { infillCm, infillRects } from '../wardrobe/sliding-doors';
 import { pieceMethodBoards, pieceSidesFrom } from '../make/method-parts';
@@ -249,14 +250,14 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     bayL += sw + stock;
   });
   for (const f of piecefronts(design, faceWidths).fronts) {
-    // An appliance's own front and an open shelf's opening are not cut.
-    if (f.own || f.opens === 'open') continue;
+    // An appliance's own front and an open shelf's opening are not cut (front-types.ts `cut`).
+    if (!f.type || !FRONT_TYPES[f.type].cut || f.own) continue;
     // A kitchen fitting's own front (a door of the unit is a leaf below, cut as a wardrobe's is).
     if (kitchen && f.bay === undefined) {
       const gap = f.installation ? 0 : frontRevealOf(design) / 2, box = { x0: f.x0 + gap, x1: f.x1 - gap, y0: f.y0 + gap, y1: f.y1 - gap };
       // A front in its own decor (the fitting's) is cut from it, in the unit's front thickness, as the 3D view draws it.
       const own = f.decorId ? { decorId: f.decorId } : {}, style = f.installation ? {} : frontStyleMark(design, { ...box, ...own });
-      out.push(board(f.name, 'front', f.opens === 'fixed' ? 'fixed-front' : 'front', { ...box, z0: d, z1: d + kitchenFrontThickness(design) }, 'L2 W2', 'y', { ...own, ...style }));
+      out.push(board(f.name, 'front', frontMotionKind(f) ? 'front' : 'fixed-front', { ...box, z0: d, z1: d + kitchenFrontThickness(design) }, 'L2 W2', 'y', { ...own, ...style }));
       continue;
     }
     // A sliding leaf on its track: a board leaf whole, an aluminium one as the infill of each panel (its frame is
@@ -280,7 +281,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     // A leaf in its own decor (a glass or mirror leaf among wood ones) is cut from it, at its thickness.
     const t = leafThickness(design, f), own = f.decorId ? { decorId: f.decorId } : {}, style = frontStyleMark(design, pieceFront(design, f));
     // Where a perpendicular return covers a door (a corner, clipToFaceWidths), that part is a fixed panel.
-    const fixed = f.opens === 'fixed';
+    const fixed = !frontMotionKind(f);
     out.push(board(fixed ? f.name : 'Door', 'door', fixed ? 'fixed-front' : 'door', { x0: f.x0, x1: f.x1, y0: f.y0, y1: Math.max(...top.map(p => p.y)), z0: z - t / 2, z1: z + t / 2 }, 'L2 W2', 'y',
       { ...own, ...style, ...(sloped ? { outline: [{ x: f.x0, y: f.y0 }, { x: f.x1, y: f.y0 }, ...top.slice().reverse()], note: 'top cut to the slope, see Front' } : {}) }));
   }

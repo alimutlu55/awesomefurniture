@@ -1,3 +1,4 @@
+import { FRONT_TYPES, frontHangsOn } from '../wardrobe/front-types';
 import { FIXED_PANEL_SCREW_SIZE } from '../hardware/fixed-panel-screw';
 import type { Board } from '../drawings/cabinet-boards';
 import { isFrontBoard, piecefronts, type Front } from '../drawings/fronts';
@@ -8,7 +9,7 @@ import { installationKind, kitchenUnit } from '../kitchen/kitchen-units';
 import { resolveMaterials } from '../materials/configured-materials';
 import { getDecor } from '../materials/decor-catalog';
 import {
-  APPLIANCE_KIT_ENTRY, CABINET_HANGER_ENTRY, CARGO_MECHANISM_ENTRY, HANDLE_ENTRY,
+  APPLIANCE_KIT_ENTRY, CABINET_HANGER_ENTRY, CARGO_MECHANISM_ENTRY, HANDLE_ENTRY, HINGE_ENTRY, SCREW_ENTRY,
   RAIL_ENTRY, RUNNER_ENTRY, SHELF_BRACKET_ENTRY,
   SHELF_PIN_ENTRY, WALL_BRACKET_ENTRY, hardware as hardwareEntry,
 } from '../hardware/hardware-registry';
@@ -96,7 +97,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
   boards.forEach((b, i) => {
     if (b.stock !== 'door' && b.stock !== 'front') return;
     const f = frontOf(fronts, b);
-    if (f?.opens === 'side' && !f.label) {
+    if (f && frontHangsOn(f.type, !!f.label) === HINGE_ENTRY.key) {
       // Hinges along the hinge edge: a cup in the door's back, a plate on the upright it hangs from.
       const hinge = f.hinge ?? 'left', edgeX = hinge === 'left' ? b.x0 : b.x1, { left, right } = uprightsAround(boards, hinge === 'left' ? edgeX + 3 : edgeX - 3, b.y0 + 10, h);
       // Under a slope the upright it hangs from can end below the door's top: hinges go along what they share.
@@ -132,8 +133,9 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
     const rail = (!!f || b.name === 'Drawer front') && !grip && frontGrips(design, { ...b, style: f?.style });
     const leafH = f?.handle ? resolveLeafHandle(resolveMaterials(design), f.handle) : handle;
     // A sliding leaf has no handle that stands proud: it would catch the leaf passing in front of it (make-sliding.ts).
-    if (!leafH.none && !grip && !rail && f?.opens !== 'fixed' && f?.opens !== 'slide' && !f?.own && (f || b.name === 'Drawer front')) {
-      const at = handlePlacement({ ...b, door: f?.opens === 'side', hinge: f?.hinge }, leafH, doorHandleHeight(design)), back = at.back, z = back ? b.z0 : b.z1;
+    const handleAt = f ? (f.type && !f.own ? FRONT_TYPES[f.type].handle : 'none') : b.name === 'Drawer front' ? FRONT_TYPES.drawer.handle : 'none';
+    if (!leafH.none && !grip && !rail && handleAt !== 'none') {
+      const at = handlePlacement({ ...b, door: handleAt === 'door', hinge: f?.hinge }, leafH, doorHandleHeight(design)), back = at.back, z = back ? b.z0 : b.z1;
       const holeSpec = back ? HANDLE_BACK_HOLE : HANDLE_THROUGH_HOLE;
       if (!glass(b)) for (const [x, y] of at.screws) holes.push({ board: i, kind: 'handle', at: [x, y, z], axis: 2, sign: back ? 1 : -1, d: holeSpec.dMm, depth: holeSpec.depthMm, of: fittings.length });
       fittings.push({ kind: 'handle', at: [at.x, at.y, b.z1], axis: 2, boards: [i], size: handleFittingSize(leafH), item: leafH.kind.key });
@@ -318,9 +320,9 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
   // An integrated appliance's door is carried by the appliance, on the fixing kit that comes with it.
   boards.forEach((b, i) => {
     const f = b.stock === 'front' ? frontOf(fronts, b) : undefined;
-    if (f?.label && (f.opens === 'side' || f.opens === 'down')) fittings.push({ kind: 'applianceKit', at: centre(b), axis: 2, boards: [i], size: APPLIANCE_KIT_ENTRY.display.listLine.defaultSpec });
+    if (f && frontHangsOn(f.type, !!f.label) === APPLIANCE_KIT_ENTRY.key) fittings.push({ kind: 'applianceKit', at: centre(b), axis: 2, boards: [i], size: APPLIANCE_KIT_ENTRY.display.listLine.defaultSpec });
     // A front that does not open (a blind corner panel, a filler cover) is screwed on from inside the carcass.
-    else if (f?.opens === 'fixed') for (const at of fixedPanelStations(b)) fittings.push({ kind: 'screw', at, axis: 2, boards: [i], size: FIXED_PANEL_SCREW_SIZE, purpose: 'front-fixing' });
+    else if (f && frontHangsOn(f.type, !!f.label) === SCREW_ENTRY.key) for (const at of fixedPanelStations(b)) fittings.push({ kind: 'screw', at, axis: 2, boards: [i], size: FIXED_PANEL_SCREW_SIZE, purpose: 'front-fixing' });
     else if (b.name === 'Hinge spacer') {
       const { left, right } = uprightsAround(boards, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, h);
       const host = left && Math.abs(b.x0 - left.b.x1) < .1 ? left : right && Math.abs(right.b.x0 - b.x1) < .1 ? right : undefined;
