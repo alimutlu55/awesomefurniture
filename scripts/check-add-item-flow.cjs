@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+const { kitchenMore, kitchenShelves } = require('./lib/kitchen-inside-run.cjs');
 const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
 (async () => {
  const browser = await chromium.launch({headless:true, executablePath:process.env.CHROME_PATH});
@@ -46,6 +47,11 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
    await page.screenshot({path:`/tmp/wardrobe-add-item-${width}.png`});
    console.log(`PASS ${width}px: repeated opens and returning from Add furniture show fittings`);
    assert.deepEqual(errors,[]);await page.close();
+  }
+  // Kitchen cases (C4): shelves in a wall cabinet and a rail in a tall unit, at 1440×900 with a mouse and 375×812 by touch.
+  for (const [width, height] of [[1440, 900], [375, 812]]) {
+   await kitchenShelves(browser, width, height, width < 900);
+   await kitchenMore(browser, width, height, width < 900);
   }
  } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

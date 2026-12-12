@@ -9,7 +9,7 @@ const { mountKitchen } = require('./kitchen-fixture.cjs');
 
 const BASE = () => process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
 /** A single door's tools, a wardrobe's and a kitchen's alike. */
-const DOOR_TOOLS = ['leaf-open', 'leaf-hinge', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts'];
+const DOOR_TOOLS = ['leaf-open', 'leaf-type', 'leaf-hinge', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts'];
 
 async function open(browser, width, height, touch, unit, preset) {
   const page = await browser.newPage({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: 'reduce' });
@@ -57,7 +57,7 @@ async function kitchenSelection(browser, width, height, touch) {
     console.log(`${width}×${height}: a ${label}'s door is chosen as a door: ok`);
   }
   // A front a fitting carries chooses its fitting: a drawer's, a dishwasher's door, an oven's face, a cargo pull-out's.
-  for (const [unit, preset, kind] of [['base', 'drawers', 'cutlery'], ['base', 'dishwasher', 'dishwasher'], ['base', 'oven-under', 'oven'], ['base', 'cargo', 'cargo']]) {
+  for (const [unit, preset, kind] of [['base', 'drawers', 'drawer'], ['base', 'dishwasher', 'dishwasher'], ['base', 'oven-under', 'oven'], ['base', 'cargo', 'cargo']]) {
     const k = await open(browser, width, height, touch, unit, preset), state = await k.read();
     const index = state.items[0].indexOf(kind), front = state.fronts.find(f => f.item && f.item[0] === 0 && f.item[1] === index);
     assert.ok(front, `${width} ${preset}: the ${kind}'s front`);
@@ -81,7 +81,7 @@ async function kitchenLeafTools(browser, width, height, touch) {
     assert.equal(await k.el('app').getAttribute('data-leaf'), door.leaf, `${width} ${label}: its door is chosen`);
     // Hinge side flips it, at once; Undo hangs it back.
     const side = await k.toolbar.locator('[data-action="leaf-hinge"]').textContent();
-    await k.press(k.toolbar.locator('[data-action="leaf-hinge"]'));
+    await k.use('leaf-hinge');
     assert.equal((await hinged())[0].hinge, door.hinge === 'left' ? 'right' : 'left', `${width} ${label}: Hinge side flips it`);
     assert.equal(await k.toolbar.locator('[data-action="leaf-hinge"]').textContent(), side.endsWith('left') ? 'Hinged right' : 'Hinged left');
     await k.press(k.el('undo2'));
@@ -116,4 +116,48 @@ async function kitchenLeafTools(browser, width, height, touch) {
   }
 }
 
-module.exports = { kitchenSelection, kitchenLeafTools, DOOR_TOOLS };
+/** A chosen door's Type (C4): a wall cabinet's door made a lift-up front tilts up when opened, is hung on a lift fitting
+ * pair (Make lists no hinge), and is one undo step; made a fixed panel it has no Open, Handle or Hinge side. */
+async function kitchenFrontType(browser, width, height, touch) {
+  const k = await open(browser, width, height, touch, 'upper', 'upper'), first = await k.read();
+  const door = first.fronts.find(f => f.type === 'hinged' && f.leaf);
+  await k.tap(await k.centre(door)); await k.tap(await k.centre(door));
+  assert.equal(await k.el('app').getAttribute('data-leaf'), door.leaf, `${width}: the wall cabinet's door is chosen`);
+  const menu = k.page.locator('#editor .contextual-popover[role="menu"]');
+  await k.use('leaf-type');
+  assert.deepEqual(await menu.locator('[data-action^="type-"]').evaluateAll(es => es.map(e => e.dataset.action)), ['type-hinged', 'type-lift-up', 'type-drop-down', 'type-fixed']);
+  assert.equal(await menu.locator('[aria-checked="true"]').getAttribute('data-action'), 'type-hinged', `${width}: hinged now`);
+  assert.match(await menu.locator('[data-action="type-drop-down"]').getAttribute('data-blocked') ?? '', /appliance/, `${width}: a drop-down door says why not`);
+  if (process.env.SHOT_DIR) await k.page.screenshot({ path: `${process.env.SHOT_DIR}/kitchen-door-type-${width}x${height}.png` });
+  await k.press(menu.locator('[data-action="type-lift-up"]'));
+  const lifted = await k.read(), flap = lifted.fronts.find(f => f.leaf === door.leaf);
+  assert.equal(flap?.type, 'lift-up', `${width}: the door is a lift-up front`);
+  const made = () => k.page.evaluate(async () => {
+    const { makePiece } = await import('/src/domain/make/make-parts.ts');
+    const s = window.kitchenFixture.editor.scene().wardrobes[0].state, m = makePiece({ pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design: s }] }, 1);
+    return m.fittings.map(f => f.kind);
+  });
+  const kinds = await made();
+  assert.ok(kinds.includes('liftFitting') && !kinds.includes('hinge'), `${width}: Make hangs it on a lift fitting, no hinges (${[...new Set(kinds)]})`);
+  // Open: it tilts up about its top edge.
+  await k.use('leaf-open');
+  await k.page.waitForTimeout(1400);
+  if (process.env.SHOT_DIR) await k.page.screenshot({ path: `${process.env.SHOT_DIR}/kitchen-door-lift-open-${width}x${height}.png` });
+  assert.equal(await k.toolbar.locator('[data-action="leaf-open"]').textContent(), 'Close', `${width}: it opens`);
+  await k.use('leaf-open'); await k.page.waitForTimeout(1400);
+  await k.press(k.el('undo2'));
+  assert.equal((await k.read()).fronts.find(f => f.leaf === door.leaf)?.type, 'hinged', `${width}: one undo makes it a hinged door again`);
+  // A fixed panel: no Open, Handle or Hinge side.
+  await k.tap(await k.centre(door));
+  if (await k.el('app').getAttribute('data-leaf') !== door.leaf) await k.tap(await k.centre(door));
+  await k.use('leaf-type');
+  await k.press(menu.locator('[data-action="type-fixed"]'));
+  assert.equal((await k.read()).fronts.find(f => f.leaf === door.leaf)?.type, 'fixed', `${width}: a fixed panel`);
+  const tools = await k.tools();
+  for (const gone of ['leaf-open', 'leaf-handle', 'leaf-hinge']) assert.ok(!tools.includes(gone), `${width}: a fixed panel has no ${gone} (${tools})`);
+  assert.deepEqual(k.errors, [], `${width}: no page errors`);
+  await k.page.close();
+  console.log(`${width}×${height}: a wall cabinet's door made lift-up (lifts, a lift fitting, one undo step) and a fixed panel: ok`);
+}
+
+module.exports = { kitchenSelection, kitchenLeafTools, kitchenFrontType, DOOR_TOOLS };

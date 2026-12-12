@@ -4,7 +4,7 @@
 // Doors › 2 doors and Take door off on kitchen doors, each undone. Screenshots go to SHOT_DIR when it is set.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
-const { kitchenLeafTools } = require('./lib/kitchen-door-run.cjs');
+const { kitchenFrontType, kitchenLeafTools } = require('./lib/kitchen-door-run.cjs');
 (async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
   try {
@@ -22,6 +22,13 @@ const { kitchenLeafTools } = require('./lib/kitchen-door-run.cjs');
         await page.waitForTimeout(400);
       };
       const press = async locator => { if (touch) await locator.tap(); else await locator.click(); await page.waitForTimeout(500); };
+      // A leaf tool on the bar, or under the More a phone folds it into (contextual-toolbar.js fit()).
+      const tool = async key => {
+        const button = toolbar.locator(`.contextual-actions [data-action="${key}"]`);
+        if (await button.isVisible()) return press(button);
+        await press(toolbar.locator('.contextual-actions [data-action="more"]'));
+        return press(page.locator(`.contextual-popover [data-action="${key}"]`));
+      };
       // The doors as drawn: the part of the view the wardrobe stands in, without the toolbar or labels.
       // How much of it differs between two shots: the share of pixels whose brightness moved by more than a little.
       const differ = (a, b) => page.evaluate(async ([a, b]) => {
@@ -43,11 +50,12 @@ const { kitchenLeafTools } = require('./lib/kitchen-door-run.cjs');
       assert.equal(await app.getAttribute('data-leaf'), '0.0.1', `${width}: the right leaf is chosen`);
       assert.equal(await toolbar.getAttribute('data-context'), 'leaf', `${width}: the toolbar is the leaf's`);
       // A leaf of a pair has no Hinge side (one leaf hangs each side): its tools are built from what it can do (D7), so the
-      // tool is not there rather than hidden; it comes back once the opening is one leaf (below).
-      assert.deepEqual(await toolbar.locator('.contextual-actions button').evaluateAll(es => es.map(e => e.dataset.action)), ['leaf-open', 'leaf-type', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts']);
+      // tool is not there rather than hidden; it comes back once the opening is one leaf (below). A phone folds what does not
+      // fit into an added More (contextual-toolbar.js fit()), which is not a tool of the leaf.
+      assert.deepEqual(await toolbar.locator('.contextual-actions button:not([data-overflow])').evaluateAll(es => es.map(e => e.dataset.action)), ['leaf-open', 'leaf-type', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts']);
       const shut = await doors();
       // Leaves: the opening as one leaf; the chosen right leaf is gone, so the one left is chosen.
-      await press(toolbar.locator('[data-action="leaf-leaves"]'));
+      await tool('leaf-leaves');
       const menu = page.locator('.contextual-popover[role="menu"]');
       assert.deepEqual(await menu.locator('[data-action^="leaves-"]:not([data-action="leaves-0"])').allTextContents(), ['1 door', '2 doors']);
       assert.equal(await menu.locator('[aria-checked="true"]').textContent(), '2 doors', `${width}: the opening's count is checked`);
@@ -59,7 +67,7 @@ const { kitchenLeafTools } = require('./lib/kitchen-door-run.cjs');
       // Hinge side (a single leaf has a side to choose; a pair hangs one leaf each side): drawn at once, one undo step back.
       const side = await toolbar.locator('[data-action="leaf-hinge"]').textContent();
       assert.match(side, /^Hinged (left|right)$/, `${width}: the tool says which side the door hangs on`);
-      await press(toolbar.locator('[data-action="leaf-hinge"]'));
+      await tool('leaf-hinge');
       assert.ok(await changed(await doors(), single), `${width}: the leaf hangs on its other side`);
       assert.equal(await toolbar.locator('[data-action="leaf-hinge"]').textContent(), side.endsWith('left') ? 'Hinged right' : 'Hinged left', `${width}: and now says the other`);
       assert.equal(await app.getAttribute('data-leaf'), '0.0.0', `${width}: the leaf stays chosen`);
@@ -70,8 +78,16 @@ const { kitchenLeafTools } = require('./lib/kitchen-door-run.cjs');
       await tap(.62);
       assert.equal(await app.getAttribute('data-leaf'), '0.0.1', `${width}: the right leaf is back`);
       assert.ok(await settled(shut), `${width}: one undo splits it again (the selection is not part of the design)`);
+      // Type (C4): a 2 m wardrobe door cannot be a lift-up front, and says why; it can be a fixed panel.
+      await tool('leaf-type');
+      const types = page.locator('.contextual-popover[role="menu"]');
+      assert.match(await types.locator('[data-action="type-lift-up"]').getAttribute('data-blocked') ?? '', /80 cm high at most/, `${width}: a tall door is no lift-up front`);
+      assert.equal(await types.locator('[data-action="type-fixed"]').isDisabled(), false, `${width}: it can be a fixed panel`);
+      if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/leaf-type-menu-${width}x${height}.png` });
+      await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+      if (await types.isVisible()) await tool('leaf-type');
       // Handle: this door's own handle choice, in the side panel (leaf-popovers.ts).
-      await press(toolbar.locator('[data-action="leaf-handle"]'));
+      await tool('leaf-handle');
       assert.equal(await el('left').getAttribute('data-context-section'), 'leaf-handle', `${width}: the door's handle choice opens`);
       assert.ok(await page.locator('[data-leaf-handle-kind]').count() > 0, `${width}: its handles are offered`);
       if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/leaf-handle-${width}x${height}.png` });
@@ -80,6 +96,7 @@ const { kitchenLeafTools } = require('./lib/kitchen-door-run.cjs');
       console.log(`Leaf toolbar ${width}×${height} passed`);
       // A kitchen run: a base cupboard's, a wall cabinet's and a fridge housing's door take the same tools (C3).
       await kitchenLeafTools(browser, width, height, touch);
+      await kitchenFrontType(browser, width, height, touch);
     }
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
