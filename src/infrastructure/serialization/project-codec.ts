@@ -1,3 +1,4 @@
+import { PIECE_STANDS, type PieceStand } from '../../domain/furniture/piece-stand';
 import { SERVICE_STATUSES } from '../../domain/studio/service-status';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { z } from 'zod';
@@ -175,6 +176,8 @@ function buildWardrobeSchema(known: KnownItems, methods: MethodRegistry) {
       methods: methodsSchema(methods).optional(), hardware: hardwareSchema(known).optional() }).transform(withoutDroppedMethods).optional(),
     materials: materialsSchemaFor(known).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
     plinthSetback: construction('plinthSetback'),
+    // How it stands and how its drawers show their fronts (C5); absent in every project saved before: as its kind does.
+    stands: z.enum(PIECE_STANDS as [PieceStand, ...PieceStand[]]).optional(), drawerFronts: z.literal('overlay').optional(),
     fridgeSplit: construction('fridgeSplit'),
     leftPanelThickness: construction('leftPanelThickness'),
     rightPanelThickness: construction('rightPanelThickness'),

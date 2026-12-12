@@ -1,0 +1,60 @@
+import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
+import { furnitureModule } from '../../domain/furniture/furniture';
+import { kindStand, standOf, STAND_LABELS, type PieceStand } from '../../domain/furniture/piece-stand';
+import { plinthOf, DEFAULT_PLINTH_CM } from '../../domain/wardrobe/carcass';
+import { wallAgainst } from '../../domain/studio/scene-gaps';
+import { drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
+
+interface PieceStandOptions {
+  checkpoint(): void;
+  discardCheckpoint(): void;
+  report(message: string): void;
+  active(): EditorCabinet;
+  /** Why the piece cannot be where it is now (it runs into something), else null. */
+  blocked(candidate: EditorCabinet): string | null;
+}
+
+/**
+ * How the chosen piece stands and how its drawers show their fronts (C5): each one undo step, refused with the reason. A
+ * piece hung on its wall lifts off the floor by the plinth it stood on (its carcass stays where it was, the plinth goes);
+ * one set back down stands on the floor again. A stand that is the kind's own is saved as nothing, so a piece set back as
+ * its kind stands saves as it always has.
+ */
+export function createPieceStandCommands(getScene: () => EditorScene, options: PieceStandOptions) {
+  const { checkpoint, discardCheckpoint, report, active, blocked } = options;
+  return {
+    setPieceStand(stand: PieceStand): boolean {
+      const cabinet = active(), state = cabinet.state, module = furnitureModule(state);
+      if (standOf(state) === stand) return false;
+      if (!module.stands(state).includes(stand)) {
+        report(`A ${module.noun} cannot stand ${STAND_LABELS[stand].toLowerCase()} here.`);
+        return false;
+      }
+      const studio = getScene().studio;
+      if (stand === 'wall' && studio && !wallAgainst({ x: cabinet.x, z: cabinet.z, angle: cabinet.angle, d: state.d }, studio)) {
+        report(`Move the ${module.noun} against a wall to hang it.`);
+        return false;
+      }
+      const before = { y: cabinet.y, stands: state.stands }, lift = plinthOf(state) || DEFAULT_PLINTH_CM;
+      checkpoint();
+      if (stand === kindStand(state)) delete state.stands; else state.stands = stand;
+      cabinet.y = stand === 'wall' ? Math.max(cabinet.y || 0, lift) : 0;
+      const problem = blocked(cabinet);
+      if (problem) {
+        cabinet.y = before.y;
+        if (before.stands === undefined) delete state.stands; else state.stands = before.stands;
+        discardCheckpoint();
+        report(problem);
+        return false;
+      }
+      return true;
+    },
+    setDrawerFronts(form: DrawerFrontForm): boolean {
+      const state = active().state;
+      if (!drawerFrontChoices(state).includes(form) || (state.drawerFronts ?? 'inner') === form) return false;
+      checkpoint();
+      if (form === 'overlay') state.drawerFronts = 'overlay'; else delete state.drawerFronts;
+      return true;
+    },
+  };
+}
