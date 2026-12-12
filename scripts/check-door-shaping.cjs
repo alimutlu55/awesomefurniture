@@ -2,7 +2,7 @@
 // no doors, with the mouse at 1440×900 and by touch at 375×812. Doors & handles offers the layouts (one tap hangs them)
 // and Draw doors on the piece, which shows a bar of layouts and outlines the open spaces; a layout card hangs its doors; Undo takes them back; a drag over two spaces makes one door,
 // a tap on an open space puts a door on it and a tap on a door takes it off; a drag over both bays makes one door of two
-// leaves over the doors it crosses; Done ends it. A door's own menu offers Draw doors and Take door off.
+// leaves over the doors it crosses; Done ends it. A door's own menu offers Separate doors and Take door off.
 // Run with Vite on port 5173 (or MOBILE_TEST_URL); in cloud sessions with PLAYWRIGHT=/opt/node-tools/node_modules/playwright.
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const assert = require('node:assert/strict');
@@ -144,7 +144,8 @@ const spec = { specVersion: 1, wardrobes: [{ width: 100, height: 140, depth: 40,
       assert.match(await app.getAttribute('data-leaf') ?? '', /^0\.2\.\d$/, `${width}: a tap on the top door chooses a leaf of it`);
       await el('toolbar').locator('[data-action="leaf-leaves"]').click(); await page.waitForTimeout(250);
       const offered = await page.locator('.contextual-popover [data-action]').evaluateAll(bs => bs.map(b => b.dataset.action));
-      assert.ok(offered.includes('place-doors') && offered.includes('leaves-0') && offered.includes('leaf-separate'), `${width}: ${offered}`);
+      // Draw doors lives in the piece's Doors & handles (contextual-actions.js leafCountActions), not in a door's menu.
+      assert.ok(offered.includes('leaves-0') && offered.includes('leaf-separate') && !offered.includes('place-doors'), `${width}: ${offered}`);
       assert.ok(!offered.some(k => k.startsWith('leaf-join-')), `${width}: no join list`);
       await shot('door-menu');
       assert.deepEqual(errors, [], `${width}: no page errors`);

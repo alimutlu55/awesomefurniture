@@ -1,6 +1,6 @@
-// Real browser check: a chosen door leaf's toolbar (P1-05b) at 1440×900 and 375×812. Hinge side hangs the leaf on its
-// other side and Leaves splits its opening, each redrawn at once and undone in one step (the doors look as they did);
-// Handle opens the handle choice in Fronts. Screenshots go to SHOT_DIR when it is set.
+// Real browser check: a chosen door leaf's toolbar (P1-05b) at 1440×900 and 375×812. Leaves makes its opening one leaf,
+// Hinge side hangs that leaf on its other side, each redrawn at once and undone in one step (the doors look as they did);
+// Handle opens the door's own handle choice in the side panel. Screenshots go to SHOT_DIR when it is set.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 (async () => {
@@ -40,35 +40,36 @@ const assert = require('node:assert/strict');
       await tap(.5, .4); await tap(.62);
       assert.equal(await app.getAttribute('data-leaf'), '0.0.1', `${width}: the right leaf is chosen`);
       assert.equal(await toolbar.getAttribute('data-context'), 'leaf', `${width}: the toolbar is the leaf's`);
-      assert.deepEqual(await toolbar.locator('.contextual-actions button').evaluateAll(es => es.map(e => e.dataset.action)), ['leaf-hinge', 'leaf-leaves', 'leaf-handle', 'leaf-facts']);
+      assert.deepEqual(await toolbar.locator('.contextual-actions button').evaluateAll(es => es.map(e => e.dataset.action)), ['leaf-open', 'leaf-hinge', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts']);
       const shut = await doors();
-      // Hinge side: drawn at once, one undo step back to how it was.
-      const side = await toolbar.locator('[data-action="leaf-hinge"]').textContent();
-      assert.match(side, /^Hinged (left|right)$/, `${width}: the tool says which side the door hangs on`);
-      await press(toolbar.locator('[data-action="leaf-hinge"]'));
-      assert.ok(await changed(await doors(), shut), `${width}: the leaf hangs on its other side`);
-      assert.equal(await toolbar.locator('[data-action="leaf-hinge"]').textContent(), side.endsWith('left') ? 'Hinged right' : 'Hinged left', `${width}: and now says the other`);
-      assert.equal(await app.getAttribute('data-leaf'), '0.0.1', `${width}: the leaf stays chosen`);
-      if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/leaf-hinge-${width}x${height}.png` });
-      await press(el('undo2'));
-      assert.ok(await settled(shut), `${width}: one undo hangs it back`);
-      // Leaves: the opening as one leaf; the chosen right leaf is gone, so the one left is chosen. Undo splits it again.
+      // Leaves: the opening as one leaf; the chosen right leaf is gone, so the one left is chosen.
       await press(toolbar.locator('[data-action="leaf-leaves"]'));
       const menu = page.locator('.contextual-popover[role="menu"]');
-      assert.deepEqual(await menu.locator('button').allTextContents(), ['1 door', '2 doors']);
+      assert.deepEqual(await menu.locator('[data-action^="leaves-"]:not([data-action="leaves-0"])').allTextContents(), ['1 door', '2 doors']);
       assert.equal(await menu.locator('[aria-checked="true"]').textContent(), '2 doors', `${width}: the opening's count is checked`);
       if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/leaf-leaves-menu-${width}x${height}.png` });
       await press(menu.locator('[data-action="leaves-1"]'));
       assert.equal(await app.getAttribute('data-leaf'), '0.0.0', `${width}: the leaf left is chosen`);
-      assert.ok(await changed(await doors(), shut), `${width}: one leaf across the opening`);
+      const single = await doors();
+      assert.ok(await changed(single, shut), `${width}: one leaf across the opening`);
+      // Hinge side (a single leaf has a side to choose; a pair hangs one leaf each side): drawn at once, one undo step back.
+      const side = await toolbar.locator('[data-action="leaf-hinge"]').textContent();
+      assert.match(side, /^Hinged (left|right)$/, `${width}: the tool says which side the door hangs on`);
+      await press(toolbar.locator('[data-action="leaf-hinge"]'));
+      assert.ok(await changed(await doors(), single), `${width}: the leaf hangs on its other side`);
+      assert.equal(await toolbar.locator('[data-action="leaf-hinge"]').textContent(), side.endsWith('left') ? 'Hinged right' : 'Hinged left', `${width}: and now says the other`);
+      assert.equal(await app.getAttribute('data-leaf'), '0.0.0', `${width}: the leaf stays chosen`);
+      if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/leaf-hinge-${width}x${height}.png` });
+      await press(el('undo2'));
+      assert.ok(await settled(single), `${width}: one undo hangs it back`);
       await press(el('undo2'));
       await tap(.62);
       assert.equal(await app.getAttribute('data-leaf'), '0.0.1', `${width}: the right leaf is back`);
       assert.ok(await settled(shut), `${width}: one undo splits it again (the selection is not part of the design)`);
-      // Handle: the handle choice, in Fronts.
+      // Handle: this door's own handle choice, in the side panel (leaf-popovers.ts).
       await press(toolbar.locator('[data-action="leaf-handle"]'));
-      assert.equal(await el('left').getAttribute('data-context-section'), 'handles', `${width}: Doors & handles opens`);
-      assert.ok(await page.locator('[data-handle-kind]').first().evaluate(e => e.getRootNode().activeElement === e), `${width}: on the handle choice`);
+      assert.equal(await el('left').getAttribute('data-context-section'), 'leaf-handle', `${width}: the door's handle choice opens`);
+      assert.ok(await page.locator('[data-leaf-handle-kind]').count() > 0, `${width}: its handles are offered`);
       if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/leaf-handle-${width}x${height}.png` });
       assert.deepEqual(errors, [], `${width}: no page errors`);
       await page.close();

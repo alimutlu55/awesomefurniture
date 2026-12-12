@@ -1,6 +1,7 @@
 // Real browser check: a tap or click on a shut door of the chosen wardrobe chooses that one leaf (named on the editor as
 // bay.row.leaf), with the mouse at 1440×900 and by touch at 375×812; Escape or a tap on empty space lets it go, and with
-// the doors open a tap reaches inside instead. Choosing a leaf is not an undo step and is not saved.
+// the doors open a tap on a swung leaf still chooses it (scene-selection.js). Choosing a leaf is not an undo step and is
+// not saved.
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const assert = require('node:assert/strict');
 (async () => {
@@ -50,11 +51,11 @@ const assert = require('node:assert/strict');
       }
       await tap(.06, .12);
       assert.equal(await leaf(), null, `${width}: a tap on empty space lets the leaf go`);
-      // With the doors open a tap reaches inside: the bay, not a leaf.
+      // With the doors open a tap on a swung leaf still chooses it: a leaf is chosen shut or open (scene-selection.js).
       await tap(.5, .4);
       await el('open').evaluate(b => b.click()); await page.waitForTimeout(900);
       await tap(.45, fy);
-      assert.equal(await leaf(), null, `${width}: with the doors open a tap chooses no leaf`);
+      assert.match(await leaf() ?? '', /^\d\.\d+\.\d$/, `${width}: with the doors open a tap on a leaf chooses it`);
       assert.deepEqual(errors, [], `${width}: no page errors`);
       await page.close();
       console.log(`Door selection ${width}×${height} passed: ${seen.join(', ')}`);

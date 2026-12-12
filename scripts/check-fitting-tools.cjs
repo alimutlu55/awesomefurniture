@@ -4,13 +4,18 @@
 //           moves it: the front's place on screen changes, the tool reads Close, and again closes it.
 //   Hinge side shows where its single door or its pull-out's handle may go on either side, and turns it over.
 //   Material shows where its front is cut from board (itemFrontTools), and the front takes the decor chosen.
-// Desktop with the mouse at 1440×900; a phone by touch at 375×812 for a drawer, a cupboard and a blind corner
-// (FITTING_WIDTH=375 or 1440 runs one; FITTINGS=cupboard,pan runs those). Run with Vite running.
+// Then the doors, the same on every piece (a kitchen wall unit's, a kitchen base unit's, a wardrobe's): a tap chooses the
+// leaf and gives it the leaf toolbar (Open, Style, Handle, Material, Doors); Open swings it; Doors › Take door off takes
+// it off (a kitchen unit's Shelves stay), and Doors & handles puts it back.
+// Desktop with the mouse at 1440×900, every fitting and door; a phone by touch at 375×812 for a drawer, a blind corner,
+// a kitchen wall unit's door and a wardrobe's door (FITTING_WIDTH=375 or 1440 runs one; FITTINGS=cupboard,pan,door-upper
+// runs those). Run with Vite running.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { fixtureRoute } = require('./lib/fixture-page.cjs');
 const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
-const PHONE = ['cutlery', 'cupboard', 'corner'];
+const PHONE = ['cutlery', 'corner', 'door-upper', 'door-wardrobe'];
+const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
 
 (async () => {
  const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) });
@@ -25,7 +30,7 @@ const PHONE = ['cutlery', 'cupboard', 'corner'];
    await page.goto(base + '/fitting-tools-fixture');
    const kinds = await page.evaluate(async () => (await import('/src/domain/wardrobe/fittings.ts')).FITTINGS.map(f => f.key));
    const wanted = process.env.FITTINGS?.split(',') ?? (touch ? PHONE : kinds);
-   for (const kind of kinds.filter(k => wanted.includes(k))) {
+   for (const kind of kinds.filter(k => wanted.includes(k) && !DOORS.includes(k))) {
     // A fresh editor holding one fitting of this kind, filling its piece as Add item fills it.
     const expected = await page.evaluate(async kind => {
      const f = window.fittingFixture ??= {};
@@ -70,7 +75,9 @@ const PHONE = ['cutlery', 'cupboard', 'corner'];
     const chosen = await page.evaluate(() => window.fittingFixture.editor.scene().wardrobes[0].state.item);
     assert.equal(chosen, 0, `${width} ${kind}: a tap chooses the fitting`);
     const tool = key => page.locator(`#editor [data-editor-id="toolbar"] .contextual-actions button[data-action="${key}"]`);
-    const shown = async key => (await tool(key).count()) > 0 && await tool(key).isVisible();
+    // A tool on show, or folded into More on a phone where the row is full (contextual-toolbar.js).
+    const folded = async key => (await tool(key).count()) > 0 && await tool(key).evaluate(b => 'folded' in b.dataset);
+    const shown = async key => (await tool(key).count()) > 0 && (await tool(key).isVisible() || await folded(key));
     const offered = { open: await shown('open-drawer'), hinge: await shown('item-hinge'), material: await shown('drawer-material') };
     assert.deepEqual(offered, expected, `${width} ${kind}: its toolbar has the tools its front has`);
     // Pixels of the fitting's box on screen (the 3D view, read from a screenshot), to see a front move or change colour.
@@ -85,7 +92,17 @@ const PHONE = ['cutlery', 'cupboard', 'corner'];
      for (let i = 0; i < da.length; i += 4) if (Math.abs(da[i] - db[i]) + Math.abs(da[i + 1] - db[i + 1]) + Math.abs(da[i + 2] - db[i + 2]) > 30) n++;
      return n / (da.length / 4);
     }, [a, b]);
-    const press = async key => { if (touch) await tool(key).tap(); else await tool(key).click(); };
+    const press = async key => {
+     if (await folded(key)) {
+      const more = page.locator('#editor [data-editor-id="toolbar"] .contextual-actions button[data-action="more"]');
+      if (touch) await more.tap(); else await more.click();
+      await page.waitForTimeout(250);
+      const item = page.locator(`#editor .contextual-popover [data-action="${key}"]`);
+      if (touch) await item.tap(); else await item.click();
+      return;
+     }
+     if (touch) await tool(key).tap(); else await tool(key).click();
+    };
     const settle = () => page.waitForTimeout(1600);
     if (expected.open) {
      const shut = await shot();
@@ -115,6 +132,79 @@ const PHONE = ['cutlery', 'cupboard', 'corner'];
      assert.ok(await changed(plain, await shot()) > .03, `${width} ${kind}: its front shows the decor chosen`);
     }
     console.log(`PASS ${width} ${kind}: ${Object.entries(expected).filter(([, on]) => on).map(([k]) => k).join(', ') || 'no front tools'}`);
+   }
+   for (const door of DOORS.filter(d => wanted.includes(d) || (!touch && !process.env.FITTINGS))) {
+    // A fresh editor holding one piece with one door: a kitchen unit as it is created (Shelves behind a door), or a wardrobe.
+    await page.evaluate(async door => {
+     const f = window.fittingFixture ??= {};
+     f.editor?.dispose?.(); document.querySelector('#editor').replaceChildren();
+     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
+     const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts');
+     const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
+     f.THREE ??= await import(performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name);
+     const platform = catalogPort(platformCatalog()), unit = door === 'door-wardrobe' ? undefined : door.slice('door-'.length);
+     const state = unit ? { ...createEditorState(platform), ...createKitchenDesign(unit) } : { ...createEditorState(platform), n: 1, w: 60, h: 230, d: 60, wt: [1], doors: 'hinged', secs: [[], [], [], [], [], []] };
+     Object.assign(state, { item: -1 });
+     f.y = unit === 'upper' ? 142 : 0;
+     const THREE = f.THREE, original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
+     THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); f.camera = this; };
+     try { f.editor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: {
+      wardrobes: [{ id: 1, name: door, x: 0, y: f.y, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 } }); }
+     finally { THREE.PerspectiveCamera.prototype.updateProjectionMatrix = original; }
+    }, door);
+    await page.waitForTimeout(400);
+    const read = () => page.evaluate(async () => {
+     const { cabinetDoorLeaves } = await import('/src/domain/wardrobe/door-layout.ts'); const { sectionWidths } = await import('/src/domain/wardrobe/shape/wardrobe-shape.ts');
+     const s = window.fittingFixture.editor.scene().wardrobes[0].state;
+     return { leaves: cabinetDoorLeaves(s, sectionWidths(s)).map(l => ({ x0: l.x0, x1: l.x1, y0: l.y0, y1: Math.min(l.y1, s.h) })), items: s.secs[0].map(it => it.k) };
+    });
+    const before = await read();
+    assert.equal(before.leaves.length, 1, `${width} ${door}: one door`);
+    const at = (x, y) => page.evaluate(([x, y]) => {
+     const f = window.fittingFixture, c = f.editor.scene().wardrobes[0], s = c.state, r = document.querySelector('#editor').shadowRoot.querySelector('canvas').getBoundingClientRect();
+     f.camera.updateMatrixWorld(true);
+     const p = new f.THREE.Vector3(x - s.w / 2, c.y + y, s.d / 2 + 2).project(f.camera);
+     return { x: r.x + (p.x + 1) * r.width / 2, y: r.y + (1 - p.y) * r.height / 2 };
+    }, [x, y]);
+    const l = before.leaves[0], tap = async p => { if (touch) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y); await page.waitForTimeout(350); };
+    const middle = () => at(l.x0 + (l.x1 - l.x0) * .3, (l.y0 + l.y1) / 2);
+    await tap(await at(l.x1 - .5, l.y0 + 2)); await tap(await middle());
+    const app = page.locator('#editor [data-editor-id="app"]'), toolbar = page.locator('#editor [data-editor-id="toolbar"]');
+    if (!(await app.getAttribute('data-leaf'))) await tap(await middle());
+    assert.equal(await app.getAttribute('data-leaf'), '0.0.0', `${width} ${door}: a tap chooses the leaf`);
+    assert.equal(await toolbar.getAttribute('data-context'), 'leaf', `${width} ${door}: the toolbar is the leaf's`);
+    const actions = await toolbar.locator('.contextual-actions button').evaluateAll(es => es.map(e => e.dataset.action));
+    for (const key of ['leaf-open', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves']) assert.ok(actions.includes(key), `${width} ${door}: ${key} on the leaf toolbar (${actions})`);
+    const tool = key => toolbar.locator(`.contextual-actions button[data-action="${key}"]`);
+    const press = async locator => { if (touch) await locator.tap(); else await locator.click(); await page.waitForTimeout(400); };
+    // A leaf tool on show, or through More where a phone's row folded it (contextual-toolbar.js).
+    const use = async key => {
+     if (!(await tool(key).evaluate(b => 'folded' in b.dataset))) return press(tool(key));
+     await press(tool('more'));
+     await press(page.locator(`#editor .contextual-popover [data-action="${key}"]`));
+    };
+    const box = await middle(), clip = { x: Math.max(0, box.x - 60), y: Math.max(0, box.y - 60), width: 120, height: 120 };
+    const shut = (await page.screenshot({ clip })).toString('base64');
+    await use('leaf-open'); await page.waitForTimeout(1400);
+    assert.equal((await tool('leaf-open').textContent()).trim(), 'Close', `${width} ${door}: Open reads Close once open`);
+    const open = (await page.screenshot({ clip })).toString('base64');
+    assert.notEqual(open, shut, `${width} ${door}: Open swings the door`);
+    await use('leaf-open'); await page.waitForTimeout(1400);
+    // Doors › Take door off: no door left; a kitchen unit's Shelves stay.
+    await use('leaf-leaves');
+    await press(page.locator('#editor .contextual-popover [data-action="leaves-0"]'));
+    const off = await read();
+    assert.equal(off.leaves.length, 0, `${width} ${door}: the door is off`);
+    assert.deepEqual(off.items, before.items, `${width} ${door}: what is inside stays`);
+    // Doors & handles puts it back: one door down the bay. (The piece is chosen again first: the toolbar keeps the leaf's
+    // tools after Take door off until the next tap, on a wardrobe as on a kitchen unit.)
+    await tap(await at(l.x1 - .5, l.y0 + 2));
+    await press(toolbar.locator('[data-action="more"]'));
+    await press(page.locator('.contextual-popover [data-action="handles"]'));
+    await page.locator('#editor .dm-panel [data-door-layout="bay"]').click(); await page.waitForTimeout(500);
+    const back = await read();
+    assert.deepEqual(back.leaves, before.leaves, `${width} ${door}: the door is back where it was`);
+    console.log(`PASS ${width} ${door}: leaf chosen, leaf toolbar, Open, Take door off, put back`);
    }
    assert.deepEqual(errors, [], `${width}: no page errors`);
    await page.close();
