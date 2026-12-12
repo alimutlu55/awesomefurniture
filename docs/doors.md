@@ -125,6 +125,25 @@ list's cut and fixed fronts (`cabinet-boards.ts`) and the hardware list's handle
 fitting's name. `front-types.test.ts` walks every entry through those readers over every kitchen preset, the golden
 wardrobes and a sliding wardrobe.
 
+**Fronts a kitchen fitting hangs** (`kitchen/fitting-fronts.ts`): a fridge's door (two, one over the other, where it
+splits), a lift-up flap, a blind corner's door and its fixed blind panel, and a cover's fixed panel are hung on the
+carcass, so they are in the fronts model: each closes an opening of its own (`fittingFrontSpaces`, its fitting's front
+rectangle, numbered in its bay after the unit's door spaces so a unit door keeps its key) and its settings are that
+opening's in `fronts.leaves["bay.row"]`: its `type` (saved; a type that is its fitting's own is dropped when a project
+opens), its hinge side, and a corner's blind leaf as `"bay.row.leaf": { type: 'fixed' }`. The fitting is what is inside
+(the fridge, the flap's lift fitting, the corner's trays). Hinge side on a corner writes its opening (`setFittingHinge`),
+a door hang for the whole unit clears it, Reset takes it away with the fitting. A drawer's, a pull-out's, a dishwasher's
+drop-down door and an appliance's own face are carried by their fitting. Until C3 the 3D view draws these fronts with the
+fitting renderer through an adapter (`fittingsAsDrawn`). Settings by opening follow the row numbers as a unit door's do:
+a unit whose door spaces change number can carry a setting to the opening that takes the number.
+
+**One front geometry** (`wardrobe/front-rect.ts`): `frontRect` gives the rectangle a front covers from its opening's
+edges (an outer side, base or top; a board it meets; a board it runs over; a seam with the next front), the piece's
+overlay and reveal (`doorFit`); `leafRect` the leaf hung there. `cabinetOpenings` lays out every door opening with it,
+and a kitchen fitting's front (`kitchenItemFrontRect`) is a kitchen unit's overlay by default (over the whole side panel,
+half a partition, over the bottom and top boards, a wall unit's down to its lower edge). `cabinet-openings.test.ts`
+holds both to the numbers they had.
+
 ## Opening fronts
 
 Every cut front moves as it opens, on every kind of piece, read from its type (`Front.type`, `FRONT_TYPES` motion:

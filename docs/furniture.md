@@ -62,6 +62,7 @@ tap on a piece's W, H or D with Size closed opens Size with that field focused (
 | `domain/kitchen/kitchen-units.ts` | Base, wall and tall units: sizes, limits, height above the floor, worktop and plinth |
 | `domain/kitchen/kitchen-design.ts` | Presets for the Cabinets panel (a plain unit is Shelves behind a door), new designs (closed: a door on every space that has something to close), copies including appliances |
 | `domain/kitchen/kitchen-migration.ts` | Kitchens saved before units hung doors, read as they looked (run by the codec, `infrastructure/serialization/project-migrations.ts`) |
+| `domain/kitchen/fitting-fronts.ts` | The fronts a fitting hangs on the carcass (a fridge's door, a flap, a corner's door and blind panel, a cover) in the fronts model: their openings, type and hinge side; the 3D adapter |
 | `domain/kitchen/cupboard-shelves.ts` | A Shelves fitting's adjustable shelves: saved on it (`shelves`), read by the drawings and the 3D view (`itemShelfHeights`) |
 | `domain/kitchen/kitchen-runs.ts` | Runs, shared worktop and plinth spans, poses beside a unit or a run |
 | `domain/kitchen/kitchen-storage.ts` | What a kitchen holds, for the Storage panel |

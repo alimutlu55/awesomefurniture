@@ -349,6 +349,8 @@ furniture is refused in another for no physical reason.
 **Do.**
 
 *Shelves behind a door.*
+- C2 saves a Shelves fitting's adjustable shelves on the fitting (`editorItem.shelves`, `kitchen/cupboard-shelves.ts`);
+  C4 turns them into shelf items.
 - With a piece open, or in an opening without a front, Add item offers a shelf. It is dragged, duplicated and removed
   like any item, down to none.
 - A shelf says how it is held: adjustable on pins, or fixed (a structural board that splits the opening). One choice, on
