@@ -1,7 +1,7 @@
 import { rememberEndPanels } from '../../domain/kitchen/end-panels';
 import { reconcileInstallation } from './installation-reconciliation';
-import { migrateKitchenDoors } from '../../domain/kitchen/kitchen-migration';
 import { installationKind } from '../../domain/kitchen/kitchen-units';
+import { withPlacedShelvesUnset, withShelvesPlaced } from '../../domain/kitchen/cupboard-shelves';
 import type { ProjectDocument } from '../../domain/project/project';
 import type { EditorScene, EditorState } from './editor-scene';
 import type { EditorItem, EditorDivider } from '../../domain/wardrobe/editor-design';
@@ -36,7 +36,8 @@ const fromCanonical = (it: any) => it.editorItem ? structuredClone(it.editorItem
 export function sceneToProject(project: ProjectDocument, scene: EditorScene): ProjectDocument {
  const {studio: _previousStudio,maxReach: _previousReach,...base}=project;
  return {...base, ...(scene.studio?{studio:structuredClone(scene.studio)}:{}), ...(scene.maxReach===undefined?{}:{maxReach:scene.maxReach}), wardrobes: scene.wardrobes.map(cabinet=>{
-  const s=cabinet.state, weights=s.wt.slice(0,s.n), total=weights.reduce((a,b)=>a+b,0);
+  // A Shelves fitting's shelves are saved where they are (cupboard-shelves.ts).
+  const s=withShelvesPlaced(cabinet.state), weights=s.wt.slice(0,s.n), total=weights.reduce((a,b)=>a+b,0);
   const widths=installationKind(s)?[s.w]:weights.map(w=>(s.w-(s.n+1)*wardrobePanelThickness(s))*w/total);
   const prefix=`${project.id}/cabinet/${cabinet.id}`;
   const {reachStd,engaged,...preferences}=s.profile;
@@ -129,11 +130,10 @@ export function projectToScene(project: ProjectDocument, startingRoom?: BuiltInS
    ...(w.piecePreset?{piecePreset:w.piecePreset}:{}),
    sel:0,item:-1,divider:-1,space:null,open:false,
   };
-  return {id:layout?.cabinetId??index+1,name:w.name,x:w.position.x,y:w.position.y,z:w.position.z,angle:w.rotation,state};
+  // Shelves saved where they would be placed follow their fitting's span again (cupboard-shelves.ts).
+  return {id:layout?.cabinetId??index+1,name:w.name,x:w.position.x,y:w.position.y,z:w.position.z,angle:w.rotation,state:withPlacedShelvesUnset(state)};
  });
  const scene = {wardrobes,activeWardrobe:wardrobes[0]!.id,nextWardrobeId:Math.max(...wardrobes.map(w=>w.id))+1,...(project.studio?{studio:structuredClone(project.studio)}:{}),...reach};
- // Kitchen units saved before they hung doors open as they looked (kitchen-migration.ts).
- for (const w of scene.wardrobes) w.state = migrateKitchenDoors(w.state);
  reconcileInstallation(scene);
  rememberEndPanels(scene.wardrobes);
  return scene;

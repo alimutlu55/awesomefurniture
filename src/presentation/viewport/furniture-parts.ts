@@ -5,7 +5,6 @@ import { RUNNER_ENTRY } from '../../domain/hardware/hardware-registry';
 import { drawerSlide } from './drawer-slide';
 import { handleMesh } from './hardware';
 import { resolveHandle } from '../../domain/wardrobe/handles';
-import { shelfHeights } from '../../domain/kitchen/kitchen-fronts';
 import type { BoxBuilder } from './frame-geometry';
 import { boardBox, boardUVs } from './board-geometry';
 import { decorateFront } from './front-surface';
@@ -80,10 +79,11 @@ export function createFrontParts({ box, group, face, depth, rearFace, front, ins
     decorateFront(outline, thickness, face, material, on);
     return mesh;
   };
-  /** Adjustable shelves inside a cupboard, about one every 34 cm, each across the span the drawings cut it to. */
-  const shelves = (x0: number, x1: number, y0: number, y1: number) => {
+  /** Adjustable shelves inside a cupboard at `heights` (cupboard-shelves.ts itemShelfHeights), each across the span the
+   * drawings cut it to. */
+  const shelves = (x0: number, x1: number, heights: readonly number[]) => {
     const s = shelfSpan(x0, x1);
-    for (const y of shelfHeights(y0, y1)) box(s.x1 - s.x0, shelfThickness, s.z1 - s.z0, (s.x0 + s.x1) / 2, y, (s.z0 + s.z1) / 2 - depth / 2, inside);
+    for (const y of heights) box(s.x1 - s.x0, shelfThickness, s.z1 - s.z0, (s.x0 + s.x1) / 2, y, (s.z0 + s.z1) / 2 - depth / 2, inside);
   };
   /** A drawer behind its applied front as it is built and hung (drawer-mechanism.ts): its own box front, open box and
    * runners. Returns the part that travels, for the front and its pull to go on. */

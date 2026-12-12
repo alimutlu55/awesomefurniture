@@ -15,7 +15,7 @@ import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
  * open (`leaves: 0`). Stacked cupboards with no board between them are one space now, so one door. A unit with nothing
  * to close keeps no doors. Running it again changes nothing: a migrated unit has doors or is left as it was.
  */
-export function isLegacyKitchenUnit(design: EditorDesign): boolean {
+export function isLegacyKitchenUnit(design: Pick<EditorDesign, 'product' | 'doors' | 'fronts'>): boolean {
   return isKitchen(design) && design.doors === 'none' && !design.fronts?.openByDefault
     && !Object.values(design.fronts?.leaves ?? {}).some(set => set.leaves !== undefined);
 }

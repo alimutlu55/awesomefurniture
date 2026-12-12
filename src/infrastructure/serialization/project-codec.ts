@@ -40,6 +40,7 @@ import { installationKind, KITCHEN_UNIT_KEYS, kitchenUnit, type KitchenUnitKey }
 import { cargoTierRange } from '../../domain/kitchen/cargo-pullout';
 import { SHAPE_TEMPLATE_IDS, maxHeight, resolveShape, shapeProblems } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { PAINT_ID } from '../../domain/studio/paints/paint-catalogue';
+import { migrateProject } from './project-migrations';
 
 const id = z.string().trim().min(1);
 const finite = z.number().finite();
@@ -83,6 +84,8 @@ const editorItemFor = (known: KnownItems) => z.strictObject({
   h: pieceLength('h').nonnegative(), purpose: purposeEnum.optional(),
   w: pieceLength('w').positive().optional(), x: nonnegative.optional(), y: nonnegative.optional(), ax: z.enum(['l','c','r']).optional(),
   front: z.boolean().optional(), boxes: count.optional(), hinge: z.enum(['left', 'right']).optional(),
+  // A Shelves fitting's shelves, each one's height above its bottom (kitchen/cupboard-shelves.ts).
+  shelves: z.array(positive.max(PIECE_ENVELOPE.h[1])).max(40).optional(),
   tiers: count.min(cargoTierRange().min).max(cargoTierRange().max).optional(), basketStyle: z.enum(['wire', 'solid']).optional(), cargoMount: z.enum(['left', 'right', 'bottom']).optional(),
 });
 const area = z.strictObject({x0:nonnegative,x1:positive,y0:nonnegative,y1:positive});
@@ -371,24 +374,26 @@ function schemasFor(known: KnownItems, methods: MethodRegistry) {
   return entry;
 }
 
-/** Add explicit sequential migrations here when schemaVersion 2 is introduced.
- * Unknown versions are rejected, never silently reset or written over.
- * This validates persisted shape; geometry rules belong in the domain layer.
- */
+/** Unknown versions are rejected, never reset or written over; older forms of version 1 are migrated (migrateProject),
+ * then checked again. This validates persisted shape; geometry rules belong in the domain layer. */
 export function parseProject(value: unknown, known: KnownItems, methods: MethodRegistry = METHODS): ProjectDocument {
+  const parsed = validateProject(value, known, methods), migrated = migrateProject(parsed);
+  return migrated === parsed ? parsed : schemasFor(known, methods).project.parse(migrated);
+}
+/** A project checked as it was saved, in whatever form of version 1 it was saved in: not migrated. */
+export function validateProject(value: unknown, known: KnownItems, methods: MethodRegistry = METHODS): ProjectDocument {
   // Designs saved by the reverted fixtures build (version 3) open with what this editor can build of them.
   return schemasFor(known, methods).project.parse(withoutRetiredFixtures(value));
 }
 
 export function parseStoredProject(value: unknown, known: KnownItems, methods: MethodRegistry = METHODS): StoredProject {
   const stored = value !== null && typeof value === 'object' && 'document' in value ? { ...value, document: withoutRetiredFixtures(value.document) } : value;
-  return schemasFor(known, methods).stored.parse(stored);
+  const parsed = schemasFor(known, methods).stored.parse(stored), document = migrateProject(parsed.document);
+  return document === parsed.document ? parsed : { ...parsed, document: schemasFor(known, methods).project.parse(document) };
 }
-
 export function serializeProject(project: ProjectDocument, known: KnownItems, methods: MethodRegistry = METHODS): string {
   return JSON.stringify(parseProject(project, known, methods), null, 2);
 }
-
 export function deserializeProject(json: string, known: KnownItems, methods: MethodRegistry = METHODS): ProjectDocument {
   return parseProject(JSON.parse(json) as unknown, known, methods);
 }

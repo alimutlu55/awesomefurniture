@@ -9,7 +9,8 @@ import type { FrontStyle, LeafHandleOverride } from '../wardrobe/front-styles';
 import { slidingLeaves, type SlidingLeaf } from '../wardrobe/sliding-doors';
 import { fitting, hasTrait, kitchenFrontOpening, ownsFront, type FrontOpening } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, fridgeSplit, hingedLeaves, itemHingeSide, shelfHeights } from '../kitchen/kitchen-fronts';
+import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, fridgeSplit, hingedLeaves, itemHingeSide } from '../kitchen/kitchen-fronts';
+import { holdsShelves, itemShelfHeights } from '../kitchen/cupboard-shelves';
 import { clipToFaceWidths, kitchenItemFrontRect } from '../kitchen/owned-fronts';
 import { seatHeight } from '../kitchen/kitchen-seats';
 import { cargoPulloutGeometry, isTallCargo, type CargoPullout } from '../kitchen/cargo-pullout';
@@ -109,7 +110,7 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
       }
       // A fitting that is only an inside (shelves, a sink) shows no front: the unit's door closes it (doorSpaces).
       if (!ownsFront(it.k)) {
-        if (fitting(it.k)?.hardware?.includes('shelfSupports')) for (const y of shelfHeights(pos.y0 + seatHeight(it.k, pos.y0, interiorFloorOf(design) + stock, stock), pos.y0 + it.h))
+        if (holdsShelves(it.k)) for (const y of itemShelfHeights(it, pos.y0, pos.y0 + seatHeight(it.k, pos.y0, interiorFloorOf(design) + stock, stock), pos.y0 + it.h))
           inside.push({ kind: 'shelf', x0: cx - pos.w / 2, x1: cx + pos.w / 2, y0: y, y1: y });
         continue;
       }

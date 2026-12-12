@@ -13,6 +13,9 @@ export interface EditorItem {
   tiers?: number | undefined; basketStyle?: 'wire' | 'solid' | undefined; cargoMount?: 'left' | 'right' | 'bottom' | undefined;
   /** Which side a side-hung door or upright pull hinges on ('left' puts the handle on the right; 'right' on the left). */
   hinge?: 'left' | 'right' | undefined;
+  /** A Shelves fitting's adjustable shelves, each one's height in centimetres above the fitting's bottom; none: where they
+   * are placed over its span (kitchen/cupboard-shelves.ts). */
+  shelves?: number[] | undefined;
 }
 export interface EditorDivider {
   id?: string | undefined;

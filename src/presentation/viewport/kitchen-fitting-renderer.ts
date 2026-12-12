@@ -9,9 +9,10 @@ import type { BoxBuilder } from './frame-geometry';
 import { frontCoveredByReturn, type FaceWidth } from '../../domain/kitchen/corner-widths';
 import { seatHeight } from '../../domain/kitchen/kitchen-seats';
 import { kitchenFrontMotion, kitchenFrontSwings } from '../../domain/drawings/fronts';
+import { holdsShelves, itemShelfHeights } from '../../domain/kitchen/cupboard-shelves';
 import { tiltAngle } from '../../domain/make/front-motions';
 import { hingedFront, tiltedFront } from './front-swing';
-import { fitting, ownsFront } from '../../domain/wardrobe/fittings';
+import { ownsFront } from '../../domain/wardrobe/fittings';
 
 /** What a kitchen front is drawn with. Fronts use the unit's finish; appliances their own metal and glass. */
 export interface KitchenFrontMaterials {
@@ -118,7 +119,7 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
     if (seat) box(sw, seat, seatSpan.z1 - seatSpan.z0, cx, y + seat / 2, (seatSpan.z0 + seatSpan.z1) / 2 - d / 2, materials.inside);
     // A fitting that is only an inside (shelves, a sink) shows no front: the unit's door closes it (door-renderer.ts).
     if (!ownsFront(it.k)) {
-      if (fitting(it.k)?.hardware?.includes('shelfSupports')) shelves(cx - sw / 2, cx + sw / 2, y + seat, y + hh);
+      if (holdsShelves(it.k)) shelves(cx - sw / 2, cx + sw / 2, itemShelfHeights(it, y, y + seat, y + hh));
       return;
     }
     let { x0, x1, y0, y1 } = kitchenFrontRect(unit, cx, y, sw, hh, inside, outer, fridgeFrontToTop && it.k === 'fridge', panelThickness);
@@ -305,7 +306,7 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
         break;
       case 'pantry':
         pull(Math.min(60, hh * .35), pullX, mid, true, undefined, panel(x0, x1, y0, y1));
-        shelves(cx - sw / 2, cx + sw / 2, y, y + hh);
+        shelves(cx - sw / 2, cx + sw / 2, itemShelfHeights(it, y, y, y + hh));
         break;
       default:
         panel(x0, x1, y0, y1);
