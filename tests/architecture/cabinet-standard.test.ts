@@ -1,0 +1,142 @@
+// The final check of the cabinet standard (C5): every piece the catalogue offers, each way it can stand and with both
+// drawer front forms, walked as a person would use it: added, opened, a shelf added behind a door, a front's type
+// changed, then taken down in Make, in every joint system, with no defect and no blocking finding in Design check.
+import '../helpers/install-platform';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startingScene } from '../../src/application/projects/editor-mapper';
+import { createSceneCommands } from '../../src/application/commands/scene-commands';
+import { createDesignCommands } from '../../src/application/commands/design-commands';
+import { createFrontCommands } from '../../src/application/commands/front-commands';
+import { createShelfCommands } from '../../src/application/commands/shelf-commands';
+import type { EditorCabinet, EditorState } from '../../src/application/projects/editor-scene';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { PIECE_PRESETS, presetChoice } from '../../src/domain/furniture/piece-presets';
+import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
+import { kitchenUnit } from '../../src/domain/kitchen/kitchen-units';
+import { furnitureModule } from '../../src/domain/furniture/furniture';
+import { standOf } from '../../src/domain/furniture/piece-stand';
+import { drawerFrontChoices } from '../../src/domain/wardrobe/drawer-fronts';
+import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
+import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
+import { leafKey } from '../../src/domain/wardrobe/front-styles';
+import { HUNG_FRONT_TYPES } from '../../src/domain/wardrobe/front-type-fit';
+import { frontCapabilities } from '../../src/domain/furniture/part-capabilities';
+import { frontMotionKind, piecefronts } from '../../src/domain/drawings/fronts';
+import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
+import { plinthOf } from '../../src/domain/wardrobe/carcass';
+import { holdsShelves } from '../../src/domain/kitchen/cupboard-shelves';
+import { makePiece } from '../../src/domain/make/make-parts';
+import { verifyPiece } from '../../src/domain/make/make-verify';
+import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
+import { buildModel } from '../../src/domain/engine/build-model';
+import { evaluate, RULE_PACKS } from '../../src/domain/engine/rules/rule-packs';
+import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
+
+const platform = catalogPort(platformCatalog());
+const widths = (d: EditorDesign) => createWardrobeGeometry(() => ({ ...d, sel: 0, item: -1, divider: -1, space: null }) as never).widths() as number[];
+
+/** Every piece in Add furniture: each kitchen preset and storage preset as it comes, and each category's empty carcass. */
+interface CataloguePiece { readonly name: string; add(commands: ReturnType<typeof createSceneCommands>): EditorCabinet | null }
+const KITCHEN_EMPTY = ['base', 'upper', 'tall'] as const;
+export const CATALOGUE: readonly CataloguePiece[] = [
+  ...KITCHEN_PRESETS.map(p => ({ name: 'kitchen ' + p.key, add: (c: ReturnType<typeof createSceneCommands>) => c.addKitchenUnit(p.key) })),
+  ...KITCHEN_EMPTY.map(key => ({ name: 'empty kitchen ' + key, add: (c: ReturnType<typeof createSceneCommands>) => c.addKitchenUnit(key, { empty: true }) })),
+  ...PIECE_PRESETS.map(p => ({ name: p.id, add: (c: ReturnType<typeof createSceneCommands>) => c.addCabinet(false, 'regular', undefined, presetChoice(p.id)) })),
+  ...PIECE_PRESETS.map(p => ({ name: 'empty ' + p.id, add: (c: ReturnType<typeof createSceneCommands>) => c.addCabinet(false, 'regular', undefined, presetChoice(p.id, true)) })),
+];
+
+/** The piece alone, at the height it stands (a hung one above the floor). */
+const placed = (design: EditorDesign, y = 0): DrawingInput => ({ pieces: [{ id: 1, name: 'Piece', x: 0, y, z: 0, angle: 0, design }] });
+const defects = (design: EditorDesign, y: number) => JOINT_SYSTEMS.flatMap(joints => {
+  const made = makePiece(placed({ ...design, construction: { back: 'nailed', ...design.construction, joints } }, y), 1);
+  return made ? verifyPiece(made).map(d => `${joints} ${d.kind}: ${d.what}`) : [];
+});
+const blocking = (design: EditorDesign, y: number) =>
+  evaluate(buildModel(placed(design, y)), RULE_PACKS).findings.filter(f => f.severity === 'blocking').map(f => f.id + ': ' + f.title);
+
+/** Whether every front opens: a hung or carried front moves by its type, unless it is fixed, an appliance's own face or an
+ * installation strip; every drawer front Make cuts slides. */
+function shutFronts(design: EditorDesign): string[] {
+  const stuck = piecefronts(design).fronts.filter(f => f.type && f.type !== 'fixed' && !f.own && !f.installation && !frontMotionKind(f));
+  return stuck.map(f => `${f.name} at ${f.x0},${f.y0}`);
+}
+
+/** The spaces a door closes with nothing in them: every opening has an interior or is open on purpose. */
+function emptyBehindDoors(design: EditorDesign): string[] {
+  const geometry = createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null }) as never);
+  return cabinetDoorLeaves(design, widths(design)).filter(leaf => {
+    const lay = geometry.computeLayout(leaf.bay) as { y0: number; y1: number }[], floor = geometry.interiorFloor() as number;
+    const items = lay.some(pos => floor + pos.y1 > leaf.y0 + .5 && floor + pos.y0 < leaf.y1 - .5);
+    const boards = design.dividers.some(d => d.i === leaf.bay);
+    return !items && !boards;
+  }).map(leaf => `bay ${leaf.bay} row ${leaf.row}`);
+}
+
+test('cabinet standard · every catalogue piece walks through: added, opened, a shelf behind a door, a front\'s type changed, made', () => {
+  for (const piece of CATALOGUE) {
+    const scene = startingScene(), said: string[] = [];
+    const commands = createSceneCommands(() => scene, { catalog: platform, report: m => said.push(m) });
+    const cabinet = piece.add(commands);
+    assert.ok(cabinet, `${piece.name}: added (${said.join('; ')})`);
+    const state = cabinet.state as EditorState;
+    if (kitchenUnit(state.unit).installation || kitchenUnit(state.unit).fixture) continue;
+    assert.deepEqual(shutFronts(state), [], `${piece.name}: every front opens`);
+    if (!piece.name.startsWith('empty')) assert.deepEqual(emptyBehindDoors(state), [], `${piece.name}: no door closes an empty space`);
+    // A shelf behind a door: on a Shelves fitting (a kitchen unit's), else as a board in a bay a door closes.
+    const doors = cabinetDoorLeaves(state, widths(state));
+    const run = (fn: () => void) => fn();
+    if (doors.length) {
+      const bay = doors[0]!.bay, shelves = state.secs[bay]!.findIndex(it => holdsShelves(it.k));
+      const shelfCount = () => cabinetBoards(state).filter(b => b.name === 'Shelf').length;
+      let before = shelfCount();
+      if (shelves >= 0) assert.ok(createShelfCommands({ getDesign: () => state, run, report: m => said.push(m) }).addShelf(bay, shelves) !== false, `${piece.name}: a shelf added (${said.join('; ')})`);
+      else {
+        const design = createDesignCommands(() => state, { report: m => said.push(m) }, { fittings: undefined, items: platform, limits: platform.limits });
+        Object.assign(state, { sel: bay, item: -1, divider: -1, space: null });
+        design.addMod('shelf');
+        // A low piece's bay with its shelf has no room 15 cm clear either side of another (a sideboard's): its shelf taken
+        // out, the shelf goes in the empty opening.
+        if (shelfCount() === before) {
+          state.secs[bay] = [];
+          before = shelfCount();
+          Object.assign(state, { sel: bay, item: -1, divider: -1, space: null });
+          design.addMod('shelf');
+        }
+      }
+      assert.ok(shelfCount() > before, `${piece.name}: a shelf more behind the door (${said.join('; ')})`);
+      // A front's type changed to another its opening takes.
+      const key = leafKey(doors[0]!.bay, doors[0]!.row, 0), front = piecefronts(state).fronts.find(f => f.leaf === key);
+      const other = HUNG_FRONT_TYPES.find(t => t !== front?.type && frontCapabilities(state, key)[`type-${t}`] === true);
+      assert.ok(other, `${piece.name}: its door takes another type`);
+      const fronts = createFrontCommands({ getDesign: () => state, widths: () => widths(state), run, report: (m: string) => said.push(m), items: platform, limits: platform.limits } as never);
+      assert.ok(fronts.setFrontType(key, other), `${piece.name}: the door made ${other}`);
+      assert.equal(piecefronts(state).fronts.find(f => f.leaf === key || f.leaf?.startsWith(key.replace(/\.0$/, '')))?.type, other);
+    }
+    assert.deepEqual(defects(state, cabinet.y || 0), [], `${piece.name}: Make finds no defect`);
+    assert.deepEqual(blocking(state, cabinet.y || 0), [], `${piece.name}: Design check blocks nothing`);
+  }
+});
+
+test('cabinet standard · every preset each way it can stand and with both drawer front forms is clean in every joint system', () => {
+  for (const piece of CATALOGUE) {
+    const fresh = () => {
+      const scene = startingScene(), said: string[] = [], commands = createSceneCommands(() => scene, { catalog: platform, report: m => said.push(m) });
+      return { cabinet: piece.add(commands)!, commands, said };
+    };
+    const { cabinet: first } = fresh(), stands = furnitureModule(first.state).stands(first.state), forms = drawerFrontChoices(first.state);
+    for (const stand of stands) for (const form of forms.length ? forms : [undefined]) {
+      const { cabinet, commands, said } = fresh(), at = `${piece.name} ${stand} ${form ?? ''}`, state = cabinet.state as EditorState;
+      if (standOf(state) !== stand) assert.ok(commands.setPieceStand(stand), `${at}: stood that way (${said.join('; ')})`);
+      if (form) commands.setDrawerFronts(form);
+      assert.equal(standOf(state), stand);
+      assert.equal(state.drawerFronts ?? (forms.length ? 'inner' : undefined), form);
+      if (stand !== 'plinth') assert.equal(plinthOf(state), 0, `${at}: no plinth`);
+      if (stand === 'wall') assert.ok((cabinet.y || 0) > 0, `${at}: off the floor`);
+      assert.deepEqual(defects(state, cabinet.y || 0), [], at);
+      assert.deepEqual(blocking(state, cabinet.y || 0), [], at);
+    }
+  }
+});

@@ -14,12 +14,23 @@ function outline(svg: string) {
 test('storage pieces · every card drawing stays inside its picture, the tall dressing units too', () => {
   const sizes = [...PIECE_PRESETS.map(p => [p.id, p.size] as const), ['tall', { w: 100, h: 260, d: 60 }] as const, ['wide', { w: 300, h: 60, d: 40 }] as const];
   for (const [id, size] of sizes) {
-    const o = outline(piecePresetArt({ size, look: 'doors' }, size));
+    const preset = PIECE_PRESETS.find(p => p.id === id) ?? PIECE_PRESETS.find(p => p.id === 'shoe-cabinet')!;
+    const o = outline(piecePresetArt(preset, size));
     assert.ok(o.left >= 0 && o.top >= 0 && o.right <= o.W && o.bottom <= o.H, `${id} (${size.w}×${size.h}) is drawn outside its picture: ${JSON.stringify(o)}`);
   }
 });
 
 test('storage pieces · a piece up to 130 cm tall keeps its drawing to scale with the others', () => {
-  const low = outline(piecePresetArt({ size: { w: 60, h: 65, d: 45 }, look: 'drawers' })), high = outline(piecePresetArt({ size: { w: 60, h: 130, d: 45 }, look: 'drawers' }));
+  const chest = PIECE_PRESETS.find(p => p.id === 'chest')!;
+  const low = outline(piecePresetArt(chest, { w: 60, h: 65 })), high = outline(piecePresetArt(chest, { w: 60, h: 130 }));
   assert.ok(Math.abs((high.bottom - high.top - 6) - 2 * (low.bottom - low.top - 6)) < .5, 'twice as tall, drawn twice as tall');
+});
+
+test('storage pieces · a card is drawn from the piece as it is built: the chest\'s four drawer fronts with their handles, the sideboard\'s doors', () => {
+  const fronts = (svg: string) => [...svg.matchAll(/fill="#e3c89f"/g)].length, handles = (svg: string) => [...svg.matchAll(/stroke="#7d6040"/g)].length;
+  const chest = piecePresetArt(PIECE_PRESETS.find(p => p.id === 'chest')!);
+  assert.equal(fronts(chest), 4, 'four drawer fronts');
+  assert.equal(handles(chest), 4, 'each with its handle');
+  const sideboard = piecePresetArt(PIECE_PRESETS.find(p => p.id === 'sideboard')!);
+  assert.equal(fronts(sideboard), 3 + 4, 'three drawers and two pairs of doors');
 });

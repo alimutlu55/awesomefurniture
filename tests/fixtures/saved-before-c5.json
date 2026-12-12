@@ -1,0 +1,613 @@
+{
+ "project": {
+  "schemaVersion": 1,
+  "id": "c5-saved",
+  "name": "Saved before C5",
+  "units": "cm",
+  "wardrobes": [
+   {
+    "editorLayout": {
+     "cabinetId": 1,
+     "weights": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "reachStd": 185,
+     "engaged": false,
+     "proposal": null
+    },
+    "id": "c5-saved/cabinet/1",
+    "name": "Chest of drawers 1",
+    "dimensions": {
+     "width": 80,
+     "height": 90,
+     "depth": 45
+    },
+    "position": {
+     "x": 0,
+     "y": 0,
+     "z": 22.5
+    },
+    "rotation": 0,
+    "finish": "Oak",
+    "materials": {
+     "carcassDecorId": "egger-h1318-st10",
+     "frontDecorId": "egger-h1318-st10",
+     "handleFinish": "brushed_brass",
+     "internalAccessoryFinish": "anodized_champagne",
+     "linkedDecors": true
+    },
+    "doors": "none",
+    "sections": [
+     {
+      "id": "c5-saved/cabinet/1/section/0",
+      "width": 76.4,
+      "items": [],
+      "dividers": []
+     }
+    ],
+    "piecePreset": "chest",
+    "preferences": {
+     "needs": {
+      "short": 0,
+      "long": 0,
+      "pants": 0,
+      "folded": 24,
+      "shoes": 0,
+      "small": 30,
+      "handbags": 0
+     },
+     "reach": 185,
+     "longDrop": 160,
+     "upper": "none",
+     "drawers": "auto",
+     "allowLift": false,
+     "density": "comfort",
+     "growth": 15,
+     "jackets": 0,
+     "coats": 0,
+     "accessible": false,
+     "budget": 900
+    }
+   },
+   {
+    "editorLayout": {
+     "cabinetId": 2,
+     "weights": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "reachStd": 185,
+     "engaged": false,
+     "proposal": null
+    },
+    "id": "c5-saved/cabinet/2",
+    "name": "Wall cabinet 2",
+    "dimensions": {
+     "width": 60,
+     "height": 70,
+     "depth": 35
+    },
+    "position": {
+     "x": 0,
+     "y": 142,
+     "z": 17.5
+    },
+    "rotation": 0,
+    "finish": "White",
+    "materials": {
+     "carcassDecorId": "egger-w1100-st9",
+     "frontDecorId": "egger-w1100-st9",
+     "handleFinish": "brushed_brass",
+     "internalAccessoryFinish": "anodized_champagne",
+     "linkedDecors": true
+    },
+    "doors": "solid",
+    "sections": [
+     {
+      "id": "c5-saved/cabinet/2/section/0",
+      "width": 56.4,
+      "items": [
+       {
+        "editorItem": {
+         "k": "cupboard",
+         "h": 66.4,
+         "purpose": "dishes",
+         "shelves": [
+          33.2
+         ]
+        },
+        "id": "c5-saved/cabinet/2/section/0/item/0",
+        "kind": "cupboard",
+        "purpose": "dishes",
+        "width": 56.4,
+        "height": 66.4,
+        "x": 0,
+        "y": 0,
+        "frontFacing": false,
+        "boxes": null,
+        "tiers": null,
+        "basketStyle": null,
+        "cargoMount": null
+       }
+      ],
+      "dividers": []
+     }
+    ],
+    "product": "kitchen",
+    "unit": "upper",
+    "preferences": {
+     "needs": {
+      "short": 24,
+      "long": 6,
+      "pants": 12,
+      "folded": 30,
+      "shoes": 8,
+      "small": 30,
+      "handbags": 0
+     },
+     "reach": 185,
+     "longDrop": 160,
+     "upper": "fill",
+     "drawers": "auto",
+     "allowLift": false,
+     "density": "comfort",
+     "growth": 15,
+     "jackets": 6,
+     "coats": 2,
+     "accessible": false,
+     "budget": 900
+    }
+   },
+   {
+    "editorLayout": {
+     "cabinetId": 3,
+     "weights": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "reachStd": 185,
+     "engaged": false,
+     "proposal": null
+    },
+    "id": "c5-saved/cabinet/3",
+    "name": "Wardrobe 3",
+    "dimensions": {
+     "width": 200,
+     "height": 230,
+     "depth": 60
+    },
+    "position": {
+     "x": 0,
+     "y": 0,
+     "z": 320
+    },
+    "rotation": -180,
+    "finish": "Oak",
+    "materials": {
+     "carcassDecorId": "egger-h1318-st10",
+     "frontDecorId": "egger-h1318-st10",
+     "handleFinish": "brushed_brass",
+     "internalAccessoryFinish": "anodized_champagne",
+     "linkedDecors": true
+    },
+    "doors": "none",
+    "sections": [
+     {
+      "id": "c5-saved/cabinet/3/section/0",
+      "width": 196.4,
+      "items": [],
+      "dividers": []
+     }
+    ],
+    "preferences": {
+     "needs": {
+      "short": 24,
+      "long": 6,
+      "pants": 12,
+      "folded": 30,
+      "shoes": 8,
+      "small": 30,
+      "handbags": 0
+     },
+     "reach": 185,
+     "longDrop": 160,
+     "upper": "fill",
+     "drawers": "auto",
+     "allowLift": false,
+     "density": "comfort",
+     "growth": 15,
+     "jackets": 6,
+     "coats": 2,
+     "accessible": false,
+     "budget": 900
+    }
+   }
+  ],
+  "studio": {
+   "template": "bedroom",
+   "corners": [
+    {
+     "id": "c1",
+     "x": -206,
+     "z": -6
+    },
+    {
+     "id": "c2",
+     "x": 206,
+     "z": -6
+    },
+    {
+     "id": "c3",
+     "x": 206,
+     "z": 356
+    },
+    {
+     "id": "c4",
+     "x": -206,
+     "z": 356
+    }
+   ],
+   "walls": [
+    {
+     "id": "w1",
+     "a": "c1",
+     "b": "c2",
+     "thickness": 12,
+     "height": 260
+    },
+    {
+     "id": "w2",
+     "a": "c2",
+     "b": "c3",
+     "thickness": 12,
+     "height": 260
+    },
+    {
+     "id": "w3",
+     "a": "c3",
+     "b": "c4",
+     "thickness": 12,
+     "height": 260
+    },
+    {
+     "id": "w4",
+     "a": "c4",
+     "b": "c1",
+     "thickness": 12,
+     "height": 260
+    }
+   ],
+   "openings": [
+    {
+     "id": "o1",
+     "wall": "w2",
+     "kind": "door",
+     "offset": 290,
+     "width": 80,
+     "height": 205,
+     "sill": 0
+    },
+    {
+     "id": "o2",
+     "wall": "w4",
+     "kind": "window",
+     "offset": 180,
+     "width": 120,
+     "height": 120,
+     "sill": 90
+    }
+   ]
+  }
+ },
+ "built": [
+  {
+   "id": 1,
+   "y": 0,
+   "boards": [
+    "Top carcass 0 80 88.2 90 0 45",
+    "Side carcass 0 1.8 0 88.2 0 45",
+    "Side carcass 78.2 80 0 88.2 0 45",
+    "Base carcass 1.8 78.2 8 9.8 0 44.5",
+    "Back back 1.2 78.8 9.2 88.8 0 0.6",
+    "Plinth rail plinth 1.8 78.2 0 8 39.2 41",
+    "Plinth rail plinth 1.8 78.2 0 8 2 3.8",
+    "Plinth bearer plinth 1.8 3.6 0 8 3.8 39.2",
+    "Plinth bearer plinth 76.4 78.2 0 8 3.8 39.2"
+   ],
+   "fittings": [
+    "bracket",
+    "bracket",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw"
+   ],
+   "fronts": []
+  },
+  {
+   "id": 2,
+   "y": 142,
+   "boards": [
+    "Top carcass 0 60 68.2 70 0 35",
+    "Side carcass 0 1.8 0 68.2 0 35",
+    "Side carcass 58.2 60 0 68.2 0 35",
+    "Base carcass 1.8 58.2 0 1.8 0 34.5",
+    "Back back 1.2 58.8 1.2 68.8 0 0.6",
+    "Shelf shelf 2.3 57.7 34.1 35.9 2 31",
+    "Door door 0.15 59.85 0.15 69.85 35 36.8"
+   ],
+   "fittings": [
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "handle",
+    "hanger",
+    "hinge",
+    "hinge",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "pin",
+    "pin",
+    "pin",
+    "pin",
+    "plate",
+    "plate",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw"
+   ],
+   "fronts": [
+    "Door hinged 0.15 59.85 0.15 Infinity"
+   ]
+  },
+  {
+   "id": 3,
+   "y": 0,
+   "boards": [
+    "Top carcass 0 200 228.2 230 0 60",
+    "Side carcass 0 1.8 0 228.2 0 60",
+    "Side carcass 198.2 200 0 228.2 0 60",
+    "Base carcass 1.8 198.2 8 9.8 0 59.5",
+    "Back back 1.2 198.8 9.2 228.8 0 0.6",
+    "Plinth rail plinth 1.8 198.2 0 8 54.2 56",
+    "Plinth rail plinth 1.8 198.2 0 8 2 3.8",
+    "Plinth bearer plinth 1.8 3.6 0 8 3.8 54.2",
+    "Plinth bearer plinth 196.4 198.2 0 8 3.8 54.2"
+   ],
+   "fittings": [
+    "bracket",
+    "bracket",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "confirmat",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "nail",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw",
+    "screw"
+   ],
+   "fronts": []
+  }
+ ]
+}
