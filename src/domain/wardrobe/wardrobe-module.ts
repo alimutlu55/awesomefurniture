@@ -3,7 +3,7 @@ import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_
 import { resizeHeightMinimum } from './cabinet-size-limits';
 import { MAX_OUTER_HEIGHT } from './shape/wardrobe-shape';
 import { createInitialDesign, createPresetDesign } from './default-design';
-import { PIECE_PRESET_IDS } from '../furniture/piece-presets';
+import { PIECE_PRESET_IDS, piecePreset, WARDROBE_STANDS } from '../furniture/piece-presets';
 import { narrowSizes } from '../furniture/size-limit-values';
 import { lowestHeightOf, sizeKindOf } from '../furniture/size-kinds';
 
@@ -17,6 +17,8 @@ function lowestHeight(design: FurnitureDesign): number {
 export const WARDROBE_MODULE: FurnitureModule = {
   key: 'wardrobe', category: 'wardrobe', label: 'Wardrobe', noun: 'wardrobe', mark: 'W', addLabel: 'New wardrobe', autoDesign: true, doorFit: { ends: 1, onEdge: false },
   fittingFronts: 'inner', shaped: true, sketch: true, sharedPlinth: false,
+  // A storage piece as its preset allows (a sideboard may hang on the wall); a wardrobe on its plinth or on the floor.
+  stands: design => piecePreset(design.piecePreset)?.stands ?? WARDROBE_STANDS,
   sizes: design => narrowSizes(design, { w: [MIN_WARDROBE_WIDTH, MAX_WARDROBE_WIDTH], h: [lowestHeight(design), MAX_OUTER_HEIGHT], d: [MIN_CABINET_DEPTH, MAX_CABINET_DEPTH] }),
   newDesign: createInitialDesign,
   // A new wardrobe, then a new piece of each storage preset: each size kind's new piece (B53).

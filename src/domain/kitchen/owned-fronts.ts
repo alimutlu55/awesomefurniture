@@ -4,7 +4,7 @@ import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { fullHeightFridgeHousing } from './kitchen-fronts';
 import { doorFit } from '../wardrobe/door-layout';
 import { frontRect, type FrontEdge } from '../wardrobe/front-rect';
-import { kitchenUnit } from './kitchen-units';
+import { hangsOnWall } from '../furniture/piece-stand';
 import type { FaceWidth } from './corner-widths';
 
 /**
@@ -29,8 +29,8 @@ export function kitchenItemFrontRect(design: EditorDesign, bayLeft: number, pos:
   const lowest = Math.abs(pos.y0 - bottom) < .05, highest = Math.abs(pos.y0 + h - top) < .05;
   return frontRect(design, fit, {
     left: side(x0, stock), right: side(x1, design.w - stock),
-    // Over the bottom board on a unit standing on its plinth; a wall unit's front runs down to its lower edge.
-    bottom: !lowest ? { seam: pos.y0 } : kitchenUnit(design.unit).plinth ? { over: pos.y0, by: stock } : { outer: true },
+    // Over the bottom board on a unit standing on its plinth or the floor; a hung unit's front runs down to its lower edge.
+    bottom: !lowest ? { seam: pos.y0 } : hangsOnWall(design) ? { outer: true } : { over: pos.y0, by: stock },
     top: fullHeightFridgeHousing(design) ? { over: top, by: stock } : highest ? { over: pos.y0 + h, by: stock } : { seam: pos.y0 + h },
   });
 }

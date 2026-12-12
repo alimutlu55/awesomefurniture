@@ -1,3 +1,4 @@
+import { hangsOnWall } from '../furniture/piece-stand';
 import { piecefronts, type PiecefrontsResult } from '../drawings/fronts';
 import { installationKind, kitchenUnit } from '../kitchen/kitchen-units';
 import { ventilationGrille } from '../kitchen/ventilation';
@@ -86,8 +87,11 @@ export function pieceHardware(design: EditorDesign, layout?: PiecefrontsResult):
     if (slides.some(leaf => leaf.build !== 'board')) entries.add(SLIDING_PROFILE_ENTRY);
   }
 
-  if (!unit) entries.add(SCREW_ENTRY).add(WALL_BRACKET_ENTRY);
-  if (unit?.elevation) entries.add(CABINET_HANGER_ENTRY);
+  // A piece hung on its wall hangs on hangers (piece-stand.ts); one standing is held to it by brackets.
+  const hung = hangsOnWall(design);
+  if (!unit) entries.add(SCREW_ENTRY);
+  if (!unit && !hung) entries.add(WALL_BRACKET_ENTRY);
+  if (unit?.elevation || hung) entries.add(CABINET_HANGER_ENTRY);
   // What the piece's methods fit (the legs and their clips), for every family whose part the piece builds.
   for (const key of methodHardware(design)) entries.add(requireHardware(key));
   if (unit && hasPlinth(design) && !unit.worktop) entries.add(WALL_BRACKET_ENTRY);

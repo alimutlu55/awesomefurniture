@@ -5,11 +5,18 @@ import { KITCHEN_UNITS, kitchenUnit, unitHangsOnWall, type KitchenUnitDef } from
 import { FIXTURES, type FixtureKind } from '../studio/fixtures/fixture-kinds';
 import { FURNISHINGS, type FurnishingKind } from '../studio/furnishings/furnishing-kinds';
 import type { CabinetData } from './cabinet-piece';
+import { standOf } from '../furniture/piece-stand';
 import type { Mobility, Needs } from './piece-model';
 
 export function kitchenMobility(unit: KitchenUnitDef): Mobility {
   if (unit.elevation <= 0) return 'floor';
   return unitHangsOnWall(unit) ? 'on-wall' : 'on-worktop';
+}
+/** How a cabinet moves in the room: hung on its wall as it stands (piece-stand.ts), a sink or hob on a worktop, else on the
+ * floor. */
+export function pieceMobility(state: CabinetData['state']): Mobility {
+  if (standOf(state) === 'wall') return 'on-wall';
+  return state.unit !== undefined && kitchenMobility(kitchenUnit(state.unit)) === 'on-worktop' ? 'on-worktop' : 'floor';
 }
 
 const cabinetNeeds: Needs = { front: 60, sides: 0 };

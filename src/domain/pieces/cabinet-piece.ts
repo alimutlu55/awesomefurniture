@@ -12,12 +12,11 @@ import { boardFinishGroups, withBoardFinish, type ConfiguredMaterialsState, type
 import type { FurnitureDesign } from '../furniture/furniture-module';
 import { createCabinetGeometry } from '../geometry/cabinet-geometry';
 import { studioObstacles } from '../studio/studio-obstacles';
-import { cabinetPieceKind, kitchenMobility } from './piece-kinds';
+import { cabinetPieceKind } from './piece-kinds';
 import { placeNearKitchenRun } from './kitchen-placement';
 import { placeCabinet, type CabinetPlaceHint } from './cabinet-placement';
 import { piecePoint } from './piece-motion';
 import { sizeAxes, type Piece } from './piece';
-import { kitchenUnit } from '../kitchen/kitchen-units';
 import { wallAgainst } from '../studio/scene-gaps';
 import { FloorPiece } from './floor-piece';
 import { HangingPiece } from './wall-piece';
@@ -30,12 +29,13 @@ export interface CabinetData {
   readonly state: FurnitureDesign & {
     readonly w: number; readonly d: number; readonly h: number; readonly unit?: string | undefined;
     readonly fin?: LegacyFinish | undefined; readonly materials?: ConfiguredMaterialsState | undefined;
-    readonly doors?: 'none' | 'hinged' | 'glass' | undefined;
+    readonly doors?: 'none' | 'hinged' | 'glass' | undefined; readonly stands?: import('../furniture/piece-stand').PieceStand | undefined;
   };
 }
 
-/** A kitchen wall unit or shelf hangs on its wall: it moves along and up and down it. A sink or hob sits on a worktop. */
-export const hangsOnWall = (state: CabinetData['state']) => isKitchen(state) && kitchenMobility(kitchenUnit(state.unit)) === 'on-wall';
+/** A piece hung on its wall (piece-stand.ts: a kitchen wall unit or shelf, a hung sideboard): it moves along and up and
+ * down it. A sink or hob sits on a worktop. */
+export { hangsOnWall } from '../furniture/piece-stand';
 
 const dimension = { width: 'w', depth: 'd', height: 'h' } as const;
 

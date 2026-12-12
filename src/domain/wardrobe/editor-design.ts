@@ -51,6 +51,11 @@ export interface EditorDesign {
   plinthHeight?: number | undefined;
   /** How far a kitchen floor unit's plinth stands back from the fronts, in centimetres; absent is the leg's 60 mm. */
   plinthSetback?: number | undefined;
+  /** How it stands (piece-stand.ts): on a plinth, on the floor with no plinth, or hung on a wall; absent: what its kind does. */
+  stands?: import('../furniture/piece-stand').PieceStand | undefined;
+  /** How its drawers show their fronts where no door covers them (drawer-fronts.ts): over the carcass in the piece's overlay
+   * and reveal; absent: set inside the carcass (every design saved before C5). */
+  drawerFronts?: 'overlay' | undefined;
   /** Specified finished assembly thicknesses (cm); absent uses selected stock or legacy construction. */
   frontThickness?: number | undefined;
   worktopThickness?: number | undefined;

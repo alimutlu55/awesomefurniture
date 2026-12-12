@@ -1,8 +1,7 @@
 import { besidePanel, isKitchenUnit, runOf, stackedPose, type Pose } from '../kitchen/kitchen-runs';
-import { kitchenUnit } from '../kitchen/kitchen-units';
 import { worktopTopAt } from '../kitchen/worktop-solids';
 import type { CabinetData } from './cabinet-piece';
-import { kitchenMobility } from './piece-kinds';
+import { pieceMobility } from './piece-kinds';
 import type { Room } from './piece-model';
 
 /** A kitchen unit beside the run of `anchor`, or stacked over or under it, at the height the unit was given (a new unit
@@ -20,7 +19,7 @@ export function placeNearKitchenRun<T extends CabinetData>(room: Room, cabinet: 
     const units = cabinets.filter(c => isKitchenUnit(c) && (y < .5 ? Math.abs(c.y || 0) < .5 : (c.y || 0) >= .5));
     for (const unit of units.reverse()) spots.push(...besideRun(unit));
   } else spots.push(...besideRun(anchor));
-  const onWorktop = cabinet.state.product === 'kitchen' && kitchenMobility(kitchenUnit(cabinet.state.unit)) === 'on-worktop';
+  const onWorktop = pieceMobility(cabinet.state) === 'on-worktop';
   for (const spot of spots) {
     const pose = onWorktop ? { ...spot, y: worktopTopAt(cabinets, spot) ?? spot.y } : spot;
     const candidate = { ...cabinet, ...pose };

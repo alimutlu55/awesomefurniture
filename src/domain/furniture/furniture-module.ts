@@ -1,6 +1,7 @@
 import type { EditorDesign } from '../wardrobe/editor-design';
 import type { FurnitureCategoryId } from './furniture-taxonomy';
 import type { SizeLimitDesign } from './size-limit-values';
+import type { PieceStand } from './piece-stand';
 
 export type FurnitureKind = 'wardrobe' | 'kitchen';
 export type SizeRange = readonly [number, number];
@@ -65,6 +66,10 @@ export interface FurnitureModule {
   /** Its floor units stand in runs that share one plinth board, drawn and listed by the run (kitchen cabinets); otherwise
    * each piece's base is its own (B28). */
   readonly sharedPlinth: boolean;
+  /** The ways a piece of this kind may stand (piece-stand.ts), the one it stands as when nothing is saved first: what Size
+   * offers. A kitchen unit stands as its unit does; a wardrobe on its plinth or on the floor; a storage piece as its preset
+   * allows (a sideboard may hang). */
+  stands(design: FurnitureDesign): readonly PieceStand[];
   /** Outer width, height and depth limits in centimetres: today's range narrowed by the piece's saved size limits
    * (furniture/size-limit-values.ts). */
   sizes(design: FurnitureDesign): { readonly w: SizeRange; readonly h: SizeRange; readonly d: SizeRange };

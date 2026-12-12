@@ -8,6 +8,7 @@ import type { KnownItems } from '../catalog/known-items';
 import type { SketchNode } from '../sketch/sketch';
 import { STUDIO_DEFAULTS } from '../studio/studio';
 import { tallestToStandUp } from '../make/stand-up';
+import type { PieceStand } from './piece-stand';
 
 /**
  * Empty storage furniture. Each preset supplies the carcass size, fittings offered in Add, and the demand
@@ -40,7 +41,12 @@ export interface PiecePreset {
   /** A business's own preset only (B74): the front style (`front-styles`) and handle (`handles`) a new one takes. */
   readonly frontStyle?: string;
   readonly handle?: string;
+  /** How a new one stands, then the other ways it may (piece-stand.ts); absent: on its plinth or on the floor. */
+  readonly stands?: readonly PieceStand[];
 }
+
+/** How a wardrobe, or a storage piece whose preset says nothing, may stand: on its plinth (as a new one does) or on the floor. */
+export const WARDROBE_STANDS: readonly PieceStand[] = ['plinth', 'floor'];
 
 /** A dressing unit is as deep as a hanging rail needs, and as tall as can still be stood up, once built lying down,
  * under the walls of a room a person adds (stand-up.ts: the clearance Design check asks for over the diagonal). */

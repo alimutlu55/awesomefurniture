@@ -1,3 +1,4 @@
+import { hangsOnWall } from '../furniture/piece-stand';
 import { FRONT_TYPES, frontHangsOn } from '../wardrobe/front-types';
 import { FIXED_PANEL_SCREW_SIZE } from '../hardware/fixed-panel-screw';
 import type { Board } from '../drawings/cabinet-boards';
@@ -359,7 +360,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
   // A wall shelf stands on its brackets (below); only a cabinet hangs on hangers.
   if (piece.hung && piece.fixture !== 'shelf') fittings.push({ kind: 'hanger', at: [design.w / 2, design.h - hangerDrop, 0], axis: 2, boards: [], size: CABINET_HANGER_ENTRY.display.listLine.defaultSpec });
   const bracketInset = (WALL_BRACKET_ENTRY.rules.edgeInsetMm ?? 100) / 10;
-  if (!kitchen || (unit && !unit.worktop && hasPlinth(design))) for (const x of [bracketInset, design.w - bracketInset]) {
+  if ((!kitchen && !hangsOnWall(design)) || (unit && !unit.worktop && hasPlinth(design))) for (const x of [bracketInset, design.w - bracketInset]) {
     const roof = boards.findIndex(b => b.name === 'Top' && b.x0 <= x && b.x1 >= x);
     if (roof >= 0) fittings.push({ kind: 'bracket', at: [x, heightsAt(boards[roof]!, x)[0], 0], axis: 2, boards: [roof] });
   }

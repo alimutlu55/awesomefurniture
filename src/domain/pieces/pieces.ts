@@ -6,7 +6,7 @@ import type { Studio, StudioFixture, StudioFurnishing } from '../studio/studio';
 import { startFurnishingType } from '../studio/furnishings/furnishing-kinds';
 import { fixtureType } from '../studio/fixtures/fixture-kinds';
 import { startType } from '../studio/fixtures/fixture-edit';
-import { cabinetPieceKind, fixturePieceKind, furnishingPieceKind } from './piece-kinds';
+import { fixturePieceKind, furnishingPieceKind, pieceMobility } from './piece-kinds';
 import { Furnishing, Rug } from './furnishing-piece';
 import { Fixture } from './fixture-piece';
 import { Cabinet, KitchenUnit, WallUnit, WorktopPiece, type CabinetData } from './cabinet-piece';
@@ -28,9 +28,9 @@ export function pieceOf(data: StudioFurnishing): Furnishing;
 export function pieceOf(data: CabinetData | StudioFixture | StudioFurnishing): RoomPiece;
 export function pieceOf(data: CabinetData | StudioFixture | StudioFurnishing): RoomPiece {
   if ('state' in data) {
-    const kind = cabinetPieceKind(data.state);
-    if (kind.mobility === 'on-wall') return new WallUnit(data);
-    if (kind.mobility === 'on-worktop') return new WorktopPiece(data);
+    const mobility = pieceMobility(data.state);
+    if (mobility === 'on-wall') return new WallUnit(data);
+    if (mobility === 'on-worktop') return new WorktopPiece(data);
     return isKitchen(data.state) ? new KitchenUnit(data) : new Cabinet(data);
   }
   if ('wall' in data) return new Fixture(data);

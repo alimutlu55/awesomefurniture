@@ -1,6 +1,7 @@
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { FITTINGS, KITCHEN_MENU_KINDS, MENU_KINDS, fitting, suits, type FittingDef, type FittingKind } from '../wardrobe/fittings';
-import { kitchenUnit, unitHangsOnWall } from '../kitchen/kitchen-units';
+import { kitchenUnit } from '../kitchen/kitchen-units';
+import { hangsOnWall } from './piece-stand';
 import { piecePreset } from './piece-presets';
 import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 import { furnitureModule } from './furniture';
@@ -13,16 +14,16 @@ import { furnitureModule } from './furniture';
  * piece is called only orders Add item (addKinds): first what suits it (its preset's list, its kind's fittings), then
  * everything else that fits, under More. Centimetres.
  */
-export type FitDesign = Pick<EditorDesign, 'w' | 'h' | 'd' | 'n' | 'wt' | 'shape' | 'secs' | 'unit' | 'product' | 'piecePreset' | 'construction'>;
+export type FitDesign = Pick<EditorDesign, 'w' | 'h' | 'd' | 'n' | 'wt' | 'shape' | 'secs' | 'unit' | 'product' | 'piecePreset' | 'construction' | 'stands'>;
 export type Fit = { readonly ok: true } | { readonly ok: false; readonly reason: string };
 const YES: Fit = { ok: true };
 const no = (reason: string): Fit => ({ ok: false, reason });
 const cm = (n: number) => `${Math.round(n * 10) / 10} cm`;
 
 /** How the piece stands, as a fitting's `fits.stands` asks: under a worktop it carries, hung on a wall. */
-function standing(design: Pick<FitDesign, 'unit'>) {
+function standing(design: Pick<FitDesign, 'unit' | 'stands'>) {
   const unit = design.unit === undefined ? undefined : kitchenUnit(design.unit);
-  return { worktop: !!unit?.worktop, hung: !!unit && unitHangsOnWall(unit) };
+  return { worktop: !!unit?.worktop, hung: hangsOnWall(design) };
 }
 
 /** Why fitting `kind` cannot go in bay `bay` of the piece (its whole width; `width` when a narrower opening is meant), or

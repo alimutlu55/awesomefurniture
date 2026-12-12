@@ -1,5 +1,6 @@
 import { startingChanges, type FurnitureModule } from '../furniture/furniture-module';
 import { kitchenUnit, KITCHEN_UNITS } from './kitchen-units';
+import { kindStand } from '../furniture/piece-stand';
 import { createKitchenDesign, duplicateKitchenDesign, isCoverUnit, reshareKitchenContents } from './kitchen-design';
 import { widestKitchenWidth } from './kitchen-fit';
 import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
@@ -18,6 +19,8 @@ export const kitchenPresetCategory = (preset: { readonly key: string; readonly c
 export const KITCHEN_MODULE: FurnitureModule = {
   key: 'kitchen', category: 'kitchen', label: 'Cabinets', noun: 'cabinet', mark: 'K', addLabel: 'Add cabinet', autoDesign: false, doorFit: { ends: .5, onEdge: true },
   fittingFronts: 'overlay', shaped: false, sketch: false, sharedPlinth: true,
+  // A unit stands as its unit does: a wall unit hangs, a base or tall unit stands on the run's plinth.
+  stands: design => [kindStand(design)],
   sizes: design => {
     // A cover unit fills the gap a corner leaves: it keeps its 5 cm and takes the unit's (saved) widest width.
     const sizes = narrowSizes(design, kitchenUnit(design.unit).sizes);

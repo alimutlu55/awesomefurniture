@@ -1,3 +1,4 @@
+import { hangsOnWall } from '../furniture/piece-stand';
 import { derivedOf } from './derive-once';
 import { expandedEndPanels } from '../kitchen/explicit-panel-fit';
 import { automaticInstallationParts } from '../kitchen/automatic-installation';
@@ -54,7 +55,7 @@ export function placePieces({ studio, pieces }: DrawingInput): PlacedPiece[] {
   const placed = all.map(p => {
     const against = wallAgainst({ x: p.x, z: p.z, angle: p.angle, d: p.design.d }, studio);
     const fixture = isKitchen(p.design) ? kitchenUnit(p.design.unit).fixture : undefined;
-    const hung = p.y > .5 && fixture !== 'sink' && fixture !== 'hob';
+    const hung = (p.y > .5 || hangsOnWall(p.design)) && fixture !== 'sink' && fixture !== 'hob';
     return { ...p, wall: against?.id ?? null, lo: (against?.t ?? 0) - p.design.w / 2, hi: (against?.t ?? 0) + p.design.w / 2,
       off: Math.max(0, against?.dist ?? 0), hung, fixture, mark: '', sides: { left: Infinity, right: Infinity } };
   });

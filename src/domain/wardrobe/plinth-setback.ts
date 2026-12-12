@@ -13,10 +13,10 @@ export type PlinthSetbackDesign = PlinthDesign & Pick<MethodDesign, 'constructio
 const kindOf = (d: Pick<PlinthDesign, 'product'>) => d as Pick<FurnitureDesign, 'product'>;
 
 /** Whether the piece sets its plinth board's setback: a piece with a plinth whose base method declares it (legs). */
-export const hasPlinthSetback = (d: Pick<PlinthSetbackDesign, 'product' | 'unit' | 'construction'>): boolean =>
+export const hasPlinthSetback = (d: Pick<PlinthSetbackDesign, 'product' | 'unit' | 'construction' | 'stands'>): boolean =>
   hasPlinth(d) && methodDeclares({ ...kindOf(d), construction: d.construction }, 'plinthSetback');
 /** Whether the piece's plinth board is its run's: a floor unit of a kind whose runs share one plinth (kitchen units). */
-export const sharesRunPlinth = (d: Pick<PlinthDesign, 'product' | 'unit'>): boolean => furnitureModule(kindOf(d)).sharedPlinth && hasPlinth(d);
+export const sharesRunPlinth = (d: Pick<PlinthDesign, 'product' | 'unit' | 'stands'>): boolean => furnitureModule(kindOf(d)).sharedPlinth && hasPlinth(d);
 
 export const savedPlinthSetback = (d: PlinthSetbackDesign): number | undefined => hasPlinthSetback(d) ? d.plinthSetback : undefined;
 /** The plinth board's setback behind the fronts; 0 for a piece whose base sets none (a plinth frame). */

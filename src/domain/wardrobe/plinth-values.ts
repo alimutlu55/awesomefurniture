@@ -1,6 +1,5 @@
-import { isKitchen } from '../furniture/furniture-module';
 import { LEG_ENTRY } from '../hardware/legs-brackets-hardware';
-import { isFixture, kitchenUnit } from '../kitchen/kitchen-units';
+import { standOf, type PieceStand } from '../furniture/piece-stand';
 
 /**
  * The plinth under a floor-standing piece: its height and, on legs, how far its board stands back from the fronts.
@@ -18,12 +17,12 @@ export interface PlinthDesign {
   unit?: string | undefined;
   plinthHeight?: number | undefined;
   plinthSetback?: number | undefined;
+  stands?: PieceStand | undefined;
 }
 
-/** Whether the piece stands on a plinth: wardrobes, storage pieces and kitchen floor units; not a wall unit, an end
- * panel or a fixture (a sink or hob top, a shelf). */
-export const hasPlinth = (d: Pick<PlinthDesign, 'product' | 'unit'>): boolean =>
-  isKitchen(d) ? !isFixture(d) && kitchenUnit(d.unit).plinth : true;
+/** Whether the piece stands on a plinth (piece-stand.ts): wardrobes, storage pieces and kitchen floor units as they always
+ * have; not a piece hung on a wall or set on the floor, an end panel or a fixture (a sink or hob top, a shelf). */
+export const hasPlinth = (d: Pick<PlinthDesign, 'unit' | 'stands'>): boolean => standOf(d) === 'plinth';
 
 export const savedPlinthHeight = (d: PlinthDesign): number | undefined => hasPlinth(d) ? d.plinthHeight : undefined;
 /** The plinth under a carcass: 0 for a piece that has none (a wall unit's bottom board is its lower edge). Everything
