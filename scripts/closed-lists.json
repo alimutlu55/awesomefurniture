@@ -333,6 +333,9 @@
     "doors": {
       "platform": "The field distinguishes an open cabinet from hinged or glazed door geometry."
     },
+    "drawerFronts": {
+      "platform": "A drawer front is set inside the carcass or over it: the one other form is saved, absent is inner (drawer-fronts.ts)."
+    },
     "drawers": {
       "platform": "Auto design preference for drawer quantity."
     },
@@ -387,6 +390,9 @@
     },
     "schemaVersion": {
       "platform": "Version discriminator for a saved format."
+    },
+    "stands": {
+      "platform": "How a piece stands is how it is built and moved: on a plinth, on the floor or hung on a wall (piece-stand.ts PIECE_STANDS)."
     },
     "status": {
       "platform": "Service status is room planning metadata."

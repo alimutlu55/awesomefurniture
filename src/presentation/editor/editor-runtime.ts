@@ -1,7 +1,6 @@
 import { Vector3 } from 'three';
 import { reconcileInstallation } from '../../application/projects/installation-reconciliation';
 import { bindKitchenConstruction } from './kitchen-construction-fields';
-import { bindPieceStandFields } from './piece-stand-fields';
 import { createClothingWarmup } from '../viewport/clothing-warmup';
 import { createStudioPanel } from './studio-panel';
 import { createRoomWiring } from './room-wiring';
@@ -270,7 +269,6 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements,
             ...(room ? { room } : {}), kitchenArray, ...(make ? { make } : {}), ...(sketch ? { sketch } : {}),
             ...(drawingsOn ? { openDrawings: trigger => drawings?.open(trigger) } : {}), features, catalog, offer, studio });
-        bindPieceStandFields({ dom, inspector, sceneCommands, lifetime });
         bindKitchenConstruction({ dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime, catalog, limits: catalog.limits });
         bindShareMenu({ dom, shell, model, lifetime, shareLink: features.on('sharing') ? shareLink : undefined, track });
         bindLengthUnits({ dom, lifetime, redraw: () => { rendering.build(); inspector.update(true); rendering.redrawStudio(); } });

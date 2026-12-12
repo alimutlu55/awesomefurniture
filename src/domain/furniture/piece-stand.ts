@@ -11,7 +11,7 @@ import { kitchenUnit, unitHangsOnWall, type KitchenUnitDef } from '../kitchen/ki
  */
 export type PieceStand = 'plinth' | 'floor' | 'wall';
 /** Every way a piece can stand, in the order Size offers them. */
-export const PIECE_STANDS: readonly PieceStand[] = ['plinth', 'floor', 'wall'];
+export const PIECE_STANDS = ['plinth', 'floor', 'wall'] as const satisfies readonly PieceStand[];
 export const STAND_LABELS: Readonly<Record<PieceStand, string>> = { plinth: 'On a plinth', floor: 'On the floor', wall: 'On the wall' };
 
 export interface StandDesign {

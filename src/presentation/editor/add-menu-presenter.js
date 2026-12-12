@@ -77,7 +77,9 @@ export function createAddMenuPresenter({ $, model, selectionState, geometry, add
         // Wardrobe templates add a new wardrobe that starts from that skeleton.
         (/** @type {NodeListOf<HTMLButtonElement>} */ ($('#pop2').querySelectorAll('[data-add-shape]'))).forEach(button => { button.onclick = () => addCabinet(false, button.dataset.addShape); });
         // These pieces start empty with their own fitting and inventory context (piece-presets.ts).
-        (/** @type {NodeListOf<HTMLButtonElement>} */ ($('#pop2').querySelectorAll('[data-add-piece]'))).forEach(button => { button.onclick = () => addCabinet(false, 'regular', undefined, presetChoice(button.dataset.addPiece, button.dataset.addEmpty !== undefined)); });
+        // A storage card adds its piece as built, or its category's empty carcass (data-add-empty).
+        const pieceOf = button => presetChoice(button.dataset.addPiece, button.dataset.addEmpty !== undefined);
+        (/** @type {NodeListOf<HTMLButtonElement>} */ ($('#pop2').querySelectorAll('[data-add-piece]'))).forEach(button => { button.onclick = () => addCabinet(false, 'regular', undefined, pieceOf(button)); });
         (/** @type {HTMLButtonElement | null} */ (categories.querySelector('[data-auto-design]')))?.addEventListener('click', () => $('#launch-wizard').click());
         const show = category => {
             categories.querySelectorAll('[data-category]').forEach(tab => tab.setAttribute('aria-pressed', String(tab.getAttribute('data-category') === category)));

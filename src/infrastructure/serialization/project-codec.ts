@@ -1,4 +1,3 @@
-import { PIECE_STANDS, type PieceStand } from '../../domain/furniture/piece-stand';
 import { SERVICE_STATUSES } from '../../domain/studio/service-status';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { z } from 'zod';
@@ -23,7 +22,7 @@ import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
 import { sameBoardStock } from '../../domain/materials/material-stocks';
 import { isDrawerBoxFitting } from '../../domain/make/board-values';
 import { BACK_FIXINGS, BOARD_STOCK_ROLES, JOINT_SYSTEMS } from '../../domain/make/make-construction';
-import { horizontalDividerUnderside, plinthOf, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { horizontalDividerUnderside, PIECE_STANDS, plinthOf, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import type { Needs } from '../../domain/wardrobe/possessions';
 import type { ItemKind, StoragePurpose } from '../../domain/wardrobe/wardrobe';
 import { FITTING_KINDS, HEIGHT_SET_KINDS, fittingHeightPlatformMm } from '../../domain/wardrobe/fittings';
@@ -175,9 +174,7 @@ function buildWardrobeSchema(known: KnownItems, methods: MethodRegistry) {
       stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional(),
       methods: methodsSchema(methods).optional(), hardware: hardwareSchema(known).optional() }).transform(withoutDroppedMethods).optional(),
     materials: materialsSchemaFor(known).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
-    plinthSetback: construction('plinthSetback'),
-    // How it stands and how its drawers show their fronts (C5); absent in every project saved before: as its kind does.
-    stands: z.enum(PIECE_STANDS as [PieceStand, ...PieceStand[]]).optional(), drawerFronts: z.literal('overlay').optional(),
+    plinthSetback: construction('plinthSetback'), stands: z.enum(PIECE_STANDS).optional(), drawerFronts: z.literal('overlay').optional(),
     fridgeSplit: construction('fridgeSplit'),
     leftPanelThickness: construction('leftPanelThickness'),
     rightPanelThickness: construction('rightPanelThickness'),

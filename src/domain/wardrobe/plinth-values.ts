@@ -1,5 +1,6 @@
 import { LEG_ENTRY } from '../hardware/legs-brackets-hardware';
 import { standOf, type PieceStand } from '../furniture/piece-stand';
+export { PIECE_STANDS } from '../furniture/piece-stand';
 
 /**
  * The plinth under a floor-standing piece: its height and, on legs, how far its board stands back from the fronts.

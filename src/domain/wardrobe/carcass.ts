@@ -21,7 +21,7 @@ export {
 } from './back-values';
 
 export {
-  DEFAULT_PLINTH_CM, DEFAULT_PLINTH_SETBACK_CM, hasPlinth, plinthOf, type PlinthDesign, savedPlinthHeight,
+  DEFAULT_PLINTH_CM, DEFAULT_PLINTH_SETBACK_CM, hasPlinth, PIECE_STANDS, plinthOf, type PlinthDesign, savedPlinthHeight,
 } from './plinth-values';
 export {
   horizontalDividerCenterOffset, horizontalDividerOrdinate, horizontalDividerUnderside,
