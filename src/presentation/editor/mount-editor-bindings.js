@@ -3,7 +3,7 @@ import { takeMobilePanel } from './mobile-panel-owner.js';
 import { bindTactileCanvas } from './tactile-canvas';
 import { animateMobileSheetClose } from './mobile-sheet-motion.js';
 import { createContextualToolbar } from './contextual-toolbar.js';
-import { doorToolAction, leafContext, leafControls, leafToolState, openPiece } from './front-actions';
+import { doorToolAction, leafContext, leafControls, leafToolState, openPiece, partCapabilitiesFor } from './front-actions';
 import { createViewModes } from './view-modes';
 import { createDoorMode } from './door-mode';
 import { createStudio2DPlanner } from './studio-2d-planner';
@@ -323,6 +323,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
             return leafContext(selectionState, model) ?? (state.divider >= 0 ? 'divider' : state.item >= 0 ? itemContext(state) : installationKind(state) ? 'installation' : isFixture(state) ? 'fixture' : furnitureKind(state));
         },
         getRoomPiece: () => allowStudio && selectionState.viewMode === 'studio' && !make?.active ? selectedPiece(model.scene.studio, selectionState.room) : undefined,
+        getCapabilities: selection => partCapabilitiesFor(selection, { selectionState, model }),
         replacements: () => Object.entries(MODS).filter(([key]) => key !== 'void' && offersItemType(model.activeCabinet().state, key, offer.offersFitting)).map(([key,value]) => ['t-' + key,value.n]),
         controls: key => {
             const divider = model.activeCabinet().state.divider >= 0;

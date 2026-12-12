@@ -1,9 +1,7 @@
 import { leafKey, parseLeafKey } from '../../domain/wardrobe/front-styles';
-import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
-import { itemDoorLeaves, itemFrontTools, opensAFront } from '../../domain/drawings/fronts';
+import { hungFrontAt, itemFrontTools, opensAFront } from '../../domain/drawings/fronts';
 import { fittingHingeSide } from '../../domain/kitchen/fitting-fronts';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
-import { doorAt } from '../../domain/wardrobe/door-shaping';
 import { chosenLeaf, type createSelectionState } from './selection-state.js';
 import type { createEditorModel } from '../../application/projects/editor-model.js';
 import type { createDesignCommands } from '../../application/commands/design-commands';
@@ -12,6 +10,8 @@ import { drawerMaterialPopover, leafHandlePopover, leafMaterialPopover, leafStyl
 import { doorFrontKey, type FrontMotionState } from '../viewport/front-motion-state';
 import { drawingInputOf } from '../../application/engine/scene-input';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import { boardCapabilities, fittingCapabilities, frontCapabilities, frontLeafCount, pieceCapabilities, type PartCapabilities } from '../../domain/furniture/part-capabilities';
+import { furnitureContexts } from '../../domain/wardrobe/contextual-actions.js';
 
 type Model = Pick<ReturnType<typeof createEditorModel>, 'scene' | 'activeCabinet'>;
 type SelectionState = ReturnType<typeof createSelectionState>;
@@ -147,6 +147,17 @@ export function openAction(key: string, { model, frontMotion }: Pick<LeafActionP
     return keys.length > 0 && frontMotion.start(keys, keys.some(k => frontMotion.label(k) === 'Open') ? 1 : 0);
 }
 
+/** What the selected part of the active piece can do (part-capabilities.ts, D7): the piece, its chosen front, fitting or
+ * board. The toolbar builds its tools from it. Undefined for anything else (a room part, Make). */
+export function partCapabilitiesFor(selection: string, ports: Pick<LeafActionPorts, 'selectionState' | 'model'>): PartCapabilities | undefined {
+    if (!ports.model.scene.wardrobes.length) return undefined;
+    const state = ports.model.activeCabinet().state;
+    if ((furnitureContexts as readonly string[]).includes(selection)) return pieceCapabilities(state);
+    if (selection === 'leaf') { const key = chosen(ports); return key ? frontCapabilities(state, key) : undefined; }
+    if (selection === 'item') return fittingCapabilities(state, state.sel, state.item);
+    return selection === 'divider' || selection === 'shelf' ? boardCapabilities(selection) : undefined;
+}
+
 /** Popover contents for the chosen door leaf's Details (`leaf-facts`). */
 export function leafControls(
     key: string,
@@ -167,13 +178,10 @@ export function leafControls(
  * opening has ("2 doors"), and that count checked in the Doors menu. Nothing when no leaf is chosen.
  */
 export function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'model' | 'frontMotion'> & { readonly widths: () => readonly number[] }) {
+    /** The chosen front (a door leaf, a fitting's hung front) and how many leaves hang in its opening. */
     const leaf = () => {
-        const key = chosen(ports);
-        return key ? cabinetDoorLeaves(ports.model.activeCabinet().state, ports.widths()).find(l => leafKey(l.bay, l.row, l.leaf) === key) : undefined;
-    };
-    const frontTools = () => {
-        const item = selectedItem(ports.model);
-        return item ? itemFrontTools(ports.model.activeCabinet().state, item) : undefined;
+        const key = chosen(ports), front = key ? hungFrontAt(ports.model.activeCabinet().state, key) : undefined;
+        return front && key ? { hinge: front.hinge ?? 'left', of: frontLeafCount(front, key) } : undefined;
     };
     return {
         label(key: string | undefined) {
@@ -184,7 +192,7 @@ export function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'm
                 return keys.length ? keys.some(k => ports.frontMotion.label(k) === 'Open') ? 'Open' : 'Close' : undefined;
             }
             if (key === 'item-hinge') {
-                const item = selectedItem(ports.model), side = frontTools()?.side;
+                const item = selectedItem(ports.model), side = item ? itemFrontTools(ports.model.activeCabinet().state, item).side : undefined;
                 if (!item || !side) return undefined;
                 const state = ports.model.activeCabinet().state, hinge = fittingHingeSide(state, state.sel, state.item);
                 // A door hangs on its hinges; a pull-out is pulled by its handle, on the side away from them.
@@ -201,24 +209,6 @@ export function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'm
         checked(key: string) {
             if (!key.startsWith('leaves-') || key === 'leaves-0') return undefined;
             return leaf()?.of === Number(key.slice('leaves-'.length));
-        },
-        /** Separate only on a door over several spaces. */
-        offered(key: string) {
-            if (key === 'open-drawer') return selectedFronts(ports.model, ports.frontMotion).length > 0;
-            // A piece with nothing that opens (an oven, a microwave or a hood alone) offers no Open / close.
-            if (key === 'open-fronts') return ports.model.scene.wardrobes.length > 0 && opensAFront(ports.model.activeCabinet().state);
-            if (key === 'drawer-material') return !!frontTools()?.ownDecor;
-            // A pair hangs one leaf each side: only a single door or pull-out has a side to choose.
-            if (key === 'item-hinge') {
-                const state = ports.model.activeCabinet().state, side = frontTools()?.side;
-                return !!side && (side === 'handle' || itemDoorLeaves(state, state.sel, state.item) === 1);
-            }
-            const chosenKey = chosen(ports);
-            if (!chosenKey) return undefined;
-            if (!parseLeafKey(chosenKey)) return key === 'leaf-open' || key === 'more';
-            if (key === 'leaf-hinge') return leaf()?.of === 1;
-            if (key !== 'leaf-separate') return undefined;
-            return (doorAt(ports.model.activeCabinet().state, ports.widths(), chosenKey)?.openings.length ?? 0) > 1;
         },
     };
 }

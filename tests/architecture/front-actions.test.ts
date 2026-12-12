@@ -1,7 +1,7 @@
 import '../helpers/install-platform';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { leafAction, leafToolState, openAction } from '../../src/presentation/editor/front-actions';
+import { leafAction, leafToolState, openAction, partCapabilitiesFor } from '../../src/presentation/editor/front-actions';
 import { createFrontCommands } from '../../src/application/commands/front-commands';
 import { createFrontMotionState, doorFrontKey } from '../../src/presentation/viewport/front-motion-state';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -35,8 +35,9 @@ test('a selected drawer requests only its own motion and uses the achieved posit
   frontMotion.finish(frontMotion.request()!);
   assert.equal(tool.label('open-drawer'), 'Close', 'a drawer that cannot close still offers Close');
   state.item = 2;
-  assert.equal(tool.offered('open-drawer'), false);
-  assert.equal(tool.offered('drawer-material'), false);
+  const onShelf = partCapabilitiesFor('item', { selectionState: { leaf: null } as never, model }) as Record<string, unknown>;
+  assert.equal(onShelf.open, undefined, 'a shelf has no Open');
+  assert.equal(onShelf.material, undefined, 'nor a front of its own to finish');
   assert.equal(openAction('open-drawer', { model, frontMotion }), false);
 });
 
@@ -84,7 +85,7 @@ test('Open / close on a piece opens every front it has, then closes them; not an
   frontMotion.bind(new Map([[door, { geometry: 'door', shutTravel: .001 }], [drawer, { geometry: 'drawer' }], [other, { geometry: 'door', shutTravel: .001 }]]));
   const tool = leafToolState({ selectionState: { leaf: null } as never, model, widths: () => [80], frontMotion });
   const saved = JSON.stringify(state);
-  assert.equal(tool.offered('open-fronts'), true);
+  assert.equal((partCapabilitiesFor('wardrobe', { selectionState: { leaf: null } as never, model }) as { open: unknown }).open, true);
   assert.equal(tool.label('open-fronts'), 'Open');
   assert.equal(frontMotion.hasShutFronts(1), true, 'a shut door: what is behind it cannot be reached');
   assert.ok(openAction('open-fronts', { model, frontMotion }));
@@ -98,12 +99,11 @@ test('Open / close on a piece opens every front it has, then closes them; not an
   assert.equal(JSON.stringify(state), saved, 'the design is not changed');
 });
 
-test('a piece with nothing that opens (an oven alone) offers no Open / close', () => {
+test('a piece with nothing that opens (an oven alone) shows Open / close blocked, saying why', () => {
   const state = { ...createEditorState(platform), product: 'kitchen' as const, unit: 'base' as const, doors: 'none' as const, n: 1, w: 60, h: 87, d: 56,
     sel: 0, item: -1, dividers: [], secs: [[{ k: 'oven' as const, h: 72 }], [], [], [], [], []] };
   const model = { scene: { wardrobes: [{ id: 1, state }], activeWardrobe: 1 }, activeCabinet: () => ({ state }) } as never;
   const frontMotion = createFrontMotionState();
-  const tool = leafToolState({ selectionState: { leaf: null } as never, model, widths: () => [56.4], frontMotion });
-  assert.equal(tool.offered('open-fronts'), false);
+  assert.deepEqual((partCapabilitiesFor('kitchen', { selectionState: { leaf: null } as never, model }) as { open: unknown }).open, { blocked: 'Nothing on it opens' });
   assert.equal(openAction('open-fronts', { model, frontMotion }), false);
 });

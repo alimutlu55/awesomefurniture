@@ -1,0 +1,85 @@
+import '../helpers/install-platform';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import { createPresetDesign } from '../../src/domain/wardrobe/default-design';
+import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
+import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { furnitureKind, furnitureModule } from '../../src/domain/furniture/furniture';
+import { piecefronts } from '../../src/domain/drawings/fronts';
+import { fittingFrontType } from '../../src/domain/wardrobe/front-types';
+import { holdsShelves } from '../../src/domain/kitchen/cupboard-shelves';
+import { boardCapabilities, fittingCapabilities, frontCapabilities, pieceCapabilities } from '../../src/domain/furniture/part-capabilities';
+import { blockedReason, contextualActions, furnitureMoreFor, leafCountActionsFor } from '../../src/domain/wardrobe/contextual-actions.js';
+import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
+
+/**
+ * One toolbar (D7): every part of every piece the catalogue adds offers its tools from what it can do, in one order. A
+ * hinged door, a drawer, a shelf and a piece offer the same tool keys in the same order on every preset of every category;
+ * the only tools a kind states for itself are Auto design and Sketch (Shape is in Size on every kind).
+ */
+const keys = (actions: readonly (readonly unknown[])[]) => actions.map(([key]) => key as string);
+const state = (design: EditorDesign) => ({ ...createEditorState(platform), ...design, sel: 0, item: -1, divider: -1, space: null }) as EditorDesign;
+const presets: [string, EditorDesign][] = [
+  ['wardrobe', state(createEditorState(platform))],
+  ...PIECE_PRESETS.map(p => [p.id, state(createPresetDesign(p.id)!)] as [string, EditorDesign]),
+  ...KITCHEN_PRESETS.map(p => [`kitchen ${p.key}`, state(createKitchenDesign(p.unit, p.key))] as [string, EditorDesign]),
+];
+/** A storage piece starts open and empty: give it doors and a drawer and a shelf to choose. */
+const furnished = (design: EditorDesign): EditorDesign => furnitureModule(design).fittingFronts === 'overlay' ? design
+  : { ...design, doors: design.doors === 'none' ? 'hinged' : design.doors, secs: design.secs.map((sec, i) => i ? sec : [...sec, { k: 'drawer', h: 22 }, { k: 'shelf', h: 30 }]) as never };
+
+const PIECE = ['add-item', 'resize', 'make', 'drawings', 'more', 'undo', 'redo'];
+const PIECE_MORE = ['open-fronts', 'fronts', 'handles', 'duplicate', 'reset', 'remove'];
+const DOOR = ['leaf-open', 'leaf-hinge', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts', 'undo', 'redo'];
+const DRAWER = ['open-drawer', 'resize', 'drawer-material', 'duplicate', 'remove', 'more', 'undo', 'redo'];
+const SHELF = ['resize', 'duplicate', 'remove', 'more', 'undo', 'redo'];
+
+test('every preset of every category: a piece, a hinged door, a drawer and a shelf offer the same tools in the same order', () => {
+  const seen = { doors: new Set<string>(), drawers: new Set<string>(), shelves: new Set<string>() };
+  for (const [name, preset] of presets) {
+    const design = furnished(preset), kind = furnitureKind(design), module = furnitureModule(design), can = pieceCapabilities(design);
+    // The piece: its kind states Auto design and Sketch; everything else is every piece's.
+    const own = [...module.autoDesign ? ['auto'] : [], ...module.sketch ? ['sketch'] : []];
+    assert.deepEqual(keys(contextualActions(kind, can)).filter(k => !own.includes(k)), PIECE, `${name}: piece tools`);
+    assert.deepEqual(keys(contextualActions(kind, can)).filter(k => own.includes(k)), own, `${name}: Auto design and Sketch as its kind states`);
+    assert.deepEqual(keys(furnitureMoreFor(kind, false, undefined, can)!), PIECE_MORE, `${name}: More`);
+    for (const f of piecefronts(design).fronts) {
+      if (f.type !== 'hinged' || !f.leaf) continue;
+      assert.deepEqual(keys(contextualActions('leaf', frontCapabilities(design, f.leaf))), DOOR, `${name}: ${f.name} ${f.leaf}`);
+      seen.doors.add(f.item ? 'fitting' : furnitureKind(design));
+    }
+    design.secs.forEach((sec, bay) => sec.forEach((it, index) => {
+      const tools = keys(contextualActions('item', fittingCapabilities(design, bay, index)));
+      if (fittingFrontType(it.k) === 'drawer') { assert.deepEqual(tools, DRAWER, `${name}: drawer ${it.k}`); seen.drawers.add(kind); }
+      if (it.k === 'shelf' || holdsShelves(it.k)) { assert.deepEqual(tools, SHELF, `${name}: shelf ${it.k}`); seen.shelves.add(kind); }
+    }));
+  }
+  assert.deepEqual([...seen.doors].sort(), ['fitting', 'kitchen', 'wardrobe'], 'unit doors on both kinds, and fittings\' doors');
+  assert.deepEqual([...seen.drawers].sort(), ['kitchen', 'wardrobe']);
+  assert.deepEqual([...seen.shelves].sort(), ['kitchen', 'wardrobe']);
+});
+
+test('a tool present but blocked shows with its reason: a pair\'s hinge side, a fridge door\'s leaves, an oven alone\'s Open / close', () => {
+  const pair = state({ ...createEditorState(platform), w: 50, doors: 'hinged', fronts: { leaves: { '0.0': { leaves: 2 } } } } as EditorDesign);
+  assert.equal(blockedReason('leaf', frontCapabilities(pair, '0.0.0'), 'leaf-hinge'), 'A pair hangs one leaf each side');
+  assert.equal(blockedReason('leaf', frontCapabilities(pair, '0.0.0'), 'leaf-open'), undefined);
+  const fridge = state(createKitchenDesign('tall', 'fridge')), door = piecefronts(fridge).fronts.find(f => f.label && f.leaf)!;
+  const can = frontCapabilities(fridge, door.leaf!);
+  assert.equal(blockedReason('leaf', can, 'leaf-leaves'), 'It comes with its fridge');
+  assert.deepEqual(keys(leafCountActionsFor(undefined, can)), ['leaves-1', 'leaves-2', 'leaves-0'], 'Separate only on a door over several spaces');
+  assert.equal(blockedReason('leaf', can, 'leaves-0'), 'It comes with its fridge');
+  const oven = state({ ...createKitchenDesign('base', 'base'), doors: 'none', secs: [[{ k: 'oven', h: 72 }]] } as EditorDesign);
+  assert.equal(blockedReason('kitchen', pieceCapabilities(oven), 'open-fronts'), 'Nothing on it opens');
+  assert.ok(keys(furnitureMoreFor('kitchen', false, undefined, pieceCapabilities(oven))!).includes('open-fronts'), 'still shown');
+});
+
+test('a lift-up flap offers what its type does: open, style, handle, material; no hinge side, doors or details', () => {
+  const lift = state(createKitchenDesign('upper', 'lift')), flap = piecefronts(lift).fronts.find(f => f.type === 'lift-up')!;
+  assert.deepEqual(keys(contextualActions('leaf', frontCapabilities(lift, flap.leaf!))), ['leaf-open', 'leaf-style', 'leaf-handle', 'leaf-material', 'undo', 'redo']);
+  assert.deepEqual(keys(contextualActions('divider', boardCapabilities('divider'))), ['resize', 'duplicate', 'remove', 'undo', 'redo']);
+  assert.deepEqual(keys(contextualActions('shelf', boardCapabilities('shelf'))), ['resize', 'remove', 'undo', 'redo']);
+});

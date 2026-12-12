@@ -1,5 +1,5 @@
-import { contextualActions, furnitureMenus, furnitureMoreFor, moreActionsFor, roomPieceMoreActions, fieldActions,
-    makeViewActionsFor, leafCountActionsFor } from '../../domain/wardrobe/contextual-actions.js';
+import { contextualActions, furnitureMoreFor, moreActionsFor, roomPieceMoreActions, fieldActions,
+    makeViewActionsFor, leafCountActionsFor, blockedReason } from '../../domain/wardrobe/contextual-actions.js';
 import { icon, ibIcon } from './editor-format.js';
 const mounted = new WeakMap();
 /** The room a label keeps clear inside its button on a phone bar (px), so neighbouring labels never touch. */
@@ -7,8 +7,9 @@ const LABEL_ROOM = 4;
 /** Reusable selection toolbar. Command execution and selection stay with its host. `autoDesign` is the Auto design
  * button: it waits hidden among the defaults and the Auto design action presses it. `state`, when given, says what a tool
  * shows now (`label`, e.g. "Hinged left"), which of a menu's choices is the current one (`checked`) and which it leaves out
- * now (`offered` false). */
-export function createContextualToolbar({ document, root, app, undo, redo, getSelection, getRoomPiece, execute, replacements, controls, lifetime, autoDesign, state, compactLayout, allowed = () => true }) {
+ * now (`offered` false). `getCapabilities`, when given, says what the selected part of a piece can do (part-capabilities.ts):
+ * its tools are built from it, and a tool it can do but not now is shown disabled with the reason. */
+export function createContextualToolbar({ document, root, app, undo, redo, getSelection, getRoomPiece, getCapabilities, execute, replacements, controls, lifetime, autoDesign, state, compactLayout, allowed = () => true }) {
     const defaults = document.createElement('div');
     defaults.className = 'contextual-defaults';
     defaults.append(...root.childNodes);
@@ -41,7 +42,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         menu.hidden = true;
         root.querySelectorAll('[aria-haspopup="menu"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
     };
-    const icons = {new:icon('plus'),auto:icon('spark'),'add-item':icon('plus'),interior:icon('divider'),fronts:icon('doors'),resize:icon('sliders'),
+    const icons = {new:icon('plus'),auto:icon('spark'),'add-item':icon('plus'),fronts:icon('doors'),resize:icon('sliders'),
         shape:icon('wardrobe'),sections:icon('divider'),more:icon('more'),duplicate:ibIcon('dup'),remove:ibIcon('del'),replace:ibIcon('typ'),
         'wall-size':icon('sliders'),'opening-size':icon('sliders'),split:icon('split'),'wall-paint':icon('material'),door:icon('room-door'),window:icon('room-window'),
         'ceiling-size':icon('sliders'),'ceiling-shape':icon('room-stairs'),'surface-shape':icon('shape-edit'),flip:icon('flip'),
@@ -58,11 +59,17 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         'view-iso':icon('make'),'view-front':icon('front'),'view-side':icon('side'),'view-top':icon('top'),'look-lines':icon('lines'),'look-material':icon('material'),
         'look-xray':icon('xray'),'make-apart':icon('apart'),'make-open':icon('open'),'make-numbers':icon('numbers'),'open-drawer':icon('open'),'open-fronts':icon('open')};
     /** The tools that open a menu, and what each lists for the selection. */
-    const menuOf = (key, selection, capabilities) => key === 'more'
-        ? capabilities ? roomPieceMoreActions(capabilities, allowed) : furnitureMoreFor(selection, compactLayout?.matches, allowed) ?? moreActionsFor(selection, allowed)
-        : key === 'interior' ? furnitureMenus[selection]?.interior : key === 'replace' ? replacements() : key === 'make-view' ? makeViewActionsFor(allowed)
-        : key === 'leaf-leaves' ? leafCountActionsFor(allowed) : undefined;
-    const opensMenu = key => key === 'more' || key === 'interior' || key === 'replace' || key === 'make-view' || key === 'leaf-leaves';
+    const menuOf = (key, selection, capabilities, parts) => key === 'more'
+        ? capabilities ? roomPieceMoreActions(capabilities, allowed) : furnitureMoreFor(selection, compactLayout?.matches, allowed, parts) ?? moreActionsFor(selection, allowed, parts)
+        : key === 'replace' ? replacements() : key === 'make-view' ? makeViewActionsFor(allowed)
+        : key === 'leaf-leaves' ? leafCountActionsFor(allowed, parts) : undefined;
+    /** A tool the selected part can do but not now: disabled, saying why. */
+    const block = (b, key) => {
+        const reason = blockedReason(current.selection, current.parts, key);
+        b.disabled = !!reason;
+        if (reason) { b.title = reason; b.setAttribute('aria-description', reason); b.dataset.blocked = reason; }
+    };
+    const opensMenu = key => key === 'more' || key === 'replace' || key === 'make-view' || key === 'leaf-leaves';
     function positionMenu(trigger) {
         menuTrigger = trigger;
         const bounds = app.getBoundingClientRect(), anchor = trigger.getBoundingClientRect();
@@ -114,11 +121,12 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
             const text = document.createElement('span');
             text.textContent = textLabel;
             b.append(text);
+            block(b, key);
             if (key === 'stores') b.disabled = !controls(key).length;
             const checked = state?.checked?.(key);
             if (checked !== undefined) { b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', String(checked)); }
             b.onclick = () => key === 'stores' || fieldActions.includes(key) ? showControls(key, textLabel, trigger) : key === 'auto' && autoDesign ? (close(), autoDesign.click())
-                : opensMenu(key) ? showMenu(menuOf(key, current.selection, current.capabilities), trigger, true) : (close(), execute(key, trigger));
+                : opensMenu(key) ? showMenu(menuOf(key, current.selection, current.capabilities, current.parts), trigger, true) : (close(), execute(key, trigger));
             return b;
         }));
         menu.replaceChildren(items);
@@ -134,7 +142,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     });
     /** More, with the tools folded into it first. */
     const moreMenu = (selection, capabilities, own) => [...folded,
-        ...(own ? menuOf('more', selection, capabilities) ?? [] : []).filter(([key]) => !folded.some(([k]) => k === key))];
+        ...(own ? menuOf('more', selection, capabilities, current.parts) ?? [] : []).filter(([key]) => !folded.some(([k]) => k === key))];
     /** A label that does not fit its button's share of the bar, or a bar wider than its place. */
     const crowded = () => root.scrollWidth > root.clientWidth + 1 || [...root.querySelectorAll('button.tb')].some(b => {
         const text = b.querySelector('span');
@@ -168,11 +176,11 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     }
     const refresh = () => { sync(); fit(); };
     const render = () => {
-        const selection = getSelection(), capabilities = getRoomPiece?.()?.capabilities;
+        const selection = getSelection(), capabilities = getRoomPiece?.()?.capabilities, parts = capabilities ? undefined : getCapabilities?.(selection);
         const compact = compactLayout?.matches ?? false;
-        const actions = contextualActions(selection, capabilities, compact, allowed);
-        const next = selection + JSON.stringify(capabilities) + compact + actions.map(([k]) => k).join(',');
-        current = { selection, capabilities };
+        const actions = contextualActions(selection, capabilities ?? parts, compact, allowed);
+        const next = selection + JSON.stringify(capabilities ?? parts) + compact + actions.map(([k]) => k).join(',');
+        current = { selection, capabilities, parts };
         if (next === context) { refresh(); return; }
         context = next;
         undo.hidden = !actions.some(([key]) => key === 'undo');
@@ -189,9 +197,10 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
             b.setAttribute('aria-label', name ?? label);
             if (name) b.title = name;
             b.innerHTML = icons[key] + '<span>' + label + '</span>';
+            block(b, key);
             if (opensMenu(key)) {b.setAttribute('aria-haspopup','menu'); b.setAttribute('aria-expanded','false');}
             if (fieldActions.includes(key)) {b.setAttribute('aria-haspopup','dialog'); b.setAttribute('aria-expanded','false');}
-            b.onclick = () => key === 'auto' && autoDesign ? (close(), autoDesign.click()) : opensMenu(key) ? showMenu(key === 'more' ? moreMenu(selection, capabilities, true) : menuOf(key, selection, capabilities),b)
+            b.onclick = () => key === 'auto' && autoDesign ? (close(), autoDesign.click()) : opensMenu(key) ? showMenu(key === 'more' ? moreMenu(selection, capabilities, true) : menuOf(key, selection, capabilities, parts),b)
                 : fieldActions.includes(key) ? (menu.hidden || menuTrigger !== b ? showControls(key,label,b) : close()) : (close(),execute(key,b),refresh());
             return b;
         }));
