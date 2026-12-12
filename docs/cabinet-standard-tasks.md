@@ -399,15 +399,15 @@ furniture is refused in another for no physical reason.
     it in Make, and is one undo step.
   - A wardrobe opening 40 cm high can take a lift-up front; one 120 cm high cannot, and says why.
   - A fixed panel has no handle and no motion.
-- [ ] `fittings.test.ts` walks every entry through `fits` in every kind of piece; `front-types.test.ts` builds each
-      hung type on each kind. `verifyPiece` is clean for every combination those tests build, in every joint system.
+- [ ] `fitting-fit.test.ts` walks every entry through `fits` in every kind of piece; `front-type-choice.test.ts` builds
+      each hung type on each kind (`fittings.test.ts` and `front-types.test.ts` keep the registry walks). `verifyPiece` is clean for every combination those tests build, in every joint system.
 - [ ] A 120 cm kitchen shelf of dishes warns in Design check as a 120 cm wardrobe shelf of the same load does.
 - [ ] Old designs with `niche`, `cutlery` and `pan` open with the same boards and hardware.
 - [ ] Golden green without re-recording; `wardrobe-planner.js` hash unchanged.
 
 **Verify.**
 - `npm run check`.
-- Unit tests: `fittings.test.ts`, `front-types.test.ts`, `kitchen-registries.test.ts`, `piece-presets.test.ts`,
+- Unit tests: `fittings.test.ts`, `fitting-fit.test.ts`, `front-types.test.ts`, `front-type-choice.test.ts`, `kitchen-registries.test.ts`, `piece-presets.test.ts`,
   `piece-hardware.test.ts`, `engine.test.ts`.
 - Browser checks: `scripts/check-add-item-flow.cjs` with kitchen cases, `scripts/check-leaf-toolbar.cjs`.
 
