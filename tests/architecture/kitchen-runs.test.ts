@@ -1,4 +1,5 @@
 import '../helpers/install-platform';
+import { studioBounds } from '../../src/domain/studio/studio';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { arrayCount, arrayPoses, besidePose, kitchenRuns, kitchenSpans, type UnitPose } from '../../src/domain/kitchen/kitchen-runs';
@@ -157,25 +158,28 @@ test('Reset keeps a narrow kitchen cover and its installed dimensions', () => {
   assert.equal(isCoverUnit(cover.state), true);
 });
 
-test('Add furniture puts a cabinet against the wall in view, in front of the viewer; a cabinet\'s own Add joins it', async () => {
+test('a cabinet\'s own Add stands the new unit beside it, whatever wall is in view', async () => {
   const { standsAgainst } = await import('../../src/domain/studio/studio-placement');
-  const { wallFace, wallLine } = await import('../../src/domain/studio/studio');
   const room = rectangleStudio(400, 300, 260), s: EditorScene = { ...scene(), studio: room };
   const commands = createSceneCommands(() => s, { catalog: platformPort, initialDesign: preset => createEditorState(platform, preset) });
-  const along = (c: EditorCabinet, id: string) => { const l = wallLine(room, room.walls.find(w => w.id === id)!)!; return (c.x - l.a.x) * l.ux + (c.z - l.a.z) * l.uz; };
-  const [first, second] = [room.walls[0]!, room.walls[2]!], face = wallFace(room, first)!;
-  const target = face.start + 80;
-  const a = commands.addKitchenUnit('base', { placementWall: first.id, placementAlong: target })!;
-  assert.ok(standsAgainst(room, first.id, a, a.state), 'on the wall in view');
-  near(along(a, first.id), target, 'at the point in view, not the middle of the wall');
-  const b = commands.addKitchenUnit('base', { placementWall: second.id, placementAlong: wallFace(room, second)!.start + 200 })!;
-  assert.ok(standsAgainst(room, second.id, b, b.state), 'looking at another wall puts it there, not beside the last kitchen');
-  const c = commands.addKitchenUnit('drawers', { placementWall: first.id, placementAlong: face.end - 40 })!;
-  assert.ok(standsAgainst(room, first.id, c, c.state));
-  near(Math.abs(along(c, first.id) - along(a, first.id)), 60, 'a kitchen already on the wall in view is joined');
+  const first = room.walls[0]!, second = room.walls[2]!;
+  const a = commands.addKitchenUnit('base', { beside: false })!;
+  a.x = 0; a.z = a.state.d / 2; // pressed to the first wall
+  assert.ok(standsAgainst(room, first.id, a, a.state));
   s.activeWardrobe = a.id;
   const d = commands.addKitchenUnit('base', { placementWall: second.id, beside: true })!;
-  assert.ok(standsAgainst(room, first.id, d, d.state), 'a cabinet\'s own Add stands beside it whatever is in view');
+  assert.ok(standsAgainst(room, first.id, d, d.state), 'beside it, on its wall');
+  near(Math.abs(d.x - a.x), 60, 'right beside it');
+});
+
+test('Add furniture puts a unit straight in the middle of the room, with no search for a place', () => {
+  const room = rectangleStudio(400, 300, 260), s: EditorScene = { ...scene(unit(1, 'base', 0, 0, 0, 60, 'sink')), studio: room };
+  const commands = createSceneCommands(() => s, { catalog: platformPort, initialDesign: preset => createEditorState(platform, preset) });
+  const bounds = studioBounds(room)!;
+  const added = commands.addKitchenUnit('upper', { placementWall: room.walls[0]!.id, placementAlong: 50, beside: false })!;
+  near(added.x, Math.round((bounds.x0 + bounds.x1) / 2), 'the middle of the room'); near(added.z, Math.round((bounds.z0 + bounds.z1) / 2), 'across too');
+  near(added.y, 142, 'a wall unit still hangs at its height');
+  assert.equal(s.activeWardrobe, added.id, 'the new unit is selected');
 });
 
 test('dragging a unit to a neighbour: a front almost in line does not stop it closing the gap', () => {

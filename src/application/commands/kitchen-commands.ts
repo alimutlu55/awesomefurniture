@@ -19,9 +19,8 @@ import { furnitureModule } from '../../domain/furniture/furniture';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
-import { roomHeight, wallLine } from '../../domain/studio/studio';
+import { roomHeight } from '../../domain/studio/studio';
 import { CEILING_CLEARANCE_TOLERANCE } from '../../domain/studio/studio-clearance';
-import { standsAgainst } from '../../domain/studio/studio-placement';
 
 /** Where a new unit goes: against the wall in view from the point in view, or `beside` the selected unit. */
 export interface KitchenPlacement { readonly placementWall?: string; readonly placementAlong?: number; readonly beside?: boolean }
@@ -111,7 +110,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       const typed = isOwnUnitPreset(preset) ? { unitType: preset.unitType } : {};
       const name = isOwnUnitPreset(preset) ? named({ unit: preset.unit, ...typed }, id) : preset.name + ' ' + id;
       const pose = { id, name, x: 0, y: start.elevation, z: 0, angle: 0 };
-      const anchor = anchorFor(), { beside, ...spot } = placement, studio = scene.studio, wall = spot.placementWall;
+      const anchor = anchorFor(), { beside, ...spot } = placement;
       if (preset.unit === 'end-panel' && anchor) {
         if (anchor.state.unit === 'end-panel') { scene.activeWardrobe = anchor.id; return anchor; }
         // A kitchen carcass sizes its own panels (its saved endPanelDefaultThickness, else its board). Beside a unit that
@@ -145,14 +144,10 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
         }
         return null;
       };
-      const near = anchor ? addNear(anchor) : null;
-      if (beside || !wall || !studio) return keep(near ?? placeAlone(fresh, spot), preset.name);
-      // On the wall in view: beside the kitchen already against it (the unit nearest the point in view), else in front of the viewer.
-      const line = wallLine(studio, studio.walls.find(w => w.id === wall)!), alongOf = (c: EditorCabinet) => line ? (c.x - line.a.x) * line.ux + (c.z - line.a.z) * line.uz : 0;
-      const onWall = scene.wardrobes.filter(c => isKitchenUnit(c) && standsAgainst(studio, wall, c, c.state))
-        .sort((p, q) => Math.abs(alongOf(p) - (spot.placementAlong ?? alongOf(p))) - Math.abs(alongOf(q) - (spot.placementAlong ?? alongOf(q))));
-      const local = onWall.map(addNear).find(c => !!c && standsAgainst(studio, wall, c, c.state)) ?? null;
-      return keep(local ?? placeAlone(structuredClone(fresh), spot) ?? near ?? placeAlone(fresh), preset.name);
+      // From Add furniture (`beside: false`) it goes straight into the middle of the room (placeAlone): no search for a
+      // place. Otherwise (a cabinet's own Add) it joins the selected unit, or the one added last.
+      if (beside === false) return keep(placeAlone(fresh, spot), preset.name);
+      return keep((anchor ? addNear(anchor) : null) ?? placeAlone(fresh, spot), preset.name);
     },
 
     /** A copy of the selected unit beside it, including its appliances and front settings. */
