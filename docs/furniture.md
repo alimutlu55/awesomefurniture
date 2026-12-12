@@ -29,13 +29,21 @@ flowchart LR
 | `duplicate(design)` | Duplicate, and pull-to-array |
 | `reset(design)` | More › Reset restores the design defaults while keeping the piece's size, fitted outline and position. |
 | `autoDesign` | Auto design leads the toolbar; the planner refuses others |
-| `wholeDoors` | doors from the one door system (Doors & handles, where they are laid out and drawn: [doors](doors.md)); wardrobes and kitchen units alike, a kitchen fitting that shows its own front keeping it |
 | `doorFit` | how its doors sit: the share of a reveal at the plinth and top, and whether a door stands on the carcass edge (kitchen) or at its hinge's standoff (`doorFit` in `door-layout.ts`) |
 | `label`, `noun`, `addLabel` | Add sheet tabs, messages, the Add tool's name (New wardrobe / Add cabinet) |
 | `shaped` | a Shape tab beside Size |
 
-Toolbars come from the registry too (`domain/wardrobe/contextual-actions.js`). Every kind of furniture
-shows the same tools in the same order, the steps furniture planners use, so learning one teaches the other:
+Every kind of furniture hangs doors from the one door system (Doors & handles, where they are laid out and drawn:
+[doors](doors.md)); a kitchen fitting that carries its own front keeps it.
+
+Toolbars are built from what each part can do (D7, `domain/furniture/part-capabilities.ts`): a piece, a front hung on its
+carcass, a fitting and a board each answer which of their tools they have, read from the model, and
+`domain/wardrobe/contextual-actions.js` lays those tools out in one fixed order per part, as a room piece's are
+(`roomPieceActions`). A capability that is absent hides its tool; one present but blocked shows the tool disabled with
+its reason (`blockedReason`: Open / close on a piece with nothing that opens, a fridge door's Doors and Take door off). The
+module states only Auto design and Sketch; there is no list per kind. `part-tools.test.ts` walks every preset of every
+category. Every kind of furniture shows the same tools in the same order, the steps furniture planners use, so learning
+one teaches the other:
 
 | Tool | What it opens |
 |---|---|
@@ -62,12 +70,12 @@ tap on a piece's W, H or D with Size closed opens Size with that field focused (
 | `domain/kitchen/kitchen-units.ts` | Base, wall and tall units: sizes, limits, height above the floor, worktop and plinth |
 | `domain/kitchen/kitchen-design.ts` | Presets for the Cabinets panel (a plain unit is Shelves behind a door), new designs (closed: a door on every space that has something to close), copies including appliances |
 | `domain/kitchen/kitchen-migration.ts` | Kitchens saved before units hung doors, read as they looked (run by the codec, `infrastructure/serialization/project-migrations.ts`) |
-| `domain/kitchen/fitting-fronts.ts` | The fronts a fitting hangs on the carcass (a fridge's door, a flap, a corner's door and blind panel, a cover) in the fronts model: their openings, type and hinge side; the 3D adapter |
+| `domain/kitchen/fitting-fronts.ts` | The fronts a fitting hangs on the carcass (a fridge's door, a flap, a corner's door and blind panel, a cover) in the fronts model: their openings, type and hinge side; the side a corner's mechanism stands (`cornerDoorSides`) |
 | `domain/kitchen/cupboard-shelves.ts` | A Shelves fitting's adjustable shelves: saved on it (`shelves`), read by the drawings and the 3D view (`itemShelfHeights`) |
 | `domain/kitchen/kitchen-runs.ts` | Runs, shared worktop and plinth spans, poses beside a unit or a run |
 | `domain/kitchen/kitchen-storage.ts` | What a kitchen holds, for the Storage panel |
 | `application/commands/kitchen-commands.ts` | Add a unit beside the kitchen it belongs to, duplicate, pull-to-array |
-| `presentation/viewport/kitchen-fitting-renderer.ts` | The fronts fittings own (drawers, pull-outs, appliances), Shelves; doors are `door-renderer.ts`'s |
+| `presentation/viewport/kitchen-fitting-renderer.ts` | The fittings and the fronts they carry (drawers, pull-outs, appliance faces, the dishwasher's door), Shelves, a corner's mechanism; every front hung on the carcass (doors, a fridge's doors, a flap, a corner's door and blind panel, a cover) is `door-renderer.ts`'s |
 | `presentation/viewport/kitchen-run-renderer.ts` | Worktop, plinth, sinks with taps, hobs |
 | `presentation/editor/kitchen-panel.ts`, `kitchen-art.ts` | The Cabinets add panel and card art |
 | `presentation/editor/kitchen-suggestions.ts` | Add item cards inside a kitchen unit |
@@ -119,8 +127,10 @@ front over the carcass boards round it, fronts cut to a corner's widths, a fitti
 branches (`isKitchen(`, `product === 'kitchen'`) outside the kitchen's own files and fitting kinds compared by name
 outside `fittings.ts` and the planner, per file (`productBranches`, `kindNames`); a count may only go down.
 
-A tap on a kitchen unit's door chooses the leaf, with the wardrobe leaf toolbar: Open, Hinge side, Doors (leaves, Separate doors,
-Take door off), Style, Handle, Material; Doors & handles lays out and draws them, as on a wardrobe. A chosen fitting that owns its front has the tools it can take, from
+A tap on a kitchen unit's door, a fridge's door or a flap chooses that front, with the wardrobe leaf toolbar: Open, Hinge
+side, Style, Handle, Material, Doors (leaves, Separate doors, Take door off), Details, as its front type has them (a flap has
+no hinge side); Doors & handles lays out and draws them, as on a wardrobe. A tap on a front its fitting carries (a drawer's,
+a dishwasher's, an oven's) chooses the fitting. A chosen fitting that owns its front has the tools it can take, from
 the registry (`itemFrontTools` and `kitchenFrontSwings` in `drawings/fronts.ts`, shown by `front-actions.ts`): **Open**
 where it moves, as Make moves it (`kitchenFrontMotion`, [opening fronts](doors.md#opening-fronts)): a drawer, a hob's
 drawer or a pull-out slides; a blind corner's door and a fridge's doors swing on their hinges; a lift-up flap tilts up and

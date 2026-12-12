@@ -133,9 +133,19 @@ opening's in `fronts.leaves["bay.row"]`: its `type` (saved; a type that is its f
 opens), its hinge side, and a corner's blind leaf as `"bay.row.leaf": { type: 'fixed' }`. The fitting is what is inside
 (the fridge, the flap's lift fitting, the corner's trays). Hinge side on a corner writes its opening (`setFittingHinge`),
 a door hang for the whole unit clears it, Reset takes it away with the fitting. A drawer's, a pull-out's, a dishwasher's
-drop-down door and an appliance's own face are carried by their fitting. Until C3 the 3D view draws these fronts with the
-fitting renderer through an adapter (`fittingsAsDrawn`). Settings by opening follow the row numbers as a unit door's do:
-a unit whose door spaces change number can carry a setting to the opening that takes the number.
+drop-down door and an appliance's own face are carried by their fitting. Settings by opening follow the row numbers as a
+unit door's do: a unit whose door spaces change number can carry a setting to the opening that takes the number.
+
+**Drawn, chosen and edited as doors (C3).** `piecefronts` gives every front hung on the carcass its key in the fronts
+model (`Front.leaf`: a unit door's `bay.row.leaf`, a fitting's hung front's `bay.row`, a wide fitting door's or a corner's
+`bay.row.leaf`), and the decor, style and handle set on that leaf; `hungFrontAt` finds one by its key. `door-renderer.ts`
+draws them all: a door swings on its hinge edge, a lift-up front tilts up about its top (`tiltAngle`), a fixed panel
+stays; each moving one is a pivot under its key, so a tap on it chooses it (`scene-selection.js`, on every kind) and Open
+opens it. Its handle is where Make drills it (`handlePlacement`); no carcass hinges are drawn for a fitting's door (it hangs
+on its fitting's kit). `kitchen-fitting-renderer.ts` draws only fittings: drawer boxes, appliance faces, the dishwasher's
+drop-down door, cargo and pantry, a blind corner's mechanism. The leaf commands (`front-commands.ts`) find a leaf the same
+way: Hinge side on a fitting's door hangs all its doors on that side (a fridge's over its freezer's, `setFittingHinge`);
+its leaves and taking it off are its fitting's, refused with the reason (`part-capabilities.ts`).
 
 **One front geometry** (`wardrobe/front-rect.ts`): `frontRect` gives the rectangle a front covers from its opening's
 edges (an outer side, base or top; a board it meets; a board it runs over; a seam with the next front), the piece's
