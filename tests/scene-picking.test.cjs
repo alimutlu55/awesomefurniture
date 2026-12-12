@@ -41,7 +41,8 @@ test('interior access follows the door covering that point at its actual positio
         return pivot;
     };
     const left = makeDoor(-49), right = makeDoor(1);
-    const picking = createScenePicking({ renderState: { wardrobeGroups: [group], pivots: [left, right] } });
+    let shut = true;
+    const picking = createScenePicking({ renderState: { wardrobeGroups: [group], pivots: [left, right], frontMotion: { hasShutFronts: id => id === 1 && shut } } });
     const cabinet = { id: 1, state: { doors: 'hinged', w: 100, d: 60 } };
     assert.equal(picking.frontBlocks(cabinet, -25, 16), false, 'the uncovered drawer is accessible below its door');
     assert.equal(picking.frontBlocks(cabinet, -25, 80), true);
@@ -49,4 +50,9 @@ test('interior access follows the door covering that point at its actual positio
     left.rotation.y = -Math.PI / 2;
     assert.equal(picking.frontBlocks(cabinet, -25, 80), false);
     assert.equal(picking.frontBlocks(cabinet, 25, 80), true, 'the other bay is still covered');
+    // One rule for every front (front-motion-state.ts hasShutFronts): a piece whose doors are 'none' but whose own front
+    // is shut (a fridge's door, a flap) is covered there too; once every front is open nothing is.
+    assert.equal(picking.frontBlocks({ ...cabinet, state: { ...cabinet.state, doors: 'none' } }, 25, 80), true, 'a fitting\'s own shut front covers what is behind it');
+    shut = false;
+    assert.equal(picking.frontBlocks(cabinet, 25, 80), false, 'all open: nothing is covered');
 });
