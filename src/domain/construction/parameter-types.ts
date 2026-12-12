@@ -25,7 +25,7 @@ export type ParameterMeasure = 'length' | 'stock';
 
 /** Parameters merged into one (C4: the cutlery and pan drawers' heights into the drawer's), as a profile written before
  * is read (`catalog/profile-merges.ts`): the merged keys' ranges join this one's; a kind this one states no default for
- * takes the least (`defaults: 'least'`) or most of theirs, else (`from`) the default of another kind it states. */
+ * takes the least (`defaults: 'least'`) or most of theirs, else (`from`, in a profile written before the merge) the default of another kind it states. */
 export interface ParameterMerges {
   readonly keys: readonly string[];
   readonly defaults: 'least' | 'most';

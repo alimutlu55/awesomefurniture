@@ -44,7 +44,8 @@ function fold(key: string, parts: readonly [string, Choice][], merges: Parameter
   return out;
 }
 
-/** A kind the parameter newly applies to takes another kind's default where the profile states none (`merges.from`). */
+/** A kind the parameter newly applies to takes another kind's default where the profile states none (`merges.from`), in
+ * a profile written before the merge. */
 function fillFrom(choice: Choice, merges: ParameterMerges): Choice {
   const defaults = record(choice['defaults']);
   if (!defaults || !merges.from) return choice;
@@ -58,6 +59,9 @@ export function mergeParameterKeys(
 ): ProfileRenames {
   const problems: FieldProblem[] = [], values = record(raw);
   if (!values) return { value: raw, problems };
+  // A profile written before the merge still states the merged keys (every profile states every parameter, B91): only
+  // there does a kind a parameter newly applies to take another kind's default; elsewhere nothing is filled in.
+  const before = entries.some(({ merges }) => merges?.keys.some(k => Object.hasOwn(values, k)));
   let out = values;
   for (const { key, merges } of entries) {
     if (!merges) continue;
@@ -68,7 +72,7 @@ export function mergeParameterKeys(
     const bad = parts.find(([, c]) => !c);
     if (bad) { problems.push({ path: bad[0], message: `merges into ${key}; it must be an object` }); continue; }
     const next = merged.length ? fold(key, [[key, own ?? {}], ...parts as [string, Choice][]], merges, problems) : own!;
-    const filled = fillFrom(next, merges);
+    const filled = before ? fillFrom(next, merges) : next;
     if (filled === own && !merged.length) continue;
     out = { ...out, [key]: filled };
     for (const k of merged) delete out[k];
