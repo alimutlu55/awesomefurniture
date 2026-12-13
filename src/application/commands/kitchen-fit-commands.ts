@@ -7,7 +7,7 @@ import { givesWay, smallestFront, takesWholeFront, wholeFrontProblem, widestKitc
 import { fullHeightFridgeHousing } from '../../domain/kitchen/kitchen-fronts';
 
 type Rules = Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>,
-  'computeLayout' | 'effectiveMax' | 'effectiveMin' | 'free' | 'ih' | 'interiorFloor' | 'itemFreeAbove' | 'sectionDividers' | 'sectionLayoutValid' | 'sectionSpaceMeasurements' | 'widths'>;
+  'chosenSpace' | 'computeLayout' | 'effectiveMax' | 'effectiveMin' | 'free' | 'ih' | 'interiorFloor' | 'itemFreeAbove' | 'sectionDividers' | 'sectionLayoutValid' | 'sectionSpaceMeasurements' | 'widths'>;
 
 /**
  * Keeps a kitchen unit's fronts closed (domain/kitchen/kitchen-fit.ts): a whole front goes only into an empty unit, a
@@ -60,7 +60,7 @@ export function createKitchenFitCommands({ getDesign, rules, report }: { getDesi
    */
   function makeRoom(k: ItemKind, run: (fn: () => void) => void, newItem: (k: ItemKind, h: number) => EditorItem): boolean {
     const d = getDesign(), i = d.sel, sec = d.secs[i] ?? [];
-    if (!kitchen() || givesWay(k) || !fitting(k) || d.item >= 0 || d.space?.i === i || rules.sectionDividers(i).length) return false;
+    if (!kitchen() || givesWay(k) || !fitting(k) || d.item >= 0 || rules.chosenSpace(i) || rules.sectionDividers(i).length) return false;
     if (!sec.some(it => givesWay(it.k))) return false;
     const free = rules.free(i), whole = takesWholeFront(k, unit());
     if (whole && !sec.every(it => givesWay(it.k))) return false;

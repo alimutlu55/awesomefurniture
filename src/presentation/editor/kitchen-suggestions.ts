@@ -11,7 +11,7 @@ import { measureNumber, unitSuffix } from './editor-format.js';
 import type { OffersFitting } from '../../domain/wardrobe/fitting-offer';
 import { holdsShelves, shelvesBehindDoor } from '../../domain/kitchen/cupboard-shelves';
 
-type Rules = Pick<ReturnType<typeof createWardrobeGeometry>, 'effectiveMin' | 'itemFeasible' | 'sectionSpaceMeasurements' | 'spaceSpan'>;
+type Rules = Pick<ReturnType<typeof createWardrobeGeometry>, 'chosenSpace' | 'effectiveMin' | 'itemFeasible' | 'sectionSpaceMeasurements' | 'spaceSpan'>;
 
 /** Add item cards for a space in a kitchen unit: the fittings its unit allows and the business offers, ranked by the fittings registry
  * (`kitchen.score`), with the reason it gives and a hint when one does not fit. A unit's sink or hob is
@@ -19,8 +19,9 @@ type Rules = Pick<ReturnType<typeof createWardrobeGeometry>, 'effectiveMin' | 'i
 export function kitchenSuggestions(design: Pick<EditorState, 'sel' | 'n' | 'd' | 'secs' | 'space' | 'dividers' | 'unit' | 'unitType' | 'product' | 'w' | 'h' | 'wt' | 'shape'> & PanelStockDesign, rules: Rules,
   offersFitting: OffersFitting, open = false, more = false) {
   const sp = rules.sectionSpaceMeasurements(design.sel), w = sp.w, free = sp.h, unit = kitchenUnit(design.unit);
-  // Add item fills the bay's stack unless a space of its own is chosen (a space by a divider: as before).
-  const stacked = !(design.space?.i === design.sel) && !design.dividers?.some(d => d.i === design.sel);
+  // Add item fills the bay's stack unless an open space of its own is chosen (a space by a divider: as before). A tap on
+  // the Shelves remembers where it was but chooses no open space: their room gives way (makeRoom).
+  const stacked = !rules.chosenSpace(design.sel) && !design.dividers?.some(d => d.i === design.sel);
   const inside = kitchenInside(design.h, unit.key as KitchenUnitKey);
   const has = (k: FittingKind) => design.secs.slice(0, design.n).some(items => items.some(it => it.k === k));
   // What suits a kitchen unit first, then everything else that fits it, under More (fitting-fit.ts, D4).

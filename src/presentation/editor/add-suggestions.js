@@ -12,7 +12,7 @@ import { measureNumber, unitSuffix } from './editor-format.js';
  * hint shown on each card, and a one-line description of the space. This is presentation copy; the
  * sizing rules it asks come from the wardrobe rules (domain/geometry/wardrobe-rules).
  * @param {import('../../domain/geometry/wardrobe-rules/context.js').GeometryContext['getDesign']} getDesign
- * @param {Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'edgeGap' | 'effectiveMin' | 'itemFeasible' | 'fitShortfall' | 'sectionSpaceMeasurements' | 'spaceSpan'>} rules
+ * @param {Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'chosenSpace' | 'edgeGap' | 'effectiveMin' | 'itemFeasible' | 'fitShortfall' | 'sectionSpaceMeasurements' | 'spaceSpan'>} rules
  * @param {(kind: string) => boolean} offersFitting Whether the business offers a fitting (`FurnitureOffer.offersFitting`).
  * @param {() => boolean} [open] Whether the piece's fronts are open, so what is behind its doors is in reach. */
 export function createAddSuggestions(getDesign, rules, offersFitting, open = () => false) {

@@ -111,9 +111,14 @@ export function createSpacesRules(ctx, deps) {
         }
         return { x: sx / area, y: sy / area };
     }
+    /** The open space the chosen point lies in, in section i; null when no point is chosen there or it lies on a fitting
+     * (a tap remembers where it was, so a tap on a kitchen unit's Shelves chooses the bay their room gives way in). */
+    function chosenSpace(i) {
+        const point = getDesign().space?.i === i ? getDesign().space : null;
+        return (point && sectionSpaces(i).find(q => point.x >= q.x0 - .01 && point.x <= q.x1 + .01 && point.y >= q.y0 - .01 && point.y <= q.y1 + .01)) || null;
+    }
     function sectionSpaceMeasurements(i) {
-        const spaces = sectionSpaces(i), point = getDesign().space?.i === i ? getDesign().space : null;
-        const selected = point && spaces.find(q => point.x >= q.x0 - .01 && point.x <= q.x1 + .01 && point.y >= q.y0 - .01 && point.y <= q.y1 + .01);
+        const spaces = sectionSpaces(i), selected = chosenSpace(i);
         const top = floor() + ih(i), none = { x0: 0, x1: widths()[i] || 0, w: widths()[i] || 0, h: 0, hMin: 0, sloped: false, dep: fittingDepthOf(getDesign()).depth, y0: top, y1: top };
         return selected || spaces.sort((a, b) => b.y1 - a.y1 || b.w * b.h - a.w * a.h)[0] || none;
     }
@@ -172,5 +177,5 @@ export function createSpacesRules(ctx, deps) {
         const q = spans[0], w = Math.floor(Math.min(p.w, q.x1 - q.x0) * 10) / 10, x = Math.max(q.x0, Math.min(q.x1 - w, p.x0));
         return { w, x: Math.round(x * 100) / 100, y: Math.round(p.relY0 * 100) / 100 };
     }
-    return { sectionSpaces, spaceCentre, sectionSpaceMeasurements, spaceSpan, narrowToFit, edgeGap, itemFreeAbove };
+    return { sectionSpaces, spaceCentre, chosenSpace, sectionSpaceMeasurements, spaceSpan, narrowToFit, edgeGap, itemFreeAbove };
 }

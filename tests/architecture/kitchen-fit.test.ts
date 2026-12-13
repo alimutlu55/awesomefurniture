@@ -204,3 +204,22 @@ test('kitchen fit · Shelves give way to what is added: they shrink, or go below
   dish.commands.design.addMod('dishwasher');
   assert.deepEqual(dish.state.secs[0]!.map(it => it.k), ['dishwasher']);
 });
+
+test('kitchen fit · a tap on the Shelves chooses their bay: the cards fit, Shelves give way and Add sits on their room', async () => {
+  const { kitchenSuggestions } = await import('../../src/presentation/editor/kitchen-suggestions');
+  const { givenRoom } = await import('../../src/domain/kitchen/kitchen-fit');
+  const base = unitScene('base', 60), rules = createWardrobeGeometry(() => base.state);
+  base.state.secs[0] = createKitchenDesign('base').secs[0]!.map(it => ({ ...it }));
+  // A tap remembers where it was (scene-selection.js selectSpaceAt): here, on the Shelves, which leave no open space.
+  const shelves = rules.computeLayout(0)[0]!;
+  Object.assign(base.state, { space: { i: 0, x: (shelves.x0 + shelves.x1) / 2, y: (shelves.y0 + shelves.y1) / 2 } });
+  assert.equal(rules.chosenSpace(0), null, 'a point on a fitting is no open space of its own');
+  const cards = kitchenSuggestions(base.state, rules, PLATFORM_OFFER.offersFitting).list;
+  for (const k of ['drawer', 'flap', 'basket']) assert.ok(cards.find(c => c.k === k)?.fit, `${k} fits: the Shelves give way (${cards.find(c => c.k === k)?.hint})`);
+  // The in-cabinet Add sits on the room the Shelves hold (cabinet-layout-renderer.js), none in a wardrobe.
+  assert.deepEqual(givenRoom(base.state, 0, rules.computeLayout(0), 0), { x0: shelves.x0, x1: shelves.x1, y0: shelves.y0, y1: shelves.y1, w: shelves.x1 - shelves.x0, h: shelves.y1 - shelves.y0 });
+  assert.equal(givenRoom({ ...base.state, product: undefined }, 0, rules.computeLayout(0), 0), null);
+  base.commands.design.addMod('drawer');
+  assert.deepEqual(base.state.secs[0]!.map(it => it.k), ['drawer', 'cupboard'], 'the drawer goes in where the Shelves gave way');
+  assert.equal(filled(base.state), base.inside());
+});
