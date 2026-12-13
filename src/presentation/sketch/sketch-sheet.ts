@@ -21,7 +21,7 @@ import type { SketchSheetPorts } from './sketch-sheet.ports';
 const NO_FILLS: QuickFills = { shelves: false, drawers: false, rail: false };
 
 type Gesture =
-  | { kind: 'draw'; start: { x: number; y: number }; touch: boolean; ends: ReturnType<typeof endsNear> }
+  | { kind: 'draw'; start: { x: number; y: number }; touch: boolean; ends: ReturnType<typeof endsNear>; path: { x: number; y: number }[] }
   | { kind: 'move'; id: string; from: SketchDrawing; offset: number; moved: boolean; touch: boolean }
   | { kind: 'stretch'; id: string; end: 'from' | 'to'; from: SketchDrawing; touch: boolean }
   | { kind: 'pan'; client: { x: number; y: number } }
@@ -71,7 +71,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   const reach = (touch = false) => (touch ? 26 : 10) * view.px();
   const hit = (touch = false) => Math.max(tolerance(touch), reach(touch) / 2);
   const narrow = () => stage.getBoundingClientRect().width <= 640;
-  const corners = createSketchCorners({ lifetime, box: q('.sk-corners'), offer: cornerOffer, drawing: () => drawing, seen: () => seen, commit: next => commit(next), say: (m, bad) => say(m, bad), redraw: () => render() });
+  const corners = createSketchCorners({ offer: cornerOffer, drawing: () => drawing, seen: () => seen, commit: next => commit(next), say: (m, bad) => say(m, bad) });
   const focused = () => (root.getRootNode() as Document | ShadowRoot).activeElement;
 
   function render() {
@@ -97,7 +97,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     const first = seen.problems[0]?.message ?? problems[0]?.message;
     const status = q<HTMLElement>('.sk-status');
     const stray = seen.sketch && [...seen.roles.values()].includes('outside') ? 'Lines outside the piece are left out of it. ' : '';
-    status.textContent = notice?.message ?? first ?? (seen.sketch ? stray + 'Tap a space to choose what is in front and inside.' : 'Draw the two sides, then the top.');
+    status.textContent = notice?.message ?? first ?? (seen.sketch ? stray + 'Tap a space to choose what is in front and inside.' + corners.hint() : 'Draw the two sides, then the top.');
     status.classList.toggle('is-bad', notice ? notice.bad : !!first && !!seen.sketch);
     const build = q<HTMLButtonElement>('[data-act="build"]');
     build.lastChild!.textContent = label;
@@ -117,19 +117,19 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   /** The panel for what is picked, beside it (a sheet at the bottom on a phone), and nothing when nothing is. */
   function renderPop() {
     const cell = picked.cell !== undefined ? seen.cells.find(c => c.path === picked.cell) : undefined;
-    const board = picked.panel ? drawing.panels.find(p => p.id === picked.panel) : undefined;
-    pop.hidden = !cell && !board;
+    const board = picked.panel ? drawing.panels.find(p => p.id === picked.panel) : undefined, corner = corners.panel();
+    pop.hidden = !cell && !board && !corner;
     if (pop.hidden) { popMarkup = ''; return; }
-    const markup = cell ? spaceMenuMarkup(cell.cell, cell.rect, problems.find(p => p.path === cell.path)?.message, design ? fittingChoices(design, offersFitting) : [], more,
+    const markup = corner ?? (cell ? spaceMenuMarkup(cell.cell, cell.rect, problems.find(p => p.path === cell.path)?.message, design ? fittingChoices(design, offersFitting) : [], more,
       design ? quickFills(design, cell.rect, offersFitting) : NO_FILLS)
-      : boardMenuMarkup(board!.axis, panelGaps(drawing, board!.id));
+      : boardMenuMarkup(board!.axis, panelGaps(drawing, board!.id)));
     // Rewritten only when it changes, so a button pressed is still there when its click lands, and a field being typed in
     // keeps its text.
     if (markup !== popMarkup && !(pop.contains(focused()) && focused()?.tagName === 'INPUT')) { pop.innerHTML = markup; popMarkup = markup; }
     if (narrow()) { pop.style.left = pop.style.top = ''; return; }
     const t = boardOf(drawing);
-    const r: SketchRect = cell ? cell.rect : board!.axis === 'v'
-      ? { x0: board!.at - t / 2, x1: board!.at + t / 2, y0: board!.from, y1: board!.to } : { x0: board!.from, x1: board!.to, y0: board!.at - t / 2, y1: board!.at + t / 2 };
+    const r: SketchRect = corners.rect() ?? (cell ? cell.rect : board!.axis === 'v'
+      ? { x0: board!.at - t / 2, x1: board!.at + t / 2, y0: board!.from, y1: board!.to } : { x0: board!.from, x1: board!.to, y0: board!.at - t / 2, y1: board!.at + t / 2 });
     // Beside the piece, level with what is picked: never over the drawing, so the next space stays free to tap.
     const piece = seen.box ?? r, box = stage.getBoundingClientRect(), w = pop.offsetWidth || 260, h = pop.offsetHeight || 200;
     const right = view.toScreen(piece.x1, r.y1), left = view.toScreen(piece.x0, r.y1);
@@ -150,10 +150,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     return !!tried.sketch && !!cell && !check(tried.sketch).problems.some(p => p.path === cell.path && /leaf/.test(p.message));
   }
   /** A change made: one step back in the sheet's own undo. */
-  function say(message: string, bad = true) {
-    notice = { message, bad };
-    render();
-  }
+  function say(message: string, bad = true) { notice = { message, bad }; render(); }
   function commit(next: SketchDrawing) {
     if (next === drawing) return;
     notice = null;
@@ -186,10 +183,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     if (paired) say('Too wide for one door: made it two doors.', false);
   }
   /** What is picked changed. The view stays as the user left it. */
-  function repick(next: { panel?: string; cell?: string }) {
-    picked = next;
-    render();
-  }
+  function repick(next: { panel?: string; cell?: string }) { picked = next; corners.unpick(); render(); }
   /** A fitting put into the picked space, on top of what it holds; or why it does not fit. */
   function putIn(kind: FittingKind) {
     const c = picked.cell !== undefined ? seen.cells.find(x => x.path === picked.cell) : undefined;
@@ -219,7 +213,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     if (corners.down(p, reach(touch))) { gesture = null; return; }
     const near = panelNear(drawing, p.x, p.y, hit(touch));
     gesture = near && near.id === picked.panel ? { kind: 'move', id: near.id, from: drawing, offset: (near.axis === 'v' ? p.x : p.y) - near.at, moved: false, touch }
-      : { kind: 'draw', start: p, touch, ends: endsNear(drawing, p.x, p.y, reach(touch)) };
+      : { kind: 'draw', start: p, touch, ends: endsNear(drawing, p.x, p.y, reach(touch)), path: [p] };
   });
   lifetime.listen(svg, 'pointermove', (e: Event) => {
     const ev = e as PointerEvent;
@@ -260,8 +254,10 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
         return;
       }
     }
-    const drag = readDrag(drawing, g.start, p, tolerance(g.touch));
-    preview = drag.kind === 'panel' ? { panel: drag.panel, guides: drag.guides, bad: !!drag.problem } : undefined;
+    // A line across a frame's corner is the corner being rounded (sketch-corners.ts), not a board.
+    g.path.push(p);
+    const drag = corners.strokeMove(g.path, hit(g.touch), tolerance(g.touch)) ? null : readDrag(drawing, g.start, p, tolerance(g.touch));
+    preview = drag?.kind === 'panel' ? { panel: drag.panel, guides: drag.guides, bad: !!drag.problem } : undefined;
     render();
   });
   const end = (cancel: boolean) => (e: Event) => {
@@ -271,16 +267,18 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     if (pointers.size > 0) return;
     gesture = null; preview = undefined;
     if (!g && corners.up()) { render(); return; }
-    if (!g || g.kind === 'pinch' || g.kind === 'pan' || cancel) { if (g?.kind === 'move' || g?.kind === 'stretch') drawing = g.from; render(); return; }
+    if (!g || g.kind === 'pinch' || g.kind === 'pan' || cancel) { corners.cancel(); if (g?.kind === 'move' || g?.kind === 'stretch') drawing = g.from; render(); return; }
     if (g.kind === 'stretch') { const stretched = drawing; drawing = g.from; commit(stretched); return; }
     if (g.kind === 'move') {
       // A board tapped is picked (tapped again, let go); a board dragged has moved.
       if (g.moved) { const moved = drawing; drawing = g.from; picked = { panel: g.id }; commit(moved); } else { picked = picked.panel === g.id ? {} : { panel: g.id }; render(); }
       return;
     }
+    if (corners.strokeEnd([...g.path, view.toWorld(ev.clientX, ev.clientY)], hit(g.touch), tolerance(g.touch))) { picked = {}; render(); return; }
     const drag = readDrag(drawing, g.start, view.toWorld(ev.clientX, ev.clientY), tolerance(g.touch));
     if (drag.kind === 'tap') {
       tapped = performance.now();
+      if (corners.tap(drag, reach(g.touch))) { picked = {}; render(); return; }
       const board = panelNear(drawing, drag.x, drag.y, hit(g.touch)), c = board ? undefined : cellAt(drag.x, drag.y);
       repick(board ? (picked.panel === board.id ? {} : { panel: board.id }) : c && picked.cell !== c.path ? { cell: c.path } : {});
       return;
@@ -314,6 +312,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     if (act) return action(act);
     if (pop.contains(target)) {
       if (detail && performance.now() - tapped < 500) return;
+      if (corners.click(target)) { render(); return; }
       const cell = picked.cell !== undefined ? seen.cells.find(c => c.path === picked.cell) : undefined, choice = spaceChoice(target, cell?.cell);
       if (!choice) return;
       if (choice.kind === 'close') { repick({}); return; }
@@ -350,7 +349,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   }
   lifetime.listen(root, 'change', (e: Event) => {
     const input = e.target as HTMLInputElement, value = Number(input.value);
-    if (!Number.isFinite(value)) return;
+    if (!Number.isFinite(value) || corners.change(input)) return;
     const gap = input.dataset.gap as 'before' | 'after' | undefined;
     if (gap && picked.panel) { const id = picked.panel; input.blur(); commit(setPanelGap(drawing, id, gap, value)); return; }
     const key = input.dataset.frame as 'w' | 'h' | 'd' | undefined;

@@ -30,7 +30,7 @@ makes. Where it makes no rounded corner of a curve, nothing about corners shows 
 | 3D | `viewport/formed-board-3d.ts` bends a formed board; `frame-geometry.ts` draws it |
 | Paper | `drawings/corner-callouts.ts`: a call-out at every bend and contour corner ("R 15 round"), and a section of each formed corner with its developed length |
 | Manufacture check | `manufacturing-rules/rounded-parts.ts`: a rounded part without complete production data is a critical finding |
-| Sketch | `presentation/sketch/sketch-corners.ts`; the corners ride beside the drawing as `Sketch.corners` (see [sketch.md](sketch.md#rounded-corners)) |
+| Sketch | Drawn: a curve across a frame corner rounds it (`readCornerStroke`, `domain/sketch/sketch-corner-stroke.ts`), a tap picks it (`presentation/sketch/sketch-corners.ts`); the corners ride beside the drawing as `Sketch.corners` (see [sketch.md](sketch.md#rounded-corners)) |
 | Design spec | `corners` beside `layout` on a wardrobe (`design-spec-codec.ts`, `build-from-spec.ts`) |
 
 ## Rules

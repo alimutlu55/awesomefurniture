@@ -23,7 +23,7 @@ function before(file: string): { old: Json; now: Json } {
   const now = JSON.parse(readFileSync(file, 'utf8')) as Json, overlay = BEFORE.profiles[file]!;
   const parameters = { ...now['parameters'] };
   for (const [key, value] of Object.entries(overlay.parameters)) if (value === null) delete parameters[key]; else parameters[key] = value;
-  const old = { ...now, parameters, collections: { ...now['collections'], fittings: overlay.fittings } };
+  const old: Json = { ...now, parameters, collections: { ...now['collections'], fittings: overlay.fittings } };
   // A family or collection added since is as the old file had it (null: none) for the hash; the migration reads today's
   // choice, which a profile kept complete states (B91).
   const set = (into: Json, values: Record<string, unknown> = {}) => {

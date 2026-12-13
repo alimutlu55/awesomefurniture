@@ -114,17 +114,7 @@
 .skp-items button{width:26px;height:26px;padding:0;font-size:15px;line-height:1}
 .skc-panel.is-kept{pointer-events:none}
 .skp-tile span{text-align:center;line-height:1.15}
-/* Rounded corners (sketch-corners.ts): the control in the header, the paper outside a curve, the band as a board. */
-.sk-corners{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.sk-corners[hidden]{display:none}
-.sk-corner-label{font-size:12px;color:var(--mute)}
-.sk-corner-pill{padding:4px 9px;font-size:12px;border-radius:999px}
-.sk-corner-pill[aria-pressed="true"]{background:color-mix(in srgb,var(--acc) 14%,var(--panel));border-color:var(--acc);font-weight:600}
-.sk-corner-size{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mute)}
-.sk-corner-size input{width:62px}
+/* Rounded corners (sketch-corners.ts): the paper outside a curve, the band drawn as a board, its panel's note. */
 .skc-corner-cut{fill:var(--scene);stroke:var(--scene);pointer-events:none}
 .skc-panel.is-corner{pointer-events:none}
-@media (max-width:640px){
-  .sk-head{flex-wrap:wrap}
-  .sk-corners{order:3;width:100%}
-}
+.skp-note{margin:0;font-size:11.5px;color:var(--mute)}
