@@ -39,6 +39,9 @@ export interface RetiredCupboard {
 
 /** Shelves closer than this to the room's bottom or top are not set out (as a Shelves fitting kept them, a micrometre). */
 const SAME = 1e-3;
+/** A shelf's height to a micrometre, as a Shelves fitting saved its shelves: production's are a cupboard's height shared
+ * evenly (a third of 103.4 cm is no whole hundredth), so they are not held to the hundredth an item's `y` is saved in
+ * (retired-shelves.ts). */
 const round = (cm: number) => Math.round(cm * 1e4) / 1e4;
 const shelfAt = (s: ShelfEntry) => typeof s === 'number' ? s : s.at;
 const fixed = (s: ShelfEntry) => typeof s !== 'number' && s.held === 'fixed';

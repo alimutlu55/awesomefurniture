@@ -17,6 +17,9 @@ const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? v : un
 const hingeOf = (v: unknown) => v === 'left' || v === 'right' ? v : undefined;
 const shelf = (s: unknown): s is ShelfEntry => num(s) !== undefined
   || (object(s) && num(s.at) !== undefined && (s.held === 'pins' || s.held === 'fixed'));
+/** A height in the editor's own precision, a hundredth of a centimetre: an item's `y` is saved so, and so are the
+ * bottoms this file writes (the cupboard's, and that of what stood above it). Shelf heights are kept finer
+ * (retired-cupboards.ts). */
 const round = (cm: number) => Math.round(cm * 100) / 100;
 
 /** A document read: as it is checked, and the cupboards taken out of each of its pieces, by the piece's place. */
@@ -57,6 +60,3 @@ export function readCupboards(document: unknown): ReadDocument {
   const cupboards = document.wardrobes.map(() => [] as RetiredCupboard[]);
   return { document: { ...document, wardrobes: document.wardrobes.map((w, n) => piece(w, cupboards[n]!)) }, cupboards };
 }
-
-/** The document with its cupboards taken out. */
-export const withoutShelves = (document: unknown): unknown => readCupboards(document).document;
