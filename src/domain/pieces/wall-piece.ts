@@ -172,6 +172,9 @@ export abstract class HangingPiece<D> extends WallPiece<D> {
     if (!studio || !w || !line) return this.resolveMove(room, { pose: to, lock: null, guides: [] }, options);
     const t = (to.x - line.a.x) * line.ux + (to.z - line.a.z) * line.uz;
     const aim = this.aimAlong(room, t, options.lock ?? null, options.free ?? false, options.format), by = aim.offset - t;
-    return this.resolveMove(room, { pose: by ? { ...to, x: to.x + line.ux * by, z: to.z + line.uz * by } : to, lock: aim.lock, guides: aim.guides }, options);
+    // Up and down its wall between the floor and the wall's top: it hangs on the wall, never above it.
+    const height = this.body(studio).height, y = to.y === undefined ? to.y : Math.max(0, Math.min(to.y, w.height - height));
+    const pose = { ...to, ...(y === undefined ? {} : { y }), ...(by ? { x: to.x + line.ux * by, z: to.z + line.uz * by } : {}) };
+    return this.resolveMove(room, { pose, lock: aim.lock, guides: aim.guides }, options);
   }
 }

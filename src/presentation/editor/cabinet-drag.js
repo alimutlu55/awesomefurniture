@@ -1,6 +1,5 @@
 import { millimetreTranslation } from '../../domain/geometry/millimetres';
 import * as THREE from "three";
-import { hangsOnWall } from '../../domain/pieces/cabinet-piece';
 import { pieceOf } from '../../domain/pieces/pieces';
 import { pointerTapSlop } from './interaction-state.js';
 import { cabinetSmartGuides } from './scene-smart-guides';
@@ -160,7 +159,7 @@ export function createCabinetDrag({ dom, camera, inspector, model, picking, inte
         callbacks.wallGuide(snap ? backEdge(snap, w.state) : null);
         // The gaps it is moved along: to the walls and wardrobes beside it, behind and in front, or the ceiling and units above and below.
         const sides = g.axis === 'x' ? ['left', 'right'] : g.axis === 'z' ? ['back', 'front'] : g.axis === 'y' ? ['top', 'bottom']
-            : (hangsOnWall(w.state) || (w.y || 0) > .5) ? ['left', 'right', 'top', 'bottom', 'back', 'front'] : ['left', 'right', 'back', 'front'];
+            : (pieceOf(w).mobility === 'on-wall' || (w.y || 0) > .5) ? ['left', 'right', 'top', 'bottom', 'back', 'front'] : ['left', 'right', 'back', 'front'];
         callbacks.assist(/** @type {import('../../domain/studio/scene-gaps').GapSide[]} */ (sides));
         renderState.Gr.rotation.y = w.angle * Math.PI / 180;
         renderState.Gr.position.set(w.x, w.y, w.z);
