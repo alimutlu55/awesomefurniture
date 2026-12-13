@@ -4,6 +4,9 @@ import type { MakePiece } from '../../domain/make/make-parts';
 import { saveFile } from '../components/save-file';
 import { planFor } from './assembly-plan-text';
 import { cutListCsv, makePdf, partsListCsv } from './make-export';
+import { pieceDxf } from '../../domain/make/part-dxf';
+import { tapeMmOf } from '../../domain/make/contour-parts';
+import { dxfText } from './dxf-writer';
 import { gateView } from './make-panel';
 import type { StepPicture } from './make-pictures';
 import type { MakeViewPorts } from './make-view.ports';
@@ -61,7 +64,7 @@ export function createMakeGate(host: Host) {
     },
     /** Saves the piece's drawings (PDF, with each step's pictures taken from the film) or cut list (CSV): part of the
      * paid drawing set, and only for a piece that can be built. */
-    async save(kind: 'pdf' | 'csv' | 'parts', doc: Document, band: number, material: (decorId: string) => string, cut: () => CutLayout, pictures: () => readonly StepPicture[]) {
+    async save(kind: 'pdf' | 'csv' | 'parts' | 'dxf', doc: Document, band: number, material: (decorId: string) => string, cut: () => CutLayout, pictures: () => readonly StepPicture[]) {
       const open = host.piece();
       if (!open) return;
       const note = (outcome: SaveOutcome) => host.ports.note?.({ kind: 'export', format: kind, parts: open.piece.parts.length, outcome });
@@ -73,6 +76,12 @@ export function createMakeGate(host: Host) {
       const { piece, id } = open, title = host.ports.scene().wardrobes.find(c => c.id === id)?.name || 'Piece';
       const name = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'piece';
       try {
+        // The CNC files of its rounded parts (D10), one file each.
+        if (kind === 'dxf') {
+          for (const drawing of pieceDxf(piece, name, decorId => tapeMmOf(decorId))) await saveFile(doc, drawing.file, new Blob([dxfText(drawing)], { type: 'application/dxf' }));
+          note('saved');
+          return;
+        }
         const blob = kind === 'pdf'
           ? new Blob([makePdf(piece, { title, material, band, cut: cut(), pictures: pictures(), plan: planFor(piece, host.ports.scene()), producer: host.ports.producer }).buffer as ArrayBuffer], { type: 'application/pdf' })
           : new Blob([kind === 'parts' ? partsListCsv(piece, material) : cutListCsv(piece, material, band)], { type: 'text/csv' });

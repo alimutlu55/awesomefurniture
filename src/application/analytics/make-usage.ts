@@ -3,7 +3,7 @@ import type { TrackEvent } from './analytics-port';
 
 type Product = AnalyticsProperties<'make_opened'>['product'];
 type Wanted = 'assembly' | 'drawings';
-export type MakeExportKind = 'pdf' | 'csv' | 'parts';
+export type MakeExportKind = 'pdf' | 'csv' | 'parts' | 'dxf';
 
 /** Where the film stood when Assembly Studio closed (read from the player by the view). */
 export interface FilmFacts {

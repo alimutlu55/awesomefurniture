@@ -22,6 +22,8 @@ export interface CornerCurve {
   readonly tightest: (r: number) => number;
   /** The leg whose outer line is nowhere tighter than `radius`. */
   readonly legFor: (radius: number) => number;
+  /** Its line is part of a circle: a production file keeps it as a true arc. */
+  readonly circular: boolean;
 }
 
 const HALF_PI = Math.PI / 2;
@@ -37,6 +39,7 @@ export const CORNER_CURVES: readonly CornerCurve[] = Object.freeze([
     },
     tightest: r => r / Math.SQRT2,
     legFor: radius => radius * Math.SQRT2,
+    circular: false,
   },
   {
     key: 'arc', label: 'Round',
@@ -47,6 +50,7 @@ export const CORNER_CURVES: readonly CornerCurve[] = Object.freeze([
     },
     tightest: r => r,
     legFor: radius => radius,
+    circular: true,
   },
 ]);
 

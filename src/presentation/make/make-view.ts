@@ -362,7 +362,7 @@ export function createMakeView(ports: MakeViewPorts) {
     }
     else if (t.closest<HTMLElement>('[data-tab]')) { st.tab = t.closest<HTMLElement>('[data-tab]')!.dataset.tab as PanelTab; renderPanel(); ports.note?.({ kind: 'tab', tab: st.tab }); }
     else if (t.closest<HTMLElement>('[data-save]')) {
-      const saveKind = t.closest<HTMLElement>('[data-save]')!.dataset.save as 'pdf' | 'csv' | 'parts';
+      const saveKind = t.closest<HTMLElement>('[data-save]')!.dataset.save as 'pdf' | 'csv' | 'parts' | 'dxf';
       if (saveKind !== 'parts' && !allowDrawings) return;
       const piece = st.piece!;
       const shots = () => picturesFor(piece, player, { renderer: resources.R, scene: resources.scene, layer: MAKE_LAYER, document: doc, make3d, camera: ports.camera },

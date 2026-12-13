@@ -13,6 +13,7 @@ import { sliding } from './sliding';
 import { fittingSeat } from './fitting-seat';
 import { boardSlot } from './board-slot';
 import { doorCover } from './door-cover';
+import { roundedParts } from './rounded-parts';
 
 /**
  * Engineering rules: what a piece must meet to be built, beyond the model being sound. Each rule reads the placed
@@ -36,4 +37,5 @@ export const RULES: readonly Rule[] = [
   fittingSeat,
   boardSlot,
   doorCover,
+  roundedParts,
 ];

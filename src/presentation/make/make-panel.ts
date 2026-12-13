@@ -1,3 +1,4 @@
+import { partRoute } from '../../domain/make/contour-parts';
 import type { AssemblyGate } from '../../domain/engine/assembly-gate';
 import type { Quote } from '../../domain/engine/catalog/quote';
 import { hours, money } from '../insight/insight-markup';
@@ -36,7 +37,7 @@ export interface PanelView {
 export function pieceTabs(view: PanelView) {
   const allowAssembly = view.assembly !== false, allowDrawings = view.drawings !== false;
   const body = view.tab === 'hardware' ? hardwareTab(view.piece, allowAssembly)
-    : view.tab === 'cutting' ? cuttingTab(view.cut(), stockSheetOf(view.piece.piece.design), view.material, allowDrawings) : partsList(view);
+    : view.tab === 'cutting' ? cuttingTab(view.cut(), stockSheetOf(view.piece.piece.design), view.material, allowDrawings, view.piece.parts.some(p => partRoute(p.boards[0]!) === 'cnc' || !!p.boards[0]!.form)) : partsList(view);
   const studioShortcut = allowAssembly
     ? '<button type="button" class="make-studio-shortcut" data-assembly><span class="make-studio-symbol">▷</span>'
       + '<span><b>Assembly Studio</b><small>Watch and explore, step by step.</small></span><span>›</span></button>'

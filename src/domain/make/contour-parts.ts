@@ -4,6 +4,7 @@ import type { P } from '../drawings/drawing';
 import { cornerCurve, cornerLength } from '../wardrobe/shape/corners';
 import { bandedEdges } from './make-parts';
 import { thinAxis } from './make-measures';
+import { findDecor } from '../materials/decor-catalog';
 
 /**
  * A board with rounded corners as a workshop makes it (docs/handoffs/rounded-corners.md, D3): routed on a CNC, its blank
@@ -33,6 +34,8 @@ export function tapedSides(b: Board): Set<FaceSide> {
   return new Set([...long.slice(0, e.long), ...short.slice(0, e.short)]);
 }
 
+/** Whether the tape runs round the corner `at`: it is next to a taped side. */
+export const cornerTaped = (at: FaceCorner, taped: Set<FaceSide>): boolean => CORNER_SIDES[at].some(side => taped.has(side));
 /** A contour's corners the tape follows round: each next to a taped side. */
 const tapedCorners = (contour: BoardContour | undefined, taped: Set<FaceSide>): ContourCorner[] =>
   (contour?.corners ?? []).filter(c => CORNER_SIDES[c.at].some(side => taped.has(side)));
@@ -65,6 +68,9 @@ export const CONTOUR_LEAST_RADIUS_MM = 10;
 /** The least radius a contour taped with `tapeMm` tape can take, millimetres, for a client whose 1 mm tape goes round
  * `perMm`. Untaped (painted MDF, a compact edge): only the cutter limits an outside corner, so nothing here does. */
 export const leastTapedRadiusMm = (tapeMm: number, perMm = CONTOUR_LEAST_RADIUS_MM): number => tapeMm > 0 ? perMm * Math.max(1, tapeMm) : 0;
+
+/** The tape a decor is edged with, millimetres (its catalog entry); 0 for one that is not taped or not known. */
+export const tapeMmOf = (decorId: string): number => findDecor(decorId)?.edgeBand.thicknessMm ?? 0;
 
 /** Drop the corners a straight-line edgebander rounds on its own: no wider than the tape is thick, they are not a contour
  * (D3) and change nothing about the part. */

@@ -8,7 +8,7 @@ import type { NextStep } from '../project/next-step';
  */
 type Product = 'wardrobe' | 'kitchen';
 type Style = 'realistic' | 'studio' | 'concept';
-type MakeExportFormat = 'pdf' | 'csv' | 'parts_csv';
+type MakeExportFormat = 'pdf' | 'csv' | 'parts_csv' | 'dxf';
 /** How Make was left: Done, Escape, Studio | Furniture, the price or Design check it opened, the page hidden or closed. */
 export type MakeExit = 'done' | 'escape' | 'view_mode' | 'price' | 'design_check' | 'page_hidden' | 'piece_gone' | 'editor_closed';
 /** Where Assembly Studio was opened from: the toolbar, the panel's shortcut, a part's stage link, a Hardware row, the

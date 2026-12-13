@@ -117,7 +117,8 @@ export const STAGE_NAMES: Record<Stage, string> = {
 };
 /** Every stock sheet, its parts drawn on it to scale and numbered, how much of it is used; then the banding to buy. The
  * caption names the piece's sheet (`stockSheetOf`); each sheet is drawn by its own size. */
-export function cuttingTab(layout: CutLayout, stock: StockSheetSize, material: (decorId: string) => string, allowDrawings = true) {
+/** `cnc`: the piece has parts cut on a CNC (rounded corners), whose files are saved beside the cut list. */
+export function cuttingTab(layout: CutLayout, stock: StockSheetSize, material: (decorId: string) => string, allowDrawings = true, cnc = false) {
   const W = 360, count = new Map<string, number>();
   const sheets = layout.sheets.map(sheet => {
     const s = W / sheet.stock.length, H = sheet.stock.width * s;
@@ -135,7 +136,8 @@ export function cuttingTab(layout: CutLayout, stock: StockSheetSize, material: (
   const oversize = layout.oversize.length ? `<p class="make-sub">Longer than a sheet: ${[...new Set(layout.oversize)].join(', ')}</p>` : '';
   const band = layout.band.map(b => `<div class="make-line"><span><span>Edge banding</span> · <span translate="no">${esc(material(b.decorId))}</span></span><b>${b.metres} m</b></div>`).join('');
   const exportButtons = allowDrawings
-    ? '<div class="make-line make-steps"><button type="button" data-save="csv">Cut list</button><button type="button" data-save="pdf">Drawings</button></div>'
+    ? '<div class="make-line make-steps"><button type="button" data-save="csv">Cut list</button><button type="button" data-save="pdf">Drawings</button>'
+      + (cnc ? '<button type="button" data-save="dxf" title="The outline, holes and slots of each rounded part, and each former at 1:1, as DXF">CNC files</button>' : '') + '</div>'
     : '';
   return `<p class="make-sub" translate="no">${stock.length} × ${stock.width} mm · ✂ ${stock.kerf} mm</p>${sheets}${oversize}${band}${exportButtons}`;
 }
