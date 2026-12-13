@@ -43,7 +43,8 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
      * renderer drew (`userData.parts`: a front, a box, a rail and its clothes, an appliance, a board), or a shelf or board
      * is within reach of the front with nothing standing before it (board-focus.ts boardUnder, a finger's reach of a thin
      * board); never its empty space. A fitting that holds shelves (holdsShelves: Shelves) draws nothing of its own but
-     * them, so it takes the pointer only on a shelf or board, met where it is drawn or within reach: `hit.board`. Any
+     * them, so it takes the pointer only on a shelf or board, within reach of the front or else met where it is drawn
+     * (seen deep inside from above or below): `hit.board`. Any
      * other object (a bay, a board, a room part) is its own drawing. */
     function drawnUnder(hit) {
         const u = hit.object.userData, parts = u.parts;
@@ -56,7 +57,7 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
         const near = point => point ? boardUnder(piece.state, u.i, group.worldToLocal(point.clone())) : null;
         const reach = () => !seen || seen.distance >= hit.distance - .1 ? near(hit.point) : null;
         if (!holdsShelves(item.k)) return !!drawn || !!reach();
-        hit.board = (drawn ? near(drawn.point) : null) ?? reach();
+        hit.board = reach() ?? (drawn ? near(drawn.point) : null);
         return !!hit.board;
     }
     /** Whether `object` hangs from `parent`. */
