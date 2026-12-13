@@ -18,7 +18,6 @@ import { placeCabinet, type CabinetPlaceHint } from './cabinet-placement';
 import { piecePoint } from './piece-motion';
 import { sizeAxes, type Piece } from './piece';
 import { wallAgainst } from '../studio/scene-gaps';
-import { hangsOnWall } from '../furniture/piece-stand';
 import { FloorPiece } from './floor-piece';
 import { HangingPiece } from './wall-piece';
 import type { Aim, Body, Mobility, MoveOptions, MoveOutcome, Obstruction, PieceKey, PieceTarget, Pose, ResizeAnchor, Room, Size, SizedPose, SizeLimits } from './piece-model';
@@ -38,12 +37,6 @@ export interface CabinetData {
  * down it. A sink or hob sits on a worktop. */
 export { hangsOnWall } from '../furniture/piece-stand';
 
-/** Whether a hung piece is on a wall now, so a drag slides it along that wall and up and down. One that is not against a
- * wall (just added in the middle of the room, or in a kitchen drawn without a room) is moved across the room at its
- * height, as any piece is, until it is brought to a wall. */
-export function onItsWall(cabinet: Pick<CabinetData, 'x' | 'z' | 'angle' | 'state'>, studio: Studio | undefined): boolean {
-  return hangsOnWall(cabinet.state) && !!wallAgainst({ x: cabinet.x, z: cabinet.z, angle: cabinet.angle, d: cabinet.state.d }, studio);
-}
 
 const dimension = { width: 'w', depth: 'd', height: 'h' } as const;
 

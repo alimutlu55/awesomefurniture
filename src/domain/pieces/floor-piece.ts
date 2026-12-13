@@ -10,12 +10,13 @@ import { snapToWall } from '../studio/studio-placement';
 import { snapTurn } from './piece-motion';
 import { Piece } from './piece';
 import { sameKey } from './piece-model';
-import type { Aim, Alignable, Capabilities, Mobility, Movable, MoveOptions, PieceGuide, PieceTarget, Pose, Room, Turnable } from './piece-model';
+import type { Aim, Alignable, Capabilities, DragPlane, Mobility, Movable, MoveOptions, PieceGuide, PieceTarget, Pose, Room, Turnable } from './piece-model';
 
 const turned = (a: number, b: number) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
 
 export abstract class FloorPiece<D> extends Piece<D> implements Turnable, Alignable, Movable {
   readonly mobility: Mobility = 'floor';
+  dragsOn(_studio?: unknown): DragPlane { return 'floor'; }
   override get capabilities(): Capabilities { return { ...super.capabilities, turnable: true }; }
 
   /** Where it lines up along wall `wallId`: its middle on the wall's or a window's, its side against a wall end, and

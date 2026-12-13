@@ -107,7 +107,10 @@ export interface Resizable {
 }
 export interface Duplicable { copyPoses(room: Room): Pose[]; copyPose(room: Room, hint?: PlaceHint): Pose | null }
 export type Mobility = 'floor' | 'along-wall' | 'on-wall' | 'on-worktop';
-export interface Movable { readonly mobility: Mobility; move(room: Room, to: Pose, options?: MoveOptions): MoveOutcome }
+/** The plane a pointer moves a piece in where it is now: across the floor, or in its wall's face (along it, and up and down
+ * for a piece that hangs). Every drag asks the piece; none decides it from the piece's kind. */
+export type DragPlane = 'floor' | 'wall';
+export interface Movable { readonly mobility: Mobility; dragsOn(studio: Studio | undefined): DragPlane; move(room: Room, to: Pose, options?: MoveOptions): MoveOutcome }
 export interface Turnable { turn(room: Room, angle: number, free: boolean): Pose; quarterTurn(room: Room): Pose }
 export interface Alignable { targets(room: Room, wallId: string): PieceTarget[] }
 export interface Typed<D> { types(): readonly PieceType[]; withType(id: string): D | null }

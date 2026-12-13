@@ -1,6 +1,7 @@
 import { millimetreTranslation } from '../../domain/geometry/millimetres';
 import * as THREE from "three";
-import { hangsOnWall, onItsWall } from '../../domain/pieces/cabinet-piece';
+import { hangsOnWall } from '../../domain/pieces/cabinet-piece';
+import { pieceOf } from '../../domain/pieces/pieces';
 import { pointerTapSlop } from './interaction-state.js';
 import { cabinetSmartGuides } from './scene-smart-guides';
 import { autoGuideTranslation } from './smart-guides';
@@ -83,8 +84,8 @@ export function createCabinetDrag({ dom, camera, inspector, model, picking, inte
         projected.along = { x: (a1.x - a0.x) / 50, y: (a1.y - a0.y) / 50 };
         const planeHeight = axis === 'floor' ? (picking.cast(e, renderState.hits)?.point.y || 0) : 0;
         // Which guides the move can catch: a slide across the floor never changes a level.
-        // A hung piece on its wall slides along it and up and down; one on no wall yet crosses the room as any piece does.
-        const onWall = onItsWall(w, model.scene.studio);
+        // The piece says the plane it moves in (Movable.dragsOn): its wall's face, or across the room.
+        const onWall = pieceOf(w).dragsOn(model.scene.studio) === 'wall';
         const guides = axis === 'floor' && !onWall ? 'floor' : axis === 'y' ? 'y' : undefined;
         interactionState.wardrobeGesture = { id: w.id, origin, axis, handle, projected, guides, onWall, held: new Set(),
             x: e.clientX, y: e.clientY, planeHeight, ground: picking.groundPoint(e, planeHeight), snapshot: model.snapshot(), moved: false, follows: false };
