@@ -35,13 +35,3 @@ export function shareHeight(parts: readonly (readonly [string, number] | readonl
   });
 }
 
-/** A new kitchen unit as it starts: closed. It hangs doors, never spaces that start open, so every space with something
- * to close takes a door by default (door-layout.ts doorLeafCount: the leaves its width needs; a kitchen space too low for
- * two hinges stays open), and so does a space its fittings' own fronts leave later. A unit whose fittings' own fronts
- * close it all (drawers, an appliance) has no space and no leaf. An installation strip, an end panel and a worktop fixture
- * have no spaces and no doors. A new unit is in the kitchen's default finish (never glass), so its doors are hinged; read
- * without the installed catalog, so a unit can be made before one is installed. */
-export function closed(design: EditorDesign): EditorDesign {
-  const unit = kitchenUnit(design.unit);
-  return unit.installation || unit.fixture ? design : { ...design, doors: 'hinged' };
-}

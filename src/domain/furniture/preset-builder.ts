@@ -3,7 +3,7 @@ import type { BoardDecorSKU } from '../materials/decor-types';
 import { isSplit, SKETCH_BOARD, sketchInterior, type SketchNode } from '../sketch/sketch';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import type { OffersFitting } from '../wardrobe/fitting-offer';
-import { closed, kitchenInside, registryHeights, shareHeight } from '../kitchen/kitchen-fill';
+import { kitchenInside, registryHeights, shareHeight } from '../kitchen/kitchen-fill';
 import type { KitchenUnitKey } from '../kitchen/kitchen-units';
 import type { CabinetPresetForm } from './cabinet-preset';
 import { kindStand } from './piece-stand';
@@ -44,7 +44,7 @@ export function presetLayoutAt(form: CabinetPresetForm & Partial<LayoutPreset>, 
 
 /**
  * The one preset builder (C5): a new piece of `form` on `base`, a new piece of its kind at the size it starts at. A
- * kitchen unit's `parts` fill its one opening and a door closes what their fronts leave (kitchen-fill.ts); a storage
+ * kitchen unit's `parts` fill its one opening (kitchen-fill.ts), with no door on it; a storage
  * piece's `layout` lays out its bays, boards, fills and fronts (preset-layout.ts), each fitting one the preset takes and
  * `takes` offers; then the way it stands and its drawer fronts. What is wrong with the layout on `base` is returned with
  * it, at the space it is in.
@@ -53,7 +53,8 @@ export function buildPreset(form: CabinetPresetForm & Partial<LayoutPreset>, bas
   let design = base, problems: FieldProblem[] = [];
   if (form.parts) {
     const inside = kitchenInside(design.h, (design.unit ?? 'base') as KitchenUnitKey);
-    design = closed({ ...design, secs: [shareHeight(form.parts, inside, registryHeights, form.keeps), ...design.secs.slice(1)] });
+    // A new unit starts open, as every piece does: doors are put on with Doors & handles, never on their own.
+    design = { ...design, secs: [shareHeight(form.parts, inside, registryHeights, form.keeps), ...design.secs.slice(1)] };
   }
   const layout = presetLayoutAt(form, design);
   if (layout && form.fittings) ({ design, problems } = presetLayoutDesign({ name: form.name, fittings: form.fittings, ...(form.basedOn ? { basedOn: form.basedOn } : {}) }, layout, design, takes.offersFitting, takes.materials));
