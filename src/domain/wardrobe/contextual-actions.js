@@ -23,7 +23,7 @@ const PART_TOOLS = {
     front: [['leaf-open', 'Open', 'Open or close this door', 'open'], ['leaf-type', 'Type', 'What kind of front it is', 'type'], ['leaf-hinge', 'Hinge side', 'Hang on the other side', 'hingeSide'],
         ['leaf-style', 'Style', 'Door style', 'style'], ['leaf-handle', 'Handle', 'Handle for this door', 'handle'],
         ['leaf-material', 'Finish', 'Finish for this door', 'material'], ['leaf-leaves', 'Doors', 'Shape this door', 'leaves'],
-        ['leaf-facts', 'Details', 'Door details', 'details']],
+        ['leaf-facts', 'Details', 'Door details', 'details'], ['leaf-remove', 'Remove', 'Take this door off', 'takeOff']],
     // A chosen fitting, in priority order: Open first for a front it carries that moves (a drawer, a pull-out), then size, its
     // front's material, duplicate, remove, the side its door hangs on or its handle is pulled from, more (what it stores).
     fitting: [['open-drawer', 'Open', 'Open or close this front', 'open'], ['resize', 'Size', undefined, 'size'],

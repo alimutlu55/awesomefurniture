@@ -51,7 +51,7 @@ test('a chosen door leaf offers its own Open, Hinge side, Style, Handle, Finish,
  const {leafCountActions}=require('../src/domain/wardrobe/contextual-actions.js');
  const {MAX_LEAVES}=require('../src/domain/wardrobe/front-styles');
  assert.deepEqual(contextualActions('leaf').map(([key])=>key),['leaf-open','leaf-type','leaf-hinge','leaf-style','leaf-handle','more','undo','redo']);
- assert.deepEqual(overflowActions('leaf').map(([key])=>key),['leaf-material','leaf-leaves','leaf-facts'],'what does not fit the bar leads More, in order');
+ assert.deepEqual(overflowActions('leaf').map(([key])=>key),['leaf-material','leaf-leaves','leaf-facts','leaf-remove'],'what does not fit the bar leads More, in order');
  assert.equal(hasOwnMore('leaf'),false,'a door\'s More holds only what did not fit');
  assert.ok(fieldActions.includes('leaf-facts'),'Details opens the door\'s facts in the toolbar\'s own popover');
  assert.deepEqual(leafCountActions.map(([key])=>key),[...Array.from({length:MAX_LEAVES},(_,n)=>'leaves-'+(n+1)),

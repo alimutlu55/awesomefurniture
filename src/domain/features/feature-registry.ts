@@ -159,6 +159,7 @@ export const CORE_ACTIONS: Readonly<Record<string, string>> = Object.freeze({
   'leaf-handle': 'Open handle choices for the selected door leaf',
   'leaf-material': 'Choose the material finish for the selected door leaf',
   'leaf-facts': 'Show hardware and size facts for the selected door leaf',
+  'leaf-remove': 'Take the selected door off its opening',
   'leaf-separate': 'Separate a joined door back into one door per space',
   'place-doors': 'Enter interactive door-drawing mode over the piece',
   ...Object.fromEntries(Array.from({ length: MAX_LEAVES + 1 }, (_, n) => [

@@ -55,8 +55,9 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
         if (was && next && next !== key0) { ports.selectionState.leaf = { ...was, key: next }; ports.redraw?.(); }
     }
     else if (key === 'leaf-hinge') ports.commands.flipLeafHinge(key0);
-    else if (key === 'leaf-separate' || key === 'leaves-0') {
-        // The door keeps being chosen under its first space's name, or lets go when it was taken off.
+    else if (key === 'leaf-separate' || key === 'leaves-0' || key === 'leaf-remove') {
+        // The door keeps being chosen under its first space's name, or lets go when it was taken off (More › Remove too).
+        if (key === 'leaf-remove') key = 'leaves-0';
         const was = ports.selectionState.leaf, next = key === 'leaves-0' ? ports.commands.takeDoorOff(key0) : ports.commands.separateDoors(key0);
         if (was && next) {
             const at = parseLeafKey(next)!;
