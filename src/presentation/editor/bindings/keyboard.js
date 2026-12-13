@@ -4,6 +4,7 @@ import { quarterTurnCabinet } from '../../../application/commands/cabinet-turn';
 import { cabinetPiece } from '../../../domain/pieces/pieces';
 import { MODS } from '../../../domain/wardrobe/catalog.js';
 import { chosenLeaf } from '../selection-state.js';
+import { nextStanding } from '../../../domain/interior/chosen-part';
 /** Escape and other global keys.
  * Event bindings only: each binder reads controls and calls commands or presenters it is given. */
 /** @param {import('./keyboard.ports').BindEscapeKeyPorts} ports */
@@ -98,7 +99,9 @@ export function bindEscapeKey({ dom, interactions, inspector, planner, shell, in
             e.preventDefault();
             const n = model.activeCabinet().state.secs[model.activeCabinet().state.sel].length;
             if (n) {
-                model.activeCabinet().state.item = Math.max(0, Math.min(n - 1, (model.activeCabinet().state.item < 0 ? (e.key === 'ArrowUp' ? -1 : n) : model.activeCabinet().state.item) + (e.key === 'ArrowUp' ? 1 : -1)));
+                // Up and down the bay over the things in it: a space is not one (chosen-part.ts).
+                const state = model.activeCabinet().state;
+                state.item = nextStanding(state.secs[state.sel], state.item, e.key === 'ArrowUp' ? 1 : -1);
                 inspector.update();
             }
         }

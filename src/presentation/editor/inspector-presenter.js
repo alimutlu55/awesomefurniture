@@ -299,7 +299,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             selectionState.pendingStudioAction = null;
             selectionState.focusOn = true;
         }
-        commands.normalizeSelection();
+        commands.normalizeSelection(!!chosenShelf());
         rendering.build();
         shell.check();
         ui();

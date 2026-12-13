@@ -2,6 +2,8 @@
 // the piece (no fitting chosen, the piece's toolbar), never an invisible fitting.
 //   A kitchen base unit, a drawer over Shelves, its door opened: a tap on the empty cupboard space chooses the unit; a tap
 //   on a shelf chooses the shelf; a tap on the drawer chooses the drawer; a tap on the shut door chooses the door.
+//   Every shelf removed one by one through its Remove tool leaves the unit chosen, never the room the shelves stood in
+//   (a space: part-natures.ts); the up and down keys step over that room to the drawer.
 //   A sink unit: a tap on its basin (drawn in the worktop) chooses the sink; a tap on the empty cabinet under it the unit.
 //   A wardrobe bay, two drawers, a Free space, a hanging rail and a shelf: a tap on the Free space chooses the piece; a tap
 //   on the shelf board chooses the shelf; on the clothes the rail; on a drawer the drawer.
@@ -171,11 +173,46 @@ const shots = process.env.SHOTS || path.join(require('node:os').tmpdir(), 'empty
    assert.equal(got.context, 'shelf', `${width} kitchen: the shelf's toolbar (${got.actions})`);
    assert.ok(got.actions.includes('shelf-held'), `${width} kitchen: the shelf's tools, On pins among them (${got.actions})`);
    await shot('kitchen-shelf');
+   // Every shelf taken out through its Remove tool: the room they stood in is a space (part-natures.ts), so with a shelf
+   // gone nothing invisible is left chosen: the unit is, with its toolbar, after each one and after the last.
+   const use = async key => {
+    const button = toolbar.locator(`.contextual-actions button[data-action="${key}"]`);
+    if (await button.evaluate(b => 'folded' in b.dataset)) {
+     const more = toolbar.locator('.contextual-actions button[data-action="more"]');
+     if (touch) await more.tap(); else await more.click();
+     await page.waitForTimeout(250);
+     const item = page.locator(`#editor .contextual-popover [data-action="${key}"]`);
+     if (touch) await item.tap(); else await item.click();
+    } else if (touch) await button.tap(); else await button.click();
+    await page.waitForTimeout(400);
+   };
+   const shelvesNow = () => page.evaluate(async j => {
+    const { itemShelves, shelfSpansOf } = await import('/src/domain/kitchen/cupboard-shelves.ts');
+    const s = window.emptyFixture.editor.scene().wardrobes[0].state, span = shelfSpansOf(s)[0][j];
+    return itemShelves(s.secs[0][j], span.y0, span.from, span.to).map(q => q.y);
+   }, cupboard);
+   for (let left = await shelvesNow(); left.length; left = await shelvesNow()) {
+    await tap(await at(cg.x0 + (cg.x1 - cg.x0) * .5, left[0]));
+    assert.equal((await read()).context, 'shelf', `${width} kitchen: a shelf of the ${left.length} left is chosen`);
+    await use('remove');
+    assert.equal((await shelvesNow()).length, left.length - 1, `${width} kitchen: the shelf is taken out`);
+    isPiece(await read(), `kitchen with a shelf removed, ${left.length - 1} left`);
+   }
+   await shot('kitchen-no-shelves');
+   // The room where the shelves stood: a tap in it chooses the unit still.
+   await tap(await at(cg.x0 + (cg.x1 - cg.x0) * .5, (cg.y0 + cg.y1) / 2));
+   isPiece(await read(), 'kitchen room with no shelves left');
+   // Up and down the bay by keyboard steps over the space: only the drawer is a thing there.
+   if (!touch) for (const key of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown']) {
+    await page.keyboard.press(key); await page.waitForTimeout(250);
+    got = await read();
+    assert.equal(got.item, drawer, `${width} kitchen: ${key} chooses the drawer, never the space (${JSON.stringify(got)})`);
+   }
    await tap(await at(dg.x0 + (dg.x1 - dg.x0) * .3, (dg.y0 + dg.y1) / 2));
    got = await read();
    assert.equal(got.item, drawer, `${width} kitchen: a tap on the drawer chooses it (${JSON.stringify(got)})`);
    await shot('kitchen-drawer');
-   console.log(`PASS ${width} kitchen: door, empty cupboard space → the unit, shelf, drawer`);
+   console.log(`PASS ${width} kitchen: door, empty cupboard space → the unit, shelf, shelves removed → the unit, drawer`);
 
    // The sink unit: its basin, drawn in the run's worktop outside the unit, chooses the sink; the empty cabinet the unit.
    await mount('sink');
