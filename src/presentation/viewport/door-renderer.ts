@@ -10,7 +10,7 @@ import { findHandleFinish, handlePlacement, resolveLeafHandle } from '../../doma
 import { doorHandleHeight, frontRevealOf } from '../../domain/wardrobe/front-values';
 import { createDecorMaterial } from './cabinet-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
-import { cabinetDoorLeaves, doorFit, doorTop, leafClamped, leafHingeCount, leafThickness } from '../../domain/wardrobe/door-layout';
+import { cabinetDoorLeaves, doorBottom, doorFit, doorTop, hingeEdge, leafClamped, leafHingeCount, leafThickness } from '../../domain/wardrobe/door-layout';
 import { dividerBoardRect, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { resolveHinge, staggerHingeStations, type SideRoom } from '../../domain/wardrobe/hinges';
 import { buildHingeConfig, hingeFixedBox } from '../../domain/wardrobe/hinge-kinematics';
@@ -228,7 +228,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         if (area.opens === 'fixed') {
             // A corner return panel: the part of a door the perpendicular run covers, fixed, with no hinge or handle.
             const top = doorTop(design, area.x0, area.x1).map(p => ({ x: p.x - design.w / 2, y: Math.min(p.y, area.y1) }));
-            const outline = [{ x: area.x0 - design.w / 2, y: area.y0 }, { x: area.x1 - design.w / 2, y: area.y0 }, ...top.reverse()];
+            const outline = [...doorBottom(design, area).map(p => ({ x: p.x - design.w / 2, y: p.y })), ...top.reverse()];
             build(outline, leafThickness(design, area), design.d / 2 + fit.standoff, leafMaterial(area.decorId), group).userData.fixedCornerReturn = true;
             return;
         }
@@ -241,7 +241,9 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         const hingeX = (left ? area.x0 : area.x1) - design.w / 2, base = area.y0;
 
         // Door outline in pivot space: x runs away from the hinge.
-        const outline = [{ x: 0, y: base }, { x: w, y: base }, ...top.slice().reverse()].map(p => ({ x: left ? p.x : p.x - w, y: p.y }));
+        // Its foot follows a rounded bottom corner (doorBottom), its hinges the straight stretch of its hinge edge (hingeEdge).
+        const foot = doorBottom(design, area).map(p => ({ x: p.x - ax, y: p.y })), hingeRun = hingeEdge(design, area);
+        const outline = [...foot, ...top.slice().reverse()].map(p => ({ x: left ? p.x : p.x - w, y: p.y }));
         const t = leafThickness(design, area), face = leafMaterial(area.decorId);
         pivot.position.set(hingeX, 0, design.d / 2 + fit.standoff + t / 2);
         // The leaf's made style (in a decor it is made in, fitting the leaf; else its fallback) as one mesh, drawn from its numbers.
@@ -271,7 +273,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             ((group.userData.ownedMaterials ??= []) as Material[]).push(m);
             return m;
         })() : hardware;
-        const pull = handleMesh(handle, edgeTop - base, handleMat, true), at = handlePlacement({ x0: area.x0, x1: area.x1, y0: base, y1: Math.max(...top.map(p => p.y)), outline: [{ x: area.x0, y: base }, { x: area.x1, y: base }, ...top.slice().reverse().map(p => ({ x: p.x + ax, y: p.y }))], door: true, hinge: area.hinge }, handle, doorHandleHeight(design));
+        const pull = handleMesh(handle, edgeTop - base, handleMat, true), at = handlePlacement({ x0: area.x0, x1: area.x1, y0: base, y1: Math.max(...top.map(p => p.y)), outline: [...foot.map(p => ({ x: p.x + ax, y: p.y })), ...top.slice().reverse().map(p => ({ x: p.x + ax, y: p.y }))], door: true, hinge: area.hinge }, handle, doorHandleHeight(design));
         // A front that is its own grip (a handle rail) has no handle.
         const mounted = pull && !styleGrips(style) ? pull : null;
         if (mounted) {
@@ -294,7 +296,8 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             plateSetbackMm: kind.plate.line, maxAngleRad: angle,
         }) : undefined;
         // Place visible hinges at pullout- & shelf-cleared stations, aligned across 2-door pairs and staggered on shared partitions.
-        const stations = hingeCfg ? pickStations(area.opening, area, edgeTop, kind.plate.pitch / 10, area.of === 2, leafHingeCount(design, area, kind, edgeTop - base)) : [];
+        const hingeTop = Math.min(edgeTop, hingeRun.y1), hingeFoot = hingeRun.y0;
+        const stations = hingeCfg ? pickStations(area.opening, { ...area, y0: hingeFoot }, hingeTop, kind.plate.pitch / 10, area.of === 2, leafHingeCount(design, area, kind, hingeTop - hingeFoot)) : [];
         const hinges: HingeAssembly3D[] = hingeCfg ? stations.map(yCm => {
             const asm = createHingeAssembly3D(hingeCfg, dir, yCm, hingeSteel, hingePin);
             group.add(asm.group);

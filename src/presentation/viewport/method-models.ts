@@ -76,6 +76,11 @@ export const METHOD_MODELS: Readonly<Record<string, MethodModel>> = Object.freez
     }
     return group;
   },
+  /** A square corner: the frame's own top, side and base; nothing more to draw. */
+  'square-corner': () => null,
+  /** A formed corner (kerfed or laminated): the frame draws the formed board from its outline (cabinet-frame.ts), so the
+   * method adds nothing; its slots and layers are the workshop's, in Make and its files. */
+  'formed-corner': () => null,
 });
 
 /** Draws each of the piece's methods through its model key into `group`, leaving out a family whose part the piece does

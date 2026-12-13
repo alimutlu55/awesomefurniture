@@ -16,7 +16,7 @@ import {
 import { type BoardPolygon, ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../wardrobe/shape/wardrobe-shape';
 import { neutralInset } from '../make/formed-parts';
 import { CORNER_STEPS, cornerCurve, cornerInnerBend, cornerLength } from '../wardrobe/shape/corners';
-import { doorFit, doorTop, fittingDepthOf, frontInside, leafThickness, partitionInside } from '../wardrobe/door-layout';
+import { doorFit, doorBottom, doorTop, fittingDepthOf, frontInside, leafThickness, partitionInside } from '../wardrobe/door-layout';
 import { drawerHingeSpacers } from '../wardrobe/hinge-spacers';
 import { fitting, type FittingKind } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
@@ -30,6 +30,7 @@ import { frontsBehindDoors } from '../wardrobe/door-contents';
 import { drawerFrontForm, overlayDrawerFront } from '../wardrobe/drawer-fronts';
 import { infillCm, infillRects } from '../wardrobe/sliding-doors';
 import { pieceMethodBoards, pieceSidesFrom } from '../make/method-parts';
+import { baseSpan, bottomCornerBands, outerBottomPolyline, sideFrom } from '../wardrobe/shape/bottom-profile';
 import type { P } from './drawing';
 import type { BoardContour, BoardForm } from './board-shape';
 import { frontStyleMark, pieceFront } from '../wardrobe/made-fronts';
@@ -100,12 +101,25 @@ function upright(name: string, stock: BoardStock, role: BoardRole, design: Edito
   return board(name, stock, role, { x0, x1, y0, y1: top, z0, z1 }, edges, 'y', sloped ? { outline, note: 'cut to the top, see Inside' } : {});
 }
 
-/** A top corner's formed board: its band as its outline, its form, and its cut the length along the line it bends about
+/** The back over x0..x1: from the underside (up a rounded bottom corner's outer line, bottom-profile.ts) to the top. */
+function backUpright(design: EditorDesign, x0: number, x1: number, sidesFrom: number, back: number): MountedBoard {
+  const standing = upright('Back', 'back', 'back', design, x0, x1, plinthOf(design), 0, back, '—');
+  const under = outerBottomPolyline(design, sidesFrom, x0, x1);
+  if (span(under, 'y') <= .05) return standing;
+  const outline = [...under, ...underTop(design, x0, x1, 0).slice(2)];
+  return board('Back', 'back', 'back', { x0, x1, y0: Math.min(...under.map(p => p.y)), y1: standing.y1, z0: 0, z1: back }, '—', 'y', { outline, note: 'cut to the corners, see Inside' });
+}
+/** A rounded corner's formed board: its band as its outline, its form, and its cut the length along the line it bends about
  * (`neutralInset`: a kerfed board's skin, else its middle) by the depth. */
-function formedCorner(b: BoardPolygon, stock: number, d: number, box: MountedBoard, inset: number): MountedBoard {
+function formedCorner(b: Pick<BoardPolygon, 'points' | 'corner' | 'side'>, at: 'top' | 'bottom', stock: number, d: number, box: MountedBoard, inset: number): MountedBoard {
   const corner = b.corner!, n = CORNER_STEPS, line = b.points.slice(0, n + 1), developed = cornerLength(corner, inset);
   return { ...box, outline: b.points, cut: { length: developed, width: d, thickness: stock }, note: `formed, ${cornerCurve(corner.curve).label.toLowerCase()} corner`,
-    form: { ...corner, corner: b.side === 'left' ? 'topLeft' : 'topRight', line, developed, innerBend: cornerInnerBend(corner, stock) } };
+    form: { ...corner, corner: `${at}${b.side === 'left' ? 'Left' : 'Right'}`, line, developed, innerBend: cornerInnerBend(corner, stock) } };
+}
+/** A formed board's box: the extent of its band. */
+function bandBox(points: readonly P[]) {
+  const xs = points.map(p => p.x), ys = points.map(p => p.y);
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
 }
 
 /** The centre lines of the partitions between bays, from the left face. */
@@ -182,7 +196,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     const x0 = Math.min(...b.points.map(p => p.x)), x1 = Math.max(...b.points.map(p => p.x)), y0 = Math.min(...b.points.map(p => p.y)), y1 = Math.max(...b.points.map(p => p.y));
     const name = b.kind === 'riser' ? 'Top riser' : 'Top';
     // A rounded corner: one board formed to its curve, cut flat to its developed length (corner-boards.ts, D2).
-    if (b.kind === 'corner') { out.push(formedCorner(b, stock, d, board('Corner', 'carcass', 'top', { x0, x1, y0, y1, z0: 0, z1: d }, 'L1', 'x'), neutralInset(design, stock))); continue; }
+    if (b.corner) { out.push(formedCorner(b, 'top', stock, d, board('Corner', 'carcass', 'top', { x0, x1, y0, y1, z0: 0, z1: d }, 'L1', 'x'), neutralInset(design, stock))); continue; }
     if (sloped) out.push({ ...board(name, 'carcass', 'top', { x0, x1, y0, y1, z0: 0, z1: d }, 'L1', 'x', { outline: b.points, note: 'sloped, ends cut to the angle' }),
       cut: { length: run, width: d, thickness: stock } });
     else if (b.kind === 'riser') out.push(board(name, 'carcass', 'partition', { x0, x1, y0, y1, z0: 0, z1: d }, 'L1', 'x'));
@@ -192,11 +206,17 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
       out.push(...pieces);
     }
   }
-  out.push(upright('Side', 'carcass', 'side', design, 0, stock, sidesFrom, 0, d, 'L1'), upright('Side', 'carcass', 'side', design, w - stock, w, sidesFrom, 0, d, 'L1'));
-  const bases = overPartitions(stock, w - stock, lines, carcass, sheet, (x0, x1) => board('Base', 'carcass', 'base', { x0, x1, y0: lift, y1: lift + stock, z0: part.z0, z1: part.z1 }, 'L1', 'x'), stock / 2);
+  // The bottom as one profile (bottom-profile.ts): a side stands on a rounded bottom corner's formed board, the base
+  // spans between them; with none, the sides start where the methods start them and the base spans between the sides.
+  out.push(upright('Side', 'carcass', 'side', design, 0, stock, sideFrom(design, sidesFrom, 'left'), 0, d, 'L1'),
+    upright('Side', 'carcass', 'side', design, w - stock, w, sideFrom(design, sidesFrom, 'right'), 0, d, 'L1'));
+  const baseRun = baseSpan(design, sidesFrom);
+  const bases = overPartitions(baseRun.x0, baseRun.x1, lines, carcass, sheet, (x0, x1) => board('Base', 'carcass', 'base', { x0, x1, y0: lift, y1: lift + stock, z0: part.z0, z1: part.z1 }, 'L1', 'x'), stock / 2);
   const baseSeams = seamsOf(bases);
   out.push(...bases);
-  out.push(...overPartitions(stock, w - stock, lines, materials.backingDecorId ?? carcass, sheet, (x0, x1) => upright('Back', 'back', 'back', design, x0, x1, lift, 0, back, '—')));
+  for (const band of bottomCornerBands(design, sidesFrom))
+    out.push(formedCorner(band, 'bottom', stock, d, board('Corner', 'carcass', 'base', { ...bandBox(band.points), z0: 0, z1: d }, 'L1', 'x'), neutralInset(design, stock)));
+  out.push(...overPartitions(stock, w - stock, lines, materials.backingDecorId ?? carcass, sheet, (x0, x1) => backUpright(design, x0, x1, sidesFrom, back)));
   // The base the piece's methods build (method-parts.ts): a plinth frame's rails and bearers, legs' own plinth board.
   out.push(...pieceMethodBoards({ design, stock, inside, board,
     across: (x0, x1, make) => overPartitions(x0, x1, lines, carcass, sheet, make) }));
@@ -307,14 +327,15 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
       continue;
     }
     // A door leaf stops one reveal under the top (doorTop, as door-renderer.ts draws it); under a slope it is cut to it.
-    const top = doorTop(design, f.x0, f.x1).map(p => ({ x: p.x, y: Math.min(p.y, f.y1) })), z = d + doorFit(design).standoff;
-    const sloped = Math.max(...top.map(p => p.y)) - Math.min(...top.map(p => p.y)) > .05;
+    // A door at the foot of a piece with rounded bottom corners is cut to them too (doorBottom).
+    const top = doorTop(design, f.x0, f.x1).map(p => ({ x: p.x, y: Math.min(p.y, f.y1) })), z = d + doorFit(design).standoff, foot = doorBottom(design, f);
+    const sloped = Math.max(...top.map(p => p.y)) - Math.min(...top.map(p => p.y)) > .05 || span(foot, 'y') > .05;
     // A leaf in its own decor (a glass or mirror leaf among wood ones) is cut from it, at its thickness.
     const t = leafThickness(design, f), own = f.decorId ? { decorId: f.decorId } : {}, style = frontStyleMark(design, pieceFront(design, f));
     // Where a perpendicular return covers a door (a corner, clipToFaceWidths), that part is a fixed panel.
     const fixed = !frontMotionKind(f);
     out.push(board(fixed ? f.name : 'Door', 'door', fixed ? 'fixed-front' : 'door', { x0: f.x0, x1: f.x1, y0: f.y0, y1: Math.max(...top.map(p => p.y)), z0: z - t / 2, z1: z + t / 2 }, 'L2 W2', 'y',
-      { ...own, ...style, ...(sloped ? { outline: [{ x: f.x0, y: f.y0 }, { x: f.x1, y: f.y0 }, ...top.slice().reverse()], note: 'top cut to the slope, see Front' } : {}) }));
+      { ...own, ...style, ...(sloped ? { outline: [...foot, ...top.slice().reverse()], note: span(foot, 'y') > .05 ? 'cut to the corners, see Front' : 'top cut to the slope, see Front' } : {}) }));
   }
   return backBoards(out, design);
 }

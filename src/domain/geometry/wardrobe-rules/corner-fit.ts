@@ -7,6 +7,11 @@ import { CARCASS_CORNERS, type CarcassCorner, type PieceCorners, hasRoundedCorne
 import { partitionPositions, resolveShape } from '../../wardrobe/shape/wardrobe-shape';
 import { slides } from '../../wardrobe/sliding-doors';
 import { createWardrobeGeometry } from '../wardrobe-geometry.js';
+import { doorTop, hingeEdge } from '../../wardrobe/door-layout';
+import { piecefronts } from '../../drawings/fronts';
+import { frontHangsOn } from '../../wardrobe/front-types';
+import { HINGE_ENTRY } from '../../hardware/hinges-hardware';
+import { HINGE_LEAST_EDGE } from '../../wardrobe/hinges';
 
 /**
  * Whether a piece's carcass corners can be rounded as asked, and if not why (docs/handoffs/rounded-corners.md, D4, D6). A
@@ -59,6 +64,22 @@ export function cornerProblem(design: EditorDesign, corners: PieceCorners): stri
     const rect = geometry.visibleRect(q), atSide = i === 0 ? rect.x0 < .05 : rect.x1 > geometry.widths()[i]! - .05;
     if (q.orientation === 'horizontal' && atSide && (rect.y1 > geometry.ceilingTop(i, rect.x0, rect.x1) + 1e-6 || shapeOf && rect.y0 < low)) {
       return 'A shelf board reaches the side where the corner curves: move it, or make the corner smaller.';
+    }
+  }
+  // A bottom corner's curve takes the foot of its end bay: no fitting stands in it.
+  const bottom = (i: number) => i === 0 && corners.bottomLeft || i === geometry.widths().length - 1 && corners.bottomRight;
+  for (const i of bays) {
+    if (!bottom(i)) continue;
+    const bay = geometry.widths()[i]!, curve = r - t;
+    const inCurve = (q: { x0: number; x1: number; relY0: number }) => q.relY0 < curve - 1e-6 && (i === 0 ? q.x0 < curve : q.x1 > bay - curve);
+    if (geometry.computeLayout(i).some(inCurve)) return 'A fitting stands where the bottom corner curves: raise it, or make the corner smaller.';
+  }
+  // A hinged door round a corner keeps a straight hinge edge long enough for its two hinges (D7).
+  for (const leaf of piecefronts(next).fronts) {
+    if (frontHangsOn(leaf.type, !!leaf.label) !== HINGE_ENTRY.key) continue;
+    const run = hingeEdge(next, leaf), top = Math.min(leaf.y1, run.y1, Math.max(...doorTop(next, leaf.x0, leaf.x1).map(p => p.y)));
+    if (top - run.y0 < HINGE_LEAST_EDGE - 1e-9) {
+      return `A door's hinge edge would keep ${Math.round((top - run.y0) * 10) / 10} cm straight beside the corner: its two hinges need ${HINGE_LEAST_EDGE} cm. Make the corner smaller.`;
     }
   }
   return null;

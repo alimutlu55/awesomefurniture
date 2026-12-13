@@ -8,6 +8,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { plinthOf } from '../wardrobe/plinth-values';
 import { slides } from '../wardrobe/sliding-doors';
 import type { Fitting } from './make-joints';
+import { flatBottom } from '../wardrobe/shape/bottom-profile';
 
 /**
  * What a construction method builds into a piece (B28), the domain twin of `METHOD_MODELS`: a method names its builder
@@ -82,18 +83,20 @@ const LEGS: MethodParts = {
   sidesFrom: plinthOf,
   boards({ design, board, across }) {
     if (sharesRunPlinth(design)) return [];
-    const front = design.d - plinthSetbackOf(design), t = plinthBoardThickness(design);
-    return across(0, design.w, (x0, x1) => board('Plinth board', 'plinth', 'plinth', { x0, x1, y0: 0, y1: plinthOf(design), z0: front - t, z1: front },
+    // Under a rounded bottom corner the plinth board stops where the underside curves up (bottom-profile.ts).
+    const front = design.d - plinthSetbackOf(design), t = plinthBoardThickness(design), flat = flatBottom(design, plinthOf(design));
+    return across(flat.x0, flat.x1, (x0, x1) => board('Plinth board', 'plinth', 'plinth', { x0, x1, y0: 0, y1: plinthOf(design), z0: front - t, z1: front },
       'L1', 'x', { clipped: PLINTH_CLIP_ENTRY.assembly.stage }));
   },
   fittings({ design, boards }) {
-    const inset = (LEG_ENTRY.rules.edgeInsetMm ?? 50) / 10, r = legRadius(), near = .01;
+    const inset = (LEG_ENTRY.rules.edgeInsetMm ?? 50) / 10, r = legRadius(), near = .01, flat = flatBottom(design, plinthOf(design));
     const partitions = [...new Set(boards.filter(b => b.name === 'Partition').map(b => Math.round((b.x0 + b.x1) / 2 * 100) / 100))];
     // Legs are screwed under a base: a filler strip or an end panel, one board with no base, stands on none.
     const stations = boards.flatMap((b, i) => {
       if (b.name !== 'Base') return [];
       const thick = b.y1 - b.y0, split = (end: number) => partitions.some(x => Math.abs(x - end) < thick);
-      const left = split(b.x0) ? b.x0 + r : inset, right = split(b.x1) ? b.x1 - r : design.w - inset;
+      // An end leg stands its edge inset in, and under the flat underside where a bottom corner rounds (bottom-profile.ts).
+      const left = split(b.x0) ? b.x0 + r : Math.max(inset, flat.x0 + r), right = split(b.x1) ? b.x1 - r : Math.min(design.w - inset, flat.x1 - r);
       const under = partitions.filter(x => x > b.x0 + near && x < b.x1 - near);
       return [left, ...under, right].map(x => ({ x: Math.round(x * 100) / 100, base: i }));
     }).sort((a, b) => a.x - b.x);

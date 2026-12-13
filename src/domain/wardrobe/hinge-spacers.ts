@@ -11,7 +11,7 @@
  */
 import type { EditorDesign } from './editor-design';
 import { wardrobePanelThickness } from './carcass';
-import { cabinetDoorLeaves, doorTop, leafClamped, leafHingeCount } from './door-layout';
+import { cabinetDoorLeaves, doorTop, hingeEdge, leafClamped, leafHingeCount } from './door-layout';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';
 import { hingeClashes, hingeStationsClear, resolveHinge } from './hinges';
 import { slides } from './sliding-doors';
@@ -49,13 +49,13 @@ export function drawerHingeSpacers(
     const onLeft = leaf.hinge === 'left' && Math.abs(leaf.x0 - x0) <= stock + 1;
     const onRight = leaf.hinge === 'right' && Math.abs(leaf.x1 - x1) <= stock + 1;
     if (!onLeft && !onRight) continue;
-    const roof = Math.max(...doorTop(design, leaf.x0, leaf.x1).map(p => p.y));
-    const edgeTop = Math.min(leaf.y1, roof);
-    const len = edgeTop - leaf.y0;
+    const roof = Math.max(...doorTop(design, leaf.x0, leaf.x1).map(p => p.y)), run = hingeEdge(design, leaf);
+    const edgeTop = Math.min(leaf.y1, roof, run.y1), foot = run.y0;
+    const len = edgeTop - foot;
     if (len <= 0) continue;
     const blocked: [number, number][] = bayPulloutSpans
-      .filter(([a, b]) => b > leaf.y0 && a < edgeTop)
-      .map(([a, b]) => [a - leaf.y0, b - leaf.y0]);
+      .filter(([a, b]) => b > foot && a < edgeTop)
+      .map(([a, b]) => [a - foot, b - foot]);
     const stations = hingeStationsClear(len, blocked, leafHingeCount(design, leaf, resolveHinge(leaf, design, leafClamped(design, leaf)), len));
     // Apply the spacer consistently to every drawer behind this leaf whenever ANY drawer in the
     // stack shares height with a hinge, so stacked drawers always keep identical widths and align flush.

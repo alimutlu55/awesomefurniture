@@ -103,8 +103,13 @@ export function formedPartDxf(part: MakePart, design: EditorDesign, name: string
   const blanks = made.blanks.map((blank, i): DxfDrawing => {
     const slots = i === 0 ? made.slots.flatMap((s): DxfEntity[] => [-1, 1].map(side => ({ kind: 'line', layer: DXF_LAYERS.slot(s.width * 10, s.depth * 10),
       a: { x: mm(s.at + side * s.width / 2), y: 0 }, b: { x: mm(s.at + side * s.width / 2), y: mm(blank.width) } }))) : [];
+    // The back's groove or rebate runs along the formed board's inner face: on the blank, along its length at its depth
+    // from the back edge (y from the back), cut before it is formed.
+    const grooves = i === 0 ? [...new Map((b.machining ?? []).map(m => [`${m.kind}:${m.z0}:${m.z1}`, m])).values()].map((m): DxfEntity => ({ kind: 'polyline',
+      layer: DXF_LAYERS.pocket(m.kind, (m.z1 - m.z0) * 10), closed: true, points: [{ x: 0, y: mm(m.z0 - b.z0) }, { x: mm(blank.length), y: mm(m.z0 - b.z0) },
+        { x: mm(blank.length), y: mm(m.z1 - b.z0) }, { x: 0, y: mm(m.z1 - b.z0) }] })) : [];
     return { file: `${name}-part-${part.n}-${blank.name.toLowerCase().replace(/\s+/g, '-')}.dxf`, entities: [
-      { kind: 'polyline', layer: DXF_LAYERS.cut, points: rect(blank.length, blank.width), closed: true }, ...slots,
+      { kind: 'polyline', layer: DXF_LAYERS.cut, points: rect(blank.length, blank.width), closed: true }, ...slots, ...grooves,
       { kind: 'text', layer: DXF_LAYERS.text, x: 0, y: -8, height: 5, text: `${part.n} ${blank.name}, ${made.label}` }] };
   });
   const x0 = Math.min(...made.template.map(p => p.x)), y0 = Math.min(...made.template.map(p => p.y));

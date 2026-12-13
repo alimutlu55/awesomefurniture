@@ -1,3 +1,4 @@
+import { hingeEdge } from '../wardrobe/door-layout';
 import { hangsOnWall } from '../furniture/piece-stand';
 import { FRONT_TYPES, frontHangsOn } from '../wardrobe/front-types';
 import { FIXED_PANEL_SCREW_SIZE } from '../hardware/fixed-panel-screw';
@@ -100,9 +101,11 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
     const f = frontOf(fronts, b);
     if (f && frontHangsOn(f.type, !!f.label) === HINGE_ENTRY.key) {
       // Hinges along the hinge edge: a cup in the door's back, a plate on the upright it hangs from.
-      const hinge = f.hinge ?? 'left', edgeX = hinge === 'left' ? b.x0 : b.x1, { left, right } = uprightsAround(boards, hinge === 'left' ? edgeX + 3 : edgeX - 3, b.y0 + 10, h);
+      // Round a rounded corner only the straight stretch of the edge takes hinges (door-layout.ts hingeEdge).
+      const hinge = f.hinge ?? 'left', edge = hingeEdge(design, { x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, hinge }), foot = Math.max(b.y0, edge.y0);
+      const edgeX = hinge === 'left' ? b.x0 : b.x1, { left, right } = uprightsAround(boards, hinge === 'left' ? edgeX + 3 : edgeX - 3, foot + 10, h);
       // Under a slope the upright it hangs from can end below the door's top: hinges go along what they share.
-      const post = hinge === 'left' ? left : right, edgeTop = Math.min(b.y1, post?.b.y1 ?? b.y1);
+      const post = hinge === 'left' ? left : right, edgeTop = Math.min(b.y1, post?.b.y1 ?? b.y1, edge.y1);
       // The leaf's hinge (resolveHinge: set, corner, glass clamp, zero-protrusion, wide by a wall, else standard): its cup in the door
       // (none in glass) and its plate's two screws on the upright, a pitch apart on its System 32 line.
       const kind = resolveHinge(f, design, clampedFront(design, f, b), piece.sides), { plate } = kind, pitch = plate.pitch / 10;
@@ -116,8 +119,8 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
         && q.y0 > b.y0 + 2 && q.y1 < b.y1 - 2 && (hinge === 'left' ? Math.abs(q.x0 - face) < 1 : Math.abs(q.x1 - face) < 1)).map(q => [q.y0 - b.y0, q.y1 - b.y0]) : [];
       const spans = post ? [...pulloutSpans(boards, post.b, hinge, b), ...shelfSpans] : [];
       // As many hinges as the edge's length takes, and enough to carry the door's weight (hinges.ts hingesCarrying).
-      const count = hingesCarrying(Math.round((edgeTop - b.y0) * 10), frontKg(design, b), kind.loadKg);
-      for (const y of staggerHingeStations(b.y0, edgeTop, spans, PITCH, clear, count)) {
+      const count = hingesCarrying(Math.round((edgeTop - foot) * 10), frontKg(design, b), kind.loadKg);
+      for (const y of staggerHingeStations(foot, edgeTop, spans, PITCH, clear, count)) {
         const inset = (kind.cup?.fromEdge ?? 22.5) / 10, cup: Vec3 = [edgeX + (hinge === 'left' ? inset : -inset), y, b.z0];
         if (kind.cup) holes.push({ board: i, kind: 'cup', at: cup, axis: 2, sign: 1, d: kind.cup.d, depth: kind.cup.depth, of: fittings.length });
         const crank = post ? (hinge === 'left' ? post.b.x1 - edgeX : edgeX - post.b.x0) * 10 : 16;

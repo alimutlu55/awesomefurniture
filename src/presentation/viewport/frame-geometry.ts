@@ -3,6 +3,7 @@ import { pieceSidesFrom } from '../../domain/make/method-parts';
 import { rearShape } from '../../domain/wardrobe/shape/depth-shape';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { Box3, Matrix4, type Material, type Mesh, type Object3D } from 'three';
+import { bendFormedBoard } from './formed-board-3d';
 import { backLipOf, baseDepthOf, isGroovedBack, plinthOf, wardrobeBackThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { ceilingMin, ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../../domain/wardrobe/shape/wardrobe-shape';
 export type BoxBuilder = (w: number, h: number, d: number, x: number, y: number, z: number, material: Material, group?: Object3D) => Object3D;
@@ -48,10 +49,14 @@ export function renderCabinetFrame(design: EditorDesign, box: BoxBuilder, prism:
 }, boards: readonly MountedBoard[] = cabinetBoards(design)): void {
     const { w, d } = design, panel = panelBuilder(box, prism), shape = resolveShape(design), sidesFrom = pieceSidesFrom(design), lift = plinthOf(design);
     if (!shape.back) {
-        const frame = boards.filter(b => ['Top','Top riser','Side','Base','Back'].includes(b.name));
+        // A rounded corner's formed board is drawn from its band and bent (formed-board-3d.ts).
+        const frame = boards.filter(b => ['Top','Top riser','Side','Base','Back'].includes(b.name) || b.form);
         for (const b of frame) {
             const material = b.stock === 'back' ? materials.back : materials.panel;
-            if (b.outline) panel(b.outline.map(p=>({x:p.x-w/2,y:p.y})), b.z1-b.z0, (b.z0+b.z1-d)/2, material);
+            if (b.outline) {
+                const drawn = panel(b.outline.map(p=>({x:p.x-w/2,y:p.y})), b.z1-b.z0, (b.z0+b.z1-d)/2, material);
+                if (b.form) bendFormedBoard(drawn as Mesh, b.form.line.map(p => ({ x: p.x - w / 2, y: p.y })));
+            }
             else box(b.x1-b.x0,b.y1-b.y0,b.z1-b.z0,(b.x0+b.x1-w)/2,(b.y0+b.y1)/2,(b.z0+b.z1-d)/2,material);
         }
         return;

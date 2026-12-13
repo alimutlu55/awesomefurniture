@@ -19,6 +19,9 @@ import { ownsFront } from './fittings';
 import { furnitureModule, fittingsShowFronts } from '../furniture/furniture';
 import { kitchenItemFrontRects } from '../kitchen/owned-fronts';
 import { kitchenUnit } from '../kitchen/kitchen-units';
+import { builtCorners } from './shape/corner-boards';
+import { floorPolyline, outerBottomPolyline } from './shape/bottom-profile';
+import { pieceSidesFrom } from '../make/method-parts';
 
 /** The largest hinged door leaf that hangs true on its hinges (decision D1): wider or taller leaves sag. Centimetres. */
 export const DOOR_LIMITS = {
@@ -112,11 +115,41 @@ export function doorTop(design: EditorDesign, x0: number, x1: number): { x: numb
         : outerPolyline(shape, x0, x1, wardrobePanelThickness(design)).map(p => ({ x: p.x, y: p.y - fit.showing - fit.ends }));
 }
 
-/** A door leaf's outline from the left outer face and the floor: its box, its top following the piece's top under a slope
- * (as the 3D view draws it). */
+/** A door leaf's lower edge between its sides, left to right: flat at its foot, or, on a door at the piece's foot, the
+ * bottom profile's rounded corners (bottom-profile.ts) as far above the underside (overlay) or the floor (inset) as its
+ * foot is. */
+export function doorBottom(design: EditorDesign, area: DoorArea): { x: number; y: number }[] {
+    const flat = [{ x: area.x0, y: area.y0 }, { x: area.x1, y: area.y0 }];
+    if (area.y0 > interiorFloorOf(design) + .5) return flat;
+    const inset = doorFit(design).inset, sidesFrom = pieceSidesFrom(design);
+    const line = inset ? floorPolyline(design, sidesFrom, area.x0, area.x1) : outerBottomPolyline(design, sidesFrom, area.x0, area.x1);
+    const lift = area.y0 - (inset ? interiorFloorOf(design) : interiorFloorOf(design) - wardrobePanelThickness(design));
+    return line.length > 2 ? line.map(p => ({ x: p.x, y: Math.max(area.y0, p.y + lift) })) : flat;
+}
+
+/** A door leaf's outline from the left outer face and the floor: its lower edge (doorBottom), its top following the
+ * piece's top under a slope or round a corner (as the 3D view draws it). */
 export function doorLeafOutline(design: EditorDesign, area: DoorArea): { x: number; y: number }[] {
     const top = doorTop(design, area.x0, area.x1).map(p => ({ x: p.x, y: Math.min(p.y, area.y1) }));
-    return [{ x: area.x0, y: area.y0 }, { x: area.x1, y: area.y0 }, ...top.reverse()];
+    return [...doorBottom(design, area), ...top.reverse()];
+}
+
+/** The height of a polyline, left to right, straight up from `x`. */
+function heightAt(line: readonly { x: number; y: number }[], x: number): number {
+    const k = line.findIndex(p => p.x >= x - 1e-9);
+    if (k <= 0) return line[k < 0 ? line.length - 1 : 0]!.y;
+    const a = line[k - 1]!, b = line[k]!;
+    return b.x - a.x < 1e-9 ? Math.max(a.y, b.y) : a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
+}
+
+/** The straight stretch of a hinged leaf's hinge edge, where its hinges may go: from its foot, or above a rounded bottom
+ * corner's curve, up to its top, or below a rounded top corner's curve (docs/handoffs/rounded-corners.md, D7). Away from
+ * a rounded corner it is the whole edge (`y1` Infinity: the caller's top binds). */
+export function hingeEdge(design: EditorDesign, leaf: DoorArea & { readonly hinge?: 'left' | 'right' | undefined }): { y0: number; y1: number } {
+    const x = leaf.hinge === 'right' ? leaf.x1 : leaf.x0, built = builtCorners(resolveShape(design), wardrobePanelThickness(design));
+    const underCurve = !!built.left && x < built.left.r - 1e-9 || !!built.right && x > design.w - built.right.r + 1e-9;
+    return { y0: Math.max(leaf.y0, heightAt(doorBottom(design, leaf), x)),
+        y1: underCurve ? Math.min(leaf.y1, heightAt(doorTop(design, leaf.x0, leaf.x1), x)) : Infinity };
 }
 
 /** Front coordinates, measured from the left outer face and the floor.

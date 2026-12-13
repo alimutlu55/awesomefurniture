@@ -38,7 +38,7 @@ import type { Studio } from '../../domain/studio/studio';
 import { OPENING_KINDS } from '../../domain/studio/wall-utilities';
 import { installationKind, KITCHEN_UNIT_KEYS, kitchenUnit, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
 import { cargoTierRange } from '../../domain/kitchen/cargo-pullout';
-import { isCornerCurve } from '../../domain/wardrobe/shape/corners';
+import { cornerConstructionSchema, cornersSchema } from './corner-schema';
 import { SHAPE_TEMPLATE_IDS, maxHeight, resolveShape, shapeProblems } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { PAINT_ID } from '../../domain/studio/paints/paint-catalogue';
 import { migrateProject } from './project-migrations';
@@ -111,12 +111,6 @@ const shape = z.strictObject({
   back: z.array(positive).min(2).max(40).optional(),
   top: z.array(z.strictObject({ x: nonnegative, y: positive, partition: count.max(4).optional() })).min(2).max(40),
 });
-/** A piece's rounded corners (piece-corners.ts): a leg on the cornerRadius parameter's platform, a curve the registry knows,
- * and which corners. Optional: every design saved before has none. */
-const corners = z.strictObject({
-  r: construction('cornerRadius'), curve: z.string().refine(isCornerCurve, 'Unknown corner curve').optional(),
-  topLeft: z.literal(true).optional(), topRight: z.literal(true).optional(), bottomLeft: z.literal(true).optional(), bottomRight: z.literal(true).optional(),
-});
 const itemFor = (known: KnownItems) => z.strictObject({
   editorItem: editorItemFor(known).optional(),
   id,
@@ -153,7 +147,6 @@ const preferences = z.strictObject({
 });
 /** No unit, or a platform one: an unknown or own id is refused by path, never read (`kitchenUnit` throws for it). */
 const isPlatformUnit = (unit: string | undefined) => unit === undefined || (KITCHEN_UNIT_KEYS as readonly string[]).includes(unit);
-
 function buildWardrobeSchema(known: KnownItems, methods: MethodRegistry) {
   return z.strictObject({
     editorLayout: editorLayout.optional(),
@@ -175,10 +168,7 @@ function buildWardrobeSchema(known: KnownItems, methods: MethodRegistry) {
       endPanelThicknessMm: construction('endPanelDefaultThickness'),
       ventGrilleWidthMm: construction('ventGrilleWidth'), ventGrilleHeightMm: construction('ventGrilleHeight'),
       stockLengthMm: construction('stockLength'), stockWidthMm: construction('stockWidth'),
-      sawKerfMm: construction('sawKerf'), stockTrimMm: construction('stockTrim'),
-      contourLeastRadiusMm: construction('contourLeastRadius'), kerfWidthMm: construction('kerfWidth'), kerfSkinMm: construction('kerfSkin'),
-      kerfLeastRadiusMm: construction('kerfLeastRadius'), laminateLayerMm: construction('laminateLayer'),
-      laminateLeastRadiusMm: construction('laminateLeastRadius'),
+      sawKerfMm: construction('sawKerf'), stockTrimMm: construction('stockTrim'), ...cornerConstructionSchema,
       fittingHeightsMm: fittingHeightsMm.optional(),
       sizeLimitsMm: sizeLimitsMm.optional(),
       stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional(),
@@ -195,7 +185,7 @@ function buildWardrobeSchema(known: KnownItems, methods: MethodRegistry) {
     doors: z.enum(['none', 'solid', 'glass']),
     fronts: frontsSchemaFor(known).optional(),
     sections: z.array(sectionFor(known)),
-    shape: shape.optional(), corners: corners.optional(),
+    shape: shape.optional(), corners: cornersSchema.optional(),
     // Furniture other than a wardrobe (domain/furniture). Absent in every older project.
     product: z.enum(['kitchen']).optional(),
     piecePreset: collectionId(known, 'piece-presets').optional(),

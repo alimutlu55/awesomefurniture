@@ -4,6 +4,9 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { backLipOf, interiorFloorOf, wardrobeBackThickness, wardrobePanelThickness } from '../wardrobe/carcass';
 import { ceilingPieces, ceilingPolyline, resolveShape } from '../wardrobe/shape/wardrobe-shape';
 import { thinAxis } from './make-measures';
+import { floorPolyline } from '../wardrobe/shape/bottom-profile';
+import { pieceSidesFrom } from './method-parts';
+import { CORNER_STEPS } from '../wardrobe/shape/corners';
 
 /** Nominal joinery, cm: 6 mm engagement into the boards around the back. A captured groove's rear lip is the piece's
  * own (backLipOf, back-values.ts). The engagement is the groove's depth; B58 makes it the grooved method's parameter. */
@@ -17,9 +20,11 @@ export function backBoards(boards: readonly MountedBoard[], design: EditorDesign
   const stock = boards.map(b => {
     if (b.name === 'Back') {
       const x0 = b.x0 === thickness ? b.x0 - e : b.x0, x1 = Math.abs(b.x1 - (design.w - thickness)) < 1e-9 ? b.x1 + e : b.x1;
-      const y0 = interiorFloorOf(design) - e, top = ceilingPolyline(roof, x0, x1).map(p => ({ x: p.x, y: p.y + e }));
-      const y1 = Math.max(...top.map(p => p.y)), outline = [{ x: x0, y: y0 }, { x: x1, y: y0 }, ...top.reverse()];
-      const shaped = top.some(p => Math.abs(p.y - y1) > 1e-9);
+      // The floor follows a rounded bottom corner's inner face (bottom-profile.ts), as the top follows the roof's.
+      const drop = interiorFloorOf(design) - e, floor = floorPolyline(design, pieceSidesFrom(design), x0, x1).map(p => ({ x: p.x, y: p.y - interiorFloorOf(design) + drop }));
+      const y0 = Math.min(...floor.map(p => p.y)), top = ceilingPolyline(roof, x0, x1).map(p => ({ x: p.x, y: p.y + e }));
+      const y1 = Math.max(...top.map(p => p.y)), outline = [...floor, ...top.reverse()];
+      const shaped = top.some(p => Math.abs(p.y - y1) > 1e-9) || floor.some(p => Math.abs(p.y - y0) > 1e-9);
       return { ...b, x0, x1, y0, y1, z0: lip, z1: lip + back,
         outline: shaped ? outline : undefined, cut: { length: y1 - y0, width: x1 - x0, thickness: back } };
     }
@@ -33,16 +38,24 @@ export function backBoards(boards: readonly MountedBoard[], design: EditorDesign
   });
   return stock.map(b => {
     if (b.stock !== 'carcass') return b;
-    const machining = stock.filter(back => back.name === 'Back').flatMap(back => {
-      const z0=Math.max(b.z0,back.z0),z1=Math.min(b.z1,back.z1), outline=clipPolygon(boardPolygon(back),boardPolygon(b));
+    // A formed corner's band is not convex: it is clipped step by step, each step's quad convex (corner-boards.ts).
+    const supports = b.form ? bandQuads(b.outline ?? []) : [boardPolygon(b)];
+    const machining = stock.filter(back => back.name === 'Back').flatMap(back => supports.flatMap(support => {
+      const z0=Math.max(b.z0,back.z0),z1=Math.min(b.z1,back.z1), outline=clipPolygon(boardPolygon(back),support);
       const area=Math.abs(outline.reduce((s,p,i)=>{const q=outline[(i+1)%outline.length]!;return s+p.x*q.y-q.x*p.y;},0))/2;
       return z1-z0>1e-9 && area>1e-9 ? [{outline,z0,z1,kind:lip ? 'groove' as const : 'rebate' as const}] : [];
-    });
+    }));
     return machining.length ? {...b,machining} : b;
   });
 }
 
 export interface Point { readonly x: number; readonly y: number }
+/** A formed corner's band (its outer line, then its inner line back) as one convex quad per step. */
+function bandQuads(band: readonly Point[]): Point[][] {
+  const n = CORNER_STEPS, outer = band.slice(0, n + 1), inner = band.slice(n + 1).reverse();
+  if (inner.length !== n + 1) return [[...band]];
+  return outer.slice(0, n).map((p, k) => [p, outer[k + 1]!, inner[k + 1]!, inner[k]!]);
+}
 export const boardPolygon = (b: Board): readonly Point[] => b.outline ?? [
   { x: b.x0, y: b.y0 }, { x: b.x1, y: b.y0 }, { x: b.x1, y: b.y1 }, { x: b.x0, y: b.y1 }];
 /** Clip the back profile against a convex support board (roof strip, side, base). */
