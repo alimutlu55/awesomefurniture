@@ -88,7 +88,8 @@ exports.roomRenderFixture = function (t, { run = 'along', width = 1280, wardrobe
         M: material, wood: material, shade: c => c, softArea: (w, h) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), material('#fff')) };
     resources.cam.position.set(100, 180, 700); resources.cam.lookAt(0, 120, 0); resources.cam.updateMatrixWorld();
     let frontPoint = null;
-    const picking = { frontPoint: () => frontPoint, groundPoint: e => ({ x: e.clientX, z: e.clientY }),
+    // No front is drawn shut over anything here (scene-picking.js frontBlocks: the Add pill asks it every frame).
+    const picking = { frontPoint: () => frontPoint, groundPoint: e => ({ x: e.clientX, z: e.clientY }), frontBlocks: () => false,
         screenPoint: p => ({ x: p.x + p.z * .4, y: -p.y + p.z * .3 }) };
     const disposers = [], lifetime = { cleanup: fn => disposers.push(fn) };
     let renderer;

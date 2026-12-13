@@ -187,6 +187,8 @@ boxes round eight slices of it.
 - **Reaching inside**: while a front is not fully open, what is behind it cannot be dragged, resized or tapped through it
   (`hasShutFronts`, then `frontBlocks` in `scene-picking.js`, read by the gestures and the resize handles); open, what is
   inside can be tapped and moved.
+  The chosen space's Add fitting pill shows only while no shut front covers where it sits (`space-add-button.js`, by
+  `frontBlocks`, on the gap between a pair of leaves too): over a shut door a tap chooses the door, never the pill.
 
 ## Thickness and hinges
 

@@ -13,7 +13,7 @@ import { renderCabinetDoors } from './door-renderer';
 import { createFittingRenderer } from './fitting-renderer.js';
 import { backFaceOf, besideInnerFrontDepth, fittingDepth, fittingSetbackOf, interiorFloorOf, partitionDepthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import { innerFrontFit, innerFrontThickness } from '../../domain/wardrobe/front-values';
-import { fittingDepthOf, frontInside, partitionInside } from '../../domain/wardrobe/door-layout';
+import { doorFit, fittingDepthOf, frontInside, partitionInside } from '../../domain/wardrobe/door-layout';
 import { measureNumber, unitSuffix } from '../editor/editor-format.js';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { fittingPanels, sectionDividerBoards, sectionUprights } from '../../domain/geometry/shared-board-spans';
@@ -120,6 +120,8 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
         renderState.settling = [];
         renderState.Gr = new THREE.Group();
         resources.scene.add(renderState.Gr);
+        // The piece built: what its labels ask of it later, frame by frame (the Add pill: whether a shut front covers it).
+        const cabinet = renderState.renderCabinet;
         // A sink or hob placed on its own is just the fixture: no carcass, sections or shadow.
         const owned = [], focused = renderState.renderActive && selectionState.focusOn;
         const own = isKitchen(getRenderDesign()) && (kitchenUnitDef(getRenderDesign().unit).fixture === 'shelf' || kitchenUnitDef(getRenderDesign().unit).installation) ? createCabinetMaterials(resources, getRenderDesign()) : null;
@@ -286,7 +288,8 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
                 ho.userData.label = label(new V(cx, iy + H + stock + 8, d / 2), 'W ' + measureNumber(sw) + unitSuffix(), 'lbl dim hover-dim net');
             }
             if (selected && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) && !interactionState.moveMode && !selectionState.placingDoors)
-                placeSpaceAddButton({ dom, geometry, getRenderDesign, inspector, renderState, V, i, x, d, iy });
+                placeSpaceAddButton({ dom, geometry, getRenderDesign, inspector, renderState, V, i, x, d, iy,
+                    covered: (px, py) => !!cabinet && picking.frontBlocks(cabinet, px, py), seam: doorFit(getRenderDesign()).reveal });
             if (sel && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) && !selectionState.placingDoors) {
                 const space = geometry.sectionSpaceMeasurements(i);
                 let glow;
