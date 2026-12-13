@@ -57,25 +57,27 @@ of the base board), as the carcass's own dividers are stored.
 
 ## Rounded corners
 
-A corner is drawn as on paper. Where the workshop makes a rounded corner (`cornerOffer`,
-`application/commands/corner-commands.ts`), a curve drawn across a frame's corner, from its side to its top (or its base),
-rounds it: its size is where the line leaves the boards, caught by `resolveAlignment` on the sizes the `cornerRadius`
-limit allows (`fieldChoices`), and shown on the curve while it is drawn. A drawn corner is **Round** (a quarter circle);
-every rounded corner shares one curve and one size. A line drawn into the square corner, side to top, makes it square
-again. A corner that cannot be rounded (a plinth frame's bottom two) stays square, the status line saying why. A tap on a
-rounded corner's curve picks it: its panel, beside the piece as a board's is, sets the curve (**Parabola** or **Round**)
-and the size, or makes it square; a handle on its curve drags its size. The status line says how to round a corner until
-one is.
+A corner is drawn as with a pen on paper. Every line drawn on the sheet shows as ink while it is drawn. Where the
+workshop makes a rounded corner (`cornerOffer`, `application/commands/corner-commands.ts`), a curve drawn across a frame's
+corner, from its side to its top (or its base), rounds it: while it is drawn the rounded corner and its size show, the
+size caught by `resolveAlignment` on the sizes the `cornerRadius` limit allows (`fieldChoices`). The line may begin or end
+a little off the boards, wobble, run either way, or be traced down the side, round the corner and along the top in one go.
+A drawn corner is **Round** (a quarter circle); every rounded corner shares one curve and one size. A line drawn into the
+square corner, side to top, makes it square again. A corner that cannot be rounded (a plinth frame's bottom two) stays
+square, the status line saying why. A tap on a rounded corner's curve picks it: its panel, beside the piece as a board's
+is, sets the curve (**Parabola** or **Round**) and the size, or makes it square; a handle on its curve drags its size. The
+status line says how to round a corner until one is.
 
 **Round** is a quarter circle: the same radius all the way round, and a production file keeps it as a true arc.
 **Parabola** leaves each board gently and turns tightest in the middle (a quadratic curve with its control point on the
 square corner): for the same size it looks softer at the ends and its tightest bend is the size divided by √2, so a formed
 board needs a larger size to bend it.
 
-The stroke is read by `readCornerStroke` (`domain/sketch/sketch-corner-stroke.ts`): its two ends on the two boards of one
-corner, no farther along than half the frame's smaller size and no more than twice as far along one as the other;
-anything else stays a board. The canvas draws a corner as a path (`Q` for a parabola, `A` for a round), the boards up to
-its legs.
+The stroke is read by `readCornerStroke` (`domain/sketch/sketch-corner-stroke.ts`): a corner meets both boards (comes
+within a band of each one's outer face, at least `CORNER_STROKE_BAND_CM`) and bows toward the corner, as a curve does and a
+straight slanted drag (a front) does not; its size is the quarter circle its middle passes through, measured from how far
+off the boards its ends lie. Beyond half the frame's smaller size the line must run along a board; anything else stays a
+board. The canvas draws a corner as a path (`Q` for a parabola, `A` for a round), the boards up to its legs.
 
 The drawing stays a tree of rectangular spaces: recognition, snapping and the tree know no curves. The corners ride beside
 it as `SketchDrawing.corners` / `Sketch.corners`, by frame corner, through `recognize`, `drawingFromSketch`,

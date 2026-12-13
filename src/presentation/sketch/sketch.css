@@ -117,4 +117,5 @@
 /* Rounded corners (sketch-corners.ts): the paper outside a curve, the band drawn as a board, its panel's note. */
 .skc-corner-cut{fill:var(--scene);stroke:var(--scene);pointer-events:none}
 .skc-panel.is-corner{pointer-events:none}
+.skc-ink{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round;opacity:.55;pointer-events:none}
 .skp-note{margin:0;font-size:11.5px;color:var(--mute)}

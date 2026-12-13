@@ -1,6 +1,7 @@
 // Real browser check: rounded corners drawn in Sketch (docs/rounded-corners.md, D13), at 1440×900 with the mouse and
 // 375×812 by touch. On a piece drawn from a template, a curve drawn across the top left corner, from the side to the top,
-// rounds it as a quarter circle (an arc on the canvas); the same across the top right rounds that one at the same size. A
+// shows as ink with the corner and its size while drawn, and rounds it as a quarter circle (an arc on the canvas); a line
+// traced down the right side, round the corner and along the top rounds that one. A
 // tap on a rounded corner picks it: its panel turns it to Parabola (a curve on the canvas) and keeps its size within the
 // business's limit. A line drawn into the square corner makes it square again; a curve drawn across a plinth frame's bottom
 // corner leaves it square and says why. Built, the piece is added. Screenshots of Round and Parabola at both sizes.
@@ -54,11 +55,24 @@ const assert = require('node:assert/strict');
       // A fingertip draws larger on a phone's small piece: the curve is drawn about as many screen pixels as with the mouse.
       const leg = touch ? 25 : 15;
       console.log(`${width}: ${frame.s.toFixed(2)} px a centimetre`);
-      await draw(curve(frame.left, frame.top, 1, 1, leg));
+      // Drawn as with a pen: the line shows as ink while it is drawn and the corner it makes, with its size, before letting go.
+      const first = curve(frame.left, frame.top, 1, 1, leg);
+      if (!touch) {
+        await page.mouse.move(first[0].x, first[0].y); await page.mouse.down();
+        for (const p of first.slice(1)) await page.mouse.move(p.x, p.y);
+        assert.equal(await sheet.locator('.sk-svg .skc-ink').count(), 1, `${width}: the line drawn shows as ink`);
+        assert.ok(await sheet.locator('.sk-svg .skc-panel.is-drawing').count(), `${width}: the corner it makes shows while drawing`);
+        assert.match(await sheet.locator('.sk-svg .skc-corner-size').textContent(), /cm/, `${width}: with its size`);
+        await page.screenshot({ path: `${dir}/sketch-corners-drawing-${width}.png` });
+        await page.mouse.up(); await page.waitForTimeout(250);
+      } else await draw(first);
+      assert.equal(await sheet.locator('.sk-svg .skc-ink').count(), 0, `${width}: the ink goes once the corner is made`);
       assert.equal(await corners.count(), 1, `${width}: a curve drawn across the top left corner rounds it`);
       assert.match(await corners.first().getAttribute('d'), /A/, `${width}: a drawn corner is Round, an arc`);
-      await draw(curve(frame.right, frame.top, -1, 1, leg));
-      assert.equal(await corners.count(), 2, `${width}: and the top right`);
+      // The top right traced in one line: down the side, round the corner, along the top.
+      const traced = curve(frame.right, frame.top, -1, 1, leg);
+      await draw([{ x: frame.right, y: frame.top + 3 * leg * frame.s }, ...traced.slice(1, -1), { x: frame.right - 3 * leg * frame.s, y: frame.top }]);
+      assert.equal(await corners.count(), 2, `${width}: a line traced round the top right corner rounds it`);
       // A plinth frame's bottom corner stays square, and the reason is said.
       await draw(curve(frame.left, frame.bottom, 1, -1, leg));
       assert.equal(await corners.count(), 2, `${width}: a bottom corner on a plinth frame stays square`);

@@ -33,8 +33,8 @@ const NAME: Readonly<Record<CarcassCorner, string>> = { topLeft: 'Top left', top
 export function createSketchCorners({ offer, drawing, seen, commit, say }: SketchCornerPorts) {
   let picked: CarcassCorner | null = null, offered: CornerOffer | null = null;
   let drag: { at: CarcassCorner; moved: boolean; lock: AlignTarget | null; r: number } | null = null;
-  /** A stroke being drawn that reads as a corner, and the size it would give. */
-  let stroke: { read: CornerStroke; path: readonly StrokePoint[]; r?: number | undefined } | null = null;
+  /** The line being drawn, as ink; what it reads as when that is a corner, and the size it would give. */
+  let stroke: { read: CornerStroke | null; path: readonly StrokePoint[]; r?: number | undefined } | null = null;
 
   const frame = (): CornerFrame | null => {
     const b = seen().box;
@@ -125,32 +125,32 @@ export function createSketchCorners({ offer, drawing, seen, commit, say }: Sketc
      * drawn, and a picked corner's handle. */
     render(design: EditorDesign | null, px: number): string {
       offered = design ? offer(design) : null;
-      const f = frame();
-      if (!offered?.curves.length || !f) { picked = null; return ''; }
-      const t = boardOf(drawing()), r = drag?.moved ? drag.r : legNow(), curve = curveNow(), out: string[] = [];
-      for (const at of CARCASS_CORNERS) if (isOn(at)) out.push(cornerPaths(at, r, curve, t, px, at === picked ? ' is-picked' : ''));
-      if (stroke) {
-        const line = stroke.path.map((q, i) => `${i ? 'L' : 'M'}${n(q.x)} ${n(-q.y)}`).join('');
-        out.push(`<path class="skc-guide" d="${line}" stroke-width="${n(1.5 * px)}" stroke-dasharray="${n(4 * px)} ${n(3 * px)}" fill="none"/>`);
-        if (stroke.read.kind === 'round' && stroke.r) {
-          const c = frameCorner(f, stroke.read.at);
-          out.push(cornerPaths(stroke.read.at, stroke.r, curve, t, px, ' is-drawing'));
-          out.push(`<text class="skc-label" x="${n(c.x + c.dx * stroke.r * .45)}" y="${n(-(c.y + c.dy * stroke.r * .45))}" font-size="${n(11 * px)}" text-anchor="middle">${measureNumber(stroke.r)}</text>`);
-        }
+      const f = frame(), out: string[] = [];
+      // The pen's line as it is drawn, whatever it becomes: before there is a piece too.
+      if (stroke) out.push(`<path class="skc-ink" d="${stroke.path.map((q, i) => `${i ? 'L' : 'M'}${n(q.x)} ${n(-q.y)}`).join('')}" stroke-width="${n(2 * px)}"/>`);
+      if (!offered?.curves.length || !f) { picked = null; return out.join(''); }
+      const t = boardOf(drawing()), r = drag?.moved ? drag.r : legNow(), curve = curveNow();
+      for (const at of CARCASS_CORNERS) if (isOn(at)) out.unshift(cornerPaths(at, r, curve, t, px, at === picked ? ' is-picked' : ''));
+      if (stroke?.read?.kind === 'round' && stroke.r) {
+        const c = frameCorner(f, stroke.read.at);
+        out.push(cornerPaths(stroke.read.at, stroke.r, curve, t, px, ' is-drawing'));
+        // On the paper outside the corner, clear of the line being drawn.
+        const gap = 14 * px, lx = c.x - c.dx * gap, ly = c.y - c.dy * gap + (c.dy < 0 ? 4 * px : -4 * px);
+        out.push(`<text class="skc-label skc-corner-size" x="${n(lx)}" y="${n(-ly)}" font-size="${n(12 * px)}" text-anchor="${c.dx > 0 ? 'end' : 'start'}">${measureNumber(stroke.r)} cm</text>`);
       }
       const h = picked ? handle(picked, r) : null;
       if (h) out.push(`<circle class="skc-handle" cx="${n(h.x)}" cy="${n(-h.y)}" r="${n(7 * px)}" stroke-width="${n(2 * px)}"/>`);
       return out.join('');
     },
-    /** A line being drawn: true while it reads as a corner (the sheet then shows no board for it). */
+    /** A line being drawn, shown as ink: true while it reads as a corner (the sheet then shows no board for it). */
     strokeMove(path: readonly StrokePoint[], reach: number, tolerance: number): boolean {
       const f = frame(), read = f && offered?.curves.length ? readCornerStroke(path, f, reach) : null;
-      stroke = read ? { read, path, r: read.kind === 'round' ? catchLeg(read.r, tolerance)?.r : undefined } : null;
-      return !!stroke;
+      stroke = { read, path, r: read?.kind === 'round' ? catchLeg(read.r, tolerance)?.r : undefined };
+      return !!read;
     },
     /** A line let go: true when it was a corner (rounded, squared, or why not said). */
     strokeEnd(path: readonly StrokePoint[], reach: number, tolerance: number): boolean {
-      const f = frame(), read = f && offered?.curves.length ? readCornerStroke(path, f, reach) : null, was = stroke;
+      const f = frame(), read = f && offered?.curves.length ? readCornerStroke(path, f, reach) : null, was = stroke?.read;
       stroke = null;
       if (!read) return false;
       if (read.kind === 'drawing') { if (was) say('To round a corner, draw from the side to the top (or the base) across it.', false); return !!was; }

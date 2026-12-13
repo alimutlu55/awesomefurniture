@@ -246,7 +246,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
       const axis = Math.abs(p.y - g.start.y) >= Math.abs(p.x - g.start.x) ? 'v' : 'h', along = g.ends.find(e => e.axis === axis);
       g.ends = [];
       if (along) {
-        gesture = { kind: 'stretch', id: along.id, end: along.end, from: drawing, touch: g.touch };
+        gesture = { kind: 'stretch', id: along.id, end: along.end, from: drawing, touch: g.touch }; corners.cancel();
         const stretched = stretchPanel(drawing, along.id, along.end, axis === 'v' ? p.y : p.x, tolerance(g.touch));
         drawing = stretched.drawing;
         preview = { panel: drawing.panels.find(x => x.id === along.id)!, guides: stretched.guide ? [stretched.guide] : [] };
