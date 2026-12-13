@@ -7,8 +7,8 @@
 // Then the doors, the same on every piece (a kitchen wall unit's, a kitchen base unit's, a wardrobe's): a tap chooses the
 // leaf and gives it the leaf toolbar (Open, Style, Handle, Material, Doors); Open swings it; Doors › Take door off takes
 // it off (a kitchen unit's Shelves stay), and Doors & handles puts it back.
-// A fitting that draws nothing of its own (Free space, Shelves: their shelves are chosen as shelves) is not chosen by a tap
-// on its middle: the piece is (check-empty-space-selection.cjs).
+// A fitting that draws nothing in its own space (Free space; Shelves, whose shelves are chosen as shelves; a sink, whose
+// basin is in the worktop) is not chosen by a tap on its middle: the piece is (check-empty-space-selection.cjs).
 // Desktop with the mouse at 1440×900, every fitting and door; a phone by touch at 375×812 for a drawer, a blind corner,
 // a kitchen wall unit's door and a wardrobe's door (FITTING_WIDTH=375 or 1440 runs one; FITTINGS=cupboard,pan,door-upper
 // runs those). Run with Vite running.
@@ -90,8 +90,9 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
     if (await at() === -1) { const drawn = await drawnPoint(page, 'fittingFixture', { item: 0 }).catch(() => null); if (drawn) await tap(drawn); }
     const chosen = await at();
     if (chosen === -1) {
-     // Empty space is no object: a fitting that draws nothing of its own but its boards (Free space), or nothing but shelves
-     // chosen as shelves (Shelves: holdsShelves), leaves the piece chosen when its middle is tapped. It has no front tools.
+     // Empty space is no object: a fitting that draws nothing in its own space but its boards (Free space; a sink, whose
+     // basin is in the worktop: check-empty-space-selection.cjs), or nothing but shelves chosen as shelves (Shelves:
+     // holdsShelves), leaves the piece chosen when its middle is tapped. It has no front tools.
      const own = await page.evaluate(async () => {
       const { holdsShelves } = await import('/src/domain/kitchen/cupboard-shelves.ts');
       const f = window.fittingFixture, kind = f.editor.scene().wardrobes[0].state.secs[0][0].k;
@@ -103,7 +104,7 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
      });
      assert.equal(own, 0, `${width} ${kind}: a tap chooses the fitting it draws`);
      assert.deepEqual(expected, { open: false, hinge: false, material: false }, `${width} ${kind}: a fitting with front tools draws its front`);
-     console.log(`PASS ${width} ${kind}: draws nothing of its own, a tap chooses the piece`);
+     console.log(`PASS ${width} ${kind}: nothing drawn in its space, a tap there chooses the piece`);
      continue;
     }
     assert.equal(chosen, 0, `${width} ${kind}: a tap chooses the fitting`);
