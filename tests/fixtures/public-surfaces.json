@@ -75,31 +75,17 @@
           "Auto design"
         ],
         [
-          "resize",
-          "Size"
-        ],
-        [
           "add-item",
           "Add item"
         ],
         [
-          "handles",
-          "Doors",
-          "Doors & handles"
-        ],
-        [
-          "fronts",
-          "Finish"
-        ],
-        [
-          "sketch",
-          "Sketch",
-          "Redraw it as a sketch"
+          "resize",
+          "Size"
         ],
         [
           "make",
-          "Parts",
-          "Parts and assembly"
+          "Make",
+          "Make: every part, measured"
         ],
         [
           "drawings",
@@ -120,35 +106,26 @@
       ],
       "compact": [
         [
-          "resize",
-          "Size"
-        ],
-        [
           "add-item",
           "Add item"
         ],
         [
-          "handles",
-          "Doors",
-          "Doors & handles"
+          "resize",
+          "Size"
         ],
         [
-          "fronts",
-          "Finish"
+          "make",
+          "Make",
+          "Make: every part, measured"
+        ],
+        [
+          "drawings",
+          "Drawings"
         ],
         [
           "sketch",
           "Sketch",
           "Redraw it as a sketch"
-        ],
-        [
-          "make",
-          "Parts",
-          "Parts and assembly"
-        ],
-        [
-          "drawings",
-          "Drawings"
         ],
         [
           "more",
@@ -167,26 +144,17 @@
     "kitchen": {
       "wide": [
         [
-          "resize",
-          "Size"
-        ],
-        [
           "add-item",
           "Add item"
         ],
         [
-          "handles",
-          "Doors",
-          "Doors & handles"
-        ],
-        [
-          "fronts",
-          "Finish"
+          "resize",
+          "Size"
         ],
         [
           "make",
-          "Parts",
-          "Parts and assembly"
+          "Make",
+          "Make: every part, measured"
         ],
         [
           "drawings",
@@ -207,26 +175,17 @@
       ],
       "compact": [
         [
-          "resize",
-          "Size"
-        ],
-        [
           "add-item",
           "Add item"
         ],
         [
-          "handles",
-          "Doors",
-          "Doors & handles"
-        ],
-        [
-          "fronts",
-          "Finish"
+          "resize",
+          "Size"
         ],
         [
           "make",
-          "Parts",
-          "Parts and assembly"
+          "Make",
+          "Make: every part, measured"
         ],
         [
           "drawings",
@@ -432,11 +391,6 @@
           "Open or close this front"
         ],
         [
-          "item-hinge",
-          "Hinge side",
-          "Hang on the other side"
-        ],
-        [
           "resize",
           "Size"
         ],
@@ -471,11 +425,6 @@
           "open-drawer",
           "Open",
           "Open or close this front"
-        ],
-        [
-          "item-hinge",
-          "Hinge side",
-          "Hang on the other side"
         ],
         [
           "resize",
@@ -582,19 +531,8 @@
           "Handle for this door"
         ],
         [
-          "leaf-material",
-          "Finish",
-          "Finish for this door"
-        ],
-        [
-          "leaf-leaves",
-          "Doors",
-          "Shape this door"
-        ],
-        [
-          "leaf-facts",
-          "Details",
-          "Door details"
+          "more",
+          "More"
         ],
         [
           "undo",
@@ -632,19 +570,8 @@
           "Handle for this door"
         ],
         [
-          "leaf-material",
-          "Finish",
-          "Finish for this door"
-        ],
-        [
-          "leaf-leaves",
-          "Doors",
-          "Shape this door"
-        ],
-        [
-          "leaf-facts",
-          "Details",
-          "Door details"
+          "more",
+          "More"
         ],
         [
           "undo",
@@ -1077,6 +1004,14 @@
           "Open / close"
         ],
         [
+          "fronts",
+          "Finish"
+        ],
+        [
+          "handles",
+          "Doors & handles"
+        ],
+        [
           "duplicate",
           "Duplicate"
         ],
@@ -1099,6 +1034,14 @@
           "Open / close"
         ],
         [
+          "fronts",
+          "Finish"
+        ],
+        [
+          "handles",
+          "Doors & handles"
+        ],
+        [
           "duplicate",
           "Duplicate"
         ],
@@ -1119,6 +1062,14 @@
           "Open / close"
         ],
         [
+          "fronts",
+          "Finish"
+        ],
+        [
+          "handles",
+          "Doors & handles"
+        ],
+        [
           "duplicate",
           "Duplicate"
         ],
@@ -1135,6 +1086,14 @@
         [
           "open-fronts",
           "Open / close"
+        ],
+        [
+          "fronts",
+          "Finish"
+        ],
+        [
+          "handles",
+          "Doors & handles"
         ],
         [
           "duplicate",

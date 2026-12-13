@@ -10,7 +10,7 @@ import { piecefronts } from '../../src/domain/drawings/fronts';
 import { fittingFrontType } from '../../src/domain/wardrobe/front-types';
 import { holdsShelves } from '../../src/domain/kitchen/cupboard-shelves';
 import { boardCapabilities, fittingCapabilities, frontCapabilities, frontLeafCount, pieceCapabilities } from '../../src/domain/furniture/part-capabilities';
-import { blockedReason, contextualActions, furnitureMoreFor, leafCountActionsFor } from '../../src/domain/wardrobe/contextual-actions.js';
+import { blockedReason, contextualActions, furnitureMoreFor, hasOwnMore, leafCountActionsFor, overflowActions } from '../../src/domain/wardrobe/contextual-actions.js';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -22,6 +22,12 @@ const platform = catalogPort(platformCatalog());
  * the only tools a kind states for itself are Auto design and Sketch (Shape is in Size on every kind).
  */
 const keys = (actions: readonly (readonly unknown[])[]) => actions.map(([key]) => key as string);
+/** Every tool of a selection in priority order: those on its bar, then those that did not fit it (they lead More), then
+ * More where the selection has one of its own, Undo and Redo. */
+const tools = (selection: string, can: object) => {
+  const chrome = ['more', 'undo', 'redo'], bar = keys(contextualActions(selection, can));
+  return [...bar.filter(k => !chrome.includes(k)), ...keys(overflowActions(selection, can)), ...(hasOwnMore(selection, can) ? ['more'] : []), ...bar.filter(k => k === 'undo' || k === 'redo')];
+};
 const state = (design: EditorDesign) => ({ ...createEditorState(platform), ...design, sel: 0, item: -1, divider: -1, space: null }) as EditorDesign;
 const presets: [string, EditorDesign][] = [
   ['wardrobe', state(createEditorState(platform))],
@@ -32,8 +38,8 @@ const presets: [string, EditorDesign][] = [
 const furnished = (design: EditorDesign): EditorDesign => furnitureModule(design).fittingFronts === 'overlay' ? design
   : { ...design, doors: design.doors === 'none' ? 'hinged' : design.doors, secs: design.secs.map((sec, i) => i ? sec : [...sec, { k: 'drawer', h: 22 }, { k: 'shelf', h: 30 }]) as never };
 
-const PIECE = ['resize', 'add-item', 'handles', 'fronts', 'make', 'drawings', 'more', 'undo', 'redo'];
-const PIECE_MORE = ['open-fronts', 'duplicate', 'reset', 'remove'];
+const PIECE = ['add-item', 'resize', 'make', 'drawings', 'more', 'undo', 'redo'];
+const PIECE_MORE = ['open-fronts', 'fronts', 'handles', 'duplicate', 'reset', 'remove'];
 /** A single door's: a pair's leaf has no Hinge side. */
 const DOOR = ['leaf-open', 'leaf-type', 'leaf-hinge', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts', 'undo', 'redo'];
 const DRAWER = ['open-drawer', 'resize', 'drawer-material', 'duplicate', 'remove', 'more', 'undo', 'redo'];
@@ -45,14 +51,14 @@ test('every preset of every category: a piece, a hinged door, a drawer and a she
     const design = furnished(preset), kind = furnitureKind(design), module = furnitureModule(design), can = pieceCapabilities(design);
     // The piece: its kind states Auto design and Sketch; everything else is every piece's.
     const own = [...module.autoDesign ? ['auto'] : [], ...module.sketch ? ['sketch'] : []];
-    assert.deepEqual(keys(contextualActions(kind, can)).filter(k => !own.includes(k)), PIECE, `${name}: piece tools`);
-    assert.deepEqual(keys(contextualActions(kind, can)).filter(k => own.includes(k)), own, `${name}: Auto design and Sketch as its kind states`);
+    assert.deepEqual(tools(kind, can).filter(k => !own.includes(k)), PIECE, `${name}: piece tools`);
+    assert.deepEqual(tools(kind, can).filter(k => own.includes(k)), own, `${name}: Auto design and Sketch as its kind states`);
     assert.deepEqual(keys(furnitureMoreFor(kind, false, undefined, can)!), PIECE_MORE, `${name}: More`);
     for (const f of piecefronts(design).fronts) {
       if (f.type !== 'hinged' || !f.leaf) continue;
       // A leaf of a pair hangs one each side: it has no side to choose, on every kind.
       const expected = frontLeafCount(f, f.leaf) > 1 ? DOOR.filter(k => k !== 'leaf-hinge') : DOOR;
-      assert.deepEqual(keys(contextualActions('leaf', frontCapabilities(design, f.leaf))), expected, `${name}: ${f.name} ${f.leaf}`);
+      assert.deepEqual(tools('leaf', frontCapabilities(design, f.leaf)), expected, `${name}: ${f.name} ${f.leaf}`);
       seen.doors.add(f.item ? 'fitting' : furnitureKind(design));
     }
     design.secs.forEach((sec, bay) => sec.forEach((it, index) => {
@@ -68,7 +74,7 @@ test('every preset of every category: a piece, a hinged door, a drawer and a she
 
 test('a tool present but blocked shows with its reason: a fridge door\'s leaves, an oven alone\'s Open / close; a pair\'s leaf has no side', () => {
   const pair = state({ ...createEditorState(platform), w: 50, doors: 'hinged', fronts: { leaves: { '0.0': { leaves: 2 } } } } as EditorDesign);
-  assert.deepEqual(keys(contextualActions('leaf', frontCapabilities(pair, '0.0.0'))), DOOR.filter(k => k !== 'leaf-hinge'), 'a pair hangs one leaf each side');
+  assert.deepEqual(tools('leaf', frontCapabilities(pair, '0.0.0')), DOOR.filter(k => k !== 'leaf-hinge'), 'a pair hangs one leaf each side');
   assert.equal(blockedReason('leaf', frontCapabilities(pair, '0.0.0'), 'leaf-open'), undefined);
   const fridge = state(createKitchenDesign('tall', 'fridge')), door = piecefronts(fridge).fronts.find(f => f.label && f.leaf)!;
   const can = frontCapabilities(fridge, door.leaf!);

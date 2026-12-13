@@ -1,5 +1,5 @@
 import { contextualActions, furnitureMoreFor, moreActionsFor, roomPieceMoreActions, fieldActions,
-    makeViewActionsFor, leafCountActionsFor, frontTypeActionsFor, blockedReason } from '../../domain/wardrobe/contextual-actions.js';
+    makeViewActionsFor, leafCountActionsFor, frontTypeActionsFor, blockedReason, overflowActions, hasOwnMore } from '../../domain/wardrobe/contextual-actions.js';
 import { currentLanguage, onLanguageChange } from '../i18n/language';
 import { icon, ibIcon } from './editor-format.js';
 const mounted = new WeakMap();
@@ -147,8 +147,11 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         }
     });
     /** More, with the tools folded into it first. */
-    const moreMenu = (selection, capabilities, own) => [...folded,
-        ...(own ? menuOf('more', selection, capabilities, current.parts) ?? [] : []).filter(([key]) => !folded.some(([k]) => k === key))];
+    const moreMenu = (selection, capabilities, own) => {
+        // What did not fit the bar comes first, in priority order (contextual-actions.js MAX_BAR_TOOLS), then More's own.
+        const led = [...folded, ...(current.overflow ?? []).filter(([key]) => !folded.some(([k]) => k === key))];
+        return [...led, ...(own ? menuOf('more', selection, capabilities, current.parts) ?? [] : []).filter(([key]) => !led.some(([k]) => k === key))];
+    };
     /** A label that does not fit its button's share of the bar, or a bar wider than its place. */
     const crowded = () => root.scrollWidth > root.clientWidth + 1 || [...root.querySelectorAll('button.tb')].some(b => {
         const text = b.querySelector('span');
@@ -189,7 +192,8 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         const compact = compactLayout?.matches ?? false;
         const actions = contextualActions(selection, capabilities ?? parts, compact, allowed);
         const next = selection + JSON.stringify(capabilities ?? parts) + compact + actions.map(([k]) => k).join(',');
-        current = { selection, capabilities, parts };
+        const ownMore = hasOwnMore(selection, capabilities ?? parts, compact, allowed);
+        current = { selection, capabilities, parts, overflow: overflowActions(selection, capabilities ?? parts, compact, allowed) };
         if (next === context) { refresh(); return; }
         context = next;
         undo.hidden = !actions.some(([key]) => key === 'undo');
@@ -209,7 +213,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
             block(b, key);
             if (opensMenu(key)) {b.setAttribute('aria-haspopup','menu'); b.setAttribute('aria-expanded','false');}
             if (fieldActions.includes(key)) {b.setAttribute('aria-haspopup','dialog'); b.setAttribute('aria-expanded','false');}
-            b.onclick = () => key === 'auto' && autoDesign ? (close(), autoDesign.click()) : opensMenu(key) ? showMenu(key === 'more' ? moreMenu(selection, capabilities, true) : menuOf(key, selection, capabilities, parts),b)
+            b.onclick = () => key === 'auto' && autoDesign ? (close(), autoDesign.click()) : opensMenu(key) ? showMenu(key === 'more' ? moreMenu(selection, capabilities, ownMore) : menuOf(key, selection, capabilities, parts),b)
                 : fieldActions.includes(key) ? (menu.hidden || menuTrigger !== b ? showControls(key,label,b) : close()) : (close(),execute(key,b),refresh());
             return b;
         }));
