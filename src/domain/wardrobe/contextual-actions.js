@@ -11,22 +11,22 @@ import { moduleCapabilities } from '../furniture/part-capabilities';
  * a room piece's is (roomPieceActions): the same tools in the same order on every kind of furniture.
  */
 const PART_TOOLS = {
-    // A selected piece: Auto design and Sketch where its kind has them, then Add (its inside), Size, Make, Drawings, More.
-    piece: [['auto', 'Auto design', undefined, 'autoDesign'], ['add-item', 'Add', undefined, 'addInside'], ['resize', 'Size', undefined, 'size'],
-        ['sketch', 'Sketch', 'Redraw it as a sketch', 'sketch'], ['make', 'Make', 'Make: every part, measured', 'make'], ['drawings', 'Drawings', undefined, 'drawings'], ['more', 'More']],
-    /** More: open or close every front of the piece (a preview: not an undo step, never saved), the piece's finish (its
-     * boards), its doors and handles (where its doors are laid out and drawn too), duplicate, reset, remove. */
-    pieceMore: [['open-fronts', 'Open / close', undefined, 'open'], ['fronts', 'Finish', undefined, 'finish'], ['handles', 'Doors & handles', undefined, 'doors'],
+    // A selected piece: the everyday edits first, then the specialist tools that fold into More on narrow screens.
+    piece: [['auto', 'Auto design', undefined, 'autoDesign'], ['resize', 'Size', undefined, 'size'], ['add-item', 'Add item', undefined, 'addInside'],
+        ['handles', 'Doors', 'Doors & handles', 'doors'], ['fronts', 'Finish', undefined, 'finish'],
+        ['sketch', 'Sketch', 'Redraw it as a sketch', 'sketch'], ['make', 'Parts', 'Parts and assembly', 'make'], ['drawings', 'Drawings', undefined, 'drawings'], ['more', 'More']],
+    /** More: open or close every front of the piece (a preview, never saved), duplicate, reset, remove. */
+    pieceMore: [['open-fronts', 'Open / close', undefined, 'open'],
         ['duplicate', 'Duplicate', undefined, 'duplicate'], ['reset', 'Reset', undefined, 'reset'], ['remove', 'Remove', undefined, 'remove']],
     // A chosen front hung on the carcass (a door leaf, a fitting's door or flap): every action is scoped to it.
     front: [['leaf-open', 'Open', 'Open or close this door', 'open'], ['leaf-type', 'Type', 'What kind of front it is', 'type'], ['leaf-hinge', 'Hinge side', 'Hang on the other side', 'hingeSide'],
         ['leaf-style', 'Style', 'Door style', 'style'], ['leaf-handle', 'Handle', 'Handle for this door', 'handle'],
-        ['leaf-material', 'Material', 'Finish for this door', 'material'], ['leaf-leaves', 'Doors', 'Shape this door', 'leaves'],
+        ['leaf-material', 'Finish', 'Finish for this door', 'material'], ['leaf-leaves', 'Doors', 'Shape this door', 'leaves'],
         ['leaf-facts', 'Details', 'Door details', 'details']],
     // A chosen fitting: Open first for a front it carries that moves (a drawer, a pull-out), the side its door hangs on or its
     // handle is pulled from, then size, its front's material, duplicate, remove, more (what it stores).
     fitting: [['open-drawer', 'Open', 'Open or close this front', 'open'], ['item-hinge', 'Hinge side', 'Hang on the other side', 'side'], ['resize', 'Size', undefined, 'size'],
-        ['drawer-material', 'Material', 'Finish for this front', 'material'], ['duplicate', 'Duplicate', undefined, 'duplicate'], ['remove', 'Remove', undefined, 'remove'], ['more', 'More']],
+        ['drawer-material', 'Finish', 'Finish for this front', 'material'], ['duplicate', 'Duplicate', undefined, 'duplicate'], ['remove', 'Remove', undefined, 'remove'], ['more', 'More']],
     fittingMore: [['stores', 'Stores', undefined, 'stores']],
     // A chosen board: a divider, or the shelf board an opening brings with it (board-focus.ts: Size is the room under it,
     // Remove joins its two rooms).
@@ -58,17 +58,17 @@ export function blockedReason(selection, capabilities, key) {
 }
 const actions = {
     // Nothing selected in Furniture: Add opens one sheet with a tab per kind of furniture; a piece is selected by tapping it.
-    none: [['add', 'Add'], ['more', 'More']],
+    none: [['add', 'Add furniture'], ['more', 'More']],
     // Nothing selected in Studio: Add opens one sheet with a tab per part of the room (walls and rooms, a ceiling shape, a fixture).
-    studio: [['new', 'Add', 'Add to the room']],
+    studio: [['new', 'Add to room']],
     // A sink or hob placed on its own has no inside or fronts: it is sized, copied or removed.
-    installation: [['new', 'Add', 'Add cabinet'], ['resize', 'Size'], ['fronts', 'Finish'], ['more', 'More']],
-    fixture: [['new', 'Add', 'Add cabinet'], ['resize', 'Size'], ['duplicate', 'Duplicate'], ['remove', 'Remove']],
+    installation: [['new', 'Add cabinet'], ['resize', 'Size'], ['fronts', 'Finish'], ['more', 'More']],
+    fixture: [['new', 'Add cabinet'], ['resize', 'Size'], ['duplicate', 'Duplicate'], ['remove', 'Remove']],
     // Make, open on a piece: Done goes back to Furniture; the piece taken apart, its doors solid or as outlines, its
     // measurements on or off; View holds the square views, the looks and part numbers; Parts lists every part.
     make: [['make-done', 'Done'], ['make-assembly', 'Assembly'], ['make-fronts', 'Fronts'], ['make-measures', 'Sizes'], ['make-view', 'View'], ['make-parts', 'Parts']],
     // Size contains the wall's outline editor and dimension controls.
-    wall: [['new', 'Add', 'Add to wall'], ['wall-size', 'Size'], ['wall-paint', 'Paint / Finish'], ['more', 'More']],
+    wall: [['new', 'Add to wall'], ['wall-size', 'Size'], ['wall-paint', 'Paint'], ['more', 'More']],
     opening: [['opening-size', 'Size'], ['remove', 'Remove']],
     // A ceiling is drawn and sized in the same Size section.
     ceiling: [['ceiling-size', 'Size'], ['flip', 'Flip'], ['remove', 'Remove']],
@@ -124,7 +124,7 @@ const frontTypeTools = HUNG_FRONT_TYPES.map(k => ['type-' + k, FRONT_TYPES[k].na
 export const frontTypeActionsFor = (allowed = allAllowed, capabilities = undefined) => partTools(frontTypeTools, capabilities ?? DEFAULT_CAPABILITIES.front).filter(([key]) => allowed(key));
 /** Make's View menu: the camera squared on the piece, how its boards look, and part numbers beside it. */
 export const makeViewActions = [['view-iso', '3D'], ['view-front', 'Front'], ['view-side', 'Side'], ['view-top', 'Top'],
-    ['look-lines', 'Lines'], ['look-material', 'Material'], ['look-xray', 'X-ray'], ['make-open', 'Open doors'], ['make-numbers', 'Part numbers'], ['make-apart', 'Take apart']];
+    ['look-lines', 'Lines'], ['look-material', 'Finish'], ['look-xray', 'X-ray'], ['make-open', 'Open doors'], ['make-numbers', 'Part numbers'], ['make-apart', 'Take apart']];
 export const makeViewActionsFor = (allowed = allAllowed) => makeViewActions.filter(([key]) => allowed(key));
 /** @param {(key: string) => boolean} [allowed] @param {object} [capabilities] */
 export const leafCountActionsFor = (allowed = allAllowed, capabilities = undefined) => partTools(leafCountTools, capabilities ?? DEFAULT_CAPABILITIES.front).filter(([key]) => allowed(key));

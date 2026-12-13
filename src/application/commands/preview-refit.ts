@@ -1,0 +1,36 @@
+import { createSceneCommands } from './scene-commands';
+import { createDesignCommands } from './design-commands';
+import type { SpecOffer } from '../spec/build-from-spec';
+import type { EditorScene } from '../projects/editor-scene';
+import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
+import { withoutFittingFrontSettings } from '../../domain/kitchen/fitting-fronts';
+import { furnitureModule } from '../../domain/furniture/furniture';
+import { isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
+import type { PlannerConfig, PlannerProposal } from '../../domain/planner/wardrobe-planner';
+
+/** Replan on a detached scene. Preserve the room, placement constraints, stock,
+ * clothing inventory and all other pieces. A rejected candidate never becomes live. */
+export async function previewRefit(source: EditorScene, width: number, offer: SpecOffer,
+  plan: (config: PlannerConfig) => Promise<PlannerProposal[]>) {
+  const scene = structuredClone(source);
+  const piece = scene.wardrobes.find(w => w.id === scene.activeWardrobe);
+  if (!piece || !Number.isFinite(width) || width <= 0 || !isRegularShape(piece.state.shape)
+      || !furnitureModule(piece.state).autoDesign || width >= piece.state.w) return null;
+  const design = piece.state = withoutFittingFrontSettings(piece.state);
+  design.secs = design.secs.map(() => []);
+  design.n = 1;
+  design.sel = 0;
+  design.dividers = [];
+  design.divider = design.item = -1;
+  design.space = design.proposal = null;
+  const commands = createSceneCommands(() => scene, { catalog: offer.port });
+  if (!commands.setCabinetSize('w', width, false) || Math.abs(design.w - width) > .001) return null;
+  const fittings = { fittings: offer.fittingLimit };
+  const geometry = createWardrobeGeometry(() => design, undefined, fittings);
+  const [best] = await plan(geometry.plannerConfig());
+  if (!best || !best.metrics.valid) return null;
+  createDesignCommands(() => design, {}, { ...fittings, items: offer.known, limits: offer.limits }).applyProposal(best);
+  if (!design.proposal || !design.secs.slice(0,design.n).every((_,i) => geometry.sectionLayoutValid(i))
+    || !design.dividers.every((d,i) => geometry.dividerValid(d,i))) return null;
+  return scene;
+}

@@ -36,7 +36,7 @@ export async function prepareSession(url: URL, starter?: ProjectDocument | null,
   try {
     user = navigator.locks
       ? await navigator.locks.request('wardrobe-identity', identity) : await identity();
-  } catch { warning = 'Cloud saving is unavailable. Your design can still be edited in this browser.'; }
+  } catch { warning = 'Cloud save unavailable. Edit in this browser.'; }
   const known = knownItems(activeCatalog());
   const handover: Handover = client && user ? await handOver(client, { url: project.url, key: project.publishableKey }, localStorage, known, fetch,
     appStudio().startingRoom, untouchedStart(appCatalog(), appStudio().startingRoom)) : { status: 'none' };
@@ -65,7 +65,7 @@ export async function prepareSession(url: URL, starter?: ProjectDocument | null,
         // Saved before, and no longer in the cloud: it was removed (here or on another device).
         if (!stored && draft.expectedRevision !== null) draft = null;
         else saved = !!stored && draft.expectedRevision === stored.revision && JSON.stringify(draft.document) === JSON.stringify(stored.document);
-      } catch { warning = 'Cloud saving is unavailable. Your browser draft has been restored.'; }
+      } catch { warning = 'Cloud save unavailable. Local draft restored.'; }
     }
     if (!draft && repository) {
       try {
@@ -85,7 +85,7 @@ export async function prepareSession(url: URL, starter?: ProjectDocument | null,
     catch (error) {
       draft = drafts.read(requestedId);
       if (!draft) throw error;
-      warning = 'Cloud saving is unavailable. Your browser draft has been restored.';
+      warning = 'Cloud save unavailable. Local draft restored.';
     }
     if (owned) {
       draft = drafts.read(requestedId) ?? { document: owned.document, expectedRevision: owned.revision };

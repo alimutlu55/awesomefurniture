@@ -99,9 +99,9 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) < .001, `${message}: $
     assert.equal(await guides.evaluate(el => getComputedStyle(el).pointerEvents), 'none', 'guides leave drag handles interactive');
     for (const index of [0, 2]) near(grown.items[index].y, before.items[index].y, 'neighbors stay fixed');
     await page.screenshot({ path: `/tmp/wardrobe-item-edge-${width}-${kind}-grown.png` });
-    // Dragged far: the edge between two fittings moves both. The drawer under it gives way to its least 15 cm, unless
+    // Dragged far: the edge between two fittings moves both. The drawer under it gives way to its least height (10 cm in a kitchen, 15 cm in a wardrobe), unless
     // this fitting reaches its own most first (a small-item drawer is 18 cm at most); a shelf board never moves.
-    await move(point, 320); const far = await read(), stop = kind === 'slope-board' ? 21.8 : kind === 'oven-gap' ? 17 : 15;
+    await move(point, 320); const far = await read(), stop = kind === 'slope-board' ? 21.8 : kind === 'oven-gap' ? 17 : kind === 'fitted-drawer' || kind === 'wall-unit' ? 10 : 15;
     near(far.items[1].y, stop, `${kind}: the bottom edge stops where what is under it cannot give more`);
     near(far.g.y1, before.g.y1, 'top stays fixed');
     if (kind !== 'slope-board') near(far.items[0].h, stop, `${kind}: the drawer under it is lower by what the edge took`);

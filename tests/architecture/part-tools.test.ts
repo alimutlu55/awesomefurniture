@@ -32,8 +32,8 @@ const presets: [string, EditorDesign][] = [
 const furnished = (design: EditorDesign): EditorDesign => furnitureModule(design).fittingFronts === 'overlay' ? design
   : { ...design, doors: design.doors === 'none' ? 'hinged' : design.doors, secs: design.secs.map((sec, i) => i ? sec : [...sec, { k: 'drawer', h: 22 }, { k: 'shelf', h: 30 }]) as never };
 
-const PIECE = ['add-item', 'resize', 'make', 'drawings', 'more', 'undo', 'redo'];
-const PIECE_MORE = ['open-fronts', 'fronts', 'handles', 'duplicate', 'reset', 'remove'];
+const PIECE = ['resize', 'add-item', 'handles', 'fronts', 'make', 'drawings', 'more', 'undo', 'redo'];
+const PIECE_MORE = ['open-fronts', 'duplicate', 'reset', 'remove'];
 /** A single door's: a pair's leaf has no Hinge side. */
 const DOOR = ['leaf-open', 'leaf-type', 'leaf-hinge', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts', 'undo', 'redo'];
 const DRAWER = ['open-drawer', 'resize', 'drawer-material', 'duplicate', 'remove', 'more', 'undo', 'redo'];

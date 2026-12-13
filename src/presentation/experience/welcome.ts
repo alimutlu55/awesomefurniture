@@ -1,3 +1,4 @@
+import { welcomeSize } from './welcome-size';
 import { POSSESSIONS, possessionIcon } from '../../domain/wardrobe/possessions';
 import { PERSONAS, SPACES, countBelongings, personaBelongings, space as spaceById, type Belongings, type Space } from './spaces';
 import { spaceArt } from './space-art';
@@ -17,7 +18,8 @@ export interface WelcomePorts {
   /** Matches while panels are docked beside the view (desktop): the sheet's drag gestures are off then. */
   readonly docked: { readonly matches: boolean };
   /** Shows the space in 3D beside the welcome, its wardrobes still empty. */
-  preview(space: Space): void;
+  preview(space: Space): { error: string } | { sizes: readonly import('../../application/spec/describe-scene').WardrobeReport[] };
+  manual(space: Space): void;
   /** Starts building ahead, so Build answers at once. */
   prepare(space: Space, belongings: Belongings): void;
   /** Builds the design and shows it going together; answers why not when it cannot be built. */
@@ -32,8 +34,8 @@ export interface WelcomePorts {
 
 const icon = (path: string) => '<svg class="xp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>';
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-const BUSY = ['Measuring the space…', 'Planning layouts…', 'Choosing rails, drawers and shelves…', 'Cutting the boards…'];
-const TITLES = { space: 'Where will it live?', things: 'What goes inside?', building: 'Building your wardrobe' } as const;
+const BUSY = ['Measuring the space…', 'Planning layouts…', 'Fitting shelves…', 'Checking the layout…'];
+const TITLES = { space: 'Space & size', things: 'What goes inside?', building: 'Building your wardrobe' } as const;
 
 /**
  * The welcome, one of the editor's panels (a sheet on phones, beside the view on desktop): where the wardrobe
@@ -46,10 +48,9 @@ export function createWelcome(ports: WelcomePorts) {
   let open = false, prepareTimer: unknown = null, openedAt = 0, previewed = new Set<string>();
   const track: TrackEvent = ports.track ?? (() => {});
   /** Closed without building: back to the design as it was. */
-  function dismiss(manual = false) {
-    if (open && step !== 'building') track('welcome_skipped', { abandoned_at_step: step === 'things' ? 'things' : 'space', space_id: chosen.id, time_spent_ms: Date.now() - openedAt, manual });
+  function dismiss() {
+    if (open && step !== 'building') track('welcome_skipped', { abandoned_at_step: step === 'things' ? 'things' : 'space', space_id: chosen.id, time_spent_ms: Date.now() - openedAt, manual: false });
     close(); ports.skip();
-    if (manual) ports.container.querySelector<HTMLButtonElement>('[data-editor-id="add-furniture-btn"]')?.focus();
   }
   const root = doc.createElement('div');
   root.className = 'pop editor-panel xp-welcome';
@@ -58,13 +59,13 @@ export function createWelcome(ports: WelcomePorts) {
   root.tabIndex = -1;
   root.innerHTML = `<div class="ph"><b class="xp-title"></b><span class="pbtns"><button type="button" class="xp-close" aria-label="Close" title="Close">×</button></span></div>
     <div class="xp-step" data-step="space">
-      <p class="xp-lede">Tell us what you own and Auto design plans the wardrobe around it. First, the space.</p>
-      <div class="xp-spaces" role="radiogroup" aria-label="Space">${SPACES.map(s => `<button type="button" class="xp-space" role="radio" data-space="${s.id}" aria-checked="false">
-        ${spaceArt(s.id)}<b>${esc(s.name)}</b><small>${esc(s.line)}</small></button>`).join('')}</div>
+      <div class="xp-spaces" role="radiogroup" aria-label="Space">${SPACES.map(s => `<button type="button" class="xp-space" role="radio" title="${esc(s.line)}" data-space="${s.id}" aria-checked="false">
+        ${spaceArt(s.id)}<b>${esc(s.name)}</b></button>`).join('')}</div>
+      <div class="xp-size"></div>
     </div>
     <div class="xp-step" data-step="things" hidden>
-      <p class="xp-lede">Rough counts are fine; you can change them any time.</p>
-      <div class="xp-personas" role="radiogroup" aria-label="Start from">${PERSONAS.map(p => `<button type="button" role="radio" data-persona="${p.id}" aria-checked="false">${esc(p.name)}</button>`).join('')}</div>
+      <div class="xp-personas" role="radiogroup" aria-label="Start from"><button type="button" role="radio" data-persona="custom" hidden>My counts</button>
+        ${PERSONAS.map(p => `<button type="button" role="radio" data-persona="${p.id}" aria-checked="false">${esc(p.name)}</button>`).join('')}</div>
       <ul class="xp-things">${POSSESSIONS.map(p => `<li class="xp-thing" data-thing="${p.key}">${icon(possessionIcon(p))}<span>${esc(p.label)}</span>
         <div class="xp-count"><button type="button" data-step-by="-1" aria-label="Fewer ${esc(p.label.toLowerCase())}">−</button>
         <input type="number" inputmode="numeric" min="0" max="${p.need.max}" aria-label="${esc(p.label)}"><button type="button" data-step-by="1" aria-label="More ${esc(p.label.toLowerCase())}">+</button></div></li>`).join('')}</ul>
@@ -74,7 +75,7 @@ export function createWelcome(ports: WelcomePorts) {
     </div>
     <p class="xp-problem" role="alert" hidden></p>
     <div class="xp-foot">
-      <button type="button" class="xp-manual">Design it myself</button>
+      <button type="button" class="xp-manual">Edit manually</button>
       <span class="xp-total" aria-live="polite"></span>
       <button type="button" class="xp-back">Back</button><button type="button" class="xp-next"></button>
     </div>`;
@@ -84,6 +85,38 @@ export function createWelcome(ports: WelcomePorts) {
   $('.xp-loom').replaceWith(createLoadingPlaceholder(doc, 'Planning your wardrobe…', 'canvas'));
   // The editor's own sheet: a handle to drag it up or down (down closes it), the same heights as every panel.
   mountMobileSheet({ document: doc, lifetime, panel: root, name: 'New design', close: () => { dismiss(); }, bottom: true, scene: ports.container, docked: ports.docked });
+
+  const size = welcomeSize($('.xp-size'));
+  let custom: Belongings | undefined;
+  let template = chosen;
+  const edited = new Map<string, Space>();
+  function choose(space: Space) {
+    template = chosen = space;
+    const preview = ports.preview(space);
+    if ('error' in preview) { size.show([]); problem(preview.error); return; }
+    $('.xp-problem').hidden = true;
+    size.show(preview.sizes);
+    const previous = edited.get(space.id);
+    if (previous) { size.restore(previous); measure(); }
+    render();
+  }
+  function measure() {
+    const next = size.read(template);
+    if (!next) { problem('Enter a positive number for each measurement.'); return false; }
+    if (JSON.stringify(next) !== JSON.stringify(chosen)) {
+      const preview = ports.preview(next);
+      if ('error' in preview) { problem(preview.error); return false; }
+      size.sync(preview.sizes);
+      chosen = next;
+      edited.set(template.id, next);
+    }
+    $('.xp-problem').hidden = true;
+    return true;
+  }
+  listen(root, 'change', e => {
+    const field = e.target as HTMLInputElement;
+    if (field.dataset.axis) { field.dataset.edited = ''; measure(); }
+  });
 
   function render() {
     $('.xp-title').textContent = TITLES[step];
@@ -96,10 +129,10 @@ export function createWelcome(ports: WelcomePorts) {
       li.classList.toggle('none', !(belongings[li.dataset.thing!] ?? 0));
     }
     const total = countBelongings(belongings);
-    $('.xp-total').textContent = step === 'things' ? `${total} ${total === 1 ? 'thing' : 'things'}` : '';
+    $('.xp-total').textContent = step === 'things' ? `${total} ${total === 1 ? 'item' : 'items'}` : '';
     $('.xp-manual').hidden = step !== 'space';
     $('.xp-back').hidden = step !== 'things';
-    $('.xp-next').textContent = step === 'space' ? 'Next' : 'Build';
+    $('.xp-next').textContent = step === 'space' ? 'Plan storage' : 'Build';
     $('.xp-foot').hidden = step === 'building';
     root.dataset.step = step;
   }
@@ -120,7 +153,8 @@ export function createWelcome(ports: WelcomePorts) {
     const p = POSSESSIONS.find(x => x.key === key);
     if (!p) return;
     belongings = { ...belongings, [key]: Math.max(0, Math.min(p.need.max, Math.round(Number.isFinite(value) ? value : 0))) };
-    persona = '';
+    custom = belongings; persona = 'custom';
+    $('[data-persona=custom]').hidden = false;
     render();
     warm();
   }
@@ -146,21 +180,25 @@ export function createWelcome(ports: WelcomePorts) {
     const p = $('.xp-problem');
     p.textContent = message;
     p.hidden = false;
+    p.scrollIntoView({ block: 'center' });
   }
 
   listen(root, 'click', e => {
     const target = e.target as HTMLElement;
     const card = target.closest<HTMLElement>('.xp-space');
-    if (card) { chosen = spaceById(card.dataset.space!); previewed.add(chosen.id); render(); ports.preview(chosen); return; }
+    if (card) { if (card.dataset.space !== template.id) choose(spaceById(card.dataset.space!)); previewed.add(template.id); return; }
     const chip = target.closest<HTMLElement>('[data-persona]');
-    if (chip) { persona = chip.dataset.persona!; belongings = personaBelongings(persona); render(); warm(); return; }
+    if (chip) { persona = chip.dataset.persona!; belongings = persona === 'custom' && custom ? custom : personaBelongings(persona); render(); warm(); return; }
     if (target.closest('.xp-next')) {
-      if (step === 'space') { track('welcome_space_selected', { space_id: chosen.id, previewed_spaces_count: previewed.size }); go('things'); }
+      if (step === 'space') { if (!measure()) return; track('welcome_space_selected', { space_id: chosen.id, previewed_spaces_count: previewed.size }); go('things'); }
       else void build();
       return;
     }
     if (target.closest('.xp-back')) { go('space'); return; }
-    if (target.closest('.xp-manual')) { dismiss(true); return; }
+    if (target.closest('.xp-manual') && measure()) {
+      track('welcome_skipped', { abandoned_at_step: 'space', space_id: chosen.id, time_spent_ms: Date.now() - openedAt, manual: true });
+      close(); ports.manual(chosen);
+    }
     if (target.closest('.xp-close') && step !== 'building') { dismiss(); }
   });
   // − and + count on each tap; held down, they repeat, faster the longer they are held.
@@ -183,6 +221,7 @@ export function createWelcome(ports: WelcomePorts) {
   });
   listen(root, 'input', e => {
     const input = e.target as HTMLInputElement, row = input.closest<HTMLElement>('.xp-thing');
+    if (input.dataset.axis) input.dataset.edited = '';
     if (row && input.value !== '') setCount(row.dataset.thing!, Number(input.value));
   });
   listen(root, 'focusout', e => { if ((e.target as HTMLElement).matches('.xp-thing input')) render(); });
@@ -205,10 +244,10 @@ export function createWelcome(ports: WelcomePorts) {
     track('welcome_opened', { trigger });
     step = 'space';
     render();
-    root.dataset.sheetPosition = 'compact';
+    root.dataset.sheetPosition = 'expanded';
     root.classList.add('show');
     ports.container.classList.add('xp-welcoming');
-    ports.preview(chosen);
+    choose(template);
     queueLayout();
     root.focus({ preventScroll: true });
   }
@@ -217,6 +256,7 @@ export function createWelcome(ports: WelcomePorts) {
     open = false;
     release();
     lifetime.cancelTimeout(prepareTimer);
+    step = 'space';
     animateMobileSheetClose(root);
     root.classList.remove('show');
     ports.container.classList.remove('xp-welcoming');

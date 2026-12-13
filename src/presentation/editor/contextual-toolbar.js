@@ -1,5 +1,6 @@
 import { contextualActions, furnitureMoreFor, moreActionsFor, roomPieceMoreActions, fieldActions,
     makeViewActionsFor, leafCountActionsFor, frontTypeActionsFor, blockedReason } from '../../domain/wardrobe/contextual-actions.js';
+import { currentLanguage, onLanguageChange } from '../i18n/language';
 import { icon, ibIcon } from './editor-format.js';
 const mounted = new WeakMap();
 /** The room a label keeps clear inside its button on a phone bar (px), so neighbouring labels never touch. */
@@ -42,7 +43,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         menu.hidden = true;
         root.querySelectorAll('[aria-haspopup="menu"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
     };
-    const icons = {new:icon('plus'),auto:icon('spark'),'add-item':icon('plus'),fronts:icon('doors'),resize:icon('sliders'),
+    const icons = {new:icon('plus'),auto:icon('spark'),'add-item':icon('plus'),fronts:icon('material'),handles:icon('doors'),resize:icon('sliders'),
         shape:icon('wardrobe'),sections:icon('divider'),more:icon('more'),duplicate:ibIcon('dup'),remove:ibIcon('del'),replace:ibIcon('typ'),
         'wall-size':icon('sliders'),'opening-size':icon('sliders'),split:icon('split'),'wall-paint':icon('material'),door:icon('room-door'),window:icon('room-window'),
         'ceiling-size':icon('sliders'),'ceiling-shape':icon('room-stairs'),'surface-shape':icon('shape-edit'),flip:icon('flip'),
@@ -138,7 +139,12 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     const sync = () => row.querySelectorAll('button[data-action]:not([data-overflow])').forEach(b => {
         b.hidden = state?.offered?.(b.dataset.action) === false || 'folded' in b.dataset;
         const text = b.querySelector('span'), now = state?.label?.(b.dataset.action) ?? b.dataset.label;
-        if (text && now && text.textContent !== now) { text.textContent = now; b.setAttribute('aria-label', now); }
+        // The localizer owns the displayed text. Only write when the underlying action actually changes.
+        if (text && now && (b.dataset.renderedLabel ?? b.dataset.label) !== now) {
+            b.dataset.renderedLabel = now;
+            text.textContent = now;
+            b.setAttribute('aria-label', now === b.dataset.label ? b.title || now : now);
+        }
     });
     /** More, with the tools folded into it first. */
     const moreMenu = (selection, capabilities, own) => [...folded,
@@ -149,7 +155,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         if (b.hidden || !b.getClientRects().length || !text?.textContent) return false;
         const range = root.ownerDocument.createRange();
         range.selectNodeContents(text);
-        return range.getBoundingClientRect().width > b.getBoundingClientRect().width - LABEL_ROOM;
+        return b.getBoundingClientRect().width < 44 || text.scrollHeight > 30 || range.getBoundingClientRect().width > b.getBoundingClientRect().width - LABEL_ROOM;
     });
     /** On a phone the tools share the bar equally. While a label does not fit its share, the last tool before More moves
      * into More (a More is added where the selection has none), so the bar never runs labels into each other. */
@@ -174,7 +180,10 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
             folded.unshift([b.dataset.action, b.dataset.label]);
         }
     }
-    const refresh = () => { sync(); fit(); };
+    // Localized text is applied after insertion, before the next animation frame.
+    const refit = () => lifetime.frame(() => { if (!lifetime.disposed) fit(); });
+    lifetime.cleanup(onLanguageChange(refit));
+    const refresh = () => { fit(); if (currentLanguage() !== 'en') refit(); };
     const render = () => {
         const selection = getSelection(), capabilities = getRoomPiece?.()?.capabilities, parts = capabilities ? undefined : getCapabilities?.(selection);
         const compact = compactLayout?.matches ?? false;

@@ -142,3 +142,4 @@
 
 .sp2d-utility-leader{stroke:#0284c7;stroke-width:1;pointer-events:none}
 .sp2d-utility-anchor{fill:#0284c7;pointer-events:none}
+#app:has(#menu-btn[aria-expanded="true"],#menu.show) .studio-format-seg{display:none}

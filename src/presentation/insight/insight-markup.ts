@@ -23,9 +23,9 @@ const SEVERITY: Readonly<Record<Severity, { label: string; plural: string }>> = 
 /** The headline: ready to build, or what stands in the way. */
 export function statusMarkup(e: Evaluation | null): string {
   if (!e) return '<p class="in-status">Add furniture to check it.</p>';
-  if (!e.findings.length) return '<p class="in-status ok"><i class="in-dot"></i><b>Ready to build</b><span>Manufacturing, drilling and loads checked.</span></p>';
+  if (!e.findings.length) return '<p class="in-status ok"><i class="in-dot"></i><b>Manufacturing checks passed</b><span>Check the dimensions against your room before building.</span></p>';
   const parts = (['blocking', 'warning', 'advice'] as const).filter(s => e.counts[s]).map(s => `${e.counts[s]} ${SEVERITY[s].plural}`);
-  return `<p class="in-status ${e.ready ? 'warn' : 'bad'}"><i class="in-dot"></i><b>${e.ready ? 'Can be built' : 'Not ready to build'}</b><span>${parts.join(' · ')}</span></p>`;
+  return `<p class="in-status ${e.ready ? 'warn' : 'bad'}"><i class="in-dot"></i><b>${e.ready ? 'No blocking issues' : 'Not ready to build'}</b><span>${parts.join(' · ')}</span></p>`;
 }
 
 function fixButton(f: Fix, finding: number, k: number): string {

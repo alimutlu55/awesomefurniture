@@ -18,7 +18,7 @@ interface Drag {
 const len = (v: number) => measureNumber(Math.round(v * 10) / 10) + unitSuffix();
 /** Each press of + or − zooms by this much. */
 const ZOOM_STEP = 1.5;
-const HINT = 'Drag a corner or an edge. Tap an edge for a step or a new corner. Pinch or scroll to zoom.';
+const HINT = 'Drag to reshape. Tap an edge for options.';
 
 /** The Shape editor: a wall or a ceiling shape drawn from the front or from the side, edited by its corners and
  * edges; the solid is what both sides allow. A drag previews live in the room and takes one undo step when it ends;

@@ -60,3 +60,21 @@
  .surface-shape .surface-shape-field input{font-size:16px;min-height:0;height:100%;box-sizing:border-box}
  .surface-shape-actions{margin-top:10px}
 }
+.resize-recovery{padding:12px;border:1px solid var(--line);border-radius:14px;margin-top:8px;font-size:13px;background:var(--panel)}
+.resize-recovery p{margin:0 0 8px;line-height:1.45}
+.resize-recovery button{padding:8px 12px;border-radius:22px;min-height:44px;font:600 12px system-ui}
+.resize-recovery button.refit-action:not(:disabled){background:var(--ink);color:var(--panel)}
+.refit-preview:not(:empty){display:flex;height:110px;width:100px;gap:2px;float:left;margin:0 12px 10px 0;border:3px solid var(--line);background:var(--line)}
+.refit-preview span{position:relative;background:var(--panel)}
+.refit-preview i{position:absolute;border-top:1px solid var(--panel)}
+.resize-recovery p span{display:block}
+.resize-recovery p span:first-child{font-size:16px;font-weight:650;margin-bottom:3px}
+.resize-recovery p span:nth-child(3){color:var(--mute)}
+.resize-recovery p span:nth-child(n+4){color:var(--bad)}
+.resize-recovery .refit-choices{clear:both;display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between}
+.surface-shape:has(.refit-preview:not(:empty)) :is(.surface-shape-stage,.surface-shape-hint,.surface-shape-reference-key){display:none}
+.resize-recovery::after{content:'';display:block;clear:both}
+.resize-recovery .refit-action{order:1}
+/* A wardrobe's split/merge controls live beside its other dimensions. */
+#app #left[data-shaped][data-context-section="resize"]:not([data-room-resize]) [data-wardrobe-controls="sections"]{display:block}
+#app #left[data-shaped][data-context-section="resize"] [data-wardrobe-controls="sections"]>h2{display:block!important;font:600 14px system-ui;margin:16px 0 6px}

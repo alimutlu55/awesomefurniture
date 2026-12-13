@@ -11,12 +11,13 @@ export interface WardrobeSizeBackendPorts {
   model: Pick<ReturnType<typeof createEditorModel>, 'activeCabinet' | 'scene' | 'snapshot' | 'restore'>;
   sceneCommands: Pick<ReturnType<typeof createSceneCommands>, 'setShape' | 'shapeEditProblem' | 'growFrontShape' | 'setCabinetSize' | 'previewTranslation'>;
   history: { checkpoint(snapshot: string): void };
+  blocked?(width: number, bay?: number): void;
   rebuild(): void;
   report(message: string): void;
 }
 
 /** Adapts the existing wardrobe model and validated commands to the same drawing used by studio surfaces. */
-export function createWardrobeSizeBackend({ model, sceneCommands, history, rebuild, report }: WardrobeSizeBackendPorts): ShapeEditorBackend {
+export function createWardrobeSizeBackend({ model, sceneCommands, history, rebuild, report, blocked }: WardrobeSizeBackendPorts): ShapeEditorBackend {
   let problem: string | null = null;
   const atomic = (record: boolean, edit: () => boolean) => {
     const before = model.snapshot();
@@ -44,11 +45,14 @@ export function createWardrobeSizeBackend({ model, sceneCommands, history, rebui
     field(key, value, profile) {
       if (key === 'depth' || (key === 'width' && resolveShape(model.activeCabinet().state).top.length === 2)) {
         const axis = key === 'width' && profile.view === 'front' ? 'w' : 'd';
-        return atomic(true, () => {
+        let bay: number | undefined;
+        const ok = atomic(true, () => {
           const c = model.activeCabinet();
           if (Math.abs(c.state[axis] - value) < .001) return true;
-          return sceneCommands.setCabinetSize(axis, value, false) && Math.abs(c.state[axis] - value) < .001;
+          return sceneCommands.setCabinetSize(axis, value, false, c, i => { bay = i; }) && Math.abs(c.state[axis] - value) < .001;
         });
+        if (!ok && axis === 'w') blocked?.(value, bay);
+        return ok;
       }
       return undefined;
     },

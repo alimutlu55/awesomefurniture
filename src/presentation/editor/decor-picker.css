@@ -86,6 +86,8 @@
 .mp-more { min-height:28px; padding:2px 6px; border:0; background:none; color:#6b665c; font-size:12px; font-weight:600; }
 .mp-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .mp-card { position:relative; display:flex; flex-direction:column; align-items:stretch; gap:0; min-width:0; min-height:0; padding:0; border:0; border-radius:12px; overflow:hidden; background:#fff; box-shadow:inset 0 0 0 1px #0001; text-align:left; color:#2a2722; content-visibility:auto; contain-intrinsic-size:auto 118px; }
+/* Reserve both lines when samples are off screen, so expanding Finish or Paint never moves the row under a finger. */
+.mp-card{block-size:136px;contain-intrinsic-block-size:136px}
 .mp-card > i { position:relative; display:block; height:72px; overflow:hidden; }
 .mp-card > i img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .mp-card b { display:block; padding:1px 7px 0; margin-bottom:8px; font-size:11.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }

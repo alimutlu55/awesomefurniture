@@ -4,7 +4,7 @@
       "wide": [
         [
           "add",
-          "Add"
+          "Add furniture"
         ],
         [
           "more",
@@ -22,7 +22,7 @@
       "compact": [
         [
           "add",
-          "Add"
+          "Add furniture"
         ],
         [
           "more",
@@ -42,8 +42,7 @@
       "wide": [
         [
           "new",
-          "Add",
-          "Add to the room"
+          "Add to room"
         ],
         [
           "undo",
@@ -57,8 +56,7 @@
       "compact": [
         [
           "new",
-          "Add",
-          "Add to the room"
+          "Add to room"
         ],
         [
           "undo",
@@ -77,12 +75,21 @@
           "Auto design"
         ],
         [
-          "add-item",
-          "Add"
-        ],
-        [
           "resize",
           "Size"
+        ],
+        [
+          "add-item",
+          "Add item"
+        ],
+        [
+          "handles",
+          "Doors",
+          "Doors & handles"
+        ],
+        [
+          "fronts",
+          "Finish"
         ],
         [
           "sketch",
@@ -91,8 +98,8 @@
         ],
         [
           "make",
-          "Make",
-          "Make: every part, measured"
+          "Parts",
+          "Parts and assembly"
         ],
         [
           "drawings",
@@ -113,12 +120,21 @@
       ],
       "compact": [
         [
-          "add-item",
-          "Add"
-        ],
-        [
           "resize",
           "Size"
+        ],
+        [
+          "add-item",
+          "Add item"
+        ],
+        [
+          "handles",
+          "Doors",
+          "Doors & handles"
+        ],
+        [
+          "fronts",
+          "Finish"
         ],
         [
           "sketch",
@@ -127,8 +143,8 @@
         ],
         [
           "make",
-          "Make",
-          "Make: every part, measured"
+          "Parts",
+          "Parts and assembly"
         ],
         [
           "drawings",
@@ -151,17 +167,26 @@
     "kitchen": {
       "wide": [
         [
-          "add-item",
-          "Add"
-        ],
-        [
           "resize",
           "Size"
         ],
         [
+          "add-item",
+          "Add item"
+        ],
+        [
+          "handles",
+          "Doors",
+          "Doors & handles"
+        ],
+        [
+          "fronts",
+          "Finish"
+        ],
+        [
           "make",
-          "Make",
-          "Make: every part, measured"
+          "Parts",
+          "Parts and assembly"
         ],
         [
           "drawings",
@@ -182,17 +207,26 @@
       ],
       "compact": [
         [
-          "add-item",
-          "Add"
-        ],
-        [
           "resize",
           "Size"
         ],
         [
+          "add-item",
+          "Add item"
+        ],
+        [
+          "handles",
+          "Doors",
+          "Doors & handles"
+        ],
+        [
+          "fronts",
+          "Finish"
+        ],
+        [
           "make",
-          "Make",
-          "Make: every part, measured"
+          "Parts",
+          "Parts and assembly"
         ],
         [
           "drawings",
@@ -216,7 +250,6 @@
       "wide": [
         [
           "new",
-          "Add",
           "Add cabinet"
         ],
         [
@@ -243,7 +276,6 @@
       "compact": [
         [
           "new",
-          "Add",
           "Add cabinet"
         ],
         [
@@ -272,7 +304,6 @@
       "wide": [
         [
           "new",
-          "Add",
           "Add cabinet"
         ],
         [
@@ -299,7 +330,6 @@
       "compact": [
         [
           "new",
-          "Add",
           "Add cabinet"
         ],
         [
@@ -412,7 +442,7 @@
         ],
         [
           "drawer-material",
-          "Material",
+          "Finish",
           "Finish for this front"
         ],
         [
@@ -453,7 +483,7 @@
         ],
         [
           "drawer-material",
-          "Material",
+          "Finish",
           "Finish for this front"
         ],
         [
@@ -553,7 +583,7 @@
         ],
         [
           "leaf-material",
-          "Material",
+          "Finish",
           "Finish for this door"
         ],
         [
@@ -603,7 +633,7 @@
         ],
         [
           "leaf-material",
-          "Material",
+          "Finish",
           "Finish for this door"
         ],
         [
@@ -630,7 +660,6 @@
       "wide": [
         [
           "new",
-          "Add",
           "Add to wall"
         ],
         [
@@ -639,7 +668,7 @@
         ],
         [
           "wall-paint",
-          "Paint / Finish"
+          "Paint"
         ],
         [
           "more",
@@ -657,7 +686,6 @@
       "compact": [
         [
           "new",
-          "Add",
           "Add to wall"
         ],
         [
@@ -666,7 +694,7 @@
         ],
         [
           "wall-paint",
-          "Paint / Finish"
+          "Paint"
         ],
         [
           "more",
@@ -1049,14 +1077,6 @@
           "Open / close"
         ],
         [
-          "fronts",
-          "Finish"
-        ],
-        [
-          "handles",
-          "Doors & handles"
-        ],
-        [
           "duplicate",
           "Duplicate"
         ],
@@ -1079,14 +1099,6 @@
           "Open / close"
         ],
         [
-          "fronts",
-          "Finish"
-        ],
-        [
-          "handles",
-          "Doors & handles"
-        ],
-        [
           "duplicate",
           "Duplicate"
         ],
@@ -1107,14 +1119,6 @@
           "Open / close"
         ],
         [
-          "fronts",
-          "Finish"
-        ],
-        [
-          "handles",
-          "Doors & handles"
-        ],
-        [
           "duplicate",
           "Duplicate"
         ],
@@ -1131,14 +1135,6 @@
         [
           "open-fronts",
           "Open / close"
-        ],
-        [
-          "fronts",
-          "Finish"
-        ],
-        [
-          "handles",
-          "Doors & handles"
         ],
         [
           "duplicate",
@@ -1206,7 +1202,7 @@
       ],
       [
         "look-material",
-        "Material"
+        "Finish"
       ],
       [
         "look-xray",

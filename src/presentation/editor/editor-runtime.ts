@@ -129,12 +129,8 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const shellPort = createModulePort<ReturnType<typeof createEditorShell>>();
         const shell = shellPort.api;
         const historyActions = { checkpoint() {
-                if (interactionState.wardrobeGesture) {
-                    interactions.finishWardrobeDrag();
-                }
-                if (interactionState.rotationGesture) {
-                    interactions.finishRotation();
-                }
+                if (interactionState.wardrobeGesture) interactions.finishWardrobeDrag();
+                if (interactionState.rotationGesture) interactions.finishRotation();
                 history.checkpoint(model.snapshot());
                 inspector.histUI();
             } };
@@ -145,12 +141,8 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
             closeInspector: () => inspector.hidePop(), milestone: key => shellState.G[key] = 1,
             selectionChanged: value => {
-                if (value.deep !== undefined) {
-                    selectionState.deep = value.deep;
-                }
-                if (value.pillOn !== undefined) {
-                    selectionState.pillOn = value.pillOn;
-                }
+                if (value.deep !== undefined) selectionState.deep = value.deep;
+                if (value.pillOn !== undefined) selectionState.pillOn = value.pillOn;
             }, requestUndo: () => inspector.undo(),
             resizeCabinet: (axis, value) => { const done = sceneCommands.setCabinetSize(axis, value, true); if (done) { rendering.build(); inspector.update(true); } return !!done; }
         }, { ...fittings, items: catalog, limits: catalog.limits });
@@ -219,7 +211,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const shapeInspector = createShapeInspector({ dom, model, sceneCommands, picking, selectionState, offer, callbacks: {
             refresh: () => inspector.update(true), rebuild: () => rendering.build(), histUI: () => inspector.histUI(),
             frame: () => camera.frameMobileInspector(true), report: message => shell.toast(message) } });
-        const sizeDrawing = createWardrobeSizeEditor({ dom, model, sceneCommands, history,
+        const sizeDrawing = createWardrobeSizeEditor({ dom, model, sceneCommands, history, offer: specOffered, allowed: piece => features.on('auto-design',piece),
             listen: (target, type, handler, options) => lifetime.listen(target, type, handler, options), callbacks: {
                 redraw: () => rendering.build(), rebuild: () => rendering.build(), refresh: () => inspector.update(true),
                 report: message => shell.toast(message), history: step => dom.$(step === 'undo' ? '#undo2' : '#redo2').click(),
@@ -301,8 +293,14 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         }) });
         // The welcome, the wardrobe assembling itself, and the moods of the scene: drawn over the editor.
         // The welcome builds wardrobes, so it runs only where the business offers them (B24).
+        function editWardrobe(size = false) {
+            if (!model.scene.wardrobes.length) return;
+            inspector.selectCabinet(model.scene.activeWardrobe);
+            framing.frame();
+            if (size) dom.$('#toolbar').querySelector<HTMLButtonElement>('[data-action="resize"]')?.click();
+        }
         const experience = mountExperience({ dom, lifetime, resources, renderState, cameraState, camera, scene: () => model.scene,
-            design: { preview: project => showDesign(project), replace: project => showDesign(project, history.checkpoint), snapshot: model.snapshot, restore: snapshot => showScene(snapshot, true) },
+            editWardrobe, design: { preview: project => showDesign(project), replace: project => showDesign(project, history.checkpoint), snapshot: model.snapshot, restore: snapshot => showScene(snapshot, true) },
             ...(drawingsOn ? { drawings: () => drawings?.open() } : {}),
             ...(autoDesignOn ? { autoDesign: (cabinetId?: number) => { if (cabinetId !== undefined && model.select(cabinetId)) inspector.update(false); planner.openWizard(); } } : {}),
             welcome: features.on('welcome') && offer.offersKind('wardrobe'), moods: features.on('moods'), autoDesignOn, drawingsOn, closeMenu: () => shell.closeDD(), track, offer: specOffered, startingRoom, start: untouched });
@@ -345,8 +343,9 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         /** Puts a whole design in the editor (one an agent built, a link, an import) as one undo step, framed whole and
          * seen from the front: in a room, straight at its furniture wall near eye level; on a phone, where the whole
          * room leaves the furniture small, straight at the piece with the walls beside it. */
-        function replaceDesign(project: ProjectDocument) {
+        function replaceDesign(project: ProjectDocument, edit = false) {
             showDesign(project, sceneHistory.checkpoint);
+            if (edit && model.scene.wardrobes.length === 1) { editWardrobe(); return; }
             if (!model.scene.studio || !model.scene.wardrobes.length || cameraPerspective === 'front') return;
             if (dom.width > 600) { camera.frameSymmetric({ instant: true }); return; }
             const c = model.activeCabinet();

@@ -74,7 +74,8 @@ const spec = { specVersion: 1, wardrobes: [{ width: 76, height: 220, depth: 60, 
       if (process.env.SHELF_CHECK_SCREENSHOTS) await page.screenshot({ path: '/tmp/furnidraw-selected-shelf-' + width + '.png' });
       await page.keyboard.press('Escape');
       await selectFurniture(page, { touch, context: /^wardrobe$/ });
-      await action('make').click();
+      if (!await action('make').isVisible()) await action('more').click();
+      await page.locator('[data-action="make"]:visible').click();
       await action('make-parts').click();
       await page.locator('.make-panel [data-tab="cutting"]').click();
       await page.locator('.make-panel').getByText(/· 22 mm/).first().waitFor();

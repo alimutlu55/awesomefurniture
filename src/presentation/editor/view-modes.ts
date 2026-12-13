@@ -27,7 +27,7 @@ export function createViewModes({ dom, selectionState, camera, inspector, shell,
             formatSeg = dom.document.createElement('span');
             formatSeg.className = 'studio-format-seg';
             formatSeg.setAttribute('role', 'group');
-            formatSeg.setAttribute('aria-label', 'Studio view format');
+            formatSeg.setAttribute('aria-label', 'Room view');
             formatSeg.innerHTML = `
                 <button type="button" data-studio-format="2d" aria-pressed="false">2D</button>
                 <button type="button" data-studio-format="3d" aria-pressed="true">3D</button>

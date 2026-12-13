@@ -41,7 +41,7 @@ export function createStudioResizePanel({ dom, fields, selection, prepare, frame
     if (!paintSection) {
       paintSection = dom.document.createElement('section');
       paintSection.dataset.wardrobeControls = 'wall-paint'; paintSection.dataset.studioResize = '';
-      const title = dom.document.createElement('h2'); title.textContent = 'Paint / Finish';
+      const title = dom.document.createElement('h2'); title.textContent = 'Paint';
       paintSection.append(title, paint.root); dom.$('#left-body').append(paintSection);
     }
     prepare(); takeMobilePanel(dom, panel);

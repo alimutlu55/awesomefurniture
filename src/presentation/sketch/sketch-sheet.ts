@@ -305,12 +305,14 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   // Until the person starts working, a new size also frames the piece again (the sheet settles its size after opening).
   if (ResizeWatch) lifetime.observe(new ResizeWatch(() => { if (framing) view.fit(drawing, room()); render(); }), stage);
 
-  lifetime.listen(root, 'click', (e: Event) => click(e.target as HTMLElement));
-  function click(target: HTMLElement) {
+  // A new press in the panel is intentional, even just after tapping the drawing.
+  lifetime.listen(pop, 'pointerdown', () => { tapped = -Infinity; });
+  lifetime.listen(root, 'click', (e: Event) => click(e.target as HTMLElement, (e as MouseEvent).detail));
+  function click(target: HTMLElement, detail: number) {
     const act = target.closest<HTMLElement>('[data-act]')?.dataset.act;
     if (act) return action(act);
     if (pop.contains(target)) {
-      if (performance.now() - tapped < 500) return;
+      if (detail && performance.now() - tapped < 500) return;
       const cell = picked.cell !== undefined ? seen.cells.find(c => c.path === picked.cell) : undefined, choice = spaceChoice(target, cell?.cell);
       if (!choice) return;
       if (choice.kind === 'close') { repick({}); return; }

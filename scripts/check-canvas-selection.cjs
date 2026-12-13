@@ -21,7 +21,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
     let camera;
     THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); camera = this; };
     const state = createEditorState(platform);
-    state.n = 1; state.w = 100; state.secs = [[{ k: 'shelf', h: 30, x: 0, y: 0, w: 96.4 }]];
+    state.n = 1; state.w = 100; state.secs = [[{ k: 'drawer', h: 30, x: 0, y: 0, w: 96.4 }]];
     state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: 96.4, y: 100 }];
     let editor;
     try { editor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: {
@@ -62,10 +62,10 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
    await chooseDivider();
    await tapWorld([49.1, 170, 30]);
    assert.equal(await context(), 'wardrobe'); assert.equal((await state()).divider, -1);
-   // The middle of the bottom shelf, under the chosen wardrobe's depth label: that label only reads, so the tap reaches the shelf.
+   // The middle of the bottom drawer, under the chosen wardrobe's depth label: that label only reads, so the tap reaches the drawer.
    await tapWorld([0, 24.8, 30]);
    assert.equal(await context(), 'item'); assert.equal((await state()).item, 0);
-   // Beside the shelf: on a phone the chosen shelf's close-up leaves the top of the frame out of view.
+   // Beside the drawer: on a phone the chosen drawer's close-up leaves the top of the frame out of view.
    await tapWorld([49.1, 45, 30]);
    assert.equal(await context(), 'wardrobe'); assert.equal((await state()).item, -1);
 

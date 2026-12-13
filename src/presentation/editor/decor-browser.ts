@@ -11,11 +11,11 @@ export function appendDecorBrowser(
   materials: readonly BoardDecorSKU[],
 ) {
   const doc = section.ownerDocument, search = doc.createElement('input');
-  search.type = 'search'; search.className = 'decor-search'; search.placeholder = 'Search brand, code or colour: Egger, ST10, H1145, walnut';
-  search.setAttribute('aria-label', `Search ${title.toLowerCase()} materials`);
-  const pills = doc.createElement('div'); pills.className = 'decor-filters'; pills.setAttribute('role', 'group'); pills.setAttribute('aria-label', `${title} material categories`);
+  search.type = 'search'; search.className = 'decor-search'; search.placeholder = 'Egger, H1145, walnut';
+  search.setAttribute('aria-label', `Search ${title.toLowerCase()} finishes`);
+  const pills = doc.createElement('div'); pills.className = 'decor-filters'; pills.setAttribute('role', 'group'); pills.setAttribute('aria-label', `${title} finish categories`);
   const grid = doc.createElement('div'); grid.className = 'decor-grid';
-  const empty = doc.createElement('p'); empty.className = 'decor-empty'; empty.textContent = 'No materials match this search.';
+  const empty = doc.createElement('p'); empty.className = 'decor-empty'; empty.textContent = 'No finishes match.';
   empty.setAttribute('role', 'status');
   let filter: MaterialFilter = 'all';
   const render = () => {

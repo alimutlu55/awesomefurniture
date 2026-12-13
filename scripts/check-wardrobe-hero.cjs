@@ -28,7 +28,7 @@ const assert = require('node:assert/strict');
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       };
       const head = await page.locator('.wardrobe-hero h1').boundingBox();
-      if (touch) await swipe(Array.from({ length: 11 }, (_, k) => [Math.round(head.x + 20), Math.round(head.y + head.height / 2 + 200 - 25 * k)]));
+      if (touch) await swipe(Array.from({ length: 11 }, (_, k) => [Math.round(head.x / 2), Math.round(head.y + head.height / 2 + 200 - 25 * k)]));
       else { await page.mouse.move(head.x + 20, head.y + 10); await page.mouse.wheel(0, 250); }
       await page.waitForTimeout(700);
       assert.ok(await page.evaluate(() => scrollY) > 100, `${width}: the page scrolls`);
@@ -61,6 +61,7 @@ const assert = require('node:assert/strict');
       await page.waitForURL(/\/editor/);
       await page.waitForFunction(() => { try { return window.furnidraw.describe().wardrobes.length > 0; } catch { return false; } }, null, { timeout: 60000 });
       const piece = await page.evaluate(() => window.furnidraw.describe().wardrobes[0]);
+      assert.equal(await page.locator('[data-editor-id="toolbar"]').getAttribute('data-context'),'wardrobe');
       assert.equal(piece.width, 180, `${width}: the editor's piece is 180 cm`);
       assert.equal(piece.sections.length, 2, `${width}: two bays, as drawn`);
       assert.ok(piece.sections.every(s => !s.fittings.length), `${width}: nothing else put inside`);

@@ -1,3 +1,4 @@
+import { lengthText, unitSuffix } from '../editor/length-unit-state';
 import type { InsightPanelPorts } from './insight-panel.ports';
 import { CREDIT_CURRENCIES, type CreditCurrency } from '../../domain/credits/credit-catalog';
 import { mountMobileSheet } from '../editor/mobile-sheet.js';
@@ -66,6 +67,13 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
   function draw() {
     const empty = !ports.scene().wardrobes.length, inspection = empty ? null : engine.current();
     head.innerHTML = statusMarkup(inspection?.evaluation ?? null);
+    const pieces = ports.scene().wardrobes;
+    if (inspection && pieces.length === 1) {
+      const { w, h, d } = pieces[0]!.state;
+      const size = doc.createElement('span');
+      size.textContent = [w,h,d].map(lengthText).join(' × ') + unitSuffix();
+      head.querySelector('.in-status')?.append(size);
+    }
     panel.querySelectorAll<HTMLElement>('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
     if (!inspection) { body.innerHTML = ''; badge(); return; }
     if (tab === 'check') body.innerHTML = findingsMarkup(inspection.evaluation);

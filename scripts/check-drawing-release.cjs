@@ -11,7 +11,7 @@ const hex = text => '<' + [...text].map(c => c.charCodeAt(0).toString(16).padSta
  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
  try {
   for (const width of [1440, 375]) for (const clash of [true, false]) {
-   const page = await browser.newPage({ viewport: { width, height: 812 }, hasTouch: true, isMobile: width === 375, acceptDownloads: true, reducedMotion: 'reduce' });
+   const page = await browser.newPage({ viewport: { width, height: 812 }, hasTouch: width === 375, isMobile: width === 375, acceptDownloads: true, reducedMotion: 'reduce' });
    page.setDefaultTimeout(15000);
    const errors = []; page.on('pageerror', e => errors.push(e.message));
    await fixtureRoute(page, base, base + '/release-fixture', '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style></head><body><div id="editor"></div></body></html>');

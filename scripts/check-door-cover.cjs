@@ -23,8 +23,7 @@ async function kitchenDrawers(browser, width, height, touch) {
   const before = await read();
   assert.deepEqual([before.leaves.length, before.spaces.length], [0, 0], `${width} kitchen drawers: no door and no space for one`);
   await tap(await at(before.w - .5, 20));
-  await el('toolbar').locator('[data-action="more"]').click(); await page.waitForTimeout(250);
-  await page.locator('#editor .contextual-popover [data-action="handles"]').click(); await page.waitForTimeout(800);
+  await el('toolbar').locator('[data-action="handles"]').click(); await page.waitForTimeout(800);
   await page.locator('#editor .dm-panel [data-door-draw]').click(); await page.waitForTimeout(1000);
   assert.equal(Number(await el('view').getAttribute('data-door-spaces')), 0, `${width} kitchen drawers: no space is outlined`);
   await page.locator('#editor .door-bar [data-door-layout="space"]').click().catch(() => {}); await settle();
@@ -58,10 +57,9 @@ async function kitchenDrawers(browser, width, height, touch) {
       const hung = async (box = '.door-bar') => { const card = page.locator(`${box} [aria-pressed="true"]`);
         return await card.count() ? `${await card.getAttribute('data-door-layout')}:${await card.locator('.dm-door').count()}` : 'own'; };
       const drawn = id => page.locator(`.dm-panel [data-door-layout="${id}"] .dm-door`).count();
-      // Choose the piece, then More › Doors & handles.
+      // Choose the piece, then Doors & handles.
       await tapAt(view.x + view.width / 2, view.y + view.height * (touch ? .5 : .45));
-      await el('toolbar').locator('[data-action="more"]').click(); await page.waitForTimeout(250);
-      await page.locator('.contextual-popover [data-action="handles"]').click(); await page.waitForTimeout(800);
+      await el('toolbar').locator('[data-action="handles"]').click(); await page.waitForTimeout(800);
       // The layouts' pictures: none draws a door on the single drawer.
       assert.equal(await drawn('space'), 6, `${width}: 1 per space draws 6 doors, none on the drawers`);
       assert.equal(await drawn('lower'), 1, `${width}: Lower only draws the right bay's door: the left bay's lower half is drawers alone`);
@@ -120,8 +118,7 @@ async function kitchenDrawers(browser, width, height, touch) {
       await page.locator('[data-door-done]').click(); await page.waitForTimeout(1200);
       // Hinged, for the whole piece: every space that takes a door gets one, the single drawer's stays open.
       await tapAt(view.x + view.width / 2, view.y + view.height * (touch ? .5 : .45));
-      await el('toolbar').locator('[data-action="more"]').click(); await page.waitForTimeout(250);
-      await page.locator('.contextual-popover [data-action="handles"]').click(); await page.waitForTimeout(800);
+      await el('toolbar').locator('[data-action="handles"]').click(); await page.waitForTimeout(800);
       await page.locator('[data-d="hinged"]:visible').first().click(); await page.waitForTimeout(900);
       assert.equal(await hung('.dm-panel'), 'space:6', `${width}: Hinged hangs a door on the six spaces that take one; the drawers' spaces stay open`);
       await shot('hinged');

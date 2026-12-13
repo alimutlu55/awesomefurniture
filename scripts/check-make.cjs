@@ -36,7 +36,8 @@ const findingLink=()=>execFileSync(process.execPath,['--import','tsx','--input-t
   await page.waitForTimeout(350);
   if(await toolbar.getAttribute('data-context')!=='wardrobe') await page.screenshot({path:`/tmp/make-select-${width}.png`});
   assert.equal(await toolbar.getAttribute('data-context'),'wardrobe');
-  await toolbar.locator('[data-action="make"]').click();
+  if(!await toolbar.locator('[data-action="make"]').isVisible()) await toolbar.locator('[data-action="more"]').click();
+  await page.locator('[data-action="make"]:visible').click();
   await page.waitForTimeout(400);
   if(await toolbar.getAttribute('data-context')!=='make') await page.screenshot({path:`/tmp/make-open-${width}.png`});
   assert.equal(await toolbar.getAttribute('data-context'),'make');
@@ -86,7 +87,8 @@ const findingLink=()=>execFileSync(process.execPath,['--import','tsx','--input-t
   await page.waitForTimeout(300);
   assert.equal(await toolbar.getAttribute('data-context'),'wardrobe');
   await el('undo2').click();
-  await toolbar.locator('[data-action="make"]').click();
+  if(!await toolbar.locator('[data-action="make"]').isVisible()) await toolbar.locator('[data-action="more"]').click();
+  await page.locator('[data-action="make"]:visible').click();
   await toolbar.locator('[data-action="make-parts"]').click();
   await panel.locator('[data-tab="hardware"]').click();
   assert.equal(await panel.locator('[data-joints="confirmat"]').getAttribute('aria-pressed'),'true','Undo puts the joints back');
@@ -108,7 +110,8 @@ const findingLink=()=>execFileSync(process.execPath,['--import','tsx','--input-t
   }
   if(await toolbar.getAttribute('data-context')!=='wardrobe') await page.screenshot({path:`/tmp/make-finding-select-${width}.png`});
   assert.equal(await toolbar.getAttribute('data-context'),'wardrobe','The shared wardrobe is selected');
-  await toolbar.locator('[data-action="make"]').click();
+  if(!await toolbar.locator('[data-action="make"]').isVisible()) await toolbar.locator('[data-action="more"]').click();
+  await page.locator('[data-action="make"]:visible').click();
   await toolbar.locator('[data-action="make-parts"]').click();
   await panel.locator('[data-tab="hardware"]').click();
   const finding=panel.locator('.make-check.bad').first();

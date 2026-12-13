@@ -1,24 +1,25 @@
 # The experience layer: welcome, assembly, moods, reveal
 
-Branch: `feature/extraordinary`. Everything here draws over the editor and changes how the scene *looks*.
-The design itself changes only when a person builds one in the welcome (one undo step). Golden fixtures,
-saved projects and the planner are untouched.
+The welcome previews a room in the editor. **Edit manually** and **Build** each commit the chosen design
+as one undo step. Dismissing the preview restores the original design.
 
 ## What a person sees
 
-1. **Welcome.** A new, empty design opens one of the editor's own panels, *Where will it live?*: docked beside
-   the view on desktop, the shared bottom sheet on phones (handle, compact and expanded heights, scrolling,
-   pull down or × or Escape to close, which puts the design back as it was). Pick a space (bedroom wall,
-   alcove, walk-in, attic eaves, under the stairs, just the wardrobe) and the room appears in 3D beside or above
-   the panel. Then *What goes inside?*: count belongings, starting from a way of living (Travel light, Everyday,
-   Clothes lover, Two of us), and **Build**. The menu's **Plan from what I own** opens it again on any design
-   (Undo takes the result back). Another panel opening closes it, as panels replace one another.
+1. **Space & size** shows six spaces and editable wardrobe sizes in the person's preferred units.
+   Switching spaces keeps each space's last valid measurements. **Edit manually** starts with the
+   selected room and empty wardrobe. **Plan storage** opens *What goes inside?* where a preset
+   supplies sample counts. Editing a count creates **My counts**, available after trying another preset.
+   **Build** plans the wardrobe. The menu's **Plan from what I own** reopens the welcome.
 2. **Assembly.** The built design goes together in front of them, in a cabinetmaker's order: base, sides,
    back, top, then shelves, rails and drawers slid in from the front, doors last. Each part lands with a soft
    wooden knock (sounds are made as they play, no recordings). The camera frames the design as for any design.
    Whenever Auto design applies a layout to a wardrobe, its fittings fly into the carcass the same way.
-3. **Reveal**, in the same kind of panel: *Everything fits.* (or *Almost everything fits.* with what is still to place), possession by
-   possession, with *See it at night*, *Workshop* and, when something is short, *More layouts*.
+3. **Your plan** shows how many items fit and where any shortfall is. **Check size** opens the selected
+   wardrobe's dimensions. If items are left over, **Other layouts** opens Auto design. Its first three picks
+   favour different capacities. Pin two to compare them side by side or expand the list to see all layouts.
+   **Edit layout** selects the wardrobe for direct editing.
+   When a narrower width conflicts with a planned rectangular wardrobe's interior, **Preview** tries a
+   new layout on a copy. Only **Apply new layout** replaces the old width and interior. Undo restores both.
 4. **Moods** (Look in the ⋮ menu): **Living** (as it will look at home), **Maquette** (a white card architect's model),
    **Workshop** (a blueprint of lines). Workshop adds **Take apart** (an exploded view), **Flat front elevation** (a dolly
    zoom into an elevation, square to the wardrobe) and **Open shop drawings**. The look, the hour, the lamp and Sounds are
@@ -42,7 +43,7 @@ saved projects and the planner are untouched.
 |---|---|---|
 | Domain | `wardrobe/possessions.ts` | An `icon` for every possession; `possessionIcon(p)` |
 | Presentation | `experience/experience.ts` | Composition: wires everything below into the editor, the per-frame hook, `neutral()` for captures, `persisted()` for saving during previews |
-| Presentation | `experience/welcome.ts`, `welcome.css`, `space-art.ts` | The welcome sheet, its steps and counting, the space drawings |
+| Presentation | `experience/welcome.ts`, `welcome-size.ts`, `welcome.css`, `space-art.ts` | The welcome sheet, its steps and counting, the space drawings |
 | Presentation | `experience/spaces.ts` | The spaces offered (`SPACES`) and ways of living (`PERSONAS`) as design specs; belongings shared between wardrobes |
 | Presentation | `experience/spec-worker.ts`, `spec-worker-client.ts` | `buildFromSpec` (Auto design included) off the page's thread, built ahead while the person counts |
 | Presentation | `experience/reveal.ts` | The fit reveal; `fitSummary(report)` |
@@ -94,7 +95,7 @@ saved projects and the planner are untouched.
 
 ## Known limits
 
-- The welcome builds wardrobes only (as the design spec does); kitchens start from Add.
+- The welcome builds wardrobes only (as the design spec does); kitchens start from Add furniture.
 - Kitchen units get no night lamps.
 - One room lamp, without shadows (a point light's shadow costs six renders); the ceiling's downlights are drawn but share it.
 - The sun's direction is relative to the window, not to a compass: the room has no north. Sloped ceilings do not shadow the

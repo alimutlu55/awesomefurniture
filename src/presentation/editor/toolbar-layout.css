@@ -17,5 +17,48 @@
  #toolbar :is(#undo2,#redo2){
   width:96px;max-width:100%;min-width:0;box-sizing:border-box;
  }
+ #app #toolbar .contextual-actions .tb>span{
+  white-space:normal!important;text-align:center;max-width:calc(100% - 4px);line-height:12px!important;hyphens:auto
+ }
+ #app #toolbar .contextual-actions .tb[data-action="new"]>span{font-size:10px!important}
+ #app #toolbar:is(:lang(de),:lang(es)) .contextual-history-label{display:none}
+ #app #toolbar:is(:lang(de),:lang(es),:lang(fr),:lang(pt),:lang(pl)) .contextual-actions .tb>span{font-size:10px!important}
  #toolbar #undo2{border-left:1px solid var(--line);border-radius:0}
+}
+.contextual-popover [data-action="duplicate"]{border-top:1px solid var(--line)}
+.contextual-popover [data-action="remove"]{color:var(--bad)}
+
+/* Compare the same capacity rows across plans. Keep the diagrams large enough for labels. */
+#wizard #ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;align-items:stretch}
+#wizard #ideas .idea[hidden],#wizard .layout-tools [hidden]{display:none}
+#wizard #ideas .idea{min-width:0;display:flex;flex-direction:column}
+#wizard #ideas .idea-text{flex:1}
+#wizard #ideas h4{margin:0;display:flex;align-items:center;justify-content:space-between}
+#wizard .layout-trade{font-size:12px;color:var(--mute);line-height:1.45;margin:4px 0 8px}
+#wizard #ideas.comparing{grid-template-columns:repeat(2,minmax(0,1fr))}
+#wizard:has(.comparing) :is(.preferences,.ideas-heading,.layout-pick){display:none}
+#wizard:has(.comparing) .wizard-body{grid-template-columns:1fr}
+#wizard #ideas.comparing .capacity{margin-top:auto}
+#wizard #ideas.comparing .capacity>*{align-self:center}
+#wizard #ideas.comparing .meta{margin-bottom:8px}
+#wizard .layout-tools{position:sticky;top:0;z-index:2;background:var(--bg);padding:4px 0;grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#wizard :is(.layout-tools button,.layout-pick){border:1px solid var(--line);color:var(--ink);font:600 13px system-ui;padding:8px 13px;border-radius:22px;min-height:40px}
+#wizard .layout-pick[aria-pressed=true],#wizard .idea button.apply:not(:disabled){background:var(--ink);color:var(--panel)}
+#wizard .idea button.apply{min-height:44px}
+@media(min-width:901px){
+ #wizard .preferences .inventory{grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+ #wizard .inventory input{max-width:100%;min-width:0}
+ #wizard .idea .mini-plan{max-height:265px}
+}
+@media(max-width:680px){
+ #wizard #ideas.comparing{gap:6px}
+ #wizard #ideas.comparing .mini-plan{height:120px!important}
+ #wizard #ideas.comparing :is(.mini-zone span,.mini-reach,.mini-widths,.layout-pick){display:none}
+ #wizard #ideas.comparing .idea-text{padding:8px}
+ #wizard #ideas.comparing :is(.capacity,.pill){font-size:11px;white-space:normal;overflow-wrap:anywhere}
+ #wizard #ideas.comparing .capacity{grid-template-columns:minmax(0,1fr) auto}
+ #wizard #ideas.comparing h4{font-size:14px;min-height:36px}
+ #wizard #ideas.comparing .capacity{grid-auto-rows:minmax(29px,auto)}
+ #wizard #ideas.comparing .capacity>*:nth-child(-n+2){font-size:10px;color:var(--mute)}
+ #wizard #ideas.comparing .capacity b{white-space:nowrap}
 }

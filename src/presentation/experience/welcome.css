@@ -1,6 +1,6 @@
 /* The welcome is one of the editor's panels (.pop.editor-panel): the shared panel rules in mobile-sheet.css place it
    beside the view on desktop and make it the shared bottom sheet on phones. Only its contents are styled here. */
-#app.xp-welcoming :is(#hint,#empty-scene){display:none}
+#app.xp-welcoming :is(#hint,#empty-scene,#toolbar){display:none}
 .xp-welcome:focus{outline:none}
 .xp-lede{margin:0 0 12px;font-size:13px;line-height:1.4;color:var(--mute)}
 .xp-spaces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
@@ -44,4 +44,31 @@
 @media (max-width:900px){
   .xp-foot{bottom:calc(-1 * var(--mobile-sheet-padding));margin:12px calc(-1 * var(--mobile-sheet-padding)) calc(-1 * var(--mobile-sheet-padding));
     padding:10px var(--mobile-sheet-padding) calc(12px + var(--safe-bottom))}
+}
+
+/* Keep the six spaces and the editable measurements together. */
+.xp-welcome .xp-spaces{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.xp-welcome .xp-space{border-radius:12px;padding:4px 4px 7px;text-align:center;align-items:center}
+.xp-welcome .xp-space b{font-size:12px;padding:0;line-height:1.2}
+.xp-welcome .xp-art{width:100%;margin:0;border-radius:9px}
+.xp-size fieldset{margin:12px 0 0;padding:0;min-width:0;border:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.xp-size legend{padding:0 0 5px;font-weight:600;font-size:13px}
+.xp-size legend b{font-weight:inherit}
+.xp-size legend span,.xp-size label,.xp-size small{color:var(--mute);font:500 12px system-ui}
+.xp-size label span{margin-top:4px;display:flex;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding-right:7px}
+.xp-size label span:focus-within{outline:2px solid var(--ink)}
+.xp-size label input[type=number]{background:none;min-width:0;width:100%;color:var(--ink);font:600 16px system-ui;padding:9px 0 9px 8px;outline:none;appearance:textfield}
+.xp-size input::-webkit-inner-spin-button,.xp-size input::-webkit-outer-spin-button{-webkit-appearance:none}
+.xp-welcome .xp-foot{gap:4px}
+.xp-welcome .xp-foot .xp-next:not(:disabled){background:var(--ink);color:var(--panel);padding-inline:16px}
+.xp-welcome .xp-foot .xp-next:hover:not(:disabled){background:var(--ink);color:var(--panel)}
+.xp-welcome .xp-problem{scroll-margin-bottom:85px}
+.xp-welcome .xp-personas button[hidden]{display:none}
+@media (max-width:900px){
+ #app:has(.xp-welcome.show){--mobile-expanded-sheet-height:min(60vh,515px)}
+ #app:has(.xp-welcome.show[data-step="things"]){--mobile-expanded-sheet-height:min(81vh,660px)}
+ .xp-welcome .xp-thing{padding-block:2px}
+ .xp-welcome .xp-art{max-height:62px}
+ .xp-welcome .xp-personas button{padding-inline:10px}
+ .xp-welcome .xp-foot button{min-height:44px}
 }

@@ -42,7 +42,7 @@ export function wardrobeSketchSpec(sketch: Sketch): DesignSpec {
 }
 
 export function wardrobePlannerHref(lang: string, spec: DesignSpec): string {
-  return '/editor/?' + new URLSearchParams({ lang }) + '#spec=' + encodeURIComponent(JSON.stringify(spec));
+  return '/editor/?' + new URLSearchParams({ lang, edit: 'wardrobe' }) + '#spec=' + encodeURIComponent(JSON.stringify(spec));
 }
 
 /** Where Build it in 3D goes: the piece drawn, as a new design, once the person drew or sized it; otherwise someone who

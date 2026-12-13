@@ -42,7 +42,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
     await page.evaluate(kind => {
      const f = window.dimensionFixture;
      f.editor?.dispose(); f.pose = null;
-     const state = { ...f.createEditorState(f.platform), w: 160, n: 1, secs: [[{ k: 'shelf', h: 35, x: 0, y: 0, w: 90 }]] };
+     const state = { ...f.createEditorState(f.platform), w: 160, n: 1, secs: [[{ k: kind === 'item' ? 'drawer' : 'shelf', h: kind === 'item' ? 30 : 35, x: 0, y: 0, w: 90 }]] };
      if (kind === 'kitchen' || kind === 'fixture') Object.assign(state, f.createKitchenDesign(kind === 'fixture' ? 'shelf' : 'base', kind === 'fixture' ? 'shelf' : 'drawers'));
      state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: state.w - 3.6, y: 100 }];
      if (kind === 'slope') state.shape = { template: 'custom', top: [{ x: 0, y: 230 }, { x: 160, y: 170 }] };

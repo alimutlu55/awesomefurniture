@@ -1,3 +1,4 @@
+import { lengthText as measureNumber, unitSuffix } from '../editor/length-unit-state';
 import { POSSESSIONS, possessionIcon } from '../../domain/wardrobe/possessions';
 import type { SceneReport } from '../../application/spec/describe-scene';
 import type { ExperienceDocument, ExperienceLifetime } from './lifetime.ports';
@@ -22,6 +23,7 @@ export interface RevealPorts {
   readonly lifetime: ExperienceLifetime;
   /** Matches while panels are docked beside the view (desktop). */
   readonly docked: { readonly matches: boolean };
+  edit(size: boolean): void;
   night?(): void;
   workshop?(): void;
   autoDesign?(): void;
@@ -47,22 +49,22 @@ export function createReveal(ports: RevealPorts) {
   function show(report: Pick<SceneReport, 'wardrobes'>) {
     const s = fitSummary(report);
     if (!s.rows.length) return;
-    const lacking = s.short.map(r => `${r.asked - r.holds} ${r.possession.label.toLowerCase()}`).join(', ');
-    const title = s.all ? 'Everything fits.' : s.placed / s.asked > .9 ? 'Almost everything fits.' : 'Most things fit.';
-    const line = s.all
-      ? `All ${s.asked} things have a place${s.spare ? `, with room for ${s.spare} more` : ''}.`
-      : `Room for ${s.placed} of ${s.asked}. Still to place: ${lacking}.`;
-    card.querySelector('.xp-title')!.textContent = report.wardrobes.length > 1 ? `${report.wardrobes.length} wardrobes planned` : 'Your wardrobe, planned';
-    card.querySelector('.xp-reveal-body')!.innerHTML = `<h2>${title}</h2><p class="xp-line">${line}</p>
+    const title = `${s.placed} of ${s.asked} items fit`;
+    const sizes = report.wardrobes.map(w => [w.width,w.height,w.depth].map(n => measureNumber(n)).join(' × ') + unitSuffix());
+    const note = s.all ? 'Check these sizes against your room.' : `${s.asked - s.placed} left to place`;
+    card.querySelector('.xp-title')!.textContent = 'Your plan';
+    card.querySelector('.xp-reveal-body')!.innerHTML = `<h2>${title}</h2><p class="xp-line">${sizes.join(' · ')} · <span>${note}</span></p>
       <ul>${s.rows.map((r, k) => `<li style="--d:${k * 70}ms" class="${r.holds < r.asked ? 'short' : ''}">${svg(possessionIcon(r.possession))}<span>${r.possession.label}</span>
         <b>${Math.min(r.holds, r.asked)}<small>/${r.asked}</small></b><i><i style="width:${Math.min(100, r.holds / r.asked * 100)}%"></i></i></li>`).join('')}</ul>
+      <div class="xp-options">
+        ${ports.night ? `<button type="button" data-go="night">${svg(MOON)}Night</button>` : ''}${ports.workshop ? `<button type="button" data-go="workshop">Workshop</button>` : ''}
+        ${ports.drawings ? `<button type="button" data-go="drawings">${svg(PLAN)}Drawings</button>` : ''}</div>
       <div class="xp-reveal-actions">
-        ${ports.night ? `<button type="button" data-go="night">${svg(MOON)}See it at night</button>` : ''}${ports.workshop ? `<button type="button" data-go="workshop">${svg(PLAN)}Workshop</button>` : ''}
-        ${s.all
-          ? (ports.drawings ? `<button type="button" class="xp-primary" data-go="drawings">${svg(PLAN)}View dimensioned drawings</button>` : '')
-          : (ports.autoDesign ? `<button type="button" class="xp-primary" data-go="auto">${svg(SPARK)}Adjust my layout</button>` : '')}</div>`;
+        <button type="button" data-go="edit">Edit layout</button>
+        ${!s.all && ports.autoDesign ? `<button type="button" class="xp-primary" data-go="auto">${svg(SPARK)}Other layouts</button>`
+          : '<button type="button" class="xp-primary" data-go="size">Check size</button>'}</div>`;
     card.classList.toggle('all', s.all);
-    card.dataset.sheetPosition = 'compact';
+    card.dataset.sheetPosition = 'expanded';
     card.classList.add('show');
   }
   function hide() {
@@ -75,6 +77,7 @@ export function createReveal(ports: RevealPorts) {
     if (!go) return;
     const where = go.dataset.go;
     hide();
+    if (where === 'edit' || where === 'size') ports.edit(where === 'size');
     if (where === 'night') ports.night?.();
     if (where === 'workshop') ports.workshop?.();
     if (where === 'auto') ports.autoDesign?.();

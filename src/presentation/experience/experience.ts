@@ -1,3 +1,4 @@
+import { lengthWithUnit } from '../editor/length-unit-state';
 import * as THREE from 'three';
 import type { EditorScene } from '../../application/projects/editor-scene';
 import type { ProjectDocument } from '../../domain/project/project';
@@ -49,6 +50,7 @@ export interface ExperiencePorts {
   readonly design: { preview(project: ProjectDocument): void; replace(project: ProjectDocument): void; snapshot(): string; restore(snapshot: string): void };
   drawings?: (() => void) | undefined;
   autoDesign?: ((cabinetId?: number) => void) | undefined;
+  editWardrobe(size: boolean): void;
   closeMenu(): void;
   /** Product analytics: the welcome, the reveal and changes of mood. */
   track?: TrackEvent | undefined;
@@ -146,7 +148,7 @@ export function mountExperience(ports: ExperiencePorts) {
   const dial = moodsOn ? createDayDial({ bar: dom.$('#topright'), container: dom.$('#app'), document: doc, lifetime, view, toolbar: () => dom.$('#toolbar'),
     mood: () => mood, change, now: () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; } }) : null;
   lifetime.cleanup(() => { control?.dispose(); dial?.dispose(); });
-  const reveal = welcomeOn ? createReveal({ container: dom.$('#app'), document: doc, lifetime, docked,
+  const reveal = welcomeOn ? createReveal({ edit: ports.editWardrobe, container: dom.$('#app'), document: doc, lifetime, docked,
     ...(moodsOn ? {
       night: () => { track('fit_reveal_action_clicked', { action: 'see_at_night' }); change({ hour: NAMED_HOURS.night!, look: mood.look === 'workshop' ? 'living' : mood.look }); },
       workshop: () => { track('fit_reveal_action_clicked', { action: 'workshop' }); change({ look: 'workshop' }); },
@@ -166,15 +168,33 @@ export function mountExperience(ports: ExperiencePorts) {
 
   // The welcome: the room previews behind it; Build plans in the background, then the wardrobe assembles.
   let before: string | null = null, shown: EditorScene | null = null, building = false;
-  const projectOf = (spec: ReturnType<typeof spaceSpec>) => { const built = buildFromSpec(spec, 'preview', { offer: ports.offer }); return built.ok ? built.project : null; };
+  function commit(project: ProjectDocument) {
+    if (before !== null) ports.design.restore(before);
+    before = shown = null;
+    ports.design.replace(project);
+  }
   const welcome = welcomeOn ? createWelcome({
     container: dom.$('#app'), document: doc, lifetime, view: view as (Window & typeof globalThis) | null, docked, track,
     preview(space: Space) {
       before ??= ports.design.snapshot();
-      const project = projectOf(spaceSpec(space));
-      if (!project) return;
-      ports.design.preview(project);
+      const built = buildFromSpec(spaceSpec(space), 'preview', { offer: ports.offer });
+      if (!built.ok) return { error: friendly(built.problems.map(p => p.message)) };
+      for (const [i, w] of space.wardrobes.entries()) {
+        const actual = built.report.wardrobes[i]!;
+        for (const key of ['width', 'height', 'depth'] as const) {
+          if (w[key] !== undefined && Math.abs(actual[key] - w[key]!) > .05) {
+            return { error: `${key[0]!.toUpperCase()+key.slice(1)} · ${lengthWithUnit(actual[key])} available` };
+          }
+        }
+      }
+      ports.design.preview(built.project);
       shown = ports.scene();
+      return { sizes: built.report.wardrobes };
+    },
+    manual(space) {
+      const built = buildFromSpec(spaceSpec(space), 'manual', { offer: ports.offer });
+      if (built.ok) { commit(built.project); ports.editWardrobe(false); }
+      else if (before !== null) { ports.design.restore(before); before = shown = null; }
     },
     prepare: (space: Space, belongings: Belongings) => { if (countBelongings(belongings)) void buildInBackground(spaceSpec(space, belongings), ports.offer); },
     async build(space: Space, belongings: Belongings) {
@@ -183,10 +203,10 @@ export function mountExperience(ports: ExperiencePorts) {
         const built = await buildInBackground(spaceSpec(space, belongings), ports.offer);
         if (!built) return { ok: false as const, message: 'The design could not be built here. Try again, or start empty.' };
         if (!built.ok) return { ok: false as const, message: friendly(built.problems.map(p => p.message)) };
-        if (before !== null) ports.design.restore(before);
-        before = shown = null;
-        ports.design.replace(built.project);
+        commit(built.project);
+        const installed = ports.scene();
         void play().then(() => {
+          if (installed !== ports.scene()) return;
           const focused = doc.activeElement as HTMLElement | null, report = describeScene(ports.scene());
           reveal?.show(report);
           const fit = fitSummary(report);
@@ -206,7 +226,7 @@ export function mountExperience(ports: ExperiencePorts) {
   }) : null;
   lifetime.cleanup(() => welcome?.dispose());
   const friendly = (messages: string[]) => messages.some(m => /no layout|ask for less/i.test(m))
-    ? 'That is more than this space can hold. Count a little less, or choose a bigger space.'
+    ? 'Try a larger space or fewer items.'
     : messages[0] ?? 'The design could not be built.';
 
   /** Squares the camera to the front of the active wardrobe for an elevation, or goes back to the whole room. */

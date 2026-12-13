@@ -44,7 +44,7 @@ const T = { timeout: 120000 };
    await page.waitForFunction(() => window.insightEditor.scene().wardrobes[0].state.n === 2, null, T);
    await page.waitForTimeout(400);
    assert.equal(await scene(), 2, `${name}: the fix split the bay`);
-   assert.match(await panel.locator('.in-status').innerText(T), /Ready to build|Can be built/, `${name}: nothing blocks once the bay is split`);
+   assert.match(await panel.locator('.in-status').innerText(T), /Manufacturing checks passed|No blocking issues/, `${name}: nothing blocks once the bay is split`);
    await shot('2-fixed');
 
    await panel.locator('[data-tab="price"]').click(T);

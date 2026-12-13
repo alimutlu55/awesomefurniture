@@ -174,7 +174,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
         Object.assign(cabinet.state, result.state);
         return true;
     },
-    setCabinetSize(key: string, value: number, recordHistory = true, cabinet = active()) {
+    setCabinetSize(key: string, value: number, recordHistory = true, cabinet = active(), onBlocked?: (bay: number) => void) {
         const state = cabinet.state, selected = cabinet.id === getScene().activeWardrobe;
         const geometry = selected ? options.geometry : createWardrobeGeometry(() => state);
         const design = selected ? options.design : createDesignCommands(() => state, { report }, { fittings, items, limits });
@@ -252,7 +252,9 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
             return false;
         }
         design.refitAfterSize(key === 'h' ? state.h - previous.h : 0);
-        if ((state.dividers || []).some((d, j) => !geometry.dividerValid(d, j))) {
+        const conflict = state.dividers.find((d, j) => !geometry.dividerValid(d, j));
+        if (conflict) {
+            onBlocked?.(conflict.i);
             Object.assign(state, previous);
             state.shape = previous.shape;
             Object.assign(cabinet, previousPose);

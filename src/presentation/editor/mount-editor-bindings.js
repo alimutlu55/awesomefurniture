@@ -191,9 +191,9 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     const sectionByHeading = {
         Size: 'resize', Sections: 'sections', Finish: 'material', Doors: 'doors', 'Doors & handles': 'handles',
         Wymiary: 'resize', Sekcje: 'sections', Wykończenie: 'material', Drzwi: 'doors',
-        Größe: 'resize', Abschnitte: 'sections', Oberfläche: 'material', Türen: 'doors',
+        Maße: 'resize', Abschnitte: 'sections', Oberfläche: 'material', Türen: 'doors',
         Dimensions: 'resize', Finition: 'material', Portes: 'doors',
-        Dimensiones: 'resize', Secciones: 'sections', Acabado: 'material', Puertas: 'doors',
+        Medidas: 'resize', Secciones: 'sections', Acabado: 'material', Puertas: 'doors',
         Dimensões: 'resize', Seções: 'sections', Acabamento: 'material', Portas: 'doors',
         Boyut: 'resize', Bölümler: 'sections', Yüzey: 'material', Kapaklar: 'doors',
     };
@@ -238,7 +238,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     leftHeader.append(leftTitle, leftBtns);
     $('#left').prepend(leftHeader);
     const sectionTitles = { resize: 'Size', sections: 'Sections', material: 'Finish', doors: 'Doors', fronts: 'Finish',
-        handles: 'Doors & handles', 'leaf-style': 'Style', 'leaf-handle': 'Handle', 'leaf-material': 'Material', 'drawer-material': 'Material' };
+        handles: 'Doors & handles', 'leaf-style': 'Style', 'leaf-handle': 'Handle', 'leaf-material': 'Finish', 'drawer-material': 'Finish' };
     const openControls = key => {
         if (elements.app.classList.contains('props-open') && $('#left').dataset.contextSection === key) {
             animateMobileSheetClose($('#left'));
@@ -344,7 +344,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
                     return;
                 }
                 room.resizePanel.openPaint();
-                leftTitle.textContent = 'Paint & Finish';
+                leftTitle.textContent = 'Paint';
                 return;
             }
             if (room && ['fixture-type', 'fixture-finish', 'furnishing-type'].includes(key)) {

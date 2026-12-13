@@ -1,5 +1,5 @@
 // A shelf board an opening brings with it (Auto design's shelves, a room of folded clothes) is chosen as a board: a tap
-// on it chooses the board, a tap in the room the room. The board is dragged where it lies, and Remove takes it out: its
+// on it chooses the board, a tap in the empty opening keeps the piece selected. The board is dragged where it lies, and Remove takes it out: its
 // two rooms join within the heights set for the piece, a room no use fits is left free, and a board a drawer stands on
 // stays and says so. With a real mouse and a real finger. Run with Vite on port 4173 (MOBILE_TEST_URL to change it).
 const assert = require('node:assert/strict');
@@ -66,8 +66,8 @@ const shots = process.env.SHOT_DIR || '/tmp';
 
    // 1. The room, then the board over it.
    await tap(await project(15));
-   assert.equal((await read()).selected, 0); assert.equal(await context(), 'item', 'a tap in the room chooses the room');
-   assert.deepEqual(await handles(), ['bottom', 'left', 'right', 'top']);
+   assert.equal((await read()).selected, -1); assert.equal(await context(), 'wardrobe', 'empty space keeps the piece selected');
+   assert.deepEqual(await handles(), [], 'empty space has no fitting handles');
    await tap(await project(29.1));
    assert.equal((await read()).selected, 0); assert.equal(await context(), 'shelf', 'a tap on the board chooses the board');
    assert.deepEqual(await handles(), ['top'], 'the board has one handle, on the edge it lies on');

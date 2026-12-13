@@ -144,7 +144,7 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
     /** Only furniture that Auto design plans can have a bay filled for it. */
     const planned = () => {
         if (furnitureModule(getDesign()).autoDesign) return true;
-        effects.report('Auto design plans wardrobes. Add drawers, doors and appliances to a cabinet with Add item.');
+        effects.report('Select a cabinet, then choose Add item.');
         return false;
     };
     // Section changes validate detached geometry before committing; a shape refit

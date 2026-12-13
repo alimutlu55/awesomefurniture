@@ -53,7 +53,7 @@ test('opening Add item expands a collapsed inspector and clears furniture catalo
  assert.equal(f.selectionState.popMin,false);
  assert.equal(f.$('#pop2').classList.contains('min'),false);
  assert.equal(f.$('#pop2').dataset.addContext,undefined);
- assert.equal(f.$('#ptitle').textContent,'Add to this space');
+ assert.equal(f.$('#ptitle').textContent,'Add item');
  assert.deepEqual(f.renders,['wardrobe',undefined]);
 });
 
@@ -75,6 +75,6 @@ test('returning from item editing opens fittings instead of a stale scene catalo
  assert.equal(f.$('#pop2').classList.contains('show'),true);
  assert.equal(f.$('#pop2').dataset.addContext,undefined);
  assert.equal(f.selectionState.popMin,false);
- assert.equal(f.$('#ptitle').textContent,'Add to this space');
+ assert.equal(f.$('#ptitle').textContent,'Add item');
  assert.deepEqual(f.renders,[undefined]);
 });

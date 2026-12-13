@@ -106,11 +106,11 @@ const ROOM = 4;
       {
         const { page, errors } = await open({ width: 200, height: 230, depth: 60 });
         await tap(page, .5, .4);
-        const { folded } = await bar(page, 'wardrobe');
+        const { shown, folded } = await bar(page, 'wardrobe');
         if (folded.length) {
           const actions = await (await moreItems(page)).evaluateAll(es => es.map(e => e.dataset.action));
           assert.deepEqual(actions.slice(0, folded.length), folded, `${width}: the moved tools come first`);
-          for (const key of ['fronts', 'handles', 'duplicate', 'remove']) assert.ok(actions.includes(key), `${width}: More still has ${key}`);
+          for (const key of ['fronts', 'handles', 'duplicate', 'remove']) assert.ok([...shown,...actions].includes(key), `${width}: toolbar or More still has ${key}`);
         }
         assert.deepEqual(errors, []);
         await page.close();

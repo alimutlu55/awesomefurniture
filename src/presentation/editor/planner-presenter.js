@@ -1,3 +1,4 @@
+import { bindComparison, shortlist } from './compare-layouts';
 import { optionalControl } from './editor-dom.js';
 import { furnitureModule, isKitchen } from '../../domain/furniture/furniture';
 import { createKitchenPlan } from './kitchen-plan';
@@ -50,20 +51,27 @@ export function createPlannerPresenter({ dom, inspector, shell, plannerState, ge
         $('#ideas-note').innerHTML = '';
         $('#ideas-note').hidden = true;
         $('#wizard-size').textContent = measureNumber(model.activeCabinet().state.w) + ' × ' + measureNumber(model.activeCabinet().state.h) + ' × ' + measureNumber(model.activeCabinet().state.d) + unitSuffix();
-        $('#ideas-count').textContent = plannerState.ideas.length + ' designs';
+        $('#ideas-count').textContent = plannerState.ideas.length + (plannerState.ideas.length === 1 ? ' layout' : ' layouts');
+        const requested = POSSESSION_KEYS.filter(k => cfg.needs[k] > 0);
         $('#ideas').innerHTML = plannerState.ideas.length ? plannerState.ideas.map((p, index) => {
             const m = p.metrics;
-            const requested = POSSESSION_KEYS.filter(k => cfg.needs[k] > 0);
             const owned = requested.reduce((sum, k) => sum + cfg.needs[k], 0);
-            const currentFit = owned ? requested.reduce((sum, k) => sum + Math.min(cfg.needs[k], Math.floor(m.capacities[k])), 0) / owned : 1;
+            const placed = requested.reduce((sum, k) => sum + Math.min(cfg.needs[k], Math.floor(m.capacities[k])), 0);
             const shortages = requested.filter(k => Math.floor(m.capacities[k]) < cfg.needs[k]);
-            const tags = [tag(Math.floor(currentFit*100)+'% of items fit', shortages.length?'warn':'good')];
-            for (const k of shortages) tags.push(tag(PURPOSE[k]+': '+(cfg.needs[k]-Math.floor(m.capacities[k]))+" won't fit",'warn'));
-            return '<article class="idea '+(index===0?'best':'')+'">'+miniPlan(p)+'<div class="idea-text"><h4><span>#'+(index+1)+' '+esc(p.title)+'</span></h4><div class="meta">'+tags.join('')+'</div><div class="capacity"><span>Storage</span><b>Fits / Owned</b>'+requested.map(k=>{
+            const tags = [tag(placed+' of '+owned+' items fit', shortages.length?'warn':'good')];
+            const best = plannerState.ideas[0].metrics.capacities;
+            const change = requested.map(k => ({ k, delta: Math.floor(m.capacities[k]) - Math.floor(best[k]) }))
+                .filter(row => row.delta).sort((a,b) => Math.abs(b.delta) - Math.abs(a.delta));
+            const trade = [change.find(r => r.delta > 0), change.find(r => r.delta < 0)].filter(Boolean)
+                .map(r => (r.delta > 0 ? '+' : '') + r.delta + ' ' + PURPOSE[r.k]).join(' · ');
+            const note = index && trade ? trade + ' vs #1' : p.sections.length + ' sections · ' + p.sections.reduce((n,s) => n+s.items.length,0) + ' fittings';
+            return '<article class="idea '+(index===0?'best':'')+'">'+miniPlan(p)+'<div class="idea-text"><h4><span>#'+(index+1)+' '+esc(p.title)+'</span></h4><div class="layout-trade">'+esc(note)+'</div><div class="meta">'+tags.join('')+'</div><div class="capacity"><span>Storage</span><b>Fits / Owned</b>'+requested.map(k=>{
                 const have=Math.floor(m.capacities[k]),need=cfg.needs[k],cls=have<need?' class="low"':'';
                 return '<span'+cls+'>'+esc(PURPOSE[k])+'</span><b'+cls+'>'+have+' / '+need+'</b>';
             }).join('')+'</div><button class="apply" data-idea="'+index+'">Use this layout</button></div></article>';
-        }).join('') : tag(Object.values(cfg.needs).some(n=>Number(n)>0)?'No fitting layout':'Add possessions','warn');
+        }).join('') : tag(Object.values(cfg.needs).some(n=>Number(n)>0)?'No layout fits':'Enter item counts','warn');
+        if (plannerState.ideas.length > 1) bindComparison($('#ideas'), shortlist(plannerState.ideas, requested));
+        else $('#ideas').classList?.remove('comparing');
         // Nothing to propose: say why, and what would change it, instead of an empty list.
         if (!plannerState.ideas.length) { $('#ideas-note').textContent = noPlanExplanation(cfg); $('#ideas-note').hidden = false; }
     }
@@ -169,7 +177,7 @@ export function createPlannerPresenter({ dom, inspector, shell, plannerState, ge
         // Auto design plans wardrobes; a kitchen cabinet is filled with Add item.
         if (!allowAutoDesign(model.activeCabinet().state)) {
             if (furnitureModule(model.activeCabinet().state).autoDesign) return;
-            shell.toast('Auto design plans wardrobes. Fill a cabinet with Add item, in the space you select.');
+            shell.toast('Select a cabinet, then choose Add item.');
             return;
         }
         if (!wizardEl()) return;
@@ -181,6 +189,7 @@ export function createPlannerPresenter({ dom, inspector, shell, plannerState, ge
         const sheet = /** @type {HTMLElement | null} */ ($('#wizard').querySelector('.wizard-shell'));
         if (sheet) sheet.dataset.sheetPosition = 'full';
         $('#wizard').hidden = false;
+        $('#wizard').querySelector('.wizard-body').scrollTop = 0;
         $('#app').classList.add('auto-design-open');
         $('#app').inert = true;
         const { w, h, d } = model.activeCabinet().state;

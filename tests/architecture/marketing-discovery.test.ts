@@ -120,7 +120,7 @@ test('Build it in 3D takes someone back to their latest design unless they drew 
   const sketch = emptyWardrobe(WARDROBE_START);
   const latest = landingEditorHref('en', sketch, { returning: true, changed: false });
   assert.equal(latest, '/editor/?lang=en', 'a returning visitor who changed nothing opens their latest design, not a new one');
-  assert.match(landingEditorHref('en', sketch, { returning: true, changed: true })!, /^\/editor\/\?lang=en#spec=/);
+  assert.match(landingEditorHref('en', sketch, { returning: true, changed: true })!, /^\/editor\/\?lang=en&edit=wardrobe#spec=/);
   assert.match(landingEditorHref('en', sketch, { returning: false, changed: false })!, /#spec=/, 'a newcomer opens the starting piece');
   assert.equal(landingEditorHref('en', null, { returning: true, changed: false }), null);
   const storage = (value: string | null) => ({ getItem: () => value, setItem: () => {} });

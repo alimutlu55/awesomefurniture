@@ -24,6 +24,8 @@ const baseURL = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
    assert.equal(await el('left').isVisible(),false);
   };
   await page.route('https://*.supabase.co/**',r=>r.fulfill({status:400,body:'{}'}));
+  // Use the same offline trial response as the phone toolbar test.
+  await page.route('**/api/credits/spend',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({charge:'free',cost:0,balance:0,passExpiresAt:null})}));
   await page.goto(baseURL+'/editor.html#spec='+encodeURIComponent(JSON.stringify({specVersion:1,wardrobes:[{width:200,height:230,depth:60}]})));
   await el('view').waitFor();await waitLayout();
   assert.equal(await el('props-btn').isVisible(),false);
@@ -31,7 +33,7 @@ const baseURL = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
   // A design opens with nothing chosen; a tap on the wardrobe chooses it.
   await selectFurniture(page);await waitLayout();
   assert.equal(await toolbar.getAttribute('data-context'),'wardrobe');
-  assert.deepEqual(await toolbar.locator('.contextual-actions [data-action]').evaluateAll(es=>es.map(e=>e.dataset.action)),['auto','add-item','resize','sketch','make','drawings','more']);
+  assert.deepEqual(await toolbar.locator('.contextual-actions [data-action]').evaluateAll(es=>es.map(e=>e.dataset.action)),['auto','resize','add-item','handles','fronts','sketch','make','drawings','more']);
   await action('drawings').click();
   const drawings=page.getByRole('dialog',{name:'Technical drawings'});
   await drawings.getByRole('img',{name:'1 Plan',exact:true}).waitFor();
@@ -71,17 +73,17 @@ const baseURL = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
   assert.equal(await el('view-modes').isVisible(),true);
   assert.equal(await el('topright').isVisible(),true);
   await page.keyboard.press('ControlOrMeta+z');await waitLayout();
-  await action('resize').click();await waitLayout();assert.equal(await el('w').inputValue(),original);await closeSettings();
-  // Sections is in a wardrobe's More menu.
-  await action('more').click();await menuItem('Sections').click();await waitLayout();
+  await action('resize').click();await waitLayout();assert.equal(await el('w').inputValue(),original);
+  // Sections shares the wardrobe's Size panel.
+  assert.ok(await el('sec-plus').isVisible());
   await el('sec-plus').click();assert.equal((await el('section-count').textContent()).trim(),'2');await closeSettings();
   await openShape(page);await waitLayout();
   assert.equal(await el('topright').isVisible(),false);
   await page.screenshot({path:'/tmp/focused-shape-desktop.png'});
   assert.equal(await el('wardrobe-size-drawing').isVisible(),true);await closeSettings();
   // The wardrobe's boards are its Finish; its doors and handles have their own sheet.
-  await action('more').click();await menuItem('Finish').click();await waitLayout();assert.equal(await el('fins').isVisible(),true);await closeSettings();
-  await action('more').click();await menuItem('Doors & handles').click();await waitLayout();
+  await action('fronts').click();await waitLayout();assert.equal(await el('fins').isVisible(),true);await closeSettings();
+  await action('handles').click();await waitLayout();
   assert.equal(await page.locator('[data-d="hinged"]').isVisible(),true);assert.equal(await page.locator('[data-handle-kind="bar"]').isVisible(),true);await closeSettings();
   await action('more').click();await menuItem('Duplicate').click();await waitLayout();assert.equal(await el('wardrobe-select').locator('option').count(),2);
   await action('more').click();await menuItem('Remove').click();await waitLayout();assert.equal(await el('wardrobe-select').locator('option').count(),1);

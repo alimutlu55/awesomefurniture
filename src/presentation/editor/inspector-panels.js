@@ -97,14 +97,14 @@ export function createInspectorPanels({ dom, geometry, model, resources, cameraS
             return;
         }
         const ws = geometry.widths(), i = model.activeCabinet().state.sel, iw = ws.reduce((a, b) => a + b), w = ws[i], one = model.activeCabinet().state.n < 2;
-        const titles = { ceilings: 'Ceiling', fixtures: 'Fixtures', furnishings: 'Furnishings', room: 'Walls', studio: 'Add to room', wall: 'Add to wall', wardrobe: 'Add a wardrobe', kitchen: 'Add a cabinet', furniture: 'Add furniture' };
-        $('#ptitle').textContent = titles[p.dataset.addContext] ?? 'Add to this space';
+        const titles = { ceilings: 'Ceiling', fixtures: 'Fixtures', furnishings: 'Furnishings', room: 'Walls', studio: 'Add to room', wall: 'Add to wall', wardrobe: 'Add wardrobe', kitchen: 'Add cabinet', furniture: 'Add furniture' };
+        $('#ptitle').textContent = titles[p.dataset.addContext] ?? 'Add item';
         const space = geometry.sectionSpaceMeasurements(i);
         $('#section-meta').textContent = 'Space · W ' + measureNumber(space.w) + ' × H ' + measureNumber(space.h) + ' × D ' + measureNumber(space.dep) + unitSuffix() + ' free';
         $('#pfree').textContent = measureNumber(geometry.free(i)) + unitSuffix() + ' free';
         const content = dom.document.querySelector('#pcont');
         if (content) {
-            content.innerHTML = model.activeCabinet().state.secs[i].length ? model.activeCabinet().state.secs[i].map((it, j) => '<button type="button" data-r="' + j + '"><span>' + esc(itemName(it)) + '</span><small>' + measureNumber(it.h) + unitSuffix() + '</small></button>').reverse().join('') : '<p class="sub">Empty · Add fitting</p>';
+            content.innerHTML = model.activeCabinet().state.secs[i].length ? model.activeCabinet().state.secs[i].map((it, j) => '<button type="button" data-r="' + j + '"><span>' + esc(itemName(it)) + '</span><small>' + measureNumber(it.h) + unitSuffix() + '</small></button>').reverse().join('') : '<p class="sub">Empty · Add item</p>';
         }
         if (selectionState.addKey !== model.activeCabinet().state.sel) {
             callbacks.renderAddChoices();

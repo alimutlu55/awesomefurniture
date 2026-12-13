@@ -80,7 +80,7 @@ export function leafStylePopover(
           return `<button type="button" class="${on ? 'on' : ''}" data-style-key="${s.key}" aria-pressed="${on}">`
             + `<span class="door-art"><svg viewBox="0 0 46 44" fill="none" stroke="#77736c" stroke-width="1">${frontStyleArt(s)}</svg></span><span>${esc(s.name)}</span></button>`;
         }).join('')}</div>`
-        + `<p class="door-style-note"${incompatible ? '' : ' hidden'}>This style is not made in the current decor. Choose another in Material; until then this door renders as a slab.</p>`
+        + `<p class="door-style-note"${incompatible ? '' : ' hidden'}>Choose another finish for this style. Showing a flat door.</p>`
       : '';
 
     const typeSkus = activeType === 'glass' ? withCurrent(glassSkus, decorId, s => s.category === 'glass_mirror' && !isMirror(s))

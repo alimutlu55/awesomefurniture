@@ -58,6 +58,7 @@
 .xp-reveal li>i{grid-column:2/4;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
 .xp-reveal li>i>i{display:block;height:100%;border-radius:2px;background:var(--ok)}
 .xp-reveal li.short>i>i{background:var(--gold)}
+.xp-reveal li.short b{color:var(--bad)}
 .xp-reveal-actions{position:sticky;bottom:-20px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;margin:0 -22px -20px;padding:12px 22px 16px;background:var(--panel);border-top:1px solid var(--line)}
 .xp-reveal-actions button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font:600 12.5px system-ui,sans-serif;padding:8px 12px;cursor:pointer}
 .xp-reveal-actions button .xp-ic{width:16px;height:16px}
@@ -95,3 +96,6 @@
 .xp-dial-bulb.off i{background:none;box-shadow:inset 0 0 0 2px #8a857c}
 .xp-dial-bulb b{position:absolute;right:-3px;bottom:-3px;font:700 10px system-ui,sans-serif;background:#383c30;color:#fff;border-radius:8px;padding:2px 5px}
 .xp-dial-bulb b:empty{display:none}
+.xp-options{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.xp-options button{display:inline-flex;align-items:center;gap:4px;color:var(--ink);background:none;border:0;font:500 12px system-ui;min-height:40px;padding:5px}
+.xp-options .xp-ic{width:16px;height:16px}
