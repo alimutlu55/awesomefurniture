@@ -1,7 +1,7 @@
 // The cabinet standard's walk-through (C5), in the browser at 1440×900 (mouse) and 375×812 (touch): every piece Add
 // furniture offers (each kitchen preset, each storage preset, and each category's empty carcass), added with the command
 // Add furniture runs, then, as a person would: chosen with a tap, opened and closed from More, a shelf added behind a
-// door from Add item while it is open, a door's Type changed from its toolbar, and Make opened, its checks with no
+// door from Add item while it is open, how a door opens changed in its Style panel, and Make opened, its checks with no
 // blocking finding. CABINETS (a comma-separated list of names) walks only those.
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const assert = require('node:assert/strict');
@@ -241,7 +241,7 @@ async function hungDrag(browser, width, height, touch) {
             await press(close); await page.waitForTimeout(900);
             if (closing) break;
           }
-          // Its door's Type changed from the door's toolbar.
+          // How its door opens, changed in the door's Style panel.
           piece = await read(page);
           const shut = piece.doors[0];
           // The first tap on a piece chooses it, the next its door (a phone's bar may hold a menu open in between).
@@ -251,12 +251,13 @@ async function hungDrag(browser, width, height, touch) {
           }
           if (await el('app').getAttribute('data-leaf') !== shut.leaf) await shot('door-not-chosen');
           assert.equal(await el('app').getAttribute('data-leaf'), shut.leaf, `${label}: a tap chooses its door`);
-          await use('leaf-type');
-          const other = page.locator('#editor .contextual-popover[role="menu"] [data-action^="type-"]:not([aria-checked="true"]):not([data-blocked]):not([disabled])').first();
-          const to = (await other.getAttribute('data-action')).slice(5);
+          await use('leaf-style');
+          const other = page.locator('#editor [data-wardrobe-controls="leaf-panel"] [data-front-type]:not([aria-pressed="true"]):not([disabled])').first();
+          const to = await other.getAttribute('data-front-type');
           await press(other);
           assert.equal((await read(page)).doors.find(d => d.leaf.startsWith(shut.leaf.split('.').slice(0, 2).join('.')))?.type, to, `${label}: its door made ${to}`);
           await shot('type');
+          await page.keyboard.press('Escape'); await page.waitForTimeout(400);
         }
         // The piece chosen again: Escape back up from what is chosen, else a tap on it.
         for (let n = 0; n < 4 && await context() !== chosen; n++) {

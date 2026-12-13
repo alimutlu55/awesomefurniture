@@ -125,12 +125,14 @@ list's cut and fixed fronts (`cabinet-boards.ts`) and the hardware list's handle
 fitting's name. `front-types.test.ts` walks every entry through those readers over every kitchen preset, the golden
 wardrobes and a sliding wardrobe.
 
-**A door's Type** (C4, `domain/wardrobe/front-type-fit.ts`): a chosen door's tools offer Type, the fronts hung on the
-carcass an opening's door can be (`HUNG_FRONT_TYPES`: hinged, lift-up, drop-down, fixed panel), on every kind of piece.
+**How a door opens** (C4, `domain/wardrobe/front-type-fit.ts`): a chosen door's Style panel opens with Opens
+(`presentation/editor/leaf-front-types.ts`), the fronts hung on the carcass an opening's door can be (`HUNG_FRONT_TYPES`:
+hinged, lift-up, drop-down, fixed panel; the panel offers those the carcass's own hardware hangs, so not drop-down), on
+every kind of piece. It is not on the door's toolbar: it is seldom changed, and a tool there read as an action.
 Whether one fits is the hardware that would hang it, read from the registry (`frontTypeRefusal`: the lift fitting's
 largest front, 60 cm high, 180 cm wide, a carcass 24 cm deep, so a standard 70 cm wall door takes a lift-up front only on
 a business's own lift fitting (`ownVariant`); a drop-down door hangs only on an appliance's kit), and a
-type that does not fit is shown blocked with its reason. The type is saved on the opening (`fronts.leaves["bay.row"].type`;
+type that does not fit is shown disabled, its reason written under the cards. The type is saved on the opening (`fronts.leaves["bay.row"].type`;
 hinged is not written), a door of any other type is one leaf (`doorLeafCount`), and every reader follows it: the drawings
 (`piecefronts`), the 3D view (a lift-up door tilts up, a fixed panel stays), Make (a lift fitting pair on the System 32
 line instead of hinges; a fixed panel screwed on, with no handle), the hardware list and the engine (`flap-load`, where the

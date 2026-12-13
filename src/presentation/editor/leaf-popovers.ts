@@ -4,6 +4,8 @@ import { PUSH_TO_OPEN, handleFinishDef, handleOnEdge, resolveLeafHandle, type Ha
 import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { leafKey as makeLeafKey } from '../../domain/wardrobe/front-styles';
+import type { FrontTypeKey } from '../../domain/wardrobe/front-types';
+import { leafFrontTypeSection, leafFrontTypes } from './leaf-front-types';
 import { resolveMaterials, type HandleFinish } from '../../domain/materials/configured-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { browseMaterials, type MaterialFilter } from '../../domain/materials/material-browser';
@@ -31,7 +33,9 @@ function leafDoorType(design: EditorDesign, leafKey: string): LeafDoorType {
   return isMirror(decor) ? 'mirror' : 'glass';
 }
 
-/** Native `#left` drawer panel for one door leaf's Type (Solid / Glass / Mirror) and Style (Slab / Shaker / Profiled / Handle rail). */
+/** Native `#left` drawer panel for one door leaf: how it opens (hinged, lift-up, fixed panel: leaf-front-types.ts, where
+ * `setFrontType` is given), its Panel (Solid / Glass / Mirror) and Style (Slab / Shaker / Profiled / Handle rail). A door
+ * made another type is one leaf over its opening: the panel goes on under that leaf's key. */
 export function leafStylePopover(
   doc: Pick<Document, 'createElement'>,
   design: EditorDesign,
@@ -39,6 +43,7 @@ export function leafStylePopover(
   setLeafStyle: (key: string, style: FrontStyle | null) => boolean,
   setLeafDecor: (key: string, decorId: string | null) => boolean,
   catalog: CatalogPort,
+  setFrontType?: (key: string, type: FrontTypeKey) => string | null,
 ): HTMLElement {
   const wrap = doc.createElement('div');
   wrap.className = 'leaf-panel';
@@ -96,8 +101,9 @@ export function leafStylePopover(
       : '';
 
     wrap.innerHTML = scopeBar(!!ownStyle || !isSolid)
-      + '<div class="door-hang"><span>Door type</span></div>'
-      + `<div class="door-grid" role="group" aria-label="Door type">${typeCards}</div>`
+      + (setFrontType ? leafFrontTypeSection(leafFrontTypes(design, leafKey)) : '')
+      + '<div class="door-hang"><span>Panel</span></div>'
+      + `<div class="door-grid" role="group" aria-label="Panel">${typeCards}</div>`
       + styleSection
       + finishStrip;
 
@@ -116,6 +122,12 @@ export function leafStylePopover(
         else if (t === 'glass' && defaultGlassId) setLeafDecor(leafKey, defaultGlassId);
         else if (t === 'mirror' && defaultMirrorId) setLeafDecor(leafKey, defaultMirrorId);
         render();
+      };
+    }
+    for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-front-type]')) {
+      b.onclick = () => {
+        const next = b.getAttribute('aria-pressed') === 'true' ? null : setFrontType?.(leafKey, b.dataset.frontType as FrontTypeKey);
+        if (next) { leafKey = next; wrap.dataset.leafStyle = next; render(); }
       };
     }
     for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-style-key]')) {

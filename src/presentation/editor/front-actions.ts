@@ -1,4 +1,5 @@
 import { leafKey, parseLeafKey } from '../../domain/wardrobe/front-styles';
+import type { FrontTypeKey } from '../../domain/wardrobe/front-types';
 import { hungFrontAt, itemFrontTools, opensAFront } from '../../domain/drawings/fronts';
 import { fittingHingeSide } from '../../domain/kitchen/fitting-fronts';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
@@ -20,7 +21,7 @@ type SelectionState = ReturnType<typeof createSelectionState>;
 export interface LeafActionPorts {
     readonly selectionState: SelectionState;
     readonly model: Model;
-    readonly commands: Pick<ReturnType<typeof createDesignCommands>, 'flipLeafHinge' | 'setOpeningLeaves' | 'setLeafStyle' | 'setLeafHandle' | 'setLeafDecor' | 'separateDoors' | 'takeDoorOff'>
+    readonly commands: Pick<ReturnType<typeof createDesignCommands>, 'flipLeafHinge' | 'setOpeningLeaves' | 'setFrontType' | 'setLeafStyle' | 'setLeafHandle' | 'setLeafDecor' | 'separateDoors' | 'takeDoorOff'>
         & Partial<Pick<ReturnType<typeof createDesignCommands>, 'editItem'>>;
     /** Opens a section of the settings panel, as the toolbar's own tools do. */
     readonly openControls: (key: string) => void;
@@ -77,7 +78,13 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
             host.innerHTML = '';
             const doc = host.ownerDocument;
             const design = ports.model.activeCabinet().state;
-            const panel = key === 'leaf-style' ? leafStylePopover(doc, design, key0, ports.commands.setLeafStyle, ports.commands.setLeafDecor, ports.catalog)
+            // A door made another type stays chosen, as its opening's one leaf, and its toolbar follows the new type.
+            const setType = (at: string, type: FrontTypeKey) => {
+                const was = ports.selectionState.leaf, next = ports.commands.setFrontType(at, type);
+                if (was && next) { ports.selectionState.leaf = { ...was, key: next }; ports.redraw?.(); }
+                return next;
+            };
+            const panel = key === 'leaf-style' ? leafStylePopover(doc, design, key0, ports.commands.setLeafStyle, ports.commands.setLeafDecor, ports.catalog, setType)
                 : key === 'leaf-handle' ? leafHandlePopover(doc, design, key0, ports.commands.setLeafHandle, ports.catalog)
                 : leafMaterialPopover(doc, design, key0, ports.commands.setLeafDecor, ports.catalog);
             host.appendChild(panel);

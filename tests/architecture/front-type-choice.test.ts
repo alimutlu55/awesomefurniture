@@ -12,7 +12,8 @@ import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
 import { frontCapabilities } from '../../src/domain/furniture/part-capabilities';
 import { HUNG_FRONT_TYPES } from '../../src/domain/wardrobe/front-type-fit';
-import { FRONT_TYPES, type FrontTypeKey } from '../../src/domain/wardrobe/front-types';
+import { FRONT_TYPES, frontHangsOn, type FrontTypeKey } from '../../src/domain/wardrobe/front-types';
+import { leafFrontTypeSection, leafFrontTypes } from '../../src/presentation/editor/leaf-front-types';
 import { frontMotionKind, piecefronts } from '../../src/domain/drawings/fronts';
 import { leafKey } from '../../src/domain/wardrobe/front-styles';
 import { makePiece } from '../../src/domain/make/make-parts';
@@ -112,6 +113,23 @@ test('a 60 cm wall cabinet door made lift-up: one undo step, it tilts up, the li
   assert.equal(FRONT_TYPES[panel.type!].handle, 'none');
   assert.equal(make(state).fittings.filter(f => f.kind === 'handle').length, 0, 'no handle drilled');
   assert.deepEqual(Object.keys(frontCapabilities(state, key)).filter(k => k === 'open' || k === 'handle' || k === 'hingeSide'), [], 'no Open, Handle or Hinge side');
+});
+
+test('a chosen door\'s Style panel offers how it opens: the ways the carcass\'s hardware hangs, the one it is now, and why one does not fit', () => {
+  const offered = (d: EditorDesign) => { const key = piecefronts(d).fronts.find(f => f.leaf && !f.item)!.leaf!; return leafFrontTypes(d, key); };
+  const short = offered(shortWall());
+  assert.deepEqual(short.map(t => t.key), HUNG_FRONT_TYPES.filter(t => frontHangsOn(t, false)), 'a drop-down door hangs only on an appliance: not offered');
+  assert.deepEqual(short.map(t => t.key), ['hinged', 'lift-up', 'fixed']);
+  assert.deepEqual(short.filter(t => t.on).map(t => t.key), ['hinged'], 'the door is hinged now');
+  assert.ok(short.every(t => !t.blocked), 'a 60 cm wall door takes each of them');
+  const tall = offered(closedKitchen('upper', 'upper'));
+  assert.match(tall.find(t => t.key === 'lift-up')!.blocked ?? '', /60 cm high at most/, 'a 70 cm wall door takes no lift-up front, and says why');
+  const html = leafFrontTypeSection(tall);
+  assert.match(html, /data-front-type="lift-up" aria-pressed="false" disabled/);
+  assert.match(html, /data-front-type-why="lift-up">Lift-up flap fitting: 60 cm high at most/, 'the reason is written, not only a title');
+  assert.equal(leafFrontTypeSection(tall.slice(0, 1)), '', 'no choice, no section');
+  const fridge = closedKitchen('tall', 'fridge'), fridgeDoor = piecefronts(fridge).fronts.find(f => f.leaf && f.item)!;
+  assert.deepEqual(leafFrontTypes(fridge, fridgeDoor.leaf!), [], 'a fridge\'s door keeps its fitting\'s type: no choice offered');
 });
 
 test('a kitchen wall cabinet\'s door made glass with the tool a wardrobe door uses: one undo step, hinges still by resolveHinge', () => {

@@ -8,8 +8,10 @@ const assert = require('node:assert/strict');
 const { mountKitchen } = require('./kitchen-fixture.cjs');
 
 const BASE = () => process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
+/** A kitchen unit starts without doors (Doors & handles hangs them): the runs that choose a unit's door hang them first. */
+const HUNG = 'design.doors = "hinged";';
 /** A single door's tools, a wardrobe's and a kitchen's alike. */
-const DOOR_TOOLS = ['leaf-open', 'leaf-type', 'leaf-hinge', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts'];
+const DOOR_TOOLS = ['leaf-open', 'leaf-hinge', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts'];
 
 async function open(browser, width, height, touch, unit, preset, edit = '') {
   const page = await browser.newPage({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: 'reduce' });
@@ -42,7 +44,7 @@ async function open(browser, width, height, touch, unit, preset, edit = '') {
 /** A tap on a shut door chooses it, with a wardrobe door's tools; a tap on a front a fitting carries chooses its fitting. */
 async function kitchenSelection(browser, width, height, touch) {
   for (const [unit, preset, label] of [['base', 'base', 'base cupboard'], ['upper', 'upper', 'wall cabinet'], ['tall', 'fridge', 'fridge housing']]) {
-    const k = await open(browser, width, height, touch, unit, preset), state = await k.read();
+    const k = await open(browser, width, height, touch, unit, preset, HUNG), state = await k.read();
     const door = state.fronts.find(f => f.type === 'hinged' && f.leaf);
     assert.ok(door, `${width} ${label}: a hinged door`);
     await k.tap(await k.centre(door));
@@ -75,7 +77,7 @@ async function kitchenSelection(browser, width, height, touch) {
 /** On a chosen kitchen door: Hinge side, Doors › 2 doors, Take door off, each undone in one step; a fridge door flips. */
 async function kitchenLeafTools(browser, width, height, touch) {
   for (const [unit, preset, label] of [['base', 'base', 'base cupboard'], ['upper', 'upper', 'wall cabinet'], ['tall', 'fridge', 'fridge housing']]) {
-    const k = await open(browser, width, height, touch, unit, preset), first = await k.read();
+    const k = await open(browser, width, height, touch, unit, preset, HUNG), first = await k.read();
     const door = first.fronts.find(f => f.type === 'hinged' && f.leaf), hinged = async () => (await k.read()).fronts.filter(f => f.type === 'hinged');
     await k.tap(await k.centre(door)); await k.tap(await k.centre(door));
     assert.equal(await k.el('app').getAttribute('data-leaf'), door.leaf, `${width} ${label}: its door is chosen`);
@@ -88,9 +90,15 @@ async function kitchenLeafTools(browser, width, height, touch) {
     assert.equal((await hinged())[0].hinge, door.hinge, `${width} ${label}: Undo hangs it back`);
     const menu = k.page.locator('#editor .contextual-popover[role="menu"]'), doors = k.toolbar.locator('[data-action="leaf-leaves"]');
     if (preset === 'fridge') {
-      // A fridge's door comes with its fridge: Doors is there, blocked, saying why.
-      assert.ok(await doors.isDisabled(), `${width} ${label}: its Doors are its fridge's`);
-      assert.equal(await doors.getAttribute('data-blocked'), 'It comes with its fridge', `${width} ${label}: and it says so`);
+      // A fridge's door comes with its fridge: Doors is there, blocked, saying why (on the bar, or in More where the bar folds it).
+      let blockedDoors = doors;
+      if (!await doors.isVisible()) {
+        await k.press(k.toolbar.locator('.contextual-actions [data-action="more"]'));
+        blockedDoors = k.page.locator('#editor .contextual-popover [data-action="leaf-leaves"]');
+      }
+      assert.ok(await blockedDoors.isDisabled(), `${width} ${label}: its Doors are its fridge's`);
+      assert.equal(await blockedDoors.getAttribute('data-blocked'), 'It comes with its fridge', `${width} ${label}: and it says so`);
+      if (blockedDoors !== doors) { await k.page.keyboard.press('Escape'); await k.page.waitForTimeout(300); }
     } else {
       await k.use('leaf-leaves');
       // Doors › 2 doors splits it; Undo makes it one again.
@@ -116,38 +124,45 @@ async function kitchenLeafTools(browser, width, height, touch) {
   }
 }
 
-/** A chosen door's Type (C4): a wall cabinet's door made a lift-up front tilts up when opened, is hung on a lift fitting
- * pair (Make lists no hinge), and is one undo step; made a fixed panel it has no Open, Handle or Hinge side. */
+/** How a chosen door opens (C4), in its Style panel: a wall cabinet's door made a lift-up front tilts up when opened, is
+ * hung on a lift fitting pair (Make lists no hinge), and is one undo step; made a fixed panel it has no Open, Handle or
+ * Hinge side. A unit starts without doors: these are hung on it first. */
 async function kitchenFrontType(browser, width, height, touch) {
-  // A standard 70 cm wall door is past the registry's lift fitting (60 cm high at most): Type shows lift-up blocked, saying so.
-  const std = await open(browser, width, height, touch, 'upper', 'upper'), stdDoor = (await std.read()).fronts.find(f => f.type === 'hinged' && f.leaf);
-  await std.tap(await std.centre(stdDoor)); if (await std.el('app').getAttribute('data-leaf') !== stdDoor.leaf) await std.tap(await std.centre(stdDoor));
-  await std.use('leaf-type');
-  assert.match(await std.page.locator('#editor .contextual-popover[role="menu"] [data-action="type-lift-up"]').getAttribute('data-blocked') ?? '', /60 cm high at most/,
-    `${width}: a 70 cm wall door says why it takes no lift-up front`);
+  const doors = HUNG;
+  /** Opens the chosen door's Style panel and returns it; Close puts it away so the toolbar shows again. */
+  const style = async k => { await k.use('leaf-style'); return k.page.locator('#editor [data-wardrobe-controls="leaf-panel"] .leaf-panel'); };
+  const close = async k => { await k.page.keyboard.press('Escape'); await k.page.waitForTimeout(400); };
+  const choose = async (k, door) => {
+    for (let n = 0; n < 3 && await k.el('app').getAttribute('data-leaf') !== door.leaf; n++) await k.tap(await k.centre(door));
+    assert.equal(await k.el('app').getAttribute('data-leaf'), door.leaf, `${width}: the wall cabinet's door is chosen`);
+  };
+  // A standard 70 cm wall door is past the registry's lift fitting (60 cm high at most): Lift-up shows disabled, saying so.
+  const std = await open(browser, width, height, touch, 'upper', 'upper', doors), stdDoor = (await std.read()).fronts.find(f => f.type === 'hinged' && f.leaf);
+  await choose(std, stdDoor);
+  const stdPanel = await style(std);
+  assert.equal(await stdPanel.locator('[data-front-type="lift-up"]').isDisabled(), true, `${width}: a 70 cm wall door takes no lift-up front`);
+  assert.match(await stdPanel.locator('[data-front-type-why="lift-up"]').textContent() ?? '', /60 cm high at most/, `${width}: and the panel says why`);
   await std.page.close();
   // A wall cabinet sized to 60 cm: its door is within the lift fitting's limit.
-  const k = await open(browser, width, height, touch, 'upper', 'upper', 'design.h = 60;'), first = await k.read();
-  const door = first.fronts.find(f => f.type === 'hinged' && f.leaf);
-  await k.tap(await k.centre(door)); await k.tap(await k.centre(door));
-  assert.equal(await k.el('app').getAttribute('data-leaf'), door.leaf, `${width}: the wall cabinet's door is chosen`);
-  const menu = k.page.locator('#editor .contextual-popover[role="menu"]');
-  await k.use('leaf-type');
-  assert.deepEqual(await menu.locator('[data-action^="type-"]').evaluateAll(es => es.map(e => e.dataset.action)), ['type-hinged', 'type-lift-up', 'type-drop-down', 'type-fixed']);
-  assert.equal(await menu.locator('[aria-checked="true"]').getAttribute('data-action'), 'type-hinged', `${width}: hinged now`);
-  assert.match(await menu.locator('[data-action="type-drop-down"]').getAttribute('data-blocked') ?? '', /appliance/, `${width}: a drop-down door says why not`);
-  if (process.env.SHOT_DIR) await k.page.screenshot({ path: `${process.env.SHOT_DIR}/kitchen-door-type-${width}x${height}.png` });
-  await k.press(menu.locator('[data-action="type-lift-up"]'));
-  const lifted = await k.read(), flap = lifted.fronts.find(f => f.leaf === door.leaf);
-  assert.equal(flap?.type, 'lift-up', `${width}: the door is a lift-up front`);
-  const made = () => k.page.evaluate(async () => {
+  const k = await open(browser, width, height, touch, 'upper', 'upper', doors + ' design.h = 60;'), door = (await k.read()).fronts.find(f => f.type === 'hinged' && f.leaf);
+  await choose(k, door);
+  const panel = await style(k);
+  assert.deepEqual(await panel.locator('[data-front-type]').evaluateAll(es => es.map(e => e.dataset.frontType)), ['hinged', 'lift-up', 'fixed'],
+    `${width}: the ways a carcass door opens (a drop-down door hangs only on an appliance)`);
+  assert.equal(await panel.locator('[data-front-type][aria-pressed="true"]').getAttribute('data-front-type'), 'hinged', `${width}: hinged now`);
+  if (process.env.SHOT_DIR) await k.page.screenshot({ path: `${process.env.SHOT_DIR}/kitchen-door-opens-${width}x${height}.png` });
+  await k.press(panel.locator('[data-front-type="lift-up"]'));
+  assert.equal((await k.read()).fronts.find(f => f.leaf === door.leaf)?.type, 'lift-up', `${width}: the door is a lift-up front`);
+  assert.equal(await panel.locator('[data-front-type][aria-pressed="true"]').getAttribute('data-front-type'), 'lift-up', `${width}: the panel shows it`);
+  const kinds = await k.page.evaluate(async () => {
     const { makePiece } = await import('/src/domain/make/make-parts.ts');
     const s = window.kitchenFixture.editor.scene().wardrobes[0].state, m = makePiece({ pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design: s }] }, 1);
     return m.fittings.map(f => f.kind);
   });
-  const kinds = await made();
   assert.ok(kinds.includes('liftFitting') && !kinds.includes('hinge'), `${width}: Make hangs it on a lift fitting, no hinges (${[...new Set(kinds)]})`);
   // Open: it tilts up about its top edge.
+  await close(k);
+  assert.equal(await k.el('app').getAttribute('data-leaf'), door.leaf, `${width}: the lift-up front stays chosen`);
   await k.use('leaf-open');
   await k.page.waitForTimeout(1400);
   if (process.env.SHOT_DIR) await k.page.screenshot({ path: `${process.env.SHOT_DIR}/kitchen-door-lift-open-${width}x${height}.png` });
@@ -156,16 +171,15 @@ async function kitchenFrontType(browser, width, height, touch) {
   await k.press(k.el('undo2'));
   assert.equal((await k.read()).fronts.find(f => f.leaf === door.leaf)?.type, 'hinged', `${width}: one undo makes it a hinged door again`);
   // A fixed panel: no Open, Handle or Hinge side.
-  await k.tap(await k.centre(door));
-  if (await k.el('app').getAttribute('data-leaf') !== door.leaf) await k.tap(await k.centre(door));
-  await k.use('leaf-type');
-  await k.press(menu.locator('[data-action="type-fixed"]'));
+  await choose(k, door);
+  await k.press((await style(k)).locator('[data-front-type="fixed"]'));
   assert.equal((await k.read()).fronts.find(f => f.leaf === door.leaf)?.type, 'fixed', `${width}: a fixed panel`);
+  await close(k);
   const tools = await k.tools();
   for (const gone of ['leaf-open', 'leaf-handle', 'leaf-hinge']) assert.ok(!tools.includes(gone), `${width}: a fixed panel has no ${gone} (${tools})`);
   assert.deepEqual(k.errors, [], `${width}: no page errors`);
   await k.page.close();
-  console.log(`${width}×${height}: a 70 cm wall door's lift-up blocked; a 60 cm wall cabinet's door made lift-up (lifts, a lift fitting, one undo step) and a fixed panel: ok`);
+  console.log(`${width}×${height}: a 70 cm wall door's lift-up disabled with why; a 60 cm wall cabinet's door made lift-up in Style (lifts, a lift fitting, one undo step) and a fixed panel: ok`);
 }
 
 module.exports = { kitchenSelection, kitchenLeafTools, kitchenFrontType, DOOR_TOOLS };
