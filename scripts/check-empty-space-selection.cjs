@@ -2,6 +2,7 @@
 // the piece (no fitting chosen, the piece's toolbar), never an invisible fitting.
 //   A kitchen base unit, a drawer over Shelves, its door opened: a tap on the empty cupboard space chooses the unit; a tap
 //   on a shelf chooses the shelf; a tap on the drawer chooses the drawer; a tap on the shut door chooses the door.
+//   A sink unit: a tap on its basin (drawn in the worktop) chooses the sink; a tap on the empty cabinet under it the unit.
 //   A wardrobe bay, two drawers, a Free space, a hanging rail and a shelf: a tap on the Free space chooses the piece; a tap
 //   on the shelf board chooses the shelf; on the clothes the rail; on a drawer the drawer.
 // Desktop with the mouse at 1440×900 and a phone by touch at 375×812 (EMPTY_WIDTH=375 or 1440 runs one). Screenshots go
@@ -50,6 +51,10 @@ const shots = process.env.SHOTS || path.join(require('node:os').tmpdir(), 'empty
      state = { ...createEditorState(platform), ...createKitchenDesign('base') };
      const inside = kitchenInside(state.h, 'base'), cupboard = state.secs[0].find(it => it.k === 'cupboard');
      state.secs[0] = [{ ...cupboard, h: inside - 22 }, { k: 'drawer', h: 22 }];
+    } else if (piece === 'sink') {
+     // A sink unit as check-fitting-tools builds one: the sink fills it, no door; its basin and tap sit in the worktop.
+     state = { ...createEditorState(platform), ...createKitchenDesign('base') };
+     Object.assign(state, { doors: 'none', secs: [[{ k: 'sink', h: kitchenInside(state.h, 'base') }]] });
     } else {
      state = { ...createEditorState(platform), n: 1, w: 80, h: 230, d: 60, wt: [1], doors: 'none', dividers: [],
       secs: [[{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'void', h: 60 }, { k: 'short', h: 92 }, { k: 'shelf', h: 22 }]] };
@@ -105,11 +110,16 @@ const shots = process.env.SHOTS || path.join(require('node:os').tmpdir(), 'empty
     return { item: s.item, divider: s.divider, context: bar?.dataset.context, actions: [...(bar?.querySelectorAll('.contextual-actions button') ?? [])].map(b => b.dataset.action) };
    });
    const shot = name => page.screenshot({ path: path.join(shots, `${width}-${name}.png`) });
-   // The piece's frame (its right side), to choose the piece first, as a person does before reaching inside it.
-   // The toolbar it gives is the piece's, which a tap on empty space inside it must give too.
+   // The piece's frame (a side), to choose the piece first, as a person does before reaching inside it: a point of it
+   // with no control drawn over it (a chosen fitting's size handles and labels). The toolbar it gives is the piece's,
+   // which a tap on empty space inside it must give too.
    let pieceContext;
    const choosePiece = async () => {
-    const s = await page.evaluate(() => window.emptyFixture.editor.scene().wardrobes[0].state); await tap(await at(s.w - .9, s.h * .5));
+    const s = await page.evaluate(() => window.emptyFixture.editor.scene().wardrobes[0].state);
+    const open = q => page.evaluate(q => document.querySelector('#editor').shadowRoot.elementFromPoint(q.x, q.y)?.tagName === 'CANVAS', q);
+    let frame;
+    for (const [x, y] of [[s.w - .9, .5], [.9, .5], [s.w - .9, .3], [.9, .3], [s.w - .9, .75], [.9, .75]]) if (await open(frame = await at(x, s.h * y))) break;
+    await tap(frame);
     const got = await read();
     assert.equal(got.item, -1, `${width}: a tap on the frame chooses the piece`);
     pieceContext = got.context;
@@ -166,6 +176,41 @@ const shots = process.env.SHOTS || path.join(require('node:os').tmpdir(), 'empty
    assert.equal(got.item, drawer, `${width} kitchen: a tap on the drawer chooses it (${JSON.stringify(got)})`);
    await shot('kitchen-drawer');
    console.log(`PASS ${width} kitchen: door, empty cupboard space → the unit, shelf, drawer`);
+
+   // The sink unit: its basin, drawn in the run's worktop outside the unit, chooses the sink; the empty cabinet the unit.
+   await mount('sink');
+   await page.waitForTimeout(500);
+   await choosePiece();
+   const basin = await page.evaluate(() => {
+    const f = window.emptyFixture, THREE = f.THREE, r = document.querySelector('#editor').shadowRoot.querySelector('canvas').getBoundingClientRect();
+    f.camera.updateMatrixWorld(true);
+    const drawn = []; f.scene.traverse(o => { if (o.userData?.fittingOf?.piece !== undefined) drawn.push(o); });
+    // The basin: of what is drawn for the sink, the part with the widest footprint (the tap is tall and narrow).
+    const area = b => (b.max.x - b.min.x) * (b.max.z - b.min.z);
+    const box = drawn.map(o => new THREE.Box3().setFromObject(o)).sort((a, b) => area(b) - area(a))[0];
+    const tagged = o => { for (let q = o; q; q = q.parent) if (drawn.includes(q)) return true; return false; };
+    const shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return o.isMesh && o.material?.opacity !== 0 && !o.userData.highlight; };
+    const ray = new THREE.Raycaster();
+    for (let a = .5, n = 0; n < 9; n++, a = .5 + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .1) {
+     const p = new THREE.Vector3(box.min.x + (box.max.x - box.min.x) * a, box.max.y - .5, (box.min.z + box.max.z) / 2).project(f.camera);
+     ray.setFromCamera(new THREE.Vector2(p.x, p.y), f.camera);
+     const seen = ray.intersectObject(f.scene, true).find(h => shown(h.object));
+     if (seen && tagged(seen.object)) return { x: r.x + (p.x + 1) * r.width / 2, y: r.y + (1 - p.y) * r.height / 2 };
+    }
+    return null;
+   });
+   assert.ok(basin, `${width} sink: its basin is seen`);
+   await tap(basin);
+   got = await read();
+   assert.equal(got.item, 0, `${width} sink: a tap on the basin chooses the sink (${JSON.stringify(got)})`);
+   await shot('sink-basin');
+   await choosePiece();
+   const under = await emptyAt(0);
+   assert.ok(under, `${width} sink: the cabinet under it shows empty space`);
+   await tap(under);
+   isPiece(await read(), 'sink empty cabinet space');
+   await shot('sink-empty-space');
+   console.log(`PASS ${width} sink: basin → the sink, empty cabinet space → the unit`);
 
    // The wardrobe bay.
    const items = await mount('wardrobe');

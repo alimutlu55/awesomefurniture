@@ -208,7 +208,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
                 const fit = lay[j] ? geometry.itemFit(i, lay[j], it) : null, cut = cutFor(fit, pos.x0);
                 mod(it, ix, iy0, iwd, geometry.boxSupported(i, j, lay, iy), geometry.boxCapped(i, j, lay), panels[j].top.map(local), panels[j].bottom.map(local), panels[j].support.map(local), pos.x0 === undefined ? undefined : iy + geometry.ceilingTop(i, pos.x0, pos.x1), cut,
                     panels.flatMap(p => p.side).filter(s => s.y0 < iy0 + hh && s.y1 > iy0 && s.x1 > pos.x0 && s.x0 < pos.x1).map(local), panels[j].front);
-                const group = new THREE.Group(), parts = renderState.Gr.children.slice(start);
+                const group = Object.assign(new THREE.Group(), { userData: { fittingOf: { i, j } } }), parts = renderState.Gr.children.slice(start);
                 parts.forEach(o => group.add(o));
                 renderState.Gr.add(group);
                 const outline = cut ? cutShape(pos.x0, pos.x1, iy0, iy0 + hh)[0] : null;
@@ -222,7 +222,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
                     im.position.set(ix, iy0 + hh / 2, 0);
                     renderState.Gr.add(im);
                 }
-                im.userData = { i, j, parts: group }; // taken only where `group` draws something (scene-picking.js drawnUnder)
+                im.userData = { i, j, parts: group }; // taken only where its drawing is seen (scene-picking.js drawnUnder)
                 renderState.ihits.push(im);
                 const io = outline ? flatShape(cutShape(pos.x0 + .2, pos.x1 - .2, iy0 + .2, iy0 + hh - .2)[0] ?? outline, new THREE.MeshBasicMaterial({ color: 0xfff3d9, transparent: true, opacity: isel ? .22 : .04, depthWrite: false })) : resources.softArea(iwd - .4, hh - .4, .15, isel ? .22 : .04);
                 if (outline) io.position.z = d / 2 + .2;

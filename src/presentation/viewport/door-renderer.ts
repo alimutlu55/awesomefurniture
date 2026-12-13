@@ -313,7 +313,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
     leaves.forEach(area => {
         const start = group.children.length;
         hang(area);
-        if (area.item) for (const o of group.children.slice(start)) o.userData.frontOf = area.item;
+        if (area.item) for (const o of group.children.slice(start)) o.userData.fittingOf = { i: area.item[0], j: area.item[1] };
     });
     return pivots;
 }

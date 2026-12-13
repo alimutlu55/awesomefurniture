@@ -3,6 +3,8 @@ import { createFrontMotionState } from './front-motion-state';
 export function createRenderState() {
     return {
         wardrobeGroups: [],
+        /** Parts several pieces share, drawn outside each piece's group: a kitchen run's worktop, sinks and hobs. */
+        sharedGroups: [],
         allHits: [],
         allItemHits: [],
         renderActive: true,

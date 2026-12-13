@@ -42,10 +42,17 @@ function shelfItems(state: State, bay: number): (ShelfItemRef & Rect)[] {
 /** The shelf board of an opening, or the shelf of a Shelves fitting, under a point on the piece's front (the piece's
  * frame), if one is within reach. */
 export function boardUnder(state: State, bay: number, point: { x: number; y: number }): ShelfBoardRef | ShelfItemRef | null {
-  const shelf = shelfItems(state, bay).filter(s => Math.abs((s.y0 + s.y1) / 2 - point.y) <= SHELF_REACH + (s.y1 - s.y0) / 2)
-    .sort((a, b) => Math.abs((a.y0 + a.y1) / 2 - point.y) - Math.abs((b.y0 + b.y1) / 2 - point.y))[0];
-  if (shelf) return { bay: shelf.bay, item: shelf.item, shelf: shelf.shelf };
-  return shelfBoardAt(state, bay, point.x - bayLeft(state, bay), point.y);
+  return boardsUnder(state, bay)(point);
+}
+/** `boardUnder` for bay `bay` as the piece is now, with its boards read once: for asking at many points (picking). */
+export function boardsUnder(state: State, bay: number): (point: { x: number; y: number }) => ShelfBoardRef | ShelfItemRef | null {
+  const shelves = shelfItems(state, bay), left = bayLeft(state, bay), built = interiorOf(state)[bay];
+  return point => {
+    const shelf = shelves.filter(s => Math.abs((s.y0 + s.y1) / 2 - point.y) <= SHELF_REACH + (s.y1 - s.y0) / 2)
+      .sort((a, b) => Math.abs((a.y0 + a.y1) / 2 - point.y) - Math.abs((b.y0 + b.y1) / 2 - point.y))[0];
+    if (shelf) return { bay: shelf.bay, item: shelf.item, shelf: shelf.shelf };
+    return shelfBoardAt(state, bay, point.x - left, point.y, built);
+  };
 }
 
 /** Whether a shelf board is the thing chosen: its piece is focused and its opening is the chosen fitting. Anything else

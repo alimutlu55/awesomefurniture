@@ -64,7 +64,7 @@ test('a fitting is picked only where it draws something, never on its empty spac
     piece.userData.wardrobe = 1;
     // The fitting's volume fills its band; what it draws (a rail, say) is a thin bar near its top.
     const parts = new THREE.Group(), rail = new THREE.Mesh(new THREE.BoxGeometry(40, 3, 3), new THREE.MeshBasicMaterial());
-    rail.position.set(0, 150, 0); parts.add(rail);
+    rail.position.set(0, 150, 0); parts.add(rail); parts.userData.fittingOf = { i: 0, j: 0 };
     const volume = new THREE.Mesh(new THREE.BoxGeometry(47, 120, 60), hidden);
     volume.position.set(0, 100, 0); volume.userData = { wardrobe: 1, i: 0, j: 0, parts };
     const glow = new THREE.Mesh(new THREE.BoxGeometry(46, 119, .1), new THREE.MeshBasicMaterial({ transparent: true, opacity: .04 }));
@@ -79,4 +79,16 @@ test('a fitting is picked only where it draws something, never on its empty spac
     const side = new THREE.Mesh(new THREE.BoxGeometry(60, 10, 2), new THREE.MeshBasicMaterial());
     side.position.set(0, 150, 40); piece.add(side); piece.updateMatrixWorld(true);
     assert.equal(picking.cast(at(0, 150, 0), [volume]), undefined, 'hidden behind another part');
+    // What it draws outside its band and outside the piece (a basin in a run's worktop) is its drawing too.
+    piece.remove(side);
+    const run = new THREE.Group(), basin = new THREE.Mesh(new THREE.BoxGeometry(30, 2, 30), new THREE.MeshBasicMaterial());
+    basin.position.set(0, 175, 0); basin.userData.fittingOf = { piece: 1, i: 0, j: 0 }; run.add(basin); run.updateMatrixWorld(true);
+    const shared = createScenePicking({ dom: {}, interactionState: { ray: new THREE.Raycaster() }, renderState: { wardrobeGroups: [piece], sharedGroups: [run] },
+        resources: { cam, cv: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 800 }) } }, model: { scene: { wardrobes: [] } } });
+    const through = at(0, 175, 15);
+    assert.equal(shared.cast(through, [volume]), undefined, 'the ray misses the volume above its band');
+    volume.scale.y = 1.4; piece.updateMatrixWorld(true);
+    assert.equal(shared.cast(through, [volume])?.object, volume, 'the basin it draws picks it');
+    basin.userData.fittingOf = { piece: 2, i: 0, j: 0 };
+    assert.equal(shared.cast(through, [volume]), undefined, 'another piece\'s basin does not');
 });

@@ -37,9 +37,10 @@ const owns = (ref: ShelfBoardRef) => (b: InteriorBoard) => 'item' in b.owner && 
 export const shelfBoardsOf = (bay: InteriorBay | undefined, ref: ShelfBoardRef): InteriorBoard[] => bay?.boards.filter(owns(ref)) ?? [];
 
 /** The shelf board of an opening under a point of bay `bay` (x from the bay's left inside face, y from the piece's
- * bottom): the nearest within reach. A product's own boards and loose boards are not answered here. */
-export function shelfBoardAt(design: EditorDesign, bay: number, x: number, y: number): ShelfBoardRef | null {
-  const built = interiorOf(design)[bay], items = design.secs[bay] ?? [];
+ * bottom): the nearest within reach. A product's own boards and loose boards are not answered here. `built` is the bay
+ * as built, when the caller has it already. */
+export function shelfBoardAt(design: EditorDesign, bay: number, x: number, y: number, built = interiorOf(design)[bay]): ShelfBoardRef | null {
+  const items = design.secs[bay] ?? [];
   let best: ShelfBoardRef | null = null, off = Infinity;
   for (const b of built?.boards ?? []) {
     if (!('item' in b.owner) || !hasTrait(items[b.owner.item]!.k, 'opening') || x < b.x0 - EPS || x > b.x1 + EPS) continue;

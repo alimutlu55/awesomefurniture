@@ -87,9 +87,11 @@ export function createKitchenRunRenderer(scene: THREE.Scene, resources: RunResou
         const places = WardrobePlanner.layoutSection(items, centres[i]!.w);
         items.forEach((it, j) => {
           if (!hasTrait(it.k, 'worktop')) return;
-          const at = places[j]!, c = centres[i]!.left + at.x0 + at.w / 2, z = worktopOverhangOf(unit.state) / 2;
+          const at = places[j]!, c = centres[i]!.left + at.x0 + at.w / 2, z = worktopOverhangOf(unit.state) / 2, start = frame.children.length;
           if (it.k === 'sink') sinkWithTap(frame, c, top, at.w, unit.state.d, z, { steel, basin, drain: glass });
           else hob(frame, c, top, at.w, unit.state.d, z, { glass, ring });
+          // What the fitting draws in the worktop is its drawing: a tap on it reaches the fitting (scene-picking.js drawnUnder).
+          for (const o of frame.children.slice(start)) o.userData.fittingOf = { piece: unit.id, i, j };
         });
       });
       if (frame.children.length) group.add(frame);

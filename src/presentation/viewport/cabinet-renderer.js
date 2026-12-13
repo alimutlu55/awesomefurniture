@@ -51,6 +51,7 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
     // Kitchen runs: the worktop, plinth, sinks and hobs that neighbouring kitchen units share.
     const kitchenRuns = resources?.scene ? createKitchenRunRenderer(resources.scene, resources) : null;
     if (kitchenRuns) lifetime.cleanup(() => kitchenRuns.dispose());
+    if (kitchenRuns) renderState.sharedGroups = [kitchenRuns.group];
     // Another wardrobe between the camera and the selected one steps aside, leaving an outline.
     const occlusion = resources?.scene ? createWardrobeOcclusion(resources.scene) : null;
     if (occlusion) lifetime.cleanup(() => occlusion.dispose());

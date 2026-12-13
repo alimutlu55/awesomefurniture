@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { boardUnder } from './board-focus';
+import { boardsUnder } from './board-focus';
 import { holdsShelves } from '../../domain/kitchen/cupboard-shelves';
 /** An oblique ray may enter an empty opening before reaching an invisible
  * fitting volume. Such a volume cannot own selection or arm an item drag. */
@@ -25,49 +25,107 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
     }
     /** The nearest object of `arr` under the pointer. The volume of a fitting that holds shelves carries `board`: the shelf
      * it was taken on (drawnUnder).
-     * @returns {(THREE.Intersection & { board?: ReturnType<typeof boardUnder> }) | undefined} */
+     * @returns {(THREE.Intersection & { board?: ReturnType<ReturnType<typeof boardsUnder>> }) | undefined} */
     function cast(e, arr) {
         const r = getRect();
         interactionState.ray.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1 }, resources.cam);
         // A wardrobe hidden because it blocks the view takes no clicks: they reach what is behind it. A fitting's volume
-        // takes one only where the fitting is drawn (its front, box, rail and clothes, boards): empty space is no object.
-        const hits = interactionState.ray.intersectObjects(arr).filter(h => shown(h.object) && drawnUnder(h)), first = hits[0];
+        // takes one only where the fitting is drawn (drawnUnder): empty space is no object. What is seen of each piece is
+        // looked up once, for all its volumes, and the nearest volume taken ends the search.
+        const hits = interactionState.ray.intersectObjects(arr).filter(h => shown(h.object)), seen = new Map();
+        const at = hits.findIndex(h => drawnUnder(h, seen)), first = hits[at];
         // Thin boards have a wider pointer target, which overlaps adjacent
         // fitting volumes at the same front plane. The board owns that overlap;
         // insertion order must not make it impossible to select or drag.
-        return first && (hits.find(h => h.object.userData.divider !== undefined
+        return first && (hits.slice(at).find(h => h.object.userData.divider !== undefined
             && h.object.userData.wardrobe === first.object.userData.wardrobe
             && Math.abs(h.distance - first.distance) < .0001) ?? first);
     }
-    /** Whether a fitting's volume (`hit`) takes the pointer: only where the first thing seen of its piece is something its
-     * renderer drew (`userData.parts`: a front, a box, a rail and its clothes, an appliance, a board) or a front it hangs
-     * on the carcass (`frontOf`: a cover), or where a shelf or board is within a finger's reach of the front with nothing
-     * standing before it (board-focus.ts boardUnder); never its empty space. A fitting that holds shelves (holdsShelves:
-     * Shelves) draws nothing of its own but them, so it takes the pointer only on a shelf or board, within reach of the
-     * front or else met where it is drawn (seen deep inside from above or below): `hit.board`. Any other object (a bay, a
-     * board, a room part) is its own drawing. */
-    function drawnUnder(hit) {
-        const u = hit.object.userData, parts = u.parts;
-        if (!parts) return true;
-        const group = renderState.wardrobeGroups.find(g => g.userData.wardrobe === u.wardrobe) ?? parts.parent;
-        const seen = group ? interactionState.ray.intersectObject(group, true).find(h => onShow(h.object) && !h.object.userData.highlight) : undefined;
-        const drawn = seen && (within(seen.object, parts) || hungBy(seen.object, u)) ? seen : undefined;
+    /** Whether a fitting's volume (`hit`) takes the pointer: only where something drawn for that fitting is the first thing
+     * seen there, wherever it is drawn (`fittingOf`, set by each renderer: its front, box, rail and clothes, an appliance,
+     * a board, a front it hangs on the carcass, a basin in a run's worktop), or where a shelf or board is within a finger's
+     * reach of the front with nothing standing before it (board-focus.ts boardUnder); never its empty space. A fitting that
+     * holds shelves (holdsShelves: Shelves) draws nothing of its own but them, so it takes the pointer only on a shelf or
+     * board, within reach of the front or else met where it is drawn (seen deep inside from above or below): `hit.board`.
+     * Any other object (a bay, a board, a room part) is its own drawing.
+     * Only the fitting's own drawing is cast against; what could stand before it is the piece's parts that are no
+     * fitting's (its carcass, doors, the worktop pieces share), cast once per piece for the ray and kept in `seen`. */
+    function drawnUnder(hit, seen) {
+        const u = hit.object.userData;
+        if (!u.parts) return true;
+        const group = renderState.wardrobeGroups.find(g => g.userData.wardrobe === u.wardrobe) ?? u.parts.parent;
+        if (!group) return false;
+        if (!seen.has(group)) seen.set(group, sightOf(group));
+        const sight = seen.get(group), ray = interactionState.ray;
+        const before = sight.blockers.find(h => !drawnFor(h.object, u));
         const piece = model.scene?.wardrobes.find(w => w.id === u.wardrobe), item = piece?.state.secs[u.i]?.[u.j];
-        if (!item || !group) return !!drawn;
-        const near = point => point ? boardUnder(piece.state, u.i, group.worldToLocal(point.clone())) : null;
-        const reach = () => !seen || seen.distance >= hit.distance - .1 ? near(hit.point) : null;
+        // Something it draws in front of whatever else stands there; a fitting that holds shelves wants the nearest one.
+        const drawn = meetDrawing([u.parts, ...sight.tagged.filter(o => drawnFor(o, u))], before ? before.distance + .05 : Infinity, !!item && holdsShelves(item.k));
+        if (!item) return !!drawn;
+        const find = finderFor(piece, u.i), near = point => point ? find(group.worldToLocal(point.clone())) : null;
+        const reach = () => !before || before.distance >= hit.distance - .1 ? near(hit.point) : null;
         if (!holdsShelves(item.k)) return !!drawn || !!reach();
         hit.board = reach() ?? (drawn ? near(drawn.point) : null);
         return !!hit.board;
     }
-    /** Whether `object` is part of a front fitting `u` hangs on the carcass (door-renderer.ts `frontOf`: a cover, a flap). */
-    function hungBy(object, u) {
-        for (let o = object; o; o = o.parent) if (o.userData.frontOf) return o.userData.frontOf[0] === u.i && o.userData.frontOf[1] === u.j;
-        return false;
+    /** The boards of a piece's bay, read once until the piece is rebuilt (board-focus.ts boardsUnder). */
+    const finders = new Map();
+    function finderFor(piece, bay) {
+        const key = piece.id + ':' + bay, kept = finders.get(key);
+        if (kept && kept.state === piece.state && kept.stamp === renderState.buildStamp) return kept.find;
+        const find = boardsUnder(piece.state, bay);
+        finders.set(key, { state: piece.state, stamp: renderState.buildStamp, find });
+        return find;
     }
-    /** Whether `object` hangs from `parent`. */
-    function within(object, parent) {
-        for (let o = object; o; o = o.parent) if (o === parent) return true;
+    /** Where the ray meets a mesh on show under `roots` nearer than `limit`: the first one found, or with `nearest` the
+     * nearest. Mesh by mesh, so a drawing with many parts (clothes on a rail) stops at the first it meets; a finely
+     * modelled mesh (a garment, thousands of triangles) is met by its box, which is enough to tell what is tapped. */
+    function meetDrawing(roots, limit, nearest) {
+        const ray = interactionState.ray, out = [], stack = [...roots];
+        let best;
+        while (stack.length) {
+            const o = stack.pop();
+            if (!o.visible) continue;
+            for (const c of o.children) stack.push(c);
+            if (!o.isMesh || o.userData.highlight || !onShow(o)) continue;
+            out.length = 0;
+            if (triangles(o.geometry) > FINE) meetBox(o, out);
+            else o.raycast(ray, out);
+            for (const h of out) if (h.distance < limit && (!best || h.distance < best.distance)) best = h;
+            if (best && !nearest) return best;
+        }
+        return best;
+    }
+    const FINE = 500, box = new THREE.Box3(), met = new THREE.Vector3();
+    const triangles = g => (g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3;
+    /** The ray against a mesh's bounding box, as an intersection in `out`. */
+    function meetBox(o, out) {
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+        const p = interactionState.ray.ray.intersectBox(box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld), met);
+        if (p) out.push({ distance: interactionState.ray.ray.origin.distanceTo(p), point: p.clone(), object: o });
+    }
+    /** What the ray meets of a piece outside its fittings' own groups and pointer volumes: its carcass, doors and the parts
+     * pieces share (a run's worktop), nearest first (`blockers`); and the drawings made for a fitting outside its group
+     * (`tagged`: a front it hangs, a basin in the worktop). */
+    function sightOf(group) {
+        const shared = renderState.sharedGroups ?? [], tagged = [], rest = [];
+        const own = new Set(group.children.flatMap(o => o.userData.parts ? [o.userData.parts] : []));
+        for (const o of group.children) {
+            if (own.has(o) || o.userData.parts) continue;
+            if (o.userData.fittingOf) tagged.push(o);
+            if (!o.userData.highlight && o.visible) rest.push(o);
+        }
+        for (const g of shared) g.traverse(o => { if (o.userData.fittingOf) tagged.push(o); });
+        const blockers = interactionState.ray.intersectObjects([...rest, ...shared], true).filter(h => onShow(h.object) && !h.object.userData.highlight);
+        return { blockers, tagged };
+    }
+    /** Whether `object` is drawn for the fitting whose volume's data is `u`: the nearest `fittingOf` it hangs from names
+     * that fitting (and its piece, where it is drawn outside the piece's group). */
+    function drawnFor(object, u) {
+        for (let o = object; o; o = o.parent) {
+            const of = o.userData.fittingOf;
+            if (of) return of.i === u.i && of.j === u.j && (of.piece === undefined || of.piece === u.wardrobe);
+        }
         return false;
     }
     /** Whether the object's top group (a wardrobe, or the room) is on show. */
