@@ -163,9 +163,9 @@ export abstract class WallPiece<D> extends Piece<D> implements Alignable, Movabl
  * is, and as far as the room allows. Without a wall to hang on (a kitchen drawn without a room) it moves freely. */
 export abstract class HangingPiece<D> extends WallPiece<D> {
   override readonly mobility: Mobility = 'on-wall';
-  /** On its wall it moves in the wall's face; on none yet (just added in the middle of the room, or with no room) it
-   * crosses the room at its height, as `move` lets it, until it is brought to a wall. */
-  override dragsOn(studio: Studio | undefined): DragPlane { return this.wallId(studio) ? 'wall' : 'floor'; }
+  /** A pointer moves it across the room at its height, as any piece: forward, back and sideways, off its wall and onto
+   * another, lined up along a wall it is on (`move`). */
+  override dragsOn(_studio: Studio | undefined): DragPlane { return 'floor'; }
 
   override move(room: Room, to: Pose, options: MoveOptions = {}): MoveOutcome {
     const studio = room.studio, id = this.wallId(studio), w = studio && id && wall(studio, id), line = studio && w && wallLine(studio, w);
