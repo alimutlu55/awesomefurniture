@@ -84,7 +84,7 @@ function sameness(b: Board, decor: string, drilling: string): string {
   const machining = b.machining?.map(m => ({ ...m, z0: identityNumber(m.z0-b.z0), z1: identityNumber(m.z1-b.z0),
     outline: m.outline.map(p => ({x:identityNumber(p.x-b.x0),y:identityNumber(p.y-b.y0)})) }));
   return [b.name, b.styleLabel ?? '', b.stock, identityNumber(b.cut.length), identityNumber(b.cut.width), identityNumber(b.cut.thickness),
-    b.edges, decor, outline, drilling, JSON.stringify(machining)].join('|');
+    b.edges, decor, outline, drilling, JSON.stringify(machining), JSON.stringify(b.contour ?? null), b.form ? `${b.form.corner}:${b.form.curve}:${b.form.r}` : ''].join('|');
 }
 
 /** The boards of a piece as numbered parts. Numbers follow the order the boards are built in (`cabinetBoards`); boards

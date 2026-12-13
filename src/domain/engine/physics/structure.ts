@@ -1,3 +1,5 @@
+import { faceOutline, polygonArea } from '../../drawings/board-shape';
+import { thinAxis } from '../../make/make-measures';
 import { standsInRuns } from '../../furniture/furniture';
 import type { Board } from '../../drawings/cabinet-boards';
 import { clearSpan } from '../../drawings/manufacturing-rules/shelf-span';
@@ -98,8 +100,9 @@ export function shelfSag(b: Board, spanCm: number, kg: number, decorId: string, 
   return finalSag(bend(s.densityKgM3 * G * t / 1e9) + onFeet, bend(kg * G / (L * depth)), s.kDef);
 }
 
-/** A board's own weight, kilograms. */
-export const weightOf = (b: Board, decorId: string) => boardMass(substrateOf(decorId, b.cut.thickness), b.cut.length * b.cut.width * b.cut.thickness);
+/** A board's own weight, kilograms: its blank's, or its face's where its corners are rounded off (board-shape.ts). */
+export const weightOf = (b: Board, decorId: string) => boardMass(substrateOf(decorId, b.cut.thickness),
+  (b.contour ? polygonArea(faceOutline(b, thinAxis(b)).points) : b.cut.length * b.cut.width) * b.cut.thickness);
 const weightAt = (make: MakePiece, board: number | null | undefined) => {
   const b = board === null || board === undefined ? undefined : make.boards[board];
   return b ? weightOf(b, decorOf(b, make.piece.design)) : 0;

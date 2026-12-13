@@ -78,7 +78,8 @@ const thin = (b: Board) => AX[thinAxis(b)];
 /** A board set at a slope (the top under a sloped ceiling): its box is not its shape, so it is screwed down onto the
  * uprights under it (`slopeFittings`) rather than joined like a square board. */
 export const isTilted = (b: Board) => tiltOf(b) !== 0;
-const isPanel = (b: Board) => b.stock !== 'door' && b.stock !== 'front' && b.stock !== 'back' && b.note !== 'adjustable' && !isTilted(b);
+/** A formed board's box is not its shape either: it is joined end to end (`cornerFittings`), never face to edge. */
+const isPanel = (b: Board) => b.stock !== 'door' && b.stock !== 'front' && b.stock !== 'back' && b.note !== 'adjustable' && !isTilted(b) && !b.form;
 
 /** Every place a board's edge meets another board's face (one sits on, against or between the other). */
 export function findJoints(boards: readonly Board[]): Joint[] {

@@ -29,6 +29,7 @@ import { drawerFrontForm, overlayDrawerFront } from '../wardrobe/drawer-fronts';
 import { infillCm, infillRects } from '../wardrobe/sliding-doors';
 import { pieceMethodBoards, pieceSidesFrom } from '../make/method-parts';
 import type { P } from './drawing';
+import type { BoardContour, BoardForm } from './board-shape';
 import { frontStyleMark, pieceFront } from '../wardrobe/made-fronts';
 
 /** What a board is cut from. */
@@ -46,6 +47,10 @@ export interface Board {
   readonly stock: BoardStock;
   readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number; readonly z0: number; readonly z1: number;
   readonly outline?: readonly P[] | undefined;
+  /** Its face is a rectangle with rounded corners, cut on a CNC (board-shape.ts). */
+  readonly contour?: BoardContour | undefined;
+  /** It is formed to a curve about the depth: a rounded carcass corner (board-shape.ts); `outline` is its band. */
+  readonly form?: BoardForm | undefined;
   readonly cut: { readonly length: number; readonly width: number; readonly thickness: number };
   /** Material removed from the stock envelope, in board/world-local coordinates. */
   readonly machining?: readonly { readonly outline: readonly P[]; readonly z0: number; readonly z1: number; readonly kind: 'rebate' | 'groove' }[];
