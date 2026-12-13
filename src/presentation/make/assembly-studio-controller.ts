@@ -89,7 +89,7 @@ export function createStudioController(host: Host) {
       Object.assign(st, { look: restore.look, measures: restore.measures, numbers: restore.numbers, selected: restore.selected,
         apartOn: restore.apartOn, openOn: restore.openOn, marks: '' });
       make3d.setLook(st.look); make3d.setSelected(st.selected); paper(true);
-      ports.camera.cameraTransition(restore.pose, reducedMotion.matches ? 0 : 300);
+      ports.camera.cameraTransition(restore.pose, reducedMotion.matches ? 0 : 300, true);
       if (restore.panel !== 'closed') showPanel(restore.panel);
       ports.resources.cv.setAttribute('aria-label', restore.canvasLabel);
       const focus = restore.focus?.isConnected ? restore.focus : app.querySelector<HTMLElement>(
@@ -105,11 +105,12 @@ export function createStudioController(host: Host) {
     if (!on) { st.selected = null; make3d.setSelected(null); studio.inspect(player.piece!, null, length, material); followFrom(ports.camera.camNow()); }
     showFilm(); studio.wake();
   }
-  function focusPart() {
+  /** Centres the chosen part; `fit` (the Fit button) also zooms to it. */
+  function focusPart(fit = false) {
     const box = make3d.currentExtent(st.selected), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
     const now = ports.camera.camNow();
     const pose = fittedCamera(now.az, now.el, 1.12, { x: c.x, y: c.y, z: c.z, w: Math.max(12, size.x), h: Math.max(12, size.y), d: Math.max(12, size.z) });
-    ports.camera.cameraTransition(pose, reducedMotion.matches ? 0 : 500);
+    ports.camera.cameraTransition(pose, reducedMotion.matches ? 0 : 500, fit);
   }
   function inspect(n: number | null) {
     if (!st.piece) return;
@@ -138,7 +139,7 @@ export function createStudioController(host: Host) {
     if (action === 'seek') { player.pause(); player.seek(value * player.duration); }
     if (action === 'chapter') { explore(false); player.chapter(value); }
     if (action === 'previous' || action === 'next') { player.pause(); player.step(action === 'previous' ? -1 : 1); }
-    if (action === 'fit') { explore(true); focusPart(); }
+    if (action === 'fit') { explore(true); focusPart(true); }
     if (action === 'connection') {
       explore(false);
       const step = player.timeline?.steps[player.head.step], fix = step?.fixes.find(f => f.at[1] > player.time) ?? step?.fixes[0];

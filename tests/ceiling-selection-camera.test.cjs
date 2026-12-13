@@ -58,7 +58,7 @@ function fixture(t, width, shape = 'landing', wall = 'w1') {
         viewport: { resize() {} }, clock: { now: () => 0 } });
     let frames = 0;
     const frameScene = camera.frameScene;
-    camera.frameScene = () => { frames++; return frameScene(); };
+    camera.frameScene = (options) => { frames++; return frameScene(options); };
     const roomKeys = [];
     const wiring = createRoomWiring({ dom, model, sceneCommands: commands, history: { checkpoint() {} }, picking, selectionState,
         listen: (_target, event, handler) => { if (event === 'keydown') roomKeys.push(handler); },
@@ -200,11 +200,13 @@ for (const width of [375, 1280]) {
         f.wiring.surface.end(); assert.equal(f.frames, 0); samePose(f.camera.camNow(), pose);
     });
 
-    test(`${width}px: framing includes tall wardrobes and other wardrobes outside the selected wall`, t => {
+    test(`${width}px: showing everything (a double tap) includes tall wardrobes and other wardrobes outside the selected wall`, t => {
         const f = fixture(t, width), scene = f.model.scene;
         scene.wardrobes.push({ id: 2, name: 'Second', x: 450, y: 0, z: 250, angle: 0,
             state: { ...createEditorState(platform), w: 100, h: 280 } });
-        f.camera.frameScene(); const goal = f.cameraState.camGoal;
+        const zoom = f.cameraState.dist;
+        f.camera.frameScene(); assert.equal(f.cameraState.camGoal.dist, zoom, 'a framing nobody asked to fit keeps the user\'s zoom');
+        f.camera.frameScene({ zoom: true }); const goal = f.cameraState.camGoal;
         assert.equal(goal.y, 140, 'the top of the tall wardrobe is included');
         assert.equal(goal.x, 144); assert.equal(goal.z, 134);
         const camera = new THREE.PerspectiveCamera(35, width / 812, 1, 15000), area = f.camera.availableRoom();

@@ -164,8 +164,8 @@ export function createMakeView(ports: MakeViewPorts) {
     resources.R.shadowMap.needsUpdate = true;
     st.building = player.building();
     if (st.follow && st.shots) {
-      const pose = st.shots(player.time);
-      ports.camera.cameraTransition(st.glide ? ports.camera.cameraSample(st.glide.from, pose, 1 - Math.max(0, st.glide.left) / GLIDE) : pose, 0);
+      const pose = st.shots(player.time); // the film the user plays is directed: its shots keep their distance
+      ports.camera.cameraTransition(st.glide ? ports.camera.cameraSample(st.glide.from, pose, 1 - Math.max(0, st.glide.left) / GLIDE) : pose, 0, true);
     }
     studio.update(player.piece!, player, st.explore);
   }
@@ -300,7 +300,7 @@ export function createMakeView(ports: MakeViewPorts) {
     app.classList.remove('make-on');
     Object.assign(st, { piece: null, selected: null, marks: '', cut: null });
     ports.refreshToolbar();
-    if (editorPose) ports.camera.cameraTransition(editorPose, 300);
+    if (editorPose) ports.camera.cameraTransition(editorPose, 300, true);
   }
   /** A tool from the bottom toolbar or its View menu. */
   function act(key: string) {
@@ -310,7 +310,7 @@ export function createMakeView(ports: MakeViewPorts) {
     if (key === 'make-assembly') { if (allowAssembly) enterStudio(); return; }
     if (key === 'make-apart') {
       st.apartOn = !st.apartOn;
-      // The camera keeps its angle and backs away (or comes back) so the whole piece stays in view.
+      // The camera keeps its angle and the user's zoom, and centres the piece.
       const now = ports.camera.camNow();
       ports.camera.frameBox(bounds(), now.az, now.el, 1.04);
     }

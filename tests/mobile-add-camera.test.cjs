@@ -45,7 +45,8 @@ for(const kind of ['drawer','short','shelf'])test(`mobile: adding ${kind} and cl
  commands.addMod(kind);
  assert.ok(f.state.secs.flat().length||f.state.dividers.length,'The fitting was placed');
  f.close();
- assert.deepEqual(f.camera.camNow(),before,'Canvas growth must not refit the wardrobe or zoom out');
+ // The view grows from 690 to 900 px tall: the camera backs away by as much, so the wardrobe keeps its size on screen.
+ assert.deepEqual(f.camera.camNow(),{...before,dist:before.dist*900/690},'Canvas growth must not refit the wardrobe or zoom in or out');
  assert.equal(f.releases,1);
 });
 for(const [width,context] of [[375,'wardrobe'],[375,'room'],[1440,'wardrobe']])test(`${width}px ${context}: scene-add framing is unchanged`,()=>{

@@ -4,7 +4,8 @@ const {createCameraController}=require('../src/presentation/viewport/camera-cont
 function fixture(width=1200,domOverrides={}){let time=0;const c=vm.createContext({az:0,el:.1,dist:500,tgt:new (require('three').Vector3)(0,100,0),tgtY:100,vs:0,vsT:0,vz:1,vzT:1,camGoal:null,camHome:null,camRestore:null,zoomTarget:null,zoomAnchor:null,zoomFocus:null,reducedCameraMotion:{matches:false},activeCabinet:()=>({x:0,y:0,z:0,angle:0}),S:{w:200,h:200,d:60,item:-1,divider:-1},focusOn:false,inside:()=>false});Object.assign(c,createCameraController({...dependencies(c),dom:{...require('./helpers/dom-fixture.cjs').domFixture(),width,...domOverrides},clock:{now:()=>time}}));const transition=c.cameraTransition;c.cameraTransition=(...a)=>{transition(...a);if(c.camGoal)c.camGoal.start=time};return{run:s=>vm.runInContext(s,c),time:t=>time=t}}
 
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} != ${b}`);
-test('camera transitions have exact endpoints, smooth ends and take shortest angular path',()=>{const{run}=fixture();run('cameraTransition({az:Math.PI*2-.1,el:.3,dist:250,x:50,y:150,z:20},600)');run('cameraTick(0,1/60)');near(run('dist'),500);run('cameraTick(300,1/60)');near(run('az'),-.05);near(run('dist'),Math.sqrt(500*250));run('cameraTick(600,1/60)');near(run('dist'),250);near(run('tgt.y'),150);assert.equal(run('camGoal'),null);near(run('cameraEase(0)'),0);near(run('cameraEase(1)'),1);assert.ok(run('cameraEase(.001)')<1e-7)});
+test('a framing never changes the zoom unless it is one the user asked for',()=>{const{run}=fixture();run('cameraTransition({az:.4,el:.3,dist:250,x:50,y:150,z:20},600);cameraTick(600,1/60)');near(run('dist'),500);near(run('az'),.4);near(run('tgt.y'),150);run('cameraFlyTo({az:.4,el:.3,dist:900,x:0,y:100,z:0});cameraTick(5000,1/60)');near(run('dist'),500);run('cameraTransition({az:.4,el:.3,dist:250,x:50,y:150,z:20},600,true);cameraTick(9000,1/60)');near(run('dist'),250)});
+test('camera transitions have exact endpoints, smooth ends and take shortest angular path',()=>{const{run}=fixture();run('cameraTransition({az:Math.PI*2-.1,el:.3,dist:250,x:50,y:150,z:20},600,true)');run('cameraTick(0,1/60)');near(run('dist'),500);run('cameraTick(300,1/60)');near(run('az'),-.05);near(run('dist'),Math.sqrt(500*250));run('cameraTick(600,1/60)');near(run('dist'),250);near(run('tgt.y'),150);assert.equal(run('camGoal'),null);near(run('cameraEase(0)'),0);near(run('cameraEase(1)'),1);assert.ok(run('cameraEase(.001)')<1e-7)});
 test('manual takeover freezes all axes and prevents a later camera return',()=>{const{run}=fixture();run('camHome=camNow();cameraTransition({az:1,el:.3,dist:250,x:50,y:150,z:20});cameraTick(200,.016)');const before=run('JSON.stringify(camNow())');run('camRelease();moveViewOff();cameraTick(2000,.016)');assert.equal(run('JSON.stringify(camNow())'),before);assert.equal(run('camHome'),null)});
 const viewDom={$:()=>({getBoundingClientRect:()=>({width:1200,height:800}),classList:{contains:()=>false}}),document:{documentElement:{},querySelector:()=>null}};
 test('repeated zoom accumulates intent and converges monotonically with bounded travel',()=>{const{run}=fixture(1200,viewDom);run('sceneBounds=()=>({x:0,z:0,w:200,d:60,h:200})');run('cameraZoom(1/1.2);cameraZoom(1/1.2)');near(run('zoomTarget'),500/1.44);let previous=500;for(let n=0;n<100;n++){run('cameraTick(0,1/60)');let current=run('dist');assert.ok(current<=previous&&current>=500/1.44-1e-6);previous=current}near(previous,500/1.44);run('cameraZoom(.000001)');near(run('zoomTarget'),120);run('cameraZoom(1e10)');near(run('zoomTarget'),15000,'zooming out retains the global distance bound')});
@@ -15,7 +16,7 @@ test('zooming out with the buttons or wheel ends on the middle of the whole scen
  assert.ok(run('dist')>=whole,'zoomed out far enough to see everything');
  near(run('tgt.x'),40);near(run('tgt.z'),10);near(run('tgt.y'),110);
 });
-test('reduced motion reaches targets without animation or delayed zoom',()=>{const{run}=fixture();run('reducedCameraMotion.matches=true;cameraTransition({az:.4,el:.2,dist:300,x:1,y:2,z:3})');near(run('dist'),300);assert.equal(run('camGoal'),null);run('cameraZoom(.5)');near(run('dist'),150);assert.equal(run('zoomTarget'),null)});
+test('reduced motion reaches targets without animation or delayed zoom',()=>{const{run}=fixture();run('reducedCameraMotion.matches=true;cameraTransition({az:.4,el:.2,dist:300,x:1,y:2,z:3},560,true)');near(run('dist'),300);assert.equal(run('camGoal'),null);run('cameraZoom(.5)');near(run('dist'),150);assert.equal(run('zoomTarget'),null)});
 test('fit keeps all bounding corners inside perspective at multiple views and aspect ratios',()=>{const{run}=fixture();for(const az of [0,.4,Math.PI/2,2.8])for(const el of [0,.2,1.2])for(const aspect of [.5,1,2]){const b={w:600,h:230,d:250};const d=run(`cameraFitDistance(${JSON.stringify(b)},${az},${el},${aspect})`);for(const x of [-300,300])for(const y of [-115,115])for(const z of [-125,125]){const depth=x*Math.cos(el)*Math.sin(az)+y*Math.sin(el)+z*Math.cos(el)*Math.cos(az),h=x*Math.cos(az)-z*Math.sin(az),v=-x*Math.sin(el)*Math.sin(az)+y*Math.cos(el)-z*Math.sin(el)*Math.cos(az),tan=Math.tan(35*Math.PI/360);assert.ok(Math.abs(h)<=(d-depth)*tan*aspect+1e-6);assert.ok(Math.abs(v)<=(d-depth)*tan+1e-6)}}});
 test('pointer zoom keeps the anchor on the same screen ray throughout easing and reversals',()=>{const{run}=fixture();run('zoomAnchor={x:120,y:160,z:40};zoomTarget=250');const anchor={x:120,y:160,z:40},el=.1,n={x:0,y:Math.sin(el),z:Math.cos(el)};function projection(){const t=JSON.parse(run('JSON.stringify(tgt)')),d=run('dist'),v={x:anchor.x-t.x-d*n.x,y:anchor.y-t.y-d*n.y,z:anchor.z-t.z-d*n.z};const depth=-(v.x*n.x+v.y*n.y+v.z*n.z);return[v.x/depth,(v.y*Math.cos(el)-v.z*Math.sin(el))/depth]}
  const before=projection();for(let i=0;i<40;i++){run('cameraTick(0,1/60)');projection().forEach((v,j)=>near(v,before[j]))}run('zoomAnchor={x:120,y:160,z:40};zoomTarget=650');for(let i=0;i<60;i++){run('cameraTick(0,1/60)');projection().forEach((v,j)=>near(v,before[j]))}
@@ -32,12 +33,10 @@ test('mobile flights stay direct, adapt duration and include angle-only changes'
  run('cameraTick(1000,1/60)');near(run('az'),.5);
  run('cameraFlyTo({az:.5,el:.1,dist:350,x:100,y:100,z:0})');
  assert.equal(run('camGoal.arc'),0);
- let previous=500;
  for(const t of [0,100,200,300,400,500,700]){
   run(`cameraTick(${t},1/60)`);
-  const distance=run('dist');assert.ok(distance<=previous&&distance>=350-1e-6);previous=distance;
+  near(run('dist'),500);
  }
- near(run('dist'),350);
 });
 test('repeated mobile framing preserves an in-flight transition and manual takeover cancels it',()=>{
  const{run,time}=fixture(390);
@@ -65,7 +64,7 @@ test('desktop wheel zoom-in zooms toward the pointer instead of snapping to the 
  near(run('tgt.x'),90);near(run('tgt.y'),120);near(run('tgt.z'),15);
 });
 
-test('phone tools use the same framing calculation as desktop without a separate fill heuristic',t=>{
+test('phone tools frame the selection like desktop, at the user\'s zoom',t=>{
  const previous=global.getComputedStyle;global.getComputedStyle=()=>({getPropertyValue:()=> '0'});
  t.after(()=>{global.getComputedStyle=previous});
  for(const width of [390,1200]) {
@@ -73,18 +72,16 @@ test('phone tools use the same framing calculation as desktop without a separate
   const element={classList:{contains:()=>false},getBoundingClientRect:()=>({width:1000,height})};
   const{run,time}=fixture(width,{$:()=>element,document:{documentElement:{},querySelector:()=>null}});
   run('az=.4;el=.3;dist=4000;tgt.set(150,60,-80);S.item=0;S.sel=0;S.divider=-1;itemGeom=()=>({x0:80,x1:120,y0:20,y1:40,w:40,h:20});frameMobileInspector(true);savedGoal=camGoal');
-  // Both use the same gentle cabinet-context bias, rather than centring a
-  // phone fitting and changing zoom to a fixed fraction of the screen.
+  // Both use the same gentle cabinet-context bias and keep the user's zoom.
   near(run('camGoal.x'),0);near(run('camGoal.y'),91.6);near(run('camGoal.z'),0);
   near(run('camGoal.az'),.4);near(run('camGoal.el'),.3);
-  const expected=run('cameraFitDistance({w:200,h:216.8,d:60},.4,.3,availableRoom().w/availableRoom().h)*(640/availableRoom().h)*1.025');
-  near(run('camGoal.dist'),expected);
+  near(run('camGoal.dist'),4000);
   time(100);run('cameraTick(100,1/60)');height=520;run('frameMobileInspector(true,true)');
   assert.equal(run('camGoal===savedGoal'),true,'resizing an explicit tool retains its current animation');
  }
 });
 
-test('move mode uses the same framing margin on mobile and desktop',t=>{
+test('move mode turns to the front at the user\'s zoom on mobile and desktop',t=>{
  const previous=global.getComputedStyle;
  global.getComputedStyle=()=>({getPropertyValue:()=> '0'});
  t.after(()=>{global.getComputedStyle=previous});
@@ -93,7 +90,8 @@ test('move mode uses the same framing margin on mobile and desktop',t=>{
   const{run}=fixture(width,{$:()=>element,document:{documentElement:{},querySelector:()=>null}});
   const front=run('camFront().dist');
   run('moveViewOn()');
-  near(run('camGoal.dist'),front*1.12);
+  assert.ok(front>0);
+  near(run('camGoal.dist'),500);
   near(run('camGoal.y'),100);
  }
 });

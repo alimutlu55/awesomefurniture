@@ -21,8 +21,8 @@ as one undo step. Dismissing the preview restores the original design.
    When a narrower width conflicts with a planned rectangular wardrobe's interior, **Preview** tries a
    new layout on a copy. Only **Apply new layout** replaces the old width and interior. Undo restores both.
 4. **Moods** (Look in the ⋮ menu): **Living** (as it will look at home), **Maquette** (a white card architect's model),
-   **Workshop** (a blueprint of lines). Workshop adds **Take apart** (an exploded view), **Flat front elevation** (a dolly
-   zoom into an elevation, square to the wardrobe) and **Open shop drawings**. The look, the hour, the lamp and Sounds are
+   **Workshop** (a blueprint of lines). Workshop adds **Take apart** (an exploded view), **Flat front elevation** (the view
+   turns square to the wardrobe and flattens, at the person's zoom) and **Open shop drawings**. The look, the hour, the lamp and Sounds are
    remembered in the browser.
 5. **Light through the room's windows.** In a room with a window, daylight comes in through its largest window: the sun
    shines through it for the time of day (high and nearly straight in at midday, low from the side at sunset), and the walls
@@ -67,6 +67,11 @@ as one undo step. Dismissing the preview restores the original design.
   maps. New surfaces (a rebuilt wardrobe) are directed in the frame they appear, so nothing flashes.
 - **The camera stays the editor's.** The workshop lens and the stage framing change the camera only after the editor
   has placed it each frame, and give it back unchanged (`applyView`) when they end. Every framing and gesture keeps working.
+- **The zoom is the person's.** A framing (selecting, a panel, a piece added, room editing, Make) turns and pans the camera
+  at the distance they chose (`cameraTransition` in `viewport/camera-controller.js`); as a sheet or the window changes the
+  view's height the furniture keeps its size on screen. Only a design opened (startup, a load, a reset), a fit they asked for
+  (a double tap on empty space, Fit in the Assembly Studio), a return to their own view and the guided film they play set
+  the distance. The 2D plan fits itself the first time it shows; Sketch when a drawing starts or a template is chosen, and on Fit.
 - **A preview is not saved.** While the welcome previews a space, `editor.scene()` (what is autosaved and what agents
   describe) is still the design it opened over.
 - **Automated browsers start without the welcome** (`navigator.webdriver`), so scripted checks and assistants drive the

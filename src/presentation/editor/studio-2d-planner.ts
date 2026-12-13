@@ -7,7 +7,7 @@ import { createPlanPieces } from './studio-2d-pieces';
 import { selectedPiece } from '../../domain/pieces/pieces';
 import { STUDIO_LIMITS, studioBounds, wallLine } from '../../domain/studio/studio';
 import { splitWall } from '../../domain/studio/studio-edit';
-import { detectRooms, stepStudioWall } from '../../domain/studio/studio-plan';
+import { stepStudioWall } from '../../domain/studio/studio-plan';
 import type { EditorScene } from '../../application/projects/editor-scene';
 import type { RoomSelection } from '../viewport/studio-renderer';
 import { buildDefsSvg, createTransform, renderFurniture, renderHandles, renderOpenings, renderOverlays, renderRooms, renderWalls, type ViewportTransform } from './studio-2d-canvas';
@@ -100,7 +100,6 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
       sceneCommands.followCeilings(false);
     },
     refresh: () => render(),
-    fitScene: () => fitScene(),
     getTransform: () => transform,
     setTransform: updater => { transform = updater(transform); },
     standingAgainst: wid => sceneCommands.standingAgainst(wid),
@@ -152,8 +151,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     };
     render();
   }
-  let lastRoomCount = 0;
-  let lastStudioSnapshot = '';
+  let lastStudioSnapshot = '', fitted = false;
   let lastSelectionKey = '';
   let lastWardrobesSnapshot = '';
   let lastHandleZoom = 0;
@@ -162,9 +160,6 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
   function render() {
     updateSize();
     const studio = model.scene.studio;
-    const count = studio ? detectRooms(studio).length : 0;
-    const added = count > lastRoomCount; lastRoomCount = count;
-    if (added && selectionState.studioView === '2d') { fitScene(); return; }
     const sel = selectionState.room ?? null;
     const actCab = selectionState.focusOn && !sel ? model.scene.activeWardrobe : null;
     // Fast GPU transform update on world group
@@ -364,9 +359,10 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     getZoom() {
       return transform.zoom;
     },
+    /** The plan is fitted the first time it shows; after that it keeps the user's zoom. */
     show() {
       root.hidden = false;
-      fitScene();
+      if (!fitted) { fitted = true; fitScene(); }
     },
     hide() {
       cancelAll();

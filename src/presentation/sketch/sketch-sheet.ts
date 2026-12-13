@@ -183,13 +183,10 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     commit(result);
     if (paired) say('Too wide for one door: made it two doors.', false);
   }
-  /** What is picked changed. On a phone its panel is a sheet from the bottom: the piece moves up above it while it is open,
-   * and back when it closes, so nothing picked is ever under the sheet. */
+  /** What is picked changed. The view stays as the user left it. */
   function repick(next: { panel?: string; cell?: string }) {
-    const wasOpen = picked.cell !== undefined || !!picked.panel;
     picked = next;
     render();
-    if (narrow() && wasOpen !== (picked.cell !== undefined || !!picked.panel)) { view.fit(drawing, room()); render(); }
   }
   /** A fitting put into the picked space, on top of what it holds; or why it does not fit. */
   function putIn(kind: FittingKind) {

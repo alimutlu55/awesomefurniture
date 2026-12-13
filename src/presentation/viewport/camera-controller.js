@@ -7,9 +7,11 @@ import { selectionFocusBox as calculateFocusBox, cameraAnchoredTarget, cameraFit
 /** @param {import('./camera-controller.ports').CreateCameraControllerPorts} ports */
 export function createCameraController({ dom, clock = performance, inspector, picking, cameraState, interactionState, renderState, geometry, cabinetGeometry, resources, model, viewport }) {
     const { $, document } = dom;
-    let mobileInspectorFraming = false, holdScale = false;
+    let mobileInspectorFraming = false;
     /** A box being framed (the whole room): fitted again when the view changes size, as a sheet closes. */
     let boxFraming = null;
+    /** The framing being kept fits the zoom too: a design just opened, or a fit the user asked for, until they move the camera. */
+    let zoomFraming = false;
     let wardrobeFraming = false, frontFraming = null, mobileSelectionFraming = false;
     let lastViewWidth = 0, lastViewHeight = 0, zoomResponse = 18;
     /** @param {{ instant?: boolean; az?: number; el?: number; padding?: number }} options */
@@ -22,7 +24,7 @@ export function createCameraController({ dom, clock = performance, inspector, pi
         cameraState.fitDist = goal.dist;
         cameraState.vsT = baseShift(goal);
         cameraState.vzT = 1;
-        cameraTransition(goal, options.instant ? 0 : 620);
+        cameraTransition(goal, options.instant ? 0 : 620, !!options.instant);
     };
     const cameraAngleDelta = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
     const cameraEase = t => t * t * t * (t * (t * 6 - 15) + 10);
@@ -88,7 +90,10 @@ export function createCameraController({ dom, clock = performance, inspector, pi
         cameraState.tgt.set(p.x, p.y, p.z);
         cameraState.tgtY = p.y;
     }
-    function cameraTransition(goal, duration = 560) {
+    /** The zoom is the user's: a framing turns and pans at their distance. Only a `zoom` framing sets it: a design opened
+     * (startup, a load, a reset), a fit the user asked for (a double tap on empty space, Fit), a return to their own view. */
+    function cameraTransition(goal, duration = 560, zoom = false) {
+        if (!zoom) goal = { ...goal, dist: cameraState.dist };
         const pending = cameraState.camGoal;
         if (pending && duration > 0 &&
             Math.hypot(goal.x - pending.x, goal.y - pending.y, goal.z - pending.z) < 1 &&
@@ -103,12 +108,13 @@ export function createCameraController({ dom, clock = performance, inspector, pi
             cameraState.camGoal = null;
         }
     }
-    function cameraFlyTo(goal, pan = false) {
+    function cameraFlyTo(goal, zoom = false) {
+        if (!zoom) goal = { ...goal, dist: cameraState.dist };
         const from = camNow(), travel = Math.hypot(goal.x - from.x, goal.y - from.y, goal.z - from.z), dr = Math.abs(Math.log(goal.dist / from.dist));
         const turn = Math.abs(cameraAngleDelta(from.az, goal.az)) + Math.abs(goal.el - from.el);
         if (travel < 2 && dr < .02 && turn < .01) return;
         const duration = Math.round(Math.max(280, Math.min(650, 280 + travel / Math.max(goal.dist, from.dist) * 300 + dr * 200 + turn * 70)));
-        cameraTransition({ ...goal, arc: 0 }, duration);
+        cameraTransition({ ...goal, arc: 0 }, duration, zoom);
     }
     /** @param {{ x: number; z: number; w: number; d: number; h: number; y?: number }} [bounds] what to fit (the wardrobes by default), aimed at height `y` or its middle */
     function fittedCamera(angle = cameraState.az, elevation = cameraState.el, padding = 1.08, bounds = cabinetGeometry.sceneBounds()) {
@@ -144,15 +150,15 @@ export function createCameraController({ dom, clock = performance, inspector, pi
         const { w, angle, box } = selectionFocusBox();
         return new THREE.Vector3(w.x + box.x * Math.cos(angle), (w.y || 0) + box.y, w.z - box.x * Math.sin(angle));
     }
-    function focusSelection(panOnly = false) {
+    /** Centres the selection at the user's zoom. */
+    function focusSelection() {
         const keep = cameraState.dist;
         camRelease();
         cameraState.initialCameraFraming = false;
         const { w, angle, box } = selectionFocusBox();
-        const room = availableRoom(), view = $('#view').getBoundingClientRect(), goal = { az: cameraState.az, el: cameraState.el, x: w.x + box.x * Math.cos(angle), z: w.z - box.x * Math.sin(angle), y: (w.y || 0) + box.y, dist: Math.max(120, cameraFitDistance(box, cameraState.az - angle, cameraState.el, room.w / room.h) * (view.height / room.h) * 1.1) };
-        if (panOnly) goal.dist = keep;
+        const goal = { az: cameraState.az, el: cameraState.el, x: w.x + box.x * Math.cos(angle), z: w.z - box.x * Math.sin(angle), y: (w.y || 0) + box.y, dist: keep };
         cameraState.vsT = baseShift(goal);
-        cameraFlyTo(goal, panOnly);
+        cameraFlyTo(goal);
     }
     function camFront({ below = 0, sidePadding = 0 } = {}) {
         const w = model.activeCabinet(), room = availableRoom(), r = $('#view').getBoundingClientRect(), f = framedExtent(w), h = Math.max(140, room.h - below);
@@ -162,6 +168,7 @@ export function createCameraController({ dom, clock = performance, inspector, pi
     }
     function frameMobileInspector(selected = false, resizing = false) {
         cameraState.camHome = cameraState.camRestore = null;
+        zoomFraming = false;
         // An editing panel frames the model beside it: the opening view is over.
         cameraState.initialCameraFraming = false;
         cameraState.vsT = dom.width > 900 ? baseShift() : 0;
@@ -171,31 +178,25 @@ export function createCameraController({ dom, clock = performance, inspector, pi
             const { w, angle, box } = selectionFocusBox();
             goal.az = cameraState.camGoal?.az ?? cameraState.az;
             goal.el = cameraState.camGoal?.el ?? cameraState.el;
-            const room = availableRoom(), view = $('#view').getBoundingClientRect();
             // Bias toward the selection without moving the cabinet centre out of frame.
             const focusX = box.x * .12, focusY = (box.y - w.state.h / 2) * .12, f = framedExtent(w);
             goal.x = w.x + focusX * Math.cos(angle);
             goal.y = f.y + focusY;
             goal.z = w.z - focusX * Math.sin(angle);
-            const contextDistance = cameraFitDistance({ w: f.w + 2 * Math.abs(focusX), h: f.h + 2 * Math.abs(focusY), d: f.d }, goal.az - angle, goal.el, room.w / room.h) * (view.height / room.h);
-            goal.dist = contextDistance * 1.025;
-            // Explicit editing tools use the desktop framing rule at every size.
-            // Ordinary phone selection keeps its current view at the call site.
         }
-        // Panel resizing changes the destination, not the animation's origin or clock.
-        if (resizing && cameraState.camGoal) Object.assign(cameraState.camGoal, goal);
-        else cameraFlyTo(goal, true);
-        mobileInspectorFraming = true; holdScale = false;
+        // Panel resizing changes the destination, not the animation's origin or clock (nor its distance: the user's zoom).
+        if (resizing && cameraState.camGoal) Object.assign(cameraState.camGoal, goal, { dist: cameraState.camGoal.dist });
+        else cameraFlyTo(goal);
+        mobileInspectorFraming = true;
         mobileSelectionFraming = selected;
     }
     function moveViewOn() {
         cameraState.initialCameraFraming = false;
+        zoomFraming = false;
         cameraState.vsT = baseShift();
         if (!cameraState.camHome) cameraState.camHome = camNow();
         cameraState.camRestore = null;
-        const goal = camFront();
-        goal.dist *= 1.12;
-        cameraTransition(goal, 480);
+        cameraTransition(camFront(), 480);
     }
     /** The whole scene: the room and the wardrobes in it, or without a room the wardrobes with floor around them. */
     function sceneBox() {
@@ -205,57 +206,54 @@ export function createCameraController({ dom, clock = performance, inspector, pi
         return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, h: room ? Math.max(room.height, w.h) : w.h };
     }
     /** Moving a wardrobe from the toolbar: fly to a view of the whole room (or the wardrobes with floor around them)
-     * from a little above. The target is absolute, so tapping Move again does not zoom out further. */
+     * from a little above, at the user's zoom. */
     function moveOverview() {
         camRelease();
         cameraTransition(fittedCamera(cameraState.az, Math.max(cameraState.el, .62), 1.05, sceneBox()), 700);
     }
     /** Shows the whole scene from a little above, and keeps it whole while sheets open and close: for adding walls
      * or a wardrobe, and for a room just placed. In a room it looks slightly to one side of the wardrobe wall, so
-     * the room's depth reads; without one it keeps the side it looks from. */
-    /** @param {{ instant?: boolean }} options */
+     * the room's depth reads; without one it keeps the side it looks from. It fits the zoom only when the user asked
+     * to see everything (`zoom`) or a design opens (`instant`). */
+    /** @param {{ instant?: boolean; zoom?: boolean }} options */
     function frameScene(options = {}) {
-        const room = !!model.scene.studio, facing = (model.activeCabinet().angle ?? 0) * Math.PI / 180;
+        const room = !!model.scene.studio, facing = (model.activeCabinet().angle ?? 0) * Math.PI / 180, zoom = !!(options.instant || options.zoom);
         // A room with no wardrobe yet (a new design): look straight into it near eye level.
-        if (room && !model.scene.wardrobes.length) { frameBox(sceneBox(), facing, .03, 1.15, false, options.instant); return; }
-        frameBox(sceneBox(), room ? facing + .32 : cameraState.az, .5, room ? 1.04 : 1.1, false, options.instant);
+        if (room && !model.scene.wardrobes.length) { frameBox(sceneBox(), facing, .03, 1.15, false, options.instant, zoom); return; }
+        frameBox(sceneBox(), room ? facing + .32 : cameraState.az, .5, room ? 1.04 : 1.1, false, options.instant, zoom);
     }
     /** Frame the active wardrobe. @param {{ resizing?: boolean; instant?: boolean }} options */
     function frameWardrobe(options = {}) {
         const { resizing = false, instant = false } = options;
         if (!model.scene.wardrobes.length) { frameScene({ instant }); return; }
         const w = model.activeCabinet(), goal = camFront();
-        if (!resizing) camRelease();
+        if (!resizing) { camRelease(); zoomFraming = instant; }
         wardrobeFraming = true;
         goal.az = (w.angle || 0) * Math.PI / 180 + .08;
         goal.el = .18;
         goal.dist *= 1.15;
         cameraState.vsT = 0;
         cameraState.vzT = 1;
-        if (instant) {
-            cameraState.fitDist = goal.dist;
-            cameraTransition(goal, 0);
-        }
-        else if (resizing && cameraState.camGoal) Object.assign(cameraState.camGoal, goal);
-        else cameraTransition(goal, resizing ? 240 : 700);
+        if (resizing) { refit(goal); return; }
+        if (instant) cameraState.fitDist = goal.dist;
+        cameraTransition(goal, instant ? 0 : 700, instant);
     }
     /** Frame the active wardrobe from the front, keeping `below` and `sidePadding` pixels clear. @param {{ resizing?: boolean; instant?: boolean; below?: number; sidePadding?: number }} options */
     function frameFront(options = {}) {
         const { resizing = false, instant = false } = options;
         if (!model.scene.wardrobes.length) { frameScene({ instant }); return; }
-        if (!resizing) camRelease();
+        if (!resizing) { camRelease(); zoomFraming = instant; }
         frontFraming = resizing && frontFraming ? frontFraming : options;
         const goal = camFront(frontFraming);
         cameraState.vsT = 0;
         cameraState.vzT = 1;
+        if (resizing) { refit(goal); return; }
         if (instant) {
             cameraState.fitDist = goal.dist;
             cameraState.vs = 0;
             cameraState.vz = 1;
-            cameraTransition(goal, 0);
         }
-        else if (resizing && cameraState.camGoal) Object.assign(cameraState.camGoal, goal);
-        else cameraTransition(goal, resizing ? 240 : 700);
+        cameraTransition(goal, instant ? 0 : 700, instant);
     }
     /** Frames the room symmetrically from the front near eye level. @param {{ instant?: boolean }} options */
     function frameSymmetric(options = {}) {
@@ -275,29 +273,37 @@ export function createCameraController({ dom, clock = performance, inspector, pi
         const home = cameraState.camHome;
         cameraState.camHome = null;
         cameraState.camRestore = home;
-        cameraTransition(home, 480);
+        cameraTransition(home, 480, true);
     }
-    /** Flies to show a box whole (the room), and keeps it whole while panels open or close around it.
+    /** Flies to look at a box (the room) at its angle, and keeps it centred while panels open or close around it. The
+     * distance is the user's zoom unless `zoom` (a design opening, which `instant` means, or a fit the user asked for).
      * @param {{ x: number; z: number; w: number; d: number; h: number; y?: number }} bounds */
-    function frameBox(bounds, az, el, padding, resizing = false, instant = false) {
-        if (!resizing) camRelease();
+    function frameBox(bounds, az, el, padding, resizing = false, instant = false, zoom = instant) {
+        if (!resizing) { camRelease(); zoomFraming = zoom; }
         boxFraming = { bounds, az, el, padding };
         const goal = fittedCamera(az, el, padding, bounds);
+        if (resizing) { refit(goal); return; }
+        if (zoom) cameraState.fitDist = goal.dist;
         if (instant) {
-            cameraState.fitDist = goal.dist;
             cameraState.vsT = baseShift(goal);
             cameraState.vzT = 1;
-            cameraTransition(goal, 0);
+            cameraTransition(goal, 0, zoom);
         }
-        else if (resizing && cameraState.camGoal) Object.assign(cameraState.camGoal, goal);
-        else if (resizing) cameraTransition(goal, 240);
-        else cameraFlyTo(goal);
+        else cameraFlyTo(goal, zoom);
+    }
+    /** A kept framing's new goal as the view changes size: it moves the destination, not the animation's origin or clock,
+     * and its distance only for a framing that fits the zoom. */
+    function refit(goal) {
+        if (zoomFraming) cameraState.fitDist = goal.dist;
+        if (cameraState.camGoal) Object.assign(cameraState.camGoal, goal, zoomFraming ? {} : { dist: cameraState.camGoal.dist });
+        else cameraTransition(goal, 240, zoomFraming);
     }
     /** Lets go of any framing and keeps the view as it is. `clearOfPanel` slides the model once beside an open desktop
      * panel (Size): later size changes do not move the camera, so the sliders stay steady. */
-    /** Keeps the user's view while a panel takes part of it: the furniture keeps its size on screen as the view's height changes, until a framing that follows the view itself (frameMobileInspector). */ function holdView() { cameraState.initialCameraFraming = false; camRelease(true); holdScale = true; }
+    /** Keeps the user's view while a panel takes part of it. */ function holdView() { cameraState.initialCameraFraming = false; camRelease(true); }
     function camRelease(clearOfPanel = false) {
-        mobileInspectorFraming = false; // holdScale outlives the panel: the view grows back to the size it had.
+        mobileInspectorFraming = false;
+        zoomFraming = false;
         wardrobeFraming = false;
         frontFraming = null;
         boxFraming = null;
@@ -375,11 +381,19 @@ export function createCameraController({ dom, clock = performance, inspector, pi
         if (p) {
             inspector.layoutPop(p);
         }
+        // The user's zoom is what they see: as a sheet or the window changes the view's height, the furniture keeps its size on screen.
+        if (!zoomFraming && changed && r.height > 0 && before > 0 && Math.abs(r.height - before) > 1) keepScreenSize(r.height / before);
         if (mobileInspectorFraming && changed && r.width > 0 && r.height > 0 && !document.documentElement.hasAttribute('data-keyboard-open')) frameMobileInspector(mobileSelectionFraming, true);
         else if (frontFraming && changed && r.width > 0 && r.height > 0) frameFront({ resizing: true });
         else if (wardrobeFraming && changed && r.width > 0 && r.height > 0) frameWardrobe({ resizing: true });
         else if (boxFraming && changed && r.width > 0 && r.height > 0) frameBox(boxFraming.bounds, boxFraming.az, boxFraming.el, boxFraming.padding, true);
-        else if (holdScale && changed && r.height > 0 && before > 0) cameraZoomDistance(cameraState.dist * r.height / before, null);
+    }
+    /** Scales every distance by `k` (the view's new height over its old), so nothing grows or shrinks on screen. */
+    function keepScreenSize(k) {
+        cameraZoomDistance(cameraState.dist * k, null);
+        cameraState.fitDist *= k;
+        if (cameraState.zoomTarget !== null) cameraState.zoomTarget *= k;
+        if (cameraState.camGoal) { cameraState.camGoal.dist *= k; cameraState.camGoal.from.dist *= k; }
     }
     return { cameraAngleDelta, cameraEase, cameraDistance, cameraNearDistance, camNow, modelHalfWidthPx, baseShift, applyView, availableRoom, cameraSample, cameraApply, cameraTransition, cameraFlyTo, cameraFitDistance, fittedCamera, selectionFocusBox, cameraFocusPoint, focusSelection, camFront, frameMobileInspector, frameBox, frameScene, frameWardrobe, frameFront, frameSymmetric, panBy, moveViewOn, moveOverview, moveViewOff, camRelease, holdView, cameraAnchoredTarget, cameraZoomPoint, cameraZoomDistance, cameraZoom, zoomOutTo, cameraTick, resize, fit, sceneBox };
 }

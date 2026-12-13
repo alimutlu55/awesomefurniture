@@ -34,7 +34,6 @@ export interface Studio2DGesturesPorts {
   readonly checkpoint: (snapshot: string) => void;
   readonly committed: () => void;
   readonly refresh: () => void;
-  readonly fitScene: () => void;
   readonly previewTranslation: (id: number, pose: { x: number; y: number; z: number }) => boolean;
   readonly settleCabinet: (id: number) => string | null | undefined;
   readonly studioProblem: (studio: Studio, carry?: import('../../application/commands/studio-commands').Carried) => string | null;
@@ -74,7 +73,6 @@ export function createStudio2DGestures(ports: Studio2DGesturesPorts) {
     if (added) {
       ports.setSelection({ kind: 'wall', id: addedWall });
       ports.committed();
-      ports.fitScene();
     }
     return added;
   }

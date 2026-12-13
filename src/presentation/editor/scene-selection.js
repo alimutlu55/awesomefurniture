@@ -61,7 +61,7 @@ export function createSceneSelection({ dom, picking, renderState, inspector, sel
             // Letting go of the selection leaves the view where it was; a double tap/click shows everything.
             const now = e.timeStamp ?? 0, again = emptyTap && now - emptyTap.at < 400 && Math.hypot(e.clientX - emptyTap.x, e.clientY - emptyTap.y) < 40;
             emptyTap = !again ? { at: now, x: e.clientX, y: e.clientY } : null;
-            if (again) camera.frameScene();
+            if (again) camera.frameScene({ zoom: true });
             return;
         }
         emptyTap = null;

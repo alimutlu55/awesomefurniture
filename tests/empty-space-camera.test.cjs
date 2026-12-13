@@ -89,7 +89,7 @@ for (const [width, pointerType] of [[375, 'touch'], [1280, 'mouse']]) {
         f.camera.camRelease();
         f.cameraState.dist = 900;
         f.setHeight(812); f.camera.resize(); f.camera.cameraTick(2000, 1 / 60);
-        assert.equal(f.cameraState.dist, 900, 'resize does not undo a manual orbit or zoom');
+        assert.ok(Math.abs(f.cameraState.dist - 900 * 812 / 650) < 1e-9, 'resize keeps the manual zoom: the furniture keeps its size on screen');
     });
     for (const studio of [false, true]) {
         test(`${pointerType}: initial ${studio ? 'room' : 'wardrobe'} overview matches an empty-canvas click immediately`, t => {
