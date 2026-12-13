@@ -60,7 +60,7 @@ export function frontMotions(piece: PlacedPiece, pieces: readonly PlacedPiece[],
       const hinge = post && frontHangsOn(f.type, !!f.label) === HINGE_ENTRY.key ? buildHingeConfig({
         kind: kind.role, doorThicknessCm: b.z1 - b.z0, revealCm: reveal,
         uprightFaceX: left ? post.b.x1 : post.b.x0, carcassFrontZ: post.b.z1,
-        hingeEdgeX: edgeX, doorBackZ: b.z0, dir, cupFromEdgeMm: kind.cup?.fromEdge ?? null,
+        hingeEdgeX: edgeX, doorBackZ: b.z0, dir, cupFromEdgeMm: kind.cup?.fromEdge ?? null, cupDepthMm: kind.cup?.depth ?? null,
         plateSetbackMm: kind.plate.line, maxAngleRad: angle,
       }) : undefined;
       out[i] = { kind: 'swing', pivot: [edgeX, b.z1], dir, angle, hinge };

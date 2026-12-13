@@ -74,6 +74,8 @@ export interface HingeKinematicsConfig {
   readonly cupFromEdgeMm: number;
   /** Cup boring distance TB from door hinge edge to cup rim, mm. */
   readonly cupDrillingDistanceMm: number;
+  /** How deep the cup is bored into the door's back, mm: the only room steel has inside the door. 0 where none is known. */
+  readonly cupDepthMm: number;
   /** Mounting plate spacer height MD (0, 3, 6 or 9 mm). */
   readonly plateHeightMm: number;
   /** Mounting plate System 32 setback from carcass front edge, mm (typically 37 mm). */
@@ -126,6 +128,8 @@ export interface HingeConfigInput {
   readonly doorBackZ: number;
   readonly dir: 1 | -1;
   readonly cupFromEdgeMm: number | null;
+  /** The hinge's cup depth, mm (hinges.ts `cup.depth`); absent or null: nothing of the hinge goes into the door. */
+  readonly cupDepthMm?: number | null | undefined;
   readonly plateSetbackMm: number;
   readonly maxAngleRad: number;
   readonly plateHeightMm?: number | undefined;
@@ -151,6 +155,7 @@ export function buildHingeConfig(input: HingeConfigInput): HingeKinematicsConfig
     standoffMm,
     cupFromEdgeMm,
     cupDrillingDistanceMm,
+    cupDepthMm: input.cupFromEdgeMm !== null ? Math.max(0, input.cupDepthMm ?? 0) : 0,
     plateHeightMm,
     plateSetbackMm: input.plateSetbackMm,
     uprightFaceX: input.uprightFaceX,
@@ -257,6 +262,26 @@ function solveElbow(
   ];
 }
 
+/** The room a joint's pin and its links take round its centre, mm: kept between the joint and the wood. */
+const JOINT_ROOM_MM = 4;
+
+/**
+ * A joint kept where steel can be: behind the door's back, in the cup bored in it, or past its hinge edge. The two rigid
+ * links alone fold up to their own length into the door when it is shut, and out through its face. So a joint is no
+ * further forward of the door's back than there is room for it where it stands along the door: none over the wood, the
+ * cup's depth in the cup (less toward its rim), and as much past the hinge edge as it stands clear of that edge. The room
+ * changes evenly along the door, so the joint never jumps as the door swings.
+ * `bh` is the door's back-hinge corner, `c` and `s` the cosine and sine of its angle (hingePoseMm).
+ */
+function clearOfDoor(p: readonly [number, number], bh: readonly [number, number], c: number, s: number, cfg: HingeKinematicsConfig): readonly [number, number] {
+  // On the door: u along it from its hinge edge, v from its back face toward its front.
+  const u = (p[0] - bh[0]) * c + (p[1] - bh[1]) * s, v = -(p[0] - bh[0]) * s + (p[1] - bh[1]) * c;
+  const rim = cfg.spec.cupDiameterMm / 2 - JOINT_ROOM_MM, depth = Math.min(cfg.cupDepthMm, cfg.doorThicknessMm) - JOINT_ROOM_MM;
+  const room = u <= 0 ? -u : Math.max(0, Math.min(depth, rim - Math.abs(u - cfg.cupFromEdgeMm)));
+  if (v <= room) return p;
+  return [bh[0] + u * c - room * s, bh[1] + u * s + room * c];
+}
+
 /**
  * Exact 2D linkage geometry (in hinge-local mm) connecting the fixed mounting plate on the upright
  * to the moving cup/clamp in the door at opening angle `theta` (rad).
@@ -283,8 +308,8 @@ export function hingeLinkagePose(theta: number, cfg: HingeKinematicsConfig): Hin
   const cupNormalMm: readonly [number, number] = [-s, c];
 
   // For zero-protrusion 7-joint hinges, solve the central scissor knuckle between armKnuckle and cupOuter
-  // so the two scissor arms unfold visibly without detaching or stretching.
-  const midJointMm = isZero ? solveElbow(armKnuckleMm, cupOuterMm, cfg.spec.scissorLinkMm, cfg.spec.scissorLinkMm, -1) : null;
+  // so the two scissor arms unfold visibly without detaching or stretching; folded, it lies in the cup, never in the wood.
+  const midJointMm = isZero ? clearOfDoor(solveElbow(armKnuckleMm, cupOuterMm, cfg.spec.scissorLinkMm, cfg.spec.scissorLinkMm, -1), [xBH, zBH], c, s, cfg) : null;
 
   return {
     plateAnchorMm,

@@ -290,7 +290,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             uprightFaceX: uprightFaceFromLeft - design.w / 2,
             carcassFrontZ: design.d / 2,
             hingeEdgeX: hingeX, doorBackZ: pivot.position.z - t, dir,
-            cupFromEdgeMm: kind.cup?.fromEdge ?? null,
+            cupFromEdgeMm: kind.cup?.fromEdge ?? null, cupDepthMm: kind.cup?.depth ?? null,
             plateSetbackMm: kind.plate.line, maxAngleRad: angle,
         }) : undefined;
         // Place visible hinges at pullout- & shelf-cleared stations, aligned across 2-door pairs and staggered on shared partitions.
