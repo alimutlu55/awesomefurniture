@@ -101,7 +101,7 @@ export function bindCanvasPointerdown({ dom, camera, touch, interactions, inspec
             // A chosen shelf board is dragged as the edge it lies on (board-focus.ts); the room under it is not moved.
             const board = chosenBoard(selectionState, model.scene.activeWardrobe, state, renderState.buildStamp);
             // A Shelves fitting's chosen shelf, pressed on, is dragged up or down as a shelf of its own.
-            const pressed = board && board.shelf !== undefined && p ? boardUnder(state, u.i, p) : null;
+            const pressed = board && board.shelf !== undefined ? fitting.board ?? (p ? boardUnder(state, u.i, p) : null) : null;
             if (board && board.shelf !== undefined && pressed && 'shelf' in pressed && pressed.shelf === board.shelf && pressed.item === board.item
                 && interactions.beginShelfDrag(e, { bay: board.bay, item: board.item, shelf: board.shelf, y0: board.y0, y1: board.y1 }, next => { selectionState.board = { ...next, wardrobe: model.scene.activeWardrobe }; })) return;
             const grip = board && p && boardUnder(state, u.i, p)?.edge === board.edge ? renderState.itemEdgeHandles.find(h => h.dataset.edge === board.edge) : null;

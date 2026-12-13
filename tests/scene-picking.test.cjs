@@ -56,3 +56,27 @@ test('interior access follows the door covering that point at its actual positio
     shut = false;
     assert.equal(picking.frontBlocks(cabinet, 25, 80), false, 'all open: nothing is covered');
 });
+
+test('a fitting is picked only where it draws something, never on its empty space or through a highlight', () => {
+    const cam = new THREE.PerspectiveCamera(35, 1, 1, 2000);
+    cam.position.set(0, 100, 500); cam.lookAt(0, 100, 0); cam.updateMatrixWorld(true);
+    const piece = new THREE.Group(), hidden = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 });
+    piece.userData.wardrobe = 1;
+    // The fitting's volume fills its band; what it draws (a rail, say) is a thin bar near its top.
+    const parts = new THREE.Group(), rail = new THREE.Mesh(new THREE.BoxGeometry(40, 3, 3), new THREE.MeshBasicMaterial());
+    rail.position.set(0, 150, 0); parts.add(rail);
+    const volume = new THREE.Mesh(new THREE.BoxGeometry(47, 120, 60), hidden);
+    volume.position.set(0, 100, 0); volume.userData = { wardrobe: 1, i: 0, j: 0, parts };
+    const glow = new THREE.Mesh(new THREE.BoxGeometry(46, 119, .1), new THREE.MeshBasicMaterial({ transparent: true, opacity: .04 }));
+    glow.position.set(0, 100, 30.2); glow.userData.highlight = true;
+    piece.add(parts, volume, glow); piece.updateMatrixWorld(true);
+    const picking = createScenePicking({ dom: {}, interactionState: { ray: new THREE.Raycaster() }, renderState: { wardrobeGroups: [piece] },
+        resources: { cam, cv: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 800 }) } }, model: { scene: { wardrobes: [] } } });
+    const at = (x, y, z) => { const p = new THREE.Vector3(x, y, z).project(cam); return { clientX: (p.x + 1) * 400, clientY: (1 - p.y) * 400 }; };
+    assert.equal(picking.cast(at(0, 80, 30), [volume]), undefined, 'empty space in the band is no object');
+    assert.equal(picking.cast(at(0, 150, 0), [volume])?.object, volume, 'the rail it draws picks it, through its highlight');
+    // A part in front of what it draws (a side panel seen first) takes the pointer instead.
+    const side = new THREE.Mesh(new THREE.BoxGeometry(60, 10, 2), new THREE.MeshBasicMaterial());
+    side.position.set(0, 150, 40); piece.add(side); piece.updateMatrixWorld(true);
+    assert.equal(picking.cast(at(0, 150, 0), [volume]), undefined, 'hidden behind another part');
+});

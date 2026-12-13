@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { boardUnder } from './board-focus';
+import { holdsShelves } from '../../domain/kitchen/cupboard-shelves';
 /** An oblique ray may enter an empty opening before reaching an invisible
  * fitting volume. Such a volume cannot own selection or arm an item drag. */
 export function fittingAtOpening(opening, fitting) {
@@ -21,17 +23,46 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
         const point = interactionState.ray.ray.intersectPlane(plane, new THREE.Vector3());
         return point ? renderState.Gr.worldToLocal(point) : null;
     }
+    /** The nearest object of `arr` under the pointer. The volume of a fitting that holds shelves carries `board`: the shelf
+     * it was taken on (drawnUnder).
+     * @returns {(THREE.Intersection & { board?: ReturnType<typeof boardUnder> }) | undefined} */
     function cast(e, arr) {
         const r = getRect();
         interactionState.ray.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1 }, resources.cam);
-        // A wardrobe hidden because it blocks the view takes no clicks: they reach what is behind it.
-        const hits = interactionState.ray.intersectObjects(arr).filter(h => shown(h.object)), first = hits[0];
+        // A wardrobe hidden because it blocks the view takes no clicks: they reach what is behind it. A fitting's volume
+        // takes one only where the fitting is drawn (its front, box, rail and clothes, boards): empty space is no object.
+        const hits = interactionState.ray.intersectObjects(arr).filter(h => shown(h.object) && drawnUnder(h)), first = hits[0];
         // Thin boards have a wider pointer target, which overlaps adjacent
         // fitting volumes at the same front plane. The board owns that overlap;
         // insertion order must not make it impossible to select or drag.
         return first && (hits.find(h => h.object.userData.divider !== undefined
             && h.object.userData.wardrobe === first.object.userData.wardrobe
             && Math.abs(h.distance - first.distance) < .0001) ?? first);
+    }
+    /** Whether a fitting's volume (`hit`) takes the pointer: only where the first thing seen of its piece is something its
+     * renderer drew (`userData.parts`: a front, a box, a rail and its clothes, an appliance, a board), or a shelf or board
+     * is within reach of the front with nothing standing before it (board-focus.ts boardUnder, a finger's reach of a thin
+     * board); never its empty space. A fitting that holds shelves (holdsShelves: Shelves) draws nothing of its own but
+     * them, so it takes the pointer only on a shelf or board, met where it is drawn or within reach: `hit.board`. Any
+     * other object (a bay, a board, a room part) is its own drawing. */
+    function drawnUnder(hit) {
+        const u = hit.object.userData, parts = u.parts;
+        if (!parts) return true;
+        const group = renderState.wardrobeGroups.find(g => g.userData.wardrobe === u.wardrobe) ?? parts.parent;
+        const seen = group ? interactionState.ray.intersectObject(group, true).find(h => onShow(h.object) && !h.object.userData.highlight) : undefined;
+        const drawn = seen && within(seen.object, parts) ? seen : undefined;
+        const piece = model.scene?.wardrobes.find(w => w.id === u.wardrobe), item = piece?.state.secs[u.i]?.[u.j];
+        if (!item || !group) return !!drawn;
+        const near = point => point ? boardUnder(piece.state, u.i, group.worldToLocal(point.clone())) : null;
+        const reach = () => !seen || seen.distance >= hit.distance - .1 ? near(hit.point) : null;
+        if (!holdsShelves(item.k)) return !!drawn || !!reach();
+        hit.board = (drawn ? near(drawn.point) : null) ?? reach();
+        return !!hit.board;
+    }
+    /** Whether `object` hangs from `parent`. */
+    function within(object, parent) {
+        for (let o = object; o; o = o.parent) if (o === parent) return true;
+        return false;
     }
     /** Whether the object's top group (a wardrobe, or the room) is on show. */
     function shown(object) {

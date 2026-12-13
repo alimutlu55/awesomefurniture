@@ -98,7 +98,8 @@ export function createSceneSelection({ dom, picking, renderState, inspector, sel
             selectionState.pillOn = false;
             model.activeCabinet().state.sel = item.i;
             // On the board an opening brings with it, the board is what is chosen (board-focus.ts), not the room.
-            const at = picking.frontPoint(e), board = at ? boardUnder(model.activeCabinet().state, item.i, at) : null;
+            // A Shelves fitting is taken only on a shelf: the one it was met on (scene-picking.js drawnUnder).
+            const at = picking.frontPoint(e), board = m.board ?? (at ? boardUnder(model.activeCabinet().state, item.i, at) : null);
             model.activeCabinet().state.item = board ? board.item : item.j;
             selectionState.board = board ? { ...board, wardrobe: model.scene.activeWardrobe } : null;
             inspector.update();

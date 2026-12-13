@@ -23,9 +23,13 @@ const attached = process.env.INTERIOR_ATTACHED === '1';
     const THREE = await import(url), original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
     let camera;
     THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); camera = this; };
+    // The scene as drawn, to find where the fitting is drawn (a tap takes only that: scene-picking.js drawnUnder).
+    const update = THREE.Scene.prototype.updateMatrixWorld;
+    THREE.Scene.prototype.updateMatrixWorld = function (force) { if (this.children.length > 3 && window.dragFixture) window.dragFixture.scene = this; return update.call(this, force); };
     const cabinet = furniture === 'cabinet', state = cabinet ? { ...createEditorState(platform), ...createKitchenDesign('base') } : createEditorState(platform);
     state.n = 1; state.w = cabinet ? 60 : 100; state.doors = 'none'; state.open = true;
-    state.secs = [[{ k: 'shelf', h: cabinet ? 15 : 30, x: 0, y: 0, w: state.w - 3.6 }]];
+    // A fitting with something drawn to take hold of: a wardrobe's shelf of folded clothes, a kitchen unit's drawer.
+    state.secs = [[cabinet ? { k: 'drawer', h: 15, x: 0, y: 0, w: state.w - 3.6 } : { k: 'shelf', purpose: 'folded', h: 30, x: 0, y: 0, w: state.w - 3.6 }]];
     const rules = createWardrobeGeometry(() => state), sw = rules.widths()[0];
     state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: sw, y: cabinet ? 32 : 100 },
      { i: 0, orientation: 'vertical', x: sw / 2, y0: cabinet ? 45 : 130, y1: rules.ih(), roofFit: true }];
@@ -49,7 +53,28 @@ const attached = process.env.INTERIOR_ATTACHED === '1';
     const { editor, rules } = window.dragFixture, c = editor.scene().wardrobes[0], s = c.state;
     if (kind === 'frame') return [(index < 5 ? 1 : -1) * (s.w / 2 - .9), s.h * [.7, .9, .3, .15, .5][index % 5], s.d / 2];
     if (kind === 'space') return [s.w * .3, s.h * .7, s.d / 2];
-    if (kind === 'fitting') { const g = rules.itemGeom(0, index); return [(g.x0 + g.x1) / 2 - s.w / 2, (g.y0 + g.y1) / 2, s.d / 2]; }
+    if (kind === 'fitting') {
+     // A point of its front where what is seen is drawn by the fitting itself (its clothes, a drawer front), not a board,
+     // and no control is drawn over it: nearest its middle.
+     const g = rules.itemGeom(0, index), { THREE, camera, scene } = window.dragFixture, ray = new THREE.Raycaster();
+     let parts; scene.traverse(o => { if (o.userData?.parts && o.userData.j === index && o.userData.divider === undefined) parts = o.userData.parts; });
+     const shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return o.isMesh && o.material?.opacity !== 0 && !o.userData.highlight && !o.userData.floorShadow; };
+     const within = o => { for (let q = o; q; q = q.parent) if (q === parts) return true; return false; };
+     camera.updateMatrixWorld(true);
+     const tries = [];
+     for (let a = .05; a < 1; a += .05) for (let b = .05; b < 1; b += .05) tries.push([a, b]);
+     tries.sort((p, q) => Math.hypot(p[0] - .5, p[1] - .5) - Math.hypot(q[0] - .5, q[1] - .5));
+     for (const [a, b] of tries) {
+      const p = new THREE.Vector3(g.x0 + (g.x1 - g.x0) * a - s.w / 2, g.y0 + (g.y1 - g.y0) * b, s.d / 2);
+      ray.set(camera.position, p.clone().sub(camera.position).normalize());
+      const seen = ray.intersectObject(scene, true).find(h => shown(h.object));
+      // Clear of the controls drawn over the model (its size handles and labels), as a person takes hold of it.
+      const r = document.querySelector('#editor').shadowRoot.querySelector('canvas').getBoundingClientRect(), q = p.clone().project(camera);
+      const open = document.querySelector('#editor').shadowRoot.elementFromPoint(r.x + (q.x + 1) * r.width / 2, r.y + (1 - q.y) * r.height / 2)?.tagName === 'CANVAS';
+      if (open && seen && within(seen.object) && !seen.object.material.userData?.board) return p.toArray();
+     }
+     throw new Error('the fitting draws nothing to take hold of');
+    }
     const r = rules.visibleRect(s.dividers[index]);
     return [-s.w / 2 + 1.8 + (r.x0 + r.x1) / 2, rules.interiorFloor() + (r.y0 + r.y1) / 2, s.d / 2];
    }, { kind, index });

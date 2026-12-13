@@ -179,6 +179,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
             else ho.position.set(cx, iy + H / 2, d / 2 + .1);
             ho.visible = false;
             ho.renderOrder = 9;
+            ho.userData.highlight = true; // drawn over what is there, never what a tap meets (scene-picking.js drawnUnder)
             renderState.Gr.add(ho);
             renderState.outs[i] = ho;
             const lay = geometry.computeLayout(i), thickness = wardrobeShelfThickness(getRenderDesign());
@@ -221,13 +222,13 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
                     im.position.set(ix, iy0 + hh / 2, 0);
                     renderState.Gr.add(im);
                 }
-                im.userData = { i, j };
+                im.userData = { i, j, parts: group }; // taken only where `group` draws something (scene-picking.js drawnUnder)
                 renderState.ihits.push(im);
                 const io = outline ? flatShape(cutShape(pos.x0 + .2, pos.x1 - .2, iy0 + .2, iy0 + hh - .2)[0] ?? outline, new THREE.MeshBasicMaterial({ color: 0xfff3d9, transparent: true, opacity: isel ? .22 : .04, depthWrite: false })) : resources.softArea(iwd - .4, hh - .4, .15, isel ? .22 : .04);
                 if (outline) io.position.z = d / 2 + .2;
                 else io.position.set(ix, iy0 + hh / 2, d / 2 + .2);
                 io.visible = isel;
-                io.userData.s = isel;
+                io.userData = { s: isel, highlight: true };
                 io.renderOrder = 13;
                 renderState.Gr.add(io);
                 im.userData.o = io;
@@ -334,6 +335,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
                     glow = resources.softArea(Math.max(.1, space.w - .8), Math.max(.1, space.h - .8), .1, .075);
                     glow.position.set(x + (space.x0 + space.x1) / 2, (space.y0 + space.y1) / 2, d / 2 + .15);
                 }
+                glow.userData.highlight = true;
                 renderState.Gr.add(glow);
             }
             x += sw;

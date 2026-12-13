@@ -43,11 +43,14 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) < .001, `${message}: $
      most: rules.effectiveMax(state.secs[0][0].k), least: state.secs[0][1] ? rules.effectiveMin(state.secs[0][1].k) : 0,
      mostAbove: state.secs[0][1] ? rules.effectiveMax(state.secs[0][1].k) : 0 };
    });
+   // The lower fitting as drawn: a drawer's front, or the board on a shelf space's top (its empty middle is no object:
+   // scene-picking.js drawnUnder).
    const project = async (frame = false) => page.evaluate(frame => {
     const f = window.edgeFixture, c = f.editor.scene().wardrobes[0], s = c.state, g = f.rules.itemGeom(0, 0);
     const r = document.querySelector('#editor').shadowRoot.querySelector('canvas').getBoundingClientRect();
     f.camera.updateMatrixWorld(true);
-    const p = new f.THREE.Vector3(frame ? s.w / 2 - .9 : (g.x0 + g.x1) / 2 - s.w / 2, c.y + (frame ? s.h * .7 : (g.y0 + g.y1) / 2), s.d / 2).project(f.camera);
+    const y = s.secs[0][0].k === 'drawer' ? (g.y0 + g.y1) / 2 : g.y1 - .9;
+    const p = new f.THREE.Vector3(frame ? s.w / 2 - .9 : (g.x0 + g.x1) / 2 - s.w / 2, c.y + (frame ? s.h * .7 : y), s.d / 2).project(f.camera);
     return { x: r.x + (p.x + 1) * r.width / 2, y: r.y + (1 - p.y) * r.height / 2 };
    }, frame);
    const tap = async point => {

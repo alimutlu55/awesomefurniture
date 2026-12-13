@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { fixtureRoute } = require('./lib/fixture-page.cjs');
+const { drawnPoint } = require('./lib/drawn-point.cjs');
 const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
 const near = (a, b, message) => assert.ok(Math.abs(a - b) < .001, `${message}: ${a} != ${b}`);
 
@@ -25,7 +26,8 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) < .001, `${message}: $
      const kitchen = kind === 'oven-gap' || kind === 'fitted-drawer', wall = kind === 'wall-unit';
      const state = { ...createEditorState(platform), ...(kitchen || wall ? createKitchenDesign(wall ? 'upper' : 'tall') : {}),
       n: 1, w: 100, h: kitchen ? 150 : 120, d: 60, doors: 'none', open: true, item: -1, dividers: [] };
-     state.secs = [[{ k: 'drawer', h: 20, y: 0 }, { k: kitchen ? kind === 'fitted-drawer' ? 'drawer' : 'sdrawer' : 'shelf', h: kitchen ? 10 : 25, y: 25 },
+     // The middle fitting is the one resized; a shelf holds folded clothes, something of it to tap (scene-picking.js drawnUnder).
+     state.secs = [[{ k: 'drawer', h: 20, y: 0 }, kitchen ? { k: kind === 'fitted-drawer' ? 'drawer' : 'sdrawer', h: 10, y: 25 } : { k: 'shelf', purpose: 'folded', h: 25, y: 25 },
       { k: kitchen ? 'oven' : 'shelf', h: kitchen ? 60 : 20, y: kitchen ? 35 : 50 }]];
      if (kind === 'slope-board') {
       state.n = 2; state.w = 201.8; state.wt = [1, 1]; state.secs = [[], state.secs[0]]; f.bay = 1;
@@ -55,7 +57,7 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) < .001, `${message}: $
      if (width < 500) await page.touchscreen.tap(point.x, point.y); else await page.mouse.click(point.x, point.y);
      await page.waitForTimeout(150);
     };
-    await tap(await project(true)); await tap(await project());
+    await tap(await project(true)); await tap(await drawnPoint(page, 'edgeFixture', { bay: await page.evaluate(() => window.edgeFixture.bay), item: 1 }));
     assert.equal((await read()).selected, 1, `${kind}: fitting is selected`);
     const bottom = page.getByRole('button', { name: 'Resize item height from the bottom', exact: true });
     const top = page.getByRole('button', { name: 'Resize item height from the top', exact: true });
