@@ -6,6 +6,7 @@ import { BACK_PARAMETERS } from '../make/back-parameters';
 import { FRONT_PARAMETERS } from '../make/front-parameters';
 import { INTERIOR_PARAMETERS } from '../make/interior-parameters';
 import { STOCK_PARAMETERS } from '../make/stock-parameters';
+import { CORNER_PARAMETERS } from '../make/corner-parameters';
 import { FITTING_HEIGHT_PARAMETERS } from '../make/fitting-size-parameters';
 import { SIZE_LIMIT_PARAMETERS } from '../furniture/size-limit-parameters';
 import { STARTING_PARAMETERS } from '../furniture/starting-size-parameters';
@@ -14,7 +15,7 @@ import { STARTING_PARAMETERS } from '../furniture/starting-size-parameters';
  * and list it here (docs/adding-a-parameter.md). Never copy this list: ask `PARAMETERS`, `parameter(key)`. */
 // A method's own parameters apply only while it is the piece's (B26); with no method declaring one, nothing is gated.
 export const { PARAMETERS, parameter, param, parameterRange, applies } = parameterRegistry(gateByMethods([
-  ...KITCHEN_PARAMETERS, ...BOARD_PARAMETERS, ...BACK_PARAMETERS, ...FRONT_PARAMETERS, ...INTERIOR_PARAMETERS, ...STOCK_PARAMETERS,
+  ...KITCHEN_PARAMETERS, ...BOARD_PARAMETERS, ...BACK_PARAMETERS, ...FRONT_PARAMETERS, ...INTERIOR_PARAMETERS, ...STOCK_PARAMETERS, ...CORNER_PARAMETERS,
   // Generated from the fitting entries (B50); last, so each kind's lowest height stamps before its highest.
   ...FITTING_HEIGHT_PARAMETERS,
   // What size a new piece starts at (B51): after everything that changes a unit's height or boards, before the limits.

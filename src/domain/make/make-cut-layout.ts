@@ -1,4 +1,5 @@
 import { cutWithBand, bandedEdges, type MakePart } from './make-parts';
+import { tapeLength } from './contour-parts';
 import { hasGrain, stockSheetOf, type StockSheetSize, type StockSheetDesign } from './stock-sheet';
 
 /**
@@ -59,7 +60,9 @@ export function cutLayout(parts: readonly MakePart[], stock: StockSheetSize, ban
   }
   const band = new Map<string, number>();
   for (const p of parts) {
-    const e = bandedEdges(p.edges), metres = p.boards.length * (e.long * (p.cut.length + 4) + e.short * (p.cut.width + 4)) / 100;
+    // A part with rounded corners takes its tape along its outline (contour-parts.ts), with the same 2 cm over a side.
+    const e = bandedEdges(p.edges), shaped = p.boards?.[0]?.contour ? p.boards[0] : undefined;
+    const metres = p.boards.length * (shaped ? tapeLength(shaped) + 4 * (e.long + e.short) : e.long * (p.cut.length + 4) + e.short * (p.cut.width + 4)) / 100;
     if (metres > 0) band.set(p.decorId, (band.get(p.decorId) ?? 0) + metres);
   }
   return {

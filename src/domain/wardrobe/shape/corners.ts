@@ -62,7 +62,10 @@ export const CORNER_STEPS = 24;
 /** The corner's line moved `inset` into the piece, from the side (s = 0) to the top (s = 1), in the corner's own frame. */
 export function cornerLine(corner: ShapeCorner, inset = 0, steps = CORNER_STEPS): { u: number; v: number }[] {
   const curve = cornerCurve(corner.curve);
+  // Both ends exactly where the boards they meet end: square to them, so no rounding leaves a hair between the two.
   return Array.from({ length: steps + 1 }, (_, k) => {
+    if (k === 0) return { u: inset, v: corner.r };
+    if (k === steps) return { u: corner.r, v: inset };
     const p = curve.at(corner.r, k / steps);
     return { u: p.u + p.nu * inset, v: p.v + p.nv * inset };
   });

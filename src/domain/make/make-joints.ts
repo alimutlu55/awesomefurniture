@@ -10,6 +10,7 @@ import {
 import { boardPolygon, clipPolygon, type Point } from './back-construction';
 import type { Board } from '../drawings/cabinet-boards';
 import { boreIsClear, boreMeetsGroove, meantToMeet } from './bore-clearance';
+import { cornerFittings } from './corner-joints';
 import type { Construction, JointSystem } from './make-construction';
 import { heightsAt, thinAxis, tiltOf, type Vec3 } from './make-measures';
 
@@ -214,6 +215,7 @@ export function jointFittings(boards: readonly Board[], joints: readonly Joint[]
     }
   }
   slopeFittings(boards, holes, fittings);
+  cornerFittings(boards, holes, fittings, connectorStations);
   return { holes, fittings };
 }
 

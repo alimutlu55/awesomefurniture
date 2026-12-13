@@ -1,6 +1,7 @@
 import { noopAnalytics, type TrackEvent } from '../analytics/analytics-port';
 import { createKitchenConstructionCommands } from './kitchen-construction';
 import { createPieceStandCommands } from './piece-stand-commands';
+import { createCornerCommands } from './corner-commands';
 import { hangingHeight } from '../../domain/catalog/starting-values';
 import { growRearWithFront } from './front-growth';
 import { ceilingClearance, CEILING_CLEARANCE_TOLERANCE } from '../../domain/studio/studio-clearance';
@@ -117,6 +118,7 @@ export function createSceneCommands(getScene: () => EditorScene, { catalog, init
         ...createKitchenConstructionCommands(getScene, checkpoint, report, catalog),
         ...createPieceStandCommands(getScene, { checkpoint, discardCheckpoint, report, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('Standing it there', c) : null,
             hangingHeight: design => hangingHeight(design, catalog.stamp.parameters) }),
+        ...createCornerCommands({ checkpoint, report, active, catalog }),
         /** A new default design, replacing every wardrobe and the entire room in one undo step. */
         resetScene() {
             checkpoint();

@@ -117,7 +117,10 @@ const LEGS: MethodParts = {
 };
 
 /** Every method's parts builder by its `parts` key: one entry per key, so a new method adds an entry, never a branch. */
-export const METHOD_PARTS: Readonly<Record<string, MethodParts>> = Object.freeze({ 'plinth-frame': PLINTH_FRAME, legs: LEGS });
+/** A formed corner (corner-methods.ts): its board is the top profile's (corner-boards.ts) and its joint Make's own
+ * (corner-joints.ts), so the method adds no board or fitting here. What it gives the workshop is formed-parts.ts. */
+const FORMED_CORNER: MethodParts = { sidesFrom: () => 0, boards: () => [], fittings: () => [] };
+export const METHOD_PARTS: Readonly<Record<string, MethodParts>> = Object.freeze({ 'plinth-frame': PLINTH_FRAME, legs: LEGS, kerfed: FORMED_CORNER, laminated: FORMED_CORNER });
 
 /** The builders of the piece's methods in the families whose part it builds (`builtMethods`), in family order. */
 function pieceParts(design: EditorDesign): readonly MethodParts[] {

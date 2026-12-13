@@ -1,5 +1,6 @@
 import { FIN } from '../../wardrobe/catalog.js';
 import { isRegularShape } from '../../wardrobe/shape/wardrobe-shape';
+import { hasRoundedCorner } from '../../wardrobe/shape/piece-corners';
 import { piecePreset, presetNeeds } from '../../furniture/piece-presets';
 import { plannerCarcass } from '../../planner/planner-carcass';
 /** @typedef {ReturnType<typeof import('./ceiling.js').createCeilingRules>} CeilingRules */
@@ -25,7 +26,7 @@ export function createPlannerConfigRules(ctx, deps) {
             ...(preset ? { piecePreset: preset.id, needs: presetNeeds(preset, design.profile.needs), upper: 'none' } : {}),
             // Only when a business narrows its fittings: the platform's configuration keeps its keys (cache keys, wizard.js).
             ...(fittings ? { fittings } : {}) };
-        if (isRegularShape(getDesign().shape)) return cfg;
+        if (isRegularShape(getDesign().shape) && !hasRoundedCorner(getDesign())) return cfg;
         // A shaped wardrobe: the planner keeps every bay under the top. Steps anchored to bay
         // boundaries move with them, so those bays keep their widths.
         const shape = shapeInfo().shape, anchored = shape.top.some(p => p.partition !== undefined);

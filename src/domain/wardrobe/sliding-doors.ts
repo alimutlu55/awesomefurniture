@@ -25,9 +25,10 @@ import { interiorFloorOf, wardrobePanelThickness, type PanelStockDesign } from '
 import { HANDLE_FINISH_DEFS, HANDLES, resolveHandle, type HandleSize } from './handles';
 import { MAX_SLIDING_LEAVES, type SlidingFronts, type SlidingTracks } from './front-styles';
 import { isRegularShape } from './shape/wardrobe-shape';
+import { type CorneredDesign, hasRoundedCorner } from './shape/piece-corners';
 import type { EditorDesign } from './editor-design';
 
-type SlidingDesign = Pick<EditorDesign, 'w' | 'h' | 'd' | 'doors' | 'fronts' | 'materials' | 'product' | 'shape' | 'construction'>;
+type SlidingDesign = Pick<EditorDesign, 'w' | 'h' | 'd' | 'doors' | 'fronts' | 'materials' | 'product' | 'shape' | 'construction'> & CorneredDesign;
 
 const RULES = SLIDING_TRACK_ENTRY.rules;
 /** The gear's limits, centimetres. */
@@ -334,6 +335,7 @@ export const infillCm = (decorId: string) => isGlass(decorId) ? FRAME.infill.gla
 export function slidingProblem(design: SlidingDesign, change: SlidingFronts = {}): string | undefined {
   if (!takesSlidingDoors(design)) return 'Kitchen units take hinged or lift-up fronts, not sliding doors.';
   if (!isRegularShape(design.shape)) return 'Sliding doors run on a straight track: they need a flat top, and this piece\'s top is shaped.';
+  if (hasRoundedCorner(design)) return 'Sliding doors run on a straight track past square corners: make the piece\'s corners square first.';
   if (design.d < SLIDING_LIMITS.depth - 1e-9) return `A sliding track needs a piece at least ${SLIDING_LIMITS.depth} cm deep; this one is ${round(design.d)} cm.`;
   const { x0, x1 } = slidingSpan(design);
   if (x1 - x0 > SLIDING_LIMITS.span + 1e-9) return `A sliding track runs ${SLIDING_LIMITS.span} cm at most; this front is ${round(x1 - x0)} cm. Split it into two pieces.`;

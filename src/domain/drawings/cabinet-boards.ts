@@ -13,7 +13,9 @@ import {
   backFaceOf, baseDepthOf, besideInnerFrontDepth, boardDepth, innerFront, partitionSetbackFor, plinthOf, wardrobeBackThickness,
   wardrobePanelThickness, wardrobeShelfThickness,
 } from '../wardrobe/carcass';
-import { ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../wardrobe/shape/wardrobe-shape';
+import { type BoardPolygon, ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../wardrobe/shape/wardrobe-shape';
+import { neutralInset } from '../make/formed-parts';
+import { CORNER_STEPS, cornerCurve, cornerInnerBend, cornerLength } from '../wardrobe/shape/corners';
 import { doorFit, doorTop, fittingDepthOf, frontInside, leafThickness, partitionInside } from '../wardrobe/door-layout';
 import { drawerHingeSpacers } from '../wardrobe/hinge-spacers';
 import { fitting, type FittingKind } from '../wardrobe/fittings';
@@ -98,6 +100,14 @@ function upright(name: string, stock: BoardStock, role: BoardRole, design: Edito
   return board(name, stock, role, { x0, x1, y0, y1: top, z0, z1 }, edges, 'y', sloped ? { outline, note: 'cut to the top, see Inside' } : {});
 }
 
+/** A top corner's formed board: its band as its outline, its form, and its cut the length along the line it bends about
+ * (`neutralInset`: a kerfed board's skin, else its middle) by the depth. */
+function formedCorner(b: BoardPolygon, stock: number, d: number, box: MountedBoard, inset: number): MountedBoard {
+  const corner = b.corner!, n = CORNER_STEPS, line = b.points.slice(0, n + 1), developed = cornerLength(corner, inset);
+  return { ...box, outline: b.points, cut: { length: developed, width: d, thickness: stock }, note: `formed, ${cornerCurve(corner.curve).label.toLowerCase()} corner`,
+    form: { ...corner, corner: b.side === 'left' ? 'topLeft' : 'topRight', line, developed, innerBend: cornerInnerBend(corner, stock) } };
+}
+
 /** The centre lines of the partitions between bays, from the left face. */
 function partitionLines(widths: readonly number[], thickness: number): number[] {
   const lines: number[] = [];
@@ -171,6 +181,8 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     const sloped = Math.abs(b.points[0]!.y - b.points[1]!.y) > .05, run = Math.hypot(b.points[1]!.x - b.points[0]!.x, b.points[1]!.y - b.points[0]!.y);
     const x0 = Math.min(...b.points.map(p => p.x)), x1 = Math.max(...b.points.map(p => p.x)), y0 = Math.min(...b.points.map(p => p.y)), y1 = Math.max(...b.points.map(p => p.y));
     const name = b.kind === 'riser' ? 'Top riser' : 'Top';
+    // A rounded corner: one board formed to its curve, cut flat to its developed length (corner-boards.ts, D2).
+    if (b.kind === 'corner') { out.push(formedCorner(b, stock, d, board('Corner', 'carcass', 'top', { x0, x1, y0, y1, z0: 0, z1: d }, 'L1', 'x'), neutralInset(design, stock))); continue; }
     if (sloped) out.push({ ...board(name, 'carcass', 'top', { x0, x1, y0, y1, z0: 0, z1: d }, 'L1', 'x', { outline: b.points, note: 'sloped, ends cut to the angle' }),
       cut: { length: run, width: d, thickness: stock } });
     else if (b.kind === 'riser') out.push(board(name, 'carcass', 'partition', { x0, x1, y0, y1, z0: 0, z1: d }, 'L1', 'x'));

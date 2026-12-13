@@ -109,7 +109,7 @@ export const fittingDepthOf = (design: Pick<EditorDesign, 'd' | 'materials' | 'd
 export function doorTop(design: EditorDesign, x0: number, x1: number): { x: number; y: number }[] {
     const fit = doorFit(design), shape = resolveShape(design);
     return fit.inset ? ceilingPolyline(ceilingPieces(shape, wardrobePanelThickness(design)), x0, x1).map(p => ({ x: p.x, y: p.y - fit.reveal }))
-        : outerPolyline(shape, x0, x1).map(p => ({ x: p.x, y: p.y - fit.showing - fit.ends }));
+        : outerPolyline(shape, x0, x1, wardrobePanelThickness(design)).map(p => ({ x: p.x, y: p.y - fit.showing - fit.ends }));
 }
 
 /** A door leaf's outline from the left outer face and the floor: its box, its top following the piece's top under a slope

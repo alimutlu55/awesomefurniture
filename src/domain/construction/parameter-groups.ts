@@ -51,6 +51,8 @@ export const PARAMETER_GROUPS = checkGroups([
     help: 'The worktop over the base units: its thickness and how far it stands out at the front.' }),
   defineParameterGroup({ key: 'stockSheet', label: 'Stock sheet and cutting', order: 80,
     help: 'The sheet the boards are cut from, the saw blade and the trim around the sheet.' }),
+  defineParameterGroup({ key: 'corners', label: 'Rounded corners', order: 85,
+    help: 'Rounded parts: how tight your edgebander tapes a rounded corner, and how your workshop forms a rounded carcass corner.' }),
   defineParameterGroup({ key: 'fittingHeights', label: 'Fitting heights', order: 90,
     help: 'The lowest and highest each fitting (drawer, shelf, rail...) may be made.' }),
   defineParameterGroup({ key: 'startingSizes', label: 'Starting sizes', order: 100,

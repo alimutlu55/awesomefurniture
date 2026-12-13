@@ -107,6 +107,8 @@ export interface Wardrobe {
   readonly preferences: WardrobePreferences;
   /** Built-in skeleton; absent for regular rectangular wardrobes (and older projects). */
   readonly shape?: WardrobeShape | undefined;
+  /** Its rounded carcass corners (shape/piece-corners.ts); absent: square. */
+  readonly corners?: import('./shape/piece-corners').PieceCorners | undefined;
   /** What kind of furniture this is (domain/furniture). Absent: a wardrobe, as in every older project. */
   readonly product?: 'kitchen' | undefined;
   /** Kitchen cabinets: which unit (base, wall or tall). */

@@ -85,6 +85,8 @@ export interface EditorDesign {
   profile: EditorProfile; proposal: EditorLayout['proposal']; reachLine?: boolean | undefined;
   /** Built-in skeleton; absent means the regular rectangular wardrobe. */
   shape?: WardrobeShape | undefined;
+  /** Its rounded carcass corners (shape/piece-corners.ts); absent: every corner square. */
+  corners?: import('./shape/piece-corners').PieceCorners | undefined;
   /** What kind of furniture this is (domain/furniture). Absent: a wardrobe, as in every older project. */
   product?: 'kitchen' | undefined;
   /** Kitchen cabinets: which unit (base, wall or tall). */

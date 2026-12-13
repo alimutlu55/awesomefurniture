@@ -6,6 +6,9 @@ import { DEFAULT_PLINTH_CM } from '../plinth-values';
 import { wardrobePanelThickness, type PanelStockDesign } from '../carcass';
 import { rearShape, withRear } from './depth-shape';
 import { shareMillimetres, toMm } from '../../geometry/millimetres';
+import { cornerCeiling, withCornerBoards, withCornerOutline } from './corner-boards';
+import { shapeCornersOf, type CornerSide, type PieceCorners, type ShapeCorners } from './piece-corners';
+import type { ShapeCorner } from './corners';
 
 const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 
@@ -28,6 +31,8 @@ export interface WardrobeShape {
   top: ShapePoint[];
   /** Rear heights at the same profile points; omitted when front and rear match. */
   back?: number[] | undefined;
+  /** The corners the design rounds (piece-corners.ts), set by `resolveShape`, never saved in the shape; absent: square. */
+  corners?: ShapeCorners | undefined;
 }
 
 /** Lowest outer height of any part of the cabinet. */
@@ -46,16 +51,20 @@ export interface Span { x0: number; x1: number }
 /** A linear piece of a board's underside: the clear interior is below it. */
 export interface CeilingPiece { x0: number; x1: number; y0: number; y1: number }
 export interface BoardPolygon {
-  kind: 'top' | 'riser';
+  /** `corner`: a board formed to a curve that joins a side to the top (corner-boards.ts), with its `side`, `corner` and
+   * the underside it leaves (`under`, left to right). */
+  kind: 'top' | 'riser' | 'corner';
   /** Index of the first profile point of the panel's segment. */
   segment: number;
   points: { x: number; y: number }[];
+  side?: CornerSide; corner?: ShapeCorner; under?: { x: number; y: number }[];
 }
 /** Minimal design surface used by shape rules, so commands, mapping and
  * rendering all resolve the same geometry from the same fields. */
 export interface ShapedDesign extends PanelStockDesign {
   w: number; h: number; n: number; wt: readonly number[];
   shape?: WardrobeShape | undefined;
+  corners?: PieceCorners | undefined;
 }
 
 const round = (v: number) => Math.round(v * 10) / 10;
@@ -117,7 +126,8 @@ export function resolveShape(design: ShapedDesign): WardrobeShape {
     if (p === undefined) continue;
     a.x = b.x = b.y > a.y ? p : p + wardrobePanelThickness(design);
   }
-  return { ...stored, top };
+  const corners = shapeCornersOf(design);
+  return { ...stored, top, ...(corners ? { corners } : {}) };
 }
 
 /** Vertical board thickness of a panel with this slope. */
@@ -145,15 +155,16 @@ export function shapeBoards(shape: WardrobeShape, thickness = DEFAULT_THICKNESS)
       boards.push({ kind: 'riser', segment: k, points: [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }] });
     }
   }
-  return boards;
+  return withCornerBoards(shape, boards, thickness);
 }
 
 /** The underside of the top boards across the full width. The clear interior lies
  * below the minimum of the overlapping pieces. */
 export function ceilingPieces(shape: WardrobeShape, thickness = DEFAULT_THICKNESS): CeilingPiece[] {
-  return [...shapeBoards(shape, thickness), ...(shape.back ? shapeBoards(rearShape(shape), thickness) : [])].map(board => {
+  return [...shapeBoards(shape, thickness), ...(shape.back ? shapeBoards(rearShape(shape), thickness) : [])].flatMap(board => {
+    if (board.under) return cornerCeiling(board.under);
     const [p0, p1] = board.points as [{ x: number; y: number }, { x: number; y: number }];
-    return { x0: p0.x, x1: p1.x, y0: p0.y, y1: p1.y };
+    return [{ x0: p0.x, x1: p1.x, y0: p0.y, y1: p1.y }];
   });
 }
 
@@ -207,8 +218,8 @@ export function fitSpans(pieces: readonly CeilingPiece[], x0: number, x1: number
   return spans;
 }
 
-/** Outer profile clipped to [x0,x1], including step corners. */
-export function outerPolyline(shape: WardrobeShape, x0: number, x1: number): { x: number; y: number }[] {
+/** Outer profile clipped to [x0,x1], including step corners and the curve of a rounded corner. */
+export function outerPolyline(shape: WardrobeShape, x0: number, x1: number, thickness = DEFAULT_THICKNESS): { x: number; y: number }[] {
   const pts = shape.top, out: { x: number; y: number }[] = [];
   const at = (x: number, fromRight: boolean) => {
     for (let k = 0; k < pts.length - 1; k++) {
@@ -221,7 +232,7 @@ export function outerPolyline(shape: WardrobeShape, x0: number, x1: number): { x
   out.push({ x: x0, y: at(x0, true) });
   for (const p of pts) if (p.x > x0 + EPS && p.x < x1 - EPS) out.push({ x: p.x, y: p.y });
   out.push({ x: x1, y: at(x1, false) });
-  return out;
+  return withCornerOutline(shape, thickness, x0, x1, out);
 }
 
 export function maxHeight(shape: WardrobeShape): number {

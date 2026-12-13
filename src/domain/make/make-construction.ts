@@ -78,6 +78,16 @@ export interface Construction {
   readonly sawKerfMm?: number | undefined;
   /** How much is trimmed off each edge of the sheet before parts are cut, in whole millimetres. */
   readonly stockTrimMm?: number | undefined;
+  /** The least radius the piece's contour edgebander tapes with 1 mm tape, in whole millimetres (corner-parameters.ts). */
+  readonly contourLeastRadiusMm?: number | undefined;
+  /** A kerfed corner's slot width (the blade) and the skin left behind its slots, in millimetres on a 0.1 mm step, and
+   * the least radius its inner face is bent to, in whole millimetres (corner-parameters.ts). */
+  readonly kerfWidthMm?: number | undefined;
+  readonly kerfSkinMm?: number | undefined;
+  readonly kerfLeastRadiusMm?: number | undefined;
+  /** A laminated corner's layer thickness, on a 0.5 mm step, and the least radius its inner face is pressed to, whole mm. */
+  readonly laminateLayerMm?: number | undefined;
+  readonly laminateLeastRadiusMm?: number | undefined;
   /** The lowest and highest height a piece takes for each fitting kind with height settings (B50), in whole millimetres. */
   readonly fittingHeightsMm?: FittingHeightsMm | undefined;
   /** The narrowest and widest outer sizes a piece of one size kind may take (B15), in whole millimetres. */
@@ -154,11 +164,22 @@ export const STOCK_CONSTRUCTION_MM = {
   sawKerfMm: { min: 1, max: 10, step: 0.1 },
   stockTrimMm: { min: 0, max: 50, step: 1 },
 } as const;
+/** What the saved format accepts for rounded parts, in millimetres: the platform ranges of the parameters that set them
+ * (corner-parameters.ts). A contour edgebander's least radius for 1 mm tape; a kerfed corner's blade, the skin it leaves
+ * and the least radius it is bent to; a laminated corner's layer and the least radius it is pressed to. */
+export const CORNER_CONSTRUCTION_MM = {
+  contourLeastRadiusMm: { min: 1, max: 100, step: 1 },
+  kerfWidthMm: { min: 1, max: 6, step: 0.1 },
+  kerfSkinMm: { min: 0.5, max: 6, step: 0.1 },
+  kerfLeastRadiusMm: { min: 10, max: 1000, step: 1 },
+  laminateLayerMm: { min: 1.5, max: 12, step: 0.5 },
+  laminateLeastRadiusMm: { min: 10, max: 2000, step: 1 },
+} as const;
 /** A vent grille's width when it is switched on, in whole millimetres: the grille entry's sizes (D5), read from the entry. */
 const grilleSizesMm = VENT_GRILLE_ENTRY.sizesMm ?? [];
 export const VENT_GRILLE_WIDTH_MM = { min: Math.min(...grilleSizesMm), max: Math.max(...grilleSizesMm), step: 1 } as const;
 const MM_RANGES = { ...BACK_CONSTRUCTION_MM, ...FRONT_CONSTRUCTION_MM, ...INTERIOR_CONSTRUCTION_MM, ...KITCHEN_CONSTRUCTION_MM,
-  ventGrilleWidthMm: VENT_GRILLE_WIDTH_MM, ...STOCK_CONSTRUCTION_MM } as const;
+  ventGrilleWidthMm: VENT_GRILLE_WIDTH_MM, ...STOCK_CONSTRUCTION_MM, ...CORNER_CONSTRUCTION_MM } as const;
 export type MmConstructionField = keyof typeof MM_RANGES;
 const MM_FIELDS = Object.keys(MM_RANGES) as MmConstructionField[];
 const validMmField = (field: MmConstructionField, mm: unknown): mm is number => {
