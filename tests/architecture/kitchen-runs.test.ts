@@ -8,7 +8,10 @@ import { WORKTOP } from '../../src/domain/kitchen/kitchen-units';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { hasTrait } from '../../src/domain/wardrobe/fittings';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
+import { createStudio, rectangleStudio } from '../../src/domain/studio/studio-templates';
+import { boundedRoomPolygons } from '../../src/domain/studio/room-polygons';
+import { containsPoint } from '../../src/domain/geometry/profile-clearance';
+import { pieceOf, roomOf } from '../../src/domain/pieces/pieces';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
 import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -180,6 +183,20 @@ test('Add furniture puts a unit straight in the middle of the room, with no sear
   near(added.x, Math.round((bounds.x0 + bounds.x1) / 2), 'the middle of the room'); near(added.z, Math.round((bounds.z0 + bounds.z1) / 2), 'across too');
   near(added.y, 142, 'a wall unit still hangs at its height');
   assert.equal(s.activeWardrobe, added.id, 'the new unit is selected');
+});
+
+test('Add furniture puts a unit inside an L-shaped room, as near its middle as the walls allow', () => {
+  // The middle of an L-shaped room's bounds lies outside it, in the corner the L leaves out.
+  const L = createStudio('l-shaped'), at: Record<string, [number, number]> = { c1: [-256, -6], c2: [256, -6], c3: [256, 94], c4: [-156, 94], c5: [-156, 444], c6: [-256, 444] };
+  const room = { ...L, openings: [], corners: L.corners.map(c => ({ ...c, x: at[c.id]![0], z: at[c.id]![1] })) }, floor = boundedRoomPolygons(room)[0]!.map(p => ({ x: p.x, y: p.z })), s: EditorScene = { ...scene(), studio: room };
+  const commands = createSceneCommands(() => s, { catalog: platformPort, initialDesign: preset => createEditorState(platform, preset) });
+  const bounds = studioBounds(room)!, middle = { x: (bounds.x0 + bounds.x1) / 2, z: (bounds.z0 + bounds.z1) / 2 };
+  assert.ok(!containsPoint(floor, { x: middle.x, y: middle.z }), 'the bounds\' middle is outside the room');
+  for (const unitKey of ['base', 'upper', 'tall', 'laundry-dryer']) {
+    const added = commands.addKitchenUnit(unitKey, { beside: false })!;
+    assert.ok(containsPoint(floor, { x: added.x, y: added.z }), `${unitKey}: its middle is in the room`);
+    assert.equal(pieceOf(added).obstruction(roomOf(room))?.what === 'wall', false, `${unitKey}: it runs into no wall`);
+  }
 });
 
 test('dragging a unit to a neighbour: a front almost in line does not stop it closing the gap', () => {

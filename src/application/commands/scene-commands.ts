@@ -56,17 +56,21 @@ export function createSceneCommands(getScene: () => EditorScene, { catalog, init
     const design = createDesignCommands(() => active().state, { report }, { fittings, items: catalog, limits: catalog.limits });
     const studio = createStudioCommands(getScene, { checkpoint, discardCheckpoint, report });
     const ceilings = createCeilingCommands(getScene, report, { fittings, items: catalog, limits: catalog.limits });
-    /** A kitchen unit added from Add furniture goes straight into the middle of the room (beside the others when there is
-     * no room), with no search for a free place: the person moves it where they want it. Searching every wall for room
+    /** A kitchen unit added from Add furniture goes into the middle of the room, inside its walls (the piece's
+     * `inRoomMiddle`: the middle of an L-shaped room can lie outside it), or beside the others when there is no room. Only
+     * the walls are asked, never the other pieces: the person moves it where they want it. Searching every wall for room
      * worked out every board of every piece for each place tried, which froze a full kitchen for many seconds. */
     const placeAlone = (cabinet: EditorCabinet, _placement: CreationSize = {}) => {
-        const scene = getScene(), room = scene.studio ? studioBounds(scene.studio) : null;
-        if (room) Object.assign(cabinet, { x: Math.round((room.x0 + room.x1) / 2), z: Math.round((room.z0 + room.z1) / 2), angle: 0 });
-        else if (scene.wardrobes.length) {
-            const bounds = collision.sceneBounds();
-            cabinet.x = Math.round((bounds.x + bounds.w / 2 + collision.cabinetBounds(cabinet).hw + 15) * 10) / 10;
-        }
         createDesignCommands(() => cabinet.state, { report }, { fittings, items: catalog, limits: catalog.limits }).fitToShape();
+        const scene = getScene(), bounds = scene.studio ? studioBounds(scene.studio) : null;
+        // Inside the room's walls, as near its middle as they allow (the piece's own rule); only the walls are asked.
+        const spot = bounds && pieceOf(cabinet).inRoomMiddle(roomOf(scene.studio));
+        if (spot) Object.assign(cabinet, { x: Math.round(spot.x), z: Math.round(spot.z), angle: spot.angle });
+        else if (bounds) Object.assign(cabinet, { x: Math.round((bounds.x0 + bounds.x1) / 2), z: Math.round((bounds.z0 + bounds.z1) / 2), angle: 0 });
+        else if (scene.wardrobes.length) {
+            const box = collision.sceneBounds();
+            cabinet.x = Math.round((box.x + box.w / 2 + collision.cabinetBounds(cabinet).hw + 15) * 10) / 10;
+        }
         return cabinet;
     };
     /** A platform preset, else a card of a business's own unit type it offers (B73); an own one it does not offer is none. */
