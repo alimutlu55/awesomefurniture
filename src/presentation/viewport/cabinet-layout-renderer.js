@@ -22,6 +22,7 @@ import { chosenBoard } from '../editor/board-focus';
 import { isKitchen } from '../../domain/furniture/furniture';
 import { kitchenUnit as kitchenUnitDef } from '../../domain/kitchen/kitchen-units';
 import { drawKitchenFixture } from './kitchen-fixture-renderer';
+import { placeSpaceAddButton } from './space-add-button.js';
 import { decorateMeasurementBadge } from '../components/measurement-badge';
 export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWidthSegments = () => [], getSideRoom = () => undefined, dom, createDividerClearances, renderState, geometry, resources, getRenderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag, trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState }) {
     const minFittingDepth = () => fittingDepth(MIN_CABINET_DEPTH, 0, backFaceOf(getRenderDesign()), fittingSetbackOf(getRenderDesign())).depth; // in the shallowest cabinet
@@ -284,44 +285,8 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
             else if (!sel && getRenderDesign().item < 0) {
                 ho.userData.label = label(new V(cx, iy + H + stock + 8, d / 2), 'W ' + measureNumber(sw) + unitSuffix(), 'lbl dim hover-dim net');
             }
-            let addSpace, fallbackSpace = false;
-            if (selected && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) && !interactionState.moveMode && !selectionState.placingDoors) {
-                addSpace = geometry.sectionSpaceMeasurements(i);
-                // A tapped roof sliver must not hide Add while usable space remains in this section.
-                if (addSpace.h < 15) {
-                    addSpace = geometry.sectionSpaces(i).filter(q => q.h >= 15).sort((a, b) => b.y1 - a.y1 || b.w * b.h - a.w * a.h)[0];
-                    fallbackSpace = true;
-                }
-            }
-            if (addSpace?.h >= 15) {
-                const ab = document.createElement('button');
-                ab.type = 'button';
-                ab.className = 'lbl add compact';
-                ab.innerHTML = '<span class="add-plus">+</span>Add item<small>Shelf · Rail · Drawer</small>';
-                ab.setAttribute('aria-label', 'Add item to section ' + (i + 1));
-                let pressed = false;
-                ab.onpointerdown = () => { pressed = true; };
-                ab.onclick = ev => {
-                    ev.stopPropagation();
-                    // A selection release can create this button beneath the finger.
-                    // Only accept a pointer click that actually began on this button.
-                    if (ev.isTrusted && ev.detail > 0 && !pressed) return;
-                    pressed = false;
-                    if (fallbackSpace) {
-                        const c = geometry.spaceCentre(i, addSpace);
-                        getRenderDesign().space = { i, x: c.x, y: c.y };
-                    }
-                    inspector.openPillMenu(ab);
-                };
-                $('#labels').appendChild(ab);
-                // The pill sits at the centre of mass of the clear area, so it is in the middle of
-                // the room the shape leaves, whatever the shape.
-                const c = geometry.spaceCentre(i, addSpace);
-                const top = Math.min(addSpace.y1, iy + geometry.ceilingIn(i, c.x, c.x + .01));
-                renderState.labs.push({ p: new V(x + c.x, c.y, d / 2), el: ab, owner: renderState.Gr, addArea: {
-                    left: new V(x + addSpace.x0, c.y, d / 2), right: new V(x + addSpace.x1, c.y, d / 2),
-                    bottom: new V(x + c.x, addSpace.y0, d / 2), top: new V(x + c.x, top, d / 2) } });
-            }
+            if (selected && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) && !interactionState.moveMode && !selectionState.placingDoors)
+                placeSpaceAddButton({ dom, geometry, getRenderDesign, inspector, renderState, V, i, x, d, iy });
             if (sel && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) && !selectionState.placingDoors) {
                 const space = geometry.sectionSpaceMeasurements(i);
                 let glow;
