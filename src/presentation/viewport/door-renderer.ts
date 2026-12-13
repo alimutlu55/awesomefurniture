@@ -224,7 +224,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         if (area.key === chosen) chosenLook(outline, panel);
         group.add(panel);
     }
-    leaves.forEach(area => {
+    const hang = (area: HungLeaf) => {
         if (area.opens === 'fixed') {
             // A corner return panel: the part of a door the perpendicular run covers, fixed, with no hinge or handle.
             const top = doorTop(design, area.x0, area.x1).map(p => ({ x: p.x - design.w / 2, y: Math.min(p.y, area.y1) }));
@@ -308,6 +308,12 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             z0: pivot.position.z - t, z1: pivot.position.z,
         }, ...(mounted ? meshBoundsIn(mounted, group) : [])]);
         pivots.push(pivot);
+    };
+    // A front a fitting hangs is that fitting's drawing too: a tap on it reaches the fitting (scene-picking.js drawnUnder).
+    leaves.forEach(area => {
+        const start = group.children.length;
+        hang(area);
+        if (area.item) for (const o of group.children.slice(start)) o.userData.frontOf = area.item;
     });
     return pivots;
 }
@@ -324,6 +330,8 @@ interface HungLeaf {
     readonly hinge: 'left' | 'right'; readonly of: number; readonly opens: 'side' | 'fixed' | 'up' | 'panel';
     readonly decorId?: string | undefined; readonly style?: FrontStyle | undefined; readonly handle?: LeafHandleOverride | undefined;
     readonly hingeKind?: string | undefined; readonly corner?: boolean | undefined; readonly fitting?: boolean | undefined;
+    /** The fitting that hangs it (its bay and index), for a fitting's front. */
+    readonly item?: readonly [number, number] | undefined;
 }
 /** The fronts a piece's fittings hang on the carcass, as the drawings set them out (piecefronts: each with its key in the
  * fronts model), with how each opens (its type's motion: a door swings, a lift-up front tilts up, a fixed panel stays). */
@@ -335,7 +343,7 @@ function hungFittingLeaves(design: EditorState, faceWidths: readonly FaceWidth[]
     const hangs = (f: Front) => !!f.item && (!!f.leaf || f.type === 'fixed') && hangsItsFront(design.secs[f.item[0]]?.[f.item[1]]?.k);
     return piecefronts(design, faceWidths).fronts.filter(hangs).map(f => {
         const motion = frontMotionKind(f), parsed = f.leaf ? parseLeafKey(f.leaf)! : { bay: f.item![0], row: -1 };
-        return { key: f.leaf ?? '', opening: leafKey(parsed.bay, parsed.row), bay: parsed.bay, x0: f.x0 + gap, x1: f.x1 - gap, y0: f.y0 + gap, y1: f.y1 - gap, hinge: f.hinge ?? 'left', of: 1, fitting: true, corner: f.corner,
+        return { key: f.leaf ?? '', opening: leafKey(parsed.bay, parsed.row), bay: parsed.bay, x0: f.x0 + gap, x1: f.x1 - gap, y0: f.y0 + gap, y1: f.y1 - gap, hinge: f.hinge ?? 'left', of: 1, fitting: true, item: f.item, corner: f.corner,
             opens: motion === 'swing' ? 'side' : motion === 'tilt-top' ? 'up' : 'fixed', decorId: f.decorId, style: f.style, handle: f.handle };
     });
 }

@@ -40,18 +40,18 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
             && Math.abs(h.distance - first.distance) < .0001) ?? first);
     }
     /** Whether a fitting's volume (`hit`) takes the pointer: only where the first thing seen of its piece is something its
-     * renderer drew (`userData.parts`: a front, a box, a rail and its clothes, an appliance, a board), or a shelf or board
-     * is within reach of the front with nothing standing before it (board-focus.ts boardUnder, a finger's reach of a thin
-     * board); never its empty space. A fitting that holds shelves (holdsShelves: Shelves) draws nothing of its own but
-     * them, so it takes the pointer only on a shelf or board, within reach of the front or else met where it is drawn
-     * (seen deep inside from above or below): `hit.board`. Any
-     * other object (a bay, a board, a room part) is its own drawing. */
+     * renderer drew (`userData.parts`: a front, a box, a rail and its clothes, an appliance, a board) or a front it hangs
+     * on the carcass (`frontOf`: a cover), or where a shelf or board is within a finger's reach of the front with nothing
+     * standing before it (board-focus.ts boardUnder); never its empty space. A fitting that holds shelves (holdsShelves:
+     * Shelves) draws nothing of its own but them, so it takes the pointer only on a shelf or board, within reach of the
+     * front or else met where it is drawn (seen deep inside from above or below): `hit.board`. Any other object (a bay, a
+     * board, a room part) is its own drawing. */
     function drawnUnder(hit) {
         const u = hit.object.userData, parts = u.parts;
         if (!parts) return true;
         const group = renderState.wardrobeGroups.find(g => g.userData.wardrobe === u.wardrobe) ?? parts.parent;
         const seen = group ? interactionState.ray.intersectObject(group, true).find(h => onShow(h.object) && !h.object.userData.highlight) : undefined;
-        const drawn = seen && within(seen.object, parts) ? seen : undefined;
+        const drawn = seen && (within(seen.object, parts) || hungBy(seen.object, u)) ? seen : undefined;
         const piece = model.scene?.wardrobes.find(w => w.id === u.wardrobe), item = piece?.state.secs[u.i]?.[u.j];
         if (!item || !group) return !!drawn;
         const near = point => point ? boardUnder(piece.state, u.i, group.worldToLocal(point.clone())) : null;
@@ -59,6 +59,11 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
         if (!holdsShelves(item.k)) return !!drawn || !!reach();
         hit.board = reach() ?? (drawn ? near(drawn.point) : null);
         return !!hit.board;
+    }
+    /** Whether `object` is part of a front fitting `u` hangs on the carcass (door-renderer.ts `frontOf`: a cover, a flap). */
+    function hungBy(object, u) {
+        for (let o = object; o; o = o.parent) if (o.userData.frontOf) return o.userData.frontOf[0] === u.i && o.userData.frontOf[1] === u.j;
+        return false;
     }
     /** Whether `object` hangs from `parent`. */
     function within(object, parent) {
