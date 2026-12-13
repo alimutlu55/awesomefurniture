@@ -5,7 +5,7 @@
  */
 import type { EditorDesign } from './editor-design';
 import { autoLeafCount, doorSpaces, cabinetDoors, doorFit, doorJoinAcross, type DoorArea, type DoorOpening } from './door-layout';
-import { groupOf, groupOpenings, neighbourOpening } from './door-groups';
+import { groupOf, groupOpenings, joinsWithin, neighbourOpening } from './door-groups';
 import { coverProblem } from './door-contents';
 import { doorsHung, look, noDoorProblem, sagProblem, sizeProblem, type DoorShapeResult } from './door-shaping';
 import { leafKey, parseLeafKey, resolveFronts, type LeafSettings } from './front-styles';
@@ -33,12 +33,12 @@ function hang(design: Design, widths: readonly number[], blocks: readonly Block[
     for (const block of blocks) {
         const members = [...block.openings].sort(first), lead = members[0]!, k = leafKey(lead.bay, lead.row);
         for (const o of members) {
-            const join = (['up', 'right'] as const).filter(side => neighbourOpening(members, o, side, across));
+            const join = joinsWithin(members, o, across);
             if (join.length) leaves[leafKey(o.bay, o.row)] = { ...leaves[leafKey(o.bay, o.row)], join };
         }
         const width = Math.max(...members.map(o => o.x1)) - Math.min(...members.map(o => o.x0));
         leaves[k] = { ...leaves[k], ...block.kept, leaves: block.kept?.leaves ?? autoLeafCount(width, reveal) };
-        const join = members.length > 1 ? (['up', 'right'] as const).filter(side => neighbourOpening(members, lead, side, across)) : [];
+        const join = members.length > 1 ? joinsWithin(members, lead, across) : [];
         if (join.length) leaves[k] = { ...leaves[k]!, join };
     }
     const fronts = { ...design.fronts, leaves, openByDefault: true };

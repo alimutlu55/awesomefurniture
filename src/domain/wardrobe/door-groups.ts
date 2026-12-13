@@ -7,7 +7,7 @@
  * Joins that do not make a rectangle are not hung: each of those openings keeps its own door.
  */
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
-import { leafKey, type DoorJoin, type LeafSettings } from './front-styles';
+import { DOOR_JOINS, leafKey, type DoorJoin, type LeafSettings } from './front-styles';
 import type { DoorArea } from './door-layout';
 
 type Opening = DoorArea & { readonly bay: number; readonly row: number };
@@ -34,6 +34,11 @@ export function neighbourOpening<O extends Opening>(openings: readonly O[], o: O
     });
     return found.sort((a, b) => side === 'up' ? a.y0 - b.y0 : side === 'down' ? b.y0 - a.y0 : side === 'right' ? a.x0 - b.x0 : b.x0 - a.x0)[0];
 }
+
+/** The joins saved on opening `o` of one door over `members`: up and to the right, where the door carries on across a
+ * board to another of its openings. */
+export const joinsWithin = <O extends Opening>(members: readonly O[], o: Opening, across = DEFAULT_ACROSS): DoorJoin[] =>
+    DOOR_JOINS.filter(side => neighbourOpening(members, o, side, across));
 
 /** A door as hung: its first opening (whose key and settings it takes), the openings it covers and its bounds. */
 export interface OpeningGroup<O extends Opening> extends DoorArea {
