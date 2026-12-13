@@ -15,6 +15,7 @@ import { piecefronts } from './fronts';
 import { pieceFront } from './piece-front';
 import type { PlacedPiece } from './room-pieces';
 import { cornerFaceWidths, cornerWidthStops } from './corner-widths';
+import { cornerCallouts, cornerSections } from './corner-callouts';
 
 const at = (x: number, y: number): P => ({ x: mm(x), y: mm(y) });
 const vertical = (x: number, values: readonly number[], side: 1 | -1, row = 0, quiet?: readonly number[]): Item =>
@@ -253,5 +254,9 @@ export function unitDetailViews(p: PlacedPiece, pieces: readonly PlacedPiece[] =
         points: [at(b.z0, b.y0), at(b.z1, b.y0), at(b.z1, front), at(b.z0, back)] },
         across(0, [0, d], -1), note(at(d / 2, h + 12), mm(b.cut.length) + ' × ' + mm(b.cut.width) + ' × ' + mm(b.cut.thickness) + ' cut')] }];
   }
-  return [{ title: 'Front', items: frontView(p, boards, pieces) }, { title: 'Inside', items: insideView(p, boards, pieces) }, { title: 'Section A–A', items: sectionView(p, boards, pieces) }];
+  // A rounded corner: its call-out on Front and Inside, and a section through each formed corner (corner-callouts.ts).
+  const fronts = boards.filter(b => b.stock === 'front' || b.stock === 'door'), carcass = boards.filter(b => !fronts.includes(b));
+  return [{ title: 'Front', items: [...frontView(p, boards, pieces), ...cornerCallouts(fronts)] },
+    { title: 'Inside', items: [...insideView(p, boards, pieces), ...cornerCallouts(carcass)] }, { title: 'Section A–A', items: sectionView(p, boards, pieces) },
+    ...cornerSections(boards, b => b.form?.corner.replace(/([A-Z])/g, ' $1').toLowerCase() ?? '')];
 }
