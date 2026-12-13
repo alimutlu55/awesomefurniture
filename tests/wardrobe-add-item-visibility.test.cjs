@@ -29,7 +29,7 @@ for (const width of [375, 1280]) {
         assert.equal(f.selectionState.deep, false); assert.equal(f.selectionState.pillOn, false);
         const [button] = f.build();
         assert.equal(f.buttons().length, 1);
-        assert.equal(button.getAttribute('aria-label'), 'Add item to section 1');
+        assert.equal(button.getAttribute('aria-label'), 'Add fitting to section 1');
         assert.equal(button.style.display, 'block');
         assert.equal(f.model.snapshot(), before, 'rendering the control leaves the design untouched');
         button.onpointerdown(); button.onclick({ isTrusted: true, detail: 1, stopPropagation() {} });
@@ -61,7 +61,7 @@ for (const width of [375, 1280]) {
         commands.changeSections(1); f.state().sel = 1;
         const [button] = f.build();
         assert.equal(f.buttons().length, 1);
-        assert.equal(button.getAttribute('aria-label'), 'Add item to section 2');
+        assert.equal(button.getAttribute('aria-label'), 'Add fitting to section 2');
         button.onclick({ detail: 0, stopPropagation() {} });
         assert.deepEqual(f.opened, [{ wardrobe: 1, section: 1 }]);
         commands.addMod('drawer');
@@ -71,7 +71,7 @@ for (const width of [375, 1280]) {
         assert.equal(f.model.scene.wardrobes[1].state.secs[0].length, 0);
         f.model.select(2);
         assert.equal(f.build().length, 1);
-        assert.equal(f.buttons()[0].getAttribute('aria-label'), 'Add item to section 1');
+        assert.equal(f.buttons()[0].getAttribute('aria-label'), 'Add fitting to section 1');
     });
 
     test(`${width}px: deselecting or removing wardrobes leaves no Add item control`, t => {

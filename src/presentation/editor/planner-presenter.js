@@ -177,7 +177,7 @@ export function createPlannerPresenter({ dom, inspector, shell, plannerState, ge
         // Auto design plans wardrobes; a kitchen cabinet is filled with Add item.
         if (!allowAutoDesign(model.activeCabinet().state)) {
             if (furnitureModule(model.activeCabinet().state).autoDesign) return;
-            shell.toast('Select a cabinet, then choose Add item.');
+            shell.toast('Select a cabinet, then choose Add fitting.');
             return;
         }
         if (!wizardEl()) return;

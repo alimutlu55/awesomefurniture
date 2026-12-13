@@ -28,7 +28,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
     const products=el('pop2').locator('.mobile-add-products');
     assert.ok(await products.locator('[data-m]:visible').count()>0,'Add item offers fittings');
     assert.equal(await products.locator('[data-add-wardrobe]:visible,[data-add-shape]:visible,[data-product-category="kitchen"]:visible,[data-product-category="room"]:visible').count(),0,'Add item excludes scene products');
-    assert.equal(await el('ptitle').textContent(),'Add item');
+    assert.equal(await el('ptitle').textContent(),'Add fitting');
    };
    for(let n=0;n<5;n++) {
     await activate(add());await assertFittings();await activate(el('px'));await add().waitFor();

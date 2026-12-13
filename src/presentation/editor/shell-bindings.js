@@ -210,7 +210,7 @@ export function bindResponsiveInspectors({ dom, inspector, model, lifetime, elem
             elements.propsButton.setAttribute('aria-expanded', 'false');
             elements.propsButton.setAttribute('aria-pressed', 'false');
         }],
-        [$('#pop2'), 'Add item', () => inspector.hidePop()],
+        [$('#pop2'), 'Add fitting', () => inspector.hidePop()],
         [$('#pop3'), 'Item settings', () => inspector.hidePop()],
         [$('#pop4'), 'Divider settings', () => inspector.hidePop()],
         [$('#plan-panel'), 'Storage details', () => $('#fitchip').click()],

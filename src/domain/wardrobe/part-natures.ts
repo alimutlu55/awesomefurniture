@@ -27,7 +27,7 @@ export const NATURES = Object.freeze({
   },
   space: {
     name: 'Space',
-    text: 'Room nothing is made for: free space, or the room a set of shelves stands in. It is never chosen, sized or removed as a thing: its boards are. A tap on it chooses the piece, and Add item adds there.',
+    text: 'Room nothing is made for: free space, or the room a set of shelves stands in. It is never chosen, sized or removed as a thing: its boards are. A tap on it chooses the piece, and Add fitting adds there.',
     chosen: false, made: false,
   },
 });

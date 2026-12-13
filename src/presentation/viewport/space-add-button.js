@@ -30,8 +30,8 @@ export function placeSpaceAddButton({ dom, geometry, getRenderDesign, inspector,
     const ab = document.createElement('button');
     ab.type = 'button';
     ab.className = 'lbl add compact';
-    ab.innerHTML = '<span class="add-plus">+</span>Add item<small>Shelf · Rail · Drawer</small>';
-    ab.setAttribute('aria-label', 'Add item to section ' + (i + 1));
+    ab.innerHTML = '<span class="add-plus">+</span>Add fitting<small>Shelf · Rail · Drawer</small>';
+    ab.setAttribute('aria-label', 'Add fitting to section ' + (i + 1));
     let pressed = false;
     ab.onpointerdown = () => { pressed = true; };
     ab.onclick = ev => {

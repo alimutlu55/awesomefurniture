@@ -13,7 +13,7 @@ import { moduleCapabilities } from '../furniture/part-capabilities';
 const PART_TOOLS = {
     // A selected piece, in priority order (MAX_BAR_TOOLS show, the rest lead More): Auto design where its kind has it, Add
     // item (its inside), Size, Make, Drawings, then Sketch where its kind has it.
-    piece: [['auto', 'Auto design', undefined, 'autoDesign'], ['add-item', 'Add item', undefined, 'addInside'], ['resize', 'Size', undefined, 'size'],
+    piece: [['auto', 'Auto design', undefined, 'autoDesign'], ['add-item', 'Add fitting', undefined, 'addInside'], ['resize', 'Size', undefined, 'size'],
         ['make', 'Make', 'Make: every part, measured', 'make'], ['drawings', 'Drawings', undefined, 'drawings'], ['sketch', 'Sketch', 'Redraw it as a sketch', 'sketch'], ['more', 'More']],
     /** More: open or close every front of the piece (a preview: not an undo step, never saved), the piece's finish (its
      * boards), its doors and handles (where its doors are laid out and drawn too), duplicate, reset, remove. */
