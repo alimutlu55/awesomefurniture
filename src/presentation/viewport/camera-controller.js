@@ -2,7 +2,7 @@ import { framedExtent } from './framed-extent';
 import * as THREE from "three";
 import { studioBounds } from '../../domain/studio/studio';
 import { zoomOutTarget } from './zoom-out';
-import { selectionFocusBox as calculateFocusBox, cameraAnchoredTarget, modelHalfWidthPx as calculateModelHalfWidth, measurePanelRight, PANEL_GAP } from './camera-focus';
+import { selectionFocusBox as calculateFocusBox, cameraAnchoredTarget, cameraFitDistance, modelHalfWidthPx as calculateModelHalfWidth, measurePanelRight, PANEL_GAP } from './camera-focus';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./camera-controller.ports').CreateCameraControllerPorts} ports */
 export function createCameraController({ dom, clock = performance, inspector, picking, cameraState, interactionState, renderState, geometry, cabinetGeometry, resources, model, viewport }) {
@@ -109,19 +109,6 @@ export function createCameraController({ dom, clock = performance, inspector, pi
         if (travel < 2 && dr < .02 && turn < .01) return;
         const duration = Math.round(Math.max(280, Math.min(650, 280 + travel / Math.max(goal.dist, from.dist) * 300 + dr * 200 + turn * 70)));
         cameraTransition({ ...goal, arc: 0 }, duration);
-    }
-    function cameraFitDistance(bounds, angle, elevation, aspect, minimum = 120) {
-        const tanV = Math.tan(35 * Math.PI / 360), tanH = tanV * aspect;
-        let distance = minimum;
-        for (const x of [-bounds.w / 2, bounds.w / 2]) {
-            for (const y of [-bounds.h / 2, bounds.h / 2]) {
-                for (const z of [-bounds.d / 2, bounds.d / 2]) {
-                    const depth = x * Math.cos(elevation) * Math.sin(angle) + y * Math.sin(elevation) + z * Math.cos(elevation) * Math.cos(angle), horizontal = x * Math.cos(angle) - z * Math.sin(angle), vertical = -x * Math.sin(elevation) * Math.sin(angle) + y * Math.cos(elevation) - z * Math.sin(elevation) * Math.cos(angle);
-                    distance = Math.max(distance, depth + Math.abs(horizontal) / tanH, depth + Math.abs(vertical) / tanV);
-                }
-            }
-        }
-        return distance;
     }
     /** @param {{ x: number; z: number; w: number; d: number; h: number; y?: number }} [bounds] what to fit (the wardrobes by default), aimed at height `y` or its middle */
     function fittedCamera(angle = cameraState.az, elevation = cameraState.el, padding = 1.08, bounds = cabinetGeometry.sceneBounds()) {

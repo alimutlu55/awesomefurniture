@@ -67,3 +67,20 @@ export function measurePanelRight($: (sel: string) => HTMLElement): number {
     return $('#app').classList.contains('props-open') && Number.isFinite(right) ? Math.max(0, right) : 340;
   } catch { return 340; }
 }
+
+/** How far back a camera at `angle` and `elevation` stands to see every corner of `bounds` in a view of `aspect` (35° tall). */
+export function cameraFitDistance(bounds: { w: number; h: number; d: number }, angle: number, elevation: number, aspect: number, minimum = 120) {
+  const tanV = Math.tan(35 * Math.PI / 360), tanH = tanV * aspect;
+  let distance = minimum;
+  for (const x of [-bounds.w / 2, bounds.w / 2]) {
+    for (const y of [-bounds.h / 2, bounds.h / 2]) {
+      for (const z of [-bounds.d / 2, bounds.d / 2]) {
+        const depth = x * Math.cos(elevation) * Math.sin(angle) + y * Math.sin(elevation) + z * Math.cos(elevation) * Math.cos(angle);
+        const horizontal = x * Math.cos(angle) - z * Math.sin(angle);
+        const vertical = -x * Math.sin(elevation) * Math.sin(angle) + y * Math.cos(elevation) - z * Math.sin(elevation) * Math.cos(angle);
+        distance = Math.max(distance, depth + Math.abs(horizontal) / tanH, depth + Math.abs(vertical) / tanV);
+      }
+    }
+  }
+  return distance;
+}
