@@ -1,10 +1,10 @@
-import type { EditorDesign, EditorItem } from '../wardrobe/editor-design';
+import type { EditorItem } from '../wardrobe/editor-design';
 import type { ItemKind } from '../wardrobe/wardrobe';
 import { fitting, startingPurpose } from '../wardrobe/fittings';
 import { fittingHeightsOf } from '../wardrobe/fitting-size-values';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { plinthOf } from '../wardrobe/carcass';
-import { kitchenUnit, type KitchenUnitKey } from './kitchen-units';
+import type { KitchenUnitKey } from './kitchen-units';
 import type { Purpose } from '../wardrobe/purposes';
 
 /**
