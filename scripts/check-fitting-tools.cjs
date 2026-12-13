@@ -15,6 +15,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { fixtureRoute } = require('./lib/fixture-page.cjs');
+const { drawnPoint } = require('./lib/drawn-point.cjs');
 const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
 const PHONE = ['cutlery', 'corner', 'door-upper', 'door-wardrobe'];
 const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
@@ -83,17 +84,21 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
     }, frame);
     const tap = async p => { if (touch) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y); await page.waitForTimeout(300); };
     await tap(await point(true)); await tap(await point(false));
-    const chosen = await page.evaluate(() => window.fittingFixture.editor.scene().wardrobes[0].state.item);
+    // A tap takes a fitting only where it is drawn (scene-picking.js drawnUnder): one whose middle is empty is tapped
+    // where it draws something, if it draws anything but boards.
+    const at = () => page.evaluate(() => window.fittingFixture.editor.scene().wardrobes[0].state.item);
+    if (await at() === -1) { const drawn = await drawnPoint(page, 'fittingFixture', { item: 0 }).catch(() => null); if (drawn) await tap(drawn); }
+    const chosen = await at();
     if (chosen === -1) {
-     // Empty space is no object: a fitting that draws nothing of its own (Free space), or nothing but shelves chosen as
-     // shelves (Shelves: holdsShelves), leaves the piece chosen when its middle is tapped. It has no front tools.
+     // Empty space is no object: a fitting that draws nothing of its own but its boards (Free space), or nothing but shelves
+     // chosen as shelves (Shelves: holdsShelves), leaves the piece chosen when its middle is tapped. It has no front tools.
      const own = await page.evaluate(async () => {
       const { holdsShelves } = await import('/src/domain/kitchen/cupboard-shelves.ts');
       const f = window.fittingFixture, kind = f.editor.scene().wardrobes[0].state.secs[0][0].k;
       if (holdsShelves(kind)) return 0;
       let parts, n = 0;
       f.scene.traverse(o => { if (o.userData?.parts && o.userData.j === 0) parts = o.userData.parts; });
-      parts?.traverse(o => { if (o.isMesh && o.visible && o.material?.opacity !== 0) n++; });
+      parts?.traverse(o => { if (o.isMesh && o.visible && o.material?.opacity !== 0 && !o.material.userData?.board) n++; });
       return n;
      });
      assert.equal(own, 0, `${width} ${kind}: a tap chooses the fitting it draws`);
