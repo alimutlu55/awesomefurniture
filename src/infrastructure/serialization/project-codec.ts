@@ -9,7 +9,7 @@ import { hardwareSchema } from './hardware-schema';
 import { METHODS } from '../../domain/construction/methods';
 import type { MethodRegistry } from '../../domain/construction/method-registry';
 import { fixtureSchema, furnishingSchema } from './fixture-schema';
-import { asRead } from './merged-fittings';
+import { asRead, readSaved } from './merged-fittings';
 import type { ProjectDocument } from '../../domain/project/project';
 import type { StoredProject } from '../../application/ports/project-repository';
 import { POSSESSIONS, possession } from '../../domain/wardrobe/possessions';
@@ -374,10 +374,10 @@ function schemasFor(known: KnownItems, methods: MethodRegistry) {
   return entry;
 }
 
-/** Unknown versions are rejected, never reset or written over; older forms of version 1 are migrated (asRead before they
- * are checked, migrateProject after), then checked again. This validates persisted shape; geometry rules belong in the domain layer. */
+/** Unknown versions are rejected, never reset or written over; older forms of version 1 are migrated (readSaved before
+ * they are checked, migrateProject after, given the cupboards readSaved took out), then checked again. This validates persisted shape; geometry rules belong in the domain layer. */
 export function parseProject(value: unknown, known: KnownItems, methods: MethodRegistry = METHODS): ProjectDocument {
-  const parsed = validateProject(value, known, methods), migrated = migrateProject(parsed);
+  const read = readSaved(value), parsed = schemasFor(known, methods).project.parse(read.document), migrated = migrateProject(parsed, read.cupboards);
   return migrated === parsed ? parsed : schemasFor(known, methods).project.parse(migrated);
 }
 /** A project checked as it was saved, in whatever form of version 1 it was saved in: not migrated. */
@@ -387,8 +387,8 @@ export function validateProject(value: unknown, known: KnownItems, methods: Meth
 }
 
 export function parseStoredProject(value: unknown, known: KnownItems, methods: MethodRegistry = METHODS): StoredProject {
-  const stored = value !== null && typeof value === 'object' && 'document' in value ? { ...value, document: asRead(value.document) } : value;
-  const parsed = schemasFor(known, methods).stored.parse(stored), document = migrateProject(parsed.document);
+  const read = value !== null && typeof value === 'object' && 'document' in value ? readSaved(value.document) : undefined;
+  const parsed = schemasFor(known, methods).stored.parse(read ? { ...value as object, document: read.document } : value), document = migrateProject(parsed.document, read?.cupboards);
   return document === parsed.document ? parsed : { ...parsed, document: schemasFor(known, methods).project.parse(document) };
 }
 export function serializeProject(project: ProjectDocument, known: KnownItems, methods: MethodRegistry = METHODS): string {

@@ -68,10 +68,10 @@ tap on a piece's W, H or D with Size closed opens Size with that field focused (
 | File | What it owns |
 |---|---|
 | `domain/kitchen/kitchen-units.ts` | Base, wall and tall units: sizes, limits, height above the floor, worktop and plinth |
-| `domain/kitchen/kitchen-design.ts` | Presets for the Cabinets panel (a plain unit is Shelves behind a door), new designs (closed: a door on every space that has something to close), copies including appliances |
+| `domain/kitchen/kitchen-design.ts` | Presets for the Cabinets panel (a plain unit starts empty), new designs (closed: a door on every space that has something to close), copies including appliances |
 | `domain/kitchen/kitchen-migration.ts` | Kitchens saved before units hung doors, read as they looked (run by the codec, `infrastructure/serialization/project-migrations.ts`) |
+| `domain/kitchen/retired-cupboards.ts` | Kitchens saved with a cupboard (production's Cupboard door, develop's Shelves), read as they looked: doors where the cupboards were, their shelves as loose shelf boards, each door joined over them (`withRetiredCupboards`) |
 | `domain/kitchen/fitting-fronts.ts` | The fronts a fitting hangs on the carcass (a fridge's door, a flap, a corner's door and blind panel, a cover) in the fronts model: their openings, type and hinge side; the side a corner's mechanism stands (`cornerDoorSides`) |
-| `domain/kitchen/cupboard-shelves.ts` | A Shelves fitting's shelves as shelf items (C4): saved on it (`shelves`, a height on pins or `{ at, held: 'fixed' }`), read by the drawings and the 3D view (`itemShelves`); added, moved, copied, held and removed through `shelfEdits` (`application/commands/shelf-commands.ts`); a new cupboard's placed by `placedShelves`, the one caller of `shelfHeights` |
 | `domain/furniture/fitting-fit.ts` | Whether a fitting goes in a piece, on every kind of piece (D4): `fittingFit` from the fitting's `fits`; Add item's order, what suits the piece first (`suitedKinds`, a preset's `fittings`) then everything else that fits under More (`addKinds`) |
 | `domain/kitchen/kitchen-runs.ts` | Runs, shared worktop and plinth spans, poses beside a unit or a run |
 | `domain/kitchen/kitchen-storage.ts` | What a kitchen holds, for the Storage panel |
@@ -111,23 +111,34 @@ unit is shut by its fronts from its bottom board to its top board, never with a 
 - A hob's drawer is pinned under the worktop it is set in; the space below it is selected for the drawers under it.
 - A unit made taller grows the fronts that closed it; a lower one shrinks them. An open space the user left stays open.
 
-Kitchen fittings (cutlery and pan drawers, Shelves, lift-up flap, open shelf, sink, hob,
+Kitchen fittings (cutlery and pan drawers, lift-up flap, open shelf, sink, hob,
 oven, microwave, fridge, dishwasher, washing machine, tumble dryer, pantry, cargo) are entries in the one
 fittings registry, each with a `kitchen` field naming the units it fits and how Add item ranks it. Traits
 carry the rules: `front` (shows its own front), `appliance` (an appliance fitting), `worktop` (sits in the worktop).
 `ownsFront` says which keep their own front over a door space: the `front` trait, a pull-out pulled by its front (the
-basket) and an open shelf. Shelves (`cupboard`, its key kept) and the sink are insides only: the unit's door closes
-them. Shelves are not given the interior model's `opening` trait: `interiorOf` reads no kitchen unit, and the trait
-would change wardrobe rules that read every kind (`leastRoom`).
+basket) and an open shelf. The sink is an inside only: the unit's door closes it. A shelf in a kitchen unit is a loose
+shelf board, as in every piece (Add fitting › Shelf; on pins or fixed, `interior/shelf-hold.ts`).
 
-A Shelves fitting saves its adjustable shelves (`shelves`: each one's height in centimetres above its bottom). One
-reader, `itemShelfHeights` (`kitchen/cupboard-shelves.ts`), gives them to the drawings (`piecefronts`, `cabinetBoards`,
-so Make, the engine and the cutting list) and the 3D view: the saved heights, else where `shelfHeights` places them
-(about one every 34 cm over its span). A saved project writes every Shelves fitting's shelves (`withShelvesPlaced`); an
-opened one keeps only those moved from where they would be placed (`withPlacedShelvesUnset`), so a Shelves fitting that
-grows or shrinks spreads them as it always has. A kitchen saved before this is read in the new form by the codec
-(`parseProject` → `migrateProject`, `project-migrations.ts`): its shelves written where they were, and its doors hung if
-it was saved before units hung doors; every board, hole and step stays (`kitchen-migration.test.ts`).
+**Kitchens saved with a cupboard.** Production saved a kitchen unit `doors: 'none'` with its door a `cupboard` item's own
+("Cupboard door": a hinged door with shelves inside, drawn about one every 34 cm and never saved); develop saved the
+same key as Shelves, its shelves saved (`shelves`, each one's centre above its bottom, on pins or `{ at, held: 'fixed' }`),
+behind a door of the unit. Neither is a fitting now. As the file is read, before it is checked, each cupboard is taken out
+and its room left empty, what stood above it at its height (`readCupboards`, `infrastructure/serialization/retired-shelves.ts`),
+and what it stood for is kept by piece: its room, its door's hinge side, its shelves. Once the file is checked, the
+codec's migration (`parseProject` → `migrateProject`, `project-migrations.ts`) gives each such piece, in
+`withRetiredCupboards` (`kitchen/retired-cupboards.ts`):
+- its doors, if it was saved before units hung doors: `migrateKitchenDoors` hangs one on each space that held a
+  cupboard (its room passed in, held as a cupboard item was) or a sink, a single leaf keeping the hinge side; stacked
+  cupboards with no board between them are one space, so one door;
+- the cupboard's shelves as loose shelf boards across its room: those it saved, a fixed one fixed, else where production
+  drew them (`shelfHeights`); a saved empty list stays empty. Each rests on pins unless saved fixed or the boards round it
+  cannot take its pin holes (`pinsRefusal`);
+- every door kept over the rectangle it had (`frontsKept`): the boards split its space, its settings move to the lowest
+  space now inside it, it is joined over the boards again, and a space left open stays open.
+
+The piece as read holds no cupboard, so reading it again changes nothing; a piece with none is not touched. The fixed
+board a develop Shelves fitting stood on over another fitting is not put back. Checked against production's Make for
+each saved shape (`kitchen-retired-cupboards.test.ts`) and against develop's before Shelves went (`merged-fittings.test.ts`).
 
 How a piece's fittings show their fronts is its module's `fittingFronts`: `overlay` on a kitchen unit (a fitting's own
 front over the carcass boards round it, fronts cut to a corner's widths, a fitting over another seated on a fixed shelf),
