@@ -22,7 +22,7 @@ export function createAddSuggestions(getDesign, rules, offersFitting, open = () 
     function suggestions(more = false) {
         // A kitchen unit offers kitchen fittings, ranked by the registry.
         const design = getDesign();
-        if (isKitchen(design)) return kitchenSuggestions(design, rules, offersFitting, open(), more);
+        if (isKitchen(design)) return kitchenSuggestions(design, rules, offersFitting, more);
         // A rail hangs the piece's rail drop under the top of its space (interior-values.ts): it must be within reach.
         const railDrop = railDropOf(design);
         const preset = piecePreset(design.piecePreset);

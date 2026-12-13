@@ -2,7 +2,6 @@ import { WardrobePlanner } from '../../planner/wardrobe-planner.js';
 import { MODS } from '../../wardrobe/catalog.js';
 import { interiorFloorOf } from '../../wardrobe/carcass';
 import { fittingDepthNeed } from '../../wardrobe/interior-values';
-import { givesWay } from '../../wardrobe/fittings';
 import { resolveVerticalEdge } from './edge-resize';
 /** @typedef {ReturnType<typeof import('./sizes.js').createSizesRules>} SizesRules */
 /** @typedef {ReturnType<typeof import('./layout.js').createLayoutRules>} LayoutRules */
@@ -111,14 +110,6 @@ export function createMovementRules(ctx, deps) {
         }
         if (getDesign().d < fittingDepthNeed(getDesign(), it.k, m.d, !!it.front)) {
             return fail('This wardrobe is too shallow for this item.');
-        }
-        // A kitchen unit's Shelves give way to a fitting dragged into their room, as they do to one added: the fitting takes
-        // its place in the bay's stack by where it is dropped (above the Shelves when dropped in their room).
-        const stack = getDesign().secs[to] ?? [];
-        if (!givesWay(it.k) && stack.some((o, j) => givesWay(o.k) && !(to === from.i && j === from.j))) {
-            const lay = computeLayout(to), mid = want.y + it.h / 2;
-            const below = lay.filter((q, j) => !(to === from.i && j === from.j) && (q.relY0 + q.relY1) / 2 < mid).length;
-            return planItemMove(from, to, to === from.i && below >= from.j ? below + 1 : below);
         }
         const aff = [...new Set([from.i, to])], old = {}, oldPos = new Map();
         for (const i of aff) {

@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { boardsUnder } from './board-focus';
-import { holdsShelves } from '../../domain/kitchen/cupboard-shelves';
 /** An oblique ray may enter an empty opening before reaching an invisible
  * fitting volume. Such a volume cannot own selection or arm an item drag. */
 export function fittingAtOpening(opening, fitting) {
@@ -59,14 +58,12 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
         const sight = seen.get(group), ray = interactionState.ray;
         const before = sight.blockers.find(h => !drawnFor(h.object, u));
         const piece = model.scene?.wardrobes.find(w => w.id === u.wardrobe), item = piece?.state.secs[u.i]?.[u.j];
-        // Something it draws in front of whatever else stands there; a fitting that holds shelves wants the nearest one.
-        const drawn = meetDrawing([u.parts, ...sight.tagged.filter(o => drawnFor(o, u))], before ? before.distance + .05 : Infinity, !!item && holdsShelves(item.k));
+        // Something it draws in front of whatever else stands there.
+        const drawn = meetDrawing([u.parts, ...sight.tagged.filter(o => drawnFor(o, u))], before ? before.distance + .05 : Infinity, false);
         if (!item) return !!drawn;
         const find = finderFor(piece, u.i), near = point => point ? find(group.worldToLocal(point.clone())) : null;
         const reach = () => !before || before.distance >= hit.distance - .1 ? near(hit.point) : null;
-        if (!holdsShelves(item.k)) return !!drawn || !!reach();
-        hit.board = reach() ?? (drawn ? near(drawn.point) : null);
-        return !!hit.board;
+        return !!drawn || !!reach();
     }
     /** The boards of a piece's bay, read once until the piece is rebuilt (board-focus.ts boardsUnder). */
     const finders = new Map();

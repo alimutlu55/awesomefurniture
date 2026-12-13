@@ -19,7 +19,6 @@ import { drawerHingeSpacers } from '../wardrobe/hinge-spacers';
 import { fitting, type FittingKind } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { fittingPanels, sectionDividerBoards, sectionUprights } from '../geometry/shared-board-spans';
-import { holdsShelves, itemShelves } from '../kitchen/cupboard-shelves';
 import { kitchenShelfSpan } from '../kitchen/kitchen-shelves';
 import { seatHeight } from '../kitchen/kitchen-seats';
 import { frontRevealOf, innerFrontFit, innerFrontThickness } from '../wardrobe/front-values';
@@ -198,22 +197,10 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     if (overlay) {
       lay.forEach((pos, j) => {
         const it = items[j]!, seat = seatHeight(it.k, pos.y0, iy, stock);
-        // A cupboard or an appliance over another fitting stands on a fixed shelf of its own (kitchen-seats.ts), joined
+        // A fitting over another fitting stands on a fixed shelf of its own (kitchen-seats.ts), joined
         // between the sides as the base is.
         if (seat) out.push(board('Shelf', 'carcass', 'shelf', { x0: bayL + pos.off, x1: bayL + pos.off + pos.w, y0: pos.y0, y1: pos.y0 + seat,
           z0: backFaceOf(design), z1: part.z1 }, 'L1', 'x', { note: 'fixed' }));
-        // The fitting's own shelves (Shelves), whether a door closes them or not: on their supports, or a fixed one joined
-        // between the sides as the base is.
-        if (holdsShelves(it.k)) for (const { y, held } of itemShelves(it, pos.y0, pos.y0 + seat, pos.y0 + it.h)) {
-          if (held === 'fixed') {
-            out.push(board('Shelf', 'carcass', 'shelf', { x0: bayL + pos.off, x1: bayL + pos.off + pos.w, y0: y - stock / 2, y1: y + stock / 2,
-              z0: backFaceOf(design), z1: part.z1 }, 'L1', 'x', { note: 'fixed' }));
-            continue;
-          }
-          const span = kitchenShelfSpan(design, bayL + pos.off, bayL + pos.off + pos.w);
-          out.push(board('Shelf', 'shelf', 'shelf', { x0: span.x0, x1: span.x1, y0: y - shelfThickness / 2,
-            y1: y + shelfThickness / 2, z0: span.z0, z1: span.z1 }, 'L1', 'x', { note: 'adjustable', ...(shelfDecor ? { decorId: shelfDecor } : {}) }));
-        }
       });
     } else {
       const rects = geometry.sectionDividers(i).map(q => ({ ...geometry.dividerRect(q), orientation: q.orientation })), shared = sectionDividerBoards(rects, iy);

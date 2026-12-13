@@ -8,7 +8,6 @@ import { startingScene } from '../../src/application/projects/editor-mapper';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createFrontCommands } from '../../src/application/commands/front-commands';
-import { createShelfCommands } from '../../src/application/commands/shelf-commands';
 import type { EditorCabinet, EditorState } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -26,7 +25,6 @@ import { frontCapabilities } from '../../src/domain/furniture/part-capabilities'
 import { frontMotionKind, piecefronts } from '../../src/domain/drawings/fronts';
 import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
 import { plinthOf } from '../../src/domain/wardrobe/carcass';
-import { holdsShelves } from '../../src/domain/kitchen/cupboard-shelves';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
@@ -85,15 +83,14 @@ test('cabinet standard · every catalogue piece walks through: added, opened, a 
     if (kitchenUnit(state.unit).installation || kitchenUnit(state.unit).fixture) continue;
     assert.deepEqual(shutFronts(state), [], `${piece.name}: every front opens`);
     if (!piece.name.startsWith('empty')) assert.deepEqual(emptyBehindDoors(state), [], `${piece.name}: no door closes an empty space`);
-    // A shelf behind a door: on a Shelves fitting (a kitchen unit's), else as a board in a bay a door closes.
+    // A shelf behind a door: a board in a bay a door closes.
     const doors = cabinetDoorLeaves(state, widths(state));
     const run = (fn: () => void) => fn();
     if (doors.length) {
-      const bay = doors[0]!.bay, shelves = state.secs[bay]!.findIndex(it => holdsShelves(it.k));
+      const bay = doors[0]!.bay;
       const shelfCount = () => cabinetBoards(state).filter(b => b.name === 'Shelf').length;
       let before = shelfCount();
-      if (shelves >= 0) assert.ok(createShelfCommands({ getDesign: () => state, run, report: m => said.push(m) }).addShelf(bay, shelves) !== false, `${piece.name}: a shelf added (${said.join('; ')})`);
-      else {
+      {
         const design = createDesignCommands(() => state, { report: m => said.push(m) }, { fittings: undefined, items: platform, limits: platform.limits });
         Object.assign(state, { sel: bay, item: -1, divider: -1, space: null });
         design.addMod('shelf');

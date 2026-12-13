@@ -124,8 +124,8 @@ test('kitchen-studio · Add item and the type menu leave out the microwave and t
   assert.ok(platformKinds(wall).includes('microwave') && platformKinds(base).includes('dishwasher'));
   for (const [state, kind] of [[wall, 'microwave'], [base, 'dishwasher']] as const) {
     const said: string[] = [], commands = createDesignCommands(() => state, { report: message => said.push(message) }, options);
-    commands.addMod('cupboard');
-    assert.equal(state.secs[0]!.length, 1, 'a door is added');
+    commands.addMod('drawer');
+    assert.equal(state.secs[0]!.length, 1, 'a drawer is added');
     state.item = 0;
     assert.ok(!typeMenu(state).some(k => RETIRED.includes(k)), `the ${state.unit} cupboard's type menu: ${typeMenu(state).join(', ')}`);
     assert.equal(commands.editItem(0, 0, { kind: kind as never }), false, `a door cannot become a ${kind}`);

@@ -8,7 +8,6 @@ import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/k
 import { furnitureKind, furnitureModule } from '../../src/domain/furniture/furniture';
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { fittingFrontType } from '../../src/domain/wardrobe/front-types';
-import { holdsShelves } from '../../src/domain/kitchen/cupboard-shelves';
 import { boardCapabilities, fittingCapabilities, frontCapabilities, frontLeafCount, pieceCapabilities } from '../../src/domain/furniture/part-capabilities';
 import { blockedReason, contextualActions, furnitureMoreFor, hasOwnMore, leafCountActionsFor, overflowActions } from '../../src/domain/wardrobe/contextual-actions.js';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
@@ -64,7 +63,7 @@ test('every preset of every category: a piece, a hinged door, a drawer and a she
     design.secs.forEach((sec, bay) => sec.forEach((it, index) => {
       const tools = keys(contextualActions('item', fittingCapabilities(design, bay, index)));
       if (fittingFrontType(it.k) === 'drawer') { assert.deepEqual(tools, DRAWER, `${name}: drawer ${it.k}`); seen.drawers.add(kind); }
-      if (it.k === 'shelf' || holdsShelves(it.k)) { assert.deepEqual(tools, SHELF, `${name}: shelf ${it.k}`); seen.shelves.add(kind); }
+      if (it.k === 'shelf') { assert.deepEqual(tools, SHELF, `${name}: shelf ${it.k}`); seen.shelves.add(kind); }
     }));
   }
   assert.deepEqual([...seen.doors].sort(), ['fitting', 'kitchen', 'wardrobe'], 'unit doors on both kinds, and fittings\' doors');

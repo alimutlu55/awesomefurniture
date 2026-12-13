@@ -45,20 +45,6 @@ test("a kitchen unit's door spaces leave out the fronts its fittings show", () =
   }
 });
 
-test('an oven tower has exactly two door spaces, over its two Shelves', () => {
-  const tower = createKitchenDesign('tall', 'oven-tower'), spaces = doorSpaces(tower, ws(tower));
-  assert.equal(spaces.length, 2);
-  const half = doorFit(tower).reveal / 2, rects = kitchenItemFrontRects(tower);
-  const shelves = rects.filter(r => tower.secs[r.bay]![r.index]!.k === 'cupboard');
-  assert.equal(shelves.length, 2);
-  // Each space is the rectangle the cupboard's own front had, half a reveal in all round.
-  spaces.forEach((s, n) => {
-    const r = shelves[n]!;
-    for (const [got, want] of [[s.x0, r.x0 + half], [s.x1, r.x1 - half], [s.y0, r.y0 + half]] as const) assert.ok(Math.abs(got - want) < 1e-6, `${got} against ${want}`);
-    assert.ok(Number.isFinite(r.y1) && (s.y1 === Infinity || Math.abs(s.y1 - (r.y1 - half)) < 1e-6), `top ${s.y1} against ${r.y1 - half}`);
-  });
-});
-
 test("a tap on a kitchen fitting's own front says why no door goes there", async () => {
   const { ownedFrontProblem } = await import('../../src/domain/wardrobe/door-shaping');
   const drawers = createKitchenDesign('base', 'drawers');

@@ -393,20 +393,6 @@
         "wardrobe": 1200
       }
     },
-    "cupboardMinHeight": {
-      "min": 250,
-      "max": 2200,
-      "defaults": {
-        "kitchen": 250
-      }
-    },
-    "cupboardMaxHeight": {
-      "min": 250,
-      "max": 2200,
-      "defaults": {
-        "kitchen": 2200
-      }
-    },
     "flapMinHeight": {
       "min": 250,
       "max": 600,
@@ -1901,7 +1887,6 @@
         "seasonal",
         "basket",
         "lift",
-        "cupboard",
         "flap",
         "sink",
         "hob",

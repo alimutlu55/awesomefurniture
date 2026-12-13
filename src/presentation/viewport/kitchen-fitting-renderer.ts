@@ -9,7 +9,7 @@ import type { BoxBuilder } from './frame-geometry';
 import type { FaceWidth } from '../../domain/kitchen/corner-widths';
 import { seatHeight } from '../../domain/kitchen/kitchen-seats';
 import { kitchenFrontMotion } from '../../domain/drawings/fronts';
-import { holdsShelves, itemShelfHeights, itemShelves } from '../../domain/kitchen/cupboard-shelves';
+import { shelfHeights } from '../../domain/kitchen/kitchen-fronts';
 import { tiltAngle } from '../../domain/make/front-motions';
 import { tiltedFront } from './front-swing';
 import { hasTrait, ownsFront } from '../../domain/wardrobe/fittings';
@@ -134,15 +134,7 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
     const hh = it.h, seat = seatHeight(it.k, y, inside.bottom, panelThickness), { panel, shelves, drawerBox, pull } = partsFor(it);
     if (seat) box(sw, seat, seatSpan.z1 - seatSpan.z0, cx, y + seat / 2, (seatSpan.z0 + seatSpan.z1) / 2 - d / 2, materials.inside);
     // A fitting that is only an inside (shelves, a sink) shows no front: the unit's door closes it (door-renderer.ts).
-    if (!ownsFront(it.k)) {
-      if (holdsShelves(it.k)) {
-        const all = itemShelves(it, y, y + seat, y + hh);
-        shelves(cx - sw / 2, cx + sw / 2, all.filter(s => s.held === 'pins').map(s => s.y));
-        // A fixed shelf is a board between the sides, as deep as the seat a fitting stands on.
-        for (const s of all.filter(q => q.held === 'fixed')) box(sw, panelThickness, seatSpan.z1 - seatSpan.z0, cx, s.y, (seatSpan.z0 + seatSpan.z1) / 2 - d / 2, materials.inside);
-      }
-      return;
-    }
+    if (!ownsFront(it.k)) return;
     // A front it hangs on the carcass (a fridge's doors, a flap, a blind corner's door and blind panel, a cover) is a leaf of
     // the fronts model, drawn, swung and chosen by door-renderer.ts; a blind corner keeps its swing-out mechanism here.
     if (hangsItsFront(it.k)) {
@@ -278,7 +270,7 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
         break;
       case 'pantry':
         pull(Math.min(60, hh * .35), pullX, mid, true, undefined, panel(x0, x1, y0, y1));
-        shelves(cx - sw / 2, cx + sw / 2, itemShelfHeights(it, y, y, y + hh));
+        shelves(cx - sw / 2, cx + sw / 2, shelfHeights(y, y + hh));
         break;
       default:
         panel(x0, x1, y0, y1);

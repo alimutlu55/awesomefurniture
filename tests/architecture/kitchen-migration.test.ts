@@ -11,7 +11,6 @@ import type { EditorScene, EditorState } from '../../src/application/projects/ed
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import type { ProjectDocument } from '../../src/domain/project/project';
 import { fullHeightFridgeHousing } from '../../src/domain/kitchen/kitchen-fronts';
-import { holdsShelves } from '../../src/domain/kitchen/cupboard-shelves';
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { cornerCabinetWidths } from '../../src/domain/kitchen/corner-widths';
@@ -70,7 +69,7 @@ test('a saved kitchen opens as it looked: the cupboard behind its door hinged ri
 test('stacked cupboards with no board between them become one door; an appliance keeps its own front', () => {
   const tower = legacy(createKitchenDesign('tall', 'oven-tower')), migrated = migrateKitchenDoors(tower);
   assert.equal(cabinetDoors(migrated, sectionWidths(migrated)).filter(d => d.of > 0).length, 2, 'a door over each Shelves space');
-  const stacked = legacy({ ...createKitchenDesign('tall'), secs: [[{ k: 'cupboard', h: 100, purpose: 'dishes' }, { k: 'cupboard', h: 103.4, purpose: 'dishes' }], [], [], [], [], []] });
+  const stacked = legacy({ ...createKitchenDesign('tall'), secs: [[{ k: 'cupboard', h: 100, purpose: 'dishes' }, { k: 'cupboard', h: 103.4, purpose: 'dishes' }], [], [], [], [], []] } as never);
   const doors = cabinetDoors(migrateKitchenDoors(stacked), sectionWidths(stacked)).filter(d => d.of > 0);
   assert.equal(doors.length, 1, 'one door over both');
 });
@@ -137,7 +136,6 @@ for (const [name, placed] of cases) test(`${name}: built as develop built it, fr
   assert.equal(hash(opened(before)), BEFORE[name], 'saved before C2, opened now: boards, holes, fittings, steps, hardware list and fronts as develop built them');
   assert.equal(hash(opened(sceneToProject(createProject('k', 'K'), sceneOf(placed)))), BEFORE[name], 'saved now and opened: the same');
   for (const w of migrated.wardrobes) for (const s of w.sections) for (const it of s.items) {
-    if (holdsShelves(it.kind)) assert.ok(it.editorItem?.shelves, `${name}: a Shelves fitting saves its shelves`);
     if (hangsItsFront(it.kind)) assert.equal(it.editorItem?.hinge, undefined, `${name}: a hung front's hinge side is not its fitting's`);
   }
   assert.deepEqual(parseProject(migrated, known), migrated, 'opened again: nothing to migrate');

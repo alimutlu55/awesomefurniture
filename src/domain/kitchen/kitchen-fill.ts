@@ -22,16 +22,19 @@ export const kitchenInside = (h: number, unitKey: KitchenUnitKey = 'base', plint
 export type HeightClamp = (kind: string) => { readonly min: number; readonly max: number };
 export const registryHeights: HeightClamp = kind => fittingHeightsOf({ unit: 'base' }, kind);
 
-/** Items that share `height` in proportion to their parts, rounded so they fill it exactly, each held to `clamp`. */
+/** Items that share `height` in proportion to their parts, rounded so they fill it exactly, each held to `clamp`. A part
+ * with no kind (`''`) is room left empty: nothing is made there, and what stands above it keeps its height (`y`). */
 export function shareHeight(parts: readonly (readonly [string, number] | readonly [string, number, Purpose])[], height: number, clamp: HeightClamp = registryHeights, keeps?: Purpose): EditorItem[] {
   const total = parts.reduce((s, [, share]) => s + share, 0);
-  let used = 0;
-  return parts.map(([k, share, own], i) => {
+  let used = 0, at = 0, gap = false;
+  return parts.flatMap(([k, share, own], i) => {
     const h = i === parts.length - 1 ? Math.round((height - used) * 100) / 100 : Math.round(height * share / total * 100) / 100;
     used += h;
+    if (!k) { at += h; gap = true; return []; }
     const { min, max } = clamp(k);
-    const def = fitting(k)!, purposes: readonly Purpose[] = def.purposes;
-    return { k: k as ItemKind, h: Math.max(min, Math.min(max, h)), purpose: keeps && purposes.includes(keeps) ? keeps : own ?? startingPurpose(k, true) };
+    const def = fitting(k)!, purposes: readonly Purpose[] = def.purposes, made = Math.max(min, Math.min(max, h)), y = Math.round(at * 100) / 100;
+    at += made;
+    return [{ k: k as ItemKind, h: made, ...(gap ? { y } : {}), purpose: keeps && purposes.includes(keeps) ? keeps : own ?? startingPurpose(k, true) }];
   });
 }
 

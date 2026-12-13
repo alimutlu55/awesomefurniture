@@ -9,7 +9,6 @@ import { createSlidingCommands } from './sliding-commands';
 import { createBaySplitCommands } from './bay-split-commands';
 import { createCommandWorkflow } from './command-workflow';
 import { createKitchenFitCommands } from './kitchen-fit-commands';
-import { createShelfCommands } from './shelf-commands';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import type { EditorState } from '../projects/editor-scene';
 import type { CommandEffects } from './command-effects';
@@ -54,14 +53,8 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
         const aligned = raw === undefined ? null : dividerAlign.alignDividerTo(index, raw, { tolerance: AUTO_ALIGN_CM });
         return !!(moved || aligned?.moved);
     };
-    const shelves = createShelfCommands({ getDesign, run, report: message => effects.report(message) });
-    /** Add item › Shelf: a shelf on the bay's Shelves fitting where it has one (a kitchen cupboard's), else a loose board
-     * in its open space. */
+    /** Add item › Shelf: a loose board in the bay's open space, on every piece. */
     const addShelfBoard = (): boolean => {
-        const d = getDesign();
-        if (shelves.takesShelf(d.sel, d.item)) { shelves.addShelf(d.sel, d.item); return true; }
-        // Where fittings show their fronts (a kitchen unit), a shelf with no Shelves under it is an open shelf of its own.
-        if (furnitureModule(d).fittingFronts === 'overlay') return false;
         dividers.addShelfBoard();
         return true;
     };
@@ -115,12 +108,6 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
     const addMod: typeof items.addMod = k => {
         if (refused(k)) return;
         const i = getDesign().sel, before = (getDesign().secs[i] ?? []).map(it => JSON.stringify(it));
-        // In a kitchen unit Shelves give way to what is added (kitchen-fit-commands.ts makeRoom); else as before.
-        if (kitchenFit.makeRoom(k, run, rules.newItem)) {
-            kitchenFit.closeGaps(i);
-            if (kitchenFit.underWorktop(i, before)) effects.changed(true);
-            return;
-        }
         if (blocked(k)) return;
         items.addMod(k);
         if (kitchenFit.underWorktop(i, before)) effects.changed(true);
@@ -150,6 +137,6 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
     // Section changes validate detached geometry before committing; a shape refit
     // afterward could compact or remove the very fittings the command preserves.
     const changeSections: typeof layouts.changeSections = delta => layouts.changeSections(delta);
-    return { run, ...dividers, addShelfBoard, ...shelves, ...dividerAlign, setDividerClearance, ...sizing, ...items, addMod, editItem, addPossessionShelf,
+    return { run, ...dividers, addShelfBoard, ...dividerAlign, setDividerClearance, ...sizing, ...items, addMod, editItem, addPossessionShelf,
         ...layouts, applyProposal, autofill, changeSections, ...appearance, ...fronts, ...sliding, ...baySplit, refitAfterSize, limitWidth: kitchenFit.limitWidth };
 }

@@ -16,7 +16,7 @@ export { kitchenInside } from './kitchen-fill';
  * Kitchen presets: a unit and what it holds, offered in the Cabinets add panel. Each part is
  * [kind, share] (or [kind, share, purpose] where it starts for another purpose than the kind's own in a kitchen: a pan
  * drawer); parts share the unit's inside height in proportion, from the floor up. The plain
- * units start as a cupboard: Shelves behind a door; the others come ready made. Every unit starts closed: a door on
+ * units start empty; the others come ready made. Every unit starts closed: a door on
  * each space its fittings' own fronts leave (createKitchenDesign).
  * A preset only names a unit and its contents: sizes and rules come from the unit and fittings registries.
  * `category` files it under a taxonomy leaf other than the kitchen module's (B80: a laundry preset); the Cabinets panel's
@@ -27,34 +27,34 @@ export { kitchenInside } from './kitchen-fill';
 export const KITCHEN_PRESETS = [
   { key: 'filler', unit: 'filler', name: 'Installation strip', parts: [] },
   { key: 'end-panel', unit: 'end-panel', name: 'End/Separator pane', parts: [] },
-  { key: 'base', unit: 'base', name: 'Base cabinet', parts: [['cupboard', 1]] },
+  { key: 'base', unit: 'base', name: 'Base cabinet', parts: [] },
   { key: 'drawers', unit: 'base', name: 'Drawer unit', parts: [['drawer', 3, 'cookware'], ['drawer', 3, 'cookware'], ['drawer', 2]] },
   { key: 'oven-under', unit: 'base', name: 'Oven unit', parts: [['drawer', 14.4], ['oven', 60]] },
   { key: 'sink-top', unit: 'sink-top', name: 'Sink', parts: [] },
   { key: 'hob-top', unit: 'hob-top', name: 'Hob', parts: [] },
   { key: 'dishwasher', unit: 'base', name: 'Dishwasher', parts: [['dishwasher', 1]] },
   { key: 'fridge-under', unit: 'base', name: 'Under-counter fridge', parts: [['fridge', 1]] },
-  { key: 'upper', unit: 'upper', name: 'Wall cabinet', parts: [['cupboard', 1]] },
+  { key: 'upper', unit: 'upper', name: 'Wall cabinet', parts: [] },
   { key: 'shelf', unit: 'shelf', name: 'Wall shelf', parts: [] },
   { key: 'lift', unit: 'upper', name: 'Lift-up wall cabinet', parts: [['flap', 1]], size: { w: 80, h: 40 } },
   { key: 'microwave', unit: 'upper', name: 'Microwave wall unit', parts: [['microwave', 1]], size: { w: 60, h: 48 } },
   { key: 'hood', unit: 'upper', name: 'Cooker hood', parts: [['hood', 1]], size: { w: 60, h: 40 } },
   { key: 'cargo', unit: 'base', name: 'Cargo pull-out', parts: [['cargo', 1]], size: { w: 30 } },
   { key: 'corner', unit: 'base', name: 'Corner pull-out', parts: [['corner', 1]], size: { w: 100 } },
-  { key: 'tall', unit: 'tall', name: 'Tall cabinet', parts: [['cupboard', 1]] },
-  { key: 'cargo-tall', unit: 'tall', name: 'Tall cargo', parts: [['cargo', 160], ['cupboard', 43.4]], size: { w: 40 } },
+  { key: 'tall', unit: 'tall', name: 'Tall cabinet', parts: [] },
+  { key: 'cargo-tall', unit: 'tall', name: 'Tall cargo', parts: [['cargo', 160], ['', 43.4]], size: { w: 40 } },
   { key: 'fridge', unit: 'tall', name: 'Fridge housing', parts: [['fridge', 1]] },
   { key: 'fridge-tall', unit: 'tall', name: 'Tall fridge-freezer', parts: [['fridge', 1]], size: { h: 190 } },
-  { key: 'oven-tower', unit: 'tall', name: 'Oven tower', parts: [['drawer', 28, 'cookware'], ['cupboard', 52.4], ['oven', 60], ['microwave', 38], ['cupboard', 25]] },
-  { key: 'larder', unit: 'tall', name: 'Pantry', parts: [['pantry', 160], ['cupboard', 43.4]] },
+  { key: 'oven-tower', unit: 'tall', name: 'Oven tower', parts: [['drawer', 28, 'cookware'], ['', 52.4], ['oven', 60], ['microwave', 38], ['', 25]] },
+  { key: 'larder', unit: 'tall', name: 'Pantry', parts: [['pantry', 160], ['', 43.4]] },
   // B80: the laundry, filed under its own category. A pair side by side is two units: a preset fills one bay.
   { key: 'laundry-washer', unit: 'base', name: 'Washer under the worktop', parts: [['washer', 1]], category: 'laundry' },
   { key: 'laundry-dryer', unit: 'base', name: 'Dryer under the worktop', parts: [['dryer', 1]], category: 'laundry' },
   { key: 'laundry-tower', unit: 'tall', name: 'Washer and dryer tower', parts: [['washer', 85], ['basket', 33.4], ['dryer', 85]], category: 'laundry' },
-  { key: 'laundry-cleaning', unit: 'tall', name: 'Cleaning cupboard', parts: [['basket', 40], ['cupboard', 163.4]], category: 'laundry', keeps: 'cleaning' },
+  { key: 'laundry-cleaning', unit: 'tall', name: 'Cleaning cupboard', parts: [['basket', 40], ['', 163.4]], category: 'laundry', keeps: 'cleaning' },
   { key: 'laundry-baskets', unit: 'base', name: 'Laundry baskets', parts: [['basket', 1], ['basket', 1]], category: 'laundry' },
   { key: 'laundry-sink', unit: 'sink-top', name: 'Laundry sink', parts: [], category: 'laundry' },
-  { key: 'laundry-wall', unit: 'upper', name: 'Laundry wall cupboard', parts: [['cupboard', 1]], category: 'laundry', keeps: 'cleaning' },
+  { key: 'laundry-wall', unit: 'upper', name: 'Laundry wall cupboard', parts: [], category: 'laundry', keeps: 'cleaning' },
 ] as const satisfies readonly (CabinetPresetForm & { key: string; unit: KitchenUnitKey; parts: readonly (readonly [string, number] | readonly [string, number, Purpose])[];
   size?: { w?: number; h?: number }; category?: FurnitureCategoryId })[];
 export type KitchenPresetKey = typeof KITCHEN_PRESETS[number]['key'];

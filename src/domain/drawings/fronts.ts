@@ -11,9 +11,7 @@ import { fitting, hasTrait, kitchenFrontOpening, ownsFront, type FrontOpening } 
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, hingedLeaves, itemHingeSide } from '../kitchen/kitchen-fronts';
 import { cornerDoorSideAt, fittingFrontSpaces, hangsItsFront, spaceFrontType, spaceSettings, spacesOf } from '../kitchen/fitting-fronts';
-import { holdsShelves, itemShelfHeights } from '../kitchen/cupboard-shelves';
 import { clipToFaceWidths, kitchenItemFrontRect } from '../kitchen/owned-fronts';
-import { seatHeight } from '../kitchen/kitchen-seats';
 import { cargoPulloutGeometry, isTallCargo, type CargoPullout } from '../kitchen/cargo-pullout';
 import { furnitureModule } from '../furniture/furniture';
 import { FRONT_TYPES, fittingFrontType, type FrontMotionKind, type FrontTypeKey } from '../wardrobe/front-types';
@@ -119,11 +117,7 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
         continue;
       }
       // A fitting that is only an inside (shelves, a sink) shows no front: the unit's door closes it (doorSpaces).
-      if (!ownsFront(it.k)) {
-        if (holdsShelves(it.k)) for (const y of itemShelfHeights(it, pos.y0, pos.y0 + seatHeight(it.k, pos.y0, interiorFloorOf(design) + stock, stock), pos.y0 + it.h))
-          inside.push({ kind: 'shelf', x0: cx - pos.w / 2, x1: cx + pos.w / 2, y0: y, y1: y });
-        continue;
-      }
+      if (!ownsFront(it.k)) continue;
       const r = kitchenItemFrontRect(design, bayL, pos, it.h);
       if (hasTrait(it.k, 'splitDoor') && design.fridgeSplit && design.fridgeSplit >= r.y1 - r.y0) invalidFridgeSplit = true;
       // A hung front (a fridge's door, a flap, a blind corner's, a cover) is its opening's: its type and hinge side are

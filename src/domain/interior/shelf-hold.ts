@@ -2,6 +2,9 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { SHELF_PIN_ENTRY } from '../hardware/rails-supports-hardware';
 
+/** How a shelf board is held: on four pins, adjusted up and down, or fixed, a structural board joined between the sides. */
+export type ShelfHold = 'pins' | 'fixed';
+
 /**
  * Whether a loose shelf board can rest on pins (C4: a shelf is held on pins or fixed, one choice on every piece). A board
  * on pins is loose: nothing may stand on it or hang under it (a divider, a fitting whose board it is), and the boards

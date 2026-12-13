@@ -231,10 +231,6 @@ export const FITTINGS = [
   { key: 'lift', nature: 'assembly', name: 'Pull-down rail', code: 'P', height: 106, min: 100, max: 120, fits: { minWidth: 55, minDepth: 55 }, price: 130, purpose: 'short',
     purposes: ['short', 'seasonal'], frontName: 'Front-facing short hang',
     menu: { order: 10, group: 'hanging' }, zone: { ...HANG, label: 'Pull-down' }, icon: 'M12 4v12M7 11l5 5 5-5M5 20h14', hardware: ['pullDownRail'], traits: ['hanging'] },
-  // The inside of a kitchen cupboard: adjustable shelves. Its door is the unit's (door-layout.ts doorSpaces), never its own.
-  { key: 'cupboard', nature: 'space', name: 'Shelves', code: 'K', height: 72, min: 25, max: 220, fits: { minWidth: 25, minDepth: 25 }, price: 60, purpose: 'dishes',
-    purposes: KITCHEN_PURPOSES, itemName: 'Cupboard shelves', menu: { order: 13, group: 'shelves', mobileRank: 2 }, zone: { ...KITCHEN, label: 'Cupboard' },
-    icon: 'M6 3h12v18H6zM15 11v2M6 12h12', hardware: ['shelfSupports'], traits: ['seated'], kitchen: { score: 50, why: 'Adjustable shelves, behind a door or open' } },
   { key: 'flap', nature: 'assembly', name: 'Lift-up flap', code: 'Y', height: 36, min: 25, max: 60, fits: { minWidth: 30, minDepth: 25, ownFront: true }, price: 75, purpose: 'dishes',
     purposes: KITCHEN_PURPOSES, menu: { order: 14, group: 'doors' }, zone: { ...KITCHEN, label: 'Flap' },
     icon: 'M4 9h16v10H4zM4 9l3-5h10l3 5M10.5 15h3', opens: 'up', hardware: ['liftFitting'], traits: ['front', 'seated'], kitchen: { score: 45, why: 'Opens upwards, out of the way' } },
@@ -315,10 +311,6 @@ export const kitchenFrontOpening = (kind: string | undefined): FrontOpening | un
  * its drawers), and the door spaces read it only in a kitchen unit (door-layout.ts doorSpaces). */
 export const ownsFront = (kind: string | undefined): boolean => !!fitting(kind)?.kitchen
   && (hasTrait(kind, 'front') || kitchenFrontOpening(kind) === 'pull' || hasTrait(kind, 'openShelf'));
-/** A kitchen fitting that is only an inside (Shelves): it owns no front and is no appliance, so it gives way to what Add item
- * puts in front of its room (kitchen-fit-commands.ts makeRoom), and a kitchen preset holds it only where the business
- * offers it (kitchen-preset-offer.ts). */
-export const givesWay = (kind: string): boolean => !!fitting(kind)?.kitchen && !ownsFront(kind) && !hasTrait(kind, 'appliance');
 /** Whether a fitting kind suits a kind of furniture (D4: it orders Add item, never refuses): a kitchen unit's when it has a
  * `kitchen` entry, a wardrobe's or storage piece's when it has none or says `inWardrobes`. Whether it goes in is its fit
  * (furniture/fitting-fit.ts). */

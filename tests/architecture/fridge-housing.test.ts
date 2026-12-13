@@ -63,7 +63,7 @@ test('the 3D fridge doors are hung by the door renderer at the same housing top 
 test('other fittings and deliberately separate fridge openings keep their own front heights', () => {
   const state = fridge();
   state.h = 254.4;
-  state.secs[0]!.push({ k: 'cupboard', h: 39.4 });
+  state.secs[0]!.push({ k: 'flap', h: 39.4 });
   assert.equal(fullHeightFridgeHousing(state), false);
   assert.ok(piecefronts(state).fronts.some(f => f.y0 > 200), 'the upper cupboard keeps its own door');
   state.secs[0]!.pop(); state.secs[0]![0]!.y = 10;

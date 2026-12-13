@@ -4,7 +4,7 @@ import { kitchenFittingArt } from './kitchen-art';
 import { suits } from '../../domain/wardrobe/fittings';
 import { FURNITURE, furnitureModule } from '../../domain/furniture/furniture';
 /** Card art: a kitchen fitting's front, or the wardrobe fitting's drawing (a shelf on a cupboard's pins draws as a shelf). @param {string} k */
-const productArt = k => k === 'shelf-item' ? wardrobeFittingArt('shelf') : suits(k, 'wardrobe') ? wardrobeFittingArt(k) : kitchenFittingArt(k);
+const productArt = k => suits(k, 'wardrobe') ? wardrobeFittingArt(k) : kitchenFittingArt(k);
 import { shelfPossession } from '../../domain/wardrobe/possessions';
 import { fitting } from '../../domain/wardrobe/fittings';
 import { tags } from './storage-tags.js';
@@ -42,7 +42,7 @@ export function createAddMenuPresenter({ $, model, selectionState, geometry, add
         const { list, intent } = addMenu.addSuggestions(), ranked = list.slice().sort((a, c) => (Number(c.fit) - Number(a.fit)) || c.s - a.s || a.o - c.o), feat = ranked.slice(0, 6);
         // More: the rest of what suits the space, then everything else that fits the piece (fitting-fit.ts, D4).
         const more = addMenu.moreSuggestions().filter(x => x.fit).sort((a, c) => c.s - a.s || a.o - c.o);
-        const set = new Set(feat.map(x => x.k)), rest = [...list.filter(x => !set.has(x.k)).sort((a, c) => (Number(c.fit) - Number(a.fit)) || c.s - a.s || a.o - c.o), ...more], nm = x => x.label ?? (x.k === 'divider' ? 'Divider' : shelfPossession(x.k) ? shelfPossession(x.k).label : fitting(x.k)?.menu?.label ?? MODS[x.k].n), attr = x => x.k === 'divider' ? 'data-a="divider"' : x.k === 'shelf-item' ? 'data-a="shelf-item"' : shelfPossession(x.k) ? 'data-possession="' + x.k + '"' : 'data-m="' + x.k + '"';
+        const set = new Set(feat.map(x => x.k)), rest = [...list.filter(x => !set.has(x.k)).sort((a, c) => (Number(c.fit) - Number(a.fit)) || c.s - a.s || a.o - c.o), ...more], nm = x => x.label ?? (x.k === 'divider' ? 'Divider' : shelfPossession(x.k) ? shelfPossession(x.k).label : fitting(x.k)?.menu?.label ?? MODS[x.k].n), attr = x => x.k === 'divider' ? 'data-a="divider"' : shelfPossession(x.k) ? 'data-possession="' + x.k + '"' : 'data-m="' + x.k + '"';
         $('#add-intent').innerHTML = tags([(intent.match(/<b>(.*?)<\/b>/)?.[1] || '').replace(/\.$/, '').replace('Low space at floor level', 'Floor zone').replace('Roomy space within reach', 'Within reach').replace('Reaches above your ', 'Above reach ')]);
         $('#padd').innerHTML = feat.map(x => '<button type="button" ' + attr(x) + (!x.fit ? ' class="no" aria-disabled="true"' : x.warn ? ' class="warn"' : '') + ' title="' + esc(nm(x) + (x.fit ? (x.warn ? ' · ' + x.hint : '') : ' · ' + x.hint)) + '">' + productArt(x.k) + '<span>' + nm(x) + '</span>' + (x.hint ? '<small>' + esc(x.hint) + '</small>' : '') + '</button>').join('');
         $('#padd2').innerHTML = rest.map(x => '<button type="button" ' + attr(x) + ' class="' + (!x.fit ? 'no' : x.warn ? 'warn' : '') + '" aria-disabled="' + !x.fit + '" title="' + esc(nm(x) + (x.hint ? ' · ' + x.hint : '')) + '">' + icon(x.k) + '<span>' + nm(x) + '</span>' + (x.hint ? '<small>' + esc(x.hint) + '</small>' : '') + '</button>').join('');
@@ -56,7 +56,7 @@ export function createAddMenuPresenter({ $, model, selectionState, geometry, add
         const shapes = wardrobes ? offer.shapes.map(t => ({ id: t.id, name: t.label, description: t.item.description })) : [], shapeButton = (t, extra) => '<button type="button" class="shape-product" data-add-shape="' + t.id + '"' + extra + ' title="' + esc('New ' + t.name.toLowerCase() + ' wardrobe · ' + t.description) + '">' + templateArt(t.id) + '<span>' + esc(t.name) + '</span></button>';
         $('#padd-shapes').innerHTML = shapes.map(t => shapeButton(t, '')).join('');
         // The phone sheet follows the selected space: products and category pills in the order that suits it.
-        const forSpace = [...orderForSpace(list), ...more], pillOf = { storage: ['Storage', 'seasonal'], hanging: ['Hanging', 'short'], drawers: ['Drawers', 'drawer'], shelves: ['Shelves', 'shelf'], doors: ['Doors', 'cupboard'], appliances: ['Appliances', 'oven'] };
+        const forSpace = [...orderForSpace(list), ...more], pillOf = { storage: ['Storage', 'seasonal'], hanging: ['Hanging', 'short'], drawers: ['Drawers', 'drawer'], shelves: ['Shelves', 'shelf'], doors: ['Doors', 'cabinet'], appliances: ['Appliances', 'oven'] };
         // Only the categories this furniture offers anything in (a kitchen cabinet has no hanging, a wardrobe no appliances).
         const offered = Object.keys(pillOf).filter(key => forSpace.some(x => menuGroup(x.k) === key));
         const pills = categoriesForSpace(forSpace, offered).map(key => [key, ...pillOf[key]]);
@@ -68,7 +68,7 @@ export function createAddMenuPresenter({ $, model, selectionState, geometry, add
         const studioTab = key => ['room', 'ceilings', 'fixtures', 'furnishings'].includes(key) ? ' data-studio-tab' : '';
         const wallTab = key => ['utilities', 'openings', 'ceilings', 'fixtures'].includes(key) ? ' data-wall-tab' : '';
         const wallPills = allowStudio ? [['utilities', 'Utilities', 'room-water'], ['openings', 'Openings', 'room-door'], ['ceilings', 'Ceiling', 'room-stairs'], ['fixtures', 'Fixtures', 'toilet']] : [];
-        const scenePills = [...(allowStudio ? [['room', 'Walls', 'room-wall']] : []), ['wardrobe', 'Wardrobe', 'wardrobe'], ['kitchen', 'Cabinets', 'cupboard'], ...wallPills, ...(allowStudio ? [['furnishings', 'Furnishings', 'bed']] : [])];
+        const scenePills = [...(allowStudio ? [['room', 'Walls', 'room-wall']] : []), ['wardrobe', 'Wardrobe', 'wardrobe'], ['kitchen', 'Cabinets', 'cabinet'], ...wallPills, ...(allowStudio ? [['furnishings', 'Furnishings', 'bed']] : [])];
         categories.innerHTML = autoDesign + [...scenePills, ...pills].map(([key, name, ic]) => '<button type="button" data-category="' + key + '" aria-pressed="false"' + tab(key) + wallTab(key) + studioTab(key) + (SCENE_CATEGORIES.includes(key) ? ' hidden' : '') + '>' + icon(ic) + '<span>' + name + '</span></button>').join('');
         const wardrobeArt = '<svg class="product-art" viewBox="0 0 146 110" aria-hidden="true"><path d="M42 17 92 10 112 24 62 32Z" fill="#e0c49b"/><path d="M42 17v80l20 10V32Z" fill="#b59261"/><path d="M62 32 112 24v72l-50 11Z" fill="#cfad79"/><path d="m87 28 0 74m-5-43v10m10-12v10" stroke="#8d734f" stroke-width="1.5"/></svg>';
         products.innerHTML = (wardrobes ? '<button type="button" data-product-category="wardrobe" data-add-wardrobe>'+wardrobeArt+'<span>Wardrobe</span></button>' : '') + shapes.map(t => shapeButton(t, ' data-product-category="wardrobe" hidden')).join('') + piecePresetButtons(offer.storagePresets, startOf) + forSpace.map(x => '<button type="button" '+attr(x)+' data-product-category="'+group(x.k)+'" aria-disabled="'+!x.fit+'" class="'+(!x.fit?'no':x.warn?'warn':'')+'" title="'+esc(nm(x)+(x.hint?' · '+x.hint:''))+'">'+productArt(x.k)+'<span>'+nm(x)+'</span></button>').join('') + roomProducts() + (offer.offersKind('kitchen') ? kitchenProducts() : '');

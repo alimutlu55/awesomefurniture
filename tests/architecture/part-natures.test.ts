@@ -9,7 +9,6 @@ import { natureOf, nextStanding, settledItem, standsAlone } from '../../src/doma
 import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { holdsShelves } from '../../src/domain/kitchen/cupboard-shelves';
 import { makePiece } from '../../src/domain/make/make-parts';
 import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
 import type { EditorState } from '../../src/application/projects/editor-scene';
@@ -29,10 +28,10 @@ import type { EditorState } from '../../src/application/projects/editor-scene';
  * scripts/check-fitting-tools.cjs).
  */
 const DEBT = {
-  /** Spaces still saved as a fitting kind: free space keeps a stack's fittings apart, and a Shelves fitting keeps its
-   * shelves. Neither is a thing to the person: both are spaces by nature, so nothing chooses, sizes or lists them as one.
-   * Taking them out of the saved design is the one-model work (docs/cabinet-standard-tasks.md, C2). */
-  savedSpaces: ['void', 'cupboard'],
+  /** Spaces still saved as a fitting kind: free space keeps a stack's fittings apart. It is not a thing to the person: a
+   * space by nature, so nothing chooses, sizes or lists it as one. Taking it out of the saved design is the one-model work
+   * (docs/cabinet-standard-tasks.md, C2). */
+  savedSpaces: ['void'],
   /** Things Make sets nothing out for: the piece is cut, drilled and bought the same with or without them. An appliance
    * that stands in its housing with no line to buy, nothing that fixes it and no cut-out for it (a sink's basin, a hood). */
   nothingMade: ['sink', 'oven', 'microwave', 'washer', 'dryer', 'hood'],
@@ -56,8 +55,8 @@ function pieceFor(def: FittingDef): EditorState {
   const base = createInitialDesign();
   return state({ ...base, w: 120, n: 2, wt: [1, 1, 1, 1, 1, 1], doors: 'none', secs: base.secs.map(() => []), profile: { ...base.profile, allowLift: true } });
 }
-/** One fitting of the kind as Add item starts it; a fitting that holds shelves with none (the space alone). */
-const one = (def: FittingDef): EditorItem => ({ k: def.key, h: def.height, ...(holdsShelves(def.key) ? { shelves: [] } : {}) }) as EditorItem;
+/** One fitting of the kind as Add item starts it. */
+const one = (def: FittingDef): EditorItem => ({ k: def.key, h: def.height }) as EditorItem;
 /** What Make sets out for a piece: every board cut (by name and size), and the hardware placed and bought (by kind). */
 function setOut(design: EditorDesign): { boards: string[]; hardware: string[] } {
   const mp = makePiece(alone(design), 1);

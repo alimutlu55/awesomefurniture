@@ -1,4 +1,4 @@
-import { FITTINGS, fitting, givesWay, hasTrait, suits, type FittingDef } from '../wardrobe/fittings';
+import { FITTINGS, fitting, hasTrait, suits, type FittingDef } from '../wardrobe/fittings';
 import { kitchenUnit, unitHangsOnWall } from './kitchen-units';
 import { fittingHeightsOf, fittingUsualHeightOf, type FittingSizeDesign } from '../wardrobe/fitting-size-values';
 import type { KitchenUnitKey } from './kitchen-units';
@@ -60,36 +60,12 @@ export function wholeFrontProblem(kind: string, unit: KitchenUnitKey | undefined
   return 'Takes the whole cabinet front';
 }
 
-export { givesWay };
-/** The height the fittings that give way hold in a bay: room Add item can have there, as they shrink or go. A whole front
- * can have it only when they are all the bay holds. */
-export function roomGiven(items: readonly { readonly k: string; readonly h: number }[], kind: string, unit: KitchenUnitKey | undefined): number {
-  if (takesWholeFront(kind, unit) && !items.every(it => givesWay(it.k))) return 0;
-  return items.filter(it => givesWay(it.k)).reduce((sum, it) => sum + it.h, 0);
-}
-
-/** Where Add item makes room in bay `i` of a kitchen unit when no open space there can take a fitting: the stretch the topmost
- * fitting that gives way holds (makeRoom in kitchen-fit-commands.ts shrinks the Shelves nearest the top first), as laid out
- * in `layout` (absolute heights). Null in any other piece, in a bay a board crosses (`boards`) or where nothing gives way. */
-export function givenRoom(design: Pick<EditorDesign, 'product' | 'secs'>, i: number,
-  layout: readonly { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }[], boards: number) {
-  if (design.product !== 'kitchen' || boards) return null;
-  const items = design.secs[i] ?? [];
-  for (let j = items.length - 1; j >= 0; j--) {
-    const q = layout[j];
-    if (q && givesWay(items[j]!.k)) return { x0: q.x0, x1: q.x1, y0: q.y0, y1: q.y1, w: q.x1 - q.x0, h: q.y1 - q.y0 };
-  }
-  return null;
-}
-
 /** Whether Add fitting offers `kind` in bay `items` of a kitchen unit at all, beside the fit rules: one that can never fit the
  * unit's inside height (`inside`) is left out rather than shown greyed, a pull-out never goes in a unit hung on the wall
- * (above reach), an open shelf is no fitting inside a cabinet (its shelves are), and a bay takes one set of Shelves, then
- * shelves on them. */
-export function kitchenOffers(kind: string, items: readonly { readonly k: string }[], unit: KitchenUnitKey | undefined, inside: number, least: number): boolean {
+ * (above reach), and an open shelf is no fitting inside a cabinet (a shelf there is a board). */
+export function kitchenOffers(kind: string, unit: KitchenUnitKey | undefined, inside: number, least: number): boolean {
   if (least > inside + .01 || hasTrait(kind, 'openShelf')) return false;
-  if (hasTrait(kind, 'pullout') && unitHangsOnWall(kitchenUnit(unit))) return false;
-  return !(givesWay(kind) && items.some(it => it.k === kind));
+  return !(hasTrait(kind, 'pullout') && unitHangsOnWall(kitchenUnit(unit)));
 }
 
 /** Whether a bay `width` cm wide is within the widths a fitting is made for. */

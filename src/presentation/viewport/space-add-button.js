@@ -1,10 +1,8 @@
-import { givenRoom } from '../../domain/kitchen/kitchen-fit';
 /** The Add item pill on the open space of the chosen section (cabinet-layout-renderer.js): it sits at the centre of mass of
- * the clear area and opens Add item for that space, or on the room a kitchen unit's Shelves give way in. Nothing when the
- * section has no such room of 15 cm or more.
+ * the clear area and opens Add item for that space. Nothing when the section has no such room of 15 cm or more.
  * @param {{ dom: { $: (selector: string) => HTMLElement, document: Document };
  *   geometry: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'ceilingIn' | 'computeLayout' | 'sectionDividers' | 'sectionSpaceMeasurements' | 'sectionSpaces' | 'spaceCentre'>;
- *   getRenderDesign: () => Parameters<typeof givenRoom>[0] & { space: { i: number, x: number, y: number } | null };
+ *   getRenderDesign: () => { space: { i: number, x: number, y: number } | null };
  *   inspector: { openPillMenu: (button: HTMLElement) => void };
  *   renderState: { labs: object[], Gr: object };
  *   V: typeof import('three').Vector3;
@@ -19,12 +17,6 @@ export function placeSpaceAddButton({ dom, geometry, getRenderDesign, inspector,
     if (addSpace.h < 15) {
         addSpace = geometry.sectionSpaces(i).filter(q => q.h >= 15).sort((a, b) => b.y1 - a.y1 || b.w * b.h - a.w * a.h)[0];
         fallbackSpace = true;
-    }
-    // A kitchen unit's Shelves give way to what is added (makeRoom): with no open space, Add sits on the room they hold.
-    const given = addSpace ? null : givenRoom(getRenderDesign(), i, geometry.computeLayout(i), geometry.sectionDividers(i).length);
-    if (given) {
-        addSpace = given;
-        fallbackSpace = false;
     }
     if (!(addSpace?.h >= 15)) return;
     const ab = document.createElement('button');

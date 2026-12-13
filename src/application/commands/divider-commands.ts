@@ -1,4 +1,5 @@
 import { removeShelfBoard as shelfBoardOut, type ShelfBoardRef } from '../../domain/interior/shelf-boards';
+import { pinsRefusal, type ShelfHold } from '../../domain/interior/shelf-hold';
 import { horizontalDividerOrdinate, horizontalDividerUnderside, interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 type Ports = {
     getDesign(): import('../projects/editor-scene').EditorState;
@@ -222,5 +223,17 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
         effects.report(word.charAt(0).toUpperCase() + word.slice(1) + ' duplicated');
         return true;
     }
-    return { moveDividerTo, setDividerHeight, setDividerClearance, addSpaceDivider, addShelfBoard, removeDivider, removeShelfBoard, duplicateDivider };
+    /** A loose shelf board held on pins or fixed (one undo step). */
+    function setDividerHold(index: number, held: ShelfHold) {
+        const d = getDesign().dividers?.[index];
+        if (!d || d.orientation !== 'horizontal' || (d.held ?? 'fixed') === held) return false;
+        const refusal = held === 'pins' ? pinsRefusal(getDesign(), index) : null;
+        if (refusal) { effects.report(refusal); return false; }
+        run(() => {
+            const { held: _was, ...rest } = getDesign().dividers[index]!;
+            getDesign().dividers[index] = held === 'pins' ? { ...rest, held } : rest;
+        });
+        return true;
+    }
+    return { moveDividerTo, setDividerHeight, setDividerClearance, addSpaceDivider, addShelfBoard, removeDivider, removeShelfBoard, duplicateDivider, setDividerHold };
 }

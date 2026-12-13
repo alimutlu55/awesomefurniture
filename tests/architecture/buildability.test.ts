@@ -160,22 +160,6 @@ test('shelves level either side of a partition: the first is screwed through it,
   assert.deepEqual(mp.findings, [], 'and nothing is drilled into anything else');
 });
 
-test('loose shelves at one height either side of a partition share holes drilled right through it', () => {
-  const kitchen = (unit: 'base') => ({ ...createKitchenDesign(unit), w: 120, n: 2, wt: [1, 1] });
-  const design = { ...kitchen('base'), secs: [[{ k: 'cupboard', h: 70 }], [{ k: 'cupboard', h: 70 }]] } as EditorDesign;
-  const mp = make(design);
-  if (!mp) return;
-  const partition = mp.boards.findIndex(b => b.name === 'Partition'), pins = mp.holes.filter(h => h.kind === 'pin' && h.board === partition);
-  if (!pins.length) return;
-  for (const p of pins) {
-    const twin = pins.find(q => q !== p && q.sign === -p.sign && Math.abs(q.at[1] - p.at[1]) < .005 && Math.abs(q.at[2] - p.at[2]) < .005);
-    if (twin) assert.ok(p.depth === 0 && twin.depth === 0, 'one hole through, not two 10 mm holes in 18 mm');
-  }
-  assert.deepEqual(mp.findings, []);
-});
-
-// ── Fasteners ───────────────────────────────────────────────────────────────────────────────────────────────────────
-
 test('no fixing in the hardware registry comes out of the thinnest board its hardware goes on', () => {
   assert.deepEqual(fixingMisfit('4 × 30', 18), { kind: 'through', by: 11.5 }, 'what a wall bracket\'s screw used to do to an 18 mm top');
   assert.equal(fixingMisfit('4 × 16', 16), null);

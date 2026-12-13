@@ -10,7 +10,6 @@ import { pieceConstruction, pieceConstructionFor } from '../../src/domain/constr
 import { numberField, pieceNumberField } from '../../src/domain/construction/field-descriptors';
 import { parameterSchema } from '../../src/infrastructure/serialization/parameter-schema';
 import { parseProject, serializeProject, deserializeProject, validateProject } from '../../src/infrastructure/serialization/project-codec';
-import { holdsShelves } from '../../src/domain/kitchen/cupboard-shelves';
 import { hangsItsFront } from '../../src/domain/kitchen/fitting-fronts';
 import type { ProjectDocument } from '../../src/domain/project/project';
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
@@ -194,7 +193,7 @@ test('saved designs · written byte for byte as before, and reopened and written
     // in the new form: its Shelves' shelves written, its hung fronts' openings with their type and hinge side, and, saved
     // before units hung doors, its doors hung (kitchen-migration.ts).
     const text = serializeProject(documentOf(design), platformKnownItems());
-    if (design.secs.some(sec => sec.some(it => holdsShelves(it.k) || hangsItsFront(it.k)))) assert.notEqual(text, asSaved, `${name}: read in the new form`);
+    if (design.secs.some(sec => sec.some(it => hangsItsFront(it.k)))) assert.notEqual(text, asSaved, `${name}: read in the new form`);
     else assert.equal(text, asSaved, `${name}: written byte for byte as before`);
     assert.equal(serializeProject(deserializeProject(text, platformKnownItems()), platformKnownItems()), text, `${name}: a reopened file is written the same`);
     // Opened in the editor and saved again: the same file.

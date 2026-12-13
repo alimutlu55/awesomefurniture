@@ -81,10 +81,10 @@ test('fitting heights · the registry and the leaf agree on every parameter desi
   assert.equal(param(wardrobe, 'drawerMaxHeight'), 250);
   // A kind without height settings always reads its entry.
   assert.deepEqual(fittingHeightsOf(withHeights(wardrobe, { oven: { min: 590 } }), 'oven'), { min: 58, max: 60 });
-  // A kind's heights are set where it suits (D4): a drawer's in wardrobes and kitchen units alike, Shelves' in kitchen units,
+  // A kind's heights are set where it suits (D4): a drawer's in wardrobes and kitchen units alike, a flap's in kitchen units,
   // a rail's in wardrobes and storage pieces.
   const base = createKitchenDesign('base');
-  assert.ok(parameter('cupboardMinHeight').appliesTo(base) && !parameter('cupboardMinHeight').appliesTo(createInitialDesign()));
+  assert.ok(parameter('flapMinHeight').appliesTo(base) && !parameter('flapMinHeight').appliesTo(createInitialDesign()));
   assert.ok(parameter('longMinHeight').appliesTo(createInitialDesign()) && !parameter('longMinHeight').appliesTo(base));
   assert.ok(parameter('drawerMinHeight').appliesTo(createInitialDesign()) && parameter('drawerMinHeight').appliesTo(base));
   assert.ok(parameter('flapMaxHeight').appliesTo(base), 'per product, not per kitchen unit');
@@ -159,9 +159,7 @@ test('fitting heights · assign refuses outside the range and on an item that wo
   assert.match(tooLow.message, /drawer of 22 cm/);
   assert.equal(run('drawerMinHeight', wardrobe, 225).reason, 'does-not-fit');
   assert.ok(run('drawerMinHeight', wardrobe, 220).updated, 'an item at the new limit fits');
-  // The new base unit's 74.4 cm cupboard under a 60 cm highest height.
-  assert.equal(run('cupboardMaxHeight', createKitchenDesign('base'), 600).reason, 'does-not-fit');
-  assert.equal(run('cupboardMinHeight', createInitialDesign(), 300).updated, null, 'a kitchen height on a wardrobe');
+  assert.equal(run('flapMinHeight', createInitialDesign(), 300).updated, null, 'a kitchen height on a wardrobe');
 });
 
 test('fitting heights · a business pair whose lowest is above its highest is refused, naming both', () => {

@@ -9,8 +9,6 @@ import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { createKitchenCover, createKitchenDesign, createKitchenFiller } from '../../domain/kitchen/kitchen-design';
-import { offeredContents } from '../../domain/kitchen/kitchen-preset-offer';
-import { furnitureOffer } from '../../domain/furniture/furniture-offer';
 import { installationKind, isFixture } from '../../domain/kitchen/kitchen-units';
 import { isOwnUnitPreset, unitTypeName, unitTypeOf, type CabinetPreset, type UnitTypeDesign } from '../../domain/kitchen/kitchen-unit-types';
 import { MAX_ARRAY_COPIES, arrayPoses, besidePanel, besidePose, isKitchenUnit, runOf as runOfUnit, unitAxes, type Pose } from '../../domain/kitchen/kitchen-runs';
@@ -126,8 +124,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
         }
         return keep(null, preset.name);
       }
-      // Shelves the business does not offer are left out: the unit stands empty behind its door (kitchen-preset-offer.ts).
-      const raw = offeredContents(createKitchenDesign(preset.unit, preset.key, placement.empty), furnitureOffer(catalog).offersFitting);
+      const raw = createKitchenDesign(preset.unit, preset.key, placement.empty);
       const installation = installationKind(raw);
       // A preset's own size wins over its unit's starting size.
       const design = stampNewPiece(raw, catalog.stamp, start.own).design;
@@ -246,7 +243,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       if (unblockedW >= 30) {
         const id = scene.nextWardrobeId, state = copyOf(original);
         state.w = unblockedW;
-        for (const it of state.secs[0]!) if ((fitting(it.k)?.fits.minWidth ?? 0) > unblockedW - 2 * wardrobePanelThickness(state)) it.k = 'cupboard';
+        state.secs[0] = state.secs[0]!.filter(it => (fitting(it.k)?.fits.minWidth ?? 0) <= unblockedW - 2 * wardrobePanelThickness(state));
         const narrowed = at({ ...structuredClone(original), id, name: named(state, id), state }, besidePanel(end, { ...original, state: { ...original.state, w: unblockedW } }, side, y));
         if (!fits(narrowed)) return null;
         if (recordHistory) checkpoint();

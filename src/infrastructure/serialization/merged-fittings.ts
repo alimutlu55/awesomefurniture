@@ -1,5 +1,6 @@
 import { FITTINGS, type FittingDef } from '../../domain/wardrobe/fittings';
 import { withoutRetiredFixtures } from './retired-fixtures';
+import { withoutShelves } from './retired-shelves';
 
 /**
  * Reads designs saved before kinds that were one thing under two names merged (C4, D4): a kitchen's cutlery and pan drawers
@@ -52,4 +53,4 @@ export function withMergedFittings(document: unknown): unknown {
 
 /** A document as it is read, before it is checked: designs saved by the reverted fixtures build (retired-fixtures.ts) and
  * designs saved before kinds merged, in this form. */
-export const asRead = (document: unknown): unknown => withMergedFittings(withoutRetiredFixtures(document));
+export const asRead = (document: unknown): unknown => withMergedFittings(withoutShelves(withoutRetiredFixtures(document)));

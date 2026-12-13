@@ -3,7 +3,7 @@ import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
-import { FITTINGS, fitting, type FittingDef } from '../../src/domain/wardrobe/fittings';
+import { FITTINGS, type FittingDef } from '../../src/domain/wardrobe/fittings';
 import { createKitchenDesign, kitchenInside, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { kitchenUnit, type KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
 import { kitchenFitHeight, smallestFront, takesWholeFront } from '../../src/domain/kitchen/kitchen-fit';
@@ -55,8 +55,8 @@ test('kitchen fit · every fitting added to an empty unit leaves no strip too lo
   }
 });
 
-test('kitchen fit · a cupboard, cargo or corner pull-out in a base unit fills its front, with nothing left open', () => {
-  for (const [kind, w] of [['cupboard', 60], ['cargo', 30], ['corner', 100], ['dishwasher', 60], ['sink', 80]] as const) {
+test('kitchen fit · a cargo or corner pull-out in a base unit fills its front, with nothing left open', () => {
+  for (const [kind, w] of [['cargo', 30], ['corner', 100], ['dishwasher', 60], ['sink', 80]] as const) {
     const { state, commands, inside } = unitScene('base', w);
     commands.design.addMod(kind);
     assert.equal(filled(state), inside(), `${kind} fills the ${inside()} cm inside of a ${w} cm base unit`);
@@ -77,10 +77,10 @@ test('kitchen fit · whole fronts go only into an empty base unit', () => {
     assert.deepEqual(state.secs[0]!.map(it => it.k), ['drawer'], `${kind} does not stack on a drawer`);
     assert.match(reports.at(-1)!, /takes the whole front/);
   }
-  // Higher up, a tall unit stacks them: a fridge under a cupboard, a cargo under a cupboard.
+  // Higher up, a tall unit stacks them: a drawer over a fridge.
   const { state, commands } = unitScene('tall', 60);
-  commands.design.addMod('fridge'); commands.design.addMod('cupboard');
-  assert.deepEqual(state.secs[0]!.map(it => it.k), ['fridge', 'cupboard']);
+  commands.design.addMod('fridge'); commands.design.addMod('drawer');
+  assert.deepEqual(state.secs[0]!.map(it => it.k), ['fridge', 'drawer']);
 });
 
 test('kitchen fit · appliances and mechanisms go only in the cabinet widths they are made for', () => {
@@ -109,8 +109,8 @@ test('kitchen fit · Add fitting offers what goes inside the unit, and leaves ou
     const geometry = createWardrobeGeometry(() => state as never, () => 0);
     return createAddSuggestions(() => state as never, geometry as never, PLATFORM_OFFER.offersFitting).addSuggestions().list.map(x => x.k);
   };
-  assert.deepEqual(cards('base', 60), ['drawer', 'cupboard', 'basket', 'divider'], 'an empty base unit: drawers, Shelves, a basket, a divider');
-  assert.deepEqual(cards('upper', 60), ['cupboard', 'divider'], 'a wall unit: no pull-out above reach');
+  assert.deepEqual(cards('base', 60), ['drawer', 'basket', 'shelf', 'divider'], 'an empty base unit: drawers, a basket, a shelf board, a divider');
+  assert.deepEqual(cards('upper', 60), ['shelf', 'divider'], 'a wall unit: no pull-out above reach');
   assert.ok(cards('tall', 60).includes('pantry'), 'a tall unit takes a pantry pull-out');
   assert.ok(!cards('base', 60).includes('corner'), 'a corner pull-out only where it fits');
   // An appliance is the cabinet chosen (an oven housing, a dishwasher), a flap or cover a front: never added inside.
@@ -120,7 +120,7 @@ test('kitchen fit · Add fitting offers what goes inside the unit, and leaves ou
 
 test('kitchen fit · resizing a unit keeps its fronts closed and an appliance housing no wider than the appliance', () => {
   const { state, commands, inside } = unitScene('base', 60);
-  commands.design.addMod('drawer'); commands.design.addMod('cupboard');
+  commands.design.addMod('drawer'); commands.design.addMod('drawer'); commands.design.addMod('drawer');
   assert.equal(filled(state), inside());
   commands.setCabinetSize('h', 95);
   assert.equal(filled(state), inside(), 'a taller unit: the top front grows with it');
@@ -150,7 +150,6 @@ test('kitchen fit · a hob\'s drawer sits under the worktop, with pan drawers cl
 
 test('kitchen fit · smallest front and fit height come from the registry', () => {
   assert.equal(smallestFront({ unit: 'base' }), Math.min(...kitchenDefs.filter(f => f.fits.minDepth <= 58 && f.fits.stands !== 'hung').map(f => f.min)));
-  assert.equal(kitchenFitHeight({ unit: 'base' }, 'cupboard', 74.4), 74.4, 'a 72 cm door closes a 74.4 cm unit');
   assert.equal(kitchenFitHeight({ unit: 'base' }, 'drawer', 74.4), 28, 'a drawer keeps its height under open space');
   assert.equal(kitchenFitHeight({ unit: 'tall' }, 'oven', 120), 60, 'an oven stays 60 cm');
   assert.equal(kitchenFitHeight({ unit: 'base' }, 'dishwasher', 74.4), 74.4);
@@ -166,7 +165,7 @@ test('kitchen fit · each fitting\'s heights are the piece\'s own (B50)', async 
   assert.equal(smallestFront({ unit: 'base', ...heights({ drawer: { min: 120 } }) }), 10, 'the hob (an appliance) keeps its entry');
   assert.equal(kitchenFitHeight({ unit: 'base', ...heights({ drawer: { min: 120, max: 180 } }) }, 'drawer', 74.4), 18);
   assert.equal(kitchenFitHeight({ unit: 'base', ...heights({ drawer: { min: 230, max: 250 } }) }, 'drawer', 74.4), 25, 'its usual 28 cm held to its highest');
-  assert.equal(kitchenFitHeight({ unit: 'base', ...heights({ cupboard: { max: 600 } }) }, 'cupboard', 74.4), 60, 'a whole front stops at its highest');
+  assert.equal(kitchenFitHeight({ unit: 'base', ...heights({ dishwasher: { max: 600 } }) }, 'dishwasher', 74.4), 60, 'a whole front stops at its highest');
   assert.equal(kitchenFitHeight({ unit: 'base', ...heights({ drawer: { max: 120 } }) }, 'drawer', 74.4), 12);
   // The highest grows no front past it when the leftover is too low for another (drawers 18–20 over 30 cm).
   assert.equal(kitchenFitHeight({ unit: 'base', ...heights({ drawer: { min: 180, max: 200 } }) }, 'drawer', 30), 20);
@@ -175,68 +174,9 @@ test('kitchen fit · each fitting\'s heights are the piece\'s own (B50)', async 
   assert.equal(createKitchenCover(base, 10).secs[0]![0]!.h, 74.4);
   assert.equal(createKitchenCover({ ...base, ...heights({ cover: { max: 600 } }) } as never, 10).secs[0]![0]!.h, 60);
   // A thicker carcass refits the unit's fronts only within the piece's own heights.
-  const carcass = parameter('carcassThickness');
-  assert.equal(carcass.assign!(base, 22)!.secs[0]![0]!.h, 73.6);
-  assert.equal(carcass.assign!({ ...base, ...heights({ cupboard: { min: 740 } }) } as never, 22), null);
-  assert.equal(carcass.assign!({ ...base, ...heights({ cupboard: { min: 740 } }) } as never, 19)!.secs[0]![0]!.h, 74.2);
+  const carcass = parameter('carcassThickness'), dish = createKitchenDesign('base', 'dishwasher');
+  assert.equal(carcass.assign!(dish, 22)!.secs[0]![0]!.h, 73.6);
+  assert.equal(carcass.assign!({ ...dish, ...heights({ dishwasher: { min: 740 } }) } as never, 22), null);
+  assert.equal(carcass.assign!({ ...dish, ...heights({ dishwasher: { min: 740 } }) } as never, 19)!.secs[0]![0]!.h, 74.2);
 });
 
-test('kitchen fit · Shelves give way to what is added: they shrink, or go below their lowest, never a limit moved', () => {
-  // A wall unit is Shelves behind a door: a flap put in takes its usual height below the Shelves, which shrink.
-  const wall = unitScene('upper', 60);
-  wall.state.secs[0] = createKitchenDesign('upper').secs[0]!.map(it => ({ ...it }));
-  const inside = wall.inside();
-  wall.commands.design.addMod('flap');
-  assert.deepEqual(wall.state.secs[0]!.map(it => it.k), ['flap', 'cupboard'], 'the flap below the Shelves');
-  assert.equal(filled(wall.state), inside, 'the unit stays closed');
-  assert.equal(wall.state.secs[0]![1]!.h, Math.round((inside - wall.state.secs[0]![0]!.h) * 100) / 100);
-  // A base unit: drawers go in under the Shelves until the Shelves would be under their lowest, then the Shelves go.
-  const base = unitScene('base', 60);
-  base.state.secs[0] = createKitchenDesign('base').secs[0]!.map(it => ({ ...it }));
-  base.commands.design.addMod('drawer');
-  assert.deepEqual(base.state.secs[0]!.map(it => it.k), ['drawer', 'cupboard']);
-  base.state.item = -1; base.commands.design.addMod('drawer');
-  base.state.item = -1; base.commands.design.addMod('drawer');
-  assert.ok(!base.state.secs[0]!.some(it => it.k === 'cupboard') || base.state.secs[0]!.find(it => it.k === 'cupboard')!.h >= fitting('cupboard')!.min,
-    'Shelves never under their lowest height');
-  assert.equal(filled(base.state), base.inside());
-  // A whole front takes the place of Shelves that are all the unit holds.
-  const dish = unitScene('base', 60);
-  dish.state.secs[0] = createKitchenDesign('base').secs[0]!.map(it => ({ ...it }));
-  dish.commands.design.addMod('dishwasher');
-  assert.deepEqual(dish.state.secs[0]!.map(it => it.k), ['dishwasher']);
-});
-
-test('kitchen fit · a tap on the Shelves chooses their bay: the cards fit, Shelves give way and Add sits on their room', async () => {
-  const { kitchenSuggestions } = await import('../../src/presentation/editor/kitchen-suggestions');
-  const { givenRoom } = await import('../../src/domain/kitchen/kitchen-fit');
-  const base = unitScene('base', 60), rules = createWardrobeGeometry(() => base.state);
-  base.state.secs[0] = createKitchenDesign('base').secs[0]!.map(it => ({ ...it }));
-  // A tap remembers where it was (scene-selection.js selectSpaceAt): here, on the Shelves, which leave no open space.
-  const shelves = rules.computeLayout(0)[0]!;
-  Object.assign(base.state, { space: { i: 0, x: (shelves.x0 + shelves.x1) / 2, y: (shelves.y0 + shelves.y1) / 2 } });
-  assert.equal(rules.chosenSpace(0), null, 'a point on a fitting is no open space of its own');
-  const cards = kitchenSuggestions(base.state, rules, PLATFORM_OFFER.offersFitting).list;
-  for (const k of ['drawer', 'basket']) assert.ok(cards.find(c => c.k === k)?.fit, `${k} fits: the Shelves give way (${cards.find(c => c.k === k)?.hint})`);
-  // The in-cabinet Add sits on the room the Shelves hold (cabinet-layout-renderer.js), none in a wardrobe.
-  assert.deepEqual(givenRoom(base.state, 0, rules.computeLayout(0), 0), { x0: shelves.x0, x1: shelves.x1, y0: shelves.y0, y1: shelves.y1, w: shelves.x1 - shelves.x0, h: shelves.y1 - shelves.y0 });
-  assert.equal(givenRoom({ ...base.state, product: undefined }, 0, rules.computeLayout(0), 0), null);
-  base.commands.design.addMod('drawer');
-  assert.deepEqual(base.state.secs[0]!.map(it => it.k), ['drawer', 'cupboard'], 'the drawer goes in where the Shelves gave way');
-  assert.equal(filled(base.state), base.inside());
-});
-
-test('kitchen fit · a drawer dragged up into the Shelves\' room goes above them: the Shelves give way, as they do to Add', () => {
-  const base = unitScene('base', 60), rules = createWardrobeGeometry(() => base.state);
-  base.state.secs[0] = createKitchenDesign('base').secs[0]!.map(it => ({ ...it }));
-  base.commands.design.addMod('drawer');
-  assert.deepEqual(base.state.secs[0]!.map(it => it.k), ['drawer', 'cupboard'], 'the drawer under the Shelves');
-  const shelves = rules.computeLayout(0)[1]!, drawer = base.state.secs[0]![0]!;
-  // Dragged so its middle is high in the Shelves' room (section-local, from the interior floor, as the drag asks).
-  type Plan = { valid: boolean; unchanged?: boolean; reason: string; secs?: { k: string }[][] };
-  const plan = rules.planFreeMove({ i: 0, j: 0 }, 0, { x: 0, y: shelves.relY1 - drawer.h - 2 }, { free: true }) as Plan;
-  assert.ok(plan.valid && !plan.unchanged, `the move is made (${plan.reason})`);
-  assert.deepEqual(plan.secs![0]!.map(it => it.k), ['cupboard', 'drawer'], 'the drawer above the Shelves');
-  // Dragged a little within its own place, it stays where it is.
-  assert.ok((rules.planFreeMove({ i: 0, j: 0 }, 0, { x: 0, y: 1 }, { free: true }) as Plan).unchanged);
-});
