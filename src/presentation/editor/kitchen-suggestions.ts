@@ -3,7 +3,7 @@ import { addKinds, fittingFit, type FitDesign } from '../../domain/furniture/fit
 import { kitchenUnit, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
 import { unitTypeOf } from '../../domain/kitchen/kitchen-unit-types';
 import { kitchenInside } from '../../domain/kitchen/kitchen-design';
-import { roomGiven, wholeFrontProblem, withinMadeWidth } from '../../domain/kitchen/kitchen-fit';
+import { kitchenOffers, roomGiven, wholeFrontProblem, withinMadeWidth } from '../../domain/kitchen/kitchen-fit';
 import { wardrobePanelThickness, type PanelStockDesign } from '../../domain/wardrobe/carcass';
 import type { EditorState } from '../../application/projects/editor-scene';
 import type { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
@@ -24,8 +24,11 @@ export function kitchenSuggestions(design: Pick<EditorState, 'sel' | 'n' | 'd' |
   const stacked = !rules.chosenSpace(design.sel) && !design.dividers?.some(d => d.i === design.sel);
   const inside = kitchenInside(design.h, unit.key as KitchenUnitKey);
   const has = (k: FittingKind) => design.secs.slice(0, design.n).some(items => items.some(it => it.k === k));
-  // What suits a kitchen unit first, then everything else that fits it, under More (fitting-fit.ts, D4).
-  const offered = addKinds(design as FitDesign).filter(a => offersFitting(a.kind) && a.more === more), kinds = offered.map(a => a.kind);
+  // What goes inside a kitchen unit (fitting-fit.ts addKinds), leaving out what can never go in this one: its fit rules over
+  // the whole bay, the widths it is made in, the unit's inside height (kitchen-fit.ts kitchenOffers).
+  const bay = design.secs[design.sel] ?? [];
+  const offered = addKinds(design as FitDesign).filter(a => offersFitting(a.kind) && a.more === more && fittingFit(design as FitDesign, a.kind, design.sel).ok
+    && withinMadeWidth(a.kind, w) && kitchenOffers(a.kind, bay, unit.key as KitchenUnitKey, inside, rules.effectiveMin(a.kind))), kinds = offered.map(a => a.kind);
   const list: { k: string; o: number; fit: boolean; s: number; why: string; hint: string; warn: boolean; more?: boolean; label?: string }[] = offered.map(({ kind: k }, o) => {
     // Shelves give way to what is added (kitchen-fit.ts roomGiven), where Add item fills the bay's stack.
     const def = fitting(k)!, mn = rules.effectiveMin(k), given = stacked ? roomGiven(design.secs[design.sel] ?? [], k, unit.key as KitchenUnitKey) : 0, H = free + given;

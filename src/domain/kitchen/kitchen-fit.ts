@@ -1,4 +1,4 @@
-import { FITTINGS, fitting, givesWay, suits, type FittingDef } from '../wardrobe/fittings';
+import { FITTINGS, fitting, givesWay, hasTrait, suits, type FittingDef } from '../wardrobe/fittings';
 import { kitchenUnit, unitHangsOnWall } from './kitchen-units';
 import { fittingHeightsOf, fittingUsualHeightOf, type FittingSizeDesign } from '../wardrobe/fitting-size-values';
 import type { KitchenUnitKey } from './kitchen-units';
@@ -80,6 +80,16 @@ export function givenRoom(design: Pick<EditorDesign, 'product' | 'secs'>, i: num
     if (q && givesWay(items[j]!.k)) return { x0: q.x0, x1: q.x1, y0: q.y0, y1: q.y1, w: q.x1 - q.x0, h: q.y1 - q.y0 };
   }
   return null;
+}
+
+/** Whether Add fitting offers `kind` in bay `items` of a kitchen unit at all, beside the fit rules: one that can never fit the
+ * unit's inside height (`inside`) is left out rather than shown greyed, a pull-out never goes in a unit hung on the wall
+ * (above reach), an open shelf is no fitting inside a cabinet (its shelves are), and a bay takes one set of Shelves, then
+ * shelves on them. */
+export function kitchenOffers(kind: string, items: readonly { readonly k: string }[], unit: KitchenUnitKey | undefined, inside: number, least: number): boolean {
+  if (least > inside + .01 || hasTrait(kind, 'openShelf')) return false;
+  if (hasTrait(kind, 'pullout') && unitHangsOnWall(kitchenUnit(unit))) return false;
+  return !(givesWay(kind) && items.some(it => it.k === kind));
 }
 
 /** Whether a bay `width` cm wide is within the widths a fitting is made for. */

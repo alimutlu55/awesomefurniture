@@ -1,5 +1,5 @@
 import type { EditorDesign } from '../wardrobe/editor-design';
-import { FITTINGS, KITCHEN_MENU_KINDS, MENU_KINDS, fitting, suits, type FittingDef, type FittingKind } from '../wardrobe/fittings';
+import { FITTINGS, KITCHEN_MENU_KINDS, MENU_KINDS, fitting, hasTrait, suits, type FittingDef, type FittingKind } from '../wardrobe/fittings';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 import { hangsOnWall } from './piece-stand';
 import { piecePreset } from './piece-presets';
@@ -11,8 +11,7 @@ import { furnitureModule } from './furniture';
  * `fits` (fittings.ts): the opening's width (the least, and the most where it is made in set widths), the piece's depth,
  * how the piece must stand (a sink or a hob under a worktop it sits in, a hood in a piece hung on a wall), and whether a
  * built-in appliance can show its own front (never behind a wardrobe's doors). What the
- * piece is called only orders Add item (addKinds): first what suits it (its preset's list, its kind's fittings), then
- * everything else that fits, under More. Centimetres.
+ * piece is called decides what Add fitting offers (addKinds): what goes inside a piece of its kind. Centimetres.
  */
 export type FitDesign = Pick<EditorDesign, 'w' | 'h' | 'd' | 'n' | 'wt' | 'shape' | 'secs' | 'unit' | 'product' | 'piecePreset' | 'construction' | 'stands'>;
 export type Fit = { readonly ok: true } | { readonly ok: false; readonly reason: string };
@@ -56,11 +55,15 @@ export function suitedKinds(design: FitDesign): readonly FittingKind[] {
   return (kitchen ? KITCHEN_MENU_KINDS : MENU_KINDS).filter(k => suits(k, kitchen ? 'kitchen' : 'wardrobe'));
 }
 
-/** Add item's kinds for the piece, in order: what suits it, then (`more`) every other kind Add item offers that fits it. */
+/** Whether a fitting is fitted inside a piece, so Add fitting offers it: not an appliance, which makes a unit what it is (an
+ * oven housing, a dishwasher, a sink or hob set in the worktop: chosen as the cabinet), nor a front of its own (a lift-up
+ * flap, a filler cover: Doors & handles). A pull-out's front comes out with it, so a pull-out goes inside. */
+export const goesInside = (kind: string): boolean => !hasTrait(kind, 'appliance') && (!hasTrait(kind, 'front') || hasTrait(kind, 'pullout'));
+
+/** Add fitting's kinds for the piece, in order: what goes inside a piece of its kind (its preset's list, its kind's fittings).
+ * Nothing from another kind of furniture: a kitchen unit takes no wardrobe rail, a wardrobe no kitchen pull-out. */
 export function addKinds(design: FitDesign): { readonly kind: FittingKind; readonly more: boolean }[] {
-  const first = suitedKinds(design), kitchen = furnitureModule(design).fittingFronts === 'overlay';
-  const others = (kitchen ? KITCHEN_MENU_KINDS : MENU_KINDS).filter(k => !first.includes(k) && fitsPiece(design, k));
-  return [...first.map(kind => ({ kind, more: false })), ...others.map(kind => ({ kind, more: true }))];
+  return suitedKinds(design).filter(goesInside).map(kind => ({ kind, more: false }));
 }
 
 /** Every kind a fitting could be (the fitting registry), for walking every entry. */
