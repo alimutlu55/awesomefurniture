@@ -44,7 +44,7 @@ const furnished = (design: EditorDesign): EditorDesign => furnitureModule(design
 const PIECE = ['add-item', 'resize', 'make', 'drawings', 'more', 'undo', 'redo'];
 const PIECE_MORE = ['open-fronts', 'fronts', 'handles', 'duplicate', 'reset', 'remove'];
 /** A single door's: a pair's leaf has no Hinge side. */
-const DOOR = ['leaf-open', 'leaf-type', 'leaf-hinge', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts', 'leaf-remove', 'undo', 'redo'];
+const DOOR = ['leaf-open', 'leaf-hinge', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts', 'leaf-remove', 'undo', 'redo'];
 const DRAWER = ['open-drawer', 'resize', 'drawer-material', 'duplicate', 'remove', 'more', 'undo', 'redo'];
 const SHELF = ['resize', 'duplicate', 'remove', 'more', 'undo', 'redo'];
 
@@ -89,10 +89,10 @@ test('a tool present but blocked shows with its reason: a fridge door\'s leaves,
   assert.ok(keys(furnitureMoreFor('kitchen', false, undefined, pieceCapabilities(oven))!).includes('open-fronts'), 'still shown');
 });
 
-test('a lift-up flap offers what its type does: open, style, handle, material, Remove under More; no hinge side, doors or details', () => {
+test('a lift-up flap offers what its type does: open, style, handle, material, remove; no hinge side, doors or details', () => {
   const lift = state(closedKitchen('upper', 'lift')), flap = piecefronts(lift).fronts.find(f => f.type === 'lift-up')!;
-  assert.deepEqual(keys(contextualActions('leaf', frontCapabilities(lift, flap.leaf!))), ['leaf-open', 'leaf-type', 'leaf-style', 'leaf-handle', 'leaf-material', 'more', 'undo', 'redo']);
-  assert.deepEqual(keys(overflowActions('leaf', frontCapabilities(lift, flap.leaf!))), ['leaf-remove']);
+  assert.deepEqual(keys(contextualActions('leaf', frontCapabilities(lift, flap.leaf!))), ['leaf-open', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-remove', 'undo', 'redo']);
+  assert.deepEqual(keys(overflowActions('leaf', frontCapabilities(lift, flap.leaf!))), []);
   assert.deepEqual(keys(contextualActions('divider', boardCapabilities('divider'))), ['resize', 'duplicate', 'remove', 'undo', 'redo']);
   assert.deepEqual(keys(contextualActions('shelf', boardCapabilities('shelf'))), ['resize', 'remove', 'undo', 'redo']);
 });

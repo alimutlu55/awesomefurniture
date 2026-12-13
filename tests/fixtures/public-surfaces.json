@@ -511,11 +511,6 @@
           "Open or close this door"
         ],
         [
-          "leaf-type",
-          "Type",
-          "What kind of front it is"
-        ],
-        [
           "leaf-hinge",
           "Hinge side",
           "Hang on the other side"
@@ -529,6 +524,11 @@
           "leaf-handle",
           "Handle",
           "Handle for this door"
+        ],
+        [
+          "leaf-material",
+          "Finish",
+          "Finish for this door"
         ],
         [
           "more",
@@ -550,11 +550,6 @@
           "Open or close this door"
         ],
         [
-          "leaf-type",
-          "Type",
-          "What kind of front it is"
-        ],
-        [
           "leaf-hinge",
           "Hinge side",
           "Hang on the other side"
@@ -568,6 +563,11 @@
           "leaf-handle",
           "Handle",
           "Handle for this door"
+        ],
+        [
+          "leaf-material",
+          "Finish",
+          "Finish for this door"
         ],
         [
           "more",
