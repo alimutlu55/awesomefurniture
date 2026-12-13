@@ -1,6 +1,8 @@
 import { resolveShape, ceilingPieces, ceilingMin, ceilingMax, ceilingPolyline, fitSpans, sectionOrigins } from '../../wardrobe/shape/wardrobe-shape';
 import { bestWindowClear, clipBelowTop } from '../../wardrobe/shape/angle-cut';
 import { interiorFloorOf, wardrobePanelThickness } from '../../wardrobe/carcass';
+import { floorPolyline } from '../../wardrobe/shape/bottom-profile';
+import { pieceSidesFrom } from '../../make/method-parts';
 /** The wardrobe top: clear height over any span, its outline, and cutting shapes to its angle.
  * Part of the wardrobe rules (see ../wardrobe-geometry.js). Centimetres; only the design is read.
  * @param {import('./context.js').GeometryContext} ctx
@@ -33,6 +35,13 @@ export function createCeilingRules(ctx, deps) {
         const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(getDesign());
         return ceilingPolyline(pieces, o + x0, o + x1).map(p => ({ x: p.x - o, y: p.y - floor() }));
     }
+    /** Highest point of the floor over a section-local span, relative to the base board: 0, or up a rounded bottom
+     * corner's inner face (bottom-profile.ts). */
+    function floorIn(i, x0, x1) {
+        const o = shapeInfo().origins[i] ?? wardrobePanelThickness(getDesign());
+        const line = floorPolyline(getDesign(), pieceSidesFrom(getDesign()), o + Math.min(x0, x1), o + Math.max(x0, x1));
+        return line.length > 2 ? Math.max(0, ...line.map(p => p.y - floor())) : 0;
+    }
     /** Parts of a section span with at least `top` cm of clear height. */
     function clearSpans(i, x0, x1, top) {
         const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(getDesign());
@@ -48,5 +57,5 @@ export function createCeilingRules(ctx, deps) {
         const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(getDesign());
         return clipBelowTop(pieces, o + x0, o + x1, y0, y1).map(poly => poly.map(p => ({ x: p.x - o, y: p.y })));
     }
-    return { shapeInfo, floor2, ceilingIn, ceilingTop, ceilingOutline, clearSpans, windowClear, cutOutline };
+    return { shapeInfo, floor2, floorIn, ceilingIn, ceilingTop, ceilingOutline, clearSpans, windowClear, cutOutline };
 }

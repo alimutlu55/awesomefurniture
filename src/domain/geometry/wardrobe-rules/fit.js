@@ -7,7 +7,7 @@
  * @param {SizesRules & CeilingRules & LayoutRules} deps Rules from the modules created before this one. */
 export function createFitRules(ctx, deps) {
     const { getDesign } = ctx;
-    const { ceilingIn, ceilingTop, clearSpans, computeLayout, effectiveMin, itemMinW, windowClear } = deps;
+    const { ceilingIn, ceilingTop, clearSpans, computeLayout, effectiveMin, floorIn, itemMinW, windowClear } = deps;
 
     /** How a fitting meets the top. Every fitting's enclosure (boards, front,
      * highlight) is cut to the top's angle; its working core (drawer box, rail,
@@ -15,7 +15,11 @@ export function createFitRules(ctx, deps) {
      * height where a wide enough part allows it, else down to its minimum height.
      * Null when even the minimum core cannot fit. Section-local, relative to the base. */
     function itemFit(i, q, it) {
-        const x0 = q.x0, x1 = q.x1, y0 = q.relY0, y1 = q.relY1;
+        const x0 = q.x0, x1 = q.x1, y0 = q.relY0, y1 = q.relY1, foot = floorIn(i, x0, x1);
+        // Nothing stands in a rounded bottom corner's curve.
+        if (foot > 0 && y0 < foot - .01) {
+            return null;
+        }
         if (y1 <= ceilingIn(i, x0, x1) + .01) {
             return { cut: false, core: { x0, x1, y0, y1 } };
         }

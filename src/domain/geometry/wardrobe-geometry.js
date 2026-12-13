@@ -29,7 +29,7 @@ export function createWardrobeGeometry(getDesign, getBudget = () => 900, options
     const attachmentRules = createAttachmentRules(ctx, { ...sizesRules, ...ceilingRules, ...layoutRules, ...fitRules, ...dividersRules });
     const boxesRules = createBoxesRules(ctx, { ...dividersRules });
     const spacesRules = createSpacesRules(ctx, { ...sizesRules, ...ceilingRules, ...layoutRules, ...dividersRules });
-    const movementRules = createMovementRules(ctx, { ...sizesRules, ...layoutRules, ...fitRules, ...dividersRules, ...spacesRules });
+    const movementRules = createMovementRules(ctx, { ...sizesRules, ...ceilingRules, ...layoutRules, ...fitRules, ...dividersRules, ...spacesRules });
     const clearanceRules = createClearanceRules(ctx, { ...ceilingRules, ...layoutRules, ...fitRules, ...dividersRules });
     const measurementsRules = createMeasurementsRules(ctx, { ...ceilingRules, ...layoutRules, ...fitRules, ...spacesRules, ...clearanceRules });
     const costingRules = createCostingRules(ctx, { ...ceilingRules, ...layoutRules });

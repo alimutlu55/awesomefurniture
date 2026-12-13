@@ -86,6 +86,8 @@ export const FRONT_STYLES = [
     decors: ['unicolor_matte', 'natural_veneer'] },
   { key: 'rail', name: 'Handle rail', geometry: 'grip', numbers: { kind: 'routed', side: 'top', heightMm: 30, depthMm: 20 },
     decors: ['wood_melamine', 'unicolor_matte', 'high_gloss', 'natural_veneer'] },
+  { key: 'rounded', name: 'Rounded corners', geometry: 'rounded', numbers: { curve: 'arc', cornerMm: 40, which: 'all' },
+    decors: ['wood_melamine', 'unicolor_matte', 'high_gloss', 'natural_veneer'] },
 ] as const satisfies readonly FrontStyleDef[];
 /** A front style's id: a platform style's key or a business's own (`b:<business>:<id>`), as the catalog knows it. */
 export type FrontStyle = string;

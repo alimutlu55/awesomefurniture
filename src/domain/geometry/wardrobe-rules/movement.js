@@ -16,7 +16,7 @@ export function createMovementRules(ctx, deps) {
     const { getDesign } = ctx;
     /** The plinth under this design's carcass (none under a wall unit). */
     const floor = () => interiorFloorOf(getDesign());
-    const { computeLayout, dividerOverlaps, dividerRect, effectiveMax, effectiveMin, fitsCeiling, free, ih, itemFreeAbove, itemMinW, sectionDividers, widths } = deps;
+    const { computeLayout, dividerOverlaps, dividerRect, effectiveMax, effectiveMin, fitsCeiling, floorIn, free, ih, itemFreeAbove, itemMinW, sectionDividers, widths } = deps;
 
     function planItemMove(from, to, slot, swap = false, align) {
         const ws = widths(), it = getDesign().secs[from.i]?.[from.j], target = getDesign().secs[to]?.[slot];
@@ -210,7 +210,8 @@ export function createMovementRules(ctx, deps) {
         if (!sec || !pos) {
             return null;
         }
-        let lo = 0;
+        // Above a rounded bottom corner's curve (ceiling.js floorIn): 0 on a flat floor.
+        let lo = floorIn(i, pos.x0, pos.x1);
         for (let k = 0; k < sec.length; k++) {
             if (k === j) {
                 continue;

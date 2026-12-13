@@ -9,6 +9,7 @@ import { frontGeometry, frontLeafOf, type FrontLeaf } from './front-geometries';
 import { doorLeafOutline } from './door-layout';
 
 import type { EditorDesign } from './editor-design';
+import type { BoardContour } from '../drawings/board-shape';
 import { DEFAULT_FRONT, madeStyle, styleGrips, type DesignFronts, type FrontStyle, type FrontStyleDef } from './front-styles';
 
 /** A front as its readers have it: its box, and its outline where its top is not square (a sloped door). */
@@ -50,7 +51,11 @@ export function styleLabel(style: FrontStyleDef): string {
 
 /** What a front board carries of the style it is made in, for Make, the cut list and the material schedule: the style's id
  * and label; nothing for the platform's plain slab, every piece's default front. */
-export function frontStyleMark(design: Parameters<typeof frontMadeStyle>[0], front: MadeFront): { styleKey: string; styleLabel: string } | Record<string, never> {
+export function frontStyleMark(design: Parameters<typeof frontMadeStyle>[0], front: MadeFront):
+  { styleKey: string; styleLabel: string; contour?: BoardContour } | Record<string, never> {
   const style = frontMadeStyle(design, front);
-  return style.key === DEFAULT_FRONT.style ? {} : { styleKey: style.key, styleLabel: styleLabel(style) };
+  if (style.key === DEFAULT_FRONT.style) return {};
+  // A style whose geometry rounds the leaf's corners cuts its board to them (cabinetBoards gives it its outline).
+  const corners = frontGeometry(style.geometry)?.contour?.(style.numbers) ?? [];
+  return { styleKey: style.key, styleLabel: styleLabel(style), ...(corners.length ? { contour: { corners } } : {}) };
 }

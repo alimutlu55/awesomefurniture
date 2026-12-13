@@ -1,3 +1,4 @@
+import type { ContourCorner } from '../drawings/board-shape';
 /**
  * What a front geometry is made of (front-geometries.ts): its type, the helpers its entries are written with, and the
  * choices its numbers share. Kept apart so each family of geometries can be its own file.
@@ -38,6 +39,9 @@ export interface FrontGeometryDef {
   describe(numbers: FrontNumbers): string;
   /** It holds an infill material (glass, mirror, cane) in a frame. */
   readonly infill: boolean;
+  /** Its corners cut to a curve (front-geometries-rounded.ts): the leaf's contour in its face, read by the board
+   * (front-contours.ts), the 3D view and the card. Absent: a rectangle. */
+  readonly contour?: (numbers: FrontNumbers) => readonly ContourCorner[];
 }
 
 /** A number of a style's numbers (the style is checked against its geometry's fields, so it is there). */

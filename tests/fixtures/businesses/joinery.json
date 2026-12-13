@@ -1924,7 +1924,8 @@
         "slab",
         "shaker",
         "profiled",
-        "rail"
+        "rail",
+        "rounded"
       ],
       "declined": [],
       "own": [

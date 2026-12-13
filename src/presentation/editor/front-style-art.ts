@@ -1,4 +1,5 @@
-import { frontChoice, frontNumber, type FrontGeometryKey, type FrontNumbers } from '../../domain/wardrobe/front-geometries';
+import { frontChoice, frontGeometry, frontNumber, type FrontGeometryKey, type FrontNumbers } from '../../domain/wardrobe/front-geometries';
+import { cornerCurve } from '../../domain/wardrobe/shape/corners';
 import { styleGrips, type FrontStyleDef } from '../../domain/wardrobe/front-styles';
 
 /** A door as the Doors cards draw it: 24 × 38 in a 46 × 44 view, its handle a short upright by its free edge. */
@@ -57,6 +58,8 @@ const FRONT_ART: Record<FrontGeometryKey, (n: FrontNumbers) => string> = {
     const rise = Math.min((x1 - x0) / 2, art(frontNumber(n, 'archMm'), 10));
     return `<path d="M${x0} ${y1}V${peak + rise}Q${(x0 + x1) / 2} ${peak - rise} ${x1} ${peak + rise}V${y1}z"/>`;
   },
+  // Its outline is the card's door itself (frontStyleArt reads the geometry's contour).
+  rounded: () => '',
   grip: n => {
     const drop = art(frontNumber(n, 'heightMm'), 6), y = frontChoice(n, 'side') === 'bottom' ? DOOR.y + DOOR.h - drop : DOOR.y + drop;
     return `<path d="M${DOOR.x} ${y}h${DOOR.w}" stroke-width="2.2"/>`;
@@ -66,5 +69,22 @@ const FRONT_ART: Record<FrontGeometryKey, (n: FrontNumbers) => string> = {
 /** A style's card: its door seen from the front, drawn from its geometry and numbers, with a handle unless it is its own grip. */
 export function frontStyleArt(style: FrontStyleDef): string {
   const detail = FRONT_ART[style.geometry as FrontGeometryKey]?.(style.numbers) ?? '';
-  return `<path d="M${DOOR.x} ${DOOR.y}h${DOOR.w}v${DOOR.h}H${DOOR.x}z"/>${detail}${styleGrips(style) ? '' : HANDLE}`;
+  return `${doorPath(style)}${detail}${styleGrips(style) ? '' : HANDLE}`;
+}
+
+/** The card's door: a rectangle, or with the corners its geometry rounds (FrontGeometryDef.contour) as a 600 × 900 mm
+ * door would show them, each drawn as its curve (an arc as `A`, a parabola as `Q`). */
+function doorPath(style: FrontStyleDef): string {
+  const corners = frontGeometry(style.geometry)?.contour?.(style.numbers) ?? [];
+  if (!corners.length) return `<path d="M${DOOR.x} ${DOOR.y}h${DOOR.w}v${DOOR.h}H${DOOR.x}z"/>`;
+  const scale = DOOR.w / 60, x0 = DOOR.x, x1 = DOOR.x + DOOR.w, y0 = DOOR.y, y1 = DOOR.y + DOOR.h;
+  // Corners in the card's frame (y down): the face's '01' (top left) is the card's (x0, y0).
+  const at = (key: string) => corners.find(c => c.at === key);
+  const leg = (key: string) => Math.min(DOOR.w / 2, (at(key)?.r ?? 0) * scale);
+  const turn = (key: string, cx: number, cy: number, ex: number, ey: number) => {
+    const c = at(key), r = leg(key);
+    return !c || r <= 0 ? `L${cx} ${cy}` : cornerCurve(c.curve).circular ? `A${r} ${r} 0 0 1 ${ex} ${ey}` : `Q${cx} ${cy} ${ex} ${ey}`;
+  };
+  const tl = leg('01'), tr = leg('11'), br = leg('10'), bl = leg('00');
+  return `<path d="M${x0} ${y0 + tl}${turn('01', x0, y0, x0 + tl, y0)}L${x1 - tr} ${y0}${turn('11', x1, y0, x1, y0 + tr)}L${x1} ${y1 - br}${turn('10', x1, y1, x1 - br, y1)}L${x0 + bl} ${y1}${turn('00', x0, y1, x0, y1 - bl)}z"/>`;
 }

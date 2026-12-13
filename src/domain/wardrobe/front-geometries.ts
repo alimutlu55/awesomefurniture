@@ -16,6 +16,7 @@ import { GROOVE_GEOMETRIES } from './front-geometries-grooves';
 import { SLAT_GEOMETRIES } from './front-geometries-slats';
 import { FRAME_GEOMETRIES } from './front-geometries-frames';
 import { PANEL_GEOMETRIES } from './front-geometries-panels';
+import { ROUNDED_GEOMETRIES } from './front-geometries-rounded';
 import { RECESS_FIELD, REMAINDERS, RHYTHMS, choice, frameFits, framed, frontChoice, frontNumber, mm, proud, type FrontGeometryDef, type FrontLeaf,
   type FrontNumbers, type OverlayHang } from './front-geometry-fields';
 
@@ -84,6 +85,7 @@ export const FRONT_GEOMETRIES = [
   ...SLAT_GEOMETRIES,
   ...FRAME_GEOMETRIES,
   ...PANEL_GEOMETRIES,
+  ...ROUNDED_GEOMETRIES,
 ] as const satisfies readonly FrontGeometryDef[];
 export type FrontGeometryKey = typeof FRONT_GEOMETRIES[number]['key'];
 

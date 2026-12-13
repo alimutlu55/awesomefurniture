@@ -1,3 +1,4 @@
+import { madeOutline } from './front-rounded-3d';
 import { registerFront } from './front-animation';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { BufferGeometry, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, Path, Shape, ShapeGeometry, Vector2, Vector3 } from 'three';
@@ -257,13 +258,13 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         // The reveal round the leaf, and a styled leaf's own shadow lines (its frame, moulding or grip), as one line.
         const detail = shaped ? styleLines(outline, style, drawAt) : { loops: [], runs: [] }, z = .02;
         const loop = (pts: readonly { x: number; y: number }[]) => pts.flatMap((p, k) => { const q = pts[(k + 1) % pts.length]!; return [new Vector3(p.x, p.y, z), new Vector3(q.x, q.y, z)]; });
-        const edge = new LineSegments(new BufferGeometry().setFromPoints([...loop(outline), ...detail.loops.flatMap(loop),
+        const cut = madeOutline(outline, style), edge = new LineSegments(new BufferGeometry().setFromPoints([...loop(cut), ...detail.loops.flatMap(loop),
             ...detail.runs.flatMap(r => r.slice(1).flatMap((q, k) => [new Vector3(r[k]!.x, r[k]!.y, z), new Vector3(q.x, q.y, z)]))]), reveal);
         edge.userData.reveal = true;
         pivot.add(edge);
         pivot.userData.leaf = area.key;
         pivot.userData.bay = area.bay;
-        if (area.key === chosen) chosenLook(outline, pivot);
+        if (area.key === chosen) chosenLook(cut, pivot);
         // The leaf's own handle (or cabinet default) where handlePlacement puts it (Make drills it there), in pivot space.
         const edgeTop = top[left ? top.length - 1 : 0]!.y, materials = resolveMaterials(design);
         const handle = resolveLeafHandle(materials, area.handle);

@@ -1840,7 +1840,9 @@
         "profiled",
         "rail"
       ],
-      "declined": [],
+      "declined": [
+        "rounded"
+      ],
       "defaults": {
         "fronts": {
           "wardrobe": "slab",

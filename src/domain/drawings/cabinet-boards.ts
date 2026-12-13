@@ -32,7 +32,7 @@ import { infillCm, infillRects } from '../wardrobe/sliding-doors';
 import { pieceMethodBoards, pieceSidesFrom } from '../make/method-parts';
 import { baseSpan, bottomCornerBands, outerBottomPolyline, sideFrom } from '../wardrobe/shape/bottom-profile';
 import type { P } from './drawing';
-import type { BoardContour, BoardForm } from './board-shape';
+import { withContour, type BoardContour, type BoardForm } from './board-shape';
 import { frontStyleMark, pieceFront } from '../wardrobe/made-fronts';
 
 /** What a board is cut from. */
@@ -337,5 +337,6 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     out.push(board(fixed ? f.name : 'Door', 'door', fixed ? 'fixed-front' : 'door', { x0: f.x0, x1: f.x1, y0: f.y0, y1: Math.max(...top.map(p => p.y)), z0: z - t / 2, z1: z + t / 2 }, 'L2 W2', 'y',
       { ...own, ...style, ...(sloped ? { outline: [...foot, ...top.slice().reverse()], note: span(foot, 'y') > .05 ? 'cut to the corners, see Front' : 'top cut to the slope, see Front' } : {}) }));
   }
-  return backBoards(out, design);
+  // A front cut to its style's rounded corners takes them as its front outline (board-shape.ts withContour).
+  return backBoards(out.map(b => b.contour && !b.outline ? withContour(b, b.contour, 'z') : b), design);
 }
