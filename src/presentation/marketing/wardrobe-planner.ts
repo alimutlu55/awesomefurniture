@@ -8,7 +8,7 @@ import { drawingFromSketch, recognize, tidyFrame } from '../../domain/sketch/ske
 import { sketchCanvasMarkup } from '../sketch/sketch-canvas';
 import { createSketchView } from '../sketch/sketch-view';
 import { emptyWardrobe } from './wardrobe-hero';
-import { wardrobePlannerHref, wardrobeSketchSpec } from './wardrobe-planner-spec';
+import { landingEditorHref } from './wardrobe-planner-spec';
 
 type Size = { w: number; h: number; d: number };
 type Preview = { panel?: SketchPanel; guides?: readonly SketchGuide[]; bad?: boolean };
@@ -19,9 +19,10 @@ const ENGLISH_INVALID = 'Enter a {name} between {min} and {max} cm.';
  * The wardrobe designer page's drawing (wardrobe-hero.ts): the empty carcass for the size typed, and lines drawn in it
  * become boards as in Sketch (across a shelf, up and down a divider, snapped to the boards they meet). That is all it
  * does; Undo takes the last line back. A size typed with nothing drawn draws the carcass again, and after, stretches
- * what was drawn. Build it in 3D (and the header's link) opens the editor on the piece as drawn.
+ * what was drawn. Build it in 3D (and the header's link) opens the editor on the piece as drawn; untouched, it takes
+ * someone who has used the editor before (`returning`) back to their latest design (`landingEditorHref`).
  */
-export function mountWardrobePlanner(root: HTMLElement, catalog: CatalogPort, track: TrackEvent = () => {}) {
+export function mountWardrobePlanner(root: HTMLElement, catalog: CatalogPort, track: TrackEvent = () => {}, returning = false) {
   const doc = root.ownerDocument;
   const inputs = Array.from(root.querySelectorAll<HTMLInputElement>('.wardrobe-measurements input'));
   const status = root.querySelector<HTMLElement>('.wardrobe-planner-status')!;
@@ -52,7 +53,8 @@ export function mountWardrobePlanner(root: HTMLElement, catalog: CatalogPort, tr
     const wrong = seen.problems[0]?.message ?? problems[0]?.message;
     status.textContent = wrong ?? said;
     status.classList.toggle('is-bad', !!wrong);
-    const href = seen.sketch && !wrong ? wardrobePlannerHref(doc.documentElement.lang, wardrobeSketchSpec(seen.sketch)) : null;
+    const changed = past.length > 0 || done.has('landing_size_changed');
+    const href = wrong ? null : landingEditorHref(doc.documentElement.lang, seen.sketch ?? null, { returning, changed });
     links.forEach(link => {
       if (href) { link.href = href; link.removeAttribute('aria-disabled'); } else { link.removeAttribute('href'); link.setAttribute('aria-disabled', 'true'); }
     });

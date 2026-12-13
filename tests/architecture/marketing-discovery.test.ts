@@ -7,6 +7,9 @@ import { languages, homePath } from '../../src/presentation/marketing/translatio
 import { guides } from '../../src/presentation/marketing/guides';
 import { renderMarketing, sitemap, publicPaths, isIndexableBuild } from '../../scripts/marketing-site';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
+import { landingEditorHref, WARDROBE_START } from '../../src/presentation/marketing/wardrobe-planner-spec';
+import { emptyWardrobe } from '../../src/presentation/marketing/wardrobe-hero';
+import { hasVisited } from '../../src/infrastructure/analytics/visit-history';
 
 const template = readFileSync('index.html', 'utf8');
 test('international public pages contain their complete content before JavaScript runs', () => {
@@ -111,4 +114,17 @@ test('public pages provide a Google-compliant favicon stack with multiples of 48
     const data = readFileSync(file);
     assert.ok(data.length > 50, `${file} is present and non-empty`);
   }
+});
+
+test('Build it in 3D takes someone back to their latest design unless they drew or sized a new one', () => {
+  const sketch = emptyWardrobe(WARDROBE_START);
+  const latest = landingEditorHref('en', sketch, { returning: true, changed: false });
+  assert.equal(latest, '/editor/?lang=en', 'a returning visitor who changed nothing opens their latest design, not a new one');
+  assert.match(landingEditorHref('en', sketch, { returning: true, changed: true })!, /^\/editor\/\?lang=en#spec=/);
+  assert.match(landingEditorHref('en', sketch, { returning: false, changed: false })!, /#spec=/, 'a newcomer opens the starting piece');
+  assert.equal(landingEditorHref('en', null, { returning: true, changed: false }), null);
+  const storage = (value: string | null) => ({ getItem: () => value, setItem: () => {} });
+  assert.equal(hasVisited(storage(null)), false);
+  assert.equal(hasVisited(storage('{"first":1,"last":2,"number":3}')), true);
+  assert.equal(hasVisited(storage('not json')), false);
 });

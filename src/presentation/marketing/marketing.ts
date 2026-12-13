@@ -10,8 +10,9 @@ import type { CatalogPort } from '../../domain/catalog/catalog-port';
 /** The marketing site's pages come alive: theme, language, films, the studies and the wardrobe designer's Sketch. Returns
  * false when the address belongs to the editor and the page is on its way there. */
 /** `catalog`: the site's catalog, which the wardrobe designer's Sketch builds with: what it offers (B23) and how it
- * stamps a new piece (B78). */
-export function startMarketing({ track, catalog }: { track: TrackEvent; catalog: CatalogPort }): boolean {
+ * stamps a new piece (B78). `returning`: this browser has used the editor, so the Sketch's button, untouched, goes back
+ * to the person's latest design. */
+export function startMarketing({ track, catalog, returning = false }: { track: TrackEvent; catalog: CatalogPort; returning?: boolean }): boolean {
   mountThemeToggle();
   mountLanguagePicker();
   mountWardrobeStudy(document);
@@ -65,7 +66,7 @@ export function startMarketing({ track, catalog }: { track: TrackEvent; catalog:
   });
   const wardrobePlanner = document.querySelector<HTMLElement>('[data-wardrobe-planner]');
   if (wardrobePlanner) {
-    void import('./wardrobe-planner').then(({ mountWardrobePlanner }) => mountWardrobePlanner(wardrobePlanner, catalog, track)).catch(() => {
+    void import('./wardrobe-planner').then(({ mountWardrobePlanner }) => mountWardrobePlanner(wardrobePlanner, catalog, track, returning)).catch(() => {
       wardrobePlanner.querySelector<HTMLElement>('.wardrobe-planner-status')!.textContent = 'The live drawing could not load. Build it in 3D opens this wardrobe in the editor.';
     });
   }

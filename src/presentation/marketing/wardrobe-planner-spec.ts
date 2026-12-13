@@ -44,3 +44,11 @@ export function wardrobeSketchSpec(sketch: Sketch): DesignSpec {
 export function wardrobePlannerHref(lang: string, spec: DesignSpec): string {
   return '/editor/?' + new URLSearchParams({ lang }) + '#spec=' + encodeURIComponent(JSON.stringify(spec));
 }
+
+/** Where Build it in 3D goes: the piece drawn, as a new design, once the person drew or sized it; otherwise someone who
+ * has used the editor in this browser goes back to their latest design (a design link always starts a new one), and a
+ * newcomer opens the starting piece. Null while the drawing cannot be built. */
+export function landingEditorHref(lang: string, sketch: Sketch | null, { returning, changed }: { returning: boolean; changed: boolean }): string | null {
+  if (!sketch) return null;
+  return returning && !changed ? '/editor/?' + new URLSearchParams({ lang }) : wardrobePlannerHref(lang, wardrobeSketchSpec(sketch));
+}

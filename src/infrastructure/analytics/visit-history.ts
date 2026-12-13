@@ -27,4 +27,8 @@ export function openVisitHistory(storage: Storage | null, now = Date.now()) {
     snoozeKeepSafe(until: number) { write({ ...(read() ?? opened.record), keepSafeUntil: until }); },
   };
 }
+/** Whether this browser has opened the editor before, read without counting a visit (the marketing pages ask). */
+export function hasVisited(storage: Storage | null): boolean {
+  try { return readVisitRecord(JSON.parse(storage?.getItem(KEY) ?? 'null')) !== null; } catch { return false; }
+}
 export type VisitHistory = ReturnType<typeof openVisitHistory>;
