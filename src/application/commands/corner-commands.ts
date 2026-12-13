@@ -3,9 +3,10 @@ import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { CORNER_MAKING } from '../../domain/construction/corner-methods';
 import { pieceMethods, withMethod } from '../../domain/construction/piece-methods';
 import { constructionOf } from '../../domain/make/make-construction';
-import { cornerProblem } from '../../domain/geometry/wardrobe-rules/corner-fit';
-import { cornerCurve } from '../../domain/wardrobe/shape/corners';
-import { CARCASS_CORNERS, type PieceCorners, cornerCurveOf, cornerRadiusOf, hasRoundedCorner } from '../../domain/wardrobe/shape/piece-corners';
+import { cornerBlocked, cornerProblem } from '../../domain/geometry/wardrobe-rules/corner-fit';
+import { fieldChoices, type FieldChoices } from '../../domain/construction/field-choices';
+import { CORNER_CURVES, cornerCurve } from '../../domain/wardrobe/shape/corners';
+import { CARCASS_CORNERS, type CarcassCorner, type PieceCorners, cornerCurveOf, cornerRadiusOf, hasRoundedCorner } from '../../domain/wardrobe/shape/piece-corners';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 
 interface CornerOptions {
@@ -49,6 +50,27 @@ export function cornerChange(design: EditorDesign, change: CornerChange, catalog
   if (refused) return { refusal: refused.message };
   const problem = cornerProblem(next, corners);
   return problem ? { refusal: problem } : { design: next };
+}
+
+/** What a business lets a piece's corners be (D11, D13): the curves it makes (none: nothing about corners shows), why each
+ * corner cannot be rounded where it cannot, and what the size field offers for a curve (its limits on this piece). */
+export interface CornerOffer {
+  readonly curves: readonly { readonly key: string; readonly label: string }[];
+  readonly blocked: Readonly<Record<CarcassCorner, string | null>>;
+  size(curve: string, r: number): FieldChoices;
+}
+export function cornerOffer(catalog: CornerOptions['catalog'], design: EditorDesign): CornerOffer {
+  const curves = CORNER_CURVES.filter(c => roundedMethods(catalog, c.key).length).map(c => ({ key: c.key, label: c.label }));
+  const r = cornerRadiusOf(design), curve = cornerCurveOf(design);
+  const blocked = Object.fromEntries(CARCASS_CORNERS.map(at => [at, cornerBlocked({ ...design, corners: { r, curve, [at]: true } }, at)])) as Record<CarcassCorner, string | null>;
+  return {
+    curves, blocked,
+    size(key, leg) {
+      const method = roundedMethods(catalog, key)[0];
+      const next = method ? withMethod({ ...design, corners: { ...design.corners, r: leg, curve: key, topLeft: true } }, 'corner', method) : design;
+      return method ? fieldChoices(catalog.limits.limitFor('cornerRadius', next), leg) : { kind: 'list', values: [], title: '', disabled: true };
+    },
+  };
 }
 
 /** The corner command: one undo step, or a refusal reported with its reason. */

@@ -39,7 +39,8 @@ export function designToSketch(design: EditorDesign, offersFitting: OffersFittin
     edge = mm(edge - widths[i + 1]! - panel);
     root = { axis: 'v', at: edge, a: bays[i]!, b: root };
   }
-  const sketch: Sketch = { version: SKETCH_VERSION, w: design.w, h: design.h, d: design.d, root };
+  // Its rounded corners, by frame corner, as the piece has them (D13).
+  const sketch: Sketch = { version: SKETCH_VERSION, w: design.w, h: design.h, d: design.d, root, ...(design.corners ? { corners: design.corners } : {}) };
   return { ok: true, sketch: readFronts(design, sketch, widths, panel, shelf) };
 }
 

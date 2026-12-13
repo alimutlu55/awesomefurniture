@@ -5,6 +5,8 @@ import { createInitialDesign } from '../../domain/wardrobe/default-design';
 import type { EditorCabinet } from '../projects/editor-scene';
 import { createEditorState } from '../projects/editor-state';
 import { sketchToDesign } from '../../domain/sketch/sketch-design';
+import { cornerChange } from './corner-commands';
+import { CARCASS_CORNERS } from '../../domain/wardrobe/shape/piece-corners';
 import { designToSketch, type SketchRead } from '../../domain/sketch/sketch-read';
 import { sketchProblems, type SketchProblem } from '../../domain/sketch/sketch-rules';
 import { furnitureModule } from '../../domain/furniture/furniture';
@@ -37,7 +39,12 @@ export function createSketchCommands({ active, checkpoint, catalog }: {
    * put right first. */
   function check(sketch: Sketch, base?: EditorDesign): SketchCheck {
     const { design, leaves } = sketchToDesign(sketch, offersFitting, base ?? newSketchPiece(catalog, sketch.preset), materials);
-    return { design, problems: sketchProblems(sketch, design, offersFitting, leaves) };
+    const problems = sketchProblems(sketch, design, offersFitting, leaves);
+    // The frame's corners through the corner command (D11): its method set, or the reason it cannot round them.
+    if (!sketch.corners && !base?.corners) return { design, problems };
+    const flags = Object.fromEntries(CARCASS_CORNERS.map(at => [at, sketch.corners?.[at]]));
+    const rounded = cornerChange(design, { ...sketch.corners, ...flags }, catalog);
+    return 'refusal' in rounded ? { design, problems: [...problems, { path: 'frame', message: rounded.refusal }] } : { design: rounded.design, problems };
   }
   /** The sketch into a piece, as it stands: no undo step of its own (a new piece's is the one adding it). */
   function apply(cabinet: EditorCabinet, sketch: Sketch): SketchCheck {

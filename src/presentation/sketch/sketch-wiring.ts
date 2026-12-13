@@ -1,3 +1,4 @@
+import { cornerOffer } from '../../application/commands/corner-commands';
 import { createSketchCommands, newSketchPiece } from '../../application/commands/sketch-commands';
 import type { TrackEvent } from '../../application/analytics/analytics-port';
 import type { EditorCabinet } from '../../application/projects/editor-scene';
@@ -53,6 +54,7 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
       return { boardThickness: wardrobePanelThickness(base), plinthHeight: plinthOf(base) };
     },
     check: sketch => commands.check(sketch, mode === 'redraw' ? active().state : undefined),
+    cornerOffer: design => cornerOffer(catalog, design),
     finish,
     // A new piece left unbuilt is kept as a draft: Draw your own opens on it again.
     shown: open => { if (open) closePanels(); else if (mode === 'new' && !built && sheet.drawing.panels.length) draft = sheet.drawing; },

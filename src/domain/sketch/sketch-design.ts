@@ -31,6 +31,8 @@ export function sketchToDesign(
     secs: Array.from({ length: Math.max(6, bays.length) }, () => []), dividers: [], shape: undefined, proposal: null,
     doors: 'none', fronts: savedFronts(keptFronts, base),
   };
+  // The frame's corners are the sketch's (its method is set by the command that builds it, sketch-commands.ts).
+  if (s.corners) design.corners = s.corners; else delete design.corners;
   const rules = sketchGeometry(design);
   bays.forEach((bay, i) => {
     const at = (x: number) => mm(x - bay.x0);

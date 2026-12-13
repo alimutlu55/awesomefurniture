@@ -3,6 +3,7 @@ import { DEFAULT_PLINTH_CM, horizontalDividerUnderside } from '../wardrobe/carca
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
 import type { FrontOverlay, FrontStyle } from '../wardrobe/front-styles';
+import type { PieceCorners } from '../wardrobe/shape/piece-corners';
 
 /**
  * A sketch: a piece of furniture drawn from the front, as a person draws it on paper. The frame (the carcass's outer
@@ -79,6 +80,9 @@ export interface Sketch {
   /** The storage piece preset the sketch is a piece of (a storage template's); absent for a wardrobe. A new piece is made
    * from it (B75); a redrawn piece keeps its own. */
   readonly preset?: string | undefined;
+  /** The frame's rounded corners, by frame corner (piece-corners.ts): one leg and curve, and which corners. Absent: square.
+   * Kept by every edit and read from and into the piece as it is (sketch-corners.ts). */
+  readonly corners?: PieceCorners | undefined;
 }
 
 /** A clear rectangle in the interior: faces of boards, not centre lines. */

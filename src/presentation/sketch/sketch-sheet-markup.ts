@@ -14,7 +14,7 @@ const size = (key: string, label: string, short: string) =>
   `<label><span class="sk-long">${label}</span><span class="sk-short" aria-hidden="true">${short}</span><input type="number" inputmode="decimal" step="0.1" data-frame="${key}"></label>`;
 
 export const SHEET_MARKUP = `<header class="sk-head"><b class="sk-title">Sketch</b>`
-  + `<span class="sk-sizes"><span class="sk-size" hidden>${size('w', 'Width', 'W')}${size('h', 'Height', 'H')}</span>${size('d', 'Depth', 'D')}</span>`
+  + `<span class="sk-sizes"><span class="sk-size" hidden>${size('w', 'Width', 'W')}${size('h', 'Height', 'H')}</span>${size('d', 'Depth', 'D')}</span><span class="sk-corners" hidden></span>`
   + `<button type="button" class="sk-done" data-act="close">Done</button></header>`
   + `<nav class="sk-rail" role="toolbar" aria-label="Sketch">`
   + rail('data-act="undo"', ICONS.undo, 'Undo') + rail('data-act="redo"', ICONS.redo, 'Redo')

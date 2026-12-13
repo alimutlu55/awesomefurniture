@@ -31,6 +31,7 @@ import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { isRegularShape, type ShapeTemplateId } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { SKETCH_VERSION, type Sketch } from '../../domain/sketch/sketch';
 import { sketchToDesign } from '../../domain/sketch/sketch-design';
+import { cornerChange } from '../commands/corner-commands';
 import { sketchProblems } from '../../domain/sketch/sketch-rules';
 import { narrowSizes } from '../../domain/furniture/size-limit-values';
 import { createEditorState } from '../projects/editor-state';
@@ -193,6 +194,14 @@ export function buildFromSpec(
       const given = w.fronts.sliding ? { ...w.fronts, sliding: { ...start, ...w.fronts.sliding } } : w.fronts;
       const fronts = savedFronts(w.layout ? { ...given, leaves: cabinet.state.fronts?.leaves } : given, cabinet.state);
       if (fronts) cabinet.state.fronts = fronts;
+    }
+    // Rounded corners, last: what they leave a door's hinges is read on the piece as built (corner-commands.ts).
+    if (w.corners) {
+      const rounded = cornerChange(cabinet.state, w.corners, offer.port);
+      if ('refusal' in rounded) return problems.push({ path: path + '.corners', message: rounded.refusal });
+      const { corners, construction } = rounded.design;
+      if (corners) cabinet.state.corners = corners;
+      if (construction) cabinet.state.construction = construction;
     }
   });
   if (problems.length) return { ok: false, problems };

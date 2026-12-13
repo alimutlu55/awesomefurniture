@@ -10,6 +10,7 @@ import { sketchCatalog, sketchTemplate, templateDrawing, type SketchCatalogGroup
 import { offeredSketchTemplates } from '../../domain/sketch/sketch-catalog-offer';
 import { snapToleranceCm } from '../../domain/geometry/alignment';
 import { sketchCanvasMarkup, type SketchScene } from './sketch-canvas';
+import { createSketchCorners } from './sketch-corners';
 import { boardMenuMarkup, spaceChoice, spaceMenuMarkup } from './sketch-front-menu';
 import { catalogMarkup } from './sketch-catalog-bar';
 import { createSketchView } from './sketch-view';
@@ -34,7 +35,7 @@ type Gesture =
  * it lengthens or shortens it. Two fingers,
  * the wheel or the middle button move the view. Build in 3D builds it in one undo step.
  */
-export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, startOf, boardsOf }: SketchSheetPorts) {
+export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, startOf, boardsOf, cornerOffer }: SketchSheetPorts) {
   const root = dom.document.createElement('div');
   root.className = 'sketch-sheet';
   root.hidden = true;
@@ -70,6 +71,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   const reach = (touch = false) => (touch ? 26 : 10) * view.px();
   const hit = (touch = false) => Math.max(tolerance(touch), reach(touch) / 2);
   const narrow = () => stage.getBoundingClientRect().width <= 640;
+  const corners = createSketchCorners({ lifetime, box: q('.sk-corners'), offer: cornerOffer, drawing: () => drawing, seen: () => seen, commit: next => commit(next), say: (m, bad) => say(m, bad), redraw: () => render() });
   const focused = () => (root.getRootNode() as Document | ShadowRoot).activeElement;
 
   function render() {
@@ -86,7 +88,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     }
     view.apply();
     const badCells = new Set(problems.map(p => p.path).filter(p => p !== 'frame'));
-    svg.innerHTML = sketchCanvasMarkup({ drawing, seen, px: view.px(), view: view.visible(), picked, preview, badCells, hideFronts });
+    svg.innerHTML = sketchCanvasMarkup({ drawing, seen, px: view.px(), view: view.visible(), picked, preview, badCells, hideFronts }) + corners.render(design, view.px());
     q<HTMLButtonElement>('[data-act="undo"]').disabled = !past.length;
     q<HTMLButtonElement>('[data-act="redo"]').disabled = !future.length;
     q<HTMLButtonElement>('[data-act="fronts"]').setAttribute('aria-pressed', String(hideFronts));
@@ -214,6 +216,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     const board = picked.panel ? drawing.panels.find(x => x.id === picked.panel) : undefined;
     const end = board && panelEndNear(board, p.x, p.y, reach(touch), boardOf(drawing));
     if (board && end) { gesture = { kind: 'stretch', id: board.id, end, from: drawing, touch }; return; }
+    if (corners.down(p, reach(touch))) { gesture = null; return; }
     const near = panelNear(drawing, p.x, p.y, hit(touch));
     gesture = near && near.id === picked.panel ? { kind: 'move', id: near.id, from: drawing, offset: (near.axis === 'v' ? p.x : p.y) - near.at, moved: false, touch }
       : { kind: 'draw', start: p, touch, ends: endsNear(drawing, p.x, p.y, reach(touch)) };
@@ -223,7 +226,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     if (!pointers.has(ev.pointerId)) return;
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     const p = view.toWorld(ev.clientX, ev.clientY), g = gesture;
-    if (!g) return;
+    if (!g) { if (pointers.size === 1 && corners.move(p, tolerance(ev.pointerType === 'touch'))) render(); return; }
     if (g.kind === 'pinch') { view.pinchMove([...pointers.values()]); render(); return; }
     if (g.kind === 'pan') { view.panBy(ev.clientX - g.client.x, ev.clientY - g.client.y); g.client = { x: ev.clientX, y: ev.clientY }; render(); return; }
     if (g.kind === 'stretch') {
@@ -267,6 +270,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     const g = gesture;
     if (pointers.size > 0) return;
     gesture = null; preview = undefined;
+    if (!g && corners.up()) { render(); return; }
     if (!g || g.kind === 'pinch' || g.kind === 'pan' || cancel) { if (g?.kind === 'move' || g?.kind === 'stretch') drawing = g.from; render(); return; }
     if (g.kind === 'stretch') { const stretched = drawing; drawing = g.from; commit(stretched); return; }
     if (g.kind === 'move') {

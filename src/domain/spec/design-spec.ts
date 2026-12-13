@@ -65,6 +65,9 @@ export interface SpecWardrobe {
   /** Its front as drawn (domain/sketch): boards, what each space holds and how it closes. Built instead of Auto design;
    * its doors follow the spaces, keeping `fronts`' style, overlay and reveal. */
   readonly layout?: import('../sketch/sketch').SketchNode | undefined;
+  /** Its rounded corners (docs/rounded-corners.md): a leg in cm, a curve (CORNER_CURVES) and which corners. Built only where
+   * the business makes a rounded corner of that curve, refused with the reason otherwise. */
+  readonly corners?: import('../wardrobe/shape/piece-corners').PieceCorners | undefined;
   /** Its doors: none (open, the default), hinged, or glass. */
   readonly doors?: 'none' | 'hinged' | 'glass' | undefined;
   /** Its fronts: style, overlay, reveal and per-opening settings (FRONT_STYLES, FRONT_OVERLAYS, the frontReveal parameter's range). */

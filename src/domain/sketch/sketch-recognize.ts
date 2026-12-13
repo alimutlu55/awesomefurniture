@@ -150,8 +150,8 @@ export function recognize(drawing: SketchDrawing): Recognition {
   });
   const { style, overlay } = drawing.fronts ?? {};
   const fronts = style || overlay ? { fronts: { ...(style ? { style: style as FrontStyle } : {}), ...(overlay ? { overlay: overlay as FrontOverlay } : {}) } } : {};
-  const preset = drawing.preset !== undefined ? { preset: drawing.preset } : {};
-  return { sketch: { ...sketch0, root, ...fronts, ...preset }, box: { x0: mm(x0), x1: mm(x1), y0: mm(y0), y1: mm(top.at + t / 2) }, roles, cells, problems };
+  const preset = drawing.preset !== undefined ? { preset: drawing.preset } : {}, corners = drawing.corners ? { corners: drawing.corners } : {};
+  return { sketch: { ...sketch0, root, ...fronts, ...preset, ...corners }, box: { x0: mm(x0), x1: mm(x1), y0: mm(y0), y1: mm(top.at + t / 2) }, roles, cells, problems };
 }
 
 function cellOf(marks: readonly SketchMark[], r: SketchRect): SketchCell {
@@ -198,5 +198,6 @@ export function drawingFromSketch(s: Sketch, at: { x: number } = { x: 0 }, board
   const { W, H } = sketchInterior(s, t, plinth);
   visit(s.root, { x0: 0, x1: W, y0: 0, y1: H });
   const boards = { ...(boardThickness !== undefined ? { boardThickness } : {}), ...(plinthHeight !== undefined ? { plinthHeight } : {}) };
-  return { version: 1, d: s.d, ...boards, panels, marks, ...(s.fronts ? { fronts: s.fronts } : {}), ...(s.preset !== undefined ? { preset: s.preset } : {}) };
+  return { version: 1, d: s.d, ...boards, panels, marks, ...(s.fronts ? { fronts: s.fronts } : {}), ...(s.preset !== undefined ? { preset: s.preset } : {}),
+    ...(s.corners ? { corners: s.corners } : {}) };
 }

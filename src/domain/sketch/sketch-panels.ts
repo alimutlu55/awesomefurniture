@@ -1,3 +1,4 @@
+import type { PieceCorners } from '../wardrobe/shape/piece-corners';
 import { resolveAlignment, type AlignTarget } from '../geometry/alignment';
 import { DEFAULT_PLINTH_CM } from '../wardrobe/carcass';
 import { SKETCH_BOARD, mm, type SketchCell, type SketchRect } from './sketch';
@@ -40,6 +41,8 @@ export interface SketchDrawing {
   /** The storage piece preset the drawing is a piece of: set by dropping a storage template, kept by every edit, and gone
    * when a template without one is dropped or the last board is removed (a fresh drawing is a wardrobe again). */
   readonly preset?: string | undefined;
+  /** The frame's rounded corners (Sketch.corners), kept by every edit of the boards. */
+  readonly corners?: PieceCorners | undefined;
 }
 
 export const T = SKETCH_BOARD;
@@ -134,9 +137,9 @@ export function addPanel(drawing: SketchDrawing, drag: SketchDrag & { kind: 'pan
 
 export function removePanel(drawing: SketchDrawing, id: string): SketchDrawing {
   const panels = drawing.panels.filter(p => p.id !== id);
-  // Nothing left: the frame is blank paper again, a piece of no preset.
-  if (panels.length || drawing.preset === undefined) return { ...drawing, panels };
-  const { preset: _preset, ...rest } = drawing;
+  // Nothing left: the frame is blank paper again, a piece of no preset and square corners.
+  if (panels.length || drawing.preset === undefined && !drawing.corners) return { ...drawing, panels };
+  const { preset: _preset, corners: _corners, ...rest } = drawing;
   return { ...rest, panels };
 }
 

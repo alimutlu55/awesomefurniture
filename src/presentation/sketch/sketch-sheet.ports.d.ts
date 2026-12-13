@@ -19,4 +19,6 @@ export interface SketchSheetPorts {
   /** The boards a dropped template is drawn with: those of a new piece of its storage preset (B75), else of the piece the
    * sketch makes without one (a new wardrobe, or the piece being redrawn). */
   boardsOf(preset?: string): { readonly boardThickness: number; readonly plinthHeight: number };
+  /** What the business lets the piece's corners be (corner-commands.ts): none offered, and nothing about corners shows. */
+  cornerOffer(design: import('../../domain/wardrobe/editor-design').EditorDesign): import('../../application/commands/corner-commands').CornerOffer;
 }
