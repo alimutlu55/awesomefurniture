@@ -179,9 +179,9 @@ test('starting sizes · a new height re-shares a kitchen unit\'s contents in the
   // An oven keeps its 60 cm: the piece's own fitting heights clamp the share.
   assert.deepEqual(contents(startAt(createKitchenDesign('base', 'oven-under'), { h: 90 })!), ['drawer 15.17', 'oven 60']);
   assert.deepEqual(contents(startAt(createKitchenDesign('base', 'dishwasher'), { h: 90 })!), ['dishwasher 78.4']);
-  // A plain unit's Shelves fill the new inside; the depth is only the depth.
+  // A plain unit starts empty and stays so; the depth is only the depth.
   const base = startAt(createKitchenDesign('base', 'base'), { h: 90, d: 60 });
-  assert.deepEqual([base?.h, base?.d, contents(base!)], [90, 60, ['cupboard 78.4']]);
+  assert.deepEqual([base?.h, base?.d, contents(base!)], [90, 60, []]);
   assert.equal(startAt(drawers, { h: 101 }), null);
 });
 
@@ -312,7 +312,8 @@ test('starting sizes · the public app makes every preset as before', () => {
     'oven-under': '60 × 86 × 58: drawer 14.4, oven 60',
     lift: '80 × 40 × 35: flap 36.4',
     corner: '100 × 86 × 58: corner 74.4',
-    'cargo-tall': '40 × 215 × 58: cargo 160, cupboard 43.4',
+    // The room above the cargo is left empty (a preset part with no kind).
+    'cargo-tall': '40 × 215 × 58: cargo 160',
     'fridge-tall': '60 × 190 × 58: fridge 178.4',
   });
   // A preset's own values change nothing on the platform: each preset stamps exactly as it did with none.
@@ -341,7 +342,13 @@ test('starting sizes · a height the contents do not fit in is refused, and the 
     assert.equal(startAt(createKitchenDesign(preset.unit, preset.key), { h: 70 }), null, key);
   }
   assert.equal(startAt(createKitchenDesign('upper', 'microwave'), { h: 35 }), null);
+});
+
+// The room a preset leaves empty is shared with its fittings: the oven tower's microwave would stand above a 150 cm inside.
+test('starting sizes · the oven tower at 150 cm is refused, its microwave would stand above the inside', () => {
   assert.equal(startAt(createKitchenDesign('tall', 'oven-tower'), { h: 150 }), null);
+  const tall = startAt(createKitchenDesign('tall', 'oven-tower'), { h: 230 })!;
+  assert.deepEqual(tall.secs[0]!.map(it => [it.k, it.y ?? 0]), [['drawer', 0], ['oven', 86.32], ['microwave', 146.32]], 'over the room left empty, in proportion');
 });
 
 test('starting sizes · every preset at its unit\'s lowest and highest height lays out validly, or is refused', () => {

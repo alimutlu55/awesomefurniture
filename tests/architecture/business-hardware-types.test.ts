@@ -60,11 +60,12 @@ test('kitchen-studio offers no lift fitting, so no flap: not in offersFitting, f
   assert.equal(offer.offersFitting('flap'), false);
   assert.ok(offer.fittingLimit && !offer.fittingLimit.includes('flap'), String(offer.fittingLimit));
   assert.ok(offerBefore.offersFitting('flap'), 'kitchen-studio offered the flap before B48');
-  // Add item in a wall unit, where the flap goes: gone here, there on the platform.
+  // Add item in a wall unit, where the flap goes: not there. A flap is a front of its own, never a card of Add item, on
+  // the platform either (fitting-fit.ts goesInside): it is a door's Type (Doors & handles).
   const wall = { ...createEditorState(port), ...createKitchenDesign('upper' as KitchenUnitKey), sel: 0, item: -1, space: null } as EditorState;
   const addItem = (offersFitting: (kind: string) => boolean) => kitchenSuggestions(wall as never, createWardrobeGeometry(() => wall), offersFitting).list.map(card => card.k);
   assert.ok(!addItem(offer.offersFitting).includes('flap'), addItem(offer.offersFitting).join(', '));
-  assert.ok(addItem(furnitureOffer(catalogPort(platformCatalog())).offersFitting).includes('flap'));
+  assert.ok(!addItem(furnitureOffer(catalogPort(platformCatalog())).offersFitting).includes('flap'));
   // Auto design is told the business's fittings and never takes the flap.
   const config = createWardrobeGeometry(() => wall as never, undefined, { fittings: offer.fittingLimit }).plannerConfig();
   assert.ok(!plannerTakes(config, 'flap'));

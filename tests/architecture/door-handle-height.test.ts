@@ -1,7 +1,7 @@
 import '../helpers/install-platform';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { createKitchenDesign, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { cabinetDoorLeaves, doorFit, doorTop, leafThickness } from '../../src/domain/wardrobe/door-layout';
 import { doorHandleHeight, frontRevealOf, handleHeightOf, HANDLE_REACH_CM } from '../../src/domain/wardrobe/front-values';
@@ -34,17 +34,18 @@ test("a kitchen door's handle is at the edge nearest a hand's reach", () => {
   assert.equal(doorHandleHeight(tall), HANDLE_REACH_CM);
 });
 
-test("a plain 60 × 72 base unit's door is today's full-height cupboard front", () => {
+test("a plain 60 × 72 base unit's door is the front a fitting filling the unit would have", () => {
   const empty = { ...createKitchenDesign('base', 'base'), doors: 'hinged' as const }, [leaf, more] = cabinetDoorLeaves(empty, ws(empty));
   assert.ok(leaf && !more, 'one leaf');
-  const cupboard = createKitchenDesign('base'), stock = wardrobePanelThickness(cupboard), item = cupboard.secs[0]![0]!;
-  assert.equal(item.h, 74.4, 'the cupboard fills the unit, as Add item grows it (kitchen-fit.ts)');
-  const pos = createWardrobeGeometry(() => ({ ...cupboard, sel: 0, item: -1, divider: -1, space: null })).computeLayout(0)[0]!;
-  const r = kitchenItemFrontRect(cupboard, stock, pos, item.h), gap = frontRevealOf(cupboard) / 2;
+  // A fitting with a front of its own (a drawer) over the whole inside: where its front stands is where the door stands.
+  const h = kitchenInside(empty.h, 'base'), filled = { ...createKitchenDesign('base'), secs: [[{ k: 'drawer', h }]] } as EditorDesign;
+  assert.equal(h, 74.4, 'the unit\'s whole inside');
+  const stock = wardrobePanelThickness(filled), pos = createWardrobeGeometry(() => ({ ...filled, sel: 0, item: -1, divider: -1, space: null })).computeLayout(0)[0]!;
+  const r = kitchenItemFrontRect(filled, stock, pos, h), gap = frontRevealOf(filled) / 2;
   close(leaf.x0, r.x0 + gap, 'left'); close(leaf.x1, r.x1 - gap, 'right'); close(leaf.y0, r.y0 + gap, 'bottom');
   close(Math.max(...doorTop(empty, leaf.x0, leaf.x1).map(p => p.y)), r.y1 - gap, 'top');
   // It stands on the carcass edge as a kitchen front is cut: its middle half its thickness in front.
   const t = leafThickness(empty, leaf);
-  close(t, kitchenFrontThickness(cupboard), 'thickness');
+  close(t, kitchenFrontThickness(filled), 'thickness');
   close(doorFit(empty).standoff, t / 2, 'standoff');
 });

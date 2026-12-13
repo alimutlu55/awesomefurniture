@@ -14,6 +14,7 @@ import type { MethodRegistry } from '../construction/method-registry';
 import { checkMethods, resolveMethods, type MethodChoices } from '../construction/methods-section';
 import { renameKeys, type ProfileRenames } from './profile-renames';
 import { mergeParameterKeys } from './profile-merges';
+import { withoutRetiredItems, withoutRetiredParameters } from './retired-profile-items';
 import { isProfileRecord, NOT_STATED, objectProblem, unexpectedKeys } from './profile-shape';
 import { resolveAssetRef } from './resolve-asset';
 
@@ -116,7 +117,7 @@ const parametersSection = defineProfileSection({
   key: 'parameters', label: 'Parameters',
   check: checkParameters,
   renames: (choice, { registries }) => {
-    const renamed = renameKeys(choice, registries.parameters), merged = mergeParameterKeys(renamed.value, registries.parameters);
+    const renamed = renameKeys(withoutRetiredParameters(choice), registries.parameters), merged = mergeParameterKeys(renamed.value, registries.parameters);
     return { value: withLaterParameters(merged.value, registries), problems: [...renamed.problems, ...merged.problems] };
   },
   resolve(choices: ParameterChoices | undefined, context) {
@@ -127,7 +128,7 @@ const parametersSection = defineProfileSection({
 const collectionsSection = defineProfileSection({
   key: 'collections', label: 'Collections',
   check: checkCollections,
-  renames: renameCollections,
+  renames: (choice, context) => renameCollections(withoutRetiredItems(choice), context),
   resolve: resolveCollections,
 });
 

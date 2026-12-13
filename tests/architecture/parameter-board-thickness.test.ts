@@ -23,6 +23,7 @@ import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
+import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { completeProfile } from '../helpers/complete-profile';
@@ -251,9 +252,13 @@ test('drawer-only construction survives constructionOf and save/load, and shelfD
   assert.throws(() => parseProject(badDoc, known), /Shelf stock must belong to the carcass material family/);
 });
 
+/** A kitchen unit with one loose shelf board across its bay, as Add item's Shelf puts it. */
+const withShelfBoard = (design: EditorDesign): EditorDesign =>
+  ({ ...design, dividers: [{ i: 0, orientation: 'horizontal', x0: 0, x1: sectionWidths(design)[0]!, y: 40 }] }) as EditorDesign;
+
 test('old projects preserve 16 mm kitchen shelf fallback and B07 fixed filler front minimum', () => {
   // Old kitchen without saved materials keeps 16 mm shelves in both pieceConstruction and physical boards.
-  const legacyKitchen: EditorDesign = { ...createKitchenDesign('base'), materials: undefined };
+  const legacyKitchen: EditorDesign = withShelfBoard({ ...createKitchenDesign('base'), materials: undefined });
   assert.equal(param(legacyKitchen, 'shelfThickness'), 16);
   assert.equal(pieceConstruction(legacyKitchen).shelfThickness, 16);
   const [legacyPiece] = placePieces(alone(legacyKitchen));
@@ -271,7 +276,7 @@ test('old projects preserve 16 mm kitchen shelf fallback and B07 fixed filler fr
   near(legacyBack.cut.thickness, 1.8, 'legacy wardrobe with panelThicknessMm=18 keeps 18 mm back');
 
   // Kitchen with saved materials (no construction override) keeps 18 mm shelves in both paths.
-  const modernKitchen = createKitchenDesign('base');
+  const modernKitchen = withShelfBoard(createKitchenDesign('base'));
   assert.equal(pieceConstruction(modernKitchen).shelfThickness, 18);
   const [modernPiece] = placePieces(alone(modernKitchen));
   const modernShelves = pieceBoards(modernPiece!, [modernPiece!]).filter(b => b.role === 'shelf');

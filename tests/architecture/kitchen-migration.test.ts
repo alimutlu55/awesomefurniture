@@ -1,7 +1,8 @@
 import '../helpers/install-platform';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { createKitchenDesign, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
+import { closedKitchen } from '../helpers/closed-kitchen';
 import { createProject } from '../../src/domain/project/project';
 import { projectToScene, sceneToProject, startingScene } from '../../src/application/projects/editor-mapper';
 import { cabinetDoorLeaves, cabinetDoors } from '../../src/domain/wardrobe/door-layout';
@@ -33,29 +34,29 @@ const legacy = (design: EditorDesign): EditorDesign => {
 };
 const leavesOf = (d: EditorDesign) => cabinetDoorLeaves(d, sectionWidths(d));
 
-/** A saved kitchen: a cupboard hinged right, a drawer unit and an empty base unit, as saved before. */
+/** A saved kitchen: a sink unit hinged right, a drawer unit and an empty base unit, as saved before. */
 function savedKitchen() {
-  const cupboard = legacy(createKitchenDesign('base'));
-  cupboard.secs[0]![0] = { ...cupboard.secs[0]![0]!, hinge: 'right' };
+  const base = createKitchenDesign('base');
+  const sink = legacy({ ...base, secs: [[{ k: 'sink', h: kitchenInside(base.h, 'base'), hinge: 'right' }], [], [], [], [], []] });
   const drawers = legacy(createKitchenDesign('base', 'drawers'));
   const empty = legacy({ ...createKitchenDesign('base'), secs: [[], [], [], [], [], []] });
   const scene = startingScene();
-  scene.wardrobes = [cupboard, drawers, empty].map((design, n) => ({ id: n + 1, name: 'K' + (n + 1), x: n * 60, y: 0, z: 0, angle: 0,
+  scene.wardrobes = [sink, drawers, empty].map((design, n) => ({ id: n + 1, name: 'K' + (n + 1), x: n * 60, y: 0, z: 0, angle: 0,
     state: { ...design, sel: 0, item: -1, divider: -1, space: null, open: false } as EditorState }));
   scene.activeWardrobe = 1; scene.nextWardrobeId = 4;
-  return { scene: scene as EditorScene, designs: [cupboard, drawers, empty] };
+  return { scene: scene as EditorScene, designs: [sink, drawers, empty] };
 }
 
-test('a saved kitchen opens as it looked: the cupboard behind its door hinged right, the drawers and the empty unit as they were', () => {
+test('a saved kitchen opens as it looked: the sink behind its door hinged right, the drawers and the empty unit as they were', () => {
   const { scene, designs } = savedKitchen();
   assert.ok(designs.every(isLegacyKitchenUnit));
   const opened = projectToScene(parseProject(sceneToProject(createProject('k', 'Kitchen'), scene), platformKnownItems()))!;
-  const [cupboard, drawers, empty] = opened.wardrobes.map(w => w.state);
-  const [leaf, more] = leavesOf(cupboard!);
+  const [sink, drawers, empty] = opened.wardrobes.map(w => w.state);
+  const [leaf, more] = leavesOf(sink!);
   assert.ok(leaf && !more, 'one door');
-  assert.equal(leaf.hinge, 'right', 'hinged as its cupboard was');
-  assert.equal(cupboard!.secs[0]![0]!.k, 'cupboard', 'its Shelves stay');
-  assert.equal(cupboard!.secs[0]![0]!.hinge, undefined, 'the hinge side moved to the door');
+  assert.equal(leaf.hinge, 'right', 'hinged as its sink was');
+  assert.equal(sink!.secs[0]![0]!.k, 'sink', 'its sink stays');
+  assert.equal(sink!.secs[0]![0]!.hinge, undefined, 'the hinge side moved to the door');
   assert.deepEqual(drawers!.secs, designs[1]!.secs, 'the drawers unchanged');
   assert.equal(leavesOf(drawers!).length, 0);
   assert.equal(empty!.doors, 'none', 'the empty unit stays open');
@@ -66,12 +67,12 @@ test('a saved kitchen opens as it looked: the cupboard behind its door hinged ri
   for (const w of opened.wardrobes) assert.equal(migrateKitchenDoors(w.state), w.state, 'a no-op');
 });
 
-test('stacked cupboards with no board between them become one door; an appliance keeps its own front', () => {
-  const tower = legacy(createKitchenDesign('tall', 'oven-tower')), migrated = migrateKitchenDoors(tower);
-  assert.equal(cabinetDoors(migrated, sectionWidths(migrated)).filter(d => d.of > 0).length, 2, 'a door over each Shelves space');
-  const stacked = legacy({ ...createKitchenDesign('tall'), secs: [[{ k: 'cupboard', h: 100, purpose: 'dishes' }, { k: 'cupboard', h: 103.4, purpose: 'dishes' }], [], [], [], [], []] } as never);
-  const doors = cabinetDoors(migrateKitchenDoors(stacked), sectionWidths(stacked)).filter(d => d.of > 0);
-  assert.equal(doors.length, 1, 'one door over both');
+test('an appliance keeps its own front: an oven tower saved before doors is given none, its empty rooms stay open', () => {
+  const tower = legacy(createKitchenDesign('tall', 'oven-tower'));
+  assert.ok(isLegacyKitchenUnit(tower));
+  assert.equal(migrateKitchenDoors(tower), tower, 'nothing to close');
+  assert.equal(cabinetDoors(tower, sectionWidths(tower)).filter(d => d.of > 0).length, 0, 'no door');
+  assert.deepEqual(piecefronts(tower).fronts.flatMap(f => f.item ? [tower.secs[f.item[0]]![f.item[1]]!.k] : []), ['drawer', 'oven', 'microwave'], 'the drawer, the oven and the microwave keep their own fronts');
 });
 
 // C2: the migration runs where a saved project is read (project-codec.ts parseProject, project-migrations.ts). A kitchen
@@ -152,7 +153,8 @@ test('a fitting\'s hung front is in the fronts model: a fridge\'s doors, a flap,
   assert.deepEqual(doc('a left corner'), { '0.0': { type: 'hinged' }, '0.0.1': { type: 'fixed' } });
   assert.deepEqual(doc('a right corner hinged right'), { '0.0': { hinge: 'right', type: 'hinged' }, '0.0.0': { type: 'fixed' } });
   // A unit's own doors keep their keys: the fitting's openings are numbered after them.
-  const mixed = { ...createKitchenDesign('upper'), h: 110, secs: [[{ k: 'cupboard', h: 70 }, { k: 'flap', h: 36.4 }], [], [], [], [], []] } as EditorDesign;
+  const mixed: EditorDesign = { ...closedKitchen('upper'), h: 110, secs: [[{ k: 'flap', h: 36.4, y: 70 }], [], [], [], [], []] };
+  assert.equal(cabinetDoors(mixed, sectionWidths(mixed)).length, 1, 'a door on the room under the flap');
   const spaces = fittingFrontSpaces(mixed);
   assert.deepEqual(spaces.map(s => [s.bay, s.row]), [[0, cabinetDoors(mixed, sectionWidths(mixed)).length]]);
 });
@@ -168,22 +170,6 @@ test('a hung front\'s settings move with the model: Hinge side writes the openin
   assert.equal(corner.secs[0]![0]!.hinge, undefined, 'not on the fitting');
   clearFittingHinges(corner);
   assert.equal(corner.fronts!.leaves![leafKey(space.bay, space.row)]!.hinge, undefined);
-});
-
-test('a shelf saved away from where it would be placed stays there, and the cutting list follows it', () => {
-  const doc = parseProject(savedBeforeC2(sceneOf([{ design: createKitchenDesign('upper') }])), known);
-  const item = doc.wardrobes[0]!.sections[0]!.items[0]!;
-  assert.equal(item.kind, 'cupboard');
-  const placedAt = item.editorItem!.shelves! as number[];
-  assert.ok(placedAt.length > 0);
-  const moved = structuredClone(doc);
-  moved.wardrobes[0]!.sections[0]!.items[0]!.editorItem!.shelves = [placedAt[0]! + 5];
-  const shelvesOf = (d: ProjectDocument) => built(projectToScene(parseProject(d, known))!).make[0]!.boards.filter(b => b.note === 'adjustable').map(b => (b.y0 + b.y1) / 2);
-  const was = shelvesOf(doc), now = shelvesOf(moved);
-  assert.equal(now.length, 1, 'one shelf, as saved');
-  assert.ok(Math.abs(now[0]! - (was[0]! + 5)) < 1e-6, 'five centimetres higher');
-  const kept = projectToScene(parseProject(moved, known))!.wardrobes[0]!.state.secs[0]![0]!.shelves;
-  assert.deepEqual(kept, [placedAt[0]! + 5], 'kept when opened');
 });
 
 test('a wardrobe project is saved and read exactly as before; an unknown version is still refused', () => {

@@ -412,7 +412,6 @@
     "Side carcass 58.2 60 0 68.2 0 35",
     "Base carcass 1.8 58.2 0 1.8 0 34.5",
     "Back back 1.2 58.8 1.2 68.8 0 0.6",
-    "Shelf shelf 2.3 57.7 34.1 35.9 2 31",
     "Door door 0.15 59.85 0.15 69.85 35 36.8"
    ],
    "fittings": [
@@ -446,10 +445,6 @@
     "nail",
     "nail",
     "nail",
-    "pin",
-    "pin",
-    "pin",
-    "pin",
     "plate",
     "plate",
     "screw",

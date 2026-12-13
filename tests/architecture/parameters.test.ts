@@ -11,6 +11,8 @@ import { numberField, pieceNumberField } from '../../src/domain/construction/fie
 import { parameterSchema } from '../../src/infrastructure/serialization/parameter-schema';
 import { parseProject, serializeProject, deserializeProject, validateProject } from '../../src/infrastructure/serialization/project-codec';
 import { hangsItsFront } from '../../src/domain/kitchen/fitting-fronts';
+import { isLegacyKitchenUnit } from '../../src/domain/kitchen/kitchen-migration';
+import { sidePanelThickness } from '../../src/domain/kitchen/panel-values';
 import type { ProjectDocument } from '../../src/domain/project/project';
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
@@ -44,12 +46,13 @@ const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Param
 test('parameters · the registry holds the thirty-six settings, the generated fitting heights, starting values and size limits, once each, in a stable order', () => {
   const heights = FITTING_HEIGHT_PARAMETERS.map(p => p.key), sizes = SIZE_LIMIT_PARAMETERS.map(p => p.key);
   const starting = STARTING_PARAMETERS.map(p => p.key);
-  // C4 merged the cutlery and pan drawers into the drawer and the niche into the shelf: two heights each fewer, 34.
-  assert.equal(heights.length, 34);
+  // C4 merged the cutlery and pan drawers into the drawer and the niche into the shelf: two heights each fewer, 34; the
+  // Shelves (cupboard) taken out of the code, two fewer: 32.
+  assert.equal(heights.length, 32);
   assert.equal(sizes.length, 72);
   assert.equal(starting.length, 49);
-  // B53's storage kinds bring nine each: 155; B16's stock sheet four more: 159; B81's four dressing kinds nine each: 195; C4's three merged kinds two heights each fewer: 189; C5's two hanging heights: 191 in all.
-  assert.equal(PARAMETERS.length, 191);
+  // B53's storage kinds bring nine each: 155; B16's stock sheet four more: 159; B81's four dressing kinds nine each: 195; C4's three merged kinds two heights each fewer: 189; C5's two hanging heights: 191; the Shelves' two heights gone: 189 in all.
+  assert.equal(PARAMETERS.length, 189);
   assert.deepEqual(PARAMETERS.map(p => p.key), ['plinthHeight', 'plinthSetback', 'cornerStrip', 'leftPanelThickness', 'rightPanelThickness', 'endPanelThickness',
     'endPanelDefaultThickness', 'frontThickness', 'worktopThickness', 'worktopOverhang', 'ventilationWidth', 'ventilationHeight',
     'ventGrilleWidth', 'ventGrilleHeight', 'fridgeSplit', 'carcassThickness', 'shelfThickness', 'drawerThickness',
@@ -189,12 +192,20 @@ test('saved designs · written byte for byte as before, and reopened and written
     try { asSaved = JSON.stringify(validateProject(withoutC2(documentOf(design)), platformKnownItems()), null, 2); } catch { assert.equal(was, 'rejected', `${name}: the file was accepted before`); continue; }
     // The file as it was written before C2 (checked, not migrated): unchanged.
     assert.equal(createHash('sha256').update(asSaved).digest('hex'), was, `${name}: the saved file changed`);
-    // Written now: the same file, but for a kitchen with Shelves or a fitting's hung front (C2), which is read and written
-    // in the new form: its Shelves' shelves written, its hung fronts' openings with their type and hinge side, and, saved
-    // before units hung doors, its doors hung (kitchen-migration.ts).
-    const text = serializeProject(documentOf(design), platformKnownItems());
+    // Written now: the same file, but for a kitchen with a fitting's hung front (C2), which is read and written in the new
+    // form: its hung fronts' openings with their type and hinge side, and, saved before units hung doors, its doors hung
+    // (kitchen-migration.ts).
+    const text = serializeProject(documentOf(design), platformKnownItems()), read = JSON.parse(text) as ProjectDocument;
     if (design.secs.some(sec => sec.some(it => hangsItsFront(it.k)))) assert.notEqual(text, asSaved, `${name}: read in the new form`);
-    else assert.equal(text, asSaved, `${name}: written byte for byte as before`);
+    else if (read.wardrobes[0]!.endPanelSides && !(JSON.parse(asSaved) as ProjectDocument).wardrobes[0]!.endPanelSides) {
+      // A unit saved before units hung doors is read through the editor (project-migrations.ts), which writes the sides its
+      // end panels stand on (rememberEndPanels): the same panels, as thick as they were.
+      assert.ok(isLegacyKitchenUnit(design), `${name}: saved before units hung doors`);
+      const { endPanelSides, ...piece } = read.wardrobes[0]!;
+      assert.deepEqual(endPanelSides, ([-1, 1] as const).filter(side => sidePanelThickness(design, side) > 0), `${name}: the sides with a panel`);
+      for (const side of [-1, 1] as const) assert.equal(sidePanelThickness({ ...design, endPanelSides }, side), sidePanelThickness(design, side), `${name}: the panel at ${side}`);
+      assert.equal(JSON.stringify({ ...read, wardrobes: [piece] }, null, 2), asSaved, `${name}: written as before but for those sides`);
+    } else assert.equal(text, asSaved, `${name}: written byte for byte as before`);
     assert.equal(serializeProject(deserializeProject(text, platformKnownItems()), platformKnownItems()), text, `${name}: a reopened file is written the same`);
     // Opened in the editor and saved again: the same file.
     const project = deserializeProject(text, platformKnownItems()), again = serializeProject(sceneToProject(project, projectToScene(project)!), platformKnownItems());

@@ -3,7 +3,7 @@ import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
-import { FITTINGS, type FittingDef } from '../../src/domain/wardrobe/fittings';
+import { FITTINGS, hasTrait, type FittingDef } from '../../src/domain/wardrobe/fittings';
 import { createKitchenDesign, kitchenInside, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { kitchenUnit, type KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
 import { kitchenFitHeight, smallestFront, takesWholeFront } from '../../src/domain/kitchen/kitchen-fit';
@@ -27,8 +27,8 @@ const kitchenDefs = (FITTINGS as readonly FittingDef[]).filter(f => f.kitchen);
 const madeWidth = (def: FittingDef) => Math.min(def.fits.maxWidth ?? 56.4, Math.max(def.fits.minWidth, 56.4));
 
 function unitScene(unitKey: KitchenUnitKey, w: number, h?: number) {
-  // The plain unit with its Shelves taken out: empty, ready for Add item (Shelves giving way is its own test below).
-  const plain = createKitchenDesign(unitKey, unitKey), design = { ...plain, secs: plain.secs.map(() => []) as typeof plain.secs };
+  // The plain unit: it starts empty, ready for Add item.
+  const design = createKitchenDesign(unitKey, unitKey);
   const state = { ...design, w, h: h ?? design.h, sel: 0, item: -1, divider: -1, space: null, open: false };
   const cabinet: EditorCabinet = { id: 1, name: 'U1', x: 0, y: kitchenUnit(unitKey).elevation, z: 0, angle: 0, state };
   const scene: EditorScene = { wardrobes: [cabinet], activeWardrobe: 1, nextWardrobeId: 2 };
@@ -40,7 +40,11 @@ function unitScene(unitKey: KitchenUnitKey, w: number, h?: number) {
 const filled = (state: { secs: { h: number }[][] }) => Math.round(state.secs[0]!.reduce((s, it) => s + it.h, 0) * 100) / 100;
 
 test('kitchen fit · every fitting added to an empty unit leaves no strip too low for another front', () => {
-  for (const def of kitchenDefs) {
+  // Add's Shelf in a kitchen unit is a loose shelf board, not the open shelf fitting (divider-commands.ts addShelfBoard).
+  const shelf = unitScene('base', 60);
+  shelf.commands.design.addMod('shelf');
+  assert.deepEqual([shelf.state.secs[0]!.length, shelf.state.dividers.map(d => d.orientation)], [0, ['horizontal']], 'Shelf: one shelf board');
+  for (const def of kitchenDefs.filter(f => !hasTrait(f.key, 'openShelf'))) {
     for (const unitKey of (['base', 'upper', 'tall'] as const).filter(u => fittingFit({ ...createKitchenDesign(u), w: madeWidth(def) + 2 * PANEL }, def.key).ok)) {
       const width = madeWidth(def) + 2 * PANEL, { state, commands, inside } = unitScene(unitKey, width);
       commands.design.addMod(def.key as ItemKind);
@@ -165,7 +169,9 @@ test('kitchen fit · each fitting\'s heights are the piece\'s own (B50)', async 
   assert.equal(smallestFront({ unit: 'base', ...heights({ drawer: { min: 120 } }) }), 10, 'the hob (an appliance) keeps its entry');
   assert.equal(kitchenFitHeight({ unit: 'base', ...heights({ drawer: { min: 120, max: 180 } }) }, 'drawer', 74.4), 18);
   assert.equal(kitchenFitHeight({ unit: 'base', ...heights({ drawer: { min: 230, max: 250 } }) }, 'drawer', 74.4), 25, 'its usual 28 cm held to its highest');
-  assert.equal(kitchenFitHeight({ unit: 'base', ...heights({ dishwasher: { max: 600 } }) }, 'dishwasher', 74.4), 60, 'a whole front stops at its highest');
+  assert.equal(kitchenFitHeight({ unit: 'base', ...heights({ cargo: { max: 600 } }) }, 'cargo', 74.4), 60, 'a whole front stops at its highest');
+  // An appliance has no heights of the piece's own: its entry's (fittings.ts hasHeightSettings).
+  assert.equal(kitchenFitHeight({ unit: 'base', ...heights({ dishwasher: { max: 600 } }) }, 'dishwasher', 74.4), 74.4, 'an appliance keeps its entry');
   assert.equal(kitchenFitHeight({ unit: 'base', ...heights({ drawer: { max: 120 } }) }, 'drawer', 74.4), 12);
   // The highest grows no front past it when the leftover is too low for another (drawers 18–20 over 30 cm).
   assert.equal(kitchenFitHeight({ unit: 'base', ...heights({ drawer: { min: 180, max: 200 } }) }, 'drawer', 30), 20);
@@ -174,9 +180,9 @@ test('kitchen fit · each fitting\'s heights are the piece\'s own (B50)', async 
   assert.equal(createKitchenCover(base, 10).secs[0]![0]!.h, 74.4);
   assert.equal(createKitchenCover({ ...base, ...heights({ cover: { max: 600 } }) } as never, 10).secs[0]![0]!.h, 60);
   // A thicker carcass refits the unit's fronts only within the piece's own heights.
-  const carcass = parameter('carcassThickness'), dish = createKitchenDesign('base', 'dishwasher');
-  assert.equal(carcass.assign!(dish, 22)!.secs[0]![0]!.h, 73.6);
-  assert.equal(carcass.assign!({ ...dish, ...heights({ dishwasher: { min: 740 } }) } as never, 22), null);
-  assert.equal(carcass.assign!({ ...dish, ...heights({ dishwasher: { min: 740 } }) } as never, 19)!.secs[0]![0]!.h, 74.2);
+  const carcass = parameter('carcassThickness'), cargo = createKitchenDesign('base', 'cargo');
+  assert.equal(carcass.assign!(cargo, 22)!.secs[0]![0]!.h, 73.6);
+  assert.equal(carcass.assign!({ ...cargo, ...heights({ cargo: { min: 740 } }) } as never, 22), null);
+  assert.equal(carcass.assign!({ ...cargo, ...heights({ cargo: { min: 740 } }) } as never, 19)!.secs[0]![0]!.h, 74.2);
 });
 

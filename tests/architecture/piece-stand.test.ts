@@ -98,6 +98,7 @@ for (const preset of PIECE_PRESETS) test(`piece stand · a ${preset.name} stood 
 });
 
 test('piece stand · a business profile saved before the hanging height states the registries\' 300 mm, read as now', () => {
+  // The file also holds the Shelves (`cupboard`), taken out of the code since: it reads as a profile without them.
   const raw = readFileSync(new URL('../fixtures/profile-before-c5.json', import.meta.url), 'utf8');
   const resolved = resolveCatalog(deserializeBusinessProfile(raw), { business: 'furnidraw' } as never);
   assert.ok(resolved.ok);

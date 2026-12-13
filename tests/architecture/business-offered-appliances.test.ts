@@ -115,11 +115,10 @@ const intentOf = (unit: KitchenUnitKey, retired: string[]) => {
   return kitchenSuggestions(state, createWardrobeGeometry(() => state), offer.offersFitting).intent;
 };
 
-test('Add item\'s intent line names the worktop appliances the unit allows and the business offers', () => {
-  assert.equal(intentOf('base', []), '<b>Inside the base cabinet.</b> Drawers, doors and shelves, or a sink or hob under the worktop.', 'as today');
-  assert.equal(intentOf('base', ['hob']), '<b>Inside the base cabinet.</b> Drawers, doors and shelves, or a sink under the worktop.');
-  assert.equal(intentOf('base', ['sink']), '<b>Inside the base cabinet.</b> Drawers, doors and shelves, or a hob under the worktop.');
-  assert.equal(intentOf('base', ['sink', 'hob']), '<b>Inside the base cabinet.</b> Drawers, doors and shelves.');
+test('Add item\'s intent line names no worktop appliance: a sink or hob is set in the worktop as its own unit, never added inside', () => {
+  // Add fitting offers no appliance (fitting-fit.ts goesInside), whatever the business offers: the line is the same for each.
+  for (const retired of [[], ['hob'], ['sink'], ['sink', 'hob']])
+    assert.equal(intentOf('base', retired), '<b>Inside the base cabinet.</b> Drawers, doors and shelves.', retired.join() || 'as today');
   assert.equal(intentOf('upper', []), '<b>Inside the wall cabinet.</b> Drawers, doors and shelves.', 'a wall unit takes neither');
   assert.equal(intentOf('tall', []), '<b>Inside the tall cabinet.</b> Drawers, doors and shelves.');
 });

@@ -1,11 +1,11 @@
 // One fittings list (C4, D4): whether a fitting goes in a piece is its fit (furniture/fitting-fit.ts), read from its `fits`,
-// on every kind of piece; what the piece is called only orders Add item. Every entry is walked through every kind of piece;
+// on every kind of piece; what the piece is called decides what Add fitting offers (what goes inside a piece of its kind). Every entry is walked through every kind of piece;
 // each that fits is built there and proved buildable by verifyPiece in every joint system.
 import '../helpers/install-platform';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FITTINGS, suits, type FittingDef } from '../../src/domain/wardrobe/fittings';
-import { addKinds, fittingFit, fitsPiece } from '../../src/domain/furniture/fitting-fit';
+import { addKinds, fittingFit, fitsPiece, goesInside } from '../../src/domain/furniture/fitting-fit';
 import { hangsItsFront } from '../../src/domain/kitchen/fitting-fronts';
 import { createKitchenDesign, kitchenInside, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { createPresetDesign, createInitialDesign } from '../../src/domain/wardrobe/default-design';
@@ -37,7 +37,7 @@ function pieces(): [string, EditorDesign][] {
   return [['wardrobe', wardrobe], ['narrow wardrobe', { ...wardrobe, w: 60 }], ...storage, four, ...kitchen];
 }
 /** The piece holding one fitting of `kind` alone in its first bay, as tall as its usual height in the room there is, as
- * wide as the bay; a kitchen unit's fitting fills it as Add item fills it (the rest of the unit closed by Shelves). */
+ * wide as the bay; a kitchen unit's fitting is put in as Add item puts it in (the rest of the unit left empty). */
 function holding(design: EditorDesign, kind: string): EditorDesign | null {
   const s = state({ ...design, secs: design.secs.map(() => []) as EditorDesign['secs'], dividers: [] });
   const inside = s.unit ? kitchenInside(s.h, s.unit as KitchenUnitKey) : createWardrobeGeometry(() => s).ih(0) as number;
@@ -63,16 +63,19 @@ test('every fitting is walked through its fit on every kind of piece; a sink or 
   assert.deepEqual(fittingFit(wardrobe, 'sink'), { ok: false, reason: 'Needs a worktop over it' }, 'a sink in a wardrobe');
 });
 
-test('fittings by fit: a sideboard takes a cargo pull-out, a tall kitchen unit a rail and a basket, a chest any drawer', () => {
+test('fittings by fit: a sideboard fits a cargo pull-out, a tall kitchen unit a rail and a basket, a chest any drawer', () => {
   const sideboard = createPresetDesign('sideboard')!, chest = createPresetDesign('chest')!, tall = createKitchenDesign('tall');
   assert.ok(fittingFit({ ...sideboard, n: 4 }, 'cargo').ok, 'a sideboard bay 45 cm wide and 45 cm deep');
   assert.deepEqual(fittingFit({ ...sideboard, n: 4, d: 35 }, 'cargo'), { ok: false, reason: 'Needs 40 cm of depth' });
-  for (const k of ['short', 'long', 'basket'] as const) assert.ok(fittingFit(tall, k).ok && addKinds(tall).some(a => a.kind === k), `a tall unit takes a ${k}`);
+  for (const k of ['short', 'long', 'basket'] as const) assert.ok(fittingFit(tall, k).ok, `a tall unit fits a ${k}`);
   for (const k of defs.filter(f => f.traits.includes('drawerBox')).map(f => f.key)) assert.ok(fitsPiece(chest, k), `a chest takes a ${k}`);
-  // Add item: what suits the piece first, the rest under More.
+  // Add fitting offers only what goes inside a piece of its kind, nothing under More: a tall kitchen unit a basket, not a
+  // wardrobe rail; a sideboard its own fittings, not a kitchen cargo pull-out.
+  assert.ok(addKinds(tall).some(a => a.kind === 'basket'), 'a tall unit is offered a basket');
+  for (const k of ['short', 'long'] as const) assert.ok(!addKinds(tall).some(a => a.kind === k), `a tall unit is not offered a ${k}`);
   const kinds = addKinds({ ...sideboard, n: 4 });
-  assert.ok(kinds.findIndex(a => a.more) > 0 && kinds.filter(a => !a.more).every(a => !suits(a.kind, 'kitchen') || suits(a.kind, 'wardrobe')));
-  assert.ok(kinds.some(a => a.kind === 'cargo' && a.more), 'a cargo under More in a sideboard of four 43 cm bays');
+  assert.ok(kinds.length > 0 && kinds.every(a => !a.more && goesInside(a.kind) && suits(a.kind, 'wardrobe')), kinds.map(a => a.kind).join());
+  assert.ok(!kinds.some(a => a.kind === 'cargo'), 'no kitchen cargo pull-out in a sideboard');
 });
 
 test('every fitting that fits a kind of piece is built there, and verifyPiece is clean in every joint system', () => {
@@ -96,7 +99,7 @@ test('every fitting that fits a kind of piece is built there, and verifyPiece is
   assert.deepEqual([...new Set(bad)], []);
 });
 
-test('a built-in appliance or a fitting that hangs its own front needs its own front: refused in a wardrobe or storage piece behind its doors, offered in a kitchen unit as before', () => {
+test('a built-in appliance or a fitting that hangs its own front needs its own front: refused in a wardrobe or storage piece behind its doors, fits a kitchen unit', () => {
   // Every appliance, and every fitting that hangs its own front on the carcass (a flap, a corner's door, a cover).
   const appliances = defs.filter(f => f.traits.includes('appliance') || hangsItsFront(f.key));
   assert.ok(appliances.length >= 9, appliances.map(f => f.key).join());
@@ -114,10 +117,12 @@ test('a built-in appliance or a fitting that hangs its own front needs its own f
     // In a kitchen unit, or the kitchen preset made for it (a corner pull-out's 100 cm base).
     const kitchen = [...(['base', 'upper', 'tall'] as KitchenUnitKey[]).map(u => createKitchenDesign(u)),
       ...KITCHEN_PRESETS.filter(p => p.parts.some(([k]) => k === def.key)).map(p => createKitchenDesign(p.unit as KitchenUnitKey, p.key))];
-    assert.ok(kitchen.some(d => fittingFit(d, def.key).ok), `${def.key}: offered in a kitchen unit`);
+    assert.ok(kitchen.some(d => fittingFit(d, def.key).ok), `${def.key}: fits a kitchen unit`);
   }
   for (const key of ['oven', 'fridge', 'dishwasher', 'microwave']) {
     assert.ok(['base', 'tall'].some(u => fittingFit(createKitchenDesign(u as KitchenUnitKey), key).ok), `${key} in a kitchen base or tall unit`);
-    assert.ok(['base', 'tall'].some(u => addKinds(createKitchenDesign(u as KitchenUnitKey)).some(a => a.kind === key)), `${key}: Add item offers it in a base or tall unit`);
+    // An appliance makes the unit what it is: it is chosen as the cabinet (its preset), never added inside one.
+    assert.ok(!['base', 'upper', 'tall'].some(u => addKinds(createKitchenDesign(u as KitchenUnitKey)).some(a => a.kind === key)), `${key}: Add fitting does not offer it`);
+    assert.ok(KITCHEN_PRESETS.some(p => p.parts.some(([k]) => k === key)), `${key}: a kitchen preset holds it`);
   }
 });

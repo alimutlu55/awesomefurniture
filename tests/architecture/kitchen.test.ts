@@ -3,8 +3,9 @@ import '../helpers/install-platform';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
-import { FITTINGS, KITCHEN_MENU_KINDS, MENU_KINDS, fitting, startingPurpose, suits, type FittingDef } from '../../src/domain/wardrobe/fittings';
-import { addKinds, fittingFit, suitedKinds } from '../../src/domain/furniture/fitting-fit';
+import { FITTINGS, KITCHEN_MENU_KINDS, MENU_KINDS, fitting, hasTrait, startingPurpose, suits, type FittingDef } from '../../src/domain/wardrobe/fittings';
+import { addKinds, fittingFit, goesInside, suitedKinds } from '../../src/domain/furniture/fitting-fit';
+import { closedKitchen } from '../helpers/closed-kitchen';
 import { fittingHeightsOf } from '../../src/domain/wardrobe/fitting-size-values';
 import { KITCHEN_MODULE, kitchenPresetCategory } from '../../src/domain/kitchen/kitchen-module';
 import { KITCHEN_UNITS, KITCHEN_UNIT_KEYS, kitchenUnit, type KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
@@ -49,7 +50,7 @@ test('kitchen fittings · each fits inside at least one kitchen unit, by its fit
   }
 });
 
-test('kitchen units · defaults are inside their limits and their plain storage fills them', () => {
+test('kitchen units · defaults are inside their limits and a plain unit starts empty', () => {
   for (const u of KITCHEN_UNITS) {
     for (const axis of ['w', 'h', 'd'] as const) {
       const [lo, hi] = u.sizes[axis];
@@ -59,18 +60,20 @@ test('kitchen units · defaults are inside their limits and their plain storage 
     assert.equal(design.product, 'kitchen');
     assert.equal(design.unit, u.key);
     assert.deepEqual(furnitureModule(design).sizes(design), u.sizes);
-    if (kitchenUnit(u.key).fixture || kitchenUnit(u.key).installation) { assert.deepEqual(design.secs[0], [], `${u.key}: a sink or hob holds nothing`); continue; }
-    const total = design.secs[0]!.reduce((s, it) => s + it.h, 0);
-    assert.ok(Math.abs(total - kitchenInside(u.h, u.key)) < .01, `${u.key}: storage fills the inside (${total})`);
+    // A base, wall or tall unit starts empty, ready for Add fitting; a sink, hob or strip holds nothing.
+    assert.deepEqual(design.secs[0], [], `${u.key}: starts empty`);
   }
 });
 
 test('kitchen presets · contents fit their unit, within each fitting limit, and are allowed there', () => {
   for (const p of KITCHEN_PRESETS) {
     const design = createKitchenDesign(p.unit, p.key);
-    const total = design.secs[0]!.reduce((s, it) => s + it.h, 0);
+    const total = design.secs[0]!.reduce((s, it) => s + it.h, 0), inside = kitchenInside(design.h, p.unit);
+    // A part with no kind is room left empty (kitchen-fill.ts shareHeight): the made parts and that room fill the inside.
+    const parts = p.parts as readonly (readonly [string, number])[], shares = parts.reduce((s, [, share]) => s + share, 0);
+    const empty = parts.filter(([k]) => !k).reduce((s, [, share]) => s + inside * share / shares, 0);
     if (!p.parts.length) assert.equal(total, 0, `${p.key}: a plain unit starts empty, ready for Add item`);
-    else assert.ok(Math.abs(total - kitchenInside(design.h, p.unit)) < .05, `${p.key}: fills the inside (${total} of ${kitchenInside(design.h, p.unit)})`);
+    else assert.ok(Math.abs(total + empty - inside) < .05, `${p.key}: fills the inside (${total} made, ${empty} empty, of ${inside})`);
     for (const it of design.secs[0]!) {
       const def = defs.find(f => f.key === it.k)!;
       const { min, max } = fittingHeightsOf(design, it.k);
@@ -83,27 +86,29 @@ test('kitchen presets · contents fit their unit, within each fitting limit, and
       const own = (p.parts as readonly (readonly unknown[])[])[design.secs[0]!.indexOf(it)]?.[2] as string | undefined;
       assert.equal(it.purpose, keeps && purposes.includes(keeps) ? keeps : own ?? startingPurpose(it.k, true), `${p.key}/${it.k}`);
     }
-    if ('keeps' in p) assert.ok(design.secs[0]!.some(it => it.purpose === p.keeps), `${p.key}: something in it keeps ${p.keeps}`);
   }
-  // A cleaning cupboard keeps cleaning things, not plates; its basket keeps laundry.
-  assert.deepEqual(createKitchenDesign('tall', 'laundry-cleaning').secs[0]!.map(it => [it.k, it.purpose]), [['basket', 'laundry'], ['cupboard', 'cleaning']]);
-  assert.deepEqual(createKitchenDesign('upper', 'laundry-wall').secs[0]!.map(it => it.purpose), ['cleaning']);
+  // A cleaning cupboard's basket keeps laundry; the room above it is left empty for shelves; the laundry wall cupboard is empty.
+  assert.deepEqual(createKitchenDesign('tall', 'laundry-cleaning').secs[0]!.map(it => [it.k, it.purpose, it.y]), [['basket', 'laundry', undefined]]);
+  assert.deepEqual(createKitchenDesign('upper', 'laundry-wall').secs[0], []);
+  // The oven tower keeps its appliances where they stood, with the room under and over them empty.
+  assert.deepEqual(createKitchenDesign('tall', 'oven-tower').secs[0]!.map(it => [it.k, it.y]), [['drawer', undefined], ['oven', 80.4], ['microwave', 140.4]]);
 });
 
-test('kitchen module · each unit offers what suits it first, then everything else that fits it, under More', () => {
+test('kitchen module · each unit offers what goes inside a kitchen unit, and nothing under More', () => {
   for (const unit of KITCHEN_UNIT_KEYS) {
     if (kitchenUnit(unit).fixture || kitchenUnit(unit).installation) continue; // a sink, a hob, a strip: no inside to fit things in
     const design = createKitchenDesign(unit), offered = addKinds(design);
     assert.ok(offered.filter(a => !a.more).length >= 3, `${unit}: offers a choice`);
     for (const { kind, more } of offered) {
-      assert.equal(more, !suits(kind, 'kitchen'), `${unit}: ${kind} under More only when it does not suit a kitchen`);
-      if (more) assert.ok(fittingFit(design, kind).ok, `${unit}: ${kind} under More fits it`);
+      assert.equal(more, false, `${unit}: ${kind} is not under More`);
+      assert.ok(suits(kind, 'kitchen') && goesInside(kind), `${unit}: ${kind} suits a kitchen and goes inside`);
     }
   }
   const upper = createKitchenDesign('upper'), tall = createKitchenDesign('tall');
   assert.deepEqual(fittingFit(upper, 'sink'), { ok: false, reason: 'Needs a worktop over it' }, 'no sink in a wall cabinet');
   assert.ok(fittingFit(upper, 'hood').ok && !fittingFit(tall, 'hood').ok, 'a hood in a hung unit only');
-  for (const k of ['short', 'long', 'basket'] as const) assert.ok(addKinds(tall).some(a => a.kind === k), `a tall unit takes a ${k}`);
+  for (const k of ['basket', 'pantry', 'drawer'] as const) assert.ok(addKinds(tall).some(a => a.kind === k), `a tall unit takes a ${k}`);
+  for (const k of ['short', 'long', 'oven', 'fridge', 'flap'] as const) assert.ok(!addKinds(tall).some(a => a.kind === k), `a tall unit's Add fitting has no ${k}`);
 });
 
 test('duplicating a unit independently preserves every preset, appliance and fitting setting', () => {
@@ -142,7 +147,7 @@ test('a kitchen unit saves and reopens as the same unit; a wardrobe saves withou
   assert.throws(() => parseProject(broken, platformKnownItems()), /names its unit/);
 });
 
-test('kitchen Add item · every kitchen fitting is offered inside a unit it fits, and nothing else is', async () => {
+test('kitchen Add item · every kitchen fitting that goes inside is offered in a unit it fits, and nothing else is', async () => {
   const { kitchenSuggestions } = await import('../../src/presentation/editor/kitchen-suggestions');
   const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
   const offered = new Set<string>();
@@ -156,12 +161,16 @@ test('kitchen Add item · every kitchen fitting is offered inside a unit it fits
     const { list, intent } = kitchenSuggestions(design, createWardrobeGeometry(() => design), PLATFORM_OFFER.offersFitting);
     assert.match(intent, /Inside the/);
     for (const card of list) {
-      if (card.k === 'divider' || card.k === 'shelf-item') continue; // a board; a shelf on its Shelves (cupboard-shelves.ts)
-      assert.equal(!!card.more, !suits(card.k, 'kitchen'), `${unit}: ${card.k} under More unless it suits a kitchen`);
+      if (card.k === 'divider' || card.k === 'shelf') continue; // a board: a divider, or a shelf (divider-commands.ts addShelfBoard)
+      assert.ok(!card.more, `${unit}: ${card.k} is not under More`);
+      assert.ok(suits(card.k, 'kitchen'), `${unit}: ${card.k} suits a kitchen`);
       if (card.fit) offered.add(card.k);
     }
   }
-  for (const f of kitchenDefs) assert.ok(offered.has(f.key), `${f.key}: fits a plain unit of one of its kinds`);
+  // What goes inside: no appliance (it makes the unit what it is), no front of its own but a pull-out's, no open shelf.
+  const inside = kitchenDefs.filter(f => goesInside(f.key) && !hasTrait(f.key, 'openShelf')).map(f => f.key);
+  assert.deepEqual([...offered].sort(), [...inside].sort());
+  assert.deepEqual(inside.sort(), ['basket', 'cargo', 'corner', 'drawer', 'pantry']);
 });
 
 test('wall units · a lift-up cabinet and a microwave unit, at their own size, with a microwave fitting any unit deep enough', () => {
@@ -179,7 +188,7 @@ test('wall units · a lift-up cabinet and a microwave unit, at their own size, w
 test('cargo pull-outs · a slim base unit and a tall one, with the cargo allowed in base and tall units only', () => {
   const base = createKitchenDesign('base', 'cargo'), tall = createKitchenDesign('tall', 'cargo-tall');
   assert.equal(base.w, 30); assert.deepEqual(base.secs[0]!.map(it => it.k), ['cargo']);
-  assert.equal(tall.w, 40); assert.deepEqual(tall.secs[0]!.map(it => it.k), ['cargo', 'cupboard']);
+  assert.equal(tall.w, 40); assert.deepEqual(tall.secs[0]!.map(it => [it.k, it.h]), [['cargo', 160]], 'the room above the cargo is left empty');
   const upper = createKitchenDesign('upper');
   assert.deepEqual(fittingFit({ ...upper, w: 40 }, 'cargo'), { ok: false, reason: 'Needs 40 cm of depth' }, 'not in a wall cabinet: too shallow');
 });
@@ -251,7 +260,7 @@ test("door and handle side · wardrobe doorHang and a kitchen leaf's hinge contr
     { dir: -1, angle: 110 * Math.PI / 180 }, 'the right-hung leaf registers its 110° swing');
 
   // A kitchen unit's door is a leaf as a wardrobe's is: the cabinet's doorHang, then the leaf's own side.
-  const base = { ...createKitchenDesign('base'), sel: 0, item: 0, divider: -1, space: null, open: false };
+  const base = { ...closedKitchen('base'), sel: 0, item: -1, divider: -1, space: null, open: false };
   const kCmd = createDesignCommands(() => base, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
   const door = () => piecefronts(base).fronts.find(f => f.name === 'Door')!;
   assert.equal(door().hinge, 'left', 'a 60 cm base door hinges on the left by default');

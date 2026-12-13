@@ -117,18 +117,20 @@ test('kitchen-studio · a saved kitchen with a microwave wall unit and a dishwas
 
 test('kitchen-studio · Add item and the type menu leave out the microwave and the dishwasher; adding one is refused', () => {
   const wall = unitOf('upper'), base = unitOf('base');
-  assert.ok(!addItemKinds(wall).includes('microwave') && addItemKinds(wall).includes('hood'), addItemKinds(wall).join(', '));
-  assert.ok(!addItemKinds(base).includes('dishwasher') && addItemKinds(base).includes('oven'), addItemKinds(base).join(', '));
-  // On the platform the same units offer them.
+  // Add fitting offers no appliance in any unit, here or on the platform (an appliance is the unit, chosen as its preset).
   const platformKinds = (state: EditorState) => kitchenSuggestions(state as never, createWardrobeGeometry(() => state), furnitureOffer(platformPort).offersFitting).list.map(card => card.k);
-  assert.ok(platformKinds(wall).includes('microwave') && platformKinds(base).includes('dishwasher'));
+  for (const kinds of [addItemKinds(wall), addItemKinds(base), platformKinds(wall), platformKinds(base)])
+    assert.ok(!kinds.some(k => RETIRED.includes(k)) && kinds.includes('shelf'), kinds.join(', '));
   for (const [state, kind] of [[wall, 'microwave'], [base, 'dishwasher']] as const) {
     const said: string[] = [], commands = createDesignCommands(() => state, { report: message => said.push(message) }, options);
     commands.addMod('drawer');
     assert.equal(state.secs[0]!.length, 1, 'a drawer is added');
     state.item = 0;
-    assert.ok(!typeMenu(state).some(k => RETIRED.includes(k)), `the ${state.unit} cupboard's type menu: ${typeMenu(state).join(', ')}`);
-    assert.equal(commands.editItem(0, 0, { kind: kind as never }), false, `a door cannot become a ${kind}`);
+    // On the platform the drawer's type menu offers it; kitchen-studio's leaves it out.
+    const platformMenu = Object.keys(MODS).filter(k => k !== 'void' && offersItemType(state, k, furnitureOffer(platformPort).offersFitting));
+    assert.ok(platformMenu.includes(kind), `the platform's type menu: ${platformMenu.join(', ')}`);
+    assert.ok(!typeMenu(state).some(k => RETIRED.includes(k)), `the ${state.unit} drawer's type menu: ${typeMenu(state).join(', ')}`);
+    assert.equal(commands.editItem(0, 0, { kind: kind as never }), false, `a drawer cannot become a ${kind}`);
     state.item = -1;
     const before = JSON.stringify(state.secs);
     said.length = 0;

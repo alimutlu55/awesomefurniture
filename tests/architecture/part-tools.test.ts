@@ -1,10 +1,12 @@
 import '../helpers/install-platform';
+import { closedKitchen } from '../helpers/closed-kitchen';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createPresetDesign } from '../../src/domain/wardrobe/default-design';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
-import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
+import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { furnitureKind, furnitureModule } from '../../src/domain/furniture/furniture';
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { fittingFrontType } from '../../src/domain/wardrobe/front-types';
@@ -31,10 +33,12 @@ const state = (design: EditorDesign) => ({ ...createEditorState(platform), ...de
 const presets: [string, EditorDesign][] = [
   ['wardrobe', state(createEditorState(platform))],
   ...PIECE_PRESETS.map(p => [p.id, state(createPresetDesign(p.id)!)] as [string, EditorDesign]),
-  ...KITCHEN_PRESETS.map(p => [`kitchen ${p.key}`, state(createKitchenDesign(p.unit, p.key))] as [string, EditorDesign]),
+  ...KITCHEN_PRESETS.map(p => [`kitchen ${p.key}`, state(closedKitchen(p.unit, p.key))] as [string, EditorDesign]),
 ];
-/** A storage piece starts open and empty: give it doors and a drawer and a shelf to choose. */
-const furnished = (design: EditorDesign): EditorDesign => furnitureModule(design).fittingFronts === 'overlay' ? design
+/** A storage piece starts open and empty: give it doors and a drawer and a shelf to choose. A kitchen unit comes with its
+ * preset's fittings; an empty one (a plain base, wall or tall unit) gets a shelf. */
+const furnished = (design: EditorDesign): EditorDesign => furnitureModule(design).fittingFronts === 'overlay'
+  ? design.secs.some(sec => sec.length) || !fittingFit(design, 'shelf', 0).ok ? design : { ...design, secs: design.secs.map((sec, i) => i ? sec : [{ k: 'shelf', h: 30 }]) as never }
   : { ...design, doors: design.doors === 'none' ? 'hinged' : design.doors, secs: design.secs.map((sec, i) => i ? sec : [...sec, { k: 'drawer', h: 22 }, { k: 'shelf', h: 30 }]) as never };
 
 const PIECE = ['add-item', 'resize', 'make', 'drawings', 'more', 'undo', 'redo'];
@@ -75,18 +79,18 @@ test('a tool present but blocked shows with its reason: a fridge door\'s leaves,
   const pair = state({ ...createEditorState(platform), w: 50, doors: 'hinged', fronts: { leaves: { '0.0': { leaves: 2 } } } } as EditorDesign);
   assert.deepEqual(tools('leaf', frontCapabilities(pair, '0.0.0')), DOOR.filter(k => k !== 'leaf-hinge'), 'a pair hangs one leaf each side');
   assert.equal(blockedReason('leaf', frontCapabilities(pair, '0.0.0'), 'leaf-open'), undefined);
-  const fridge = state(createKitchenDesign('tall', 'fridge')), door = piecefronts(fridge).fronts.find(f => f.label && f.leaf)!;
+  const fridge = state(closedKitchen('tall', 'fridge')), door = piecefronts(fridge).fronts.find(f => f.label && f.leaf)!;
   const can = frontCapabilities(fridge, door.leaf!);
   assert.equal(blockedReason('leaf', can, 'leaf-leaves'), 'It comes with its fridge');
   assert.deepEqual(keys(leafCountActionsFor(undefined, can)), ['leaves-1', 'leaves-2', 'leaves-0'], 'Separate only on a door over several spaces');
   assert.equal(blockedReason('leaf', can, 'leaves-0'), 'It comes with its fridge');
-  const oven = state({ ...createKitchenDesign('base', 'base'), doors: 'none', secs: [[{ k: 'oven', h: 72 }]] } as EditorDesign);
+  const oven = state({ ...closedKitchen('base', 'base'), doors: 'none', secs: [[{ k: 'oven', h: 72 }]] } as EditorDesign);
   assert.equal(blockedReason('kitchen', pieceCapabilities(oven), 'open-fronts'), 'Nothing on it opens');
   assert.ok(keys(furnitureMoreFor('kitchen', false, undefined, pieceCapabilities(oven))!).includes('open-fronts'), 'still shown');
 });
 
 test('a lift-up flap offers what its type does: open, style, handle, material; no hinge side, doors or details', () => {
-  const lift = state(createKitchenDesign('upper', 'lift')), flap = piecefronts(lift).fronts.find(f => f.type === 'lift-up')!;
+  const lift = state(closedKitchen('upper', 'lift')), flap = piecefronts(lift).fronts.find(f => f.type === 'lift-up')!;
   assert.deepEqual(keys(contextualActions('leaf', frontCapabilities(lift, flap.leaf!))), ['leaf-open', 'leaf-type', 'leaf-style', 'leaf-handle', 'leaf-material', 'undo', 'redo']);
   assert.deepEqual(keys(contextualActions('divider', boardCapabilities('divider'))), ['resize', 'duplicate', 'remove', 'undo', 'redo']);
   assert.deepEqual(keys(contextualActions('shelf', boardCapabilities('shelf'))), ['resize', 'remove', 'undo', 'redo']);

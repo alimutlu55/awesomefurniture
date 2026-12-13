@@ -1,9 +1,9 @@
 import '../helpers/install-platform';
+import { closedKitchen } from '../helpers/closed-kitchen';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { frontRevealOf } from '../../src/domain/wardrobe/front-values';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { cornerCabinetWidths } from '../../src/domain/kitchen/corner-widths';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { interiorFloorOf } from '../../src/domain/wardrobe/carcass';
@@ -18,10 +18,10 @@ import { pieceOperations } from '../../src/domain/drawings/plan-operations';
 import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
 import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
 
-const design = { ...createKitchenDesign('base'), w: 117.9 };
+const design = { ...closedKitchen('base'), w: 117.9 };
 const subject = { id: 1, x: 0, y: 0, z: 0, angle: 0, state: design };
 // The return: an empty unit with no doors, so the counts below are the subject's own.
-const empty = createKitchenDesign('base', 'base');
+const empty = closedKitchen('base', 'base');
 const right = { id: 2, x: 29.95, y: 0, z: 59, angle: 270, state: { ...empty, secs: empty.secs.map(() => []) as typeof empty.secs, doors: 'none' as const } };
 const left = { ...right, x: -29.95, angle: 90 };
 type Neighbours = Parameters<typeof cornerCabinetWidths>[1];
@@ -78,7 +78,7 @@ test('a 25 mm offset at the corner does not leave a handle on the covered panel'
 });
 
 test('a dedicated corner pull-out keeps one accessible door handle and no handle on its blind panel', () => {
-  const corner = { ...createKitchenDesign('base', 'corner'), w: 117.9 };
+  const corner = { ...closedKitchen('base', 'corner'), w: 117.9 };
   assert.equal(render(corner, [right]).handles.length, 1);
   const mirrored = { ...corner, secs: corner.secs.map(items => items.map(it => ({ ...it, ax: 'r' as const }))) };
   assert.equal(render(mirrored, [left]).handles.length, 1);

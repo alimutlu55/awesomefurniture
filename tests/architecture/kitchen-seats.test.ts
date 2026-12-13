@@ -20,7 +20,7 @@ import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platform = catalogPort(platformCatalog());
 
-/** A cupboard or an appliance over another fitting stands on a fixed shelf of its own (kitchen-seats.ts): cut, made,
+/** An appliance over another fitting or over room left empty stands on a fixed shelf of its own (kitchen-seats.ts): cut, made,
  * drawn in 3D and allowed for in the appliance's space, by one rule. */
 
 const r = (v: number) => Math.round(v * 1000) / 1000;
@@ -81,25 +81,20 @@ test('every kitchen preset: what stands on a board has one under it, and nothing
     const findings = validateForManufacture(alone(state)).findings.filter(f => f.id.startsWith('fitting-seat') || f.id.startsWith('appliance-space'));
     assert.deepEqual(findings.map(f => f.message), [], name);
   }
-  assert.ok(seats >= 9, `the presets hold ${seats} fittings over another`);
+  // The oven unit's oven, the oven tower's oven and microwave, the laundry tower's dryer.
+  assert.ok(seats >= 4, `the presets hold ${seats} fittings over another`);
 });
 
-test('the oven tower: a fixed shelf under the cupboard, the oven, the microwave and the top cupboard, cut, made and drawn alike', () => {
+test('the oven tower: a fixed shelf under the oven and the microwave, over room left empty, cut, made and drawn alike', () => {
   const state = unit('tall', 'oven-tower');
   const at = (y0: number): Box => ({ x0: 1.8, x1: 58.2, y0, y1: r(y0 + 1.8), z0: .6, z1: 57.5 });
-  const shelves = [at(37.8), at(90.2), at(150.2), at(188.2)];
+  // The room over the pan drawer and over the microwave is left empty: no fixed shelf there.
+  const shelves = [at(90.2), at(150.2)];
   assert.deepEqual(fixedShelves(state), shelves, 'the drawings');
   assert.deepEqual(makePiece(alone(state), 1)!.boards.filter(b => b.note === 'fixed').map(rounded), shelves, 'Make');
   assert.deepEqual(drawnBoards(state), shelves, 'the 3D view');
   // Nothing under the pan drawer at the bottom: it runs on the sides, over the base.
   assert.ok(!fixedShelves(state).some(b => b.y0 < 30));
-});
-
-test('a cupboard over a drawer: its loose shelves share the room over its fixed shelf', () => {
-  const state = unit('tall', 'oven-tower'), loose = boardsOf(state).filter(b => b.note === 'adjustable');
-  assert.equal(loose.length, 1);
-  // Between the fixed shelf's top (39.6) and the cupboard's top (90.2): one shelf, half way.
-  assert.equal(r((loose[0]!.y0 + loose[0]!.y1) / 2), 64.9);
 });
 
 test('an appliance\'s space starts on its shelf: the oven tower\'s oven has 582 mm, its microwave 362 mm', () => {

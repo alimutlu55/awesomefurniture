@@ -26,7 +26,6 @@ function before(file: string): { old: Json; now: Json } {
   assert.equal(createHash('sha256').update(canon(old)).digest('hex'), overlay.sha256, `${file}: the overlay gives back the profile as on develop`);
   return { old, now };
 }
-
 for (const file of Object.keys(BEFORE.profiles)) {
   test(`${file} as written before C4 reads as the file now, and resolves to the same catalog`, () => {
     const { old, now } = before(file);

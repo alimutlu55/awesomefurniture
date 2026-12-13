@@ -1,4 +1,5 @@
 import '../helpers/install-platform';
+import { closedKitchen } from '../helpers/closed-kitchen';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
@@ -14,7 +15,7 @@ import { validateForManufacture } from '../../src/domain/drawings/manufacturing-
 import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
 import { assemblyGate } from '../../src/domain/engine/assembly-gate';
 import { inspect } from '../../src/domain/engine/inspect';
-import { createKitchenDesign, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
+import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { resolveMaterials } from '../../src/domain/materials/configured-materials';
@@ -61,7 +62,7 @@ const roundTrip = (design: EditorDesign) => {
 test('fronts · defaults: a new wardrobe 16 mm, one with materials 18 mm, a kitchen unit 18 mm', () => {
   assert.equal(pieceConstruction(createInitialDesign()).frontThickness, 1.6);
   assert.equal(pieceConstruction(createEditorState(platform)).frontThickness, 1.8);
-  assert.equal(pieceConstruction(createKitchenDesign('base')).frontThickness, 1.8);
+  assert.equal(pieceConstruction(closedKitchen('base')).frontThickness, 1.8);
   assert.equal(frontThicknessOf({}), 1.6, 'the home page door study keeps its 16 mm door');
   near(doorStandoff(1.6, false), 1.2, 'the hinge’s standoff');
   near(doorStandoff(2.6, false), 1.6, 'a thick door stands off by half itself and the bumper gap');
@@ -79,7 +80,7 @@ test('fronts · an old whole-piece stock: no setting, its doors follow the carca
 
 test('fronts · saving the fallback value draws and makes every default piece exactly as without it', () => {
   const pieces: [string, EditorDesign][] = [['wardrobe', base()], ['editor', { ...createEditorState(platform), doors: 'hinged' } as EditorDesign],
-    ...KITCHEN_PRESETS.map(p => [p.key, createKitchenDesign(p.unit, p.key)] as [string, EditorDesign])];
+    ...KITCHEN_PRESETS.map(p => [p.key, closedKitchen(p.unit, p.key)] as [string, EditorDesign])];
   for (const [name, design] of pieces) {
     if (!parameter('frontThickness').appliesTo(design)) continue;
     const saved = { ...design, frontThickness: frontThicknessOf(design) };
@@ -159,7 +160,7 @@ test('fronts · the range is the hinges’: 1.6–2.8 cm, 3.0 refused with the h
   assert.deepEqual(parameterRange(assign(base(), 2.6), 'frontThickness'), range, 'a 26 mm door keeps the way back to 16 mm');
 
   const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
-    state: { ...createEditorState(platform), ...createKitchenDesign('base') } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
+    state: { ...createEditorState(platform), ...closedKitchen('base') } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
   const messages: string[] = [];
   const commands = createSceneCommands(() => model.scene, { catalog: platformPort, report: m => messages.push(m) });
   assert.equal(commands.setKitchenConstruction('frontThickness', 3), false);
@@ -168,7 +169,7 @@ test('fronts · the range is the hinges’: 1.6–2.8 cm, 3.0 refused with the h
 
 test('fronts · the kitchen field without stock-backed fronts sets the thickness alone, as before', () => {
   const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
-    state: { ...createEditorState(platform), ...createKitchenDesign('base') } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
+    state: { ...createEditorState(platform), ...closedKitchen('base') } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
   const front = resolveMaterials(model.scene.wardrobes[0]!.state).frontDecorId;
   assert.equal(createSceneCommands(() => model.scene, { catalog: platformPort }).setKitchenConstruction('frontThickness', 2.2), true);
   const state = model.scene.wardrobes[0]!.state;
@@ -179,14 +180,14 @@ test('fronts · the kitchen field without stock-backed fronts sets the thickness
 });
 
 test('fronts · a stock-backed front drops its role when the thickness no longer matches its material', () => {
-  const kitchen = createKitchenDesign('base');
+  const kitchen = closedKitchen('base');
   const backed = { ...kitchen, frontThickness: 1.8, construction: { joints: 'confirmat', back: 'nailed', stockBacked: ['front'] } } as EditorDesign;
   assert.deepEqual(assign(backed, 1.8).construction?.stockBacked, ['front'], 'the same thickness keeps it');
   assert.equal(assign(backed, 2.2).construction?.stockBacked, undefined, 'another thickness drops it');
 });
 
 test('fronts · the codec checks a front stock against the saved thickness', () => {
-  const kitchen = createKitchenDesign('base');
+  const kitchen = closedKitchen('base');
   const backed = { ...kitchen, frontThickness: 1.8, construction: { joints: 'confirmat', back: 'nailed', stockBacked: ['front'] } } as EditorDesign;
   assert.deepEqual(roundTrip(backed).construction?.stockBacked, ['front'], 'a matching front stock loads');
   assert.throws(() => roundTrip({ ...backed, frontThickness: 2.2 }),

@@ -2,12 +2,12 @@
 // (engine/physics/contents.ts), so a kitchen shelf is checked as a wardrobe shelf is; hinge, lift and runner loads cover
 // every front and fitting. Loads never block (nothing certain is over a limit here).
 import '../helpers/install-platform';
+import { closedKitchen } from '../helpers/closed-kitchen';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildModel } from '../../src/domain/engine/build-model';
 import { evaluate } from '../../src/domain/engine/rules/rule-packs';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
 
@@ -16,9 +16,10 @@ const sagOf = (design: EditorDesign) => evaluate(buildModel(one(design))).findin
 
 test('a 120 cm kitchen shelf of dishes warns in Design check as a 120 cm wardrobe shelf of the same load does', () => {
   // A wardrobe bay and a tall kitchen unit both 120 cm inside, their shelves kept for plates and glasses.
+  const shelves = [{ k: 'shelf', h: 35, purpose: 'dishes' }, { k: 'shelf', h: 35, purpose: 'dishes' }];
   const wardrobe = { ...createInitialDesign(), w: 123.6, h: 220, d: 58, n: 1, wt: [1], dividers: [],
-    secs: [[{ k: 'shelf', h: 35, purpose: 'dishes' }, { k: 'shelf', h: 35, purpose: 'dishes' }, { k: 'short', h: 106 }], [], [], [], [], []] } as EditorDesign;
-  const tall = createKitchenDesign('tall'), kitchen = { ...tall, w: 123.6, secs: [[{ ...tall.secs[0]![0]!, purpose: 'dishes' }], [], [], [], [], []] } as EditorDesign;
+    secs: [[...shelves, { k: 'short', h: 106 }], [], [], [], [], []] } as EditorDesign;
+  const kitchen = { ...closedKitchen('tall'), w: 123.6, dividers: [], secs: [shelves, [], [], [], [], []] } as EditorDesign;
   const w = sagOf(wardrobe), k = sagOf(kitchen);
   assert.ok(w.length && k.length, 'both shelves are checked');
   assert.deepEqual([...new Set(k.map(f => f.severity))], [...new Set(w.map(f => f.severity))], 'the same severity');
@@ -29,7 +30,7 @@ test('a 120 cm kitchen shelf of dishes warns in Design check as a 120 cm wardrob
 });
 
 test('a hinged door and a drawer are each checked on what holds them, on every kind of piece (a lift-up front where its lift fitting is rated)', () => {
-  for (const design of [createKitchenDesign('upper', 'upper'), createKitchenDesign('base', 'drawers'), { ...createInitialDesign(), doors: 'hinged' } as EditorDesign]) {
+  for (const design of [closedKitchen('upper', 'upper'), closedKitchen('base', 'drawers'), { ...createInitialDesign(), doors: 'hinged' } as EditorDesign]) {
     const loads = buildModel(one(design)).pieces[0]!.loads.map(l => l.kind);
     const fronts = design.secs.flat().some(it => it.k === 'drawer') ? 'runner-load' : 'hinge-load';
     assert.ok(loads.includes(fronts), `${design.product ?? 'wardrobe'}: ${fronts}`);

@@ -1,4 +1,5 @@
 import '../helpers/install-platform';
+import { closedKitchen } from '../helpers/closed-kitchen';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installationDrawingFixture } from '../../scripts/installation-drawing-fixture.mjs';
@@ -10,7 +11,7 @@ import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { createKitchenDesign, createKitchenCover } from '../../src/domain/kitchen/kitchen-design';
+import { createKitchenCover } from '../../src/domain/kitchen/kitchen-design';
 import { automaticInstallationParts } from '../../src/domain/kitchen/automatic-installation';
 import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
@@ -78,8 +79,8 @@ test('construction dimensions and service intent survive validated save/reopen',
 });
 
 test('100 mm plinth keeps carcass height and fittings; fixtures follow the exact new worktop level', () => {
-  const base = { id: 1, name: 'Base', x: 0, y: 0, z: 0, angle: 0, state: { ...createKitchenDesign('base'), sel: 0, item: -1, divider: -1, space: null, open: false } };
-  const sink = { ...base, id: 2, y: 90, state: { ...base.state, ...createKitchenDesign('sink-top') } };
+  const base = { id: 1, name: 'Base', x: 0, y: 0, z: 0, angle: 0, state: { ...closedKitchen('base'), sel: 0, item: -1, divider: -1, space: null, open: false } };
+  const sink = { ...base, id: 2, y: 90, state: { ...base.state, ...closedKitchen('sink-top') } };
   const scene: EditorScene = { wardrobes: [base, sink], activeWardrobe: 1, nextWardrobeId: 3 };
   let undo = 0; const cmd = createSceneCommands(() => scene, { catalog: platformPort, checkpoint: () => { undo++; } });
   assert.equal(cmd.setKitchenConstruction('plinthHeight', 10), true);
@@ -101,7 +102,7 @@ test('unsupported or exhausted corner allowance is rejected atomically and block
 });
 
 test('a standard 600 mm front has a 597 mm blank and adjacent fronts share one 3 mm joint', () => {
-  const d = createKitchenDesign('base'), boards = pieceBoards(placePieces({ pieces: [{ id: 1, name: 'Base', x: 0, y: 0, z: 0, angle: 0, design: d }] })[0]!);
+  const d = closedKitchen('base'), boards = pieceBoards(placePieces({ pieces: [{ id: 1, name: 'Base', x: 0, y: 0, z: 0, angle: 0, design: d }] })[0]!);
   // A plain base unit's front is its door now (cut from door stock, the door system's): the same 597 mm blank.
   const front = boards.find(b => b.stock === 'front' || b.stock === 'door')!;
   assert.equal(Math.round(front.cut.width * 10), 597);
@@ -121,7 +122,7 @@ test('configured LED, new/retain/remove services and their exact datums have ded
 });
 
 test('19 mm fronts and a specified fridge split retain exact stock and nominal door heights', () => {
-  const d = { ...createKitchenDesign('tall', 'fridge'), h: 197.5, plinthHeight: 10, frontThickness: 1.9, fridgeSplit: 109.5 };
+  const d = { ...closedKitchen('tall', 'fridge'), h: 197.5, plinthHeight: 10, frontThickness: 1.9, fridgeSplit: 109.5 };
   d.secs[0]![0]!.h = 183.9;
   const fronts = piecefronts(d).fronts;
   assert.deepEqual(fronts.map(f => Math.round((f.y1 - f.y0) * 10)), [1095, 780]);
@@ -189,8 +190,8 @@ test('cabinets slide tangentially along contact faces without friction or gettin
 });
 
 test('cover and filler units allow explicit panel sizing when space is available', () => {
-  const base = { id: 30, name: 'Wall cabinet 30', x: -115.9, y: 152.6, z: -50.5, angle: 0, state: { ...createEditorState(platform), ...createKitchenDesign('upper'), w: 60, h: 117.4, d: 35 } };
-  const cover = { id: 52, name: 'Corner cover 52', x: -155.4, y: 152.6, z: -50.5, angle: 0, state: { ...createEditorState(platform), ...createKitchenDesign('upper'), ...createKitchenCover(createKitchenDesign('upper'), 18), w: 18, h: 117.4, d: 35 } };
+  const base = { id: 30, name: 'Wall cabinet 30', x: -115.9, y: 152.6, z: -50.5, angle: 0, state: { ...createEditorState(platform), ...closedKitchen('upper'), w: 60, h: 117.4, d: 35 } };
+  const cover = { id: 52, name: 'Corner cover 52', x: -155.4, y: 152.6, z: -50.5, angle: 0, state: { ...createEditorState(platform), ...closedKitchen('upper'), ...createKitchenCover(closedKitchen('upper'), 18), w: 18, h: 117.4, d: 35 } };
   const scene: EditorScene = { wardrobes: [base, cover], activeWardrobe: 52, nextWardrobeId: 100 };
   const cmds = createSceneCommands(() => scene, { catalog: platformPort });
 

@@ -1,4 +1,5 @@
 import '../helpers/install-platform';
+import { closedKitchen } from '../helpers/closed-kitchen';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -6,7 +7,6 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createProject } from '../../src/domain/project/project';
 import { frontRevealOf } from '../../src/domain/wardrobe/front-values';
 import { frontsProblems, resolveFronts, withFrontStyle } from '../../src/domain/wardrobe/front-styles';
@@ -27,7 +27,7 @@ const platform = catalogPort(platformCatalog());
 /** B49: the reveal round each front is the piece's own (front-values.ts), and every place that saves, draws or makes a
  * front reads it. A kitchen's reveal falls back to the hinge entry's 3 mm, a wardrobe's to 2 mm. */
 
-const kitchen = (unit = 'base') => Object.assign(createEditorState(platform), createKitchenDesign(unit as never)) as EditorState;
+const kitchen = (unit = 'base') => Object.assign(createEditorState(platform), closedKitchen(unit as never)) as EditorState;
 const scene = (state: EditorState): EditorScene =>
   ({ wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
 const reload = (state: EditorState) =>
@@ -81,7 +81,7 @@ function frontPanelWidth(state: EditorState) {
 
 test('3D: a handleless kitchen base draws its fronts at the unit\'s 3 mm reveal (was 2 mm)', () => {
   // The fronts a kitchen base unit's fittings own (its drawers): its doors are the door system's, below.
-  const drawers = () => Object.assign(createEditorState(platform), createKitchenDesign('base', 'drawers')) as EditorState;
+  const drawers = () => Object.assign(createEditorState(platform), closedKitchen('base', 'drawers')) as EditorState;
   const plain = drawers(), handleless = drawers();
   handleless.materials = { ...handleless.materials!, handleFinish: 'handleless_tip_on' };
   assert.ok(Math.abs(frontPanelWidth(plain) - 59.7) < 1e-9, `with handles: ${frontPanelWidth(plain)}`);

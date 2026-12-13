@@ -1,3 +1,4 @@
+import { closedKitchen } from '../helpers/closed-kitchen';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -126,13 +127,12 @@ test('joinery · Make and the cut list name each front by its style and numbers:
 
 test('joinery · a kitchen unit\'s two doors in Slatted oak keep one rhythm across the joint, as a wardrobe\'s do', async () => {
   const { FRONT_BUILDERS, styleLines } = await import('../../src/presentation/viewport/front-style-geometry');
-  const { createKitchenDesign } = await import('../../src/domain/kitchen/kitchen-design');
   // The unit's doors are the door system's: drawn by the door renderer, as a wardrobe's (front-style-probe.ts).
   const { renderDoorHandles } = await import('./front-style-probe');
   const { cabinetDoorLeaves } = await import('../../src/domain/wardrobe/door-layout');
   const { sectionWidths } = await import('../../src/domain/wardrobe/shape/wardrobe-shape');
   const { frontStyle } = await import('../../src/domain/wardrobe/front-styles');
-  const style = frontStyle('b:joinery:slatted-oak')!, unit = createKitchenDesign('base');
+  const style = frontStyle('b:joinery:slatted-oak')!, unit = closedKitchen('base');
   unit.w = 80;
   unit.fronts = { style: style.key };
   unit.materials = { ...unit.materials!, frontDecorId: 'alpi-10-87-open-pore' };

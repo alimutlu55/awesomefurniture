@@ -3,11 +3,12 @@
 // (and then the cutting list cuts it from that decor), a side to choose only where it hangs or is pulled from one side, and
 // the doors the editor swings open the ones Make swings.
 import '../helpers/install-platform';
+import { closedKitchen } from '../helpers/closed-kitchen';
 import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FITTINGS, hasTrait } from '../../src/domain/wardrobe/fittings';
-import { createKitchenDesign, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
+import { kitchenInside } from '../../src/domain/kitchen/kitchen-design';
 import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -32,8 +33,8 @@ type FittingShape = { kitchen?: object; fits: { maxWidth?: number; minWidth?: nu
 function holding(kind: string, decor?: string): EditorDesign {
   const def = FITTINGS.find(f => f.key === kind) as unknown as FittingShape, w = Math.min(def.fits.maxWidth ?? 60, Math.max(60, def.fits.minWidth ?? 0));
   // The first kitchen unit it fits (fitting-fit.ts), a tall one before a wall one.
-  const unit = def.kitchen ? (['base', 'tall', 'upper'] as const).find(u => fittingFit(createKitchenDesign(u), kind, 0, def.fits.minWidth ?? 0).ok) as KitchenUnitKey | undefined : undefined;
-  const base = unit ? { ...createKitchenDesign(unit), w } : { ...createEditorState(platform), n: 1, w: 100, h: 230, d: 60, doors: 'none' as const, wt: [1] };
+  const unit = def.kitchen ? (['base', 'tall', 'upper'] as const).find(u => fittingFit(closedKitchen(u), kind, 0, def.fits.minWidth ?? 0).ok) as KitchenUnitKey | undefined : undefined;
+  const base = unit ? { ...closedKitchen(unit), w } : { ...createEditorState(platform), n: 1, w: 100, h: 230, d: 60, doors: 'none' as const, wt: [1] };
   const h = unit ? kitchenInside(base.h, unit) : def.height;
   return { ...base, item: -1, dividers: [], secs: [[{ k: kind, h, ...(decor ? { decor } : {}) }]] } as unknown as EditorDesign;
 }
@@ -80,12 +81,16 @@ test('the kitchen doors the editor swings open are the ones Make swings', () => 
 });
 
 test('a kitchen front with no decor of its own is cut from the unit\'s fronts, as before', () => {
-  const design = holding('cupboard');
-  assert.ok(cabinetBoards(design).filter(b => b.stock === 'front').every(b => b.decorId === undefined));
+  // A drawer's own front, and the unit's door over a sink.
+  for (const kind of ['drawer', 'sink']) {
+    const fronts = cabinetBoards(holding(kind)).filter(b => b.stock === 'front' || b.stock === 'door');
+    assert.ok(fronts.length > 0, `${kind}: a front is cut`);
+    assert.ok(fronts.every(b => b.decorId === undefined), `${kind}: from the unit's fronts`);
+  }
 });
 
-test("Shelves have no front tools: the unit's door over them is a leaf, one on a narrow unit, a pair on a wide one", () => {
-  const narrow = holding('cupboard'), wide = { ...narrow, w: 100 }, tools = itemFrontTools(narrow, narrow.secs[0]![0]!);
+test("a sink has no front tools: the unit's door over it is a leaf, one on a narrow unit, a pair on a wide one", () => {
+  const narrow = holding('sink'), wide = { ...narrow, w: 100 }, tools = itemFrontTools(narrow, narrow.secs[0]![0]!);
   assert.deepEqual(tools, { ownDecor: false });
   assert.equal(itemDoorLeaves(narrow, 0, 0), 0, 'no door of its own');
   assert.equal(cabinetDoorLeaves(narrow, sectionWidths(narrow)).length, 1);

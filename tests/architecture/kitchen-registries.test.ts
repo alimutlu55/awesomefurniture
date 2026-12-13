@@ -1,7 +1,8 @@
 import '../helpers/install-platform';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
+import { closedKitchen } from '../helpers/closed-kitchen';
 import { hingedLeaves } from '../../src/domain/kitchen/kitchen-fronts';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
@@ -22,7 +23,8 @@ const platform = catalogPort(platformCatalog());
 
 /** Kitchen fronts read the front registries (P1-17): the one leaf rule, the reveal, the hinges and handles, and styles. */
 
-const kitchen = (unit: string, preset?: string) => Object.assign(createEditorState(platform), createKitchenDesign(unit as never, preset)) as EditorState;
+/** A kitchen unit with its doors put on (a unit starts open): what these tests of its fronts start from. */
+const kitchen = (unit: string, preset?: string) => Object.assign(createEditorState(platform), closedKitchen(unit as never, preset)) as EditorState;
 const input = (design: EditorState) => ({ pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design }] });
 
 test('kitchen doors split by the one leaf rule (D1/D8)', () => {

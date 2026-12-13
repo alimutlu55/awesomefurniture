@@ -12,7 +12,7 @@ const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts')
 const platform = catalogPort(platformCatalog());
 function fixture(){
  let state={...createEditorState(platform),product:'kitchen',unit:'upper',w:60,h:42,d:58,n:1,wt:[100],sel:0,item:0,
-  secs:[[{k:'cupboard',h:38}]],dividers:[]};
+  secs:[[{k:'flap',h:38}]],dividers:[]};
  const model={activeCabinet:()=>({state}),snapshot:()=>JSON.stringify(state),restore:s=>{state=JSON.parse(s);}};
  const geometry=createWardrobeGeometry(()=>state);
  const commands=createDesignCommands(()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits });
@@ -21,7 +21,7 @@ function fixture(){
  return {model,geometry,commands,history,resize,item:()=>state.secs[0][0]};
 }
 
-test('typed 38.2 cm uses the 0.4 cm available above a 38 cm cupboard, and Undo restores it',()=>{
+test('typed 38.2 cm uses the 0.4 cm available above a 38 cm lift-up flap, and Undo restores it',()=>{
  const f=fixture();
  assert.ok(Math.abs(f.geometry.itemGeom(0,0).freeTop-.4)<1e-9);
  f.resize.setManualItemSize('top',38.2);
@@ -36,7 +36,7 @@ test('typed 38.2 cm uses the 0.4 cm available above a 38 cm cupboard, and Undo r
 test('typed decimal width keeps the anchored edge and the neighbouring fitting clear',()=>{
  const f=fixture();
  f.item().w=30;f.item().x=0;
- f.model.activeCabinet().state.secs[0].push({k:'cupboard',h:38,w:20,x:36.4,y:0});
+ f.model.activeCabinet().state.secs[0].push({k:'flap',h:38,w:20,x:36.4,y:0});
  f.resize.setManualItemSize('right',36.2);
  assert.equal(f.item().w,36.2);assert.equal(f.item().x,0);
  f.resize.setManualItemSize('right',40);

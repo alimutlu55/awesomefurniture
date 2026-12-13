@@ -1,5 +1,5 @@
 {
- "_note": "C4 merged the cutlery and pan drawers into the drawer and the open shelf (niche) into the shelf. Each profile as it was on develop (d7823758) before C4 is its file today with these parameters and its fittings collection as they were (null: a key the old file did not have; C5's two hanging heights, added later, are read as the registries state them). sha256 is the hash of the old file read as JSON with sorted keys, so the test proves the overlay gives back develop's file. merged-profiles.test.ts reads each through the profile migration (profile-merges.ts) and expects the file as it is now.",
+ "_note": "C4 merged the cutlery and pan drawers into the drawer and the open shelf (niche) into the shelf. Each profile as it was on develop (d7823758) before C4 is its file today with these parameters and its fittings collection as they were (null: a key the old file did not have; C5's two hanging heights, added later, are read as the registries state them). The Shelves' two height limits (cupboardMinHeight, cupboardMaxHeight), taken out of every profile with the Shelves fitting after C4, are here as the old file had them. sha256 is the hash of the old file read as JSON with sorted keys, so the test proves the overlay gives back develop's file. merged-profiles.test.ts reads each through the profile migration (profile-merges.ts) and expects the file as it is now.",
  "profiles": {
   "tests/fixtures/businesses/joinery.json": {
    "sha256": "551b08f0aeb9f03003365779e43e90d34357597a90bd71a26e78966905dcb4d5",
@@ -88,6 +88,20 @@
      "max": 600,
      "defaults": {
       "kitchen": 600
+     }
+    },
+    "cupboardMinHeight": {
+     "min": 250,
+     "max": 2200,
+     "defaults": {
+      "kitchen": 250
+     }
+    },
+    "cupboardMaxHeight": {
+     "min": 250,
+     "max": 2200,
+     "defaults": {
+      "kitchen": 2200
      }
     }
    },
@@ -214,6 +228,20 @@
      "max": 600,
      "defaults": {
       "kitchen": 600
+     }
+    },
+    "cupboardMinHeight": {
+     "min": 250,
+     "max": 2200,
+     "defaults": {
+      "kitchen": 250
+     }
+    },
+    "cupboardMaxHeight": {
+     "min": 250,
+     "max": 2200,
+     "defaults": {
+      "kitchen": 2200
      }
     }
    },
@@ -345,6 +373,20 @@
      "defaults": {
       "kitchen": 600
      }
+    },
+    "cupboardMinHeight": {
+     "min": 250,
+     "max": 2200,
+     "defaults": {
+      "kitchen": 250
+     }
+    },
+    "cupboardMaxHeight": {
+     "min": 250,
+     "max": 2200,
+     "defaults": {
+      "kitchen": 2200
+     }
     }
    },
    "fittings": {
@@ -471,6 +513,20 @@
      "max": 600,
      "defaults": {
       "kitchen": 600
+     }
+    },
+    "cupboardMinHeight": {
+     "min": 250,
+     "max": 2200,
+     "defaults": {
+      "kitchen": 250
+     }
+    },
+    "cupboardMaxHeight": {
+     "min": 250,
+     "max": 2200,
+     "defaults": {
+      "kitchen": 2200
      }
     }
    },

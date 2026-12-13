@@ -129,8 +129,8 @@ test('copies stop at a wall of the room and at other furniture', () => {
 test('the Storage panel counts the whole kitchen along the wall and says what it still lacks', async () => {
   const { kitchenStorage } = await import('../../src/domain/kitchen/kitchen-storage');
   const units = [unit(1, 'base', 0, 0, 0, 60, 'sink'), unit(2, 'base', 60, 0, 0, 60, 'drawers'), unit(3, 'tall', 120, 0, 0, 60, 'fridge'), unit(4, 'upper', 0, -11.5, 0, 60, 'upper'), unit(9, 'base', 0, 400)];
-  // The wall cabinet's Shelves taken out: an empty unit (its door stays).
-  units[3]!.state.secs[0] = [];
+  // Doors & handles has hung doors on the sink unit and the empty wall cabinet (a unit starts open).
+  units[0]!.state.doors = 'hinged'; units[3]!.state.doors = 'hinged';
   const s = kitchenStorage(units, units[1]!);
   assert.equal(s.drawers, 3);
   assert.equal(s.doors, 2, "the doors hung: the sink unit's and the wall cabinet's; the fridge housing's front is the appliance's");
@@ -147,8 +147,8 @@ test('Reset empties a kitchen cabinet while keeping its kind and current dimensi
   let checkpoints = 0;
   assert.equal(createSceneCommands(() => s, { catalog: platformPort, checkpoint: () => checkpoints++ }).resetCabinet(), true);
   const state = s.wardrobes[0]!.state;
-  // A plain wall cabinet again: Shelves behind a door.
-  assert.deepEqual([state.product, state.unit, state.w, state.h, state.d, state.secs[0]!.map(it => it.k), state.doors], ['kitchen', 'upper', 90, 55, 40, ['cupboard'], 'hinged']);
+  // A plain wall cabinet again: empty and open, as a new one starts.
+  assert.deepEqual([state.product, state.unit, state.w, state.h, state.d, state.secs[0]!.map(it => it.k), state.doors], ['kitchen', 'upper', 90, 55, 40, [], 'none']);
   assert.equal(checkpoints, 1);
 });
 

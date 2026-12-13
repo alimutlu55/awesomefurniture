@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { installCatalog } from '../../src/domain/catalog/active-catalog';
+import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { liveCheck, PASSES, passes, sceneWith } from './live-check-fixtures';
 
@@ -11,11 +13,16 @@ const OWN_ID = 'b:kitchen-studio:b45';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/kitchen-studio.json', import.meta.url), 'utf8'));
 installCatalog({ business: 'kitchen-studio', profile });
 
-const b45 = (w?: number) => sceneWith(commands => {
+/** The unit B45, at `w`, with `shelves` shelf boards on pins put in as Add fitting › Shelf puts them. */
+const b45 = (w?: number, shelves = 0) => sceneWith(commands => {
   const added = commands.addKitchenUnit(OWN_ID);
   assert.ok(added);
   assert.equal(added.state.w, 45);
   if (w !== undefined) added.state.w = w;
+  const port = catalogPort(activeCatalog()), said: string[] = [];
+  const design = createDesignCommands(() => added.state, { report: (message: string) => said.push(message) }, { fittings: undefined, items: port, limits: port.limits });
+  for (let i = 0; i < shelves; i++) { design.addMod('shelf'); assert.ok(design.setDividerHold(i, 'pins'), said.join('; ')); }
+  assert.equal(added.state.dividers.length, shelves, said.join('; '));
 }).input();
 
 test('kitchen-studio · the own unit B45 at 45 cm passes all three', () => {
@@ -23,9 +30,12 @@ test('kitchen-studio · the own unit B45 at 45 cm passes all three', () => {
 });
 
 test('kitchen-studio · the same unit at 100 cm is blocked by its shelf span in all three', () => {
-  const check = liveCheck(b45(100), 1);
-  // Both of its shelves (boards 5 and 6) span the widened bay; nothing else blocks it.
-  assert.deepEqual(check.blockers, ['manufacturing:shelf-span:K1:5', 'manufacturing:shelf-span:K1:6']);
+  // Empty, it has no shelf to span the bay.
+  assert.deepEqual(passes(liveCheck(b45(100), 1)), PASSES);
+  const check = liveCheck(b45(100, 2), 1);
+  // Both of its shelves on pins span the widened bay; nothing else blocks it.
+  assert.equal(check.blockers.length, 2);
+  assert.ok(check.blockers.every(id => id.startsWith('manufacturing:shelf-span:K1:')), check.blockers.join());
   assert.deepEqual(check.titles, ['K1 Shelf spans 954 mm', 'K1 Shelf spans 954 mm']);
   assert.equal(check.gate, false);
   assert.equal(check.ready, false);

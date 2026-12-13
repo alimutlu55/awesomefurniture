@@ -1,89 +1,72 @@
 import '../helpers/install-platform';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as THREE from 'three';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorState } from '../../src/application/projects/editor-scene';
+import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { constructionOf, type Construction } from '../../src/domain/make/make-construction';
 import { makePiece } from '../../src/domain/make/make-parts';
-import { wardrobePanelThickness, wardrobeShelfThickness } from '../../src/domain/wardrobe/carcass';
-import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
-import { createFittingRenderer } from '../../src/presentation/viewport/fitting-renderer';
 import { alone } from './rule-fixtures';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platform = catalogPort(platformCatalog());
 
-/** B14: a kitchen cupboard's shelves are cut and drawn to one span (kitchen-shelves.ts), its back gap measured from the
- * back's face (bug 2: a 25 mm back ran 5 mm into the shelf). */
+/** B14: a shelf in a kitchen unit is a loose shelf board (Add fitting › Shelf, divider-commands.ts addShelfBoard). Set on
+ * pins, it is cut to one span (kitchen-shelves.ts kitchenShelfSpan, read by cabinetBoards): clear of the sides, the front
+ * and the back's face (bug 2: a 25 mm back ran 5 mm into the shelf). A fixed one is joined between the sides, full depth. */
 
 const r = (v: number) => Math.round(v * 1000) / 1000;
 type Box = { x0: number; x1: number; z0: number; z1: number; thickness: number };
-const unit = (construction: Partial<Construction> = {}, kind: 'base' | 'tall' = 'base') => {
-  const state = Object.assign(createEditorState(platform), createKitchenDesign(kind)) as EditorState;
+const rounded = (b: Box) => ({ x0: r(b.x0), x1: r(b.x1), z0: r(b.z0), z1: r(b.z1), thickness: r(b.thickness) });
+/** An empty base unit with two shelf boards put in by Add fitting, held as `held`. */
+const unit = (construction: Partial<Construction> = {}, held: 'pins' | 'fixed' = 'pins') => {
+  const state = Object.assign(createEditorState(platform), createKitchenDesign('base'), { sel: 0, item: -1, divider: -1, space: null }) as EditorState;
   state.construction = constructionOf({ construction: { ...constructionOf(state), ...construction } });
+  const said: string[] = [];
+  const commands = createDesignCommands(() => state, { report: (message: string) => said.push(message) }, { fittings: undefined, items: platform, limits: platform.limits });
+  commands.addMod('shelf'); commands.addMod('shelf');
+  assert.equal(state.dividers.length, 2, `two shelves: ${said.join('; ')}`);
+  if (held === 'pins') for (const i of [0, 1]) assert.ok(commands.setDividerHold(i, 'pins'), `shelf ${i} on pins: ${said.join('; ')}`);
   return state;
 };
-const rounded = (b: Box) => ({ x0: r(b.x0), x1: r(b.x1), z0: r(b.z0), z1: r(b.z1), thickness: r(b.thickness) });
 
 /** The shelves as the drawings cut them (cabinetBoards through pieceBoards), from the left face and the rear. */
-function cutShelves(state: EditorState): Box[] {
+function cutShelves(state: EditorState): (Box & { note?: string })[] {
   const placed = placePieces(alone(state));
-  return pieceBoards(placed[0]!, placed).filter(b => b.name === 'Shelf').map(b => rounded({ ...b, thickness: b.y1 - b.y0 }));
+  return pieceBoards(placed[0]!, placed).filter(b => b.name === 'Shelf').map(b => ({ ...rounded({ ...b, thickness: b.y1 - b.y0 }), ...(b.note ? { note: b.note } : {}) }));
 }
 /** The shelves Make sets out. */
 const madeShelves = (state: EditorState): Box[] => makePiece(alone(state), 1)!.boards.filter(b => b.name === 'Shelf')
   .map(b => rounded({ ...b, thickness: b.y1 - b.y0 }));
-/** The shelves the 3D view draws, from the left face and the rear. */
-function drawnShelves(state: EditorState): Box[] {
-  const M = (color: string, options?: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color), ...options });
-  const materials = createCabinetMaterials({ M }, state), geometry = createWardrobeGeometry(() => state as never), group = new THREE.Group();
-  const shelf = wardrobeShelfThickness(state), out: Box[] = [];
-  const box = (w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material, parent?: THREE.Object3D) => {
-    if (material === materials.panel && Math.abs(h - shelf) < 1e-9 && w > 10) out.push(rounded({ x0: x - w / 2 + state.w / 2, x1: x + w / 2 + state.w / 2, z0: z - d / 2 + state.d / 2, z1: z + d / 2 + state.d / 2, thickness: h }));
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material);
-    mesh.position.set(x, y, z);
-    (parent ?? group).add(mesh);
-    return mesh;
-  };
-  const renderer = createFittingRenderer({
-    resources: { M, wood: () => M('#d9c8b0'), shade: c => c },
-    mp: materials.panel, md: materials.drawer, mf: materials.front, door: materials.door, mh: materials.hardware,
-    h: state.h, d: state.d, box, geometry, group, getRenderDesign: () => state, garment: () => {},
-  });
-  const stock = wardrobePanelThickness(state);
-  let bayL = -state.w / 2 + stock;
-  geometry.widths().forEach((sw, i) => {
-    geometry.computeLayout(i).forEach((pos, j) => renderer.mod(state.secs[i]![j]!, bayL + pos.off + pos.w / 2, pos.y0, pos.w));
-    bayL += sw + stock;
-  });
-  return out;
-}
 
-test('kitchen shelves · the default base unit\'s shelves stay 55.4 × 52 × 1.8 at x 2.3–57.7, z 2–54, cut, made and drawn', () => {
+test('kitchen shelves · a shelf on pins in the default base unit is 55.4 × 52 × 1.8 at x 2.3–57.7, z 2–54, cut and made', () => {
   const state = unit(), shelf = { x0: 2.3, x1: 57.7, z0: 2, z1: 54, thickness: 1.8 };
-  assert.deepEqual(cutShelves(state), [shelf, shelf], 'the drawings');
+  assert.deepEqual(cutShelves(state), [{ ...shelf, note: 'adjustable' }, { ...shelf, note: 'adjustable' }], 'the drawings');
   assert.deepEqual(madeShelves(state), [shelf, shelf], 'Make');
-  assert.deepEqual(drawnShelves(state), [shelf, shelf], 'the 3D view');
 });
 
-test('bug 2 · a 25 mm back: the shelf starts 1.4 cm in front of the back\'s face, in the drawings, Make and 3D', () => {
+test('kitchen shelves · a fixed shelf is joined between the sides, the depth of the carcass, with no insets', () => {
+  const shelf = { x0: 1.8, x1: 58.2, z0: .6, z1: 56.6, thickness: 1.8 };
+  assert.deepEqual(cutShelves(unit({}, 'fixed')), [shelf, shelf]);
+  // The insets are a shelf on pins' only.
+  assert.deepEqual(cutShelves(unit({ kitchenShelfBackGapMm: 30, kitchenShelfFrontInsetMm: 60, kitchenShelfSideGapMm: 2 }, 'fixed')), [shelf, shelf]);
+});
+
+test('bug 2 · a 25 mm back: a shelf on pins starts 1.4 cm in front of the back\'s face, in the drawings and Make', () => {
   const state = unit({ backThicknessMm: 25 });
   const shelf = { x0: 2.3, x1: 57.7, z0: 3.9, z1: 54, thickness: 1.8 };
-  assert.deepEqual(cutShelves(state), [shelf, shelf], 'the drawings');
+  assert.deepEqual(cutShelves(state), [{ ...shelf, note: 'adjustable' }, { ...shelf, note: 'adjustable' }], 'the drawings');
   assert.deepEqual(madeShelves(state), [shelf, shelf], 'Make');
-  assert.deepEqual(drawnShelves(state), [shelf, shelf], 'the 3D view');
   const back = placePieces(alone(state)), backBoard = pieceBoards(back[0]!, back).find(b => b.name === 'Back')!;
   assert.ok(backBoard.z1 <= shelf.z0 - 1.4 + 1e-9, `the back (z ${backBoard.z0}–${backBoard.z1}) stays behind the shelf`);
 });
 
-test('kitchen shelves · the insets move the cut and drawn shelves together', () => {
+test('kitchen shelves · the insets move the cut and made shelves on pins together', () => {
   const state = unit({ kitchenShelfBackGapMm: 30, kitchenShelfFrontInsetMm: 60, kitchenShelfSideGapMm: 2 });
   const shelf = { x0: 2, x1: 58, z0: 3.6, z1: 52, thickness: 1.8 };
-  assert.deepEqual(cutShelves(state), [shelf, shelf]);
-  assert.deepEqual(drawnShelves(state), [shelf, shelf]);
+  assert.deepEqual(cutShelves(state), [{ ...shelf, note: 'adjustable' }, { ...shelf, note: 'adjustable' }]);
+  assert.deepEqual(madeShelves(state), [shelf, shelf]);
 });

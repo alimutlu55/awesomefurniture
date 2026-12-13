@@ -194,6 +194,12 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
         inside.push({ kind: 'box', x0: bayL + r.x0, x1: bayL + r.x1, y0: geometry.interiorFloor() + r.y0, y1: geometry.interiorFloor() + r.y1 });
       }
       if (i < widths.length - 1) inside.push({ kind: 'box', x0: bayL + sw, x1: bayL + sw + stock, y0: interiorFloorOf(design), y1: Infinity });
+    } else {
+      // A kitchen unit's shelves are its loose shelf boards: drawn as a shelf line behind the doors.
+      for (const d of geometry.sectionDividers(i).filter(d => d.orientation === 'horizontal')) {
+        const r = geometry.visibleRect(d), y = geometry.interiorFloor() + (r.y0 + r.y1) / 2;
+        inside.push({ kind: 'shelf', x0: bayL + r.x0, x1: bayL + r.x1, y0: y, y1: y });
+      }
     }
     bayL += sw + stock;
   });

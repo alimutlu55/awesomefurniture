@@ -11,6 +11,7 @@ import { CONFIRMAT_ENTRY } from '../../src/domain/hardware/hardware-registry';
 import { parameterDesigns } from '../fixtures/parameter-designs';
 import { wardrobe } from './rule-fixtures';
 import { migrateKitchenDoors } from '../../src/domain/kitchen/kitchen-migration';
+import { piecefronts } from '../../src/domain/drawings/fronts';
 
 const pieces = [
   ['wardrobe', wardrobe({})],
@@ -31,7 +32,10 @@ test('the public range table narrows the old ranges and includes every new piece
       // B11 gave wardrobes and storage pieces a plinth height, and B13 a front thickness: their legacy entry was never a
       // range they had.
       const pieceOwn = (key === 'plinthHeight' || key === 'frontThickness') && design.product !== 'kitchen';
-      const before = (pieceOwn ? undefined : legacy[name.startsWith('wardrobe') ? 'wardrobe:default' : name][key]?.range)
+      // A piece with no front at all has no hinge or handle to bind its front's thickness. The laundry wall cupboard's legacy
+      // range was its Shelves' door's: the Shelves are gone, and a unit starts open.
+      const frontless = key === 'frontThickness' && !piecefronts(design).fronts.length;
+      const before = (pieceOwn || frontless ? undefined : legacy[name.startsWith('wardrobe') ? 'wardrobe:default' : name][key]?.range)
         ?? { min: entry.platform.min, max: entry.platform.max };
       const after = parameterRange(design, key), value = param(design, key);
       assert.ok(after.min >= before.min && after.max <= before.max, `${name} ${key}: range widened`);

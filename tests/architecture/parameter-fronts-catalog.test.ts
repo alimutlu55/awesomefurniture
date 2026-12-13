@@ -1,3 +1,4 @@
+import { closedKitchen } from '../helpers/closed-kitchen';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +13,6 @@ import { checkParameterChoice } from '../../src/domain/catalog/business-profile'
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { parameter, parameterRange } from '../../src/domain/construction/parameters';
 import { piecefronts } from '../../src/domain/drawings/fronts';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { applyBoardMaterial } from '../../src/domain/make/board-stock-selection';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
@@ -35,7 +35,7 @@ const OAK = 'b:joinery:oak', OAK_22 = 'b:joinery:oak-22', GLASS = 'agc-glass-pla
 const offered = () => activeCatalog().collections.get('materials').offered.map(entry => entry.item);
 const near = (a: number | undefined, b: number, what: string) => assert.ok(a !== undefined && Math.abs(a - b) < 1e-6, `${what}: ${a} is not ${b}`);
 const stampedKitchen = () => {
-  const { design, skipped } = stampNewPiece(createKitchenDesign('base'), installedPort().stamp);
+  const { design, skipped } = stampNewPiece(closedKitchen('base'), installedPort().stamp);
   assert.ok(!skipped.some(s => s.key === 'frontThickness'), JSON.stringify(skipped));
   return design;
 };

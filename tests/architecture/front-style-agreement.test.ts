@@ -1,9 +1,10 @@
 import '../helpers/install-platform';
+import { closedKitchen } from '../helpers/closed-kitchen';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { goldenWardrobes, welcomeSpaces } from './rule-fixtures';
 import { renderDoorHandles, renderFittings } from './front-style-probe';
-import { KITCHEN_PRESETS, createKitchenDesign, kitchenPreset } from '../../src/domain/kitchen/kitchen-design';
+import { KITCHEN_PRESETS, kitchenPreset } from '../../src/domain/kitchen/kitchen-design';
 import { defaultMaterials, resolveMaterials } from '../../src/domain/materials/configured-materials';
 import { FRONT_STYLES } from '../../src/domain/wardrobe/front-styles';
 import { makePiece } from '../../src/domain/make/make-parts';
@@ -48,7 +49,7 @@ const styled = (design: EditorDesign, style: string): EditorDesign => ({ ...desi
 const pieces: [string, EditorDesign][] = [
   ...goldenWardrobes(),
   ...welcomeSpaces().flatMap(([name, input]) => input.pieces.map((p, i) => [`${name} ${i}`, p.design] as [string, EditorDesign])),
-  ...KITCHEN_PRESETS.map(p => [`kitchen ${p.key}`, { ...createKitchenDesign(kitchenPreset(p.key)!.unit, p.key), materials: { ...defaultMaterials() } }] as [string, EditorDesign]),
+  ...KITCHEN_PRESETS.map(p => [`kitchen ${p.key}`, { ...closedKitchen(kitchenPreset(p.key)!.unit, p.key), materials: { ...defaultMaterials() } }] as [string, EditorDesign]),
 ];
 
 test('3D, Make and the hardware list agree on every front\'s grip and handle, front by front, in every platform style', () => {
@@ -90,7 +91,7 @@ test('every kitchen preset: Make and 3D agree on every front hung on the carcass
   const THREE = await import('three');
   let doors = 0, fittings = 0;
   for (const p of KITCHEN_PRESETS) {
-    const design = { ...createKitchenDesign(p.unit, p.key), materials: { ...defaultMaterials() } };
+    const design = { ...closedKitchen(p.unit, p.key), materials: { ...defaultMaterials() } };
     const piece = makePiece({ pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design }] }, 1);
     if (!piece) continue;
     // What Make hangs on the carcass and moves: a unit's doors and a fitting's hung fronts (a fridge's doors, a corner's door,

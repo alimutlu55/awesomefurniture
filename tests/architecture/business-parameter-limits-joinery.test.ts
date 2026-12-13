@@ -1,3 +1,4 @@
+import { closedKitchen } from '../helpers/closed-kitchen';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -9,7 +10,6 @@ import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-c
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { parameterRange } from '../../src/domain/construction/parameters';
 import { withHardwareVariant } from '../../src/domain/hardware/piece-variants';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { resolveFronts } from '../../src/domain/wardrobe/front-styles';
 import { plinthOf, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
@@ -47,21 +47,23 @@ test('joinery · front thickness keeps to 1.8–2.6 cm; beyond what the unit can
   const { commands, said, scene } = room();
   commands.addKitchenUnit('base');
   const unit = () => scene.wardrobes.find(w => w.id === scene.activeWardrobe)!.state;
+  // A new unit starts open: its door put on, as Doors & handles puts it on.
+  unit().doors = 'hinged';
   // The platform's range on a raw base unit is 1.6–2.8 cm: joinery's own is inside it.
-  assert.deepEqual([parameterRange(createKitchenDesign('base'), 'frontThickness').min, parameterRange(createKitchenDesign('base'), 'frontThickness').max], [1.6, 2.8]);
+  assert.deepEqual([parameterRange(closedKitchen('base'), 'frontThickness').min, parameterRange(closedKitchen('base'), 'frontThickness').max], [1.6, 2.8]);
   for (const value of [2.8, 1.6]) {
     assert.equal(commands.setKitchenConstruction('frontThickness', value), false, String(value));
     assert.equal(said.at(-1), 'Atelier du Bois: Front thickness is 1.8–2.6 cm here.', String(value));
   }
-  // Joinery's stamped unit hangs its door (a plain unit is Shelves behind a door): its hinges hold its fronts to their
-  // 1.6–2.8 cm, as the raw unit's above (before kitchen units hung doors, the empty plain unit had no hinges: 0.4–5 cm).
+  // Joinery's stamped unit with its door: its hinges hold its fronts to their 1.6–2.8 cm, as the raw unit's above (an open
+  // plain unit has no hinges: 0.4–5 cm).
   // Beyond that, the command keeps today's words.
   assert.deepEqual([parameterRange(unit(), 'frontThickness').min, parameterRange(unit(), 'frontThickness').max], [1.6, 2.8]);
   assert.equal(commands.setKitchenConstruction('frontThickness', 5.1), false);
   // The words name what it cannot be built with: its hinge, as on the raw unit below.
   assert.equal(said.at(-1), 'Choose 1.8–2.6 cm here: anything else cannot be built with Thick-door hinge, 95°.');
   // A raw base unit's hinge (joinery's own thick-door hinge) holds up to 2.8 cm: 2.9 cannot be built with them, whatever the business allows.
-  const raw = createKitchenDesign('base'), refusal = catalog.limits.refusal('frontThickness', raw, 2.9);
+  const raw = closedKitchen('base'), refusal = catalog.limits.refusal('frontThickness', raw, 2.9);
   assert.equal(refusal?.reason, 'cannot-be-built');
   assert.match(refusal!.message, /^Choose 1\.8–2\.6 cm here: anything else cannot be built with .+\.$/);
   assert.equal(catalog.limits.refusal('frontThickness', raw, 2.8)?.reason, 'not-offered');

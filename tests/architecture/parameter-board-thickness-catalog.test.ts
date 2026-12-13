@@ -23,6 +23,7 @@ import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
+import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { completeProfile } from '../helpers/complete-profile';
 const installedPort = () => catalogPort(activeCatalog());
@@ -163,8 +164,9 @@ test('installed 19 mm stock builds valid Make pieces and engine models with inde
   assert.ok(wModel.pieces[0]!.make.parts.some(p => p.name === 'Shelf' && p.decorId === 'b:board-studio:oak-18' && Math.abs(p.cut.thickness - 1.8) < 1e-6));
   assert.ok(wModel.pieces[0]!.make.parts.some(p => p.name === 'Box side' && p.decorId === 'b:board-studio:oak-19' && Math.abs(p.cut.thickness - 1.9) < 1e-6));
 
-  // Kitchen base cupboard + kitchen drawer unit: 19 mm carcass, 18 mm shelves, 19 mm drawer box, valid Make.
-  const kCupboard = stampNewPiece(createKitchenDesign('base'), catalog).design;
+  // Kitchen base unit with a loose shelf board + kitchen drawer unit: 19 mm carcass, 18 mm shelves, 19 mm drawer box, valid Make.
+  const kBase = stampNewPiece(createKitchenDesign('base'), catalog).design;
+  const kCupboard = { ...kBase, dividers: [{ i: 0, orientation: 'horizontal', x0: 0, x1: sectionWidths(kBase)[0]!, y: 40 }] } as EditorDesign;
   const kBuilt = makePiece(alone(kCupboard), 1)!;
   assert.ok(kBuilt);
   assert.deepEqual(verifyPiece(kBuilt), []);

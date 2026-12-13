@@ -2,12 +2,12 @@
 // hardware that would hang it (front-type-fit.ts); the drawings, Make (its hardware and holes), the 3D motions and the
 // buildability proof follow the type set on the opening.
 import '../helpers/install-platform';
+import { closedKitchen } from '../helpers/closed-kitchen';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createFrontCommands } from '../../src/application/commands/front-commands';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
 import { frontCapabilities } from '../../src/domain/furniture/part-capabilities';
@@ -38,15 +38,15 @@ const topBox = (): EditorDesign => {
   const [, d] = goldenWardrobes()[0]!;
   return { ...d, doors: 'hinged', dividers: [...d.dividers, { i: 0, orientation: 'horizontal', x0: 0, x1: widths(d)[0]!, y: 190 }] };
 };
-const shortWall = (): EditorDesign => ({ ...createKitchenDesign('upper', 'upper'), h: 60 });
+const shortWall = (): EditorDesign => ({ ...closedKitchen('upper', 'upper'), h: 60 });
 const pieces = (): [string, EditorDesign][] => [
   ['wardrobe with a top box', topBox()],
   ...PIECE_PRESETS.filter(p => p.category !== 'dressings').slice(0, 2).map(p => [p.id, { ...createEditorState(platform), piecePreset: p.id, w: p.size.w, h: p.size.h, d: p.size.d, doors: 'hinged' } as EditorDesign] as [string, EditorDesign]),
-  ['kitchen base', createKitchenDesign('base', 'base')],
-  ['kitchen wall', createKitchenDesign('upper', 'upper')],
+  ['kitchen base', closedKitchen('base', 'base')],
+  ['kitchen wall', closedKitchen('upper', 'upper')],
   // A wall cabinet sized to 60 cm: its door is within the lift fitting's own limit (60 cm high at most).
   ['kitchen wall 60 cm', shortWall()],
-  ['kitchen tall', createKitchenDesign('tall', 'tall')],
+  ['kitchen tall', closedKitchen('tall', 'tall')],
 ];
 
 test('every hung type of door on every kind: built where its opening fits it, said why where not, and buildable', () => {
@@ -72,7 +72,7 @@ test('every hung type of door on every kind: built where its opening fits it, sa
   assert.ok(built.get('lift-up')?.has('wardrobe with a top box'), 'a wardrobe top box takes a lift-up front');
   assert.ok(built.get('lift-up')?.has('kitchen wall 60 cm'), 'a 60 cm wall cabinet takes a lift-up front');
   // A standard 70 cm wall door is past the registry's lift fitting: a business adds its own lift fitting for it.
-  const tall = createKitchenDesign('upper', 'upper'), door = cabinetDoorLeaves(tall, widths(tall))[0]!;
+  const tall = closedKitchen('upper', 'upper'), door = cabinetDoorLeaves(tall, widths(tall))[0]!;
   const no = frontCapabilities(tall, leafKey(door.bay, door.row, 0))['type-lift-up'];
   assert.ok(no !== true && /60 cm high at most/.test(no!.blocked), JSON.stringify(no));
   for (const name of pieces().map(([n]) => n)) assert.ok(built.get('fixed')?.has(name) && built.get('hinged')?.has(name), `${name}: hinged and fixed`);
@@ -115,7 +115,7 @@ test('a 60 cm wall cabinet door made lift-up: one undo step, it tilts up, the li
 });
 
 test('a kitchen wall cabinet\'s door made glass with the tool a wardrobe door uses: one undo step, hinges still by resolveHinge', () => {
-  const state = createKitchenDesign('upper', 'upper') as EditorState;
+  const state = closedKitchen('upper', 'upper') as EditorState;
   const key = piecefronts(state).fronts.find(f => f.leaf && !f.item)!.leaf!, glass = 'agc-glass-planibel-grey-float';
   let steps = 0;
   const commands = createFrontCommands({ getDesign: () => state, widths: () => widths(state), run: (fn: () => void) => { steps++; fn(); }, report: (m: string) => assert.fail(m), items: platform, limits: platform.limits } as never);
