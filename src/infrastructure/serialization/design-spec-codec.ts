@@ -70,7 +70,8 @@ export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
     for: needs.optional(),
     autoDesign: z.boolean().describe('Plan its fittings with Auto design (on by default when "for" is given)').optional(),
     layout: sketchNodeSchema.describe('Its front as drawn: the boards inside it and what each space holds and how it closes, instead of Auto design. Its doors follow the spaces').optional(),
-    corners: cornersSchema.describe(`Its rounded corners: "r" the leg in cm, "curve" (${CORNER_CURVES.map(c => `"${c.key}" (${c.label})`).join(', ')}) and which corners are rounded ("topLeft", "topRight", "bottomLeft", "bottomRight": true). Only where the workshop makes them`).optional(),
+    corners: cornersSchema.describe(`Its rounded corners: "r" the leg in cm, "curve" (${CORNER_CURVES.map(c => `"${c.key}" (${c.label})`).join(', ')}) `
+      + 'and which corners are rounded ("topLeft", "topRight", "bottomLeft", "bottomRight": true). Only where the workshop makes them').optional(),
     doors: z.enum(['none', 'hinged', 'glass']).describe('Its doors: "none" (open, the default), "hinged", or "glass"').optional(),
     fronts: frontsSchemaFor(known).optional(),
     handle: z.strictObject({

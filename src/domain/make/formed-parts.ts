@@ -1,9 +1,8 @@
 import type { Board } from '../drawings/cabinet-boards';
 import type { P } from '../drawings/drawing';
-import { CORNER_MAKING } from '../construction/corner-methods';
-import { METHODS } from '../construction/methods';
 import { param } from '../construction/parameters';
-import { pieceMethods } from '../construction/piece-methods';
+import { formedMethod } from './formed-method';
+export { formedMethod, neutralInset } from './formed-method';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { wardrobeBackThickness } from '../wardrobe/carcass';
 import { cornerCurve, cornerLength, cornerLine } from '../wardrobe/shape/corners';
@@ -17,18 +16,6 @@ import { cornerCurve, cornerLength, cornerLine } from '../wardrobe/shape/corners
  * - **Laminated**: layers of the client's flexible stock, each cut to its own length round the curve, glued over a former
  *   whose ribs are the inner line at 1:1, then trimmed to the depth.
  */
-
-/** The piece's rounded corner method, where it has one: its key, label and what it makes. */
-export function formedMethod(design: EditorDesign) {
-  const key = pieceMethods(design)['corner'];
-  if (!key || !METHODS.isMethod('corner', key)) return undefined;
-  const method = METHODS.method('corner', key), making = method.parts ? CORNER_MAKING[method.parts] : undefined;
-  return making ? { key, label: method.label, parts: method.parts!, making } : undefined;
-}
-
-/** How far into the board the line it is cut to length on lies: a kerfed board's skin is its outer face; a laminated or
- * solid one bends about its middle. */
-export const neutralInset = (design: EditorDesign, thickness: number): number => formedMethod(design)?.parts === 'kerfed' ? 0 : thickness / 2;
 
 export interface KerfSlot { /** From the blank's end on the side, along it. */ readonly at: number; readonly width: number; readonly depth: number; /** The turn it closes, radians. */ readonly closes: number }
 export interface FormedProduction {

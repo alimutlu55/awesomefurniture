@@ -14,7 +14,7 @@ import {
   wardrobePanelThickness, wardrobeShelfThickness,
 } from '../wardrobe/carcass';
 import { type BoardPolygon, ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../wardrobe/shape/wardrobe-shape';
-import { neutralInset } from '../make/formed-parts';
+import { neutralInset } from '../make/formed-method';
 import { CORNER_STEPS, cornerCurve, cornerInnerBend, cornerLength } from '../wardrobe/shape/corners';
 import { doorFit, doorBottom, doorTop, fittingDepthOf, frontInside, leafThickness, partitionInside } from '../wardrobe/door-layout';
 import { drawerHingeSpacers } from '../wardrobe/hinge-spacers';

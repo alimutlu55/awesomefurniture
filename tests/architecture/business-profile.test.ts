@@ -1,6 +1,9 @@
 import '../helpers/install-platform';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { furnitureModule } from '../../src/domain/furniture/furniture';
+import { METHODS } from '../../src/domain/construction/methods';
+import { withMethod } from '../../src/domain/construction/piece-methods';
 import test from 'node:test';
 import { ZodError } from 'zod';
 import { businessParameters, checkCollectionShape, checkParameterChoice } from '../../src/domain/catalog/business-profile';
@@ -30,13 +33,19 @@ test('business defaults belong to workshop standards that apply to a new piece',
     'frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight',
     'railDrop', 'minHangingDepth', 'kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap',
     'stockLength', 'stockWidth', 'sawKerf', 'stockTrim',
+    'contourLeastRadius', 'cornerRadius', 'kerfWidth', 'kerfSkin', 'kerfLeastRadius', 'laminateLayer', 'laminateLeastRadius',
     ...FITTING_HEIGHT_PARAMETERS.map(parameter => parameter.key), ...STARTING_PARAMETERS.map(parameter => parameter.key),
     ...SIZE_LIMIT_PARAMETERS.map(parameter => parameter.key),
   ]);
   // Every piece a new one of each kind can start as (B15: each kitchen unit, so a wall unit's limit takes defaults.kitchen).
   const newPieces = FURNITURE.flatMap(module => module.newDesigns());
+  // Or a method owns it (a rounded corner's blade and bends): it applies to a new piece built with that method, and the
+  // command that sets the method takes the business's default (corner-commands.ts).
+  const withOwner = (piece: (typeof newPieces)[number]) => METHODS.families.flatMap(family => METHODS.methodsOf(family.key)
+    .filter(method => method.parameters?.length && METHODS.applies(method, furnitureModule(piece)))
+    .map(method => withMethod(piece, family.key, method.key)));
   for (const parameter of parameters) {
-    assert.ok(newPieces.some(piece => parameter.appliesTo(piece)), parameter.key);
+    assert.ok(newPieces.some(piece => parameter.appliesTo(piece) || withOwner(piece).some(built => parameter.appliesTo(built))), parameter.key);
   }
 });
 

@@ -37,8 +37,9 @@ const plinth = (design: EditorDesign, cm: number) => parameter('plinthHeight').a
 const blocking = (input: DrawingInput) => inspect(input, { profiles: [] }).evaluation.findings.filter(f => f.severity === 'blocking');
 
 test('base · the public app: wardrobes and storage pieces on a plinth frame, kitchen units on legs', () => {
-  assert.deepEqual(pieceMethods(createInitialDesign()), { base: 'plinth' });
-  for (const preset of PIECE_PRESETS) assert.deepEqual(pieceMethods(createPresetDesign(preset.id)!), { base: 'plinth' }, preset.id);
+  // Wardrobes and storage pieces also read the corner family's default, square (rounded-corners.md); kitchen units have none.
+  assert.deepEqual(pieceMethods(createInitialDesign()), { base: 'plinth', corner: 'butt' });
+  for (const preset of PIECE_PRESETS) assert.deepEqual(pieceMethods(createPresetDesign(preset.id)!), { base: 'plinth', corner: 'butt' }, preset.id);
   for (const unit of KITCHEN_UNIT_KEYS) assert.deepEqual(pieceMethods(createKitchenDesign(unit)), { base: 'legs' }, unit);
   assert.deepEqual(methodHardware(createKitchenDesign('base')), ['leg', 'plinthClip']);
   assert.deepEqual(methodHardware(plinth(createKitchenDesign('base'), 0)), [], 'a kitchen unit at 0 cm builds no base');

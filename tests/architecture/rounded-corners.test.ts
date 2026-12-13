@@ -95,7 +95,7 @@ test('corners · rounded and ready for manufacture, with routed parts named', ()
   const design = rounded(createInitialDesign(), { ...top, curve: 'arc', r: 20 });
   const checked = validateForManufacture(alone(design) as never) as { findings?: readonly { severity: string; message: string }[] };
   assert.deepEqual((checked.findings ?? []).filter(f => f.severity === 'critical').map(f => f.message), []);
-  const fronted = { ...createInitialDesign(), w: 120, doors: 'solid', fronts: { style: 'rounded' } } as EditorDesign;
+  const fronted = { ...createInitialDesign(), w: 120, doors: 'solid', fronts: { style: 'rounded' } } as unknown as EditorDesign;
   const doors = cabinetBoards(fronted).filter(b => b.stock === 'door');
   assert.ok(doors.length && doors.every(b => b.contour && partRoute(b) === 'cnc'), 'rounded fronts are routed on the CNC');
 });
@@ -115,4 +115,18 @@ test('corners · Sketch keeps them by frame corner through read, recognize, resi
   for (const at of CARCASS_CORNERS) assert.equal(built.corners?.[at], design.corners?.[at], at);
   const square = sketchToDesign({ ...read.sketch, corners: undefined }, () => true, design, []).design;
   assert.equal(square.corners, undefined, 'a square sketch builds a square piece');
+});
+
+test('corners · a workshop\'s defaults for its method reach a piece rounded later, and its starting size', () => {
+  const stamp = { ...port.stamp, parameters: { ...port.stamp.parameters, get: (key: string) => {
+    const real = port.stamp.parameters.get(key as never);
+    const own: Record<string, number> = { kerfWidth: 4, cornerRadius: 25 };
+    return key in own ? { ...real, parameter: real.parameter, defaultFor: () => own[key], limitFor: real.limitFor } : real;
+  } } } as typeof port.stamp;
+  const workshop = { ...port, stamp };
+  const result = cornerChange(createInitialDesign(), { ...top, curve: 'arc' }, workshop);
+  assert.ok('design' in result, 'refusal' in result ? result.refusal : '');
+  assert.equal(result.design.corners?.r, 25, 'the business\'s starting size');
+  assert.equal(result.design.construction?.kerfWidthMm, 4, 'the business\'s blade');
+  assert.equal(cornerOffer(workshop, createInitialDesign()).start, 25);
 });

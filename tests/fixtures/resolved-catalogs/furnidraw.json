@@ -925,13 +925,15 @@
         "slab | Slab | platform",
         "shaker | Shaker | platform",
         "profiled | Profiled edge | platform",
-        "rail | Handle rail | platform"
+        "rail | Handle rail | platform",
+        "rounded | Rounded corners | platform"
       ],
       "offered": [
         "slab",
         "shaker",
         "profiled",
-        "rail"
+        "rail",
+        "rounded"
       ],
       "retired": [],
       "defaults": {
@@ -1971,6 +1973,84 @@
       "starts": {
         "wardrobe": 10,
         "kitchen": 10
+      }
+    },
+    "contourLeastRadius": {
+      "limit": {
+        "kind": "range",
+        "min": 1,
+        "max": 100,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 10,
+        "kitchen": 10
+      }
+    },
+    "cornerRadius": {
+      "limit": {
+        "kind": "range",
+        "min": 2,
+        "max": 60,
+        "step": 0.1
+      },
+      "starts": {
+        "wardrobe": 12
+      }
+    },
+    "kerfWidth": {
+      "limit": {
+        "kind": "range",
+        "min": 1,
+        "max": 6,
+        "step": 0.1
+      },
+      "starts": {
+        "wardrobe": 3.2
+      }
+    },
+    "kerfSkin": {
+      "limit": {
+        "kind": "range",
+        "min": 0.5,
+        "max": 6,
+        "step": 0.1
+      },
+      "starts": {
+        "wardrobe": 2
+      }
+    },
+    "kerfLeastRadius": {
+      "limit": {
+        "kind": "range",
+        "min": 10,
+        "max": 1000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 90
+      }
+    },
+    "laminateLayer": {
+      "limit": {
+        "kind": "range",
+        "min": 1.5,
+        "max": 12,
+        "step": 0.5
+      },
+      "starts": {
+        "wardrobe": 6
+      }
+    },
+    "laminateLeastRadius": {
+      "limit": {
+        "kind": "range",
+        "min": 10,
+        "max": 2000,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 150
       }
     },
     "drawerMinHeight": {
@@ -3738,6 +3818,16 @@
       "defaults": {
         "wardrobe": "plinth",
         "kitchen": "legs"
+      }
+    },
+    "corner": {
+      "offered": [
+        "butt",
+        "kerfed",
+        "laminated"
+      ],
+      "defaults": {
+        "wardrobe": "butt"
       }
     }
   },

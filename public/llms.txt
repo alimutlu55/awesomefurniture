@@ -88,7 +88,7 @@ the top make the bays (at most 6). Each space's door follows its `front`; `front
 
 ## Doors, fronts and handles (on a wardrobe)
 - `doors`: `"none"` (open, the default), `"hinged"` or `"glass"`; with a `layout`, each space's `front` decides and `"glass"` glazes them.
-- `fronts.style`: `slab` (Slab; hung full or half or inset), `shaker` (Shaker; hung full or inset), `profiled` (Profiled edge; hung full or half), `rail` (Handle rail; hung full or half).
+- `fronts.style`: `slab` (Slab; hung full or half or inset), `shaker` (Shaker; hung full or inset), `profiled` (Profiled edge; hung full or half), `rail` (Handle rail; hung full or half), `rounded` (Rounded corners; hung full or half or inset).
 - `fronts.overlay`: `full` (Full overlay), `half` (Half overlay), `inset` (Inset). `fronts.reveal`: the gap round each leaf, 2, 3, 4 mm.
 - `fronts.leaves`: settings per door opening, keyed `"bay.row"` (`"0.0"` is the bottom opening of the left bay), or per
   leaf `"bay.row.leaf"`: `leaves` (up to 2; an opening wider than 60 cm gets 2 on its own), `hinge`

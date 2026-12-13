@@ -6,7 +6,7 @@ import { METHODS } from '../construction/methods';
 import { hasSheetParts } from '../kitchen/kitchen-units';
 import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { cornerCurve } from '../wardrobe/shape/corners';
-import { cornerCurveOf, cornerRadiusOf } from '../wardrobe/shape/piece-corners';
+import { DEFAULT_CORNER_CM, cornerCurveOf, cornerRadiusOf } from '../wardrobe/shape/piece-corners';
 import { saveField, savedField } from './construction-fields';
 import { CONTOUR_LEAST_RADIUS_MM } from './contour-parts';
 import { CORNER_CONSTRUCTION_MM } from './make-construction';
@@ -28,6 +28,8 @@ const KERF_WIDTH_MM = 3.2, KERF_SKIN_MM = 2, KERF_LEAST_RADIUS_MM = 90, LAMINATE
 
 export const CONTOUR_LEAST_RADIUS = defineParameter({
   key: 'contourLeastRadius', unit: 'mm', platform: CORNER_CONSTRUCTION_MM.contourLeastRadiusMm, levels: ['business', 'piece'],
+  // Each entry: a profile written before rounded corners reads with the platform's choice (withLaterParameters).
+  addedLater: { defaults: { wardrobe: CONTOUR_LEAST_RADIUS_MM, kitchen: CONTOUR_LEAST_RADIUS_MM } },
   group: 'corners', label: 'Least taped radius (1 mm tape)', field: false,
   help: 'How tight a rounded corner of a door, shelf or panel your edgebander can tape with 1 mm tape; thicker tape needs a wider corner.',
   saved: savedField('contourLeastRadiusMm', hasSheetParts),
@@ -51,6 +53,7 @@ export function leastCornerLegCm(design: ParameterDesign): number {
 
 export const CORNER_RADIUS = defineParameter({
   key: 'cornerRadius', unit: 'cm', platform: { min: 2, max: 60, step: CM }, levels: ['business', 'piece'],
+  addedLater: { defaults: { wardrobe: DEFAULT_CORNER_CM } },
   group: 'corners', label: 'Corner size', belowMin: 'reject', field: false,
   help: 'How far along the side and the top a rounded corner of the carcass starts.',
   saved: d => d.corners?.r,
@@ -64,6 +67,7 @@ export const CORNER_RADIUS = defineParameter({
 
 const KERF_WIDTH = defineParameter({
   key: 'kerfWidth', unit: 'mm', platform: CORNER_CONSTRUCTION_MM.kerfWidthMm, levels: ['business', 'piece'],
+  addedLater: { defaults: { wardrobe: KERF_WIDTH_MM } },
   group: 'corners', label: 'Kerf slot width', field: false,
   help: 'The width of each slot cut across a kerfed corner before it is bent: your saw blade.',
   saved: savedField('kerfWidthMm', hasSheetParts),
@@ -74,6 +78,7 @@ const KERF_WIDTH = defineParameter({
 });
 const KERF_SKIN = defineParameter({
   key: 'kerfSkin', unit: 'mm', platform: CORNER_CONSTRUCTION_MM.kerfSkinMm, levels: ['business', 'piece'],
+  addedLater: { defaults: { wardrobe: KERF_SKIN_MM } },
   group: 'corners', label: 'Kerf skin', field: false,
   help: 'How much board a kerfed corner\'s slots leave on its outer face.',
   saved: savedField('kerfSkinMm', hasSheetParts),
@@ -84,6 +89,7 @@ const KERF_SKIN = defineParameter({
 });
 const KERF_LEAST_RADIUS = defineParameter({
   key: 'kerfLeastRadius', unit: 'mm', platform: CORNER_CONSTRUCTION_MM.kerfLeastRadiusMm, levels: ['business', 'piece'],
+  addedLater: { defaults: { wardrobe: KERF_LEAST_RADIUS_MM } },
   group: 'corners', label: 'Kerfed corner least radius', field: false,
   help: 'How tight your kerfed boards bend on their inner face without breaking along a slot.',
   saved: savedField('kerfLeastRadiusMm', hasSheetParts),
@@ -94,6 +100,7 @@ const KERF_LEAST_RADIUS = defineParameter({
 });
 const LAMINATE_LAYER = defineParameter({
   key: 'laminateLayer', unit: 'mm', platform: CORNER_CONSTRUCTION_MM.laminateLayerMm, levels: ['business', 'piece'],
+  addedLater: { defaults: { wardrobe: LAMINATE_LAYER_MM } },
   group: 'corners', label: 'Laminated corner layer', field: false,
   help: 'How thick each flexible layer of a laminated corner is; enough layers are glued up to make the board.',
   saved: savedField('laminateLayerMm', hasSheetParts),
@@ -104,6 +111,7 @@ const LAMINATE_LAYER = defineParameter({
 });
 const LAMINATE_LEAST_RADIUS = defineParameter({
   key: 'laminateLeastRadius', unit: 'mm', platform: CORNER_CONSTRUCTION_MM.laminateLeastRadiusMm, levels: ['business', 'piece'],
+  addedLater: { defaults: { wardrobe: LAMINATE_LEAST_RADIUS_MM } },
   group: 'corners', label: 'Laminated corner least radius', field: false,
   help: 'How tight your flexible layers can be pressed over a former on their inner face.',
   saved: savedField('laminateLeastRadiusMm', hasSheetParts),

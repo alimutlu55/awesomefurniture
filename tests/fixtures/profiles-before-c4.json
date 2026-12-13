@@ -1,9 +1,16 @@
 {
- "_note": "C4 merged the cutlery and pan drawers into the drawer and the open shelf (niche) into the shelf. Each profile as it was on develop (d7823758) before C4 is its file today with these parameters and its fittings collection as they were (null: a key the old file did not have; C5's two hanging heights, added later, are read as the registries state them). The Shelves' two height limits (cupboardMinHeight, cupboardMaxHeight), taken out of every profile with the Shelves fitting after C4, are here as the old file had them. sha256 is the hash of the old file read as JSON with sorted keys, so the test proves the overlay gives back develop's file. merged-profiles.test.ts reads each through the profile migration (profile-merges.ts) and expects the file as it is now.",
+ "_note": "C4 merged the cutlery and pan drawers into the drawer and the open shelf (niche) into the shelf. Each profile as it was on develop (d7823758) before C4 is its file today with these parameters and its fittings collection as they were (null: a key the old file did not have; C5's two hanging heights and the rounded corners' seven settings, added later, are read as the registries state them). `later`: what the old file had of a method family or collection added since (null: none); a profile kept complete states today's choice (B91), so the migration reads it with today's. The Shelves' two height limits (cupboardMinHeight, cupboardMaxHeight), taken out of every profile with the Shelves fitting after C4, are here as the old file had them. sha256 is the hash of the old file read as JSON with sorted keys, so the test proves the overlay gives back develop's file. merged-profiles.test.ts reads each through the profile migration (profile-merges.ts) and expects the file as it is now.",
  "profiles": {
   "tests/fixtures/businesses/joinery.json": {
    "sha256": "551b08f0aeb9f03003365779e43e90d34357597a90bd71a26e78966905dcb4d5",
    "parameters": {
+    "contourLeastRadius": null,
+    "cornerRadius": null,
+    "kerfWidth": null,
+    "kerfSkin": null,
+    "kerfLeastRadius": null,
+    "laminateLayer": null,
+    "laminateLeastRadius": null,
     "sideboardPieceHangHeight": null,
     "tvUnitPieceHangHeight": null,
     "drawerMinHeight": {
@@ -139,11 +146,88 @@
      "cover"
     ],
     "declined": []
+   },
+   "later": {
+    "methods": {
+     "corner": null
+    },
+    "collections": {
+     "front-styles": {
+      "allow": [
+       "slab",
+       "shaker",
+       "profiled",
+       "rail"
+      ],
+      "declined": [],
+      "own": [
+       {
+        "id": "shaker-80",
+        "name": "Shaker 80/8",
+        "code": "ADB-SH80",
+        "supplier": "Atelier du Bois",
+        "geometry": "shaker",
+        "build": "routed",
+        "stileMm": 80,
+        "railMm": 80,
+        "recessMm": 8,
+        "innerProfile": "square",
+        "decors": [
+         "natural_veneer",
+         "unicolor_matte"
+        ]
+       },
+       {
+        "id": "slatted-oak",
+        "name": "Slatted oak",
+        "code": "ADB-SL30",
+        "supplier": "Atelier du Bois",
+        "geometry": "slatted",
+        "direction": "vertical",
+        "remainder": "ends",
+        "rhythm": "row",
+        "slatWidthMm": 30,
+        "gapMm": 10,
+        "slatDepthMm": 8,
+        "backing": "board",
+        "decors": [
+         "natural_veneer"
+        ]
+       },
+       {
+        "id": "glazed-frame",
+        "name": "Glazed frame",
+        "code": "ADB-GF60",
+        "supplier": "Atelier du Bois",
+        "geometry": "framed-infill",
+        "frameMm": 60,
+        "decors": [
+         "natural_veneer",
+         "unicolor_matte"
+        ],
+        "infill": "agc-glass-planibel-grey-float"
+       }
+      ],
+      "defaults": {
+       "fronts": {
+        "wardrobe": "slab",
+        "kitchen": "slab"
+       }
+      }
+     }
+    }
    }
   },
   "tests/fixtures/businesses/kitchen-studio.json": {
    "sha256": "717486e66ae504c528a4c9e6b9d130459016854d8e027345669573f4c4c87724",
    "parameters": {
+    "contourLeastRadius": null,
+    "cornerRadius": null,
+    "kerfWidth": null,
+    "kerfSkin": null,
+    "kerfLeastRadius": null,
+    "laminateLayer": null,
+    "laminateLeastRadius": null,
     "sideboardPieceHangHeight": null,
     "tvUnitPieceHangHeight": null,
     "drawerMinHeight": {
@@ -283,11 +367,40 @@
      "microwave",
      "dishwasher"
     ]
+   },
+   "later": {
+    "methods": {
+     "corner": null
+    },
+    "collections": {
+     "front-styles": {
+      "allow": [
+       "slab",
+       "shaker",
+       "profiled",
+       "rail"
+      ],
+      "declined": [],
+      "defaults": {
+       "fronts": {
+        "wardrobe": "slab",
+        "kitchen": "slab"
+       }
+      }
+     }
+    }
    }
   },
   "tests/fixtures/businesses/minimal.json": {
    "sha256": "93ef86384fecb050bf2c2c87e4223d70ccb009341d8e05fb7e27cd61cce12bc5",
    "parameters": {
+    "contourLeastRadius": null,
+    "cornerRadius": null,
+    "kerfWidth": null,
+    "kerfSkin": null,
+    "kerfLeastRadius": null,
+    "laminateLayer": null,
+    "laminateLeastRadius": null,
     "sideboardPieceHangHeight": null,
     "tvUnitPieceHangHeight": null,
     "drawerMinHeight": {
@@ -424,11 +537,41 @@
      "corner",
      "cover"
     ]
+   },
+   "later": {
+    "methods": {
+     "corner": null
+    },
+    "collections": {
+     "front-styles": {
+      "allow": [
+       "shaker"
+      ],
+      "declined": [
+       "slab",
+       "profiled",
+       "rail"
+      ],
+      "defaults": {
+       "fronts": {
+        "wardrobe": "shaker",
+        "kitchen": "shaker"
+       }
+      }
+     }
+    }
    }
   },
   "businesses/furnidraw/profile.json": {
    "sha256": "5e48c0a14cbb8517c371e3f5b9ad7d2208d05adfb40e2de01b1347ff363e779a",
    "parameters": {
+    "contourLeastRadius": null,
+    "cornerRadius": null,
+    "kerfWidth": null,
+    "kerfSkin": null,
+    "kerfLeastRadius": null,
+    "laminateLayer": null,
+    "laminateLeastRadius": null,
     "sideboardPieceHangHeight": null,
     "tvUnitPieceHangHeight": null,
     "drawerMinHeight": {
@@ -564,6 +707,28 @@
      "cover"
     ],
     "declined": []
+   },
+   "later": {
+    "methods": {
+     "corner": null
+    },
+    "collections": {
+     "front-styles": {
+      "allow": [
+       "slab",
+       "shaker",
+       "profiled",
+       "rail"
+      ],
+      "declined": [],
+      "defaults": {
+       "fronts": {
+        "wardrobe": "slab",
+        "kitchen": "slab"
+       }
+      }
+     }
+    }
    }
   }
  }

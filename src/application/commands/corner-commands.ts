@@ -2,6 +2,10 @@ import type { EditorCabinet } from '../projects/editor-scene';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { CORNER_MAKING } from '../../domain/construction/corner-methods';
 import { pieceMethods, withMethod } from '../../domain/construction/piece-methods';
+import { METHODS } from '../../domain/construction/methods';
+import { allows } from '../../domain/construction/parameter-limit';
+import type { ParameterKey } from '../../domain/construction/parameters';
+import { furnitureModule } from '../../domain/furniture/furniture';
 import { constructionOf } from '../../domain/make/make-construction';
 import { cornerBlocked, cornerProblem } from '../../domain/geometry/wardrobe-rules/corner-fit';
 import { fieldChoices, type FieldChoices } from '../../domain/construction/field-choices';
@@ -13,7 +17,7 @@ interface CornerOptions {
   checkpoint(): void;
   report(message: string): void;
   active(): EditorCabinet;
-  catalog: Pick<CatalogPort, 'offeredMethods' | 'limits'>;
+  catalog: Pick<CatalogPort, 'offeredMethods' | 'limits' | 'stamp'>;
 }
 
 /** A change to a piece's corners: any of its leg, its curve and which corners are rounded. */
@@ -44,12 +48,31 @@ export function cornerChange(design: EditorDesign, change: CornerChange, catalog
   const curve = cornerCurve(merged.curve ?? cornerCurveOf(design)).key, offered = roundedMethods(catalog, curve);
   if (!offered.length) return { refusal: `Your workshop does not make ${cornerCurve(curve).label.toLowerCase()} corners.` };
   const own = pieceMethods(design)['corner'], method = own && offered.includes(own) ? own : offered[0]!;
-  const corners: PieceCorners = { r: merged.r ?? cornerRadiusOf(design), curve, ...Object.fromEntries(flags.map(at => [at, true])) };
-  const next = withMethod({ ...design, corners }, 'corner', method);
+  const corners: PieceCorners = { r: merged.r ?? startingLeg(catalog, design), curve, ...Object.fromEntries(flags.map(at => [at, true])) };
+  const next = withMethodDefaults(withMethod({ ...design, corners }, 'corner', method), method, catalog);
   const refused = catalog.limits.refusal('cornerRadius', next, corners.r!);
   if (refused) return { refusal: refused.message };
   const problem = cornerProblem(next, corners);
   return problem ? { refusal: problem } : { design: next };
+}
+
+/** The leg a piece's corners start at: its own, else the business's default for its kind, else the platform's. */
+function startingLeg(catalog: CornerOptions['catalog'], design: EditorDesign): number {
+  if (design.corners?.r !== undefined) return design.corners.r;
+  return catalog.stamp.parameters.get('cornerRadius').defaultFor(furnitureModule(design).key) ?? cornerRadiusOf(design);
+}
+/** The method's own parameters at the business's defaults, as a new piece built that way would be stamped (stamp-defaults.ts):
+ * a corner rounded later still takes the workshop's blade, skin and least bends. A value the piece saves is kept. */
+function withMethodDefaults(design: EditorDesign, method: string, catalog: CornerOptions['catalog']): EditorDesign {
+  const kind = furnitureModule(design).key;
+  let next = design;
+  for (const key of METHODS.method('corner', method).parameters ?? []) {
+    const setting = catalog.stamp.parameters.get(key as ParameterKey), entry = setting.parameter, value = setting.defaultFor(kind);
+    if (key === 'cornerRadius' || value === undefined || !entry.assign || entry.saved(next) !== undefined) continue;
+    if (value === entry.fallback(next) || !allows(setting.limitFor(next), value)) continue;
+    next = entry.assign(next, value) ?? next;
+  }
+  return next;
 }
 
 /** What a business lets a piece's corners be (D11, D13): the curves it makes (none: nothing about corners shows), why each
@@ -58,13 +81,15 @@ export interface CornerOffer {
   readonly curves: readonly { readonly key: string; readonly label: string }[];
   readonly blocked: Readonly<Record<CarcassCorner, string | null>>;
   size(curve: string, r: number): FieldChoices;
+  /** The leg a rounding starts at: the business's default for the piece's kind, else the platform's. */
+  readonly start: number;
 }
 export function cornerOffer(catalog: CornerOptions['catalog'], design: EditorDesign): CornerOffer {
   const curves = CORNER_CURVES.filter(c => roundedMethods(catalog, c.key).length).map(c => ({ key: c.key, label: c.label }));
   const r = cornerRadiusOf(design), curve = cornerCurveOf(design);
   const blocked = Object.fromEntries(CARCASS_CORNERS.map(at => [at, cornerBlocked({ ...design, corners: { r, curve, [at]: true } }, at)])) as Record<CarcassCorner, string | null>;
   return {
-    curves, blocked,
+    curves, blocked, start: startingLeg(catalog, design),
     size(key, leg) {
       const method = roundedMethods(catalog, key)[0];
       const next = method ? withMethod({ ...design, corners: { ...design.corners, r: leg, curve: key, topLeft: true } }, 'corner', method) : design;

@@ -5,7 +5,7 @@ import { boardOf, plinthOfDrawing } from '../../domain/sketch/sketch-panels';
 import type { Recognition } from '../../domain/sketch/sketch-recognize';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { cornerCurve } from '../../domain/wardrobe/shape/corners';
-import { CARCASS_CORNERS, DEFAULT_CORNER_CM, type CarcassCorner, type PieceCorners } from '../../domain/wardrobe/shape/piece-corners';
+import { CARCASS_CORNERS, type CarcassCorner, type PieceCorners } from '../../domain/wardrobe/shape/piece-corners';
 import { esc, measureNumber } from '../editor/editor-format.js';
 
 /**
@@ -78,9 +78,9 @@ export function createSketchCorners({ lifetime, box, offer, drawing, seen, commi
     const now = corners(), curve = now?.curve ?? offered.curves[0]!.key, rounded = !!now && CARCASS_CORNERS.some(at => now[at]);
     const pill = (key: string, label: string, on: boolean) => `<button type="button" class="sk-corner-pill" data-corner-curve="${key}" aria-pressed="${on}">${esc(label)}</button>`;
     const pills = pill('', 'Square', !rounded) + offered.curves.map(c => pill(c.key, c.label, rounded && c.key === curve)).join('');
-    const size = rounded ? offered.size(curve, now!.r ?? DEFAULT_CORNER_CM) : null;
+    const size = rounded ? offered.size(curve, now!.r ?? offered!.start) : null;
     const field = size && size.kind === 'range' && !size.disabled
-      ? `<label class="sk-corner-size"><span>Size</span><input type="number" inputmode="decimal" step="0.1" min="${size.min}" max="${size.max}" value="${now!.r ?? DEFAULT_CORNER_CM}" data-corner-size title="${esc(size.title)}"></label>`
+      ? `<label class="sk-corner-size"><span>Size</span><input type="number" inputmode="decimal" step="0.1" min="${size.min}" max="${size.max}" value="${now!.r ?? offered!.start}" data-corner-size title="${esc(size.title)}"></label>`
       : size && size.kind === 'list' ? size.values.map(v => pill(`size:${v}`, measureNumber(v), v === now!.r)).join('') : '';
     // A corner picked: the row is that corner's own switch, in the same place, so nothing moves under the finger.
     if (picked) return `<span class="sk-corner-label">${NAME[picked]}</span>`
@@ -94,7 +94,7 @@ export function createSketchCorners({ lifetime, box, offer, drawing, seen, commi
   function choose(curve: string) {
     const d = drawing();
     if (!curve) { const { corners: _gone, ...square } = d; picked = null; commit(square); return; }
-    const ok = CARCASS_CORNERS.filter(at => !offered?.blocked[at]), r = clampSize(curve, corners()?.r ?? DEFAULT_CORNER_CM);
+    const ok = CARCASS_CORNERS.filter(at => !offered?.blocked[at]), r = clampSize(curve, corners()?.r ?? offered!.start);
     const wanted = corners() && CARCASS_CORNERS.some(at => corners()![at]) ? CARCASS_CORNERS.filter(at => corners()![at]) : ok;
     if (!ok.length) { say(offered?.blocked.topLeft ?? 'This piece cannot round its corners.'); return; }
     commit({ ...d, corners: { r, curve, ...Object.fromEntries(wanted.filter(at => ok.includes(at)).map(at => [at, true])) } });
@@ -117,7 +117,7 @@ export function createSketchCorners({ lifetime, box, offer, drawing, seen, commi
     const now = corners(), curve = now?.curve ?? offered?.curves[0]?.key;
     if (!curve) return;
     if (!isOn(at) && offered?.blocked[at]) { say(offered.blocked[at]!); return; }
-    const next: PieceCorners = { r: now?.r ?? clampSize(curve, DEFAULT_CORNER_CM), curve, ...now, [at]: isOn(at) ? undefined : true };
+    const next: PieceCorners = { r: now?.r ?? clampSize(curve, offered!.start), curve, ...now, [at]: isOn(at) ? undefined : true };
     const d = drawing();
     if (CARCASS_CORNERS.some(k => next[k])) commit({ ...d, corners: next });
     else { const { corners: _gone, ...square } = d; commit(square); }
@@ -168,7 +168,7 @@ export function createSketchCorners({ lifetime, box, offer, drawing, seen, commi
       if (next !== markup) { box.innerHTML = next; markup = next; }
       const now = corners();
       if (!now || !offered?.curves.length || !seen().sketch) return '';
-      const t = boardOf(drawing()), r = drag?.moved ? drag.r : now.r ?? DEFAULT_CORNER_CM;
+      const t = boardOf(drawing()), r = drag?.moved ? drag.r : now.r ?? offered!.start;
       const paths = CARCASS_CORNERS.filter(isOn).map(at => cornerPaths(at, r, now.curve ?? '', t, px, at === picked)).join('');
       const h = picked ? handle(picked, r) : null;
       return paths + (h ? `<circle class="skc-handle" cx="${n(h.x)}" cy="${n(-h.y)}" r="${n(7 * px)}" stroke-width="${n(2 * px)}"/>` : '');

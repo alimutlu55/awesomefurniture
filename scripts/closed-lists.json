@@ -196,6 +196,9 @@
     },
     "decors@3": {
       "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
+    },
+    "decors@4": {
+      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
     }
   },
   "src/domain/wardrobe/handles.ts": {
@@ -235,6 +238,20 @@
     },
     "defaults": {
       "platform": "A parameter default is a number or the one marker \"unsaved\" (B91): the piece saves no value and follows its own rule."
+    }
+  },
+  "src/infrastructure/serialization/corner-schema.ts": {
+    "bottomLeft": {
+      "platform": "Which frame corner is rounded (piece-corners.ts CARCASS_CORNERS): a corner is rounded or left out, so the only value saved is true."
+    },
+    "bottomRight": {
+      "platform": "Which frame corner is rounded (piece-corners.ts CARCASS_CORNERS): a corner is rounded or left out, so the only value saved is true."
+    },
+    "topLeft": {
+      "platform": "Which frame corner is rounded (piece-corners.ts CARCASS_CORNERS): a corner is rounded or left out, so the only value saved is true."
+    },
+    "topRight": {
+      "platform": "Which frame corner is rounded (piece-corners.ts CARCASS_CORNERS): a corner is rounded or left out, so the only value saved is true."
     }
   },
   "src/infrastructure/serialization/design-spec-codec.ts": {

@@ -82,6 +82,14 @@
       "note": "Minimum board remaining around a bore belongs with the joint and its drilling rule."
     }
   },
+  "src/domain/make/contour-parts.ts": {
+    "CONTOUR_LEAST_RADIUS_MM": {
+      "reason": {
+        "parameter": "contourLeastRadius"
+      },
+      "note": "The contourLeastRadius parameter's platform default: the tightest inside corner a router and edge bander take, read where no piece is in hand."
+    }
+  },
   "src/domain/make/drawer-bottom.ts": {
     "BOTTOM_THICKNESS": {
       "reason": {
@@ -120,6 +128,12 @@
     "BACK_CONSTRUCTION_MM": {
       "reason": "platform-proven-limit",
       "note": "The saved format's range for the back and setback parameters (their platform ranges)."
+    },
+    "CORNER_CONSTRUCTION_MM": {
+      "reason": {
+        "parameter": "kerfWidth"
+      },
+      "note": "The saved format's ranges for rounded corners' own mm values (the contourLeastRadius, kerfWidth, kerfSkin, kerfLeastRadius, laminateLayer and laminateLeastRadius parameters' platform ranges)."
     },
     "FRONT_CONSTRUCTION_MM": {
       "reason": {
