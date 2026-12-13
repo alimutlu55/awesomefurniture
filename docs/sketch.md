@@ -55,6 +55,22 @@ of the base board), as the carcass's own dividers are stored.
 - Rail: Undo, Redo, See inside, Whole piece. Two fingers, the wheel or the middle button move and zoom the view.
 - Front style and handles are set after building, in the editor's Finish panel.
 
+## Rounded corners
+
+Where the workshop makes a rounded corner (`cornerOffer`, `application/commands/corner-commands.ts`), the header shows
+**Corners**: Square and each curve it makes (Parabola, Round), with a **Size** field kept to its `cornerRadius` limit
+(`fieldChoices`). Choosing a curve rounds every corner that can be: all four on legs, the top two on a plinth frame, the
+status line saying why the others stay square. A tap on a frame corner picks it: the row becomes that corner's
+**Rounded / Square** switch (in place, so nothing moves under a finger) and **All corners** goes back. A picked rounded
+corner shows a handle on its curve; dragged, its size is caught by `resolveAlignment` on the sizes the limit allows. The
+canvas draws a corner as a path (`Q` for a parabola, `A` for a round), the boards up to its legs.
+
+The drawing stays a tree of rectangular spaces: recognition, snapping and the tree know no curves. The corners ride beside
+it as `SketchDrawing.corners` / `Sketch.corners`, by frame corner, through `recognize`, `drawingFromSketch`,
+`resizeFrame`, `sketchToDesign` and `designToSketch`; `sketch-commands.ts` builds them with `cornerChange`, a refusal
+being a problem on the frame. Clearing the sheet squares them. The code is `presentation/sketch/sketch-corners.ts`;
+browser check `scripts/check-sketch-corners.cjs`. See [rounded-corners.md](rounded-corners.md).
+
 ## Tests
 
 `tests/architecture/sketch-drawing.test.ts`: strokes read as boards, snapping (an end that stops inside a space meets its face), stretching by an end, recognition, marks staying with
@@ -72,4 +88,5 @@ and taken out, kept boards, too much kept for a space.
 - The quick fills (shelves, drawers) spread evenly over their space; other fittings stack from the bottom of a space in
   the order they are put in, at their usual height, and a kept fitting or board is moved in the 3D editor, not on the sheet.
 - A shaped wardrobe (sloped or stepped top) does not open as a sketch yet.
+- Doors are drawn square over a rounded corner on the sheet; the built piece shapes them.
 - No photo of a paper sketch yet (planned as a paid feature in `credit-catalog.ts`).

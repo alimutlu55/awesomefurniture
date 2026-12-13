@@ -156,8 +156,19 @@ proof that it can be built and the written plan are in [buildability.md](buildab
 - **Keys stay inside Make**, so the editor's shortcuts (delete, undo, nudge) never act on the design behind it.
 - **Saving is paid**, as part of the technical drawings feature; no price of its own.
 
+## Rounded corners
+
+A formed corner (kerfed or laminated, the `corner` method family) is one part at its developed length, with its method
+named in the cut list; a kerfed part carries its slot layout (the slots' angles add to the quarter turn), a laminated one
+its layers and former. Every rounded or contoured part has a DXF at 1:1 (`make/part-dxf.ts`, written by
+`presentation/make/dxf-writer.ts`): the outline closed, the holes and the back's groove in place, arcs as arcs for a
+round corner. A contoured board is routed on the CNC and edged along its outline (`make/contour-parts.ts`: `partRoute`,
+`tapeLength`). Part data Make cannot complete is a critical finding. See [rounded-corners.md](rounded-corners.md).
+
 ## Known limits
 
+- Rounded corners: moulding is not built; the joint at each end of a formed corner is common practice, unconfirmed by a
+  workshop.
 - A sloped top is screwed down vertically, not square to its face; its hole rings in 3D lie level on the slope.
 - The cut layout lays parts in strips (guillotine), with no free nesting or offcut reuse, on one stock size.
 - The film shows hardware 1.6 times its size while it moves (it lands at its size). The camera comes close on each

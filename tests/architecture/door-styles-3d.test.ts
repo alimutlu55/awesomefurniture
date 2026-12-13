@@ -124,6 +124,7 @@ const SAMPLES: Record<string, Record<string, number | string>> = {
   'aluminium-frame': { profileWidthMm: 20 },
   raised: { frameMm: 70, recessMm: 8, raiseMm: 35, panelEdge: 'ogee' },
   arched: { frameMm: 70, recessMm: 6, archMm: 120 },
+  rounded: { curve: 'arc', cornerMm: 40, which: 'all' },
 };
 /** The infill a sample of a geometry that holds one is given: a platform glass. */
 const INFILLS: Record<string, string> = { 'framed-infill': 'agc-glass-planibel-grey-float', 'aluminium-frame': 'agc-glass-imagin-flutes-reeded' };

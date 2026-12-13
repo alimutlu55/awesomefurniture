@@ -356,7 +356,17 @@ catalog `business-front-styles-joinery.test.ts` and `business-door-style-picker-
 (geometry, Make, the start and layout rules), `sliding-spec.test.ts`, `sliding-choices-platform.test.ts`, and with a
 business's catalog `business-sliding-doors-minimal.test.ts` and `business-sliding-doors-joinery.test.ts`.
 
+## Doors over a rounded corner
+
+A door whose opening reaches a rounded corner follows the curve: its outline is cut to it (`doorLeafOutline`,
+`doorBottom` in `door-layout.ts`) and its board is routed. Its hinges keep to the straight part of its hinge edge
+(`hingeEdge`), read by the renderer, Make and the hinge spacers; a corner that leaves fewer than two hinges room
+(`HINGE_LEAST_EDGE`) is refused ("Make the corner smaller"). The `rounded` front style gives any front its own rounded
+corners (curve, size, which corners), drawn by `front-rounded-3d.ts`. See [rounded-corners.md](rounded-corners.md).
+
 ## Known limits
+
+- A rounded front's reveal lines, and the drawer and kitchen fronts beside it, stay square.
 
 - Sketch keeps one door per space: **Update piece** and the sketch of a piece with joined doors split them again.
 - A door covers only spaces that tile a rectangle edge to edge: it cannot reach over a space with a different width above

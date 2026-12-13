@@ -1012,6 +1012,11 @@ and 5–30 cm and refuses 3 cm ("Choose 5–30 cm here: anything else cannot be 
 3 cm. A business default its own default method cannot build is refused by `parameterDefaultsBuildOnMethods`
 (`parameters.plinthHeight.defaults.wardrobe`: "3 cm cannot be built on Plinth frame (5 cm or more; 0 for none)").
 
+The `corner` family (`construction/corner-methods.ts`) is how a rounded carcass corner is made: `butt` (square, every
+kind's default), `kerfed` and `laminated`. A workshop that declines both rounded methods shows nothing about corners and
+its commands refuse them; the `cornerRadius` range is narrowed by the offered method's least bend. FurniDraw allows all
+three; the `rounded` front style is a `front-styles` item. See [rounded-corners.md](rounded-corners.md).
+
 There is no per-piece base picker in the editor yet: a business sets the base per kind and the stamp writes it. The
 `joinery` fixture puts its wardrobes on its own Sockel 120 legs (`methods.base.defaults.wardrobe: "legs"`).
 
