@@ -25,19 +25,21 @@ export function createViewportResources(cv) {
     const stage = createStageFloor(scene);
     const contactCanvas = cv.ownerDocument.createElement('canvas');
     contactCanvas.width = contactCanvas.height = 128;
-    const contactCtx = contactCanvas.getContext('2d'), contactGradient = contactCtx.createRadialGradient(64, 64, 8, 64, 64, 64);
-    contactGradient.addColorStop(0, 'rgba(55,42,26,.26)');
-    contactGradient.addColorStop(.5, 'rgba(55,42,26,.12)');
-    contactGradient.addColorStop(1, 'rgba(55,42,26,0)');
-    contactCtx.fillStyle = contactGradient;
-    contactCtx.fillRect(0, 0, 128, 128);
-    // The tight umbra follows the cabinet footprint inside the larger
-    // floor-shadow plane (1.45 widths by 2.7 depths), including both feet.
-    contactCtx.fillStyle = 'rgba(8,7,6,.046)';
-    for (let i = 0; i < 22; i++) {
-        const margin = i * i * .041;
-        contactCtx.fillRect(20 - margin * .62, 40 - margin, 88 + 1.24 * margin, 48 + 2 * margin);
+    const contactCtx = contactCanvas.getContext('2d'), n = contactCanvas.width;
+    const mask = contactCtx.createImageData(n, n);
+    // Plane size matches addFloorShadow. At a shared edge adjacent weights
+    // sum to one. Alpha blending multiplies transmission, so split optical
+    // depth before converting to opacity to keep the run evenly shaded.
+    for (let y = 0; y < n; y++) {
+        const distance = Math.max(0, Math.abs((y + .5) / n - .5) * 2.7 - .5);
+        const density = .58 * Math.exp(-distance * 24) + .4 * Math.exp(-distance * 7);
+        for (let x = 0; x < n; x++) {
+            const edge = Math.abs((x + .5) / n - .5) * 1.45 - .5;
+            const weight = 1 - THREE.MathUtils.smoothstep(edge, -.14, .14);
+            mask.data[4 * (y * n + x) + 3] = 255 * (1 - Math.exp(-density * weight));
+        }
     }
+    contactCtx.putImageData(mask, 0, 0);
     const contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(contactCanvas), toneMapped: false, transparent: true, depthWrite: false }));
     contact.rotation.x = -Math.PI / 2;
     contact.position.y = .12;
