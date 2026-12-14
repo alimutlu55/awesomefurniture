@@ -200,9 +200,9 @@ svg.kitchen-art{filter:none}
  #pop2[data-add-context="furniture"] .mobile-add-products{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:900px){
- #pop2[data-add-context="furniture"] .fc-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #pop2[data-add-context="furniture"] .fc-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
  #app.adding #pop2[data-add-context="furniture"] .mobile-add-products{gap:10px;scroll-snap-type:x proximity;padding-bottom:12px}
- #app.adding #pop2[data-add-context="furniture"] .mobile-add-products .fc-product{flex:0 0 44%;scroll-snap-align:start}
+ #app.adding #pop2[data-add-context="furniture"] .mobile-add-products .fc-product{flex:0 0 min(29%,140px);scroll-snap-align:start}
 }
 .fc-paging{display:none}
 @media(min-width:901px){
@@ -213,5 +213,32 @@ svg.kitchen-art{filter:none}
  #app #pop2[data-add-context="furniture"] .fc-rooms{flex-wrap:wrap}
 }
 @media(max-width:900px){
- #app #pop2[data-add-context="furniture"] .fc-rail .fc-product{flex-basis:40%}
+ #app #pop2[data-add-context="furniture"] .fc-rail .fc-product{flex-basis:min(29%,140px)}
+}
+#app #pop2 img.picker-preview{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;padding:0;filter:none;border-radius:9px;pointer-events:none}
+#app #pop2 .mobile-add-products button:has(.picker-preview){
+ justify-content:flex-start;align-items:stretch;gap:6px;padding:0 0 7px;overflow:hidden;
+ background:var(--seg);border:0;border-radius:12px;color:inherit;text-align:left
+}
+#app #pop2 .mobile-add-products img.picker-preview{border-radius:0}
+#app #pop2 .mobile-add-products button:has(.picker-preview) span{
+ padding:0 7px;font-size:12px;font-weight:600;line-height:1.25;white-space:normal;overflow-wrap:anywhere
+}
+#app #pop2 .mobile-add-products button:has(.picker-preview):is(.on,:focus-visible,:hover){
+ outline:2px solid var(--ink);outline-offset:-2px
+}
+@media(max-width:900px){
+ #app #pop2[data-add-context="furniture"] :is(.fc-tile,.fc-product){gap:6px;padding-bottom:7px;border-radius:12px}
+ #app #pop2[data-add-context="furniture"] :is(.fc-tile,.fc-product) :is(span,b),
+ #app #pop2 .mobile-add-products button:has(.picker-preview) span{font-size:11px;padding:0 6px}
+ #app #pop2[data-add-context="furniture"] .fc-sketch svg.product-art{padding:9px}
+ #app #pop2 .mobile-add-products button:has(.picker-preview){flex:0 0 clamp(80px,24%,98px);scroll-snap-align:start}
+}
+
+@media(max-width:500px){
+ #app #pop2:is([data-add-context="wall"],[data-add-context="studio"]) .mobile-add-categories{column-gap:5px}
+ #app #pop2:is([data-add-context="wall"],[data-add-context="studio"]) .mobile-add-categories [data-category]{
+  flex:1 0 auto;justify-content:center;padding:0 clamp(4px,2vw,10px);font-size:clamp(11px,3.2vw,12px)
+ }
+ #app #pop2:is([data-add-context="wall"],[data-add-context="studio"]) [data-category] .ic{display:none}
 }

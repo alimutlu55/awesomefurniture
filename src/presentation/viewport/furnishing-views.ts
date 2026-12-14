@@ -71,7 +71,7 @@ export const furnishingModelOf = (kind: string) => (MODELS as Record<string, ((f
 
 const linear = (hex: string) => new THREE.Color(hex).convertSRGBToLinear();
 /** Wood shows the oak veneer's grain at its true scale: UVs in tiles of the photographed veneer. */
-function veneerUv(g: THREE.BufferGeometry) {
+export function veneerUv(g: THREE.BufferGeometry) {
   const uv = g.getAttribute('uv') as THREE.BufferAttribute | undefined, normal = g.getAttribute('normal'), pos = g.getAttribute('position');
   if (!uv) return g;
   for (let i = 0; i < uv.count; i++) {

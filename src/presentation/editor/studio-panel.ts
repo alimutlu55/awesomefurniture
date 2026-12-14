@@ -1,3 +1,4 @@
+import { pickerPreview } from './picker-preview';
 import { ROOM_PARTS, roomPartArt, studioChoices } from './studio-art';
 import { isWallUtility, OPENING_KINDS } from '../../domain/studio/wall-utilities';
 import type { OpeningKind } from '../../domain/studio/studio';
@@ -44,13 +45,13 @@ export function createStudioPanel({ dom, model, sceneCommands, getSelection, cal
       const needsRoom = p.kind !== 'wall' && !room();
       const off = needsRoom ? ' no' : '', disabled = needsRoom ? ' aria-disabled="true"' : '', title = esc(needsRoom ? 'Add a room first' : p.description);
       const cat = isWallUtility(p.kind) ? 'utilities' : p.kind === 'wall' ? 'room' : 'openings';
-      return `<button type="button" class="room-product${off}" data-add-room="${p.kind}"${disabled}${extra(cat)} title="${title}">${roomPartArt(p.kind)}<span>${esc(p.name)}</span></button>`;
+      return `<button type="button" class="room-product${off}" data-add-room="${p.kind}"${disabled}${extra(cat)} title="${title}">${pickerPreview(p.kind, () => roomPartArt(p.kind))}<span>${esc(p.name)}</span></button>`;
     });
     // Without a room, "No room" is what you have: it goes last, after the rooms to choose from.
     const rooms = (room() ? choices : [...choices.filter(c => c.id !== 'none'), ...choices.filter(c => c.id === 'none')]).map(c => {
       const on = c.id === 'none' && c.id === current;
       const name = esc(c.id === 'none' ? c.name : c.name + ' room'), title = esc(c.id === 'none' ? c.description : 'Add ' + c.name + (room() ? ' beside your rooms' : ' room') + ' · ' + c.description);
-      return `<button type="button" class="room-product room-choice${on ? ' on' : ''}" data-studio="${c.id}" aria-pressed="${on}"${extra('room')} title="${title}">${art(c)}<span>${name}</span></button>`;
+      return `<button type="button" class="room-product room-choice${on ? ' on' : ''}" data-studio="${c.id}" aria-pressed="${on}"${extra('room')} title="${title}">${pickerPreview('plan-' + c.id, () => art(c))}<span>${name}</span></button>`;
     });
     // Without a room, show room plans before individual parts.
     return room() ? parts.join('') + rooms.join('') : rooms.join('') + parts.join('');
@@ -66,11 +67,11 @@ export function createStudioPanel({ dom, model, sceneCommands, getSelection, cal
   const products = () => {
     return buttons(cat => ` data-product-category="${cat}" hidden`, c => c.art, true)
       + CEILING_SHAPES.map(c => `<button type="button" class="room-product" data-product-category="ceilings" data-add-ceiling="${c.id}" hidden title="${esc(c.description)}">`
-        + `${ceilingArt(c)}<span>${esc(c.name)}</span></button>`).join('')
+        + `${pickerPreview(c.id, () => ceilingArt(c))}<span>${esc(c.name)}</span></button>`).join('')
       + FIXTURES.map(k => `<button type="button" class="room-product" data-product-category="fixtures" data-add-fixture="${k.key}" hidden title="${esc(k.description)}">`
-        + `${fixtureCardArt(k.key)}<span>${esc(k.name)}</span></button>`).join('')
+        + `${pickerPreview(k.key, () => fixtureCardArt(k.key))}<span>${esc(k.name)}</span></button>`).join('')
       + FURNISHINGS.map(k => `<button type="button" class="room-product" data-product-category="furnishings" data-add-furnishing="${k.key}" hidden title="${esc(k.description)}">`
-        + `${furnishingCardArt(k.key)}<span>${esc(k.name)}</span></button>`).join('');
+        + `${pickerPreview(k.key, () => furnishingCardArt(k.key))}<span>${esc(k.name)}</span></button>`).join('');
   };
 
   function bind(listen: (target: EventTarget, type: string, handler: (e: Event) => void) => void) {

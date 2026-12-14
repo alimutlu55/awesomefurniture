@@ -1,10 +1,11 @@
+import { pickerPreview } from './picker-preview';
 import { categoriesForSpace, createAddSuggestions, menuGroup, orderForSpace } from './add-suggestions.js';
 import { productArt as wardrobeFittingArt } from './product-art.js';
 import { kitchenFittingArt } from './kitchen-art';
 import { suits } from '../../domain/wardrobe/fittings';
 import { FURNITURE, furnitureModule } from '../../domain/furniture/furniture';
 /** Card art: a kitchen fitting's front, or the wardrobe fitting's drawing (a shelf on a cupboard's pins draws as a shelf). @param {string} k */
-const productArt = k => suits(k, 'wardrobe') ? wardrobeFittingArt(k) : kitchenFittingArt(k);
+const productArt = k => pickerPreview(k, () => suits(k, 'wardrobe') ? wardrobeFittingArt(k) : kitchenFittingArt(k));
 import { shelfPossession } from '../../domain/wardrobe/possessions';
 import { fitting } from '../../domain/wardrobe/fittings';
 import { tags } from './storage-tags.js';
@@ -45,7 +46,7 @@ export function createAddMenuPresenter({ $, model, selectionState, geometry, add
         const set = new Set(feat.map(x => x.k)), rest = [...list.filter(x => !set.has(x.k)).sort((a, c) => (Number(c.fit) - Number(a.fit)) || c.s - a.s || a.o - c.o), ...more], nm = x => x.label ?? (x.k === 'divider' ? 'Divider' : shelfPossession(x.k) ? shelfPossession(x.k).label : fitting(x.k)?.menu?.label ?? MODS[x.k].n), attr = x => x.k === 'divider' ? 'data-a="divider"' : shelfPossession(x.k) ? 'data-possession="' + x.k + '"' : 'data-m="' + x.k + '"';
         $('#add-intent').innerHTML = tags([(intent.match(/<b>(.*?)<\/b>/)?.[1] || '').replace(/\.$/, '').replace('Low space at floor level', 'Floor zone').replace('Roomy space within reach', 'Within reach').replace('Reaches above your ', 'Above reach ')]);
         $('#padd').innerHTML = feat.map(x => '<button type="button" ' + attr(x) + (!x.fit ? ' class="no" aria-disabled="true"' : x.warn ? ' class="warn"' : '') + ' title="' + esc(nm(x) + (x.fit ? (x.warn ? ' · ' + x.hint : '') : ' · ' + x.hint)) + '">' + productArt(x.k) + '<span>' + nm(x) + '</span>' + (x.hint ? '<small>' + esc(x.hint) + '</small>' : '') + '</button>').join('');
-        $('#padd2').innerHTML = rest.map(x => '<button type="button" ' + attr(x) + ' class="' + (!x.fit ? 'no' : x.warn ? 'warn' : '') + '" aria-disabled="' + !x.fit + '" title="' + esc(nm(x) + (x.hint ? ' · ' + x.hint : '')) + '">' + icon(x.k) + '<span>' + nm(x) + '</span>' + (x.hint ? '<small>' + esc(x.hint) + '</small>' : '') + '</button>').join('');
+        $('#padd2').innerHTML = rest.map(x => '<button type="button" ' + attr(x) + ' class="' + (!x.fit ? 'no' : x.warn ? 'warn' : '') + '" aria-disabled="' + !x.fit + '" title="' + esc(nm(x) + (x.hint ? ' · ' + x.hint : '')) + '">' + productArt(x.k) + '<span>' + nm(x) + '</span>' + (x.hint ? '<small>' + esc(x.hint) + '</small>' : '') + '</button>').join('');
         $('#more-count').textContent = String(rest.length);
         const browser = $('#pop2').querySelector('.mobile-add-browser');
         const categories = browser.querySelector('.mobile-add-categories'), products = browser.querySelector('.mobile-add-products');

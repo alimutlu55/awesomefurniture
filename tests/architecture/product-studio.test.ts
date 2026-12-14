@@ -37,15 +37,17 @@ test('studio isolates the selected piece in its local frame and borrows only buf
   assert.ok(original.toneMapped);
 });
 
-test('level product views fit tall, wide and deep pieces including the near corner', () => {
+test('level and elevated product views fit tall, wide and deep pieces including the near corner', () => {
   for (const size of [[200,230,60],[55,270,90],[360,75,60]]) for (const view of ['front','angle'] as const) {
     const box = new T.Box3(new T.Vector3(-40,0,-12),new T.Vector3().fromArray(size));
-    const camera = productCamera(box,view,.8);
-    camera.updateMatrixWorld();
-    for (const x of [box.min.x,box.max.x]) for (const y of [box.min.y,box.max.y]) for (const z of [box.min.z,box.max.z]) {
-      const p = new T.Vector3(x,y,z).project(camera);
-      assert.ok(Math.max(Math.abs(p.x),Math.abs(p.y)) < .821);
-      assert.ok(Math.abs(p.z) < 1);
+    for (const elevation of [0,.55,1.06]) {
+      const camera = productCamera(box,view,.8,elevation);
+      camera.updateMatrixWorld();
+      for (const x of [box.min.x,box.max.x]) for (const y of [box.min.y,box.max.y]) for (const z of [box.min.z,box.max.z]) {
+        const p = new T.Vector3(x,y,z).project(camera);
+        assert.ok(Math.max(Math.abs(p.x),Math.abs(p.y)) < .821);
+        assert.ok(Math.abs(p.z) < 1);
+      }
     }
   }
 });

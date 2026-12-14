@@ -13,18 +13,20 @@ function radicalInverse(n: number, base: number) {
   return x;
 }
 
-export function productCamera(bounds: T.Box3, view: ProductView, aspect: number) {
+export function productCamera(bounds: T.Box3, view: ProductView, aspect: number, elevation = 0) {
   const centre = bounds.getCenter(new T.Vector3()), size = bounds.getSize(new T.Vector3());
   const angle = view === 'front' ? 0 : view === 'angle' ? .43 : -.32;
   const direction = new T.Vector3(Math.sin(angle), 0, Math.cos(angle));
   const across = new T.Vector3(direction.z, 0, -direction.x);
+  direction.multiplyScalar(Math.cos(elevation)).setY(Math.sin(elevation));
+  const up = new T.Vector3().crossVectors(direction, across);
   const target = centre.clone();
   target.y -= size.y * .035;
   // Fit all eight corners, including projecting pulls and open doors.
   let distance = 0;
   for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y]) for (const z of [bounds.min.z, bounds.max.z]) {
     const v = new T.Vector3(x, y, z).sub(target);
-    distance = Math.max(distance, v.dot(direction) + Math.max(Math.abs(v.dot(across)), Math.abs(v.y) * aspect) / (.36 * .82));
+    distance = Math.max(distance, v.dot(direction) + Math.max(Math.abs(v.dot(across)), Math.abs(v.dot(up)) * aspect) / (.36 * .82));
   }
   if (view === 'detail') {
     target.z = bounds.max.z;
@@ -63,7 +65,7 @@ export function productSubject(group: T.Object3D) {
   return { subject, materials };
 }
 
-export function productStudio(renderer: T.WebGLRenderer, environment: T.Texture | null, group: T.Object3D, canvas: HTMLCanvasElement) {
+export function productStudio(renderer: T.WebGLRenderer, environment: T.Texture | null, group: T.Object3D, canvas: HTMLCanvasElement, elevation = 0) {
   const context = canvas.getContext('2d');
   if (!context) throw Error('Canvas unavailable');
   group.updateWorldMatrix(true, true);
@@ -109,8 +111,8 @@ export function productStudio(renderer: T.WebGLRenderer, environment: T.Texture 
   const pixels = new Uint8Array(width * height * 4), sum = new Uint16Array(pixels.length);
   const frame = context.createImageData(width,height);
   const encode = Uint8ClampedArray.from({ length: 4097 }, (_,i) => 255 * (i < 13 ? 12.92 * i/4096 : 1.055 * (i/4096)**(1/2.4) - .055));
-  let camera = productCamera(bounds,'front',width/height), count = 0;
-  const setView = (view: ProductView) => { camera = productCamera(bounds,view,width/height); count = 0; };
+  let camera = productCamera(bounds,'front',width/height,elevation), count = 0;
+  const setView = (view: ProductView) => { camera = productCamera(bounds,view,width/height,elevation); count = 0; };
   function sample() {
     if (renderer.getContext().isContextLost()) throw Error('Rendering unavailable');
     for (const [source, copy] of materials) {

@@ -27,6 +27,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
         assert.equal(await page.locator('.furniture-catalog .fc-featured').count(),0);
         assert.equal(await sketch.locator('svg.product-art').count(),1);
         const first=await sketch.boundingBox(),grid=await page.locator('.fc-tiles').boundingBox();
+        if (touch) assert.equal(await sketch.evaluate(b=>getComputedStyle(b.parentElement).gridTemplateColumns.split(" ").length),3);
         assert.ok(first && grid && Math.abs(first.x-grid.x)<1 && Math.abs(first.y-grid.y)<1);
       };
       await checkFirst();
