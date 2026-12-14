@@ -4,8 +4,8 @@ import type { SpecProblem, SpecRoom, SpecRoomPiece, SpecStep } from '../../domai
 import { wallFace } from '../../domain/studio/studio';
 import { removeWall, splitWall } from '../../domain/studio/studio-edit';
 import { paintWalls } from '../../domain/studio/studio-paint';
-import { FIXTURES, fixtureKind } from '../../domain/studio/fixtures/fixture-kinds';
-import { FURNISHINGS, furnishingKind } from '../../domain/studio/furnishings/furnishing-kinds';
+import { FINISHES, FIXTURES, fixtureKind } from '../../domain/studio/fixtures/fixture-kinds';
+import { FURNISHINGS, FURNISHING_FINISHES, furnishingKind } from '../../domain/studio/furnishings/furnishing-kinds';
 
 /**
  * The parts of a spec's room that a person adds and changes in Studio, built by the editor's own room commands: walls
@@ -78,7 +78,10 @@ export function buildPaint(build: RoomBuild, paint: SpecRoom['paint']): void {
 }
 
 type Family = 'fixture' | 'furnishing';
-const KINDS = { fixture: { list: FIXTURES, of: fixtureKind, at: 'room.fixtures' }, furnishing: { list: FURNISHINGS, of: furnishingKind, at: 'room.furnishings' } } as const;
+const KINDS = {
+  fixture: { list: FIXTURES, of: fixtureKind, at: 'room.fixtures', finishes: FINISHES },
+  furnishing: { list: FURNISHINGS, of: furnishingKind, at: 'room.furnishings', finishes: FURNISHING_FINISHES },
+} as const;
 
 /** Fixtures (on a wall) or furnishings (on the floor), each added by the editor's command, or one already there named by
  * `change`, then fitted, sized, turned and finished by the same edits its toolbar makes, or taken out. */
@@ -135,12 +138,10 @@ export function buildRoomPieces(build: RoomBuild, family: Family, pieces: readon
     for (const [group, choice] of Object.entries(p.finish ?? {})) {
       const groups = kind.finishes as readonly string[];
       if (!groups.includes(group)) return problems.push({ path: `${path}.finish.${group}`, message: `A ${kind.name.toLowerCase()}'s finishes are ${groups.map(g => `"${g}"`).join(', ') || 'none'}.` });
-      const was = JSON.stringify(list());
+      // The finishes of that group, from the registry the editor's swatches are drawn from.
+      const offered = (registry.finishes as Readonly<Record<string, readonly { id: string }[]>>)[group]!.map(f => f.id);
+      if (!offered.includes(choice)) return problems.push({ path: `${path}.finish.${group}`, message: `There is no ${group} finish "${choice}": use ${offered.map(f => `"${f}"`).join(', ')}.` });
       commands.commitPiece(key, { action: 'finish', group, id: choice });
-      // The same choice again changes nothing; an unknown one is refused by the edit and leaves it as it was.
-      if (JSON.stringify(list()) === was && (list() as Record<string, unknown> | undefined)?.[group] !== choice) {
-        return problems.push({ path: `${path}.finish.${group}`, message: `There is no ${group} finish "${choice}".` });
-      }
     }
     // Where it was asked for: the command puts it at the free spot nearest, so say when that is somewhere else.
     const placed = list();
