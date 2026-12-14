@@ -8,12 +8,12 @@ export function mountProductPreview(ports: ExperiencePorts, neutral: <T>(fn: () 
   item.type = 'button';
   item.setAttribute('role','menuitem');
   item.setAttribute('aria-haspopup','dialog');
-  item.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>Product preview</span>';
+  item.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>Export images &amp; 3D</span>';
   dom.$('#fitchip').before(item);
   const dialog = doc.createElement('dialog');
   dialog.className = 'product-preview';
-  dialog.setAttribute('aria-label','Product preview');
-  dialog.innerHTML = `<header><strong>Product preview</strong><button type="button" class="product-close">Done</button></header>
+  dialog.setAttribute('aria-label','Export images & 3D');
+  dialog.innerHTML = `<header><strong>Export images &amp; 3D</strong><button type="button" class="product-close">Done</button></header>
     <canvas aria-label="Furniture in studio daylight"></canvas>
     <footer><div role="group" aria-label="Camera">
     <button type="button" data-shot="front">Front</button><button type="button" data-shot="angle">Angle</button><button type="button" data-shot="detail">Detail</button></div>

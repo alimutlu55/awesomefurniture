@@ -3,35 +3,49 @@ import * as T from 'three';
 /** Local diffuse occlusion from nearby panels. Only use thin rectangular
  * panels aligned to the studio axes. A rotated door's bounding box would
  * otherwise darken the entire space swept by the door. Units are cm. */
-export function productContact(subject: T.Group, stage: T.Group, centre: T.Vector3, span: number) {
+export function productContact(subject: T.Group, stage: T.Group | null, centre: T.Vector3, span: number) {
   const boxes: T.Box3[] = [];
+  subject.updateWorldMatrix(true,true);
+  const inverse = subject.matrixWorld.clone().invert();
   subject.traverse(o => {
-    if (!(o instanceof T.Mesh) || !o.material.userData.board || o.material.transparent) return;
-    if (!o.matrix.elements.slice(0, 12).every(n => Math.abs(n - Math.round(n)) < .0001)) return;
-    const box = new T.Box3().setFromObject(o), size = box.getSize(new T.Vector3());
+    if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial) || !o.material.userData.board || o.material.transparent) return;
+    for (let parent = o.parent; parent && parent !== subject; parent = parent.parent) {
+      if (parent.userData.frontMotion) return;
+    }
+    const local = new T.Matrix4().multiplyMatrices(inverse, o.matrixWorld);
+    if (!local.elements.slice(0, 12).every(n => Math.abs(n - Math.round(n)) < .0001)) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    const box = o.geometry.boundingBox.clone().applyMatrix4(local), size = box.getSize(new T.Vector3());
     if (Math.min(size.x, size.y, size.z) < 5) boxes.push(box);
   });
   // Bound the fragment uniform count even for very dense layouts.
   const panels = boxes.slice(0, 20);
   if (!panels.length) return;
   const min = panels.map(b => b.min), max = panels.map(b => b.max);
-  const position = 'varying vec3 studioPoint;\n';
+  const seen = new Set<T.Material>();
+  const position = 'uniform mat4 studioFrame;\nvarying vec3 studioPoint;\n';
   const apply = (object: T.Object3D) => {
-    if (!(object instanceof T.Mesh)) return;
+    if (!(object instanceof T.Mesh) || !(object.material instanceof T.MeshStandardMaterial)) return;
     const mat = object.material as T.MeshStandardMaterial;
     if (!mat.userData.board && object.parent !== stage) return;
-    mat.customProgramCacheKey = () => 'studio-contact-' + panels.length;
-    mat.onBeforeCompile = shader => {
+    if (seen.has(mat)) return;
+    seen.add(mat);
+    const previous = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+    mat.customProgramCacheKey = () => key + '|studio-contact-' + panels.length;
+    mat.onBeforeCompile = (shader, renderer) => {
+      previous.call(mat, shader, renderer);
+      // Three updates this matrix in place during room moves and rotations.
+      shader.uniforms.studioFrame = { value: subject.matrixWorld };
       Object.assign(shader.uniforms, { panelMin: { value: min }, panelMax: { value: max },
         studioCentre: { value: centre }, span: { value: span } });
       shader.vertexShader = position + shader.vertexShader.replace('#include <project_vertex>',
-        'studioPoint = (modelMatrix * vec4(transformed, 1.)).xyz;\n#include <project_vertex>');
+        'studioPoint = ((modelMatrix * vec4(transformed, 1.)).xyz - studioFrame[3].xyz) * mat3(studioFrame);\n#include <project_vertex>');
       shader.fragmentShader = position + `
         uniform vec3 panelMin[${panels.length}], panelMax[${panels.length}], studioCentre;
         uniform float span;
       ` + shader.fragmentShader.replace('#include <aomap_fragment>', `
         #include <aomap_fragment>
-        vec3 N = inverseTransformDirection(normal, viewMatrix);
+        vec3 N = inverseTransformDirection(normal, viewMatrix) * mat3(studioFrame);
         float contact = 0.;
         for (int i=0; i<${panels.length}; i++) {
           vec3 lo = panelMin[i], hi = panelMax[i];
@@ -51,5 +65,5 @@ export function productContact(subject: T.Group, stage: T.Group, centre: T.Vecto
     };
   };
   subject.traverse(apply);
-  stage.traverse(apply);
+  stage?.traverse(apply);
 }

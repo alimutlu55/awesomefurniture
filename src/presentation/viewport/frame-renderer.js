@@ -25,6 +25,7 @@ export function createFrameRenderer({ dom, clock = performance, lifetime, render
         resources.cam.lookAt(cameraState.tgt);
         studio?.frame(resources.cam, dt);
         resources.frameHooks?.forEach(hook => hook(resources.cam, dt));
+        resources.stage?.frame?.();
         const near = camera.cameraNearDistance(cameraState.dist);
         if (resources.cam.near !== near) {
             resources.cam.near = near;

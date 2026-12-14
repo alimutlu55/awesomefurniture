@@ -177,7 +177,7 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
         resources.lighting?.fit({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, h });
         // In a room its own floor takes the shadows; the open ground outside it would show the walls' shadows.
         if (resources.ground) resources.ground.visible = !room;
-        resources.stage?.fit((x0 + x1) / 2, (z0 + z1) / 2, Math.max(x1 - x0, z1 - z0));
+        resources.stage?.fit((x0 + x1) / 2, (z0 + z1) / 2, Math.max(x1 - x0, z1 - z0), model.scene.wardrobes);
     }
     /** @returns {[import('three').Vector3,import('three').Vector3,number][]} */
     function dividerClearancePoints(index, baseX) {

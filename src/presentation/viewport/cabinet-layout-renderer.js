@@ -1,3 +1,4 @@
+import { productContact } from './product-contact';
 import { shadeSection } from './section-shade';
 import { addCabinetLighting, addCabinetVentilation, addFloorShadow } from './cabinet-accents';
 import { roofDividerMesh } from './roof-divider-mesh';
@@ -161,7 +162,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
             const shapeFocus = shapeSheetOpen();
             const selected = !shapeFocus && renderState.renderActive && selectionState.focusOn && i === getRenderDesign().sel;
             const cx = x + sw / 2, sel = selected && inspector.inside(), H = geometry.ih(i), outline = sectionOutline(i, x, 0, sw);
-            const aoMaterial = new THREE.MeshBasicMaterial({ map: resources.aoTexture, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+            const aoMaterial = new THREE.MeshBasicMaterial({ map: resources.aoTexture, opacity: .48, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
             const ao = shaped ? flatShape(outline, aoMaterial) : new THREE.Mesh(new THREE.PlaneGeometry(sw, H), aoMaterial);
             if (shaped) ao.position.z = -d / 2 + .9;
             else ao.position.set(cx, iy + H / 2, -d / 2 + .9);
@@ -354,7 +355,9 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
         }
         renderState.pivots = renderCabinetDoors(getRenderDesign(), ws, renderState.Gr, box, prism, resources, materials.door, mh, { selection: selectionState, wardrobe: renderState.renderCabinet?.id, placing }, renderState.itemGroups, getWidthSegments(), getSideRoom());
         placeShapeHandles();
-        renderState.Gr.updateMatrixWorld(true);
+        const design = getRenderDesign();
+        productContact(renderState.Gr, null, new THREE.Vector3(0, design.h/2, 0), Math.max(100, design.w, design.h, design.d));
+
     }
     /** The insertion cursors are editor state, not the design: when only they moved, the build is skipped, so
      * their markers are moved here to where the shape inspector now puts them. */

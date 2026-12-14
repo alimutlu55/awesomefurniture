@@ -4,6 +4,9 @@ import * as T from 'three';
 import { boardUVs } from '../../src/presentation/viewport/board-geometry';
 import { productCamera, productSubject } from '../../src/presentation/viewport/product-studio';
 
+import { backdrop } from '../../src/presentation/viewport/stage-floor';
+import { productContact } from '../../src/presentation/viewport/product-contact';
+
 test('a door cut stays inside its scan without stretching or mirroring even in hinge coordinates', () => {
   for (const grainAxis of ['u', 'v'] as const) for (const seed of [0, .731, 13, 61]) {
     const sizeCm: [number, number] = grainAxis === 'u' ? [231.1,130] : [130,231.1];
@@ -45,4 +48,35 @@ test('level product views fit tall, wide and deep pieces including the near corn
       assert.ok(Math.abs(p.z) < 1);
     }
   }
+});
+
+test('live studio wall clears rotated backs and the deepest piece in a run', () => {
+  const piece = { x: 30, z: 50, angle: 90, state: { w: 200, h: 230, d: 60 } };
+  const wall = backdrop([piece],30,50);
+  assert.ok(Math.abs(wall.x + 2) < 1e-6);
+  assert.equal(wall.z,50);
+  const run = backdrop([piece,{ ...piece, angle: 0, x: -40 }],0,0);
+  assert.equal(run.x,-142);
+  assert.ok(Math.abs(run.boxes[1]!.half - 30) < 1e-6);
+});
+
+test('live shadow uniforms follow the cabinet, preserve existing shaders and omit moving doors', () => {
+  const cabinet = new T.Group(), hinge = new T.Group();
+  hinge.userData.frontMotion = { travel: 0 };
+  const mat = new T.MeshStandardMaterial();
+  mat.userData.board = true;
+  mat.onBeforeCompile = shader => { shader.uniforms.swatch = { value: 1 }; };
+  const board = new T.Mesh(new T.BoxGeometry(100,2,60),mat);
+  hinge.add(board.clone());
+  cabinet.add(board, hinge);
+  cabinet.rotation.y = Math.PI/2;
+  productContact(cabinet,null,new T.Vector3(),100);
+  const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' } as Parameters<typeof mat.onBeforeCompile>[0];
+  mat.onBeforeCompile(shader, {} as T.WebGLRenderer);
+  assert.equal(shader.uniforms.swatch!.value,1);
+  assert.equal(shader.uniforms.panelMin!.value.length,1);
+  assert.equal(shader.uniforms.panelMin!.value[0].x,-50);
+  cabinet.position.x = 45;
+  cabinet.updateMatrixWorld();
+  assert.equal(shader.uniforms.studioFrame!.value.elements[12],45);
 });

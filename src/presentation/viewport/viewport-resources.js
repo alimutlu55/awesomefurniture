@@ -21,7 +21,7 @@ export function createViewportResources(cv) {
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, 5, 50000);
     // A photographed-interior light: soft environment, a warm sun with real shadows, a quiet sky fill.
     const lighting = createSceneLighting(R, scene);
-    // Without a room, wardrobes stand on oak boards that fade into the background, like a showroom photo.
+    // Without a room, wardrobes stand on oak boards against a studio wall.
     const stage = createStageFloor(scene);
     const contactCanvas = cv.ownerDocument.createElement('canvas');
     contactCanvas.width = contactCanvas.height = 128;
@@ -33,12 +33,12 @@ export function createViewportResources(cv) {
     contactCtx.fillRect(0, 0, 128, 128);
     // The tight umbra follows the cabinet footprint inside the larger
     // floor-shadow plane (1.45 widths by 2.7 depths), including both feet.
-    contactCtx.fillStyle = 'rgba(42,27,17,.075)';
-    for (let i = 0; i < 8; i++) {
-        const margin = i * i * .12;
-        contactCtx.fillRect(20 - margin, 40 - margin, 88 + 2 * margin, 48 + 2 * margin);
+    contactCtx.fillStyle = 'rgba(8,7,6,.046)';
+    for (let i = 0; i < 22; i++) {
+        const margin = i * i * .041;
+        contactCtx.fillRect(20 - margin * .62, 40 - margin, 88 + 1.24 * margin, 48 + 2 * margin);
     }
-    const contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(contactCanvas), transparent: true, depthWrite: false }));
+    const contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(contactCanvas), toneMapped: false, transparent: true, depthWrite: false }));
     contact.rotation.x = -Math.PI / 2;
     contact.position.y = .12;
     scene.add(contact);

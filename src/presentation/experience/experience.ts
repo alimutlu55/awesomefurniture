@@ -85,7 +85,7 @@ export function mountExperience(ports: ExperiencePorts) {
     hour: clampHour(Number.isFinite(saved.hour) ? saved.hour! : NAMED_HOURS[saved.time] ?? REFERENCE_HOUR), lamp: roomLamp(saved.lamp).id,
     sounds: saved.sounds, apart: 0, flat: false };
   const reduced = () => !!view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const looks = createSceneLooks({ scene: resources.scene, skip: o => o === resources.ground || !!o.userData.make,
+  const looks = createSceneLooks({ scene: resources.scene, skip: o => o === resources.ground || !!o.userData.make || !!o.userData.backdrop,
     shading: m => !!resources.aoTexture && (m as THREE.MeshBasicMaterial).map === resources.aoTexture,
     version: () => renderState.buildStamp * 1e6 + resources.R.info.memory.geometries });
   const lamps = createWardrobeLamps(resources.scene);
@@ -107,6 +107,7 @@ export function mountExperience(ports: ExperiencePorts) {
     lens.set({ board: workshop ? 1 : 0, flatten: workshop && mood.flat ? 1 : 0 });
     if (!workshop && mood.apart) { mood.apart = 0; assembly.explode(renderState.wardrobeGroups, 0); }
     dom.host.dataset.look = mood.look;
+    if (resources.ground) resources.ground.userData.hideStage = mood.look !== 'living';
     dom.host.dataset.time = workshop ? 'midday' : time.id;
     if (save) writePreferences(storage, { ...readPreferences(storage), look: mood.look, hour: mood.hour, lamp: mood.lamp, sounds: mood.sounds });
     control?.render(); dial?.render();
@@ -144,11 +145,11 @@ export function mountExperience(ports: ExperiencePorts) {
     // A broad front fill keeps the studio's unfiltered sun from drawing a hard
     // rectangle across the back. Rooms retain the actual window direction.
     const light = room.light;
-    const soften = !scene.studio ? Math.max(0, 1 - Math.abs(time.hour - REFERENCE_HOUR) / 4) : 0;
+    const soften = !room.window ? Math.max(0, 1 - Math.abs(time.hour - REFERENCE_HOUR) / 4) : 0;
     resources.lighting.set(soften ? {
       ...light, sun: [light.sun[0], light.sun[1] * (1 - .78 * soften)],
-      fill: [light.fill[0], light.fill[1] + .54 * soften],
-      fillDirection: [1 - .8 * soften, .64, 1 + .75 * soften],
+      fill: [light.fill[0], light.fill[1] + .38 * soften],
+      fillDirection: [1 - 1.37 * soften, .72, 1 + .75 * soften],
     } : light);
     resources.lighting.setLamp(room.lamp); resources.lighting.setBoards(room.boardTint, room.boardExposure);
     resources.R.shadowMap.needsUpdate = true;
