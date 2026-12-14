@@ -5,6 +5,7 @@ import { interactionHeight } from './selection-modules';
 import { buildDemand,selectionContext,SELECTION_RULES as R } from './selection-config';
 import type { Criteria } from './selection-config';
 import type { OpenSpace } from './selection-spaces';
+import { railPartitions } from './selection-spaces';
 import { MODS } from '../wardrobe/catalog.js';
 import { hasTrait } from '../wardrobe/fittings';
 export type Hero='accessibility'|'drawerStorage'|'openStorage'|'hangingCapacity'|'spareSpace';
@@ -48,6 +49,8 @@ export function selectConcepts(widths:number[][],strategy:DesignArchetype|undefi
   options.sort((a,b)=>conceptScore(b,cfg)-conceptScore(a,cfg)||JSON.stringify(a).localeCompare(JSON.stringify(b)));
   concepts.push(...options.slice(0,n===1?1:2));
  }
+ // Splits with a bay sized for what is to hang are always tried as well.
+ for(const w of railPartitions(cfg))if(w.length>=limits[0]&&w.length<=limits[1]&&!concepts.some(o=>JSON.stringify(o)===JSON.stringify(w)))concepts.push(w);
  return concepts;
 }
 function conceptScore(widths:number[],cfg:PlannerConfig) {
@@ -75,7 +78,7 @@ export function conceptRoleOptions(widths:readonly number[],strategy:DesignArche
  const suitable=widths.findIndex(w=>w>=(c.depth<550?55:45)&&w<=80);
  // Keep a long-garment sketch alive instead of letting short-hang/folding siblings
  // consume every beam slot. The unconstrained sketch remains available as well.
- if(!cfg.fixedSections&&!cfg.bayWidths&&strategy?.id==='balanced'&&widths.length>1&&c.demand.long>0&&suitable>=0&&
+ if(!cfg.fixedSections&&!cfg.bayWidths&&strategy?.id==="balanced"&&c.demand.long>0&&suitable>=0&&
   minimum<=MODS.long.mx*10&&minimum<=c.height&&minimum+c.base-60<=c.reach){
   const long=[...roles];long[suitable]='long';options.push(long);
  }

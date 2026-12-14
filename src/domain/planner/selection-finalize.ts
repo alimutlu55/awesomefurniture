@@ -23,9 +23,17 @@ export function finalizeSelection(input:readonly PlannerSection[],dividers:reado
    const section=result[sp.bay]!;
    if(section.items.some(it=>it.k==='seasonal'&&(it.y??0)*10>=sp.y&&(it.x??0)*10<sp.x+sp.w-.1&&sp.x<((it.x??0)+(it.w??section.width))*10-.1))continue;
    const gap=start-sp.y;
+   // The band is laid out as whole compartments (the line is chosen so it can be: upper-shelf.ts), never one
+   // compartment at its tallest with a strip above it that no fitting can take.
+   const most=MODS.seasonal.mx*10,parts=Math.max(1,Math.ceil(room/most-1e-6)),each=room/parts;
+   const split=parts>1&&each>=minimum-.1&&result.reduce((n,s)=>n+s.items.length,0)+parts+1<=R.maxParts;
    if(gap>.1)section.items.push({k:'void',purpose:'free',x:sp.x/10,y:sp.y/10,w:sp.w/10,h:gap/10});
-   section.items.push({k:'seasonal',purpose:'seasonal',boxes:count,x:sp.x/10,y:start/10,w:sp.w/10,h:Math.min(MODS.seasonal.mx*10,room)/10});
-   boxes+=count;
+   if(split){
+    // Each compartment holds a row of boxes, as far as the allowance goes.
+    const slots=packStorageBoxes(sp.w/10,c.depth/10,0,size).capacity;let left=Math.min(physical.seasonalAllowance(cfg)-boxes,slots*parts);
+    for(let i=0;i<parts;i++){const held=Math.min(slots,Math.ceil(left/(parts-i)));left-=held;boxes+=held;
+     section.items.push({k:'seasonal',purpose:'seasonal',boxes:held,x:sp.x/10,y:(start+i*each)/10,w:sp.w/10,h:each/10});}
+   }else{section.items.push({k:'seasonal',purpose:'seasonal',boxes:count,x:sp.x/10,y:start/10,w:sp.w/10,h:Math.min(most,room)/10});boxes+=count;}
   }
  }
  // Absorb tiny unused strips into a fitting only when its limits still hold.

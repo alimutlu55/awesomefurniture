@@ -18,7 +18,7 @@ export function finishStorageCompartments(input:readonly PlannerSection[],boards
  if(cfg.fixedSections)return result;
  result.forEach(s=>{s.items=s.items.filter(it=>it.k!=='void');});
  const c=selectionContext(cfg),box=storageBoxSize(cfg);
- const boxMinimum=Math.max(MODS.seasonal.mn,Math.ceil(box.height+c.shelf/10+R.removalGap/10));
+ const boxMinimum=Math.max(MODS.seasonal.mn,Math.ceil(box.height+c.shelf/10+R.removalGap/10)),datum=upperShelfHeight(cfg);
  // Preserve the shared upper boundary; never lower individual bays independently.
  // Take up short slits by distributing height through their contiguous storage stack.
  for(let pass=0;pass<4;pass++){
@@ -32,6 +32,8 @@ export function finishStorageCompartments(input:readonly PlannerSection[],boards
     if(!equal(((source.y??0)+source.h)*10,boundary))break;
     boundary=(source.y??0)*10;
     const shifted=chain.filter(it=>(it.y??0)>=(source.y??0));
+    // Growing a fitting below the shared upper line would lift the boxes above it off the line.
+    if(datum!==undefined&&(source.y??0)*10<datum-.1&&shifted.some(it=>(it.y??0)*10>=datum-.1))continue;
     let extra=Math.min(gap.h,(storageHeightLimits(source,cfg).max-source.h)*10);
     for(const it of shifted){const access=physical.accessInfo(it,c.base/10+(it.y??0),cfg);
      if(access.type!=='occasional')extra=Math.min(extra,((access.limit||c.reach/10)-access.height)*10);

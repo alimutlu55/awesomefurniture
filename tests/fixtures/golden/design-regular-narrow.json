@@ -1,9 +1,9 @@
 {
- "n": 3,
+ "n": 2,
  "wt": [
-  31,
-  30.9,
-  30.9,
+  47.3,
+  47.3,
+  100,
   100,
   100,
   100
@@ -11,234 +11,75 @@
  "secs": [
   [
    {
-    "k": "shoe",
-    "purpose": "shoes",
-    "h": 18,
+    "k": "long",
+    "purpose": "long",
+    "h": 181.2,
     "x": 0,
     "y": 0,
-    "w": 31
+    "w": 47.3
    },
    {
-    "k": "shoe",
-    "purpose": "shoes",
-    "h": 18,
-    "x": 0,
-    "y": 18,
-    "w": 31
-   },
-   {
-    "k": "shoe",
-    "purpose": "shoes",
-    "h": 18,
-    "x": 0,
-    "y": 36,
-    "w": 31
-   },
-   {
-    "k": "drawer",
-    "purpose": "folded",
-    "h": 23,
-    "x": 0,
-    "y": 54,
-    "w": 31
-   },
-   {
-    "k": "drawer",
-    "purpose": "folded",
-    "h": 23,
-    "x": 0,
-    "y": 77,
-    "w": 31
-   },
-   {
-    "k": "folded",
-    "purpose": "folded",
-    "h": 22.8,
-    "x": 0,
-    "y": 100,
-    "w": 31
-   },
-   {
-    "k": "folded",
-    "purpose": "folded",
-    "h": 22.4,
-    "x": 0,
-    "y": 122.8,
-    "w": 31
-   },
-   {
-    "k": "shelf",
-    "purpose": "reserve",
-    "x": 0,
-    "y": 145.2,
-    "w": 31,
-    "h": 36
-   },
-   {
-    "k": "shelf",
-    "purpose": "reserve",
+    "k": "seasonal",
+    "purpose": "seasonal",
+    "boxes": 1,
     "x": 0,
     "y": 181.2,
-    "w": 31,
+    "w": 47.3,
     "h": 37.2
    }
   ],
   [
    {
-    "k": "shoe",
-    "purpose": "shoes",
-    "h": 18,
+    "k": "sdrawer",
+    "purpose": "small",
+    "h": 12,
     "x": 0,
     "y": 0,
-    "w": 30.9
-   },
-   {
-    "k": "shoe",
-    "purpose": "shoes",
-    "h": 18,
-    "x": 0,
-    "y": 18,
-    "w": 30.9
-   },
-   {
-    "k": "shoe",
-    "purpose": "shoes",
-    "h": 18,
-    "x": 0,
-    "y": 36,
-    "w": 30.9
-   },
-   {
-    "k": "sdrawer",
-    "purpose": "small",
-    "h": 12.8,
-    "x": 0,
-    "y": 54,
-    "w": 30.9
-   },
-   {
-    "k": "sdrawer",
-    "purpose": "small",
-    "h": 12.8,
-    "x": 0,
-    "y": 66.8,
-    "w": 30.9
-   },
-   {
-    "k": "sdrawer",
-    "purpose": "small",
-    "h": 12.8,
-    "x": 0,
-    "y": 79.6,
-    "w": 30.9
-   },
-   {
-    "k": "folded",
-    "purpose": "pants",
-    "h": 28.8,
-    "x": 0,
-    "y": 92.4,
-    "w": 30.9
-   },
-   {
-    "k": "folded",
-    "purpose": "folded",
-    "h": 22.8,
-    "x": 0,
-    "y": 121.2,
-    "w": 30.9
-   },
-   {
-    "k": "shelf",
-    "purpose": "reserve",
-    "x": 0,
-    "y": 144,
-    "w": 30.9,
-    "h": 37.2
-   },
-   {
-    "k": "shelf",
-    "purpose": "reserve",
-    "x": 0,
-    "y": 181.2,
-    "w": 30.9,
-    "h": 37.2
-   }
-  ],
-  [
-   {
-    "k": "shoe",
-    "purpose": "shoes",
-    "h": 18,
-    "x": 0,
-    "y": 0,
-    "w": 30.9
-   },
-   {
-    "k": "shoe",
-    "purpose": "shoes",
-    "h": 18,
-    "x": 0,
-    "y": 18,
-    "w": 30.9
-   },
-   {
-    "k": "shoe",
-    "purpose": "shoes",
-    "h": 18,
-    "x": 0,
-    "y": 36,
-    "w": 30.9
-   },
-   {
-    "k": "shoe",
-    "purpose": "shoes",
-    "h": 18,
-    "x": 0,
-    "y": 54,
-    "w": 30.9
-   },
-   {
-    "k": "folded",
-    "purpose": "pants",
-    "h": 28.8,
-    "x": 0,
-    "y": 72,
-    "w": 30.9
-   },
-   {
-    "k": "folded",
-    "purpose": "folded",
-    "h": 22.8,
-    "x": 0,
-    "y": 100.8,
-    "w": 30.9
+    "w": 47.3
    },
    {
     "k": "folded",
     "purpose": "pants",
     "h": 22.4,
     "x": 0,
-    "y": 123.6,
-    "w": 30.9
+    "y": 12,
+    "w": 47.3
    },
    {
-    "k": "shelf",
-    "purpose": "reserve",
+    "k": "drawer",
+    "purpose": "folded",
+    "h": 23,
     "x": 0,
-    "y": 146,
-    "w": 30.9,
-    "h": 35.2
+    "y": 34.4,
+    "w": 47.3
    },
    {
-    "k": "shelf",
-    "purpose": "reserve",
+    "k": "shoe",
+    "purpose": "shoes",
+    "h": 18,
+    "x": 0,
+    "y": 57.4,
+    "w": 47.3
+   },
+   {
+    "k": "short",
+    "purpose": "short",
+    "h": 105.8,
+    "x": 0,
+    "y": 75.4,
+    "w": 47.3
+   },
+   {
+    "k": "seasonal",
+    "purpose": "seasonal",
+    "boxes": 1,
     "x": 0,
     "y": 181.2,
-    "w": 30.9,
+    "w": 47.3,
     "h": 37.2
    }
   ],
+  [],
   [],
   [],
   []
@@ -248,91 +89,14 @@
   [
    {
     "relY0": 0,
-    "relY1": 18,
-    "y0": 9.8,
-    "y1": 27.8,
-    "x0": 0,
-    "x1": 31,
-    "w": 31,
-    "off": 0,
-    "h": 18
-   },
-   {
-    "relY0": 18,
-    "relY1": 36,
-    "y0": 27.8,
-    "y1": 45.8,
-    "x0": 0,
-    "x1": 31,
-    "w": 31,
-    "off": 0,
-    "h": 18
-   },
-   {
-    "relY0": 36,
-    "relY1": 54,
-    "y0": 45.8,
-    "y1": 63.8,
-    "x0": 0,
-    "x1": 31,
-    "w": 31,
-    "off": 0,
-    "h": 18
-   },
-   {
-    "relY0": 54,
-    "relY1": 77,
-    "y0": 63.8,
-    "y1": 86.8,
-    "x0": 0,
-    "x1": 31,
-    "w": 31,
-    "off": 0,
-    "h": 23
-   },
-   {
-    "relY0": 77,
-    "relY1": 100,
-    "y0": 86.8,
-    "y1": 109.8,
-    "x0": 0,
-    "x1": 31,
-    "w": 31,
-    "off": 0,
-    "h": 23
-   },
-   {
-    "relY0": 100,
-    "relY1": 122.8,
-    "y0": 109.8,
-    "y1": 132.6,
-    "x0": 0,
-    "x1": 31,
-    "w": 31,
-    "off": 0,
-    "h": 22.8
-   },
-   {
-    "relY0": 122.8,
-    "relY1": 145.2,
-    "y0": 132.6,
-    "y1": 155,
-    "x0": 0,
-    "x1": 31,
-    "w": 31,
-    "off": 0,
-    "h": 22.4
-   },
-   {
-    "relY0": 145.2,
     "relY1": 181.2,
-    "y0": 155,
+    "y0": 9.8,
     "y1": 191,
     "x0": 0,
-    "x1": 31,
-    "w": 31,
+    "x1": 47.3,
+    "w": 47.3,
     "off": 0,
-    "h": 36
+    "h": 181.2
    },
    {
     "relY0": 181.2,
@@ -340,8 +104,8 @@
     "y0": 191,
     "y1": 228.2,
     "x0": 0,
-    "x1": 31,
-    "w": 31,
+    "x1": 47.3,
+    "w": 47.3,
     "off": 0,
     "h": 37.2
    }
@@ -349,203 +113,58 @@
   [
    {
     "relY0": 0,
-    "relY1": 18,
+    "relY1": 12,
     "y0": 9.8,
-    "y1": 27.8,
+    "y1": 21.8,
     "x0": 0,
-    "x1": 30.9,
-    "w": 30.9,
+    "x1": 47.3,
+    "w": 47.3,
     "off": 0,
-    "h": 18
+    "h": 12
    },
    {
-    "relY0": 18,
-    "relY1": 36,
-    "y0": 27.8,
-    "y1": 45.8,
+    "relY0": 12,
+    "relY1": 34.4,
+    "y0": 21.8,
+    "y1": 44.2,
     "x0": 0,
-    "x1": 30.9,
-    "w": 30.9,
-    "off": 0,
-    "h": 18
-   },
-   {
-    "relY0": 36,
-    "relY1": 54,
-    "y0": 45.8,
-    "y1": 63.8,
-    "x0": 0,
-    "x1": 30.9,
-    "w": 30.9,
-    "off": 0,
-    "h": 18
-   },
-   {
-    "relY0": 54,
-    "relY1": 66.8,
-    "y0": 63.8,
-    "y1": 76.6,
-    "x0": 0,
-    "x1": 30.9,
-    "w": 30.9,
-    "off": 0,
-    "h": 12.8
-   },
-   {
-    "relY0": 66.8,
-    "relY1": 79.6,
-    "y0": 76.6,
-    "y1": 89.4,
-    "x0": 0,
-    "x1": 30.9,
-    "w": 30.9,
-    "off": 0,
-    "h": 12.8
-   },
-   {
-    "relY0": 79.6,
-    "relY1": 92.4,
-    "y0": 89.4,
-    "y1": 102.2,
-    "x0": 0,
-    "x1": 30.9,
-    "w": 30.9,
-    "off": 0,
-    "h": 12.8
-   },
-   {
-    "relY0": 92.4,
-    "relY1": 121.2,
-    "y0": 102.2,
-    "y1": 131,
-    "x0": 0,
-    "x1": 30.9,
-    "w": 30.9,
-    "off": 0,
-    "h": 28.8
-   },
-   {
-    "relY0": 121.2,
-    "relY1": 144,
-    "y0": 131,
-    "y1": 153.8,
-    "x0": 0,
-    "x1": 30.9,
-    "w": 30.9,
-    "off": 0,
-    "h": 22.8
-   },
-   {
-    "relY0": 144,
-    "relY1": 181.2,
-    "y0": 153.8,
-    "y1": 191,
-    "x0": 0,
-    "x1": 30.9,
-    "w": 30.9,
-    "off": 0,
-    "h": 37.2
-   },
-   {
-    "relY0": 181.2,
-    "relY1": 218.4,
-    "y0": 191,
-    "y1": 228.2,
-    "x0": 0,
-    "x1": 30.9,
-    "w": 30.9,
-    "off": 0,
-    "h": 37.2
-   }
-  ],
-  [
-   {
-    "relY0": 0,
-    "relY1": 18,
-    "y0": 9.8,
-    "y1": 27.8,
-    "x0": 0,
-    "x1": 30.9,
-    "w": 30.9,
-    "off": 0,
-    "h": 18
-   },
-   {
-    "relY0": 18,
-    "relY1": 36,
-    "y0": 27.8,
-    "y1": 45.8,
-    "x0": 0,
-    "x1": 30.9,
-    "w": 30.9,
-    "off": 0,
-    "h": 18
-   },
-   {
-    "relY0": 36,
-    "relY1": 54,
-    "y0": 45.8,
-    "y1": 63.8,
-    "x0": 0,
-    "x1": 30.9,
-    "w": 30.9,
-    "off": 0,
-    "h": 18
-   },
-   {
-    "relY0": 54,
-    "relY1": 72,
-    "y0": 63.8,
-    "y1": 81.8,
-    "x0": 0,
-    "x1": 30.9,
-    "w": 30.9,
-    "off": 0,
-    "h": 18
-   },
-   {
-    "relY0": 72,
-    "relY1": 100.8,
-    "y0": 81.8,
-    "y1": 110.6,
-    "x0": 0,
-    "x1": 30.9,
-    "w": 30.9,
-    "off": 0,
-    "h": 28.8
-   },
-   {
-    "relY0": 100.8,
-    "relY1": 123.6,
-    "y0": 110.6,
-    "y1": 133.4,
-    "x0": 0,
-    "x1": 30.9,
-    "w": 30.9,
-    "off": 0,
-    "h": 22.8
-   },
-   {
-    "relY0": 123.6,
-    "relY1": 146,
-    "y0": 133.4,
-    "y1": 155.8,
-    "x0": 0,
-    "x1": 30.9,
-    "w": 30.9,
+    "x1": 47.3,
+    "w": 47.3,
     "off": 0,
     "h": 22.4
    },
    {
-    "relY0": 146,
+    "relY0": 34.4,
+    "relY1": 57.4,
+    "y0": 44.2,
+    "y1": 67.2,
+    "x0": 0,
+    "x1": 47.3,
+    "w": 47.3,
+    "off": 0,
+    "h": 23
+   },
+   {
+    "relY0": 57.4,
+    "relY1": 75.4,
+    "y0": 67.2,
+    "y1": 85.2,
+    "x0": 0,
+    "x1": 47.3,
+    "w": 47.3,
+    "off": 0,
+    "h": 18
+   },
+   {
+    "relY0": 75.4,
     "relY1": 181.2,
-    "y0": 155.8,
+    "y0": 85.2,
     "y1": 191,
     "x0": 0,
-    "x1": 30.9,
-    "w": 30.9,
+    "x1": 47.3,
+    "w": 47.3,
     "off": 0,
-    "h": 35.2
+    "h": 105.8
    },
    {
     "relY0": 181.2,
@@ -553,34 +172,34 @@
     "y0": 191,
     "y1": 228.2,
     "x0": 0,
-    "x1": 30.9,
-    "w": 30.9,
+    "x1": 47.3,
+    "w": 47.3,
     "off": 0,
     "h": 37.2
    }
   ]
  ],
  "cost": {
-  "panels": 337,
-  "mods": 621,
+  "panels": 288,
+  "mods": 224,
   "doors": 0,
-  "total": 959
+  "total": 512
  },
  "stats": {
-  "hang": 0,
-  "shelf": 4.2684,
-  "drawers": 5,
-  "shoe": 10,
-  "mods": 28,
+  "hang": 0.946,
+  "shelf": 1.1352,
+  "drawers": 2,
+  "shoe": 1,
+  "mods": 8,
   "avg": 1,
   "maxFill": 1,
   "allUsed": true,
-  "types": 5,
+  "types": 7,
   "cost": {
-   "panels": 337,
-   "mods": 621,
+   "panels": 288,
+   "mods": 224,
    "doors": 0,
-   "total": 959
+   "total": 512
   }
  },
  "suggestions": [
@@ -592,7 +211,7 @@
      "fit": false,
      "s": 0,
      "why": "",
-     "hint": "Needs 45 cm width",
+     "hint": "Needs 90 cm height",
      "warn": false
     },
     {
@@ -601,7 +220,7 @@
      "fit": false,
      "s": 0,
      "why": "",
-     "hint": "Needs 45 cm width",
+     "hint": "Needs 168 cm height",
      "warn": false
     },
     {
@@ -632,17 +251,8 @@
      "warn": false
     },
     {
-     "k": "shoepull",
-     "o": 5,
-     "fit": false,
-     "s": 0,
-     "why": "",
-     "hint": "Needs 16 cm height",
-     "warn": false
-    },
-    {
      "k": "seasonal",
-     "o": 6,
+     "o": 5,
      "fit": false,
      "s": 0,
      "why": "",
@@ -651,7 +261,7 @@
     },
     {
      "k": "folded",
-     "o": 7,
+     "o": 6,
      "fit": false,
      "s": 0,
      "why": "",
@@ -660,16 +270,16 @@
     },
     {
      "k": "pants",
-     "o": 8,
+     "o": 7,
      "fit": false,
      "s": 0,
      "why": "",
-     "hint": "Needs 45 cm width",
+     "hint": "Needs 65 cm height",
      "warn": false
     },
     {
      "k": "sdrawer",
-     "o": 9,
+     "o": 8,
      "fit": false,
      "s": 0,
      "why": "",
@@ -678,7 +288,7 @@
     },
     {
      "k": "basket",
-     "o": 10,
+     "o": 9,
      "fit": false,
      "s": 0,
      "why": "",
@@ -687,7 +297,7 @@
     },
     {
      "k": "lift",
-     "o": 11,
+     "o": 10,
      "fit": false,
      "s": 0,
      "why": "",
@@ -696,7 +306,7 @@
     },
     {
      "k": "divider",
-     "o": 12,
+     "o": 11,
      "fit": false,
      "s": 15,
      "why": "Splits this space side by side",
@@ -706,11 +316,11 @@
     {
      "k": "handbags",
      "possession": "handbags",
-     "o": 13,
+     "o": 12,
      "fit": false,
      "s": 27,
      "why": "Bags stand upright on a shelf",
-     "hint": "Needs 35 cm width",
+     "hint": "Needs 25 cm height",
      "warn": false
     }
    ],
@@ -724,7 +334,7 @@
      "fit": false,
      "s": 0,
      "why": "",
-     "hint": "Needs 45 cm width",
+     "hint": "Needs 90 cm height",
      "warn": false
     },
     {
@@ -733,7 +343,7 @@
      "fit": false,
      "s": 0,
      "why": "",
-     "hint": "Needs 45 cm width",
+     "hint": "Needs 168 cm height",
      "warn": false
     },
     {
@@ -764,17 +374,8 @@
      "warn": false
     },
     {
-     "k": "shoepull",
-     "o": 5,
-     "fit": false,
-     "s": 0,
-     "why": "",
-     "hint": "Needs 16 cm height",
-     "warn": false
-    },
-    {
      "k": "seasonal",
-     "o": 6,
+     "o": 5,
      "fit": false,
      "s": 0,
      "why": "",
@@ -783,7 +384,7 @@
     },
     {
      "k": "folded",
-     "o": 7,
+     "o": 6,
      "fit": false,
      "s": 0,
      "why": "",
@@ -792,16 +393,16 @@
     },
     {
      "k": "pants",
-     "o": 8,
+     "o": 7,
      "fit": false,
      "s": 0,
      "why": "",
-     "hint": "Needs 45 cm width",
+     "hint": "Needs 65 cm height",
      "warn": false
     },
     {
      "k": "sdrawer",
-     "o": 9,
+     "o": 8,
      "fit": false,
      "s": 0,
      "why": "",
@@ -810,7 +411,7 @@
     },
     {
      "k": "basket",
-     "o": 10,
+     "o": 9,
      "fit": false,
      "s": 0,
      "why": "",
@@ -819,7 +420,7 @@
     },
     {
      "k": "lift",
-     "o": 11,
+     "o": 10,
      "fit": false,
      "s": 0,
      "why": "",
@@ -828,7 +429,7 @@
     },
     {
      "k": "divider",
-     "o": 12,
+     "o": 11,
      "fit": false,
      "s": 15,
      "why": "Splits this space side by side",
@@ -838,143 +439,11 @@
     {
      "k": "handbags",
      "possession": "handbags",
-     "o": 13,
-     "fit": false,
-     "s": 27,
-     "why": "Bags stand upright on a shelf",
-     "hint": "Needs 35 cm width",
-     "warn": false
-    }
-   ],
-   "intent": "<b>High space</b>, above your 185 cm reach. Best for seasonal boxes and occasional storage."
-  },
-  {
-   "list": [
-    {
-     "k": "short",
-     "o": 0,
-     "fit": false,
-     "s": 0,
-     "why": "",
-     "hint": "Needs 45 cm width",
-     "warn": false
-    },
-    {
-     "k": "long",
-     "o": 1,
-     "fit": false,
-     "s": 0,
-     "why": "",
-     "hint": "Needs 45 cm width",
-     "warn": false
-    },
-    {
-     "k": "drawer",
-     "o": 2,
-     "fit": false,
-     "s": 0,
-     "why": "",
-     "hint": "Needs 15 cm height",
-     "warn": false
-    },
-    {
-     "k": "shelf",
-     "o": 3,
-     "fit": false,
-     "s": 0,
-     "why": "",
-     "hint": "Needs 15 cm height",
-     "warn": false
-    },
-    {
-     "k": "shoe",
-     "o": 4,
-     "fit": false,
-     "s": 0,
-     "why": "",
-     "hint": "Needs 18 cm height",
-     "warn": false
-    },
-    {
-     "k": "shoepull",
-     "o": 5,
-     "fit": false,
-     "s": 0,
-     "why": "",
-     "hint": "Needs 16 cm height",
-     "warn": false
-    },
-    {
-     "k": "seasonal",
-     "o": 6,
-     "fit": false,
-     "s": 0,
-     "why": "",
-     "hint": "Needs 25 cm height",
-     "warn": false
-    },
-    {
-     "k": "folded",
-     "o": 7,
-     "fit": false,
-     "s": 0,
-     "why": "",
-     "hint": "Needs 22 cm height",
-     "warn": false
-    },
-    {
-     "k": "pants",
-     "o": 8,
-     "fit": false,
-     "s": 0,
-     "why": "",
-     "hint": "Needs 45 cm width",
-     "warn": false
-    },
-    {
-     "k": "sdrawer",
-     "o": 9,
-     "fit": false,
-     "s": 0,
-     "why": "",
-     "hint": "Needs 8 cm height",
-     "warn": false
-    },
-    {
-     "k": "basket",
-     "o": 10,
-     "fit": false,
-     "s": 0,
-     "why": "",
-     "hint": "Needs 25 cm height",
-     "warn": false
-    },
-    {
-     "k": "lift",
-     "o": 11,
-     "fit": false,
-     "s": 0,
-     "why": "",
-     "hint": "Pull-down is off",
-     "warn": false
-    },
-    {
-     "k": "divider",
      "o": 12,
      "fit": false,
-     "s": 15,
-     "why": "Splits this space side by side",
-     "hint": "Space too narrow",
-     "warn": false
-    },
-    {
-     "k": "handbags",
-     "possession": "handbags",
-     "o": 13,
-     "fit": false,
      "s": 27,
      "why": "Bags stand upright on a shelf",
-     "hint": "Needs 35 cm width",
+     "hint": "Needs 25 cm height",
      "warn": false
     }
    ],

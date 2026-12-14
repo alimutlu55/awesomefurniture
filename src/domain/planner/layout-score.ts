@@ -12,7 +12,7 @@ export interface PlacementReason {bay:number;item:number;kind:EditorItem['k'];re
 export function scoreLayout(sections:readonly PlannerSection[],cfg:PlannerConfig,dividers:readonly EditorDivider[]=[]) {
  const c=selectionContext(cfg),metrics=planner.analyze(sections,cfg),errors=[...metrics.errors],placements:PlacementReason[]=[];
  const frequencyTotal=CATEGORIES.reduce((n,k)=>n+c.demand[k]*R.frequency[k],0)||1;
- let accessibility=0,clearance=0,safety=0,weighted=0,occupied=0,unrequestedArea=0,positionSum=0;
+ let accessibility=0,stored=0,clearance=0,safety=0,weighted=0,occupied=0,unrequestedArea=0,positionSum=0;
  const remaining={...c.demand};
  const parts=new Set<string>(),bands=new Map<Category,{bay:number;y:number;top:number}[]>();
  // Inventory belongs in the best usable locations, independent of bay/item traversal.
@@ -54,7 +54,7 @@ export function scoreLayout(sections:readonly PlannerSection[],cfg:PlannerConfig
    const clear=clearanceFit(it,cfg),spanSafety=clamp((c.shelfSpan-pos.w*10)/c.shelfSpan+.25);
    const ergonomicSafety=cat&&['pants','folded'].includes(cat)&&access>c.reach*.8?.3:1;
    const safe=(spanSafety+ergonomicSafety)/2;
-   accessibility+=cat?band*weight:0;clearance+=clear*weight;safety+=safe*weight;weighted+=weight;
+   accessibility+=cat?band*weight:0;stored+=cat?weight:0;clearance+=clear*weight;safety+=safe*weight;weighted+=weight;
    const fittingArea=pos.w*10*it.h*10;
    const seasonal=it.k==='seasonal'||['seasonal','linen','luggage'].includes(it.purpose??'');
    occupied+=fittingArea*(cat?Math.min(1,count/Math.max(1,local.capacities[category]??0)):seasonal?1:0);
@@ -89,7 +89,9 @@ export function scoreLayout(sections:readonly PlannerSection[],cfg:PlannerConfig
  const affinity=bands.has('folded')&&bands.has('pants')?(bands.get('folded')!.some(a=>bands.get('pants')!.some(b=>near(a,b)))?1:.5):1;
  const distinct=parts.size,partCount=placements.length+dividers.length+Math.max(0,sections.length-1);
  const gridScore=placements.reduce((n,p)=>n+p.criteria.buildability,0)/Math.max(1,placements.length);
- const criteria:Criteria={accessibility:clamp(accessibility/frequencyTotal),clearance:clamp(clearance/Math.max(.1,weighted)),
+ // How well what the layout stores is placed. What it cannot store is coverage's (inventory), not access's: measured
+ // against the whole list, a long list that does not fit read as badly placed and failed every quality floor.
+ const criteria:Criteria={accessibility:clamp(accessibility/Math.max(stored,frequencyTotal*.05)),clearance:clamp(clearance/Math.max(.1,weighted)),
  utilisation:clamp(demandFit*.5+(area?occupied/area:0)*.2+spareFit*.3-(area?unrequestedArea/area:0)*.3),grouping:clamp((1-groupCost/Math.max(1,placements.length))*.8+affinity*.2),safety:clamp(safety/Math.max(.1,weighted)),
  buildability:clamp(standard*.3+gridScore*.3+Math.max(0,1-distinct/Math.max(1,placements.length))*.25+clamp(1-partCount/40)*.15)};
  for(const k of CRITERIA)criteria[k]=rounded(criteria[k]);
@@ -100,6 +102,7 @@ export function scoreLayout(sections:readonly PlannerSection[],cfg:PlannerConfig
  const ratios=currentCategories.map(k=>Math.min(1,Math.floor(metrics.capacities[k]??0)/currentDemand[k]));
  const inventory={complete:currentCategories.length>0&&ratios.every(v=>v>=1),
   coverage:ratios.reduce((n,v)=>n+v,0)/Math.max(1,ratios.length),weakest:ratios.length?Math.min(...ratios):0,
+  served:currentCategories.filter(k=>Math.floor(metrics.capacities[k]??0)>0).length,
   missing:currentCategories.filter(k=>(metrics.capacities[k]??0)<currentDemand[k]).map(k=>({key:k,missing:currentDemand[k]-Math.floor(metrics.capacities[k]??0)}))};
  return {score,complete,inventory,boards:boardSchedule(sections,cfg,dividers),breakdown:{criteria,weights:c.weights},metrics:finalMetrics,placements,partCount,positionSum};
 }

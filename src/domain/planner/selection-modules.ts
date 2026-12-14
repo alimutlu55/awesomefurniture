@@ -13,7 +13,9 @@ import { hasTrait, plannerMin } from '../wardrobe/fittings';
 import { piecePreset } from '../furniture/piece-presets';
 import { plannerTakes } from './planner-fittings';
 import { SHOE_TRAY_KIND } from '../wardrobe/shoe-tray';
-export interface ModuleCandidate {items:EditorItem[];capacity:Demand;seasonalBoxes:number;height:number;value:number;clearance:number;reason:string}
+/** `offset` is how far above the space's bottom the module starts (mm): a rail hung at the top of the reachable band
+ * leaves the space below it open for the fittings that go under it. */
+export interface ModuleCandidate {items:EditorItem[];capacity:Demand;seasonalBoxes:number;height:number;value:number;clearance:number;reason:string;offset?:number}
 export function clearanceFit(it:EditorItem,cfg:PlannerConfig):number {
  const c=selectionContext(cfg),h=it.h*10;
  if(it.k==='void')return 0;
@@ -49,12 +51,12 @@ export function modulesFor(space:OpenSpace,unmetDemand:Partial<Demand>,cfg:Plann
  // A category the caller does not mention has nothing unmet.
  const unmet=Object.fromEntries(CATEGORIES.map(k=>[k,unmetDemand[k]??0])) as Demand;
  const c=selectionContext(cfg),out:ModuleCandidate[]=[],size=storageBoxSize(cfg);
- const add=(specs:EditorItem[],reason:string)=>{
+ const add=(specs:EditorItem[],reason:string,offset=0)=>{
   if(!specs.every(it=>plannerTakes(cfg,it.k)))return;
-  const height=specs.reduce((n,it)=>n+it.h*10,0);if(height>space.h+.1)return;
-  let y=space.y;
+  const height=specs.reduce((n,it)=>n+it.h*10,0);if(offset+height>space.h+.1)return;
+  let y=space.y+offset;
   const items=specs.map(it=>{const next={...it,x:space.x/10,y:y/10,w:space.w/10};y+=it.h*10;return next;});
-  y=space.y;
+  y=space.y+offset;
   for(const it of items){if(additionalGate(it,space.w,y,cfg))return;y+=it.h*10;}
   const metrics=planner.analyze([{width:space.w/10,items:items.map(it=>({...it,x:0}))}],{...cfg,w:space.w/10+c.panel/5});
   if(!metrics.valid)return;
@@ -68,12 +70,14 @@ export function modulesFor(space:OpenSpace,unmetDemand:Partial<Demand>,cfg:Plann
   const clear=specs.reduce((n,it)=>n+clearanceFit(it,cfg),0)/specs.length;
   let benefit=0;
   items.forEach(it=>{const cat=it.purpose as Category;if(!CATEGORIES.includes(cat))return;const access=interactionHeight(it,cfg);
-   benefit+=Math.min(capacity[cat],unmet[cat])*R.frequency[cat]*bandFit(cat,access,c.reach)*clear/items.filter(o=>o.purpose===cat).length;
+   // The share of the category it holds, not the count: a drawer of 24 pairs of socks is not worth twice a rail of
+   // 12 shirts.
+   benefit+=Math.min(capacity[cat],unmet[cat])/Math.max(1,c.demand[cat])*R.share*R.frequency[cat]*bandFit(cat,access,c.reach)*clear/items.filter(o=>o.purpose===cat).length;
   });
   const seasonal=metrics.capacities.seasonalBoxes??0;
   const served=CATEGORIES.reduce((n,k)=>n+Math.min(capacity[k],unmet[k]),0);
   if(!served&&!seasonal)return;
-  out.push({items,capacity,seasonalBoxes:seasonal,height,value:(benefit+seasonal*.1)/(space.w*height/1e6),clearance:clear,reason});
+  out.push({items,capacity,seasonalBoxes:seasonal,height,value:(benefit+seasonal*.1)/(space.w*height/1e6),clearance:clear,reason,...(offset>.1?{offset}:{})});
  };
  const spec=(k:EditorItem['k'],purpose:EditorItem['purpose'],mm:number):EditorItem=>({k,purpose,h:mm/10,...(hasTrait(k, 'fixedRail')&&c.depth<550?{front:true}:{})});
  for(const cat of CATEGORIES){
@@ -83,6 +87,10 @@ export function modulesFor(space:OpenSpace,unmetDemand:Partial<Demand>,cfg:Plann
    const heights=[snapUp(minimum),minimum,Math.min(MODS[cat].mx*10,Math.max(minimum,c.reach-c.base-space.y))];
    for(const h of new Set(heights))add([spec(cat,cat,h)],`${cat==='long'?'Long garments':'Shirts and jackets'} fit the rail clearance and reachable hanging band.`);
    if(cat==='short')add([spec('short','short',snapUp(minimum)),spec('short','short',snapUp(minimum))],'Two existing short-hang fittings use the available height; both rails remain reachable.');
+   // A rail at the top of the space, as a designer hangs it, with the room under it left for drawers and shoes: built
+   // from the bottom alone, those fittings take the height first and the rail no longer fits.
+   for(const h of new Set([snapUp(minimum),minimum])){const offset=space.h-h;
+    if(offset>=MODS.sdrawer.mn*10-.1)add([spec(cat,cat,h)],`${cat==='long'?'Long garments':'Shirts and jackets'} hang at the top of the reachable band, with storage below.`,offset);}
    if(cat==='short'&&cfg.allowLift===true)add([spec('lift','short',snapUp(minimum))],'An enabled pull-down rail provides access through its reachable handle.');
   }else if(cat==='folded'||cat==='pants'){
    if(cat==='pants')add([spec('pants','pants',snapUp(MODS.pants.mn*10))],'Trouser pull-out keeps trousers together within reach.');

@@ -8,7 +8,7 @@ import { createSpaceModel,horizontalBoardAt,partitionOptions } from './selection
 import type { OpenSpace } from './selection-spaces';
 import { recoverStorageSpace } from './selection-recovery';
 import { finishStorageCompartments,unassignedSpaceWarnings } from './storage-compartments';
-import { completeStorageEnvelope,hasUnassignedCompartment } from './storage-envelope';
+import { completeStorageEnvelope,hasUnassignedCompartment,headroomOnly } from './storage-envelope';
 import { upperShelfHeight,upperShelfSpaces } from './upper-shelf';
 import { finalizeSelection } from './selection-finalize';
 import { modulesFor } from './selection-modules';
@@ -21,7 +21,7 @@ import { plannerTakes } from './planner-fittings';
 export {scoreLayout} from './layout-score';
 interface Ranked {inventory?:PlannerProposal['inventory'];complete:boolean;score:number;partCount:number;positionSum:number;id:string;metrics?:{coverage:Record<string,number>}}
 export function rankStoragePlans<T extends Ranked>(plans:readonly T[]):T[] {
- return [...plans].sort((a,b)=>(a.inventory&&b.inventory?(Number(b.inventory.complete)-Number(a.inventory.complete)||b.inventory.coverage-a.inventory.coverage||b.inventory.weakest-a.inventory.weakest):0)||Number(b.complete)-Number(a.complete)||(!a.complete&&!b.complete?(b.metrics?.coverage.total??0)-(a.metrics?.coverage.total??0):0)||b.score-a.score||a.partCount-b.partCount||a.positionSum-b.positionSum||a.id.localeCompare(b.id));
+ return [...plans].sort((a,b)=>(a.inventory&&b.inventory?(Number(b.inventory.complete)-Number(a.inventory.complete)||(b.inventory.served??0)-(a.inventory.served??0)||b.inventory.coverage-a.inventory.coverage||b.inventory.weakest-a.inventory.weakest):0)||Number(b.complete)-Number(a.complete)||(!a.complete&&!b.complete?(b.metrics?.coverage.total??0)-(a.metrics?.coverage.total??0):0)||b.score-a.score||a.partCount-b.partCount||a.positionSum-b.positionSum||a.id.localeCompare(b.id));
 }
 export type SelectionProposal=PlannerProposal & ReturnType<typeof scoreLayout> & {structureKey:string;dividers:EditorDivider[];conceptRoles:ConceptRole[]};
 interface State {roles:ConceptRole[];sections:PlannerSection[];dividers:EditorDivider[];spaces:OpenSpace[];capacity:Demand;boxes:number;value:number;id:string;parts:number}
@@ -32,7 +32,9 @@ export function structureKey(sections:readonly PlannerSection[],dividers:readonl
  return [JSON.stringify([bays,dividers.map(d=>[d.i,d.orientation])]),JSON.stringify([[...bays].reverse(),dividers.map(d=>[sections.length-1-d.i,d.orientation])])].sort()[0]!;
 }
 /** Select a fitting for each clear remainder, with a bounded deterministic beam. */
-export function searchStorageLayouts(cfg:PlannerConfig,strategy?:DesignArchetype,cache:CandidateCache=new Map(),limit=R.candidateCount,compact=true):SelectionProposal[] {
+/** `headroom`: also keep a layout that leaves open only strips no fitting can take under a top or a board (the planner
+ * asks for these only when furnished layouts lose something asked for: selection-planner.ts). */
+export function searchStorageLayouts(cfg:PlannerConfig,strategy?:DesignArchetype,cache:CandidateCache=new Map(),limit=R.candidateCount,compact=true,headroom=false):SelectionProposal[] {
  const c=selectionContext(cfg),targetBoxes=physical.seasonalAllowance(cfg),finished:State[]=[];
  // Low pieces (chests, sideboards, TV units) are planned too: only a space too small for any fitting is not.
  if(c.height<R.minHeight||c.depth<R.minDepth)return[];
@@ -48,13 +50,24 @@ export function searchStorageLayouts(cfg:PlannerConfig,strategy?:DesignArchetype
  const progress=(s:State)=>{
   const requested=CATEGORIES.filter(k=>c.demand[k]>0);
   const coverage=requested.reduce((n,k)=>n+Math.min(1,s.capacity[k]/c.demand[k]),0)/Math.max(1,requested.length);
+  const minimumOf=(k:typeof CATEGORIES[number])=>k==='short'?1000:k==='long'?c.longDrop+R.hookAllowance+R.hemClearance:k==='pants'?224:k==='folded'?224:k==='small'?128:shelfPossession(k)?shelfPossession(k)!.holder.height*10:192;
+  const rail=(k:typeof CATEGORIES[number])=>k==='short'||k==='long';
+  const hosts=(sp:OpenSpace,k:typeof CATEGORIES[number],h=sp.h)=>h>=minimumOf(k)&&sp.w>=(rail(k)?450:250)&&sp.y+minimumOf(k)+c.base-(rail(k)?60:0)<=c.reach;
   const possible=(k:typeof CATEGORIES[number])=>s.spaces.reduce((n,sp)=>{
-   const minimum=k==='short'?1000:k==='long'?c.longDrop+R.hookAllowance+R.hemClearance:k==='pants'?224:k==='folded'?224:k==='small'?128:shelfPossession(k)?shelfPossession(k)!.holder.height*10:192;
-   if(sp.h<minimum||sp.w<(k==='short'||k==='long'?450:250)||sp.y+minimum+c.base-(k==='short'||k==='long'?60:0)>c.reach)return n;
+   const minimum=minimumOf(k);
+   if(!hosts(sp,k))return n;
    const w=sp.w/10;
    const cap=k==='short'||k==='long'?physical.geo.hangCount(w,c.depth<550,c.depth/10,k):k==='pants'?Math.max(1,Math.floor((w-3)/physical.geo.foldW()))*6:k==='folded'?physical.geo.foldStacks(w,true)*6:k==='small'?physical.geo.smallCount(w,c.depth/10,12.8):shelfPossession(k)?unitsOnShelf(shelfPossession(k)!.holder,w):physical.geo.shoePairs(w);
    return n+cap*Math.max(1,Math.floor(sp.h/minimum));
   },0);
+  // Every category asked for that has some storage: a trade-off may hold fewer of something, never none of it.
+  const served=requested.filter(k=>s.capacity[k]>0).length/Math.max(1,requested.length);
+  // The categories still without storage, packed together at their least height into the room left (rails first):
+  // each space checked on its own would promise a rail and shoe tiers in a height that holds only one of them.
+  const left=s.spaces.map(sp=>sp.h);
+  const waiting=requested.filter(k=>s.capacity[k]<=0).sort((a,b)=>Number(rail(b))-Number(rail(a))||minimumOf(b)-minimumOf(a));
+  const fits=waiting.filter(k=>{const at=s.spaces.findIndex((sp,i)=>hosts(sp,k,left[i]!));if(at<0)return false;left[at]!-=minimumOf(k);return true;}).length;
+  const servable=(requested.length-waiting.length+fits)/Math.max(1,requested.length);
   const optimistic=requested.reduce((n,k)=>n+Math.min(1,(s.capacity[k]+possible(k))/c.demand[k]),0)/Math.max(1,requested.length);
   const railDemand=Math.max(0,c.demand.short-s.capacity.short)*physical.geo.spacing('short')+Math.max(0,c.demand.long-s.capacity.long)*physical.geo.spacing('long');
   const railWidth=s.spaces.filter(sp=>sp.h>=1000&&sp.w>=450&&sp.y+1000+c.base-60<=c.reach).reduce((n,sp)=>n+Math.max(0,sp.w/10-3),0);
@@ -65,7 +78,7 @@ export function searchStorageLayouts(cfg:PlannerConfig,strategy?:DesignArchetype
   const pendingArea=s.spaces.reduce((n,sp)=>n+sp.w*sp.h,0);
   const abandoned=Math.max(0,totalArea-assignedArea-pendingArea)/Math.max(1,totalArea);
   const redundant=requested.reduce((n,k)=>n+Math.max(0,s.capacity[k]/c.demand[k]-1),0)/Math.max(1,requested.length);
-  return -abandoned*50-redundant*8+coverage*80+optimistic*40+railFeasibility*20+Math.log1p(Math.max(0,s.value))*(strategy?.hero?2:.2)+regular*.5+s.boxes*.02-s.parts*.01;
+  return -abandoned*50-redundant*8+(served+servable)*R.servedWeight+coverage*80+optimistic*40+railFeasibility*20+Math.log1p(Math.max(0,s.value))*(strategy?.hero?2:.2)+regular*.5+s.boxes*.02-s.parts*.01;
  };
  // Each state's progress is computed once, not in every comparison of the sort (same order, a fraction of the work).
  const byProgress=<T extends State>(list:T[],tie:(a:T,b:T)=>number)=>{const value=new Map(list.map(s=>[s,progress(s)]));return list.sort((a,b)=>value.get(b)!-value.get(a)!||tie(a,b));};
@@ -98,8 +111,8 @@ export function searchStorageLayouts(cfg:PlannerConfig,strategy?:DesignArchetype
    for(const module of choice.modules){
   const sections=state.sections.map(s=>({...s,items:[...s.items]}));
     sections[choice.sp.bay]!.items.push(...module.items);
-    const remainder=choice.sp.h-module.height;
-    const spaces=remainder>.1?[...remaining,{...choice.sp,y:choice.sp.y+module.height,h:remainder}]:remaining;
+    const below=module.offset??0,remainder=choice.sp.h-below-module.height;
+    const spaces=[...remaining,...(below>.1?[{...choice.sp,h:below}]:[]),...(remainder>.1?[{...choice.sp,y:choice.sp.y+below+module.height,h:remainder}]:[])];
     const capacity=Object.fromEntries(CATEGORIES.map(k=>[k,state.capacity[k]+module.capacity[k]])) as Demand;
     expanded.push({...state,sections,spaces,capacity,boxes:state.boxes+module.seasonalBoxes,value:state.value+module.value,parts:state.parts+module.items.length,id:state.id+JSON.stringify(module.items.map(it=>[it.k,it.h,it.purpose]))});
    }
@@ -129,11 +142,13 @@ export function searchStorageLayouts(cfg:PlannerConfig,strategy?:DesignArchetype
   const envelope=completeStorageEnvelope(state.sections,state.dividers,cfg);
   state.sections=envelope.sections;state.dividers=envelope.dividers;
   if(!state.sections.every(s=>s.items.every(it=>plannerTakes(cfg,it.k))))continue;
-  if(hasUnassignedCompartment(state.sections,state.dividers,cfg))continue;
+  const open=hasUnassignedCompartment(state.sections,state.dividers,cfg)?(headroom?headroomOnly(state.sections,state.dividers,cfg):null):[];
+  if(!open)continue;
   if(!state.sections.every((s,i)=>conceptAllows(s.items,state.roles[i])))continue;
   if(strategy&&(!strategy.gate(state.sections)||!strategy.accept(state.sections.flatMap(s=>s.items),cfg)))continue;
   const sections=state.sections.map(s=>({...s,items:[...s.items].sort((a,b)=>(a.y??0)-(b.y??0)||(a.x??0)-(b.x??0)),role:[...new Set(s.items.map(purposeName))].join(' + ')||'Available space'}));
   const unassigned=unassignedSpaceWarnings(sections,state.dividers,cfg);
+  for(const strip of open)unassigned.push(`Section ${strip.bay+1} keeps ${(strip.h/10).toFixed(1)} cm open above its top fitting: too thin for any fitting, and the fitting below is already at its limit.`);
   if(!fixed&&cfg.upper!=='none'&&upperShelfHeight(cfg)===undefined)unassigned.push('A shared upper storage band cannot fit the measured boxes above daily reach while preserving required garment clearance. Upper storage is fitted only where those constraints allow it.');
   // Report any geometry that cannot form a useful bounded compartment.
   const evaluation=scoreLayout(sections,cfg,state.dividers);if(!evaluation.metrics.valid)continue;

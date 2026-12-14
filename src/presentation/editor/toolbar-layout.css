@@ -41,7 +41,7 @@
 #wizard #ideas.comparing .capacity{margin-top:auto}
 #wizard #ideas.comparing .capacity>*{align-self:center}
 #wizard #ideas.comparing .meta{margin-bottom:8px}
-#wizard .layout-tools{position:sticky;top:0;z-index:2;background:var(--bg);padding:4px 0;grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#wizard .layout-tools{position:sticky;top:0;z-index:3;background:var(--bg);padding:4px 0;grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px}
 #wizard :is(.layout-tools button,.layout-pick){border:1px solid var(--line);color:var(--ink);font:600 13px system-ui;padding:8px 13px;border-radius:22px;min-height:40px}
 #wizard .layout-pick[aria-pressed=true],#wizard .idea button.apply:not(:disabled){background:var(--ink);color:var(--panel)}
 #wizard .idea button.apply{min-height:44px}

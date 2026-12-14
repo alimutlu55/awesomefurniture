@@ -56,6 +56,35 @@ export function partitionOptions(cfg:PlannerConfig):number[][] {
  return out;
 }
 
+/** Bay widths drawn from what is to hang: a bay just wide enough for all the dresses (or shirts) at their spacing, up to
+ * the rail's span, with the rest of the width beside it, on either side (the search fills bays in order, so the side
+ * matters). A generic split rarely has that bay, and a wardrobe then holds half the coats it could. Centimetres. */
+export function railPartitions(cfg:PlannerConfig):number[][] {
+ if(cfg.fixedSections||cfg.bayWidths)return[];
+ const c=selectionContext(cfg),outer=number(cfg.w,200)*10,out:number[][]=[];
+ WardrobePlanner.configure(cfg);
+ const front=c.depth<550,least=front?550:450;
+ const targets=(['long','short'] as const).filter(k=>c.demand[k]>0).map(k=>{
+  const span=k==='long'&&Number(cfg.coats)>0?R.coatSpan:R.railSpan;
+  // Facing the front, a rail holds what the depth allows whatever its width: the narrowest bay that takes one.
+  const need=front?least:Math.ceil((c.demand[k]*WardrobePlanner.geo.spacing(k)*10+30)/10)*10;
+  return Math.min(span,Math.max(least,need));
+ }).flatMap(t=>{
+  // And the next standard width down, which leaves the other bay room for the rest of the list.
+  const below=[...R.widths].reverse().find(w=>w<t-.1&&w>=least);
+  return below===undefined?[t]:[t,below];
+ });
+ const add=(ws:number[])=>{if(ws.every(w=>w>=R.minBay-.1)){const mm=shareMillimetres(Math.round(ws.reduce((a,b)=>a+b,0)),ws).map(w=>w/10);if(!out.some(o=>JSON.stringify(o)===JSON.stringify(mm)))out.push(mm);}};
+ for(const n of [2,3]){
+  const total=outer-(n+1)*c.panel;
+  // Where the width wanted leaves the other bays too little, the widest rail bay that leaves each its least.
+  for(const want of targets){const t=Math.min(want,total-(n-1)*R.minBay);if(t<least-.1)continue;
+   const rest=total-t;add([t,...Array.from({length:n-1},()=>rest/(n-1))]);add([...Array.from({length:n-1},()=>rest/(n-1)),t]);}
+  if(n===3&&targets.length>=2){const [a,b]=[targets[0]!,targets.find(t=>t!==targets[0]&&targets.indexOf(t)>=(targets.length>2?2:1))!],rest=total-a-b;add([a,b,rest]);add([rest,b,a]);add([a,rest,b]);}
+ }
+ return out;
+}
+
 /** Rectangle subtraction can split one clear column at unrelated item heights.
  * Join touching remainders before deciding what can fit; never cross a board. */
 export function mergeAdjacentSpaces(input:readonly OpenSpace[]):OpenSpace[] {

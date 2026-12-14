@@ -6,6 +6,7 @@ import { interactionHeight } from './selection-modules';
 import { upperShelfHeight,upperShelfSpaces } from './upper-shelf';
 import { scoreLayout } from './layout-score';
 import { finishStorageCompartments } from './storage-compartments';
+import { MODS } from '../wardrobe/catalog.js';
 
 /** Complete the cabinet, not just its inventory. Reserve is real adjustable shelving,
  * explicitly separate from counted possessions. Never change manual geometry. */
@@ -102,3 +103,18 @@ export function hasUnassignedCompartment(sections:readonly PlannerSection[],divi
  return mergeAdjacentSpaces(createSpaceModel({...cfg,fixedSections:sections,fixedDividers:dividers}).spaces)
   .some(gap=>gap.w>.1&&gap.h>.1);
 }
+
+/** Space left open that no fitting can take: thinner than the smallest fitting, with nothing standing on it (it is
+ * headroom under the piece's top or under a board). Only these are open in `sections`; the strips, in millimetres. */
+export function headroomOnly(sections:readonly PlannerSection[],dividers:readonly EditorDivider[],cfg:PlannerConfig):OpenHeadroom[]|null {
+ if(cfg.fixedSections)return [];
+ const gaps=mergeAdjacentSpaces(createSpaceModel({...cfg,fixedSections:sections,fixedDividers:dividers}).spaces).filter(gap=>gap.w>.1&&gap.h>.1);
+ for(const gap of gaps){
+  if(gap.h>=MODS.shelf.mn*10-.1)return null;
+  const top=gap.y+gap.h,section=sections[gap.bay]!;
+  const carried=section.items.some(it=>Math.abs((it.y??0)*10-top)<.1&&(it.x??0)*10<gap.x+gap.w-.1&&gap.x<((it.x??0)+(it.w??section.width))*10-.1);
+  if(carried)return null;
+ }
+ return gaps.map(gap=>({bay:gap.bay,y:gap.y,h:gap.h}));
+}
+export interface OpenHeadroom {bay:number;y:number;h:number}

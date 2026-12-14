@@ -23,7 +23,12 @@ export function retainsServedCategories(p:SelectionProposal,reference:SelectionP
 export function selectSpecialists(pool:readonly SpecialistPlan[],strategies:readonly DesignArchetype[]=ARCHETYPES):SpecialistPlan[] {
  const valid=pool.filter(p=>p.metrics.valid!==false);
  const quality=valid.filter(p=>p.breakdown&&meetsFloors(p,ARCHETYPES[0]!));
- const ranked=rankStoragePlans(quality.length?quality:valid);
+ // Layouts that meet the quality targets come first, unless one that misses them holds clearly more of what was
+ // asked for: all of it, a category more, or a tenth more. Storing the things is what Auto design is for.
+ const lead=rankStoragePlans(quality)[0];
+ const holdsMore=(p:SpecialistPlan)=>!!lead&&!!p.inventory&&!!lead.inventory&&(Number(p.inventory.complete)>Number(lead.inventory.complete)||
+  (p.inventory.served??0)>(lead.inventory.served??0)||p.inventory.coverage>=lead.inventory.coverage+.1);
+ const ranked=rankStoragePlans(quality.length?[...quality,...valid.filter(p=>!quality.includes(p)&&holdsMore(p))]:valid);
  if(!ranked.length)return[];
  const best=ranked[0]!;
  const eligible=ranked.filter(p=>retainsServedCategories(p,best));
@@ -33,6 +38,15 @@ export function selectSpecialists(pool:readonly SpecialistPlan[],strategies:read
   if(keys.has(key))continue;keys.add(key);unique.push(p);
  }
  const shown:SpecialistPlan[]=[best];
+ // Where the categories cannot all fit, a layout that keeps as many but other ones is the other side of the trade-off
+ // (the coats rather than the shoes): the best of each such choice is shown too, so the person can pick it.
+ const holds=(p:SpecialistPlan)=>CATEGORIES.filter(k=>(p.metrics.capacities?.[k]??0)>0),kept=(p:SpecialistPlan)=>holds(p).join();
+ const choices=new Set([kept(best)]);
+ for(const p of ranked){
+  if(shown.length>=Math.min(3,R.proposalCount))break;
+  if(!holds(p).length||holds(p).length<holds(best).length||retainsServedCategories(p,best)||choices.has(kept(p)))continue;
+  choices.add(kept(p));shown.push(p);
+ }
  // Prefer different structures without making a large possession-fit sacrifice.
  const fit=(p:SpecialistPlan)=>p.inventory?.coverage??p.metrics.coverage.total??0;
  for(const p of unique){
@@ -69,15 +83,15 @@ export function designAll(cfg:PlannerConfig):{plans:SpecialistPlan[];pool:Specia
    const dna=layoutDNA(p.sections,cfg);pool.push({...p,id:strategy.id+'-'+(compact?'tight-':'preset-')+p.id,archetype:strategy.id==='inventory'?'balanced':strategy.id,dna,heroes:heroMetrics(p,cfg),variations:[]});
   }
  }
- // A quality target is not a physical constraint. When all normal candidates
- // miss it, return useful, validated storage with the trade-offs made explicit.
- if(!pool.length){
+ // A quality target is not a physical constraint. When all normal candidates miss it, or none holds everything
+ // asked for, return useful, validated storage with the trade-offs made explicit.
+ if(!pool.length||!pool.some(p=>p.inventory?.complete)){
   const strategy={...ARCHETYPES[0]!,floor:0};
   for(const compact of [false,true])for(const p of searchStorageLayouts(cfg,strategy,cache,R.candidateCount,compact)){
    if(!CATEGORIES.some(k=>buildDemand(cfg)[k]>0&&(p.metrics.capacities?.[k]??0)>0))continue;
    const missed=Object.entries(p.breakdown.criteria).filter(([,value])=>value<ARCHETYPES[0]!.floor).map(([key])=>key);
    pool.push({...p,id:'fallback-'+(compact?'tight-':'preset-')+p.id,archetype:'balanced',dna:layoutDNA(p.sections,cfg),heroes:heroMetrics(p,cfg),variations:[],
-    warnings:[...p.warnings,`Quality targets not met: ${missed.join(', ')}. This physically valid layout provides the storage shown; review its access and design trade-offs.`]});
+    warnings:missed.length?[...p.warnings,`Quality targets not met: ${missed.join(', ')}. This physically valid layout provides the storage shown; review its access and design trade-offs.`]:p.warnings});
   }
  }
  const demand=buildDemand(cfg),requested=CATEGORIES.filter(k=>demand[k]>0);
@@ -96,6 +110,18 @@ export function designAll(cfg:PlannerConfig):{plans:SpecialistPlan[];pool:Specia
    }
    if(selectSpecialists(inclusivePool()).length>=R.proposalCount)break;
   }
+ }
+ // Furnished layouts come first. Where none keeps everything asked for (or there is none at all), a layout that leaves
+ // only a strip no fitting can take under a top is better than losing a category: search again, allowing that.
+ const served=(p:SpecialistPlan)=>requested.every(k=>(p.metrics.capacities[k]??0)>0);
+ if(requested.length&&!pool.some(served)){
+  // With nothing else to show, the quality targets give way as they do above.
+  const floor=pool.length?undefined:0;
+  for(const base of [ARCHETYPES[0]!,inventory]){const strategy={...base,floor:floor??base.floor};
+   for(const compact of [false,true])for(const p of searchStorageLayouts(cfg,strategy,cache,R.candidateCount,compact,true)){
+   if(!requested.some(k=>(p.metrics.capacities[k]??0)>0))continue;
+   pool.push({...p,id:strategy.id+'-open-'+(compact?'tight-':'preset-')+p.id,archetype:'balanced',dna:layoutDNA(p.sections,cfg),heroes:heroMetrics(p,cfg),variations:[]});
+  }}
  }
  // A storage trade-off may reduce quantities, but should not erase a feasible category.
  pool=inclusivePool();

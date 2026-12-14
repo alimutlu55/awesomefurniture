@@ -12,14 +12,16 @@ test('Best Overall prioritizes coverage among partial layouts',()=>{
  const better={...plan,id:'b',score:70,metrics:{coverage:{total:.9}}};
  assert.equal(selectSpecialists([plan,better],[])[0].score,70);
 });
-test('overfull inventory receives a physically valid partial recommendation with explicit quality tradeoffs',()=>{
+test('overfull inventory receives a physically valid partial recommendation with its shortfall reported',()=>{
  const cfg={...base,needs:{...base.needs,folded:1000}},before=structuredClone(cfg);
  const plans=designAll(cfg).plans;
  assert.ok(plans.length);
  assert.ok(plans[0].metrics.valid);
  assert.equal(plans[0].complete,false);
  assert.ok(plans[0].metrics.capacities.folded>=58);
- assert.match(plans[0].warnings.join(' '),/quality targets/i);
+ // What does not fit is reported as a shortfall. What is stored is placed well, so no quality target fails for it
+ // (access used to be measured against the whole list, and a list this long failed it however it was stored).
+ assert.match(plans[0].reasons[0],/Partial: \d+ T-shirts & knitwear lack storage/);
  assert.deepEqual(cfg,before);
 });
 test('reachable shoe storage remains a candidate outside its preferred comfort band',()=>{
