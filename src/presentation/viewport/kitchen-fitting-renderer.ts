@@ -11,6 +11,7 @@ import { seatHeight } from '../../domain/kitchen/kitchen-seats';
 import { kitchenFrontMotion } from '../../domain/drawings/fronts';
 import { shelfHeights } from '../../domain/kitchen/kitchen-fronts';
 import { tiltAngle } from '../../domain/make/front-motions';
+import { applianceKit } from './front-mechanism-3d';
 import { tiltedFront } from './front-swing';
 import { hasTrait, ownsFront } from '../../domain/wardrobe/fittings';
 import { hangsItsFront } from '../../domain/kitchen/fitting-fronts';
@@ -188,6 +189,8 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
         // its bottom edge.
         const on = tilt(it, y0, y1);
         pull(x1 - x0, frontCentre, y1 - 5, false, on, panel(x0, x1, y0, y1, undefined, on));
+        // It is coupled to the dishwasher's own door by the appliance's fixing kit, a bracket near each corner of its back.
+        for (const [edge, inward] of [[x0, 1], [x1, -1]] as const) applianceKit(on ?? group, edge, y0, y1, face - frontThickness / 2, steel, inward);
         break;
       }
       case 'washer': {

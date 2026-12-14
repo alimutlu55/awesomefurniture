@@ -112,7 +112,8 @@ function built(scene: EditorScene) {
   const make = pieces.map(p => {
     const m = makePlacedPiece(p, pieces);
     if (!m) return null;
-    const { piece: _piece, ...rest } = m;
+    // `opens` (new with front mechanisms) is each front's motion as designed; `motions` keeps what actually moves.
+    const { piece: _piece, opens: _opens, ...rest } = m;
     return rest;
   });
   const fronts = pieces.map(p => piecefronts(p.design, cornerFaceWidths(p, pieces)).fronts.map(({ type: _type, leaf: _leaf, ...f }) => f));

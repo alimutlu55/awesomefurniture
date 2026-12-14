@@ -10,6 +10,7 @@ import { assemblySteps, buyList, drillingChecks, drillingSignature, type BuyLine
 import { type Construction, constructionOf } from './make-construction';
 import { frontHardware } from './make-hardware';
 import { frontMotions, type Motion } from './front-motions';
+import { workingMotions } from './front-mechanism';
 import { slidingTrackGrooves } from './make-sliding';
 import { slidingAssembly, type SlidingAssembly } from './sliding-film';
 import { type DrawerBox, drawerBoxes, drawerBoxJoints } from './drawer-box';
@@ -54,8 +55,11 @@ export interface MakePiece {
   readonly steps: readonly Step[];
   readonly buy: readonly BuyLine[];
   readonly findings: readonly Finding[];
-  /** How each board moves when the piece is opened (doors swing, drawers slide); null: it stays. */
+  /** How each board moves when the piece is opened (doors swing, drawers slide); null: it stays. A front moves only on its
+   * mechanism (front-mechanism.ts): one with none stays shut. */
   readonly motions: readonly (Motion | null)[];
+  /** How each board would move as designed, mechanism or not: `motions` less the fronts nothing moves. */
+  readonly opens: readonly (Motion | null)[];
   /** Every drawer: the boards its box is made of (drawer-box.ts). */
   readonly drawers: readonly DrawerBox[];
   /** The order it is built in: each board's stage and place (make-sequence.ts). */
@@ -150,7 +154,7 @@ function makeOf(piece: PlacedPiece, pieces: readonly PlacedPiece[]): MakePiece |
     steps: assemblySteps(boards, fittings, sequence, box.drawers), buy: buyList(fittings),
     // A bore is checked against what can be bored: a mirror door's carrier, not its glass (substrate.ts boreableCm).
     findings: drillingChecks(boards, holes, tracks, b => boreableCm(decorOf(b, piece.design), b.cut.thickness) * 10),
-    motions: frontMotions(piece, pieces, boards, box.drawers),
+    ...(opens => ({ opens, motions: workingMotions(boards, opens, fittings, box.drawers).motions }))(frontMotions(piece, pieces, boards, box.drawers)),
     drawers: box.drawers, sequence, joints: choices, sliding,
   };
 }

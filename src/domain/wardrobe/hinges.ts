@@ -113,6 +113,12 @@ export const hinge = (key: string | undefined, known?: KnownItems): HingeDef => 
 };
 export const hingeDisplayName = (def: HingeDef): string => def.code ? `${def.name} · ${def.code}` : def.name;
 
+/** Whether a door whose hinge edge stands at `edgeX` can hang from an upright `thick` centimetres thick with its face at
+ * `face`: a concealed hinge's plate is screwed to that face and its arm cranks out to the cup in the door, so the edge
+ * stands over the upright (overlay) or beside its face (inset), never farther than the upright's thickness and the 2 cm
+ * the arm adjusts by. A door with no upright within reach has nothing to hang from (make/front-mechanism.ts). */
+export const hingeReaches = (edgeX: number, face: number, thick: number) => Math.abs(face - edgeX) <= thick + 2;
+
 /** Room beside a cabinet's left and right sides (as you face it) to the nearest wall or other piece. Centimetres. */
 export interface SideRoom { readonly left: number; readonly right: number }
 /** A door hinged at a cabinet's end with less room than this beside it opens wider, so it clears the wall or piece. Cm. */

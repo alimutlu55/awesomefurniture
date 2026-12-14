@@ -10,6 +10,7 @@ import { frontMotions, tiltRotation, type Motion } from '../../domain/make/front
 import { frontSolids, type MovingFront, solveFrontTravel } from '../../domain/wardrobe/front-travel';
 import { swingPose } from '../../domain/wardrobe/hinge-kinematics';
 import type { HingeAssembly3D } from './hinge-3d';
+import type { FrontLinkage } from './front-mechanism-3d';
 
 // A tenth of a degree is about 1 mm at the edge of a 60 cm door.
 const SHUT_SWING_RADIANS = Math.PI / 1800;
@@ -48,7 +49,11 @@ function moveFront(pivot: Object3D, travel: number) {
     pivot.position.z = rest.z + shift;
     if (f.hit) f.hit.userData.pulloutTravel = shift;
     for (const { object, z } of f.hitTargets) object.position.z = z + shift;
-  } else if (motion.kind === 'tilt') pivot.rotation.x = tiltRotation(motion, travel);
+  } else if (motion.kind === 'tilt') {
+    pivot.rotation.x = tiltRotation(motion, travel);
+    // A flap's stays follow it up (front-mechanism-3d.ts liftStays).
+    for (const l of (pivot.userData.linkages ?? []) as readonly FrontLinkage[]) l.update(pivot.rotation.x);
+  }
   else pivot.position.x = rest.x + motion.by * travel;
 }
 

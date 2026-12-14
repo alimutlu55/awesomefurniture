@@ -18,7 +18,7 @@ import {
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { hasPlinth, wardrobePanelThickness } from '../wardrobe/carcass';
 import { fitting, FITTING_HARDWARE_KEYS, hasTrait, type FittingHardware } from '../wardrobe/fittings';
-import { hingesCarrying, resolveHinge, staggerHingeStations } from '../wardrobe/hinges';
+import { hingeReaches, hingesCarrying, resolveHinge, staggerHingeStations } from '../wardrobe/hinges';
 import { handleFittingSize, handlePlacement, resolveHandle, resolveLeafHandle } from '../wardrobe/handles';
 import { doorHandleHeight } from '../wardrobe/front-values';
 import { boreIsClear } from './bore-clearance';
@@ -105,7 +105,9 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
       const hinge = f.hinge ?? 'left', edge = hingeEdge(design, { x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, hinge }), foot = Math.max(b.y0, edge.y0);
       const edgeX = hinge === 'left' ? b.x0 : b.x1, { left, right } = uprightsAround(boards, hinge === 'left' ? edgeX + 3 : edgeX - 3, foot + 10, h);
       // Under a slope the upright it hangs from can end below the door's top: hinges go along what they share.
-      const post = hinge === 'left' ? left : right, edgeTop = Math.min(b.y1, post?.b.y1 ?? b.y1, edge.y1);
+      // The upright it hangs from: the one beside its hinge edge, within a hinge's reach (hingeReaches); none, no hinge holds it.
+      const near = hinge === 'left' ? left : right, nearFace = near ? (hinge === 'left' ? near.b.x1 : near.b.x0) : 0;
+      const post = near && hingeReaches(edgeX, nearFace, near.b.x1 - near.b.x0) ? near : undefined, edgeTop = Math.min(b.y1, post?.b.y1 ?? b.y1, edge.y1);
       // The leaf's hinge (resolveHinge: set, corner, glass clamp, zero-protrusion, wide by a wall, else standard): its cup in the door
       // (none in glass) and its plate's two screws on the upright, a pitch apart on its System 32 line.
       const kind = resolveHinge(f, design, clampedFront(design, f, b), piece.sides), { plate } = kind, pitch = plate.pitch / 10;

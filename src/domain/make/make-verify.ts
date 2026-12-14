@@ -5,6 +5,8 @@ import { type Fitting, type Hole, isTilted } from './make-joints';
 import type { MakePiece } from './make-parts';
 import { thinAxis } from './make-measures';
 import { isStructural } from './make-sequence';
+import type { FrontMotionKind } from '../wardrobe/front-types';
+import { workingMotions } from './front-mechanism';
 
 /**
  * Whether a piece can be built as Make sets it out, proved on the piece itself every time, not assumed from tests.
@@ -65,6 +67,19 @@ const connects = (f: Fitting) => f.boards.length > 1 && f.purpose !== 'fixing' &
 
 type Report = (defect: BuildDefect) => void;
 
+/** What a front of each motion lacks when nothing moves it, and what it opens on (front-mechanism.ts MECHANISMS). */
+const LACKS: Record<FrontMotionKind, string> = {
+  swing: 'swings open but hangs on no hinges', 'tilt-top': 'lifts up but has no lift fitting', 'tilt-bottom': 'drops down but has no hinges to fall on',
+  slide: 'pulls out but has nothing to slide on', glide: 'slides across but has no track to run on',
+};
+const NEEDS: Record<FrontMotionKind, string> = {
+  swing: 'A door swings on hinges screwed to the upright beside it, or an appliance\'s door on the appliance\'s fixing kit.',
+  'tilt-top': 'A lift-up flap opens on a lift fitting screwed to the uprights either side of it.',
+  'tilt-bottom': 'A drop-down door falls on its appliance\'s hinges, fixed to it by the appliance\'s kit.',
+  slide: 'A drawer or pull-out slides on a pair of runners or a pull-out frame.',
+  glide: 'A sliding door runs on its track.',
+};
+
 function cutSizes(mp: MakePiece, report: Report) {
   mp.boards.forEach((b, i) => {
     const cut = [b.cut.length, b.cut.width, b.cut.thickness];
@@ -119,6 +134,8 @@ function held(mp: MakePiece, report: Report) {
     why: 'A board held by one connector can turn about it: every board is held at two points or more.' });
   /** Held at two points or more, at one (loose), or not at all. */
   const atTwo = (i: number, n: number, what: string, why: string) => { if (n >= 2) return; if (n) loose(i, n); else unheld(i, what, why); };
+  // The fronts designed to open with nothing set out to open them on, read from the fittings themselves.
+  const stuckFronts = workingMotions(B, mp.opens, mp.fittings, mp.drawers).stuck;
   for (const d of mp.drawers) {
     if (mp.fittings.some(f => f.runner?.moving.includes(d.sides[0]))) continue;
     report({ kind: 'mechanism', board: d.front, what: 'A drawer has no runners', why: 'A drawer slides on a pair of runners.' });
@@ -152,6 +169,12 @@ function held(mp: MakePiece, report: Report) {
       return;
     }
     if (b.stock === 'door' || b.stock === 'front') {
+      // A front meant to open with nothing to open on does not open (front-mechanism.ts): it cannot be built as drawn.
+      const stuck = stuckFronts.find(s => s.board === i);
+      if (stuck) {
+        report({ kind: 'mechanism', board: i, what: b.name + ' ' + LACKS[stuck.kind], why: NEEDS[stuck.kind] });
+        return;
+      }
       const hinges = mp.fittings.filter(f => f.kind === 'hinge' && f.boards[0] === i);
       if (hinges.length) {
         if (hinges.some(f => f.boards.length < 2)) unheld(i, b.name + ' has no upright to hang from', 'A door hangs from the upright its hinge plates are screwed to.');
@@ -162,10 +185,7 @@ function held(mp: MakePiece, report: Report) {
       // A pull-out set on its own runners (B80: a basket behind a kitchen front) carries its front too.
       if (naming(i, f => !!f.cargo || f.kind === 'liftFitting' || f.kind === 'applianceKit' || f.kind === 'slidingTrack' || (hardware(f.kind)?.category === 'runner' && hardware(f.kind)?.unit === 'set'))) return;
       if (naming(i, f => f.purpose === 'front-fixing') >= 2) return;
-      if (mp.motions[i]?.kind === 'slide') {
-        report({ kind: 'mechanism', board: i, what: b.name + ' pulls out but has nothing to slide on',
-          why: 'A pull-out front is carried by runners or a pull-out frame; none is set out for this one yet.' });
-      } else unheld(i, b.name + ' is not fixed to anything', 'A front is hung on hinges, carried by its drawer or mechanism, or screwed on.');
+      unheld(i, b.name + ' is not fixed to anything', 'A front is hung on hinges, carried by its drawer or mechanism, or screwed on.');
       return;
     }
     // A board clipped on (a plinth board on legs) is held by its own clips, at least two, and joined to nothing.

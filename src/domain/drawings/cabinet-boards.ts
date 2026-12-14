@@ -25,6 +25,7 @@ import { kitchenShelfSpan } from '../kitchen/kitchen-shelves';
 import { seatHeight } from '../kitchen/kitchen-seats';
 import { frontRevealOf, innerFrontFit, innerFrontThickness } from '../wardrobe/front-values';
 import { frontMotionKind, overlaysFronts, piecefronts } from './fronts';
+import { hingePosts } from './hinge-posts';
 import { FRONT_TYPES } from '../wardrobe/front-types';
 import { frontsBehindDoors } from '../wardrobe/door-contents';
 import { drawerFrontForm, overlayDrawerFront } from '../wardrobe/drawer-fronts';
@@ -300,7 +301,10 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     }
     bayL += sw + stock;
   });
-  for (const f of piecefronts(design, faceWidths).fronts) {
+  const { fronts } = piecefronts(design, faceWidths);
+  // A door hinged where no upright is in reach hangs on a hinge post set there (hinge-posts.ts).
+  for (const p of hingePosts(fronts, out, wardrobePanelThickness(design), d)) out.push(board('Hinge post', 'carcass', 'partition', p, 'L1', 'y'));
+  for (const f of fronts) {
     // An appliance's own front and an open shelf's opening are not cut (front-types.ts `cut`).
     if (!f.type || !FRONT_TYPES[f.type].cut || f.own) continue;
     // A kitchen fitting's own front (a door of the unit is a leaf below, cut as a wardrobe's is).

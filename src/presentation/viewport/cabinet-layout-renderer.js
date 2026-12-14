@@ -142,7 +142,8 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
         addCabinetLighting(getRenderDesign(), renderState.Gr);
         renderState.Gr.userData.ownedMaterials = materials.owned;
         // The carcass, then the base its methods build (a plinth frame; legs and their board, a kitchen unit's board the run's).
-        const boards = cabinetBoards(getRenderDesign());
+        // Cut as Make cuts it, with the fronts a corner's return clips (its hinge posts are where those fronts hang).
+        const boards = cabinetBoards(getRenderDesign(), getWidthSegments());
         renderCabinetFrame(getRenderDesign(), box, prism, materials, boards);
         renderPieceMethods(getRenderDesign(), renderState.Gr, { box, prism, materials, boards });
         addCabinetVentilation(getRenderDesign(), box, mh);
@@ -355,7 +356,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
             sceneMeasurementBadge(reachLabel, { kind: 'reach' }, 'Max reach height', reach, 'vertical', 100, 250);
             renderState.labs[renderState.labs.length - 1].reachFrom = new V(-w / 2 - 5, ry, d / 2 + 5);
         }
-        renderState.pivots = renderCabinetDoors(getRenderDesign(), ws, renderState.Gr, box, prism, resources, materials.door, mh, { selection: selectionState, wardrobe: renderState.renderCabinet?.id, placing }, renderState.itemGroups, getWidthSegments(), getSideRoom());
+        renderState.pivots = renderCabinetDoors(getRenderDesign(), ws, renderState.Gr, box, prism, resources, materials.door, mh, { selection: selectionState, wardrobe: renderState.renderCabinet?.id, placing }, renderState.itemGroups, getWidthSegments(), getSideRoom(), boards);
         placeShapeHandles();
         const design = getRenderDesign();
         productContact(renderState.Gr, null, new THREE.Vector3(0, design.h/2, 0), Math.max(100, design.w, design.h, design.d));

@@ -253,7 +253,8 @@ test('corner pull-out component is drawn with high precision across plan, elevat
 
   // 5. Cutting list & Hardware list: blind panel + pull-out door (no fake wooden shelves), and corner pull-out mechanism.
   const cutParts = cutting!.table!.rows.filter(r => r[0] === 'K1' || r[1] === 'Worktop').map(r => r[1]);
-  assert.deepEqual(cutParts, ['Top', 'Side', 'Side', 'Base', 'Back', 'Corner blind panel', 'Corner pull-out door', 'Worktop', 'Plinth']);
+  // The door hinges against the blind panel, on the hinge post set at their joint (hinge-posts.ts).
+  assert.deepEqual(cutParts, ['Top', 'Side', 'Side', 'Base', 'Back', 'Hinge post', 'Corner blind panel', 'Corner pull-out door', 'Worktop', 'Plinth']);
   const hwItems = hardware!.table!.rows.map(r => r[0]);
   assert.ok(hwItems.includes('Corner pull-out mechanism, two swing trays'), 'hardware list includes the corner pull-out mechanism');
   assert.ok(!hwItems.includes('Shelf support'), 'no adjustable wooden shelf pins for a corner pull-out unit');

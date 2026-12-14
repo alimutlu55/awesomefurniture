@@ -34,7 +34,11 @@ import { renderSlidingDoors } from './sliding-door-renderer';
 import { slides } from '../../domain/wardrobe/sliding-doors';
 import { clipToFaceWidths } from '../../domain/kitchen/owned-fronts';
 import type { FaceWidth } from '../../domain/kitchen/corner-widths';
-import { FRONT_TYPES, type FrontTypeKey } from '../../domain/wardrobe/front-types';
+import { FRONT_TYPES, frontHangsOn, type FrontTypeKey } from '../../domain/wardrobe/front-types';
+import { APPLIANCE_KIT_ENTRY, HINGE_ENTRY } from '../../domain/hardware/hardware-registry';
+import { cabinetBoards, type MountedBoard } from '../../domain/drawings/cabinet-boards';
+import { hasHingeUpright } from '../../domain/drawings/hinge-posts';
+import { applianceKit, liftStays } from './front-mechanism-3d';
 /** Render door leaves and identify each moving front in its cabinet's closed frame. */
 export function renderCabinetDoors(design: EditorState, widths: readonly number[], group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Parameters<typeof createDecorMaterial>[0], panel: Material, hardware: Material,
     picked?: { selection: ReturnType<typeof createSelectionState>; wardrobe: number | undefined; placing?: false | { readonly draft: DoorDraft | null } },
@@ -43,7 +47,9 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
     faceWidths: readonly FaceWidth[] = [],
     /** Room beside the piece as it stands (room-pieces.ts `sides`): a door at an end by a wall takes the wide hinge, as Make
      * and the door's Details choose it (resolveHinge). */
-    sides?: SideRoom): Object3D[] {
+    sides?: SideRoom,
+    /** The piece's boards as cut (cabinet-boards.ts): the uprights and hinge posts its doors hang from. */
+    boards: readonly MountedBoard[] = cabinetBoards(design, faceWidths)): Object3D[] {
     const pivots: Object3D[] = [];
     // Only what travels slides: a drawer's front, box and runner members (drawer-slide.ts), never the boards round it; a
     // kitchen fitting whose own front slides out (kitchenFrontMotion: a hob's drawer too). A pull-out behind a door that
@@ -100,14 +106,14 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
     ((group.userData.ownedMaterials ??= []) as Material[]).push(reveal, hingeSteel, hingePin);
     // The leaves as they hang, clipped where a corner's return covers them (owned-fronts.ts clipToFaceWidths, as the drawings clip them).
     const stock = wardrobePanelThickness(design), leaves: HungLeaf[] = [...design.doors === 'none' ? [] : clipToFaceWidths(cabinetDoorLeaves(design, widths)
-        .map(l => ({ ...l, key: leafKey(l.bay, l.row, l.leaf), opening: leafKey(l.bay, l.row), opens: unitOpens(l.type), name: 'Door' })), faceWidths), ...hung];
+        .map(l => ({ ...l, key: leafKey(l.bay, l.row, l.leaf), opening: leafKey(l.bay, l.row), opens: unitOpens(l.type), hangsOn: frontHangsOn(l.type ?? 'hinged', false), name: 'Door' })), faceWidths), ...hung];
     // Upright inner faces in cabinet-local X (from left outer face): bay boundaries + vertical dividers.
     const bayBounds: { x0: number; x1: number }[] = [];
     let bayX = stock;
     for (const sw of widths) { bayBounds.push({ x0: bayX, x1: bayX + sw }); bayX += sw + stock; }
     const uprightFaces = (bay: number, left: boolean, edgeXFromLeft: number): number => {
         const b = bayBounds[bay] ?? { x0: stock, x1: design.w - stock };
-        const candidates = [left ? b.x0 : b.x1];
+        const candidates = [left ? b.x0 : b.x1, ...boards.filter(q => q.name === 'Hinge post').map(q => left ? q.x1 : q.x0)];
         for (const div of design.dividers) {
             if (div.i !== bay || div.orientation !== 'vertical') continue;
             const r = dividerBoardRect(design, div);
@@ -207,6 +213,9 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         if (area.key === chosen) chosenLook(outline, pivot);
         group.add(pivot);
         registerFront(pivot, group, { kind: 'tilt', edge: 'top', angle: tiltAngle('top'), pivot: [pivot.position.y, pivot.position.z] });
+        // It opens on its lift fitting: a stay on each upright beside it, its arm to the flap's back (front-mechanism-3d.ts).
+        const faces = ([['left', area.x0], ['right', area.x1]] as const).map(([side, x]) => uprightFaces(area.bay, side === 'left', x) + left) as [number, number];
+        pivot.userData.linkages = liftStays(group, faces, area.y1, design.d / 2, { y: pivot.position.y, z: pivot.position.z, back: -t, low: (area.y1 - area.y0) * .35 }, hardware);
         return pivot;
     }
     /** A door made a fixed panel (front-types.ts): screwed on, with no hinge, handle or motion, chosen as a door is. */
@@ -282,12 +291,13 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             pivot.add(mounted);
         }
         const kind = resolveHinge(area, design, leafClamped(design, area), sides), angle = kind.angle * Math.PI / 180;
-        // A fitting's door hangs on what its fitting brings (an appliance's door on its fixing kit, a blind corner's on its
-        // mechanism's): no carcass hinges are drawn for it.
+        // A door swings only on its mechanism (front-mechanism.ts): cup hinges on the upright or hinge post beside its hinge
+        // edge (hinge-posts.ts), or an appliance's door on the appliance's fixing kit, drawn on its back.
         const dir: 1 | -1 = left ? 1 : -1;
         const edgeXFromLeft = left ? area.x0 : area.x1;
         const uprightFaceFromLeft = uprightFaces(area.bay, left, edgeXFromLeft);
-        const hasUpright = !area.fitting && Math.abs(uprightFaceFromLeft - edgeXFromLeft) <= stock + 2;
+        const onHinges = area.hangsOn === HINGE_ENTRY.key, hasUpright = onHinges && hasHingeUpright(boards, edgeXFromLeft, area.hinge, area.y0, area.y1);
+        if (area.hangsOn === APPLIANCE_KIT_ENTRY.key) applianceKit(pivot, 0, base, edgeTop, -t, hardware, dir);
         const hingeCfg = hasUpright ? buildHingeConfig({
             kind: kind.role, doorThicknessCm: t, revealCm: fit.reveal,
             uprightFaceX: uprightFaceFromLeft - design.w / 2,
@@ -307,6 +317,8 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         pivot.userData.hinges = hinges;
         pivot.userData.hingeBoxes = hingeCfg ? stations.map(yCm => hingeFixedBox(hingeCfg, dir, yCm)) : [];
         group.add(pivot);
+        // Nothing to hang from: drawn shut, it does not open (no hinge holds it; Make's check says so).
+        if (onHinges && !hasUpright) return;
         registerFront(pivot, group, { kind: 'swing', dir, angle, pivot: [hingeX, pivot.position.z], hinge: hingeCfg }, [{
             x0: area.x0 - design.w / 2, x1: area.x1 - design.w / 2, y0: base, y1: Math.max(...top.map(p => p.y)),
             z0: pivot.position.z - t, z1: pivot.position.z,
@@ -334,6 +346,8 @@ interface HungLeaf {
     readonly hinge: 'left' | 'right'; readonly of: number; readonly opens: 'side' | 'fixed' | 'up' | 'panel';
     readonly decorId?: string | undefined; readonly style?: FrontStyle | undefined; readonly handle?: LeafHandleOverride | undefined;
     readonly hingeKind?: string | undefined; readonly corner?: boolean | undefined; readonly fitting?: boolean | undefined;
+    /** The hardware it hangs on (front-types.ts frontHangsOn): cup hinges, an appliance's kit, a lift fitting, screws. */
+    readonly hangsOn: string | null;
     /** The fitting that hangs it (its bay and index), for a fitting's front. */
     readonly item?: readonly [number, number] | undefined;
 }
@@ -348,6 +362,6 @@ function hungFittingLeaves(design: EditorState, faceWidths: readonly FaceWidth[]
     return piecefronts(design, faceWidths).fronts.filter(hangs).map(f => {
         const motion = frontMotionKind(f), parsed = f.leaf ? parseLeafKey(f.leaf)! : { bay: f.item![0], row: -1 };
         return { key: f.leaf ?? '', opening: leafKey(parsed.bay, parsed.row), bay: parsed.bay, x0: f.x0 + gap, x1: f.x1 - gap, y0: f.y0 + gap, y1: f.y1 - gap, hinge: f.hinge ?? 'left', of: 1, fitting: true, item: f.item, corner: f.corner,
-            opens: motion === 'swing' ? 'side' : motion === 'tilt-top' ? 'up' : 'fixed', decorId: f.decorId, style: f.style, handle: f.handle };
+            opens: motion === 'swing' ? 'side' : motion === 'tilt-top' ? 'up' : 'fixed', hangsOn: frontHangsOn(f.type, !!f.label), decorId: f.decorId, style: f.style, handle: f.handle };
     });
 }
