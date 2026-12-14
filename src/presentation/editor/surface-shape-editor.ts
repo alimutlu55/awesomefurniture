@@ -1,13 +1,14 @@
 import { addPoint, findPoint, flipProfile, healProfile, movePoint, profileProblem, removePoint, slideEdge, stepEdge, translateProfile, PROFILE,
   type ProfileVertex, type Vec } from '../../domain/geometry/profile-polygon';
 import { profileMessage, type SurfaceProfile, type SurfaceRef, type SurfaceView } from '../../domain/studio/surface-profile';
-import { drawingBox, drawingMarkup, type ShapeGuide, type ShapePick } from './surface-shape-drawing';
+import { drawingBox, drawingMarkup, rectangularWardrobe, type ShapeGuide, type ShapePick } from './surface-shape-drawing';
 import { hitShape, snapCorner, snapMove, snapSlide, profileSmartGuides, autoProfileValue, SHAPE_PX } from './surface-shape-snap';
 import { applyShapeField } from './surface-shape-fields';
 import { createSurfaceShapeBackend } from './shape-editor-backend';
 import { createShapeSession } from './surface-shape-session';
 import { createDrawingZoom } from './surface-shape-zoom';
-import { esc, measureNumber, unitSuffix } from './editor-format.js';
+import { renderShapeInputs } from './surface-shape-inputs';
+import { measureNumber, unitSuffix } from './editor-format.js';
 import type { SurfaceShapeEditorPorts } from './surface-shape-editor.ports';
 
 type Hit = NonNullable<ShapePick> | { kind: 'body' };
@@ -29,7 +30,6 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
   root.className = 'surface-shape';
   root.setAttribute('data-sheet-scroll', '');
   root.innerHTML = `<p class="surface-shape-hint">${HINT}</p>`
-    // Front, Side and the zoom buttons sit on the drawing itself, so they take no room from the panel.
     + `<div class="surface-shape-stage"><div class="surface-shape-views" role="group" aria-label="Seen from"><button type="button" data-shape-view="front" aria-pressed="true">Front</button>`
     + `<button type="button" data-shape-view="side" aria-pressed="false">Side</button><span class="surface-shape-zoom">`
     + `<button type="button" data-shape-act="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>`
@@ -70,7 +70,7 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
   function render() {
     const s = profile();
     root.hidden = !s;
-    // Drawn once it is in the panel: until then it has no size to draw at.
+    // The drawing needs the mounted sheet dimensions.
     if (!s || !root.isConnected) return;
     const points = drag?.last ?? s.points, box = drag?.box ?? clearTop(zoom.view(drawingBox(s, points)));
     svg.setAttribute('viewBox', `${box.x} ${box.y} ${box.w} ${box.h}`);
@@ -79,13 +79,14 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
       guides = profileSmartGuides(points, s.bounds, { ...s.context, points: neighbours(s) }, scale());
     }
     svg.innerHTML = drawingMarkup({ profile: s, points, pick: drag ? (drag.hit.kind === 'body' ? null : { kind: drag.hit.kind, index: drag.hit.kind === 'edge' ? drag.edge : drag.hit.index }) : pick,
-      guides, px: scale(), problem: !!drag?.problem, box });
+      guides, px: scale(), problem: !!drag?.problem, box, viewportWidth: svg.clientWidth });
     $<HTMLElement>('.surface-shape-reference-key').hidden = !s.adjoining?.length;
     renderViews(s);
+    $<HTMLElement>('[data-shape-act="flip"]').hidden = rectangularWardrobe(s,points);
     root.querySelector<HTMLElement>('[data-shape-act="reset"]')!.hidden = !backend.reset?.(s);
     renderPill(points);
     renderBadge();
-    renderFields(s, points);
+    renderShapeInputs(root, fieldsRoot, backend.fields(s, points, pick));
     if (fitNext && !drag) { fitNext = false; if (backend.autoFocusNarrow !== false) focusNarrow(s); }
   }
   /** A part narrower on screen than a fingertip's reach (a wall's 12 cm cross-section) opens zoomed on its top,
@@ -161,19 +162,6 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
     // Above the finger, or below it near the top so the finger never covers it.
     badge.style.top = (y < 70 ? y + 55 : y - 45) + 'px';
   }
-  function renderFields(s: SurfaceProfile, points: readonly ProfileVertex[]) {
-    const list = backend.fields(s, points, pick), active = document.activeElement ?? root.ownerDocument.activeElement;
-    const markup = list.map(f => `<label class="surface-shape-field"><span>${esc(f.label)}</span><span class="size-field">`
-      + `<input type="number" inputmode="decimal" step="0.1" data-shape-field="${f.key}"><small>${f.unit ?? 'cm'}</small></span></label>`).join('');
-    // Rebuilt when the fields change, or only their names (another side of the same part).
-    const signature = list.map(f => f.key + ':' + f.label).join();
-    if (fieldsRoot.dataset.keys !== signature) { fieldsRoot.innerHTML = markup; fieldsRoot.dataset.keys = signature; }
-    for (const f of list) {
-      const input = fieldsRoot.querySelector<HTMLInputElement>(`[data-shape-field="${f.key}"]`);
-      if (input && input !== active && input !== (root.getRootNode() as Document | ShadowRoot).activeElement) input.value = String(Math.round(f.value * 10) / 10);
-    }
-  }
-
   /** Writes a profile to the room, healed, as one undo step; keeps what was picked where it moved to. */
   function commit(points: readonly ProfileVertex[], next: ShapePick = pick) {
     const s = profile();
@@ -363,7 +351,7 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
     if (button.dataset.shapeView) { turn(button.dataset.shapeView as SurfaceView); return; }
     if (button.dataset.shapeAct) act(button.dataset.shapeAct);
   });
-  listen(fieldsRoot, 'change', e => {
+  listen(root, 'change', e => {
     const input = e.target as HTMLInputElement, keyName = input.dataset.shapeField, s = profile();
     if (!keyName || !s || !ref) return;
     const value = input.valueAsNumber;
@@ -376,9 +364,9 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
     const next = applyShapeField(s, s.points, pick, keyName, snapped);
     if (!next || !commit(next)) { callbacks.report('That size does not fit here. Try a smaller change.'); render(); }
   });
-  listen(fieldsRoot, 'keydown', e => { if ((e as KeyboardEvent).key === 'Enter') (e.target as HTMLInputElement).blur?.(); });
-  listen(fieldsRoot, 'focusin', () => { fieldEditing = true; render(); });
-  listen(fieldsRoot, 'focusout', () => { fieldEditing = false; guides = []; render(); });
+  listen(root, 'keydown', e => { if ((e.target as HTMLElement).dataset.shapeField && (e as KeyboardEvent).key === 'Enter') (e.target as HTMLInputElement).blur?.(); });
+  listen(root, 'focusin', e => { if ((e.target as HTMLElement).dataset.shapeField) { fieldEditing = true; render(); } });
+  listen(root, 'focusout', () => { if (fieldEditing) { fieldEditing = false; guides = []; render(); } });
 
   return {
     root,

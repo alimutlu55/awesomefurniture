@@ -78,3 +78,30 @@
 /* A wardrobe's split/merge controls live beside its other dimensions. */
 #app #left[data-shaped][data-context-section="resize"]:not([data-room-resize]) [data-wardrobe-controls="sections"]{display:block}
 #app #left[data-shaped][data-context-section="resize"] [data-wardrobe-controls="sections"]>h2{display:block!important;font:600 14px system-ui;margin:16px 0 6px}
+
+/* Furniture dimensions stay in reach above the drawing, including on phone sheets. */
+#wardrobe-size-drawing .surface-shape-fields{margin:0 0 12px;gap:8px}
+#wardrobe-size-drawing .surface-shape-fields:has([data-shape-field="depth"]){grid-template-columns:repeat(3,minmax(0,1fr))}
+#wardrobe-size-drawing .surface-shape-field{gap:6px;color:var(--ink);font-size:12px;font-weight:500}
+#wardrobe-size-drawing .surface-shape-field .size-field{gap:2px;padding:0 8px;border-radius:11px;background:var(--seg);border-color:transparent}
+#wardrobe-size-drawing .surface-shape-field .size-field:focus-within{border-color:var(--ink);background:var(--panel)}
+#wardrobe-size-drawing .surface-shape-field input{font-variant-numeric:tabular-nums;appearance:textfield;font-size:16px}
+#wardrobe-size-drawing .surface-shape-field input::-webkit-inner-spin-button{appearance:none}
+#wardrobe-size-drawing .surface-shape-field small{font-size:11px;color:var(--mute)}
+#wardrobe-size-drawing .surface-shape-placement .surface-shape-field{
+ margin-top:10px;flex-direction:row;align-items:center;justify-content:space-between;color:var(--mute)
+}
+#wardrobe-size-drawing .surface-shape-placement .surface-shape-field .size-field{width:calc((100% - 16px)/3)!important}
+@media(min-width:901px){
+ #wardrobe-size-drawing .surface-shape-actions:has([data-shape-act="flip"][hidden]):has([data-shape-act="reset"][hidden]){display:none}
+}
+#wardrobe-size-drawing .surface-shape-hint{margin:8px 0 0;text-align:center}
+#wardrobe-size-drawing .surface-shape-svg{max-height:min(34vh,300px)}
+#wardrobe-size-drawing .fill-gap{margin:10px 0 0;min-height:40px;width:100%}
+#left .construction-options{margin:12px 0 0;border-block:1px solid var(--line);font-size:13px}
+#left .construction-options summary{padding:14px 0;cursor:pointer;font-weight:600;color:var(--ink)}
+#left .construction-options[open]{padding-bottom:8px}
+@media(max-width:900px){
+ #wardrobe-size-drawing .surface-shape-svg{max-height:clamp(150px,calc(50vh - 172px),260px)}
+ #wardrobe-size-drawing .surface-shape-stage{margin-inline:0}
+}

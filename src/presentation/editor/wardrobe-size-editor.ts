@@ -18,6 +18,13 @@ export function createWardrobeSizeEditor({ dom, model, sceneCommands, history, l
   const backend = createWardrobeSizeBackend({ model, sceneCommands, history, rebuild: callbacks.rebuild, report: callbacks.report,
     blocked: (width,bay) => recovery.blocked(width,bay) });
   const drawing = createSurfaceShapeEditor({ document: dom.document as Document, model, sceneCommands, history, listen, callbacks, backend });
+  // Put exact dimensions first in the furniture inspector. Room surfaces keep the drawing-first layout.
+  const fields = drawing.root.querySelector('.surface-shape-fields')!;
+  const hint = drawing.root.querySelector('.surface-shape-hint')!;
+  drawing.root.prepend(fields);
+  const placement = dom.document.createElement('div');
+  placement.className = 'surface-shape-placement';
+  drawing.root.querySelector('.surface-shape-stage')!.after(hint,placement);
   const recovery = resizeRecovery(drawing.root, { model, history, listen, callbacks, offer, allowed });
   // A piece between two walls or neighbours grows to fill the stretch in one tap (fill-commands.ts), as a kitchen unit does
   // from its sliders: the same quiet button, under the drawing.

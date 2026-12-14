@@ -80,6 +80,7 @@ async function hungDrag(browser, width, height, touch) {
   if (await resize.isVisible()) await press(resize);
   else { await press(toolbar.locator('.contextual-actions [data-action="more"]')); await press(page.locator('#editor .contextual-popover [data-action="resize"]')); }
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/cabinet-hung-sideboard-size-${width}.png` });
+  await press(page.locator('#editor .construction-options > summary'));
   await press(page.locator('#editor [data-stand="wall"]'));
   const hung = await pose();
   assert.equal(hung.stands, 'wall', `${label}: hung from Size`);

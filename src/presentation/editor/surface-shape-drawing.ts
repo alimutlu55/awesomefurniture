@@ -22,11 +22,15 @@ const n = (v: number) => (Math.round(v * 100) / 100).toString();
 const len = (v: number) => measureNumber(Math.round(v * 10) / 10) + unitSuffix();
 const outward = (a: Vec, b: Vec) => { const l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: (b.y - a.y) / l, y: -(b.x - a.x) / l }; };
 
+export const rectangularWardrobe = (profile: SurfaceProfile, points: readonly Vec[]) =>
+  profile.ref.id.startsWith('wardrobe:') && points.length === 4 &&
+    points.every((p,i) => { const q = points[(i+1)%4]!; return p.x === q.x || p.y === q.y; });
+
 /** The drawing as SVG markup: context first, then the shape, its edge lengths, its corners and the snap guides.
  * `px` is centimetres per screen pixel, so strokes, dots and text keep their size whatever the zoom. */
-export function drawingMarkup({ profile, points, pick, guides, px, problem, box }: {
+export function drawingMarkup({ profile, points, pick, guides, px, problem, box, viewportWidth }: {
   profile: SurfaceProfile; points: readonly ProfileVertex[]; pick: ShapePick; guides: readonly ShapeGuide[]; px: number; problem: boolean;
-  box: ReturnType<typeof drawingBox>;
+  box: ReturnType<typeof drawingBox>; viewportWidth?: number;
 }): string {
   const { context: c } = profile, P = (p: Vec) => `${n(p.x)} ${n(-p.y)}`, out: string[] = [];
   // The wall face (or, in section, the room beside the wall), its floor and its ceiling.
@@ -49,17 +53,25 @@ export function drawingMarkup({ profile, points, pick, guides, px, problem, box 
     const b = points[(i + 1) % points.length]!, picked = pick?.kind === 'edge' && pick.index === i;
     out.push(`<path class="shape-edge${picked ? ' picked' : ''}" data-edge="${i}" d="M${P(a)}L${P(b)}"/>`);
   });
+  // A rectangular wardrobe has two equal pairs of sides. Keep both pairs when editing an edge or a slope.
+  const simple = !pick && rectangularWardrobe(profile,points);
+  // The SVG centres a tall viewBox in a wider viewport. Use the actual side gutters for dimension labels.
+  const gutter = simple ? Math.max(0, (viewportWidth ?? 0) * px - box.w) / 2 : 0;
   // Edge lengths, outside each edge long enough on screen to carry one.
   points.forEach((a, i) => {
     const b = points[(i + 1) % points.length]!, length = Math.hypot(b.x - a.x, b.y - a.y), picked = pick?.kind === 'edge' && pick.index === i;
-    if (!picked && length / px < 46) return;
+    if (simple && (i === 0 || i === 3)) return;
+    if (!simple && !picked && length / px < 46) return;
     const o = outward(a, b), text = len(length), half = text.length * 3.2 * px;
     // Outside the edge, kept inside the drawing so a label at its side is never cut off.
     const away = 7 * px + Math.abs(o.x) * half + Math.abs(o.y) * 7 * px, mid = { x: (a.x + b.x) / 2 + o.x * away, y: (a.y + b.y) / 2 + o.y * away };
     // Kept inside the drawing near its sides; an edge zoomed out of view has no label.
-    const lo = { x: box.x + half, y: -box.y - box.h + 8 * px }, hi = { x: box.x + box.w - half, y: -box.y - 8 * px };
+    const lo = { x: box.x - gutter + half, y: -box.y - box.h + 8 * px }, hi = { x: box.x + box.w + gutter - half, y: -box.y - 8 * px };
     if (mid.x < lo.x - 40 * px || mid.x > hi.x + 40 * px || mid.y < lo.y - 20 * px || mid.y > hi.y + 20 * px) return;
     const at = { x: Math.max(lo.x, Math.min(hi.x, mid.x)), y: Math.max(lo.y, Math.min(hi.y, mid.y)) };
+    // Place a label inside if the margin would press the number against the outline.
+    if (simple && Math.abs(at.x-mid.x) > px) at.x = a.x - o.x * away;
+    if (simple && Math.abs(at.y-mid.y) > px) at.y = a.y - o.y * away;
     out.push(`<text class="shape-length${picked ? ' picked' : ''}" x="${n(at.x)}" y="${n(-at.y)}" font-size="${n(11 * px)}" dominant-baseline="middle" text-anchor="middle">${text}</text>`);
   });
   points.forEach((p, i) => {

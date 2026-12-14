@@ -16,9 +16,10 @@ const row = (name: string, label: string) =>
  * drawer-fronts.ts). A row with one choice or none is hidden. Each press is one command, one undo step.
  */
 export function bindPieceStandFields({ dom, inspector, sceneCommands, lifetime }: BindPieceStandPorts) {
-  const root = dom.document.createElement('div');
+  const root = dom.document.createElement('details');
+  root.className = 'construction-options';
   root.id = 'piece-stand'; root.hidden = true;
-  root.insertAdjacentHTML('beforeend', row('stand', 'Stands') + row('drawer-fronts', 'Drawer fronts'));
+  root.insertAdjacentHTML('beforeend', '<summary>Construction</summary>' + row('stand', 'Stands') + row('drawer-fronts', 'Drawer fronts'));
   // After the size fields, as the wardrobe's panel thickness row is: shown for every kind of piece (#sliders holds only a
   // kitchen unit's fields).
   dom.$('#sliders').after(root);

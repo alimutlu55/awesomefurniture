@@ -42,6 +42,14 @@ const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:5173';
     }
    };
    await compact();await fitted();
+   const main=await drawing.locator('.surface-shape-fields input').evaluateAll(inputs=>inputs.map(input=>({
+    key:input.dataset.shapeField,top:input.getBoundingClientRect().top,bottom:input.getBoundingClientRect().bottom
+   })));
+   assert.deepEqual(main.map(f=>f.key),['width','height','depth']);
+   const initialStage=await drawing.locator('.surface-shape-stage').boundingBox();
+   assert.ok(main.every(f=>Math.abs(f.top-main[0].top)<1 && f.bottom<=initialStage.y),'All three dimensions above the drawing');
+   assert.ok((await drawing.locator('[data-shape-field="floor"]').boundingBox()).y>=initialStage.y+initialStage.height-1);
+   assert.equal(await drawing.locator('.shape-length').count(),2,'One label per dimension on an unselected rectangle');
    await drawing.locator('.surface-shape-stage').screenshot({path:`/tmp/size-fitted-${engine}-${room?'room':'open'}.png`});
    assert.equal(await drawing.locator('[data-shape-field="width"]').inputValue(),'880');
    await drawing.locator('[data-shape-view="side"]').click();await compact();await fitted();
