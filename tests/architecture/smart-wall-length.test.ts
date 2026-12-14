@@ -98,6 +98,6 @@ for (const cancel of [false, true]) test(`wall length slider ${cancel ? 'cancell
 
 test('invalid and unchanged lengths create no edits or undo checkpoints', () => {
   const f = fixture(corner('a')), before = f.model.snapshot();
-  for (const value of [NaN, Infinity, -10, 0, 10, 328, 100000]) assert.equal(f.commands.resizeWallLength('w1', value), false);
+  for (const value of [NaN, Infinity, -10, 0, 3, 328, 100000]) assert.equal(f.commands.resizeWallLength('w1', value), false);
   assert.equal(f.model.snapshot(), before); assert.equal(f.checkpoints.length, 0);
 });

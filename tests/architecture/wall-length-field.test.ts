@@ -46,7 +46,7 @@ test("a wall's first size is its length: no Width that only cuts the wall short,
 
 test('a length out of range says why instead of quietly going back', () => {
   const { studio, calls, reports, shape } = backend(), wall = studio.walls[0]!, s = shape.read({ kind: 'wall', id: wall.id })!;
-  assert.equal(shape.field('length', 5, s, null), false);
+  assert.equal(shape.field('length', 3, s, null), false);
   assert.deepEqual(calls, []);
   assert.equal(reports.length, 1);
   assert.match(reports[0]!, /long/);

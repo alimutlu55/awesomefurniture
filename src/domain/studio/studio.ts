@@ -136,7 +136,7 @@ export interface Studio {
 
 /** Limits a person can build within. Centimetres. */
 export const STUDIO_LIMITS = Object.freeze({
-  minWallLength: 30, maxWallLength: 2000,
+  minWallLength: 5, maxWallLength: 2000,
   minThickness: 5, maxThickness: 60,
   minHeight: 100, maxHeight: 500,
   /** Opening edges keep this far from the wall's ends, so the frame has room. */

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { STUDIO_TEMPLATES, createStudio } from '../../src/domain/studio/studio-templates';
 import {
-  STUDIO_DEFAULTS, isInsideCorner, isTurningCorner, studioBounds, wallBox, wallExtent, wallLine, type Studio,
+  STUDIO_DEFAULTS, isInsideCorner, isTurningCorner, studioBounds, wallBox, wallExtent, wallFace, wallLine, type Studio,
 } from '../../src/domain/studio/studio';
 import { studioProblems } from '../../src/domain/studio/studio-validation';
 import {
@@ -74,7 +74,8 @@ test('lengths, thickness and height edits, with reasons when they are out of ran
   assert.equal(Math.round(wallLine(setWallLength(studio, 'w1', 300)!, setWallLength(studio, 'w1', 300)!.walls[0]!)!.length), 300);
   const fromEnd = setWallLength(studio, 'w1', 300, true)!;
   assert.equal(wallLine(fromEnd, fromEnd.walls[0]!)!.b.x, 200, 'the far end stays put');
-  assert.match(studioProblems(setWallLength(studio, 'w1', 10)!).join(), /at least 30 cm/);
+  assert.deepEqual(studioProblems(setWallLength(studio, 'w1', 25)!), [], 'a short return of 25 cm stands');
+  assert.match(studioProblems(setWallLength(studio, 'w1', 3)!).join(), /at least 5 cm/);
   assert.match(studioProblems(setWallSize(studio, 'w1', { height: 90 })!).join(), /height must be/);
   assert.match(studioProblems(setWallSize(studio, 'w1', { thickness: 80 })!).join(), /thickness must be/);
 });
@@ -156,4 +157,13 @@ test('collinear wall splits and extensions do not add turning extents or inside 
   const ext5 = wallExtent(split, w5, 200);
   assert.equal(ext1.end, 200, 'w1 ends exactly at 200 at collinear joint without extending into w5');
   assert.equal(ext5.start, 0, 'w5 starts exactly at 0 at collinear joint without extending into w1');
+});
+
+test('a wall between two others must be 5 cm long inside the room, not only along its middle', () => {
+  const room = createStudio('bedroom'), [w0, w1] = room.walls, l = wallLine(room, w0!)!.length;
+  const tight = moveWall(room, w1!.id, l - 20)!, inside = (r: typeof room) => wallFace(r, r.walls.find(w => w.id === w0!.id)!)!.length;
+  assert.ok(inside(tight) > 5 && studioProblems(tight).length === 0, '20 cm along its middle leaves 8 cm inside');
+  const crushed = moveWall(room, w1!.id, l - 10)!;
+  assert.ok(inside(crushed) < 0);
+  assert.match(studioProblems(crushed).join(), /at least 5 cm long inside the room/);
 });

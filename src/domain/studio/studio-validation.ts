@@ -1,4 +1,4 @@
-import { STUDIO_LIMITS as L, corner, wallLine } from './studio';
+import { STUDIO_LIMITS as L, corner, wallFace, wallLine } from './studio';
 import type { Studio, StudioOpening, StudioWall } from './studio';
 import { surfaceProblems } from './surface-profile';
 import { isShapedWall, openingRange, openingTopLimit, openingTopMargin } from './opening-fit';
@@ -27,6 +27,8 @@ export function studioProblems(studio: Studio): string[] {
     if (!line) { problems.push('A wall is missing one of its corners.'); continue; }
     if (w.a === w.b) problems.push('A wall needs two different corners.');
     if (line.length < L.minWallLength - .01) problems.push(`Walls must be at least ${L.minWallLength} cm long.`);
+    // A wall between two others is shorter inside the room than along its middle: the inside is what must stand.
+    else if ((wallFace(studio, w)?.length ?? 0) < L.minWallLength - .01) problems.push(`Walls must be at least ${L.minWallLength} cm long inside the room.`);
     if (line.length > L.maxWallLength + .01) problems.push(`Walls can be at most ${L.maxWallLength / 100} m long.`);
     if (w.thickness < L.minThickness - .01 || w.thickness > L.maxThickness + .01) problems.push(`Wall thickness must be ${L.minThickness}–${L.maxThickness} cm.`);
     if (w.height < L.minHeight - .01 || w.height > L.maxHeight + .01) problems.push(`Wall height must be ${L.minHeight}–${L.maxHeight} cm.`);
