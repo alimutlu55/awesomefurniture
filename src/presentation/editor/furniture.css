@@ -242,3 +242,8 @@ svg.kitchen-art{filter:none}
  }
  #app #pop2:is([data-add-context="wall"],[data-add-context="studio"]) [data-category] .ic{display:none}
 }
+
+#app #pop2 svg.product-art.preview-fallback{
+ width:100%;height:auto;aspect-ratio:4/3;box-sizing:border-box;padding:12%;color:inherit;
+ background:transparent;filter:none;pointer-events:none
+}

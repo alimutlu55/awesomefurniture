@@ -1,3 +1,4 @@
+import { recoverPreview } from '../picker-preview';
 import { MODS, ADD_ORDER } from '../../../domain/wardrobe/catalog.js';
 import { icon } from '../editor-format.js';
 /** Add item: the panel and the pill menu.
@@ -31,6 +32,8 @@ export function bindPillMenuDismiss({ dom, lifetime, elements }) {
 /** @param {import('./add-menu.ports').BindAddPanelPorts} ports */
 export function bindAddPanel({ dom, inspector, model, commands, lifetime }) {
     const { $ } = dom;
+    // Image errors do not bubble. Capture also covers cards rebuilt after a filter change.
+    lifetime.listen($('#pop2'), 'error', recoverPreview, true);
     lifetime.listen($('#pop2'), 'click', e => {
         const b = e.target.closest(dom.selector('button'));
         if (!b || dom.controlId(b) === 'px') {
