@@ -371,7 +371,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             inspector.update(true);
             inspector.histUI();
             if (cameraPerspective === 'front') camera.frameFront();
-            else camera.frameScene();
+            else camera.frameScene({ zoom: !model.scene.studio && model.scene.wardrobes.length === 1 });
         }
         return {
             // While the welcome previews a space, the design saved and reported is still the one it opened over.

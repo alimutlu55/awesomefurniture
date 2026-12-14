@@ -31,6 +31,13 @@ export function createViewportResources(cv) {
     contactGradient.addColorStop(1, 'rgba(55,42,26,0)');
     contactCtx.fillStyle = contactGradient;
     contactCtx.fillRect(0, 0, 128, 128);
+    // The tight umbra follows the cabinet footprint inside the larger
+    // floor-shadow plane (1.45 widths by 2.7 depths), including both feet.
+    contactCtx.fillStyle = 'rgba(42,27,17,.075)';
+    for (let i = 0; i < 8; i++) {
+        const margin = i * i * .12;
+        contactCtx.fillRect(20 - margin, 40 - margin, 88 + 2 * margin, 48 + 2 * margin);
+    }
     const contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(contactCanvas), transparent: true, depthWrite: false }));
     contact.rotation.x = -Math.PI / 2;
     contact.position.y = .12;

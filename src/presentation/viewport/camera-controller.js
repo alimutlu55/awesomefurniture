@@ -211,13 +211,12 @@ export function createCameraController({ dom, clock = performance, inspector, pi
         camRelease();
         cameraTransition(fittedCamera(cameraState.az, Math.max(cameraState.el, .62), 1.05, sceneBox()), 700);
     }
-    /** Shows the whole scene from a little above, and keeps it whole while sheets open and close: for adding walls
-     * or a wardrobe, and for a room just placed. In a room it looks slightly to one side of the wardrobe wall, so
-     * the room's depth reads; without one it keeps the side it looks from. It fits the zoom only when the user asked
-     * to see everything (`zoom`) or a design opens (`instant`). */
+    /** Fit only on open or explicit zoom. Keep movement margins out of the product view. */
     /** @param {{ instant?: boolean; zoom?: boolean }} options */
     function frameScene(options = {}) {
         const room = !!model.scene.studio, facing = (model.activeCabinet().angle ?? 0) * Math.PI / 180, zoom = !!(options.instant || options.zoom);
+        if (!room && model.scene.wardrobes.length === 1 && zoom)
+            return frameBox(cabinetGeometry.sceneBounds(), facing + .1, .075, 1.08, false, options.instant, true);
         // A room with no wardrobe yet (a new design): look straight into it near eye level.
         if (room && !model.scene.wardrobes.length) { frameBox(sceneBox(), facing, .03, 1.15, false, options.instant, zoom); return; }
         frameBox(sceneBox(), room ? facing + .32 : cameraState.az, .5, room ? 1.04 : 1.1, false, options.instant, zoom);

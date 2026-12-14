@@ -8,6 +8,9 @@ export function createFrameRenderer({ dom, clock = performance, lifetime, render
     let lastShadows, lastClockSec = -1;
     function loop() {
         lifetime.frame(loop);
+        // The modal borrows the GPU for its own static view. Resume the
+        // original camera and animation loop as soon as the dialog closes.
+        if (resources.scene?.userData?.productPreview) return;
         const _n = clock.now(), dt = Math.min(.05, (_n - (renderState.lastFrameTime ?? _n)) / 1000);
         renderState.lastFrameTime = _n;
         const kk = r => matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 1 : 1 - Math.exp(-dt * r);

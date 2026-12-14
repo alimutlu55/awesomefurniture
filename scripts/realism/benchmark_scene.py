@@ -7,6 +7,10 @@ Run from the repository root:
     blender -b --factory-startup -P scripts/realism/benchmark_scene.py -- \
         --out docs/realism-reference/benchmark-cycles.jpg [--samples 256] [--scale 50] [--blend out.blend]
 
+For a piece exported from Product preview, use a 4:5 product shot:
+    blender -b --factory-startup -P scripts/realism/benchmark_scene.py -- \
+        --model FurniDraw.glb --out product.png --samples 128 --scale 100
+
 Writes the image and, beside it, `<out>.camera.json`: the camera in app coordinates (centimetres, y up,
 the wardrobe's front towards +z) so the browser renderers can reproduce the same view.
 
@@ -41,6 +45,7 @@ def args():
     p.add_argument('--samples', type=int, default=256)
     p.add_argument('--scale', type=int, default=50, help='resolution percentage of 1290 x 2796 (an iPhone screen)')
     p.add_argument('--blend', default='')
+    p.add_argument('--model', help='Local GLB from Product preview')
     return p.parse_args(argv)
 
 
@@ -297,6 +302,37 @@ def render_settings(scene, samples, scale):
     scene.view_settings.exposure = -2.0
 
 
+def import_product(path):
+    """Place a metre-scale glTF in the existing centimetre studio without rescaling its parts."""
+    global W, H, D
+    bpy.ops.import_scene.gltf(filepath=os.path.abspath(path))
+    bpy.context.view_layer.update()
+    objects = list(bpy.context.scene.objects)
+    corners = [o.matrix_world @ Vector(v) for o in objects if o.type == 'MESH' for v in o.bound_box]
+    if not corners:
+        raise ValueError('The GLB contains no furniture meshes')
+    low = Vector([min(v[i] for v in corners) for i in range(3)])
+    high = Vector([max(v[i] for v in corners) for i in range(3)])
+    W, D, H = (high - low) / M
+    centre = (high + low) * 0.5
+    centre.z = low.z
+    for o in objects:
+        if not o.parent:
+            o.location -= centre
+    ROOM['width'] = max(400, W + 160)
+    ROOM['height'] = max(520, H * 2)
+    ROOM['depth'] = max(480, D + 400)
+
+
+def product_camera(scene, view):
+    # Match the browser's level 50 mm lens and 82% fit.
+    eye = H * .465
+    distance = max(W / 2, H * .535 * .8) / (.36 * .82)
+    scene.camera.location = to_blender(0, eye, D / 2 + distance)
+    view['position'].update(y=eye, z=D / 2 + distance)
+    view['target'].update(y=eye, z=-D / 2)
+
+
 def main():
     a = args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -309,10 +345,16 @@ def main():
         'wall': plain('plaster', srgb('#e2dbd1'), 0.92, bump=0.08),
         'skirting': plain('skirting', srgb('#f3f0ea'), 0.45),
     }
-    wardrobe(veneer, back)
+    if a.model:
+        import_product(a.model)
+        scene.render.resolution_x, scene.render.resolution_y = 1600, 2000
+    else:
+        wardrobe(veneer, back)
     win = room(materials)
     lighting(win)
     view = camera(scene)
+    if a.model:
+        product_camera(scene, view)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     scene.render.filepath = os.path.abspath(a.out)
     # A JPEG keeps the committed benchmark small; PNG for lossless comparisons.

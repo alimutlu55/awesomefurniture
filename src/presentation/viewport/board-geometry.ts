@@ -28,6 +28,11 @@ export function boardUVs(geometry: THREE.BufferGeometry, seed: number, direction
   const p = [0, 0, 0], n = [0, 0, 0];
   const imageSize = mapping?.sizeCm ?? (direction ? [231.1, 130] : [VENEER_TILE, VENEER_TILE]);
   const verticalImageGrain = mapping?.grainAxis === 'v';
+  const minimum = box.min.toArray(), extent = size.toArray();
+  function cut(axis: number, tile: number, offset: number) {
+    if (!mapping || extent[axis]! > tile) return p[axis]! / tile + offset;
+    return (p[axis]! - minimum[axis]! + offset * (tile - extent[axis]!)) / tile;
+  }
   for (let i = 0; i < pos.count; i++) {
     p[0] = pos.getX(i); p[1] = pos.getY(i); p[2] = pos.getZ(i);
     n[0] = Math.abs(normal?.getX(i) ?? 0); n[1] = Math.abs(normal?.getY(i) ?? 0); n[2] = Math.abs(normal?.getZ(i) ?? 1);
@@ -35,7 +40,10 @@ export function boardUVs(geometry: THREE.BufferGeometry, seed: number, direction
     const inFace = [0, 1, 2].filter(a => a !== facing);
     const u = inFace.includes(grain) ? grain : inFace[0]!, v = inFace.find(a => a !== u)!;
     // Egger full-board scans have horizontal grain; the Swiss Krono sample has vertical grain.
-    uv.setXY(i, p[verticalImageGrain ? v : u]! / imageSize[0]! + du, p[verticalImageGrain ? u : v]! / imageSize[1]! + dv);
+    // Keep a cut that fits inside a single scan. Crossing a mirrored tile edge
+    // halfway across a door makes every knot appear twice, reflected in place.
+    const a = verticalImageGrain ? v : u, b = verticalImageGrain ? u : v;
+    uv.setXY(i, cut(a, imageSize[0]!, du), cut(b, imageSize[1]!, dv));
   }
   uv.needsUpdate = true;
   geometry.setAttribute('uv', uv);

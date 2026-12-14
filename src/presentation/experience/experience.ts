@@ -1,3 +1,4 @@
+import { mountProductPreview } from './product-preview';
 import { lengthWithUnit } from '../editor/length-unit-state';
 import * as THREE from 'three';
 import type { EditorScene } from '../../application/projects/editor-scene';
@@ -140,7 +141,16 @@ export function mountExperience(ports: ExperiencePorts) {
       return;
     }
     const room = roomLighting({ time, lamp: mood.lamp }, scene.studio, ports.camera.sceneBox());
-    resources.lighting.set(room.light); resources.lighting.setLamp(room.lamp); resources.lighting.setBoards(room.boardTint, room.boardExposure);
+    // A broad front fill keeps the studio's unfiltered sun from drawing a hard
+    // rectangle across the back. Rooms retain the actual window direction.
+    const light = room.light;
+    const soften = !scene.studio ? Math.max(0, 1 - Math.abs(time.hour - REFERENCE_HOUR) / 4) : 0;
+    resources.lighting.set(soften ? {
+      ...light, sun: [light.sun[0], light.sun[1] * (1 - .78 * soften)],
+      fill: [light.fill[0], light.fill[1] + .54 * soften],
+      fillDirection: [1 - .8 * soften, .64, 1 + .75 * soften],
+    } : light);
+    resources.lighting.setLamp(room.lamp); resources.lighting.setBoards(room.boardTint, room.boardExposure);
     resources.R.shadowMap.needsUpdate = true;
   }
   const control = moodsOn ? createMoodControl({ menuAnchor: dom.$('#fitchip'), container: dom.$('#app'), document: doc, lifetime, docked, mood: () => mood,
@@ -315,6 +325,17 @@ export function mountExperience(ports: ExperiencePorts) {
     if (!linked && (asked === '1' || (asked !== '0' && !automated && fresh()))) lifetime.frame(() => { if (ports.scene() === opening) welcome.open(); });
   }
 
+  /** Draws the scene as it is (no look, wardrobes together) while `fn` runs: captures for images and previews. */
+  function neutral<T>(fn: () => T): T {
+    assembly.finish(); assembly.explode(renderState.wardrobeGroups, 0); looks.suspend(); lens.hide(true); lamps.hide(true);
+    resources.lighting.set(timeOfDay('midday').light); resources.lighting.setLamp(null); resources.lighting.setBoards(0, 1);
+    try { return fn(); } finally {
+      looks.resume(); lens.hide(false); lamps.hide(false);
+      relight(true);
+      if (mood.apart) assembly.explode(renderState.wardrobeGroups, mood.apart);
+    }
+  }
+  if (moodsOn) mountProductPreview(ports, neutral);
   let kept: { snapshot: string; scene: EditorScene } | null = null;
   return {
     playAssembly: play,
@@ -325,15 +346,6 @@ export function mountExperience(ports: ExperiencePorts) {
       if (kept?.snapshot !== before) kept = { snapshot: before, scene: JSON.parse(before) as EditorScene };
       return kept.scene;
     },
-    /** Draws the scene as it is (no look, wardrobes together) while `fn` runs: captures for images and previews. */
-    neutral<T>(fn: () => T): T {
-      assembly.finish(); assembly.explode(renderState.wardrobeGroups, 0); looks.suspend(); lens.hide(true); lamps.hide(true);
-      resources.lighting.set(timeOfDay('midday').light); resources.lighting.setLamp(null); resources.lighting.setBoards(0, 1);
-      try { return fn(); } finally {
-        looks.resume(); lens.hide(false); lamps.hide(false);
-        relight(true);
-        if (mood.apart) assembly.explode(renderState.wardrobeGroups, mood.apart);
-      }
-    },
+    neutral,
   };
 }
