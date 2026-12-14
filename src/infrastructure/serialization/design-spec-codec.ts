@@ -12,6 +12,7 @@ import { frontsSchemaFor } from './fronts-schema';
 import { sketchNodeSchema } from './sketch-schema';
 import { handleSizeFits, type HandleDef, type HandleSize } from '../../domain/wardrobe/handles';
 import { collectionId } from './collection-id';
+import { MAX_SPEC_STEPS, SPEC_STEPS } from '../../application/spec/spec-steps';
 
 /**
  * The design spec's shape (domain/spec/design-spec.ts), checked at the edge: by the editor before building,
@@ -20,6 +21,9 @@ import { collectionId } from './collection-id';
  * Schema published to agents (`designSpecJsonSchema`) is generated from the same definition, with every
  * field described, so tools and docs never drift from what is accepted.
  */
+/** A step's shape only: its name and plain fields. What each step takes is checked where it runs (spec-steps.ts), on the
+ * piece as it stands by then, so the answer names the bays, fittings and items there are. */
+const step = z.object({ do: z.enum(SPEC_STEPS.map(s => s.key) as [string, ...string[]]) }).catchall(z.union([z.string().max(80), z.number().finite()]));
 const names = <T extends { id: string; name: string; description: string }>(list: readonly T[]) => list.map(t => t.id) as [string, ...string[]];
 const described = (list: readonly { id: string; name: string; description: string }[]) => list.map(t => `"${t.id}" (${t.description})`).join(', ');
 const cm = (what: string) => z.number().finite().describe(what + ', in centimetres');
@@ -79,6 +83,9 @@ export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
       size: z.union([z.number().int().positive(), z.literal('full')]).describe('Centre-to-centre in mm, or "full" for a full-height handle').optional(),
       finish: collectionId(known, 'handle-finishes').describe('Its finish: ' + known.offered('handle-finishes').map(f => `"${f.id}" (${f.label})`).join(', ')).optional(),
     }).describe('Its handles; left out, a 128 mm bar').optional(),
+    steps: z.array(step).max(MAX_SPEC_STEPS).describe('What is done to it after the rest is built, one action each, in order, as a person does it in the editor. '
+      + 'Each has "do" and that step\'s own fields: ' + SPEC_STEPS.map(s => `"${s.key}" (${Object.keys(s.fields).join(', ')})`).join(', ')
+      + '. A bay and a fitting are given by number from 1, as the report lists them; a door by its opening, "bay.row" from 0').optional(),
   }).superRefine((w, context) => {
     if (w.fronts) for (const message of frontsProblems(w.fronts, undefined, known)) context.addIssue({ code: 'custom', path: ['fronts'], message });
     const kind = w.handle?.kind ?? 'bar';

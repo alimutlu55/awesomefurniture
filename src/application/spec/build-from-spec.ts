@@ -39,6 +39,7 @@ import { furnitureOffer, type FurnitureOffer } from '../../domain/furniture/furn
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { fitting } from '../../domain/wardrobe/fittings';
 import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
+import { runSpecSteps } from './spec-steps';
 
 /** What a business offers that a spec is held to (B23), and the items it knows (B67): its own hinges, styles and decors
  * pass the fronts checks, and their texts name what it offers. Made by `specOffer`, from one catalog. */
@@ -203,6 +204,8 @@ export function buildFromSpec(
       if (corners) cabinet.state.corners = corners;
       if (construction) cabinet.state.construction = construction;
     }
+    // What is done to it afterwards, one action each, by the editor's own commands (spec-steps.ts).
+    if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps'));
   });
   if (problems.length) return { ok: false, problems };
 

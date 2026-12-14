@@ -1,4 +1,6 @@
 import { buildFromSpec, specOffer } from '../application/spec/build-from-spec';
+import { specStepsGuide } from '../application/spec/spec-steps';
+import { notReachedGuide } from '../application/spec/agent-reach';
 import type { SceneReport } from '../application/spec/describe-scene';
 import { projectToScene } from '../application/projects/editor-mapper';
 import { designInput } from '../application/engine/engine-service';
@@ -131,7 +133,8 @@ Without JavaScript, give a link instead (above): \`#spec=\` with the JSON, URL-e
    width, distance from the wall's left end); stairs, landings, sloped ceilings or boxes coming down (which
    wall, heights at points along it); and what the person wants to store, with counts.
 2. Write a spec, \`check\` it, fix every problem (each has a \`path\` and says what to do), then \`build\` it.
-3. Read the report: gaps, what each wardrobe holds of what was asked, warnings. Adjust and build again.
+3. Read the report: gaps, what each wardrobe holds of what was asked, its fittings, boards and doors, warnings. Adjust
+   the spec, or add \`steps\` for one change at a time (below), and build again.
 ${inspectStep}
 
 ## Conventions
@@ -159,6 +162,21 @@ across (\`h\`) through the whole space it is drawn in, \`at\` its centre line (f
 top of the base board); \`a\` is left of it or below, \`b\` right or above. A space is \`{ "fill": "empty" | "shelves" |
 "drawers" | "rail", "count": n, "front": "open" | "door" | "pair", "hinge": "left" | "right" }\`. Full-height uprights from
 the top make the bays (at most 6). Each space's door follows its \`front\`; \`fronts\` keeps the style, overlay and reveal.
+
+## One change at a time (\`wardrobes[].steps\`): what a person does in the editor
+After a wardrobe is set out (by \`for\`, a \`layout\`, or empty), \`steps\` are run on it in order, each by the editor's own
+command: \`{ "do": "add-fitting", "bay": 1, "kind": "drawer" }\`. To change a design, add steps to its spec and build it
+again; the same spec always builds the same design. A step the editor refuses comes back as a problem at its path
+(\`wardrobes[0].steps[2]\`) with the editor's reason, and the steps after it are not run.
+- \`bay\` and \`fitting\` are numbers from 1, as the report lists \`sections\` and each section's \`fittings\` (bottom to top).
+- \`board\` is a number from 1, as the report lists \`boards\` (loose shelf boards and partitions).
+- \`door\` is a door space, \`"bay.row"\` from 0, as the report lists \`doors\` and \`fronts.leaves\` is keyed.
+- Read the report after each build: a step renumbers what comes after it (a fitting removed, a bay added).
+${specStepsGuide()}
+- Fittings (\`kind\`; a bay takes those that fit it): ${known.offered('fittings').filter(f => f.id !== 'void').map(f => `\`${f.id}\` (${f.label})`).join(', ')}.
+
+## What you cannot do yet (say so, and give the person the link to do it in the editor)
+${notReachedGuide()}
 
 ## Doors, fronts and handles (on a wardrobe)
 - \`doors\`: \`"none"\` (open, the default), \`"hinged"\` or \`"glass"\`; with a \`layout\`, each space's \`front\` decides and \`"glass"\` glazes them.

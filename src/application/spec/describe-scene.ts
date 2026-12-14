@@ -6,6 +6,8 @@ import { roomHeight, wallFace, wallLine } from '../../domain/studio/studio';
 import type { Studio } from '../../domain/studio/studio';
 import { ceilingFrame } from '../../domain/studio/studio-ceiling';
 import { resolveShape } from '../../domain/wardrobe/shape/wardrobe-shape';
+import { cabinetDoors } from '../../domain/wardrobe/door-layout';
+import { leafKey } from '../../domain/wardrobe/front-styles';
 
 /**
  * What a design is, as a carpenter would describe it, for agents and anything else that reads designs
@@ -38,6 +40,12 @@ export interface WardrobeReport {
   /** The top across the width, [from the left side, height] (two points when flat). */
   readonly top: readonly (readonly [number, number])[];
   readonly sections: readonly { width: number; fittings: readonly { kind: string; purpose: string | null; width: number; height: number; from: number }[] }[];
+  /** Its loose boards, numbered as a step names them (`board`): a shelf board or a partition, the bay it is in, and
+   * where it is (a shelf board's height above the inside floor, a partition's distance from the left: `move-board`'s `to`). */
+  readonly boards: readonly { board: number; kind: 'shelf' | 'partition'; bay: number; at: number; held: 'pins' | 'fixed' | null }[];
+  /** Its door spaces, named as a step and `fronts.leaves` name them (`door`: "bay.row" from 0): how many leaves hang
+   * there (0: open), how the door opens, and its place on the front, from the left side and the floor. */
+  readonly doors: readonly { door: string; leaves: number; type: string; from: number; bottom: number; width: number; height: number }[];
   /** Gaps to the walls, neighbours and ceiling; null where nothing is near. */
   readonly gaps: Readonly<Record<'left' | 'right' | 'back' | 'front' | 'top', number | null>>;
   /** For each possession it was planned for: how many it holds of how many asked. */
@@ -84,6 +92,11 @@ function describeWardrobe(scene: EditorScene, c: EditorCabinet, k: number): Ward
     width: state.w, height: r1(state.h), depth: state.d,
     top: resolveShape(state).top.map(p => [r1(p.x), r1(p.y)] as const),
     sections,
+    boards: (state.dividers ?? []).map((d, n) => d.orientation === 'horizontal'
+      ? { board: n + 1, kind: 'shelf' as const, bay: d.i + 1, at: r1(d.y ?? 0), held: d.held ?? 'fixed' }
+      : { board: n + 1, kind: 'partition' as const, bay: d.i + 1, at: r1(d.x ?? 0), held: null }),
+    doors: cabinetDoors(state, widths).map(d => ({ door: leafKey(d.bay, d.row), leaves: d.of, type: state.fronts?.leaves?.[leafKey(d.bay, d.row)]?.type ?? 'hinged',
+      from: r1(d.x0), bottom: r1(d.y0), width: r1(d.x1 - d.x0), height: r1(d.y1 - d.y0) })),
     // Fitted under a ceiling that comes down, it meets the ceiling: no gap above.
     gaps: { left: gap('left'), right: gap('right'), back: gap('back'), front, top: state.shape?.template === 'room' ? 0 : gap('top') },
     holds, warnings,

@@ -131,6 +131,20 @@ export function moreActionsFor(selection, allowed = allAllowed, capabilities) {
         ?? wardrobeMoreActions;
     return list.filter(([key]) => allowed(key));
 }
+/** Every tool a person has, as `context:tool`: each part's tools and menus, the room's, and Make's. What an agent reaches
+ * is held to this list (application/spec/agent-reach.ts), so a new tool here is one an agent must reach too.
+ * @returns {string[]} */
+export function personTools() {
+    const keys = list => list.map(([key]) => key).filter(key => key !== 'more');
+    const contexts = {
+        piece: [...PART_TOOLS.piece, ...PART_TOOLS.pieceMore], front: [...PART_TOOLS.front, ...leafCountTools],
+        fitting: [...PART_TOOLS.fitting, ...PART_TOOLS.fittingMore], board: PART_TOOLS.board,
+        none: actions.none, studio: actions.studio, installation: [...actions.installation, ...installationMoreActions],
+        fixture: [...actions.fixture, ...Object.values(roomPieceType), ['fixture-size'], ['fixture-finish'], ['turn']],
+        make: [...actions.make, ...makeViewActions], wall: [...actions.wall, ...wallMoreActions], opening: actions.opening, ceiling: actions.ceiling,
+    };
+    return Object.entries(contexts).flatMap(([context, list]) => [...new Set(keys(list))].map(key => context + ':' + key));
+}
 /** Actions whose button opens fields in a popover instead of running a command. */
 export const fieldActions = ['leaf-facts'];
 /** Selections whose toolbar is a piece of furniture's: one per furniture kind. */

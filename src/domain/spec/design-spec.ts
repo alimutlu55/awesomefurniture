@@ -46,6 +46,10 @@ export interface SpecCeiling {
   readonly depth?: number | undefined;
 }
 
+/** One thing done to a piece after it is set out, as a person does it in the editor (application/spec/spec-steps.ts):
+ * `do` names the step, the other fields are that step's own. Run in order, each by the editor's own command. */
+export interface SpecStep { readonly do: string; readonly [field: string]: string | number | undefined }
+
 export interface SpecWardrobe {
   /** The wall it stands against; without a room (or a wall) it stands on the open floor beside the others. */
   readonly against?: number | undefined;
@@ -74,6 +78,10 @@ export interface SpecWardrobe {
   readonly fronts?: import('../wardrobe/front-styles').DesignFronts | undefined;
   /** Its handles (HANDLES, HANDLE_FINISHES): kind, centre-to-centre size in mm (or "full"), finish. */
   readonly handle?: { readonly kind?: string | undefined; readonly size?: number | 'full' | undefined; readonly finish?: string | undefined } | undefined;
+  /** What is done to it after everything above is built, one action each, in order (SPEC_STEPS): add, change or take
+   * out a fitting, set a bay's width, a part's finish, a door. Each step is the editor's own command and is refused as
+   * the editor refuses it. */
+  readonly steps?: readonly SpecStep[] | undefined;
 }
 
 export interface DesignSpec {

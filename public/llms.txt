@@ -37,7 +37,8 @@ Without JavaScript, give a link instead (above): `#spec=` with the JSON, URL-enc
    width, distance from the wall's left end); stairs, landings, sloped ceilings or boxes coming down (which
    wall, heights at points along it); and what the person wants to store, with counts.
 2. Write a spec, `check` it, fix every problem (each has a `path` and says what to do), then `build` it.
-3. Read the report: gaps, what each wardrobe holds of what was asked, warnings. Adjust and build again.
+3. Read the report: gaps, what each wardrobe holds of what was asked, its fittings, boards and doors, warnings. Adjust
+   the spec, or add `steps` for one change at a time (below), and build again.
 4. `inspect` it before you give it to the person: it should be `ready`, and the person may want the price.
 
 ## Conventions
@@ -90,6 +91,50 @@ across (`h`) through the whole space it is drawn in, `at` its centre line (from 
 top of the base board); `a` is left of it or below, `b` right or above. A space is `{ "fill": "empty" | "shelves" |
 "drawers" | "rail", "count": n, "front": "open" | "door" | "pair", "hinge": "left" | "right" }`. Full-height uprights from
 the top make the bays (at most 6). Each space's door follows its `front`; `fronts` keeps the style, overlay and reveal.
+
+## One change at a time (`wardrobes[].steps`): what a person does in the editor
+After a wardrobe is set out (by `for`, a `layout`, or empty), `steps` are run on it in order, each by the editor's own
+command: `{ "do": "add-fitting", "bay": 1, "kind": "drawer" }`. To change a design, add steps to its spec and build it
+again; the same spec always builds the same design. A step the editor refuses comes back as a problem at its path
+(`wardrobes[0].steps[2]`) with the editor's reason, and the steps after it are not run.
+- `bay` and `fitting` are numbers from 1, as the report lists `sections` and each section's `fittings` (bottom to top).
+- `board` is a number from 1, as the report lists `boards` (loose shelf boards and partitions).
+- `door` is a door space, `"bay.row"` from 0, as the report lists `doors` and `fronts.leaves` is keyed.
+- Read the report after each build: a step renumbers what comes after it (a fitting removed, a bay added).
+- `bays`: `count` (how many bays). Sets how many bays it has, one more or one fewer at a time, keeping its fittings where they fit.
+- `bay-width`: `bay`, `width` (its inside width in cm). Sets one bay's inside width; the others share what is left.
+- `add-fitting`: `bay`, `kind` (the fitting). Adds a fitting to a bay's free space, as Fittings does: it goes in at its usual height where it fits.
+- `add-shelf`: `bay`. Adds a loose shelf board in a bay's open space.
+- `fill-bay`: `bay`. Plans one bay with Auto design, for what the wardrobe should hold.
+- `clear-bay`: `bay`. Takes every fitting and board out of a bay.
+- `change-fitting`: `bay`, `fitting`, `kind`? (its new type), `purpose`? (what it stores), `tiers`? (how many tiers), `hinge`? (the side its door hangs on: "left", "right"), `decor`? (its front's finish, a decor id). Changes a fitting: its type, what it stores, how many tiers it has, the side its door hangs on, or its front's finish.
+- `fitting-height`: `bay`, `fitting`, `height` (its height in cm). Sets a fitting's height; what stops it short is said, as when its edge is dragged.
+- `duplicate-fitting`: `bay`, `fitting`. Adds a copy of a fitting beside or above it, where there is room.
+- `remove-fitting`: `bay`, `fitting`. Takes a fitting out.
+- `finish`: `part` (the part), `decor` (the decor id). Sets the finish of one part of the piece (its carcass, fronts, back or drawers) to a decor.
+- `doors`: `layout` (the layout). Lays out the whole piece's doors one way, as Doors & handles offers.
+- `door-on`: `door`. Puts a door on an open space.
+- `door-off`: `door`. Takes a door off its spaces.
+- `join-doors`: `door`, `with` (the door on which side: "up", "down", "left", "right"). Makes one door of a door and the one beside, above or below it.
+- `separate-doors`: `door`. Splits a door over several spaces back into one door on each.
+- `door-type`: `door`, `type` (how it opens: "hinged", "lift-up", "drop-down", "fixed"). Sets how a door opens: hinged, lift-up, or a fixed panel, where its hardware can hang it.
+- `add-partition`: `bay`. Stands a partition in the middle of a bay's open space, where each side keeps 25 cm.
+- `move-board`: `board`, `to` (where it goes, in cm). Moves a loose board: a shelf board to a height above the inside floor, a partition to a distance from the left, as the report gives `at`. Fittings beside it give way where they can.
+- `board-held`: `board`, `held` (how it is held: "pins", "fixed"). Holds a shelf board on pins (it can be moved later) or fixes it.
+- `duplicate-board`: `board`. Adds a copy of a loose board where there is room for another.
+- `remove-board`: `board`. Takes a loose board out; the two rooms it parted join.
+- Fittings (`kind`; a bay takes those that fit it): `drawer` (Drawer), `sdrawer` (Small-item drawer), `shelf` (Shelf), `short` (Short hang), `long` (Long hang), `shoe` (Shoe rack), `pants` (Trouser pull-out), `folded` (Folded shelf), `seasonal` (Upper boxes), `basket` (Pull-out basket), `lift` (Pull-down rail), `flap` (Lift-up flap), `sink` (Sink and tap), `hob` (Hob), `oven` (Built-in oven), `fridge` (Integrated fridge), `microwave` (Built-in microwave), `dishwasher` (Built-in dishwasher), `washer` (Washing machine), `dryer` (Tumble dryer), `hood` (Cooker hood), `cargo` (Cargo pull-out), `pantry` (Pantry pull-out), `corner` (Corner pull-out), `cover` (Filler cover).
+
+## What you cannot do yet (say so, and give the person the link to do it in the editor)
+- The parts, cut list, drilling and assembly plan (Make) are not given to agents: the person opens the design and chooses Make.
+- Technical drawings and their PDF are made in the editor only.
+- Kitchens (units, runs, worktops, sinks and hobs) are built in the editor only: a spec builds wardrobes.
+- Chests of drawers, sideboards and other storage pieces are added in the editor only: a spec builds wardrobes.
+- Toilets, basins, beds and other things that stand in the room are placed in the editor only.
+- A room is a built-in one or a rectangle: a wall is not split, removed or painted, and a ceiling is not flipped, from a spec.
+- A door's own details (its size, hinges and handle height) are not in the report.
+- AI images of a design are made in the editor only, with the person's credits.
+- A design is not saved to the person's account by an agent: the person opens the link and saves it.
 
 ## Doors, fronts and handles (on a wardrobe)
 - `doors`: `"none"` (open, the default), `"hinged"` or `"glass"`; with a `layout`, each space's `front` decides and `"glass"` glazes them.

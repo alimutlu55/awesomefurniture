@@ -119,6 +119,26 @@ test('design_guide is the guide the site gives; check_design builds a spec and g
   assert.equal((await call('check_design', EXAMPLE_SPEC)).body!.result!.structuredContent.ok, true);
 });
 
+test('steps run on the server as in the editor: a fitting, a board and a door by the editor\'s commands, refused with its reason', async () => {
+  const wardrobe = { width: 200, height: 240, depth: 60 };
+  const steps = [{ do: 'bays', count: 2 }, { do: 'add-fitting', bay: 1, kind: 'drawer' }, { do: 'add-shelf', bay: 2 }, { do: 'doors', layout: 'bay' }, { do: 'door-off', door: '1.0' }];
+  const built = await call('check_design', { spec: { specVersion: 1, wardrobes: [{ ...wardrobe, steps }] } });
+  const made = built.body!.result!.structuredContent.report.wardrobes[0];
+  assert.equal(built.body!.result!.isError, false);
+  assert.deepEqual(made.sections.map((section: { fittings: { kind: string }[] }) => section.fittings.map(f => f.kind)), [['drawer'], []]);
+  assert.deepEqual(made.boards.map((board: { kind: string; bay: number }) => [board.kind, board.bay]), [['shelf', 2]]);
+  assert.deepEqual(made.doors.filter((door: { leaves: number }) => door.leaves > 0).map((door: { door: string }) => door.door), ['0.0']);
+  // The link carries the steps: the person opens the same design.
+  assert.match(fromBase64Url(new URL(built.body!.result!.structuredContent.link).hash.replace('#spec=', '')), /"do":"door-off"/);
+
+  const refused = await call('check_design', { spec: { specVersion: 1, wardrobes: [{ ...wardrobe, steps: [{ do: 'add-fitting', bay: 1, kind: 'oven' }] }] } });
+  assert.equal(refused.body!.result!.isError, true);
+  assert.deepEqual(refused.body!.result!.structuredContent.problems.map((problem: { path: string }) => problem.path), ['wardrobes[0].steps[0].kind']);
+  // The tool's schema names the steps, so a client that reads only the schema finds them.
+  const listed = await post({ jsonrpc: '2.0', id: 9, method: 'tools/list' });
+  assert.match(listed.body!.result!.tools[1].inputSchema.properties.spec.properties.wardrobes.items.properties.steps.description, /"add-fitting" \(bay, kind\)/);
+});
+
 test('a spec that does not build is an answer to correct by: every problem with its path', async () => {
   const refused = await call('check_design', { spec: { specVersion: 1, room: { template: 'ballroom' }, wardrobes: [{ against: 9 }] } });
   const result = refused.body!.result!;
