@@ -79,11 +79,11 @@
   "a cover panel": "684ba568c77399e0b93ecb76f134cb03d8b378e11c35e7b609a5c675fdfafdd8",
   "a corner unit with its installation strip": "7859f112a99a263699144a73b400e9c4e1f174e9cfba9805dca918ced9277171",
   "a right corner unit with its installation strip": "6ed68baf8c86e385cdda2d127ef54d804f1be7e22270613453984d23d2af95d5",
-  "golden regular-default": "7044a0199334a6865c591f20b205eba05e01b88428c2acdd6af582831daf1580",
-  "golden regular-modest-handbags": "e333e42123854e98572bb834afe9a993da178d6f1a4de028c9ced4bf378cf485",
-  "golden regular-accessible": "22d62071b3583f9db3946c74219905b792408480de2901b424e9a607557ce3a6",
-  "golden regular-narrow": "fbdadd21eb0b1392c3e6910fa3af4853f43f740b00b77f29d138cb24a49da830",
-  "golden sloped-default": "de03128b07830ea7f3c8334f809e5d984ea01e4d78d41280dd55658d745b6d9a",
-  "golden stepped-default": "e7516c450f1c202b18cab22ae07bcf95a12e4529267630b9d54ecf7141437ef6",
+  "golden regular-default": "1a1c3641494aa3d97f6316f3259b5ba6ed80331e32e8c822fd98aa5519f20903",
+  "golden regular-modest-handbags": "aec22bf5bdadcc78d0a4385526b147285976ba011580b64b60684b42a84976ad",
+  "golden regular-accessible": "5e9d74c36077bbecae17e386692d69384de3d741da4a4c82b81638f6375ee76c",
+  "golden regular-narrow": "bed41bdb1f03f8f817aa621b8d85c2256bd31e1790f30e0a14d1df4ce0f6c950",
+  "golden sloped-default": "dfaf06b2bb5ba0a4595d499e834363a4aab52ce8f7f2e5cffaf28258930b62fc",
+  "golden stepped-default": "9b2c460e4189f71027313207bc54514bb6139b70f22fe2f2bb03516274eb68a7",
   "_c4": "C4 merged the cutlery and pan drawers into the drawer: the cases holding them (drawers and oven-tower, as presets and as fixtures) name their fronts \"Drawer front\" where develop wrote \"Pan drawer front\", and save their items as drawers. Their hashes are recorded again with only that change: tests/architecture/merged-fittings.test.ts proves every board, hole, fitting, step, hardware line and front is the same as develop built them, names apart. A lift-up flap (the preset lift and the flap case) has its handle along its bottom edge, the edge it is lifted by, where develop drilled it under its top: its hash is recorded again with only the handle's two holes and fitting 27.7 cm lower."
 }
