@@ -1,7 +1,7 @@
 import { MIN_CABINET_DEPTH } from '../wardrobe/cabinet-limits';
 import { studioPlacementObstacles } from '../studio/studio-obstacles';
 import { flushAgainst, placeAgainstWall, placeOnRoomFloor, wallSpot } from '../studio/studio-placement';
-import { wallFace, wallLine } from '../studio/studio';
+import { wallFace, wallLine, type StudioWall } from '../studio/studio';
 import { createCabinetGeometry } from '../geometry/cabinet-geometry';
 import type { CabinetData } from './cabinet-piece';
 import type { Placement, PlaceHint, Pose, Room, Size, SizeLimits } from './piece-model';
@@ -54,10 +54,13 @@ export function placeCabinet(room: Room, original: CabinetData, limits: SizeLimi
     const onFloor = floorSpot(original.state.w, original.state.d);
     if (onFloor) return onFloor;
   }
-  const walls = studio.walls.filter(w => targetWall === undefined || w.id === targetWall)
-    .sort((a, b) => (wallFace(studio, b)?.length ?? 0) - (wallFace(studio, a)?.length ?? 0));
+  // The wall in view (or the one asked for) first, made narrower and then shallower to fit it; then, added from Add
+  // furniture, the room's other walls, longest first, before anything goes onto the open floor.
+  const longest = (a: StudioWall, b: StudioWall) => (wallFace(studio, b)?.length ?? 0) - (wallFace(studio, a)?.length ?? 0);
+  const groups = [studio.walls.filter(w => targetWall === undefined || w.id === targetWall).sort(longest),
+    targetWall !== undefined && roomFallback ? studio.walls.filter(w => w.id !== targetWall).sort(longest) : []];
   const depths = size.d !== undefined ? [size.d] : [...new Set([original.state.d, 55, 50, 45, 40, 35, 30, 25, 20, MIN_CABINET_DEPTH].filter(d => d <= original.state.d && d >= minD))];
-  for (const d of depths) for (const roomWall of walls) {
+  for (const walls of groups) for (const d of depths) for (const roomWall of walls) {
     const face = wallFace(studio, roomWall);
     if (!face) continue;
     const spot = wallSpot(studio, roomWall.id, standing, { min: size.w ?? minW, max: size.w ?? (wall ? maxW : original.state.w), depth: d });

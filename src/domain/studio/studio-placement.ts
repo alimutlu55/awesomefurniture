@@ -59,18 +59,46 @@ export function placeAgainstWall(studio: Studio, size: Footprint, collides: Coll
   return null;
 }
 
-/** The floor of a room whose walls do not close (one wall, an alcove): what lies in front of its walls, as far as a
- * piece and room to reach it, so a piece finds floor there when the walls are taken. */
+/** The floor of a room whose walls do not close (an alcove, a U, an L): what its walls wrap, the hull of their ends,
+ * so a piece is never set down outside the walls the person drew. Walls that wrap no floor a piece could take (one
+ * wall, or two in line) offer what lies in front of them, as far as a piece and room to reach it. */
 function openFloor(studio: Studio, size: Footprint): { x: number; z: number }[] {
-  const reachOut = 2 * Math.max(size.w, size.d) + 150, xs: number[] = [], zs: number[] = [];
+  const ends: { x: number; z: number }[] = [], front: { x: number; z: number }[] = [], reachOut = 2 * Math.max(size.w, size.d) + 150;
   for (const w of studio.walls) {
     const line = wallLine(studio, w);
     if (!line) continue;
-    for (const p of [line.a, line.b]) { xs.push(p.x, p.x + line.nx * reachOut); zs.push(p.z, p.z + line.nz * reachOut); }
+    for (const p of [line.a, line.b]) { ends.push(p); front.push(p, { x: p.x + line.nx * reachOut, z: p.z + line.nz * reachOut }); }
   }
-  if (!xs.length) return [];
-  const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
-  return [{ x: x0, z: z0 }, { x: x1, z: z0 }, { x: x1, z: z1 }, { x: x0, z: z1 }];
+  const wrapped = hull(ends);
+  return area(wrapped) >= size.w * size.d ? wrapped : hull(front);
+}
+/** The convex hull of points, counter-clockwise (monotone chain). */
+function hull(points: readonly { x: number; z: number }[]): { x: number; z: number }[] {
+  const sorted = [...points].sort((a, b) => a.x - b.x || a.z - b.z);
+  if (sorted.length < 3) return sorted;
+  const cross = (o: { x: number; z: number }, a: { x: number; z: number }, b: { x: number; z: number }) => (a.x - o.x) * (b.z - o.z) - (a.z - o.z) * (b.x - o.x);
+  const half = (list: typeof sorted) => list.reduce<{ x: number; z: number }[]>((out, p) => {
+    while (out.length >= 2 && cross(out[out.length - 2]!, out[out.length - 1]!, p) <= 1e-9) out.pop();
+    out.push(p); return out;
+  }, []);
+  const lower = half(sorted), upper = half([...sorted].reverse());
+  return [...lower.slice(0, -1), ...upper.slice(0, -1)];
+}
+const area = (polygon: readonly { x: number; z: number }[]) =>
+  Math.abs(polygon.reduce((sum, p, i) => { const q = polygon[(i + 1) % polygon.length]!; return sum + p.x * q.z - q.x * p.z; }, 0)) / 2;
+const insidePolygon = (polygon: readonly { x: number; z: number }[], x: number, z: number) => {
+  let inside = false;
+  for (let i = 0; i < polygon.length; i++) {
+    const a = polygon[i]!, b = polygon[(i + 1) % polygon.length]!;
+    if ((a.z > z) !== (b.z > z) && x < a.x + (b.x - a.x) * (z - a.z) / (b.z - a.z)) inside = !inside;
+  }
+  return inside;
+};
+/** The four corners of a piece's footprint, drawn in by `inset` so one standing on a polygon's edge counts as in it. */
+function footprintCorners(pose: Pose, size: Footprint, inset = .5) {
+  const a = pose.angle * Math.PI / 180, ux = Math.cos(a), uz = -Math.sin(a), vx = Math.sin(a), vz = Math.cos(a);
+  const hw = Math.max(0, size.w / 2 - inset), hd = Math.max(0, size.d / 2 - inset);
+  return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => ({ x: pose.x + ux * hw * i! + vx * hd * j!, z: pose.z + uz * hw * i! + vz * hd * j! }));
 }
 
 /** Try the centre of an enclosed room first, then work outward in floor coordinates. A room whose walls do not close
@@ -91,14 +119,10 @@ export function placeOnRoomFloor(studio: Studio, size: Footprint, collides: Coll
       const rows = samples(Math.min(...zs) + halfZ, Math.max(...zs) - halfZ);
       const columns = samples(Math.min(...xs) + halfX, Math.max(...xs) - halfX);
       for (const z of rows) for (const x of columns) {
-        let inside = false;
-        for (let i = 0; i < room.length; i++) {
-          const a = room[i]!, b = room[(i + 1) % room.length]!;
-          if ((a.z > z) !== (b.z > z) && x < a.x + (b.x - a.x) * (z - a.z) / (b.z - a.z)) inside = !inside;
-        }
-        // Check the centre is in the room and let collision rules check the full footprint.
+        // The whole footprint stands on the floor (not out through an open side or a doorway); collision rules
+        // check walls and other pieces.
         const pose = { x, z, angle: turn };
-        if (inside && !collides(pose)) return pose;
+        if (insidePolygon(room, x, z) && footprintCorners(pose, size).every(p => insidePolygon(room, p.x, p.z)) && !collides(pose)) return pose;
       }
     }
   }

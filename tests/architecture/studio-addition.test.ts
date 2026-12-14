@@ -6,6 +6,8 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { createStudio, rectangleStudio } from '../../src/domain/studio/studio-templates';
 import { studioObstacles } from '../../src/domain/studio/studio-obstacles';
 import { standsAgainst } from '../../src/domain/studio/studio-placement';
+import { removeWall, splitWall } from '../../src/domain/studio/studio-edit';
+import { wallLine } from '../../src/domain/studio/studio';
 import { presetChoice } from '../../src/domain/furniture/piece-presets';
 import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry';
 import { ceilingClearance } from '../../src/domain/studio/studio-clearance';
@@ -184,4 +186,29 @@ test('a low wardrobe fits below a window after ceiling fitting', () => {
     ceilings: [{ id: 'k1', wall: 'w1', run: 'along', depth: 70, profile: [{ t: 6, y: 80 }, { t: 156, y: 80 }] }] };
   const f = fixture(studio), added = f.commands.addCabinet(); assert.ok(added);
   assert.equal(added.state.h, 80); assertPhysics(f);
+});
+
+/** A room whose front is left open: three walls, 130 cm wide inside; the side walls run on to z = 172, where they end. */
+const openRoom = () => removeWall(rectangleStudio(130, 160), 'w3')!;
+const insideOpenRoom = (c: { x: number; z: number; angle: number; state: { w: number; d: number } }) => {
+  const turned = Math.abs(Math.sin(c.angle * Math.PI / 180)) > .5, hx = (turned ? c.state.d : c.state.w) / 2, hz = (turned ? c.state.w : c.state.d) / 2;
+  return c.x - hx >= -65 - .01 && c.x + hx <= 65 + .01 && c.z - hz >= -.01 && c.z + hz <= 172 + .01;
+};
+
+test('Add furniture in a room with an open side keeps the wardrobe inside the walls: narrower against the wall in view', () => {
+  const f = fixture(openRoom()), added = f.commands.addCabinet(false, undefined, undefined, { placementWall: 'w1', fallbackToRoom: true });
+  assert.ok(added);
+  assert.ok(insideOpenRoom(added), `inside the walls, not out past the open side (${added.x}, ${added.z})`);
+  assert.ok(standsAgainst(f.model.scene.studio!, 'w1', added, added.state), 'against the wall in view');
+  assert.equal(added.state.w, 130, 'as wide as that wall allows');
+  assertPhysics(f);
+});
+
+test('Add furniture with a short return in view goes on another wall of the room, not outside it', () => {
+  const room = splitWall(openRoom(), 'w2', 25)!, short = room.walls.find(w => Math.round(wallLine(room, w)!.length) === 25)!;
+  const f = fixture(room), added = f.commands.addCabinet(false, undefined, undefined, { placementWall: short.id, fallbackToRoom: true });
+  assert.ok(added);
+  assert.ok(insideOpenRoom(added), `inside the walls (${added.x}, ${added.z})`);
+  assert.ok(room.walls.some(w => standsAgainst(room, w.id, added, added.state)), 'against one of the room\'s walls');
+  assertPhysics(f);
 });
