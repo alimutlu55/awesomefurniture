@@ -34,6 +34,7 @@ import { DesignImageUserError } from '../ai/design-image-errors';
 import { createEditorLifetime } from '../viewport/editor-lifetime.js';
 import { createEditorModel, untouchedStart } from '../../application/projects/editor-model.js';
 import { createReportingHistory } from './reporting-history';
+import { mountBoardSizeFields } from './board-size-fields';
 import { createDesignCommands } from '../../application/commands/design-commands.js';
 import { createEngineService } from '../../application/engine/engine-service';
 import { assemblyGate } from '../../domain/engine/assembly-gate';
@@ -222,9 +223,11 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         interactionsPort.connect(createEditorGestures({ dom, camera, rendering, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, geometry, cabinetGeometry, resources, model, commands, sceneCommands, history, ...(room ? { room: room.room } : {}) }));
         const makeCommands = createMakeCommands(() => model.scene, { checkpoint: historyActions.checkpoint, limits: catalog.limits, report: message => shell.toast(message),
             materials: catalog.offered('materials').map(entry => entry.item) });
+        // A chosen board's own size (a divider's height, a shelf's width) slides as every size does.
+        const boardSize = mountBoardSizeFields({ dom, lifetime, model, history, geometry, commands, refresh: () => inspector.update(true) });
         inspectorPort.connect(createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState,
             renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history,
-            shapeInspector: { render() { shapeInspector.render(); sizeDrawing.render(); } },
+            shapeInspector: { render() { shapeInspector.render(); sizeDrawing.render(); boardSize.render(); } },
             // A room part's fields and, for a wall or ceiling, its Size drawing: both follow undo and redo.
             ...(studioPanel ? { studioPanel } : {}), kitchenPanel,
             ...(room ? { roomFields: { render() { room.fields.render(); if (room.shape.active() && !room.shape.dragging()) room.shape.render(); } } } : {}),

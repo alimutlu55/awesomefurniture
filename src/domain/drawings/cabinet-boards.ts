@@ -73,6 +73,9 @@ export interface Board {
   /** Held by its own fittings, joined to no board (a plinth board clipped onto legs, B28): Make sets out no connector
    * between it and the boards it touches, and puts it in in the stage those fittings go in (their entry's). */
   readonly clipped?: AssemblyStage | undefined;
+  /** A loose shelf made shorter: the ends that stand on no board (attachments.js boardRun). The back is nailed into its
+   * edge to hold it there (make-joints.ts backFixing); with no back it is held by nothing (make-verify.ts). */
+  readonly openEnds?: readonly ('left' | 'right')[] | undefined;
 }
 
 const span = (pts: readonly P[], axis: 'x' | 'y') => Math.max(...pts.map(p => p[axis])) - Math.min(...pts.map(p => p[axis]));
@@ -295,9 +298,12 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
           { note: 'adjustable', ...(dividerDecor ? { decorId: dividerDecor } : {}) }));
         continue;
       }
+      // A shelf someone made shorter than its run stands on a board at one end only.
+      const run = shelf ? geometry.boardRun(editing.dividers.indexOf(q)) : null, stored = geometry.dividerRect(q);
+      const openEnds = run ? [...(stored.x0 > run.lo + .05 ? ['left' as const] : []), ...(stored.x1 < run.hi - .05 ? ['right' as const] : [])] : [];
       out.push(board(shelf ? 'Shelf' : 'Divider', 'carcass', shelf ? 'shelf' : 'partition',
         { x0: bayL + r.x0, x1: bayL + r.x1, y0: iy + r.y0, y1: iy + r.y1, z0: fit.z0, z1: fit.z1 }, 'L1', shelf ? 'x' : 'y',
-        dividerDecor ? { decorId: dividerDecor } : {}));
+        { ...(dividerDecor ? { decorId: dividerDecor } : {}), ...(openEnds.length ? { openEnds } : {}) }));
     }
     bayL += sw + stock;
   });

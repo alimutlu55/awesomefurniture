@@ -43,7 +43,7 @@ export function createWardrobeGeometry(getDesign, getBudget = () => 900, options
         boxCapped, boxSupported, sectionSpaces, spaceCentre, chosenSpace, sectionSpaceMeasurements, spaceSpan, narrowToFit,
         edgeGap, itemFreeAbove, planItemMove, planFreeMove, verticalNeighbor, itemYBounds, sectionLayoutValid,
         duplicateSideSpot, resizeObstacles, itemEdgeSize, widthEdgeFor, itemGeom, itemMeasurements, cost,
-        stats, plannerConfig, planCfg, moveWithAttachments, carryOnMove, sectionObstacles, gapsAround, itemGaps, railDrop, drawerStack, netOpening, spaceTallest,
+        stats, plannerConfig, planCfg, moveWithAttachments, carryOnMove, boardRun, shelfCutRefusal, sectionObstacles, gapsAround, itemGaps, railDrop, drawerStack, netOpening, spaceTallest,
     } = {
         ...sizesRules, ...ceilingRules, ...layoutRules, ...fitRules, ...dividersRules, ...attachmentRules, ...boxesRules,
         ...spacesRules, ...movementRules, ...clearanceRules, ...measurementsRules, ...costingRules, ...plannerConfigRules,
@@ -57,6 +57,6 @@ export function createWardrobeGeometry(getDesign, getBudget = () => 900, options
         sectionSpaces, chosenSpace, sectionSpaceMeasurements, itemMinW, isBoxed, boxCapped, boxSupported, planCfg,
         plannerConfig, currentLayout, effectiveMin, effectiveMax, usualHeight, itemFeasible, fitShortfall, newItem, splitFor, edgeGap, bayMinW,
         minTotal, okItem, duplicateSideSpot, resizeObstacles, itemEdgeSize, widthEdgeFor, dividerDupSpot,
-        moveWithAttachments, carryOnMove, sectionObstacles, gapsAround, itemGaps, railDrop, drawerStack, netOpening, spaceTallest,
+        moveWithAttachments, carryOnMove, boardRun, shelfCutRefusal, sectionObstacles, gapsAround, itemGaps, railDrop, drawerStack, netOpening, spaceTallest,
     };
 }

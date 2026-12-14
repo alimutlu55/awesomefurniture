@@ -5,7 +5,7 @@ type Ports = {
     getDesign(): import('../projects/editor-scene').EditorState;
     effects: Pick<Required<import('./command-effects').CommandEffects>, 'report' | 'selectionChanged' | 'milestone' | 'closeInspector' | 'requestUndo'>;
     rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'dividerBounds' | 'dividerValid' | 'dividerMeasurements' | 'sectionSpaceMeasurements' | 'dividerDupSpot' | 'clampDivider' | 'ceilingIn' | 'sectionSpaces'
-        | 'moveWithAttachments' | 'sectionLayoutValid' | 'ceilingTop' | 'widths'>;
+        | 'moveWithAttachments' | 'sectionLayoutValid' | 'ceilingTop' | 'widths' | 'boardRun' | 'shelfCutRefusal'>;
     run(fn: () => void): void;
 };
 export function createDividerCommands({ getDesign, effects, rules, run }: Ports) {
@@ -74,8 +74,8 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
     }
     /** Height of a vertical divider, from its base. Limited by the slope above it and by
      * the shortest divider; a height the slope cannot reach is reported and kept as the
-     * tallest allowed. */
-    function setDividerHeight(index: number, height: number) {
+     * tallest allowed. `preview`: a slider's step, changed without an undo step or a word (the slider takes one when let go). */
+    function setDividerHeight(index: number, height: number, { preview = false } = {}) {
         const d = getDesign().dividers?.[index];
         if (!d || d.orientation !== 'vertical' || !Number.isFinite(height)) {
             return false;
@@ -83,24 +83,53 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
         const base = d.y0 ?? 0, current = d.y1 ?? base;
         const top = rules.clampDivider({ ...d, want: base + height, y1: base + height }).y1 ?? base;
         if ((top ?? base) - base < 15 - .01) {
-            effects.report('A divider needs at least 15 cm of height here.');
+            if (!preview) effects.report('A divider needs at least 15 cm of height here.');
             return false;
         }
         // Asking above the slope always says so, even when the divider already stands at its limit.
-        if (top < base + height - .05) {
+        if (!preview && top < base + height - .05) {
             effects.report('The slope limits this divider to ' + Math.round((top - base) * 10) / 10 + ' cm here.');
         }
         const wanted = base + height;
         if (Math.abs(top - current) < .05 && Math.abs(wanted - (d.want ?? current)) < .05) {
             return false;
         }
-        run(() => {
+        const apply = () => {
             // The wanted height is kept, so the divider returns to it when the slope allows.
             getDesign().dividers[index]!.roofFit = false;
             getDesign().dividers[index]!.want = wanted;
             getDesign().dividers[index]!.y1 = top;
             getDesign().space = null;
-        });
+        };
+        if (preview) apply(); else run(apply);
+        return true;
+    }
+    /** Which end of loose shelf `index` is open, when one is: a shelf made shorter stands on its support at the other. */
+    function shelfOpenEnd(index: number): 'left' | 'right' | null {
+        const d = getDesign().dividers?.[index], span = rules.boardRun(index);
+        if (!d || d.orientation !== 'horizontal' || !span || d.x0 === undefined || d.x1 === undefined) return null;
+        const left = Math.abs(d.x0 - span.lo) < .05, right = Math.abs(d.x1 - span.hi) < .05;
+        return left && !right ? 'right' : right && !left ? 'left' : null;
+    }
+    /** A loose shelf's width, made shorter or longer from its `open` end (else the end already open, else the right):
+     * the other end stays on the side or board it stands on. It reaches at most from support to support and keeps what
+     * stands on it or hangs under it; a shelf on pins rests on a board at each end and keeps its whole width. The
+     * nearest whole millimetre. `preview`: a slider's step, without an undo step or a word. */
+    function setShelfWidth(index: number, width: number, open?: 'left' | 'right', { preview = false } = {}) {
+        const d = getDesign().dividers?.[index], span = rules.boardRun(index);
+        if (!d || d.orientation !== 'horizontal' || !span || !Number.isFinite(width)) return false;
+        const full = span.hi - span.lo, wanted = Math.min(full, Math.round(width * 10) / 10);
+        const say = (message: string) => { if (!preview) effects.report(message); return false; };
+        if (d.held === 'pins' && wanted < full - .05) return say('A shelf on pins rests on a board at each end: set it fixed to make it shorter');
+        const end = open ?? shelfOpenEnd(index) ?? 'right';
+        const [x0, x1] = end === 'right' ? [span.lo, span.lo + wanted] : [span.hi - wanted, span.hi];
+        if (Math.abs(x0 - (d.x0 ?? x0)) < .005 && Math.abs(x1 - (d.x1 ?? x1)) < .005) return false;
+        const refusal = rules.shelfCutRefusal(index, x0, x1);
+        if (refusal) return say(refusal);
+        const next = { ...d, x0, x1, area: { ...(d.area ?? { y0: 0, y1: rules.ceilingTop(d.i, 0, rules.widths()[d.i]!) }), x0, x1 } };
+        if (!rules.dividerValid(next, index)) return say('The shelf cannot be that wide here');
+        const apply = () => { getDesign().dividers[index] = next; getDesign().space = null; };
+        if (preview) apply(); else run(apply);
         return true;
     }
     function setDividerClearance(index: number, side: 'top' | 'bottom' | 'before' | 'after', value: number) {
@@ -235,5 +264,5 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
         });
         return true;
     }
-    return { moveDividerTo, setDividerHeight, setDividerClearance, addSpaceDivider, addShelfBoard, removeDivider, removeShelfBoard, duplicateDivider, setDividerHold };
+    return { moveDividerTo, setDividerHeight, setShelfWidth, shelfOpenEnd, setDividerClearance, addSpaceDivider, addShelfBoard, removeDivider, removeShelfBoard, duplicateDivider, setDividerHold };
 }

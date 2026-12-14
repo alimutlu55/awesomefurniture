@@ -195,6 +195,8 @@ function held(mp: MakePiece, report: Report) {
     }
     // A carcass or plinth board: joined to the boards it meets, or (a piece of one board) fixed where it is installed.
     if (!isStructural(b) && !isTilted(b) && b.stock !== 'plinth' && b.stock !== 'shelf') return;
+    // A shelf made shorter stands on a board at one end: the back, nailed into its edge, holds the other.
+    if (b.openEnds?.length && naming(i, f => f.kind === 'nail') < 2) unheld(i, b.name + ' is held by nothing at its open end', 'A shelf made shorter is held at its open end by the back, nailed into its edge.');
     const joined = naming(i, f => connects(f) || f.purpose === 'front-fixing' || f.kind === 'shelfBracket');
     atTwo(i, joined, b.name + ' is joined to nothing', 'Every board is joined to the boards it meets.');
   });

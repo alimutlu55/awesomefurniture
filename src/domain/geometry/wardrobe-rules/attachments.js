@@ -181,5 +181,28 @@ export function createAttachmentRules(ctx, deps) {
             ? { ...d, x: d.x + dx, y0: d.y0 + dy, y1: d.y1 + dy, ...(d.want !== undefined ? { want: d.want + dy } : {}) } : d);
         return sectionOk(i, secs[i], dividers) ? { secs, dividers } : plain;
     }
-    return { moveWithAttachments, carryOnMove };
+    /** The clear stretch along a loose board's length that it may fill (`lo`, `hi`, with whether each end is a part
+     * rather than the bay itself): across a shelf's height from support to support; up a divider from its base to the
+     * part, top or slope above it.
+     * @param {number} index
+     * @returns {{ lo: number, hi: number, loPart: boolean, hiPart: boolean } | null} */
+    function boardRun(index) {
+        const d = getDesign().dividers?.[index];
+        if (!d) return null;
+        const r = dividerRect(d), all = parts(d.i), self = p => p.k === index;
+        return d.orientation === 'horizontal' ? gap(d.i, 'x', [r.y0, r.y1], (r.x0 + r.x1) / 2, all, self) : gap(d.i, 'y', [r.x0, r.x1], r.y0 + .5, all, self);
+    }
+    /** Shelf `index` cut down to [x0, x1]: null when it may be, else what of it would be lost (a fitting or a divider
+     * standing on it or hanging under it beyond the new ends). Centimetres in the bay. */
+    function shelfCutRefusal(index, x0, x1) {
+        const d = getDesign().dividers?.[index];
+        if (!d || d.orientation !== 'horizontal') return 'Only a shelf has a width to set';
+        if (x1 - x0 < MIN_SHELF - .01) return 'A shelf is at least ' + MIN_SHELF + ' cm wide';
+        const r = dividerRect(d), all = parts(d.i), beyond = p => overlaps(p.x0, p.x1, r.x0, r.x1) && (p.x0 < x0 - .01 || p.x1 > x1 + .01);
+        const touches = p => near(p.y0, r.y1) || near(p.y1, r.y0);
+        if (all.items.some(p => touches(p) && beyond(p))) return 'A fitting stands on that part of the shelf or hangs under it';
+        if (all.boards.some(p => p.k !== index && p.d.orientation === 'vertical' && touches(p) && beyond(p))) return 'A divider stands on that part of the shelf or hangs under it';
+        return null;
+    }
+    return { moveWithAttachments, carryOnMove, boardRun, shelfCutRefusal };
 }

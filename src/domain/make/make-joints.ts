@@ -272,7 +272,8 @@ export function backFixing(boards: readonly Board[], construction: Construction)
         const y0=Math.min(...polygon.map(p=>p.y)),y1=Math.max(...polygon.map(p=>p.y));
         const z0=Math.max(back.z0,b.z0),z1=Math.min(back.z1,b.z1);
         if (z1-z0>1e-9) grooves.push({board:i,lo:[x0,y0,z0],hi:[x1,y1,z1],outline:polygon,kind:construction.back==='grooved'?'groove':'rebate'});
-        if (construction.back === 'grooved' || Math.abs(b.z0-back.z1)>1e-9 && z1-z0<=0 || b.z1-back.z1<NAIL_MIN_REACH_CM) return;
+        // A shelf made shorter is held at its open end by the back, nailed into its edge, whichever way the back is fixed.
+        if (construction.back === 'grooved' && !b.openEnds?.length || Math.abs(b.z0-back.z1)>1e-9 && z1-z0<=0 || b.z1-back.z1<NAIL_MIN_REACH_CM) return;
         const run = x1-x0 > y1-y0 ? 'x' : 'y', other=run==='x'?'y':'x', low=run==='x'?x0:y0, high=run==='x'?x1:y1;
         const count=Math.max(1,Math.ceil((high-low)/NAIL_SPACING_CM));
         for(let n=0;n<count;n++) {

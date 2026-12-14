@@ -26,6 +26,10 @@ export function pinsRefusal(design: EditorDesign, index: number): string | null 
   if (uprights.some(q => across(q) && (Math.abs(q.y0 - r.y1) < NEAR || Math.abs(q.y1 - r.y0) < NEAR))) return 'A divider stands on it or hangs under it: it stays fixed';
   const lay = g.computeLayout(d.i) as { x0: number; x1: number; relY0: number; relY1: number }[];
   if (lay.some(q => across(q) && (Math.abs(q.relY0 - r.y1) < NEAR || Math.abs(q.relY1 - r.y0) < NEAR))) return 'A fitting stands on it or hangs under it: it stays fixed';
+  // A shelf made shorter has an end against nothing: it is fixed at its other end and held at the open one.
+  const against = (x: number) => x < NEAR || x > width - NEAR || uprights.some(q => (Math.abs(q.x1 - x) < NEAR || Math.abs(q.x0 - x) < NEAR)
+    && q.y0 < r.y1 + NEAR && q.y1 > r.y0 - NEAR);
+  if (![r.x0, r.x1].every(against)) return 'A shelf made shorter has an open end: it stays fixed';
   // Each end against a board running past it by the pin row: the bay's side, or a divider.
   const ends = [r.x0, r.x1].every(x => x < NEAR || x > width - NEAR
     || uprights.some(q => (Math.abs(q.x1 - x) < NEAR || Math.abs(q.x0 - x) < NEAR) && q.y0 <= r.y0 - reach && q.y1 >= r.y1 + reach));
