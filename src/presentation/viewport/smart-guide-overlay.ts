@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
-import { fittingSmartGuides, boardSmartGuides } from '../editor/interior-smart-guides';
+import { fittingSmartGuides, boardSmartGuides, boardEndSmartGuides } from '../editor/interior-smart-guides';
 import { cabinetFrame, cabinetSmartGuides, rotationSmartGuides, outlineSmartGuides } from '../editor/scene-smart-guides';
 import { roomSmartGuides } from '../editor/room-smart-guides';
 import { isAligned, selectSmartGuides, type GuidePoint, type SmartGuide } from '../editor/smart-guides';
@@ -66,12 +66,18 @@ export function createSmartGuideOverlay({ dom, model, resources, interactionStat
             guides: cabinetSmartGuides(model.scene, c, selection.editingSize || interaction.wardrobeGesture?.guides) };
         const drag = shapeInspector?.drag(), plan = interaction.previewPlan, a = interaction.itemEdgeGesture;
         const fittingControl = control && (control.key === 'iw' || control.key === 'ih');
-        const boardControl = control && /^dgap/.test(control.key);
-        if (!interaction.dividerGesture?.moved && !boardControl && !a?.moved && !fittingControl && !plan?.valid && !drag?.moved) {
+        const boardControl = control && /^dgap/.test(control.key), boardEnd = control && (control.key === 'dheight' || control.key === 'dwidth');
+        if (!interaction.dividerGesture?.moved && !boardControl && !boardEnd && !a?.moved && !fittingControl && !plan?.valid && !drag?.moved) {
             return { key: '', guides: [] };
         }
         const geometry = createWardrobeGeometry(() => c.state), s = c.state;
         const frame = (x: number, y: number) => cabinetFrame(c)(x - s.w / 2, y);
+        if (boardEnd && s.dividers?.[s.divider]) {
+            // The end the slider moves: a divider's top; a shelf's open end (its right one while it is whole).
+            const d = s.dividers[s.divider]!, run = geometry.boardRun(s.divider), r = geometry.dividerRect(d);
+            const edge = control!.key === 'dheight' ? 'top' : run && d.x0 !== undefined && r.x0 > run.lo + .05 ? 'left' : 'right';
+            return { key: `board-end:${c.id}:${s.divider}:${edge}`, guides: boardEndSmartGuides(s, geometry, s.divider, frame, edge) };
+        }
         if (interaction.dividerGesture?.moved || boardControl) {
             const index = interaction.dividerGesture?.index ?? s.divider;
             return { key: `board:${c.id}:${index}`, guides: boardSmartGuides(s, geometry, index, frame) };

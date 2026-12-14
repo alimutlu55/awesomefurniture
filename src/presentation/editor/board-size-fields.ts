@@ -33,6 +33,8 @@ export function mountBoardSizeFields({ dom, lifetime, model, history, geometry, 
     + '<input type="number" step="0.5" min="15" inputmode="decimal" aria-label="Shelf width"><small>cm</small></span></label>';
   heightRow.after(row);
   const width = row.querySelector('input')!;
+  // Named as the other Size fields are, so the guides know which end it moves (smart-guide-overlay.ts).
+  dom.setId(width, 'dwidth');
   const board = () => model.activeCabinet().state.divider, openEnd = () => commands.shelfOpenEnd(board()) ?? 'right';
 
   mountResizeFields({ dom, lifetime, model, history, refresh, fields: [{ input: dom.$('#dheight'), axis: 'height' }, { input: width, axis: 'width' }],

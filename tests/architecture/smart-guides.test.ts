@@ -2,7 +2,7 @@ import '../helpers/install-platform';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { axisGuide, selectSmartGuides } from '../../src/presentation/editor/smart-guides';
-import { fittingSmartGuides, boardSmartGuides } from '../../src/presentation/editor/interior-smart-guides';
+import { fittingSmartGuides, boardSmartGuides, boardEndSmartGuides } from '../../src/presentation/editor/interior-smart-guides';
 import { cabinetSmartGuides, rotationSmartGuides, outlineSmartGuides } from '../../src/presentation/editor/scene-smart-guides';
 import { roomSmartGuides } from '../../src/presentation/editor/room-smart-guides';
 import { snapCorner, snapSlide, snapMove } from '../../src/presentation/editor/surface-shape-snap';
@@ -70,6 +70,24 @@ test('board pointer and gap-slider references are available before exact alignme
     assert.ok(selectSmartGuides(guides, project).length > 0);
     assert.equal(JSON.stringify(state), before);
     assert.deepEqual(boardSmartGuides(state, geometry, 99, frame), []);
+});
+
+test('a board end moved by its Size slider lines up with the frame and its neighbours, never with itself', () => {
+    const { state, geometry } = interior(), before = JSON.stringify(state);
+    // Shelf 0 (bay 0, 90 of its 96.4 cm) narrowed from the right: its open end meets the drawer's edges in its bay.
+    const end = boardEndSmartGuides(state, geometry, 0, frame, 'right');
+    assert.ok(end.length > 0); assert.ok(end.every(g => g.group === 'x'));
+    assert.ok(end.some(g => g.label === 'Aligned with side'));
+    // Its own board is not a target: its right end would always read as lined up with itself.
+    assert.ok(!end.some(g => Math.abs(g.delta) < 1e-9 && g.label === 'Aligned with neighbour'));
+    // A divider's top: the base, the top and the levels of the boards beside it.
+    state.dividers.push({ i: 0, orientation: 'vertical', x: 60, y0: 0, y1: 100 });
+    const top = boardEndSmartGuides(state, geometry, 2, frame, 'top');
+    assert.ok(top.length > 0); assert.ok(top.every(g => g.group === 'y'));
+    assert.ok(top.some(g => g.label === 'Aligned with base / top'));
+    state.dividers.pop();
+    assert.equal(JSON.stringify(state), before);
+    assert.deepEqual(boardEndSmartGuides(state, geometry, 99, frame, 'top'), []);
 });
 
 test('cabinet movement, dimensions and elevation expose neighbour, contact and centring guides', () => {

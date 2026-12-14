@@ -10,7 +10,7 @@ export interface GuideRect { x0: number; x1: number; y0: number; y1: number }
  * Only pairs a person means: an edge with an edge (lined up or butting), a centre with a centre. An edge on
  * another part's middle reads as a mistake, so it is never offered. */
 export function fittingSmartGuides(state: State, geometry: Geometry, section: number, index: number,
-    rect: GuideRect, frame: GuideFrame, axis?: 'x' | 'y', edge?: string): SmartGuide[] {
+    rect: GuideRect, frame: GuideFrame, axis?: 'x' | 'y', edge?: string, ownBoard = -1): SmartGuide[] {
     const widths = geometry.widths(), stock = wardrobePanelThickness(state), left = (i: number) => stock + widths.slice(0, i).reduce((a, w) => a + w + stock, 0);
     const base = left(section), floor = geometry.interiorFloor(), out: SmartGuide[] = [];
     const add = (key: string, label: string, a: 'x' | 'y', value: number, target: number, span: [number, number]) => {
@@ -42,7 +42,7 @@ export function fittingSmartGuides(state: State, geometry: Geometry, section: nu
     horizontal('frame', 'Aligned with base / top', edges(floor, floor + geometry.ceilingTop(section, rect.x0, rect.x1)), base, base + widths[section]!);
     for (let i = 0; i < state.n; i++) {
         const others: GuideRect[] = geometry.computeLayout(i).filter((_: unknown, j: number) => i !== section || j !== index);
-        for (const d of state.dividers ?? []) if (d.i === i) {
+        for (const [k, d] of (state.dividers ?? []).entries()) if (d.i === i && k !== ownBoard) {
             const r = geometry.dividerRect(geometry.clampDivider(d));
             others.push({ ...r, y0: floor + r.y0, y1: floor + r.y1 });
         }
@@ -57,6 +57,15 @@ export function fittingSmartGuides(state: State, geometry: Geometry, section: nu
         });
     }
     return out;
+}
+
+/** A board's end as a slider moves it (Size: a divider's Height, a shelf's Width): its top, or a shorter shelf's open
+ * end, lined up as a fitting's edge is, with everything but the board itself. */
+export function boardEndSmartGuides(state: State, geometry: Geometry, index: number, frame: GuideFrame, edge: 'top' | 'left' | 'right'): SmartGuide[] {
+    const d = state.dividers?.[index];
+    if (!d) return [];
+    const r = geometry.dividerRect(geometry.clampDivider(d)), floor = geometry.interiorFloor();
+    return fittingSmartGuides(state, geometry, d.i, -1, { ...r, y0: floor + r.y0, y1: floor + r.y1 }, frame, edge === 'top' ? 'y' : 'x', edge, index);
 }
 
 /** A read-only board adapter: querying a guide never moves a board or the contents resting on it. */
