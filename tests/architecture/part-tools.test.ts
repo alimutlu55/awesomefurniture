@@ -41,8 +41,8 @@ const furnished = (design: EditorDesign): EditorDesign => furnitureModule(design
   ? design.secs.some(sec => sec.length) || !fittingFit(design, 'shelf', 0).ok ? design : { ...design, secs: design.secs.map((sec, i) => i ? sec : [{ k: 'shelf', h: 30 }]) as never }
   : { ...design, doors: design.doors === 'none' ? 'hinged' : design.doors, secs: design.secs.map((sec, i) => i ? sec : [...sec, { k: 'drawer', h: 22 }, { k: 'shelf', h: 30 }]) as never };
 
-const PIECE = ['add-item', 'resize', 'make', 'drawings', 'more', 'undo', 'redo'];
-const PIECE_MORE = ['open-fronts', 'fronts', 'handles', 'duplicate', 'reset', 'remove'];
+const PIECE = ['add-item', 'resize', 'make', 'fronts', 'more', 'undo', 'redo'];
+const PIECE_MORE = ['open-fronts', 'drawings', 'handles', 'duplicate', 'reset', 'remove'];
 /** A single door's: a pair's leaf has no Hinge side. */
 const DOOR = ['leaf-open', 'leaf-hinge', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts', 'leaf-remove', 'undo', 'redo'];
 const DRAWER = ['open-drawer', 'resize', 'drawer-material', 'duplicate', 'remove', 'more', 'undo', 'redo'];

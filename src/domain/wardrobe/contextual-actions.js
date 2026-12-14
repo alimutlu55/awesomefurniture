@@ -10,12 +10,12 @@ import { moduleCapabilities } from '../furniture/part-capabilities';
  */
 const PART_TOOLS = {
     // A selected piece, in priority order (MAX_BAR_TOOLS show, the rest lead More): Auto design where its kind has it, Add
-    // item (its inside), Size, Make, Drawings, then Sketch where its kind has it.
+    // item (its inside), Size, Make, Finish (its boards), then Sketch where its kind has it.
     piece: [['auto', 'Auto design', undefined, 'autoDesign'], ['add-item', 'Fittings', undefined, 'addInside'], ['resize', 'Size', undefined, 'size'],
-        ['make', 'Make', 'Make: every part, measured', 'make'], ['drawings', 'Drawings', undefined, 'drawings'], ['sketch', 'Sketch', 'Redraw it as a sketch', 'sketch'], ['more', 'More']],
-    /** More: open or close every front of the piece (a preview: not an undo step, never saved), the piece's finish (its
-     * boards), its doors and handles (where its doors are laid out and drawn too), duplicate, reset, remove. */
-    pieceMore: [['open-fronts', 'Open / close', undefined, 'open'], ['fronts', 'Finish', undefined, 'finish'], ['handles', 'Doors & handles', undefined, 'doors'],
+        ['make', 'Make', 'Make: every part, measured', 'make'], ['fronts', 'Finish', undefined, 'finish'], ['sketch', 'Sketch', 'Redraw it as a sketch', 'sketch'], ['more', 'More']],
+    /** More: open or close every front of the piece (a preview: not an undo step, never saved), its technical drawings,
+     * its doors and handles (where its doors are laid out and drawn too), duplicate, reset, remove. */
+    pieceMore: [['open-fronts', 'Open / close', undefined, 'open'], ['drawings', 'Drawings', undefined, 'drawings'], ['handles', 'Doors & handles', undefined, 'doors'],
         ['duplicate', 'Duplicate', undefined, 'duplicate'], ['reset', 'Reset', undefined, 'reset'], ['remove', 'Remove', undefined, 'remove']],
     // A chosen front hung on the carcass (a door leaf, a fitting's door or flap): every action is scoped to it.
     front: [['leaf-open', 'Open', 'Open or close this door', 'open'], ['leaf-hinge', 'Hinge side', 'Hang on the other side', 'hingeSide'],

@@ -4,13 +4,13 @@ const {contextualActions,overflowActions,hasOwnMore,MAX_BAR_TOOLS,wardrobeMoreAc
 const {fixturePiece,furnishingPiece}=require('../src/domain/pieces/pieces');
 const toilet=fixturePiece({id:'f1',kind:'toilet',type:'wall-hung'}).capabilities;
 // Auto design and Sketch (redrawing from the front) are available for wardrobes, but not kitchen cabinets.
-const FURNITURE_TOOLS=['add-item','resize','make','drawings','more'];
-for(const [selection,expected] of [['none',['add','more']],['studio',['new']],['room-fixture',['fixture-type','fixture-size','fixture-finish','more']],['wardrobe',['auto','add-item','resize','make','drawings','more']],['kitchen',FURNITURE_TOOLS],['item',['open-drawer','resize','drawer-material','duplicate','remove','more']],['divider',['resize','duplicate','remove']]]) {
+const FURNITURE_TOOLS=['add-item','resize','make','fronts','more'];
+for(const [selection,expected] of [['none',['add','more']],['studio',['new']],['room-fixture',['fixture-type','fixture-size','fixture-finish','more']],['wardrobe',['auto','add-item','resize','make','fronts','more']],['kitchen',FURNITURE_TOOLS],['item',['open-drawer','resize','drawer-material','duplicate','remove','more']],['divider',['resize','duplicate','remove']]]) {
  test(selection+' exposes its editing commands with persistent history',()=>assert.deepEqual(contextualActions(selection,selection==='room-fixture'?toilet:undefined).map(([key])=>key),[...expected,'undo','redo']));
 }
 test('a wide wardrobe has Sketch first in More; a compact one shows it and puts Auto design first in More',()=>{
  assert.deepEqual(overflowActions('wardrobe').map(([key])=>key),['sketch']);
- assert.deepEqual(contextualActions('wardrobe',undefined,true).map(([key])=>key),['add-item','resize','make','drawings','sketch','more','undo','redo']);
+ assert.deepEqual(contextualActions('wardrobe',undefined,true).map(([key])=>key),['add-item','resize','make','fronts','sketch','more','undo','redo']);
  assert.deepEqual(overflowActions('wardrobe',undefined,true),[]);
  assert.deepEqual(furnitureMoreFor('wardrobe',true),[['auto','Auto design'],...wardrobeMoreActions]);
  assert.deepEqual(furnitureMoreFor('wardrobe'),wardrobeMoreActions);
@@ -23,8 +23,8 @@ test('Make holds the toolbar while it is open: Done first, then its own tools; V
  assert.deepEqual(makeViewActions.map(([key])=>key),['view-iso','view-front','view-side','view-top','look-lines','look-material','look-xray','make-open','make-numbers','make-apart']);
 });
 test('selected furniture offers Add fitting directly',()=>{for(const kind of ['wardrobe','kitchen'])assert.ok(contextualActions(kind).some(action=>action[0]==='add-item'&&action[1]==='Fittings'));});
-test('every kind of furniture has Open / close, Finish and Doors & handles in More alongside duplicate, reset and remove',()=>{
- for(const [kind,more] of Object.entries(furnitureMoreActions))assert.deepEqual(more.map(([key])=>key),['open-fronts','fronts','handles','duplicate','reset','remove'],kind);
+test('every kind of furniture has Open / close, Drawings and Doors & handles in More alongside duplicate, reset and remove',()=>{
+ for(const [kind,more] of Object.entries(furnitureMoreActions))assert.deepEqual(more.map(([key])=>key),['open-fronts','drawings','handles','duplicate','reset','remove'],kind);
  assert.deepEqual(wardrobeMoreActions,furnitureMoreActions.wardrobe);
 });
 test('no toolbar offers Move: furniture, an item or a divider is dragged where it goes',()=>{for(const s of ['wardrobe','kitchen','item','divider'])assert.ok(!contextualActions(s).some(([key])=>key==='move'),s);});
