@@ -31,7 +31,7 @@ export function productContact(subject: T.Group, stage: T.Group | null, centre: 
     if (seen.has(mat)) return;
     seen.add(mat);
     const previous = mat.onBeforeCompile, key = mat.customProgramCacheKey();
-    mat.customProgramCacheKey = () => key + '|studio-contact-' + panels.length;
+    mat.customProgramCacheKey = () => key + '|studio-contact-' + panels.length + (mat.userData.solidFinish ? '|solid' : '');
     mat.onBeforeCompile = (shader, renderer) => {
       previous.call(mat, shader, renderer);
       // Three updates this matrix in place during room moves and rotations.
@@ -62,6 +62,10 @@ export function productContact(subject: T.Group, stage: T.Group | null, centre: 
         vec3 offset = (studioPoint - studioCentre) / span - vec3(-.38,.26,0.);
         reflectedLight.directDiffuse *= 1. / (1. + dot(offset,offset) * .32);
       `);
+      // Bright room exposure can compress even a deeply shaded joint.
+      // Keep a small part of the contact contrast after the swatch response.
+      if (mat.userData.solidFinish) shader.fragmentShader = shader.fragmentShader.replace('#include <tonemapping_fragment>',
+        'gl_FragColor.rgb *= 1. - .32 * shade;\n#include <tonemapping_fragment>');
     };
   };
   subject.traverse(apply);

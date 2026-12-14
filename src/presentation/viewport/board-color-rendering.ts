@@ -8,7 +8,8 @@ import type { BoardLight } from './scene-lighting';
  * it. Under other light (`tint` up to 1) the light's own colour reaches it too: a 2700 K lamp warms white and turns grey
  * greige, as it does in a room; `exposure` is the eye adapting to a dimmer or brighter room. The light (`board`) is the
  * viewport's (scene-lighting.ts), shared by every board of one editor. */
-export function applyBoardColorRendering(material: MeshStandardMaterial, board: BoardLight = { tint: { value: 0 }, exposure: { value: 1 } }) {
+export function applyBoardColorRendering(material: MeshStandardMaterial, board: BoardLight = { tint: { value: 0 }, exposure: { value: 1 } }, solid = false) {
+  material.userData.solidFinish = solid;
   material.toneMapped = false;
   material.envMapIntensity = .15;
   material.onBeforeCompile = shader => {
@@ -18,12 +19,16 @@ export function applyBoardColorRendering(material: MeshStandardMaterial, board: 
       vec3 boardDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
       vec3 boardIllumination = boardExposure * boardDiffuse / max(diffuseColor.rgb, vec3(0.0001));
       float boardLuma = dot(boardIllumination, vec3(0.2126, 0.7152, 0.0722));
-      float boardShade = clamp(boardLuma, 0.0, 1.0);
+      // Roll bright solid finishes towards white gradually. Hard clipping erases
+      // the small difference in irradiance between adjacent planes.
+      float boardShade = ${solid ? 'min(boardLuma,.62) + .38 * max(0.,boardLuma-.62) / (.38 + max(0.,boardLuma-.62))' : 'clamp(boardLuma, 0.0, 1.0)'};
       vec3 boardHue = mix(vec3(1.0), boardIllumination / max(boardLuma, 0.0001), boardTint);
       vec3 boardSpecular = reflectedLight.directSpecular + reflectedLight.indirectSpecular;
-      outgoingLight = min(diffuseColor.rgb * boardShade * boardHue, vec3(1.0)) + min(boardSpecular, diffuseColor.rgb * 0.025);
+      // Dark matte finishes still reflect the soft light along eased edges.
+      vec3 highlightLimit = diffuseColor.rgb * .025 ${solid ? '+ vec3(.012)' : ''};
+      outgoingLight = min(diffuseColor.rgb * boardShade * boardHue, vec3(1.0)) + min(boardSpecular, highlightLimit);
       gl_FragColor = vec4(outgoingLight, diffuseColor.a);
     `);
   };
-  material.customProgramCacheKey = () => 'catalog-board-color-v2';
+  material.customProgramCacheKey = () => solid ? 'catalog-solid-color-v3' : 'catalog-board-color-v2';
 }

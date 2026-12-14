@@ -33,7 +33,7 @@ export function createDecorMaterial(resources: Resources, sku: BoardDecorSKU) {
   material.userData.panelThickness = sku.thicknessMm / 10;
   material.userData.grainDirection = sku.grainDirection;
   material.userData.boardMapping = { sizeCm: sku.pbr.textureSizeCm ?? [231.1, 130], grainAxis: sku.pbr.textureGrainAxis ?? 'u' };
-  if (!physical && sku.category !== 'metallic_brushed') applyBoardColorRendering(material, resources.boardLight);
+  if (!physical && sku.category !== 'metallic_brushed') applyBoardColorRendering(material, resources.boardLight, sku.category === 'unicolor_matte');
   applyMaterialRelief(material, sku);
   if (sku.pbr.textureUrl && resources.decorTexture) {
     let disposed = false;

@@ -1,3 +1,4 @@
+import { drawerContact } from './drawer-contact';
 import { Group } from 'three';
 import type { Material, Object3D } from 'three';
 import type { DrawerMechanism } from '../../domain/wardrobe/drawer-mechanism';
@@ -13,7 +14,11 @@ export const DRAWER_SLIDE = 'drawer-slide';
  */
 export function drawerSlide(parent: Object3D, box: BoxBuilder, mechanism: DrawerMechanism, materials: { box: Material; bottom?: Material; metal: Material }): Group {
   const slide = travelling(parent, mechanism.travel);
-  for (const p of mechanism.box) box(p.w, p.h, p.d, p.x, p.y, p.z, p.name === 'Box bottom' ? materials.bottom ?? materials.box : materials.box, slide);
+  const bottom = mechanism.box.find(p => p.name === 'Box bottom'), side = mechanism.box.find(p => p.name === 'Box side');
+  for (const p of mechanism.box) {
+    const panel = box(p.w, p.h, p.d, p.x, p.y, p.z, p === bottom ? materials.bottom ?? materials.box : materials.box, slide);
+    if (bottom && side) drawerContact(panel,p,bottom,side);
+  }
   for (const r of mechanism.runners) box(r.w, r.h, r.d, r.x, r.y, r.z, materials.metal, r.role === 'drawer' ? slide : parent);
   return slide;
 }
