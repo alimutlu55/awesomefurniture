@@ -91,7 +91,9 @@ export function createSketchCorners({ offer, drawing, designOf, seen, commit, li
       : [ends[0], ends[1], ...Array.from({ length: Math.floor(ends[1] / 5) }, (_, i) => (i + 1) * 5).filter(v => v > ends[0] && v < ends[1])]).map(v => ({ v, label: measureNumber(v) }));
     const caught = resolveAlignment(raw, targets, { tolerance, lock, within: ends });
     const free = size.kind === 'list' ? targets.reduce((best, t) => Math.abs(t.v - raw) < Math.abs(best - raw) ? t.v : best, targets[0]!.v) : Math.min(ends[1], Math.max(ends[0], raw));
-    return { r: Math.round((caught ? caught.v : free) * 10) / 10, lock: caught, clamped: raw < ends[0] - 1e-6 || raw > ends[1] + 1e-6, ends };
+    // A range gives whole centimetres (its ends as they are); a list its own sizes.
+    const whole = (v: number) => size.kind === 'list' ? v : Math.min(ends[1], Math.max(ends[0], Math.round(v)));
+    return { r: whole(caught ? caught.v : free), lock: caught, clamped: raw < ends[0] - 1e-6 || raw > ends[1] + 1e-6, ends };
   }
   function withCorners(next: PieceCorners | undefined): SketchDrawing {
     const d = drawing();
@@ -187,7 +189,7 @@ export function createSketchCorners({ offer, drawing, designOf, seen, commit, li
       // How curved the corner is: its size, on a slider within what the business allows (or its list of sizes).
       const field = size.kind === 'range'
         ? `<label class="skp-curved"><span>How curved <output data-corner-out>${measureNumber(r)} cm</output></span>`
-          + `<input type="range" min="${size.min}" max="${size.max}" step="0.1" value="${r}" data-corner-size aria-label="How curved, in centimetres"></label>`
+          + `<input type="range" min="${size.min}" max="${size.max}" step="1" value="${r}" data-corner-size aria-label="How curved, in centimetres"></label>`
         : `<p class="skp-label">How curved</p><div class="skp-chips">${size.values.map(v => `<button type="button" data-corner-leg="${v}" aria-pressed="${v === r}">${measureNumber(v)} cm</button>`).join('')}</div>`;
       return `<header class="skp-head"><b>${NAMES[picked]} corner</b><button type="button" class="skp-x" data-corner-close aria-label="Close">×</button></header>`
         + `<div class="skp-chips"><button type="button" data-corner-curved aria-pressed="${on}">Curved</button></div>`

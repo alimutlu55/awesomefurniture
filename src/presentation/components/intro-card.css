@@ -1,7 +1,7 @@
 /* The intro card (intro-card.ts): a feature's slides at the upper right of its surface, in the editor's colours. The clip
    fills the card's top edge to edge; under it a title, a line or two, the dots and Back / Next. Its buttons set every
    size themselves: the editor's own button rules (a least height, a border, a press that shrinks) do not reach them. */
-.intro-card{position:absolute;top:14px;right:14px;z-index:30;width:min(348px,calc(100% - 28px));box-sizing:border-box;overflow:hidden;
+.intro-card{position:absolute;top:14px;right:14px;z-index:30;width:min(348px,calc(100% - 28px));box-sizing:border-box;margin:0;padding:0;border:0;overflow:hidden;
   border-radius:22px;background:var(--panel,#fbfaf7);color:var(--ink,#25221e);
   box-shadow:0 0 0 1px color-mix(in srgb,var(--ink,#25221e) 7%,transparent),0 24px 60px -12px #0000003d,0 8px 20px -8px #0000001f;
   font-size:14px;line-height:1.45;letter-spacing:-.003em;animation:intro-in .42s cubic-bezier(.2,.8,.2,1)}

@@ -42,9 +42,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   const root = dom.document.createElement('div');
   root.className = 'sketch-sheet';
   root.hidden = true;
-  root.setAttribute('role', 'dialog');
-  root.setAttribute('aria-modal', 'true');
-  root.setAttribute('aria-label', 'Sketch');
+  for (const [name, value] of [['role', 'dialog'], ['aria-modal', 'true'], ['aria-label', 'Sketch']] as const) root.setAttribute(name, value);
   root.innerHTML = SHEET_MARKUP;
   const q = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;
   const svg = q<SVGSVGElement>('.sk-svg'), stage = q<HTMLElement>('.sk-stage'), pop = q<HTMLElement>('.sk-pop'), shelf = q<HTMLElement>('.sk-catalog');
@@ -289,11 +287,11 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     // Drawing begun by hand: the pieces to start from make way.
     if (catalog.open) { catalog = { ...catalog, open: false }; renderCatalog(); }
     picked = {}; corners.unpick(); commit(meant.drawing);
-    // A corner just curved is picked, so How curved is at hand.
+    // A corner just curved is picked, so How curved is at hand: its panel says what it became, no note over it.
     const curved = meant.made.corners.find(at => drawing.corners?.[at]);
     if (curved) { corners.pick(curved); render(); }
     ink.settle(svg, meant.made.panels, meant.made.corners.length > 0);
-    ink.say(meant.note ? [meant.said, meant.note].filter(Boolean).join(' · ') : meant.said, true);
+    if (!curved || meant.made.panels.length) ink.say(meant.note ? [meant.said, meant.note].filter(Boolean).join(' · ') : meant.said, true);
   }
   lifetime.listen(svg, 'pointerup', end(false)); lifetime.listen(svg, 'pointercancel', end(true));
   lifetime.listen(svg, 'wheel', (e: Event) => {

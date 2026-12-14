@@ -14,8 +14,11 @@ export const SKETCH_INTRO: Intro = {
   slides: [
     { title: 'Draw it like on paper', text: 'Draw the outline of your piece in one go, or line by line. Lift the pen and it straightens into boards.',
       media: { kind: 'video', src: clip('outline'), label: 'An outline drawn in one stroke straightens into a piece, with its size' } },
-    { title: 'Add shelves and uprights', text: 'Draw a line across a space for a shelf, or down it for an upright. Each one fits the space it is drawn in.' },
-    { title: 'Curve a corner', text: 'Draw a corner round and it is built curved. Tap any corner to set how curved it is.' },
-    { title: 'Change anything', text: 'Tap a space to give it a door, drawers or a rail. Scratch a board out to take it away.' },
+    { title: 'Add shelves and uprights', text: 'Draw a line across a space for a shelf, or down it for an upright. Each one fits the space it is drawn in.',
+      media: { kind: 'video', src: clip('inside'), label: 'An upright drawn down the piece, then shelves drawn across the spaces beside it' } },
+    { title: 'Curve a corner', text: 'Draw a corner round and it is built curved. Tap any corner to set how curved it is.',
+      media: { kind: 'video', src: clip('corner'), label: 'A curve drawn across the top corner makes it curved; How curved is slid to curve it more' } },
+    { title: 'Change anything', text: 'Tap a space to give it doors, drawers or a rail. Scratch a board out to take it away.',
+      media: { kind: 'video', src: clip('change'), label: 'A space tapped and given two doors and a hanging rail; a shelf scratched out' } },
   ],
 };

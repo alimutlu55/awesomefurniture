@@ -4,7 +4,7 @@
 // moved (a stroke takes the time the hand took, whatever the machine's speed) and written as short, silent, looping MP4s
 // (ffmpeg), 960×720, into src/presentation/sketch/intro/. Run again when Sketch changes how it looks or behaves:
 //   MOBILE_TEST_URL=http://127.0.0.1:4173 node scripts/record-sketch-intro.cjs [outline|inside|corner|change]
-// Writing the clips reloads a dev server's pages: never run it beside a browser check.
+// The clips are moved into the source tree at the end, which reloads a dev server's pages: never run it beside a browser check.
 const { chromium } = require('playwright');
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -14,6 +14,8 @@ const H = require('../tests/helpers/hand-strokes.cjs');
 
 const BASE = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
 const OUT = path.join(__dirname, '../src/presentation/sketch/intro');
+// Written here first and moved into the source tree when all are recorded: a clip written into it reloads the page being recorded.
+const MADE = fs.mkdtempSync(path.join(os.tmpdir(), 'intro-clips-'));
 const VIEW = { width: 900, height: 560 }, CLIP = { width: 480, height: 360 }, FPS = 30;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -128,8 +130,7 @@ function recorder(page, crop) {
       const list = frames.map((f, i) => `file '${f.file}'\nduration ${Math.max(.001, (frames[i + 1]?.t ?? clock) - f.t).toFixed(4)}`).join('\n') + `\nfile '${frames.at(-1).file}'\n`;
       fs.writeFileSync(path.join(dir, 'frames.txt'), list);
       const rgb = (paper.match(/\d+/g) ?? ['228', '221', '210']).slice(0, 3).map(v => Number(v).toString(16).padStart(2, '0')).join('');
-      fs.mkdirSync(OUT, { recursive: true });
-      const out = path.join(OUT, `${name}.mp4`), fade = .28;
+      const out = path.join(MADE, `${name}.mp4`), fade = .28;
       execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(dir, 'frames.txt'),
         '-vf', `fps=${FPS},scale=${CLIP.width * 2}:${CLIP.height * 2}:flags=lanczos,fade=t=in:st=0:d=${fade}:color=0x${rgb},fade=t=out:st=${(clock - fade).toFixed(3)}:d=${fade}:color=0x${rgb}`,
         '-t', clock.toFixed(3), '-c:v', 'libx264', '-preset', 'veryslow', '-crf', '25', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', out]);
@@ -152,6 +153,9 @@ const pieceBox = sheet => sheet.locator('.sk-svg .skc-panel').evaluateAll(ps => 
   const r = ps.map(p => p.getBoundingClientRect());
   return { left: Math.min(...r.map(x => x.left)), right: Math.max(...r.map(x => x.right)), top: Math.min(...r.map(x => x.top)), bottom: Math.max(...r.map(x => x.bottom)) };
 });
+/** What a clip with a panel beside the piece looks at: a little more of the sheet, the piece's height at its left and the
+ * whole panel at its right. */
+const beside = f => ({ x: Math.round(f.left - 58), y: Math.round(f.top - 58), width: 520, height: 390 });
 const line = (a, b, options) => H.hand([a, b], { pace: 520, hz: 120, wobble: 1.2, bow: .012, ...options });
 
 const CLIPS = {
@@ -179,7 +183,7 @@ const CLIPS = {
   async corner({ page, sheet, box, crop, paper, scale }) {
     await furnish(page, sheet, box);
     const f = await pieceBox(sheet), r = 30 * scale;
-    const rec = recorder(page, { ...crop, x: Math.round(f.left - 26) });
+    const rec = recorder(page, beside(f));
     await rec.rest(); await rec.hold(.5);
     await rec.stroke(H.hand([{ x: f.left + 1, y: f.top + r + 6, flow: .8 }, ...H.quarter({ x: f.left, y: f.top }, { x: f.left, y: f.top + r }, { x: f.left + r, y: f.top }),
       { x: f.left + r + 6, y: f.top + 1, flow: .8 }], { pace: 300, hz: 120, wobble: 1, seed: 9 }), 1.5);
@@ -189,15 +193,15 @@ const CLIPS = {
     await rec.drag([at(now), at(Math.min(max, now + 22)), at(now + 9)], 2.2, 2);
     rec.write('corner', paper);
   },
-  // Anything tapped can be changed: a space gets a door and a rail; a board scratched out is taken away.
+  // Anything tapped can be changed: a space gets doors and a rail; a board scratched out is taken away.
   async change({ page, sheet, box, crop, paper }) {
-    await furnish(page, sheet, box);
+    await furnish(page, sheet, box, .52);
     const f = await pieceBox(sheet), mid = (f.left + f.right) / 2, y = k => f.top + (f.bottom - f.top) * k;
-    const rec = recorder(page, { ...crop, x: Math.round(f.left - 26) });
+    const rec = recorder(page, beside(f));
     await rec.rest(); await rec.hold(.5);
-    await rec.tap({ x: (f.left + mid) / 2, y: y(.16) }, .9);
+    await rec.tap({ x: (f.left + mid) / 2, y: y(.24) }, .9);
     const centre = async selector => { const b = await sheet.locator(selector).first().boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
-    await rec.tap(await centre('.sk-pop [data-front="door"][data-hinge="left"]'), .7);
+    await rec.tap(await centre('.sk-pop [data-front="pair"]'), .7);
     await rec.tap(await centre('.sk-pop [data-fill="rail"]'), .9);
     await rec.tap(await centre('.sk-pop [data-close]'), .5);
     await rec.stroke(H.hand(H.scratch((mid + f.right) / 2, y(.46), (f.right - mid) * .62, { seed: 3, passes: 6 }), { pace: 620, flow: .42, hz: 120, wobble: 1, seed: 11 }), 2.2);
@@ -205,14 +209,14 @@ const CLIPS = {
   },
 };
 
-/** The piece the later clips begin with: the outline, an upright and three shelves. */
-async function furnish(page, sheet, box) {
+/** The piece the later clips begin with: the outline, an upright and three shelves (`first`: how far down the left one is). */
+async function furnish(page, sheet, box, first = .3) {
   await before(page, H.hand(H.outline(box, { seed: 2 }), { pace: 'quick', hz: 120, seed: 2 }));
   const f = await pieceBox(sheet), mid = (f.left + f.right) / 2, y = k => f.top + (f.bottom - f.top) * k;
   await before(page, line({ x: mid + 2, y: f.top + 12 }, { x: mid - 1, y: f.bottom - 22 }, { pace: 'quick', seed: 5 }));
-  await before(page, line({ x: f.left + 9, y: y(.3) }, { x: mid - 9, y: y(.305) }, { pace: 'quick', seed: 6 }));
+  await before(page, line({ x: f.left + 9, y: y(first) }, { x: mid - 9, y: y(first + .005) }, { pace: 'quick', seed: 6 }));
   await before(page, line({ x: mid + 9, y: y(.46) }, { x: f.right - 8, y: y(.46) }, { pace: 'quick', seed: 7 }));
-  await before(page, line({ x: f.left + 8, y: y(.66) }, { x: mid - 8, y: y(.66) }, { pace: 'quick', seed: 8 }));
+  await before(page, line({ x: f.left + 8, y: y(first + .3) }, { x: mid - 8, y: y(first + .3) }, { pace: 'quick', seed: 8 }));
   await sleep(3600);
 }
 
@@ -227,5 +231,7 @@ async function furnish(page, sheet, box) {
       await CLIPS[name]({ ...session, crop, box: { left, right: left + w, top, bottom: top + h } });
       await session.context.close();
     }
-  } finally { await browser.close(); }
+    fs.mkdirSync(OUT, { recursive: true });
+    for (const file of fs.readdirSync(MADE)) fs.copyFileSync(path.join(MADE, file), path.join(OUT, file));
+  } finally { await browser.close(); fs.rmSync(MADE, { recursive: true, force: true }); }
 })().catch(e => { console.error(e); process.exit(1); });
