@@ -2,6 +2,7 @@ import { MODS } from '../../wardrobe/catalog.js';
 import { fittingDepthOf } from '../../wardrobe/door-layout';
 import { frontRailNeeds, railFacesFront } from '../../wardrobe/interior-values';
 import { interiorFloorOf } from '../../wardrobe/carcass';
+import { openRooms } from '../open-rooms';
 /** @typedef {ReturnType<typeof import('./sizes.js').createSizesRules>} SizesRules */
 /** @typedef {ReturnType<typeof import('./ceiling.js').createCeilingRules>} CeilingRules */
 /** @typedef {ReturnType<typeof import('./layout.js').createLayoutRules>} LayoutRules */
@@ -60,34 +61,10 @@ export function createSpacesRules(ctx, deps) {
                 roof.push({ x0: a.x, x1: b.x, y0: Math.max(a.y, b.y), y1: H });
             }
         }
-        const obstacles = computeLayout(i).map(q => ({ x0: q.x0, x1: q.x1, y0: q.relY0, y1: q.relY1 })).concat(sectionDividers(i).map(dividerRect), roof), ys = [...new Set([0, H, ...obstacles.flatMap(q => [Math.max(0, Math.min(H, q.y0)), Math.max(0, Math.min(H, q.y1))])])].sort((a, b) => a - b), regions = [];
-        for (let n = 0; n < ys.length - 1; n++) {
-            const y0 = ys[n], y1 = ys[n + 1];
-            if (y1 - y0 < .01) {
-                continue;
-            }
-            const blocked = obstacles.filter(q => q.y0 < y1 - .01 && q.y1 > y0 + .01).sort((a, b) => a.x0 - b.x0);
-            let x = 0;
-            const gaps = [];
-            for (const q of blocked) {
-                if (q.x0 > x + .01) {
-                    gaps.push([x, Math.min(bw, q.x0)]);
-                }
-                x = Math.max(x, q.x1);
-            }
-            if (x < bw - .01) {
-                gaps.push([x, bw]);
-            }
-            for (const [x0, x1] of gaps) {
-                const previous = regions.find(q => Math.abs(q.x0 - x0) < .01 && Math.abs(q.x1 - x1) < .01 && Math.abs(q.y1 - y0) < .01);
-                if (previous) {
-                    previous.y1 = y1;
-                }
-                else {
-                    regions.push({ x0, x1, y0, y1 });
-                }
-            }
-        }
+        // The free room cut into the largest open rectangles (open-rooms.ts): each space reaches from the boards and
+        // fittings that bound it, however the boards and fittings beside it line up.
+        const obstacles = computeLayout(i).map(q => ({ x0: q.x0, x1: q.x1, y0: q.relY0, y1: q.relY1 })).concat(sectionDividers(i).map(dividerRect), roof);
+        const regions = openRooms({ x0: 0, x1: bw, y0: 0, y1: H }, obstacles).sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
         return regions.map(q => {
             const y1 = Math.min(q.y1, ceilingTop(i, q.x0, q.x1)), low = Math.min(y1, ceilingIn(i, q.x0, q.x1));
             return { ...q, w: q.x1 - q.x0, h: y1 - q.y0, hMin: Math.max(0, low - q.y0), sloped: y1 - low > .05, dep: fittingDepthOf(getDesign()).depth, y0: q.y0 + floor(), y1: y1 + floor() };
