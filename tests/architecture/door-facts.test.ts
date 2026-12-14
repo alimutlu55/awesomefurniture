@@ -7,7 +7,8 @@ import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { leafKey } from '../../src/domain/wardrobe/front-styles';
-import { doorFacts, doorFactsHtml } from '../../src/presentation/editor/door-facts';
+import { doorFacts } from '../../src/domain/drawings/door-facts';
+import { doorFactsHtml } from '../../src/presentation/editor/door-facts';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 
 // A chosen door's facts (P1-11) say what the hardware list says for that leaf, and what the rules say about it.

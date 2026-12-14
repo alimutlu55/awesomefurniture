@@ -61,7 +61,7 @@ test('a handle-rail door has no handle on the hardware list, in Make or in its d
   const { hardwareList } = await import('../../src/domain/drawings/hardware-list');
   const { placePieces } = await import('../../src/domain/drawings/room-pieces');
   const { makePiece } = await import('../../src/domain/make/make-parts');
-  const { doorFacts } = await import('../../src/presentation/editor/door-facts');
+  const { doorFacts } = await import('../../src/domain/drawings/door-facts');
   const design = { ...createEditorState(platform), w: 100, doors: 'hinged' as const, fronts: { style: 'rail' as const } };
   design.materials = { ...defaultMaterials(), frontDecorId: 'egger-u702-st9', linkedDecors: false };
   const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] }, rows = hardwareList(placePieces(input)).flatMap(t => t.rows);
@@ -97,7 +97,7 @@ test('a handle-rail leaf its grip does not fit (a sloped top) is made as a slab 
   const { makePiece } = await import('../../src/domain/make/make-parts');
   const { pieceHardware } = await import('../../src/domain/hardware/piece-hardware');
   const { HANDLE_ENTRY } = await import('../../src/domain/hardware/hardware-registry');
-  const { doorFacts } = await import('../../src/presentation/editor/door-facts');
+  const { doorFacts } = await import('../../src/domain/drawings/door-facts');
   const design = { ...createEditorState(platform), w: 100, h: 220, n: 1, wt: [1], secs: [[]], doors: 'hinged' as const, fronts: { style: 'rail' as const },
     shape: { template: 'sloped' as const, top: [{ x: 0, y: 220 }, { x: 100, y: 160 }] } };
   design.materials = { ...defaultMaterials(), frontDecorId: 'egger-u702-st9', linkedDecors: false };
