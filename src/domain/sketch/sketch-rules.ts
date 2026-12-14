@@ -8,7 +8,7 @@ import { interiorOf } from '../interior/interior';
 import { plinthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { narrowSizes } from '../furniture/size-limit-values';
-import { SKETCH_BOARD, keptReach, sketchGeometry, layoutSketch, sketchBays, type Sketch, type SketchCell, type SketchFill, type SketchPath, type SketchRect } from './sketch';
+import { SKETCH_BOARD, fillRoom, keptReach, sketchGeometry, layoutSketch, sketchBays, type Sketch, type SketchCell, type SketchFill, type SketchPath, type SketchRect } from './sketch';
 
 /**
  * What a sketch may be, from the rules the editor already keeps: the frame's sizes, the fittings' own heights and
@@ -86,19 +86,21 @@ export function sketchProblems(s: Sketch, design: EditorDesign, offersFitting: O
       out.push({ path, message: 'Two boards overlap here: move one of them.' });
       continue;
     }
+    // What a space holds is measured in its room: under a rounded corner, up to where it starts to curve (fillRoom).
+    const room = fillRoom(s, rect, panel, plinthOf(design));
     if (cell.fill === 'shelves' || cell.fill === 'drawers') {
-      const kind = FILL_KIND[cell.fill], fits = fillRange(cell.fill, h, shelf), noun = cell.fill === 'drawers' ? 'drawers' : 'shelves';
+      const kind = FILL_KIND[cell.fill], fits = fillRange(cell.fill, room.y1 - room.y0, shelf), noun = cell.fill === 'drawers' ? 'drawers' : 'shelves';
       if (!rules.itemFeasible(kind, w)) out.push({ path, message: `${cell.fill === 'drawers' ? 'Drawers' : 'Shelves'} need ${fitting(kind)!.fits.minWidth} cm of width and ${fitting(kind)!.fits.minDepth} cm of depth.` });
       else if (!fits) out.push({ path, message: `This space is too low for ${noun}.` });
       else if (!cell.count || cell.count < fits[0] || cell.count > fits[1]) out.push({ path, message: `${range(fits)} ${noun} fit this space, not ${cell.count ?? 0}.` });
     }
     if (cell.fill === 'fittings') out.push(...fittingProblems(rules, cell, w, h, panel, shelf).map(message => ({ path, message })));
-    if (cell.fill === 'rail' && !railKind(design, rect, offersFitting)) {
+    if (cell.fill === 'rail' && !railKind(design, room, offersFitting)) {
       // Measured against the rails the business offers; with none offered, that is the reason.
       const rails = (FITTINGS as readonly FittingDef[]).filter(f => hasTrait(f.key, 'fixedRail') && offersFitting(f.key));
       const least = Math.min(...rails.map(f => rules.effectiveMin(f.key)));
       out.push({ path, message: !rails.length ? 'No hanging rail is offered here.'
-        : h < least ? `A rail needs ${least} cm of height; this space has ${Math.round(h)} cm.` : 'This space is too narrow or the piece too shallow for a rail.' });
+        : room.y1 - room.y0 < least ? `A rail needs ${least} cm of height; this space has ${Math.round(room.y1 - room.y0)} cm.` : 'This space is too narrow or the piece too shallow for a rail.' });
     }
   }
   for (const leaf of leaves) {

@@ -126,7 +126,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     pop.hidden = !cell && !board && !corner;
     if (pop.hidden) { popMarkup = ''; return; }
     const markup = corner ?? (cell ? spaceMenuMarkup(cell.cell, cell.rect, problems.find(p => p.path === cell.path)?.message, design ? fittingChoices(design, offersFitting) : [], more,
-      design ? quickFills(design, cell.rect, offersFitting) : NO_FILLS)
+      design ? quickFills(design, cell.room, offersFitting) : NO_FILLS)
       : boardMenuMarkup(board!.axis, panelGaps(drawing, board!.id)));
     // Rewritten only when it changes, so a button pressed is still there when its click lands, and a field being typed in
     // keeps its text.
@@ -169,7 +169,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     let change = patch;
     const paired = patch.front === 'door' && !oneDoorFits(c.rect);
     if (paired) change = { ...patch, front: 'pair', hinge: undefined };
-    const t = boardOf(drawing), h = c.rect.y1 - c.rect.y0, next = { ...c.cell, ...change }, range = fillRange(next.fill, h, t);
+    const t = boardOf(drawing), h = c.room.y1 - c.room.y0, next = { ...c.cell, ...change }, range = fillRange(next.fill, h, t);
     if (next.fill === 'shelves' || next.fill === 'drawers') {
       if (!range) { say(`This space is too low for ${next.fill}.`); return; }
       next.count = Math.min(range[1], Math.max(range[0], next.count ?? defaultCount(next.fill, h, t) ?? range[0]));

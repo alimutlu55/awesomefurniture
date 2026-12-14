@@ -17,8 +17,10 @@ type Rules = ReturnType<typeof sketchGeometry>;
 const own = (size: { readonly w: number; readonly h: number }): SketchRect => ({ x0: 0, x1: size.w, y0: 0, y1: size.h });
 
 /** A space's fittings in its bay's coordinates (`local`): shelves and drawers spread evenly, a rail the space's full
- * height, or the fittings it keeps, each where it is placed. `rect` is the space in the sketch, for the rail's size. */
-export function spaceItems(design: EditorDesign, rules: Rules, cell: SketchCell, rect: SketchRect, local: SketchRect, offersFitting: OffersFitting): EditorItem[] {
+ * height, or the fittings it keeps, each where it is placed. `rect` is the space in the sketch, for the rail's size.
+ * Under a rounded corner both are the space's room (sketch.ts fillRoom) and `top` the space's own top: the room over
+ * the highest shelf runs up to it, so no board is added where the room ends. */
+export function spaceItems(design: EditorDesign, rules: Rules, cell: SketchCell, rect: SketchRect, local: SketchRect, offersFitting: OffersFitting, top = local.y1): EditorItem[] {
   const h = mm(local.y1 - local.y0), place = { x: local.x0, w: mm(local.x1 - local.x0) };
   if (cell.fill === 'fittings') return (cell.items ?? []).map(it => placed(it, local));
   if (cell.fill === 'rail') {
@@ -36,8 +38,8 @@ export function spaceItems(design: EditorDesign, rules: Rules, cell: SketchCell,
   const shelf = wardrobeShelfThickness(design);
   const gap = Math.floor((h - n * shelf) * 10 / (n + 1)) / 10;
   return Array.from({ length: n }, (_, k) => {
-    const y = mm(local.y0 + (k + 1) * gap + k * shelf), top = k === n - 1 ? local.y1 : mm(y + shelf + gap);
-    return { ...rules.newItem(kind, mm(top - y)), ...place, y };
+    const y = mm(local.y0 + (k + 1) * gap + k * shelf), over = k === n - 1 ? top : mm(y + shelf + gap);
+    return { ...rules.newItem(kind, mm(over - y)), ...place, y };
   });
 }
 

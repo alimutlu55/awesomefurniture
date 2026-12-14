@@ -7,7 +7,7 @@ import { leafKey, savedFronts, type LeafSettings } from '../wardrobe/front-style
 import type { EditorDesign, EditorDivider } from '../wardrobe/editor-design';
 import type { SketchLeaf } from './sketch-rules';
 import { placedBoard, spaceItems } from './sketch-fittings';
-import { sketchGeometry, isSplit, layoutSketch, mm, sketchBays, sketchInterior, splitRect, ownThickness, type PlacedCell, type Sketch, type SketchGlass, type SketchNode, type SketchRect } from './sketch';
+import { sketchGeometry, fillRoom, isSplit, layoutSketch, mm, sketchBays, sketchInterior, splitRect, ownThickness, type PlacedCell, type Sketch, type SketchGlass, type SketchNode, type SketchRect } from './sketch';
 
 /**
  * A sketch as a design: the bays its full-height uprights make, the boards inside each bay as the carcass's own
@@ -39,7 +39,9 @@ export function sketchToDesign(
     const visit = (node: SketchNode, rect: SketchRect) => {
       const local = { x0: at(rect.x0), x1: at(rect.x1), y0: rect.y0, y1: rect.y1 };
       if (!isSplit(node)) {
-        design.secs[i]!.push(...spaceItems(design, rules, node, rect, local, offersFitting));
+        // Its fills in its room (fillRoom): under a rounded corner, up to where the corner starts to curve.
+        const room = fillRoom(s, rect, panel, plinthOf(base));
+        design.secs[i]!.push(...spaceItems(design, rules, node, room, { ...local, y1: room.y1 }, offersFitting, local.y1));
         if (node.fill === 'fittings') design.dividers.push(...(node.boards ?? []).map(b => placedBoard(b, i, local)));
         return;
       }

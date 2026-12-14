@@ -42,7 +42,7 @@ export function sketchCanvasMarkup(s: SketchScene): string {
   for (const c of seen.cells) {
     const cls = 'skc-cell' + (s.picked?.cell === c.path ? ' is-picked' : '') + (s.badCells?.has(c.path) ? ' is-bad' : '');
     out.push(rectSvg(c.rect, cls, ` data-cell="${c.path}"`));
-    if (c.cell.front === 'open' || s.hideFronts) out.push(inside(c.cell, c.rect, px, c.cell.front !== 'open', t));
+    if (c.cell.front === 'open' || s.hideFronts) out.push(inside(c.cell, c.room, px, c.cell.front !== 'open', t));
   }
   // The plinth under the base, set back between the sides: a box drawn closed stays a box.
   const base = seen.box && s.drawing.panels.find(p => seen.roles.get(p.id) === 'base');
@@ -51,7 +51,8 @@ export function sketchCanvasMarkup(s: SketchScene): string {
     const role = seen.roles.get(p.id), cls = 'skc-panel' + (role === 'loose' ? ' is-bad' : role === 'outside' ? ' is-outside' : '') + (s.picked?.panel === p.id ? ' is-picked' : '');
     out.push(rectSvg(panelRect(p, t), cls, ` data-panel="${p.id}" stroke-width="${n(px)}"`));
   }
-  if (!s.hideFronts) for (const c of seen.cells) out.push(fronts(c.cell, c.rect, px));
+  // A space's own drawer fronts stand in its room (under a rounded corner, below the curve); a door closes all of it.
+  if (!s.hideFronts) for (const c of seen.cells) out.push(fronts(c.cell, c.cell.front === 'open' ? c.room : c.rect, px));
   if (!s.thumb) out.push(sizes(s));
   // A picked board's ends: handles to drag it longer or shorter.
   const pickedBoard = s.picked?.panel ? s.drawing.panels.find(p => p.id === s.picked!.panel) : undefined;

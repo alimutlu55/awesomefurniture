@@ -15,7 +15,10 @@ const AX = { x: 0, y: 1, z: 2 } as const;
 /** How a board lies flat: its length runs along `along` (with the grain), its width along `across`, its thickness `thin`. */
 export function flatFrame(b: Board): { along: Axis; across: Axis; thin: Axis } {
   const thin = AX[thinAxis(b)], e = [b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0], others = ([0, 1, 2] as Axis[]).filter(a => a !== thin);
-  const along = others.reduce((m, a) => Math.abs(e[a]! - b.cut.length) < Math.abs(e[m]! - b.cut.length) ? a : m, others[0]!);
+  // A board formed to a curve is bent about the depth (board-shape.ts): its length runs round the curve and its width is
+  // its depth, however long the curve is beside it. Any other board's length is the side its cut length matches.
+  const along = b.form ? others.find(a => a !== AX.z) ?? others[0]!
+    : others.reduce((m, a) => Math.abs(e[a]! - b.cut.length) < Math.abs(e[m]! - b.cut.length) ? a : m, others[0]!);
   return { along, across: others.find(a => a !== along)!, thin };
 }
 /** The cut face in the same length/width axes used for drilling, centimetres. */

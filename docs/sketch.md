@@ -99,6 +99,10 @@ it as `SketchDrawing.corners` / `Sketch.corners`, by frame corner, through `reco
 being a problem on the frame. Clearing the sheet squares them. A curve drawn on its own across a corner is read by
 `readCornerStroke` (`domain/sketch/sketch-corner-stroke.ts`). See [rounded-corners.md](rounded-corners.md).
 
+What a space holds stands under a curved corner, never through it: its shelves, drawers or rail are set out in the
+room below where the corner starts to curve (`fillRoom`; see
+[inside a rounded corner](rounded-corners.md#inside-a-rounded-corner)).
+
 ## Tests
 
 `tests/architecture/sketch-ink.test.ts`: hand strokes (wobbling, unevenly paced, overshooting) read: an outline in one go,

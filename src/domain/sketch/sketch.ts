@@ -128,6 +128,19 @@ export const interiorRect = (s: Pick<Sketch, 'w' | 'h'>, thickness = SKETCH_BOAR
   return { x0: 0, x1: W, y0: 0, y1: H };
 };
 
+/**
+ * The room a space's own fills are set out in: the space itself, and under a rounded top corner only up to where the
+ * corner starts to curve. A drawer, a shelf board and a rail need a straight side to stand on: none of them is built
+ * through the curve, and what is left under it stays open. `rect` in the interior's coordinates (interiorRect).
+ */
+export function fillRoom(s: Pick<Sketch, 'w' | 'h' | 'corners'>, rect: SketchRect, thickness = SKETCH_BOARD, plinth = DEFAULT_PLINTH_CM): SketchRect {
+  const corners = s.corners, leg = (corners?.r ?? 0) - thickness;
+  if (!corners || leg <= 0) return rect;
+  const { W, H } = sketchInterior(s, thickness, plinth), springs = mm(H - leg);
+  const under = !!corners.topLeft && rect.x0 < leg - 1e-6 || !!corners.topRight && rect.x1 > W - leg + 1e-6;
+  return under && rect.y1 > springs ? { ...rect, y1: Math.max(rect.y0, springs) } : rect;
+}
+
 /** The two parts of a rectangle either side of a board's centre line. */
 /** A board across's own thickness (cm), where it has one. */
 export const ownThickness = (node: SketchSplit): number | undefined => node.axis === 'h' && node.thicknessMm !== undefined ? node.thicknessMm / 10 : undefined;

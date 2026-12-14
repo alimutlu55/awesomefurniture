@@ -8,6 +8,7 @@ import { partitionPositions, resolveShape } from '../../wardrobe/shape/wardrobe-
 import { slides } from '../../wardrobe/sliding-doors';
 import { createWardrobeGeometry } from '../wardrobe-geometry.js';
 import { doorTop, hingeEdge } from '../../wardrobe/door-layout';
+import { hasTrait } from '../../wardrobe/fittings';
 import { piecefronts } from '../../drawings/fronts';
 import { frontHangsOn } from '../../wardrobe/front-types';
 import { HINGE_ENTRY } from '../../hardware/hinges-hardware';
@@ -59,6 +60,9 @@ export function cornerProblem(design: EditorDesign, corners: PieceCorners): stri
   const geometry = createWardrobeGeometry(() => ({ ...next, sel: 0, item: -1, divider: -1, space: null }));
   const bays = geometry.widths().map((_, i) => i).filter(i => i === 0 || i === geometry.widths().length - 1);
   if (bays.some(i => !geometry.sectionLayoutValid(i))) return 'A fitting reaches into the corner: lower it, or make the corner smaller.';
+  // What pulls out runs on both uprights (a drawer on its runners): it keeps its whole box, none of it cut to the curve.
+  const cutPullout = (i: number) => (next.secs[i] ?? []).some((it, j) => hasTrait(it.k, 'pullout') && geometry.fittingFit(i, j)?.cut);
+  if (bays.some(cutPullout)) return 'A drawer reaches into the corner: lower it, or make the corner smaller.';
   const shapeOf = shapeCornersOf(next), low = (corners.bottomLeft || corners.bottomRight) ? r - t : 0;
   for (const i of bays) for (const q of geometry.sectionDividers(i)) {
     const rect = geometry.visibleRect(q), atSide = i === 0 ? rect.x0 < .05 : rect.x1 > geometry.widths()[i]! - .05;

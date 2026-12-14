@@ -48,6 +48,27 @@ makes. Where it makes no rounded corner of a curve, nothing about corners shows 
 - **Incomplete production data fails closed.** A formed or contoured part Make cannot set out completely is a critical
   finding; issuing drawings is refused.
 
+## Inside a rounded corner
+
+Nothing is built through a corner's curve: the side ends where the corner starts to curve, so a drawer, a shelf board
+and a rail above that line would have nothing straight to stand on.
+
+- **Sketch sets its fills out under the curve.** `fillRoom` (`sketch/sketch.ts`) is the room a space's own shelves,
+  drawers or rail are set out in: the space itself, and under a rounded top corner only up to where the corner starts
+  to curve. `sketchToDesign`, `sketchProblems`, the reader (`sketch-read.ts`), the canvas and the space menu all
+  measure in it; the recognizer (`sketch-recognize.ts`) keeps as many shelves or drawers as fit it, so curving a
+  corner over three drawers leaves the two that fit and a square corner gives the third back. What is left under the
+  curve stays open; the room over the highest shelf runs up to the top, so no board is added.
+- **A pull-out cut by a corner is refused** on every other route (`cornerProblem`: "A drawer reaches into the
+  corner"): Make cuts no box for it.
+- **A door's handle keeps to the straight run of its free edge** (`handlePlacement`, `wardrobe/handles.ts`): under a
+  curve or a slope the leaf is as tall as its lowest point between the edge and the handle's inset.
+- **A formed board is marked out along its curve** (`flatFrame`, `make/make-assembly.ts`): its width is its depth,
+  however long the curve is beside it.
+
+`tests/architecture/sketch-corner-build.test.ts` builds sketches with every fill and door under corners of several
+sizes and holds each to `verifyPiece` with its hinges, plates and handle screws on board.
+
 ## Adding a curve or a method
 
 A curve is one entry in `CORNER_CURVES` (its point, length and tightest bend). A method is one `defineMethod` in the

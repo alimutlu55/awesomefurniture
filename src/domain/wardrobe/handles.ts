@@ -182,13 +182,16 @@ export function handlePlacement(front: { readonly x0: number; readonly x1: numbe
   const { x0, x1, y0, door } = front, onEdge = handleOnEdge(handle.kind), back = handle.kind.fixing === 'back';
   let y1 = front.y1;
   if (door && front.outline) {
-    const inset = back ? 1 : onEdge ? 0 : FROM_EDGE, x = front.hinge === 'right' ? x0 + inset : x1 - inset;
-    const heights = front.outline.flatMap((p, i, points) => {
+    // The handle stands in the strip from the leaf's free edge to its inset: under a slope or a rounded corner the leaf
+    // is as tall there as its lowest point over the strip, so the handle keeps to the edge's straight run.
+    const right = front.hinge === 'right', inset = back ? 1 : onEdge ? 0 : FROM_EDGE;
+    const topAt = (x: number) => Math.max(-Infinity, ...front.outline!.flatMap((p, i, points) => {
       const q = points[(i + 1) % points.length]!;
       return p.x !== q.x && x >= Math.min(p.x, q.x) && x <= Math.max(p.x, q.x)
         ? [p.y + (q.y - p.y) * (x - p.x) / (q.x - p.x)] : [];
-    });
-    if (heights.length) y1 = Math.min(y1, Math.max(...heights));
+    }));
+    // Half a millimetre in from the edge: the edge itself is where the outline turns.
+    for (const x of [right ? x0 + .05 : x1 - .05, right ? x0 + inset : x1 - inset]) if (Number.isFinite(topAt(x))) y1 = Math.min(y1, topAt(x));
   }
   const along = handleCentres(handle.kind, handle.size, door ? y1 - y0 : x1 - x0);
   if (door) {

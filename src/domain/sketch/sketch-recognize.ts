@@ -1,6 +1,7 @@
 import { MIN_WARDROBE_WIDTH } from '../wardrobe/cabinet-limits';
 import type { FrontOverlay, FrontStyle } from '../wardrobe/front-styles';
-import { EMPTY_CELL, SKETCH_VERSION, isSplit, layoutSketch, mm, sketchInterior, type Sketch, type SketchCell, type SketchNode, type SketchPath, type SketchRect } from './sketch';
+import { EMPTY_CELL, SKETCH_VERSION, fillRoom, isSplit, layoutSketch, mm, sketchInterior, type Sketch, type SketchCell, type SketchNode, type SketchPath, type SketchRect } from './sketch';
+import { fillRange } from './sketch-rules';
 import { T, baseLine, boardOf, panelId, plinthOfDrawing, type SketchDrawing, type SketchMark, type SketchPanel } from './sketch-panels';
 
 /**
@@ -10,7 +11,9 @@ import { T, baseLine, boardOf, panelId, plinthOfDrawing, type SketchDrawing, typ
  */
 export type PanelRole = 'side' | 'top' | 'base' | 'inner' | 'loose' | 'outside';
 
-export interface RecognizedCell { readonly path: SketchPath; readonly cell: SketchCell; readonly rect: SketchRect }
+export interface RecognizedCell { readonly path: SketchPath; readonly cell: SketchCell; readonly rect: SketchRect;
+  /** The room its fills are set out in (sketch.ts fillRoom): the space, less what a rounded corner over it takes. */
+  readonly room: SketchRect }
 export interface Recognition {
   /** The piece, once there are two sides and a top. */
   readonly sketch: Sketch | null;
@@ -32,6 +35,14 @@ const SIDE_REACH = 8;
 /** Whether a board across reaches an upright: over it, to its face, or a hand's slip short of it. */
 const across = (p: SketchPanel, u: SketchPanel, t = T) => p.axis === 'h' && p.from <= u.at + t / 2 + SIDE_REACH && p.to >= u.at - t / 2 - SIDE_REACH;
 const STOPS_SHORT = 'This board stops short: drag its end to the board it meets.';
+
+/** What a space holds in a room `h` high under a curve: as many shelves or drawers as fit it, none when none do. */
+function roomFor(cell: SketchCell, h: number, t: number): SketchCell {
+  if (cell.fill !== 'shelves' && cell.fill !== 'drawers') return cell;
+  const range = fillRange(cell.fill, h, t);
+  if (!range) return { ...cell, fill: 'empty', count: undefined };
+  return { ...cell, count: Math.min(range[1], Math.max(range[0], cell.count ?? range[0])) };
+}
 
 /** The frame a drawing makes, read as people draw a box: the highest board across two uprights that reach up to it is
  * the top, the outermost uprights under it the sides (of any length: a low piece has short ones), and the lowest board across them the base when the sides end near it (a box drawn as a #, ends sticking
@@ -145,9 +156,11 @@ export function recognize(drawing: SketchDrawing): Recognition {
   const world = (r: SketchRect): SketchRect => ({ x0: mm(r.x0 + ox), x1: mm(r.x1 + ox), y0: mm(r.y0 + oy), y1: mm(r.y1 + oy) });
   let root = tree;
   const cells = placed.map(c => {
-    const rect = world(c.rect), cell = cellOf(drawing.marks, rect);
+    const rect = world(c.rect), room = fillRoom({ ...sketch0, corners: drawing.corners }, c.rect, t, plinth);
+    // Under a rounded corner a space holds what its room under the curve takes: as many as fit it, none when none do.
+    const cell = room === c.rect ? cellOf(drawing.marks, rect) : roomFor(cellOf(drawing.marks, rect), room.y1 - room.y0, t);
     root = replace(root, c.path, cell);
-    return { path: c.path, cell, rect };
+    return { path: c.path, cell, rect, room: world(room) };
   });
   const { style, overlay } = drawing.fronts ?? {};
   const fronts = style || overlay ? { fronts: { ...(style ? { style: style as FrontStyle } : {}), ...(overlay ? { overlay: overlay as FrontOverlay } : {}) } } : {};
