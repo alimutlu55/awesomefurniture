@@ -35,7 +35,7 @@ export function createWardrobeGeometry(getDesign, getBudget = () => 900, options
     const costingRules = createCostingRules(ctx, { ...ceilingRules, ...layoutRules });
     const plannerConfigRules = createPlannerConfigRules(ctx, { ...ceilingRules, ...layoutRules });
     const {
-        itemMinW, effectiveMin, effectiveMax, usualHeight, itemFeasible, fitShortfall, newItem, splitFor, okItem, bayMinW, minTotal, maxN, shapeInfo,
+        itemMinW, effectiveMin, effectiveMax, holdsMin, usualHeight, itemFeasible, fitShortfall, newItem, splitFor, okItem, bayMinW, minTotal, maxN, shapeInfo,
         floor2, ceilingIn, ceilingTop, ceilingOutline, floorOutline, clearSpans, windowClear, cutOutline, widths,
         computeLayout, ih, used, free, currentLayout, interiorFloor, itemFit, fitsCeiling, itemOverflow, overflow,
         sectionFits, fittingFit, dividerRect, visibleRect, sectionDividers, dividerBounds, boardFit, clampDivider,
@@ -55,7 +55,7 @@ export function createWardrobeGeometry(getDesign, getBudget = () => 900, options
         maxN, cost, stats, itemGeom, itemMeasurements, dividerRect, visibleRect, dividerMeasurements, dividerBounds,
         dividerValid, dividerOrientation, itemYBounds, sectionDividers, dividerOverlaps, sectionLayoutValid,
         sectionSpaces, chosenSpace, sectionSpaceMeasurements, itemMinW, isBoxed, boxCapped, boxSupported, planCfg,
-        plannerConfig, currentLayout, effectiveMin, effectiveMax, usualHeight, itemFeasible, fitShortfall, newItem, splitFor, edgeGap, bayMinW,
+        plannerConfig, currentLayout, effectiveMin, effectiveMax, holdsMin, usualHeight, itemFeasible, fitShortfall, newItem, splitFor, edgeGap, bayMinW,
         minTotal, okItem, duplicateSideSpot, resizeObstacles, itemEdgeSize, widthEdgeFor, dividerDupSpot,
         moveWithAttachments, carryOnMove, boardRun, shelfCutRefusal, sectionObstacles, gapsAround, itemGaps, railDrop, drawerStack, netOpening, spaceTallest,
     };

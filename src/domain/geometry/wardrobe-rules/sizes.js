@@ -22,9 +22,11 @@ export function createSizesRules(ctx, deps) {
      * lowest; only a new one starts at the planner's long-garment drop (usualHeight). */
     const effectiveMin = k => fittingMinHeightOf(getDesign(), k);
     const effectiveMax = k => fittingMaxHeightOf(getDesign(), k);
-    /** The height a new fitting takes where there is room: its usual height inside [effectiveMin, effectiveMax]; a new
-     * long hang starts tall enough for the saved long-garment drop. */
-    const usualHeight = k => fittingUsualHeightOf(getDesign(), k, k === 'long' ? Math.max(effectiveMin(k), WardrobePlanner.longMin(getDesign().profile.longDrop)) : effectiveMin(k));
+    /** The height a kind needs to hold what it is for: a long hang the saved long-garment drop (the planner's), every
+     * other kind its lowest. A long hang may be made lower (effectiveMin) but is only chosen for a space this tall. */
+    const holdsMin = k => k === 'long' ? Math.max(effectiveMin(k), WardrobePlanner.longMin(getDesign().profile.longDrop)) : effectiveMin(k);
+    /** The height a new fitting takes where there is room: its usual height inside [holdsMin, effectiveMax]. */
+    const usualHeight = k => fittingUsualHeightOf(getDesign(), k, holdsMin(k));
     /** Whether a kind's lowest height on this piece is above its highest (a long hang needs the planner's long-garment
      * drop, which can exceed a business's highest): then it cannot be added at all. */
     const heightsClash = k => effectiveMin(k) > effectiveMax(k) + .01;
@@ -85,5 +87,5 @@ export function createSizesRules(ctx, deps) {
         const w = itemWidthIn(it, bw), front = railFacing(getDesign(), it.k, w), m = MODS[it.k], needs = frontRailNeeds();
         return getDesign().d >= fittingDepthNeed(getDesign(), it.k, m.d, front) && w >= (front ? needs.width : m.w) - .01 && !(it.k === 'lift' && !getDesign().profile.allowLift);
     };
-    return { itemMinW, effectiveMin, effectiveMax, usualHeight, itemFeasible, fitShortfall, newItem, splitFor, okItem, bayMinW, minTotal, maxN };
+    return { itemMinW, effectiveMin, effectiveMax, holdsMin, usualHeight, itemFeasible, fitShortfall, newItem, splitFor, okItem, bayMinW, minTotal, maxN };
 }

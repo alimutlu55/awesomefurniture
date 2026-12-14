@@ -53,13 +53,14 @@ export function defaultCount(fill: SketchFill, h: number, shelfThickness = SKETC
   return Math.min(range[1], Math.max(range[0], wish));
 }
 
-/** The hanging rail a space takes: the tallest fixed-rail kind whose least height it has, wide and deep enough, of those
- * the business offers (`offersFitting`, B23): a Hanging space is built with that rail, and is a problem when none fits. */
+/** The hanging rail a space takes: the fixed-rail kind needing the most height to hold what it is for (`holdsMin`: a long
+ * hang where long garments fit) that the space has, wide and deep enough, of those the business offers (`offersFitting`,
+ * B23): a Hanging space is built with that rail, and is a problem when none fits. */
 export function railKind(design: EditorDesign, rect: SketchRect, offersFitting: OffersFitting): FittingKind | undefined {
   const rules = sketchGeometry(design), h = rect.y1 - rect.y0, w = rect.x1 - rect.x0;
   return (FITTINGS as readonly FittingDef[])
-    .filter(f => hasTrait(f.key, 'fixedRail') && offersFitting(f.key) && rules.effectiveMin(f.key) <= h + 1e-9 && rules.itemFeasible(f.key, w))
-    .sort((a, b) => b.min - a.min)[0]?.key as FittingKind | undefined;
+    .filter(f => hasTrait(f.key, 'fixedRail') && offersFitting(f.key) && rules.holdsMin(f.key) <= h + 1e-9 && rules.itemFeasible(f.key, w))
+    .sort((a, b) => rules.holdsMin(b.key) - rules.holdsMin(a.key))[0]?.key as FittingKind | undefined;
 }
 
 export interface SketchProblem { readonly path: SketchPath | 'frame'; readonly message: string }
@@ -98,7 +99,7 @@ export function sketchProblems(s: Sketch, design: EditorDesign, offersFitting: O
     if (cell.fill === 'rail' && !railKind(design, room, offersFitting)) {
       // Measured against the rails the business offers; with none offered, that is the reason.
       const rails = (FITTINGS as readonly FittingDef[]).filter(f => hasTrait(f.key, 'fixedRail') && offersFitting(f.key));
-      const least = Math.min(...rails.map(f => rules.effectiveMin(f.key)));
+      const least = Math.min(...rails.map(f => rules.holdsMin(f.key)));
       out.push({ path, message: !rails.length ? 'No hanging rail is offered here.'
         : room.y1 - room.y0 < least ? `A rail needs ${least} cm of height; this space has ${Math.round(room.y1 - room.y0)} cm.` : 'This space is too narrow or the piece too shallow for a rail.' });
     }
