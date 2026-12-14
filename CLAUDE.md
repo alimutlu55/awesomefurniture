@@ -102,6 +102,36 @@ units, fixture kinds, credit prices) into another file. Ask the registry: `HARDW
 `PURPOSES`, `FURNITURE` / `furnitureModule(design)`, `KITCHEN_UNITS`, `FIXTURES`, `CREDIT_FEATURES` / `CREDIT_PACKS`,
 `RULE_PACKS`, `BUILDER_PROFILES`, `COLLECTIONS`, `FEATURES` / `featureOn`, `FRONT_STYLES` / `frontStyle`, `FRONT_GEOMETRIES` / `frontGeometry`.
 
+## Adding something new (a fitting, a piece of furniture, a feature)
+
+The table above says where the entry goes. These hold for every new thing, whatever its kind:
+
+1. **One entry in its registry.** Every place that needs it asks the registry; never a list of kinds or a branch on a key.
+2. **Every profile states it (B91).** A new item, and every new setting it brings (its heights, its size limits), goes
+   into every profile with `npm run profile -- adopt|decline`: furnidraw's and the test studios'. Nothing reaches a studio
+   on its own: no default-on, no fallback, no reading of a profile that adds what it does not state. A profile that leaves
+   it out is refused ("add it to allow or declined"), and that is meant. Old-profile fixtures (`profile-before-c5.json`,
+   the C4 overlay `profiles-before-c4.json`) are kept complete by stating it, the old values kept in `later` for the hash.
+   Never change how profiles are read to make a test pass; ask the owner before anything that changes what a studio sees.
+3. **A person can reach every part of it.** Add it, choose it, set each of its options, open and close it, take it out,
+   in the running editor, clicked through, not only present in the markup. Ids are scoped per mount: look a control up
+   with `dom.$('#id')` or `[data-editor-id="id"]`, never `element.querySelector('#id')`; a row inside a panel shown in a
+   context section (Size is `resize`) is let through by that section's rule.
+4. **Its card says what it is.** An Add item card is drawn for it (`product-art.js`), in the cards' projection, readable at
+   card size (about 100 px) and checked beside its neighbours; never the shelf every unknown kind falls back to.
+5. **An agent can reach it.** Its fields in the spec (`SPEC_STEPS`, `sketch-schema.ts`), saved by the project codec, any
+   closed list classified in `scripts/closed-lists.json`, the guide regenerated (`npm run agents:guide`).
+6. **It is built.** Make sets out its parts, hardware and joints, `verifyPiece` finds nothing, it moves with Open / close,
+   the drawings and the hardware list carry it. Say plainly what it does not build yet.
+7. **Auto design reads it by purpose and trait,** never by kind name. A golden or recorded-hash change is re-recorded only
+   when intended and explained in the commit; a count a test holds (parameters, kinds, a studio's fittings) is updated
+   with the reason in its message.
+8. **Tested in full.** A new item changes shared output (profiles, catalogs, Make, golden): run `npm run typecheck`,
+   `npm run check:architecture` and `npm test`, all green, before it leaves the branch.
+9. **Shown before it is called done.** Screenshots from the running editor: adding it, its options, it opening.
+10. **Deployed only when asked.** Rebase on the latest `develop`, run step 8 again, fast-forward (never force), then confirm
+    the new bundle on the dev site. Report what changed for studios and profiles, item by item.
+
 ## Guards that must stay green
 
 - **Golden tests** (`tests/architecture/golden.test.ts`) lock Auto design proposals, layout,
