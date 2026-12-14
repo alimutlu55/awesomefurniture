@@ -2,7 +2,7 @@ import '../helpers/install-platform';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
-import { DEFAULT_HINGE, HINGES, HINGE_KINDS, HINGE_SOURCE, hinge, hingesCarrying, hingesFor, hingeStations, resolveHinge, type HingeDef } from '../../src/domain/wardrobe/hinges';
+import { DEFAULT_HINGE, HINGES, HINGE_KINDS, HINGE_SOURCE, hinge, hingesCarrying, hingesFor, hingeStations, resolveHinge, staggerHingeStations, type HingeDef } from '../../src/domain/wardrobe/hinges';
 import { cabinetDoorLeaves, leafClamped, leafHingeCount, leafKg } from '../../src/domain/wardrobe/door-layout';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { buildModel } from '../../src/domain/engine/build-model';
@@ -117,4 +117,16 @@ test('hinges · a glass door takes the clamp hinge unless one is set; an unknown
   const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: glass }] };
   assert.ok(hardwareList(placePieces(input)).flatMap(t => t.rows).some(r => r[0] === hinge('glass').name));
   assert.match(frontsProblems({ leaves: { '0.0': { hingeKind: 'piano' as never } } }, undefined, platformKnownItems()).join(), /unknown hinge "piano": use standard, wide/);
+});
+
+test('a short door whose top plate meets the next door\'s on the same upright moves its other hinge to make room', () => {
+  // A 27.7 cm door over the top of a bay, beside a full-height door hinged on the other face of the same partition,
+  // whose top plate is at 207.9 cm: the screws keep 5 mm clear of it. Stepping its lower hinge first left the upper
+  // one nowhere clear 6.4 cm away, and it stayed on the other door's plate (200 cm sloped Auto design, confirmat).
+  const pitch = 3.2, other = 207.9, base = 190.2, top = 217.9;
+  const isClear = (y: number) => y >= base + 3 && y <= top - 3 && y + pitch / 2 <= top - 2 && Math.abs(y - other) >= pitch + .5;
+  const ys = staggerHingeStations(base, top, [[25.9, 27.7]], pitch, isClear, 2);
+  assert.equal(ys.length, 2);
+  for (const y of ys) assert.ok(isClear(y), `${y} clear of the other door's plate`);
+  assert.ok(Math.abs(ys[0]! - ys[1]!) >= 2 * pitch, 'its own hinges a System 32 step apart');
 });

@@ -342,7 +342,9 @@ export const hingeClashes = (stations: readonly number[], blocked: readonly (rea
  * Deterministic System 32 hinge-station staggering shared by Editor 3D and Make:
  * takes `hingeStationsClear(edgeTop - base, blocked)` and steps each station by whole `pitch`
  * increments when `isClear(worldY)` fails, never stepping back into a drawer or shelf span and
- * keeping this door's own hinges at least `2 * pitch` apart. Returns world-Y stations (cm).
+ * keeping this door's own hinges at least `2 * pitch` apart. Each station takes its first clear step;
+ * when that leaves a later one nowhere clear (a short door whose plates meet another door's on the
+ * same upright), the earlier stations try their other steps too. Returns world-Y stations (cm).
  */
 export function staggerHingeStations(
   base: number,
@@ -353,11 +355,33 @@ export function staggerHingeStations(
   count?: number,
 ): number[] {
   const steps = [0, pitch, -pitch, 2 * pitch, -2 * pitch, 3 * pitch, -3 * pitch];
+  const stations = hingeStationsClear(edgeTop - base, blocked, count), seen = new Map<number, boolean>();
+  const clear = (y: number) => { const k = Math.round(y * 1000); if (!seen.has(k)) seen.set(k, isClear(base + y)); return seen.get(k)!; };
+  // Each station's steps that are clear, those off every drawer and shelf span first.
+  const options = stations.map(s => {
+    const open = steps.filter(d => clear(s + d));
+    return [...open.filter(d => !hingeClashes([s + d], blocked).length), ...open.filter(d => hingeClashes([s + d], blocked).length)].map(d => s + d);
+  });
   const hung: number[] = [];
-  return hingeStationsClear(edgeTop - base, blocked, count).map(s => {
-    const ok = (dy: number) => isClear(base + s + dy) && hung.every(q => Math.abs(q - (s + dy)) >= 2 * pitch);
+  let tries = 0;
+  const place = (i: number): boolean => {
+    if (i === stations.length) return true;
+    for (const y of options[i]!) {
+      if (++tries > 5000) return false;
+      if (!hung.every(q => Math.abs(q - y) >= 2 * pitch)) continue;
+      hung.push(y);
+      if (place(i + 1)) return true;
+      hung.pop();
+    }
+    return false;
+  };
+  if (place(0)) return hung.map(y => base + y);
+  // Nowhere clear for every hinge: each takes its first clear step, or stays, and the clash is reported.
+  const kept: number[] = [];
+  return stations.map(s => {
+    const ok = (dy: number) => clear(s + dy) && kept.every(q => Math.abs(q - (s + dy)) >= 2 * pitch);
     const dy = steps.find(d => ok(d) && !hingeClashes([s + d], blocked).length) ?? steps.find(ok) ?? 0;
-    hung.push(s + dy);
+    kept.push(s + dy);
     return base + s + dy;
   });
 }

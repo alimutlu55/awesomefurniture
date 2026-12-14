@@ -11,7 +11,7 @@ import { spaceSpec, personaBelongings, space } from '../../src/presentation/expe
 import { shortlist } from '../../src/presentation/editor/compare-layouts';
 
 test('a blocked 240 to 180 cm resize offers a valid plan without changing the saved design', async () => {
-  const spec = spaceSpec(space('bedroom'), personaBelongings('everyday'));
+  const spec = spaceSpec(space('bedroom'), personaBelongings('lover'));
   const built = buildFromSpec(spec, 'resize', { offer });
   assert.ok(built.ok);
   const scene = projectToScene(built.project)!;

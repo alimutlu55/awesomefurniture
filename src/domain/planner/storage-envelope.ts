@@ -39,10 +39,16 @@ export function completeStorageEnvelope(input:readonly PlannerSection[],boards:r
   // wide wardrobe merely because its beam already spent 40 search actions.
   if(count+columns*rows+columns-1>128)continue;
   const items=sections[gap.bay]!.items,previous=items.length,boardCount=dividers.length;
-  for(let col=0;col<columns;col++){
-   const x=gap.x+col*(width+c.panel);
+  // Two columns split on the line of a divider just above or below, where both still take a shelf: a divider a
+  // few millimetres off the one it meets cannot be joined to the board between them.
+  const fits=(w:number)=>w>=R.minBay-.1&&w<=c.shelfSpan+.1;
+  const line=columns===2?dividers.filter(d=>d.orientation==='vertical'&&d.i===gap.bay&&(Math.abs((d.y1??0)*10-gap.y)<.1||Math.abs((d.y0??0)*10-gap.y-gap.h)<.1))
+   .map(d=>(d.x??0)*10).find(x=>fits(x-c.panel/2-gap.x)&&fits(gap.x+gap.w-x-c.panel/2)):undefined;
+  const cols=line!==undefined?[{x:gap.x,w:line-c.panel/2-gap.x},{x:line+c.panel/2,w:gap.x+gap.w-line-c.panel/2}]:
+   Array.from({length:columns},(_,col)=>({x:gap.x+col*(width+c.panel),w:width}));
+  for(const [col,{x,w}] of cols.entries()){
    if(col)dividers.push({i:gap.bay,orientation:'vertical',x:(x-c.panel/2)/10,y0:gap.y/10,y1:(gap.y+gap.h)/10});
-   for(let row=0;row<rows;row++)items.push({k:'shelf',purpose:'reserve',x:x/10,y:(gap.y+row*height)/10,w:width/10,h:height/10});
+   for(let row=0;row<rows;row++)items.push({k:'shelf',purpose:'reserve',x:x/10,y:(gap.y+row*height)/10,w:w/10,h:height/10});
   }
   if(!scoreLayout(sections,cfg,dividers).metrics.valid){items.splice(previous);dividers.splice(boardCount);}
  }
@@ -114,6 +120,10 @@ export function headroomOnly(sections:readonly PlannerSection[],dividers:readonl
   const top=gap.y+gap.h,section=sections[gap.bay]!;
   const carried=section.items.some(it=>Math.abs((it.y??0)*10-top)<.1&&(it.x??0)*10<gap.x+gap.w-.1&&gap.x<((it.x??0)+(it.w??section.width))*10-.1);
   if(carried)return null;
+  // Open over the fitting below, the strip is part of its opening; over a board it would be an opening of its own,
+  // too low for a door's hinges.
+  const below=section.items.some(it=>Math.abs(((it.y??0)+it.h)*10-gap.y)<.1&&(it.x??0)*10<gap.x+gap.w-.1&&gap.x<((it.x??0)+(it.w??section.width))*10-.1);
+  if(!below)return null;
  }
  return gaps.map(gap=>({bay:gap.bay,y:gap.y,h:gap.h}));
 }
