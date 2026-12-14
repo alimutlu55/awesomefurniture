@@ -107,3 +107,14 @@ test('an open L keeps both configured strips instead of sliding one leg through 
       assert.ok(Math.abs(joint.bodyGap - joint.requiredGap) < .001);
   }
 });
+
+test('a corner guard tests only corner fronts: a tall unit beside a base run pushes back past the worktop overhang', () => {
+  const unit = (id: number, x: number, z: number, angle: number, kind: 'base' | 'tall'): EditorCabinet => ({ id, name: 'Unit', x, z, y: 0, angle,
+    state: { ...createEditorState(platform), ...createKitchenDesign(kind) } });
+  // A base unit with its worktop (2 cm overhang), a tall unit 2 cm forward beside it, and a perpendicular run that gives
+  // the tall unit corner guards at its front corners.
+  const tall = unit(2, 60, -37, 0, 'tall'), scene = { wardrobes: [unit(1, 0, -39, 0, 'base'), tall, unit(3, -200, 100, 90, 'base')],
+    activeWardrobe: 2, nextWardrobeId: 4 };
+  assert.equal(createSceneCommands(() => scene, { catalog: platformPort }).setCabinetPose('z', -39), true);
+  assert.equal(tall.z, -39, 'backs in line with the base unit, not stopped by the worktop\'s front edge');
+});

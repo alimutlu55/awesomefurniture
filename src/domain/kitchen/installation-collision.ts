@@ -37,11 +37,13 @@ export function installationCollisionSolids<T extends Envelope>(poses: readonly 
 type CollisionPart = { id?: string | number; state: { w: number; h: number; d: number; unit?: unknown }; frontStock?: boolean; installationStock?: boolean;
   cornerGuardFor?: string | number; cornerFront?: boolean; worktop?: boolean };
 export function installationPair(a: CollisionPart, b: CollisionPart) {
-  // Worktops are solid to everything but each other: two runs' worktops meet in a corner joint.
-  if (a.worktop || b.worktop) return !(a.worktop && b.worktop);
+  // A corner guard is no part: it tests only the named neighbour's front, never a worktop (a unit beside a run's 2 cm
+  // overhang would otherwise stop 2 cm short of the wall).
   if (a.cornerGuardFor !== undefined && b.cornerGuardFor !== undefined) return false;
   if (a.cornerGuardFor !== undefined) return b.cornerFront === true && b.id === a.cornerGuardFor;
   if (b.cornerGuardFor !== undefined) return a.cornerFront === true && a.id === b.cornerGuardFor;
+  // Worktops are solid to everything else but each other: two runs' worktops meet in a corner joint.
+  if (a.worktop || b.worktop) return !(a.worktop && b.worktop);
   if (a.cornerFront || b.cornerFront) return false;
   // A door or drawer front is as solid as the carcass behind it: nothing may stand in it.
   return true;
