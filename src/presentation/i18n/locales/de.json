@@ -744,5 +744,19 @@
   "Keep it for your next visit?": "Für Ihren nächsten Besuch aufbewahren?",
   "Saved only in this browser, and some browsers clear it after a week away. A free account keeps your designs safe and opens them on any device.": "Nur in diesem Browser gespeichert, und manche Browser löschen es nach einer Woche ohne Besuch. Mit einem kostenlosen Konto sind Ihre Entwürfe sicher und auf jedem Gerät verfügbar.",
   "Cloud save unavailable. Edit in this browser.": "Cloud nicht verfügbar. Im Browser weiterarbeiten.",
-  "Cloud save unavailable. Local draft restored.": "Cloud nicht verfügbar. Lokaler Entwurf geladen."
+  "Cloud save unavailable. Local draft restored.": "Cloud nicht verfügbar. Lokaler Entwurf geladen.",
+  "Cabinet body": "Korpus",
+  "Apply to whole cabinet": "Auf den ganzen Schrank anwenden",
+  "✓ Applied to whole cabinet": "✓ Auf den ganzen Schrank angewendet",
+  "Unavailable for the whole cabinet": "Für den ganzen Schrank nicht verfügbar",
+  "All": "Alle",
+  "Recent": "Zuletzt",
+  "Favorites": "Favoriten",
+  "Compare": "Vergleichen",
+  "Apply": "Anwenden",
+  "Recently used": "Zuletzt verwendet",
+  "Choose another finish below": "Unten eine weitere Oberfläche wählen",
+  "Choose a finish below": "Unten eine Oberfläche wählen",
+  "Tap the heart on a finish to save it here.": "Zum Speichern auf das Herz tippen.",
+  "Finishes used on this part will appear here.": "Hier erscheinen die Oberflächen dieses Teils."
 }

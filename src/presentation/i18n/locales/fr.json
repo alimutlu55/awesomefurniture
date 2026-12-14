@@ -744,5 +744,19 @@
   "Keep it for your next visit?": "Le garder pour votre prochaine visite ?",
   "Saved only in this browser, and some browsers clear it after a week away. A free account keeps your designs safe and opens them on any device.": "Enregistré uniquement dans ce navigateur, et certains navigateurs l’effacent après une semaine d’absence. Un compte gratuit garde vos créations en sécurité et les ouvre sur tous vos appareils.",
   "Cloud save unavailable. Edit in this browser.": "Cloud indisponible. Continuez dans ce navigateur.",
-  "Cloud save unavailable. Local draft restored.": "Cloud indisponible. Brouillon local restauré."
+  "Cloud save unavailable. Local draft restored.": "Cloud indisponible. Brouillon local restauré.",
+  "Cabinet body": "Caisson",
+  "Apply to whole cabinet": "Appliquer à tout le meuble",
+  "✓ Applied to whole cabinet": "✓ Appliqué à tout le meuble",
+  "Unavailable for the whole cabinet": "Indisponible pour tout le meuble",
+  "All": "Tout",
+  "Recent": "Récents",
+  "Favorites": "Favoris",
+  "Compare": "Comparer",
+  "Apply": "Appliquer",
+  "Recently used": "Utilisés récemment",
+  "Choose another finish below": "Choisissez une autre finition ci-dessous",
+  "Choose a finish below": "Choisissez une finition ci-dessous",
+  "Tap the heart on a finish to save it here.": "Touchez le cœur pour enregistrer une finition.",
+  "Finishes used on this part will appear here.": "Les finitions utilisées sur cette pièce apparaîtront ici."
 }

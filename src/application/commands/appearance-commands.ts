@@ -1,3 +1,4 @@
+import { stocksOf } from '../../domain/materials/material-stocks';
 import { clearFittingHinges } from '../../domain/kitchen/fitting-fronts';
 import { offeredItem, offeredItems, type ItemOffer } from '../../domain/catalog/offered-item';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
@@ -94,6 +95,26 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
             && JSON.stringify(next.construction) === JSON.stringify(design.construction)
             && next.doors === design.doors) return false;
         run(() => { Object.assign(getDesign(), next); });
+        return true;
+    }
+    /** Resolve all cabinet boards before committing. Keep countertop, hardware and individual part overrides. */
+    function finishCabinet(id: string) {
+        const design = getDesign(), original = resolveMaterials(design), offered = offeredMaterials();
+        let candidate = design;
+        const zones: TargetZone[] = ['carcass', 'fronts'];
+        if (original.drawerDecorId) zones.push('drawers');
+        if (original.backingDecorId) zones.push('backing');
+        for (const zone of zones) {
+            const choices = stocksOf(offered, id, zone);
+            const current = zone === 'backing' ? original.backingDecorId : zone === 'drawers' ? original.drawerDecorId : id;
+            const mm = current && getDecor(current).thicknessMm;
+            const sku = choices.find(s => s.id === id && s.thicknessMm === mm) ?? choices.find(s => s.thicknessMm === mm);
+            if (!sku) { effects.report?.('No matching board is available for '+zone+'.'); return false; }
+            const result = resolveCabinetBoardDecor(candidate, zone, sku.id, items, limits, { own: true });
+            if (result.ok === false) { if (result.message) effects.report?.(result.message); return false; }
+            candidate = result.state;
+        }
+        if (JSON.stringify(candidate) !== JSON.stringify(design)) run(() => { Object.assign(design,candidate); });
         return true;
     }
     function applyDesignerPalette(id: string) {
@@ -220,5 +241,5 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
         getDesign().reachLine = enabled;
         effects.changed(true);
     }
-    return { setDecor, setOwnDecor, setLinkedDecors, applyDesignerPalette, setHandleFinish, setHandle, setAccessoryFinish, setWardrobeReach, setPreferences, setFinish, setDoors, setDoorHang, setReachLine };
+    return { setDecor, setOwnDecor, finishCabinet, setLinkedDecors, applyDesignerPalette, setHandleFinish, setHandle, setAccessoryFinish, setWardrobeReach, setPreferences, setFinish, setDoors, setDoorHang, setReachLine };
 }

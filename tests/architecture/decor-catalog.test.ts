@@ -209,3 +209,18 @@ test('material library: 8 families, code search, zone priorities, palettes and s
   assert.match(materialSurfaceRule(getDecor('fenix-0750-ntm'), 'Fronts'), /nanotech super-matte/);
   assert.match(materialSurfaceRule(getDecor('egger-h1180-st37'), 'Panels'), /synchronized-pore/);
 });
+
+test('whole cabinet changes both finishes in one undo step and preserves hardware and door layout', () => {
+  const state = fixture().activeCabinet().state;
+  let checkpoints = 0;
+  const commands = createDesignCommands(() => state, { changed() {}, checkpoint() { checkpoints++; } },
+    { fittings: undefined, items: platform, limits: platform.limits });
+  assert.equal(commands.finishCabinet('egger-w1100-st9'), true);
+  assert.equal(state.materials!.frontDecorId, 'egger-w1100-st9');
+  assert.equal(state.materials!.carcassDecorId, 'egger-w1100-st9');
+  assert.equal(state.materials!.handleFinish, 'handleless_tip_on');
+  assert.equal(state.doors, 'hinged');
+  assert.equal(checkpoints, 1);
+  assert.equal(commands.finishCabinet('egger-h1318-st10-worktop-38'), false);
+  assert.equal(checkpoints, 1);
+});

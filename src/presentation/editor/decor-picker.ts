@@ -12,7 +12,7 @@ import type { PickLoad } from './piece-picker.ports';
 import { handleFinishDef } from '../../domain/wardrobe/handles';
 import { appendSlidingDoors, syncSlidingDoors, type SlidingPanelCommands } from './sliding-doors-panel';
 
-type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setDecor' | 'setOwnDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette'
+type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setDecor' | 'finishCabinet' | 'setOwnDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette'
   | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'> & SlidingPanelCommands;
 /** Select in the panels: the pieces a person picks take the shown finish (piece-picker.ts). */
 export interface AllPorts { pick(load: PickLoad): void; pieces(): number }
@@ -38,6 +38,7 @@ export function bindDecorPicker(root: HTMLElement, piece: Commands, all: AllPort
   const materials = catalog.offered('materials').map(entry => entry.item);
   const panel = createMaterialPanel(document, {
     decor: (zone, id) => commands.setOwnDecor(zone, id),
+    whole: id => commands.finishCabinet(id),
     pieces: () => all?.pieces() ?? 1,
     materials,
     ...(all ? { pick: part => all.pick(decorPick(part.zone, part.id)) } : {}),
@@ -99,3 +100,5 @@ export function syncDecorPicker(root: HTMLElement, design: EditorDesign) {
   const doors = handlePanels.get(root);
   if (doors) { doors.panel.sync(design); syncDoorStyle(doors.root, design, doors.limits); syncSlidingDoors(doors.panel.doors, design); }
 }
+
+export function enterFinish(root: HTMLElement) { panels.get(root)?.enter(); }

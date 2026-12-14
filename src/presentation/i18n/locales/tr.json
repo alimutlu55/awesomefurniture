@@ -744,5 +744,19 @@
   "Keep it for your next visit?": "Bir sonraki ziyaretiniz için saklansın mı?",
   "Saved only in this browser, and some browsers clear it after a week away. A free account keeps your designs safe and opens them on any device.": "Yalnızca bu tarayıcıda kayıtlı ve bazı tarayıcılar bir hafta ziyaret edilmeyince bunu siler. Ücretsiz bir hesap tasarımlarınızı güvende tutar ve her cihazda açar.",
   "Cloud save unavailable. Edit in this browser.": "Buluta kaydedilemiyor. Tarayıcıda devam edin.",
-  "Cloud save unavailable. Local draft restored.": "Buluta kaydedilemiyor. Yerel taslak açıldı."
+  "Cloud save unavailable. Local draft restored.": "Buluta kaydedilemiyor. Yerel taslak açıldı.",
+  "Cabinet body": "Dolap gövdesi",
+  "Apply to whole cabinet": "Tüm dolaba uygula",
+  "✓ Applied to whole cabinet": "✓ Tüm dolaba uygulandı",
+  "Unavailable for the whole cabinet": "Tüm dolaba uygulanamaz",
+  "All": "Tümü",
+  "Recent": "Son",
+  "Favorites": "Favoriler",
+  "Compare": "Karşılaştır",
+  "Apply": "Uygula",
+  "Recently used": "Son kullanılanlar",
+  "Choose another finish below": "Aşağıdan ikinci yüzeyi seçin",
+  "Choose a finish below": "Aşağıdan yüzey seçin",
+  "Tap the heart on a finish to save it here.": "Bir yüzeyi kaydetmek için kalbe dokunun.",
+  "Finishes used on this part will appear here.": "Bu parçada kullanılan yüzeyler burada görünür."
 }

@@ -74,7 +74,8 @@ export function createKitchenRunRenderer(scene: THREE.Scene, resources: RunResou
     }
     for (const span of spans) {
       const first = units.find(u => u.id === span.units[0]);
-      spanSlab(span, first ? boardMaterial(first.state, span.kind) : stone, group, first ? wardrobePanelThickness(first.state) : DEFAULT_BOARD_MM / 10);
+      const slab = spanSlab(span, first ? boardMaterial(first.state, span.kind) : stone, group, first ? wardrobePanelThickness(first.state) : DEFAULT_BOARD_MM / 10);
+      slab.userData.finishUnits = span.units;
     }
     // What sits in the worktop stands on top of it, over its own section.
     for (const unit of units) {

@@ -235,3 +235,36 @@
 .sd-blocked { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 10px; border-radius:12px; background:#f6e7d8; color:var(--ink); }
 .sd-blocked p { flex-basis:100%; margin:0; line-height:1.4; }
 .hp .mp-handle:disabled { opacity:.38; cursor:not-allowed; }
+
+/* Keep the selected surface unobstructed while choosing a finish. */
+#app.props-open:has(#left[data-context-section="fronts"]) :is(#labels,#item-resize-handles) { display:none!important }
+#fins .finish-whole { display:flex; align-items:center; justify-content:center; width:100%; min-height:40px; margin:0 0 10px;
+  background:#383c30; color:white; border:0; border-radius:12px; font-size:13px; font-weight:600 }
+#fins .finish-whole:disabled { background:#e9e6df; color:#655f55 }
+#fins .finish-whole[hidden],.finish-pair[hidden] { display:none }
+.finish-actions { display:flex; gap:3px; margin:0 0 14px; padding:3px; border-radius:13px; background:#28230f0c }
+#fins .finish-actions button { flex:1 1 auto; min-width:0; padding:0 3px; min-height:34px; background:none; border:0;
+  color:#524e46; font-size:12px; font-weight:500; border-radius:10px }
+#fins .finish-actions button[aria-pressed=true] { background:white; color:#25251e; box-shadow:0 1px 4px #302c231c }
+#fins .finish-actions [data-compare] { font-weight:650; color:#404e32 }
+.finish-sample { position:relative; min-width:0 }
+.finish-sample .mp-card { width:100% }
+#fins [data-save-finish] { display:grid; place-items:center; position:absolute; top:0; right:0; padding:0;
+  width:40px; height:40px; min-height:40px; background:none; border:0; color:#383c30 }
+#fins [data-save-finish] svg { width:16px; height:16px; padding:6px; box-sizing:content-box; border-radius:50%;
+  background:#ffffffec; box-shadow:0 1px 5px #0001; fill:none; stroke:currentColor; stroke-width:1.75 }
+#fins [data-save-finish][aria-pressed=true] svg { fill:currentColor; color:#af403c }
+#fins .mp-card.on::after { left:7px; right:auto; top:9px }
+.finish-pair { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px }
+.finish-pair > div { background:#fff; border-radius:14px; overflow:hidden; min-width:0; display:flex; flex-direction:column; padding:6px }
+.finish-pair i { display:block; height:94px; border-radius:10px; background-size:cover; background-position:center; box-shadow:inset 0 0 0 1px #0001 }
+.finish-pair b,.finish-pair small { margin:6px 3px 0; font-size:12px; overflow-wrap:anywhere }
+.finish-pair small { font-size:11px; color:#6b665c; margin:3px 3px 8px; flex:1 }
+#fins .finish-pair button { background:#383c30; color:white; border-radius:10px; min-height:36px; border:0; font-size:13px }
+.finish-pair .finish-prompt { border:1px dashed #b6b0a5; justify-content:center; text-align:center; font-size:13px; color:#635e54; background:none }
+#fins:has(.finish-pair:not([hidden])) .mp-head { display:none }
+#fins .mp-head { margin-bottom:8px }
+#fins .mp-part b { min-height:1.25em }
+#fins .mp-part > i { height:26px }
+#fins .mp-parts:has([data-part="fronts"][hidden]):has([data-part="worktop"][hidden]) .mp-part { flex-direction:row; align-items:center; gap:9px }
+#fins .mp-part > i { flex-shrink:0; min-width:56px }

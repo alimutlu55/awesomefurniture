@@ -744,5 +744,19 @@
   "Keep it for your next visit?": "Zachować go na następną wizytę?",
   "Saved only in this browser, and some browsers clear it after a week away. A free account keeps your designs safe and opens them on any device.": "Zapisane tylko w tej przeglądarce, a niektóre przeglądarki usuwają je po tygodniu nieobecności. Darmowe konto chroni Twoje projekty i otwiera je na każdym urządzeniu.",
   "Cloud save unavailable. Edit in this browser.": "Zapis w chmurze niedostępny. Edytuj w przeglądarce.",
-  "Cloud save unavailable. Local draft restored.": "Zapis w chmurze niedostępny. Przywrócono lokalny szkic."
+  "Cloud save unavailable. Local draft restored.": "Zapis w chmurze niedostępny. Przywrócono lokalny szkic.",
+  "Cabinet body": "Korpus",
+  "Apply to whole cabinet": "Zastosuj do całej szafki",
+  "✓ Applied to whole cabinet": "✓ Zastosowano do całej szafki",
+  "Unavailable for the whole cabinet": "Niedostępne dla całej szafki",
+  "All": "Wszystkie",
+  "Recent": "Ostatnie",
+  "Favorites": "Ulubione",
+  "Compare": "Porównaj",
+  "Apply": "Zastosuj",
+  "Recently used": "Ostatnio używane",
+  "Choose another finish below": "Wybierz drugie wykończenie poniżej",
+  "Choose a finish below": "Wybierz wykończenie poniżej",
+  "Tap the heart on a finish to save it here.": "Dotknij serca, aby zapisać wykończenie.",
+  "Finishes used on this part will appear here.": "Tu zobaczysz wykończenia użyte na tej części."
 }

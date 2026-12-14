@@ -61,6 +61,10 @@ export function createCabinetMaterials(resources: Resources, design: Pick<Editor
   door.userData.frameColor = handleFinish.frameColour ?? FRAME_COLOUR;
   const back = createDecorMaterial(resources, getDecor(materials.backingDecorId ?? carcass.id)), plinth = createDecorMaterial(resources, carcass);
   const drawer = createDecorMaterial(resources, getDecor(materials.drawerDecorId ?? carcass.id));
+  panel.userData.finishZone = plinth.userData.finishZone = 'carcass';
+  door.userData.finishZone = front.userData.finishZone = 'fronts';
+  back.userData.finishZone = materials.backingDecorId ? 'backing' : 'carcass';
+  drawer.userData.finishZone = materials.drawerDecorId ? 'drawers' : 'carcass';
   const hardware = resources.M(handleFinish.colour, { ...SHEEN_LOOK[handleFinish.sheen] });
   const accessory = resources.M(accessoryFinish.colour, { ...SHEEN_LOOK[accessoryFinish.sheen] });
   return { panel, front, door, back, drawer, plinth, hardware, accessory, owned: [...new Set([panel, front, door, back, drawer, plinth, hardware, accessory])] };

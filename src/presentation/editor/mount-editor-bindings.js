@@ -1,3 +1,4 @@
+import { bindFinishFocus } from './finish-focus';
 import { optionalControl } from './editor-dom.js';
 import { takeMobilePanel } from './mobile-panel-owner.js';
 import { bindTactileCanvas } from './tactile-canvas';
@@ -59,9 +60,8 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     bindDividerRemove({ dom, commands });
     observeViewportSize({ dom, camera, lifetime });
     const touch = createTouchCamera({ dom, camera, cameraState, lifetime, picking });
-    // The Finish and Doors & handles panels: a finish goes on the selected piece, Select on the pieces picked, All on every piece.
     const picker = bindFinishSwatches({ dom, commands, sceneCommands, model, inspector, picking, lifetime, catalog });
-    // Doors in Doors & handles: layouts for the whole piece, and doors drawn over its spaces (door-mode.ts).
+    bindFinishFocus({ dom, camera, cameraState, renderState, resources, model, lifetime });
     const doors = createDoorMode({ view: $('#view'), keys: dom.window, lifetime, selectionState, piece: () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined,
         panel: () => $('#hnds')?.querySelector('.hp-doors'), closePanel: () => $('#left-close')?.click(),
         widths: () => geometry.widths(), closeFronts: () => renderState.frontMotion.closeCabinet(model.scene.activeWardrobe),

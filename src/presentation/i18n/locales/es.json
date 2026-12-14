@@ -744,5 +744,19 @@
   "Keep it for your next visit?": "¿Lo guardamos para tu próxima visita?",
   "Saved only in this browser, and some browsers clear it after a week away. A free account keeps your designs safe and opens them on any device.": "Guardado solo en este navegador, y algunos navegadores lo borran tras una semana sin visitas. Una cuenta gratuita mantiene tus diseños a salvo y los abre en cualquier dispositivo.",
   "Cloud save unavailable. Edit in this browser.": "Sin conexión a la nube. Sigue en este navegador.",
-  "Cloud save unavailable. Local draft restored.": "Nube no disponible. Borrador local restaurado."
+  "Cloud save unavailable. Local draft restored.": "Nube no disponible. Borrador local restaurado.",
+  "Cabinet body": "Cuerpo",
+  "Apply to whole cabinet": "Aplicar a todo el mueble",
+  "✓ Applied to whole cabinet": "✓ Aplicado a todo el mueble",
+  "Unavailable for the whole cabinet": "No disponible para todo el mueble",
+  "All": "Todo",
+  "Recent": "Recientes",
+  "Favorites": "Favoritos",
+  "Compare": "Comparar",
+  "Apply": "Aplicar",
+  "Recently used": "Usados recientemente",
+  "Choose another finish below": "Elige otro acabado abajo",
+  "Choose a finish below": "Elige un acabado abajo",
+  "Tap the heart on a finish to save it here.": "Toca el corazón para guardar un acabado.",
+  "Finishes used on this part will appear here.": "Aquí verás los acabados usados en esta pieza."
 }
