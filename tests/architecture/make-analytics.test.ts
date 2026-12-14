@@ -10,7 +10,7 @@ import { inspect } from '../../src/domain/engine/inspect';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 
-/** Make's usage analytics (docs/analytics.md, "Make"): what a visit to Make and to Assembly Studio is summed up as. */
+/** Make's usage analytics: what a visit to Make and to Assembly Studio is summed up as. */
 
 function recorder() {
   let clock = 1000;

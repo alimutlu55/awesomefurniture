@@ -194,9 +194,9 @@ export function constantClassificationIssues(file: string, exports: string[], en
     }
     if (reason && typeof reason === 'object' && 'planned' in reason && Object.keys(reason).length === 1) {
       planned.push(name);
-      if (!tasks.has(reason.planned)) issues.push(`${key}: unknown task "${reason.planned}". Use a task heading from docs/multi-tenant-tasks.md.`);
+      if (!tasks.has(reason.planned)) issues.push(`${key}: unknown task "${reason.planned}". Use a task id from scripts/architecture/task-ids.json.`);
     } else if (typeof reason !== 'string' || !fixedReasons.has(reason)) {
-      issues.push(`${key}: choose a supported reason from the Guards section of docs/business-studios.md.`);
+      issues.push(`${key}: choose a supported reason: ${[...fixedReasons].join(', ')}, or { parameter } or { planned }.`);
     }
     if (!entry.note?.trim()) issues.push(`${key}: explain the classification in a note in scripts/fixed-constants.json.`);
   }
@@ -241,7 +241,7 @@ export function listClassificationIssues(file: string, lists: ClosedList[], entr
           issues.push(`${location}: "${entry.collection}" is assigned to ${owner}. Set opens to ${owner}.`);
         }
       }
-      if (!tasks.has(entry.opens)) issues.push(`${location}: unknown task "${entry.opens}". Use a task heading from docs/multi-tenant-tasks.md.`);
+      if (!tasks.has(entry.opens)) issues.push(`${location}: unknown task "${entry.opens}". Use a task id from scripts/architecture/task-ids.json.`);
     } else if (!('platform' in entry) || 'collection' in entry || !entry.platform.trim()) {
       issues.push(`${location}: explain the platform reason or identify the collection and task in scripts/closed-lists.json.`);
     }

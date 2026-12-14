@@ -12,7 +12,7 @@ import { CONTOUR_LEAST_RADIUS_MM } from './contour-parts';
 import { CORNER_CONSTRUCTION_MM } from './make-construction';
 
 /**
- * Rounded parts as parameters (docs/handoffs/rounded-corners.md, D9). Every limit is a client's own number: the research
+ * Rounded parts as parameters. Every limit is a client's own number: the research
  * (2026-12-13) found no industry standard, so each platform value here is a starting value with its source, and a
  * business states its own in its profile.
  *

@@ -8,7 +8,7 @@ import { decorOf } from '../../make/make-parts';
 import type { Rule } from './index';
 
 /**
- * D14 (docs/handoffs/rounded-corners.md): a piece's rounded parts are issued only when a workshop can make them from what
+ * D14: a piece's rounded parts are issued only when a workshop can make them from what
  * it is given. Critical, so the export fails closed and the assembly gate holds:
  *
  * - a formed corner whose method gives no complete production data (no rounded method, a curve the method does not make,

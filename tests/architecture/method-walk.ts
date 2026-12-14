@@ -37,7 +37,7 @@ export interface MethodWalkOptions {
 /**
  * Takes every method of `family` through every place that uses it, in numbered steps; a missing one fails with the
  * method and the step named (`<family>/<method>: <step>`), as the hardware and fitting walks do. A family is added
- * with nothing but entries when this passes (docs/adding-a-construction-method.md).
+ * with nothing but entries when this passes.
  */
 export function walkMethodFamily(
   registry: MethodRegistry, family: string, models: Readonly<Record<string, unknown>>, options: MethodWalkOptions = {},

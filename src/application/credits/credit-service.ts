@@ -29,7 +29,7 @@ interface Dependencies {
   requireAccount: boolean;
   /** Something an operator must look at (money taken without credits, a provider that does not answer). Default: a JSON log line. */
   report?: (event: string, detail: Readonly<Record<string, string | number | null>>) => void;
-  /** Checkouts and settled payments for the owner's analytics (docs/analytics.md). */
+  /** Checkouts and settled payments for the owner's analytics. */
   analytics?: ServerAnalytics;
 }
 type SettledVia = 'webhook' | 'return_poll' | 'cron_reconcile';
@@ -113,7 +113,7 @@ export function createCreditService({ store, providers, requireAccount, analytic
         analytics.record('payment_settled', { pack_id: order.packId, credits: order.credits, amount_minor: order.amount, currency: order.currency,
           settled_via: settledVia }, { userId: order.userId });
       }
-      // Money was taken and no credits were added: refund it, or credit it by hand (credits_grant). docs/credits.md
+      // Money was taken and no credits were added: refund it, or credit it by hand (credits_grant).
       if (result === 'mismatch' || result === 'unknown') {
         report('credits_paid_not_credited', { orderId: order.id, provider: via.id, eventId: update.eventId, result,
           amount: update.capture.amount, currency: update.capture.currency });

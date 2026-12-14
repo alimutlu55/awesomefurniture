@@ -1,5 +1,5 @@
 /**
- * A pen stroke read for its shape, as a person sees what they drew (docs/sketch.md#drawing-freely). A stroke is read
+ * A pen stroke read for its shape, as a person sees what they drew. A stroke is read
  * whole, as a path that goes across and up and down: every stretch of it is one or the other, whichever it is nearer
  * (there is no "slanted" stretch, so a curve never falls apart: a rounded turn is shared between the two stretches it
  * joins). Each stretch (a run) lies on a line, where the middle of it runs; two runs meet at the corner where their lines

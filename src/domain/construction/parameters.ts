@@ -12,7 +12,7 @@ import { SIZE_LIMIT_PARAMETERS } from '../furniture/size-limit-parameters';
 import { STARTING_PARAMETERS } from '../furniture/starting-size-parameters';
 
 /** Every construction parameter the platform knows, in a stable order. Declare a new one next to what it describes
- * and list it here (docs/adding-a-parameter.md). Never copy this list: ask `PARAMETERS`, `parameter(key)`. */
+ * and list it here. Never copy this list: ask `PARAMETERS`, `parameter(key)`. */
 // A method's own parameters apply only while it is the piece's (B26); with no method declaring one, nothing is gated.
 export const { PARAMETERS, parameter, param, parameterRange, applies } = parameterRegistry(gateByMethods([
   ...KITCHEN_PARAMETERS, ...BOARD_PARAMETERS, ...BACK_PARAMETERS, ...FRONT_PARAMETERS, ...INTERIOR_PARAMETERS, ...STOCK_PARAMETERS, ...CORNER_PARAMETERS,

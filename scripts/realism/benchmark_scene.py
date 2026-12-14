@@ -1,4 +1,4 @@
-"""Photographic benchmark for the wardrobe editor (docs/photorealism-handoff.md, phase 1).
+"""Photographic benchmark for the wardrobe editor.
 
 Builds the empty default wardrobe (200 x 230 x 60 cm) in a plain room, with the same construction as
 the app's frame renderer (src/presentation/viewport/frame-geometry.ts), and renders it with Cycles.

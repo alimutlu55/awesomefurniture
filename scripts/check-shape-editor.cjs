@@ -6,6 +6,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const shots=process.env.SHAPE_SHOTS||path.join(__dirname,'..','docs','verification');
+require('node:fs').mkdirSync(shots,{recursive:true});
 const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:5173';
 const VIEWS=[{name:'desktop',width:1440,height:900},{name:'phone',width:375,height:812}];
 (async()=>{

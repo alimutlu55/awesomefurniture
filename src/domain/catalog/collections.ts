@@ -14,7 +14,7 @@ import { HARDWARE_COLLECTIONS } from '../hardware/hardware-collections';
 
 /**
  * Every library a business could narrow or extend, in a stable order. The entries live next to the registries they
- * read; add one to its file and to this list (docs/adding-a-collection.md). Nothing in the app reads this yet:
+ * read; add one to its file and to this list. Nothing in the app reads this yet:
  * the business profile (B03), the catalog (B04) and the pickers (B18-B24) will.
  */
 export const { COLLECTIONS, collection } = collectionRegistry([

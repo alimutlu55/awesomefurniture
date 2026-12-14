@@ -52,7 +52,7 @@ function plinthBoards({ design, boards, box, prism, materials }: MethodModelCont
 
 /**
  * The 3D model key map (B26): a method's `model3d` key to the builder that draws it. One entry per key, so a new method
- * is drawn by adding an entry, never by a branch on a method. See docs/adding-a-construction-method.md.
+ * is drawn by adding an entry, never by a branch on a method.
  */
 export const METHOD_MODELS: Readonly<Record<string, MethodModel>> = Object.freeze({
   /** A plinth frame: its rails and bearers, or under a piece with a shaped back one block (its boards follow no slope). */

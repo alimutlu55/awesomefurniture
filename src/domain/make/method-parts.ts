@@ -13,7 +13,7 @@ import { flatBottom } from '../wardrobe/shape/bottom-profile';
 /**
  * What a construction method builds into a piece (B28), the domain twin of `METHOD_MODELS`: a method names its builder
  * by `parts` (method-registry.ts). The board code (`cabinetBoards`) and Make (`make-hardware.ts`) call the piece's
- * builders once, in family order, and never branch on a method. See docs/adding-a-construction-method.md.
+ * builders once, in family order, and never branch on a method.
  */
 
 /** What a method's boards are built from: the piece, its carcass stock and the board makers `cabinetBoards` uses. */

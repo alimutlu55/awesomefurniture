@@ -1,7 +1,7 @@
 import { cornerCurve, type ShapeCorner } from './corners';
 
 /**
- * What a design saves of its rounded carcass corners (docs/handoffs/rounded-corners.md, D5): one leg and one curve for
+ * What a design saves of its rounded carcass corners: one leg and one curve for
  * the piece, and a flag per corner. Absent: every corner square, as every design saved before. How each corner is made is
  * the piece's method of the `corner` family (construction/corner-methods.ts).
  */

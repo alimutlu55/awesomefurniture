@@ -8,7 +8,7 @@ import { recognize } from '../../src/domain/sketch/sketch-recognize';
 import type { CarcassCorner } from '../../src/domain/wardrobe/shape/piece-corners';
 import strokes from '../helpers/hand-strokes.cjs';
 
-// Sketch is drawn freely and put right afterwards (docs/sketch.md#drawing-freely). Every stroke here is one a hand makes
+// Sketch is drawn freely and put right afterwards. Every stroke here is one a hand makes
 // (tests/helpers/hand-strokes.cjs): paced leg by leg, sampled as a screen samples it (a quick stroke is a few points far
 // apart, its corners cut), leaning, bowed, drifting, with a tick where the pen goes down and lifts. Each thing a person
 // draws is drawn many times over, slowly and quickly, with a finger on a phone and with a mouse, and must read the same.

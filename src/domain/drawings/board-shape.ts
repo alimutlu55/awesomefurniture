@@ -2,7 +2,7 @@ import { CORNER_STEPS, cornerCurve, type ShapeCorner } from '../wardrobe/shape/c
 import type { P } from './drawing';
 
 /**
- * What a board is beyond its box (docs/handoffs/rounded-corners.md, D2). Every reader asks the board, never its note.
+ * What a board is beyond its box. Every reader asks the board, never its note.
  *
  * - A **contour**: the board's own face (the two axes it is not thin along) is a rectangle with some of its four corners
  *   rounded. It is cut on a CNC; its blank is its bounding rectangle, its tape runs along its outline.

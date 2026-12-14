@@ -143,7 +143,7 @@ function heightAt(line: readonly { x: number; y: number }[], x: number): number 
 }
 
 /** The straight stretch of a hinged leaf's hinge edge, where its hinges may go: from its foot, or above a rounded bottom
- * corner's curve, up to its top, or below a rounded top corner's curve (docs/handoffs/rounded-corners.md, D7). Away from
+ * corner's curve, up to its top, or below a rounded top corner's curve. Away from
  * a rounded corner it is the whole edge (`y1` Infinity: the caller's top binds). */
 export function hingeEdge(design: EditorDesign, leaf: DoorArea & { readonly hinge?: 'left' | 'right' | undefined }): { y0: number; y1: number } {
     const x = leaf.hinge === 'right' ? leaf.x1 : leaf.x0, built = builtCorners(resolveShape(design), wardrobePanelThickness(design));

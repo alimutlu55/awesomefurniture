@@ -1,7 +1,7 @@
 import { standsInRuns } from '../furniture/furniture';
 /**
  * The one place a piece is made from its data: `cabinetPiece`, `fixturePiece`, `furnishingPiece`, and the bodies of a
- * room's own pieces. Every rule, tool and test asks these, never a family's data directly. See docs/room-pieces.md.
+ * room's own pieces. Every rule, tool and test asks these, never a family's data directly.
  */
 import type { Studio, StudioFixture, StudioFurnishing } from '../studio/studio';
 import { startFurnishingType } from '../studio/furnishings/furnishing-kinds';

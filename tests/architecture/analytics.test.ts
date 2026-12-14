@@ -23,7 +23,7 @@ import { featuresPort } from '../../src/domain/features/feature-on';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformFeatures = featuresPort(platformCatalog(), 'clients');
 
-/** Product analytics (docs/analytics.md): what is measured, that nothing personal is stored, and the pipeline end to end. */
+/** Product analytics: what is measured, that nothing personal is stored, and the pipeline end to end. */
 
 const envelope = (overrides: Record<string, unknown> = {}) => ({
   eventId: '6f1e0c1e-3c9b-4d7b-9a43-0a6f1f1b0001', event: 'design_shared', occurredAt: new Date().toISOString(),

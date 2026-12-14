@@ -8,7 +8,7 @@ import { wardrobeBackThickness } from '../wardrobe/carcass';
 import { cornerCurve, cornerLength, cornerLine } from '../wardrobe/shape/corners';
 
 /**
- * A formed corner as the workshop makes it (docs/handoffs/rounded-corners.md, D8): what each rounded method cuts, slots,
+ * A formed corner as the workshop makes it: what each rounded method cuts, slots,
  * glues and presses, from the piece's own numbers. Centimetres unless named.
  *
  * - **Kerfed**: one blank of the carcass stock, as long as its outer face (the skin does not stretch), slots cut across

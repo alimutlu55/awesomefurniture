@@ -4,7 +4,7 @@ import {
   CORNER_CURVES, cornerCurve, cornerInnerBend, cornerLength, cornerLine, isCornerCurve, leastCornerLeg,
 } from '../../src/domain/wardrobe/shape/corners';
 
-/** Layer 1 of rounded corners (docs/handoffs/rounded-corners.md, D1): every curve of the registry, its ends square to the
+/** Layer 1 of rounded corners: every curve of the registry, its ends square to the
  * boards it joins, its tightest radius and its length, measured from its own points rather than from its formula. */
 
 const close = (a: number, b: number, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b} (±${tol})`);

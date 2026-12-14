@@ -6,7 +6,7 @@
  * - `parent` makes the tree (Furniture › Cabinets and storage › Wardrobes...); only categories with items are shown.
  * - `rooms` is an attribute to filter by, not a category: a wardrobe belongs in a bedroom and a hallway.
  * - `google` is the matching Google Product Taxonomy path where one exists, for shopping feeds and analytics.
- * Names follow furniture retail (IKEA: "Chests of drawers", "Sideboards", "Shoe cabinets"); see docs/furniture.md.
+ * Names follow furniture retail (IKEA: "Chests of drawers", "Sideboards", "Shoe cabinets").
  */
 export const ROOMS = [
   { key: 'bedroom', label: 'Bedroom' },

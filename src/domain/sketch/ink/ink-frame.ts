@@ -3,7 +3,7 @@ import { panelId, type SketchDrawing, type SketchPanel } from '../sketch-panels'
 import { drawingFromSketch } from '../sketch-recognize';
 
 /**
- * Lines drawn before there is a piece, and the piece they make (docs/sketch.md#drawing-freely). People draw a box as on
+ * Lines drawn before there is a piece, and the piece they make. People draw a box as on
  * paper: in one go or line by line, in any order, the lines leaning, stopping short of each other or running past. Until
  * they make a box the lines are kept as drawn, straightened; once two sides stand under a top that spans them they are
  * the frame, and it is drawn as it will be built: square, at whole centimetres, within the sizes a piece may have. How

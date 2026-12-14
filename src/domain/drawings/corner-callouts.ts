@@ -3,7 +3,7 @@ import type { Board } from './cabinet-boards';
 import { type Item, type P, type View, mm, note } from './drawing';
 
 /**
- * Rounded corners on paper (docs/rounded-corners.md, D10): a call-out at each rounded corner (its curve and its leg), and
+ * Rounded corners on paper: a call-out at each rounded corner (its curve and its leg), and
  * a section through each formed corner board (its band hatched, its legs and its developed length). The drawing's line is
  * a polyline: a curve is drawn as its sampled line, the DXF carries the true arc. Millimetres on paper, from centimetres.
  */

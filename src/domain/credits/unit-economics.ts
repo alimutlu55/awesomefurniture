@@ -1,7 +1,7 @@
 import { CREDIT_CURRENCIES, CREDIT_PACKS, packCredits, type CreditCurrency, type CreditFeature, type CreditPack } from './credit-catalog';
 
 /**
- * What a sale costs, per currency. docs/credits.md explains every figure; change them here when the seller's tax status,
+ * What a sale costs, per currency. Change them here when the seller's tax status,
  * a contract or the exchange rate changes. The seller is a Polish sole trader paid out in zloty.
  *
  * - vat: the share of the price that is VAT, usually and at worst. Poland: 23%. Other EU: 23% while cross-border EU

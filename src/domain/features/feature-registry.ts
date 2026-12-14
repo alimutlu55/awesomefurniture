@@ -305,7 +305,7 @@ export const {
   }),
   defineFeature({
     key: 'analytics', label: 'Product analytics',
-    help: 'Sends first-party product analytics (docs/analytics.md) for this studio\'s visitors.',
+    help: 'Sends first-party product analytics for this studio\'s visitors.',
     defaultFor: { clients: true, staff: true },
     surfaces: { endpoints: ['/api/analytics'] },
   }),

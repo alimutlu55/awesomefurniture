@@ -1,5 +1,5 @@
 /**
- * What one AI image costs at Google, from token prices and token counts. docs/credits.md shows the working.
+ * What one AI image costs at Google, from token prices and token counts.
  *
  * Prices: gemini-nano-banana-2.1, standard paid tier, US dollars per million tokens (ai.google.dev pricing, October 2026).
  * Change them here when Google changes them or the model changes; the margin test then checks every pack again.

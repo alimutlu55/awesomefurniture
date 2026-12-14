@@ -8,7 +8,7 @@ import type { KeepWorkOffer, ReturnVisit } from '../presentation/retention/retur
 import type { SessionPlatform } from './session-bootstrap';
 
 /**
- * Whether this start is someone coming back to their own work (docs/retention.md): away six hours or more, opening the
+ * Whether this start is someone coming back to their own work: away six hours or more, opening the
  * design they left as theirs (not a shared link, a design or spec in the address, a starter, the library, or right after
  * signing in while the "Add your earlier work?" question is open), and that design holds work. Automated browsers see
  * the card only with `?return=1`, as with the welcome; `?return=0` never shows it.

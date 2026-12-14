@@ -6,7 +6,7 @@ import type { ParameterLimit } from './parameter-limit';
  * The method registry: each choice about how a piece is built is a **family** (on a plinth or on legs; how the carcass
  * is joined), and each way of making that choice is one **method** entry. A business allows some methods of a family
  * and picks a default per kind (the profile's `methods` section); a piece saves its own (`construction.methods`). The
- * platform's families are gathered in `methods.ts`; a test binds its own. See docs/adding-a-construction-method.md.
+ * platform's families are gathered in `methods.ts`; a test binds its own.
  */
 
 export interface MethodFamilyDefinition<Key extends string = string> {

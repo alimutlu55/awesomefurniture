@@ -42,7 +42,7 @@ export const pieceNumberField = (parameter: Parameter, design: ParameterDesign):
 /**
  * The other kinds of field a business enters: text, a code, a choice, a colour, a picture, a layout, a list of rows. Each is checked by
  * `checkField`, the only place these rules live. The domain imports no packages, so the profile codec (zod, in
- * infrastructure) calls `checkField` and never restates a rule. See docs/adding-a-collection.md.
+ * infrastructure) calls `checkField` and never restates a rule.
  */
 interface FieldBase {
   readonly key: string;

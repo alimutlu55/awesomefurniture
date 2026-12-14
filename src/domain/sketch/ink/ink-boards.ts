@@ -6,7 +6,7 @@ import { fillRange } from '../sketch-rules';
 import type { InkLine } from './ink-frame';
 
 /**
- * A line drawn on a piece, put in as the board it means (docs/sketch.md#drawing-freely). A piece's inside is spaces, each
+ * A line drawn on a piece, put in as the board it means. A piece's inside is spaces, each
  * a rectangle; a board in it always runs right across the spaces it is drawn in, from the board it starts at to the board
  * it ends at. So a line is read by the spaces it crosses: it becomes a board across every space it covers at least half
  * of (or the one it covers most of, when it is drawn short), its ends on those spaces' faces, however far short or past

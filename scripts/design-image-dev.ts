@@ -57,7 +57,7 @@ export function designImageMiddleware({ root, environment, api = handleApi }: De
 }
 
 /** The same `/api` handlers run in Vite dev/preview and in the deployed Worker. Only server code reads these keys.
- * Without SUPABASE_SECRET_KEY, credits run in test mode: kept in memory, paid with a pretend checkout (docs/credits.md). */
+ * Without SUPABASE_SECRET_KEY, credits run in test mode: kept in memory, paid with a pretend checkout. */
 export function designImageDev(): Plugin {
   let environment: Omit<ApiEnvironment, 'AI_RATE_LIMITER'> = {};
   let root = process.cwd();

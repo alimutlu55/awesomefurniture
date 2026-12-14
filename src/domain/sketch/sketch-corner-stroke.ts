@@ -1,7 +1,7 @@
 import { CARCASS_CORNERS, type CarcassCorner } from '../wardrobe/shape/piece-corners';
 
 /**
- * A corner drawn on the sketch (docs/sketch.md#rounded-corners), read as a pen line on paper is: a curve drawn across a
+ * A corner drawn on the sketch, read as a pen line on paper is: a curve drawn across a
  * frame's corner, from its side to its top (or its base), rounds that corner; its size is how far along each board the
  * line meets it. A line drawn into the square corner itself makes it square again. Forgiving as a hand is: the line may
  * begin or end a little off the boards, on the paper or past them into the piece, wobble, and run either way. Read from

@@ -1,5 +1,5 @@
 /**
- * A front with rounded corners (docs/rounded-corners.md, D3): a slab whose corners are cut to a curve of the corner
+ * A front with rounded corners: a slab whose corners are cut to a curve of the corner
  * registry (wardrobe/shape/corners.ts), routed on a CNC and edged along its outline. Its corners are its `contour`, which
  * Make, the cut list and the production files read from the board (front-contours.ts), never from this key.
  */

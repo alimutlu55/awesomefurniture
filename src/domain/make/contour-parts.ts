@@ -7,7 +7,7 @@ import { thinAxis } from './make-measures';
 import { findDecor } from '../materials/decor-catalog';
 
 /**
- * A board with rounded corners as a workshop makes it (docs/handoffs/rounded-corners.md, D3): routed on a CNC, its blank
+ * A board with rounded corners as a workshop makes it: routed on a CNC, its blank
  * its bounding rectangle, its tape run along its outline, its radius held to what the client's contour edgebander can
  * take. Centimetres unless named.
  */

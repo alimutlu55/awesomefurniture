@@ -1,5 +1,5 @@
 /**
- * The curves a corner is rounded to (docs/handoffs/rounded-corners.md, D1). Two things are rounded with them: a carcass
+ * The curves a corner is rounded to. Two things are rounded with them: a carcass
  * corner, where a side meets the top or the base and a board formed to the curve joins them, bent about the depth of the
  * piece; and a flat board's own corner (a door, a shelf, a top), cut to the curve on a CNC.
  *

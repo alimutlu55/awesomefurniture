@@ -3,7 +3,7 @@ import { CORNER_SIDES, type CornerSide, type ShapeCorners } from './piece-corner
 import type { BoardPolygon, CeilingPiece, WardrobeShape } from './wardrobe-shape';
 
 /**
- * A rounded carcass corner in the piece's top (docs/handoffs/rounded-corners.md, D4): `resolveShape` carries the corners a
+ * A rounded carcass corner in the piece's top: `resolveShape` carries the corners a
  * design asks for, `shapeBoards` stops the top board at each built corner's leg and adds its formed board, `ceilingPieces`
  * gives the underside it leaves (the side's end, then its inner face) and `outerPolyline` follows its curve. Every reader
  * of the top profile follows without a rule of its own. Centimetres, the piece's front plane.

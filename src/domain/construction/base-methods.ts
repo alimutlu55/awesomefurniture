@@ -6,7 +6,6 @@ import { hasPlinth, plinthOf } from '../wardrobe/plinth-values';
  * bearers under the base, wardrobes' and storage pieces' default) or adjustable legs with a clip-on plinth board (kitchen
  * units' default, on any piece). Each brings its own boards and fittings (`METHOD_PARTS`, make/method-parts.ts), its
  * parameters, limits, hardware and 3D model (`METHOD_MODELS`). One `plinthHeight` for both (D10). Keys are permanent.
- * See docs/adding-a-construction-method.md.
  */
 
 /** The lowest plinth frame that can be built: measured at 4.8 cm in every joint system, back and carcass board (below

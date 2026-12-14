@@ -15,7 +15,7 @@ import { HINGE_ENTRY } from '../../hardware/hinges-hardware';
 import { HINGE_LEAST_EDGE } from '../../wardrobe/hinges';
 
 /**
- * Whether a piece's carcass corners can be rounded as asked, and if not why (docs/handoffs/rounded-corners.md, D4, D6). A
+ * Whether a piece's carcass corners can be rounded as asked, and if not why. A
  * corner that cannot be built is not built, and the reason is said where it is asked for. Centimetres.
  */
 

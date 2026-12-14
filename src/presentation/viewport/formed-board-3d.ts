@@ -3,7 +3,7 @@ import { VENEER_TILE } from './wood-textures';
 import type { Point2 } from './frame-geometry';
 
 /**
- * A formed corner board as built (docs/handoffs/rounded-corners.md, D12): the frame extrudes its band from its outline as
+ * A formed corner board as built: the frame extrudes its band from its outline as
  * any shaped board; this bends its look. The faces along the curve shade smooth (each vertex takes the curve's own normal
  * where it stands) and the grain runs round the bend (u is the length along the curve), as on the formed board itself.
  * The board's flat ends and its front and back faces keep their own normals and veneer. Centimetres, cabinet-centred.

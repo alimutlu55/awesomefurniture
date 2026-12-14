@@ -17,8 +17,7 @@ const board = (code: string, surfaceStructure: string, name: string, baseHex: st
 });
 
 /** Exact decor/structure combinations; thickness and edging are this configurator's stock specification.
- * PM is a separate lacquered product, never an anti-fingerprint claim attached to an ST9 melamine board.
- * Sourcing and limitations: docs/decor-catalog.md. */
+ * PM is a separate lacquered product, never an anti-fingerprint claim attached to an ST9 melamine board. */
 const boardDecors: readonly BoardDecorSKU[] = [
   board('H1318', 'ST10', 'Natural Wild Oak', '#bf986b', .68, 'wood_melamine',
     'Egger H1318 ST10 Natural Wild Oak melamine board — warm medium-golden oak with authentic rustic knots, '

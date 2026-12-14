@@ -6,6 +6,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const shots=process.env.STUDIO_SHOTS||path.join(__dirname,'..','docs','verification');
+require('node:fs').mkdirSync(shots,{recursive:true});
 const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:5173';
 // Where the back wall is once the Bedroom is framed in Studio (fraction of the view); `stairs` is the back wall of the
 // Under stairs room, below the stairs.

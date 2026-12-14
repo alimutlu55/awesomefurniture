@@ -3,7 +3,7 @@ import { parameter, type ParameterKey } from '../../domain/construction/paramete
 import { isCornerCurve } from '../../domain/wardrobe/shape/corners';
 import { parameterSchema } from './parameter-schema';
 
-/** What a saved design keeps of rounded corners (docs/rounded-corners.md). Every field is optional: every design saved
+/** What a saved design keeps of rounded corners. Every field is optional: every design saved
  * before has none of them. */
 const construction = (key: ParameterKey) => parameterSchema(parameter(key));
 

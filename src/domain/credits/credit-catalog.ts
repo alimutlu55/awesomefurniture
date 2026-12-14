@@ -5,7 +5,7 @@
  * CREDIT_FEATURES; the server charges it by its key (`/api/credits/spend`, or its own endpoint for a
  * feature with a provider cost), the wallet lists it, and `tests/architecture/credits.test.ts` checks it
  * keeps its margin. The database stores what each use actually cost, so changing a price never rewrites
- * history. See docs/credits.md for the pricing calculation.
+ * history.
  */
 
 import { IMAGE_REQUEST_TOKENS, imageGenerationCost } from './image-generation-cost';
@@ -35,7 +35,7 @@ export interface CreditFeature {
   /** A use opens a pass: the same design again costs nothing for this many hours. 0: every use is charged. */
   readonly passHours: number;
   readonly settlement: CreditSettlement;
-  /** What one use costs us at the provider, in US dollars (Google bills in dollars), for the margin guard (docs/credits.md). */
+  /** What one use costs us at the provider, in US dollars (Google bills in dollars), for the margin guard. */
   readonly providerCost: { readonly typical: number; readonly worst: number };
 }
 

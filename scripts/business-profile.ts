@@ -1,6 +1,6 @@
 /**
  * The business profile generator (B91): every profile states every setting, and this writes them. Each write is a
- * reviewed diff in a repo file. See docs/business-studios.md#the-profile.
+ * reviewed diff in a repo file.
  *
  *   npm run profile -- gaps                                          every profile's gaps (exit 1 when there are any)
  *   npm run profile -- decline <collection> <id> (--into <business> | --all)

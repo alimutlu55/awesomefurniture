@@ -47,7 +47,7 @@ async function providerError(response: Response): Promise<{ reason: string | nul
 }
 
 /** The token counts Google reports, kept with the credit spend so the real cost per image can be checked against
- * the price (docs/credits.md). Only whole numbers are kept; the field names are Google's. */
+ * the price. Only whole numbers are kept; the field names are Google's. */
 function tokenUsage(usage: Record<string, unknown> | undefined): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const [name, value] of Object.entries(usage ?? {}).slice(0, 16)) {
@@ -69,7 +69,7 @@ export async function generateDesignImage(
   const prompt = stylePrompt(renderConfig);
   const requestBody = {
     model: GEMINI_IMAGE_MODEL, store: false,
-    // Medium thinking: about a fifth cheaper per image than high (docs/credits.md); raise it if photographs suffer.
+    // Medium thinking: about a fifth cheaper per image than high; raise it if photographs suffer.
     generation_config: { thinking_level: 'medium' },
     system_instruction: prompt.systemInstruction(renderConfig),
     input: [

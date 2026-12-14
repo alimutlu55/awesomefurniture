@@ -1,6 +1,6 @@
 /**
  * Room pieces: one model for everything that stands in a room (wardrobes and other cabinets, kitchen units, toilets and
- * basins, beds and rugs). See docs/room-pieces.md.
+ * basins, beds and rugs).
  *
  * The saved data stays plain JSON. A piece class is a view over that data: every method is pure, takes the room it stands
  * in, and returns data. The physical rules (collision, snapping, turning, gaps) are written once in the abstract classes;

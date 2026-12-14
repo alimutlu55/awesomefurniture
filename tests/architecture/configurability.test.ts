@@ -21,8 +21,7 @@ const parameterKeys = new Set<string>(PARAMETERS.map(({ key }) => key));
 const collectionIds = new Map<string, ReadonlySet<string>>(COLLECTIONS.map((collection: AnyCollection) => [
   collection.key, new Set(platformEntries(collection).map(({ id }) => id)),
 ]));
-const plan = readFileSync('docs/multi-tenant-tasks.md', 'utf8');
-const taskIds = new Set([...plan.matchAll(/^### (B\d\d)\b/gm)].map(match => match[1]!));
+const taskIds = new Set<string>(JSON.parse(readFileSync('scripts/architecture/task-ids.json', 'utf8')));
 
 const catalogFile = 'src/domain/catalog/stamp.ts';
 const carcassFile = 'src/domain/wardrobe/carcass.ts';

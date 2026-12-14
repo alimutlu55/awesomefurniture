@@ -4,7 +4,7 @@ import type { NextStep } from '../project/next-step';
 /**
  * Product analytics: what is measured, and nothing that identifies a person or reveals a design. Each event is one
  * entry in ANALYTICS_EVENTS; its properties are typed in AnalyticsEventMap. Properties are summary values only: counts,
- * sizes, registry keys, outcomes. Never an email, a name, a prompt, a token or the design itself (docs/analytics.md).
+ * sizes, registry keys, outcomes. Never an email, a name, a prompt, a token or the design itself.
  */
 type Product = 'wardrobe' | 'kitchen';
 type Style = 'realistic' | 'studio' | 'concept';
@@ -124,7 +124,7 @@ export interface AnalyticsEventMap {
   design_library_action: { action: 'opened_library' | 'created_design' | 'switched_design' | 'renamed' | 'duplicated' | 'deleted'; local_only: boolean };
   design_shared: { product_mix: 'wardrobe' | 'kitchen' | 'both' | 'empty'; piece_count: number };
   // Coming back
-  /** One visit summed up, sent again whenever the page is hidden (the latest per tab counts): docs/retention.md. */
+  /** One visit summed up, sent again whenever the page is hidden (the latest per tab counts). */
   editor_session_summary: {
     visit_number: number; duration_s: number; stage: 'opened' | 'edited' | 'explored' | 'realized'; edited: boolean; pieces_added: number;
     used_make: boolean; used_auto_design: boolean; used_ai_image: boolean; used_drawings: boolean; used_studio: boolean;

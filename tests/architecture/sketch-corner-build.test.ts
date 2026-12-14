@@ -13,7 +13,7 @@ import { sketchToDesign } from '../../src/domain/sketch/sketch-design';
 import { alone } from './rule-fixtures';
 
 /**
- * A piece sketched with rounded corners is built as it can be made (docs/rounded-corners.md#inside-a-rounded-corner):
+ * A piece sketched with rounded corners is built as it can be made:
  * what a space holds stands under the curve, never through it, and every hinge, plate and handle is on board.
  */
 const commands = createSketchCommands({ active: () => { throw new Error('no piece'); }, checkpoint() {}, catalog: catalogPort(platformCatalog()) } as never);

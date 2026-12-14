@@ -33,7 +33,7 @@ import { completeCollection } from '../helpers/complete-profile';
 const platformPort = catalogPort(platformCatalog());
 
 /**
- * The collection registry (docs/adding-a-collection.md): the libraries a business could narrow or extend, each reading
+ * The collection registry: the libraries a business could narrow or extend, each reading
  * today's registry, and the four operations on them.
  */
 

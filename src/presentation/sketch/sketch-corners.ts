@@ -12,7 +12,7 @@ import { CARCASS_CORNERS, type CarcassCorner, type PieceCorners } from '../../do
 import { measureNumber } from '../editor/editor-format.js';
 
 /**
- * Curved corners in Sketch (docs/sketch.md#curved-corners, D13). A corner is curved by drawing it curved (ink-read.ts: a
+ * Curved corners in Sketch. A corner is curved by drawing it curved (ink-read.ts: a
  * rounded outline, or a curve across a corner), or by tapping it: a tap on a frame corner picks it, and its panel (beside
  * the piece, as a board's) has the one option, Curved, and under it How curved: its size, within what the business
  * allows. A handle on a curved corner's curve also drags its size. Sketch's one curve is a circle's; every curved corner

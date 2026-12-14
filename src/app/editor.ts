@@ -34,9 +34,9 @@ document.body.append(startup);
 const stopStartupTranslation = bindLocalizedUi(startup);
 let editor:ReturnType<typeof mountEditor>|null=null;
 let platform:SessionPlatform|null=null;
-// First-party product analytics (docs/analytics.md): off in automated browsers and with Do Not Track, and sent only once
+// First-party product analytics: off in automated browsers and with Do Not Track, and sent only once
 // an installed catalog agrees `analytics` (B88).
-// This browser's visits (docs/retention.md): how long the person was away, and the visit summed up when the page hides.
+// This browser's visits: how long the person was away, and the visit summed up when the page hides.
 const visits=openVisitHistory((()=>{try{return localStorage;}catch{return null;}})());
 const tally=createVisitTally(visits.visit.number,Date.now());
 const analytics=withVisitTally(createAnalyticsPlatform(new URL(location.href),()=>platform,document,()=>appAgrees('analytics')),tally);

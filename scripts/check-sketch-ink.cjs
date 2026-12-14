@@ -1,4 +1,4 @@
-// Real browser check: Sketch drawn freely and put right afterwards (docs/sketch.md#drawing-freely), at 1440×900 with the
+// Real browser check: Sketch drawn freely and put right afterwards, at 1440×900 with the
 // mouse and 375×812 by touch, every stroke a hand's (wobbling, unevenly paced). The first time Sketch opens its intro card
 // shows, steps through and is put away, and does not show again; the empty sheet shows how to begin. An outline drawn in one
 // stroke with its top corners curved becomes the frame with both corners curved, the corner picked with How curved at

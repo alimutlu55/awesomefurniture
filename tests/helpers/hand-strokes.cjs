@@ -1,4 +1,4 @@
-// Strokes as a hand makes them on a screen, for Sketch's tests and browser checks (docs/sketch.md#drawing-freely). Not
+// Strokes as a hand makes them on a screen, for Sketch's tests and browser checks. Not
 // tidy polylines with a little noise: a hand moves leg by leg, each leg a smooth move that speeds up and slows down
 // (minimum jerk), the next leg begun before the last one ends when it draws quickly, so corners round themselves; the
 // screen samples it 60 times a second, so a quick stroke is a handful of points far apart and a slow one many close

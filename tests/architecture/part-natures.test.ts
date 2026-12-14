@@ -29,8 +29,7 @@ import type { EditorState } from '../../src/application/projects/editor-scene';
  */
 const DEBT = {
   /** Spaces still saved as a fitting kind: free space keeps a stack's fittings apart. It is not a thing to the person: a
-   * space by nature, so nothing chooses, sizes or lists it as one. Taking it out of the saved design is the one-model work
-   * (docs/cabinet-standard-tasks.md, C2). */
+   * space by nature, so nothing chooses, sizes or lists it as one. Taking it out of the saved design is the one-model work. */
   savedSpaces: ['void'],
   /** Things Make sets nothing out for: the piece is cut, drilled and bought the same with or without them. An appliance
    * that stands in its housing with no line to buy, nothing that fixes it and no cut-out for it (a sink's basin, a hood). */

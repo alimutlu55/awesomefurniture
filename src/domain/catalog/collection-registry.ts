@@ -10,7 +10,7 @@ import type { FurnitureKind } from '../furniture/furniture-module';
  * items, add items of its own, choose a default per slot and furniture kind, and retire items. This file holds the
  * types and the lookups; the entries live next to the registries they read (`materials/material-collections.ts`,
  * `wardrobe/front-collections.ts`...) and are gathered in `collections.ts`. `resolve-collection.ts` applies a business's
- * choice. See docs/adding-a-collection.md.
+ * choice.
  */
 
 /** Where an item comes from: the platform, a supplier's shared library (B22), or one business's own. */
@@ -89,7 +89,7 @@ export interface OwnItemDefinition<T> {
 }
 
 export interface CollectionDefinition<T, Key extends string = string> {
-  /** 'materials', 'handle-finishes': kebab-case and permanent once a business saves it (docs/adding-a-collection.md). */
+  /** 'materials', 'handle-finishes': kebab-case and permanent once a business saves it. */
   readonly key: Key;
   readonly formerKeys?: readonly string[];
   /** For the admin. */

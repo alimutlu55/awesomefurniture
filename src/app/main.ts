@@ -14,7 +14,7 @@ const shareLink = (scene: EditorScene, href: string, name?: string) => designLin
 (window as unknown as { __furniShareLink?: typeof shareLink }).__furniShareLink = shareLink;
 
 // The marketing site's own analytics, first-party as the editor's: a page seen, and what is done on the wardrobe
-// designer's Sketch (docs/analytics.md). The editor's visits carry the page they came from. Sent only while the installed
+// designer's Sketch. The editor's visits carry the page they came from. Sent only while the installed
 // entry agrees `analytics`, as in the editor (B88).
 const analytics = createAnalyticsPlatform(new URL(location.href), () => null, document, () => appAgrees('analytics'));
 // The page's entry is the only source (B86): the marketing pages carry the marketing-site entry (furnidraw's), the same

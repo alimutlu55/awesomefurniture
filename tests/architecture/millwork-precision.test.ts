@@ -137,7 +137,7 @@ test('kitchen elevations reconcile: plinth, base carcass, worktop, splashback ga
   assert.equal(counter, 90, 'work surface height');
   assert.equal(upper.elevation - counter, 52, 'clear splashback gap between worktop and wall units');
   assert.ok(upper.d < base.d, 'wall units are recessed behind the base run');
-  // Known: wall-unit tops (212) sit 3 cm under tall-unit tops (215); see docs/millwork-precision.md.
+  // Known: wall-unit tops (212) sit 3 cm under tall-unit tops (215).
   assert.equal(tall.h - (upper.elevation + upper.h), 3);
 });
 

@@ -1,6 +1,6 @@
 // The wider manufacturer collection: Egger and Kronospan decors checked one by one against the manufacturers' own decor
 // pages on 2026-11-29. Each row is [code, surface structure, name, mean sRGB of the official scan]; the scans are in
-// public/textures/decors/ with their source URLs in its README. Sourcing and limits: docs/decor-catalog.md.
+// public/textures/decors/ with their source URLs in its README.
 import type { BoardDecorSKU, DecorCategory } from './decor-types';
 import { materialSku } from './decor-factory';
 

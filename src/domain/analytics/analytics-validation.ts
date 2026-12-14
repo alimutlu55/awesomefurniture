@@ -1,6 +1,6 @@
 import { isAnalyticsEvent, isServerEvent, type AnalyticsEntrySource, type AnalyticsEnvelope, type AnalyticsViewport } from './analytics-events';
 
-/** Limits the Worker holds a browser batch to (docs/analytics.md). */
+/** Limits the Worker holds a browser batch to. */
 export const ANALYTICS_LIMITS = { batchEvents: 25, batchBytes: 32 * 1024, propertyBytes: 4096, stringLength: 120, listLength: 24 } as const;
 
 const ID = /^[A-Za-z0-9-]{8,128}$/;

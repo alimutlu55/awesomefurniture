@@ -29,7 +29,7 @@ type Gesture =
   | { kind: 'pan'; client: { x: number; y: number } } | { kind: 'pinch' };
 
 /**
- * The sketch sheet: a piece drawn from the front as on paper, with a pen (docs/sketch.md#drawing-freely). There are no
+ * The sketch sheet: a piece drawn from the front as on paper, with a pen. There are no
  * modes and nothing to learn. Whatever is drawn shows as ink as the hand makes it; when the pen lifts it is read
  * (`readInk`: a whole outline or lines that make one, boards across spaces, curved corners, a scratch-out) and settles in,
  * put right, and a note says what it became, with Undo. A stroke that means nothing here changes nothing and is no error:

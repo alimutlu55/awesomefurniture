@@ -5,7 +5,7 @@ import { cornerLine, leastCornerLeg, type ShapeCorner } from './corners';
 import { CORNER_SIDES, type CornerSide, shapeCornersOf } from './piece-corners';
 
 /**
- * The bottom of a piece as one profile (docs/handoffs/rounded-corners.md, D4), the mirror of the top's: where each side
+ * The bottom of a piece as one profile, the mirror of the top's: where each side
  * starts, what the base spans, the formed board at each rounded bottom corner, the floor inside and the underside
  * outside. Read by the base board, the sides (`cabinetBoards`), the back's lower edge (`backBoards`), a front's lower
  * edge, the legs and the plinth board (`method-parts.ts`): never a rule per reader. With no bottom corner every answer is

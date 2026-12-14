@@ -32,7 +32,7 @@ import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
 
 /**
- * The parameter registry (docs/adding-a-parameter.md). `parameter-baseline.json` and `parameter-saved.json` were recorded
+ * The parameter registry. `parameter-baseline.json` and `parameter-saved.json` were recorded
  * from the readers and the codec as they were before the registry existed; they are never re-recorded.
  */
 type Entry = { value: number; range: { min: number; max: number }; visible: boolean | null };

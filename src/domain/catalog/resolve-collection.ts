@@ -14,7 +14,6 @@ import { collectionGaps } from './profile-completeness';
  * choose a **default** per slot and furniture kind, **retire** items and, where the collection is renamable,
  * **rename** items. Pure: it returns the resolved collection or every
  * problem with its path. `resolveCatalog` (B04) calls it once per collection and never repeats these rules.
- * See docs/adding-a-collection.md.
  */
 
 /** What a business chose for one collection, as its profile holds it. */

@@ -2,7 +2,7 @@
  * Visits to the editor in one browser: the first, the last moment of use, and how many there have been. A visit is
  * a stretch of use with no gap of half an hour or more (the usual definition), so a reload or a second tab is the same
  * visit and coming back after lunch is a new one. Kept only in this browser (src/infrastructure/analytics/visit-history.ts):
- * it answers "is this person coming back?" for the return card and for the retention views (docs/retention.md).
+ * it answers "is this person coming back?" for the return card and for the retention views.
  */
 export interface VisitRecord {
   /** When this browser first opened the editor (ms since the epoch). */

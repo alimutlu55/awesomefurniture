@@ -1,4 +1,4 @@
-// Real browser check: curved corners drawn in Sketch (docs/sketch.md#curved-corners, D13), at 1440×900 with the mouse and
+// Real browser check: curved corners drawn in Sketch, at 1440×900 with the mouse and
 // 375×812 by touch. On a piece drawn from a template, a curve drawn across the top left corner, from the side to the top,
 // shows as ink while drawn and, let go, curves the corner as a quarter circle (an arc on the canvas), picked with How curved
 // at hand; a line traced down the right side, round the corner and along the top curves that one. A tap on a curved corner

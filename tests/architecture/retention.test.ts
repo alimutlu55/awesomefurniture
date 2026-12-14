@@ -20,7 +20,7 @@ import { siteEntry } from '../../scripts/lib/site-entry';
 installCatalog((await siteEntry()).source);
 const platformPort = catalogPort(platformCatalog());
 
-/** Coming back (docs/retention.md): visits, the next step, the return card's decision, and the visit summary. */
+/** Coming back: visits, the next step, the return card's decision, and the visit summary. */
 
 const HOUR = 3_600_000, DAY = 24 * HOUR, T0 = Date.UTC(2026, 10, 1, 9);
 function memoryStorage() {

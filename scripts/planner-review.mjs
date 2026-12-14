@@ -74,6 +74,7 @@ for(const [name,cfg] of cases){
  rows.push(row);process.stderr.write(name+': '+plans.length+' plans, '+row.milliseconds+'ms\n');
 }
 const report={generatedAt:new Date().toISOString(),caseCount:cases.length,planCount:rows.reduce((n,r)=>n+r.plans.length,0),findings,rows};
+fs.mkdirSync('docs/verification',{recursive:true});
 fs.writeFileSync('docs/verification/planner-review.json',JSON.stringify(report,null,2)+'\n');
 process.stdout.write(JSON.stringify({caseCount:report.caseCount,planCount:report.planCount,errors:findings.filter(f=>f.severity==='error'),reviewFindings:findings.filter(f=>f.severity==='review').length},null,2)+'\n');
 if(findings.some(f=>f.severity==='error'))process.exitCode=1;

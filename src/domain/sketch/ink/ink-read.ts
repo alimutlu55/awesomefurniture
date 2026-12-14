@@ -9,7 +9,7 @@ import { addLine, findFrame, framePanels, linePanels, panelLine, type FoundFrame
 import { placeBoard } from './ink-boards';
 
 /**
- * What a pen stroke means for the drawing, read once the pen lifts (docs/sketch.md#drawing-freely): a person draws freely
+ * What a pen stroke means for the drawing, read once the pen lifts: a person draws freely
  * and the drawing is put right afterwards. The stroke is read whole (`inkShape`), then for what it means here:
  *
  * - Before there is a piece, lines are kept as drawn until they make a box (`findFrame`); an outline drawn in one go

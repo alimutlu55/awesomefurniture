@@ -2,7 +2,7 @@
  * The parameter groups: the sections a business fills in, in the order its form shows them (B56). Each parameter names
  * one group (`ParameterDefinition.group`); generated parameters take theirs from their generator. A group with no
  * parameter, or a parameter whose group is not here, fails `parameter-groups.test.ts`. Ask `PARAMETER_GROUPS` and
- * `parameterGroup(key)`; never copy the keys. See docs/adding-a-parameter.md.
+ * `parameterGroup(key)`; never copy the keys.
  */
 
 export interface ParameterGroupDefinition<Key extends string = string> {

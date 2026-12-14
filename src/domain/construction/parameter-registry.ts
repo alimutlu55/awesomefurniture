@@ -14,7 +14,6 @@ export type {
  * The saved design, the editor field, the codec and (from later tasks) the business profile, the admin and
  * certification all follow from the declaration. This file holds the types and the lookups; the entries live next to
  * what they describe (`kitchen/kitchen-parameters.ts`, `make/board-parameters.ts`) and are gathered in `parameters.ts`.
- * See docs/adding-a-parameter.md.
  */
 
 export function defineParameter<const Key extends string>(definition: ParameterDefinition<Key>): Parameter<Key> {

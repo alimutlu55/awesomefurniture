@@ -7,7 +7,7 @@ import type { MakePart, MakePiece } from './make-parts';
 import { thinAxis } from './make-measures';
 
 /**
- * The production files of a piece's rounded parts (docs/handoffs/rounded-corners.md, D10), as drawing data: one per CNC
+ * The production files of a piece's rounded parts, as drawing data: one per CNC
  * part (its outline as the CNC cuts it, before it is edged, with its holes and machining in the same frame) and one per
  * former or template (the curve at 1:1). Millimetres, the part's own face: x along its first face axis, y along its
  * second, from its low corner before edging. An arc is a true arc (a vertex's `bulge`, as DXF keeps it); a parabola is

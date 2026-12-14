@@ -22,7 +22,7 @@ export function readStroke(path: readonly { x: number; y: number }[], drawing: S
 }
 
 /**
- * The pen on the sketch (docs/sketch.md#drawing-freely): a stroke is drawn as ink exactly as the hand makes it, nothing
+ * The pen on the sketch: a stroke is drawn as ink exactly as the hand makes it, nothing
  * snapped while it is drawn. When the pen lifts the sheet reads it (`readInk`), the ink fades while what it became settles
  * in where it was drawn, and a note beside it says what that is, with Undo. Screen pixels over the drawing: the ink keeps
  * its place whatever the drawing below is redrawn as.

@@ -4,14 +4,14 @@ import type { Axis, Fitting, Hole } from './make-joints';
 import { boreIsClear } from './bore-clearance';
 
 /**
- * A formed corner joined to the boards it rounds (docs/handoffs/rounded-corners.md, D8): its two ends are square, so each
+ * A formed corner joined to the boards it rounds: its two ends are square, so each
  * meets the end of the side, the top or the base end to end, and is dowelled and glued there with bores along the piece's
  * own axes, as many as a joint of its depth takes. Into the formed board a dowel goes only as deep as its end runs
  * straight enough to hold it inside the board's thickness: a full dowel, else a short one, else none, and the joint is
  * left to the manufacturing check.
  *
  * This joint was not found in any maker's sheet or trade guide (2026-12-13). It is the writer's, to confirm with the first
- * client (2026-12-16); docs/rounded-corners.md says so.
+ * client (2026-12-16).
  */
 
 const FULL = { size: DOWEL_ENTRY.display.listLine.defaultSpec, straight: DOWEL_ENTRY.drilling[1]!, formed: DOWEL_ENTRY.drilling[0]! };

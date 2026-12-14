@@ -260,7 +260,7 @@ test('size limits · the modules narrow today\'s ranges by the saved limits; wit
     const { w, h, d } = furnitureModule(design).sizes(design);
     return { w, h, d };
   };
-  // The public app: the table under "What exists today" (docs/handoffs/B15-unit-size-limits.md).
+  // The public app: the table under "What exists today".
   assert.deepEqual(sizes(createInitialDesign()), { w: [20, 600], h: [180, 300], d: [15, 90] });
   assert.deepEqual(sizes(createKitchenDesign('base')), { w: [15, 150], h: [70, 100], d: [30, 80] });
   assert.deepEqual(sizes(createKitchenDesign('upper')), { w: [30, 150], h: [35, 130], d: [25, 70] });
