@@ -110,9 +110,6 @@ export interface CollectionDefinition<T, Key extends string = string> {
   /** Ids of items merged into this one (C4: the cutlery and pan drawers into the drawer), read as its id in a profile
    * written before (`profile-merges.ts`). */
   mergedIdsOf?(item: T): readonly string[];
-  /** Whether an item was added after profiles were first written (B91): a profile written before it, which states it
-   * nowhere, reads it as the platform offers it (`withLaterItems`), as a parameter added later reads the platform's value. */
-  addedLater?(item: T): boolean;
   /** Whether a business may show an item under its own name (`labels`). Default: false. */
   readonly renamable?: boolean;
   /** False for a collection with no offer: its items are only pointed at by id by other items (material families), so

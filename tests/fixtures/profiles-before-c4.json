@@ -1,5 +1,5 @@
 {
- "_note": "C4 merged the cutlery and pan drawers into the drawer and the open shelf (niche) into the shelf. Each profile as it was on develop (d7823758) before C4 is its file today with these parameters and its fittings collection as they were (null: a key the old file did not have; C5's two hanging heights and the rounded corners' seven settings, added later, are read as the registries state them). `later`: what the old file had of a method family or collection added since (null: none), or of a setting changed since (the long hang's lowest, 130 cm until it went down to 100 cm); a profile kept complete states today's choice (B91), so the migration reads it with today's. The Shelves' two height limits (cupboardMinHeight, cupboardMaxHeight), taken out of every profile with the Shelves fitting after C4, are here as the old file had them. sha256 is the hash of the old file read as JSON with sorted keys, so the test proves the overlay gives back develop's file. merged-profiles.test.ts reads each through the profile migration (profile-merges.ts) and expects the file as it is now.",
+ "_note": "C4 merged the cutlery and pan drawers into the drawer and the open shelf (niche) into the shelf. Each profile as it was on develop (d7823758) before C4 is its file today with these parameters and its fittings collection as they were (null: a key the old file did not have; C5's two hanging heights and the rounded corners' seven settings, added later, are read as the registries state them). `later`: what the old file had of a method family or collection added since (null: none), or of a setting changed since (the long hang's lowest, 130 cm until it went down to 100 cm); a profile kept complete states today's choice (B91), so the migration reads it with today's. The Shelves' two height limits (cupboardMinHeight, cupboardMaxHeight), taken out of every profile with the Shelves fitting after C4, are here as the old file had them. sha256 is the hash of the old file read as JSON with sorted keys, so the test proves the overlay gives back develop's file. merged-profiles.test.ts reads each through the profile migration (profile-merges.ts) and expects the file as it is now. The shoe pull-out, added since: the old file states it as the file does today (a profile states every item, B91); `later` keeps the fittings and the two heights the old file had.",
  "profiles": {
   "tests/fixtures/businesses/joinery.json": {
    "sha256": "551b08f0aeb9f03003365779e43e90d34357597a90bd71a26e78966905dcb4d5",
@@ -110,9 +110,7 @@
      "defaults": {
       "kitchen": 2200
      }
-    },
-    "shoepullMinHeight": null,
-    "shoepullMaxHeight": null
+    }
    },
    "fittings": {
     "allow": [
@@ -123,6 +121,7 @@
      "short",
      "long",
      "shoe",
+     "shoepull",
      "pants",
      "folded",
      "seasonal",
@@ -216,6 +215,41 @@
         "kitchen": "slab"
        }
       }
+     },
+     "fittings": {
+      "allow": [
+       "drawer",
+       "void",
+       "sdrawer",
+       "shelf",
+       "short",
+       "long",
+       "shoe",
+       "pants",
+       "folded",
+       "seasonal",
+       "basket",
+       "lift",
+       "cutlery",
+       "pan",
+       "cupboard",
+       "flap",
+       "niche",
+       "sink",
+       "hob",
+       "oven",
+       "fridge",
+       "microwave",
+       "dishwasher",
+       "washer",
+       "dryer",
+       "hood",
+       "cargo",
+       "pantry",
+       "corner",
+       "cover"
+      ],
+      "declined": []
      }
     },
     "parameters": {
@@ -232,7 +266,9 @@
       "defaults": {
        "wardrobe": 1950
       }
-     }
+     },
+     "shoepullMinHeight": null,
+     "shoepullMaxHeight": null
     }
    }
   },
@@ -345,9 +381,7 @@
      "defaults": {
       "kitchen": 2200
      }
-    },
-    "shoepullMinHeight": null,
-    "shoepullMaxHeight": null
+    }
    },
    "fittings": {
     "allow": [
@@ -358,6 +392,7 @@
      "short",
      "long",
      "shoe",
+     "shoepull",
      "pants",
      "folded",
      "seasonal",
@@ -407,6 +442,45 @@
         "kitchen": "slab"
        }
       }
+     },
+     "fittings": {
+      "allow": [
+       "drawer",
+       "void",
+       "sdrawer",
+       "shelf",
+       "short",
+       "long",
+       "shoe",
+       "pants",
+       "folded",
+       "seasonal",
+       "basket",
+       "lift",
+       "cutlery",
+       "pan",
+       "cupboard",
+       "flap",
+       "niche",
+       "sink",
+       "hob",
+       "oven",
+       "fridge",
+       "microwave",
+       "dishwasher",
+       "washer",
+       "dryer",
+       "hood",
+       "cargo",
+       "pantry",
+       "corner",
+       "cover"
+      ],
+      "declined": [],
+      "retired": [
+       "microwave",
+       "dishwasher"
+      ]
      }
     },
     "parameters": {
@@ -423,7 +497,9 @@
       "defaults": {
        "wardrobe": 1950
       }
-     }
+     },
+     "shoepullMinHeight": null,
+     "shoepullMaxHeight": null
     }
    }
   },
@@ -536,9 +612,7 @@
      "defaults": {
       "kitchen": 2200
      }
-    },
-    "shoepullMinHeight": null,
-    "shoepullMaxHeight": null
+    }
    },
    "fittings": {
     "allow": [
@@ -548,6 +622,7 @@
      "short",
      "long",
      "shoe",
+     "shoepull",
      "folded",
      "seasonal"
     ],
@@ -596,6 +671,42 @@
         "kitchen": "shaker"
        }
       }
+     },
+     "fittings": {
+      "allow": [
+       "drawer",
+       "sdrawer",
+       "shelf",
+       "short",
+       "long",
+       "shoe",
+       "folded",
+       "seasonal"
+      ],
+      "declined": [
+       "void",
+       "pants",
+       "basket",
+       "lift",
+       "cutlery",
+       "pan",
+       "cupboard",
+       "flap",
+       "niche",
+       "sink",
+       "hob",
+       "oven",
+       "fridge",
+       "microwave",
+       "dishwasher",
+       "washer",
+       "dryer",
+       "hood",
+       "cargo",
+       "pantry",
+       "corner",
+       "cover"
+      ]
      }
     },
     "parameters": {
@@ -612,7 +723,9 @@
       "defaults": {
        "wardrobe": 1950
       }
-     }
+     },
+     "shoepullMinHeight": null,
+     "shoepullMaxHeight": null
     }
    }
   },
@@ -725,9 +838,7 @@
      "defaults": {
       "kitchen": 2200
      }
-    },
-    "shoepullMinHeight": null,
-    "shoepullMaxHeight": null
+    }
    },
    "fittings": {
     "allow": [
@@ -738,6 +849,7 @@
      "short",
      "long",
      "shoe",
+     "shoepull",
      "pants",
      "folded",
      "seasonal",
@@ -783,6 +895,41 @@
         "kitchen": "slab"
        }
       }
+     },
+     "fittings": {
+      "allow": [
+       "drawer",
+       "void",
+       "sdrawer",
+       "shelf",
+       "short",
+       "long",
+       "shoe",
+       "pants",
+       "folded",
+       "seasonal",
+       "basket",
+       "lift",
+       "cutlery",
+       "pan",
+       "cupboard",
+       "flap",
+       "niche",
+       "sink",
+       "hob",
+       "oven",
+       "fridge",
+       "microwave",
+       "dishwasher",
+       "washer",
+       "dryer",
+       "hood",
+       "cargo",
+       "pantry",
+       "corner",
+       "cover"
+      ],
+      "declined": []
      }
     },
     "parameters": {
@@ -799,7 +946,9 @@
       "defaults": {
        "wardrobe": 1950
       }
-     }
+     },
+     "shoepullMinHeight": null,
+     "shoepullMaxHeight": null
     }
    }
   }
