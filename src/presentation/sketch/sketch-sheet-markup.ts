@@ -6,6 +6,7 @@ const ICONS = {
   redo: 'm15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
   inside: 'M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
   whole: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+  help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01',
 } as const;
 const icon = (d: string) => `<svg class="sk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const rail = (attrs: string, d: string, label: string, key = '') =>
@@ -18,10 +19,13 @@ export const SHEET_MARKUP = `<header class="sk-head"><b class="sk-title">Sketch<
   + `<button type="button" class="sk-done" data-act="close">Done</button></header>`
   + `<nav class="sk-rail" role="toolbar" aria-label="Sketch">`
   + rail('data-act="undo"', ICONS.undo, 'Undo') + rail('data-act="redo"', ICONS.redo, 'Redo')
-  + rail('data-act="fronts" aria-pressed="false"', ICONS.inside, 'See inside') + rail('data-act="fit"', ICONS.whole, 'Whole piece') + `</nav>`
+  + rail('data-act="fronts" aria-pressed="false"', ICONS.inside, 'See inside') + rail('data-act="fit"', ICONS.whole, 'Whole piece')
+  + rail('data-intro-open', ICONS.help, 'How to') + `</nav>`
   + `<div class="sk-stage">`
-  + `<svg class="sk-svg" role="application" tabindex="0" aria-label="The piece seen from the front. Draw a line for each board; tap a space for its doors and what is inside."></svg>`
-  + `<div class="sk-empty"><b>Start with the sides</b><span>Draw two lines up and down, then one across the top. Or start from a piece.</span></div>`
+  + `<svg class="sk-svg" role="application" tabindex="0" aria-label="The piece seen from the front. Draw it as on paper: what you draw is tidied when you lift the pen. Tap anything to change it."></svg>`
+  // A hand drawing a piece's outline in one go, a corner curved, again and again until the first stroke.
+  + `<div class="sk-empty"><svg class="sk-ghost" viewBox="0 0 120 150" aria-hidden="true"><path pathLength="1" d="M22 140V40Q22 14 48 14H98V140"/></svg>`
+  + `<b>Draw it as on paper</b><span>The outline in one go, then shelves and uprights inside. Draw a corner curved to curve it. Or start from a piece.</span></div>`
   + `<aside class="sk-pop" aria-label="What is picked" hidden></aside>`
   + `<aside class="sk-catalog" aria-label="Start from a piece" hidden></aside></div>`
   + `<footer class="sk-foot"><p class="sk-status" role="status"></p>`

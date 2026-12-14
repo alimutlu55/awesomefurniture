@@ -117,5 +117,23 @@
 /* Rounded corners (sketch-corners.ts): the paper outside a curve, the band drawn as a board, its panel's note. */
 .skc-corner-cut{fill:var(--scene);stroke:var(--scene);pointer-events:none}
 .skc-panel.is-corner{pointer-events:none}
-.skc-ink{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round;opacity:.55;pointer-events:none}
+/* The pen (sketch-ink.ts): ink as drawn, fading as what it made settles in, and a note of what it became. */
+.sk-ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.sk-ink-line{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+.sk-ink-line.is-settling{transition:opacity .38s ease-out;opacity:0}
+.sk-ink-line.is-dropped{transition:opacity .3s ease-out .15s;opacity:0}
+.skc-panel.is-new{animation:skc-settle .42s cubic-bezier(.2,.8,.2,1)}
+@keyframes skc-settle{from{opacity:0;fill:var(--acc);stroke:var(--acc)}}
+.sk-said{position:absolute;z-index:3;display:flex;align-items:center;gap:10px;max-width:min(320px,calc(100% - 16px));padding:7px 8px 7px 12px;
+  border-radius:12px;background:var(--panel);border:1px solid var(--line);box-shadow:0 6px 20px rgb(0 0 0/.12);font-size:12.5px;animation:sk-said-in .2s ease-out}
+.sk-said b{font-weight:600;color:var(--ink)}.sk-said.is-bad b{color:var(--bad)}
+.sk-said button{border:0;background:none;color:var(--acc);font:inherit;font-weight:600;padding:4px 6px;border-radius:8px;cursor:pointer}
+.sk-said button:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+@keyframes sk-said-in{from{opacity:0;transform:translateY(4px)}}
+.sk-ghost{width:72px;height:90px;justify-self:center}
+.sk-ghost path{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:sk-ghost 3.2s ease-in-out infinite}
+@keyframes sk-ghost{0%{stroke-dashoffset:1;opacity:.7}55%,80%{stroke-dashoffset:0;opacity:.7}100%{stroke-dashoffset:0;opacity:0}}
+@media (prefers-reduced-motion:reduce){.sk-ghost path{animation:none;stroke-dashoffset:0}.skc-panel.is-new,.sk-said{animation:none}}
+.skp-curved{display:grid;gap:6px;font-size:13px}.skp-curved span{display:flex;justify-content:space-between;font-weight:600}
+.skp-curved output{font-variant-numeric:tabular-nums;font-weight:600}.skp-curved input{width:100%;accent-color:var(--gold);height:28px}
 .skp-note{margin:0;font-size:11.5px;color:var(--mute)}

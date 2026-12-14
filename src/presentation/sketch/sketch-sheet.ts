@@ -1,5 +1,6 @@
 import type { Sketch, SketchCell, SketchRect } from '../../domain/sketch/sketch';
-import { addPanel, boardOf, emptyDrawing, endsNear, markSpace, movePanel, panelEndNear, panelGaps, panelNear, plinthOfDrawing, readDrag, removePanel, setPanelGap, stretchPanel, type SketchDrawing } from '../../domain/sketch/sketch-panels';
+import { boardOf, emptyDrawing, markSpace, movePanel, panelEndNear, panelGaps, panelNear, plinthOfDrawing, removePanel, setPanelGap, stretchPanel, type SketchDrawing } from '../../domain/sketch/sketch-panels';
+import { readInk } from '../../domain/sketch/ink/ink-read';
 import { drawingFromSketch, recognize, tidyFrame, type Recognition } from '../../domain/sketch/sketch-recognize';
 import { resizeFrame } from '../../domain/sketch/sketch-edits';
 import { defaultCount, fillRange, type SketchProblem } from '../../domain/sketch/sketch-rules';
@@ -11,6 +12,7 @@ import { offeredSketchTemplates } from '../../domain/sketch/sketch-catalog-offer
 import { snapToleranceCm } from '../../domain/geometry/alignment';
 import { sketchCanvasMarkup, type SketchScene } from './sketch-canvas';
 import { createSketchCorners } from './sketch-corners';
+import { createSketchInk } from './sketch-ink';
 import { boardMenuMarkup, spaceChoice, spaceMenuMarkup } from './sketch-front-menu';
 import { catalogMarkup } from './sketch-catalog-bar';
 import { createSketchView } from './sketch-view';
@@ -21,19 +23,20 @@ import type { SketchSheetPorts } from './sketch-sheet.ports';
 const NO_FILLS: QuickFills = { shelves: false, drawers: false, rail: false };
 
 type Gesture =
-  | { kind: 'draw'; start: { x: number; y: number }; touch: boolean; ends: ReturnType<typeof endsNear>; path: { x: number; y: number }[] }
+  | { kind: 'ink'; touch: boolean; path: { x: number; y: number }[] }
   | { kind: 'move'; id: string; from: SketchDrawing; offset: number; moved: boolean; touch: boolean }
   | { kind: 'stretch'; id: string; end: 'from' | 'to'; from: SketchDrawing; touch: boolean }
-  | { kind: 'pan'; client: { x: number; y: number } }
-  | { kind: 'pinch' };
+  | { kind: 'pan'; client: { x: number; y: number } } | { kind: 'pinch' };
 
 /**
- * The sketch sheet: a piece drawn from the front as on paper. There are no modes. A line drawn anywhere (from a board
- * too) is a board along its main direction, snapped to the boards it meets and measured as it is drawn; a tap picks a
- * space or a board, and only what is picked gets a panel, beside it: for a space what is in front and inside, for a board
- * its gaps and Remove. A picked board drags to move (the boards resting on it follow). A drag from any board's end along
- * it lengthens or shortens it. Two fingers,
- * the wheel or the middle button move the view. Build in 3D builds it in one undo step.
+ * The sketch sheet: a piece drawn from the front as on paper, with a pen (docs/sketch.md#drawing-freely). There are no
+ * modes. Whatever is drawn shows as ink as the hand makes it; when the pen lifts it is read (`readInk`: boards, a whole
+ * outline, curved corners, doors, a scratch-out) and settles in, put right: snapped to the boards it meets, the frame
+ * tidied, and a note says what it became, with Undo. Everything is put right afterwards by tapping it: a tap picks a
+ * space, a board or a curved corner, and only what is picked gets a panel, beside it: for a space what is in front and
+ * inside, for a board its gaps and Remove, for a corner How curved. A picked board drags to move (the boards resting on it
+ * follow) and its ends drag to lengthen or shorten it. Two fingers, the wheel or the middle button move the view. Build
+ * in 3D builds it in one undo step.
  */
 export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, startOf, boardsOf, cornerOffer }: SketchSheetPorts) {
   const root = dom.document.createElement('div');
@@ -71,7 +74,8 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   const reach = (touch = false) => (touch ? 26 : 10) * view.px();
   const hit = (touch = false) => Math.max(tolerance(touch), reach(touch) / 2);
   const narrow = () => stage.getBoundingClientRect().width <= 640;
-  const corners = createSketchCorners({ offer: cornerOffer, drawing: () => drawing, seen: () => seen, commit: next => commit(next), say: (m, bad) => say(m, bad) });
+  const designOf = (d: SketchDrawing) => { const s = recognize(d).sketch; return s ? check(s).design : null; };
+  const corners = createSketchCorners({ offer: cornerOffer, drawing: () => drawing, designOf, seen: () => seen, commit: next => commit(next), lifetime, root, redraw: () => render() }), ink = createSketchInk({ stage, lifetime });
   const focused = () => (root.getRootNode() as Document | ShadowRoot).activeElement;
 
   function render() {
@@ -97,7 +101,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     const first = seen.problems[0]?.message ?? problems[0]?.message;
     const status = q<HTMLElement>('.sk-status');
     const stray = seen.sketch && [...seen.roles.values()].includes('outside') ? 'Lines outside the piece are left out of it. ' : '';
-    status.textContent = notice?.message ?? first ?? (seen.sketch ? stray + 'Tap a space to choose what is in front and inside.' + corners.hint() : 'Draw the two sides, then the top.');
+    status.textContent = notice?.message ?? first ?? (seen.sketch ? stray + 'Draw inside it, or tap anything to change it.' : 'Draw the piece: its outline in one go, or line by line.');
     status.classList.toggle('is-bad', notice ? notice.bad : !!first && !!seen.sketch);
     const build = q<HTMLButtonElement>('[data-act="build"]');
     build.lastChild!.textContent = label;
@@ -201,19 +205,18 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     svg.setPointerCapture?.(ev.pointerId);
     ev.preventDefault();
-    if (pointers.size === 2) { if (gesture?.kind === 'move' || gesture?.kind === 'stretch') drawing = gesture.from; gesture = { kind: 'pinch' }; preview = undefined; view.pinchStart([...pointers.values()]); render(); return; }
+    if (pointers.size === 2) { if (gesture?.kind === 'move' || gesture?.kind === 'stretch') drawing = gesture.from; ink.drop(); gesture = { kind: 'pinch' }; preview = undefined; view.pinchStart([...pointers.values()]); render(); return; }
     if (pointers.size > 2) return;
     if (ev.button === 1) { gesture = { kind: 'pan', client: { x: ev.clientX, y: ev.clientY } }; return; }
-    // A board moves once it is picked; until then a line drawn from it (a shelf from a side) is a new board. A tap on a
-    // board picks it either way.
-    // A picked board's end, held, makes it longer or shorter.
+    // A picked board moves, and its ends, held, make it longer or shorter; anywhere else the pen draws.
     const board = picked.panel ? drawing.panels.find(x => x.id === picked.panel) : undefined;
     const end = board && panelEndNear(board, p.x, p.y, reach(touch), boardOf(drawing));
     if (board && end) { gesture = { kind: 'stretch', id: board.id, end, from: drawing, touch }; return; }
     if (corners.down(p, reach(touch))) { gesture = null; return; }
     const near = panelNear(drawing, p.x, p.y, hit(touch));
-    gesture = near && near.id === picked.panel ? { kind: 'move', id: near.id, from: drawing, offset: (near.axis === 'v' ? p.x : p.y) - near.at, moved: false, touch }
-      : { kind: 'draw', start: p, touch, ends: endsNear(drawing, p.x, p.y, reach(touch)), path: [p] };
+    if (near && near.id === picked.panel) { gesture = { kind: 'move', id: near.id, from: drawing, offset: (near.axis === 'v' ? p.x : p.y) - near.at, moved: false, touch }; return; }
+    gesture = { kind: 'ink', touch, path: [p] };
+    ink.hush(); ink.start(ev.clientX, ev.clientY);
   });
   lifetime.listen(svg, 'pointermove', (e: Event) => {
     const ev = e as PointerEvent;
@@ -223,6 +226,11 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     if (!g) { if (pointers.size === 1 && corners.move(p, tolerance(ev.pointerType === 'touch'))) render(); return; }
     if (g.kind === 'pinch') { view.pinchMove([...pointers.values()]); render(); return; }
     if (g.kind === 'pan') { view.panBy(ev.clientX - g.client.x, ev.clientY - g.client.y); g.client = { x: ev.clientX, y: ev.clientY }; render(); return; }
+    if (g.kind === 'ink') {
+      // Every point the pen passes, as the browser kept them between frames: a quick curve stays a curve.
+      for (const c of ev.getCoalescedEvents?.() ?? [ev]) { g.path.push(view.toWorld(c.clientX, c.clientY)); ink.add(c.clientX, c.clientY); }
+      return;
+    }
     if (g.kind === 'stretch') {
       const panel = g.from.panels.find(x => x.id === g.id)!, stretched = stretchPanel(g.from, g.id, g.end, panel.axis === 'v' ? p.y : p.x, tolerance(g.touch));
       drawing = stretched.drawing;
@@ -230,34 +238,13 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
       render();
       return;
     }
-    if (g.kind === 'move') {
-      const panel = g.from.panels.find(x => x.id === g.id)!, raw = (panel.axis === 'v' ? p.x : p.y) - g.offset;
-      if (!g.moved && Math.abs(raw - panel.at) < tolerance(g.touch) / 2) return;
-      g.moved = true;
-      const moved = movePanel(g.from, g.id, raw, tolerance(g.touch));
-      drawing = moved.drawing;
-      picked = { panel: g.id };
-      preview = { guides: moved.guide ? [moved.guide] : [] };
-      render();
-      return;
-    }
-    // Started at a board's end: once the drag has a direction, along that board it is the board's end moving.
-    if (g.ends.length && Math.hypot(p.x - g.start.x, p.y - g.start.y) > tolerance(g.touch) * 1.5) {
-      const axis = Math.abs(p.y - g.start.y) >= Math.abs(p.x - g.start.x) ? 'v' : 'h', along = g.ends.find(e => e.axis === axis);
-      g.ends = [];
-      if (along) {
-        gesture = { kind: 'stretch', id: along.id, end: along.end, from: drawing, touch: g.touch }; corners.cancel();
-        const stretched = stretchPanel(drawing, along.id, along.end, axis === 'v' ? p.y : p.x, tolerance(g.touch));
-        drawing = stretched.drawing;
-        preview = { panel: drawing.panels.find(x => x.id === along.id)!, guides: stretched.guide ? [stretched.guide] : [] };
-        render();
-        return;
-      }
-    }
-    // A line across a frame's corner is the corner being rounded (sketch-corners.ts), not a board.
-    g.path.push(p);
-    const drag = corners.strokeMove(g.path, hit(g.touch), tolerance(g.touch)) ? null : readDrag(drawing, g.start, p, tolerance(g.touch));
-    preview = drag?.kind === 'panel' ? { panel: drag.panel, guides: drag.guides, bad: !!drag.problem } : undefined;
+    const panel = g.from.panels.find(x => x.id === g.id)!, raw = (panel.axis === 'v' ? p.x : p.y) - g.offset;
+    if (!g.moved && Math.abs(raw - panel.at) < tolerance(g.touch) / 2) return;
+    g.moved = true;
+    const moved = movePanel(g.from, g.id, raw, tolerance(g.touch));
+    drawing = moved.drawing;
+    picked = { panel: g.id };
+    preview = { guides: moved.guide ? [moved.guide] : [] };
     render();
   });
   const end = (cancel: boolean) => (e: Event) => {
@@ -267,35 +254,49 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     if (pointers.size > 0) return;
     gesture = null; preview = undefined;
     if (!g && corners.up()) { render(); return; }
-    if (!g || g.kind === 'pinch' || g.kind === 'pan' || cancel) { corners.cancel(); if (g?.kind === 'move' || g?.kind === 'stretch') drawing = g.from; render(); return; }
+    if (!g || g.kind === 'pinch' || g.kind === 'pan' || cancel) { ink.drop(); corners.cancel(); if (g?.kind === 'move' || g?.kind === 'stretch') drawing = g.from; render(); return; }
     if (g.kind === 'stretch') { const stretched = drawing; drawing = g.from; commit(stretched); return; }
     if (g.kind === 'move') {
       // A board tapped is picked (tapped again, let go); a board dragged has moved.
       if (g.moved) { const moved = drawing; drawing = g.from; picked = { panel: g.id }; commit(moved); } else { picked = picked.panel === g.id ? {} : { panel: g.id }; render(); }
       return;
     }
-    if (corners.strokeEnd([...g.path, view.toWorld(ev.clientX, ev.clientY)], hit(g.touch), tolerance(g.touch))) { picked = {}; render(); return; }
-    const drag = readDrag(drawing, g.start, view.toWorld(ev.clientX, ev.clientY), tolerance(g.touch));
-    if (drag.kind === 'tap') {
-      tapped = performance.now();
-      if (corners.tap(drag, reach(g.touch))) { picked = {}; render(); return; }
-      const board = panelNear(drawing, drag.x, drag.y, hit(g.touch)), c = board ? undefined : cellAt(drag.x, drag.y);
-      repick(board ? (picked.panel === board.id ? {} : { panel: board.id }) : c && picked.cell !== c.path ? { cell: c.path } : {});
-      return;
-    }
-    const added = addPanel(drawing, drag);
-    if ('message' in added) { say(added.message); return; }
+    const last = view.toWorld(ev.clientX, ev.clientY), first = g.path[0]!; g.path.push(last);
+    if (g.path.every(q => Math.hypot(q.x - first.x, q.y - first.y) <= tolerance(g.touch) * 1.5)) { ink.drop(); tap(last, g.touch); return; }
+    inked(g.path, g.touch);
+  };
+  /** A tap: picks a curved corner, a board or a space (tapped again, lets it go). */
+  function tap(at: { x: number; y: number }, touch: boolean) {
+    tapped = performance.now();
+    if (corners.tap(at, reach(touch))) { picked = {}; render(); return; }
+    const board = panelNear(drawing, at.x, at.y, hit(touch)), c = board ? undefined : cellAt(at.x, at.y);
+    repick(board ? (picked.panel === board.id ? {} : { panel: board.id }) : c && picked.cell !== c.path ? { cell: c.path } : {});
+  }
+  /** A stroke drawn: read, and what it means put on the drawing, settling in where the ink was. */
+  function inked(path: readonly { x: number; y: number }[], touch: boolean) {
+    const meant = readInk(path, drawing, { scale: view.px(), tolerance: tolerance(touch), reach: hit(touch), corners: corners.ink });
+    if (meant.kind === 'none') { ink.end(false); ink.say(meant.said, false); return; }
+    ink.end(true);
     // Drawing begun by hand: the pieces to start from make way.
     if (catalog.open) { catalog = { ...catalog, open: false }; renderCatalog(); }
-    picked = {};
-    commit(added.drawing);
-  };
-  lifetime.listen(svg, 'pointerup', end(false));
-  lifetime.listen(svg, 'pointercancel', end(true));
+    const before = drawing;
+    if (meant.kind === 'front') {
+      const c = seen.cells.find(x => x.rect.x0 === meant.rect.x0 && x.rect.y0 === meant.rect.y0);
+      if (c) setCell(c.path, meant.cell);
+      if (drawing !== before && !notice) ink.say(meant.said, true);
+      return;
+    }
+    picked = {}; commit(meant.drawing);
+    // A corner just curved is picked, so How curved is at hand.
+    const curved = meant.made.corners.find(at => drawing.corners?.[at]);
+    if (curved) { corners.pick(curved); render(); }
+    ink.settle(svg, meant.made.panels, meant.made.corners.length > 0);
+    ink.say(meant.note ? `${meant.said} · ${meant.note}` : meant.said, true, !!meant.note);
+  }
+  lifetime.listen(svg, 'pointerup', end(false)); lifetime.listen(svg, 'pointercancel', end(true));
   lifetime.listen(svg, 'wheel', (e: Event) => {
     const ev = e as WheelEvent;
-    ev.preventDefault();
-    view.zoomAt(ev.clientX, ev.clientY, Math.exp(-ev.deltaY * .0015));
+    ev.preventDefault(); view.zoomAt(ev.clientX, ev.clientY, Math.exp(-ev.deltaY * .0015));
     render();
   }, { passive: false });
   // The drawing area changes size (the sheet opening, a phone turning): redrawn so what is shown and where a pointer lands

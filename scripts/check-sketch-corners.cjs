@@ -1,10 +1,10 @@
-// Real browser check: rounded corners drawn in Sketch (docs/rounded-corners.md, D13), at 1440×900 with the mouse and
+// Real browser check: curved corners drawn in Sketch (docs/sketch.md#curved-corners, D13), at 1440×900 with the mouse and
 // 375×812 by touch. On a piece drawn from a template, a curve drawn across the top left corner, from the side to the top,
-// shows as ink with the corner and its size while drawn, and rounds it as a quarter circle (an arc on the canvas); a line
-// traced down the right side, round the corner and along the top rounds that one. A
-// tap on a rounded corner picks it: its panel turns it to Parabola (a curve on the canvas) and keeps its size within the
-// business's limit. A line drawn into the square corner makes it square again; a curve drawn across a plinth frame's bottom
-// corner leaves it square and says why. Built, the piece is added. Screenshots of Round and Parabola at both sizes.
+// shows as ink while drawn and, let go, curves the corner as a quarter circle (an arc on the canvas), picked with How curved
+// at hand; a line traced down the right side, round the corner and along the top curves that one. A tap on a curved corner
+// picks it: its panel sets how curved it is on a slider, followed live, kept within the business's limit. A line drawn
+// into the square corner makes it square again; a curve drawn across a plinth frame's bottom corner leaves it square and
+// the note says why. Built, the piece is added. Screenshots while drawing, curved, and of How curved at both sizes.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 (async () => {
@@ -14,6 +14,8 @@ const assert = require('node:assert/strict');
     for (const [width, height] of [[1440, 900], [375, 812]]) {
       const touch = width < 900, page = await browser.newPage({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: 'reduce', deviceScaleFactor: 2 });
       page.setDefaultTimeout(10000);
+      // The intro card is check-sketch-ink.cjs's: not here.
+      await page.addInitScript(() => localStorage.setItem('furnidraw.intros', JSON.stringify({ sketch: 999 })));
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       const cdp = touch ? await page.context().newCDPSession(page) : null;
       /** A line drawn through `points` (screen px): the mouse, or one finger. */
@@ -35,12 +37,11 @@ const assert = require('node:assert/strict');
       await el('add-furniture-btn').waitFor(); await page.waitForTimeout(800);
       await el('add-furniture-btn').click();
       await page.locator('[data-sketch-new]').first().click();
-      const sheet = page.locator('.sketch-sheet'), status = sheet.locator('.sk-status'), pop = sheet.locator('.sk-pop');
+      const sheet = page.locator('.sketch-sheet'), said = sheet.locator('.sk-said'), pop = sheet.locator('.sk-pop');
       await sheet.waitFor({ state: 'visible' });
       await sheet.locator('[data-catalog-toggle]').first().click();
       await sheet.locator('[data-sketch-template]').first().click();
       await page.waitForTimeout(300);
-      assert.match(await status.textContent(), /Draw a curve across a corner/, `${width}: the status says how to round a corner`);
       // The frame on screen (its boards), and centimetres to screen pixels.
       const frame = await sheet.locator('.sk-svg .skc-panel').evaluateAll(panels => {
         const rects = panels.map(p => p.getBoundingClientRect()), svg = panels[0].ownerSVGElement;
@@ -55,20 +56,21 @@ const assert = require('node:assert/strict');
       // A fingertip draws larger on a phone's small piece: the curve is drawn about as many screen pixels as with the mouse.
       const leg = touch ? 25 : 15;
       console.log(`${width}: ${frame.s.toFixed(2)} px a centimetre`);
-      // Drawn as with a pen: the line shows as ink while it is drawn and the corner it makes, with its size, before letting go.
+      // Drawn as with a pen: the line shows as ink while it is drawn, nothing snapped; let go, the corner is curved.
       const first = curve(frame.left, frame.top, 1, 1, leg);
       if (!touch) {
         await page.mouse.move(first[0].x, first[0].y); await page.mouse.down();
         for (const p of first.slice(1)) await page.mouse.move(p.x, p.y);
-        assert.equal(await sheet.locator('.sk-svg .skc-ink').count(), 1, `${width}: the line drawn shows as ink`);
-        assert.ok(await sheet.locator('.sk-svg .skc-panel.is-drawing').count(), `${width}: the corner it makes shows while drawing`);
-        assert.match(await sheet.locator('.sk-svg .skc-corner-size').textContent(), /cm/, `${width}: with its size`);
+        assert.equal(await sheet.locator('.sk-ink .sk-ink-line').count(), 1, `${width}: the line drawn shows as ink`);
         await page.screenshot({ path: `${dir}/sketch-corners-drawing-${width}.png` });
-        await page.mouse.up(); await page.waitForTimeout(250);
+        await page.mouse.up(); await page.waitForTimeout(600);
       } else await draw(first);
-      assert.equal(await sheet.locator('.sk-svg .skc-ink').count(), 0, `${width}: the ink goes once the corner is made`);
-      assert.equal(await corners.count(), 1, `${width}: a curve drawn across the top left corner rounds it`);
-      assert.match(await corners.first().getAttribute('d'), /A/, `${width}: a drawn corner is Round, an arc`);
+      assert.equal(await sheet.locator('.sk-ink .sk-ink-line').count(), 0, `${width}: the ink goes once the corner is made`);
+      assert.equal(await corners.count(), 1, `${width}: a curve drawn across the top left corner curves it`);
+      assert.match(await corners.first().getAttribute('d'), /A/, `${width}: a drawn corner is a circle's, an arc`);
+      assert.match(await said.textContent(), /Curved corners/, `${width}: the note says what it became`);
+      assert.match(await pop.textContent(), /How curved/, `${width}: picked, How curved at hand`);
+      await pop.locator('[data-corner-close]').click(); await page.waitForTimeout(150);
       // The top right traced in one line: down the side, round the corner, along the top.
       const traced = curve(frame.right, frame.top, -1, 1, leg);
       await draw([{ x: frame.right, y: frame.top + 3 * leg * frame.s }, ...traced.slice(1, -1), { x: frame.right - 3 * leg * frame.s, y: frame.top }]);
@@ -76,21 +78,25 @@ const assert = require('node:assert/strict');
       // A plinth frame's bottom corner stays square, and the reason is said.
       await draw(curve(frame.left, frame.bottom, 1, -1, leg));
       assert.equal(await corners.count(), 2, `${width}: a bottom corner on a plinth frame stays square`);
-      assert.match(await status.textContent(), /stays square/, `${width}: and says why`);
-      assert.doesNotMatch(await status.textContent(), /cannot be built/i, `${width}: no problem with the rounded frame`);
+      assert.match(await said.textContent(), /stays square/, `${width}: and says why`);
+      assert.doesNotMatch(await sheet.locator('.sk-status').textContent(), /cannot be built/i, `${width}: no problem with the curved frame`);
       await page.screenshot({ path: `${dir}/sketch-corners-round-${width}.png` });
-      // A tap on the curve picks the corner; its panel turns it to a parabola and keeps its size within the limit.
+      // A tap on the curve picks the corner; its panel sets how curved it is on a slider, within the business's limit.
       await tap({ x: frame.left + .29 * leg * frame.s, y: frame.top + .29 * leg * frame.s });
-      assert.match(await pop.textContent(), /Top left corner/, `${width}: a tap on the curve picks the corner`);
-      await pop.locator('[data-corner-curve="parabola"]').click(); await page.waitForTimeout(250);
-      assert.match(await corners.first().getAttribute('d'), /Q/, `${width}: Parabola is a curve`);
-      const size = pop.locator('[data-corner-size]');
-      if (await size.count()) {
-        await size.fill('999'); await size.dispatchEvent('change'); await page.waitForTimeout(250);
-        assert.ok(Number(await pop.locator('[data-corner-size]').inputValue()) <= Number(await size.getAttribute('max')), `${width}: the size kept within the limit`);
-        await pop.locator('[data-corner-size]').fill('20'); await pop.locator('[data-corner-size]').dispatchEvent('change'); await page.waitForTimeout(250);
-      }
-      await page.screenshot({ path: `${dir}/sketch-corners-parabola-${width}.png` });
+      assert.match(await pop.textContent(), /Curved corner/, `${width}: a tap on the curve picks the corner`);
+      assert.equal(await pop.locator('[data-corner-curve]').count(), 0, `${width}: one curve, no choice between curves`);
+      const slider = pop.locator('input[type=range][data-corner-size]'), max = Number(await slider.getAttribute('max'));
+      const before = await corners.first().getAttribute('d');
+      await slider.evaluate((el, v) => { el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); }, 20);
+      await page.waitForTimeout(150);
+      assert.notEqual(await corners.first().getAttribute('d'), before, `${width}: the corner follows the slider as it moves`);
+      assert.match(await pop.locator('[data-corner-out]').textContent(), /20 cm/, `${width}: and says its size`);
+      await slider.evaluate(el => el.dispatchEvent(new Event('change', { bubbles: true })));
+      await page.waitForTimeout(250);
+      assert.equal(Number(await pop.locator('input[type=range][data-corner-size]').inputValue()), 20, `${width}: kept at 20 cm when let go`);
+      assert.ok(max >= 20, `${width}: within the limit (${max})`);
+      assert.match(await corners.first().getAttribute('d'), /A/, `${width}: still the one even curve`);
+      await page.screenshot({ path: `${dir}/sketch-corners-how-curved-${width}.png` });
       await pop.locator('[data-corner-close]').click(); await page.waitForTimeout(200);
       // A line drawn into the square corner, side to top, makes it square again.
       const r = 30 * frame.s;

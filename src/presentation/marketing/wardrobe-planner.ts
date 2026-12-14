@@ -3,7 +3,8 @@ import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { createSketchCommands } from '../../application/commands/sketch-commands';
 import { snapToleranceCm } from '../../domain/geometry/alignment';
 import { resizeFrame } from '../../domain/sketch/sketch-edits';
-import { addPanel, readDrag, type SketchDrawing, type SketchGuide, type SketchPanel } from '../../domain/sketch/sketch-panels';
+import type { SketchDrawing } from '../../domain/sketch/sketch-panels';
+import { readInk } from '../../domain/sketch/ink/ink-read';
 import { drawingFromSketch, recognize, tidyFrame } from '../../domain/sketch/sketch-recognize';
 import { sketchCanvasMarkup } from '../sketch/sketch-canvas';
 import { createSketchView } from '../sketch/sketch-view';
@@ -11,13 +12,13 @@ import { emptyWardrobe } from './wardrobe-hero';
 import { landingEditorHref } from './wardrobe-planner-spec';
 
 type Size = { w: number; h: number; d: number };
-type Preview = { panel?: SketchPanel; guides?: readonly SketchGuide[]; bad?: boolean };
 const ENGLISH_HINT = 'Draw a line across for a shelf, or up and down for a divider.';
 const ENGLISH_INVALID = 'Enter a {name} between {min} and {max} cm.';
 
 /**
  * The wardrobe designer page's drawing (wardrobe-hero.ts): the empty carcass for the size typed, and lines drawn in it
- * become boards as in Sketch (across a shelf, up and down a divider, snapped to the boards they meet). That is all it
+ * freely, as ink, become boards when the pen lifts, read as Sketch reads them (`readInk`: across a shelf, up and down a
+ * divider, snapped to the boards they meet; a scratch-out takes one away). That is all it
  * does; Undo takes the last line back. A size typed with nothing drawn draws the carcass again, and after, stretches
  * what was drawn. Build it in 3D (and the header's link) opens the editor on the piece as drawn; untouched, it takes
  * someone who has used the editor before (`returning`) back to their latest design (`landingEditorHref`).
@@ -38,8 +39,8 @@ export function mountWardrobePlanner(root: HTMLElement, catalog: CatalogPort, tr
   const view = createSketchView(svg, fn => requestAnimationFrame(() => fn()));
   const typed = (): Size => Object.fromEntries(inputs.map(input => [input.name, input.valueAsNumber])) as Size;
   let drawing: SketchDrawing = drawingFromSketch(emptyWardrobe(typed()));
-  let past: SketchDrawing[] = [], said = HINT, pending = 0, preview: Preview | undefined;
-  let stroke: { start: { x: number; y: number }; touch: boolean; id: number } | null = null;
+  let past: SketchDrawing[] = [], said = HINT, pending = 0;
+  let stroke: { path: { x: number; y: number }[]; touch: boolean; id: number } | null = null;
   const done = new Set<string>();
   const once = (event: 'landing_size_changed' | 'landing_sketch_drawn') => { if (!done.has(event)) { done.add(event); track(event, {}); } };
 
@@ -48,7 +49,7 @@ export function mountWardrobePlanner(root: HTMLElement, catalog: CatalogPort, tr
     view.apply();
     svg.setAttribute('aria-label', seen.sketch ? `Front drawing of a ${seen.sketch.w} by ${seen.sketch.h} cm wardrobe` : 'Front drawing of a wardrobe');
     const badCells = new Set(problems.map(p => p.path).filter(p => p !== 'frame'));
-    svg.innerHTML = sketchCanvasMarkup({ drawing, seen, px: view.px(), view: view.visible(), preview, badCells });
+    svg.innerHTML = sketchCanvasMarkup({ drawing, seen, px: view.px(), view: view.visible(), badCells }) + ink();
     undo.hidden = !past.length;
     const wrong = seen.problems[0]?.message ?? problems[0]?.message;
     status.textContent = wrong ?? said;
@@ -62,30 +63,36 @@ export function mountWardrobePlanner(root: HTMLElement, catalog: CatalogPort, tr
   const frame = () => { view.fit(drawing, { top: 40, bottom: 60 }); render(); };
   const change = (next: SketchDrawing) => { past.push(drawing); drawing = tidyFrame(next); said = HINT; render(); };
 
-  // One finger or the mouse draws; the line is read as Sketch reads it, and shown snapped while it is drawn.
+  // One finger or the mouse draws as a pen: the line shows as ink, and is read as Sketch reads it when it is let go.
   const at = (e: PointerEvent) => view.toWorld(e.clientX, e.clientY);
-  const read = (e: PointerEvent) => readDrag(drawing, stroke!.start, at(e), snapToleranceCm(1 / view.px(), stroke!.touch));
+  /** The line being drawn, as drawn. */
+  function ink() {
+    if (!stroke || stroke.path.length < 2) return '';
+    const d = stroke.path.map((p, i) => `${i ? 'L' : 'M'}${Math.round(p.x * 10) / 10} ${Math.round(-p.y * 10) / 10}`).join('');
+    return `<path d="${d}" fill="none" stroke="currentColor" stroke-opacity=".75" stroke-linecap="round" stroke-linejoin="round" stroke-width="${2.4 * view.px()}"/>`;
+  }
   svg.addEventListener('pointerdown', e => {
     if (stroke || e.button !== 0) return;
     e.preventDefault();
     svg.setPointerCapture?.(e.pointerId);
-    stroke = { start: at(e), touch: e.pointerType === 'touch', id: e.pointerId };
+    stroke = { path: [at(e)], touch: e.pointerType === 'touch', id: e.pointerId };
   });
   svg.addEventListener('pointermove', e => {
     if (stroke?.id !== e.pointerId) return;
-    const drag = read(e);
-    preview = drag.kind === 'panel' ? { panel: drag.panel, guides: drag.guides, bad: !!drag.problem } : undefined;
+    for (const c of e.getCoalescedEvents?.() ?? [e]) stroke.path.push(at(c));
     render();
   });
   const end = (cancel: boolean) => (e: PointerEvent) => {
     if (stroke?.id !== e.pointerId) return;
-    const drag = read(e);
-    stroke = null; preview = undefined;
-    if (cancel || drag.kind !== 'panel') { render(); return; }
-    const added = addPanel(drawing, drag);
-    if (!added.ok) { said = added.message; render(); return; }
+    const { path, touch } = stroke, tolerance = snapToleranceCm(1 / view.px(), touch);
+    path.push(at(e));
+    stroke = null;
+    if (cancel) { render(); return; }
+    // Boards only: nothing else is put in for the visitor (no fronts, no corners).
+    const meant = readInk(path, drawing, { scale: view.px(), tolerance, reach: (touch ? 13 : 5) * view.px() });
+    if (meant.kind !== 'drawing') { render(); return; }
     once('landing_sketch_drawn');
-    change(added.drawing);
+    change(meant.drawing);
   };
   svg.addEventListener('pointerup', end(false));
   svg.addEventListener('pointercancel', end(true));

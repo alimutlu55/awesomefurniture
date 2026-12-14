@@ -1,0 +1,25 @@
+/* The intro card (intro-card.ts): a feature's slides at the upper right of its surface. Uses the editor's colours. */
+.intro-card{position:absolute;top:12px;right:12px;z-index:30;width:min(320px,calc(100% - 24px));box-sizing:border-box;padding:12px;
+  border-radius:16px;background:var(--panel,#fbfaf7);color:var(--ink,#25221e);box-shadow:0 12px 32px #0002,0 1px 3px #0001;
+  display:grid;gap:8px;font-size:13px;line-height:1.4;animation:intro-in .22s ease-out}
+.intro-card[hidden]{display:none}
+@keyframes intro-in{from{opacity:0;transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.intro-card{animation:none}}
+.intro-head{display:flex;align-items:center;gap:8px}
+.intro-kicker{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute,#7b746a)}
+.intro-count{margin-left:auto;font-size:11px;color:var(--mute,#7b746a);font-variant-numeric:tabular-nums}
+.intro-x{width:28px;height:28px;border:0;border-radius:50%;background:var(--bg,#eeebe5);color:inherit;font-size:16px;line-height:1;cursor:pointer}
+.intro-media{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:var(--scene,#e4ddd2)}
+.intro-title{margin:2px 0 0;font-size:15px;font-weight:650}
+.intro-text{margin:0;color:var(--ink,#25221e);opacity:.82}
+.intro-foot{display:flex;align-items:center;gap:8px;margin-top:2px}
+.intro-dots{display:flex;gap:6px;margin-right:auto}
+.intro-dot{width:8px;height:8px;padding:0;border:0;border-radius:50%;background:var(--line,#d8d2c8);cursor:pointer}
+.intro-dot[aria-current="true"]{background:var(--ink,#25221e)}
+.intro-btn{min-height:34px;padding:0 14px;border:0;border-radius:10px;background:var(--bg,#eeebe5);color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.intro-btn.is-primary{background:var(--ink,#25221e);color:var(--panel,#fbfaf7)}
+@media (max-width:640px){
+  .intro-card{top:8px;right:8px;width:min(260px,calc(100% - 16px));padding:10px;gap:6px;font-size:12.5px}
+  .intro-media{aspect-ratio:16/10}
+  .intro-title{font-size:14px}
+}

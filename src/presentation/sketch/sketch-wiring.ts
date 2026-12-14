@@ -11,6 +11,8 @@ import { drawingFromSketch } from '../../domain/sketch/sketch-recognize';
 import { sketchToDesign } from '../../domain/sketch/sketch-design';
 import type { SketchProblem } from '../../domain/sketch/sketch-rules';
 import { createSketchSheet } from './sketch-sheet';
+import { createIntroCard } from '../components/intro-card';
+import { SKETCH_INTRO } from './sketch-intro';
 import type { SketchSheetPorts } from './sketch-sheet.ports';
 
 /** A new sketch starts blank, as a sheet of paper, at a wardrobe's depth. */
@@ -56,8 +58,16 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     check: sketch => commands.check(sketch, mode === 'redraw' ? active().state : undefined),
     cornerOffer: design => cornerOffer(catalog, design),
     finish,
-    // A new piece left unbuilt is kept as a draft: Draw your own opens on it again.
-    shown: open => { if (open) closePanels(); else if (mode === 'new' && !built && sheet.drawing.panels.length) draft = sheet.drawing; },
+    // A new piece left unbuilt is kept as a draft: Draw your own opens on it again. The first time Sketch opens, it is
+    // presented (its intro card); closed, the card goes too.
+    shown: open => {
+      if (open) { closePanels(); intro.offer(); } else { intro.close(); if (mode === 'new' && !built && sheet.drawing.panels.length) draft = sheet.drawing; }
+    },
+  });
+  const intro = createIntroCard({
+    dom, lifetime, host: sheet.root.querySelector<HTMLElement>('.sk-stage')!, opener: sheet.root, intro: SKETCH_INTRO,
+    storage: () => { try { return globalThis.localStorage ?? null; } catch { return null; } },
+    reducedMotion: () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
   });
 
   function finish(sketch: Sketch): readonly SketchProblem[] {

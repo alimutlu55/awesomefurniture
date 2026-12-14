@@ -3,47 +3,64 @@ import { resolveAlignment, type AlignTarget } from '../../domain/geometry/alignm
 import type { SketchDrawing } from '../../domain/sketch/sketch-panels';
 import { boardOf, plinthOfDrawing } from '../../domain/sketch/sketch-panels';
 import type { Recognition } from '../../domain/sketch/sketch-recognize';
-import { frameCorner, readCornerStroke, type CornerFrame, type CornerStroke, type StrokePoint } from '../../domain/sketch/sketch-corner-stroke';
+import { frameCorner, type CornerFrame, type StrokePoint } from '../../domain/sketch/sketch-corner-stroke';
+import type { InkCornerOffer } from '../../domain/sketch/ink/ink-read';
 import type { SketchRect } from '../../domain/sketch/sketch';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { cornerCurve } from '../../domain/wardrobe/shape/corners';
 import { CARCASS_CORNERS, type CarcassCorner, type PieceCorners } from '../../domain/wardrobe/shape/piece-corners';
-import { esc, measureNumber } from '../editor/editor-format.js';
+import { measureNumber } from '../editor/editor-format.js';
 
 /**
- * Rounded corners in Sketch (docs/rounded-corners.md, D13), drawn as on paper: a curve drawn across a frame's corner, from
- * its side to its top (or base), rounds it, its size where the line leaves the boards, caught on the sizes the business
- * allows (`resolveAlignment`); a line drawn into the square corner makes it square again. A drawn corner is Round. A tap on
- * a rounded corner picks it: its panel (beside the piece, as a board's) changes its curve and size or makes it square, and
- * a handle on its curve drags its size. Shown only where the business makes a rounded corner; the drawing stays a tree of
- * rectangular spaces, the corners kept beside it by frame corner (`SketchDrawing.corners`).
+ * Curved corners in Sketch (docs/rounded-corners.md, D13). They are drawn with the pen (ink-read.ts: a rounded outline, or
+ * a curve across a corner); this draws them, says the sizes a drawn one may take (`ink`: caught on the sizes the business
+ * allows, `resolveAlignment`), and puts them right afterwards: a tap on a curved corner picks it, its panel (beside the
+ * piece, as a board's) sets How curved or makes it square, and a handle on its curve drags its size. Sketch's one curve is a
+ * circle's. Shown only where the business makes a curved corner; the drawing stays a tree of rectangular spaces, the
+ * corners kept beside it by frame corner (`SketchDrawing.corners`).
  */
 export interface SketchCornerPorts {
   /** What the business lets this piece's corners be (corner-commands.ts cornerOffer). */
   offer(design: EditorDesign): CornerOffer;
   drawing(): SketchDrawing;
+  /** The piece a drawing makes, as built, or null while it makes none. */
+  designOf(drawing: SketchDrawing): EditorDesign | null;
   seen(): Recognition;
   commit(next: SketchDrawing): void;
-  say(message: string, bad?: boolean): void;
+  /** Where the sheet's controls are, to follow the How curved slider as it moves, and the sheet drawn again for it. */
+  lifetime: { listen(target: EventTarget, type: string, handler: (e: Event) => void): void };
+  root: EventTarget;
+  redraw(): void;
 }
 
 const n = (v: number) => Math.round(v * 100) / 100;
-const NAME: Readonly<Record<CarcassCorner, string>> = { topLeft: 'Top left', topRight: 'Top right', bottomLeft: 'Bottom left', bottomRight: 'Bottom right' };
 
-export function createSketchCorners({ offer, drawing, seen, commit, say }: SketchCornerPorts) {
+export function createSketchCorners({ offer, drawing, designOf, seen, commit, lifetime, root, redraw }: SketchCornerPorts) {
   let picked: CarcassCorner | null = null, offered: CornerOffer | null = null;
   let drag: { at: CarcassCorner; moved: boolean; lock: AlignTarget | null; r: number } | null = null;
-  /** The line being drawn, as ink; what it reads as when that is a corner, and the size it would give. */
-  let stroke: { read: CornerStroke | null; path: readonly StrokePoint[]; r?: number | undefined } | null = null;
+  /** The size the How curved slider is at while it moves, shown before it is let go. */
+  let sliding: number | null = null;
 
+  // The slider followed as it moves: the corner and its size shown, kept only when let go (change).
+  lifetime.listen(root, 'input', (e: Event) => {
+    const input = e.target as HTMLInputElement | null;
+    if (input?.dataset?.cornerSize === undefined || !Number.isFinite(Number(input.value))) return;
+    // Caught on the round sizes (every 5 cm, the limit's ends) within a centimetre, as a drawn corner is.
+    sliding = catchLeg(Number(input.value), 1)?.r ?? Number(input.value);
+    const out = input.closest('label')?.querySelector('[data-corner-out]');
+    if (out) out.textContent = `${measureNumber(sliding)} cm`;
+    redraw();
+  });
   const frame = (): CornerFrame | null => {
     const b = seen().box;
     return b && seen().sketch ? { x0: b.x0, x1: b.x1, y1: b.y1, bottom: b.y0 + plinthOfDrawing(drawing()), floor: b.y0 } : null;
   };
   const corners = (): PieceCorners | undefined => drawing().corners;
   const isOn = (at: CarcassCorner) => !!corners()?.[at];
-  /** The curve a drawn corner takes: a circle's (Round), where the business makes one, else its first. */
-  const curveNow = () => corners()?.curve ?? (offered?.curves.find(c => cornerCurve(c.key).circular) ?? offered?.curves[0])?.key ?? '';
+  /** Sketch's one curve: a circle's, where the business makes one (else its first). A corner drawn or changed here takes it;
+   * one set another way (a design spec's) keeps its own until then. */
+  const sketchCurve = () => (offered?.curves.find(c => cornerCurve(c.key).circular) ?? offered?.curves[0])?.key ?? '';
+  const curveNow = () => corners()?.curve ?? sketchCurve();
   const legNow = () => corners()?.r ?? offered?.start ?? 0;
 
   /** A rounded corner as SVG paths: the paper outside its curve, and its band (outer line, then inner line back). */
@@ -65,8 +82,8 @@ export function createSketchCorners({ offer, drawing, seen, commit, say }: Sketc
   }
 
   /** The size a drawn or dragged leg is caught at: the business's list, or its range's ends and every 5 cm between. */
-  function catchLeg(raw: number, tolerance: number, lock: AlignTarget | null = null): { r: number; lock: AlignTarget | null; clamped: boolean; ends: [number, number] } | null {
-    const size = offered?.size(curveNow(), raw);
+  function catchLeg(raw: number, tolerance: number, lock: AlignTarget | null = null, given = offered, curve = curveNow()): { r: number; lock: AlignTarget | null; clamped: boolean; ends: [number, number] } | null {
+    const size = given?.size(curve, raw);
     if (!size || size.disabled) return null;
     const ends: [number, number] = size.kind === 'range' ? [size.min, size.max] : [Math.min(...size.values), Math.max(...size.values)];
     const targets: AlignTarget[] = (size.kind === 'list' ? size.values
@@ -81,26 +98,7 @@ export function createSketchCorners({ offer, drawing, seen, commit, say }: Sketc
     const { corners: _square, ...square } = d;
     return square;
   }
-  /** A drawn stroke made a corner: rounded at its size (every rounded corner shares it), or square again. */
-  function apply(read: CornerStroke, raw: number | undefined, tolerance: number) {
-    if (read.kind === 'drawing') return;
-    if (read.kind === 'square') {
-      if (!isOn(read.at)) return;
-      if (picked === read.at) picked = null;
-      commit(withCorners({ ...corners(), [read.at]: undefined }));
-      return;
-    }
-    const blocked = offered?.blocked[read.at];
-    if (blocked) { say(`${NAME[read.at]} stays square: ${blocked}`); return; }
-    const leg = catchLeg(raw ?? read.r, tolerance);
-    if (!leg) { say('This piece cannot round its corners.'); return; }
-    const others = CARCASS_CORNERS.filter(at => at !== read.at && isOn(at)).length;
-    commit(withCorners({ ...corners(), curve: curveNow(), r: leg.r, [read.at]: true }));
-    if (leg.clamped) say(`Corners here are ${measureNumber(leg.ends[0])}–${measureNumber(leg.ends[1])} cm: made it ${measureNumber(leg.r)} cm.`, false);
-    else if (others) say(`Every rounded corner is one size: now ${measureNumber(leg.r)} cm.`, false);
-  }
-  function setCurve(curve: string) { const now = corners(); if (now) commit(withCorners({ ...now, curve, r: catchLeg(now.r ?? legNow(), 0)?.r ?? now.r })); }
-  function setLeg(r: number) { const now = corners(), leg = catchLeg(r, 0); if (now && leg) commit(withCorners({ ...now, r: leg.r })); }
+  function setLeg(r: number) { const now = corners(), leg = catchLeg(r, 0); if (now && leg) commit(withCorners({ ...now, curve: sketchCurve(), r: leg.r })); }
 
   /** The rounded corner whose curve (its band of board) is within `reach` of `p`. */
   function cornerNear(p: StrokePoint, reach: number): CarcassCorner | null {
@@ -126,38 +124,24 @@ export function createSketchCorners({ offer, drawing, seen, commit, say }: Sketc
     render(design: EditorDesign | null, px: number): string {
       offered = design ? offer(design) : null;
       const f = frame(), out: string[] = [];
-      // The pen's line as it is drawn, whatever it becomes: before there is a piece too.
-      if (stroke) out.push(`<path class="skc-ink" d="${stroke.path.map((q, i) => `${i ? 'L' : 'M'}${n(q.x)} ${n(-q.y)}`).join('')}" stroke-width="${n(2 * px)}"/>`);
       if (!offered?.curves.length || !f) { picked = null; return out.join(''); }
-      const t = boardOf(drawing()), r = drag?.moved ? drag.r : legNow(), curve = curveNow();
+      const t = boardOf(drawing()), r = drag?.moved ? drag.r : sliding ?? legNow(), curve = curveNow();
       for (const at of CARCASS_CORNERS) if (isOn(at)) out.unshift(cornerPaths(at, r, curve, t, px, at === picked ? ' is-picked' : ''));
-      if (stroke?.read?.kind === 'round' && stroke.r) {
-        const c = frameCorner(f, stroke.read.at);
-        out.push(cornerPaths(stroke.read.at, stroke.r, curve, t, px, ' is-drawing'));
-        // On the paper outside the corner, clear of the line being drawn.
-        const gap = 14 * px, lx = c.x - c.dx * gap, ly = c.y - c.dy * gap + (c.dy < 0 ? 4 * px : -4 * px);
-        out.push(`<text class="skc-label skc-corner-size" x="${n(lx)}" y="${n(-ly)}" font-size="${n(12 * px)}" text-anchor="${c.dx > 0 ? 'end' : 'start'}">${measureNumber(stroke.r)} cm</text>`);
-      }
       const h = picked ? handle(picked, r) : null;
       if (h) out.push(`<circle class="skc-handle" cx="${n(h.x)}" cy="${n(-h.y)}" r="${n(7 * px)}" stroke-width="${n(2 * px)}"/>`);
       return out.join('');
     },
-    /** A line being drawn, shown as ink: true while it reads as a corner (the sheet then shows no board for it). */
-    strokeMove(path: readonly StrokePoint[], reach: number, tolerance: number): boolean {
-      const f = frame(), read = f && offered?.curves.length ? readCornerStroke(path, f, reach) : null;
-      stroke = { read, path, r: read?.kind === 'round' ? catchLeg(read.r, tolerance)?.r : undefined };
-      return !!read;
+    /** What a corner drawn with the pen may be on `next` (ink-read.ts: the drawing a stroke makes, a frame drawn in the
+     * same stroke as its corners too), or null where corners are not curved. Every curved corner shares one size. */
+    ink(next: SketchDrawing): InkCornerOffer | null {
+      const design = designOf(next), given = design ? offer(design) : null;
+      const curve = (given?.curves.find(c => cornerCurve(c.key).circular) ?? given?.curves[0])?.key;
+      if (!given || !curve) return null;
+      return { curve, size: raw => catchLeg(raw, 2, null, given, curve)?.r ?? null, blocked: at => given.blocked[at] ?? null };
     },
-    /** A line let go: true when it was a corner (rounded, squared, or why not said). */
-    strokeEnd(path: readonly StrokePoint[], reach: number, tolerance: number): boolean {
-      const f = frame(), read = f && offered?.curves.length ? readCornerStroke(path, f, reach) : null, was = stroke?.read;
-      stroke = null;
-      if (!read) return false;
-      if (read.kind === 'drawing') { if (was) say('To round a corner, draw from the side to the top (or the base) across it.', false); return !!was; }
-      apply(read, read.kind === 'round' ? read.r : undefined, tolerance);
-      return true;
-    },
-    cancel() { stroke = null; drag = null; },
+    /** A curved corner just drawn: picked, so How curved is at hand. */
+    pick(at: CarcassCorner) { if (isOn(at)) picked = at; },
+    cancel() { drag = null; },
     /** A press on a picked corner's handle starts sizing it. */
     down(p: StrokePoint, reach: number): boolean {
       const h = picked ? handle(picked) : null;
@@ -193,13 +177,14 @@ export function createSketchCorners({ offer, drawing, seen, commit, say }: Sketc
     /** The picked corner's panel: its curve, its size and Make square. */
     panel(): string | null {
       if (!picked || !offered || !isOn(picked)) return null;
-      const curve = curveNow(), r = legNow(), size = offered.size(curve, r);
-      const pill = (key: string, label: string) => `<button type="button" data-corner-curve="${key}" aria-pressed="${key === curve}">${esc(label)}</button>`;
-      const field = size.kind === 'range' ? `<label class="skp-field">Size (cm)<input type="number" inputmode="decimal" step="0.1" min="${size.min}" max="${size.max}" data-corner-size value="${r}"></label>`
-        : `<div class="skp-chips">${size.values.map(v => `<button type="button" data-corner-leg="${v}" aria-pressed="${v === r}">${measureNumber(v)}</button>`).join('')}</div>`;
-      return `<header class="skp-head"><b>${NAME[picked]} corner</b><button type="button" class="skp-x" data-corner-close aria-label="Close">×</button></header>`
-        + (offered.curves.length > 1 ? `<p class="skp-label">Curve</p><div class="skp-chips">${offered.curves.map(c => pill(c.key, c.label)).join('')}</div>` : '')
-        + `<div class="skp-fields">${field}</div><p class="skp-note">Every rounded corner is this size.</p>`
+      const r = legNow(), size = offered.size(curveNow(), r);
+      // How curved the corner is: its size, on a slider within what the business allows (or its list of sizes).
+      const field = size.kind === 'range'
+        ? `<label class="skp-curved"><span>How curved <output data-corner-out>${measureNumber(r)} cm</output></span>`
+          + `<input type="range" min="${size.min}" max="${size.max}" step="0.1" value="${r}" data-corner-size aria-label="How curved, in centimetres"></label>`
+        : `<p class="skp-label">How curved</p><div class="skp-chips">${size.values.map(v => `<button type="button" data-corner-leg="${v}" aria-pressed="${v === r}">${measureNumber(v)} cm</button>`).join('')}</div>`;
+      return `<header class="skp-head"><b>Curved corner</b><button type="button" class="skp-x" data-corner-close aria-label="Close">×</button></header>`
+        + `${field}<p class="skp-note">Every curved corner is this size.</p>`
         + `<button type="button" class="skp-remove" data-corner-square>Make square</button>`;
     },
     /** The picked corner's place, for its panel. */
@@ -211,10 +196,9 @@ export function createSketchCorners({ offer, drawing, seen, commit, say }: Sketc
     },
     /** A click in the corner's panel: true when it was the panel's. */
     click(target: HTMLElement): boolean {
-      if (!picked || !target.closest('[data-corner-close],[data-corner-curve],[data-corner-leg],[data-corner-square],[data-corner-size]')) return false;
-      const curve = target.closest<HTMLElement>('[data-corner-curve]')?.dataset.cornerCurve, leg = target.closest<HTMLElement>('[data-corner-leg]')?.dataset.cornerLeg;
+      if (!picked || !target.closest('[data-corner-close],[data-corner-leg],[data-corner-square],[data-corner-size]')) return false;
+      const leg = target.closest<HTMLElement>('[data-corner-leg]')?.dataset.cornerLeg;
       if (target.closest('[data-corner-close]')) picked = null;
-      else if (curve) setCurve(curve);
       else if (leg) setLeg(Number(leg));
       else if (target.closest('[data-corner-square]')) { const at = picked; picked = null; commit(withCorners({ ...corners(), [at]: undefined })); }
       return true;
@@ -222,12 +206,11 @@ export function createSketchCorners({ offer, drawing, seen, commit, say }: Sketc
     /** A size typed in the corner's panel. */
     change(input: HTMLInputElement): boolean {
       if (input.dataset.cornerSize === undefined) return false;
+      sliding = null;
       // Let go first, so the panel is written again with the size as kept.
       input.blur();
-      if (Number.isFinite(Number(input.value))) setLeg(Number(input.value));
+      if (Number.isFinite(Number(input.value))) setLeg(catchLeg(Number(input.value), 1)?.r ?? Number(input.value));
       return true;
     },
-    /** What the status line adds while nothing is rounded yet. */
-    hint: () => offered?.curves.length && frame() && !CARCASS_CORNERS.some(isOn) ? ' Draw a curve across a corner to round it.' : '',
   };
 }

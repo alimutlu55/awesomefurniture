@@ -9,6 +9,8 @@ const assert = require('node:assert/strict');
     for (const [width, height] of [[1440, 900], [375, 812]]) {
       const touch = width < 900, page = await browser.newPage({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: 'reduce' });
       page.setDefaultTimeout(10000);
+      // The intro card is check-sketch-ink.cjs's: not here.
+      await page.addInitScript(() => localStorage.setItem('furnidraw.intros', JSON.stringify({ sketch: 999 })));
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto((process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173') + '/#spec=' + encodeURIComponent(JSON.stringify({ specVersion: 1, room: { width: 500, depth: 400, height: 260 }, wardrobes: [{ width: 120, height: 230, depth: 60, doors: "hinged" }] })));
       const el = id => page.locator(`[data-editor-id="${id}"]`);
