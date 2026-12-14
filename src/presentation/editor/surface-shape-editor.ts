@@ -134,12 +134,20 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
     // Far enough that the pill's own width and height clear the edge whichever way the normal points.
     const w = stage.clientWidth, h = stage.clientHeight, half = pill.offsetWidth / 2 || 60, gap = 34 + Math.abs(normal.x) * half + Math.abs(normal.y) * 20;
     const outside = { x: at.x + normal.x * gap, y: at.y + normal.y * gap };
-    // Turned inward only when the outward side is beyond the drawing; near its sides it is kept in by clamping.
+    // Turned inward only when the outward side is beyond the drawing; near its sides it is kept in by clamping, and
+    // below the Front | Side switch at the drawing's top.
     const beyond = (q: { x: number; y: number }) => q.x < -half / 2 || q.x > w + half / 2 || q.y < 0 || q.y > h;
-    const place = beyond(outside) ? { x: at.x - normal.x * gap, y: at.y - normal.y * gap } : outside;
-    pill.style.left = Math.max(half + 4, Math.min(w - half - 4, place.x)) + 'px';
-    // Below the Front | Side switch at the drawing's top.
-    pill.style.top = Math.max(60, Math.min(h - 18, place.y)) + 'px';
+    const inside = { x: at.x - normal.x * gap, y: at.y - normal.y * gap };
+    const kept = (q: { x: number; y: number }) => ({ x: Math.max(half + 4, Math.min(w - half - 4, q.x)), y: Math.max(60, Math.min(h - 18, q.y)) });
+    // Never over what was tapped (the picked edge anywhere along it, or the corner): on a phone the click that
+    // follows the tap would land on + Step and step the wall unasked.
+    const from = toScreen(a), to = toScreen(b), tall = pill.offsetHeight / 2 || 22;
+    const along = Array.from({ length: 13 }, (_, k) => ({ x: from.x + (to.x - from.x) * k / 12, y: from.y + (to.y - from.y) * k / 12 }));
+    const clear = (q: { x: number; y: number }) => along.every(r => Math.abs(r.x - q.x) > half + 6 || Math.abs(r.y - q.y) > tall + 6);
+    const order = (beyond(outside) ? [inside, outside] : [outside, inside]).map(kept);
+    const place = order.find(clear) ?? order[0]!;
+    pill.style.left = place.x + 'px';
+    pill.style.top = place.y + 'px';
   }
   function renderBadge() {
     badge.hidden = !drag?.moved;

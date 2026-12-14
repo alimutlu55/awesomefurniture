@@ -9,6 +9,7 @@ import { shapeFields, type ShapeField } from './surface-shape-fields';
 import type { ShapePick } from './surface-shape-drawing';
 import type { SurfaceShapeEditorPorts } from './surface-shape-editor.ports';
 import { adjoiningWallReferences } from './adjoining-wall-references';
+import { measureNumber, unitSuffix } from './editor-format.js';
 
 /** Geometry and commands behind the shared Size drawing. The pointer, zoom and field UI have one owner. */
 export interface ShapeEditorBackend {
@@ -52,18 +53,28 @@ export function createSurfaceShapeBackend({ model, sceneCommands, callbacks }: P
       const outer = c && c.run === 'along' && s.primary && !c.section && Math.min(...points.map(p => p.y)) >= STUDIO_LIMITS.minCeilingHeight ? outerEdgeHeight(c) : undefined;
       const fields = shapeFields(s, points, pick, outer);
       if (!pick && s.ref.kind === 'wall' && s.view === 'front') {
-        // The wall's own length, inside the room: typing it moves the wall's free end, as dragging the wall does.
+        // The wall's own length, inside the room, comes first: typing it moves the wall's free end, as dragging the
+        // wall does. It stands in for the outline's Width, which looked like the wall's size but only cut the wall
+        // short within its face; a wall is shaped narrower by its edges in the drawing.
         const room = model.scene.studio, wall = room?.walls.find(w => w.id === s.ref.id), face = room && wall && wallFace(room, wall);
-        if (face && sceneCommands.resizeWallLength) fields.push({ key: 'length', label: 'Length', value: face.length, hint: 'Inside the room' });
-        fields.push({ key: 'thickness', label: 'Thickness', value: s.depth });
+        const whole = Math.abs(Math.min(...points.map(p => p.x)) - s.bounds.minX) < .05 && Math.abs(Math.max(...points.map(p => p.x)) - s.bounds.maxX) < .05;
+        const length = face && sceneCommands.resizeWallLength ? [{ key: 'length', label: 'Length', value: face.length, hint: 'Inside the room' }] : [];
+        const own = fields.filter(f => !(length.length && f.key === 'width') && !(whole && f.key === 'left'));
+        return [...length, ...own, { key: 'thickness', label: 'Thickness', value: s.depth }];
       }
       return fields;
     },
-    field(key, value, s) {
+    field(key, value, s, pick) {
       if (key === 'thickness') return sceneCommands.editStudio(r => setWallSize(r, s.ref.id, { thickness: value }));
-      if (key === 'length' && s.ref.kind === 'wall' && sceneCommands.resizeWallLength) {
+      // A picked edge's Length is that edge's own (applyShapeField), not the wall's.
+      if (key === 'length' && !pick && s.ref.kind === 'wall' && sceneCommands.resizeWallLength) {
         // Lines up with another wall's length within the shared tolerance, like every other room size.
         const room = model.scene.studio, targets = room?.walls.filter(w => w.id !== s.ref.id).map(w => ({ v: wallFace(room, w)?.length ?? NaN, label: '' })) ?? [];
+        // Out of range, the field says so rather than quietly going back to the old length.
+        if (!(value >= STUDIO_LIMITS.minWallLength && value <= STUDIO_LIMITS.maxWallLength)) {
+          callbacks.report('A wall is ' + measureNumber(STUDIO_LIMITS.minWallLength) + unitSuffix() + ' to ' + measureNumber(STUDIO_LIMITS.maxWallLength) + unitSuffix() + ' long.');
+          return false;
+        }
         return sceneCommands.resizeWallLength(s.ref.id, resolveAlignment(value, targets, { tolerance: AUTO_ALIGN_CM })?.v ?? value);
       }
       if (key !== 'depth' && key !== 'outer') return undefined;

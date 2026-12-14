@@ -127,7 +127,8 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
             toolbar.querySelector<HTMLButtonElement>('[data-action="more"]')?.click();
             (toolbar.getRootNode() as ParentNode).querySelector<HTMLButtonElement>('.contextual-popover ' + selector)?.click();
         }
-        const drawingField = field === 'length' ? 'width' : /^(p|b)\d+$/.test(field) ? 'height' : field;
+        // A wall's length is its own field in the drawing's Size (shape-editor-backend.ts); a ceiling's heights are typed as its Height.
+        const drawingField = /^(p|b)\d+$/.test(field) ? 'height' : field;
         const input = section === 'surface-shape' ? shape.root.querySelector<HTMLInputElement>('[data-shape-field="' + drawingField + '"]')
             : fields?.root.querySelector<HTMLInputElement>('[data-room-field="' + field + '"]');
         input?.focus({ preventScroll: true });
