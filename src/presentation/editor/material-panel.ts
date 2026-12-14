@@ -1,4 +1,4 @@
-import { finishLibrary, finishComparison } from './finish-library';
+import { finishLibrary } from './finish-library';
 import { overlaysFronts, piecefronts } from '../../domain/drawings/fronts';
 import { hasDrawers } from '../../domain/make/board-values';
 import { getDecor, type BoardDecorSKU, type TargetZone } from '../../domain/materials/decor-catalog';
@@ -54,7 +54,6 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
       <button type="button" data-shelf="all">All</button>
       <button type="button" data-shelf="recent">Recent</button>
       <button type="button" data-shelf="saved">Favorites</button>
-      <button type="button" data-compare>Compare</button>
     </div>
     <button type="button" class="mp-match" data-mp-match hidden><i aria-hidden="true"></i><span><b>Same as fronts</b><small></small></span></button>
     <div class="mp-body"></div>`;
@@ -65,23 +64,13 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
   const open = new Set<string>();
   const library = finishLibrary(document);
   let shelf: 'all' | 'recent' | 'saved' = 'all', fronts = false, preferFronts = false;
-  const whole = $<HTMLButtonElement>('[data-whole]'), compare = $<HTMLButtonElement>('[data-compare]');
-  const pair = finishComparison(document, sku => {
-    pair.close(); apply(zoneOf(),sku); render();
-  });
-  body.before(pair.element);
-  const reset = () => { pair.close(); shelf = 'all'; search.value = ''; open.delete('results'); };
+  const whole = $<HTMLButtonElement>('[data-whole]');
+  const reset = () => { shelf = 'all'; search.value = ''; open.delete('results'); };
   function signal(zone: TargetZone) {
     panel.dataset.zone = zone;
     panel.dataset.pulse = String(Number(panel.dataset.pulse ?? 0)+1);
   }
   function apply(zone: TargetZone, sku: BoardDecorSKU) {
-    if (!pair.element.hidden && zone === zoneOf()) {
-      pair.add(sku);
-      const sheet = panel.closest<HTMLElement>('[data-editor-id="left"]');
-      if (sheet) sheet.scrollTop = 0;
-      return;
-    }
     if (ports.decor(zone,sku.id) || currentDecor(zone) === sku.id) {
       library.remember(sku.id);
       signal(zone);
@@ -91,11 +80,6 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
   for (const button of panel.querySelectorAll<HTMLButtonElement>('[data-shelf]')) {
     button.onclick = () => { shelf = button.dataset.shelf as typeof shelf; render(true); };
   }
-  compare.onclick = () => {
-    if (pair.element.hidden) pair.start(materials.find(s => s.id === currentDecor(zoneOf())));
-    else pair.close();
-    render(true);
-  };
   whole.onclick = () => {
     const id = currentDecor(zoneOf());
     if (id && ports.whole(id)) {
@@ -110,7 +94,7 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
     tile.onclick = () => choose(p.id);
     parts.append(tile);
   }
-  function choose(next: PartId) { if (next !== part) { part = next; pair.close(); signal(zoneOf()); render(true); } }
+  function choose(next: PartId) { if (next !== part) { part = next; signal(zoneOf()); render(true); } }
   const zoneOf = () => PARTS.find(p => p.id === part)!.zone;
   const currentDecor = (zone: TargetZone) => {
     const m = resolveMaterials(design ?? {}), field = { fronts: m.frontDecorId, carcass: m.carcassDecorId, worktop: m.worktopDecorId,
@@ -196,13 +180,13 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
       return items.length ? [zoneRow(f, ROW_TITLES[f] ?? materialFilters.find(x => x.id === f)!.label, zone, items)] : [];
     });
     // The backsplash goes with the worktop.
-    if (zone === 'worktop' && pair.element.hidden) { const splash = browseMaterials(materials, 'backsplash', ''); if (splash.length) rows.push(zoneRow('backsplash', 'Backsplash', 'backsplash', splash)); }
+    if (zone === 'worktop') { const splash = browseMaterials(materials, 'backsplash', ''); if (splash.length) rows.push(zoneRow('backsplash', 'Backsplash', 'backsplash', splash)); }
     return rows;
   }
   /** Inside: one tap gives it the fronts' decor, when the carcass can take it. */
   function renderMatch() {
     const front = currentDecor('fronts'), sku = front ? getDecor(front) : null;
-    match.hidden = !fronts || !pair.element.hidden || shelf !== 'all' || part !== 'inside' || !!search.value.trim() || !sku || !(sku.allowedZones as readonly string[]).includes('carcass');
+    match.hidden = !fronts || shelf !== 'all' || part !== 'inside' || !!search.value.trim() || !sku || !(sku.allowedZones as readonly string[]).includes('carcass');
     if (match.hidden || !sku) return;
     paint(match.querySelector('i')!, sku);
     match.querySelector('small')!.textContent = sku.name;
@@ -228,11 +212,9 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
       paint(tile.querySelector('i')!, sku);
     }
     const active = materials.find(s => s.id === currentDecor(zoneOf()));
-    whole.hidden = part === 'worktop' || !pair.element.hidden || !active;
+    whole.hidden = part === 'worktop' || !active;
     whole.disabled = !active?.allowedZones.includes('carcass') || !active.allowedZones.includes('fronts');
     whole.textContent = whole.disabled ? 'Unavailable for the whole cabinet' : 'Apply to whole cabinet';
-    compare.setAttribute('aria-pressed', String(!pair.element.hidden));
-    compare.textContent = pair.element.hidden ? 'Compare' : 'Cancel';
     for (const b of panel.querySelectorAll('[data-shelf]')) b.setAttribute('aria-pressed',String(b.getAttribute('data-shelf') === shelf));
     const zone = zoneOf(), key = listed();
     if (rebuild || key !== built) {
@@ -272,7 +254,7 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
         piecefronts(next).fronts.some(f => f.type && !f.own && !f.decorId);
       const visible = doors || hasDrawers(next);
       preferFronts = doors;
-      if (visible !== fronts) { fronts = visible; part = preferFronts ? 'fronts' : 'inside'; pair.close(); signal(zoneOf()); }
+      if (visible !== fronts) { fronts = visible; part = preferFronts ? 'fronts' : 'inside'; signal(zoneOf()); }
       render();
     },
     enter() {
