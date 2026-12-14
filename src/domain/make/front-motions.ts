@@ -24,6 +24,8 @@ export type Motion = { readonly kind: 'swing'; readonly pivot: readonly [number,
   | { readonly kind: 'tilt'; readonly edge: 'top' | 'bottom'; readonly pivot: readonly [number, number]; readonly angle: number }
   | { readonly kind: 'slide'; readonly by: number } | { readonly kind: 'glide'; readonly by: number };
 const OPEN_PULL_RATIO = RUNNER_ENTRY.motion?.kind === 'telescope' ? RUNNER_ENTRY.motion.openPullRatio : .7;
+/** How far a pull-out frame (a cargo's, a larder's) comes out on its runners: the share of their length they open to. */
+export const cargoTravel = (cargo: { readonly runners: { readonly length: number } }) => cargo.runners.length * OPEN_PULL_RATIO;
 export const drawerPull = (design: PanelStockDesign & { d: number }) => drawerTravel(drawerExtension(design.d, backFaceOf(design)));
 
 const DEGREE = Math.PI / 180;
@@ -70,7 +72,7 @@ export function frontMotions(piece: PlacedPiece, pieces: readonly PlacedPiece[],
     } else if (moves === 'slide') {
       const drawer = drawers.find(d => (d.applied ?? d.front) === i);
       const cargo = onPulloutFrame(b) ? cargoPulloutGeometry((b.x0 + b.x1) / 2, b.y0, b.x1 - b.x0, b.y1 - b.y0, piece.design.d) : undefined;
-      const travel = cargo ? cargo.runners.length * OPEN_PULL_RATIO : drawer ? drawerTravel(boards[drawer.front]!.z0 - boards[drawer.back]!.z0) : drawerPull(piece.design);
+      const travel = cargo ? cargoTravel(cargo) : drawer ? drawerTravel(boards[drawer.front]!.z0 - boards[drawer.back]!.z0) : drawerPull(piece.design);
       const motion: Motion = { kind: 'slide', by: travel };
       out[i] = motion;
       if (drawer) for (const k of [drawer.front, ...drawer.sides, drawer.back, drawer.bottom]) out[k] = motion;

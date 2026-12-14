@@ -9,9 +9,9 @@ import type { BoxBuilder } from './frame-geometry';
 import type { FaceWidth } from '../../domain/kitchen/corner-widths';
 import { seatHeight } from '../../domain/kitchen/kitchen-seats';
 import { kitchenFrontMotion } from '../../domain/drawings/fronts';
-import { shelfHeights } from '../../domain/kitchen/kitchen-fronts';
 import { tiltAngle } from '../../domain/make/front-motions';
 import { applianceKit } from './front-mechanism-3d';
+import { cargoPullout3d } from './cargo-pullout-3d';
 import { tiltedFront } from './front-swing';
 import { hasTrait, ownsFront } from '../../domain/wardrobe/fittings';
 import { hangsItsFront } from '../../domain/kitchen/fitting-fronts';
@@ -132,7 +132,7 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
   /** Draws one kitchen fitting. `inside` is the bottom and top of the unit's inside, so the end fronts can cover the boards;
    * `outer` is where the unit's left and right faces are, so the fronts at its edges can cover the side panels. */
   function kitchenFitting(it: EditorItem, cx: number, y: number, sw: number, inside: { bottom: number; top: number }, outer?: { left: number; right: number }) {
-    const hh = it.h, seat = seatHeight(it.k, y, inside.bottom, panelThickness), { panel, shelves, drawerBox, pull } = partsFor(it);
+    const hh = it.h, seat = seatHeight(it.k, y, inside.bottom, panelThickness), { panel, drawerBox, pull } = partsFor(it);
     if (seat) box(sw, seat, seatSpan.z1 - seatSpan.z0, cx, y + seat / 2, (seatSpan.z0 + seatSpan.z1) / 2 - d / 2, materials.inside);
     // A fitting that is only an inside (shelves, a sink) shows no front: the unit's door closes it (door-renderer.ts).
     if (!ownsFront(it.k)) return;
@@ -221,60 +221,24 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
         break;
       }
       case 'cargo': {
-        // A slim pull-out is opened from its top edge: a bar across the middle of the front, near the top.
-        pull(x1 - x0, frontCentre, y1 - 5, false, undefined, panel(x0, x1, y0, y1));
-        const geo = cargoPulloutGeometry(cx, y, sw, hh, d, {
-          tiers: it.tiers,
-          basketStyle: it.basketStyle,
-          mount: it.cargoMount,
-          isTall: isTallCargo(hh),
-        });
-        for (const u of geo.frame.uprights) {
-          box(u.x1 - u.x0, u.y1 - u.y0, u.z1 - u.z0, (u.x0 + u.x1) / 2, (u.y0 + u.y1) / 2, (u.z0 + u.z1) / 2 - d / 2, steel);
-        }
-        for (const c of geo.frame.crossbars) {
-          box(c.x1 - c.x0, c.y1 - c.y0, c.z1 - c.z0, (c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2, (c.z0 + c.z1) / 2 - d / 2, steel);
-        }
-        const br = geo.runners.bottom;
-        box(br.x1 - br.x0, br.y1 - br.y0, br.z1 - br.z0, (br.x0 + br.x1) / 2, (br.y0 + br.y1) / 2, (br.z0 + br.z1) / 2 - d / 2, steel);
-        if (geo.runners.top) {
-          const tr = geo.runners.top;
-          box(tr.x1 - tr.x0, tr.y1 - tr.y0, tr.z1 - tr.z0, (tr.x0 + tr.x1) / 2, (tr.y0 + tr.y1) / 2, (tr.z0 + tr.z1) / 2 - d / 2, steel);
-        }
-        for (const b of geo.baskets) {
-          const bw = b.base.x1 - b.base.x0, bd = b.base.z1 - b.base.z0, bz = (b.base.z0 + b.base.z1) / 2 - d / 2;
-          const baseMat = geo.basketStyle === 'solid' ? materials.inside : steel;
-          box(bw, b.base.y1 - b.base.y0, bd, (b.base.x0 + b.base.x1) / 2, (b.base.y0 + b.base.y1) / 2, bz, baseMat);
-          const rw = b.rail.x1 - b.rail.x0, rd = b.rail.z1 - b.rail.z0, ry = b.rail.y1;
-          box(rw, .3, .3, cx, ry, bz + bd / 2, steel);
-          box(rw, .3, .3, cx, ry, bz - bd / 2, steel);
-          box(.3, .3, rd, cx - rw / 2, ry, bz, steel);
-          box(.3, .3, rd, cx + rw / 2, ry, bz, steel);
-          box(rw, .2, .2, cx, b.y + 1.8, bz + bd / 2, steel);
-          box(rw, .2, .2, cx, b.y + 1.8, bz - bd / 2, steel);
-          box(.2, .2, rd, cx - rw / 2, b.y + 1.8, bz, steel);
-          box(.2, .2, rd, cx + rw / 2, b.y + 1.8, bz, steel);
-          for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-            box(.25, b.railHeight, .25, cx + sx * (rw / 2 - .15), b.y + b.railHeight / 2, bz + sz * (bd / 2 - .15), steel);
-          }
-          // Clip-on transverse wire separator (6. Separatory, Manual Pages 1 & 7)
-          const sepZ = (b.separator.z0 + b.separator.z1) / 2 - d / 2;
-          box(rw, .25, .25, cx, b.separator.y1 - .15, sepZ, steel);
-          box(rw - .6, .2, .2, cx, b.separator.y0 + .6, sepZ, steel);
-        }
-        for (const brk of geo.brackets) {
-          box(Math.min(brk.width, sw - 1), brk.height, 1.2, cx, brk.y, face - frontThickness / 2 - .6, steel);
-        }
+        // A slim pull-out on its frame and runners (cargo-pullout-3d.ts), opened from its top edge: a bar across the middle
+        // of the front, near the top, on the frame that travels.
+        const geo = cargoPulloutGeometry(cx, y, sw, hh, d, { tiers: it.tiers, basketStyle: it.basketStyle, mount: it.cargoMount, isTall: isTallCargo(hh) });
+        const slide = cargoPullout3d(group, box, geo, { cx, sw, d, inside, back: face - frontThickness / 2 }, { steel, solid: materials.inside });
+        pull(x1 - x0, frontCentre, y1 - 5, false, slide, panel(x0, x1, y0, y1, undefined, slide));
         break;
       }
       case 'basket':
         // A laundry basket's front pulls out on its own runners (B80): its pull across it, as a drawer's, as Make drills it.
         pull(x1 - x0, frontCentre, mid, false, undefined, panel(x0, x1, y0, y1));
         break;
-      case 'pantry':
-        pull(Math.min(60, hh * .35), pullX, mid, true, undefined, panel(x0, x1, y0, y1));
-        shelves(cx - sw / 2, cx + sw / 2, shelfHeights(y, y + hh));
+      case 'pantry': {
+        // A larder pull-out: its front on a tall frame of baskets, on runners on the base and under the top, as Make sets it
+        // out (a cargo frame, cargo-pullout.ts).
+        const slide = cargoPullout3d(group, box, cargoPulloutGeometry(cx, y, sw, hh, d), { cx, sw, d, inside, back: face - frontThickness / 2 }, { steel, solid: materials.inside });
+        pull(Math.min(60, hh * .35), pullX, mid, true, slide, panel(x0, x1, y0, y1, undefined, slide));
         break;
+      }
       default:
         panel(x0, x1, y0, y1);
     }
