@@ -45,6 +45,8 @@ export function createDesignWorkspace({
   const collection = createDesignCollection(platform.repository, platform.drafts, () => crypto.randomUUID());
   let mounted: ReturnType<typeof mountEditor> | null = null;
   let sessions: ReturnType<typeof connectSessions> | null = null;
+  /** Share design for the open design; null while none is open or the business does not offer sharing. */
+  let shareOpen: (() => Promise<string>) | null = null;
   let unbindViewport = () => {};
   let current: OpenDesign = { draft: platform.draft, saved: platform.saved, deferCreation: platform.deferCreation };
   let currentId: string | null = platform.drafts.read()?.document.id ?? null;
@@ -122,12 +124,17 @@ export function createDesignWorkspace({
         }
       } else await sessions.dispose();
       mounted.dispose(); unbindViewport();
-      mounted = null; sessions = null; changed(null); root.hidden = true;
+      mounted = null; sessions = null; shareOpen = null; changed(null); root.hidden = true;
     } finally { root.inert = false; }
   }
   async function attach(design: OpenDesign, initialize = false) {
     root.hidden = false;
     let connection: ReturnType<typeof connectSessions> | null = null;
+    // Share design: the menu's, and an assistant's `share()`.
+    const share = async () => {
+      if (!connection) throw new Error('Your design is still opening. Try again.');
+      const url = await connection.share(); currentId = connection.id; route('editor', true); return url;
+    };
     analytics.setDesign(design.draft.document.id);
     const greeting = initialize && returnVisit ? { ...returnVisit, designName: design.draft.document.name } : undefined;
     const editor = mountEditor({ returnVisit: greeting, keepWork: initialize ? keepWork ?? undefined : undefined,
@@ -147,11 +154,9 @@ export function createDesignWorkspace({
           finally { transition.stop(); }
         });
       },
-      shareLink: features.panel('share') ? async () => {
-        if (!connection) throw new Error('Your design is still opening. Try again.');
-        const url = await connection.share(); currentId = connection.id; route('editor', true); return url;
-      } : undefined,
+      shareLink: features.panel('share') ? share : undefined,
     });
+    shareOpen = features.panel('share') ? share : null;
     mounted = editor; current = design; currentId = design.draft.document.id; changed(editor);
     unbindViewport = bindPageViewport(root, window);
     try {
@@ -266,6 +271,8 @@ export function createDesignWorkspace({
     notify: (message: string) => mounted?.notify(message),
     /** Saves the open design now, as leaving the editor does; false when there is none or it could not be saved. */
     save: () => ordered(async () => sessions ? sessions.save(true) : false),
+    /** The Share menu's link to the open design; throws when none is open or it could not be shared. */
+    share: () => shareOpen ? shareOpen() : Promise.reject(new Error('No design is open to share.')),
     async start() {
       if (new URL(location.href).searchParams.get('view') === 'designs') {
         root.hidden = true; library.show(); await refresh();

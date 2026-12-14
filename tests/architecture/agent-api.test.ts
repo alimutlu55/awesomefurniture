@@ -6,6 +6,8 @@ import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { EXAMPLE_SPEC, LINK_EXAMPLE, LINK_EXAMPLE_PATH, agentGuide, checkSpec, createAgentApi, fromBase64Url, registerWebMcpTools, specFromLink } from '../../src/app/agent-api';
+import { designFromLink, designLink } from '../../src/app/design-link';
+import { mendedCode } from '../../src/app/link-code';
 import { STUDIO_TEMPLATES } from '../../src/domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../../src/domain/studio/studio-ceiling';
 import { POSSESSION_KEYS } from '../../src/domain/wardrobe/possessions';
@@ -62,7 +64,7 @@ test('where the browser offers WebMCP, the functions are tools; elsewhere nothin
   const tools: { name: string; execute(input: unknown): Promise<any> }[] = [];
   const api = createAgentApi(() => editor(), { href: 'https://example.test/' }, () => {}, () => platformFeatures);
   assert.equal(registerWebMcpTools(api, { modelContext: { registerTool: (t: never) => tools.push(t) } }, {}, platformFeatures), true);
-  assert.deepEqual(tools.map(t => t.name), ['design_guide', 'check_design', 'build_design', 'change_design', 'save_design', 'describe_design', 'design_link', 'inspect_design', 'make_design']);
+  assert.deepEqual(tools.map(t => t.name), ['design_guide', 'check_design', 'build_design', 'change_design', 'save_design', 'share_design', 'describe_design', 'design_link', 'inspect_design', 'make_design']);
   const reply = await tools.find(t => t.name === 'check_design')!.execute(EXAMPLE_SPEC);
   assert.equal(JSON.parse(reply.content[0].text).ok, true);
   assert.equal(registerWebMcpTools(api, {}, {}, platformFeatures), false);
@@ -134,4 +136,44 @@ test('change adds to and edits the design shown as one undo step; save keeps it 
   const none = createAgentApi(() => null, { href: 'https://example.test/editor' }, () => {}, () => platformFeatures);
   assert.equal(none.change({ specVersion: 1 }).ok, false, 'nothing is shown to change');
   assert.equal((await none.save()).ok, false);
+});
+
+test('share gives the Share menu\'s short link for the design shown; where it cannot be saved, a link that carries it', async () => {
+  let scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, shares = 0;
+  const e = { scene: () => scene, notify: () => {}, replaceDesign: (p: ProjectDocument) => { scene = projectToScene(p)!; } };
+  const calls: unknown[] = [];
+  const track = (name: string, properties: unknown) => { if (name === 'agent_api_invoked') calls.push(properties); };
+  const at = { href: 'https://example.test/editor/' };
+  const api = createAgentApi(() => e, at, track as never, () => platformFeatures, undefined, async () => { shares += 1; return 'https://example.test/editor/?session=abc'; });
+  assert.equal(api.build({ specVersion: 1, room: { width: 400, depth: 350 }, wardrobes: [{ against: 1, width: 200 }] }).ok, true);
+  assert.deepEqual(await api.share(), { ok: true, link: 'https://example.test/editor/?session=abc' });
+  assert.equal(shares, 1);
+  assert.deepEqual(calls.at(-1), { method: 'share', ok: true });
+
+  // No cloud here (offline, or a browser that could not sign in as a guest): the link carries the design shown.
+  const offline = createAgentApi(() => e, at, () => {}, () => platformFeatures, undefined, async () => { throw new Error('The cloud session could not be created.'); });
+  const carried = await offline.share();
+  assert.ok(carried.ok && /carries the whole design/.test(carried.note!));
+  const opened = await designFromLink(new URL((carried as { link: string }).link).hash, platformKnownItems());
+  assert.equal(opened.wardrobes.length, 1);
+
+  // Nothing shown, or a business without sharing: no link, and why.
+  const none = await createAgentApi(() => null, at, () => {}, () => platformFeatures).share();
+  assert.ok(!none.ok && /No design is shown/.test(none.problems[0]!.message));
+  const off = { ...platformFeatures, agentTool: (name: string) => name !== 'share_design' && platformFeatures.agentTool(name) };
+  const refused = await createAgentApi(() => e, at, () => {}, () => off, undefined, async () => 'never').share();
+  assert.ok(!refused.ok && /not available here/.test(refused.problems[0]!.message));
+});
+
+test('a link a chat app changed on the way still opens: its dashes are put back', async () => {
+  assert.equal(mendedCode('ab\u2013cd\u2014ef-g_h'), 'ab--cd---ef-g_h');
+  // A design link whose code holds "--", pasted through an app that made it a dash.
+  const scene: EditorScene = projectToScene(checkSpec({ specVersion: 1, wardrobes: [{ width: 200 }] }).project!)!;
+  let link = '';
+  for (let n = 0; n < 400 && !link.includes('--'); n++) link = await designLink(scene, 'https://example.test/editor/', platformKnownItems(), 'Design ' + n);
+  assert.ok(link.includes('--'), 'a code with two hyphens in a row');
+  const pasted = link.replace(/--/g, '\u2013');
+  assert.equal((await designFromLink(new URL(pasted).hash, platformKnownItems())).wardrobes.length, 1);
+  const spec = { specVersion: 1, name: 'n>>~~', wardrobes: [{ width: 200 }] };
+  assert.deepEqual(specFromLink('#spec=' + mendedCode(Buffer.from(JSON.stringify(spec)).toString('base64url')).replace(/--/g, '\u2013')), spec);
 });

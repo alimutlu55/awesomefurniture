@@ -2,6 +2,7 @@ import { sceneToProject } from '../application/projects/editor-mapper';
 import type { EditorScene } from '../application/projects/editor-scene';
 import type { KnownItems } from '../domain/catalog/known-items';
 import { createProject, type ProjectDocument } from '../domain/project/project';
+import { mendedCode } from './link-code';
 import { deserializeProject, serializeProject } from '../infrastructure/serialization/project-codec';
 
 /**
@@ -45,6 +46,6 @@ export const hasDesign = (hash: string) => new URLSearchParams(hash.replace(/^#/
 export async function designFromLink(hash: string, known: KnownItems): Promise<ProjectDocument> {
   const code = new URLSearchParams(hash.replace(/^#/, '')).get(KEY);
   if (!code) throw new Error('This link carries no design.');
-  const text = new TextDecoder().decode(await through(fromBase64Url(code.trim()), new DecompressionStream('deflate-raw')));
+  const text = new TextDecoder().decode(await through(fromBase64Url(mendedCode(code.trim())), new DecompressionStream('deflate-raw')));
   return deserializeProject(text, known);
 }

@@ -15,9 +15,12 @@ Example, a 240 cm wardrobe in a bedroom for 30 shirts and 10 pairs of shoes:
 `/#spec=%7B%22specVersion%22%3A1%2C%22room%22%3A%7B%22template%22%3A%22bedroom%22%7D%2C%22wardrobes%22%3A%5B%7B%22against%22%3A1%2C%22width%22%3A240%2C%22for%22%3A%7B%22short%22%3A30%2C%22shoes%22%3A10%7D%7D%5D%7D`
 
 ## With tools, without a browser: the MCP server
-This site's address followed by `/mcp` is an MCP server (Streamable HTTP, no sign-in, nothing kept). `design_guide` is this
-guide. `check_design` builds a spec and answers with the report and the link to give the person, or with every problem
-and its path. `inspect_design` is the design check of a spec, `make_design` its parts, hardware and assembly order, and `design_link` the link alone.
+This site's address followed by `/mcp` is an MCP server (Streamable HTTP, no sign-in). `design_guide` is this
+guide. `check_design` builds a spec and answers with the report, or with every problem and its path. `inspect_design` is
+the design check of a spec, `make_design` its parts, hardware and assembly order.
+When the design is as the person wants it, `share_design` saves it and answers with the link to give them: short
+(`/editor/?session=…`), and it opens the design as their own copy. Call it once, not on every try. `design_link` is a
+link that carries the whole spec and saves nothing: long, so give it only where `share_design` cannot be called.
 
 ## Functions (`window.furnidraw`, and the same as WebMCP tools where the browser offers them)
 - `help()`: this guide.
@@ -32,7 +35,9 @@ and its path. `inspect_design` is the design check of a spec, `make_design` its 
 - `save()`: saves the design shown to the person's designs (their account when they are signed in). A promise of
   `{ ok: true, saved: true }`, or the problem.
 - `describe()`: the report of the design the editor shows now (without 3D, of the last design built).
-- `link(spec)`: a URL that opens this design in the editor; give it to the person.
+- `share()`: the link to give the person for the design shown, as Share design gives it: the design is saved and
+  whoever opens the link gets their own copy. A promise of `{ ok: true, link }`, short (`?session=…`). Give this one.
+- `link(spec)`: a URL that carries the whole spec and opens it in the editor. Long: for where nothing is shown to share.
 - `inspect(spec?, currency?)`: the design check of a spec (or, without one, of the design shown now): `ready` to build or not,
   every finding (manufacturing, drilling, loads) with why and its fixes, the passport (parts, sheets, holes, hardware, weight,
   assembly hours) and the price built yourself, cut and drilled, or built and fitted, in `"pln"`, `"eur"` or `"usd"`.

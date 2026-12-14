@@ -1,3 +1,4 @@
+import { mendedCode } from './link-code';
 import { buildFromSpec, specOffer } from '../application/spec/build-from-spec';
 import { ROOM_STEPS } from '../application/spec/build-spec-room';
 import { WALL_FINISHES } from '../domain/studio/studio-paint';
@@ -52,7 +53,7 @@ export function specFromLink(hash: string): unknown {
   const value = new URLSearchParams(hash.replace(/^#/, '')).get('spec');
   if (!value) return null;
   const text = value.trim();
-  return JSON.parse(text.startsWith('{') ? text : fromBase64Url(text));
+  return JSON.parse(text.startsWith('{') ? text : fromBase64Url(mendedCode(text)));
 }
 
 /** Who wrote a design link, read from its form: the site's own pages add `edit=` to the address
@@ -156,9 +157,12 @@ Example, a 240 cm wardrobe in a bedroom for 30 shirts and 10 pairs of shoes:
 \`${LINK_EXAMPLE_PATH}\`
 
 ## With tools, without a browser: the MCP server
-This site's address followed by \`/mcp\` is an MCP server (Streamable HTTP, no sign-in, nothing kept). \`design_guide\` is this
-guide. \`check_design\` builds a spec and answers with the report and the link to give the person, or with every problem
-and its path. \`inspect_design\` is the design check of a spec, \`make_design\` its parts, hardware and assembly order, and \`design_link\` the link alone.
+This site's address followed by \`/mcp\` is an MCP server (Streamable HTTP, no sign-in). \`design_guide\` is this
+guide. \`check_design\` builds a spec and answers with the report, or with every problem and its path. \`inspect_design\` is
+the design check of a spec, \`make_design\` its parts, hardware and assembly order.
+When the design is as the person wants it, \`share_design\` saves it and answers with the link to give them: short
+(\`/editor/?session=…\`), and it opens the design as their own copy. Call it once, not on every try. \`design_link\` is a
+link that carries the whole spec and saves nothing: long, so give it only where \`share_design\` cannot be called.
 
 ## Functions (\`window.furnidraw\`, and the same as WebMCP tools where the browser offers them)
 - \`help()\`: this guide.
@@ -173,7 +177,9 @@ and its path. \`inspect_design\` is the design check of a spec, \`make_design\` 
 - \`save()\`: saves the design shown to the person's designs (their account when they are signed in). A promise of
   \`{ ok: true, saved: true }\`, or the problem.
 - \`describe()\`: the report of the design the editor shows now (without 3D, of the last design built).
-- \`link(spec)\`: a URL that opens this design in the editor; give it to the person.
+- \`share()\`: the link to give the person for the design shown, as Share design gives it: the design is saved and
+  whoever opens the link gets their own copy. A promise of \`{ ok: true, link }\`, short (\`?session=…\`). Give this one.
+- \`link(spec)\`: a URL that carries the whole spec and opens it in the editor. Long: for where nothing is shown to share.
 ${inspectLine}
 - \`make(spec?)\`: Make's report of a spec (or of the design shown now): each piece's parts (finished sizes in mm, material),
   the hardware to buy, whether each piece is \`buildable\` (and what is wrong when not), and its assembly steps in order.
@@ -261,7 +267,8 @@ ${JSON.stringify(EXAMPLE_SPEC, null, 2)}
 }
 
 /** Checks and builds a spec under `catalog` without touching any editor. */
-export function checkSpecFor(catalog: Catalog, value: unknown, options: { readonly sketch?: boolean; readonly onto?: EditorScene | undefined } = {}): { result: AgentResult; project?: ProjectDocument } {
+export function checkSpecFor(catalog: Catalog, value: unknown,
+  { id, ...options }: { readonly sketch?: boolean; readonly onto?: EditorScene | undefined; readonly id?: string } = {}): { result: AgentResult; project?: ProjectDocument } {
   // The business's offer and the items it knows, from one catalog: the codec and the build read the same items, a kind,
   // shape or drawn fitting it does not offer is refused by path, and Auto design keeps to it.
   const offer = specOffer(catalog);
@@ -269,7 +276,7 @@ export function checkSpecFor(catalog: Catalog, value: unknown, options: { readon
   try { spec = parseDesignSpec(value, offer.known); } catch (e) {
     return { result: { ok: false, problems: String((e as Error).message).split('\n').map(line => ({ path: line.split(':')[0]!, message: line.slice(line.indexOf(':') + 1).trim() })) } };
   }
-  const built = buildFromSpec(spec, 'agent-' + Date.now().toString(36), { ...options, offer });
+  const built = buildFromSpec(spec, id ?? 'agent-' + Date.now().toString(36), { ...options, offer });
   return built.ok ? { result: { ok: true, report: built.report }, project: built.project } : { result: { ok: false, problems: built.problems } };
 }
 

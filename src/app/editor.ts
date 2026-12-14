@@ -36,6 +36,7 @@ const stopStartupTranslation = bindLocalizedUi(startup);
 let editor:ReturnType<typeof mountEditor>|null=null;
 // What saves the open design for an agent (agent-api.ts save): the workspace's own saving, once it has started.
 let saveOpenDesign:()=>Promise<boolean>=()=>Promise.resolve(false);
+let shareOpenDesign:()=>Promise<string>=()=>Promise.reject(new Error('Your design is still opening. Try again.'));
 let platform:SessionPlatform|null=null;
 // First-party product analytics: off in automated browsers and with Do Not Track, and sent only once
 // an installed catalog agrees `analytics` (B88).
@@ -53,7 +54,7 @@ async function main(): Promise<void> {
  // AI agents are welcome: a guide and functions on window.furnidraw (WebMCP tools where offered), only once the page's
  // catalog is installed (B87). They are ready before the editor and stay when it cannot start (agents' browsers often
  // have no WebGL).
- const agents=installPage(document,window,()=>createAgentApi(()=>editor,location,analytics.track,()=>appFeatures(platform),()=>saveOpenDesign()));
+ const agents=installPage(document,window,()=>createAgentApi(()=>editor,location,analytics.track,()=>appFeatures(platform),()=>saveOpenDesign(),()=>shareOpenDesign()));
  const studio = appStudio();
  setDocumentTitle(studio.title ?? studio.name);
  if (studio.lengthUnit) useFirstVisitLengthUnit(studio.lengthUnit);
@@ -96,6 +97,7 @@ async function main(): Promise<void> {
  const workspace=createDesignWorkspace({root:root!,platform:session,analytics,returnVisit,keepWork,features,specOffer:appSpecOffer(),studio,
   changed:value=>{editor=value;(window as unknown as {__furnidrawEditor?: typeof value}).__furnidrawEditor=value;},initialLink:openLink,checkout});
  saveOpenDesign=()=>workspace.save();
+ shareOpenDesign=()=>workspace.share();
  startup.remove();
  await workspace.start();
  if (starter && requestedStarter) {

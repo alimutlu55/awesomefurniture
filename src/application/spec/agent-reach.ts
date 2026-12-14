@@ -13,7 +13,7 @@ import { ROOM_STEPS } from './build-spec-room';
  *
  * - a step: the editor's own command, run from a spec's `steps` (`SPEC_STEPS`, which name the tools they stand for);
  * - a field of the design spec, written as the result wanted;
- * - a tool of the agents' server and page (`design_guide`, `check_design`, `inspect_design`, `make_design`, `design_link`);
+ * - a tool of the agents' server and page (`design_guide`, `check_design`, `inspect_design`, `make_design`, `share_design`, `design_link`);
  * - nothing to do: it changes only what a person sees (a door swung open, a camera turned), never the design;
  * - the person's own: paying and signing in, which an agent is never given.
  */
@@ -56,7 +56,7 @@ const BY_SPEC: Readonly<Record<string, string>> = {
 
 /** Reached by a tool of the agents' server and page. */
 const BY_TOOL: Readonly<Record<string, string>> = {
-  'feature:design-check': 'inspect_design', 'feature:price-estimates': 'inspect_design', 'feature:sharing': 'design_link',
+  'feature:design-check': 'inspect_design', 'feature:price-estimates': 'inspect_design', 'feature:sharing': 'share_design',
   // Make's parts, hardware, build check and assembly order (make-report.ts); how the piece is looked at in Make is VIEW_ONLY.
   'piece:make': 'make_design', 'make:make-parts': 'make_design', 'feature:make': 'make_design', 'feature:assembly': 'make_design',
   // A door's Details (its size, hinges, handle and what the rules say) are in Make's report, door by door.

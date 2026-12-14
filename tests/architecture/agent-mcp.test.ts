@@ -19,6 +19,10 @@ import { MCP_STATELESS_VERSION, MCP_VERSIONS } from '../../src/infrastructure/mc
 import { protectRequest } from '../../src/infrastructure/http/request-security';
 import { businessCodeIssues } from '../../scripts/architecture/business-code.mjs';
 import { FURNIDRAW_BUSINESS } from './furnidraw-business';
+import { knownItems } from '../../src/domain/catalog/known-items';
+import { deserializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { agentShareFor, type ShareAgentDesign } from '../../src/infrastructure/supabase/agent-share';
+import { editorEntry } from '../../src/presentation/marketing/entry-route';
 import { siteAssets } from './site-assets';
 
 /**
@@ -30,10 +34,11 @@ const env = { CREDITS_MODE: 'test' };
 const memory = () => createAnalyticsRuntime(env, { allowTest: true })!.memory!;
 
 type Rpc = { result?: Record<string, any>; error?: { code: number; message: string; data?: any } };
-async function post(body: unknown, { headers = {}, business = FURNIDRAW_BUSINESS }: { headers?: Record<string, string>; business?: typeof FURNIDRAW_BUSINESS } = {}) {
+type Shared = { business: string; document: any };
+async function post(body: unknown, { headers = {}, business = FURNIDRAW_BUSINESS, share }: { headers?: Record<string, string>; business?: typeof FURNIDRAW_BUSINESS; share?: ShareAgentDesign | null } = {}) {
   const response = await handleAgentMcp(new Request(ORIGIN + AGENT_MCP_PATH, { method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...headers },
-    body: typeof body === 'string' ? body : JSON.stringify(body) }), env, { business, allowTest: true });
+    body: typeof body === 'string' ? body : JSON.stringify(body) }), env, { business, allowTest: true, ...(share === undefined ? {} : { share }) });
   const text = await response.text();
   return { status: response.status, headers: response.headers, body: (text ? JSON.parse(text) : null) as Rpc | null };
 }
@@ -62,7 +67,7 @@ test('a client that starts with initialize is answered, told how to work, and li
 
   const listed = await post({ jsonrpc: '2.0', id: 3, method: 'tools/list' }, { headers: { 'MCP-Protocol-Version': '2025-06-18' } });
   const tools = listed.body!.result!.tools as { name: string; inputSchema: any; annotations: any }[];
-  assert.deepEqual(tools.map(tool => tool.name), ['design_guide', 'check_design', 'inspect_design', 'make_design', 'design_link']);
+  assert.deepEqual(tools.map(tool => tool.name), ['design_guide', 'check_design', 'inspect_design', 'make_design', 'share_design', 'design_link']);
   assert.ok(tools.every(tool => tool.inputSchema.type === 'object' && tool.annotations.readOnlyHint === true));
   // The spec's whole schema is given once, on check_design; the others point at it.
   assert.ok(tools[1]!.inputSchema.properties.spec.properties.wardrobes);
@@ -98,7 +103,7 @@ test('the stateless revision: discover, the version in every request, headers th
   assert.deepEqual([missing.status, missing.body!.error!.code], [404, -32601]);
 });
 
-test('design_guide is the guide the site gives; check_design builds a spec and gives the link for the person', async () => {
+test('design_guide is the guide the site gives; check_design builds a spec; design_link carries it whole', async () => {
   const guide = await call('design_guide', {});
   assert.match(guide.body!.result!.content[0].text, /^# FurniDraw: guide for AI agents/);
   assert.match(guide.body!.result!.content[0].text, /`\/mcp` is an MCP server/);
@@ -110,7 +115,8 @@ test('design_guide is the guide the site gives; check_design builds a spec and g
   assert.equal(result.structuredContent.ok, true);
   assert.equal(result.structuredContent.report.wardrobes.length, 1);
   assert.deepEqual(JSON.parse(result.content[0].text), result.structuredContent, 'the text carries the same JSON');
-  const link = new URL(result.structuredContent.link);
+  assert.equal(result.structuredContent.link, undefined, 'the link for the person is share_design\'s');
+  const link = new URL((await call('design_link', { spec: BEDROOM })).body!.result!.structuredContent.link);
   assert.equal(link.origin + link.pathname, ORIGIN + '/');
   assert.deepEqual(JSON.parse(fromBase64Url(new URLSearchParams(link.hash.slice(1)).get('spec')!)), BEDROOM);
   assert.equal(specLinkMade(link.search, link.hash), 'tool');
@@ -128,8 +134,6 @@ test('steps run on the server as in the editor: a fitting, a board and a door by
   assert.deepEqual(made.sections.map((section: { fittings: { kind: string }[] }) => section.fittings.map(f => f.kind)), [['drawer'], []]);
   assert.deepEqual(made.boards.map((board: { kind: string; bay: number }) => [board.kind, board.bay]), [['shelf', 2]]);
   assert.deepEqual(made.doors.filter((door: { leaves: number }) => door.leaves > 0).map((door: { door: string }) => door.door), ['0.0']);
-  // The link carries the steps: the person opens the same design.
-  assert.match(fromBase64Url(new URL(built.body!.result!.structuredContent.link).hash.replace('#spec=', '')), /"do":"door-off"/);
 
   const refused = await call('check_design', { spec: { specVersion: 1, wardrobes: [{ ...wardrobe, steps: [{ do: 'add-fitting', bay: 1, kind: 'oven' }] }] } });
   assert.equal(refused.body!.result!.isError, true);
@@ -137,6 +141,87 @@ test('steps run on the server as in the editor: a fitting, a board and a door by
   // The tool's schema names the steps, so a client that reads only the schema finds them.
   const listed = await post({ jsonrpc: '2.0', id: 9, method: 'tools/list' });
   assert.match(listed.body!.result!.tools[1].inputSchema.properties.spec.properties.wardrobes.items.properties.steps.description, /"add-fitting" \(bay, kind\)/);
+});
+
+test('share_design is Share design: the design is saved and shared as a session, and the answer is its short link', async () => {
+  const shared: Shared[] = [];
+  const share: ShareAgentDesign = async (business, document) => { shared.push({ business, document }); };
+  const spec = { specVersion: 1, name: 'Hall wardrobe', room: { template: 'bedroom' }, wardrobes: [{ against: 1, width: 200, steps: [{ do: 'doors', layout: 'bay' }] }] };
+  const answer = await call('share_design', { spec }, { share });
+  assert.equal(answer.body!.result!.isError, false);
+  const { link, note } = answer.body!.result!.structuredContent;
+  assert.equal(note, undefined);
+  assert.match(link, /^https:\/\/furnidraw\.com\/editor\/\?session=[0-9a-f-]{36}$/);
+  // What is shared is the project document the editor saves, under the id the link names.
+  const [row] = shared;
+  assert.equal(shared.length, 1);
+  assert.equal(row!.business, FURNIDRAW_BUSINESS.entry.id);
+  assert.equal(row!.document.id, new URL(link).searchParams.get('session'));
+  assert.equal(row!.document.name, 'Hall wardrobe');
+  assert.equal(row!.document.wardrobes.length, 1);
+  assert.ok(row!.document.studio, 'the room comes with it');
+  // The link opens through the page that forwards a shared session to the editor.
+  assert.equal(editorEntry(link), link);
+  // A spec that does not build shares nothing and answers with its problems.
+  const refused = await call('share_design', { spec: { specVersion: 1, wardrobes: [{ against: 9 }] } }, { share });
+  assert.equal(refused.body!.result!.isError, true);
+  assert.equal(shared.length, 1);
+});
+
+test('where a design cannot be shared, share_design still answers with a link, and says it is the long one', async () => {
+  // No sharing (no secret key here), sharing that fails, and an entry whose editor opens no saved designs.
+  const failing: ShareAgentDesign = async () => { throw new Error('captcha verification process failed'); };
+  const entry = FURNIDRAW_BUSINESS.entry;
+  const noAccount = requestBusiness({ ...entry, id: 'no-account', agreement: entry.agreement.filter(key => key !== 'account') });
+  let asked = 0;
+  const counting: ShareAgentDesign = async () => { asked++; };
+  const error = console.error;
+  console.error = () => {};
+  try {
+    for (const options of [{ share: null }, { share: failing }, { share: counting, business: noAccount }]) {
+      const { link, note, ok } = (await call('share_design', { spec: BEDROOM }, options)).body!.result!.structuredContent;
+      assert.equal(ok, true);
+      assert.match(link, /^https:\/\/furnidraw\.com\/#spec=/);
+      assert.match(note, /carries the whole design/);
+    }
+  } finally { console.error = error; }
+  assert.equal(asked, 0, 'nothing is shared for an entry that could not open it');
+});
+
+test('the server shares as the editor does: a guest identity, the design saved as its design, then made public', async () => {
+  // Supabase as the server sees it: what it is asked, in order, and by whom.
+  const asked: { method: string; path: string; bearer: string; body: any }[] = [];
+  const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init), url = new URL(request.url), body = request.method === 'GET' ? null : await request.json().catch(() => null);
+    asked.push({ method: request.method, path: url.pathname, bearer: (request.headers.get('authorization') ?? '').replace('Bearer ', ''), body });
+    if (url.pathname === '/auth/v1/signup') return Response.json({ access_token: 'guest-token', token_type: 'bearer', expires_in: 3600, refresh_token: 'r',
+      user: { id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', is_anonymous: true, app_metadata: {}, user_metadata: {}, created_at: '2026-12-14T00:00:00Z' } });
+    const row = { document: request.method === 'POST' ? body.document : sent, revision: 1, updated_at: '2026-12-14T00:00:00Z' };
+    if (request.method === 'POST') sent = body.document;
+    return Response.json(row, { status: request.method === 'POST' ? 201 : 200 });
+  }) as typeof fetch;
+  let sent: unknown = null;
+  const secretEnv = { SUPABASE_URL: 'https://db.test', SUPABASE_SECRET_KEY: 'sb_secret_test' };
+  const share = agentShareFor(secretEnv, fetcher)!;
+  assert.equal(agentShareFor({}), null, 'without the secret key nothing is shared');
+  const known = knownItems(FURNIDRAW_BUSINESS.catalog);
+  const answer = await call('share_design', { spec: BEDROOM }, { share });
+  const id = new URL(answer.body!.result!.structuredContent.link).searchParams.get('session')!;
+
+  assert.deepEqual(asked.map(a => `${a.method} ${a.path}`), ['POST /auth/v1/signup', 'POST /rest/v1/design_sessions', 'PATCH /rest/v1/design_sessions']);
+  const [signIn, save, publish] = asked;
+  assert.equal(signIn!.bearer, 'sb_secret_test', 'the guest is taken with the server\'s key, so no visitor check is asked');
+  assert.deepEqual(signIn!.body.data, { name: 'agent', agent: true });
+  assert.equal(save!.bearer, 'guest-token', 'the design is saved as the guest, under the rules every visitor\'s is');
+  assert.equal(save!.body.owner_id, '11111111-1111-4111-8111-111111111111');
+  assert.equal(save!.body.business_id, FURNIDRAW_BUSINESS.entry.id);
+  assert.equal(save!.body.id, id);
+  assert.equal(deserializeProject(JSON.stringify(save!.body.document), known).wardrobes.length, 1);
+  assert.equal(publish!.bearer, 'guest-token');
+  assert.deepEqual(publish!.body, { visibility: 'public' });
+  // The next design is shared by the same guest: one sign-in for as long as it lasts.
+  await call('share_design', { spec: BEDROOM }, { share });
+  assert.equal(asked.filter(a => a.path === '/auth/v1/signup').length, 1);
 });
 
 test('a spec that does not build is an answer to correct by: every problem with its path', async () => {
@@ -215,7 +300,7 @@ test('a feature that is off takes its tool away, as in the page', async () => {
   const without = requestBusiness({ ...entry, id: 'no-design-check',
     agreement: entry.agreement.filter(key => key !== 'design-check' && key !== 'price-estimates') });
   const names = agentMcpServer(without, ORIGIN).tools().map(tool => tool.name);
-  assert.deepEqual(names, ['design_guide', 'check_design', 'make_design', 'design_link']);
+  assert.deepEqual(names, ['design_guide', 'check_design', 'make_design', 'share_design', 'design_link']);
   // And Make's tool goes with Make.
   const noMake = requestBusiness({ ...entry, id: 'no-make', agreement: entry.agreement.filter(key => key !== 'make' && key !== 'assembly') });
   assert.equal(agentMcpServer(noMake, ORIGIN).tools().some(tool => tool.name === 'make_design'), false);
@@ -308,7 +393,13 @@ test('the dev server answers /mcp for each host with that business\'s own catalo
       titles.push(started.json.result!.serverInfo.title);
       const built = await send(host, AGENT_MCP_PATH, check);
       assert.equal(built.json.result!.structuredContent.ok, true, `${host}: ${JSON.stringify(built.json.result!.structuredContent.problems)}`);
-      assert.match(built.json.result!.structuredContent.link, new RegExp(`^http://${host.replace('.', '\\.')}:${port}/#spec=`));
+      // The development server keeps no design: share_design answers with the link that carries it, and says so. A
+      // studio without sharing (minimal) has no such tool, and its design_link gives the same link.
+      const linkOf = async (name: string) => (await send(host, AGENT_MCP_PATH, { ...check, params: { name, arguments: { spec: BEDROOM } } })).json;
+      const shared = host === 'minimal.localhost' ? null : (await linkOf('share_design')).result!.structuredContent;
+      if (shared) assert.match(shared.note, /carries the whole design/);
+      else assert.match((await linkOf('share_design')).error!.message, /Unknown tool/);
+      assert.match((shared ?? (await linkOf('design_link')).result!.structuredContent).link, new RegExp(`^http://${host.replace('.', '\\.')}:${port}/#spec=`));
     }
     assert.equal(new Set(titles).size, 3, titles.join(' | '));
     assert.equal((await send('unknown.localhost', AGENT_MCP_PATH, start)).status, 404);

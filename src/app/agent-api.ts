@@ -10,6 +10,7 @@ import { designSpecJsonSchema } from '../infrastructure/serialization/design-spe
 import { parameterLimits } from '../domain/catalog/parameter-limits-port';
 import type { TrackEvent } from '../application/analytics/analytics-port';
 import type { FeaturesPort } from '../domain/features/feature-on';
+import { designLink } from './design-link';
 import { EXAMPLE_SPEC, agentGuide, checkSpecFor, inspectSpecFor, makeSpecFor, specLink, type AgentResult } from './agent-design';
 import { type MakeReport, makeReport } from '../application/spec/make-report';
 
@@ -53,11 +54,13 @@ export function createAgentApi(
   getFeatures: () => FeaturesPort,
   /** Saves the design shown to the person's designs, as the editor's own saving does; false when it could not. */
   saveDesign: () => Promise<boolean> = () => Promise.resolve(false),
+  /** The Share menu's link to the design shown: saved, opened to whoever has the link, and short (`?session=`). */
+  shareDesign: () => Promise<string> = () => Promise.reject(new Error('Sharing is not ready.')),
 ) {
   let last: SceneReport | null = null;
   // Each kind of call is counted once per page: agents call check() in loops while they adjust a spec.
   const counted = new Set<string>();
-  const once = (method: 'help' | 'check' | 'build' | 'change' | 'save' | 'link' | 'describe' | 'inspect' | 'make', ok = true) => {
+  const once = (method: 'help' | 'check' | 'build' | 'change' | 'save' | 'share' | 'link' | 'describe' | 'inspect' | 'make', ok = true) => {
     if (!counted.has(method + ok)) { counted.add(method + ok); track('agent_api_invoked', { method, ok }); }
   };
   const specCheck = (spec: unknown) => checkSpec(spec, { sketch: getFeatures().on('sketch') });
@@ -119,6 +122,24 @@ export function createAgentApi(
       return saved ? { ok: true, saved: true }
         : { ok: false, problems: [{ path: '', message: current() ? 'The design could not be saved now (offline, or nothing to save yet). The person can save it from the editor.' : 'No design is shown here to save.' }] };
     },
+    /** The link to give the person for the design shown, as Share design gives it: the design is saved and anyone with
+     * the link opens their own copy. Short (`?session=`) where designs are saved; where they cannot be (offline, no
+     * cloud here) the link carries the whole design, and `note` says so. */
+    async share(): Promise<{ ok: true; link: string; note?: string } | { ok: false; problems: readonly SpecProblem[] }> {
+      const blocked = refused('share_design');
+      if (blocked) { once('share', false); return blocked; }
+      const editor = current();
+      if (!editor) { once('share', false); return { ok: false, problems: [{ path: '', message: 'No design is shown here to share: build one with build(spec) first, or give the person link(spec).' }] }; }
+      try {
+        const link = await shareDesign();
+        once('share');
+        return { ok: true, link };
+      } catch {
+        once('share', false);
+        const link = await designLink(editor.scene(), location.href, knownItems(activeCatalog()));
+        return { ok: true, link, note: 'The design could not be saved here, so this link carries the whole design. Give it whole: a link cut short does not open.' };
+      }
+    },
     describe(): SceneReport | { ok: false; problems: readonly SpecProblem[] } | null {
       const blocked = refused('describe_design');
       if (blocked) { once('describe', false); return blocked; }
@@ -177,8 +198,11 @@ export function registerWebMcpTools(
     { name: 'change_design', description: 'Adds to and changes the design shown now, as one step the person can undo: the spec\'s pieces are added, '
       + 'its "edit" changes or removes pieces already there by their number in the report, its "room" gives only what changes in the room.', inputSchema: spec, execute: (input: unknown) => reply(api.change(input)) },
     { name: 'save_design', description: 'Saves the design shown to the person\'s designs (their account when they are signed in).', inputSchema: none, execute: () => api.save().then(reply) },
+    { name: 'share_design', description: 'The short link to give the person for the design shown, as Share design gives it: '
+      + 'the design is saved and whoever opens the link gets their own copy.', inputSchema: none, execute: () => api.share().then(reply) },
     { name: 'describe_design', description: 'Reports the design the editor shows now: walls, ceilings, wardrobes, gaps, what they hold, warnings.', inputSchema: none, execute: () => reply(api.describe()) },
-    { name: 'design_link', description: 'A URL that opens a design spec in the editor.', inputSchema: spec, execute: (input: unknown) => reply(api.link(input)) },
+    { name: 'design_link', description: 'A URL that carries a whole design spec and opens it in the editor: long. For the design shown, share_design gives the short link.',
+      inputSchema: spec, execute: (input: unknown) => reply(api.link(input)) },
     { name: 'inspect_design', description: features.on('price-estimates')
       ? 'The design check of the design shown now: ready to build or not, every finding with its fix, '
         + 'parts, sheets, weight and assembly time, and the price three ways (yourself, cut and drilled, built and fitted).'

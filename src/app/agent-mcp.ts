@@ -8,13 +8,15 @@ import { featureOn, featuresPort } from '../domain/features/feature-on';
 import { requestCountry, serverAnalyticsFor, type AnalyticsEnvironment } from '../infrastructure/analytics/analytics-store';
 import { handleMcp, type McpCall, type McpServer, type McpTool } from '../infrastructure/mcp/mcp-http';
 import { designSpecJsonSchema } from '../infrastructure/serialization/design-spec-codec';
+import { agentShareFor, type ShareAgentDesign } from '../infrastructure/supabase/agent-share';
 import { agentGuide, checkSpecFor, inspectSpecFor, makeSpecFor, specLink, type InspectCurrency } from './agent-design';
 import { API_AUDIENCE } from './api-features';
 
 /**
  * The agents' MCP server (`/mcp` on every entry's host): what `window.furnidraw` gives an agent in the page, for an
- * assistant with no browser. It keeps nothing: each call builds the spec it is given under the request business's
- * catalog and features and answers with the report, the design check or the link the person opens. The tools are the
+ * assistant with no browser. Each call builds the spec it is given under the request business's catalog and features
+ * and answers with the report, the design check or the link the person opens. share_design is the editor's Share
+ * design (`agent-share.ts`): the design is saved as a guest's and shared, so its link is the Share menu's short one. The tools are the
  * page's by name (`agentTools` in the feature registry), so a feature that is off takes its tool away here too.
  */
 const CURRENCIES: readonly InspectCurrency[] = ['pln', 'eur', 'usd'];
@@ -22,13 +24,15 @@ const CURRENCIES: readonly InspectCurrency[] = ['pln', 'eur', 'usd'];
 /** A tool's spec: under `spec`, or the arguments themselves when an assistant passes the spec as the page's tools take it. */
 const specOf = (args: Record<string, unknown>): unknown => 'spec' in args ? args.spec : 'specVersion' in args ? args : undefined;
 
-export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: string): McpServer {
+export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: string, share: ShareAgentDesign | null = null): McpServer {
   const known = knownItems(catalog), features = featuresPort(catalog, API_AUDIENCE);
   const prices = features.on('price-estimates'), sketch = features.on('sketch');
   // The request's own items answer every lookup while a tool runs: nothing is installed on the server (B06, B90).
   const answering = <T>(run: () => T): T => whileAnswering(known, run);
   const link = (spec: unknown) => specLink(origin + '/', spec);
   const sameSpec = { type: 'object', description: 'A design spec, as check_design takes it.' };
+  // A shared design opens by `?session=`, which only an entry with saved designs (`account` agreed) reads.
+  const shares = share && entry.agreement.includes('account') ? share : null;
 
   const tools = (): readonly McpTool[] => answering(() => {
     const all: readonly McpTool[] = [
@@ -40,12 +44,12 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
     },
     {
       name: 'check_design', title: 'Check a design',
-      description: 'Builds a design spec with the editor\'s own rules. Answers with the report (walls, every piece, gaps, what each holds, warnings) '
-        + 'and the link that opens the design for the person, or with every problem and its path to fix.',
+      description: 'Builds a design spec with the editor\'s own rules. Answers with the report (walls, every piece, gaps, what each holds, warnings), '
+        + 'or with every problem and its path to fix. It gives no link: share_design does, once the design is as the person wants it.',
       inputSchema: { type: 'object', required: ['spec'], properties: { spec: designSpecJsonSchema(known) } },
       run: args => answering(() => {
         const spec = specOf(args), { result } = checkSpecFor(catalog, spec, { sketch });
-        return result.ok ? { value: { ...result, link: link(spec) } } : { value: result, failed: true };
+        return result.ok ? { value: result } : { value: result, failed: true };
       }),
     },
     {
@@ -77,8 +81,26 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
       }),
     },
     {
+      name: 'share_design', title: 'Share a design',
+      description: 'Share design, as the editor\'s menu does it: the design is saved and shared, and the answer is the short link to give the person. '
+        + 'It opens the design in the editor as their own copy to see, change and order from. Call it once the spec builds and is as the person wants it, not on every try.',
+      inputSchema: { type: 'object', required: ['spec'], properties: { spec: sameSpec } },
+      run: async args => {
+        const spec = specOf(args), id = crypto.randomUUID();
+        const { result, project } = answering(() => checkSpecFor(catalog, spec, { sketch, id }));
+        if (!result.ok) return { value: result, failed: true };
+        if (shares && project) {
+          try {
+            await shares(entry.id, project, known);
+            return { value: { ok: true, link: `${origin}/editor/?session=${id}` } };
+          } catch (error) { console.error(JSON.stringify({ event: 'agent_design_not_shared', error: error instanceof Error ? error.message : String(error) })); }
+        }
+        return { value: { ok: true, link: link(spec), note: 'The design could not be saved now, so this link carries the whole design. Give it whole: a link cut short does not open.' } };
+      },
+    },
+    {
       name: 'design_link', title: 'Design link',
-      description: 'The link that opens a design spec in the editor, for the person to see, change and order from. check_design gives the same link once the spec builds.',
+      description: 'A link that carries the whole design spec and opens it in the editor: long, and nothing is saved for it. Give the person the link from share_design; use this one only where that cannot be called.',
       inputSchema: { type: 'object', required: ['spec'], properties: { spec: sameSpec } },
       run: args => {
         const spec = specOf(args);
@@ -93,14 +115,14 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
   return {
     info: { name: 'design-studio', title: `${entry.studio.name}: furniture design`, version: '1', websiteUrl: origin },
     instructions: 'Design a room and its furniture (wardrobes, storage pieces, kitchen units) for a person. Call design_guide first: it gives the design spec, its conventions and '
-      + 'every allowed name. Write the design as a spec, check_design it and fix every problem it names, then give the person the link '
-      + 'from its answer: it opens the design in the editor, where they can change it. inspect_design tells whether it is ready to build, make_design gives its parts, hardware and assembly order.',
+      + 'every allowed name. Write the design as a spec, check_design it and fix every problem it names, then call share_design and give the person '
+      + 'its link: it is short and opens the design in the editor, where they can change it. inspect_design tells whether it is ready to build, make_design gives its parts, hardware and assembly order.',
     tools,
   };
 }
 
 const TOOL_METHODS: Readonly<Record<string, AnalyticsProperties<'agent_mcp_called'>['method']>> = {
-  design_guide: 'guide', check_design: 'check', inspect_design: 'inspect', make_design: 'make', design_link: 'link',
+  design_guide: 'guide', check_design: 'check', inspect_design: 'inspect', make_design: 'make', share_design: 'share', design_link: 'link',
 };
 
 /** What a call is counted as (`agent_mcp_called`); null for one that is not counted. */
@@ -119,14 +141,18 @@ export interface AgentMcpOptions {
   readonly allowTest?: boolean;
   /** The Worker's `context.waitUntil`: analytics written after the response is sent. */
   readonly waitUntil?: ((promise: Promise<unknown>) => void) | undefined;
+  /** What share_design saves and shares through; left out, the environment's (none without Supabase's secret key). */
+  readonly share?: ShareAgentDesign | null;
 }
 
 /** Every request to `/mcp`, in the Worker and in the Vite dev server alike. */
-export async function handleAgentMcp(request: Request, env: AnalyticsEnvironment, { business, allowTest = false, waitUntil }: AgentMcpOptions): Promise<Response> {
+export async function handleAgentMcp(request: Request, env: AnalyticsEnvironment, { business, allowTest = false, waitUntil, share }: AgentMcpOptions): Promise<Response> {
   // Counted only where the business has product analytics, as the page's events are.
   const analytics = featureOn(business.catalog, 'analytics', API_AUDIENCE) ? serverAnalyticsFor(env, { allowTest }) : null;
+  // A development or test run shares no design in the database, as it writes no analytics there.
+  const shared = share !== undefined ? share : allowTest && env.CREDITS_MODE === 'test' ? null : agentShareFor(env);
   try {
-    return await handleMcp(request, agentMcpServer(business, new URL(request.url).origin), call => {
+    return await handleMcp(request, agentMcpServer(business, new URL(request.url).origin, shared), call => {
       const counted = analytics && countedCall(call, request);
       if (counted) analytics.record('agent_mcp_called', counted, { userId: null, country: requestCountry(request), business: business.entry.id });
     });

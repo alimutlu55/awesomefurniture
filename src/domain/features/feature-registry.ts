@@ -294,9 +294,9 @@ export const {
   }),
   defineFeature({
     key: 'sharing', label: 'Sharing',
-    help: 'Shares a design link from the menu and opens shared #design= links.',
+    help: 'Shares a design link from the menu, gives an assistant the same link (share_design) and opens shared #design= links.',
     defaultFor: { clients: true, staff: true },
-    surfaces: { panels: ['share'], links: ['design'] },
+    surfaces: { panels: ['share'], links: ['design'], agentTools: ['share_design'] },
   }),
   defineFeature({
     key: 'account', label: 'Accounts',

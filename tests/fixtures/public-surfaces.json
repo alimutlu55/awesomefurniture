@@ -1205,6 +1205,7 @@
     "build_design",
     "change_design",
     "save_design",
+    "share_design",
     "describe_design",
     "design_link",
     "inspect_design",

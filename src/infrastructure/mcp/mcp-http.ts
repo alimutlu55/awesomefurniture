@@ -17,6 +17,8 @@ export const MCP_MAX_BODY = 64 * 1024;
 /** How long a client may keep the tool list and the server's description. */
 const LIST_TTL_MS = 300_000;
 
+export interface McpAnswer { readonly value: unknown; readonly failed?: boolean }
+
 export interface McpTool {
   readonly name: string;
   readonly title: string;
@@ -24,7 +26,7 @@ export interface McpTool {
   readonly inputSchema: object;
   /** What the tool answers: text as it is, anything else as JSON. `failed` marks an answer the assistant should read,
    * correct its input by, and call again (a spec that does not build). */
-  run(args: Record<string, unknown>): { readonly value: unknown; readonly failed?: boolean };
+  run(args: Record<string, unknown>): McpAnswer | Promise<McpAnswer>;
 }
 
 export interface McpServer {
@@ -136,7 +138,7 @@ export async function handleMcp(request: Request, server: McpServer, onCall: (ca
       const tool = server.tools().find(candidate => candidate.name === params.name);
       if (!tool) return failure(id, -32602, `Unknown tool: ${String(params.name).slice(0, 80)}`);
       try {
-        const { value, failed = false } = tool.run(isRecord(params.arguments) ? params.arguments : {});
+        const { value, failed = false } = await tool.run(isRecord(params.arguments) ? params.arguments : {});
         counted({ method, ok: !failed, tool: tool.name });
         return result({
           ...complete, content: [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value) }],
