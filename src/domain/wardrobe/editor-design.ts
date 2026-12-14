@@ -11,6 +11,8 @@ export interface EditorItem {
   k: ItemKind; h: number; f?: 'Oak' | 'White' | 'Walnut' | 'Graphite' | 'Sage' | null | undefined; decor?: string | undefined; purpose?: StoragePurpose | undefined;
   w?: number | undefined; x?: number | undefined; y?: number | undefined; ax?: 'l' | 'c' | 'r' | undefined; front?: boolean | undefined; boxes?: number | undefined;
   tiers?: number | undefined; basketStyle?: 'wire' | 'solid' | undefined; cargoMount?: 'left' | 'right' | 'bottom' | undefined;
+  /** How a shoe pull-out's tray lies (shoe-tray.ts): absent, flat. */
+  tray?: 'flat' | 'angled' | undefined;
   /** Which side a side-hung door or upright pull hinges on ('left' puts the handle on the right; 'right' on the left). */
   hinge?: 'left' | 'right' | undefined;
   /** A Shelves fitting's shelves, each one's height in centimetres above the fitting's bottom (on pins), or with how it is

@@ -84,7 +84,7 @@ const editorItemFor = (known: KnownItems) => z.strictObject({
   decor: z.string().min(1).max(120).optional(),
   h: pieceLength('h').nonnegative(), purpose: purposeEnum.optional(),
   w: pieceLength('w').positive().optional(), x: nonnegative.optional(), y: nonnegative.optional(), ax: z.enum(['l','c','r']).optional(),
-  front: z.boolean().optional(), boxes: count.optional(), hinge: z.enum(['left', 'right']).optional(),
+  front: z.boolean().optional(), boxes: count.optional(), hinge: z.enum(['left', 'right']).optional(), tray: z.enum(['flat', 'angled']).optional(),
   // A Shelves fitting's shelves, each one's height above its bottom (kitchen/cupboard-shelves.ts).
   shelves: z.array(z.union([positive.max(PIECE_ENVELOPE.h[1]), z.object({ at: positive.max(PIECE_ENVELOPE.h[1]), held: z.enum(['pins', 'fixed']) })])).max(40).optional(),
   tiers: count.min(cargoTierRange().min).max(cargoTierRange().max).optional(), basketStyle: z.enum(['wire', 'solid']).optional(), cargoMount: z.enum(['left', 'right', 'bottom']).optional(),

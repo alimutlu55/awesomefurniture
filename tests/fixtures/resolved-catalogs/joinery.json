@@ -663,6 +663,7 @@
         "short | Short hang | platform",
         "long | Long hang | platform",
         "shoe | Shoe rack | platform",
+        "shoepull | Shoe pull-out | platform",
         "pants | Trouser pull-out | platform",
         "folded | Folded shelf | platform",
         "seasonal | Upper boxes | platform",
@@ -691,6 +692,7 @@
         "short",
         "long",
         "shoe",
+        "shoepull",
         "pants",
         "folded",
         "seasonal",
@@ -1795,6 +1797,28 @@
       "limit": {
         "kind": "range",
         "min": 180,
+        "max": 350,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 350
+      }
+    },
+    "shoepullMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 160,
+        "max": 350,
+        "step": 5
+      },
+      "starts": {
+        "wardrobe": 160
+      }
+    },
+    "shoepullMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 160,
         "max": 350,
         "step": 5
       },

@@ -233,6 +233,56 @@
         "kitchen": 10
       }
     },
+    "contourLeastRadius": {
+      "min": 1,
+      "max": 100,
+      "defaults": {
+        "wardrobe": 10,
+        "kitchen": 10
+      }
+    },
+    "cornerRadius": {
+      "min": 2,
+      "max": 60,
+      "defaults": {
+        "wardrobe": 12
+      }
+    },
+    "kerfWidth": {
+      "min": 1,
+      "max": 6,
+      "defaults": {
+        "wardrobe": 3.2
+      }
+    },
+    "kerfSkin": {
+      "min": 0.5,
+      "max": 6,
+      "defaults": {
+        "wardrobe": 2
+      }
+    },
+    "kerfLeastRadius": {
+      "min": 10,
+      "max": 1000,
+      "defaults": {
+        "wardrobe": 90
+      }
+    },
+    "laminateLayer": {
+      "min": 1.5,
+      "max": 12,
+      "defaults": {
+        "wardrobe": 6
+      }
+    },
+    "laminateLeastRadius": {
+      "min": 10,
+      "max": 2000,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
     "drawerMinHeight": {
       "min": 100,
       "max": 400,
@@ -316,6 +366,20 @@
     },
     "shoeMaxHeight": {
       "min": 180,
+      "max": 350,
+      "defaults": {
+        "wardrobe": 350
+      }
+    },
+    "shoepullMinHeight": {
+      "min": 160,
+      "max": 350,
+      "defaults": {
+        "wardrobe": 160
+      }
+    },
+    "shoepullMaxHeight": {
+      "min": 160,
       "max": 350,
       "defaults": {
         "wardrobe": 350
@@ -1309,56 +1373,6 @@
       "defaults": {
         "wardrobe": 900
       }
-    },
-    "contourLeastRadius": {
-      "min": 1,
-      "max": 100,
-      "defaults": {
-        "wardrobe": 10,
-        "kitchen": 10
-      }
-    },
-    "cornerRadius": {
-      "min": 2,
-      "max": 60,
-      "defaults": {
-        "wardrobe": 12
-      }
-    },
-    "kerfWidth": {
-      "min": 1,
-      "max": 6,
-      "defaults": {
-        "wardrobe": 3.2
-      }
-    },
-    "kerfSkin": {
-      "min": 0.5,
-      "max": 6,
-      "defaults": {
-        "wardrobe": 2
-      }
-    },
-    "kerfLeastRadius": {
-      "min": 10,
-      "max": 1000,
-      "defaults": {
-        "wardrobe": 90
-      }
-    },
-    "laminateLayer": {
-      "min": 1.5,
-      "max": 12,
-      "defaults": {
-        "wardrobe": 6
-      }
-    },
-    "laminateLeastRadius": {
-      "min": 10,
-      "max": 2000,
-      "defaults": {
-        "wardrobe": 150
-      }
     }
   },
   "collections": {
@@ -1933,6 +1947,7 @@
         "short",
         "long",
         "shoe",
+        "shoepull",
         "pants",
         "folded",
         "seasonal",

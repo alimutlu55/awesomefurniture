@@ -11,6 +11,7 @@ import { RUNNER_CLEARANCE, RUNNER_REAR_GAP, runnerForSpace } from '../wardrobe/d
 import { centre, frontOf, uprightsAround } from './make-hardware';
 import type { Fitting, Groove, Hole } from './make-joints';
 import { thinAxis, type Vec3 } from './make-measures';
+import { isTrayFront } from '../wardrobe/shoe-tray';
 
 /**
  * Knock-down drawer boxes on bottom-mounted runners, built as flat-pack drawers are put together:
@@ -67,7 +68,7 @@ function part(name: string, role: 'drawer-box' | 'drawer-bottom', x0: number, x1
  * drawer runners (not a cargo, pantry or basket, which pull out on their own hardware). */
 function drawerFront(f: Board, piece: PlacedPiece): boolean {
   const front = frontOf(piecefronts(piece.design).fronts, f), opening = front?.opens;
-  return f.name === 'Drawer front' || (f.stock === 'front' && opening === 'pull' && front?.drawerBox !== false && !f.name.startsWith('Cargo') && !f.name.startsWith('Pantry'));
+  return f.name === 'Drawer front' || isTrayFront(f) || (f.stock === 'front' && opening === 'pull' && front?.drawerBox !== false && !f.name.startsWith('Cargo') && !f.name.startsWith('Pantry'));
 }
 
 /**
@@ -109,7 +110,8 @@ export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Mount
   // the stack, so every box of the stack stands as high; its fronts are then drilled alike.
   for (const d of drawers) {
     const alike = drawers.filter(o => o.key === d.key), lift = Math.max(...alike.map(o => o.lift));
-    const tall = Math.min(25, d.f.y1 - d.f.y0 - topDrop, ...alike.map(o => o.room - lift - bottomGap));
+    // A shoe tray's box is as low as its front, the upstand over its bottom (shoe-tray.ts).
+    const tall = isTrayFront(d.f) ? d.f.y1 - d.f.y0 - lift : Math.min(25, d.f.y1 - d.f.y0 - topDrop, ...alike.map(o => o.room - lift - bottomGap));
     const { f, x0, x1, applied, face, zb, sideFront, stock: T, decor } = d, ys = f.y0 + lift;
     // The bottom stays 6 mm (B30): cut from the backing board's own 6 mm stock where it is made in one, saved with the
     // backing (`withBacking`, B72); a design saved before has it picked as it is read.
@@ -152,7 +154,7 @@ export function drawerGroups(boards: readonly Board[]): DrawerBox[] {
     if (sides.length !== 2 || back < 0) return;
     const [l, r] = [sides[0]!, sides[1]!], z = l.b.z1;
     const box = find(b => b.name === 'Box front' && across(b) && Math.abs(b.z0 - z) < .01 && Math.abs(b.y0 - l.b.y0) < .01);
-    const inner = find(b => b.stock === 'front' && Math.abs(b.z0 - z) < .01 && b.x0 <= l.b.x0 + .01 && b.x1 >= r.b.x1 - .01 && overlaps(b, l.b, [1]));
+    const inner = find(b => (b.stock === 'front' || isTrayFront(b)) && Math.abs(b.z0 - z) < .01 && b.x0 <= l.b.x0 + .01 && b.x1 >= r.b.x1 - .01 && overlaps(b, l.b, [1]));
     const front = box >= 0 ? box : inner;
     if (front < 0) return;
     const applied = box >= 0 ? find(b => b.stock === 'front' && b.z0 >= boards[box]!.z1 - .01 && b.z0 <= boards[box]!.z1 + 1 && overlaps(b, l.b, [1])

@@ -113,6 +113,9 @@ export interface FittingDef {
    * drawers are drawers): a design saved with one opens with this kind (serialization/merged-fittings.ts). Unlike a rename,
    * their height settings do not move onto this kind's: its own cover every kind of piece. */
   readonly mergedKeys?: readonly string[];
+  /** Added after business profiles were first written (B91): a profile written before it, which states it nowhere, reads
+   * it as the platform has it: offered, at the platform's heights. */
+  readonly addedLater?: true;
   /** Catalogue name. */
   readonly name: string;
   /** One-letter code used in compact layout summaries. */
@@ -215,6 +218,12 @@ export const FITTINGS = [
   { key: 'shoe', nature: 'room', name: 'Shoe rack', code: 'R', height: 24, min: 18, max: 35, fits: { minWidth: 25, minDepth: 35 }, price: 25, purpose: 'shoes',
     purposes: ['shoes'],
     menu: { order: 4, group: 'shelves' }, zone: { color: '#73869c', label: 'Shoes', priority: Z.fitting }, icon: 'M3 17v-3c2 0 3-1 4-3l2 1.5c1 .8 2 1 4 1.5 3 .7 7 1 7 3.5V17zM3 20h18', traits: ['opening'] },
+  // An open tray on runners with a low board upstand at its front and no drawer front: it pulls out from behind the
+  // piece's doors, flat or angled towards the front (shoe-tray.ts).
+  { key: 'shoepull', nature: 'assembly', addedLater: true, name: 'Shoe pull-out', code: 'K', height: 22, min: 16, max: 35, fits: { minWidth: 30, minDepth: 35 }, price: 38, purpose: 'shoes',
+    purposes: ['shoes'],
+    menu: { order: 4.5, group: 'shelves' }, zone: { color: '#73869c', label: 'Shoes', priority: Z.fitting },
+    icon: 'M3 18h18v-3M3 18v-3M6 14v-1.5c1.5 0 2.3-.8 3-2l1.5 1c.7.6 1.5.8 3 1.1 2.2.5 4.5.7 4.5 2.4', hardware: ['runners'], traits: ['drawerBox', 'pullout'] },
   { key: 'pants', nature: 'assembly', name: 'Trouser pull-out', code: 'J', height: 75, min: 65, max: 85, fits: { minWidth: 45, minDepth: 50 }, price: 65, purpose: 'pants',
     purposes: ['pants'],
     menu: { order: 7, group: 'hanging' }, zone: { color: '#9876ac', label: 'Trousers', priority: Z.hanging }, icon: 'M7 3h10l-1 18h-3.5L12 10l-.5 11H8z', hardware: ['trouserRack'], traits: ['pullout'] },

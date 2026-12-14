@@ -41,6 +41,8 @@ import { styleGrips } from '../../domain/wardrobe/front-styles';
 import { styledPanel } from './front-style-geometry';
 import { frameMetal } from './front-surface';
 import { drawerFronts } from '../../domain/drawings/drawer-fronts';
+import { isShoeTray, trayFrontHeight } from '../../domain/wardrobe/shoe-tray';
+import { drawShoeTray } from './shoe-tray-3d';
 interface FittingRendererPorts {
     faceWidths?: readonly FaceWidth[];
     resources: Pick<ReturnType<typeof createViewportResources>, 'M' | 'wood' | 'shade'> & Partial<Pick<ReturnType<typeof createViewportResources>, 'fabric'>>;
@@ -201,6 +203,13 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
                 pull.position.set(at.x, at.y, front!.centre + frontStock / 2);
                 slide.add(pull);
             }
+        }
+        else if (isShoeTray(k)) {
+            // A shoe pull-out: its low tray box behind its board upstand, set where a drawer's inner front is (shoe-tray.ts).
+            const stock = wardrobePanelThickness(design), up = innerFront(d, base, trayFrontHeight(), fit, inside, stock);
+            drawShoeTray({ box, slide: travelling(group, drawerTravel(drawerExtension(d, backFaceOf(design)))), it, cx: coreX, width: coreW, floor: base,
+                frontZ0: up.z0 - d / 2, frontZ1: up.z1 - d / 2, rearZ: backFaceOf(design) - d / 2 + 1, room: coreH - riseAt(), wall: drawerBoxWallThickness(design),
+                materials: { panel: P, box: D, metal: mh, leather }, pairs: Math.max(1, WardrobePlanner.geo.shoePairs(coreW)), pitch: WardrobePlanner.geo.shoeW() });
         }
         else if (['shelf', 'folded', 'seasonal', 'shoe', 'basket'].includes(k)) {
             if (k === 'shoe') {

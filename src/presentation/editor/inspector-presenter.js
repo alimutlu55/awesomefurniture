@@ -19,7 +19,7 @@ import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { measureNumber, capWord, esc, icon, ICONP, RANKS, unitSuffix } from './editor-format.js';
 import { scoreLayout } from '../../domain/planner/layout-score';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
-import { updateCargoUI } from './cargo-presenter';
+import { updateFittingOptions } from './fitting-options-presenter';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./inspector-presenter.ports').CreateInspectorPresenterPorts} ports */
 export function createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState, renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history, shapeInspector, studioPanel, kitchenPanel, roomFields, offer, startOf, catalog, allowAutoDesign, allowSketch, allowStudio }) {
@@ -429,7 +429,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
                 b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
             });
         }
-        updateCargoUI(p, it);
+        updateFittingOptions(p, it);
         $('#itype').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === it.k));
         $('#ifin').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.f || null) === (it.f || null)));
         syncResizeFields(p);

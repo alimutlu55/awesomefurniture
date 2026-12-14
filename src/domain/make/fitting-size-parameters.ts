@@ -66,6 +66,9 @@ function heightParameter<const Kind extends HeightSetKind, const Side extends He
     // No article before the name: "a open shelf" and "a upper boxes" would read wrong.
     help: `The ${SIDE_HELP[side]} height this business allows for the ${nameInSentence(def.name)} fitting.`,
     ...(side === 'min' ? { atMost: `${kind}${SIDE_KEY.max}` } : {}),
+    // A kind added after profiles were written: one written before reads its heights as the platform's, where it suits.
+    ...(def.addedLater ? { addedLater: { defaults: { ...(suits(kind, 'wardrobe') ? { wardrobe: platform[side] } : {}),
+      ...(suits(kind, 'kitchen') ? { kitchen: platform[side] } : {}) } } } : {}),
     ...(def.formerKeys?.length ? { formerKeys: def.formerKeys.map(former => `${former}${SIDE_KEY[side]}`) } : {}),
     // A profile written before C4: the kinds merged into this one fold into it, and a kitchen default it does not state
     // (a kind that now suits kitchen units too) is the merged kinds' lowest or highest, else its wardrobe default.

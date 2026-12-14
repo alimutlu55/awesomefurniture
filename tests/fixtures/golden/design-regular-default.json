@@ -424,8 +424,17 @@
      "warn": false
     },
     {
-     "k": "seasonal",
+     "k": "shoepull",
      "o": 5,
+     "fit": false,
+     "s": 0,
+     "why": "",
+     "hint": "Needs 16 cm height",
+     "warn": false
+    },
+    {
+     "k": "seasonal",
+     "o": 6,
      "fit": false,
      "s": 0,
      "why": "",
@@ -434,7 +443,7 @@
     },
     {
      "k": "folded",
-     "o": 6,
+     "o": 7,
      "fit": false,
      "s": 0,
      "why": "",
@@ -443,7 +452,7 @@
     },
     {
      "k": "pants",
-     "o": 7,
+     "o": 8,
      "fit": false,
      "s": 0,
      "why": "",
@@ -452,7 +461,7 @@
     },
     {
      "k": "sdrawer",
-     "o": 8,
+     "o": 9,
      "fit": false,
      "s": 0,
      "why": "",
@@ -461,7 +470,7 @@
     },
     {
      "k": "basket",
-     "o": 9,
+     "o": 10,
      "fit": false,
      "s": 0,
      "why": "",
@@ -470,7 +479,7 @@
     },
     {
      "k": "lift",
-     "o": 10,
+     "o": 11,
      "fit": false,
      "s": 0,
      "why": "",
@@ -479,7 +488,7 @@
     },
     {
      "k": "divider",
-     "o": 11,
+     "o": 12,
      "fit": true,
      "s": 30,
      "why": "Splits this space side by side",
@@ -489,7 +498,7 @@
     {
      "k": "handbags",
      "possession": "handbags",
-     "o": 12,
+     "o": 13,
      "fit": false,
      "s": 27,
      "why": "Bags stand upright on a shelf",
@@ -547,8 +556,17 @@
      "warn": false
     },
     {
-     "k": "seasonal",
+     "k": "shoepull",
      "o": 5,
+     "fit": false,
+     "s": 0,
+     "why": "",
+     "hint": "Needs 16 cm height",
+     "warn": false
+    },
+    {
+     "k": "seasonal",
+     "o": 6,
      "fit": false,
      "s": 0,
      "why": "",
@@ -557,7 +575,7 @@
     },
     {
      "k": "folded",
-     "o": 6,
+     "o": 7,
      "fit": false,
      "s": 0,
      "why": "",
@@ -566,7 +584,7 @@
     },
     {
      "k": "pants",
-     "o": 7,
+     "o": 8,
      "fit": false,
      "s": 0,
      "why": "",
@@ -575,7 +593,7 @@
     },
     {
      "k": "sdrawer",
-     "o": 8,
+     "o": 9,
      "fit": false,
      "s": 0,
      "why": "",
@@ -584,7 +602,7 @@
     },
     {
      "k": "basket",
-     "o": 9,
+     "o": 10,
      "fit": false,
      "s": 0,
      "why": "",
@@ -593,7 +611,7 @@
     },
     {
      "k": "lift",
-     "o": 10,
+     "o": 11,
      "fit": false,
      "s": 0,
      "why": "",
@@ -602,7 +620,7 @@
     },
     {
      "k": "divider",
-     "o": 11,
+     "o": 12,
      "fit": true,
      "s": 15,
      "why": "Splits this space side by side",
@@ -612,7 +630,7 @@
     {
      "k": "handbags",
      "possession": "handbags",
-     "o": 12,
+     "o": 13,
      "fit": false,
      "s": 27,
      "why": "Bags stand upright on a shelf",

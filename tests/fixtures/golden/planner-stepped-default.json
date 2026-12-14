@@ -624,29 +624,29 @@
  },
  {
   "title": "Daily Driver",
-  "score": 76.88,
+  "score": 81.8,
   "complete": false,
-  "cost": 791,
+  "cost": 842,
   "coverage": {
    "short": 0.4286,
    "long": 1,
-   "pants": 0.6429,
+   "pants": 1,
    "folded": 0.6857,
-   "shoes": 0.8,
+   "shoes": 1,
    "small": 1,
-   "total": 0.748
+   "total": 0.8215
   },
   "capacities": {
    "short": 12,
    "long": 8,
-   "pants": 9,
+   "pants": 16,
    "folded": 24,
-   "shoes": 8,
+   "shoes": 10,
    "small": 36,
    "handbags": 0,
    "seasonalBoxes": 2,
    "seasonalLitres": 107.64,
-   "drawerFolded": 0
+   "drawerFolded": 24
   },
   "warnings": [
    "Open folded shelves are 60 cm deep, so the back row is hidden. Drawers or pull-outs are easier to use."
@@ -656,59 +656,11 @@
     "width": 64.3,
     "items": [
      {
-      "k": "pants",
-      "purpose": "pants",
-      "h": 67.2,
+      "k": "long",
+      "purpose": "long",
+      "h": 181.2,
       "x": 0,
       "y": 0,
-      "w": 64.3
-     },
-     {
-      "k": "shoe",
-      "purpose": "shoes",
-      "h": 18,
-      "x": 0,
-      "y": 67.2,
-      "w": 64.3
-     },
-     {
-      "k": "shoe",
-      "purpose": "shoes",
-      "h": 18,
-      "x": 0,
-      "y": 85.2,
-      "w": 64.3
-     },
-     {
-      "k": "shoe",
-      "purpose": "shoes",
-      "h": 18,
-      "x": 0,
-      "y": 103.2,
-      "w": 64.3
-     },
-     {
-      "k": "folded",
-      "purpose": "folded",
-      "h": 22.8,
-      "x": 0,
-      "y": 121.2,
-      "w": 64.3
-     },
-     {
-      "k": "shoe",
-      "purpose": "shoes",
-      "h": 19.2,
-      "x": 0,
-      "y": 144,
-      "w": 64.3
-     },
-     {
-      "k": "shelf",
-      "purpose": "reserve",
-      "h": 18,
-      "x": 0,
-      "y": 163.2,
       "w": 64.3
      },
      {
@@ -726,11 +678,75 @@
     "width": 64.3,
     "items": [
      {
-      "k": "long",
-      "purpose": "long",
-      "h": 178.4,
+      "k": "shoe",
+      "purpose": "shoes",
+      "h": 18,
       "x": 0,
       "y": 0,
+      "w": 64.3
+     },
+     {
+      "k": "shoe",
+      "purpose": "shoes",
+      "h": 18,
+      "x": 0,
+      "y": 18,
+      "w": 64.3
+     },
+     {
+      "k": "shoe",
+      "purpose": "shoes",
+      "h": 18,
+      "x": 0,
+      "y": 36,
+      "w": 64.3
+     },
+     {
+      "k": "shoe",
+      "purpose": "shoes",
+      "h": 18,
+      "x": 0,
+      "y": 54,
+      "w": 64.3
+     },
+     {
+      "k": "drawer",
+      "purpose": "folded",
+      "h": 23,
+      "x": 0,
+      "y": 72,
+      "w": 64.3
+     },
+     {
+      "k": "drawer",
+      "purpose": "folded",
+      "h": 23,
+      "x": 0,
+      "y": 95,
+      "w": 64.3
+     },
+     {
+      "k": "folded",
+      "purpose": "pants",
+      "h": 22.4,
+      "x": 0,
+      "y": 118,
+      "w": 64.3
+     },
+     {
+      "k": "shoe",
+      "purpose": "shoes",
+      "h": 18,
+      "x": 0,
+      "y": 140.4,
+      "w": 64.3
+     },
+     {
+      "k": "shelf",
+      "purpose": "reserve",
+      "h": 20,
+      "x": 0,
+      "y": 158.4,
       "w": 64.3
      }
     ]
@@ -741,7 +757,7 @@
      {
       "k": "short",
       "purpose": "short",
-      "h": 100,
+      "h": 102.4,
       "x": 0,
       "y": 0,
       "w": 64.2
@@ -751,15 +767,15 @@
       "purpose": "small",
       "h": 12,
       "x": 0,
-      "y": 100,
+      "y": 102.4,
       "w": 64.2
      },
      {
       "k": "folded",
-      "purpose": "folded",
-      "h": 26.4,
+      "purpose": "pants",
+      "h": 24,
       "x": 0,
-      "y": 112,
+      "y": 114.4,
       "w": 64.2
      }
     ]

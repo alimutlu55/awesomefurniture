@@ -12,6 +12,7 @@ import { shelfPossession } from '../wardrobe/possessions';
 import { hasTrait, plannerMin } from '../wardrobe/fittings';
 import { piecePreset } from '../furniture/piece-presets';
 import { plannerTakes } from './planner-fittings';
+import { SHOE_TRAY_KIND } from '../wardrobe/shoe-tray';
 export interface ModuleCandidate {items:EditorItem[];capacity:Demand;seasonalBoxes:number;height:number;value:number;clearance:number;reason:string}
 export function clearanceFit(it:EditorItem,cfg:PlannerConfig):number {
  const c=selectionContext(cfg),h=it.h*10;
@@ -103,7 +104,9 @@ export function modulesFor(space:OpenSpace,unmetDemand:Partial<Demand>,cfg:Plann
    const held=shelfPossession(cat)!;
    for(let n=1;n<=held.holder.maxStack;n++)add(Array.from({length:n},()=>spec('shelf',cat,held.holder.height*10)),`${held.label} stand on shelves of their own, within reach.`);
   }else if(cat==='shoes'){
-   for(const h of new Set([snapUp(MODS.shoe.mn*10),...(compact?[MODS.shoe.mn*10]:[])]))for(const n of [1,2,3])add(Array.from({length:n},()=>spec('shoe','shoes',h)),'Shoe tiers use lower storage without consuming the prime clothing band.');
+   for(const h of new Set([snapUp(MODS.shoe.mn*10),...(compact?[MODS.shoe.mn*10]:[])]))for(const n of [1,2,3]){add(Array.from({length:n},()=>spec('shoe','shoes',h)),'Shoe tiers use lower storage without consuming the prime clothing band.');
+    // Shoe pull-outs at the same heights: they hold as many pairs and come out to the hand, so low down they are reached more easily.
+    add(Array.from({length:n},()=>spec(SHOE_TRAY_KIND,'shoes',h)),'Shoe pull-outs bring low shoes out to the hand without consuming the prime clothing band.');}
   }
  }
  if(cfg.upper!=='none'&&seasonalRemaining>0){

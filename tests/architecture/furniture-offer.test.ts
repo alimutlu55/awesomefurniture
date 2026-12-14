@@ -322,11 +322,11 @@ test('kitchen-studio: its four kitchen presets and its own unit type\'s card, ev
   assert.ok(!offer.offersFitting('microwave') && !offer.offersFitting('dishwasher') && !offer.offersFitting('flap') && offer.offersFitting('oven'));
 });
 
-test('minimal: eight wardrobe fittings, told to Auto design; free space is never refused', () => {
+test('minimal: nine wardrobe fittings, told to Auto design; free space is never refused', () => {
   const offer = fixture('minimal');
-  const eight = ['drawer', 'sdrawer', 'shelf', 'short', 'long', 'shoe', 'folded', 'seasonal'];
-  assert.deepEqual(ids(offer.fittings), eight, 'registry order');
-  assert.deepEqual(offer.fittingLimit, eight);
+  const nine = ['drawer', 'sdrawer', 'shelf', 'short', 'long', 'shoe', 'shoepull', 'folded', 'seasonal'];
+  assert.deepEqual(ids(offer.fittings), nine, 'registry order');
+  assert.deepEqual(offer.fittingLimit, nine);
   for (const kind of ['pants', 'basket', 'lift', 'cupboard', 'oven']) assert.ok(!offer.offersFitting(kind), kind);
   assert.ok(offer.offersFitting('void'));
   // The storage pieces it offers are the dressings alone (B81), each taking only offered fittings.

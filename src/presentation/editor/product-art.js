@@ -1,4 +1,5 @@
 import { shelfPossession } from '../../domain/wardrobe/possessions';
+import { shoeTrayArt } from './shoe-tray-art';
 /** Illustration of a fitting kind (or a shelf possession) on an Add item card. Kinds without their own
  * drawing borrow a close one; anything else is drawn as a shelf.
  * @param {string} k */
@@ -20,6 +21,7 @@ export function productArt(k) {
         pants: trouserRack,
         drawer: '<path d="M23 42 96 26 126 40 52 58Z" fill="#b5976f"/><path d="m30 43 64-13 24 10-65 14Z" fill="#8c7051"/><path d="M23 42v33l29 17V58Z" fill="#ba9869"/><path d="M52 58 126 40v33L52 92Z" fill="#d8b98a"/><path d="m74 70 30-7" stroke="#796248" stroke-width="2"/><path d="m56 61 64-16" stroke="#f4ddb8"/>',
         shoe: '<g fill="none" stroke="#ada99b" stroke-width="2"><path d="m22 49 77-18 49 18-78 24Zm0 0v24m26 0v20m78-44v25M22 73l26 20 78-19M32 47l27 23m-7-28 27 23m-8-28 27 24m-8-28 27 23"/></g><path d="m47 41 8-14q3-3 7 2l9 17q7 9-1 11l-12 2Z" fill="#817460"/><path d="m70 37 8-14q3-3 7 2l9 17q7 9-1 11l-12 2Z" fill="#a0927a"/>',
+        shoepull: shoeTrayArt(),
         basket: '<g fill="#d7d0c330" stroke="#aaa397" stroke-width="1.5"><path d="m23 37 70-16 35 16-70 19Z"/><path d="m23 37 7 40 29 15 62-18 7-37-70 19Z"/></g><g stroke="#aaa397" fill="none">' + [0, 1, 2, 3, 4, 5, 6].map(i => `<path d="m${60 + i * 10} ${56 - i * 2.7} -1 33M${24 + i * 5} ${39 + i * 3} l7 39"/>`).join('') + '<path d="m25 48 34 17 67-19M27 59l32 16 64-18M29 69l30 15 63-18"/></g>',
         seasonal: '<path d="M24 62 56 54 84 66 52 75Z" fill="#d2c4a4"/><path d="M24 62v22l28 12V75Z" fill="#a99b7c"/><path d="M52 75 84 66v22L52 96Z" fill="#bbad8e"/><path d="M40 70h8" stroke="#f3eee4" stroke-width="2"/><path d="M66 34 98 26 126 38 94 46Z" fill="#d9ccae"/><path d="M66 34v22l28 12V46Z" fill="#b2a485"/><path d="M94 46 126 38v22L94 68Z" fill="#c4b697"/><path d="M80 44h8" stroke="#f3eee4" stroke-width="2"/>',
         divider: '<path d="m71 22 6-2v72l-6 2Z" fill="#a28e73"/><path d="m71 22-35 13v51l35 8Z" fill="#dfd5c4"/><path d="m77 20 34 17v48L77 92Z" fill="#b5aa96"/>',

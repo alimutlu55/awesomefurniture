@@ -13,6 +13,7 @@ import { fittingFit } from '../../domain/furniture/fitting-fit';
 import { leafKey, parseLeafKey } from '../../domain/wardrobe/front-styles';
 import { HUNG_FRONT_TYPES } from '../../domain/wardrobe/front-type-fit';
 import { ALL_PURPOSES, purposeDef } from '../../domain/wardrobe/purposes';
+import { SHOE_TRAY_LIES, type ShoeTrayLie } from '../../domain/wardrobe/shoe-tray';
 
 /**
  * A spec's steps: what a person does to a piece after it is set out, one action each, in order. Every step runs the
@@ -95,7 +96,7 @@ export const SPEC_STEPS: readonly SpecStepDef[] = [
   { key: 'clear-bay', does: 'Takes every fitting and board out of a bay.',
     fields: { bay: { is: 'bay' } }, tools: ['fitting:remove'],
     run: ({ commands, at }) => { commands.clearSection(at.bay); } },
-  { key: 'change-fitting', does: 'Changes a fitting: its type, what it stores, how many tiers it has, the side its door hangs on, or its front\'s finish.',
+  { key: 'change-fitting', does: 'Changes a fitting: its type, what it stores, how many tiers it has, the side its door hangs on, its front\'s finish, or how a shoe pull-out\'s tray lies.',
     fields: {
       bay: { is: 'bay' }, fitting: { is: 'fitting' },
       kind: { is: 'choice', what: 'Its new type', of: kinds, optional: true },
@@ -103,13 +104,14 @@ export const SPEC_STEPS: readonly SpecStepDef[] = [
       tiers: { is: 'number', what: 'How many tiers', min: 1, max: 12, optional: true },
       hinge: { is: 'choice', what: 'The side its door hangs on', of: () => SIDES, names: SIDES, optional: true },
       decor: { is: 'choice', what: 'Its front\'s finish, a decor id', of: decors(() => ['fronts', 'drawers']), optional: true },
+      tray: { is: 'choice', what: 'How a shoe pull-out\'s tray lies: flat, or angled down towards the front', of: () => SHOE_TRAY_LIES, names: SHOE_TRAY_LIES, optional: true },
     }, tools: ['fitting:stores', 'fitting:item-hinge', 'fitting:drawer-material'],
     run: ({ commands, at, value }) => {
-      const { kind, purpose, tiers, hinge, decor } = value;
+      const { kind, purpose, tiers, hinge, decor, tray } = value;
       commands.editItem(at.bay, at.fitting, {
         ...(kind === undefined ? {} : { kind: kind as FittingKind }), ...(purpose === undefined ? {} : { purpose: purpose as never }),
         ...(tiers === undefined ? {} : { tiers: Number(tiers) }), ...(hinge === undefined ? {} : { hinge: hinge as 'left' | 'right' }),
-        ...(decor === undefined ? {} : { decor: String(decor) }),
+        ...(decor === undefined ? {} : { decor: String(decor) }), ...(tray === undefined ? {} : { tray: tray as ShoeTrayLie }),
       });
     } },
   { key: 'fitting-height', does: 'Sets a fitting\'s height; what stops it short is said, as when its edge is dragged.',

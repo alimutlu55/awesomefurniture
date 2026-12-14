@@ -12,6 +12,8 @@ export interface ItemEdit {
     tiers?: number;
     basketStyle?: 'wire' | 'solid';
     cargoMount?: 'left' | 'right' | 'bottom';
+    /** How a shoe pull-out's tray lies (shoe-tray.ts). */
+    tray?: 'flat' | 'angled';
 }
 export interface ItemMovePlan {
     valid: boolean;

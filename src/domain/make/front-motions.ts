@@ -1,4 +1,5 @@
 import type { Board } from '../drawings/cabinet-boards';
+import { isTrayFront } from '../wardrobe/shoe-tray';
 import { frontMotionKind, piecefronts } from '../drawings/fronts';
 import { cornerFaceWidths } from '../drawings/corner-widths';
 import type { PlacedPiece } from '../drawings/room-pieces';
@@ -52,8 +53,9 @@ export function tiltPoint(motion: Extract<Motion, { kind: 'tilt' }>, travel: num
 export function frontMotions(piece: PlacedPiece, pieces: readonly PlacedPiece[], boards: readonly Board[], drawers: readonly DrawerBox[] = []): (Motion | null)[] {
   const { fronts } = piecefronts(piece.design, cornerFaceWidths(piece, pieces)), out: (Motion | null)[] = boards.map(() => null), reveal = doorFit(piece.design).reveal;
   boards.forEach((b, i) => {
-    if (b.stock !== 'door' && b.stock !== 'front') return;
-    const f = frontOf(fronts, b), moves = f ? frontMotionKind(f) : b.name === 'Drawer front' ? FRONT_TYPES.drawer.motion : null;
+    if (b.stock !== 'door' && b.stock !== 'front' && !isTrayFront(b)) return;
+    // A shoe tray's front slides out with its box, as a drawer's (shoe-tray.ts).
+    const f = frontOf(fronts, b), moves = f ? frontMotionKind(f) : b.name === 'Drawer front' || isTrayFront(b) ? FRONT_TYPES.drawer.motion : null;
     if (f && moves === 'swing') {
       const left = (f.hinge ?? 'left') === 'left', dir: 1 | -1 = left ? 1 : -1, edgeX = left ? b.x0 : b.x1;
       const kind = resolveHinge(f, piece.design, clampedFront(piece.design, f, b), piece.sides), angle = kind.angle * DEGREE;

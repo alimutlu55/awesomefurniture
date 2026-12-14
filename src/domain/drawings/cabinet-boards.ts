@@ -18,6 +18,7 @@ import { neutralInset } from '../make/formed-method';
 import { CORNER_STEPS, cornerCurve, cornerInnerBend, cornerLength } from '../wardrobe/shape/corners';
 import { doorFit, doorBottom, doorTop, fittingDepthOf, frontInside, leafThickness, partitionInside } from '../wardrobe/door-layout';
 import { drawerHingeSpacers } from '../wardrobe/hinge-spacers';
+import { isShoeTray, TRAY_FRONT, trayFrontHeight } from '../wardrobe/shoe-tray';
 import { fitting, type FittingKind } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { fittingPanels, sectionDividerBoards, sectionUprights } from '../geometry/shared-board-spans';
@@ -248,7 +249,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
       const panels = fittingPanels(lay.map((q, j) => ({ ...q, k: items[j]!.k, thickness: wardrobeShelfThickness(design, items[j]) })), iy,
         (x0, x1) => iy + geometry.ceilingTop(i, x0, x1), shared, sectionUprights(sw, rects, iy), shelfThickness);
       const bayPulloutSpans: [number, number][] = panels.flatMap((p, j) =>
-        fitting(items[j]!.k)?.innerFront ? [[p.front.y0, p.front.y1] as [number, number]] : [],
+        fitting(items[j]!.k)?.innerFront ? [[p.front.y0, p.front.y1] as [number, number]] : isShoeTray(items[j]!.k) ? [[p.front.y0, p.front.y0 + trayFrontHeight()] as [number, number]] : [],
       );
       panels.forEach((p, j) => {
         const it = items[j]!, pos = lay[j]!;
@@ -257,6 +258,9 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
         // other drawer's front is set inside it.
         const form = drawerFrontForm(design, i, j, behindDoors);
         const front = form === 'inner' ? innerFront(d, p.front.y0, p.front.y1 - p.front.y0, innerFit, inside, frontStock) : null;
+        // A shoe pull-out's upstand stands where a drawer's inner front would, in the interior's board (shoe-tray.ts): Make
+        // builds its low tray box behind it.
+        const tray = isShoeTray(it.k) ? innerFront(d, p.front.y0, trayFrontHeight(), innerFit, inside, stock) : null, inner = front ?? tray;
         if (form === 'overlay') {
           const x0 = bayL + pos.off, x1 = x0 + pos.w;
           const extent = overlayDrawerFront(design, { x0, x1, y0: p.front.y0, y1: p.front.y1, atLeft: Math.abs(x0 - stock) < .05, atRight: Math.abs(x1 - (w - stock)) < .05,
@@ -266,12 +270,19 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
             ...frontStyleMark(design, { ...extent, decorId }) }));
         }
         // The boards over and under a drawer stop behind its front (carcass.ts).
-        const deck = front ? besideInnerFrontDepth(d, inside, backFaceOf(design), innerFit, frontStock) : fit;
+        const deck = inner ? besideInnerFrontDepth(d, inside, backFaceOf(design), innerFit, front ? frontStock : stock) : fit;
         const itemShelfDecor = partStockDecorId(it, shelfDecor);
         const shelfExtra = itemShelfDecor ? { decorId: itemShelfDecor } : {};
         for (const s of [...p.top, ...p.bottom]) out.push(board('Shelf', 'carcass', 'shelf', { x0: bayL + s.x0, x1: bayL + s.x1, y0: s.y0, y1: s.y1, z0: deck.z0, z1: deck.z1 }, 'L1', 'x', shelfExtra));
         // The side a drawer stack's runners are screwed to where it has no upright (shared-board-spans.ts).
         for (const s of p.side) out.push(board('Divider', 'carcass', 'partition', { x0: bayL + s.x0, x1: bayL + s.x1, y0: s.y0, y1: s.y1, z0: deck.z0, z1: deck.z1 }, 'L1', 'y'));
+        if (tray) {
+          const sp = drawerHingeSpacers(design, widths, i, bayL + pos.off, bayL + pos.off + pos.w, tray.y0, tray.y1, bayPulloutSpans);
+          if (sp.left > 0) out.push(board('Hinge spacer', 'carcass', 'partition', { x0: bayL + pos.off, x1: bayL + pos.off + sp.left, y0: tray.y0, y1: tray.y1, z0: deck.z0, z1: tray.z0 }, 'L1', 'y'));
+          if (sp.right > 0) out.push(board('Hinge spacer', 'carcass', 'partition', { x0: bayL + pos.off + pos.w - sp.right, x1: bayL + pos.off + pos.w, y0: tray.y0, y1: tray.y1, z0: deck.z0, z1: tray.z0 }, 'L1', 'y'));
+          out.push(board(TRAY_FRONT, 'carcass', 'drawer-box', { x0: bayL + pos.off + sp.left + innerFit.side, x1: bayL + pos.off + pos.w - sp.right - innerFit.side, y0: tray.y0, y1: tray.y1,
+            z0: tray.z0, z1: tray.z1 }, 'L1', 'x', { kind: it.k, ...(it.tray === 'angled' ? { note: 'angled tray, on angled runner brackets' } : {}) }));
+        }
         if (front) {
           const sp = drawerHingeSpacers(design, widths, i, bayL + pos.off, bayL + pos.off + pos.w, front.y0, front.y1, bayPulloutSpans);
           if (sp.left > 0) out.push(board('Hinge spacer', 'carcass', 'partition', { x0: bayL + pos.off, x1: bayL + pos.off + sp.left, y0: front.y0, y1: front.y1, z0: deck.z0, z1: front.z0 }, 'L1', 'y'));

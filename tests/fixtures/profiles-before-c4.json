@@ -110,7 +110,9 @@
      "defaults": {
       "kitchen": 2200
      }
-    }
+    },
+    "shoepullMinHeight": null,
+    "shoepullMaxHeight": null
    },
    "fittings": {
     "allow": [
@@ -343,7 +345,9 @@
      "defaults": {
       "kitchen": 2200
      }
-    }
+    },
+    "shoepullMinHeight": null,
+    "shoepullMaxHeight": null
    },
    "fittings": {
     "allow": [
@@ -532,7 +536,9 @@
      "defaults": {
       "kitchen": 2200
      }
-    }
+    },
+    "shoepullMinHeight": null,
+    "shoepullMaxHeight": null
    },
    "fittings": {
     "allow": [
@@ -719,7 +725,9 @@
      "defaults": {
       "kitchen": 2200
      }
-    }
+    },
+    "shoepullMinHeight": null,
+    "shoepullMaxHeight": null
    },
    "fittings": {
     "allow": [

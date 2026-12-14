@@ -16,6 +16,7 @@ const cell = z.strictObject({
   items: z.array(z.strictObject({
     k: z.enum(FITTING_KINDS as [FittingKind, ...FittingKind[]]).describe('The fitting kind'), h: z.number().finite().positive().describe('Its height, centimetres'),
     y: z.number().finite().nonnegative().describe("Its place up from the space's floor, centimetres"),
+    tray: z.enum(['flat', 'angled']).describe("A shoe pull-out's tray: flat, or angled down towards the front (left out: flat)").optional(),
   })).max(40).describe('The fittings of a "fittings" space, bottom first (a shoe cabinet\'s racks)').optional(),
 }).describe('A space between boards');
 

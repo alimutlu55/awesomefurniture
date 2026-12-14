@@ -432,6 +432,9 @@
     "template@2": {
       "platform": "The built-in Studio room layout templates supply the room geometry."
     },
+    "tray": {
+      "platform": "How a shoe pull-out's tray lies, flat or angled (shoe-tray.ts): geometry the platform draws and Make builds, not a business choice."
+    },
     "units": {
       "platform": "Project dimensions are encoded in centimetres."
     },
@@ -457,6 +460,9 @@
     },
     "k": {
       "platform": "Saved and drawn ids keep every known fitting kind (FITTING_KINDS); a business narrows the kinds a layout takes through fittings (B23), checked by the sketch rules."
+    },
+    "tray": {
+      "platform": "How a shoe pull-out's tray lies, flat or angled (shoe-tray.ts): geometry the platform draws and Make builds, not a business choice."
     }
   }
 }

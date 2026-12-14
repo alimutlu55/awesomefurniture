@@ -24,7 +24,7 @@ import { MODS } from '../../src/domain/wardrobe/catalog.js';
 import { fitting } from '../../src/domain/wardrobe/fittings';
 const installedPort = () => catalogPort(activeCatalog());
 
-/** B23 with minimal installed: it offers eight wardrobe fittings, so Add item, a fitting's type menu, the add command and
+/** B23 with minimal installed: it offers nine wardrobe fittings, so Add item, a fitting's type menu, the add command and
  * Auto design keep to them, and a saved design holding another still opens and edits (own file: it installs a catalog
  * for the whole process). */
 const text = readFileSync(new URL('../fixtures/businesses/minimal.json', import.meta.url), 'utf8');
@@ -67,25 +67,25 @@ test('minimal · bay autofill on a 200 cm wardrobe places none of them either', 
   for (const kind of LEFT_OUT) assert.ok(!kinds.has(kind), `autofill placed ${kind}`);
 });
 
-const EIGHT = ['Hanging rail', 'Long hang', 'Drawer', 'Shelf', 'Shoe rack', 'Upper boxes', 'Folded shelf', 'Small-item drawer'];
+const NINE = ['Hanging rail', 'Long hang', 'Drawer', 'Shelf', 'Shoe rack', 'Shoe pull-out', 'Upper boxes', 'Folded shelf', 'Small-item drawer'];
 const nameOf = (k: string) => k === 'divider' ? 'Divider' : fitting(k)?.menu?.label ?? MODS[k as keyof typeof MODS].n;
 /** What a fitting's type menu and the toolbar's replacements offer for the selected fitting. */
 const typeMenu = (state: EditorState) => Object.keys(MODS).filter(k => k !== 'void' && offersItemType(state, k, offer.offersFitting)).map(nameOf);
 
-test('minimal · Add item for the first bay of a new 200 cm wardrobe: its eight fittings and the Divider', () => {
+test('minimal · Add item for the first bay of a new 200 cm wardrobe: its nine fittings and the Divider', () => {
   const state = wardrobe(200);
   state.sel = 0;
   state.space = null;
   const { list } = createAddSuggestions(() => state, createWardrobeGeometry(() => state, undefined, options), offer.offersFitting).addSuggestions();
   const cards = list.filter(card => !('possession' in card)).map(card => nameOf(card.k));
-  assert.deepEqual([...cards].sort(), [...EIGHT, 'Divider'].sort());
+  assert.deepEqual([...cards].sort(), [...NINE, 'Divider'].sort());
   for (const name of ['Trouser pull-out', 'Pull-out basket', 'Pull-down rail']) assert.ok(!cards.includes(name), name);
   // On the platform the same space offers them.
   const platform = createAddSuggestions(() => state, createWardrobeGeometry(() => state), PLATFORM_OFFER.offersFitting).addSuggestions().list.map(card => card.k);
   for (const kind of LEFT_OUT) assert.ok(platform.includes(kind), kind);
 });
 
-test('minimal · changing a fitting\'s type offers the same eight; pants cannot be added', () => {
+test('minimal · changing a fitting\'s type offers the same nine; pants cannot be added', () => {
   const state = wardrobe(200);
   const commands = createDesignCommands(() => state, { report: message => said.push(message) }, options), said: string[] = [];
   state.sel = 0;
@@ -93,7 +93,7 @@ test('minimal · changing a fitting\'s type offers the same eight; pants cannot 
   commands.addMod('drawer');
   assert.equal(state.secs[0]!.length, 1);
   state.item = 0;
-  assert.deepEqual([...typeMenu(state)].sort(), [...EIGHT].sort());
+  assert.deepEqual([...typeMenu(state)].sort(), [...NINE].sort());
   const before = JSON.stringify(state);
   commands.addMod('pants');
   assert.equal(JSON.stringify(state), before, 'the design is unchanged');
@@ -112,10 +112,10 @@ test('minimal · a saved design holding a trouser rack opens, edits, saves and r
   const known = knownItems(activeCatalog());
   const opened = projectToScene(deserializeProject(json, known))!, state = opened.wardrobes[0]!.state as EditorState;
   assert.equal(state.secs[0]![0]!.k, 'pants');
-  // Its type menu shows Trouser pull-out as the current type, beside the eight offered.
+  // Its type menu shows Trouser pull-out as the current type, beside the nine offered.
   state.sel = 0;
   state.item = 0;
-  assert.deepEqual([...typeMenu(state)].sort(), [...EIGHT, 'Trouser pull-out'].sort());
+  assert.deepEqual([...typeMenu(state)].sort(), [...NINE, 'Trouser pull-out'].sort());
   // It edits: a shelf (a shelf board) beside it in the next bay, and the rack keeps its kind on an edit.
   const commands = createDesignCommands(() => state, {}, options), boards = state.dividers.length;
   state.sel = 1;

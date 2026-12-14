@@ -66,6 +66,7 @@ export const FITTINGS_COLLECTION = defineCollection({
   items: () => FITTINGS,
   idOf: fitting => fitting.key, labelOf: fitting => fitting.name,
   mergedIdsOf: fitting => (fitting as FittingDef).mergedKeys ?? [],
+  addedLater: fitting => (fitting as FittingDef).addedLater === true,
 });
 
 /** How a sliding leaf is made (B83): a geometry in code (frame depth, infill, mass), so no own items; a piece starts on

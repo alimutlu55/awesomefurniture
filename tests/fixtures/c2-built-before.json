@@ -82,8 +82,8 @@
   "golden regular-default": "7044a0199334a6865c591f20b205eba05e01b88428c2acdd6af582831daf1580",
   "golden regular-modest-handbags": "e333e42123854e98572bb834afe9a993da178d6f1a4de028c9ced4bf378cf485",
   "golden regular-accessible": "22d62071b3583f9db3946c74219905b792408480de2901b424e9a607557ce3a6",
-  "golden regular-narrow": "4bcf2491e538662aff846b20d5ceb6ec0621acc6f5e05a14d7e13ecc63946b9c",
+  "golden regular-narrow": "fbdadd21eb0b1392c3e6910fa3af4853f43f740b00b77f29d138cb24a49da830",
   "golden sloped-default": "de03128b07830ea7f3c8334f809e5d984ea01e4d78d41280dd55658d745b6d9a",
-  "golden stepped-default": "b67646726b9111fcbf10ffda1d2352ae83be9dc26842d78cfb2648cf5aa12e85",
+  "golden stepped-default": "e7516c450f1c202b18cab22ae07bcf95a12e4529267630b9d54ecf7141437ef6",
   "_c4": "C4 merged the cutlery and pan drawers into the drawer: the cases holding them (drawers and oven-tower, as presets and as fixtures) name their fronts \"Drawer front\" where develop wrote \"Pan drawer front\", and save their items as drawers. Their hashes are recorded again with only that change: tests/architecture/merged-fittings.test.ts proves every board, hole, fitting, step, hardware line and front is the same as develop built them, names apart. A lift-up flap (the preset lift and the flap case) has its handle along its bottom edge, the edge it is lifted by, where develop drilled it under its top: its hash is recorded again with only the handle's two holes and fitting 27.7 cm lower."
 }

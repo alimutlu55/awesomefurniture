@@ -372,6 +372,20 @@
         "wardrobe": 350
       }
     },
+    "shoepullMinHeight": {
+      "min": 160,
+      "max": 350,
+      "defaults": {
+        "wardrobe": 160
+      }
+    },
+    "shoepullMaxHeight": {
+      "min": 160,
+      "max": 350,
+      "defaults": {
+        "wardrobe": 350
+      }
+    },
     "pantsMinHeight": {
       "min": 650,
       "max": 850,
@@ -2118,6 +2132,7 @@
         "short",
         "long",
         "shoe",
+        "shoepull",
         "pants",
         "folded",
         "seasonal",

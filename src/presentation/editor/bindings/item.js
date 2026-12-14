@@ -68,7 +68,10 @@ export function bindItemPanel({ dom, interactions, inspector, selectionState, ge
             + '<div class="cargo-row" id="icargo-mount" style="display:flex;align-items:center;justify-content:space-between;margin:8px 0"><span>Mount</span><div class="door-hang-seg">'
             + '<button type="button" data-cargo-mount="left" title="Side-mount slides on left panel (374 mm spacing)">Left</button>'
             + '<button type="button" data-cargo-mount="right" title="Side-mount slides on right panel (374 mm spacing)">Right</button>'
-            + '<button type="button" data-cargo-mount="bottom" title="Bottom-mounted slides">Bottom</button></div></div></div>');
+            + '<button type="button" data-cargo-mount="bottom" title="Bottom-mounted slides">Bottom</button></div></div></div>'
+            + '<div class="pr door-hang fitting-option" id="itray" role="group" aria-label="How the shoe tray lies" hidden><span>Tray</span><div class="door-hang-seg">'
+            + '<button type="button" data-tray="flat" title="A level tray">Flat</button>'
+            + '<button type="button" data-tray="angled" title="Angled down towards the front: the shoes show their toes">Angled</button></div></div>');
     }
     lifetime.listen($('#pop3'), 'click', e => {
         const b = e.target.closest(dom.selector('button'));
@@ -96,6 +99,9 @@ export function bindItemPanel({ dom, interactions, inspector, selectionState, ge
         }
         else if (d.cargoMount === 'left' || d.cargoMount === 'right' || d.cargoMount === 'bottom') {
             commands.editItem(i, j, { cargoMount: d.cargoMount });
+        }
+        else if (d.tray === 'flat' || d.tray === 'angled') {
+            commands.editItem(i, j, { tray: d.tray });
         }
         else if (d.t) {
             commands.editItem(i, j, { kind: d.t });

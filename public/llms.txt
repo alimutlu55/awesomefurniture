@@ -150,7 +150,7 @@ again; the same spec always builds the same design. A step the editor refuses co
 - `add-shelf`: `bay`. Adds a loose shelf board in a bay's open space.
 - `fill-bay`: `bay`. Plans one bay with Auto design, for what the wardrobe should hold.
 - `clear-bay`: `bay`. Takes every fitting and board out of a bay.
-- `change-fitting`: `bay`, `fitting`, `kind`? (its new type), `purpose`? (what it stores), `tiers`? (how many tiers), `hinge`? (the side its door hangs on: "left", "right"), `decor`? (its front's finish, a decor id). Changes a fitting: its type, what it stores, how many tiers it has, the side its door hangs on, or its front's finish.
+- `change-fitting`: `bay`, `fitting`, `kind`? (its new type), `purpose`? (what it stores), `tiers`? (how many tiers), `hinge`? (the side its door hangs on: "left", "right"), `decor`? (its front's finish, a decor id), `tray`? (how a shoe pull-out's tray lies: flat, or angled down towards the front: "flat", "angled"). Changes a fitting: its type, what it stores, how many tiers it has, the side its door hangs on, its front's finish, or how a shoe pull-out's tray lies.
 - `fitting-height`: `bay`, `fitting`, `height` (its height in cm). Sets a fitting's height; what stops it short is said, as when its edge is dragged.
 - `duplicate-fitting`: `bay`, `fitting`. Adds a copy of a fitting beside or above it, where there is room.
 - `remove-fitting`: `bay`, `fitting`. Takes a fitting out.
@@ -166,7 +166,7 @@ again; the same spec always builds the same design. A step the editor refuses co
 - `board-held`: `board`, `held` (how it is held: "pins", "fixed"). Holds a shelf board on pins (it can be moved later) or fixes it.
 - `duplicate-board`: `board`. Adds a copy of a loose board where there is room for another.
 - `remove-board`: `board`. Takes a loose board out; the two rooms it parted join.
-- Fittings (`kind`; a bay takes those that fit it): `drawer` (Drawer), `sdrawer` (Small-item drawer), `shelf` (Shelf), `short` (Short hang), `long` (Long hang), `shoe` (Shoe rack), `pants` (Trouser pull-out), `folded` (Folded shelf), `seasonal` (Upper boxes), `basket` (Pull-out basket), `lift` (Pull-down rail), `flap` (Lift-up flap), `sink` (Sink and tap), `hob` (Hob), `oven` (Built-in oven), `fridge` (Integrated fridge), `microwave` (Built-in microwave), `dishwasher` (Built-in dishwasher), `washer` (Washing machine), `dryer` (Tumble dryer), `hood` (Cooker hood), `cargo` (Cargo pull-out), `pantry` (Pantry pull-out), `corner` (Corner pull-out), `cover` (Filler cover).
+- Fittings (`kind`; a bay takes those that fit it): `drawer` (Drawer), `sdrawer` (Small-item drawer), `shelf` (Shelf), `short` (Short hang), `long` (Long hang), `shoe` (Shoe rack), `shoepull` (Shoe pull-out), `pants` (Trouser pull-out), `folded` (Folded shelf), `seasonal` (Upper boxes), `basket` (Pull-out basket), `lift` (Pull-down rail), `flap` (Lift-up flap), `sink` (Sink and tap), `hob` (Hob), `oven` (Built-in oven), `fridge` (Integrated fridge), `microwave` (Built-in microwave), `dishwasher` (Built-in dishwasher), `washer` (Washing machine), `dryer` (Tumble dryer), `hood` (Cooker hood), `cargo` (Cargo pull-out), `pantry` (Pantry pull-out), `corner` (Corner pull-out), `cover` (Filler cover).
 
 ## Changing the design shown (`change(spec)` on the page, the `change_design` tool)
 Read it with `describe()`: its pieces are numbered from 1 under `wardrobes` (each with its `kind`). Then give a spec of
