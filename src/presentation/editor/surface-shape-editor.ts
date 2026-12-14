@@ -364,7 +364,7 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
     const next = applyShapeField(s, s.points, pick, keyName, snapped);
     if (!next || !commit(next)) { callbacks.report('That size does not fit here. Try a smaller change.'); render(); }
   });
-  listen(root, 'keydown', e => { if ((e.target as HTMLElement).dataset.shapeField && (e as KeyboardEvent).key === 'Enter') (e.target as HTMLInputElement).blur?.(); });
+  listen(root, 'keydown', e => { if ((e.target as HTMLElement | null)?.dataset?.shapeField && (e as KeyboardEvent).key === 'Enter') (e.target as HTMLInputElement).blur?.(); });
   listen(root, 'focusin', e => { if ((e.target as HTMLElement).dataset.shapeField) { fieldEditing = true; render(); } });
   listen(root, 'focusout', () => { if (fieldEditing) { fieldEditing = false; guides = []; render(); } });
 
