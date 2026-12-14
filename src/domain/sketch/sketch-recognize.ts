@@ -42,10 +42,11 @@ export function frameOf(drawing: SketchDrawing): SketchFrame | { readonly messag
   const t = boardOf(drawing), baseY = baseLine(t, plinthOfDrawing(drawing));
   const uprights = drawing.panels.filter(p => p.axis === 'v').sort((a, b) => a.at - b.at);
   if (uprights.length < 2) return { message: 'Draw the two sides: drag up or down.' };
-  // The top: the highest board across that reaches (over, between or past) two uprights standing up to it. Those
-  // uprights' outermost pair are the sides; an upright elsewhere is not part of the piece.
+  // The top: the highest board across that reaches (over, between or past) two uprights standing up to it and hanging
+  // mostly below it (a line across their feet is not a top). Those uprights' outermost pair are the sides; an upright
+  // elsewhere is not part of the piece.
   const under = (top: SketchPanel) => uprights.filter(u => across(top, u, t)
-    && u.from < top.at - t && u.to >= top.at - t / 2 - TOP_REACH);
+    && u.from < top.at - t && u.to >= top.at - t / 2 - TOP_REACH && (u.from + u.to) / 2 < top.at);
   const framed = drawing.panels.filter(p => p.axis === 'h').sort((a, b) => b.at - a.at)
     .map(top => ({ top, sides: under(top) })).find(f => f.sides.length >= 2);
   if (!framed) return { message: 'Draw the top: drag sideways across both sides.' };

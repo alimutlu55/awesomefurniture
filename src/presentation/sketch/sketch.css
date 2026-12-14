@@ -22,9 +22,12 @@
 .sk-empty{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);display:grid;gap:6px;max-width:min(360px,80%);padding:14px 18px;text-align:center;
   background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px dashed var(--line);border-radius:14px;color:var(--mute);pointer-events:none}
 .sk-empty b{color:var(--ink);font-size:15px}
+/* Presented (the intro card open), the card says how to begin: the hint under it waits. Drawn on, the hint is gone. */
+.sk-stage:has(.intro-card:not([hidden])) .sk-empty,.sk-stage.is-drawn .sk-empty{display:none}
 .skc-grid{stroke:color-mix(in srgb,var(--ink) 7%,transparent);fill:none}.skc-grid.is-major{stroke:color-mix(in srgb,var(--ink) 13%,transparent)}
 .skc-cell{fill:transparent}.skc-cell.is-picked{fill:color-mix(in srgb,var(--gold) 22%,transparent)}.skc-cell.is-bad{fill:color-mix(in srgb,var(--bad) 18%,transparent)}
 .skc-panel{fill:#d9bf97;stroke:#8d734f}
+.skc-plinth{fill:color-mix(in srgb,#8d734f 38%,var(--scene));stroke:color-mix(in srgb,#8d734f 55%,var(--scene));pointer-events:none}
 .skc-panel.is-picked{fill:var(--gold);stroke:#8d734f}
 .skc-panel.is-drawing{fill:var(--acc);stroke:var(--acc)}
 .skc-panel.is-bad{fill:var(--bad);stroke:var(--bad)}

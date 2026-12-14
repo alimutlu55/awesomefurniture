@@ -1,7 +1,6 @@
 import type { TrackEvent } from '../../application/analytics/analytics-port';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { createSketchCommands } from '../../application/commands/sketch-commands';
-import { snapToleranceCm } from '../../domain/geometry/alignment';
 import { resizeFrame } from '../../domain/sketch/sketch-edits';
 import type { SketchDrawing } from '../../domain/sketch/sketch-panels';
 import { readInk } from '../../domain/sketch/ink/ink-read';
@@ -84,12 +83,12 @@ export function mountWardrobePlanner(root: HTMLElement, catalog: CatalogPort, tr
   });
   const end = (cancel: boolean) => (e: PointerEvent) => {
     if (stroke?.id !== e.pointerId) return;
-    const { path, touch } = stroke, tolerance = snapToleranceCm(1 / view.px(), touch);
+    const { path, touch } = stroke;
     path.push(at(e));
     stroke = null;
     if (cancel) { render(); return; }
     // Boards only: nothing else is put in for the visitor (no fronts, no corners).
-    const meant = readInk(path, drawing, { scale: view.px(), tolerance, reach: (touch ? 13 : 5) * view.px() });
+    const meant = readInk(path, drawing, { scale: view.px(), touch });
     if (meant.kind !== 'drawing') { render(); return; }
     once('landing_sketch_drawn');
     change(meant.drawing);

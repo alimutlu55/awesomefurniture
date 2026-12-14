@@ -1,25 +1,43 @@
-/* The intro card (intro-card.ts): a feature's slides at the upper right of its surface. Uses the editor's colours. */
-.intro-card{position:absolute;top:12px;right:12px;z-index:30;width:min(320px,calc(100% - 24px));box-sizing:border-box;padding:12px;
-  border-radius:16px;background:var(--panel,#fbfaf7);color:var(--ink,#25221e);box-shadow:0 12px 32px #0002,0 1px 3px #0001;
-  display:grid;gap:8px;font-size:13px;line-height:1.4;animation:intro-in .22s ease-out}
-.intro-card[hidden]{display:none}
-@keyframes intro-in{from{opacity:0;transform:translateY(-6px)}}
-@media (prefers-reduced-motion:reduce){.intro-card{animation:none}}
-.intro-head{display:flex;align-items:center;gap:8px}
-.intro-kicker{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute,#7b746a)}
-.intro-count{margin-left:auto;font-size:11px;color:var(--mute,#7b746a);font-variant-numeric:tabular-nums}
-.intro-x{width:28px;height:28px;border:0;border-radius:50%;background:var(--bg,#eeebe5);color:inherit;font-size:16px;line-height:1;cursor:pointer}
-.intro-media{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:var(--scene,#e4ddd2)}
-.intro-title{margin:2px 0 0;font-size:15px;font-weight:650}
-.intro-text{margin:0;color:var(--ink,#25221e);opacity:.82}
-.intro-foot{display:flex;align-items:center;gap:8px;margin-top:2px}
-.intro-dots{display:flex;gap:6px;margin-right:auto}
-.intro-dot{width:8px;height:8px;padding:0;border:0;border-radius:50%;background:var(--line,#d8d2c8);cursor:pointer}
-.intro-dot[aria-current="true"]{background:var(--ink,#25221e)}
-.intro-btn{min-height:34px;padding:0 14px;border:0;border-radius:10px;background:var(--bg,#eeebe5);color:inherit;font:inherit;font-weight:600;cursor:pointer}
-.intro-btn.is-primary{background:var(--ink,#25221e);color:var(--panel,#fbfaf7)}
+/* The intro card (intro-card.ts): a feature's slides at the upper right of its surface, in the editor's colours. The clip
+   fills the card's top edge to edge; under it a title, a line or two, the dots and Back / Next. Its buttons set every
+   size themselves: the editor's own button rules (a least height, a border, a press that shrinks) do not reach them. */
+.intro-card{position:absolute;top:14px;right:14px;z-index:30;width:min(348px,calc(100% - 28px));box-sizing:border-box;overflow:hidden;
+  border-radius:22px;background:var(--panel,#fbfaf7);color:var(--ink,#25221e);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--ink,#25221e) 7%,transparent),0 24px 60px -12px #0000003d,0 8px 20px -8px #0000001f;
+  font-size:14px;line-height:1.45;letter-spacing:-.003em;animation:intro-in .42s cubic-bezier(.2,.8,.2,1)}
+.intro-card[hidden],.intro-card [hidden]{display:none}
+@keyframes intro-in{from{opacity:0;transform:translateY(-10px) scale(.97)}}
+.intro-card button{min-height:0;min-width:0;margin:0;border:0;font:inherit;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.intro-card button:focus-visible{outline:2px solid var(--acc,#2f6fdd);outline-offset:2px}
+/* The clip: 4:3, on the sheet's own paper so nothing flashes while it loads. */
+.intro-media{position:relative;aspect-ratio:4/3;background:var(--scene,#e4ddd2);overflow:hidden}
+.intro-media::after{content:"";position:absolute;inset:auto 0 0;height:1px;background:color-mix(in srgb,var(--ink,#25221e) 8%,transparent)}
+.intro-clip{display:block;width:100%;height:100%;object-fit:cover;animation:intro-clip .5s ease both}
+@keyframes intro-clip{from{opacity:0}}
+.intro-x{position:absolute;top:10px;right:10px;z-index:1;width:28px;height:28px;padding:0;border-radius:50%;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--panel,#fbfaf7) 78%,transparent);color:var(--ink,#25221e);
+  -webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink,#25221e) 8%,transparent)}
+.intro-x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.intro-card .intro-x:hover{background:var(--panel,#fbfaf7)}
+.intro-body{padding:16px 20px 0;animation:intro-turn .38s cubic-bezier(.2,.8,.2,1) both}
+.intro-card[data-intro-turn="back"] .intro-body{--intro-from:-14px}
+@keyframes intro-turn{from{opacity:0;transform:translateX(var(--intro-from,14px))}}
+.intro-kicker{margin:0 0 5px;font-size:11px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--mute,#7b746a)}
+.intro-title{margin:0;font-size:19px;line-height:1.2;font-weight:680;letter-spacing:-.02em}
+.intro-text{margin:6px 0 0;min-height:4.35em;color:color-mix(in srgb,var(--ink,#25221e) 72%,transparent)}
+.intro-foot{display:flex;align-items:center;gap:6px;padding:10px 14px 14px 20px}
+.intro-dots{display:flex;align-items:center;gap:6px;margin-right:auto}
+.intro-card .intro-dot{flex:none;width:6px;height:6px;padding:0;border-radius:3px;background:color-mix(in srgb,var(--ink,#25221e) 20%,transparent);
+  transition:width .32s cubic-bezier(.2,.8,.2,1),background-color .32s}
+.intro-card .intro-dot[aria-current="true"]{width:18px;background:var(--ink,#25221e)}
+.intro-card .intro-btn{flex:none;height:36px;padding:0 16px;border-radius:18px;background:transparent;color:var(--ink,#25221e);font-size:14px;font-weight:600;
+  transition:background-color .15s,transform .15s}
+.intro-card .intro-btn:hover{background:color-mix(in srgb,var(--ink,#25221e) 7%,transparent)}
+.intro-card .intro-btn.is-primary{min-width:84px;background:var(--ink,#25221e);color:var(--panel,#fbfaf7)}
+.intro-card .intro-btn.is-primary:hover{background:color-mix(in srgb,var(--ink,#25221e) 86%,var(--panel,#fbfaf7))}
+.intro-card .intro-btn:active{transform:scale(.96)}
 @media (max-width:640px){
-  .intro-card{top:8px;right:8px;width:min(260px,calc(100% - 16px));padding:10px;gap:6px;font-size:12.5px}
-  .intro-media{aspect-ratio:16/10}
-  .intro-title{font-size:14px}
+  .intro-card{top:10px;right:10px;width:min(348px,calc(100% - 20px))}
+  .intro-text{min-height:0}
 }
+@media (prefers-reduced-motion:reduce){.intro-card,.intro-body,.intro-clip{animation:none}.intro-card .intro-dot{transition:none}}

@@ -1,6 +1,6 @@
 import type { Sketch, SketchCell, SketchRect } from '../../domain/sketch/sketch';
 import { boardOf, emptyDrawing, markSpace, movePanel, panelEndNear, panelGaps, panelNear, plinthOfDrawing, removePanel, setPanelGap, stretchPanel, type SketchDrawing } from '../../domain/sketch/sketch-panels';
-import { readInk } from '../../domain/sketch/ink/ink-read';
+import { INK_START } from '../../domain/sketch/ink/ink-read';
 import { drawingFromSketch, recognize, tidyFrame, type Recognition } from '../../domain/sketch/sketch-recognize';
 import { resizeFrame } from '../../domain/sketch/sketch-edits';
 import { defaultCount, fillRange, type SketchProblem } from '../../domain/sketch/sketch-rules';
@@ -12,10 +12,10 @@ import { offeredSketchTemplates } from '../../domain/sketch/sketch-catalog-offer
 import { snapToleranceCm } from '../../domain/geometry/alignment';
 import { sketchCanvasMarkup, type SketchScene } from './sketch-canvas';
 import { createSketchCorners } from './sketch-corners';
-import { createSketchInk } from './sketch-ink';
+import { createSketchInk, frameLimits, readStroke } from './sketch-ink';
 import { boardMenuMarkup, spaceChoice, spaceMenuMarkup } from './sketch-front-menu';
 import { catalogMarkup } from './sketch-catalog-bar';
-import { createSketchView } from './sketch-view';
+import { createSketchView, placeBeside } from './sketch-view';
 import { SHEET_MARKUP } from './sketch-sheet-markup';
 import type { SketchSheetPorts } from './sketch-sheet.ports';
 
@@ -30,13 +30,13 @@ type Gesture =
 
 /**
  * The sketch sheet: a piece drawn from the front as on paper, with a pen (docs/sketch.md#drawing-freely). There are no
- * modes. Whatever is drawn shows as ink as the hand makes it; when the pen lifts it is read (`readInk`: boards, a whole
- * outline, curved corners, doors, a scratch-out) and settles in, put right: snapped to the boards it meets, the frame
- * tidied, and a note says what it became, with Undo. Everything is put right afterwards by tapping it: a tap picks a
- * space, a board or a curved corner, and only what is picked gets a panel, beside it: for a space what is in front and
- * inside, for a board its gaps and Remove, for a corner How curved. A picked board drags to move (the boards resting on it
- * follow) and its ends drag to lengthen or shorten it. Two fingers, the wheel or the middle button move the view. Build
- * in 3D builds it in one undo step.
+ * modes and nothing to learn. Whatever is drawn shows as ink as the hand makes it; when the pen lifts it is read
+ * (`readInk`: a whole outline or lines that make one, boards across spaces, curved corners, a scratch-out) and settles in,
+ * put right, and a note says what it became, with Undo. A stroke that means nothing here changes nothing and is no error:
+ * the note says what can be drawn. Everything is put right afterwards by tapping it: a tap picks a space, a board or a
+ * corner, and only what is picked gets a panel, beside it: for a space what is in front and inside, for a board its gaps
+ * and Remove, for a corner Curved and How curved. A picked board drags to move (the boards resting on it follow) and its
+ * ends drag to lengthen or shorten it. Two fingers, the wheel or the middle button move the view. Build in 3D is one undo step.
  */
 export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, startOf, boardsOf, cornerOffer }: SketchSheetPorts) {
   const root = dom.document.createElement('div');
@@ -61,6 +61,8 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   let design: EditorDesign | null = null, more = false;
   let popMarkup = '', preview: SketchScene['preview'], hideFronts = false, catalog: { group: SketchCatalogGroup; open: boolean } = { group: 'wardrobes', open: false };
   let gesture: Gesture | null = null, checked: SketchDrawing | null = null, framing = false;
+  /** The outer sizes a piece drawn here may have: a frame drawn outside them is made the nearest it can be. */
+  let limits: ReturnType<typeof frameLimits> | undefined;
   /** When the drawing was last tapped. A tap is read from its pointer events; the click a touch makes after them lands
    * where the finger was, which can be the panel the tap just opened (a phone's rises from the bottom): dropped there. */
   let tapped = -Infinity;
@@ -100,9 +102,10 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     field('w', seen.sketch?.w); field('h', seen.sketch?.h); field('d', drawing.d);
     const first = seen.problems[0]?.message ?? problems[0]?.message;
     const status = q<HTMLElement>('.sk-status');
-    const stray = seen.sketch && [...seen.roles.values()].includes('outside') ? 'Lines outside the piece are left out of it. ' : '';
-    status.textContent = notice?.message ?? first ?? (seen.sketch ? stray + 'Draw inside it, or tap anything to change it.' : 'Draw the piece: its outline in one go, or line by line.');
-    status.classList.toggle('is-bad', notice ? notice.bad : !!first && !!seen.sketch);
+    // Before there is a piece nothing is wrong: the lines drawn so far are on their way to one.
+    const wrong = seen.sketch ? first : undefined;
+    status.textContent = notice?.message ?? wrong ?? (seen.sketch ? 'Draw shelves and uprights inside, or tap anything to change it.' : drawing.panels.length ? 'Keep going: two sides and a top make the piece.' : INK_START);
+    status.classList.toggle('is-bad', notice ? notice.bad : !!wrong);
     const build = q<HTMLButtonElement>('[data-act="build"]');
     build.lastChild!.textContent = label;
     build.disabled = !seen.sketch || !!first;
@@ -134,12 +137,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     const t = boardOf(drawing);
     const r: SketchRect = corners.rect() ?? (cell ? cell.rect : board!.axis === 'v'
       ? { x0: board!.at - t / 2, x1: board!.at + t / 2, y0: board!.from, y1: board!.to } : { x0: board!.from, x1: board!.to, y0: board!.at - t / 2, y1: board!.at + t / 2 });
-    // Beside the piece, level with what is picked: never over the drawing, so the next space stays free to tap.
-    const piece = seen.box ?? r, box = stage.getBoundingClientRect(), w = pop.offsetWidth || 260, h = pop.offsetHeight || 200;
-    const right = view.toScreen(piece.x1, r.y1), left = view.toScreen(piece.x0, r.y1);
-    const x = right.x + 40 + w < box.width ? right.x + 40 : left.x - 40 - w >= 0 ? left.x - 40 - w : box.width - w - 8;
-    pop.style.left = Math.max(8, Math.min(box.width - w - 8, x)) + 'px';
-    pop.style.top = Math.max(8, Math.min(box.height - h - 8, right.y)) + 'px';
+    placeBeside(pop, stage, view, seen.box ?? r, r);
   }
 
   /** Room round a framed piece: its sizes below and to the left, clear of the pieces to start from when they are open. */
@@ -262,7 +260,8 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
       return;
     }
     const last = view.toWorld(ev.clientX, ev.clientY), first = g.path[0]!; g.path.push(last);
-    if (g.path.every(q => Math.hypot(q.x - first.x, q.y - first.y) <= tolerance(g.touch) * 1.5)) { ink.drop(); tap(last, g.touch); return; }
+    // A press that stays within a fingertip is a tap.
+    if (g.path.every(q => Math.hypot(q.x - first.x, q.y - first.y) <= (g.touch ? 10 : 5) * view.px())) { ink.drop(); tap(last, g.touch); return; }
     inked(g.path, g.touch);
   };
   /** A tap: picks a curved corner, a board or a space (tapped again, lets it go). */
@@ -272,26 +271,29 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     const board = panelNear(drawing, at.x, at.y, hit(touch)), c = board ? undefined : cellAt(at.x, at.y);
     repick(board ? (picked.panel === board.id ? {} : { panel: board.id }) : c && picked.cell !== c.path ? { cell: c.path } : {});
   }
-  /** A stroke drawn: read, and what it means put on the drawing, settling in where the ink was. */
+  /** A stroke drawn: read, and what it means put on the drawing, settling in where the ink was. What it cannot be is said
+   * plainly beside it, never as something wrong. */
   function inked(path: readonly { x: number; y: number }[], touch: boolean) {
-    const meant = readInk(path, drawing, { scale: view.px(), tolerance: tolerance(touch), reach: hit(touch), corners: corners.ink });
+    limits ??= frameLimits(check, drawing.d);
+    const meant = readStroke(path, drawing, { scale: view.px(), touch, corners: corners.ink, frame: limits }, check, problems);
     if (meant.kind === 'none') { ink.end(false); ink.say(meant.said, false); return; }
-    ink.end(true);
-    // Drawing begun by hand: the pieces to start from make way.
-    if (catalog.open) { catalog = { ...catalog, open: false }; renderCatalog(); }
     const before = drawing;
     if (meant.kind === 'front') {
       const c = seen.cells.find(x => x.rect.x0 === meant.rect.x0 && x.rect.y0 === meant.rect.y0);
+      ink.end(true);
       if (c) setCell(c.path, meant.cell);
       if (drawing !== before && !notice) ink.say(meant.said, true);
       return;
     }
-    picked = {}; commit(meant.drawing);
+    ink.end(true);
+    // Drawing begun by hand: the pieces to start from make way.
+    if (catalog.open) { catalog = { ...catalog, open: false }; renderCatalog(); }
+    picked = {}; corners.unpick(); commit(meant.drawing);
     // A corner just curved is picked, so How curved is at hand.
     const curved = meant.made.corners.find(at => drawing.corners?.[at]);
     if (curved) { corners.pick(curved); render(); }
     ink.settle(svg, meant.made.panels, meant.made.corners.length > 0);
-    ink.say(meant.note ? `${meant.said} · ${meant.note}` : meant.said, true, !!meant.note);
+    ink.say(meant.note ? [meant.said, meant.note].filter(Boolean).join(' · ') : meant.said, true);
   }
   lifetime.listen(svg, 'pointerup', end(false)); lifetime.listen(svg, 'pointercancel', end(true));
   lifetime.listen(svg, 'wheel', (e: Event) => {
@@ -379,7 +381,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   }
   function open(start: SketchDrawing, buildLabel: string) {
     if (!root.isConnected) dom.$('#app').append(root);
-    drawing = start; past = []; future = []; picked = {}; notice = null; more = false; label = buildLabel; hideFronts = false; framing = true;
+    drawing = start; past = []; future = []; picked = {}; notice = null; more = false; label = buildLabel; hideFronts = false; framing = true; limits = undefined; ink.fresh();
     root.hidden = false;
     shown?.(true);
     catalog = { ...catalog, open: false };

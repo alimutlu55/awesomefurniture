@@ -1,144 +1,231 @@
 // Records the clips Sketch's intro card plays (src/presentation/sketch/sketch-intro.ts) from Sketch itself, on a running
-// dev server, with a pen drawn where the pointer is and strokes drawn as a hand draws: an outline in one go, a corner
-// curved and How curved slid, a shelf, an upright and a door drawn inside, a board moved and scratched out. Each is cropped to what it shows and written as a short, silent, looping MP4 (ffmpeg) into
-// src/presentation/sketch/intro/. Run again when Sketch changes how it looks:
-//   MOBILE_TEST_URL=http://127.0.0.1:4173 node scripts/record-sketch-intro.cjs
+// dev server: every stroke is a hand's (tests/helpers/hand-strokes.cjs), drawn on the real sheet with a touch mark where
+// the pen is, so each clip shows exactly what Sketch does. Frames are screenshots at twice the size, timed as the hand
+// moved (a stroke takes the time the hand took, whatever the machine's speed) and written as short, silent, looping MP4s
+// (ffmpeg), 960×720, into src/presentation/sketch/intro/. Run again when Sketch changes how it looks or behaves:
+//   MOBILE_TEST_URL=http://127.0.0.1:4173 node scripts/record-sketch-intro.cjs [outline|inside|corner|change]
+// Writing the clips reloads a dev server's pages: never run it beside a browser check.
 const { chromium } = require('playwright');
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const H = require('../tests/helpers/hand-strokes.cjs');
 
 const BASE = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
 const OUT = path.join(__dirname, '../src/presentation/sketch/intro');
-const VIEW = { width: 1100, height: 760 };
+const VIEW = { width: 900, height: 560 }, CLIP = { width: 480, height: 360 }, FPS = 30;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// A pen where the pointer is, outside the editor (Playwright's pointer is not recorded): a ring, filled while pressed.
-const PEN = () => {
+// A touch mark where the pointer is (Playwright's pointer is not in a screenshot): a soft disc, smaller and darker while
+// it presses. The intro card is not in the clips: it is what they are for.
+const MARK = () => {
   addEventListener('DOMContentLoaded', () => {
-    const pen = document.createElement('div');
-    pen.style.cssText = 'position:fixed;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2.5px solid #25221e;'
-      + 'background:#fff8;z-index:2147483647;pointer-events:none;transition:background .08s,transform .08s;transform:translate(-100px,-100px)';
-    document.body.append(pen);
-    let x = -100, y = -100;
-    const place = () => { pen.style.transform = `translate(${x}px,${y}px)`; };
-    addEventListener('mousemove', e => { x = e.clientX; y = e.clientY; place(); }, true);
-    addEventListener('mousedown', () => { pen.style.background = '#25221e'; }, true);
-    addEventListener('mouseup', () => { pen.style.background = '#fff8'; }, true);
+    const mark = document.createElement('div'), disc = document.createElement('div');
+    mark.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483647;pointer-events:none;transform:translate(-200px,-200px)';
+    disc.style.cssText = 'width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:rgba(37,34,30,.16);'
+      + 'box-shadow:0 0 0 1.5px rgba(255,255,255,.75),0 3px 10px rgba(0,0,0,.14);transition:transform .12s ease-out,background-color .12s';
+    mark.append(disc); document.body.append(mark);
+    addEventListener('mousemove', e => { mark.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; }, true);
+    addEventListener('mousedown', () => { disc.style.transform = 'scale(.8)'; disc.style.backgroundColor = 'rgba(37,34,30,.34)'; }, true);
+    addEventListener('mouseup', () => { disc.style.transform = ''; disc.style.backgroundColor = 'rgba(37,34,30,.16)'; }, true);
   });
-  // The intro card is what these clips are for: not in them.
   try { localStorage.setItem('furnidraw.intros', JSON.stringify({ sketch: 999 })); } catch { /* fine */ }
 };
 
-async function record(browser, name, template, act) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'intro-'));
-  const context = await browser.newContext({ viewport: VIEW, recordVideo: { dir, size: VIEW }, });
-  await context.addInitScript(PEN);
-  const page = await context.newPage(), began = Date.now();
+/** Sketch opened on a blank sheet; `stage` is where the drawing is, on screen. */
+async function openSketch(browser) {
+  const context = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 2 });
+  await context.addInitScript(MARK);
+  const page = await context.newPage();
   page.setDefaultTimeout(15000);
-  await page.goto(BASE + '/#spec=' + encodeURIComponent(JSON.stringify({ specVersion: 1, room: { width: 500, depth: 400, height: 260 } })));
+  await page.goto(BASE + '/editor.html#spec=' + encodeURIComponent(JSON.stringify({ specVersion: 1, room: { width: 500, depth: 400, height: 260 } })));
   const el = id => page.locator(`[data-editor-id="${id}"]`);
   await el('add-furniture-btn').waitFor(); await sleep(800);
   await el('add-furniture-btn').click();
   await page.locator('[data-sketch-new]').first().click();
   const sheet = page.locator('.sketch-sheet');
   await sheet.waitFor({ state: 'visible' });
-  if (template) {
-    await sheet.locator('[data-catalog-toggle]').first().click();
-    await sheet.locator('[data-sketch-template]').first().click();
-    if (await sheet.locator('[data-catalog-toggle]').first().isVisible().catch(() => false)) await sleep(100);
-  }
-  await page.mouse.move(VIEW.width - 60, VIEW.height / 2);
-  await sleep(600);
-  const frame = template ? await sheet.locator('.sk-svg .skc-panel').evaluateAll(ps => {
-    const r = ps.map(p => p.getBoundingClientRect());
-    return { left: Math.min(...r.map(x => x.left)), right: Math.max(...r.map(x => x.right)), top: Math.min(...r.map(x => x.top)), bottom: Math.max(...r.map(x => x.bottom)), s: ps[0].ownerSVGElement.getScreenCTM().a };
-  }) : null;
-  const from = (Date.now() - began) / 1000;
-  const pen = {
-    async line(points, pace = 14) {
-      await page.mouse.move(points[0].x, points[0].y, { steps: 12 }); await sleep(250);
-      await page.mouse.down();
-      for (const p of points.slice(1)) await page.mouse.move(p.x, p.y, { steps: pace });
-      await sleep(150); await page.mouse.up(); await sleep(450);
-    },
-    async tap(p) { await page.mouse.move(p.x, p.y, { steps: 16 }); await sleep(250); await page.mouse.down(); await sleep(90); await page.mouse.up(); await sleep(600); },
-  };
-  const crop = await act({ page, sheet, frame, pen });
-  await sleep(1200);
-  const to = (Date.now() - began) / 1000;
-  const video = page.video();
-  await context.close();
-  const source = await video.path();
-  // Even sizes, 4:3, within the view.
-  const w = Math.min(VIEW.width, Math.round(crop.w / 2) * 2), h = Math.min(VIEW.height, Math.round(w * 3 / 8) * 2);
-  const x = Math.max(0, Math.min(VIEW.width - w, Math.round(crop.x))), y = Math.max(0, Math.min(VIEW.height - h, Math.round(crop.y)));
-  fs.mkdirSync(OUT, { recursive: true });
-  const out = path.join(OUT, `${name}.mp4`);
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(from), '-i', source, '-t', String(to - from),
-    '-vf', `crop=${w}:${h}:${x}:${y},scale=480:360:flags=lanczos,fps=25`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '28',
-    '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', out]);
-  fs.rmSync(dir, { recursive: true, force: true });
-  console.log(`${name}.mp4  ${(to - from).toFixed(1)} s  ${Math.round(fs.statSync(out).size / 1024)} KB`);
+  await sleep(500);
+  // The blank sheet's hint goes with the first touch; the clips begin after it.
+  await sheet.locator('.sk-empty').evaluate(node => { node.style.display = 'none'; });
+  const stage = await sheet.locator('.sk-stage').boundingBox();
+  const scale = await sheet.locator('.sk-svg').evaluate(svg => svg.getScreenCTM().a);
+  const paper = await sheet.locator('.sk-stage').evaluate(node => getComputedStyle(node).backgroundColor);
+  return { context, page, sheet, stage, scale, paper };
 }
 
-let seed = 3;
-const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - .5;
-/** A hand's line through `points`: a point every few pixels, each a little off. */
-const hand = (points, wobble = 1.4) => points.slice(1).flatMap((b, i) => {
-  const a = points[i], n = Math.max(2, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 7));
-  return Array.from({ length: n + (i ? 0 : 1) }, (_, k) => { const t = (k + (i ? 1 : 0)) / n; return { x: a.x + (b.x - a.x) * t + rnd() * wobble, y: a.y + (b.y - a.y) * t + rnd() * wobble }; });
+/** Takes the clip's frames: a stroke at the hand's own pace, a pause in real time (what settles, settles as it does). */
+function recorder(page, crop) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'intro-')), frames = [];
+  let clock = 0, at = { x: crop.x + crop.width - 70, y: crop.y + crop.height - 60 };
+  const snap = async () => {
+    const file = path.join(dir, `f${String(frames.length).padStart(4, '0')}.png`);
+    await page.screenshot({ path: file, clip: crop });
+    frames.push({ file, t: clock });
+  };
+  const ease = u => u * u * (3 - 2 * u);
+  const self = {
+    async rest() { await page.mouse.move(at.x, at.y); },
+    /** The pen lifted, carried to `to`. */
+    async travel(to, seconds = .5) {
+      const from = at, n = Math.max(2, Math.round(seconds * FPS));
+      for (let k = 1; k <= n; k++) {
+        const u = ease(k / n);
+        await page.mouse.move(from.x + (to.x - from.x) * u, from.y + (to.y - from.y) * u);
+        clock += seconds / n; await snap();
+      }
+      at = to;
+    },
+    async hold(seconds) {
+      const began = Date.now(), base = clock;
+      do { clock = base + Math.min(seconds, (Date.now() - began) / 1000); await snap(); } while (Date.now() - began < seconds * 1000);
+      clock = base + seconds;
+    },
+    /** A stroke: the pen carried to its start, pressed, drawn at the pace the hand drew it, lifted. */
+    async stroke(points, after = .9) {
+      await self.travel(points[0], .45);
+      await self.hold(.12);
+      await page.mouse.down();
+      const base = clock - points[0].t / 1000;
+      let last = clock;
+      for (const p of points.slice(1)) {
+        await page.mouse.move(p.x, p.y);
+        clock = base + p.t / 1000;
+        if (clock - last >= 1 / FPS) { await snap(); last = clock; }
+      }
+      at = points.at(-1);
+      await self.hold(.1);
+      await page.mouse.up();
+      await self.hold(after);
+    },
+    async tap(to, after = .8) {
+      await self.travel(to, .55);
+      await self.hold(.15);
+      await page.mouse.down(); await self.hold(.12); await page.mouse.up();
+      await self.hold(after);
+    },
+    /** A slow drag, for a slider. */
+    async drag(points, seconds, after = .9) {
+      await self.travel(points[0], .55);
+      await self.hold(.15);
+      await page.mouse.down(); await self.hold(.1);
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1], b = points[i], n = Math.max(2, Math.round(seconds / (points.length - 1) * FPS));
+        for (let k = 1; k <= n; k++) {
+          const u = ease(k / n);
+          await page.mouse.move(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u);
+          clock += seconds / (points.length - 1) / n; await snap();
+        }
+      }
+      at = points.at(-1);
+      await self.hold(.1);
+      await page.mouse.up();
+      await self.hold(after);
+    },
+    /** The frames written as one looping clip that fades from and to the sheet's paper. */
+    write(name, paper) {
+      const list = frames.map((f, i) => `file '${f.file}'\nduration ${Math.max(.001, (frames[i + 1]?.t ?? clock) - f.t).toFixed(4)}`).join('\n') + `\nfile '${frames.at(-1).file}'\n`;
+      fs.writeFileSync(path.join(dir, 'frames.txt'), list);
+      const rgb = (paper.match(/\d+/g) ?? ['228', '221', '210']).slice(0, 3).map(v => Number(v).toString(16).padStart(2, '0')).join('');
+      fs.mkdirSync(OUT, { recursive: true });
+      const out = path.join(OUT, `${name}.mp4`), fade = .28;
+      execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(dir, 'frames.txt'),
+        '-vf', `fps=${FPS},scale=${CLIP.width * 2}:${CLIP.height * 2}:flags=lanczos,fade=t=in:st=0:d=${fade}:color=0x${rgb},fade=t=out:st=${(clock - fade).toFixed(3)}:d=${fade}:color=0x${rgb}`,
+        '-t', clock.toFixed(3), '-c:v', 'libx264', '-preset', 'veryslow', '-crf', '25', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', out]);
+      fs.rmSync(dir, { recursive: true, force: true });
+      console.log(`${name}.mp4  ${clock.toFixed(1)} s  ${frames.length} frames  ${Math.round(fs.statSync(out).size / 1024)} KB`);
+    },
+  };
+  return self;
+}
+
+/** A stroke drawn before the clip begins, quickly, and its note left to go. */
+async function before(page, points) {
+  await page.mouse.move(points[0].x, points[0].y); await page.mouse.down();
+  for (const p of points.slice(1)) await page.mouse.move(p.x, p.y);
+  await page.mouse.up();
+  await sleep(250);
+}
+/** The piece as it stands on screen: the box round its boards. */
+const pieceBox = sheet => sheet.locator('.sk-svg .skc-panel').evaluateAll(ps => {
+  const r = ps.map(p => p.getBoundingClientRect());
+  return { left: Math.min(...r.map(x => x.left)), right: Math.max(...r.map(x => x.right)), top: Math.min(...r.map(x => x.top)), bottom: Math.max(...r.map(x => x.bottom)) };
 });
-/** A quarter turn of `r` px from (x, y), heading `from`, to heading `to`. */
-const turn = (x, y, r, from, to, n = 10) => Array.from({ length: n + 1 }, (_, k) => {
-  const a = k / n * Math.PI / 2, c = { x: x + to.x * r, y: y + to.y * r };
-  return { x: c.x - to.x * r * Math.cos(a) + from.x * r * Math.sin(a), y: c.y - to.y * r * Math.cos(a) + from.y * r * Math.sin(a) };
-});
+const line = (a, b, options) => H.hand([a, b], { pace: 520, hz: 120, wobble: 1.2, bow: .012, ...options });
+
+const CLIPS = {
+  // The outline in one go, a little off square as a hand draws it: it straightens into the piece, with its size.
+  async outline({ page, box, crop, paper }) {
+    const rec = recorder(page, crop);
+    await rec.rest(); await rec.hold(.7);
+    await rec.stroke(H.hand(H.outline(box, { sloppy: .022, gap: 5, seed: 4 }), { pace: 560, flow: .16, hz: 120, wobble: 1.5, lean: -1.2, hook: 2, seed: 4 }), 2.4);
+    rec.write('outline', paper);
+  },
+  // Lines drawn inside: an upright down the piece, shelves across the spaces it makes.
+  async inside({ page, sheet, box, crop, paper }) {
+    await before(page, H.hand(H.outline(box, { seed: 2 }), { pace: 'quick', hz: 120, seed: 2 }));
+    await sleep(3600);
+    const f = await pieceBox(sheet), mid = (f.left + f.right) / 2, y = k => f.top + (f.bottom - f.top) * k;
+    const rec = recorder(page, crop);
+    await rec.rest(); await rec.hold(.5);
+    await rec.stroke(line({ x: mid + 3, y: f.top + 12 }, { x: mid - 2, y: f.bottom - 22 }, { seed: 5 }), .8);
+    await rec.stroke(line({ x: f.left + 9, y: y(.3) }, { x: mid - 9, y: y(.31) }, { seed: 6 }), .6);
+    await rec.stroke(line({ x: mid + 9, y: y(.47) }, { x: f.right - 8, y: y(.46) }, { seed: 7 }), .6);
+    await rec.stroke(line({ x: f.left + 8, y: y(.66) }, { x: mid - 8, y: y(.655) }, { seed: 8 }), 2.2);
+    rec.write('inside', paper);
+  },
+  // A corner drawn round: it is curved, as curved as drawn, and How curved changes it.
+  async corner({ page, sheet, box, crop, paper, scale }) {
+    await furnish(page, sheet, box);
+    const f = await pieceBox(sheet), r = 30 * scale;
+    const rec = recorder(page, { ...crop, x: Math.round(f.left - 26) });
+    await rec.rest(); await rec.hold(.5);
+    await rec.stroke(H.hand([{ x: f.left + 1, y: f.top + r + 6, flow: .8 }, ...H.quarter({ x: f.left, y: f.top }, { x: f.left, y: f.top + r }, { x: f.left + r, y: f.top }),
+      { x: f.left + r + 6, y: f.top + 1, flow: .8 }], { pace: 300, hz: 120, wobble: 1, seed: 9 }), 1.5);
+    const slider = sheet.locator('.sk-pop input[type=range]'), s = await slider.boundingBox();
+    const [min, max, now] = await slider.evaluate(i => [Number(i.min), Number(i.max), Number(i.value)]);
+    const at = v => ({ x: s.x + 10 + (s.width - 20) * (v - min) / (max - min), y: s.y + s.height / 2 });
+    await rec.drag([at(now), at(Math.min(max, now + 22)), at(now + 9)], 2.2, 2);
+    rec.write('corner', paper);
+  },
+  // Anything tapped can be changed: a space gets a door and a rail; a board scratched out is taken away.
+  async change({ page, sheet, box, crop, paper }) {
+    await furnish(page, sheet, box);
+    const f = await pieceBox(sheet), mid = (f.left + f.right) / 2, y = k => f.top + (f.bottom - f.top) * k;
+    const rec = recorder(page, { ...crop, x: Math.round(f.left - 26) });
+    await rec.rest(); await rec.hold(.5);
+    await rec.tap({ x: (f.left + mid) / 2, y: y(.16) }, .9);
+    const centre = async selector => { const b = await sheet.locator(selector).first().boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+    await rec.tap(await centre('.sk-pop [data-front="door"][data-hinge="left"]'), .7);
+    await rec.tap(await centre('.sk-pop [data-fill="rail"]'), .9);
+    await rec.tap(await centre('.sk-pop [data-close]'), .5);
+    await rec.stroke(H.hand(H.scratch((mid + f.right) / 2, y(.46), (f.right - mid) * .62, { seed: 3, passes: 6 }), { pace: 620, flow: .42, hz: 120, wobble: 1, seed: 11 }), 2.2);
+    rec.write('change', paper);
+  },
+};
+
+/** The piece the later clips begin with: the outline, an upright and three shelves. */
+async function furnish(page, sheet, box) {
+  await before(page, H.hand(H.outline(box, { seed: 2 }), { pace: 'quick', hz: 120, seed: 2 }));
+  const f = await pieceBox(sheet), mid = (f.left + f.right) / 2, y = k => f.top + (f.bottom - f.top) * k;
+  await before(page, line({ x: mid + 2, y: f.top + 12 }, { x: mid - 1, y: f.bottom - 22 }, { pace: 'quick', seed: 5 }));
+  await before(page, line({ x: f.left + 9, y: y(.3) }, { x: mid - 9, y: y(.305) }, { pace: 'quick', seed: 6 }));
+  await before(page, line({ x: mid + 9, y: y(.46) }, { x: f.right - 8, y: y(.46) }, { pace: 'quick', seed: 7 }));
+  await before(page, line({ x: f.left + 8, y: y(.66) }, { x: mid - 8, y: y(.66) }, { pace: 'quick', seed: 8 }));
+  await sleep(3600);
+}
 
 (async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
   try {
-    // An outline in one go, its top corners curved, then the base: the frame it becomes.
-    await record(browser, 'outline', false, async ({ pen }) => {
-      const l = 470, r = 650, t = 200, b = 540, c = 34;
-      await pen.line(hand([{ x: l, y: b }, { x: l, y: t + c }, ...turn(l, t + c, c, { x: 0, y: -1 }, { x: 1, y: 0 }), { x: r - c, y: t },
-        ...turn(r - c, t, c, { x: 1, y: 0 }, { x: 0, y: 1 }), { x: r, y: b }]), 1);
-      await pen.line(hand([{ x: l - 4, y: b - 2 }, { x: r + 3, y: b + 1 }]), 2);
-      return { x: 330, y: 150, w: 460 };
-    });
-    // A curve across a corner of a ready piece; then How curved slid.
-    await record(browser, 'corner', true, async ({ sheet, frame, pen }) => {
-      const r = 18 * frame.s;
-      await pen.line(hand(turn(frame.left, frame.top + r, r, { x: 0, y: -1 }, { x: 1, y: 0 }, 14), .8), 3);
-      const slider = sheet.locator('.sk-pop input[type=range]'), box = await slider.boundingBox();
-      const min = Number(await slider.getAttribute('min')), max = Number(await slider.getAttribute('max'));
-      const at = v => box.x + 10 + (box.width - 20) * (v - min) / (max - min), y = box.y + box.height / 2;
-      await pen.line([{ x: at(18), y }, { x: at(32), y }, { x: at(26), y }], 8);
-      const panel = await sheet.locator('.sk-pop').boundingBox();
-      return { x: frame.left - 50, y: frame.top - 50, w: panel.x + panel.width + 30 - (frame.left - 50) };
-    });
-    // Inside an empty frame: a shelf, an upright under it, a V for a door.
-    await record(browser, 'inside', false, async ({ pen }) => {
-      const l = 470, r = 650, t = 200, b = 540;
-      await pen.line(hand([{ x: l, y: b }, { x: l, y: t }, { x: r, y: t }, { x: r, y: b }]), 1);
-      await pen.line(hand([{ x: l, y: b - 14 }, { x: r, y: b - 14 }]), 1);
-      const s = 330, m = (l + r) / 2;
-      await pen.line(hand([{ x: l + 6, y: s }, { x: r - 6, y: s + 2 }]), 2);
-      await pen.line(hand([{ x: m, y: s + 6 }, { x: m + 1, y: b - 20 }]), 2);
-      await pen.line(hand([{ x: l + 14, y: s + 30 }, { x: m - 14, y: (s + b) / 2 }, { x: l + 14, y: b - 44 }], 1), 2);
-      return { x: 330, y: 150, w: 460 };
-    });
-    // A board tapped and dragged up; then scratched out.
-    await record(browser, 'fix', false, async ({ pen }) => {
-      const l = 470, r = 650, t = 200, b = 540, s = 360;
-      await pen.line(hand([{ x: l, y: b }, { x: l, y: t }, { x: r, y: t }, { x: r, y: b }]), 1);
-      await pen.line(hand([{ x: l + 6, y: s }, { x: r - 6, y: s }]), 2);
-      await pen.tap({ x: (l + r) / 2, y: s });
-      await pen.line([{ x: (l + r) / 2, y: s }, { x: (l + r) / 2, y: s - 60 }], 10);
-      await pen.tap({ x: 760, y: 600 });
-      await pen.line(Array.from({ length: 9 }, (_, k) => ({ x: (l + r) / 2 + (k % 2 ? 30 : -30), y: s - 60 + (k % 3 - 1) * 3 })), 3);
-      return { x: 330, y: 150, w: 460 };
-    });
+    for (const name of process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(CLIPS)) {
+      const session = await openSketch(browser), { stage, scale } = session;
+      // The clip looks at the middle of the sheet; the piece, 130 × 225 cm, stands in it with room for its sizes.
+      const crop = { x: Math.round(stage.x + (stage.width - CLIP.width) / 2), y: Math.round(stage.y + (stage.height - CLIP.height) / 2), ...CLIP };
+      const w = 130 * scale, h = 225 * scale, left = crop.x + (CLIP.width - w) / 2 + 14, top = crop.y + 24;
+      await CLIPS[name]({ ...session, crop, box: { left, right: left + w, top, bottom: top + h } });
+      await session.context.close();
+    }
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

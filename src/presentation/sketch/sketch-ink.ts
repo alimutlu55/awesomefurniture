@@ -1,3 +1,26 @@
+import { readInk, type InkMeaning, type InkOptions } from '../../domain/sketch/ink/ink-read';
+import type { InkFrameLimits } from '../../domain/sketch/ink/ink-frame';
+import { narrowSizes } from '../../domain/furniture/size-limit-values';
+import { newSketch, type Sketch } from '../../domain/sketch/sketch';
+import type { SketchDrawing } from '../../domain/sketch/sketch-panels';
+import { recognize } from '../../domain/sketch/sketch-recognize';
+import { SKETCH_FRAME, type SketchProblem } from '../../domain/sketch/sketch-rules';
+import type { SketchCheck } from '../../application/commands/sketch-commands';
+
+/** The outer sizes a piece drawn here may have (the piece's own limits): a frame drawn outside them is made the nearest. */
+export function frameLimits(check: (sketch: Sketch) => SketchCheck, depth: number): InkFrameLimits {
+  const { w, h } = narrowSizes(check(newSketch(100, 200, depth)).design, SKETCH_FRAME);
+  return { w, h };
+}
+
+/** A stroke read for the sheet. A board the piece cannot take (one bay too many) is not put in: the reason is what the
+ * stroke says, and nothing is left on the drawing to put right. `known`: the problems the drawing has already. */
+export function readStroke(path: readonly { x: number; y: number }[], drawing: SketchDrawing, options: InkOptions, check: (sketch: Sketch) => SketchCheck, known: readonly SketchProblem[]): InkMeaning {
+  const meant = readInk(path, drawing, options), made = meant.kind === 'drawing' ? recognize(meant.drawing).sketch : null;
+  const refused = made && check(made).problems.find(p => p.path === 'frame' && !known.some(q => q.message === p.message));
+  return refused ? { kind: 'none', said: refused.message } : meant;
+}
+
 /**
  * The pen on the sketch (docs/sketch.md#drawing-freely): a stroke is drawn as ink exactly as the hand makes it, nothing
  * snapped while it is drawn. When the pen lifts the sheet reads it (`readInk`), the ink fades while what it became settles
@@ -31,6 +54,8 @@ export function createSketchInk({ stage, lifetime }: SketchInkPorts) {
   return {
     /** The pen down at a screen point. */
     start(clientX: number, clientY: number) {
+      // The blank sheet's hint is where people draw: it goes when the pen first touches the sheet.
+      stage.classList.add('is-drawn');
       path = doc.createElementNS(SVG, 'path');
       path.setAttribute('class', 'sk-ink-line');
       layer.append(path);
@@ -58,6 +83,7 @@ export function createSketchInk({ stage, lifetime }: SketchInkPorts) {
     get last() { return points.at(-1) ?? null; },
     /** What the stroke became, beside where it ended; Undo where it changed the drawing. Gone after a moment. */
     say(text: string, undo: boolean, bad = false) {
+      if (!text) { said.hidden = true; shown++; return; }
       const at = points.at(-1), box = stage.getBoundingClientRect();
       said.innerHTML = '';
       const b = doc.createElement('b');
@@ -80,6 +106,8 @@ export function createSketchInk({ stage, lifetime }: SketchInkPorts) {
       lifetime.timeout(() => { if (shown === mine) said.hidden = true; }, undo ? 3200 : 2400);
     },
     hush() { shown++; said.hidden = true; },
+    /** A sheet opened anew: nothing drawn on it yet. */
+    fresh() { stage.classList.remove('is-drawn'); },
     /** Boards and corners just made, in the drawing as redrawn: they settle in. */
     settle(svg: SVGSVGElement, panels: readonly string[], corners: boolean) {
       for (const id of panels) svg.querySelector(`[data-panel="${id}"]`)?.classList.add('is-new');

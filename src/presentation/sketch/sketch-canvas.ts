@@ -44,6 +44,9 @@ export function sketchCanvasMarkup(s: SketchScene): string {
     out.push(rectSvg(c.rect, cls, ` data-cell="${c.path}"`));
     if (c.cell.front === 'open' || s.hideFronts) out.push(inside(c.cell, c.rect, px, c.cell.front !== 'open', t));
   }
+  // The plinth under the base, set back between the sides: a box drawn closed stays a box.
+  const base = seen.box && s.drawing.panels.find(p => seen.roles.get(p.id) === 'base');
+  if (seen.box && base && base.at - t / 2 - seen.box.y0 > .5) out.push(rectSvg({ x0: base.from, x1: base.to, y0: seen.box.y0, y1: base.at - t / 2 }, 'skc-plinth', ` stroke-width="${n(px)}"`));
   for (const p of s.drawing.panels) {
     const role = seen.roles.get(p.id), cls = 'skc-panel' + (role === 'loose' ? ' is-bad' : role === 'outside' ? ' is-outside' : '') + (s.picked?.panel === p.id ? ' is-picked' : '');
     out.push(rectSvg(panelRect(p, t), cls, ` data-panel="${p.id}" stroke-width="${n(px)}"`));

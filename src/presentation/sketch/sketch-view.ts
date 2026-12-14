@@ -41,19 +41,30 @@ export function createSketchView(svg: SVGSVGElement, frame: (fn: () => void) => 
       zoomAt(now.mid.x, now.mid.y, clamp(pinch.s * now.d / pinch.d) / s);
       pinch = { ...pinch, mid: now.mid };
     },
-    /** The drawing framed with room round it for its sizes; blank, a 2.6 m sheet. */
+    /** The drawing framed with room round it for its sizes; blank, a sheet a piece is drawn on at a size it can be built
+     * at: 3 m of it up the screen and at least 1.9 m across, on a phone as on a desk. */
     fit(d: SketchDrawing, room: { top: number; bottom: number; right?: number } = { top: 24, bottom: 64 }) {
       const b = box(), ps = d.panels;
       const r = ps.length
         ? { x0: Math.min(...ps.map(p => p.axis === 'v' ? p.at : p.from)), x1: Math.max(...ps.map(p => p.axis === 'v' ? p.at : p.to)),
           y0: Math.min(...ps.map(p => p.axis === 'h' ? p.at : p.from)), y1: Math.max(...ps.map(p => p.axis === 'h' ? p.at : p.to)) }
-        : { x0: -20, x1: 200, y0: 0, y1: 240 };
+        : { x0: 0, x1: 170, y0: 0, y1: 290 };
       // Room above for the tool bars, below for the sizes and the buttons, to the left for the height.
-      const { top, bottom } = room, right = room.right ?? 0, side = 60;
+      const { top, bottom } = room, right = room.right ?? 0, side = ps.length ? 60 : 0;
       s = clamp(Math.min((b.w - right - 2 * side) / (r.x1 - r.x0 + 20), (b.h - top - bottom) / (r.y1 - r.y0 + 10)));
       x = (r.x0 + r.x1) / 2 + right / 2 / s;
       y = r.y0 + (b.h / 2 - bottom) / s;
     },
     later: frame,
   };
+}
+
+/** A panel put beside the piece, level with what is picked (`r`): never over the drawing, so the next space stays free to
+ * tap. On a phone the panel is a sheet at the bottom and keeps its own place. */
+export function placeBeside(pop: HTMLElement, stage: HTMLElement, view: Pick<ReturnType<typeof createSketchView>, 'toScreen'>, piece: SketchRect, r: SketchRect) {
+  const box = stage.getBoundingClientRect(), w = pop.offsetWidth || 260, h = pop.offsetHeight || 200;
+  const right = view.toScreen(piece.x1, r.y1), left = view.toScreen(piece.x0, r.y1);
+  const x = right.x + 40 + w < box.width ? right.x + 40 : left.x - 40 - w >= 0 ? left.x - 40 - w : box.width - w - 8;
+  pop.style.left = Math.max(8, Math.min(box.width - w - 8, x)) + 'px';
+  pop.style.top = Math.max(8, Math.min(box.height - h - 8, right.y)) + 'px';
 }

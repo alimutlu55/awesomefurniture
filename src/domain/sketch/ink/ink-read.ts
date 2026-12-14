@@ -1,17 +1,27 @@
 import type { SketchCell, SketchRect } from '../sketch';
-import { baseLine, boardOf, plinthOfDrawing, removePanel, snapPanel, stretchPanel, type SketchDrawing, type SketchPanel } from '../sketch-panels';
-import { frameOf, recognize, tidyFrame, type Recognition } from '../sketch-recognize';
-import { frameCorner, readCornerStroke, type CornerFrame } from '../sketch-corner-stroke';
+import { baseLine, boardOf, drawingBottom, plinthOfDrawing, removePanel, type SketchDrawing } from '../sketch-panels';
+import { recognize, type Recognition } from '../sketch-recognize';
+import { CORNER_STROKE_BAND_CM, frameCorner, readCornerStroke, type CornerFrame } from '../sketch-corner-stroke';
 import { CARCASS_CORNERS, type CarcassCorner, type PieceCorners } from '../../wardrobe/shape/piece-corners';
-import { inkShape, type InkPoint, type InkRun, type InkShape } from './ink-shape';
+import { MIN_WARDROBE_WIDTH } from '../../wardrobe/cabinet-limits';
+import { inkShape, type InkBend, type InkPoint, type InkShape } from './ink-shape';
+import { addLine, findFrame, framePanels, linePanels, panelLine, type FoundFrame, type InkFrameLimits, type InkLine } from './ink-frame';
+import { placeBoard } from './ink-boards';
 
 /**
  * What a pen stroke means for the drawing, read once the pen lifts (docs/sketch.md#drawing-freely): a person draws freely
- * and the drawing is put right afterwards. Straight runs become boards (snapped as a board always is, `snapPanel`, and the
- * frame tidied, `tidyFrame`), so a box drawn in one go is the frame; a curved bend at a frame corner makes that corner
- * curved, as curved as it was drawn; a curve drawn across a corner later does too; a V, a slant or a second slant in a space
- * is its door or doors; a scratch-out takes away what it covers. Anything else changes nothing and says what can be drawn.
- * The drawing stays boards and spaces (a tree of rectangles) with its corners beside it.
+ * and the drawing is put right afterwards. The stroke is read whole (`inkShape`), then for what it means here:
+ *
+ * - Before there is a piece, lines are kept as drawn until they make a box (`findFrame`); an outline drawn in one go
+ *   (a box, a ∩, a rounded box, a circle) makes it at once. The box is the frame, drawn as it will be built.
+ * - On a piece, a line is a board right across the spaces it is drawn in (`placeBoard`): never one that stops in mid air.
+ * - A turn drawn curved at a frame corner (in the outline, or a curve drawn across the corner later) curves that corner,
+ *   as curved as drawn. A turn a hand makes drawing a square corner is not a curve.
+ * - A scratch-out takes away what it covers.
+ *
+ * Nothing is ever made that was not drawn: no doors, no boards beside the line, no curve on a corner turned by hand. A
+ * stroke that means nothing here (a slanted line, a squiggle, a line beside the piece) changes nothing and is not an
+ * error: the note says, plainly, what can be drawn. The drawing stays boards and spaces with its corners beside it.
  */
 export interface InkCornerOffer {
   /** The curve a corner drawn here takes. */
@@ -25,24 +35,28 @@ export interface InkCornerOffer {
 export interface InkOptions {
   /** Centimetres to a screen pixel at the view's zoom. */
   readonly scale: number;
-  /** How far a board's line and ends catch, cm (`snapToleranceCm`). */
-  readonly tolerance: number;
-  /** How far off a board a point still lies on it, cm: a fingertip's on a touch screen. */
-  readonly reach: number;
+  /** Drawn with a finger: its tip covers more than a mouse's point. */
+  readonly touch?: boolean | undefined;
   /** What a corner may be on a drawing (the one the stroke makes: an outline brings its frame and its corners at once). */
   readonly corners?: ((drawing: SketchDrawing) => InkCornerOffer | null) | undefined;
+  /** The outer sizes a frame may be drawn at: one drawn outside them is made the nearest size it can be built at. */
+  readonly frame?: InkFrameLimits | undefined;
 }
 /** What came of a stroke: the boards and corners it made, for the sheet to show them settling where the ink was. */
 export interface InkMade { readonly panels: readonly string[]; readonly corners: readonly CarcassCorner[] }
 export type InkMeaning =
   | { readonly kind: 'drawing'; readonly drawing: SketchDrawing; readonly said: string; readonly made: InkMade; readonly note?: string | undefined }
-  /** A space's front set: the sheet sets it as a tap in its panel would (a door too wide for one leaf becomes two). */
+  /** A space's front set (its doors scratched out). */
   | { readonly kind: 'front'; readonly rect: SketchRect; readonly cell: Partial<SketchCell>; readonly said: string }
   | { readonly kind: 'none'; readonly said: string };
 
-export const INK_HINT = 'Draw a line for a board, a curve across a corner, or a V in a space for a door.';
-const NAMES: Readonly<Record<CarcassCorner, string>> = { topLeft: 'top left', topRight: 'top right', bottomLeft: 'bottom left', bottomRight: 'bottom right' };
+export const INK_START = 'Draw the outline of the piece, or its sides and top.';
+export const INK_HINT = 'Draw a line across a space for a shelf, or up and down for an upright.';
 const fmt = (v: number) => String(Math.round(v * 10) / 10);
+/** How far a run may lean and still be a line across or up and down, degrees: a hand's, a thumb's. */
+const MOST_LEAN = 32;
+/** How far a line may bow, a share of its length: beyond it the run is a curve, not a board. */
+const MOST_BOW = .1;
 
 /** The frame's outer box as the corners know it (sketch-corner-stroke.ts). */
 export function inkFrame(drawing: SketchDrawing, seen: Recognition = recognize(drawing)): CornerFrame | null {
@@ -51,146 +65,119 @@ export function inkFrame(drawing: SketchDrawing, seen: Recognition = recognize(d
 }
 
 export function readInk(points: readonly InkPoint[], drawing: SketchDrawing, options: InkOptions): InkMeaning {
-  const shape = inkShape(points, options.scale), seen = recognize(drawing);
-  if (shape.scratch) return erase(shape, drawing, seen, options);
-  const straight = shape.runs.filter(r => r.axis !== 'd'), slants = shape.runs.filter(r => r.axis === 'd');
-  if (straight.length) return boards(shape, drawing, seen, options);
-  if (slants.length && seen.sketch) {
-    const door = doorOf(shape, slants, seen);
-    if (door) return door;
+  const shape = inkShape(points, options.scale), seen = recognize(drawing), finger = (options.touch ? 22 : 14) * options.scale;
+  if (shape.scratch) return erase(shape, drawing, seen, finger);
+  if (!seen.sketch) return begin(shape, drawing, options, finger);
+  // A curve drawn across a corner is that corner.
+  const cornered = curve(shape, drawing, seen, options);
+  if (cornered) return cornered;
+  // Round the piece again (its outline traced): only its corners are read, as curved as they are drawn now.
+  if (shape.closed) {
+    const corners = bendCorners(shape.bends, drawing, options, finger);
+    return corners.changed.length ? { kind: 'drawing', drawing: corners.drawing, said: corners.said, made: { panels: [], corners: corners.changed }, note: corners.note } : { kind: 'none', said: INK_HINT };
   }
-  return curve(shape, drawing, seen, options);
-}
-
-/** Boards from the stroke's straight runs (uprights first, so a top drawn after them meets them), then its bends at the
- * frame's corners: a curved one makes the corner curved, a sharp one over a curved corner makes it square. */
-function boards(shape: InkShape, drawing: SketchDrawing, seen: Recognition, o: InkOptions): InkMeaning {
-  const t = boardOf(drawing), least = Math.max(1.5 * t, 2 * o.tolerance);
-  let next = drawing, problem: string | undefined;
-  const stretched: string[] = [];
-  const ordered = reachCorners(shape).sort((a, b) => (a.axis === 'v' ? 0 : 1) - (b.axis === 'v' ? 0 : 1));
-  for (const run of ordered) {
-    if (run.length < least) continue;
-    const axis = run.axis as 'h' | 'v';
-    let at = axis === 'v' ? run.a.x : run.a.y;
-    const [lo, hi] = axis === 'v' ? [Math.min(run.a.y, run.b.y), Math.max(run.a.y, run.b.y)] : [Math.min(run.a.x, run.b.x), Math.max(run.a.x, run.b.x)];
-    // Drawn over a board that is there already (a corner traced round): that board, not a new one. Drawn on from a
-    // board's end along its line: that board, longer.
-    const inLine = next.panels.filter(p => p.axis === axis && Math.abs(p.at - at) <= t / 2 + o.tolerance);
-    if (inLine.some(p => Math.min(hi, p.to) - Math.max(lo, p.from) >= .5 * (hi - lo))) continue;
-    const on = inLine.find(p => Math.abs(lo - p.to) <= o.reach || Math.abs(hi - p.from) <= o.reach);
-    if (on) { const up = Math.abs(lo - on.to) <= o.reach; next = stretchPanel(next, on.id, up ? 'to' : 'from', up ? hi : lo, o.tolerance).drawing; stretched.push(on.id); continue; }
-    // Across the bottom of two uprights: the piece's bottom, its base on the plinth (the piece as high as it is drawn).
-    const feet = axis === 'h' ? next.panels.filter(p => p.axis === 'v' && p.at >= lo - o.reach && p.at <= hi + o.reach) : [];
-    const floor = feet.length >= 2 ? Math.min(...feet.map(p => p.from)) : NaN;
-    if (Math.abs(at - floor) <= Math.max(o.reach, 3 * o.tolerance)) at = floor + baseLine(t, plinthOfDrawing(next));
-    const snapped = snapPanel(next, axis, at, lo, hi, o.tolerance);
-    if (snapped.problem) { problem ??= snapped.problem; continue; }
-    next = { ...next, panels: [...next.panels, snapped.panel] };
+  const lines = strokeLines(shape, options.scale);
+  let next = drawing, there = 0, outside = 0;
+  const added: string[] = [];
+  // The longer boards first: a shorter one drawn with them ends on them.
+  for (const line of [...lines].sort((a, b) => (b.hi - b.lo) - (a.hi - a.lo))) {
+    const placed = placeBoard(next, line, finger / 2);
+    if (placed.kind === 'board') { next = placed.drawing; added.push(placed.panel.id); } else if (placed.kind === 'there') there++; else if (placed.kind === 'outside') outside++;
   }
-  next = tidyFrame(next);
-  if (!seen.sketch) next = wholeCentimetres(next);
-  const added = next.panels.filter(p => !drawing.panels.some(q => q.id === p.id) || stretched.includes(p.id));
-  const corners = bendCorners(shape, next, o);
+  const corners = bendCorners(shape.bends, next, options, finger);
   next = corners.drawing;
-  if (!added.length && !corners.changed.length) {
-    // Only along boards already there: a curve across a corner whose ends run along its boards.
-    const curved = !problem && !corners.note ? curve(shape, drawing, seen, o) : null;
-    return curved?.kind === 'drawing' ? curved : { kind: 'none', said: corners.note ?? problem ?? 'That is drawn there already.' };
+  if (!added.length && !corners.changed.length) return { kind: 'none', said: there ? 'That board is there already.' : outside ? 'Draw inside the piece.' : INK_HINT };
+  const said = [added.length > 1 ? `${added.length} boards` : added.length ? next.panels.find(p => p.id === added[0])!.axis === 'h' ? 'Shelf' : 'Upright' : '', corners.said].filter(Boolean).join(' · ');
+  return { kind: 'drawing', drawing: next, said, made: { panels: added, corners: corners.changed }, note: corners.note };
+}
+
+/** The lines a stroke draws: its runs that are straight for a good part and do not lean far; with `round`, also a run
+ * between two others whatever its shape (the round top of an arch, the sides of a circle: the stroke goes round there). */
+function strokeLines(shape: InkShape, scale: number, round = true): InkLine[] {
+  const last = shape.runs.length - 1;
+  return shape.runs.filter((r, i) => {
+    const between = round && (shape.closed || i > 0 && i < last), long = r.hi - r.lo;
+    return between ? long > 0 : r.lean <= MOST_LEAN && r.bow <= MOST_BOW && r.straight >= Math.max(14 * scale, .3 * long);
+  }).map(r => ({ axis: r.axis, at: r.at, lo: r.lo, hi: r.hi }));
+}
+
+/** Before there is a piece: the stroke's lines join those drawn, and are the frame once they make a box. */
+function begin(shape: InkShape, drawing: SketchDrawing, o: InkOptions, finger: number): InkMeaning {
+  // A frame taken apart (its top or a side removed) leaves its base board: the piece's bottom is where its sides end.
+  const base = drawingBottom(drawing) + baseLine(boardOf(drawing), plinthOfDrawing(drawing));
+  const kept = drawing.panels.filter(p => !(p.axis === 'h' && Math.abs(p.at - base) < .15 && drawing.panels.some(q => q.axis === 'v'))).map(panelLine);
+  const joined = (drawn: readonly InkLine[]) => drawn.reduce((lines, line) => addLine(lines, line, finger), kept);
+  const least = o.frame?.w[0] ?? MIN_WARDROBE_WIDTH;
+  // Going round, it is read whole (a circle's sides are curves); where that makes no piece, only its straight lines are kept.
+  let lines = joined(strokeLines(shape, o.scale)), found = findFrame(lines, finger, least);
+  if (!found) {
+    const straight = strokeLines(shape, o.scale, false);
+    if (!straight.length || shape.closed) return { kind: 'none', said: INK_START };
+    lines = joined(straight);
+    const loose = linePanels(lines, drawing);
+    found = findFrame(lines, finger, least) ?? readFrame({ ...drawing, panels: loose }, lines);
+    if (!found) return { kind: 'drawing', drawing: { ...drawing, panels: loose }, said: '', made: { panels: loose.filter(p => !drawing.panels.includes(p)).map(p => p.id), corners: [] } };
   }
-  const after = recognize(next), said: string[] = [];
-  if (!seen.sketch && after.sketch) said.push(`Frame ${fmt(after.sketch.w)} × ${fmt(after.sketch.h)} cm`);
-  else if (added.length) said.push(stretched.length && added.length === 1 ? `${boardsSaid(added, after)} made longer` : boardsSaid(added, after));
-  if (corners.changed.length) said.push(corners.said);
-  return { kind: 'drawing', drawing: next, said: said.join(' · '), made: { panels: added.map(p => p.id), corners: corners.changed }, note: corners.note };
-}
-
-/** A frame just drawn, at whole centimetres where it was drawn (a hand does not draw 110.2): its right side and top moved. */
-function wholeCentimetres(drawing: SketchDrawing): SketchDrawing {
-  const s = recognize(drawing).sketch, f = frameOf(drawing);
-  if (!s || 'message' in f) return drawing;
-  const dw = Math.round(s.w) - s.w, dh = Math.round(s.h) - s.h;
-  if (!dw && !dh) return drawing;
-  const r = (v: number) => Math.round(v * 10) / 10;
-  const panels = drawing.panels.map(p => {
-    if (p === f.right) return { ...p, at: r(p.at + dw), to: r(p.to + dh) };
-    if (p === f.left) return { ...p, to: r(p.to + dh) };
-    if (p === f.top) return { ...p, at: r(p.at + dh), to: r(p.to + dw) };
-    if (p === f.base) return { ...p, to: r(p.to + dw) };
-    return p;
-  });
-  return tidyFrame({ ...drawing, panels });
-}
-
-const ROLE_SAID: Readonly<Partial<Record<string, string>>> = { side: 'Side', top: 'Top', base: 'Base', loose: 'Loose board', outside: 'Outside the piece' };
-const boardsSaid = (added: readonly SketchPanel[], seen: Recognition) => added.length > 1 ? `${added.length} boards`
-  : ROLE_SAID[seen.roles.get(added[0]!.id) ?? ''] ?? (added[0]!.axis === 'h' ? 'Shelf' : 'Upright');
-
-/** A stroke's straight runs carried on to the corners its bends turn round: a rounded outline's straight stretches stop
- * where the curves begin, and its boards meet at the corners. */
-function reachCorners(shape: InkShape): InkRun[] {
-  const out = [...shape.runs];
-  const stretch = (r: InkRun, end: 'a' | 'b', to: InkPoint): InkRun => {
-    const p = r.axis === 'h' ? { x: to.x, y: r.a.y } : { x: r.a.x, y: to.y };
-    const moved = { ...r, [end]: p };
-    return { ...moved, length: Math.hypot(moved.b.x - moved.a.x, moved.b.y - moved.a.y) };
-  };
-  for (const bend of shape.bends) {
-    const i = bend.after, j = (i + 1) % out.length, r1 = out[i]!, r2 = out[j]!;
-    if (r1.axis === 'd' || r2.axis === 'd' || r1.axis === r2.axis) continue;
-    out[i] = stretch(r1, 'b', bend.corner);
-    out[j] = stretch(r2, 'a', bend.corner);
+  const framed = framePanels(drawing, found, o.frame);
+  let next = framed.drawing;
+  const made = next.panels.map(p => p.id);
+  // What else was drawn stands in it: each line a board across the spaces it is in (one clear of the box is left out).
+  for (const line of lines.filter(l => !found.members.includes(l)).sort((a, b) => (b.hi - b.lo) - (a.hi - a.lo))) {
+    const placed = placeBoard(next, line, finger / 2);
+    if (placed.kind === 'board') { next = placed.drawing; made.push(placed.panel.id); }
   }
-  return out.filter(r => r.axis !== 'd');
+  const corners = bendCorners(shape.bends, next, o, finger), sketch = recognize(corners.drawing).sketch!;
+  const notes = [framed.clamped ? 'Made the nearest size it can be built at.' : '', corners.note ?? ''].filter(Boolean).join(' ');
+  return { kind: 'drawing', drawing: corners.drawing, said: [`${fmt(sketch.w)} × ${fmt(sketch.h)} cm`, corners.said].filter(Boolean).join(' · '),
+    made: { panels: made, corners: corners.changed }, note: notes || undefined };
 }
 
-/** The stroke's bends that fall on the frame's corners, made into the frame's corners. */
-function bendCorners(shape: InkShape, drawing: SketchDrawing, o: InkOptions): { drawing: SketchDrawing; changed: CarcassCorner[]; said: string; note?: string } {
-  const f = inkFrame(drawing);
-  if (!f || !shape.bends.length) return { drawing, changed: [], said: '' };
-  const near = shape.bends.flatMap(b => {
-    const at = CARCASS_CORNERS.find(c => {
-      const k = frameCorner(f, c), floor = c.startsWith('bottom') && f.floor !== undefined ? frameCorner({ ...f, bottom: f.floor }, c) : k;
-      const within = Math.max(2 * o.tolerance, o.scale * 30, b.radius * .8);
-      return Math.hypot(b.corner.x - k.x, b.corner.y - k.y) <= within || Math.hypot(b.corner.x - floor.x, b.corner.y - floor.y) <= within;
-    });
-    return at ? [{ at, radius: b.radius }] : [];
-  });
-  const curved = near.filter(b => b.radius > 0), sharp = near.filter(b => b.radius === 0 && drawing.corners?.[b.at]);
-  let corners: PieceCorners = { ...drawing.corners }, note: string | undefined;
+/** The frame the boards already make as the drawing is read (sketch-recognize.ts), so the two never disagree. */
+function readFrame(drawing: SketchDrawing, lines: readonly InkLine[]): FoundFrame | null {
+  const seen = recognize(drawing), box = seen.box;
+  if (!seen.sketch || !box) return null;
+  return { ...box, members: lines.filter((_, i) => ['side', 'top', 'base'].includes(seen.roles.get(drawing.panels[i]!.id) ?? '')) };
+}
+
+/** The frame corner a turn is at: the one its two runs leave the way that corner's boards do, when the turn is by it. */
+function cornerOf(bend: InkBend, f: CornerFrame, finger: number): CarcassCorner | null {
+  const at = CARCASS_CORNERS.find(c => c.startsWith('top') === bend.dy < 0 && c.endsWith('Left') === bend.dx > 0)!;
+  const within = Math.max(2 * finger, .15 * Math.min(f.x1 - f.x0, f.y1 - (f.floor ?? f.bottom)), .5 * bend.radius);
+  const spots = [frameCorner(f, at), ...(f.floor !== undefined ? [frameCorner({ ...f, bottom: f.floor }, at)] : [])];
+  return spots.some(k => Math.hypot(bend.corner.x - k.x, bend.corner.y - k.y) <= within) ? at : null;
+}
+
+/** The stroke's curved turns that fall on the frame's corners, made into the frame's corners: every curved corner one
+ * size, as curved as drawn (as the corners already curved, when some are). */
+function bendCorners(bends: readonly InkBend[], drawing: SketchDrawing, o: InkOptions, finger: number): { drawing: SketchDrawing; changed: CarcassCorner[]; said: string; note?: string | undefined } {
+  const none = { drawing, changed: [] as CarcassCorner[], said: '' }, f = inkFrame(drawing);
+  if (!f) return none;
+  const curved = bends.filter(b => b.radius > 0).flatMap(b => { const at = cornerOf(b, f, finger); return at ? [{ at, radius: b.radius }] : []; });
+  const fresh = curved.filter(b => !drawing.corners?.[b.at]);
+  if (!fresh.length) return none;
   const offer = o.corners?.(drawing) ?? null;
-  const changed: CarcassCorner[] = [];
-  for (const b of sharp) { corners = { ...corners, [b.at]: undefined }; changed.push(b.at); }
-  let size: number | null = null;
-  if (curved.length) {
-    size = offer?.size(curved.reduce((sum, b) => sum + b.radius, 0) / curved.length) ?? null;
-    if (size === null) note = 'Corners are drawn square here.';
-    else for (const b of curved) {
-      const blocked = offer!.blocked(b.at);
-      if (blocked) { note = `The ${NAMES[b.at]} corner stays square: ${blocked}`; continue; }
-      corners = { ...corners, curve: offer!.curve, r: size, [b.at]: true };
-      changed.push(b.at);
-    }
-  }
-  const curvedNow = CARCASS_CORNERS.some(at => corners[at]);
-  const { corners: _old, ...rest } = drawing;
-  const next = curvedNow ? { ...rest, corners } : rest;
-  const said = size !== null && changed.some(at => corners[at]) ? `Curved corners ${fmt(size)} cm` : changed.length ? 'Square corner' : '';
-  return { drawing: changed.length ? next : drawing, changed, said, ...(note ? { note } : {}) };
+  const has = CARCASS_CORNERS.some(at => drawing.corners?.[at]);
+  const size = has && drawing.corners?.r ? drawing.corners.r : offer?.size(fresh.reduce((sum, b) => sum + b.radius, 0) / fresh.length) ?? null;
+  if (!offer || size === null) return none;
+  const made = fresh.filter(b => !offer.blocked(b.at)).map(b => b.at), kept = fresh.filter(b => offer.blocked(b.at)).map(b => b.at);
+  const note = kept.length ? `The ${kept.every(at => at.startsWith('bottom')) ? 'bottom' : 'other'} corner${kept.length > 1 ? 's stay' : ' stays'} square on this piece.` : undefined;
+  if (!made.length) return { ...none, note };
+  const corners: PieceCorners = { ...drawing.corners, curve: drawing.corners?.curve ?? offer.curve, r: size, ...Object.fromEntries(made.map(at => [at, true])) };
+  return { drawing: { ...drawing, corners }, changed: made, said: `Curved corner${made.length + (has ? 1 : 0) > 1 ? 's' : ''} ${fmt(size)} cm`, note };
 }
 
-/** A curve drawn on its own: across a frame's corner it curves it (into the corner it squares it). */
-function curve(shape: InkShape, drawing: SketchDrawing, seen: Recognition, o: InkOptions): InkMeaning {
-  const f = inkFrame(drawing, seen), read = f ? readCornerStroke(shape.points, f, o.reach) : null;
-  if (!read || read.kind === 'drawing') return { kind: 'none', said: seen.sketch ? INK_HINT : 'Draw the sides and the top: a box in one go, or line by line.' };
-  if (read.kind === 'square') {
-    if (!drawing.corners?.[read.at]) return { kind: 'none', said: 'That corner is square already.' };
-    return withCorners(drawing, { ...drawing.corners, [read.at]: undefined }, [read.at], 'Square corner');
-  }
-  const offer = o.corners?.(drawing) ?? null, blocked = offer?.blocked(read.at), size = offer?.size(read.r) ?? null;
-  if (size === null) return { kind: 'none', said: 'Corners are drawn square here.' };
-  if (blocked) return { kind: 'none', said: `The ${NAMES[read.at]} corner stays square: ${blocked}` };
-  return withCorners(drawing, { ...drawing.corners, curve: offer!.curve, r: size, [read.at]: true }, [read.at], `Curved corners ${fmt(size)} cm`);
+/** A curve drawn on its own across a frame corner curves it; drawn into a curved corner, square, it squares it. Null when
+ * the stroke is not that. */
+function curve(shape: InkShape, drawing: SketchDrawing, seen: Recognition, o: InkOptions): InkMeaning | null {
+  const f = inkFrame(drawing, seen), reach = Math.max(CORNER_STROKE_BAND_CM, (o.touch ? 16 : 10) * o.scale);
+  const read = f ? readCornerStroke(shape.points, f, reach) : null;
+  if (!read || read.kind === 'drawing') return null;
+  if (read.kind === 'square') return drawing.corners?.[read.at] ? withCorners(drawing, { ...drawing.corners, [read.at]: undefined }, [read.at], 'Square corner') : null;
+  const offer = o.corners?.(drawing) ?? null, has = CARCASS_CORNERS.some(at => drawing.corners?.[at]);
+  const size = offer?.size(read.r) ?? null;
+  if (!offer || size === null) return { kind: 'none', said: 'Corners are square on this piece.' };
+  if (offer.blocked(read.at)) return { kind: 'none', said: `The ${read.at.startsWith('bottom') ? 'bottom' : 'top'} corners stay square on this piece.` };
+  return withCorners(drawing, { ...drawing.corners, curve: offer.curve, r: size, [read.at]: true }, [read.at], `Curved corner${has ? 's' : ''} ${fmt(size)} cm`);
 }
 
 function withCorners(drawing: SketchDrawing, corners: PieceCorners, changed: CarcassCorner[], said: string): InkMeaning {
@@ -199,41 +186,25 @@ function withCorners(drawing: SketchDrawing, corners: PieceCorners, changed: Car
   return { kind: 'drawing', drawing: next, said, made: { panels: [], corners: changed } };
 }
 
-/** Doors drawn as a joiner draws them in a space: the swing lines' V (its point on the hinge side), a slant, or a second
- * slant over a door (an X: two doors); a closed diamond is two doors too. */
-function doorOf(shape: InkShape, slants: readonly InkRun[], seen: Recognition): InkMeaning | null {
-  const cx = (shape.box.x0 + shape.box.x1) / 2, cy = (shape.box.y0 + shape.box.y1) / 2;
-  const space = seen.cells.find(c => cx > c.rect.x0 && cx < c.rect.x1 && cy > c.rect.y0 && cy < c.rect.y1);
-  if (!space) return null;
-  const middle = (space.rect.x0 + space.rect.x1) / 2;
-  if (shape.closed || slants.length >= 3) return { kind: 'front', rect: space.rect, cell: { front: 'pair', hinge: undefined }, said: 'Two doors' };
-  if (slants.length === 2 && shape.bends[0]) {
-    const point = shape.bends[0].corner, hinge = point.x < middle ? 'left' : 'right';
-    return { kind: 'front', rect: space.rect, cell: { front: 'door', hinge }, said: `Door, hinged ${hinge}` };
-  }
-  if (space.cell.front === 'door') return { kind: 'front', rect: space.rect, cell: { front: 'pair', hinge: undefined }, said: 'Two doors' };
-  return { kind: 'front', rect: space.rect, cell: { front: 'door' }, said: 'Door' };
-}
-
-/** A scratch-out: the board whose line runs through it, else a curved corner under it, else the doors of the space it is in. */
-function erase(shape: InkShape, drawing: SketchDrawing, seen: Recognition, o: InkOptions): InkMeaning {
+/** A scratch-out: a curved corner under it, else the board whose line runs through it, else the doors of the space it is in. */
+function erase(shape: InkShape, drawing: SketchDrawing, seen: Recognition, finger: number): InkMeaning {
   const t = boardOf(drawing), b = shape.box, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
   const through = drawing.panels.map(p => {
     const [across, along, half] = p.axis === 'v' ? [cx, cy, (b.x1 - b.x0) / 2] : [cy, cx, (b.y1 - b.y0) / 2];
     const off = Math.abs(across - p.at);
-    return { p, off, hit: off <= half + t / 2 + o.tolerance && along >= p.from - o.tolerance && along <= p.to + o.tolerance };
+    return { p, off, hit: off <= half + t / 2 + finger / 2 && along >= p.from - finger / 2 && along <= p.to + finger / 2 };
   }).filter(x => x.hit).sort((x, y) => x.off - y.off)[0];
   // A curved corner first: its curve lies over the ends of the boards it joins.
   const f = inkFrame(drawing, seen), r = drawing.corners?.r ?? 0;
   const corner = f ? CARCASS_CORNERS.find(at => {
     if (!drawing.corners?.[at]) return false;
     const k = frameCorner(f, at);
-    return Math.hypot(cx - k.x, cy - k.y) <= r + o.reach;
+    return Math.hypot(cx - k.x, cy - k.y) <= r + finger / 2;
   }) : undefined;
   if (corner) return withCorners(drawing, { ...drawing.corners, [corner]: undefined }, [corner], 'Square corner');
   if (through) {
-    const next = removePanel(drawing, through.p.id), role = seen.roles.get(through.p.id);
-    return { kind: 'drawing', drawing: next, said: `${ROLE_SAID[role ?? ''] ?? (through.p.axis === 'h' ? 'Shelf' : 'Upright')} taken out`, made: { panels: [], corners: [] } };
+    const role = seen.roles.get(through.p.id), name = role === 'side' ? 'Side' : role === 'top' ? 'Top' : role === 'base' ? 'Base' : !seen.sketch ? 'Line' : through.p.axis === 'h' ? 'Shelf' : 'Upright';
+    return { kind: 'drawing', drawing: removePanel(drawing, through.p.id), said: `${name} taken out`, made: { panels: [], corners: [] } };
   }
   const space = seen.cells.find(c => cx > c.rect.x0 && cx < c.rect.x1 && cy > c.rect.y0 && cy < c.rect.y1);
   if (space && space.cell.front !== 'open') return { kind: 'front', rect: space.rect, cell: { front: 'open' }, said: 'Doors taken off' };
