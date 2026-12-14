@@ -61,7 +61,7 @@ test('where the browser offers WebMCP, the functions are tools; elsewhere nothin
   const tools: { name: string; execute(input: unknown): Promise<any> }[] = [];
   const api = createAgentApi(() => editor(), { href: 'https://example.test/' }, () => {}, () => platformFeatures);
   assert.equal(registerWebMcpTools(api, { modelContext: { registerTool: (t: never) => tools.push(t) } }, {}, platformFeatures), true);
-  assert.deepEqual(tools.map(t => t.name), ['design_guide', 'check_design', 'build_design', 'describe_design', 'design_link', 'inspect_design']);
+  assert.deepEqual(tools.map(t => t.name), ['design_guide', 'check_design', 'build_design', 'describe_design', 'design_link', 'inspect_design', 'make_design']);
   const reply = await tools.find(t => t.name === 'check_design')!.execute(EXAMPLE_SPEC);
   assert.equal(JSON.parse(reply.content[0].text).ok, true);
   assert.equal(registerWebMcpTools(api, {}, {}, platformFeatures), false);

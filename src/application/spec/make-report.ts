@@ -1,0 +1,60 @@
+import type { EditorScene } from '../projects/editor-scene';
+import { designInput } from '../engine/engine-service';
+import { placePieces } from '../../domain/drawings/room-pieces';
+import { hardwareList } from '../../domain/drawings/hardware-list';
+import { makePlacedPiece } from '../../domain/make/make-parts';
+import { verifyPiece } from '../../domain/make/make-verify';
+import { assemblyPlan } from '../../domain/make/assembly-plan';
+import { getDecor } from '../../domain/materials/decor-catalog';
+import { roomHeight } from '../../domain/studio/studio';
+
+/**
+ * Make, for agents and anything else that reads a design without looking at it: each piece taken down to its parts, as
+ * Make's Parts list gives them (finished sizes in millimetres, the free set), the hardware to buy for the whole design,
+ * whether each piece can be built as set out (`verifyPiece`) and the order it goes together (`assemblyPlan`). What a
+ * workshop cuts and drills from (sizes after banding, holes, machining) stays in the cut list and drawings, as in the
+ * editor. Read from the domain's Make, never from the screen. Plain, versioned JSON.
+ */
+export const MAKE_REPORT_VERSION = 1;
+
+export interface MakeReport {
+  readonly reportVersion: typeof MAKE_REPORT_VERSION;
+  readonly pieces: readonly {
+    readonly piece: number;
+    readonly name: string;
+    /** Outside size, centimetres. */
+    readonly width: number; readonly height: number; readonly depth: number;
+    /** One line a part: finished length, width and thickness in millimetres, and the material it is cut from. */
+    readonly parts: readonly { part: number; name: string; qty: number; length: number; width: number; thickness: number; material: string }[];
+    /** Whether it can be built as set out; when not, each thing wrong and the rule it breaks. */
+    readonly buildable: boolean;
+    readonly defects: readonly { what: string; why: string }[];
+    /** How it goes together: where it is built, how many people, how long, the tools, and each step in order. */
+    readonly assembly: { posture: string; people: number; minutes: number; tools: readonly string[]; steps: readonly { step: number; title: string; summary: string; minutes: number }[] };
+  }[];
+  /** The hardware to buy for the whole design, as the hardware list names it. */
+  readonly hardware: readonly Readonly<Record<string, string>>[];
+}
+
+const mm = (cm: number) => Number((cm * 10).toPrecision(12));
+
+/** The Make report of a scene (the editor's or one built from a spec); its pieces with no boards (a sink) are left out. */
+export function makeReport(scene: EditorScene): MakeReport {
+  const input = designInput(scene), placed = placePieces(input), ceiling = scene.studio ? roomHeight(scene.studio) : undefined;
+  const pieces = placed.flatMap((piece, index) => {
+    const made = makePlacedPiece(piece, placed);
+    if (!made) return [];
+    const defects = verifyPiece(made), plan = assemblyPlan(made, { ceiling });
+    return [{
+      piece: index + 1, name: piece.name, width: made.size.w, height: made.size.h, depth: made.size.d,
+      parts: made.parts.map(part => ({ part: part.n, name: part.name, qty: part.boards.length, length: mm(part.cut.length), width: mm(part.cut.width),
+        thickness: mm(part.cut.thickness), material: getDecor(part.decorId).name })),
+      buildable: defects.length === 0,
+      defects: defects.map(defect => ({ what: defect.what, why: defect.why })),
+      assembly: { posture: plan.method.posture, people: plan.people, minutes: plan.minutes, tools: plan.tools,
+        steps: plan.steps.map(step => ({ step: step.n, title: step.title, summary: step.summary, minutes: step.minutes })) },
+    }];
+  });
+  const hardware = hardwareList(placed).flatMap(table => table.rows.map(row => Object.fromEntries(table.columns.map((column, at) => [column, row[at] ?? '']))));
+  return { reportVersion: MAKE_REPORT_VERSION, pieces, hardware };
+}

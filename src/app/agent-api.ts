@@ -10,7 +10,8 @@ import { designSpecJsonSchema } from '../infrastructure/serialization/design-spe
 import { parameterLimits } from '../domain/catalog/parameter-limits-port';
 import type { TrackEvent } from '../application/analytics/analytics-port';
 import type { FeaturesPort } from '../domain/features/feature-on';
-import { EXAMPLE_SPEC, agentGuide, checkSpecFor, inspectSpecFor, specLink, type AgentResult } from './agent-design';
+import { EXAMPLE_SPEC, agentGuide, checkSpecFor, inspectSpecFor, makeSpecFor, specLink, type AgentResult } from './agent-design';
+import { type MakeReport, makeReport } from '../application/spec/make-report';
 
 export { EXAMPLE_SPEC, LINK_EXAMPLE, LINK_EXAMPLE_PATH, agentGuide, fromBase64Url, specFromLink, type AgentResult } from './agent-design';
 
@@ -54,7 +55,7 @@ export function createAgentApi(
   let last: SceneReport | null = null;
   // Each kind of call is counted once per page: agents call check() in loops while they adjust a spec.
   const counted = new Set<string>();
-  const once = (method: 'help' | 'check' | 'build' | 'link' | 'describe' | 'inspect', ok = true) => {
+  const once = (method: 'help' | 'check' | 'build' | 'link' | 'describe' | 'inspect' | 'make', ok = true) => {
     if (!counted.has(method + ok)) { counted.add(method + ok); track('agent_api_invoked', { method, ok }); }
   };
   const specCheck = (spec: unknown) => checkSpec(spec, { sketch: getFeatures().on('sketch') });
@@ -110,6 +111,16 @@ export function createAgentApi(
       const editor = current();
       return editor && editor.scene().wardrobes.length ? engineReport(designInput(editor.scene()), currency, { includePrices }) : null;
     },
+    /** Make's report of a spec, or of the design shown now: each piece's parts, the hardware to buy, whether it can be
+     * built and how it goes together; null when there is none. */
+    make(spec?: unknown): MakeReport | { ok: false; problems: readonly SpecProblem[] } | null {
+      const blocked = refused('make_design');
+      if (blocked) { once('make', false); return blocked; }
+      once('make');
+      if (spec !== undefined && spec !== null) return makeSpecFor(activeCatalog(), spec, { sketch: getFeatures().on('sketch') });
+      const editor = current();
+      return editor && editor.scene().wardrobes.length ? makeReport(editor.scene()) : null;
+    },
     link(spec: unknown): string | { ok: false; problems: readonly SpecProblem[] } {
       const blocked = refused('design_link');
       if (blocked) { once('link', false); return blocked; }
@@ -143,6 +154,8 @@ export function registerWebMcpTools(
         + 'parts, sheets, weight and assembly time, and the price three ways (yourself, cut and drilled, built and fitted).'
       : 'The design check of the design shown now: ready to build or not, every finding with its fix, '
         + 'parts, sheets, weight and assembly time.', inputSchema: none, execute: () => reply(api.inspect()) },
+    { name: 'make_design', description: 'The design shown now taken down to its parts, as Make does: each part with its finished size and material, '
+      + 'the hardware to buy, whether each piece can be built, and the order it goes together.', inputSchema: none, execute: () => reply(api.make()) },
   ].filter(tool => features.agentTool(tool.name));
   try { for (const tool of tools) context.registerTool(tool); return true; } catch { return false; }
 }

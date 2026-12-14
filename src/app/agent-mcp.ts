@@ -8,7 +8,7 @@ import { featureOn, featuresPort } from '../domain/features/feature-on';
 import { requestCountry, serverAnalyticsFor, type AnalyticsEnvironment } from '../infrastructure/analytics/analytics-store';
 import { handleMcp, type McpCall, type McpServer, type McpTool } from '../infrastructure/mcp/mcp-http';
 import { designSpecJsonSchema } from '../infrastructure/serialization/design-spec-codec';
-import { agentGuide, checkSpecFor, inspectSpecFor, specLink, type InspectCurrency } from './agent-design';
+import { agentGuide, checkSpecFor, inspectSpecFor, makeSpecFor, specLink, type InspectCurrency } from './agent-design';
 import { API_AUDIENCE } from './api-features';
 
 /**
@@ -66,6 +66,17 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
       }),
     },
     {
+      name: 'make_design', title: 'Make: parts and assembly',
+      description: 'A spec\'s pieces taken down to their parts, as Make does: each part with its finished size in millimetres and material, '
+        + 'the hardware to buy, whether each piece can be built as set out, and the order it goes together with people, time and tools.',
+      inputSchema: { type: 'object', required: ['spec'], properties: { spec: sameSpec } },
+      run: args => answering(() => {
+        const report = makeSpecFor(catalog, specOf(args), { sketch });
+        if (!report) return { value: { ok: false, problems: [{ path: 'wardrobes', message: 'The design has no wardrobe to make.' }] }, failed: true };
+        return 'problems' in report ? { value: report, failed: true } : { value: report };
+      }),
+    },
+    {
       name: 'design_link', title: 'Design link',
       description: 'The link that opens a design spec in the editor, for the person to see, change and order from. check_design gives the same link once the spec builds.',
       inputSchema: { type: 'object', required: ['spec'], properties: { spec: sameSpec } },
@@ -83,13 +94,13 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
     info: { name: 'design-studio', title: `${entry.studio.name}: furniture design`, version: '1', websiteUrl: origin },
     instructions: 'Design a room and fitted wardrobes for a person. Call design_guide first: it gives the design spec, its conventions and '
       + 'every allowed name. Write the design as a spec, check_design it and fix every problem it names, then give the person the link '
-      + 'from its answer: it opens the design in the editor, where they can change it. inspect_design tells whether it is ready to build.',
+      + 'from its answer: it opens the design in the editor, where they can change it. inspect_design tells whether it is ready to build, make_design gives its parts, hardware and assembly order.',
     tools,
   };
 }
 
 const TOOL_METHODS: Readonly<Record<string, AnalyticsProperties<'agent_mcp_called'>['method']>> = {
-  design_guide: 'guide', check_design: 'check', inspect_design: 'inspect', design_link: 'link',
+  design_guide: 'guide', check_design: 'check', inspect_design: 'inspect', make_design: 'make', design_link: 'link',
 };
 
 /** What a call is counted as (`agent_mcp_called`); null for one that is not counted. */

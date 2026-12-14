@@ -16,7 +16,7 @@ import { readFileSync } from 'node:fs';
  * (agent-reach.ts) holds every tool a person has, every kind of furniture and every feature to a way an agent reaches
  * it, or names it as not reached. NOT_REACHED may only shrink: reach it, never add to it.
  */
-const NOT_REACHED_AT_MOST = 29;
+const NOT_REACHED_AT_MOST = 25;
 
 const known = platformKnownItems();
 const build = (steps: readonly object[], wardrobe: object = { width: 200, height: 240, depth: 60 }) =>

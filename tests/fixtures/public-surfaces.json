@@ -1205,7 +1205,8 @@
     "build_design",
     "describe_design",
     "design_link",
-    "inspect_design"
+    "inspect_design",
+    "make_design"
   ],
   "starterLinks": [
     {

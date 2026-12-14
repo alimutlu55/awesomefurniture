@@ -12,7 +12,7 @@ import { SPEC_STEPS } from './spec-steps';
  *
  * - a step: the editor's own command, run from a spec's `steps` (`SPEC_STEPS`, which name the tools they stand for);
  * - a field of the design spec, written as the result wanted;
- * - a tool of the agents' server and page (`design_guide`, `check_design`, `inspect_design`, `design_link`);
+ * - a tool of the agents' server and page (`design_guide`, `check_design`, `inspect_design`, `make_design`, `design_link`);
  * - nothing to do: it changes only what a person sees (a door swung open, a camera turned), never the design;
  * - the person's own: paying and signing in, which an agent is never given.
  */
@@ -47,6 +47,8 @@ const BY_SPEC: Readonly<Record<string, string>> = {
 /** Reached by a tool of the agents' server and page. */
 const BY_TOOL: Readonly<Record<string, string>> = {
   'feature:design-check': 'inspect_design', 'feature:price-estimates': 'inspect_design', 'feature:sharing': 'design_link',
+  // Make's parts, hardware, build check and assembly order (make-report.ts); how the piece is looked at in Make is VIEW_ONLY.
+  'piece:make': 'make_design', 'make:make-parts': 'make_design', 'feature:make': 'make_design', 'feature:assembly': 'make_design',
 };
 
 /** Changes only what a person sees: nothing of the design, so nothing for an agent to do. */
@@ -61,8 +63,7 @@ const VIEW_ONLY: readonly string[] = [
 const PERSONS_OWN: readonly string[] = ['feature:credits'];
 
 const MISSING = {
-  make: 'The parts, cut list, drilling and assembly plan (Make) are not given to agents: the person opens the design and chooses Make.',
-  drawings: 'Technical drawings and their PDF are made in the editor only.',
+  drawings: 'Technical drawings, the workshop cut list (sizes after banding, drilling, machining) and their PDF are made in the editor only, with the person\'s credits.',
   kitchen: 'Kitchens (units, runs, worktops, sinks and hobs) are built in the editor only: a spec builds wardrobes.',
   storage: 'Chests of drawers, sideboards and other storage pieces are added in the editor only: a spec builds wardrobes.',
   fixtures: 'Toilets, basins, beds and other things that stand in the room are placed in the editor only.',
@@ -74,7 +75,6 @@ const MISSING = {
 
 /** What an agent does not reach yet, each with what is missing. May only shrink (agent-reach.test.ts counts it). */
 export const NOT_REACHED: Readonly<Record<string, keyof typeof MISSING>> = {
-  'piece:make': 'make', 'make:make-parts': 'make', 'feature:make': 'make', 'feature:assembly': 'make',
   'piece:drawings': 'drawings', 'feature:drawings': 'drawings',
   'add:kitchen': 'kitchen', 'installation:new': 'kitchen', 'installation:resize': 'kitchen', 'installation:fronts': 'kitchen',
   'installation:duplicate': 'kitchen', 'installation:remove': 'kitchen',

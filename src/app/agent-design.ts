@@ -1,5 +1,6 @@
 import { buildFromSpec, specOffer } from '../application/spec/build-from-spec';
 import { specStepsGuide } from '../application/spec/spec-steps';
+import { type MakeReport, makeReport } from '../application/spec/make-report';
 import { notReachedGuide } from '../application/spec/agent-reach';
 import type { SceneReport } from '../application/spec/describe-scene';
 import { projectToScene } from '../application/projects/editor-mapper';
@@ -113,7 +114,7 @@ Example, a 240 cm wardrobe in a bedroom for 30 shirts and 10 pairs of shoes:
 ## With tools, without a browser: the MCP server
 This site's address followed by \`/mcp\` is an MCP server (Streamable HTTP, no sign-in, nothing kept). \`design_guide\` is this
 guide. \`check_design\` builds a spec and answers with the report and the link to give the person, or with every problem
-and its path. \`inspect_design\` is the design check of a spec, and \`design_link\` the link alone.
+and its path. \`inspect_design\` is the design check of a spec, \`make_design\` its parts, hardware and assembly order, and \`design_link\` the link alone.
 
 ## Functions (\`window.furnidraw\`, and the same as WebMCP tools where the browser offers them)
 - \`help()\`: this guide.
@@ -125,6 +126,8 @@ and its path. \`inspect_design\` is the design check of a spec, and \`design_lin
 - \`describe()\`: the report of the design the editor shows now (without 3D, of the last design built).
 - \`link(spec)\`: a URL that opens this design in the editor; give it to the person.
 ${inspectLine}
+- \`make(spec?)\`: Make's report of a spec (or of the design shown now): each piece's parts (finished sizes in mm, material),
+  the hardware to buy, whether each piece is \`buildable\` (and what is wrong when not), and its assembly steps in order.
 
 Without JavaScript, give a link instead (above): \`#spec=\` with the JSON, URL-encoded, or base64url as \`link(spec)\` makes.
 
@@ -219,6 +222,14 @@ export function inspectSpecFor(catalog: Catalog, value: unknown, currency: Inspe
   const { result, project } = checkSpecFor(catalog, value, { sketch: options.sketch ?? false }), scene = project ? projectToScene(project) : null;
   if (!result.ok) return result;
   return scene ? engineReport(designInput(scene), currency, { includePrices: options.includePrices }) : null;
+}
+
+/** Make's report of a spec (make-report.ts): each piece's parts, whether it can be built and how it goes together, and
+ * the hardware to buy; the spec's problems when it does not build; null when it has no piece. */
+export function makeSpecFor(catalog: Catalog, value: unknown, options: { readonly sketch?: boolean }): MakeReport | AgentProblems | null {
+  const { result, project } = checkSpecFor(catalog, value, { sketch: options.sketch ?? false }), scene = project ? projectToScene(project) : null;
+  if (!result.ok) return result;
+  return scene?.wardrobes.length ? makeReport(scene) : null;
 }
 
 export const toBase64Url = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

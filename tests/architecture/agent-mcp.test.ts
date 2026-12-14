@@ -62,7 +62,7 @@ test('a client that starts with initialize is answered, told how to work, and li
 
   const listed = await post({ jsonrpc: '2.0', id: 3, method: 'tools/list' }, { headers: { 'MCP-Protocol-Version': '2025-06-18' } });
   const tools = listed.body!.result!.tools as { name: string; inputSchema: any; annotations: any }[];
-  assert.deepEqual(tools.map(tool => tool.name), ['design_guide', 'check_design', 'inspect_design', 'design_link']);
+  assert.deepEqual(tools.map(tool => tool.name), ['design_guide', 'check_design', 'inspect_design', 'make_design', 'design_link']);
   assert.ok(tools.every(tool => tool.inputSchema.type === 'object' && tool.annotations.readOnlyHint === true));
   // The spec's whole schema is given once, on check_design; the others point at it.
   assert.ok(tools[1]!.inputSchema.properties.spec.properties.wardrobes);
@@ -163,12 +163,43 @@ test('inspect_design gives the design check, the passport and the price of a spe
   assert.ok(refused.structuredContent.problems.length);
 });
 
+test('make_design takes a spec down to its parts: sizes, materials, hardware, whether it builds, the order it goes together', async () => {
+  const made = await call('make_design', { spec: { specVersion: 1, wardrobes: [{ width: 100, height: 200, depth: 60,
+    steps: [{ do: 'add-fitting', bay: 1, kind: 'drawer' }, { do: 'add-shelf', bay: 1 }, { do: 'doors', layout: 'bay' }] }] } });
+  const report = made.body!.result!.structuredContent;
+  assert.equal(made.body!.result!.isError, false);
+  assert.equal(report.reportVersion, 1);
+  const piece = report.pieces[0];
+  assert.deepEqual([piece.width, piece.height, piece.depth], [100, 200, 60]);
+  // Finished sizes in millimetres, each part with what it is cut from: two sides the piece's height.
+  const sides = piece.parts.filter((part: { name: string }) => /^(left|right)? ?side/i.test(part.name));
+  assert.equal(sides.reduce((sum: number, part: { qty: number }) => sum + part.qty, 0), 2, JSON.stringify(piece.parts.map((part: { name: string }) => part.name)));
+  assert.ok(sides.every((part: { length: number }) => part.length > 1800 && part.length <= 2000), JSON.stringify(sides));
+  assert.ok(piece.parts.every((part: { length: number; width: number; thickness: number; material: string; qty: number }) =>
+    part.length > 0 && part.width > 0 && part.thickness > 0 && part.material.length > 0 && part.qty > 0), 'every part has its size and material');
+  assert.ok(piece.parts.some((part: { name: string }) => /door/i.test(part.name)), 'the doors a step hung are parts');
+  assert.equal(piece.buildable, piece.defects.length === 0);
+  assert.ok(piece.assembly.steps.length > 3 && piece.assembly.minutes > 0 && piece.assembly.tools.length > 0);
+  assert.deepEqual(piece.assembly.steps.map((step: { step: number }) => step.step), piece.assembly.steps.map((_: unknown, at: number) => at + 1));
+  assert.ok(report.hardware.some((line: Record<string, string>) => Object.values(line).some(value => /hinge/i.test(value))), 'hinges are on the list to buy');
+  // The workshop's cut list (sizes after banding, drilling) is not here: it stays with the drawings.
+  assert.equal(JSON.stringify(report).includes('Cut length'), false);
+
+  const none = await call('make_design', { spec: { specVersion: 1 } });
+  assert.deepEqual([none.body!.result!.isError, none.body!.result!.structuredContent.problems[0].path], [true, 'wardrobes']);
+  const wrong = await call('make_design', { spec: { specVersion: 1, wardrobes: [{ width: 9 }] } });
+  assert.equal(wrong.body!.result!.isError, true);
+});
+
 test('a feature that is off takes its tool away, as in the page', async () => {
   const entry = FURNIDRAW_BUSINESS.entry;
   const without = requestBusiness({ ...entry, id: 'no-design-check',
     agreement: entry.agreement.filter(key => key !== 'design-check' && key !== 'price-estimates') });
   const names = agentMcpServer(without, ORIGIN).tools().map(tool => tool.name);
-  assert.deepEqual(names, ['design_guide', 'check_design', 'design_link']);
+  assert.deepEqual(names, ['design_guide', 'check_design', 'make_design', 'design_link']);
+  // And Make's tool goes with Make.
+  const noMake = requestBusiness({ ...entry, id: 'no-make', agreement: entry.agreement.filter(key => key !== 'make' && key !== 'assembly') });
+  assert.equal(agentMcpServer(noMake, ORIGIN).tools().some(tool => tool.name === 'make_design'), false);
   const refused = await call('inspect_design', { spec: BEDROOM }, { business: without });
   assert.equal(refused.body!.error!.code, -32602);
   assert.match((await call('design_guide', {}, { business: without })).body!.result!.content[0].text, /inspect\(spec\?\)/, 'and no price in its guide');

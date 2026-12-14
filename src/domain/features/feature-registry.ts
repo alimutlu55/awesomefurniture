@@ -210,6 +210,7 @@ export const {
         'make-open', 'make-numbers', 'make-apart',
       ],
       panels: ['make'],
+      agentTools: ['make_design'],
     },
   }),
   defineFeature({
