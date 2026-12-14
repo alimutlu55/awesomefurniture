@@ -72,7 +72,9 @@ export function kitchenRuns(units: readonly UnitPose[], joins: (a: UnitPose, b: 
     for (const c of line) {
       const prev = run[run.length - 1];
       const reserve = prev && !installationKind(prev.state) && !installationKind(c.state) ? jointReserve(prev, c, 1) : 0;
-      const touching = prev && Math.abs((along(c, angle) - c.state.w / 2) - (along(prev, angle) + prev.state.w / 2) - reserve) <= RUN_TOLERANCE && joins(prev, c);
+      // Flush units touch too: a side panel then stands only where the neighbour leaves the side free (above a worktop).
+      const gap = prev ? (along(c, angle) - c.state.w / 2) - (along(prev, angle) + prev.state.w / 2) : 0;
+      const touching = prev && (Math.abs(gap - reserve) <= RUN_TOLERANCE || Math.abs(gap) <= RUN_TOLERANCE) && joins(prev, c);
       if (prev && !touching) { runs.push(run); run = []; }
       run.push(c);
     }

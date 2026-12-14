@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { automaticInstallationParts } from '../../src/domain/kitchen/automatic-installation';
 import { cornerCabinetWidths } from '../../src/domain/kitchen/corner-widths';
+import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
@@ -128,4 +129,22 @@ test('a roomless plan dimensions both 18 mm ends and the full corner allocation 
   assert.equal(widths.filter(w => w === 22).length, 0, 'the cutting width belongs to the detail');
   assert.ok(plan.views[0]!.items.some(i => i.kind === 'dims' && i.stops.length === 2 && i.stops[1]! - i.stops[0]! === 40));
   assert.ok(widths.includes(300), 'cargo nominal width is still 300 mm');
+});
+
+test('a side panel beside a lower unit covers only the free part of the side: from the worktop up, under a wall unit', () => {
+  const kind = (id: number, x: number, key: 'base' | 'tall' | 'upper', y = 0) => ({ id, name: 'Cabinet', x, y, z: 0, angle: 0,
+    state: { ...createEditorState(platform), ...createKitchenDesign(key) } });
+  const base = kind(1, 0, 'base'), tall = kind(2, 60, 'tall'), wall = { ...kind(3, 0, 'upper', 142), z: -11.5 };
+  const scene: EditorScene = { wardrobes: [base, tall], activeWardrobe: 2, nextWardrobeId: 4 };
+  assert.equal(createSceneCommands(() => scene, { catalog: platformPort }).setKitchenConstruction('leftPanelThickness', 1.8), true);
+  assert.equal(tall.state.leftPanelThickness, 1.8, 'the setting is kept, not cleared because the base unit touches the side');
+  const panel = () => automaticInstallationParts(scene.wardrobes).map(p => [p.ownerId, p.side, p.y, p.state.h]);
+  assert.deepEqual(panel(), [[2, -1, 90, 125]], 'stands on the 4 cm worktop over the 86 cm base unit, up to the 215 cm top');
+  const pieces = placePieces({ pieces: scene.wardrobes.map(p => ({ ...p, design: p.state })) });
+  assert.deepEqual(pieceBoards(pieces.find(p => p.id < 0)!, pieces).map(b => b.cut), [{ length: 125, width: 58, thickness: 1.8 }]);
+  assert.equal(kitchenSpans(scene.wardrobes).filter(s => s.kind === 'plinth').length, 1, 'base and tall unit still share one plinth');
+  scene.wardrobes.push(wall);
+  assert.deepEqual(panel(), [[2, -1, 90, 52]], 'a wall unit beside it leaves the stretch between worktop and wall unit');
+  delete tall.state.endPanelSides; scene.wardrobes.splice(0, 1, { ...base, state: { ...base.state, h: 215 } });
+  assert.deepEqual(panel(), [], 'a side covered top to bottom takes no panel');
 });
