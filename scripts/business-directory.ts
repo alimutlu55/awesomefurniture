@@ -640,7 +640,8 @@ export function businessDirectory({ marketingPaths }: BusinessDirectoryOptions):
             return;
           }
 
-          if (route.api && path.startsWith('/api/')) {
+          // The agents' server and the API are answered by designImageDev(), as the Worker answers them.
+          if (route.kind === 'agent-mcp' || (route.api && path.startsWith('/api/'))) {
             next();
             return;
           }

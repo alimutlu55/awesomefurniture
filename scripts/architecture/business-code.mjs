@@ -138,6 +138,9 @@ export function businessCodeIssues(source, publicId) {
     if (callsNamed(node, 'whileResolving') && file !== 'src/domain/catalog/registry-items.ts') {
       add(node, 'Resolve-scoped items outside registry-items.ts. Resolve with withRegistryItems (B87).');
     }
+    if (callsNamed(node, 'whileAnswering') && file !== 'src/app/agent-mcp.ts') {
+      add(node, 'Request-scoped items outside the agents\' server (agent-mcp.ts). Pass the request\'s known items as a parameter (B90).');
+    }
     if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier) &&
         /(^|\/)registry-profile(\.ts)?$/.test(node.moduleSpecifier.text) && !REGISTRY_PROFILE_IMPORTERS.has(file)) {
       add(node, 'The registries\' profile outside platform-catalog.ts. It is the tests\' standard, never a studio\'s profile: a studio states its own (B91).');

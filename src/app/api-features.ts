@@ -6,7 +6,7 @@ import { readBoundedText } from '../infrastructure/http/request-body';
 import { sessionAudience } from './session-audience';
 
 /** The audience the server checks features for: `sessionAudience`'s, which is `'clients'` until B39 signs staff in. */
-const API_AUDIENCE = sessionAudience(null);
+export const API_AUDIENCE = sessionAudience(null);
 
 /** The endpoints that belong to no feature (B90), with why: served on every entry, whatever its features. */
 export const UNOWNED_ENDPOINTS: readonly { readonly path: string | RegExp; readonly why: string }[] = [

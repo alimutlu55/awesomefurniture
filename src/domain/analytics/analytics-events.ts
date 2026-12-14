@@ -58,8 +58,14 @@ export interface AnalyticsEventMap {
     webgl_attempts?: number; automation?: boolean; browser_family?: string; browser_major?: number | null;
   };
   starter_design_loaded: { product: Product };
-  shared_link_opened: { link_kind: 'session' | 'design_hash' | 'spec_hash'; status: 'opened' | 'invalid' };
-  agent_api_invoked: { method: 'help' | 'check' | 'build' | 'link' | 'describe'; ok: boolean };
+  /** `made` on a spec link: who wrote it, read from its form (`specLinkMade`): the site's own pages, a tool (`link()`,
+   * the MCP server), or JSON written by hand, as an assistant in a chat does. */
+  shared_link_opened: { link_kind: 'session' | 'design_hash' | 'spec_hash'; status: 'opened' | 'invalid'; made?: 'site' | 'tool' | 'written' };
+  agent_api_invoked: { method: 'help' | 'check' | 'build' | 'link' | 'describe' | 'inspect'; ok: boolean };
+  /** A request the agents' MCP server (`/mcp`) answered, recorded by the Worker: what was asked, by which client. */
+  agent_mcp_called: { method: 'connect' | 'tools' | 'guide' | 'check' | 'inspect' | 'link'; ok: boolean; client: string; protocol: string };
+  /** A page, the guide, robots.txt or the sitemap fetched by an AI assistant or crawler (`agent-visitors.ts`). */
+  agent_page_fetched: { agent: string; kind: 'assistant' | 'crawler'; page: 'guide' | 'robots' | 'sitemap' | 'page'; path: string };
   /** A marketing page seen; on the wardrobe designer page, a size typed and a board drawn (once each a visit), the editor opened. */
   landing_viewed: { page: string };
   landing_size_changed: Record<string, never>;
@@ -156,6 +162,7 @@ interface EventDefinition {
 export const ANALYTICS_EVENTS = {
   editor_session_started: { pillar: 'acquisition' }, editor_startup_failed: { pillar: 'acquisition' }, starter_design_loaded: { pillar: 'activation' },
   shared_link_opened: { pillar: 'acquisition' }, agent_api_invoked: { pillar: 'acquisition' },
+  agent_mcp_called: { pillar: 'acquisition', server: true }, agent_page_fetched: { pillar: 'acquisition', server: true },
   landing_viewed: { pillar: 'acquisition' }, landing_size_changed: { pillar: 'acquisition' }, landing_sketch_drawn: { pillar: 'acquisition' }, landing_editor_opened: { pillar: 'acquisition' },
   welcome_opened: { pillar: 'activation' }, welcome_space_selected: { pillar: 'activation' }, welcome_built: { pillar: 'activation' },
   welcome_skipped: { pillar: 'activation' }, fit_reveal_shown: { pillar: 'activation' }, fit_reveal_action_clicked: { pillar: 'activation' },

@@ -7,6 +7,9 @@ export const BUSINESS_INTERNAL_PREFIX = '/_businesses';
 /** The robots.txt of an entry without the marketing site: nothing is indexed. */
 export const ROBOTS_DISALLOW = 'User-agent: *\nDisallow: /\n';
 
+/** The agents' MCP server (`src/app/agent-mcp.ts`): the same address on every entry's host. */
+export const AGENT_MCP_PATH = '/mcp';
+
 /** What an entry answers once the request has passed `protectRequest`, when the API has not answered it. */
 export type EntryPage =
   /** The built files as they are: the entry agrees `marketing-site`, so the pages, robots, sitemap, llms and manifest
@@ -25,6 +28,8 @@ export type EntryRoute =
   | { readonly kind: 'not-found' }
   /** One of the entry's own asset files, under the published directory (`<id>/assets/<rel>`); 404 when absent. */
   | { readonly kind: 'entry-asset'; readonly file: string }
+  /** Run `protectRequest`; then the agents' MCP server, with the entry's catalog. */
+  | { readonly kind: 'agent-mcp' }
   /** Run `protectRequest`; then, when `api`, the API; then `page`. */
   | { readonly kind: 'guarded'; readonly api: boolean; readonly page: EntryPage };
 
@@ -40,6 +45,8 @@ function within(path: string, prefix: string): boolean {
  * The one serving rule for every host's entry (B89), read by the Worker and the dev server alike; they only adapt the
  * request and the response. Nothing here compares the entry's id:
  * - `/_businesses*` → 404; `/business-assets/*` from the entry's own assets (404 when it has none);
+ * - `/mcp` → the agents' MCP server on every entry: its tools answer from the entry's catalog and features, as the page's
+ *   `window` functions do, and need no account;
  * - `account` agreed: `/api/*` through the API, and the CSP reports (the Worker's). Not agreed: `/api*` → 404;
  * - `marketing-site` agreed: the built pages, robots, sitemap, llms and manifest as built. Not agreed: `/llms.txt` and
  *   `/sitemap.xml` → 404, robots disallows, the manifest and the editor page (at `/` and the editor paths) are
@@ -52,6 +59,8 @@ export function entryRoute(path: string, entry: BusinessEntry): EntryRoute {
     const rel = businessAssetRelativePath(path);
     return rel ? { kind: 'entry-asset', file: `${entry.id}/assets/${rel}` } : { kind: 'not-found' };
   }
+
+  if (path === AGENT_MCP_PATH) return { kind: 'agent-mcp' };
 
   const account = agrees(entry, 'account');
   const marketing = agrees(entry, 'marketing-site');

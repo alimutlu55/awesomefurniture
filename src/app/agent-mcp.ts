@@ -1,0 +1,123 @@
+import type { RequestBusiness } from '../application/business/business-directory';
+import type { AnalyticsProperties } from '../domain/analytics/analytics-events';
+import { agentVisitor } from '../domain/analytics/agent-visitors';
+import { whileAnswering } from '../domain/catalog/installed-items';
+import { knownItems } from '../domain/catalog/known-items';
+import { parameterLimits } from '../domain/catalog/parameter-limits-port';
+import { featureOn, featuresPort } from '../domain/features/feature-on';
+import { requestCountry, serverAnalyticsFor, type AnalyticsEnvironment } from '../infrastructure/analytics/analytics-store';
+import { handleMcp, type McpCall, type McpServer, type McpTool } from '../infrastructure/mcp/mcp-http';
+import { designSpecJsonSchema } from '../infrastructure/serialization/design-spec-codec';
+import { agentGuide, checkSpecFor, inspectSpecFor, specLink, type InspectCurrency } from './agent-design';
+import { API_AUDIENCE } from './api-features';
+
+/**
+ * The agents' MCP server (`/mcp` on every entry's host): what `window.furnidraw` gives an agent in the page, for an
+ * assistant with no browser. It keeps nothing: each call builds the spec it is given under the request business's
+ * catalog and features and answers with the report, the design check or the link the person opens. The tools are the
+ * page's by name (`agentTools` in the feature registry), so a feature that is off takes its tool away here too.
+ */
+const CURRENCIES: readonly InspectCurrency[] = ['pln', 'eur', 'usd'];
+
+/** A tool's spec: under `spec`, or the arguments themselves when an assistant passes the spec as the page's tools take it. */
+const specOf = (args: Record<string, unknown>): unknown => 'spec' in args ? args.spec : 'specVersion' in args ? args : undefined;
+
+export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: string): McpServer {
+  const known = knownItems(catalog), features = featuresPort(catalog, API_AUDIENCE);
+  const prices = features.on('price-estimates'), sketch = features.on('sketch');
+  // The request's own items answer every lookup while a tool runs: nothing is installed on the server (B06, B90).
+  const answering = <T>(run: () => T): T => whileAnswering(known, run);
+  const link = (spec: unknown) => specLink(origin + '/', spec);
+  const sameSpec = { type: 'object', description: 'A design spec, as check_design takes it.' };
+
+  const tools = (): readonly McpTool[] => answering(() => {
+    const all: readonly McpTool[] = [
+    {
+      name: 'design_guide', title: 'Design guide',
+      description: 'How to design a room and fitted wardrobes here: the design spec, its conventions, every allowed name and an example. Read it first.',
+      inputSchema: { type: 'object', additionalProperties: false },
+      run: () => answering(() => ({ value: agentGuide({ priceEstimates: prices, known, limits: parameterLimits(catalog) }) })),
+    },
+    {
+      name: 'check_design', title: 'Check a design',
+      description: 'Builds a design spec with the editor\'s own rules. Answers with the report (walls, wardrobes, gaps, what each holds, warnings) '
+        + 'and the link that opens the design for the person, or with every problem and its path to fix.',
+      inputSchema: { type: 'object', required: ['spec'], properties: { spec: designSpecJsonSchema(known) } },
+      run: args => answering(() => {
+        const spec = specOf(args), { result } = checkSpecFor(catalog, spec, { sketch });
+        return result.ok ? { value: { ...result, link: link(spec) } } : { value: result, failed: true };
+      }),
+    },
+    {
+      name: 'inspect_design', title: 'Design check',
+      description: prices
+        ? 'The design check of a spec: ready to build or not, every finding with its fix, parts, sheets, weight and assembly time, '
+          + 'and the price three ways (built yourself, cut and drilled, built and fitted).'
+        : 'The design check of a spec: ready to build or not, every finding with its fix, parts, sheets, weight and assembly time.',
+      inputSchema: { type: 'object', required: ['spec'], properties: {
+        spec: sameSpec,
+        ...(prices ? { currency: { type: 'string', enum: CURRENCIES, description: 'The currency of the prices; eur when left out.' } } : {}),
+      } },
+      run: args => answering(() => {
+        const currency = CURRENCIES.find(code => code === args.currency) ?? 'eur';
+        const report = inspectSpecFor(catalog, specOf(args), currency, { sketch, includePrices: prices });
+        if (!report) return { value: { ok: false, problems: [{ path: 'wardrobes', message: 'The design has no wardrobe to check.' }] }, failed: true };
+        return 'problems' in report ? { value: report, failed: true } : { value: report };
+      }),
+    },
+    {
+      name: 'design_link', title: 'Design link',
+      description: 'The link that opens a design spec in the editor, for the person to see, change and order from. check_design gives the same link once the spec builds.',
+      inputSchema: { type: 'object', required: ['spec'], properties: { spec: sameSpec } },
+      run: args => {
+        const spec = specOf(args);
+        return spec && typeof spec === 'object' ? { value: { link: link(spec) } }
+          : { value: { ok: false, problems: [{ path: 'spec', message: 'Give the design spec to link to.' }] }, failed: true };
+      },
+    },
+    ];
+    return all.filter(tool => features.agentTool(tool.name));
+  });
+
+  return {
+    info: { name: 'design-studio', title: `${entry.studio.name}: furniture design`, version: '1', websiteUrl: origin },
+    instructions: 'Design a room and fitted wardrobes for a person. Call design_guide first: it gives the design spec, its conventions and '
+      + 'every allowed name. Write the design as a spec, check_design it and fix every problem it names, then give the person the link '
+      + 'from its answer: it opens the design in the editor, where they can change it. inspect_design tells whether it is ready to build.',
+    tools,
+  };
+}
+
+const TOOL_METHODS: Readonly<Record<string, AnalyticsProperties<'agent_mcp_called'>['method']>> = {
+  design_guide: 'guide', check_design: 'check', inspect_design: 'inspect', design_link: 'link',
+};
+
+/** What a call is counted as (`agent_mcp_called`); null for one that is not counted. */
+function countedCall(call: McpCall, request: Request): AnalyticsProperties<'agent_mcp_called'> | null {
+  const method = call.method === 'tools/call' ? TOOL_METHODS[call.tool ?? ''] : call.method === 'tools/list' ? 'tools' : 'connect';
+  if (!method) return null;
+  // A client that does not name itself is known by its visitor token, else by the first word of its User-Agent.
+  const client = call.client ?? agentVisitor(request.headers)?.agent
+    ?? ((request.headers.get('User-Agent') ?? '').split(/[/\s(]/)[0]!.replace(/[^A-Za-z0-9._-]/g, '').slice(0, 40) || 'unknown');
+  return { method, ok: call.ok, client, protocol: call.protocol ?? 'unstated' };
+}
+
+export interface AgentMcpOptions {
+  /** The request's business (B90): its host's entry and that entry's catalog. */
+  readonly business: RequestBusiness;
+  readonly allowTest?: boolean;
+  /** The Worker's `context.waitUntil`: analytics written after the response is sent. */
+  readonly waitUntil?: ((promise: Promise<unknown>) => void) | undefined;
+}
+
+/** Every request to `/mcp`, in the Worker and in the Vite dev server alike. */
+export async function handleAgentMcp(request: Request, env: AnalyticsEnvironment, { business, allowTest = false, waitUntil }: AgentMcpOptions): Promise<Response> {
+  // Counted only where the business has product analytics, as the page's events are.
+  const analytics = featureOn(business.catalog, 'analytics', API_AUDIENCE) ? serverAnalyticsFor(env, { allowTest }) : null;
+  try {
+    return await handleMcp(request, agentMcpServer(business, new URL(request.url).origin), call => {
+      const counted = analytics && countedCall(call, request);
+      if (counted) analytics.record('agent_mcp_called', counted, { userId: null, country: requestCountry(request), business: business.entry.id });
+    });
+  } finally { if (analytics) waitUntil?.(analytics.drain()); }
+}

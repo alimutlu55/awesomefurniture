@@ -12,6 +12,11 @@ The editor builds it with its own rules and reports back what it built, so you c
 Example, a 240 cm wardrobe in a bedroom for 30 shirts and 10 pairs of shoes:
 `/#spec=%7B%22specVersion%22%3A1%2C%22room%22%3A%7B%22template%22%3A%22bedroom%22%7D%2C%22wardrobes%22%3A%5B%7B%22against%22%3A1%2C%22width%22%3A240%2C%22for%22%3A%7B%22short%22%3A30%2C%22shoes%22%3A10%7D%7D%5D%7D`
 
+## With tools, without a browser: the MCP server
+This site's address followed by `/mcp` is an MCP server (Streamable HTTP, no sign-in, nothing kept). `design_guide` is this
+guide. `check_design` builds a spec and answers with the report and the link to give the person, or with every problem
+and its path. `inspect_design` is the design check of a spec, and `design_link` the link alone.
+
 ## Functions (`window.furnidraw`, and the same as WebMCP tools where the browser offers them)
 - `help()`: this guide.
 - `schema()`: the JSON Schema of a design spec, every field described.

@@ -1,3 +1,4 @@
+import { AGENT_MCP_PATH } from '../business/entry-serving';
 import { readBoundedText, RequestBodyError } from './request-body';
 
 export interface RequestLimiter { limit(options: { key: string }): Promise<{ success: boolean }> }
@@ -13,11 +14,13 @@ export function sensitivePath(pathname: string): boolean {
 export async function protectRequest(request: Request, limiter: RequestLimiter): Promise<Response | null> {
   const path = new URL(request.url).pathname;
   if (sensitivePath(path)) return new Response(null, { status: 404 });
-  if (!path.startsWith('/api/')) return null;
+  const mcp = path === AGENT_MCP_PATH;
+  if (!path.startsWith('/api/') && !mcp) return null;
   // Stripe retries signed server-to-server events; never subject it to browser challenges or visitor quotas.
   if (path === '/api/payments/stripe/webhook') return null;
   // Analytics batches have their own allowance, so a busy tab never uses up what saving and paying need.
-  const key = (path === '/api/analytics' ? 'analytics:ip:' : 'api:ip:') + (request.headers.get('CF-Connecting-IP') ?? 'unknown');
+  // The agents' server builds a design on each call: its own allowance, so assistants never use up a person's.
+  const key = (path === '/api/analytics' ? 'analytics:ip:' : mcp ? 'mcp:ip:' : 'api:ip:') + (request.headers.get('CF-Connecting-IP') ?? 'unknown');
   if (!(await limiter.limit({ key })).success) {
     return Response.json({ error: { code: 'RATE_LIMITED', message: 'Too many requests. Please try again in a minute.' } },
       { status: 429, headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' } });

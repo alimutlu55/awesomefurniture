@@ -47,6 +47,15 @@ export function specFromLink(hash: string): unknown {
   return JSON.parse(text.startsWith('{') ? text : fromBase64Url(text));
 }
 
+/** Who wrote a design link, read from its form: the site's own pages add `edit=` to the address
+ * (`wardrobe-planner-spec.ts`), a tool (`link()`, the MCP server) writes base64url, and JSON written out is by hand, as
+ * an assistant in a chat follows the guide. */
+export function specLinkMade(search: string, hash: string): 'site' | 'tool' | 'written' {
+  if (new URLSearchParams(search).has('edit')) return 'site';
+  const value = (new URLSearchParams(hash.replace(/^#/, '')).get('spec') ?? '').trim();
+  return value.startsWith('{') ? 'written' : 'tool';
+}
+
 const list = (items: readonly { id: string; description: string }[]) => items.map(t => `- \`${t.id}\`: ${t.description}`).join('\n');
 
 /** The guide lists the business's front decors by name only when it offers this many or fewer (the platform's
@@ -98,6 +107,11 @@ The editor builds it with its own rules and reports back what it built, so you c
 
 Example, a 240 cm wardrobe in a bedroom for 30 shirts and 10 pairs of shoes:
 \`${LINK_EXAMPLE_PATH}\`
+
+## With tools, without a browser: the MCP server
+This site's address followed by \`/mcp\` is an MCP server (Streamable HTTP, no sign-in, nothing kept). \`design_guide\` is this
+guide. \`check_design\` builds a spec and answers with the report and the link to give the person, or with every problem
+and its path. \`inspect_design\` is the design check of a spec, and \`design_link\` the link alone.
 
 ## Functions (\`window.furnidraw\`, and the same as WebMCP tools where the browser offers them)
 - \`help()\`: this guide.

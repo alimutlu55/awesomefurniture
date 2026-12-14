@@ -7,6 +7,7 @@ import { bindLocalizedUi } from '../presentation/i18n/localized-ui';
 import { preloadOakTextures } from '../presentation/viewport/wood-textures';
 import type { mountEditor } from '../presentation/editor/mount-editor';
 import { checkSpec, createAgentApi, registerWebMcpTools, specFromLink } from './agent-api';
+import { specLinkMade } from './agent-design';
 import { designFromLink, hasDesign } from './design-link';
 import { prepareSession } from './session-bootstrap';
 import { createDesignWorkspace } from './design-workspace';
@@ -83,7 +84,7 @@ async function main(): Promise<void> {
   if(!new URLSearchParams(location.hash.slice(1)).has('spec')) return;
   let built:ReturnType<typeof checkSpec>|null=null;
   try { built=checkSpec(specFromLink(location.hash), { sketch: features.on('sketch') }); } catch { /* not a readable link */ }
-  analytics.track('shared_link_opened',{link_kind:'spec_hash',status:built?.project?'opened':'invalid'});
+  analytics.track('shared_link_opened',{link_kind:'spec_hash',status:built?.project?'opened':'invalid',made:specLinkMade(url.search,location.hash)});
   if(built?.project) editor?.replaceDesign(built.project, url.searchParams.get('edit') === 'wardrobe');
   else editor?.notify('This design link could not be opened: '+(built && !built.result.ok ? built.result.problems.map(p=>p.message).join(' ') : 'it is not a design spec.'));
  };

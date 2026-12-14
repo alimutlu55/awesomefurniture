@@ -1,7 +1,10 @@
 import { handleApi, sweepCredits, type ApiEnvironment } from './api-router';
+import { handleAgentMcp } from './agent-mcp';
 import { withSecurityHeaders } from '../infrastructure/http/security-headers';
 import { protectRequest, type RequestLimiter } from '../infrastructure/http/request-security';
 import { safeError } from '../infrastructure/http/safe-error';
+import { recordAgentFetch } from '../infrastructure/analytics/agent-fetches';
+import { serverAnalyticsFor } from '../infrastructure/analytics/analytics-store';
 import { createFileBusinessDirectory } from '../infrastructure/business/file-business-directory';
 import {
   BUSINESS_INTERNAL_PREFIX,
@@ -68,6 +71,8 @@ async function serveEntry(
 
   const guarded = await protectRequest(request, env.API_RATE_LIMITER);
   if (guarded) return guarded;
+  // The entry's catalog is resolved for the agents' server as for the API: only when it is asked.
+  if (route.kind === 'agent-mcp') return handleAgentMcp(request, env, { business: requestBusiness(entry), waitUntil });
   // The entry's catalog is resolved only for an API request, so a profile that fails to resolve never stops its pages.
   if (route.api && url.pathname.startsWith('/api/')) {
     const api = await handleApi(request, env, { business: requestBusiness(entry), waitUntil });
@@ -127,6 +132,11 @@ export default {
         });
       } else {
         response = await serveEntry(request, env, answer.entry, context ? promise => context.waitUntil(promise) : undefined);
+        // AI assistants and crawlers are counted where the entry has product analytics, once the answer is on its way.
+        if (context && answer.entry.agreement.includes('analytics')) {
+          context.waitUntil(recordAgentFetch({ request, response, limiter: env.API_RATE_LIMITER, analytics: serverAnalyticsFor(env),
+            business: answer.entry.id }).catch(error => console.error(JSON.stringify({ event: 'agent_fetch_count_failed', error: safeError(error) }))));
+        }
       }
 
       return withSecurityHeaders(response, { reportCsp: answer.kind === 'entry' && entryReportsCsp(answer.entry) });

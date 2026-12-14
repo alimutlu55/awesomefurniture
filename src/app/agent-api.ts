@@ -54,7 +54,7 @@ export function createAgentApi(
   let last: SceneReport | null = null;
   // Each kind of call is counted once per page: agents call check() in loops while they adjust a spec.
   const counted = new Set<string>();
-  const once = (method: 'help' | 'check' | 'build' | 'link' | 'describe', ok = true) => {
+  const once = (method: 'help' | 'check' | 'build' | 'link' | 'describe' | 'inspect', ok = true) => {
     if (!counted.has(method + ok)) { counted.add(method + ok); track('agent_api_invoked', { method, ok }); }
   };
   const specCheck = (spec: unknown) => checkSpec(spec, { sketch: getFeatures().on('sketch') });
@@ -101,7 +101,8 @@ export function createAgentApi(
     /** The engine's design check, passport and prices of a spec, or of the design shown now; null when there is none. */
     inspect(spec?: unknown, currency: 'pln' | 'eur' | 'usd' = 'eur'): EngineReport | { ok: false; problems: readonly SpecProblem[] } | null {
       const blocked = refused('inspect_design');
-      if (blocked) return blocked;
+      if (blocked) { once('inspect', false); return blocked; }
+      once('inspect');
       const includePrices = getFeatures().on('price-estimates');
       if (spec !== undefined && spec !== null) {
         return inspectSpecFor(activeCatalog(), spec, currency, { sketch: getFeatures().on('sketch'), includePrices });

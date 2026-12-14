@@ -2,7 +2,8 @@ import { Readable } from 'node:stream';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { loadEnv, type Plugin } from 'vite';
 import { handleApi, type ApiEnvironment } from '../src/app/api-router.ts';
-import { entryRoute } from '../src/infrastructure/business/entry-serving.ts';
+import { handleAgentMcp } from '../src/app/agent-mcp.ts';
+import { AGENT_MCP_PATH, entryRoute } from '../src/infrastructure/business/entry-serving.ts';
 import { requestBusiness } from '../src/infrastructure/business/entry-catalog.ts';
 import { devSourceDirs, resolveDevBusinessHost } from './business-directory.ts';
 
@@ -18,19 +19,20 @@ export interface DesignImageMiddlewareOptions {
 /**
  * The dev and preview servers' `/api/*` middleware (B90): looks the host up as the dev middleware does (B89), refuses
  * (404) what `entryRoute` does not send to the API, and calls the API with the entry and its catalog, as the Worker does.
- * Any path outside `/api/` goes to `next()`.
+ * `/mcp` is the agents' server, on every entry. Any other path outside `/api/` goes to `next()`.
  */
 export function designImageMiddleware({ root, environment, api = handleApi }: DesignImageMiddlewareOptions) {
   return async function middleware(req: IncomingMessage, res: ServerResponse, next: () => void) {
-    if (!req.url?.startsWith('/api/')) { next(); return; }
+    const path = new URL(req.url ?? '/', 'http://local.test').pathname;
+    if (!path.startsWith('/api/') && path !== AGENT_MCP_PATH) { next(); return; }
     const controller = new AbortController();
     const abort = () => { if (!res.writableEnded) controller.abort(); };
     res.on('close', abort);
     try {
       // The host's entry, looked up as the dev middleware does (B89), and its catalog, as the Worker passes them (B90).
       const { answer } = await resolveDevBusinessHost(req.headers.host ?? '', devSourceDirs(root()));
-      const route = answer.kind === 'entry' ? entryRoute(new URL(req.url, 'http://local.test').pathname, answer.entry) : null;
-      if (answer.kind !== 'entry' || route?.kind !== 'guarded' || !route.api) {
+      const route = answer.kind === 'entry' ? entryRoute(path, answer.entry) : null;
+      if (answer.kind !== 'entry' || !(route?.kind === 'agent-mcp' || (route?.kind === 'guarded' && route.api))) {
         res.statusCode = 404; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.end('Not found'); return;
       }
       const business = requestBusiness(answer.entry);
@@ -41,7 +43,8 @@ export function designImageMiddleware({ root, environment, api = handleApi }: De
       const init: RequestInit & { duplex: 'half' } = { method, headers, signal: controller.signal, duplex: 'half' };
       if (method !== 'GET' && method !== 'HEAD') init.body = Readable.toWeb(req) as ReadableStream<Uint8Array>;
       const request = new Request(`http://${req.headers.host ?? 'localhost'}${req.url}`, init);
-      const result = await api(request, environment(), { business, allowTest: true });
+      const result = route.kind === 'agent-mcp' ? await handleAgentMcp(request, environment(), { business, allowTest: true })
+        : await api(request, environment(), { business, allowTest: true });
       if (!result) { next(); return; }
       res.statusCode = result.status;
       result.headers.forEach((value, key) => res.setHeader(key, value));
