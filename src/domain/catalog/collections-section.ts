@@ -90,7 +90,6 @@ export function renameCollections(raw: unknown, { registries }: ProfileSectionCo
     problems.push(...merged.problems);
     if (merged.value !== values[collection.key]) values = { ...values, [collection.key]: merged.value };
   }
-  values = withLaterItems(values, registries.collections);
   for (const { key, slots } of registries.collections) {
     const choice = Object.hasOwn(values, key) ? values[key] : undefined;
     if (!isProfileRecord(choice) || !Object.hasOwn(choice, 'defaults')) continue;
@@ -100,24 +99,6 @@ export function renameCollections(raw: unknown, { registries }: ProfileSectionCo
     if (renamedSlots.value !== defaults) values = { ...values, [key]: { ...choice, defaults: renamedSlots.value } };
   }
   return { value: values, problems };
-}
-
-/** A profile written before an item was added (`addedLater`) and stating it nowhere offers it, as the platform does: in its
- * `allow`, after the items it follows in the registry. */
-function withLaterItems(values: Record<string, unknown>, collections: readonly AnyCollection[]): Record<string, unknown> {
-  let out = values;
-  for (const collection of collections) {
-    const choice = out[collection.key];
-    if (!collection.addedLater || !isProfileRecord(choice) || !Array.isArray(choice['allow'])) continue;
-    const stated = new Set(['allow', 'declined', 'retired'].flatMap(list => Array.isArray(choice[list]) ? choice[list] as unknown[] : []));
-    const ids = collection.items().map(item => collection.idOf(item)), allow = [...choice['allow'] as unknown[]];
-    for (const item of collection.items().filter(item => collection.addedLater!(item) && !stated.has(collection.idOf(item)))) {
-      const id = collection.idOf(item), before = ids.slice(0, ids.indexOf(id)).reverse().find(other => allow.includes(other));
-      allow.splice(before === undefined ? 0 : allow.indexOf(before) + 1, 0, id);
-    }
-    if (allow.length !== (choice['allow'] as unknown[]).length) out = { ...out, [collection.key]: { ...choice, allow } };
-  }
-  return out;
 }
 
 /** Dependency order comes from the field declarations, even when the profile has no own items. */
