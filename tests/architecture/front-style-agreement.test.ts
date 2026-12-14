@@ -1,6 +1,7 @@
 import '../helpers/install-platform';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import { test } from 'node:test';
+import type * as THREE from 'three';
 import assert from 'node:assert/strict';
 import { goldenWardrobes, welcomeSpaces } from './rule-fixtures';
 import { renderDoorHandles, renderFittings } from './front-style-probe';

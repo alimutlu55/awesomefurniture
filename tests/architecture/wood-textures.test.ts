@@ -68,9 +68,10 @@ test('images that finish during session restoration are present in the very firs
   requested.forEach(image => image.onload());
   await Promise.resolve();
   const maps = oakMaps(document, 'planks');
-  assert.ok(requested.includes(maps.map.image), 'first render must not flash a white placeholder');
-  assert.ok(requested.includes(maps.normalMap.image));
-  assert.ok(requested.includes(maps.roughnessMap.image));
+  const image = (texture: { image: unknown }) => texture.image as (typeof requested)[number];
+  assert.ok(requested.includes(image(maps.map)), 'first render must not flash a white placeholder');
+  assert.ok(requested.includes(image(maps.normalMap)));
+  assert.ok(requested.includes(image(maps.roughnessMap)));
   const version = maps.map.version;
   await Promise.resolve();
   assert.equal(maps.map.version, version, 'already installed textures must not upload twice');

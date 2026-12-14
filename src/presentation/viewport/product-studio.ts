@@ -1,5 +1,6 @@
 import { productContact } from './product-contact';
 import * as T from 'three';
+import { LIGHT_UNITS, asOnScreen } from './three-compat';
 import { oakMaps, PLANK_TILE_CM } from './wood-textures';
 
 export type ProductView = 'front' | 'angle' | 'detail';
@@ -96,7 +97,7 @@ export function productStudio(renderer: T.WebGLRenderer, environment: T.Texture 
   slab(extent, 8, 1.4, 4, wallZ + .7, new T.MeshStandardMaterial({ color: new T.Color(.86,.81,.74) })).castShadow = true;
   stage.traverse(o => { if (o instanceof T.Mesh) { o.material.envMapIntensity = .23; o.material.toneMapped = false; } });
   productContact(subject, stage, centre, span);
-  const key = new T.DirectionalLight(new T.Color(1,.96,.91), .94);
+  const key = new T.DirectionalLight(new T.Color(1,.96,.91), .94 * LIGHT_UNITS);
   key.castShadow = true;
   key.shadow.mapSize.set(1536,1536);
   key.shadow.bias = -.00012;
@@ -105,9 +106,9 @@ export function productStudio(renderer: T.WebGLRenderer, environment: T.Texture 
   Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: span, far: span * 6 });
   key.shadow.camera.updateProjectionMatrix();
   key.target.position.copy(centre);
-  const bounce = new T.HemisphereLight(new T.Color(1,.95,.89), new T.Color(.82,.59,.38), .28);
+  const bounce = new T.HemisphereLight(new T.Color(1,.95,.89), new T.Color(.82,.59,.38), .28 * LIGHT_UNITS);
   scene.add(key, key.target, bounce);
-  const target = new T.WebGLRenderTarget(width, height, { stencilBuffer: true });
+  const target = asOnScreen(new T.WebGLRenderTarget(width, height, { stencilBuffer: true }));
   const pixels = new Uint8Array(width * height * 4), sum = new Uint16Array(pixels.length);
   const frame = context.createImageData(width,height);
   const encode = Uint8ClampedArray.from({ length: 4097 }, (_,i) => 255 * (i < 13 ? 12.92 * i/4096 : 1.055 * (i/4096)**(1/2.4) - .055));

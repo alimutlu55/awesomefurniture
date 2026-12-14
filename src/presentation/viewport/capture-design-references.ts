@@ -53,13 +53,9 @@ export function captureDesignReferences(ports: CapturePorts): DesignReferenceIma
   if (kitchen) subject.add(photoGeometry(kitchen));
   if (ports.ground.visible) photo.add(photoGeometry(ports.ground));
   const studio = createStudioRenderer(photo);
-  // r128 defaults offscreen targets to 16-bit depth. At room-scale distances this
-  // makes nearby backs, walls and shading planes fight, producing diagonal stripes.
-  // A depth/stencil attachment uses 24-bit depth on both render-target paths.
-  const target = renderer.capabilities.isWebGL2
-    ? new THREE.WebGLMultisampleRenderTarget(width, height, { stencilBuffer: true })
-    : new THREE.WebGLRenderTarget(width, height, { stencilBuffer: true });
-  target.texture.encoding = THREE.sRGBEncoding;
+  // A depth/stencil attachment gives the target 24-bit depth. With 16-bit depth nearby backs, walls and shading
+  // planes fight at room-scale distances, producing diagonal stripes.
+  const target = new THREE.WebGLRenderTarget(width, height, { stencilBuffer: true, samples: 4, colorSpace: THREE.SRGBColorSpace });
   const previousTarget = renderer.getRenderTarget();
   const previousShadows = renderer.shadowMap.enabled;
   const previousToneMapping = renderer.toneMapping, previousExposure = renderer.toneMappingExposure;

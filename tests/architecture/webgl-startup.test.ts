@@ -7,7 +7,7 @@ import { cleanProperties } from '../../src/domain/analytics/analytics-validation
 function canvasContext(accept: (api: string, attributes: WebGLContextAttributes) => boolean, statusMessage = '') {
   const listeners = new Set<EventListener>();
   const attempts: { api: string; attributes: WebGLContextAttributes }[] = [];
-  const context = {} as WebGLRenderingContext;
+  const context = {} as WebGL2RenderingContext;
   const canvas = {
     addEventListener(_type: string, listener: EventListener) { listeners.add(listener); },
     removeEventListener(_type: string, listener: EventListener) { listeners.delete(listener); },
@@ -30,12 +30,10 @@ test('normal startup uses its WebGL2 context without probing additional contexts
   assert.equal(fixture.listeners.size, 0);
 });
 
-test('startup keeps WebGL1 compatibility and retries contexts that reject antialiasing', () => {
-  const fixture = canvasContext((api, attributes) => api === 'webgl' && attributes.antialias === false);
+test('startup asks for WebGL2 only (three.js draws with nothing older) and retries a context that rejects antialiasing', () => {
+  const fixture = canvasContext((api, attributes) => api === 'webgl2' && attributes.antialias === false);
   assert.equal(createWebGLContext(fixture.canvas), fixture.context);
-  assert.deepEqual(fixture.attempts.map(({ api, attributes }) => [api, attributes.antialias]), [
-    ['webgl2', true], ['webgl', true], ['experimental-webgl', true], ['webgl2', false], ['webgl', false],
-  ]);
+  assert.deepEqual(fixture.attempts.map(({ api, attributes }) => [api, attributes.antialias]), [['webgl2', true], ['webgl2', false]]);
   assert.equal(fixture.listeners.size, 0);
 });
 
@@ -44,7 +42,7 @@ test('failed startup records a specific category and removes its diagnostic list
   assert.throws(() => createWebGLContext(fixture.canvas), error => {
     assert.ok(error instanceof WebGLContextError);
     assert.equal(error.status, 'disabled');
-    assert.equal(error.attempts, 6);
+    assert.equal(error.attempts, 2);
     assert.equal(fixture.listeners.size, 0);
     return true;
   });

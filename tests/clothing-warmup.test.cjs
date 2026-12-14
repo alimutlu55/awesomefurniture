@@ -6,7 +6,7 @@ function fixture(shouldThrow=false){
  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(35,1,5,1000);
  camera.position.set(0,100,700);camera.lookAt(0,100,0);
  const initialScissor=new THREE.Vector4(12,16,200,300),renders=[];
- const renderer={outputEncoding:THREE.sRGBEncoding,shadowMap:{needsUpdate:true},scissor:initialScissor.clone(),scissorTest:false,
+ const renderer={outputColorSpace:THREE.SRGBColorSpace,shadowMap:{needsUpdate:true},scissor:initialScissor.clone(),scissorTest:false,
  getScissor:v=>v.copy(renderer.scissor),getScissorTest:()=>renderer.scissorTest,
  setScissor(a,b,c,d){renderer.scissor=a instanceof THREE.Vector4?a.clone():new THREE.Vector4(a,b,c,d)},
  setScissorTest(value){renderer.scissorTest=value},

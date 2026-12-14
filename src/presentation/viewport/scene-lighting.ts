@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LIGHT_UNITS } from './three-compat';
 
 
 /** A box of the scene to light: centre and size on the floor, height. Centimetres. */
@@ -59,11 +60,11 @@ export function createSceneLighting(renderer: THREE.WebGLRenderer, scene: THREE.
   });
   scene.environment = environmentTarget.texture;
 
-  // r128 expects light colours in linear space; the reference uses automatic colour management.
+  // Light colours are given in linear space (three-compat.ts); the reference uses automatic colour management.
   const linear = (hex: number) => new THREE.Color(hex).convertSRGBToLinear();
-  const ambient = new THREE.AmbientLight(0xffffff, .06);
-  const sky = new THREE.HemisphereLight(linear(0xfff1de), linear(0x6b5a46), .2);
-  const fill = new THREE.DirectionalLight(linear(0xdfe8ff), .25);
+  const ambient = new THREE.AmbientLight(0xffffff, .06 * LIGHT_UNITS);
+  const sky = new THREE.HemisphereLight(linear(0xfff1de), linear(0x6b5a46), .2 * LIGHT_UNITS);
+  const fill = new THREE.DirectionalLight(linear(0xdfe8ff), .25 * LIGHT_UNITS);
   fill.position.set(220, 140, 220);
   const STUDIO_FILL = new THREE.Vector3(220, 140, 220).normalize(), fillDirection = STUDIO_FILL.clone();
   // The room's lamp: off until a person turns it on. No shadows: a point light's shadow costs six renders.
@@ -71,11 +72,11 @@ export function createSceneLighting(renderer: THREE.WebGLRenderer, scene: THREE.
   lamp.visible = false;
   scene.add(lamp);
   const boardLight: BoardLight = { tint: { value: 0 }, exposure: { value: 1 } };
-  const sun = new THREE.DirectionalLight(linear(0xfff3e4), 1.1);
+  const sun = new THREE.DirectionalLight(linear(0xfff3e4), 1.1 * LIGHT_UNITS);
   scene.add(ambient, sky, fill, fill.target, sun, sun.target);
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -.0006;
@@ -104,10 +105,10 @@ export function createSceneLighting(renderer: THREE.WebGLRenderer, scene: THREE.
   /** Changes the time of day: the sun's direction and every light's colour and strength. */
   function set(setting: LightSetting) {
     direction.set(...setting.direction).normalize();
-    sun.color.copy(linear(setting.sun[0])); sun.intensity = setting.sun[1];
-    sky.color.copy(linear(setting.sky[0])); sky.groundColor.copy(linear(setting.sky[1])); sky.intensity = setting.sky[2];
-    fill.color.copy(linear(setting.fill[0])); fill.intensity = setting.fill[1];
-    ambient.color.copy(linear(setting.ambient[0])); ambient.intensity = setting.ambient[1];
+    sun.color.copy(linear(setting.sun[0])); sun.intensity = setting.sun[1] * LIGHT_UNITS;
+    sky.color.copy(linear(setting.sky[0])); sky.groundColor.copy(linear(setting.sky[1])); sky.intensity = setting.sky[2] * LIGHT_UNITS;
+    fill.color.copy(linear(setting.fill[0])); fill.intensity = setting.fill[1] * LIGHT_UNITS;
+    ambient.color.copy(linear(setting.ambient[0])); ambient.intensity = setting.ambient[1] * LIGHT_UNITS;
     fillDirection.copy(setting.fillDirection ? new THREE.Vector3(...setting.fillDirection).normalize() : STUDIO_FILL);
     sun.castShadow = setting.sun[1] > .05;
     fit(lit);
@@ -120,7 +121,7 @@ export function createSceneLighting(renderer: THREE.WebGLRenderer, scene: THREE.
     if (!setting) { lamp.intensity = 0; return; }
     lamp.position.set(setting.x, setting.y, setting.z);
     lamp.color.copy(linear(setting.colour));
-    lamp.intensity = setting.intensity;
+    lamp.intensity = setting.intensity * LIGHT_UNITS;
     lamp.distance = setting.reach;
   }
   /** How catalog boards take the light's colour and the eye's adaptation (BoardLight). */

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applyFabricSheen } from './fabric-sheen';
 import { mulberry32, TAU, type FabricKey, FABRICS, DRAPE } from './garment-shape';
 
 export interface WeaveTextures {
@@ -63,7 +64,7 @@ export function getWeaveTextures(document?: Document): { twill: WeaveTextures; k
       t.repeat.set(rep, rep);
       t.anisotropy = 4;
     });
-    grain.encoding = THREE.sRGBEncoding;
+    grain.colorSpace = THREE.SRGBColorSpace;
     return { normal, grain };
   }
 
@@ -101,7 +102,6 @@ export function createGarmentMaterials(
     color: c,
     roughness: fab.rough,
     metalness: 0,
-    sheen: sheenColor,
     normalMap: tex.normal,
     normalScale: new THREE.Vector2(fab.ns, fab.ns),
     map: tex.grain,
@@ -112,6 +112,8 @@ export function createGarmentMaterials(
 
   const detail = base.clone();
   detail.color.setHSL(hsl.h, hsl.s, hsl.l < 0.3 ? hsl.l + 0.07 : hsl.l * 0.8);
+  applyFabricSheen(base, sheenColor);
+  applyFabricSheen(detail, sheenColor);
 
   const trim = new THREE.MeshStandardMaterial({
     color: new THREE.Color(hsl.l > 0.45 ? 0x403b36 : 0xe8e2d2).convertSRGBToLinear(),

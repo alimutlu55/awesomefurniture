@@ -14,9 +14,14 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
     // Sheets and the software keyboard can change the canvas between events.
     // Picking must use its current bounds, including within the same frame.
     const getRect = () => resources.cv.getBoundingClientRect();
-    function frontPoint(e, side = 'front') {
+    const pointer = new THREE.Vector2();
+    /** Points the picking ray through the pointer. */
+    function aim(e) {
         const r = getRect();
-        interactionState.ray.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1 }, resources.cam);
+        interactionState.ray.setFromCamera(pointer.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), resources.cam);
+    }
+    function frontPoint(e, side = 'front') {
+        aim(e);
         const depth = (side === 'rear' ? 1 : -1) * model.activeCabinet().state.d / 2;
         const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), depth).applyMatrix4(renderState.Gr.matrixWorld);
         const point = interactionState.ray.ray.intersectPlane(plane, new THREE.Vector3());
@@ -26,8 +31,7 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
      * it was taken on (drawnUnder).
      * @returns {(THREE.Intersection & { board?: ReturnType<ReturnType<typeof boardsUnder>> }) | undefined} */
     function cast(e, arr) {
-        const r = getRect();
-        interactionState.ray.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1 }, resources.cam);
+        aim(e);
         // A wardrobe hidden because it blocks the view takes no clicks: they reach what is behind it. A fitting's volume
         // takes one only where the fitting is drawn (drawnUnder): empty space is no object. What is seen of each piece is
         // looked up once, for all its volumes, and the nearest volume taken ends the search.
@@ -136,8 +140,7 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
         return h ? h.object.userData.i : -1;
     }
     function groundPoint(e, height = 0) {
-        const r = getRect();
-        interactionState.ray.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1 }, resources.cam);
+        aim(e);
         return interactionState.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -height), new THREE.Vector3());
     }
     /** Whether a mesh is drawn: it and everything it hangs from are visible, and it is not a shadow. */
@@ -147,8 +150,7 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
     };
     /** The wardrobe or cabinet whose boards are under the pointer, its frame (sides, top, plinth) included, or undefined. */
     function pieceAt(e) {
-        const r = getRect();
-        interactionState.ray.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1 }, resources.cam);
+        aim(e);
         let g = interactionState.ray.intersectObjects(renderState.wardrobeGroups, true).find(h => onShow(h.object))?.object;
         while (g && !renderState.wardrobeGroups.includes(g)) g = g.parent;
         return g?.userData.wardrobe;
@@ -170,8 +172,7 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
     }
     /** The door leaf under the pointer, nearest first, with the wardrobe it hangs on and the bay it closes, or undefined. */
     function leafAt(e) {
-        const r = getRect();
-        interactionState.ray.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1 }, resources.cam);
+        aim(e);
         let p = interactionState.ray.intersectObjects(renderState.pivots, true).find(h => onShow(h.object))?.object;
         while (p && p.userData.leaf === undefined) p = p.parent;
         let g = p;

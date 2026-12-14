@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import '../viewport/three-compat';
 import { assemblyParts, assemblyPose, assemblyTimeline, type AssemblyPart } from './assembly-model';
 import { assemblyMaterials, panelGeometry } from './assembly-materials';
 import { drawingEdges, assemblyDimensions } from './assembly-drawing';
@@ -14,7 +15,7 @@ export interface AssemblyScene {
 export function createAssemblyScene(host: HTMLElement, label: string, unavailable: string): AssemblyScene {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
-  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
   const canvas = renderer.domElement;
   canvas.className = 'assembly-webgl'; canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', label);

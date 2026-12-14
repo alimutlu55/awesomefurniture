@@ -11,6 +11,6 @@ export function productGLB(subject: Group): Promise<Blob> {
     new GLTFExporter().parse(exportRoot, data => {
       if (data instanceof ArrayBuffer) resolve(new Blob([data], { type: 'model/gltf-binary' }));
       else reject(Error('Expected binary glTF'));
-    }, { binary: true });
+    }, reject, { binary: true });
   });
 }

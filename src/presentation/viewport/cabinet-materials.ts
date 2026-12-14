@@ -8,6 +8,7 @@ import type { createViewportResources } from './viewport-resources.js';
 import { applyBoardColorRendering } from './board-color-rendering';
 import { applyMaterialRelief } from './material-relief';
 import { startLoadingShimmer } from './loading-shimmer';
+import { applyGlassSeeThrough } from './glass-see-through';
 
 /** How a metal of each sheen takes light in 3D. */
 const SHEEN_LOOK: Readonly<Record<FinishSheen, { readonly metalness: number; readonly roughness: number }>> = {
@@ -20,14 +21,14 @@ type Resources = Pick<ReturnType<typeof createViewportResources>, 'M'> & Partial
 /** Plain finishes never borrow generic oak grain. A verified albedo uses white tint. */
 export function createDecorMaterial(resources: Resources, sku: BoardDecorSKU) {
   const physical = sku.category === 'glass_mirror' || sku.category === 'high_gloss';
-  const material: THREE.MeshStandardMaterial = physical ? new THREE.MeshPhysicalMaterial({
+  const coated = physical ? new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(sku.pbr.baseHex).convertSRGBToLinear(), roughness: sku.pbr.roughness, metalness: sku.pbr.metalness,
-    transmission: sku.pbr.transmission ?? 0, clearcoat: sku.pbr.clearcoat ?? 0, clearcoatRoughness: sku.pbr.clearcoatRoughness ?? .1,
-    ior: sku.pbr.ior ?? 1.5,
-  }) : resources.M(sku.pbr.baseHex, { roughness: sku.pbr.roughness, metalness: sku.pbr.metalness });
+    clearcoat: sku.pbr.clearcoat ?? 0, clearcoatRoughness: sku.pbr.clearcoatRoughness ?? .1, ior: sku.pbr.ior ?? 1.5,
+  }) : null;
+  const material: THREE.MeshStandardMaterial = coated ?? resources.M(sku.pbr.baseHex, { roughness: sku.pbr.roughness, metalness: sku.pbr.metalness });
   material.userData.board = true;
   material.userData.decorId = sku.id;
-  material.transparent = (sku.pbr.transmission ?? 0) > 0;
+  if (coated && (sku.pbr.transmission ?? 0) > 0) applyGlassSeeThrough(coated, sku.pbr.transmission!);
   if (material.transparent) material.depthWrite = false;
   material.userData.glassStyle = sku.glassStyle;
   material.userData.panelThickness = sku.thicknessMm / 10;

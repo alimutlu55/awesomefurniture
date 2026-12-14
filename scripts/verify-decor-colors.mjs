@@ -13,7 +13,7 @@ export async function verifyDecorColors() {
   installCatalog(readBusinessCatalogSource(document));
   const canvas = document.createElement('canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, preserveDrawingBuffer: true, antialias: false });
-  renderer.setSize(256, 256); renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.setSize(256, 256); renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene(), lighting = createSceneLighting(renderer, scene);
   lighting.fit({ x: 0, z: 0, w: 150, d: 18, h: 150 });

@@ -20,7 +20,7 @@ export function createDecorTextureLoader(document: Document) {
     image.onload = () => {
       if (scans.get(url) !== scan) return;
       const texture = new THREE.Texture(image);
-      texture.encoding = THREE.sRGBEncoding;
+      texture.colorSpace = THREE.SRGBColorSpace;
       // Manufacturer sample crops are not seamless tiles. Mirror the boundary so
       // larger panels retain continuous grain instead of rectangular cut lines.
       texture.wrapS = texture.wrapT = THREE.MirroredRepeatWrapping;

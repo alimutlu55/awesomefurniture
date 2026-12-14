@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LIGHT_UNITS } from './three-compat';
 import type { LightSetting } from './scene-lighting';
 import { MIDDAY_LIGHT } from './scene-lighting';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
@@ -101,7 +102,7 @@ export function createWardrobeLamps(scene: THREE.Scene) {
     if (!on) return;
     const spots = cabinets.flatMap(c => lampSpots(c).map(s => ({ c, s }))), share = Math.max(1, Math.ceil(spots.length / MAX_LAMPS));
     spots.forEach(({ c, s }, k) => {
-      const turn = c.angle * Math.PI / 180, local = new THREE.Vector3(s.x, s.y, s.z).applyAxisAngle(THREE.Object3D.DefaultUp, turn);
+      const turn = c.angle * Math.PI / 180, local = new THREE.Vector3(s.x, s.y, s.z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, turn);
       const at = new THREE.Vector3(c.x, c.y ?? 0, c.z).add(local);
       const led = new THREE.Mesh(new THREE.BoxGeometry(s.width, .7, 1.4), strip);
       led.position.copy(at);
@@ -110,9 +111,9 @@ export function createWardrobeLamps(scene: THREE.Scene) {
       group.add(led);
       // Light is costly: wide wardrobes share their lights between neighbouring sections.
       if (k % share) return;
-      const lamp = new THREE.SpotLight(new THREE.Color(0xffc98a).convertSRGBToLinear(), 1.9, s.y * 1.9, 1.15, .95, 1.4);
+      const lamp = new THREE.SpotLight(new THREE.Color(0xffc98a).convertSRGBToLinear(), 1.9 * LIGHT_UNITS, s.y * 1.9, 1.15, .95, 1.4);
       lamp.position.copy(at);
-      lamp.target.position.copy(at).add(new THREE.Vector3(0, -s.y, 14).applyAxisAngle(THREE.Object3D.DefaultUp, turn));
+      lamp.target.position.copy(at).add(new THREE.Vector3(0, -s.y, 14).applyAxisAngle(THREE.Object3D.DEFAULT_UP, turn));
       group.add(lamp, lamp.target);
     });
   }

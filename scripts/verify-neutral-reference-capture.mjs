@@ -4,7 +4,7 @@ import { captureDesignReferences } from '../src/presentation/viewport/capture-de
 /** Real GPU regression: differently oriented faces must retain the configured sRGB color despite warm scene lights. */
 export async function verifyNeutralReferenceCapture() {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.7; renderer.shadowMap.enabled = true;
   const scene = new THREE.Scene(), group = new THREE.Group();

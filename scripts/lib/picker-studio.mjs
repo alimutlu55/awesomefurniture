@@ -15,7 +15,7 @@ import { createTrouserRenderer } from '../../src/presentation/viewport/trouser-r
 
 const renderer = new T.WebGLRenderer();
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = T.PCFSoftShadowMap;
+renderer.shadowMap.type = T.PCFShadowMap;
 const canvas = document.createElement('canvas');
 canvas.width = 360;
 canvas.height = 270;

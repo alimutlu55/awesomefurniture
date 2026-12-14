@@ -15,7 +15,7 @@ export function applyBoardColorRendering(material: MeshStandardMaterial, board: 
   material.onBeforeCompile = shader => {
     shader.uniforms.boardTint = board.tint;
     shader.uniforms.boardExposure = board.exposure;
-    shader.fragmentShader = 'uniform float boardTint;\nuniform float boardExposure;\n' + shader.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', `
+    shader.fragmentShader = 'uniform float boardTint;\nuniform float boardExposure;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `
       vec3 boardDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
       vec3 boardIllumination = boardExposure * boardDiffuse / max(diffuseColor.rgb, vec3(0.0001));
       float boardLuma = dot(boardIllumination, vec3(0.2126, 0.7152, 0.0722));
@@ -27,7 +27,7 @@ export function applyBoardColorRendering(material: MeshStandardMaterial, board: 
       // Dark matte finishes still reflect the soft light along eased edges.
       vec3 highlightLimit = diffuseColor.rgb * .025 ${solid ? '+ vec3(.012)' : ''};
       outgoingLight = min(diffuseColor.rgb * boardShade * boardHue, vec3(1.0)) + min(boardSpecular, highlightLimit);
-      gl_FragColor = vec4(outgoingLight, diffuseColor.a);
+      #include <opaque_fragment>
     `);
   };
   material.customProgramCacheKey = () => solid ? 'catalog-solid-color-v3' : 'catalog-board-color-v2';

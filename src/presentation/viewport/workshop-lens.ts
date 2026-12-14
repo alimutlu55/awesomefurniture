@@ -30,7 +30,6 @@ void main() {
 export function createWorkshopLens(scene: THREE.Scene) {
   const uniforms = { centre: { value: new THREE.Vector3() }, radius: { value: 600 }, strength: { value: 0 } };
   const material = new THREE.ShaderMaterial({ uniforms, vertexShader: GRID_VERTEX, fragmentShader: GRID_FRAGMENT, transparent: true, depthWrite: false });
-  material.extensions.derivatives = true;
   const grid = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), material);
   grid.position.y = .15;
   grid.renderOrder = 1;

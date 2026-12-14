@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import './three-compat';
 import { disposeSceneAssets } from './render-disposal';
 import { createSceneLighting } from './scene-lighting';
 import { oakMaps } from './wood-textures';
@@ -11,12 +12,12 @@ import { createWebGLContext } from './webgl-context';
 export function createViewportResources(cv) {
     const context = createWebGLContext(cv);
     const R = new THREE.WebGLRenderer({ canvas: cv, context, antialias: context.getContextAttributes()?.antialias ?? false, alpha: true });
-    R.outputEncoding = THREE.sRGBEncoding;
+    R.outputColorSpace = THREE.SRGBColorSpace;
     R.toneMapping = THREE.ACESFilmicToneMapping;
     // Use the same exposure as the clothing reference.
     R.toneMappingExposure = DRAPE.exposure;
     R.shadowMap.enabled = true;
-    R.shadowMap.type = THREE.PCFSoftShadowMap;
+    R.shadowMap.type = THREE.PCFShadowMap;
     R.setPixelRatio(Math.min(devicePixelRatio, 2));
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, 5, 50000);
     // A photographed-interior light: soft environment, a warm sun with real shadows, a quiet sky fill.

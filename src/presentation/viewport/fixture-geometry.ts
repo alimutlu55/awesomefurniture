@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BufferGeometryUtils } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /** A point of a plan outline: `x` across the fixture (0 its middle), `z` out from its back. Centimetres. */
 export type PlanPoint = { readonly x: number; readonly z: number };
@@ -66,7 +66,7 @@ export function pipe(path: readonly THREE.Vector3[], r: number, smooth = true): 
   if (!smooth) for (let i = 0; i < path.length - 1; i++) (curve as THREE.CurvePath<THREE.Vector3>).add(new THREE.LineCurve3(path[i]!, path[i + 1]!));
   const tube = new THREE.TubeGeometry(curve as THREE.Curve<THREE.Vector3>, smooth ? 32 : 8 * path.length, r, 20, false);
   const end = (p: THREE.Vector3) => new THREE.SphereGeometry(r, 20, 12).translate(p.x, p.y, p.z);
-  return BufferGeometryUtils.mergeBufferGeometries([tube, end(path[0]!), end(path.at(-1)!)])!;
+  return mergeGeometries([tube, end(path[0]!), end(path.at(-1)!)])!;
 }
 
 /** A cylinder standing on (x, y, z), or turned to run out from the wall along z when `out` is set. */

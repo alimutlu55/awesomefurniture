@@ -2,6 +2,7 @@ import { ventilationGrille } from '../../domain/kitchen/ventilation';
 import type { BoxBuilder } from './frame-geometry';
 import { cabinetLighting } from '../../domain/kitchen/cabinet-lighting';
 import * as THREE from 'three';
+import { LIGHT_UNITS } from './three-compat';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 
@@ -15,7 +16,7 @@ export function addCabinetLighting(design: EditorDesign, group: THREE.Group) {
     strip.position.copy(start).add(end).multiplyScalar(.5);
     strip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.sub(start).normalize());
     strip.userData.integratedLed = true; group.add(strip);
-    const light = new THREE.PointLight(0xffe2b5, .3, 150); light.position.copy(strip.position).y -= 2; group.add(light);
+    const light = new THREE.PointLight(0xffe2b5, .3 * LIGHT_UNITS, 150, 1); light.position.copy(strip.position).y -= 2; group.add(light);
   }
   (group.userData.ownedMaterials ??= []).push(material);
 }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import type { Point2 } from './frame-geometry';
+import { asOnScreen } from './three-compat';
 
 /**
  * A mirror on a front: a planar Reflector that shows the room, in the outline of the panel it covers. The one mirror of
@@ -25,6 +26,9 @@ export function addMirror(outline: readonly Point2[], depth: number, z: number, 
     textureWidth: 512, textureHeight: 1024, clipBias: -0.0005 });
   mirror.position.z = z + depth / 2 + .01;
   mirror.userData.planarMirror = true;
+  // The reflection is drawn as the room is on screen, each surface tone mapped as it asks; the mirror adds none of its own.
+  asOnScreen(mirror.getRenderTarget());
+  (mirror.material as THREE.Material).toneMapped = false;
   // A hair in front of the leaf's own face: without an offset the two fight for each pixel and the glass stripes.
   Object.assign(mirror.material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const renderReflection = mirror.onBeforeRender.bind(mirror);

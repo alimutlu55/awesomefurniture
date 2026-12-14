@@ -1,6 +1,7 @@
 import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
 import '../helpers/install-platform';
 import { test } from 'node:test';
+import type * as THREE from 'three';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { FITTINGS, KITCHEN_MENU_KINDS, MENU_KINDS, fitting, hasTrait, startingPurpose, suits, type FittingDef } from '../../src/domain/wardrobe/fittings';

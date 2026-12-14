@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BufferGeometryUtils } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { frontChoice, frontNumber, type FrontGeometryKey } from '../../domain/wardrobe/front-geometries';
 import type { FrontStyleDef } from '../../domain/wardrobe/front-styles';
 import type { Point2 } from './frame-geometry';
@@ -88,7 +88,7 @@ const AT_LEAF: FrontAt = { offsetCm: 0 };
 /** Parts of one material as one geometry (one draw call). */
 function merged(parts: readonly THREE.BufferGeometry[] | undefined): THREE.BufferGeometry | null {
   if (!parts?.length) return null;
-  const one = BufferGeometryUtils.mergeBufferGeometries(parts.map(g => (g.index ? g.toNonIndexed() : g)));
+  const one = mergeGeometries(parts.map(g => (g.index ? g.toNonIndexed() : g)));
   parts.forEach(g => g.dispose());
   return one;
 }

@@ -16,8 +16,9 @@ export class WebGLContextError extends Error {
   }
 }
 
-/** Try the normal renderer settings, then a context without multisample antialiasing. */
-export function createWebGLContext(canvas: HTMLCanvasElement): WebGLRenderingContext | WebGL2RenderingContext {
+/** Try the normal renderer settings, then a context without multisample antialiasing. WebGL 2 only: three.js draws
+ * with nothing older. */
+export function createWebGLContext(canvas: HTMLCanvasElement): WebGL2RenderingContext {
   let status: WebGLFailureStatus = 'unknown';
   let attempts = 0;
   const creationError = (event: Event) => {
@@ -27,15 +28,13 @@ export function createWebGLContext(canvas: HTMLCanvasElement): WebGLRenderingCon
   canvas.addEventListener('webglcontextcreationerror', creationError);
   try {
     for (const antialias of [true, false]) {
-      for (const api of ['webgl2', 'webgl', 'experimental-webgl']) {
-        attempts++;
-        const context = canvas.getContext(api, {
-          alpha: true, depth: true, stencil: true, antialias,
-          premultipliedAlpha: true, preserveDrawingBuffer: false,
-          powerPreference: 'default', failIfMajorPerformanceCaveat: false,
-        }) as WebGLRenderingContext | WebGL2RenderingContext | null;
-        if (context) return context;
-      }
+      attempts++;
+      const context = canvas.getContext('webgl2', {
+        alpha: true, depth: true, stencil: true, antialias,
+        premultipliedAlpha: true, preserveDrawingBuffer: false,
+        powerPreference: 'default', failIfMajorPerformanceCaveat: false,
+      });
+      if (context) return context;
     }
     throw new WebGLContextError(status, attempts);
   } finally {

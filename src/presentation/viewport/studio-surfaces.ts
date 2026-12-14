@@ -55,6 +55,6 @@ export function contactShade() {
   g.fillStyle = gradient;
   g.fillRect(0, 0, 64, 4);
   const texture = new THREE.CanvasTexture(canvas);
-  texture.encoding = THREE.sRGBEncoding;
+  texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }

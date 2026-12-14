@@ -14,7 +14,7 @@ export function shadeSection(material: MeshBasicMaterial, width: number, height:
       uniform vec2 sectionSize;
     ` + shader.fragmentShader.replace('#include <map_fragment>', `
       #include <map_fragment>
-      vec2 p = vUv * sectionSize;
+      vec2 p = vMapUv * sectionSize;
       float shade = 0.;
       for (int i = 0; i < ${cuts.length}; i++) {
         vec4 cut = cuts[i];

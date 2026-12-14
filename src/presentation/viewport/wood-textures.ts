@@ -73,7 +73,7 @@ export function oakMaps(document: Document, kind: Kind, anisotropy = 8): OakMaps
     texture.needsUpdate = true;
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.anisotropy = anisotropy;
-    if (map === 'diff') texture.encoding = THREE.sRGBEncoding;
+    if (map === 'diff') texture.colorSpace = THREE.SRGBColorSpace;
     let disposed = false;
     texture.addEventListener('dispose', () => { disposed = true; });
     void asset.ready.then(source => {

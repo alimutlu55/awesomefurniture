@@ -6,6 +6,7 @@ import { planShots, type DirectorCamera } from './make-director';
 import { printCamera } from '../drawings/print-camera';
 import type { MakePlayer } from './make-player';
 import type { MakeFilm } from './make-play-3d';
+import { asOnScreen } from '../viewport/three-compat';
 
 /**
  * The saved drawings' step pictures, taken from the assembly film itself, drawn the way the flat-pack manual is: Make's
@@ -41,7 +42,7 @@ const WHOLE = { w: 1500, h: 1000 }, DETAIL = { w: 900, h: 900 }, SUPER = 2, QUAL
 
 /** Renders the scene through `camera` off screen and returns it as a JPEG. */
 function shoot(stage: PictureStage, camera: THREE.Camera, size: { w: number; h: number }): Shot {
-  const W = size.w * SUPER, H = size.h * SUPER, target = new THREE.WebGLRenderTarget(W, H), r = stage.renderer;
+  const W = size.w * SUPER, H = size.h * SUPER, target = asOnScreen(new THREE.WebGLRenderTarget(W, H)), r = stage.renderer;
   const before = r.getRenderTarget(), clear = r.getClearColor(new THREE.Color()), alpha = r.getClearAlpha();
   // The outlines keep their width as drawn at the picture's size: twice as wide in pixels at twice the size.
   stage.resolution(size.w * LINE, size.h * LINE); stage.visibility(camera);

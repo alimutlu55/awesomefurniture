@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BufferGeometryUtils } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createRenderAssetCache } from './render-asset-cache';
 
 /** Muted leather colours, alongside the Drape Lab clothing palette. */
@@ -34,7 +34,7 @@ export function createHandbagRenderer() {
     // Merge all parts of each material: a detailed bag needs only three draw calls.
     function merge(parts: THREE.BufferGeometry[]) {
       const normalized = parts.map(part => part.index ? part.toNonIndexed() : part);
-      const merged = BufferGeometryUtils.mergeBufferGeometries(normalized);
+      const merged = mergeGeometries(normalized);
       new Set([...parts, ...normalized]).forEach(part => part.dispose());
       if (!merged) throw new Error('Unable to build handbag geometry');
       return merged;

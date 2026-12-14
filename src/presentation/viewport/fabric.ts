@@ -38,7 +38,7 @@ export function fabricTexture(document: Document) {
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.encoding = THREE.sRGBEncoding;
+  texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
 
@@ -62,8 +62,9 @@ export function shoe(width: number, height: number, length: number, material: TH
   const group = new THREE.Group(), base = softBox(width, 1.4, length, sole, .6), toe = softBox(width * .92, Math.max(2, height * .5), length * .55, material, 2);
   const heel = softBox(width * .9, Math.max(2, height - 1.4), length * .5, material, 1.8);
   base.position.y = .7;
-  toe.position.set(0, 1.4 + toe.geometry.parameters.height / 2, length * .2);
-  heel.position.set(0, 1.4 + heel.geometry.parameters.height / 2, -length * .24);
+  // The uppers sit low, their middles just over the sole (sunk into it), which is the low shoe the shelves were drawn with.
+  toe.position.set(0, 1.9, length * .2);
+  heel.position.set(0, 1.9, -length * .24);
   group.add(base, toe, heel);
   return group;
 }
