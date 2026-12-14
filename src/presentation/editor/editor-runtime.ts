@@ -60,7 +60,6 @@ import { createPlannerState } from './planner-state.js';
 import { createShellState } from './shell-state.js';
 import { createShapeInspector } from './shape-inspector';
 import { createWardrobeSizeEditor } from './wardrobe-size-editor';
-import { bindWardrobePanelThickness } from './wardrobe-shelf-thickness';
 import { mountExperience } from '../experience/experience';
 import { createMakeView } from '../make/make-view';
 import { createSketchWiring } from '../sketch/sketch-wiring';
@@ -223,13 +222,9 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         interactionsPort.connect(createEditorGestures({ dom, camera, rendering, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, geometry, cabinetGeometry, resources, model, commands, sceneCommands, history, ...(room ? { room: room.room } : {}) }));
         const makeCommands = createMakeCommands(() => model.scene, { checkpoint: historyActions.checkpoint, limits: catalog.limits, report: message => shell.toast(message),
             materials: catalog.offered('materials').map(entry => entry.item) });
-        // The field asks the business's limit before the command (B76), so a refused thickness is said once, by the field.
-        const shelfStock = bindWardrobePanelThickness({ dom, model, lifetime, limits: catalog.limits,
-            apply: (id, target, mm) => makeCommands.setPanelThickness(id, target, mm),
-            changed: () => inspector.update(true), report: message => shell.toast(message) });
         inspectorPort.connect(createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState,
             renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history,
-            shapeInspector: { render() { shapeInspector.render(); sizeDrawing.render(); shelfStock.render(); } },
+            shapeInspector: { render() { shapeInspector.render(); sizeDrawing.render(); } },
             // A room part's fields and, for a wall or ceiling, its Size drawing: both follow undo and redo.
             ...(studioPanel ? { studioPanel } : {}), kitchenPanel,
             ...(room ? { roomFields: { render() { room.fields.render(); if (room.shape.active() && !room.shape.dragging()) room.shape.render(); } } } : {}),

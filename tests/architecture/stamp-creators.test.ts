@@ -28,7 +28,6 @@ const sites: Record<string, Creation> = {
   "app/agent-api.ts:const reveals = limitValues(limits.limitFor('frontReveal', FURNITURE[0]!.newDesign()));": 'check only',
   'application/commands/sketch-commands.ts:if (preset !== undefined) return createEditorState(catalog, preset);': 'check only',
   'application/commands/sketch-commands.ts:return stampNewPiece(createInitialDesign(), catalog.stamp).design;': 'check only',
-  'presentation/editor/wardrobe-shelf-thickness.ts:const { min, max } = limitEnds(limits.limitFor(keyOf(inspector), createInitialDesign()));': 'check only',
 };
 
 const primitives = ['createEditorState', 'createKitchenDesign', 'createKitchenFiller', 'createKitchenCover', 'createInitialDesign', 'createPresetDesign', 'newDesign',

@@ -17,8 +17,8 @@ export type BindKitchenConstructionPorts = BindCabinetDimensionsPorts & { readon
 
 const mounted = new WeakMap<BindCabinetDimensionsPorts['dom'], { root: HTMLElement; model: BindCabinetDimensionsPorts['model']; limits: BindKitchenConstructionPorts['limits'] }>();
 
-/** The Size panel's kitchen fields: one for each length parameter that has a field, in the registry's order (the board
- * stock rows are the wardrobe's own, `wardrobe-shelf-thickness.ts`). */
+/** The Size panel's kitchen fields: one for each length parameter that has a field, in the registry's order. Board stock
+ * is the business profile's and has no field. */
 const FIELDS = PARAMETERS.filter(p => p.field && p.measure === 'length');
 const keyOf = (p: typeof FIELDS[number]) => p.key as KitchenConstructionKey;
 

@@ -261,7 +261,6 @@
     "src/presentation/editor/inspector-presenter.js": 5,
     "src/presentation/editor/material-panel.ts": 1,
     "src/presentation/editor/planner-presenter.js": 1,
-    "src/presentation/editor/wardrobe-shelf-thickness.ts": 1,
     "src/presentation/viewport/cabinet-layout-renderer.js": 1,
     "src/presentation/viewport/daylight.ts": 1
   },
