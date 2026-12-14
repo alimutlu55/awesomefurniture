@@ -821,6 +821,222 @@
  },
  {
   "title": "Balanced storage",
+  "score": 89.6,
+  "complete": false,
+  "cost": 922,
+  "coverage": {
+   "short": 0.7059,
+   "long": 1,
+   "pants": 1,
+   "folded": 1,
+   "shoes": 1,
+   "small": 1,
+   "total": 0.9461
+  },
+  "held": {
+   "handbags": {
+    "requested": 6,
+    "placed": 6
+   }
+  },
+  "capacities": {
+   "short": 12,
+   "long": 5,
+   "pants": 10,
+   "folded": 24,
+   "shoes": 9,
+   "small": 42,
+   "handbags": 6,
+   "seasonalBoxes": 5,
+   "seasonalLitres": 322.75,
+   "drawerFolded": 24
+  },
+  "warnings": [
+   "Estimated cost 922 is over your 900 budget."
+  ],
+  "sections": [
+   {
+    "width": 45,
+    "items": [
+     {
+      "k": "long",
+      "purpose": "long",
+      "h": 181.2,
+      "x": 0,
+      "y": 0,
+      "w": 45
+     },
+     {
+      "k": "seasonal",
+      "purpose": "seasonal",
+      "h": 37.2,
+      "x": 0,
+      "y": 181.2,
+      "w": 45,
+      "boxes": 1
+     }
+    ]
+   },
+   {
+    "width": 80,
+    "items": [
+     {
+      "k": "drawer",
+      "purpose": "pants",
+      "h": 28.8,
+      "x": 0,
+      "y": 0,
+      "w": 80
+     },
+     {
+      "k": "shoe",
+      "purpose": "shoes",
+      "h": 19.2,
+      "x": 0,
+      "y": 28.8,
+      "w": 80
+     },
+     {
+      "k": "shoe",
+      "purpose": "shoes",
+      "h": 19.2,
+      "x": 0,
+      "y": 48,
+      "w": 80
+     },
+     {
+      "k": "shelf",
+      "purpose": "handbags",
+      "h": 25,
+      "x": 0,
+      "y": 67.2,
+      "w": 80
+     },
+     {
+      "k": "shelf",
+      "purpose": "handbags",
+      "h": 25,
+      "x": 0,
+      "y": 92.2,
+      "w": 80
+     },
+     {
+      "k": "shoe",
+      "purpose": "shoes",
+      "h": 19.2,
+      "x": 0,
+      "y": 117.2,
+      "w": 80
+     },
+     {
+      "k": "shelf",
+      "purpose": "handbags",
+      "h": 25,
+      "x": 0,
+      "y": 136.4,
+      "w": 40
+     },
+     {
+      "k": "shelf",
+      "purpose": "handbags",
+      "h": 25,
+      "x": 41.8,
+      "y": 136.4,
+      "w": 38.2
+     },
+     {
+      "k": "shelf",
+      "purpose": "reserve",
+      "h": 19.8,
+      "x": 0,
+      "y": 161.4,
+      "w": 40
+     },
+     {
+      "k": "shelf",
+      "purpose": "reserve",
+      "h": 19.8,
+      "x": 41.8,
+      "y": 161.4,
+      "w": 38.2
+     },
+     {
+      "k": "seasonal",
+      "purpose": "seasonal",
+      "h": 37.2,
+      "x": 0,
+      "y": 181.2,
+      "w": 80,
+      "boxes": 2
+     }
+    ]
+   },
+   {
+    "width": 67.8,
+    "items": [
+     {
+      "k": "drawer",
+      "purpose": "folded",
+      "h": 28.8,
+      "x": 0,
+      "y": 0,
+      "w": 67.8
+     },
+     {
+      "k": "drawer",
+      "purpose": "folded",
+      "h": 28.8,
+      "x": 0,
+      "y": 28.8,
+      "w": 67.8
+     },
+     {
+      "k": "sdrawer",
+      "purpose": "small",
+      "h": 14,
+      "x": 0,
+      "y": 57.6,
+      "w": 67.8
+     },
+     {
+      "k": "short",
+      "purpose": "short",
+      "h": 107.8,
+      "x": 0,
+      "y": 71.6,
+      "w": 67.8
+     },
+     {
+      "k": "seasonal",
+      "purpose": "seasonal",
+      "h": 37.2,
+      "x": 0,
+      "y": 181.2,
+      "w": 67.8,
+      "boxes": 2
+     }
+    ]
+   }
+  ],
+  "dividers": [
+   {
+    "i": 1,
+    "orientation": "vertical",
+    "x": 40.9,
+    "y0": 136.4,
+    "y1": 181.2
+   },
+   {
+    "i": 2,
+    "orientation": "horizontal",
+    "x0": 0,
+    "x1": 67.8,
+    "y": 180.3
+   }
+  ]
+ },
+ {
+  "title": "Balanced storage",
   "score": 87.74,
   "complete": false,
   "cost": 909,
@@ -1009,7 +1225,7 @@
   "title": "Balanced storage",
   "score": 87.45,
   "complete": false,
-  "cost": 910,
+  "cost": 909,
   "coverage": {
    "short": 0.7059,
    "long": 1,
@@ -1038,7 +1254,7 @@
    "drawerFolded": 24
   },
   "warnings": [
-   "Estimated cost 910 is over your 900 budget.",
+   "Estimated cost 909 is over your 900 budget.",
    "Some daily items sit outside the 60–150 cm prime zone. Frequent items are easier to use nearer to it."
   ],
   "sections": [
@@ -1140,7 +1356,7 @@
      {
       "k": "shoe",
       "purpose": "shoes",
-      "h": 19.2,
+      "h": 18,
       "x": 0,
       "y": 46,
       "w": 80
@@ -1150,7 +1366,7 @@
       "purpose": "handbags",
       "h": 25,
       "x": 0,
-      "y": 65.2,
+      "y": 64,
       "w": 80
      },
      {
@@ -1158,7 +1374,7 @@
       "purpose": "handbags",
       "h": 25,
       "x": 0,
-      "y": 90.2,
+      "y": 89,
       "w": 80
      },
      {
@@ -1166,7 +1382,7 @@
       "purpose": "handbags",
       "h": 25,
       "x": 0,
-      "y": 115.2,
+      "y": 114,
       "w": 80
      },
      {
@@ -1174,15 +1390,15 @@
       "purpose": "handbags",
       "h": 25,
       "x": 0,
-      "y": 140.2,
+      "y": 139,
       "w": 80
      },
      {
       "k": "shelf",
       "purpose": "reserve",
-      "h": 16,
+      "h": 17.2,
       "x": 0,
-      "y": 165.2,
+      "y": 164,
       "w": 80
      },
      {
@@ -1198,248 +1414,6 @@
    }
   ],
   "dividers": []
- },
- {
-  "title": "Balanced storage",
-  "score": 87.04,
-  "complete": false,
-  "cost": 962,
-  "coverage": {
-   "short": 0.7059,
-   "long": 1,
-   "pants": 1,
-   "folded": 1,
-   "shoes": 1,
-   "small": 1,
-   "total": 0.9461
-  },
-  "held": {
-   "handbags": {
-    "requested": 6,
-    "placed": 6
-   }
-  },
-  "capacities": {
-   "short": 12,
-   "long": 5,
-   "pants": 10,
-   "folded": 24,
-   "shoes": 7,
-   "small": 48,
-   "handbags": 6,
-   "seasonalBoxes": 5,
-   "seasonalLitres": 322.75,
-   "drawerFolded": 24
-  },
-  "warnings": [
-   "Estimated cost 962 is over your 900 budget.",
-   "Some daily items sit outside the 60–150 cm prime zone. Frequent items are easier to use nearer to it."
-  ],
-  "sections": [
-   {
-    "width": 45,
-    "items": [
-     {
-      "k": "long",
-      "purpose": "long",
-      "h": 181.2,
-      "x": 0,
-      "y": 0,
-      "w": 45
-     },
-     {
-      "k": "seasonal",
-      "purpose": "seasonal",
-      "h": 37.2,
-      "x": 0,
-      "y": 181.2,
-      "w": 45,
-      "boxes": 1
-     }
-    ]
-   },
-   {
-    "width": 80,
-    "items": [
-     {
-      "k": "drawer",
-      "purpose": "pants",
-      "h": 28.8,
-      "x": 0,
-      "y": 0,
-      "w": 80
-     },
-     {
-      "k": "sdrawer",
-      "purpose": "small",
-      "h": 12,
-      "x": 0,
-      "y": 28.8,
-      "w": 80
-     },
-     {
-      "k": "shelf",
-      "purpose": "handbags",
-      "h": 25,
-      "x": 0,
-      "y": 40.8,
-      "w": 80
-     },
-     {
-      "k": "shelf",
-      "purpose": "handbags",
-      "h": 25,
-      "x": 0,
-      "y": 65.8,
-      "w": 50
-     },
-     {
-      "k": "shoe",
-      "purpose": "shoes",
-      "h": 19.2,
-      "x": 51.8,
-      "y": 65.8,
-      "w": 28.2
-     },
-     {
-      "k": "shoe",
-      "purpose": "shoes",
-      "h": 19.2,
-      "x": 51.8,
-      "y": 85,
-      "w": 28.2
-     },
-     {
-      "k": "shelf",
-      "purpose": "handbags",
-      "h": 25,
-      "x": 0,
-      "y": 90.8,
-      "w": 50
-     },
-     {
-      "k": "shoe",
-      "purpose": "shoes",
-      "h": 19.2,
-      "x": 51.8,
-      "y": 104.2,
-      "w": 28.2
-     },
-     {
-      "k": "shelf",
-      "purpose": "handbags",
-      "h": 25,
-      "x": 0,
-      "y": 115.8,
-      "w": 50
-     },
-     {
-      "k": "shoe",
-      "purpose": "shoes",
-      "h": 19.2,
-      "x": 51.8,
-      "y": 123.4,
-      "w": 28.2
-     },
-     {
-      "k": "shelf",
-      "purpose": "handbags",
-      "h": 25,
-      "x": 0,
-      "y": 140.8,
-      "w": 50
-     },
-     {
-      "k": "shoe",
-      "purpose": "shoes",
-      "h": 23.2,
-      "x": 51.8,
-      "y": 142.6,
-      "w": 28.2
-     },
-     {
-      "k": "shelf",
-      "purpose": "reserve",
-      "h": 15.4,
-      "x": 0,
-      "y": 165.8,
-      "w": 50
-     },
-     {
-      "k": "shelf",
-      "purpose": "reserve",
-      "h": 15.4,
-      "x": 51.8,
-      "y": 165.8,
-      "w": 28.2
-     },
-     {
-      "k": "seasonal",
-      "purpose": "seasonal",
-      "h": 37.2,
-      "x": 0,
-      "y": 181.2,
-      "w": 80,
-      "boxes": 2
-     }
-    ]
-   },
-   {
-    "width": 67.8,
-    "items": [
-     {
-      "k": "drawer",
-      "purpose": "folded",
-      "h": 28.8,
-      "x": 0,
-      "y": 0,
-      "w": 67.8
-     },
-     {
-      "k": "drawer",
-      "purpose": "folded",
-      "h": 28.8,
-      "x": 0,
-      "y": 28.8,
-      "w": 67.8
-     },
-     {
-      "k": "shoe",
-      "purpose": "shoes",
-      "h": 21.2,
-      "x": 0,
-      "y": 57.6,
-      "w": 67.8
-     },
-     {
-      "k": "short",
-      "purpose": "short",
-      "h": 102.4,
-      "x": 0,
-      "y": 78.8,
-      "w": 67.8
-     },
-     {
-      "k": "seasonal",
-      "purpose": "seasonal",
-      "h": 37.2,
-      "x": 0,
-      "y": 181.2,
-      "w": 67.8,
-      "boxes": 2
-     }
-    ]
-   }
-  ],
-  "dividers": [
-   {
-    "i": 1,
-    "orientation": "vertical",
-    "x": 50.9,
-    "y0": 65.8,
-    "y1": 181.2
-   }
-  ]
  },
  {
   "title": "Drawer First",

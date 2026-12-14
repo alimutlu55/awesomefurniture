@@ -908,9 +908,9 @@
  },
  {
   "title": "Balanced storage",
-  "score": 81.45,
+  "score": 81.19,
   "complete": false,
-  "cost": 945,
+  "cost": 944,
   "coverage": {
    "short": 0.4643,
    "long": 0,
@@ -933,7 +933,7 @@
    "drawerFolded": 36
   },
   "warnings": [
-   "Estimated cost 945 is over your 900 budget.",
+   "Estimated cost 944 is over your 900 budget.",
    "Your 160 cm garment drop needs a fixed rail at least 171.8 cm high, above your 122 cm reach. Long hanging cannot be counted as accessible.",
    "Open folded shelves are 60 cm deep, so the back row is hidden. Drawers or pull-outs are easier to use.",
    "Unused cabinet space in section 1: 55.0 × 4.2 cm at 122.0 cm. Unassigned clearance is not counted as storage; review the fitting and structural limits.",
@@ -1011,7 +1011,7 @@
      {
       "k": "sdrawer",
       "purpose": "small",
-      "h": 12.8,
+      "h": 12,
       "x": 0,
       "y": 0,
       "w": 68.9
@@ -1019,9 +1019,9 @@
      {
       "k": "short",
       "purpose": "short",
-      "h": 103.6,
+      "h": 104.4,
       "x": 0,
-      "y": 12.8,
+      "y": 12,
       "w": 68.9
      },
      {
@@ -1126,7 +1126,7 @@
  },
  {
   "title": "Balanced storage",
-  "score": 86.54,
+  "score": 86.49,
   "complete": false,
   "cost": 962,
   "coverage": {
@@ -1266,7 +1266,7 @@
      {
       "k": "shoe",
       "purpose": "shoes",
-      "h": 19.2,
+      "h": 18,
       "x": 0,
       "y": 0,
       "w": 72.8
@@ -1274,17 +1274,9 @@
      {
       "k": "shoe",
       "purpose": "shoes",
-      "h": 19.2,
+      "h": 18,
       "x": 0,
-      "y": 19.2,
-      "w": 72.8
-     },
-     {
-      "k": "shoe",
-      "purpose": "shoes",
-      "h": 19.2,
-      "x": 0,
-      "y": 38.4,
+      "y": 18,
       "w": 72.8
      },
      {
@@ -1292,7 +1284,15 @@
       "purpose": "shoes",
       "h": 18,
       "x": 0,
-      "y": 57.6,
+      "y": 36,
+      "w": 72.8
+     },
+     {
+      "k": "shoe",
+      "purpose": "shoes",
+      "h": 18,
+      "x": 0,
+      "y": 54,
       "w": 72.8
      },
      {
@@ -1300,15 +1300,15 @@
       "purpose": "pants",
       "h": 22.4,
       "x": 0,
-      "y": 75.6,
+      "y": 72,
       "w": 72.8
      },
      {
       "k": "shelf",
       "purpose": "reserve",
-      "h": 20.2,
+      "h": 23.8,
       "x": 0,
-      "y": 98,
+      "y": 94.4,
       "w": 72.8
      },
      {
@@ -1343,53 +1343,80 @@
   ]
  },
  {
-  "title": "Open & Simple",
-  "score": 82.87,
+  "title": "Balanced storage",
+  "score": 86.05,
   "complete": false,
-  "cost": 873,
+  "cost": 974,
   "coverage": {
    "short": 0.4286,
    "long": 0,
-   "pants": 0.8571,
+   "pants": 1,
    "folded": 1,
    "shoes": 1,
    "small": 1,
-   "total": 0.7602
+   "total": 0.7799
   },
   "capacities": {
    "short": 12,
    "long": 0,
-   "pants": 12,
+   "pants": 20,
    "folded": 36,
    "shoes": 10,
    "small": 36,
    "handbags": 0,
    "seasonalBoxes": 12,
    "seasonalLitres": 869.34,
-   "drawerFolded": 0
+   "drawerFolded": 36
   },
   "warnings": [
+   "Estimated cost 974 is over your 900 budget.",
    "Your 160 cm garment drop needs a fixed rail at least 171.8 cm high, above your 122 cm reach. Long hanging cannot be counted as accessible.",
-   "Open folded shelves are 60 cm deep, so the back row is hidden. Drawers or pull-outs are easier to use."
+   "Open folded shelves are 60 cm deep, so the back row is hidden. Drawers or pull-outs are easier to use.",
+   "Unused cabinet space in section 1: 64.3 × 4.2 cm at 122.0 cm. Unassigned clearance is not counted as storage; review the fitting and structural limits.",
+   "Section 1 keeps 4.2 cm open above its top fitting: too thin for any fitting, and the fitting below is already at its limit."
   ],
   "sections": [
    {
     "width": 64.3,
     "items": [
      {
-      "k": "shoe",
-      "purpose": "shoes",
-      "h": 18.2,
+      "k": "drawer",
+      "purpose": "folded",
+      "h": 23,
       "x": 0,
       "y": 0,
       "w": 64.3
      },
      {
-      "k": "short",
-      "purpose": "short",
-      "h": 100,
+      "k": "drawer",
+      "purpose": "folded",
+      "h": 23,
       "x": 0,
-      "y": 18.2,
+      "y": 23,
+      "w": 64.3
+     },
+     {
+      "k": "drawer",
+      "purpose": "folded",
+      "h": 23,
+      "x": 0,
+      "y": 46,
+      "w": 64.3
+     },
+     {
+      "k": "sdrawer",
+      "purpose": "small",
+      "h": 12.8,
+      "x": 0,
+      "y": 69,
+      "w": 64.3
+     },
+     {
+      "k": "folded",
+      "purpose": "pants",
+      "h": 30.4,
+      "x": 0,
+      "y": 81.8,
       "w": 64.3
      },
      {
@@ -1416,51 +1443,19 @@
     "width": 64.3,
     "items": [
      {
-      "k": "folded",
-      "purpose": "pants",
-      "h": 28.8,
+      "k": "shoe",
+      "purpose": "shoes",
+      "h": 18,
       "x": 0,
       "y": 0,
       "w": 64.3
      },
      {
-      "k": "sdrawer",
-      "purpose": "small",
-      "h": 12,
+      "k": "short",
+      "purpose": "short",
+      "h": 100.2,
       "x": 0,
-      "y": 28.8,
-      "w": 64.3
-     },
-     {
-      "k": "shoe",
-      "purpose": "shoes",
-      "h": 19.2,
-      "x": 0,
-      "y": 40.8,
-      "w": 64.3
-     },
-     {
-      "k": "shoe",
-      "purpose": "shoes",
-      "h": 19.2,
-      "x": 0,
-      "y": 60,
-      "w": 64.3
-     },
-     {
-      "k": "shoe",
-      "purpose": "shoes",
-      "h": 19.2,
-      "x": 0,
-      "y": 79.2,
-      "w": 64.3
-     },
-     {
-      "k": "shelf",
-      "purpose": "reserve",
-      "h": 19.8,
-      "x": 0,
-      "y": 98.4,
+      "y": 18,
       "w": 64.3
      },
      {
@@ -1487,282 +1482,12 @@
     "width": 64.2,
     "items": [
      {
-      "k": "folded",
-      "purpose": "folded",
-      "h": 28.8,
-      "x": 0,
-      "y": 0,
-      "w": 64.2
-     },
-     {
-      "k": "folded",
-      "purpose": "folded",
-      "h": 22.8,
-      "x": 0,
-      "y": 28.8,
-      "w": 64.2
-     },
-     {
-      "k": "folded",
-      "purpose": "folded",
-      "h": 22.8,
-      "x": 0,
-      "y": 51.6,
-      "w": 64.2
-     },
-     {
-      "k": "shoe",
-      "purpose": "shoes",
-      "h": 18,
-      "x": 0,
-      "y": 74.4,
-      "w": 64.2
-     },
-     {
-      "k": "shelf",
-      "purpose": "reserve",
-      "h": 25.8,
-      "x": 0,
-      "y": 92.4,
-      "w": 64.2
-     },
-     {
-      "k": "seasonal",
-      "purpose": "seasonal",
-      "h": 50.1,
-      "x": 0,
-      "y": 118.2,
-      "w": 64.2,
-      "boxes": 2
-     },
-     {
-      "k": "seasonal",
-      "purpose": "seasonal",
-      "h": 50.1,
-      "x": 0,
-      "y": 168.3,
-      "w": 64.2,
-      "boxes": 2
-     }
-    ]
-   }
-  ],
-  "dividers": []
- },
- {
-  "title": "Balanced storage",
-  "score": 83.2,
-  "complete": false,
-  "cost": 1244,
-  "coverage": {
-   "short": 0.3214,
-   "long": 0,
-   "pants": 0.8571,
-   "folded": 0.8571,
-   "shoes": 0.8,
-   "small": 1,
-   "total": 0.684
-  },
-  "capacities": {
-   "short": 9,
-   "long": 0,
-   "pants": 12,
-   "folded": 30,
-   "shoes": 8,
-   "small": 48,
-   "handbags": 0,
-   "seasonalBoxes": 8,
-   "seasonalLitres": 861.22,
-   "drawerFolded": 18
-  },
-  "warnings": [
-   "Estimated cost 1244 is over your 900 budget.",
-   "Your 160 cm garment drop needs a fixed rail at least 171.8 cm high, above your 122 cm reach. Long hanging cannot be counted as accessible.",
-   "Open folded shelves are 60 cm deep, so the back row is hidden. Drawers or pull-outs are easier to use.",
-   "Some daily items sit outside the 38–122 cm prime zone. Frequent items are easier to use nearer to it.",
-   "Unused cabinet space in section 1: 47.8 × 4.2 cm at 122.0 cm. Unassigned clearance is not counted as storage; review the fitting and structural limits.",
-   "Unused cabinet space in section 3: 47.7 × 4.2 cm at 122.0 cm. Unassigned clearance is not counted as storage; review the fitting and structural limits.",
-   "Unused cabinet space in section 4: 47.7 × 4.2 cm at 122.0 cm. Unassigned clearance is not counted as storage; review the fitting and structural limits.",
-   "Section 1 keeps 4.2 cm open above its top fitting: too thin for any fitting, and the fitting below is already at its limit.",
-   "Section 3 keeps 4.2 cm open above its top fitting: too thin for any fitting, and the fitting below is already at its limit.",
-   "Section 4 keeps 4.2 cm open above its top fitting: too thin for any fitting, and the fitting below is already at its limit."
-  ],
-  "sections": [
-   {
-    "width": 47.8,
-    "items": [
-     {
-      "k": "sdrawer",
-      "purpose": "small",
-      "h": 12.8,
-      "x": 0,
-      "y": 0,
-      "w": 47.8
-     },
-     {
-      "k": "sdrawer",
-      "purpose": "small",
-      "h": 12.8,
-      "x": 0,
-      "y": 12.8,
-      "w": 47.8
-     },
-     {
-      "k": "drawer",
-      "purpose": "pants",
-      "h": 29,
-      "x": 0,
-      "y": 25.6,
-      "w": 47.8
-     },
-     {
-      "k": "drawer",
-      "purpose": "pants",
-      "h": 29,
-      "x": 0,
-      "y": 54.6,
-      "w": 47.8
-     },
-     {
-      "k": "folded",
-      "purpose": "folded",
-      "h": 28.6,
-      "x": 0,
-      "y": 83.6,
-      "w": 47.8
-     },
-     {
-      "k": "seasonal",
-      "purpose": "seasonal",
-      "h": 50.1,
-      "x": 0,
-      "y": 118.2,
-      "w": 47.8,
-      "boxes": 1
-     },
-     {
-      "k": "seasonal",
-      "purpose": "seasonal",
-      "h": 50.1,
-      "x": 0,
-      "y": 168.3,
-      "w": 47.8,
-      "boxes": 1
-     }
-    ]
-   },
-   {
-    "width": 47.8,
-    "items": [
-     {
-      "k": "shoe",
-      "purpose": "shoes",
-      "h": 18.2,
-      "x": 0,
-      "y": 0,
-      "w": 47.8
-     },
-     {
-      "k": "short",
-      "purpose": "short",
-      "h": 100,
-      "x": 0,
-      "y": 18.2,
-      "w": 47.8
-     },
-     {
-      "k": "seasonal",
-      "purpose": "seasonal",
-      "h": 50.1,
-      "x": 0,
-      "y": 118.2,
-      "w": 47.8,
-      "boxes": 1
-     },
-     {
-      "k": "seasonal",
-      "purpose": "seasonal",
-      "h": 50.1,
-      "x": 0,
-      "y": 168.3,
-      "w": 47.8,
-      "boxes": 1
-     }
-    ]
-   },
-   {
-    "width": 47.7,
-    "items": [
-     {
-      "k": "shoe",
+      "k": "shoepull",
       "purpose": "shoes",
       "h": 18,
       "x": 0,
       "y": 0,
-      "w": 47.7
-     },
-     {
-      "k": "drawer",
-      "purpose": "folded",
-      "h": 23,
-      "x": 0,
-      "y": 18,
-      "w": 47.7
-     },
-     {
-      "k": "drawer",
-      "purpose": "folded",
-      "h": 23,
-      "x": 0,
-      "y": 41,
-      "w": 47.7
-     },
-     {
-      "k": "drawer",
-      "purpose": "folded",
-      "h": 23,
-      "x": 0,
-      "y": 64,
-      "w": 47.7
-     },
-     {
-      "k": "folded",
-      "purpose": "folded",
-      "h": 25.2,
-      "x": 0,
-      "y": 87,
-      "w": 47.7
-     },
-     {
-      "k": "seasonal",
-      "purpose": "seasonal",
-      "h": 50.1,
-      "x": 0,
-      "y": 118.2,
-      "w": 47.7,
-      "boxes": 1
-     },
-     {
-      "k": "seasonal",
-      "purpose": "seasonal",
-      "h": 50.1,
-      "x": 0,
-      "y": 168.3,
-      "w": 47.7,
-      "boxes": 1
-     }
-    ]
-   },
-   {
-    "width": 47.7,
-    "items": [
-     {
-      "k": "shoe",
-      "purpose": "shoes",
-      "h": 18,
-      "x": 0,
-      "y": 0,
-      "w": 47.7
+      "w": 64.2
      },
      {
       "k": "shoe",
@@ -1770,7 +1495,7 @@
       "h": 18,
       "x": 0,
       "y": 18,
-      "w": 47.7
+      "w": 64.2
      },
      {
       "k": "shoe",
@@ -1778,7 +1503,7 @@
       "h": 18,
       "x": 0,
       "y": 36,
-      "w": 47.7
+      "w": 64.2
      },
      {
       "k": "shoe",
@@ -1786,23 +1511,23 @@
       "h": 18,
       "x": 0,
       "y": 54,
-      "w": 47.7
+      "w": 64.2
      },
      {
-      "k": "shoe",
-      "purpose": "shoes",
-      "h": 18,
+      "k": "folded",
+      "purpose": "pants",
+      "h": 22.4,
       "x": 0,
       "y": 72,
-      "w": 47.7
+      "w": 64.2
      },
      {
-      "k": "shoe",
-      "purpose": "shoes",
-      "h": 22.2,
+      "k": "shelf",
+      "purpose": "reserve",
+      "h": 23.8,
       "x": 0,
-      "y": 90,
-      "w": 47.7
+      "y": 94.4,
+      "w": 64.2
      },
      {
       "k": "seasonal",
@@ -1810,8 +1535,8 @@
       "h": 50.1,
       "x": 0,
       "y": 118.2,
-      "w": 47.7,
-      "boxes": 1
+      "w": 64.2,
+      "boxes": 2
      },
      {
       "k": "seasonal",
@@ -1819,8 +1544,8 @@
       "h": 50.1,
       "x": 0,
       "y": 168.3,
-      "w": 47.7,
-      "boxes": 1
+      "w": 64.2,
+      "boxes": 2
      }
     ]
    }
@@ -1830,21 +1555,225 @@
     "i": 0,
     "orientation": "horizontal",
     "x0": 0,
-    "x1": 47.8,
+    "x1": 64.3,
     "y": 117.3
+   }
+  ]
+ },
+ {
+  "title": "Balanced storage",
+  "score": 86.53,
+  "complete": false,
+  "cost": 987,
+  "coverage": {
+   "short": 0.3571,
+   "long": 0,
+   "pants": 1,
+   "folded": 1,
+   "shoes": 1,
+   "small": 1,
+   "total": 0.7662
+  },
+  "capacities": {
+   "short": 10,
+   "long": 0,
+   "pants": 20,
+   "folded": 36,
+   "shoes": 10,
+   "small": 42,
+   "handbags": 0,
+   "seasonalBoxes": 10,
+   "seasonalLitres": 869.34,
+   "drawerFolded": 36
+  },
+  "warnings": [
+   "Estimated cost 987 is over your 900 budget.",
+   "Your 160 cm garment drop needs a fixed rail at least 171.8 cm high, above your 122 cm reach. Long hanging cannot be counted as accessible.",
+   "Open folded shelves are 60 cm deep, so the back row is hidden. Drawers or pull-outs are easier to use.",
+   "Unused cabinet space in section 2: 68.9 × 4.2 cm at 122.0 cm. Unassigned clearance is not counted as storage; review the fitting and structural limits.",
+   "Section 2 keeps 4.2 cm open above its top fitting: too thin for any fitting, and the fitting below is already at its limit."
+  ],
+  "sections": [
+   {
+    "width": 55,
+    "items": [
+     {
+      "k": "shoepull",
+      "purpose": "shoes",
+      "h": 18,
+      "x": 0,
+      "y": 0,
+      "w": 55
+     },
+     {
+      "k": "short",
+      "purpose": "short",
+      "h": 100.2,
+      "x": 0,
+      "y": 18,
+      "w": 55
+     },
+     {
+      "k": "seasonal",
+      "purpose": "seasonal",
+      "h": 50.1,
+      "x": 0,
+      "y": 118.2,
+      "w": 55,
+      "boxes": 1
+     },
+     {
+      "k": "seasonal",
+      "purpose": "seasonal",
+      "h": 50.1,
+      "x": 0,
+      "y": 168.3,
+      "w": 55,
+      "boxes": 1
+     }
+    ]
    },
    {
-    "i": 2,
-    "orientation": "horizontal",
-    "x0": 0,
-    "x1": 47.7,
-    "y": 117.3
+    "width": 68.9,
+    "items": [
+     {
+      "k": "drawer",
+      "purpose": "folded",
+      "h": 23,
+      "x": 0,
+      "y": 0,
+      "w": 68.9
+     },
+     {
+      "k": "drawer",
+      "purpose": "folded",
+      "h": 23,
+      "x": 0,
+      "y": 23,
+      "w": 68.9
+     },
+     {
+      "k": "drawer",
+      "purpose": "folded",
+      "h": 23,
+      "x": 0,
+      "y": 46,
+      "w": 68.9
+     },
+     {
+      "k": "sdrawer",
+      "purpose": "small",
+      "h": 12,
+      "x": 0,
+      "y": 69,
+      "w": 68.9
+     },
+     {
+      "k": "folded",
+      "purpose": "pants",
+      "h": 31.2,
+      "x": 0,
+      "y": 81,
+      "w": 68.9
+     },
+     {
+      "k": "seasonal",
+      "purpose": "seasonal",
+      "h": 50.1,
+      "x": 0,
+      "y": 118.2,
+      "w": 68.9,
+      "boxes": 2
+     },
+     {
+      "k": "seasonal",
+      "purpose": "seasonal",
+      "h": 50.1,
+      "x": 0,
+      "y": 168.3,
+      "w": 68.9,
+      "boxes": 2
+     }
+    ]
    },
    {
-    "i": 3,
+    "width": 68.9,
+    "items": [
+     {
+      "k": "shoepull",
+      "purpose": "shoes",
+      "h": 18,
+      "x": 0,
+      "y": 0,
+      "w": 68.9
+     },
+     {
+      "k": "shoe",
+      "purpose": "shoes",
+      "h": 18,
+      "x": 0,
+      "y": 18,
+      "w": 68.9
+     },
+     {
+      "k": "shoe",
+      "purpose": "shoes",
+      "h": 18,
+      "x": 0,
+      "y": 36,
+      "w": 68.9
+     },
+     {
+      "k": "shoe",
+      "purpose": "shoes",
+      "h": 18,
+      "x": 0,
+      "y": 54,
+      "w": 68.9
+     },
+     {
+      "k": "folded",
+      "purpose": "pants",
+      "h": 22.4,
+      "x": 0,
+      "y": 72,
+      "w": 68.9
+     },
+     {
+      "k": "shelf",
+      "purpose": "reserve",
+      "h": 23.8,
+      "x": 0,
+      "y": 94.4,
+      "w": 68.9
+     },
+     {
+      "k": "seasonal",
+      "purpose": "seasonal",
+      "h": 50.1,
+      "x": 0,
+      "y": 118.2,
+      "w": 68.9,
+      "boxes": 2
+     },
+     {
+      "k": "seasonal",
+      "purpose": "seasonal",
+      "h": 50.1,
+      "x": 0,
+      "y": 168.3,
+      "w": 68.9,
+      "boxes": 2
+     }
+    ]
+   }
+  ],
+  "dividers": [
+   {
+    "i": 1,
     "orientation": "horizontal",
     "x0": 0,
-    "x1": 47.7,
+    "x1": 68.9,
     "y": 117.3
    }
   ]
