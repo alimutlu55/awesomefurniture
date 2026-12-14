@@ -49,7 +49,7 @@ test('pulling a grip adds copies as the pull passes most of a unit width, and le
   assert.equal(f.checkpoints.length, 1, 'one undo step for the whole pull');
   assert.equal(f.counts().added, 1, 'the view then shows the whole run');
   assert.equal((JSON.parse(f.checkpoints[0]!) as EditorScene).wardrobes.length, 1, 'undo returns to before the pull');
-  assert.equal(f.toasts[0]!, '1 cabinet added');
+  assert.deepEqual(f.toasts, [], 'a pull that adds cabinets says nothing');
   const copy = f.model.scene.wardrobes[1]!;
   assert.ok(Math.abs(copy.x - 60) < 1e-6, 'right beside it');
   assert.deepEqual(copy.state.secs, f.model.scene.wardrobes[0]!.state.secs, 'the hob and oven are copied');

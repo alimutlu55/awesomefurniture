@@ -3,7 +3,7 @@ import type { ItemKind } from '../../domain/wardrobe/wardrobe';
 import type { ItemEdit, ItemMovePlan, ItemResizeSession, ItemResizeTarget } from './command-types';
 import { shelfPossession } from '../../domain/wardrobe/possessions';
 import { hangsItsFront, setFittingHinge } from '../../domain/kitchen/fitting-fronts';
-import { itemName, MODS } from '../../domain/wardrobe/catalog.js';
+import { MODS } from '../../domain/wardrobe/catalog.js';
 import { hasTrait } from '../../domain/wardrobe/fittings';
 import { layShoeTray } from '../../domain/wardrobe/shoe-tray';
 import { settledItem } from '../../domain/interior/chosen-part';
@@ -78,7 +78,6 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
             getDesign().item = getDesign().secs[i]!.length - 1;
             getDesign().space = null;
         });
-        effects.report(held.label + ' shelf added');
     }
     function addMod(k: ItemKind) {
         // A shelf is a board (Add item › Shelf), unless the piece takes it as an open shelf of its own (a kitchen unit's).
@@ -203,7 +202,6 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
                     return;
                 }
                 getDesign().item = j + 1;
-                effects.report('Item duplicated');
             });
             return;
         }
@@ -235,7 +233,6 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
                 return;
             }
             getDesign().item = j + 1;
-            effects.report('Item duplicated beside the original');
         });
     }
     function deleteItem(i: number = getDesign().sel, j: number = getDesign().item) {
@@ -243,13 +240,11 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
         if (!a || !a[j]) {
             return;
         }
-        const name = itemName(a[j]);
         run(() => {
             a.splice(j, 1);
             getDesign().item = -1;
         });
         effects.closeInspector();
-        effects.report(name + ' removed', { label: 'Undo', fn: effects.requestUndo });
     }
     function removeTop() {
         const a = getDesign().secs[getDesign().sel]!;

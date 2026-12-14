@@ -135,14 +135,14 @@ test('the Remove command joins the rooms in one undo step, chooses the joined ro
   assert.deepEqual(joined.state.secs[0]!.map(it => [it.k, it.h]), [['shelf', 60]]);
   assert.equal(joined.state.item, 0, 'the joined room is the chosen fitting');
   assert.equal(joined.steps(), 1, 'one undo step');
-  assert.deepEqual(joined.said, ['Shelf removed.']);
+  assert.deepEqual(joined.said, [], 'a removal that went through says nothing');
   const freed = edit([{ k: 'folded', h: 30, purpose: 'folded' }, { k: 'folded', h: 30, purpose: 'folded' }]);
   assert.equal(freed.commands.removeShelfBoard(top(0)), true);
   assert.deepEqual(freed.state.secs[0], []);
   assert.equal(freed.state.item, -1);
   assert.ok(freed.state.space && freed.state.space.i === 0, 'the free room is chosen');
   assert.deepEqual(freed.selected, [{ pillOn: true, deep: true }]);
-  assert.match(freed.said[0]!, /^Shelf removed\. Folded shelf: \d+ cm at most, so the room is left free\.$/);
+  assert.match(freed.said[0]!, /^Folded shelf: \d+ cm at most, so the room is left free\.$/);
   const kept = edit([{ k: 'shelf', h: 30 }, { k: 'drawer', h: 22 }]), was = JSON.stringify(kept.state.secs);
   assert.equal(kept.commands.removeShelfBoard(top(0)), false);
   assert.equal(JSON.stringify(kept.state.secs), was);

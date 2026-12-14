@@ -69,7 +69,6 @@ export function createBaySplitCommands({ getDesign, effects }: { getDesign: () =
     effects.checkpoint();
     Object.assign(getDesign(), plan.state);
     effects.changed();
-    effects.report('Bay split in two · fittings kept on both sides', { label: 'Undo', fn: effects.requestUndo });
     return true;
   }
   return { splitBay };

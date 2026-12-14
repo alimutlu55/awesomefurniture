@@ -59,7 +59,6 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         getDesign().profile.engaged = true;
         effects.closeInspector();
         effects.changed();
-        effects.report('Applied: ' + p.title);
     }
     function prepareSectionChange(delta:number) {
         return planSectionChange(getDesign(),delta,rules.plannerConfig());
@@ -91,10 +90,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
             const plan=prepareSectionChange(delta);
             if(!plan){effects.report('No room for this section count');return;}
             if(!plan.proposal){effects.report('This section change cannot preserve your fittings. Move or resize them first.');return;}
-            if(applySectionChange(plan)){
-                effects.report(`${plan.count} sections · Fittings preserved`,{label:'Undo',fn:effects.requestUndo});
-            }
-            else effects.report('This section change cannot preserve your fittings under the wardrobe top. Move or resize them first.');
+            if(!applySectionChange(plan)) effects.report('This section change cannot preserve your fittings under the wardrobe top. Move or resize them first.');
             return;
         }
         const n=getDesign().n+delta;

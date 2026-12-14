@@ -90,8 +90,6 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     const stock = wardrobePanelThickness(base);
     const leaves = sketchToDesign(sketch, offer.offersFitting, base, catalog.offered('materials').map(entry => entry.item)).leaves.length;
     track('sketch_built', { mode, bays: sketchBays(sketch, stock).length, spaces: layoutSketch(sketch, stock, stock, plinthOf(base)).cells.length, leaves, duration_ms: Math.round(performance.now() - opened) });
-    // A new piece says what any piece added says ("Wardrobe 2 added", from adding it); a redraw says it was redrawn.
-    if (mode === 'redraw') toast('Redrawn from the sketch');
     return [];
   }
 

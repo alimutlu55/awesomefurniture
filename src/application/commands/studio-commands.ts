@@ -45,7 +45,6 @@ export function createStudioCommands(getScene: () => EditorScene, { checkpoint, 
       if (!scene.studio) return false;
       checkpoint();
       delete scene.studio;
-      report('Room removed. Wardrobes stand on an open floor.');
       return true;
     }
     if (id === 'custom' || !studioTemplate(id)) return false;
@@ -65,7 +64,7 @@ export function createStudioCommands(getScene: () => EditorScene, { checkpoint, 
     checkpoint();
     scene.studio = room;
     for (const cabinet of scene.wardrobes) Object.assign(cabinet, poses.get(cabinet.id) ?? {});
-    report(studioTemplate(id)!.name + (poses.size ? ` · ${poses.size === 1 ? 'a wardrobe was' : poses.size + ' wardrobes were'} moved out of the wall` : ''));
+    if (poses.size) report(`${poses.size === 1 ? 'A wardrobe was' : poses.size + ' wardrobes were'} moved out of the wall`);
     return true;
   }
 
@@ -78,7 +77,6 @@ export function createStudioCommands(getScene: () => EditorScene, { checkpoint, 
     if (!result.studio) { report(result.reason!); return false; }
     checkpoint();
     getScene().studio = result.studio;
-    report(studioTemplate(id)!.name + ' added beside your rooms.');
     return true;
   }
 

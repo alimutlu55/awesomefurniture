@@ -226,7 +226,7 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
             effects.selectionChanged({ pillOn: plan.item < 0, deep: true });
         });
         if (plan.item < 0) effects.closeInspector();
-        effects.report('Shelf removed.' + (plan.note ? ' ' + plan.note : ''), { label: 'Undo', fn: effects.requestUndo });
+        if (plan.note) effects.report(plan.note);
         return true;
     }
     function duplicateDivider() {
@@ -249,7 +249,6 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
             getDesign().space = null;
             effects.selectionChanged({ pillOn: false, deep: true });
         });
-        effects.report(word.charAt(0).toUpperCase() + word.slice(1) + ' duplicated');
         return true;
     }
     /** A loose shelf board held on pins or fixed (one undo step). */

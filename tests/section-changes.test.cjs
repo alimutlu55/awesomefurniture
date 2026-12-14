@@ -23,8 +23,8 @@ test('adding splits the selected designed section immediately and one Undo resto
  assert.deepEqual(state.profile,before.profile,'Section changes do not engage Auto design or change its preferences');
  assert.equal(state.proposal,null);
  assert.ok(Math.abs(state.secs[0][0].w-79.1)<.01,'unselected bay keeps its width');
- assert.match(reports.at(-1).message,/Fittings preserved/);assert.equal(reports.at(-1).action.label,'Undo');
- reports.at(-1).action.fn();assert.deepEqual(state,before);
+ assert.equal(reports.length,0,'a change that went through says nothing');
+ Object.assign(state,history.pop());assert.deepEqual(state,before);
 });
 test('removing merges the selected bay and preserves fitting identities',()=>{
  const state=createEditorState(platform);state.w=83.6;state.n=2;state.sel=0;state.profile={...state.profile,needs:need,growth:0,upper:'none'};

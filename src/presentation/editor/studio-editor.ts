@@ -319,7 +319,6 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
       callbacks.histUI();
     }
     if (g.created) selectionState.room = { kind: 'wall', id: g.original.walls.at(-1)!.id };
-    if (g.locks.join) callbacks.report('Walls joined.');
     callbacks.refresh();
     return true;
   }

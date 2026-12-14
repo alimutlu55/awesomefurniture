@@ -244,14 +244,13 @@ export function bindRemoveWardrobe({ dom, camera, interactions, inspector, shell
             interactions.finishRotation();
         }
         interactions.cancelMovement();
-        const name = sceneCommands.removeCabinet();
+        sceneCommands.removeCabinet();
         selectionState.shapeEditing = false;
         inspector.hidePop();
         selectionState.pillOn = true;
         selectionState.deep = true;
         inspector.update();
         camera.fit();
-        shell.toast(name + ' removed. Undo (Ctrl/Cmd+Z) brings it back.');
     };
 }
 /** @param {import('./shell-bindings.ports').BindDividerDupPorts} ports */

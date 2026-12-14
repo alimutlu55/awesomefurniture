@@ -199,7 +199,6 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             inspector.hidePop();
             inspector.update();
             framing.frame();
-            shell.toast(unit.name + ' added');
             return true;
         }, offer });
         // Pull-to-array: copies of a kitchen unit pulled out from its side or after a long press.

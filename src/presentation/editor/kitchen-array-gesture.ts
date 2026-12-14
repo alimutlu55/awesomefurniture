@@ -104,8 +104,6 @@ export function createKitchenArrayGesture({ dom, model, sceneCommands, history, 
       callbacks.toast('Corner cover (' + Math.round(last.state.w * 10) / 10 + ' cm) fitted to close the corner');
     } else if (g.count === 1 && last && original && last.state.w < original.state.w - .5) {
       callbacks.toast(Math.round(last.state.w * 10) / 10 + ' cm cabinet fitted into the remaining space');
-    } else {
-      callbacks.toast(g.count + (g.count === 1 ? ' cabinet' : ' cabinets') + ' added');
     }
     callbacks.finished();
     callbacks.added(g.count);

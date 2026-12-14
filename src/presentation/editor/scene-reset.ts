@@ -46,6 +46,5 @@ export function bindSceneReset({ dom, selectionState, interactionState, plannerS
         camera.frameScene({ instant: true });
         camera.resize();
         inspector.histUI();
-        shell.toast('Everything reset. Undo brings your design back.');
     });
 }

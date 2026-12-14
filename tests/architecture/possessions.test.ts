@@ -153,7 +153,7 @@ for (const p of SHELF_POSSESSIONS) {
     assert.equal(added.purpose, p.key);
     assert.equal(added.k, 'shelf');
     assert.equal(added.h, p.holder.height);
-    assert.match(messages.at(-1)!, new RegExp(`^${p.label} shelf added`));
+    assert.deepEqual(messages, [], 'adding the shelf says nothing');
     // The drawing: its zone has a colour and a name, and its icon is registered.
     assert.equal(zoneColor(added), p.look.color);
     assert.equal(zoneText(added), p.label);

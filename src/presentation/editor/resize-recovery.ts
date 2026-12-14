@@ -67,7 +67,6 @@ export function resizeRecovery(root: HTMLElement, { model, history, callbacks, l
       model.restore(JSON.stringify(proposal));
       reset();
       callbacks.refresh();
-      callbacks.report('Layout updated. Undo available.');
       return;
     }
     const token = ++version;

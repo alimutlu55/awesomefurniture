@@ -135,6 +135,5 @@ export function bindResetAll({ dom, inspector, shell, plannerState, sceneCommand
         inspector.hidePop();
         plannerState.emptyDismissed = false;
         inspector.update();
-        shell.toast(model.activeCabinet().name + ' reset. Undo (Ctrl/Cmd+Z) brings it back.');
     };
 }

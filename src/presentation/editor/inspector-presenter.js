@@ -90,7 +90,6 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         selectionState.deep = true;
         update();
         camera.frameMobileInspector(true); // frame the new wardrobe, not all of them
-        shell.toast(w.name + ' added');
         return true;
     }
     function wardrobeUI() {
