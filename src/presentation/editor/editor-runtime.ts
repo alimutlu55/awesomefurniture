@@ -1,3 +1,4 @@
+import { catalogPlacement } from './catalog-drag';
 import { Vector3 } from 'three';
 import { reconcileInstallation } from '../../application/projects/installation-reconciliation';
 import { bindKitchenConstruction } from './kitchen-construction-fields';
@@ -193,7 +194,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const kitchenPanel = createKitchenPanel({ dom, add: (preset, empty) => {
             // From a selected cabinet's Add it joins that cabinet; from Add furniture it goes on the wall in view.
             const beside = dom.$('#pop2').dataset.addContext === 'kitchen';
-            const unit = sceneCommands.addKitchenUnit(preset, { ...viewedPlacement(model.scene.studio, resources.cam), beside, ...(empty ? { empty } : {}) });
+            const unit = sceneCommands.addKitchenUnit(preset, { ...catalogPlacement(model.scene.studio, resources.cam, resources.cv), beside, ...(empty ? { empty } : {}) });
             if (!unit) return false;
             Object.assign(selectionState, { room: null, pillOn: true, deep: true, shapeEditing: false });
             inspector.hidePop();

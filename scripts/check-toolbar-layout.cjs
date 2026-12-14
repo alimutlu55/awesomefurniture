@@ -50,7 +50,7 @@ const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:4173';
   // design is under More.
   const tools=width===1440?11:10;
   await furniture.click();
-  {const tile=page.locator('[data-fc-category="wardrobe"]:visible');if(await tile.count())await tile.first().click();}await page.getByRole('button',{name:'Regular',exact:true}).click();await page.waitForTimeout(500);await check(tools);
+  {const tile=page.locator('[data-fc-category="wardrobe"]:visible');if(await tile.count())await tile.first().click();}await page.getByRole('button',{name:'Empty rectangular wardrobe',exact:true}).click();await page.waitForTimeout(500);await check(tools);
   await page.keyboard.press('ControlOrMeta+z');await page.waitForTimeout(350);await check(3);
   await page.keyboard.press('ControlOrMeta+Shift+z');await page.waitForTimeout(350);await check(tools);
   console.log('PASS '+width+': empty, Studio, new actions, hidden actions, add, undo and redo');await page.close();

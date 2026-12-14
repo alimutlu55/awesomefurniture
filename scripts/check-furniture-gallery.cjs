@@ -1,0 +1,65 @@
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
+(async()=>{
+  const browser = await chromium.launch({headless:true});
+  try {
+    for (const width of [390,1280]) {
+      const touch=width<500;
+      const page = await browser.newPage({viewport:{width,height:844},hasTouch:touch,isMobile:touch,reducedMotion:'reduce'});
+      const errors=[];
+      page.on('pageerror',e=>errors.push(e.message));
+      page.setDefaultTimeout(15000);
+      await page.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+      const spec={specVersion:1,room:{width:520,depth:360,height:270},wardrobes:[]};
+      await page.goto(base+'/editor.html#spec='+encodeURIComponent(JSON.stringify(spec)));
+      const add=page.locator('[data-editor-id="add-furniture-btn"]').first();
+      const shot=async label=>{
+        await page.waitForTimeout(500);
+        if(process.env.GALLERY_OUTPUT)await page.screenshot({path:process.env.GALLERY_OUTPUT+width+label+'.jpg',quality:90,...(!touch?{clip:{x:0,y:0,width:380,height:844}}:{})});
+      };
+      await add.click();
+      const tile=page.locator('[data-fc-category="wardrobe"]');
+      await tile.waitFor();
+      await shot('home');
+      await page.locator('.fc-tile img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+      await page.locator('[data-fc-room="kitchen"]').click();
+      assert.equal(await tile.count(),0);
+      await page.locator('[data-fc-room="all"]').click();
+      assert.ok(await page.locator('.fc-tile img').count()>=7);
+      await tile.click();
+      await shot('wardrobe');
+      const regular=page.locator('.fc-product[data-add-shape="regular"]');
+      assert.equal(await regular.count(),1);
+      assert.equal(await page.locator('[data-add-wardrobe]:visible').count(),0);
+      assert.ok(await page.locator('.fc-rail [data-shortcut]').count()>=3);
+      if(touch)assert.ok(await page.locator('.fc-rail').evaluate(el=>el.clientWidth<el.scrollWidth));
+      const source=page.locator('[data-shortcut="piece-dressing-drawers"]');
+      await source.scrollIntoViewIfNeeded();
+      const rect=await source.boundingBox(),x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+      const session=await page.context().newCDPSession(page);
+      const send=(type,x,y)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
+      if(touch) await send('touchStart',x,y);
+      else {await page.mouse.move(x,y);await page.mouse.down()}
+      for(let n=1;n<=10;n++){
+        const px=x+(width*.72-x)*n/10,py=y+(200-y)*n/10;
+        if(touch)await send('touchMove',px,py);
+        else await page.mouse.move(px,py);
+      }
+      await page.locator('.fc-ghost').waitFor();
+      if(touch)await send('touchEnd');else await page.mouse.up();
+      await page.waitForFunction(()=>window.furnidraw.describe().wardrobes.length>0);
+      const pieces=await page.evaluate(()=>window.furnidraw.describe().wardrobes);
+      assert.equal(pieces.length,1);
+      assert.ok(pieces[0].from>260,'The piece follows the drop on the right half of the wall');
+      assert.equal(await page.locator('.fc-ghost').count(),0);
+      await page.locator('[data-editor-id="undo2"]').first().evaluate(b=>b.click());
+      await page.waitForFunction(()=>!window.furnidraw.describe().wardrobes.length);
+      await add.click();await tile.click();await regular.click();
+      await page.waitForFunction(()=>window.furnidraw.describe().wardrobes.length===1);
+      assert.deepEqual(errors,[]);
+      console.log('PASS',width);
+      await page.close();
+    }
+  }finally{await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});

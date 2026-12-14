@@ -5,7 +5,7 @@ import { slides } from '../../domain/wardrobe/sliding-doors';
 import { fittingHingeSide } from '../../domain/kitchen/fitting-fronts';
 import { opensAFront } from '../../domain/drawings/fronts';
 import { createAddMenuPresenter } from './add-menu-presenter.js';
-import { viewedPlacement } from './viewed-placement';
+import { catalogPlacement } from './catalog-drag';
 import { shelfPossession } from '../../domain/wardrobe/possessions';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { refreshContextualToolbar } from './contextual-toolbar.js';
@@ -80,7 +80,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         if (refresh) update();
     }
     function addCabinet(copy = false, template, wall, size = {}) {
-        const placement = !copy && !wall ? { ...viewedPlacement(model.scene.studio, resources.cam), fallbackToRoom: true, ...size } : {};
+        const placement = !copy && !wall ? { ...catalogPlacement(model.scene.studio, resources.cam, resources.cv), fallbackToRoom: true, ...size } : {};
         const w = sceneCommands.addCabinet(copy, template, wall, placement);
         if (!w) return false;
         selectionState.room = null;

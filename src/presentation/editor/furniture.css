@@ -71,18 +71,15 @@ svg.kitchen-art{filter:none}
 @media (max-width:900px){
  #app.adding:has(#pop2:is([data-add-context="furniture"],[data-add-context="wall"],[data-add-context="studio"])){--catalog-height:min(272px,50vh)}
  /* Add furniture shows a room filter and rows of category tiles: taller, so a tile row shows whole. */
- #app.adding:has(#pop2[data-add-context="furniture"]){--catalog-height:min(480px,66vh)}
- /* On a phone: three smaller tiles a row and compact room chips, so every category is in view; the rest scrolls. */
- #pop2[data-add-context="furniture"] .furniture-catalog{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+ #app.adding:has(#pop2[data-add-context="furniture"]){--catalog-height:min(510px,62vh)}
+ /* Let the whole phone catalogue scroll, including the category header above the product rail. */
+ #pop2[data-add-context="furniture"] .furniture-catalog{min-height:0;flex:none;overflow:visible;margin-bottom:0}
  /* The sheet is a column: the browser takes the height left under the handle, and the catalogue scrolls inside it, so the
     last row is reached at any sheet height. */
  #app.adding #pop2.show[data-add-context="furniture"]{display:flex;flex-direction:column}
  #app.adding #pop2.show[data-add-context="furniture"]>*{flex:none}
- #app.adding #pop2.show[data-add-context="furniture"]>.mobile-add-browser{flex:1 1 0;min-height:0}
+ #app.adding #pop2.show[data-add-context="furniture"]>.mobile-add-browser{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;gap:6px}
  #app.adding #pop2[data-add-context="furniture"] .mobile-add-browser>:not(.furniture-catalog){flex:none}
- #pop2[data-add-context="furniture"] .fc-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
- #app #pop2[data-add-context="furniture"] .fc-tile{padding:6px 4px 8px;border-radius:12px;min-height:0}
- #pop2[data-add-context="furniture"] .fc-tile .product-art{height:50px}
  #pop2[data-add-context="furniture"] .fc-tile b{font-size:12px}
  #app #pop2[data-add-context="furniture"] .fc-rooms button{height:30px;min-height:30px;padding:0 10px}
  #pop2:is([data-add-context="furniture"],[data-add-context="wall"],[data-add-context="studio"]) .mobile-add-browser{padding-top:14px}
@@ -169,3 +166,52 @@ svg.kitchen-art{filter:none}
 .leaf-panel .lp-search{display:block;width:100%;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid #0002;background:#fff;font-size:13px;color:var(--ink,#2a2722)}
 .contextual-popover[role="menu"] button[aria-checked="true"]{font-weight:650}
 .contextual-popover[role="menu"] button[aria-checked="true"]::after{content:"✓";margin-left:auto;padding-left:18px;font-weight:700}
+
+/* Add furniture uses the same studio photos in the category grid, featured rail and piece picker. */
+#app #pop2[data-add-context="furniture"] .fc-rooms {
+ flex-wrap:nowrap;overflow-x:auto;flex:none;padding:2px;scrollbar-width:thin;scrollbar-color:#91887660 transparent
+}
+.fc-rooms button{flex:none}
+.fc-featured{display:grid;min-width:0;gap:9px;margin:4px 0}
+.fc-featured>b,.furniture-catalog .fc-title{font-size:15px;font-weight:650;letter-spacing:-.02em}
+.fc-rail{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;
+ scrollbar-width:thin;scrollbar-color:#91887660 transparent;padding:1px 1px 6px}
+#app #pop2[data-add-context="furniture"] :is(.fc-tile,.fc-product){
+ display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;min-width:0;gap:8px;
+ padding:0 0 9px;border:0;border-radius:14px;overflow:hidden;text-align:left;background:var(--seg);
+ color:inherit;font:inherit;cursor:pointer;user-select:none;-webkit-touch-callout:none;transition:box-shadow .16s
+}
+#app #pop2[data-add-context="furniture"] :is(.fc-tile,.fc-product)[hidden]{display:none}
+#app #pop2[data-add-context="furniture"] :is(.fc-tile,.fc-product):is(:hover,:focus-visible){box-shadow:inset 0 0 0 2px var(--ink)}
+#app #pop2[data-add-context="furniture"] .fc-product{cursor:grab;touch-action:pan-x pinch-zoom}
+#app #pop2[data-add-context="furniture"] .fc-rail .fc-product{flex:0 0 44%;scroll-snap-align:start}
+#app #pop2[data-add-context="furniture"] :is(.fc-tile,.fc-product) :is(span,b){
+ font-size:12px;line-height:1.28;font-weight:600;white-space:normal;padding:0 10px;overflow-wrap:anywhere;letter-spacing:-.01em
+}
+#app #pop2[data-add-context="furniture"] :is(.fc-tile,.fc-product) :is(img,svg.product-art){
+ display:block;width:100%;height:auto;max-width:none;aspect-ratio:4/3;object-fit:cover;pointer-events:none;padding:0
+}
+#app #pop2[data-add-context="furniture"] .fc-sketch svg.product-art{box-sizing:border-box;padding:14px}
+.fc-ghost{position:fixed;z-index:5000;pointer-events:none;transform:translate(-50%,-85%) rotate(-4deg);width:105px;
+ overflow:hidden;border-radius:14px;box-shadow:0 12px 32px #27190042;outline:2px solid #fff;background:#f6f3eb}
+.fc-ghost :is(img,svg){display:block;width:100%}
+@media(min-width:901px){
+ #app #pop2[data-add-context="furniture"] .mobile-add-products .fc-product{touch-action:pan-y pinch-zoom}
+ #pop2[data-add-context="furniture"] .mobile-add-products{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:900px){
+ #pop2[data-add-context="furniture"] .fc-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #app.adding #pop2[data-add-context="furniture"] .mobile-add-products{gap:10px;scroll-snap-type:x proximity;padding-bottom:12px}
+ #app.adding #pop2[data-add-context="furniture"] .mobile-add-products .fc-product{flex:0 0 44%;scroll-snap-align:start}
+}
+.fc-paging{display:none}
+@media(min-width:901px){
+ .fc-featured{grid-template-columns:1fr auto;align-items:center}
+ .fc-rail{grid-column:1/-1}
+ .fc-paging{display:flex;gap:4px}
+ #app .fc-paging button{display:grid;place-items:center;background:var(--seg);color:inherit;min-height:28px;width:28px;padding:0;border:0;border-radius:50%;font:18px/1 system-ui}
+ #app #pop2[data-add-context="furniture"] .fc-rooms{flex-wrap:wrap}
+}
+@media(max-width:900px){
+ #app #pop2[data-add-context="furniture"] .fc-rail .fc-product{flex-basis:40%}
+}

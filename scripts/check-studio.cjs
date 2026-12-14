@@ -134,7 +134,7 @@ const roomLink=template=>'/editor.html#spec='+encodeURIComponent(JSON.stringify(
   // A wardrobe comes from Add furniture in the Furniture view; the wall the view faces decides where it stands.
   await tap(page.locator('button[data-view-mode="furniture"]:visible')); await page.waitForTimeout(800);
   await tap(el('add-furniture-btn')); await tap(el('pop2').locator('[data-fc-category="wardrobe"]'));
-  await tap(el('pop2').locator('[data-add-wardrobe]'));
+  await tap(el('pop2').locator('.mobile-add-products [data-add-shape="regular"]'));
   await page.waitForTimeout(1200);
   assert.equal(await context(),'wardrobe','the new wardrobe is selected');
   await shot('wardrobe-under-stairs');
