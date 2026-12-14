@@ -12,7 +12,7 @@ use it.
    three to five slides. A slide says one thing a person does, in the feature's own words.
 2. Record its clips from the feature itself, not drawn by hand, so they stay true to it. Bundle them next to the intro and
    point at them with `new URL('./intro/clip.mp4', import.meta.url).href`, so they are served from any studio's address.
-   Keep each a few seconds long, silent, 480×360, a few tens of kilobytes (H.264, `+faststart`).
+   Keep each a few seconds long, silent, 4:3 (Sketch's are 960×720, sharp on a phone), as small as it stays sharp (H.264, `+faststart`).
 3. Create the card where the feature mounts: `createIntroCard({ dom, lifetime, host, opener, intro, storage,
    reducedMotion })`. Call `offer()` when the feature opens (it shows only if not seen at this version) and `close()` when
    it closes. Put a button with `data-intro-open` inside `opener` (a How to on the feature's rail). Include
