@@ -11,6 +11,7 @@ import { cabinetBoards } from '../../domain/drawings/cabinet-boards';
 import { renderCabinetFrame, renderUpright, panelBuilder } from './frame-geometry';
 import { renderPieceMethods } from './method-models';
 import { resolveShape, isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
+import { hasRoundedCorner } from '../../domain/wardrobe/shape/piece-corners';
 import { renderCabinetDoors } from './door-renderer';
 import { createFittingRenderer } from './fitting-renderer.js';
 import { backFaceOf, besideInnerFrontDepth, fittingDepth, fittingSetbackOf, interiorFloorOf, partitionDepthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
@@ -136,7 +137,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
             return;
         }
         addFloorShadow(getRenderDesign(), renderState.Gr, resources.contact.material.clone(), renderState.renderCabinet.y || 0);
-        const rd = getRenderDesign(), { w, h, d, n } = rd, fd = fittingDepthOf(rd), pd = partitionDepthOf(rd, partitionInside(rd)), materials = createCabinetMaterials(resources, rd), { panel: mp, back: md, hardware: mh } = materials, ws = geometry.widths(), iy = interiorFloorOf(rd), V = THREE.Vector3, panel = panelBuilder(box, prism), shaped = !isRegularShape(rd.shape);
+        const rd = getRenderDesign(), { w, h, d, n } = rd, fd = fittingDepthOf(rd), pd = partitionDepthOf(rd, partitionInside(rd)), materials = createCabinetMaterials(resources, rd), { panel: mp, back: md, hardware: mh } = materials, ws = geometry.widths(), iy = interiorFloorOf(rd), V = THREE.Vector3, panel = panelBuilder(box, prism), shaped = !isRegularShape(rd.shape) || hasRoundedCorner(rd);
         const mf = materials.front, ma = materials.accessory;
         addCabinetLighting(getRenderDesign(), renderState.Gr);
         renderState.Gr.userData.ownedMaterials = materials.owned;
@@ -145,8 +146,9 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
         renderCabinetFrame(getRenderDesign(), box, prism, materials, boards);
         renderPieceMethods(getRenderDesign(), renderState.Gr, { box, prism, materials, boards });
         addCabinetVentilation(getRenderDesign(), box, mh);
-        /** Section-local outline of a span under the top, in cabinet-centred coordinates. */
-        const sectionOutline = (i, sx, x0, x1, y0 = 0) => [{ x: sx + x0, y: iy + y0 }, { x: sx + x1, y: iy + y0 }, ...geometry.ceilingOutline(i, x0, x1).reverse().map(p => ({ x: sx + p.x, y: iy + p.y }))];
+        /** Section-local outline of a span between the floor and the top (each following a rounded corner's curve), in
+         * cabinet-centred coordinates. */
+        const sectionOutline = (i, sx, x0, x1, y0 = 0) => [...geometry.floorOutline(i, x0, x1).map(p => ({ x: sx + p.x, y: iy + p.y + y0 })), ...geometry.ceilingOutline(i, x0, x1).reverse().map(p => ({ x: sx + p.x, y: iy + p.y }))];
         const dimLine = (a, b, txt, cls = 'lbl dim', axis = 'width') => {
             const el = label(a.clone().add(b).multiplyScalar(.5), txt, cls);
             bindRuler(el, a, b, axis);

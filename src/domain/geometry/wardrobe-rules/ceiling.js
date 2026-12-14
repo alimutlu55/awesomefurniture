@@ -35,6 +35,12 @@ export function createCeilingRules(ctx, deps) {
         const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(getDesign());
         return ceilingPolyline(pieces, o + x0, o + x1).map(p => ({ x: p.x - o, y: p.y - floor() }));
     }
+    /** Section-local floor of the clear interior, left to right, relative to the base board: flat at 0, up a rounded
+     * bottom corner's inner face (bottom-profile.ts). */
+    function floorOutline(i, x0, x1) {
+        const o = shapeInfo().origins[i] ?? wardrobePanelThickness(getDesign());
+        return floorPolyline(getDesign(), pieceSidesFrom(getDesign()), o + x0, o + x1).map(p => ({ x: p.x - o, y: p.y - floor() }));
+    }
     /** Highest point of the floor over a section-local span, relative to the base board: 0, or up a rounded bottom
      * corner's inner face (bottom-profile.ts). */
     function floorIn(i, x0, x1) {
@@ -57,5 +63,5 @@ export function createCeilingRules(ctx, deps) {
         const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(getDesign());
         return clipBelowTop(pieces, o + x0, o + x1, y0, y1).map(poly => poly.map(p => ({ x: p.x - o, y: p.y })));
     }
-    return { shapeInfo, floor2, floorIn, ceilingIn, ceilingTop, ceilingOutline, clearSpans, windowClear, cutOutline };
+    return { shapeInfo, floor2, floorIn, floorOutline, ceilingIn, ceilingTop, ceilingOutline, clearSpans, windowClear, cutOutline };
 }
