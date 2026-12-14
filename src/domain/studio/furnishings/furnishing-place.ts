@@ -3,7 +3,8 @@
  * wardrobe's (middle, turn, size), so wardrobes stop at a bed and a bed at a wardrobe by one collision rule. A rug
  * lies flat: it is drawn and measured but is never in anything's way. Plain data in scene centimetres.
  */
-import type { Studio, StudioFurnishing } from '../studio';
+import { wallLine, type Studio, type StudioFurnishing } from '../studio';
+import { insideFloor, roomOfWall } from '../room-polygons';
 import type { Obstacle } from '../studio-obstacles';
 import type { Gap, PlacedBox } from '../scene-gaps';
 import { placeAgainstWall, placeOnRoomFloor, type Footprint, type Pose } from '../studio-placement';
@@ -44,7 +45,9 @@ interface Where { readonly wallId?: string | undefined; readonly near?: number |
 export function newFurnishingPose(studio: Studio, kind: string, size: Footprint, collides: Collides, where: Where = {}): Pose | null {
   const k = furnishingKind(kind);
   if (!k) return null;
-  const beds = (studio.furnishings ?? []).filter(f => f.kind === 'bed');
+  // In a plan of several rooms, only the room of the wall in view: its beds, its walls and its floor.
+  const inView = roomOfWall(studio, where.wallId);
+  const beds = (studio.furnishings ?? []).filter(f => f.kind === 'bed' && (!inView || insideFloor(inView.floor, f.x, f.z)));
   if (k.placing === 'bedside') {
     for (const bed of beds) for (const side of [1, -1]) {
       const at = furnishingPoint(bed, side * (bed.width / 2 + size.w / 2 + 3), -bed.depth / 2 + size.d / 2);
@@ -58,9 +61,19 @@ export function newFurnishingPose(studio: Studio, kind: string, size: Footprint,
       const at = furnishingPoint(bed, s, bed.depth / 2 - size.w / 2 + 25), pose = { x: round(at.x), z: round(at.z), angle: (bed.angle + 90) % 360 };
       if (!collides(pose)) return pose;
     }
-    return placeOnRoomFloor(studio, size, collides, 0);
+    return placeOnRoomFloor(studio, size, collides, 0, inView?.floor);
   }
   return (where.wallId ? placeAgainstWall(studio, size, collides, where.wallId, where.near) : null)
-    ?? placeAgainstWall(studio, size, collides)
-    ?? placeOnRoomFloor(studio, size, collides, 0);
+    ?? (inView ? againstRoomWalls(studio, inView.walls, size, collides) : placeAgainstWall(studio, size, collides))
+    ?? placeOnRoomFloor(studio, size, collides, 0, inView?.floor);
+}
+
+/** The first free spot against one of these walls, longest first, as placeAgainstWall takes every wall of a room. */
+function againstRoomWalls(studio: Studio, walls: readonly string[], size: Footprint, collides: Collides): Pose | null {
+  const length = (id: string) => { const w = studio.walls.find(x => x.id === id); return (w && wallLine(studio, w)?.length) ?? 0; };
+  for (const id of [...walls].sort((a, b) => length(b) - length(a))) {
+    const pose = placeAgainstWall(studio, size, collides, id);
+    if (pose) return pose;
+  }
+  return null;
 }

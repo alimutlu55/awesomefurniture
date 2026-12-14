@@ -158,12 +158,13 @@ export abstract class Piece<D> implements Placeable, Collidable, Measurable, Res
 
   /** Where it goes when added with no place asked for: on the room's floor, as near the room's middle as its walls allow,
    * inside them (the middle of an L-shaped room can lie outside it). Only the walls are asked, never the other pieces: it
-   * may stand over another piece, and the person moves it. Null with no room or no floor that holds it. */
-  inRoomMiddle(room: Room): Placement | null {
+   * may stand over another piece, and the person moves it. `within`: only that room's floor (the room in view of a plan
+   * of several). Null with no room or no floor that holds it. */
+  inRoomMiddle(room: Room, within?: readonly { x: number; z: number }[]): Placement | null {
     const studio = room.studio;
     if (!studio) return null;
     const body = this.body(studio), size = this.size(room);
-    const pose = placeOnRoomFloor(studio, { w: size.width, d: size.depth }, p => this.meetsFabric(room, this.at({ ...p, y: body.y })), 0);
+    const pose = placeOnRoomFloor(studio, { w: size.width, d: size.depth }, p => this.meetsFabric(room, this.at({ ...p, y: body.y })), 0, within);
     return pose ? { x: pose.x, y: body.y, z: pose.z, angle: pose.angle, size } : null;
   }
 

@@ -80,7 +80,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         if (refresh) update();
     }
     function addCabinet(copy = false, template, wall, size = {}) {
-        const placement = !copy && !wall ? { ...catalogPlacement(model.scene.studio, resources.cam, resources.cv), fallbackToRoom: true, ...size } : {};
+        const placement = !copy && !wall ? { ...catalogPlacement(model.scene.studio, resources.cam, resources.cv, cameraState.tgt), fallbackToRoom: true, ...size } : {};
         const w = sceneCommands.addCabinet(copy, template, wall, placement);
         if (!w) return false;
         selectionState.room = null;

@@ -7,7 +7,7 @@ import { MIN_CABINET_DEPTH } from '../wardrobe/cabinet-limits';
 import { wallFace, wallLine } from './studio';
 import { reachAt } from './studio-ceiling';
 import type { Studio, StudioWall } from './studio';
-import { boundedRoomPolygons } from './room-polygons';
+import { boundedRoomPolygons, insideFloor } from './room-polygons';
 import { CASING_WIDTH } from './opening-fit';
 
 export interface Pose { readonly x: number; readonly z: number; readonly angle: number }
@@ -86,14 +86,7 @@ function hull(points: readonly { x: number; z: number }[]): { x: number; z: numb
 }
 const area = (polygon: readonly { x: number; z: number }[]) =>
   Math.abs(polygon.reduce((sum, p, i) => { const q = polygon[(i + 1) % polygon.length]!; return sum + p.x * q.z - q.x * p.z; }, 0)) / 2;
-const insidePolygon = (polygon: readonly { x: number; z: number }[], x: number, z: number) => {
-  let inside = false;
-  for (let i = 0; i < polygon.length; i++) {
-    const a = polygon[i]!, b = polygon[(i + 1) % polygon.length]!;
-    if ((a.z > z) !== (b.z > z) && x < a.x + (b.x - a.x) * (z - a.z) / (b.z - a.z)) inside = !inside;
-  }
-  return inside;
-};
+const insidePolygon = insideFloor;
 /** The four corners of a piece's footprint, drawn in by `inset` so one standing on a polygon's edge counts as in it. */
 function footprintCorners(pose: Pose, size: Footprint, inset = .5) {
   const a = pose.angle * Math.PI / 180, ux = Math.cos(a), uz = -Math.sin(a), vx = Math.sin(a), vz = Math.cos(a);
@@ -103,14 +96,16 @@ function footprintCorners(pose: Pose, size: Footprint, inset = .5) {
 
 /** Try the centre of an enclosed room first, then work outward in floor coordinates. A room whose walls do not close
  * offers the floor in front of them. */
-export function placeOnRoomFloor(studio: Studio, size: Footprint, collides: Collides, angle: number): Pose | null {
+export function placeOnRoomFloor(studio: Studio, size: Footprint, collides: Collides, angle: number,
+  /** Only this room's floor (a room of a plan, planRooms), not every room of the plan. */
+  within?: readonly { x: number; z: number }[]): Pose | null {
   const samples = (min: number, max: number) => {
     if (min > max) return [];
     const mid = (min + max) / 2, positions = [mid];
     for (let offset = 10; mid + offset < max; offset += 10) positions.push(mid - offset, mid + offset);
     return positions.concat(min, max);
   };
-  const rooms = boundedRoomPolygons(studio), floors = rooms.length ? rooms : [openFloor(studio, size)].filter(r => r.length);
+  const rooms = within ? [within] : boundedRoomPolygons(studio), floors = rooms.length ? rooms : [openFloor(studio, size)].filter(r => r.length);
   for (const room of floors) {
     const xs = room.map(p => p.x), zs = room.map(p => p.z);
     for (const turn of [angle, (angle + 90) % 360]) {

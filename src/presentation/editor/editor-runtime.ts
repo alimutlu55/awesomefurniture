@@ -181,7 +181,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         // The room: selecting and editing walls and openings, and choosing a built-in studio (framed whole).
         const room = studioOn ? createRoomWiring({ dom, model, sceneCommands, history, picking, selectionState, listen: lifetime.listen, late: {
             rendering: () => rendering, inspector: () => inspector, report: message => shell.toast(message), camera: () => camera,
-            viewed: () => viewedPlacement(model.scene.studio, resources.cam) } }) : undefined;
+            viewed: () => viewedPlacement(model.scene.studio, resources.cam, undefined, cameraState.tgt) } }) : undefined;
         const studioPanel = room ? createStudioPanel({ dom, model, sceneCommands, getSelection: room.editor.selection, callbacks: {
             chooseCeiling: shape => { inspector.hidePop(); room.actOnWall('ceiling:' + shape); },
             chooseFixture: kind => { inspector.hidePop(); room.addFixture(kind); },
@@ -194,7 +194,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const kitchenPanel = createKitchenPanel({ dom, add: (preset, empty) => {
             // From a selected cabinet's Add it joins that cabinet; from Add furniture it goes on the wall in view.
             const beside = dom.$('#pop2').dataset.addContext === 'kitchen';
-            const unit = sceneCommands.addKitchenUnit(preset, { ...catalogPlacement(model.scene.studio, resources.cam, resources.cv), beside, ...(empty ? { empty } : {}) });
+            const unit = sceneCommands.addKitchenUnit(preset, { ...catalogPlacement(model.scene.studio, resources.cam, resources.cv, cameraState.tgt), beside, ...(empty ? { empty } : {}) });
             if (!unit) return false;
             Object.assign(selectionState, { room: null, pillOn: true, deep: true, shapeEditing: false });
             inspector.hidePop();

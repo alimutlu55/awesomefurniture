@@ -10,6 +10,7 @@ import { createEditorState, emptyCabinet, resetCabinetState } from '../projects/
 import { startingScene } from '../projects/editor-mapper';
 import type { CreationSize } from './place-created-cabinet';
 import { studioBounds } from '../../domain/studio/studio';
+import { roomOfWall } from '../../domain/studio/room-polygons';
 import { createStudioCommands } from './studio-commands';
 import { createPieceCommands } from './piece-commands';
 import { createCeilingCommands } from './ceiling-commands';
@@ -57,15 +58,17 @@ export function createSceneCommands(getScene: () => EditorScene, { catalog, init
     const design = createDesignCommands(() => active().state, { report }, { fittings, items: catalog, limits: catalog.limits });
     const studio = createStudioCommands(getScene, { checkpoint, discardCheckpoint, report });
     const ceilings = createCeilingCommands(getScene, report, { fittings, items: catalog, limits: catalog.limits });
-    /** A kitchen unit added from Add furniture goes into the middle of the room, inside its walls (the piece's
+    /** A kitchen unit added from Add furniture goes into the middle of the room (the room in view), inside its walls (the piece's
      * `inRoomMiddle`: the middle of an L-shaped room can lie outside it), or beside the others when there is no room. Only
      * the walls are asked, never the other pieces: the person moves it where they want it. Searching every wall for room
      * worked out every board of every piece for each place tried, which froze a full kitchen for many seconds. */
-    const placeAlone = (cabinet: EditorCabinet, _placement: CreationSize = {}) => {
+    const placeAlone = (cabinet: EditorCabinet, placement: CreationSize = {}) => {
         createDesignCommands(() => cabinet.state, { report }, { fittings, items: catalog, limits: catalog.limits }).fitToShape();
         const scene = getScene(), bounds = scene.studio ? studioBounds(scene.studio) : null;
-        // Inside the room's walls, as near its middle as they allow (the piece's own rule); only the walls are asked.
-        const spot = bounds && pieceOf(cabinet).inRoomMiddle(roomOf(scene.studio));
+        // Inside the room's walls, as near its middle as they allow (the piece's own rule); only the walls are asked. In a
+        // plan of several rooms, the room of the wall in view.
+        const inView = scene.studio ? roomOfWall(scene.studio, placement.placementWall) : undefined;
+        const spot = bounds && pieceOf(cabinet).inRoomMiddle(roomOf(scene.studio), inView?.floor);
         if (spot) Object.assign(cabinet, { x: Math.round(spot.x), z: Math.round(spot.z), angle: spot.angle });
         else if (bounds) Object.assign(cabinet, { x: Math.round((bounds.x0 + bounds.x1) / 2), z: Math.round((bounds.z0 + bounds.z1) / 2), angle: 0 });
         else if (scene.wardrobes.length) {

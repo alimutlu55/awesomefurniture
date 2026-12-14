@@ -4,10 +4,13 @@ import { viewedPlacement } from './viewed-placement';
 
 // Only the synchronous Add action sees this point. Click and keyboard additions keep their normal placement.
 const drops = new WeakMap<HTMLElement, {x:number; y:number}>();
-export function catalogPlacement(studio: Studio | null | undefined, camera: Camera, canvas: HTMLElement) {
+/** `focus`: the point the camera is focused on (its orbit target). A card dropped on the room is focused where it lands
+ * on the floor instead, so it goes into the room it was dropped on. */
+export function catalogPlacement(studio: Studio | null | undefined, camera: Camera, canvas: HTMLElement, focus?: { readonly x: number; readonly z: number }) {
   const p = drops.get(canvas);
   const ray = p && new Vector3(p.x,p.y,.5).unproject(camera).sub(camera.position).normalize();
-  return viewedPlacement(studio,camera,ray);
+  const landed = ray && ray.y < -1e-6 ? camera.position.clone().addScaledVector(ray, -camera.position.y / ray.y) : undefined;
+  return viewedPlacement(studio,camera,ray,landed ?? focus);
 }
 
 /** Horizontal gestures scroll the rail on phones. A vertical drag carries a piece onto the room. */

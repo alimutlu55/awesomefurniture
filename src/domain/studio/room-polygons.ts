@@ -59,3 +59,54 @@ export function boundedRoomPolygons(studio: Studio): StudioCorner[][] {
   });
   return polygons;
 }
+
+type FloorPoint = { readonly x: number; readonly z: number };
+
+/** Whether the point lies on the polygon's floor (even-odd). */
+export function insideFloor(polygon: readonly FloorPoint[], x: number, z: number): boolean {
+  let inside = false;
+  for (let i = 0; i < polygon.length; i++) {
+    const a = polygon[i]!, b = polygon[(i + 1) % polygon.length]!;
+    if ((a.z > z) !== (b.z > z) && x < a.x + (b.x - a.x) * (z - a.z) / (b.z - a.z)) inside = !inside;
+  }
+  return inside;
+}
+
+const floorArea = (polygon: readonly FloorPoint[]) =>
+  Math.abs(polygon.reduce((sum, p, i) => { const q = polygon[(i + 1) % polygon.length]!; return sum + p.x * q.z - q.x * p.z; }, 0)) / 2;
+
+/** An enclosed room of the plan: its floor and the walls whose room side faces into it (the walls a piece in it can
+ * stand against). A dividing wall faces one of the rooms it divides, the one it was drawn facing. */
+export interface PlanRoom { readonly floor: readonly StudioCorner[]; readonly walls: readonly string[] }
+
+/** The plan's enclosed rooms, smallest first, so a room drawn inside another is found before the one around it. */
+export function planRooms(studio: Studio): PlanRoom[] {
+  const floors = boundedRoomPolygons(studio).sort((p, q) => floorArea(p) - floorArea(q));
+  const corners = new Map(studio.corners.map(c => [c.id, c]));
+  const walls = floors.map(() => [] as string[]);
+  for (const w of studio.walls) {
+    const a = corners.get(w.a), b = corners.get(w.b), length = a && b ? Math.hypot(b.x - a.x, b.z - a.z) : 0;
+    if (!a || !b || length < 1e-6) continue;
+    // Just off the middle of its room face (the side a wardrobe against it faces, wallLine's normal).
+    const nx = -(b.z - a.z) / length, nz = (b.x - a.x) / length, off = w.thickness / 2 + 1;
+    const x = (a.x + b.x) / 2 + nx * off, z = (a.z + b.z) / 2 + nz * off;
+    const index = floors.findIndex(floor => insideFloor(floor, x, z));
+    if (index >= 0) walls[index]!.push(w.id);
+  }
+  return floors.map((floor, i) => ({ floor, walls: walls[i]! }));
+}
+
+/** Of `rooms` (smallest first, as planRooms gives them), the one whose floor holds the point: the innermost. */
+export const roomHolding = (rooms: readonly PlanRoom[], point: FloorPoint): PlanRoom | undefined =>
+  rooms.find(room => insideFloor(room.floor, point.x, point.z));
+
+/** The enclosed room whose floor holds the point (the innermost), or undefined. */
+export const roomAround = (studio: Studio, point: FloorPoint): PlanRoom | undefined => roomHolding(planRooms(studio), point);
+
+/** In a plan of several enclosed rooms, the room the wall's room side faces into; undefined in a plan of one room
+ * (or none), where every wall is the room's, so placing there reads the plan as it always has. */
+export function roomOfWall(studio: Studio, wallId: string | undefined): PlanRoom | undefined {
+  if (wallId === undefined) return undefined;
+  const rooms = planRooms(studio);
+  return rooms.length > 1 ? rooms.find(room => room.walls.includes(wallId)) : undefined;
+}
