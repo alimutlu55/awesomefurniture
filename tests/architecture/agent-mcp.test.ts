@@ -191,6 +191,25 @@ test('make_design takes a spec down to its parts: sizes, materials, hardware, wh
   assert.equal(wrong.body!.result!.isError, true);
 });
 
+test('a kitchen, a storage piece and what stands in the room are built on the server as in the editor', async () => {
+  const spec = { specVersion: 1, room: { width: 400, depth: 350, paint: [{ color: '#637380' }], fixtures: [{ kind: 'basin', wall: 3, at: 200 }], furnishings: [{ kind: 'rug' }] },
+    kitchen: [{ unit: 'base', against: 1, from: 0, steps: [{ do: 'doors', layout: 'bay' }] }, { unit: 'drawers' }, { unit: 'sink-top' }, { unit: 'tall', against: 2, from: 0 }],
+    storage: [{ piece: 'sideboard', against: 4, from: 20 }] };
+  const checked = await call('check_design', { spec });
+  assert.equal(checked.body!.result!.isError, false, JSON.stringify(checked.body!.result!.structuredContent));
+  const report = checked.body!.result!.structuredContent.report;
+  assert.deepEqual(report.wardrobes.map((w: { kind: string }) => w.kind), ['sideboard', 'kitchen:base', 'kitchen:base', 'kitchen:sink-top', 'kitchen:tall']);
+  assert.deepEqual([report.room.fixtures.length, report.room.furnishings.length, report.room.walls[0].color], [1, 1, '#637380']);
+  // Make gives the hung doors' details with the parts.
+  const made = await call('make_design', { spec });
+  const base = made.body!.result!.structuredContent.pieces.find((p: { name: string }) => /Base cabinet/.test(p.name));
+  assert.ok(base.doors.length > 0 && base.doors.every((door: { hinges: { count: number } }) => door.hinges.count >= 2), JSON.stringify(base.doors));
+
+  const refused = await call('check_design', { spec: { specVersion: 1, room: { width: 400, depth: 350 }, kitchen: [{ unit: 'base', against: 1, from: 390 }] } });
+  assert.equal(refused.body!.result!.isError, true);
+  assert.deepEqual(refused.body!.result!.structuredContent.problems.map((p: { path: string }) => p.path), ['kitchen[0].from']);
+});
+
 test('a feature that is off takes its tool away, as in the page', async () => {
   const entry = FURNIDRAW_BUSINESS.entry;
   const without = requestBusiness({ ...entry, id: 'no-design-check',

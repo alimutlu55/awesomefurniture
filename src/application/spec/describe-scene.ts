@@ -6,8 +6,10 @@ import { roomHeight, wallFace, wallLine } from '../../domain/studio/studio';
 import type { Studio } from '../../domain/studio/studio';
 import { ceilingFrame } from '../../domain/studio/studio-ceiling';
 import { resolveShape } from '../../domain/wardrobe/shape/wardrobe-shape';
-import { cabinetDoors } from '../../domain/wardrobe/door-layout';
+import { cabinetDoors, doorTop } from '../../domain/wardrobe/door-layout';
 import { leafKey } from '../../domain/wardrobe/front-styles';
+import { furnitureModule, standsInRuns } from '../../domain/furniture/furniture';
+import { wallAppearance } from '../../domain/studio/studio-paint';
 
 /**
  * What a design is, as a carpenter would describe it, for agents and anything else that reads designs
@@ -26,7 +28,11 @@ export interface SceneReport {
   readonly reportVersion: typeof SCENE_REPORT_VERSION;
   readonly room: null | {
     readonly height: number;
-    readonly walls: readonly { wall: number | string; length: number; height: number; thickness: number; openings: readonly { kind: string; from: number; width: number; height: number; sill: number }[] }[];
+    readonly walls: readonly { wall: number | string; length: number; height: number; thickness: number; color: string; openings: readonly { kind: string; from: number; width: number; height: number; sill: number }[] }[];
+    /** What is fitted to the walls: its kind and type, the wall, its middle from the wall's left end inside, and its size. */
+    readonly fixtures: readonly { kind: string; type: string; wall: number | string; at: number; width: number; depth: number; height: number }[];
+    /** What stands on the floor: its kind and type, its size and the angle it is turned to. */
+    readonly furnishings: readonly { kind: string; type: string; width: number; depth: number; height: number; angle: number }[];
   };
   readonly ceilings: readonly { wall: number | string; run: 'along' | 'across'; depth: number; points: readonly (readonly [number, number])[] }[];
   readonly wardrobes: readonly WardrobeReport[];
@@ -34,6 +40,8 @@ export interface SceneReport {
 export interface WardrobeReport {
   readonly wardrobe: number;
   readonly name: string;
+  /** What it is: a wardrobe, a storage piece by its preset, or a kitchen unit by its unit type. */
+  readonly kind: string;
   readonly against: number | string | null;
   readonly from: number | null;
   readonly width: number; readonly height: number; readonly depth: number;
@@ -88,7 +96,7 @@ function describeWardrobe(scene: EditorScene, c: EditorCabinet, k: number): Ward
   for (const [key, h] of Object.entries(holds)) if (h.holds < h.asked) warnings.push(`Room for ${h.holds} of ${h.asked} ${key}.`);
   if (widths.some((_, i) => !geometry.sectionFits(i))) warnings.push('Some fittings rise into the top.');
   return {
-    wardrobe: k + 1, name: c.name, ...placeOnWall(scene.studio, c),
+    wardrobe: k + 1, name: c.name, kind: state.piecePreset ?? (standsInRuns(state) ? 'kitchen:' + (state.unit ?? '') : furnitureModule(state).key), ...placeOnWall(scene.studio, c),
     width: state.w, height: r1(state.h), depth: state.d,
     top: resolveShape(state).top.map(p => [r1(p.x), r1(p.y)] as const),
     sections,
@@ -96,7 +104,9 @@ function describeWardrobe(scene: EditorScene, c: EditorCabinet, k: number): Ward
       ? { board: n + 1, kind: 'shelf' as const, bay: d.i + 1, at: r1(d.y ?? 0), held: d.held ?? 'fixed' }
       : { board: n + 1, kind: 'partition' as const, bay: d.i + 1, at: r1(d.x ?? 0), held: null }),
     doors: cabinetDoors(state, widths).map(d => ({ door: leafKey(d.bay, d.row), leaves: d.of, type: state.fronts?.leaves?.[leafKey(d.bay, d.row)]?.type ?? 'hinged',
-      from: r1(d.x0), bottom: r1(d.y0), width: r1(d.x1 - d.x0), height: r1(d.y1 - d.y0) })),
+      // An opening that runs to the piece's top has no top of its own: the door's top edge binds, at its highest.
+      from: r1(d.x0), bottom: r1(d.y0), width: r1(d.x1 - d.x0),
+      height: r1((Number.isFinite(d.y1) ? d.y1 : Math.max(...doorTop(state, d.x0, d.x1).map(p => p.y))) - d.y0) })),
     // Fitted under a ceiling that comes down, it meets the ceiling: no gap above.
     gaps: { left: gap('left'), right: gap('right'), back: gap('back'), front, top: state.shape?.template === 'room' ? 0 : gap('top') },
     holds, warnings,
@@ -111,10 +121,15 @@ export function describeScene(scene: EditorScene): SceneReport {
     walls: studio.walls.map(w => {
       const face = wallFace(studio, w);
       return {
-        wall: wallNumber(w.id), length: r1(face?.length ?? 0), height: w.height, thickness: w.thickness,
+        wall: wallNumber(w.id), length: r1(face?.length ?? 0), height: w.height, thickness: w.thickness, color: wallAppearance(w).color,
         openings: studio.openings.filter(o => o.wall === w.id).map(o => ({ kind: o.kind, from: r1(o.offset - o.width / 2 - (face?.start ?? 0)), width: o.width, height: o.height, sill: o.sill })),
       };
     }),
+    fixtures: (studio.fixtures ?? []).map(f => {
+      const wall = studio.walls.find(w => w.id === f.wall), face = wall && wallFace(studio, wall);
+      return { kind: f.kind, type: f.type, wall: wallNumber(f.wall), at: r1(f.offset - (face?.start ?? 0)), width: f.width, depth: f.depth, height: f.height };
+    }),
+    furnishings: (studio.furnishings ?? []).map(f => ({ kind: f.kind, type: f.type, width: f.width, depth: f.depth, height: f.height, angle: f.angle })),
   } : null;
   const ceilings = (studio?.ceilings ?? []).map(c => {
     const fr = ceilingFrame(studio!, c), start = c.run === 'along' ? fr?.face.start ?? 0 : 0;

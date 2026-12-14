@@ -34,13 +34,13 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
     const all: readonly McpTool[] = [
     {
       name: 'design_guide', title: 'Design guide',
-      description: 'How to design a room and fitted wardrobes here: the design spec, its conventions, every allowed name and an example. Read it first.',
+      description: 'How to design a room and its furniture here (wardrobes, storage pieces, kitchen units, fixtures and furnishings): the design spec, its conventions, every allowed name and an example. Read it first.',
       inputSchema: { type: 'object', additionalProperties: false },
       run: () => answering(() => ({ value: agentGuide({ priceEstimates: prices, known, limits: parameterLimits(catalog) }) })),
     },
     {
       name: 'check_design', title: 'Check a design',
-      description: 'Builds a design spec with the editor\'s own rules. Answers with the report (walls, wardrobes, gaps, what each holds, warnings) '
+      description: 'Builds a design spec with the editor\'s own rules. Answers with the report (walls, every piece, gaps, what each holds, warnings) '
         + 'and the link that opens the design for the person, or with every problem and its path to fix.',
       inputSchema: { type: 'object', required: ['spec'], properties: { spec: designSpecJsonSchema(known) } },
       run: args => answering(() => {
@@ -61,7 +61,7 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
       run: args => answering(() => {
         const currency = CURRENCIES.find(code => code === args.currency) ?? 'eur';
         const report = inspectSpecFor(catalog, specOf(args), currency, { sketch, includePrices: prices });
-        if (!report) return { value: { ok: false, problems: [{ path: 'wardrobes', message: 'The design has no wardrobe to check.' }] }, failed: true };
+        if (!report) return { value: { ok: false, problems: [{ path: 'wardrobes', message: 'The design has no piece of furniture to check.' }] }, failed: true };
         return 'problems' in report ? { value: report, failed: true } : { value: report };
       }),
     },
@@ -72,7 +72,7 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
       inputSchema: { type: 'object', required: ['spec'], properties: { spec: sameSpec } },
       run: args => answering(() => {
         const report = makeSpecFor(catalog, specOf(args), { sketch });
-        if (!report) return { value: { ok: false, problems: [{ path: 'wardrobes', message: 'The design has no wardrobe to make.' }] }, failed: true };
+        if (!report) return { value: { ok: false, problems: [{ path: 'wardrobes', message: 'The design has no piece of furniture to make.' }] }, failed: true };
         return 'problems' in report ? { value: report, failed: true } : { value: report };
       }),
     },
@@ -92,7 +92,7 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
 
   return {
     info: { name: 'design-studio', title: `${entry.studio.name}: furniture design`, version: '1', websiteUrl: origin },
-    instructions: 'Design a room and fitted wardrobes for a person. Call design_guide first: it gives the design spec, its conventions and '
+    instructions: 'Design a room and its furniture (wardrobes, storage pieces, kitchen units) for a person. Call design_guide first: it gives the design spec, its conventions and '
       + 'every allowed name. Write the design as a spec, check_design it and fix every problem it names, then give the person the link '
       + 'from its answer: it opens the design in the editor, where they can change it. inspect_design tells whether it is ready to build, make_design gives its parts, hardware and assembly order.',
     tools,

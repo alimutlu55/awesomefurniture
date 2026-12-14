@@ -256,7 +256,10 @@
   },
   "src/infrastructure/serialization/design-spec-codec.ts": {
     "do": {
-      "platform": "A step names one of the editor's own commands (SPEC_STEPS); what a business offers is checked by the command the step runs."
+      "platform": "A step names one of the editor's own commands (SPEC_STEPS on a piece, ROOM_STEPS on the room); what a business offers is checked by the command the step runs."
+    },
+    "do@2": {
+      "platform": "A step names one of the editor's own commands (SPEC_STEPS on a piece, ROOM_STEPS on the room); what a business offers is checked by the command the step runs."
     },
     "doors": {
       "platform": "The field distinguishes an open cabinet from hinged or glazed door geometry."

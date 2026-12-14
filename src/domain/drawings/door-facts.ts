@@ -39,22 +39,42 @@ export interface DoorFacts {
  * opening angle, where each is), its handle, and what the rules say about it. Null when the piece has no such leaf.
  */
 export function doorFacts(input: DrawingInput, wardrobe: number, key: string): DoorFacts | null {
+  return pieceDoorFacts(input, wardrobe, [key])[0] ?? null;
+}
+
+/** The facts of a piece's doors: those under `keys`, or every door it has. What is worked out once for the piece (its
+ * boards, what the rules find, the piece as Make builds it) is shared by its doors. */
+export function pieceDoorFacts(input: DrawingInput, wardrobe: number, keys?: readonly string[]): DoorFacts[] {
   const pieces = placePieces(input), p = pieces.find(x => x.id === wardrobe);
-  if (!p) return null;
+  if (!p) return [];
   const d = p.design, editing = { ...d, sel: 0, item: -1, divider: -1, space: null };
-  // The door under its key in the fronts model: a unit door's leaf, or a door a fitting hangs (a fridge's).
-  const front = piecefronts(d, cornerFaceWidths(p, pieces)).fronts.find(f => f.opens === 'side' && f.leaf === key);
-  const leaf = d.doors === 'none' ? front : cabinetDoorLeaves(d, createWardrobeGeometry(() => editing).widths()).find(l => leafKey(l.bay, l.row, l.leaf) === key) ?? front;
-  if (!leaf || !front) return null;
-  const boards = pieceBoards(p, pieces), index = boards.findIndex(b => (b.stock === 'door' || b.stock === 'front') && isFrontBoard(front, b)), board = boards[index];
+  // The doors under their keys in the fronts model: a unit door's leaf, or a door a fitting hangs (a fridge's).
+  const hung = piecefronts(d, cornerFaceWidths(p, pieces)).fronts.filter(f => f.opens === 'side' && f.leaf !== undefined);
+  const leaves = d.doors === 'none' ? [] : cabinetDoorLeaves(d, createWardrobeGeometry(() => editing).widths());
+  const shared = lazy(() => {
+    const made = makePlacedPiece(p, pieces);
+    return { boards: pieceBoards(p, pieces), findings: RULES.flatMap(rule => rule(input, pieces)), made, blocked: made ? analyzeFrontClearance(made).blocked : [] };
+  });
+  return (keys ?? hung.map(f => f.leaf!)).flatMap(key => {
+    const front = hung.find(f => f.leaf === key), leaf = leaves.find(l => leafKey(l.bay, l.row, l.leaf) === key) ?? front;
+    return leaf && front ? [factsOf(p, key, front, leaf, shared())] : [];
+  });
+}
+
+const lazy = <T>(make: () => T) => { let value: T | undefined; return () => value ??= make(); };
+type Hung = ReturnType<typeof piecefronts>['fronts'][number];
+type Shared = { boards: ReturnType<typeof pieceBoards>; findings: ReturnType<(typeof RULES)[number]>; made: ReturnType<typeof makePlacedPiece>;
+  blocked: ReturnType<typeof analyzeFrontClearance>['blocked'] };
+
+function factsOf(p: PlacedPiece, key: string, front: Hung, leaf: Hung | ReturnType<typeof cabinetDoorLeaves>[number], { boards, findings: all, made: built, blocked }: Shared): DoorFacts {
+  const d = p.design, index = boards.findIndex(b => (b.stock === 'door' || b.stock === 'front') && isFrontBoard(front, b)), board = boards[index];
   const height = (board ? board.y1 : front.y1) - front.y0, materials = resolveMaterials(d);
   const kind = resolveHinge(front, d, front.glass ?? leafClamped(d, leaf), p.sides), handle = resolveLeafHandle(materials, leaf.handle), made = frontMadeStyle(d, pieceFront(d, { ...front, ...leaf, opens: 'side' }));
   const place = handlePlacement({ x0: front.x0, x1: front.x1, y0: front.y0, y1: front.y0 + height, outline: board?.outline, door: true, hinge: front.hinge }, handle, doorHandleHeight(d));
   // Its hinges as Make sets them out; else as many as its height and its weight take (door-layout.ts leafHingeCount).
-  const centres = hingeCentres(p, pieces, index) ?? hingeStations(height, leafHingeCount(d, leaf, kind, height)).map(y => Math.round(y * 10));
-  const findings = RULES.flatMap(rule => rule(input, pieces)).filter(f => f.at?.mark === p.mark && f.at.board === index);
-  const madePiece = index >= 0 ? makePlacedPiece(p, pieces) : null;
-  const clearance = madePiece ? analyzeFrontClearance(madePiece).blocked.find(b => b.blockedByDoor === index) : undefined;
+  const centres = hingeCentres(built, index) ?? hingeStations(height, leafHingeCount(d, leaf, kind, height)).map(y => Math.round(y * 10));
+  const findings = all.filter(f => f.at?.mark === p.mark && f.at.board === index);
+  const clearance = index >= 0 ? blocked.find(b => b.blockedByDoor === index) : undefined;
   const worst = findings.find(f => f.severity === 'critical') ?? findings[0]
     ?? (clearance ? { severity: 'warning' as const, rule: clearance.summary, fix: clearance.fix } : undefined);
   return {
@@ -67,8 +87,8 @@ export function doorFacts(input: DrawingInput, wardrobe: number, key: string): D
 }
 
 /** Where Make hangs the leaf's hinges, mm up from its lower end: moved clear of drawers behind it, as the lists have them. */
-function hingeCentres(p: PlacedPiece, pieces: readonly PlacedPiece[], index: number): number[] | null {
-  const made = index < 0 ? null : makePlacedPiece(p, pieces), leaf = made?.boards[index];
+function hingeCentres(made: Shared['made'], index: number): number[] | null {
+  const leaf = index < 0 ? undefined : made?.boards[index];
   const at = made && leaf ? made.fittings.filter(f => f.kind === 'hinge' && f.boards[0] === index).map(f => Math.round((f.at[1] - leaf.y0) * 10)) : [];
   return at.length ? at.sort((a, b) => a - b) : null;
 }

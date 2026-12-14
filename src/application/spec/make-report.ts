@@ -7,6 +7,7 @@ import { verifyPiece } from '../../domain/make/make-verify';
 import { assemblyPlan } from '../../domain/make/assembly-plan';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { roomHeight } from '../../domain/studio/studio';
+import { type DoorFacts, pieceDoorFacts } from '../../domain/drawings/door-facts';
 
 /**
  * Make, for agents and anything else that reads a design without looking at it: each piece taken down to its parts, as
@@ -26,6 +27,10 @@ export interface MakeReport {
     readonly width: number; readonly height: number; readonly depth: number;
     /** One line a part: finished length, width and thickness in millimetres, and the material it is cut from. */
     readonly parts: readonly { part: number; name: string; qty: number; length: number; width: number; thickness: number; material: string }[];
+    /** Each door as its Details shows it: its leaf ("bay.row.leaf"), cut size and thickness in millimetres, its decor, its
+     * hinges (kind, how many, the side, each centre up from the leaf's lower edge), its handle and where its centre is on
+     * the leaf, and what the rules say about it. */
+    readonly doors: readonly DoorFacts[];
     /** Whether it can be built as set out; when not, each thing wrong and the rule it breaks. */
     readonly buildable: boolean;
     readonly defects: readonly { what: string; why: string }[];
@@ -49,6 +54,7 @@ export function makeReport(scene: EditorScene): MakeReport {
       piece: index + 1, name: piece.name, width: made.size.w, height: made.size.h, depth: made.size.d,
       parts: made.parts.map(part => ({ part: part.n, name: part.name, qty: part.boards.length, length: mm(part.cut.length), width: mm(part.cut.width),
         thickness: mm(part.cut.thickness), material: getDecor(part.decorId).name })),
+      doors: pieceDoorFacts(input, piece.id),
       buildable: defects.length === 0,
       defects: defects.map(defect => ({ what: defect.what, why: defect.why })),
       assembly: { posture: plan.method.posture, people: plan.people, minutes: plan.minutes, tools: plan.tools,

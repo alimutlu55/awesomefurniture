@@ -121,11 +121,11 @@ export const SPEC_STEPS: readonly SpecStepDef[] = [
   { key: 'remove-fitting', does: 'Takes a fitting out.',
     fields: { bay: { is: 'bay' }, fitting: { is: 'fitting' } }, tools: ['fitting:remove'],
     run: ({ commands, at }) => { commands.deleteItem(at.bay, at.fitting); } },
-  { key: 'finish', does: 'Sets the finish of one part of the piece (its carcass, fronts, back or drawers) to a decor.',
+  { key: 'finish', does: 'Sets the finish of one part of the piece (its carcass, fronts, back or drawers; a kitchen unit\'s worktop and backsplash too) to a decor.',
     fields: {
       part: { is: 'choice', what: 'The part', of: design => boardFinishZones(design) },
       decor: { is: 'choice', what: 'The decor id', of: decors(design => boardFinishZones(design)) },
-    }, tools: ['piece:fronts'],
+    }, tools: ['piece:fronts', 'installation:fronts'],
     run: ({ commands, value }) => { commands.setOwnDecor(value.part as never, String(value.decor)); } },
   { key: 'doors', does: 'Lays out the whole piece\'s doors one way, as Doors & handles offers.',
     fields: { layout: { is: 'choice', what: 'The layout', of: design => doorLayouts(design, widths(design)).map(layout => layout.id) } }, tools: ['piece:handles'],

@@ -25,6 +25,8 @@ const sites: Record<string, Creation> = {
   'application/commands/kitchen-commands.ts:const id = scene.nextWardrobeId, state = copyOf(original);': 'copy',
   'application/spec/build-from-spec.ts:const narrowed = narrowSizes(createEditorState(offer.port), { w: width, h: height, d: depth });': 'check only',
   'application/spec/build-from-spec.ts:const wardrobeModule = furnitureModule(createEditorState(offer.port));': 'check only',
+  // A storage piece's own size limits, read from the piece its preset starts as; the piece itself is made by addCabinet.
+  'application/spec/build-from-spec.ts:const fresh = preset ? createEditorState(offer.port, preset.id) : undefined, own = fresh && furnitureModule(fresh).sizes(fresh);': 'check only',
   "app/agent-design.ts:const reveals = limitValues(limits.limitFor('frontReveal', FURNITURE[0]!.newDesign()));": 'check only',
   'application/commands/sketch-commands.ts:if (preset !== undefined) return createEditorState(catalog, preset);': 'check only',
   'application/commands/sketch-commands.ts:return stampNewPiece(createInitialDesign(), catalog.stamp).design;': 'check only',

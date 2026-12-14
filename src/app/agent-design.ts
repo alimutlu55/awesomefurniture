@@ -1,4 +1,9 @@
 import { buildFromSpec, specOffer } from '../application/spec/build-from-spec';
+import { ROOM_STEPS } from '../application/spec/build-spec-room';
+import { WALL_FINISHES } from '../domain/studio/studio-paint';
+import { FINISHES, FIXTURES } from '../domain/studio/fixtures/fixture-kinds';
+import { FURNISHINGS, FURNISHING_FINISHES } from '../domain/studio/furnishings/furnishing-kinds';
+import type { EditorScene } from '../application/projects/editor-scene';
 import { specStepsGuide } from '../application/spec/spec-steps';
 import { type MakeReport, makeReport } from '../application/spec/make-report';
 import { notReachedGuide } from '../application/spec/agent-reach';
@@ -59,6 +64,43 @@ export function specLinkMade(search: string, hash: string): 'site' | 'tool' | 'w
   return value.startsWith('{') ? 'written' : 'tool';
 }
 
+/** The parts of the guide for what is not a wardrobe: storage pieces, kitchen units and the room's own, each with the
+ * names the business offers (\`known\`) or the registry holds. A part with nothing offered is left out. */
+function piecesGuide(known: KnownItems): string {
+  const storage = known.offered('piece-presets'), kitchen = known.offered('kitchen-presets');
+  const ids = (items: readonly { id: string }[]) => items.map(item => `\`${item.id}\``).join(', ');
+  const named = (items: readonly { id: string; label: string }[]) => items.map(item => `\`${item.id}\` (${item.label})`).join(', ');
+  const finishes = <G extends string>(groups: readonly G[], all: Readonly<Record<G, readonly { id: string }[]>>) => groups.map(g => `${g}: ${all[g].map(f => f.id).join(', ')}`).join('; ');
+  return [
+    storage.length ? `## Storage pieces (\`storage[]\`)
+\`{ "piece": "chest", "against": 1, "from": 20 }\`: a storage piece built as its preset builds it, at its own size unless you give
+\`width\`, \`height\`, \`depth\` (each preset has its own limits; a problem names them). \`"empty": true\` is its bare carcass.
+Against a wall with \`from\`, or on the open floor. Its \`doors\`, \`fronts\`, \`handle\` and \`steps\` are a wardrobe's.
+- \`piece\`: ${named(storage)}.` : '',
+    kitchen.length ? `## Kitchen units (\`kitchen[]\`)
+\`{ "unit": "base", "against": 1, "from": 0 }\` then \`{ "unit": "drawers" }\`, \`{ "unit": "sink-top" }\`: units in order along their
+runs. One with \`against\` stands on that wall (\`from\` its left side; left out, the wall's free stretch); one without joins
+the unit before it, as Add cabinet does: a base unit beside it, a wall unit above the run, a sink or a hob on the worktop.
+\`width\`, \`height\`, \`depth\` within the unit's own limits. \`"empty": true\` leaves its fittings out. A unit starts without
+doors: hang them with the \`doors\` or \`door-on\` step; fit an oven, a dishwasher or drawers with \`add-fitting\`; set the
+worktop, backsplash and fronts with \`finish\`. The worktop and plinth run along units that stand side by side.
+- \`unit\`: ${named(kitchen)}.` : '',
+    `## The room's own (\`room\`, \`ceilings\`)
+- \`room.steps\`, before anything stands in it: ${ROOM_STEPS.map(step => `\`${step.key}\` (${step.fields.join(', ')}): ${step.does}`).join(' ')}
+  Walls keep their numbers; a new one takes the next number (the report lists them).
+- \`room.paint\`: \`{ "wall": 2, "color": "#637380", "finish": "satin" }\`; without \`wall\`, every wall. Finishes: ${WALL_FINISHES.map(f => `\`${f.id}\``).join(', ')}.
+- \`room.fixtures\`, on a wall (\`wall\`, \`at\` its middle from the wall's left end; left out, the free place nearest the wall's
+  middle): \`kind\`, \`type\`, \`setup\`, \`width\`, \`depth\`, \`height\`, \`finish\` by group.
+${FIXTURES.map(f => `  - \`${f.key}\` (${f.name}): types ${ids(f.types)}${'setups' in f && f.setups ? `; setups ${ids(f.setups)}` : ''}; finishes ${finishes(f.finishes, FINISHES)}.`).join('\n')}
+- \`room.furnishings\`, on the floor, placed after the furniture where there is room (\`wall\` to put its back against one):
+  \`kind\`, \`type\`, \`width\`, \`depth\`, \`height\`, \`turn\` (degrees), \`finish\` by group.
+${FURNISHINGS.map(f => `  - \`${f.key}\` (${f.name}): types ${ids(f.types)}; finishes ${finishes(f.finishes, FURNISHING_FINISHES)}.`).join('\n')}
+- \`ceilings[].flip\`: \`true\` turns it end for end along its wall.
+- The report lists every piece under \`wardrobes\` with its \`kind\` (a wardrobe, a storage preset, \`kitchen:\` and its unit), and the
+  room's \`fixtures\` and \`furnishings\`.`,
+  ].filter(Boolean).join('\n\n');
+}
+
 const list = (items: readonly { id: string; description: string }[]) => items.map(t => `- \`${t.id}\`: ${t.description}`).join('\n');
 
 /** The guide lists the business's front decors by name only when it offers this many or fewer (the platform's
@@ -99,8 +141,10 @@ export function agentGuide({ priceEstimates = true, known, limits }: {
     : '4. `inspect` it before you give it to the person: it should be `ready`.';
   return `# FurniDraw: guide for AI agents
 
-Design a room and fitted wardrobes for a person by describing the result as a design spec (JSON).
-The editor builds it with its own rules and reports back what it built, so you can check and adjust.
+Design a room and its furniture for a person (fitted wardrobes, storage pieces, kitchen units, and what stands in the
+room) by describing the result as a design spec (JSON). The editor builds it with its own commands and rules and reports
+back what it built, so you can check and adjust. Everything a person does in the editor you can do here, except what
+they pay for with credits (below).
 
 ## In a chat, without running JavaScript: give the person a link
 1. Write the design spec as JSON (conventions, names and an example below).
@@ -123,6 +167,11 @@ and its path. \`inspect_design\` is the design check of a spec, \`make_design\` 
 - \`check(spec)\`: builds it without changing the editor. Returns \`{ ok: true, report }\` or \`{ ok: false, problems }\`.
 - \`build(spec)\`: builds it and shows it in the editor (the person can undo it in one step). Same result.
   In a browser without 3D (WebGL) nothing is shown: the result has \`shown: false\` and a \`link\` for the person.
+- \`change(spec)\`: adds to and changes the design the editor shows now, the person's own included, as one step they can
+  undo: the spec's pieces are added to what is there, \`edit\` changes or removes pieces already there, and \`room\` gives
+  only what changes in the room (below). Nothing changes when any part is refused.
+- \`save()\`: saves the design shown to the person's designs (their account when they are signed in). A promise of
+  \`{ ok: true, saved: true }\`, or the problem.
 - \`describe()\`: the report of the design the editor shows now (without 3D, of the last design built).
 - \`link(spec)\`: a URL that opens this design in the editor; give it to the person.
 ${inspectLine}
@@ -166,8 +215,10 @@ top of the base board); \`a\` is left of it or below, \`b\` right or above. A sp
 "drawers" | "rail", "count": n, "front": "open" | "door" | "pair", "hinge": "left" | "right" }\`. Full-height uprights from
 the top make the bays (at most 6). Each space's door follows its \`front\`; \`fronts\` keeps the style, overlay and reveal.
 
-## One change at a time (\`wardrobes[].steps\`): what a person does in the editor
-After a wardrobe is set out (by \`for\`, a \`layout\`, or empty), \`steps\` are run on it in order, each by the editor's own
+${piecesGuide(known)}
+
+## One change at a time (\`steps\` on a wardrobe, a storage piece, a kitchen unit or an \`edit\`): what a person does in the editor
+After a piece is set out (a wardrobe by \`for\`, a \`layout\`, or empty; a storage piece or kitchen unit by its preset), \`steps\` are run on it in order, each by the editor's own
 command: \`{ "do": "add-fitting", "bay": 1, "kind": "drawer" }\`. To change a design, add steps to its spec and build it
 again; the same spec always builds the same design. A step the editor refuses comes back as a problem at its path
 (\`wardrobes[0].steps[2]\`) with the editor's reason, and the steps after it are not run.
@@ -178,7 +229,15 @@ again; the same spec always builds the same design. A step the editor refuses co
 ${specStepsGuide()}
 - Fittings (\`kind\`; a bay takes those that fit it): ${known.offered('fittings').filter(f => f.id !== 'void').map(f => `\`${f.id}\` (${f.label})`).join(', ')}.
 
-## What you cannot do yet (say so, and give the person the link to do it in the editor)
+## Changing the design shown (\`change(spec)\` on the page, the \`change_design\` tool)
+Read it with \`describe()\`: its pieces are numbered from 1 under \`wardrobes\` (each with its \`kind\`). Then give a spec of
+what changes: \`edit\` is a list of \`{ "piece": n, ... }\` with a new \`width\`, \`height\` or \`depth\`, a new place (\`against\`,
+\`from\`), \`steps\` (above), or \`"remove": true\`; \`wardrobes\`, \`storage\` and \`kitchen\` add pieces. The room itself stays:
+\`room\` gives only \`openings\` to add, \`steps\`, \`paint\`, and \`fixtures\` and \`furnishings\`, where \`{ "change": n, ... }\` is
+one already there by its number in the report (its \`type\`, \`setup\`, sizes, \`turn\`, \`finish\`, or \`"remove": true\`) and one
+with a \`kind\` is added; \`ceilings\` adds one. Then \`save()\` keeps it in the person's designs.
+
+## What only the person does (paid with their credits: say so, and give them the link)
 ${notReachedGuide()}
 
 ## Doors, fronts and handles (on a wardrobe)
@@ -202,7 +261,7 @@ ${JSON.stringify(EXAMPLE_SPEC, null, 2)}
 }
 
 /** Checks and builds a spec under `catalog` without touching any editor. */
-export function checkSpecFor(catalog: Catalog, value: unknown, options: { readonly sketch?: boolean } = {}): { result: AgentResult; project?: ProjectDocument } {
+export function checkSpecFor(catalog: Catalog, value: unknown, options: { readonly sketch?: boolean; readonly onto?: EditorScene | undefined } = {}): { result: AgentResult; project?: ProjectDocument } {
   // The business's offer and the items it knows, from one catalog: the codec and the build read the same items, a kind,
   // shape or drawn fitting it does not offer is refused by path, and Auto design keeps to it.
   const offer = specOffer(catalog);

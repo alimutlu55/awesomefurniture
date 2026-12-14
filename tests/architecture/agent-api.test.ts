@@ -1,5 +1,6 @@
 import '../helpers/install-platform';
 import { test } from 'node:test';
+import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
@@ -61,7 +62,7 @@ test('where the browser offers WebMCP, the functions are tools; elsewhere nothin
   const tools: { name: string; execute(input: unknown): Promise<any> }[] = [];
   const api = createAgentApi(() => editor(), { href: 'https://example.test/' }, () => {}, () => platformFeatures);
   assert.equal(registerWebMcpTools(api, { modelContext: { registerTool: (t: never) => tools.push(t) } }, {}, platformFeatures), true);
-  assert.deepEqual(tools.map(t => t.name), ['design_guide', 'check_design', 'build_design', 'describe_design', 'design_link', 'inspect_design', 'make_design']);
+  assert.deepEqual(tools.map(t => t.name), ['design_guide', 'check_design', 'build_design', 'change_design', 'save_design', 'describe_design', 'design_link', 'inspect_design', 'make_design']);
   const reply = await tools.find(t => t.name === 'check_design')!.execute(EXAMPLE_SPEC);
   assert.equal(JSON.parse(reply.content[0].text).ok, true);
   assert.equal(registerWebMcpTools(api, {}, {}, platformFeatures), false);
@@ -110,4 +111,27 @@ test('inspect · an agent gets the design check, passport and three prices of a 
   const bad = api.inspect({ specVersion: 1, wardrobes: 'many' });
   assert.ok(bad && 'ok' in bad && !bad.ok && bad.problems.length > 0);
   assert.equal(api.inspect(), null, 'nothing is shown and nothing was given: nothing to inspect');
+});
+
+test('change adds to and edits the design shown as one undo step; save keeps it as the editor saves it', async () => {
+  let scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, saves = 0;
+  const said: string[] = [], shown: ProjectDocument[] = [];
+  const e = { scene: () => scene, notify: (m: string) => { said.push(m); }, replaceDesign: (p: ProjectDocument) => { shown.push(p); scene = projectToScene(p)!; } };
+  const api = createAgentApi(() => e, { href: 'https://example.test/editor' }, () => {}, () => platformFeatures, async () => { saves += 1; return true; });
+  assert.equal(api.build({ specVersion: 1, room: { width: 400, depth: 350 }, wardrobes: [{ against: 1, width: 200 }] }).ok, true);
+
+  const changed = api.change({ specVersion: 1, edit: [{ piece: 1, steps: [{ do: 'bays', count: 2 }] }], storage: [{ piece: 'chest', against: 3, from: 10 }], room: { furnishings: [{ kind: 'rug' }] } });
+  assert.ok(changed.ok && changed.report.wardrobes.length === 2 && changed.report.wardrobes[0]!.sections.length === 2 && changed.report.room!.furnishings.length === 1);
+  assert.equal(shown.length, 2);
+  assert.match(said.at(-1)!, /changed by an assistant/);
+
+  const refused = api.change({ specVersion: 1, edit: [{ piece: 5, remove: true }] });
+  assert.ok(!refused.ok && refused.problems[0]!.path === 'edit[0].piece');
+  assert.equal(shown.length, 2, 'a refused change shows nothing');
+
+  assert.deepEqual(await api.save(), { ok: true, saved: true });
+  assert.equal(saves, 1);
+  const none = createAgentApi(() => null, { href: 'https://example.test/editor' }, () => {}, () => platformFeatures);
+  assert.equal(none.change({ specVersion: 1 }).ok, false, 'nothing is shown to change');
+  assert.equal((await none.save()).ok, false);
 });

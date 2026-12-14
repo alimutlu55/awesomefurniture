@@ -264,6 +264,8 @@ export function createDesignWorkspace({
   window.addEventListener('storage', storage);
   return {
     notify: (message: string) => mounted?.notify(message),
+    /** Saves the open design now, as leaving the editor does; false when there is none or it could not be saved. */
+    save: () => ordered(async () => sessions ? sessions.save(true) : false),
     async start() {
       if (new URL(location.href).searchParams.get('view') === 'designs') {
         root.hidden = true; library.show(); await refresh();

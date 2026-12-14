@@ -61,7 +61,7 @@ export interface AnalyticsEventMap {
   /** `made` on a spec link: who wrote it, read from its form (`specLinkMade`): the site's own pages, a tool (`link()`,
    * the MCP server), or JSON written by hand, as an assistant in a chat does. */
   shared_link_opened: { link_kind: 'session' | 'design_hash' | 'spec_hash'; status: 'opened' | 'invalid'; made?: 'site' | 'tool' | 'written' };
-  agent_api_invoked: { method: 'help' | 'check' | 'build' | 'link' | 'describe' | 'inspect' | 'make'; ok: boolean };
+  agent_api_invoked: { method: 'help' | 'check' | 'build' | 'change' | 'save' | 'link' | 'describe' | 'inspect' | 'make'; ok: boolean };
   /** A request the agents' MCP server (`/mcp`) answered, recorded by the Worker: what was asked, by which client. */
   agent_mcp_called: { method: 'connect' | 'tools' | 'guide' | 'check' | 'inspect' | 'make' | 'link'; ok: boolean; client: string; protocol: string };
   /** A page, the guide, robots.txt or the sitemap fetched by an AI assistant or crawler (`agent-visitors.ts`). */

@@ -13,6 +13,10 @@ import { sketchNodeSchema } from './sketch-schema';
 import { handleSizeFits, type HandleDef, type HandleSize } from '../../domain/wardrobe/handles';
 import { collectionId } from './collection-id';
 import { MAX_SPEC_STEPS, SPEC_STEPS } from '../../application/spec/spec-steps';
+import { ROOM_STEPS } from '../../application/spec/build-spec-room';
+import { WALL_FINISHES } from '../../domain/studio/studio-paint';
+import { FIXTURES } from '../../domain/studio/fixtures/fixture-kinds';
+import { FURNISHINGS } from '../../domain/studio/furnishings/furnishing-kinds';
 
 /**
  * The design spec's shape (domain/spec/design-spec.ts), checked at the edge: by the editor before building,
@@ -38,6 +42,22 @@ const opening = z.strictObject({
   from: cm("From the wall's left end (as you face it from inside) to the opening's left edge; centred when left out").min(0).optional(),
 });
 
+/** A fixture or a furnishing: its kind's names are checked where it is built, which answers with the kinds there are. */
+const roomPiece = (placed: string) => z.strictObject({
+  kind: z.string().max(40).describe('Its kind; left out only with "change"').optional(),
+  change: z.number().int().min(1).describe('One already in the room (the design shown, with change_design), by its number in the report\'s list: changed as the other fields say, not added').optional(),
+  remove: z.boolean().describe('With "change": taken out').optional(),
+  wall: wall.describe('The wall it is on; a furnishing without one goes ' + placed).optional(),
+  at: cm("From the wall's left end inside to its middle; left out, the free place nearest the wall's middle").min(0).optional(),
+  type: z.string().max(40).describe("One of its kind's types").optional(),
+  setup: z.string().max(40).describe("A fixture fitted as one of its kind's setups says").optional(),
+  width: cm('Width').positive().optional(),
+  depth: cm('Depth').positive().optional(),
+  height: cm('Height').positive().optional(),
+  turn: z.number().finite().describe('A furnishing turned to this angle, degrees').optional(),
+  finish: z.record(z.string().max(20), z.string().max(40)).describe("Its finishes by group, of its kind's groups").optional(),
+});
+
 const room = z.strictObject({
   template: z.enum(names(STUDIO_TEMPLATES)).describe('A built-in room: ' + described(STUDIO_TEMPLATES)).optional(),
   width: cm('Inside width of a rectangular room (along walls 1 and 3)').positive().optional(),
@@ -45,6 +65,19 @@ const room = z.strictObject({
   height: cm('Wall height, where the flat ceiling is').positive().optional(),
   thickness: cm('Wall thickness').positive().optional(),
   openings: z.array(opening).optional(),
+  steps: z.array(z.object({ do: z.enum(ROOM_STEPS.map(s => s.key) as [string, ...string[]]) }).catchall(z.union([z.string().max(80), z.number().finite()])))
+    .max(MAX_SPEC_STEPS).describe('Its walls changed one action at a time, in order, before anything stands in it: '
+    + ROOM_STEPS.map(s => `"${s.key}" (${s.fields.join(', ')})`).join(', ')).optional(),
+  paint: z.array(z.strictObject({
+    wall: wall.describe('The wall painted; left out, every wall').optional(),
+    color: z.string().regex(/^#[0-9a-fA-F]{6}$/).describe('The colour, #rrggbb'),
+    paint: z.string().max(80).describe("A maker's paint by id, given with its colour").optional(),
+    finish: z.string().max(20).describe('Its finish: ' + WALL_FINISHES.map(f => `"${f.id}"`).join(', ')).optional(),
+  })).max(40).describe('Wall paint').optional(),
+  fixtures: z.array(roomPiece('to its wall')).max(40).describe('What is fitted to its walls: ' + FIXTURES.map(f => `"${f.key}" (${f.name}; types ${f.types.map(t => t.id).join(', ')}`
+    + `${'setups' in f && f.setups ? '; setups ' + f.setups.map(x => x.id).join(', ') : ''}; finishes ${f.finishes.join(', ')})`).join(', ')).optional(),
+  furnishings: z.array(roomPiece('where its kind goes, after the furniture')).max(40).describe('What stands on its floor: '
+    + FURNISHINGS.map(f => `"${f.key}" (${f.name}; types ${f.types.map(t => t.id).join(', ')}; finishes ${f.finishes.join(', ')})`).join(', ')).optional(),
 }).describe('The room: a built-in one by name, or a rectangle by width and depth');
 
 const ceiling = z.strictObject({
@@ -53,6 +86,7 @@ const ceiling = z.strictObject({
   points: z.array(z.tuple([cm('From the wall\'s left end inside (from the wall, for a sloped ceiling)'), cm('Height of the underside above the floor')]))
     .min(2).describe('Its own profile, left to right, instead of the shape\'s; two points at one position make a vertical step').optional(),
   depth: cm('How far it reaches into the room from the wall').positive().optional(),
+  flip: z.boolean().describe('Turned end for end along its wall').optional(),
 });
 
 const needs = z.strictObject(Object.fromEntries(POSSESSIONS.map(p => [p.key, z.number().int().min(0).max(p.need.max).describe(p.label).optional()])))
@@ -63,6 +97,42 @@ const cache = new WeakMap<KnownItems, z.ZodType<DesignSpec>>();
 export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
   const existing = cache.get(known);
   if (existing) return existing;
+  const stepsOf = z.array(step).max(MAX_SPEC_STEPS).describe('What is done to it after the rest is built, one action each, in order, as a person does it in the editor. '
+    + 'Each has "do" and that step\'s own fields: ' + SPEC_STEPS.map(s => `"${s.key}" (${Object.keys(s.fields).join(', ')})`).join(', ')
+    + '. A bay and a fitting are given by number from 1, as the report lists them; a door by its opening, "bay.row" from 0').optional();
+  const handle = z.strictObject({
+    kind: collectionId(known, 'handles').describe('The handle: ' + known.offered('handles').map(h => `"${h.id}" (${h.label})`).join(', ')).optional(),
+    size: z.union([z.number().int().positive(), z.literal('full')]).describe('Centre-to-centre in mm, or "full" for a full-height handle').optional(),
+    finish: collectionId(known, 'handle-finishes').describe('Its finish: ' + known.offered('handle-finishes').map(f => `"${f.id}" (${f.label})`).join(', ')).optional(),
+  }).describe('Its handles; left out, a 128 mm bar').optional();
+  const doors = z.enum(['none', 'hinged', 'glass']).describe('Its doors: "none" (open, the default), "hinged", or "glass"').optional();
+  /** A piece's fronts and handle checked together, as a saved design's are. */
+  const dressed = (w: { fronts?: unknown; handle?: { kind?: string | undefined; size?: HandleSize | undefined } | undefined }, context: z.RefinementCtx) => {
+    if (w.fronts) for (const message of frontsProblems(w.fronts as never, undefined, known)) context.addIssue({ code: 'custom', path: ['fronts'], message });
+    const kind = w.handle?.kind ?? 'bar';
+    // A kind `known` does not know is refused by its own field (`collectionId`): no size to check here.
+    const def: HandleDef | undefined = known.get('handles', kind)?.item;
+    if (!def) return;
+    const sizes = def.sizes as readonly HandleSize[];
+    if (w.handle?.size !== undefined && !handleSizeFits(def, w.handle.size)) context.addIssue({ code: 'custom', path: ['handle', 'size'],
+      message: sizes.length ? `A ${def.name.toLowerCase()} comes in ${sizes.map(s => s === 'full' ? 'full height' : s + ' mm').join(', ')}.` : `A ${def.name.toLowerCase()} has no size.` });
+  };
+  const storage = z.strictObject({
+    piece: collectionId(known, 'piece-presets').describe('The storage piece: ' + known.offered('piece-presets').map(p => `"${p.id}" (${p.label})`).join(', ')),
+    empty: z.boolean().describe('Its empty carcass, not the piece as its preset builds it').optional(),
+    against: wall.describe('The wall it stands against; without it, it stands on the open floor beside the others').optional(),
+    from: cm("From the wall's left end inside to its left side").min(0).optional(),
+    width: cm('Width').optional(), height: cm('Height').optional(), depth: cm('Depth').optional(),
+    doors, fronts: frontsSchemaFor(known).optional(), handle, steps: stepsOf,
+  }).superRefine(dressed);
+  const kitchenUnit = z.strictObject({
+    unit: collectionId(known, 'kitchen-presets').describe('The kitchen unit: ' + known.offered('kitchen-presets').map(p => `"${p.id}" (${p.label})`).join(', ')),
+    empty: z.boolean().describe('Without the fittings its preset comes with').optional(),
+    against: wall.describe('The wall it stands against; without it, it joins the run of the unit before it').optional(),
+    from: cm("From the wall's left end inside to its left side").min(0).optional(),
+    width: cm('Width').optional(), height: cm('Height').optional(), depth: cm('Depth').optional(),
+    steps: stepsOf,
+  });
   const wardrobe = z.strictObject({
     against: wall.describe('The wall it stands against; without it, it stands on the open floor beside the others').optional(),
     fill: z.boolean().describe("Fill the wall's free stretch, as wide as it allows (the default when no width is given)").optional(),
@@ -76,33 +146,25 @@ export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
     layout: sketchNodeSchema.describe('Its front as drawn: the boards inside it and what each space holds and how it closes, instead of Auto design. Its doors follow the spaces').optional(),
     corners: cornersSchema.describe(`Its rounded corners: "r" the leg in cm, "curve" (${CORNER_CURVES.map(c => `"${c.key}" (${c.label})`).join(', ')}) `
       + 'and which corners are rounded ("topLeft", "topRight", "bottomLeft", "bottomRight": true). Only where the workshop makes them').optional(),
-    doors: z.enum(['none', 'hinged', 'glass']).describe('Its doors: "none" (open, the default), "hinged", or "glass"').optional(),
-    fronts: frontsSchemaFor(known).optional(),
-    handle: z.strictObject({
-      kind: collectionId(known, 'handles').describe('The handle: ' + known.offered('handles').map(h => `"${h.id}" (${h.label})`).join(', ')).optional(),
-      size: z.union([z.number().int().positive(), z.literal('full')]).describe('Centre-to-centre in mm, or "full" for a full-height handle').optional(),
-      finish: collectionId(known, 'handle-finishes').describe('Its finish: ' + known.offered('handle-finishes').map(f => `"${f.id}" (${f.label})`).join(', ')).optional(),
-    }).describe('Its handles; left out, a 128 mm bar').optional(),
-    steps: z.array(step).max(MAX_SPEC_STEPS).describe('What is done to it after the rest is built, one action each, in order, as a person does it in the editor. '
-      + 'Each has "do" and that step\'s own fields: ' + SPEC_STEPS.map(s => `"${s.key}" (${Object.keys(s.fields).join(', ')})`).join(', ')
-      + '. A bay and a fitting are given by number from 1, as the report lists them; a door by its opening, "bay.row" from 0').optional(),
-  }).superRefine((w, context) => {
-    if (w.fronts) for (const message of frontsProblems(w.fronts, undefined, known)) context.addIssue({ code: 'custom', path: ['fronts'], message });
-    const kind = w.handle?.kind ?? 'bar';
-    // A kind `known` does not know is refused by its own field (`collectionId`): no size to check here.
-    const def: HandleDef | undefined = known.get('handles', kind)?.item;
-    if (!def) return;
-    const sizes = def.sizes as readonly HandleSize[];
-    if (w.handle?.size !== undefined && !handleSizeFits(def, w.handle.size)) context.addIssue({ code: 'custom', path: ['handle', 'size'],
-      message: sizes.length ? `A ${def.name.toLowerCase()} comes in ${sizes.map(s => s === 'full' ? 'full height' : s + ' mm').join(', ')}.` : `A ${def.name.toLowerCase()} has no size.` });
-  });
+    doors, fronts: frontsSchemaFor(known).optional(), handle, steps: stepsOf,
+  }).superRefine(dressed);
   const schema = z.strictObject({
     specVersion: z.literal(DESIGN_SPEC_VERSION),
     name: z.string().trim().min(1).max(120).optional(),
     room: room.optional(),
     ceilings: z.array(ceiling).optional(),
     wardrobes: z.array(wardrobe).max(20).optional(),
-  }).describe('A wardrobe design described by its result: the room, what comes down from its ceiling, and the wardrobes') as unknown as z.ZodType<DesignSpec>;
+    storage: z.array(storage).max(20).describe('Storage pieces that are not wardrobes: chests of drawers, sideboards, TV units...').optional(),
+    edit: z.array(z.strictObject({
+      piece: z.number().int().min(1).describe('The piece, by its number in the report'),
+      remove: z.boolean().describe('Takes the piece out').optional(),
+      against: wall.describe('Moves it to stand against this wall').optional(),
+      from: cm("From the wall's left end inside to its left side").min(0).optional(),
+      width: cm('Width').optional(), height: cm('Height').optional(), depth: cm('Depth').optional(),
+      steps: stepsOf,
+    })).max(40).describe('Changes to pieces the design already has (the design shown, with change_design), before this spec\'s own pieces are added').optional(),
+    kitchen: z.array(kitchenUnit).max(40).describe('Kitchen units, in order along their runs: the first of a run against its wall, the next ones beside it').optional(),
+  }).describe('A furniture design described by its result: the room and what is in it, the wardrobes, storage pieces and kitchen units') as unknown as z.ZodType<DesignSpec>;
   cache.set(known, schema);
   return schema;
 }

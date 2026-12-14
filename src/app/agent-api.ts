@@ -51,11 +51,13 @@ export function createAgentApi(
   location: { href: string },
   track: TrackEvent = () => {},
   getFeatures: () => FeaturesPort,
+  /** Saves the design shown to the person's designs, as the editor's own saving does; false when it could not. */
+  saveDesign: () => Promise<boolean> = () => Promise.resolve(false),
 ) {
   let last: SceneReport | null = null;
   // Each kind of call is counted once per page: agents call check() in loops while they adjust a spec.
   const counted = new Set<string>();
-  const once = (method: 'help' | 'check' | 'build' | 'link' | 'describe' | 'inspect' | 'make', ok = true) => {
+  const once = (method: 'help' | 'check' | 'build' | 'change' | 'save' | 'link' | 'describe' | 'inspect' | 'make', ok = true) => {
     if (!counted.has(method + ok)) { counted.add(method + ok); track('agent_api_invoked', { method, ok }); }
   };
   const specCheck = (spec: unknown) => checkSpec(spec, { sketch: getFeatures().on('sketch') });
@@ -91,6 +93,31 @@ export function createAgentApi(
       editor.replaceDesign(project);
       editor.notify('Design built by an assistant. Undo restores yours.');
       return result;
+    },
+    /** Adds to and changes the design shown now, as one step the person can undo: the spec's pieces are added to what
+     * is there, its `edit` changes or removes pieces already there (by their number in `describe()`), and its `room`
+     * gives only what changes in the room. Nothing changes when any part is refused. */
+    change(spec: unknown): AgentResult {
+      const blocked = refused('change_design');
+      if (blocked) { once('change', false); return blocked; }
+      const editor = current();
+      if (!editor) { once('change', false); return { ok: false, problems: [{ path: '', message: 'No design is shown here to change: build one with build(spec), or give the person a link.' }] }; }
+      const { result, project } = checkSpecFor(activeCatalog(), spec, { sketch: getFeatures().on('sketch'), onto: editor.scene() });
+      once('change', result.ok);
+      if (!project || !result.ok) return result;
+      last = result.report;
+      editor.replaceDesign(project);
+      editor.notify('Design changed by an assistant. Undo restores yours.');
+      return result;
+    },
+    /** Saves the design shown to the person's designs (their account when they are signed in), as the editor saves it. */
+    async save(): Promise<{ ok: true; saved: true } | { ok: false; problems: readonly SpecProblem[] }> {
+      const blocked = refused('save_design');
+      if (blocked) { once('save', false); return blocked; }
+      const saved = current() ? await saveDesign().catch(() => false) : false;
+      once('save', saved);
+      return saved ? { ok: true, saved: true }
+        : { ok: false, problems: [{ path: '', message: current() ? 'The design could not be saved now (offline, or nothing to save yet). The person can save it from the editor.' : 'No design is shown here to save.' }] };
     },
     describe(): SceneReport | { ok: false; problems: readonly SpecProblem[] } | null {
       const blocked = refused('describe_design');
@@ -147,6 +174,9 @@ export function registerWebMcpTools(
     { name: 'design_guide', description: 'How to design a room and wardrobes in FurniDraw: functions, conventions, allowed names, an example.', inputSchema: none, execute: () => reply(api.help()) },
     { name: 'check_design', description: 'Builds a design spec without changing the editor; returns the report or every problem with its path.', inputSchema: spec, execute: (input: unknown) => reply(api.check(input)) },
     { name: 'build_design', description: 'Builds a design spec and shows it in the editor (the person can undo it); returns the report or the problems.', inputSchema: spec, execute: (input: unknown) => reply(api.build(input)) },
+    { name: 'change_design', description: 'Adds to and changes the design shown now, as one step the person can undo: the spec\'s pieces are added, '
+      + 'its "edit" changes or removes pieces already there by their number in the report, its "room" gives only what changes in the room.', inputSchema: spec, execute: (input: unknown) => reply(api.change(input)) },
+    { name: 'save_design', description: 'Saves the design shown to the person\'s designs (their account when they are signed in).', inputSchema: none, execute: () => api.save().then(reply) },
     { name: 'describe_design', description: 'Reports the design the editor shows now: walls, ceilings, wardrobes, gaps, what they hold, warnings.', inputSchema: none, execute: () => reply(api.describe()) },
     { name: 'design_link', description: 'A URL that opens a design spec in the editor.', inputSchema: spec, execute: (input: unknown) => reply(api.link(input)) },
     { name: 'inspect_design', description: features.on('price-estimates')

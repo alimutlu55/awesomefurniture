@@ -1203,6 +1203,8 @@
     "design_guide",
     "check_design",
     "build_design",
+    "change_design",
+    "save_design",
     "describe_design",
     "design_link",
     "inspect_design",

@@ -5,6 +5,10 @@ import { PLATFORM_OFFER } from './platform-offer';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { SPEC_STEPS, MAX_SPEC_STEPS } from '../../src/application/spec/spec-steps';
 import { NOT_REACHED, agentReach, personCan, reachNames } from '../../src/application/spec/agent-reach';
+import { ROOM_STEPS } from '../../src/application/spec/build-spec-room';
+import { makeReport } from '../../src/application/spec/make-report';
+import { projectToScene } from '../../src/application/projects/editor-mapper';
+import { CREDIT_FEATURES } from '../../src/domain/credits/credit-catalog';
 import { designSpecJsonSchema, parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
@@ -14,9 +18,10 @@ import { readFileSync } from 'node:fs';
 /**
  * Agents do what a person does. The steps (spec-steps.ts) run the editor's own commands from a spec; the parity map
  * (agent-reach.ts) holds every tool a person has, every kind of furniture and every feature to a way an agent reaches
- * it, or names it as not reached. NOT_REACHED may only shrink: reach it, never add to it.
+ * it, or names it as not reached. NOT_REACHED holds only what a person pays for with credits (technical drawings, AI
+ * images) and may only shrink: reach a new tool, never add it there.
  */
-const NOT_REACHED_AT_MOST = 25;
+const NOT_REACHED_AT_MOST = 3;
 
 const known = platformKnownItems();
 const build = (steps: readonly object[], wardrobe: object = { width: 200, height: 240, depth: 60 }) =>
@@ -56,12 +61,13 @@ test('a way names something that exists: a step, a field of the spec, a tool of 
     const node = at as { properties?: Record<string, unknown>; items?: { properties?: Record<string, unknown> } } | undefined;
     return node?.properties?.[key] ?? node?.items?.properties?.[key];
   }, schema);
-  const tools = readFileSync('src/app/agent-mcp.ts', 'utf8');
+  // The server's tools, and the page's own (the design shown is changed and saved there).
+  const tools = readFileSync('src/app/agent-mcp.ts', 'utf8') + readFileSync('src/app/agent-api.ts', 'utf8');
   for (const name of personCan()) for (const way of agentReach(name)) {
     if (way.by === 'spec') assert.ok(field(way.field), `${name}: the spec has no field ${way.field}`);
     if (way.by === 'tool') assert.ok(tools.includes(`name: '${way.tool}'`), `${name}: the server has no tool ${way.tool}`);
   }
-  for (const step of SPEC_STEPS) assert.ok(step.tools.length, `${step.key} stands for no tool of a person's`);
+  for (const step of [...SPEC_STEPS, ...ROOM_STEPS]) assert.ok(step.tools.length, `${step.key} stands for no tool of a person's`);
   assert.equal(new Set(SPEC_STEPS.map(step => step.key)).size, SPEC_STEPS.length);
 });
 
@@ -71,8 +77,9 @@ test('the guide lists every step with its fields, and what agents cannot do yet'
     assert.ok(guide.includes(`- \`${step.key}\`:`), step.key);
     for (const name of Object.keys(step.fields)) assert.ok(guide.split(`- \`${step.key}\`:`)[1]!.split('\n')[0]!.includes('`' + name + '`'), `${step.key}.${name}`);
   }
-  assert.match(guide, /What you cannot do yet/);
-  assert.match(guide, /Kitchens .* are built in the editor only/);
+  for (const step of ROOM_STEPS) assert.ok(guide.includes('`' + step.key + '`'), step.key);
+  assert.match(guide, /What only the person does \(paid with their credits/);
+  assert.doesNotMatch(guide, /in the editor only(?!, with the person's credits)/, 'only what is paid for stays the person\'s');
   assert.equal(readFileSync('public/llms.txt', 'utf8').includes('## One change at a time'), true, 'run npm run agents:guide');
 });
 
@@ -143,4 +150,126 @@ test('steps follow Auto design and a drawn layout, and the same spec builds the 
   assert.equal(serializeProject(one, known), serializeProject(two, known));
   // What steps build is saved and read like any design: no selection of a step's is left in it.
   assert.deepEqual(deserializeProject(serializeProject(one, known), known), one);
+});
+
+/** A whole spec built on the platform's offer, or onto a design already there. */
+const design = (spec: object, onto?: Parameters<typeof buildFromSpec>[2]['onto']) => buildFromSpec(parseDesignSpec({ specVersion: 1, ...spec }, known), 'p', { offer: PLATFORM_OFFER, onto });
+const made = (spec: object, onto?: Parameters<typeof buildFromSpec>[2]['onto']) => {
+  const result = design(spec, onto);
+  if (result.ok === false) throw new Error(JSON.stringify(result.problems));
+  return result;
+};
+const problemsOf = (spec: object, onto?: Parameters<typeof buildFromSpec>[2]['onto']) => {
+  const result = design(spec, onto);
+  if (result.ok === true) throw new Error('It was built: ' + JSON.stringify(spec));
+  return result.problems;
+};
+const ROOM = { width: 400, depth: 350 };
+
+test('what agents do not reach is what a person pays for with credits, and nothing else', () => {
+  assert.equal(CREDIT_FEATURES.length, new Set(Object.values(NOT_REACHED)).size, 'one reason for each paid feature');
+  assert.deepEqual(Object.keys(NOT_REACHED).sort(), ['feature:ai-images', 'feature:drawings', 'piece:drawings']);
+});
+
+test('a storage piece is built from its preset at its own sizes, takes steps, and is held to its limits and the offer', () => {
+  const { report } = made({ room: ROOM, storage: [{ piece: 'chest', against: 1, from: 20 }, { piece: 'sideboard', width: 160, steps: [{ do: 'doors', layout: 'none' }] }] });
+  const [chest, sideboard] = report.wardrobes;
+  assert.deepEqual([chest!.kind, chest!.against, chest!.from], ['chest', 1, 20]);
+  assert.ok(chest!.sections[0]!.fittings.every(f => f.kind === 'drawer') && chest!.sections[0]!.fittings.length > 1, 'built as the preset builds it');
+  assert.deepEqual([sideboard!.kind, sideboard!.width], ['sideboard', 160]);
+  assert.equal(made({ storage: [{ piece: 'chest', empty: true }] }).report.wardrobes[0]!.sections[0]!.fittings.length, 0);
+  assert.match(problemsOf({ storage: [{ piece: 'sideboard', width: 12 }] })[0]!.message, /A sideboard's width must be \d+–\d+ cm/);
+  assert.throws(() => design({ storage: [{ piece: 'wardrobe-of-dreams' }] }), /storage\.0\.piece/);
+});
+
+test('kitchen units stand on their wall, join the run before them, take sizes, fittings, doors and finishes', () => {
+  const { report, project } = made({ room: ROOM, kitchen: [
+    { unit: 'base', against: 1, from: 0, width: 80, steps: [{ do: 'doors', layout: 'bay' }] },
+    { unit: 'drawers' }, { unit: 'sink-top' }, { unit: 'upper', against: 1, from: 0 },
+    { unit: 'tall', against: 2, from: 0 }, { unit: 'fridge' },
+  ] });
+  const units = report.wardrobes.map(w => [w.kind, w.against, w.from, w.width]);
+  assert.deepEqual(units.slice(0, 2), [['kitchen:base', 1, 0, 80], ['kitchen:base', 1, 80, 60]], 'the second joins the first\'s run');
+  assert.deepEqual(units[3], ['kitchen:upper', 1, 0, 60], 'a wall unit hangs over the run');
+  assert.deepEqual(units.slice(4), [['kitchen:tall', 2, 0, 60], ['kitchen:tall', 2, 60, 60]], 'turned to face out of wall 2');
+  assert.ok(report.wardrobes[0]!.doors.some(d => d.leaves > 0), 'the doors step hangs doors on a unit');
+  assert.ok(report.wardrobes[0]!.doors.every(d => Number.isFinite(d.height) && d.height > 0), 'a door to the top has its height');
+  assert.deepEqual(report.wardrobes[5]!.sections[0]!.fittings.map(f => f.kind), ['fridge']);
+  // Make gives each door's details, as a person reads them on a door's Details.
+  const fridge = makeReport(projectToScene(project)!).pieces.find(p => /Fridge/.test(p.name))!;
+  assert.ok(fridge.doors.length > 0);
+  for (const door of fridge.doors) assert.ok(door.width > 0 && door.height > 0 && door.hinges.count >= 2 && door.hinges.at.length === door.hinges.count, JSON.stringify(door));
+
+  assert.match(problemsOf({ room: ROOM, kitchen: [{ unit: 'base', against: 1, width: 800 }] })[0]!.message, /A base cabinet's width is \d+–\d+ cm/);
+  assert.deepEqual(problemsOf({ room: ROOM, kitchen: [{ unit: 'base', against: 1, from: 380 }] }).map(p => p.path), ['kitchen[0].from']);
+  assert.deepEqual(problemsOf({ kitchen: [{ unit: 'base', against: 1 }] }).map(p => p.path), ['kitchen[0].against']);
+  assert.match(problemsOf({ kitchen: [{ unit: 'filler', steps: [{ do: 'add-fitting', bay: 1, kind: 'drawer' }] }] })[0]!.message, /Drawer: /);
+});
+
+test('the room is painted, its walls split and taken out, its ceiling flipped, by the room\'s own edits', () => {
+  const { report } = made({ room: { ...ROOM, steps: [{ do: 'split-wall', wall: 1, at: 150 }, { do: 'remove-wall', wall: 3 }],
+    paint: [{ color: '#637380' }, { wall: 2, color: '#ffffff', finish: 'satin' }] } });
+  assert.deepEqual(report.room!.walls.map(w => [w.wall, w.length, w.color]), [[1, 150, '#637380'], [5, 250, '#637380'], [2, 356, '#ffffff'], [4, 356, '#637380']]);
+  assert.deepEqual(problemsOf({ room: { ...ROOM, steps: [{ do: 'split-wall', wall: 9 }] } }).map(p => p.path), ['room.steps[0].wall']);
+  assert.deepEqual(problemsOf({ room: { ...ROOM, steps: [{ do: 'split-wall', wall: 1, at: 399 }] } }).map(p => p.path), ['room.steps[0]']);
+  assert.deepEqual(problemsOf({ room: { ...ROOM, paint: [{ wall: 7, color: '#ffffff' }] } }).map(p => p.path), ['room.paint[0].wall']);
+  const flipped = (flip: boolean) => JSON.stringify(made({ room: ROOM, ceilings: [{ wall: 1, shape: 'stairs', flip }] }).report.ceilings);
+  assert.notEqual(flipped(true), flipped(false), 'a staircase rises the other way');
+  assert.deepEqual(problemsOf({ room: ROOM, ceilings: [{ wall: 1, shape: 'slope', flip: true }] }).map(p => p.path), ['ceilings[0].flip']);
+});
+
+test('fixtures go on a wall and furnishings on the floor: kind, type, setup, size, turn and finish, refused with the reason', () => {
+  const { report } = made({ room: { ...ROOM,
+    fixtures: [{ kind: 'toilet', wall: 2, at: 100, setup: 'back-to-wall' }, { kind: 'basin', wall: 2, at: 220, type: 'vanity', width: 80, finish: { front: 'oak' } }],
+    furnishings: [{ kind: 'bed', wall: 3, type: 'king', finish: { fabric: 'sage' } }, { kind: 'rug', turn: 90 }, { kind: 'bedside' }] },
+    wardrobes: [{ against: 1, for: { short: 10 } }] });
+  assert.deepEqual(report.room!.fixtures.map(f => [f.kind, f.type, f.wall, f.at]), [['toilet', 'back-to-wall', 2, 100], ['basin', 'vanity', 2, 220]]);
+  assert.equal(report.room!.fixtures[1]!.width, 80);
+  assert.deepEqual(report.room!.furnishings.map(f => [f.kind, f.type]), [['bed', 'king'], ['rug', 'medium'], ['bedside', 'bedside']]);
+  assert.equal(report.room!.furnishings[1]!.angle, 90);
+
+  const paths = (room: object) => problemsOf({ room: { ...ROOM, ...room } }).map(p => p.path);
+  assert.deepEqual(paths({ fixtures: [{ kind: 'jacuzzi', wall: 1 }] }), ['room.fixtures[0].kind']);
+  assert.deepEqual(paths({ fixtures: [{ kind: 'toilet' }] }), ['room.fixtures[0].wall']);
+  assert.deepEqual(paths({ fixtures: [{ kind: 'toilet', wall: 2, type: 'throne' }] }), ['room.fixtures[0].type']);
+  assert.deepEqual(paths({ fixtures: [{ kind: 'basin', wall: 2, setup: 'wall-hung' }] }), ['room.fixtures[0].setup']);
+  assert.deepEqual(paths({ fixtures: [{ kind: 'toilet', wall: 2, finish: { ceramic: 'gold' } }] }), ['room.fixtures[0].finish.ceramic']);
+  assert.deepEqual(paths({ fixtures: [{ kind: 'toilet', wall: 2, at: 100 }, { kind: 'toilet', wall: 2, at: 105 }] }), ['room.fixtures[1].at'], 'never put somewhere else without saying so');
+  assert.deepEqual(paths({ furnishings: [{ kind: 'bed', width: 500 }] }), ['room.furnishings[0].width']);
+  assert.deepEqual(paths({ furnishings: [{ kind: 'rug', finish: { wood: 'oak' } }] }), ['room.furnishings[0].finish.wood']);
+  assert.deepEqual(problemsOf({ room: { fixtures: [{ kind: 'toilet', wall: 1 }] } }).map(p => p.path), ['room']);
+});
+
+test('a design already there is changed in place: pieces edited, removed and added, its room kept, the original untouched', () => {
+  const first = made({ room: ROOM, wardrobes: [{ against: 1, width: 200, for: { short: 10 } }], storage: [{ piece: 'chest', against: 3, from: 10 }] });
+  const scene = projectToScene(first.project)!, before = JSON.stringify(scene);
+  const { report } = made({
+    edit: [{ piece: 1, width: 220, steps: [{ do: 'clear-bay', bay: 1 }] }, { piece: 2, remove: true }],
+    kitchen: [{ unit: 'base', against: 2, from: 150 }], room: { paint: [{ color: '#223344' }], furnishings: [{ kind: 'rug' }] },
+  }, scene);
+  assert.deepEqual(report.wardrobes.map(w => [w.kind, w.width]), [['wardrobe', 220], ['kitchen:base', 60]]);
+  assert.equal(report.wardrobes[0]!.sections[0]!.fittings.length, 0);
+  assert.deepEqual([...new Set(report.room!.walls.map(w => w.color))], ['#223344']);
+  assert.equal(report.room!.furnishings.length, 1);
+  assert.equal(JSON.stringify(scene), before, 'the build works on a copy');
+
+  assert.deepEqual(problemsOf({ edit: [{ piece: 9, remove: true }] }, scene).map(p => p.path), ['edit[0].piece']);
+  assert.deepEqual(problemsOf({ room: { width: 300, depth: 300 } }, scene).map(p => p.path), ['room']);
+  const narrow = problemsOf({ edit: [{ piece: 1, width: 60 }] }, scene)[0]!;
+  assert.equal(narrow.path, 'edit[0].width');
+  assert.ok(narrow.message.length > 10, 'the editor\'s own reason');
+  assert.equal(problemsOf({ edit: [{ piece: 2, steps: [{ do: 'add-fitting', bay: 1, kind: 'oven' }] }] }, scene)[0]!.path, 'edit[0].steps[0].kind');
+
+  // A piece moved to another wall, a window added, and what stands in the room changed or taken out by its number.
+  const furnished = projectToScene(made({ room: { fixtures: [{ kind: 'basin', wall: 2, at: 100 }], furnishings: [{ kind: 'rug' }, { kind: 'armchair' }] } }, scene).project)!;
+  const moved = made({ edit: [{ piece: 2, against: 4, from: 30 }], room: {
+    openings: [{ wall: 2, kind: 'window', width: 90, from: 200 }],
+    fixtures: [{ change: 1, type: 'pedestal' }], furnishings: [{ change: 1, remove: true }, { change: 2, finish: { fabric: 'sage' } }, { kind: 'bedside' }] } }, furnished).report;
+  assert.deepEqual([moved.wardrobes[1]!.against, moved.wardrobes[1]!.from], [4, 30]);
+  assert.deepEqual(moved.room!.walls.find(w => w.wall === 2)!.openings.map(o => [o.kind, o.from, o.width]), [['window', 200, 90]]);
+  assert.deepEqual(moved.room!.fixtures.map(f => [f.kind, f.type]), [['basin', 'pedestal']]);
+  assert.deepEqual(moved.room!.furnishings.map(f => f.kind), ['armchair', 'bedside'], 'numbers are the report\'s, whatever was taken out before');
+  assert.deepEqual(problemsOf({ room: { furnishings: [{ change: 7, remove: true }] } }, furnished).map(p => p.path), ['room.furnishings[0].change']);
+  assert.deepEqual(problemsOf({ room: { fixtures: [{ change: 1, wall: 3 }] } }, furnished).map(p => p.path), ['room.fixtures[0]']);
+  assert.deepEqual(problemsOf({ edit: [{ piece: 1, against: 9 }] }, furnished).map(p => p.path), ['edit[0].against']);
 });
