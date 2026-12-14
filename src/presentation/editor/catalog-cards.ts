@@ -43,7 +43,6 @@ export function prepareCards(host: HTMLElement, products: HTMLElement) {
   return {
     art,
     add: (key:string)=>sources.get(key)?.click(),
-    popular: (allowed: string[])=>rail('Popular designs',['piece-dressing-drawers','piece-chest','kitchen-drawers','piece-sideboard','piece-shoe-cabinet','kitchen-laundry-tower'],allowed),
     templates: (allowed: string[])=>rail('Ready-made wardrobes',['piece-dressing-hanging','piece-dressing-double','piece-dressing-drawers','piece-dressing-shoes'],allowed),
   };
 }

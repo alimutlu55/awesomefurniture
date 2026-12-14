@@ -43,13 +43,13 @@ export function renderFurnitureCatalog(host: HTMLElement, products: HTMLElement,
     const tiles = offer.tilesIn(state.room).filter(c => cards(c.id).length > 0);
     host.innerHTML = '<div class="fc-rooms" role="group" aria-label="Room">'
       + rooms.map(([key, label]) => `<button type="button" data-fc-room="${key}" aria-pressed="${state.room === key}">${esc(label)}</button>`).join('')
-      + '</div>' + gallery.popular(tiles.map(t=>t.id))
-      + '<b class="fc-title">Categories</b><div class="fc-tiles">' + tiles.map(c => {
+      + '</div>'
+      + '<b class="fc-title">Categories</b><div class="fc-tiles">' + (allowSketch ? DRAW_YOUR_OWN : '') + tiles.map(c => {
         const items = cards(c.id);
         const featured = items.find(item=>['kitchen-drawers','kitchen-laundry-tower','piece-dressing-double'].includes(item.dataset.catalogKey!));
         const art = gallery.art(featured ?? items[0]);
         return `<button type="button" class="fc-tile" data-fc-category="${c.id}" title="${esc(c.label)}">${art}<b>${esc(c.label)}</b></button>`;
-      }).join('') + (allowSketch ? DRAW_YOUR_OWN : '') + '</div>';
+      }).join('') + '</div>';
   }
   host.onclick = event => {
     const target = event.target as HTMLElement;
