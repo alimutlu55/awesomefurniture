@@ -2141,18 +2141,18 @@
     "longMinHeight": {
       "limit": {
         "kind": "range",
-        "min": 1300,
+        "min": 1000,
         "max": 1950,
         "step": 5
       },
       "starts": {
-        "wardrobe": 1300
+        "wardrobe": 1000
       }
     },
     "longMaxHeight": {
       "limit": {
         "kind": "range",
-        "min": 1300,
+        "min": 1000,
         "max": 1950,
         "step": 5
       },

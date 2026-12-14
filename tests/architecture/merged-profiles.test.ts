@@ -15,7 +15,7 @@ import { parseBusinessProfile } from '../../src/infrastructure/serialization/bus
 type Json = Record<string, any>;
 const BEFORE = JSON.parse(readFileSync('tests/fixtures/profiles-before-c4.json', 'utf8')) as
   { profiles: Record<string, { sha256: string; parameters: Record<string, unknown>; fittings: unknown;
-    later?: { methods?: Record<string, unknown>; collections?: Record<string, unknown> } }> };
+    later?: { methods?: Record<string, unknown>; collections?: Record<string, unknown>; parameters?: Record<string, unknown> } }> };
 const canon = (v: unknown): string => Array.isArray(v) ? `[${v.map(canon).join(',')}]`
   : v && typeof v === 'object' ? `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${canon((v as Json)[k])}`).join(',')}}` : JSON.stringify(v);
 /** The profile as it was on develop: today's file with its old parameters and fittings collection. */
@@ -24,14 +24,14 @@ function before(file: string): { old: Json; now: Json } {
   const parameters = { ...now['parameters'] };
   for (const [key, value] of Object.entries(overlay.parameters)) if (value === null) delete parameters[key]; else parameters[key] = value;
   const old: Json = { ...now, parameters, collections: { ...now['collections'], fittings: overlay.fittings } };
-  // A family or collection added since is as the old file had it (null: none) for the hash; the migration reads today's
+  // A family, collection or setting changed since is as the old file had it (null: none) for the hash; the migration reads today's
   // choice, which a profile kept complete states (B91).
   const set = (into: Json, values: Record<string, unknown> = {}) => {
     const out = { ...into };
     for (const [key, value] of Object.entries(values)) if (value === null) delete out[key]; else out[key] = value;
     return out;
   };
-  const develop = { ...old, methods: set(old['methods'], overlay.later?.methods), collections: set(old['collections'], overlay.later?.collections) };
+  const develop = { ...old, parameters: set(old['parameters'], overlay.later?.parameters), methods: set(old['methods'], overlay.later?.methods), collections: set(old['collections'], overlay.later?.collections) };
   assert.equal(createHash('sha256').update(canon(develop)).digest('hex'), overlay.sha256, `${file}: the overlay gives back the profile as on develop`);
   return { old, now };
 }

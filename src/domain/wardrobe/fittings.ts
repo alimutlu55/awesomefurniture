@@ -209,7 +209,7 @@ export const FITTINGS = [
     planner: { min: 100 }, purposes: ['short', 'seasonal'], frontName: 'Front-facing short hang',
     menu: { order: 0, group: 'hanging', label: 'Hanging rail', mobileRank: 2 }, zone: { ...HANG, label: 'Shirts', frontLabel: 'Front hang' },
     icon: 'M12 6.5a2 2 0 1 1 2 2l-2 1.2V12M12 12 3.5 17.2c-.9.6-.5 1.8.6 1.8h15.8c1.1 0 1.5-1.2.6-1.8z', hardware: ['rail'], traits: ['hanging', 'fixedRail'] },
-  { key: 'long', nature: 'assembly', name: 'Long hang', code: 'L', height: 160, min: 130, max: 195, fits: { minWidth: 45, minDepth: 55 }, price: 40, purpose: 'long',
+  { key: 'long', nature: 'assembly', name: 'Long hang', code: 'L', height: 160, min: 100, max: 195, fits: { minWidth: 45, minDepth: 55 }, price: 40, purpose: 'long',
     purposes: ['long', 'seasonal'], frontName: 'Front-facing long hang',
     menu: { order: 1, group: 'hanging' }, zone: { ...HANG, label: 'Long hang', frontLabel: 'Front hang' }, icon: 'M4 5h16M12 5v2M8 7h8l1.5 13h-11z', hardware: ['rail'], traits: ['hanging', 'fixedRail'] },
   { key: 'shoe', nature: 'room', name: 'Shoe rack', code: 'R', height: 24, min: 18, max: 35, fits: { minWidth: 25, minDepth: 35 }, price: 25, purpose: 'shoes',

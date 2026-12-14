@@ -345,14 +345,14 @@
       }
     },
     "longMinHeight": {
-      "min": 1300,
+      "min": 1000,
       "max": 1950,
       "defaults": {
-        "wardrobe": 1300
+        "wardrobe": 1000
       }
     },
     "longMaxHeight": {
-      "min": 1300,
+      "min": 1000,
       "max": 1950,
       "defaults": {
         "wardrobe": 1950
