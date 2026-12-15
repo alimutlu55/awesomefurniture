@@ -95,8 +95,8 @@ const french: MarketingCopy = {
 };
 
 const spanish: MarketingCopy = {
-  lang: 'es', name: 'Español', title: 'FurniDraw — Diseña muebles y armarios online en 3D',
-  description: "Diseña armarios a medida y muebles de cocina en 3D. Genera planos acotados y listas de corte. Empieza gratis, sin crear una cuenta.",
+  lang: 'es', name: 'Español', title: 'Diseñar muebles online gratis en 3D: armarios y cocinas | FurniDraw',
+  description: "Diseña muebles online en 3D: armarios a medida y muebles de cocina. Genera planos acotados y listas de corte. Empieza gratis, sin crear una cuenta.",
   nav: ['La experiencia', 'Los detalles', 'Cuaderno de diseño'], start: 'Abrir el estudio', eyebrow: "TUS MUEBLES. DE LA IDEA A LA CONSTRUCCIÓN.",
   headline: ["Diseña.", "Detalla.", "Construye."],
   intro: "Descubre qué encaja en tu espacio, define cómo se ensambla y crea planos claros para construirlo. Todo en un estudio 3D.",
@@ -141,8 +141,8 @@ const spanish: MarketingCopy = {
 };
 
 const polish: MarketingCopy = {
-  lang: 'pl', name: 'Polski', title: 'FurniDraw — Projektowanie mebli i szaf online w 3D',
-  description: "Projektuj szafy na wymiar i szafki kuchenne online w 3D. Twórz zwymiarowane rysunki i listy cięcia. Zacznij bezpłatnie, bez zakładania konta.",
+  lang: 'pl', name: 'Polski', title: 'Konfigurator mebli 3D online: szafy na wymiar i kuchnie | FurniDraw',
+  description: "Konfigurator mebli na wymiar online w 3D: szafy, komody i szafki kuchenne. Twórz zwymiarowane rysunki i listy cięcia. Zacznij bezpłatnie, bez konta.",
   nav: ['Jak to działa', 'Detale', 'Poradnik'], start: 'Otwórz studio', eyebrow: "TWOJE MEBLE. OD POMYSŁU DO WYKONANIA.",
   headline: ["Zaprojektuj.", "Dopracuj.", "Zbuduj."],
   intro: "Zobacz, co pasuje do Twojej przestrzeni, dopracuj konstrukcję i przygotuj czytelne plany do wykonania mebli. Wszystko w jednym studiu 3D.",

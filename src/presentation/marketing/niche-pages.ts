@@ -306,4 +306,68 @@ export const nichePages: readonly Guide[] = [
       ],
     ],
   },
+  {
+    slug: 'furniture-technical-drawings',
+    label: 'Furniture technical drawings',
+    title: 'Furniture Technical Drawings, Generated from 3D | FurniDraw',
+    description: 'Automatic furniture technical drawings from your 3D design: room plan, wall elevations, a shop drawing per '
+      + 'cabinet, door drilling sheets, cutting and hardware lists, as an A3 PDF.',
+    eyebrow: 'AUTOMATIC FURNITURE DRAWINGS & SHOP DRAWINGS',
+    heading: 'Furniture technical drawings.\nGenerated from your 3D design.',
+    intro: 'Design wardrobes, storage furniture and kitchen cabinets in 3D, and FurniDraw draws the full set a workshop builds and '
+      + 'fits from: plans, elevations, shop drawings and schedules, dimensioned in millimetres, as one A3 PDF.',
+    shape: 'regular',
+    sections: [
+      {
+        title: 'Drawings made from the model, not drawn by hand.',
+        body: 'Every sheet is worked out from the same 3D design you edit, so a change to a width, a shelf or a door is in the next set '
+          + 'without redrawing. Pieces keep their marks (W1, K3…) from sheet to sheet, so the plan, the elevations and the lists '
+          + 'agree with each other. Design in the [online wardrobe designer](/wardrobe-designer/) or the '
+          + '[kitchen cabinet design software](/kitchen-cabinet-design-software/).',
+      },
+      {
+        title: 'What the drawing set holds.',
+        body: 'One set covers the job from the room down to the door drilling:',
+        list: [
+          'Room plan with every piece marked and dimensioned to the walls.',
+          'An elevation of every room wall, and a front elevation of each freestanding piece.',
+          'A shop drawing for each cabinet and wardrobe, to make it from.',
+          'Door sheets: each kind of door with its hinge cups, handle holes, banded edges and grain.',
+          'Kitchen details where they apply: ventilation, corners and appliances.',
+          'Cutting list, hardware list, furniture schedule and material schedule.',
+        ],
+      },
+      {
+        title: 'Checked before the drawings are issued.',
+        body: 'Before a set is issued for manufacture, FurniDraw checks the design: a critical finding (a door that cannot hang, a part '
+          + 'the chosen method cannot build) stops the set until it is fixed, and review points such as door swing clearances are listed '
+          + 'on their own sheet. Each set carries its revision, so the workshop knows which one it is building.',
+      },
+      {
+        title: 'Free to design, one drawing set free.',
+        body: 'Designing in 3D is free and needs no account. Your first drawing set is free; after that a set costs credits, and changes '
+          + 'to the same design are free for 24 hours. See [pricing](/pricing/), and the '
+          + '[cabinet cut list generator](/cabinet-cut-list-generator/) for the cutting list alone.',
+      },
+    ],
+    faqs: [
+      [
+        'What units are the drawings in?',
+        'Millimetres throughout, on A3 sheets, downloaded as one PDF.',
+      ],
+      [
+        'Do the drawings include drilling?',
+        'Door sheets dimension each door\'s hinge cups and handle holes. Carcass line-boring follows System 32 and is set out in Make; '
+          + 'CNC programs and CAM files are not included.',
+      ],
+      [
+        'Are cutting list sizes finished sizes?',
+        'Yes. The cutting list gives finished sizes and marks the banded edges; deduct the edge banding before cutting if your saw needs it.',
+      ],
+      [
+        'Can I draw a kitchen and a wardrobe in the same set?',
+        'Yes. Everything in the room is drawn together: the plan and wall elevations show every piece, and each one gets its own shop drawing.',
+      ],
+    ],
+  },
 ];

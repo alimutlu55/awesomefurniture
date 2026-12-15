@@ -6,7 +6,7 @@ export const page: Guide = {
   lang: 'pl',
   translationOf: 'kitchen-cabinet-design-software',
   label: 'Program do projektowania kuchni',
-  title: 'Program do projektowania kuchni: darmowy planer 3D | FurniDraw',
+  title: 'Program do projektowania kuchni: konfigurator 3D online | FurniDraw',
   description: 'Program do projektowania kuchni online w 3D, w przeglądarce. Zaplanuj szafki dolne, górne i wysokie '
     + 'z blatem i cokołem oraz listę formatek dla warsztatu.',
   eyebrow: 'PROJEKTOWANIE KUCHNI MODUŁOWYCH I CAD 3D',

@@ -6,12 +6,12 @@ export const page: Guide = {
   lang: 'pl',
   translationOf: 'wardrobe-designer',
   label: 'Projektowanie szafy online',
-  title: 'Szafa na wymiar: projektowanie szafy online w 3D | FurniDraw',
-  description: 'Projektowanie szafy na wymiar online, bezpłatnie na start. Zaplanuj w 3D szafę wnękową do pokoju '
+  title: 'Konfigurator szafy na wymiar: projekt szafy online w 3D | FurniDraw',
+  description: 'Konfigurator szafy na wymiar online, bezpłatnie na start. Zaprojektuj w 3D szafę wnękową do pokoju '
     + 'i pobierz rysunki z wymiarami i listę formatek dla stolarza.',
   eyebrow: 'PROJEKTOWANIE SZAF NA WYMIAR I ZABUDÓW WNĘKOWYCH',
-  heading: 'Zaprojektuj szafę na wymiar online.\nDarmowy planer szaf 3D.',
-  intro: 'Wpisz wymiary pomieszczenia i to, co chcesz w nim przechowywać. '
+  heading: 'Zaprojektuj szafę na wymiar online.\nDarmowy konfigurator szaf 3D.',
+  intro: 'Konfigurator szaf w przeglądarce: wpisz wymiary pomieszczenia i to, co chcesz w nim przechowywać. '
     + 'FurniDraw zaproponuje drążki, szuflady i półki, które dowolnie przestawisz w 3D.',
   shape: 'regular',
   sections: [

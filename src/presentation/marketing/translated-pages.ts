@@ -15,6 +15,7 @@ import { page as plWardrobe } from './translated/pl/wardrobe-designer';
 import { page as plKitchen } from './translated/pl/kitchen-cabinet-design-software';
 import { page as plUnderStairs } from './translated/pl/under-stairs-wardrobe';
 import { page as plCutList } from './translated/pl/cabinet-cut-list-generator';
+import { page as plDrawings } from './translated/pl/furniture-technical-drawings';
 import { page as ptWardrobe } from './translated/pt/wardrobe-designer';
 import { page as ptKitchen } from './translated/pt/kitchen-cabinet-design-software';
 import { page as ptUnderStairs } from './translated/pt/under-stairs-wardrobe';
@@ -26,12 +27,13 @@ import { page as trCutList } from './translated/tr/cabinet-cut-list-generator';
 
 /** The pages written in the site's other languages (one directory per language, `translated/<lang>/`), each the
  * translation of an English page (`translationOf`), in the order of `languages` (translations.ts). A page is translated
- * for the people who search in that language; the guides it links to that have no translation stay English. */
+ * for the people who search in that language, so a language can have pages of its own (Polish searches ask for furniture
+ * drawings); the guides it links to that have no translation stay English. */
 export const translatedPages: readonly Guide[] = [
   deWardrobe, deKitchen, deUnderStairs, deCutList,
   frWardrobe, frKitchen, frUnderStairs, frCutList,
   esWardrobe, esKitchen, esUnderStairs, esCutList,
-  plWardrobe, plKitchen, plUnderStairs, plCutList,
+  plWardrobe, plKitchen, plUnderStairs, plCutList, plDrawings,
   ptWardrobe, ptKitchen, ptUnderStairs, ptCutList,
   trWardrobe, trKitchen, trUnderStairs, trCutList,
 ];

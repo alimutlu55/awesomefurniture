@@ -12,10 +12,15 @@ const template = readFileSync('index.html', 'utf8');
 const others = languages.filter(c => c.lang !== 'en');
 const english = (slug: string) => guides.find(g => g.slug === slug);
 
-test('every other language has the same translated pages, each the translation of an English page', () => {
-  const sets = others.map(c => pagesInLanguage(c.lang).map(g => g.translationOf).join());
-  assert.ok(sets[0]!.length > 0);
-  for (const [i, c] of others.entries()) assert.equal(sets[i], sets[0], `${c.lang} translates the same pages`);
+/** The pages every other language has; a language may add pages its own searches ask for. */
+const MAIN_PAGES = ['wardrobe-designer', 'kitchen-cabinet-design-software', 'under-stairs-wardrobe', 'cabinet-cut-list-generator'];
+
+test('every other language has the main pages, each translated page the translation of an English page', () => {
+  for (const c of others) {
+    const sources = pagesInLanguage(c.lang).map(g => g.translationOf);
+    for (const main of MAIN_PAGES) assert.ok(sources.includes(main), `${c.lang} translates ${main}`);
+    assert.equal(new Set(sources).size, sources.length, `${c.lang} translates each page once`);
+  }
   for (const page of translatedPages) {
     const source = english(page.translationOf!);
     assert.ok(source, `${page.slug} translates an English page`);
@@ -44,7 +49,7 @@ test('a translated page is written whole in its language, with its own address a
     if (page.faqs?.length) assert.ok(html.includes(h.page.faq), path);
     // Every version names every other, the English page the default; the language menu opens each version.
     const versions = pageVersions(page);
-    assert.equal(versions.length, languages.length, path);
+    assert.equal(versions.length, 1 + translatedPages.filter(t => t.translationOf === page.translationOf).length, path);
     for (const v of versions) {
       assert.ok(html.includes(`hreflang="${v.lang}" href="https://furnidraw.com${v.path}"`), `${path} names ${v.lang}`);
       assert.ok(html.includes(`<a href="${v.path}" lang="${v.lang}"`), `${path} menu opens ${v.lang}`);
