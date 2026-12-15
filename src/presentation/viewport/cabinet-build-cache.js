@@ -29,7 +29,9 @@ export function sceneGeometryFingerprint(scene, selectionState, interactionState
 
 /** Per-wardrobe design fingerprint including active selection scope. */
 export function wardrobeDesignFingerprint(w, activeId, selectionState, interactionState) {
-    const s = w.state, isAct = w.id === activeId;
+    // Without focus the former active piece already has the plain, unselected layout.
+    const s = w.state, isAct = w.id === activeId && (selectionState?.focusOn || selectionState?.shapeEditing ||
+        selectionState?.editingSize || selectionState?.placingDoors || selectionState?.leaf || selectionState?.board || interactionState?.moveMode);
     return JSON.stringify([
         w.id,
         isAct ? [
@@ -62,7 +64,7 @@ export function createLabelDimMeasurer() {
     };
 }
 
-export function createCabinetBuildCache({ resources, clothes, bags, trousers }) {
+export function createCabinetBuildCache({ resources, boards, clothes, bags, trousers }) {
     /** @type {Map<number, { key: string; Gr: THREE.Group; hits: any[]; outs: any[]; ihits: any[]; itemGroups: any[]; pivots: any[]; garments: any[]; dividerVisuals: any[]; labs: any[]; assets?: any }>} */
     const cache = new Map();
 
@@ -75,9 +77,18 @@ export function createCabinetBuildCache({ resources, clothes, bags, trousers }) 
         cache.set(id, entry);
     }
 
-    function retainAssets(id) {
+    function retainAssets(id, active) {
         const entry = cache.get(id);
         if (entry?.assets) {
+            // The unfocused group can survive a change of active piece. Its hover state cannot.
+            if (!active) {
+                for (const outline of entry.outs) {
+                    outline.visible = false;
+                    if (outline.userData.label) outline.userData.label.dataset.active = 'false';
+                }
+                for (const hit of entry.ihits) if (hit.userData.o) hit.userData.o.visible = false;
+            }
+            boards.retain(entry.assets.geometries);
             clothes?.retain?.(entry.assets.geometries, entry.assets.materials);
             bags?.retain?.(entry.assets.geometries, entry.assets.materials);
             trousers?.retain?.(entry.assets.geometries, entry.assets.materials);

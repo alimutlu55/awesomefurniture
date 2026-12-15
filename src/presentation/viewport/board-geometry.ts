@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { createRenderAssetCache } from './render-asset-cache';
 import { VENEER_TILE } from './wood-textures';
 
 /** A sanded, lacquered board edge: 1.5 mm, enough to catch a line of light, not a rounded edge. */
@@ -54,3 +55,14 @@ export function boardUVs(geometry: THREE.BufferGeometry, seed: number, direction
 export const boardSeed = (x: number, y: number, z: number) => fraction(Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453) * 1000;
 
 function fraction(x: number) { return x - Math.floor(x); }
+
+/** One editor's immutable board buffers. A rebuild may replace the mesh and its
+ * material while keeping the same cut and veneer coordinates on the GPU. */
+export function createBoardGeometryCache() {
+  const cache = createRenderAssetCache();
+  function get(w: number, h: number, d: number, seed: number, direction?: Parameters<typeof boardUVs>[2], mapping?: BoardMapping) {
+    const key = JSON.stringify([w, h, d, seed, direction, mapping?.sizeCm, mapping?.grainAxis]);
+    return cache.geometry(key, () => boardUVs(boardBox(w, h, d), seed, direction, mapping));
+  }
+  return { ...cache, get };
+}

@@ -50,6 +50,8 @@ export function createKitchenPanel({ dom, add, offer }: KitchenPanelPorts) {
   /** Every card in the order of the sections, so related ones sit together. */
   const ordered = () => SECTIONS.flatMap(section => presets.filter(p => sectionOf(p) === section));
   function render() {
+    // Presets are fixed for the mounted business, independent of the selected piece.
+    if (dom.$('#padd-kitchen').childElementCount) return;
     const sections = SECTIONS;
     dom.$('#padd-kitchen').innerHTML = sections.map(section => {
       const empty = emptyOf(section), cards = presets.filter(p => sectionOf(p) === section).map(p => card(p, '')).join('') + (empty ? emptyCard(empty.preset, '') : '');

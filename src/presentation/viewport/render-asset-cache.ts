@@ -6,17 +6,17 @@ export function createRenderAssetCache() {
   const materials = new Map<string, THREE.Material[]>();
   const sharedGeometries = new Set<THREE.BufferGeometry>();
   const sharedMaterials = new Set<THREE.Material>();
-  const usedGeometry = new Set<string>(), usedMaterials = new Set<string>();
+  const usedGeometry = new Set<THREE.BufferGeometry>(), usedMaterials = new Set<string>();
   const meshes = new Set<THREE.Mesh>();
 
   function geometry(key: string, make: () => THREE.BufferGeometry) {
-    usedGeometry.add(key);
     let value = geometries.get(key);
     if (!value) {
       value = make();
       geometries.set(key, value);
       sharedGeometries.add(value);
     }
+    usedGeometry.add(value);
     return value;
   }
   function material(key: string, make: () => THREE.Material[]) {
@@ -36,7 +36,7 @@ export function createRenderAssetCache() {
     meshes.clear();
   }
   function endBuild() {
-    for (const [key, value] of geometries) if (!usedGeometry.has(key)) {
+    for (const [key, value] of geometries) if (!usedGeometry.has(value)) {
       value.dispose();
       geometries.delete(key);
       sharedGeometries.delete(value);
@@ -47,7 +47,8 @@ export function createRenderAssetCache() {
     }
   }
   function retain(usedGeoms?: Set<THREE.BufferGeometry>, usedMats?: Set<THREE.Material>) {
-    if (usedGeoms) for (const [key, value] of geometries) if (usedGeoms.has(value)) usedGeometry.add(key);
+    // Visit this cabinet's buffers once, without scanning the entire scene for every retained cabinet.
+    if (usedGeoms) for (const value of usedGeoms) if (sharedGeometries.has(value)) usedGeometry.add(value);
     if (usedMats) for (const [key, value] of materials) if (value.some(m => usedMats.has(m))) usedMaterials.add(key);
   }
   function dispose() {

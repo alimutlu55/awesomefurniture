@@ -85,9 +85,9 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
             return;
         }
         getDesign().divider = -1;
-        const i = getDesign().sel, before = JSON.stringify(getDesign().secs), inSpace = getDesign().item < 0 && (getDesign().space?.i === i || rules.sectionDividers(i).length), space = inSpace ? rules.sectionSpaceMeasurements(i) : null;
+        const i = getDesign().sel, before = getDesign().secs[i]!.length, inSpace = getDesign().item < 0 && (getDesign().space?.i === i || rules.sectionDividers(i).length), space = inSpace ? rules.sectionSpaceMeasurements(i) : null;
         addMod0(k);
-        if (JSON.stringify(getDesign().secs) === before || getDesign().item < 0) {
+        if (getDesign().secs[i]!.length === before || getDesign().item < 0) {
             return;
         }
         // Keep the "Add to this space" panel open so several items can be added in a row.

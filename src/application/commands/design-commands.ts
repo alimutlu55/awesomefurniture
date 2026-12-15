@@ -39,7 +39,7 @@ export interface DesignCommandOptions {
 /** Compatibility facade: compose independent command families around one workflow. */
 export function createDesignCommands(getDesign: () => EditorState, supplied: CommandEffects, options: DesignCommandOptions) {
     const { items: offered, limits } = options;
-    const { effects, run } = createCommandWorkflow(getDesign, supplied);
+    const { effects, run, batchChanges } = createCommandWorkflow(getDesign, supplied);
     /** The materials the business offers, for a drawer's stock (B78). */
     const materials = () => offered.offered('materials').map(entry => entry.item);
     const rules = createWardrobeGeometry(getDesign, effects.getBudget, { fittings: options.fittings });
@@ -105,13 +105,13 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
         if (problem) effects.report(problem);
         return !!problem;
     };
-    const addMod: typeof items.addMod = k => {
+    const addMod: typeof items.addMod = k => batchChanges(() => {
         if (refused(k)) return;
         const i = getDesign().sel, before = (getDesign().secs[i] ?? []).map(it => JSON.stringify(it));
         if (blocked(k)) return;
         items.addMod(k);
         if (kitchenFit.underWorktop(i, before)) effects.changed(true);
-    };
+    });
     /** After a new size, a kitchen unit's fronts that closed it grow with it (`grownBy`: how much taller it is). */
     const refitAfterSize = (grownBy = 0) => {
         sizing.refitAfterSize();

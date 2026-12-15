@@ -1,0 +1,65 @@
+import '../helpers/install-platform';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createDesignCommands } from '../../src/application/commands/design-commands';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createBoardGeometryCache } from '../../src/presentation/viewport/board-geometry';
+import { wardrobeDesignFingerprint } from '../../src/presentation/viewport/cabinet-build-cache.js';
+
+const catalog = catalogPort(platformCatalog());
+
+test('a drawer add publishes only its final selection and keeps one undo step', () => {
+  const state = createEditorState(catalog);
+  const seen: number[] = [];
+  let checkpoints = 0;
+  const commands = createDesignCommands(() => state, {
+    checkpoint: () => checkpoints++,
+    changed: () => seen.push(state.item),
+  }, { fittings: undefined, items: catalog, limits: catalog.limits });
+  const count = state.secs[state.sel]!.length;
+  commands.addMod('drawer');
+  assert.equal(state.secs[state.sel]!.length, count + 1);
+  assert.equal(checkpoints, 1);
+  assert.deepEqual(seen, [-1]);
+  commands.removeTop();
+  assert.equal(state.secs[state.sel]!.length, count);
+  assert.equal(checkpoints, 2);
+  assert.deepEqual(seen, [-1, -1]);
+});
+
+test('an unfocused wardrobe stays reusable when Add furniture selects the new piece', () => {
+  const wardrobe = { id: 1, state: createEditorState(catalog) };
+  const key = (active: number, focusOn: boolean) => wardrobeDesignFingerprint(wardrobe, active, { focusOn }, {});
+  assert.equal(key(1, false), key(2, true));
+  assert.notEqual(key(1, true), key(2, true));
+});
+
+test('board buffers survive edits and cached neighbours, then release when no longer used', () => {
+  const cache = createBoardGeometryCache();
+  const board = () => cache.get(80, 2, 60, 123, 'vertical');
+  const first = board();
+  let disposed = 0;
+  first.addEventListener('dispose', () => disposed++);
+  cache.endBuild();
+  cache.beginBuild();
+  assert.equal(board(), first);
+  assert.notEqual(cache.get(80, 2, 60, 124, 'vertical'), first);
+  assert.notEqual(cache.get(80, 2, 60, 123, 'horizontal'), first);
+  assert.notEqual(cache.get(80, 2, 60, 123, 'vertical', { sizeCm: [200, 100], grainAxis: 'v' }), first);
+  cache.endBuild();
+  cache.beginBuild();
+  cache.retain(new Set([first]));
+  cache.endBuild();
+  cache.beginBuild();
+  assert.equal(disposed, 0);
+  assert.equal(cache.sharedGeometries.size, 1);
+  cache.endBuild();
+  cache.beginBuild();
+  assert.equal(disposed, 1);
+  assert.notEqual(board(), first);
+  cache.dispose();
+  assert.equal(cache.sharedGeometries.size, 0);
+  assert.equal(disposed, 1);
+});

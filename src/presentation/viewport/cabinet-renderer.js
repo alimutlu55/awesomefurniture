@@ -2,9 +2,6 @@ import { poseFronts } from './front-animation';
 import { placePieces } from '../../domain/drawings/room-pieces';
 import { drawingInputOf } from '../../application/engine/scene-input';
 import { loftGeometry } from './loft-geometry';
-import { sizeCanvasAdd } from './canvas-add-sizing';
-import { scrubberBottom } from './dimension-scrubber-label';
-import { shapeHandleVisible } from './shape-handle-visibility';
 import { createStudioRenderer } from './studio-renderer';
 import { studioBounds } from '../../domain/studio/studio';
 import { createStudioOverlay } from './studio-overlay';
@@ -12,8 +9,7 @@ import { createWardrobeOcclusion, syncFurnitureTransparency } from './wardrobe-o
 import { createWardrobeAssist, SIZE_SIDES } from './assist-overlay';
 import { createSmartGuideOverlay } from './smart-guide-overlay';
 import * as THREE from "three";
-import { boardBox, boardSeed, boardUVs } from './board-geometry';
-import { disposeCabinetGroup } from './render-disposal';
+import { createBoardGeometryCache, boardSeed, boardUVs } from './board-geometry';
 import { createCabinetLayoutRenderer } from './cabinet-layout-renderer.js';
 import { createViewportHandles } from './viewport-handles.js';
 import { createFrameRenderer } from './frame-renderer.js';
@@ -27,7 +23,6 @@ import { createGarmentRenderer } from './garment-renderer';
 import { createHandbagRenderer } from './handbag-renderer';
 import { createTrouserRenderer } from './trouser-renderer';
 import { createKitchenRunRenderer } from './kitchen-run-renderer';
-import { deconflictLabels } from './label-deconflict';
 import { createCabinetBuildCache, sceneGeometryFingerprint, wardrobeDesignFingerprint, createCvRectCache, createLabelDimMeasurer } from './cabinet-build-cache.js';
 import { createLabelLayout } from './label-layout.js';
 import { chosenLeaf } from '../editor/selection-state.js';
@@ -114,10 +109,11 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
         const c = getComputedStyle(document.documentElement);
         resources.R.setClearColor(c.getPropertyValue('--scene').trim(), 0);
     }
+    const boards = createBoardGeometryCache();
     function box(w, h, d, x, y, z, m, g) {
         // Wood boards: eased edges and veneer at true scale, grain along the board.
         const board = m?.userData?.board;
-        const geo = board ? boardUVs(boardBox(w, h, d), boardSeed(x, y, z), m.userData.grainDirection, m.userData.boardMapping) : new THREE.BoxGeometry(w, h, d);
+        const geo = board ? boards.get(w, h, d, boardSeed(x, y, z), m.userData.grainDirection, m.userData.boardMapping) : new THREE.BoxGeometry(w, h, d);
         const o = new THREE.Mesh(geo, m);
         o.position.set(x, y, z);
         o.castShadow = o.receiveShadow = true;
@@ -157,9 +153,9 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
     const { trouserPullOut } = trousers;
     lifetime?.cleanup(() => { clothes.dispose(); bags.dispose(); trousers.dispose(); });
     const sharedMaterials = () => new Set([resources.HM, ...clothes.sharedMaterials, ...bags.sharedMaterials, ...trousers.sharedMaterials]);
-    const sharedGeometries = () => new Set([...clothes.sharedGeometries, ...bags.sharedGeometries, ...trousers.sharedGeometries]);
-    const buildCache = createCabinetBuildCache({ resources, clothes, bags, trousers });
-    lifetime?.cleanup(() => buildCache.disposeAll(sharedMaterials(), sharedGeometries()));
+    const sharedGeometries = () => new Set([...boards.sharedGeometries, ...clothes.sharedGeometries, ...bags.sharedGeometries, ...trousers.sharedGeometries]);
+    const buildCache = createCabinetBuildCache({ resources, boards, clothes, bags, trousers });
+    lifetime?.cleanup(() => { buildCache.disposeAll(sharedMaterials(), sharedGeometries()); boards.dispose(); });
     const getCvRect = createCvRectCache(resources?.cv);
     const labelDim = createLabelDimMeasurer();
     let lastSceneFingerprint = '', cachedActiveRenderMap = new Map();
@@ -307,7 +303,7 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
         kitchenArray?.beginBuild();
         buildCache.pruneExcept(model.scene.wardrobes.map(w => w.id), sharedMaterials(), sharedGeometries());
         renderState.wardrobeGroups = []; renderState.allHits = []; renderState.allItemHits = []; renderState.garments = [];
-        clothes.beginBuild(); bags.beginBuild(); trousers.beginBuild();
+        boards.beginBuild(); clothes.beginBuild(); bags.beginBuild(); trousers.beginBuild();
         const combinedLabs = [], combinedPivots = [];
         let activeRender;
         cachedActiveRenderMap.clear();
@@ -322,13 +318,16 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
                 renderDesign = wardrobe.state;
                 renderState.renderCabinet = wardrobe;
                 renderState.renderActive = wardrobe.id === model.scene.activeWardrobe;
+                // The rail renderer appends directly to the scene list. Cache only this piece's contribution.
+                const garmentStart = renderState.garments.length;
                 buildCabinet();
                 cached = { key: wKey, Gr: renderState.Gr, hits: renderState.hits, outs: renderState.outs, ihits: renderState.ihits,
-                    itemGroups: renderState.itemGroups, pivots: renderState.pivots, garments: renderState.garments ? [...renderState.garments] : [],
+                    itemGroups: renderState.itemGroups, pivots: renderState.pivots, garments: renderState.garments.slice(garmentStart),
                     dividerVisuals: renderState.dividerVisuals ? [...renderState.dividerVisuals] : [], labs: [...renderState.labs] };
                 buildCache.set(wardrobe.id, cached);
             } else {
-                buildCache.retainAssets(wardrobe.id);
+                buildCache.retainAssets(wardrobe.id, wardrobe.id === activeId);
+                renderState.garments.push(...cached.garments);
                 cached.labs?.forEach(l => {
                     if (l.el && !l.el.isConnected) $('#labels').appendChild(l.el);
                 });
@@ -345,7 +344,6 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
             renderState.wardrobeGroups.push(cached.Gr);
             renderState.allHits.push(...cached.hits);
             renderState.allItemHits.push(...cached.ihits);
-            if (cached.garments) renderState.garments.push(...cached.garments);
             combinedLabs.push(...cached.labs);
             combinedPivots.push(...cached.pivots);
 
@@ -353,7 +351,7 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
             cachedActiveRenderMap.set(wardrobe.id, renderInfo);
             if (wardrobe.id === model.scene.activeWardrobe) activeRender = renderInfo;
         }
-        clothes.endBuild(); bags.endBuild(); trousers.endBuild(); kitchenRuns?.sync(model.scene.wardrobes);
+        boards.endBuild(); clothes.endBuild(); bags.endBuild(); trousers.endBuild(); kitchenRuns?.sync(model.scene.wardrobes);
 
         activeRender ??= { Gr: new THREE.Group(), hits: [], outs: [], ihits: [], itemGroups: [] };
         renderDesign = selected.state;

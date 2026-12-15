@@ -2,9 +2,17 @@ import type { EditorState } from '../projects/editor-scene';
 import type { CommandEffects } from './command-effects';
 /** Shared history and refresh hooks; command families own validation and mutations. */
 export function createCommandWorkflow(getDesign: () => EditorState, supplied: CommandEffects = {}) {
+    // A fitting may also change the remaining space and move under a worktop.
+    // Publish the final state once, preserving any request to focus the furniture.
+    let pending: { keep: boolean | undefined } | null = null;
+    let batching = false;
     const effects: Required<CommandEffects> = {
         getBudget: supplied.getBudget ?? (() => 900),
-        report: supplied.report ?? (() => { }), changed: supplied.changed ?? (() => { }),
+        report: supplied.report ?? (() => { }),
+        changed(keep) {
+            if (!batching) return supplied.changed?.(keep);
+            if (!pending || !keep) pending = { keep };
+        },
         checkpoint: supplied.checkpoint ?? (() => { }), discardCheckpoint: supplied.discardCheckpoint ?? (() => { }),
         closeInspector: supplied.closeInspector ?? (() => { }), milestone: supplied.milestone ?? (() => { }),
         selectionChanged: supplied.selectionChanged ?? (() => { }), requestUndo: supplied.requestUndo ?? (() => { }),
@@ -12,6 +20,17 @@ export function createCommandWorkflow(getDesign: () => EditorState, supplied: Co
     };
     return {
         effects,
+        batchChanges(mutate: () => void) {
+            if (batching) return mutate();
+            batching = true;
+            try { mutate(); }
+            finally {
+                batching = false;
+                const change = pending;
+                pending = null;
+                if (change) supplied.changed?.(change.keep);
+            }
+        },
         run(mutate: () => void): void {
             effects.checkpoint();
             getDesign().proposal = null;

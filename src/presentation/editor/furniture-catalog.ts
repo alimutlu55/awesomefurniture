@@ -70,4 +70,5 @@ export function renderFurnitureCatalog(host: HTMLElement, products: HTMLElement,
     (host.querySelector<HTMLElement>(tile ? '[data-fc-back]' : room ? `[data-fc-room="${state.room}"]` : '[data-fc-category]'))?.focus({preventScroll:true});
   };
   draw();
+  return draw;
 }

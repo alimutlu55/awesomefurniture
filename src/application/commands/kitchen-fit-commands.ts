@@ -66,10 +66,11 @@ export function createKitchenFitCommands({ getDesign, rules, report }: { getDesi
    * for the next fitting (drawers under the hob).
    */
   function underWorktop(i: number, before: readonly string[]) {
+    if (!kitchen()) return false;
     const sec = getDesign().secs[i] ?? [], keys = sec.map(it => JSON.stringify(it));
     const j = keys.findIndex((_, n) => JSON.stringify(keys.filter((__, m) => m !== n)) === JSON.stringify(before));
     const it = sec[j], q = rules.computeLayout(i)[j];
-    if (!kitchen() || !it || !q || !hasTrait(it.k, 'worktop') || takesWholeFront(it.k, unit())) return false;
+    if (!it || !q || !hasTrait(it.k, 'worktop') || takesWholeFront(it.k, unit())) return false;
     const free = rules.itemFreeAbove(i, j), was = it.y;
     if (free < .05) return false;
     it.y = Math.round((q.relY0 + free) * 100) / 100;
