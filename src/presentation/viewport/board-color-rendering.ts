@@ -19,16 +19,16 @@ export function applyBoardColorRendering(material: MeshStandardMaterial, board: 
       vec3 boardDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
       vec3 boardIllumination = boardExposure * boardDiffuse / max(diffuseColor.rgb, vec3(0.0001));
       float boardLuma = dot(boardIllumination, vec3(0.2126, 0.7152, 0.0722));
-      // Roll bright solid finishes towards white gradually. Hard clipping erases
-      // the small difference in irradiance between adjacent planes.
-      float boardShade = ${solid ? 'min(boardLuma,.62) + .38 * max(0.,boardLuma-.62) / (.38 + max(0.,boardLuma-.62))' : 'clamp(boardLuma, 0.0, 1.0)'};
+      // Roll only over-bright solid finishes towards white gradually: normal daylight
+      // stays true to the swatch while bright rooms still separate adjacent planes.
+      float boardShade = ${solid ? 'min(boardLuma,.86) + .14 * max(0.,boardLuma-.86) / (.14 + max(0.,boardLuma-.86))' : 'clamp(boardLuma, 0.0, 1.0)'};
       vec3 boardHue = mix(vec3(1.0), boardIllumination / max(boardLuma, 0.0001), boardTint);
       vec3 boardSpecular = reflectedLight.directSpecular + reflectedLight.indirectSpecular;
-      // Dark matte finishes still reflect the soft light along eased edges.
-      vec3 highlightLimit = diffuseColor.rgb * .025 ${solid ? '+ vec3(.012)' : ''};
+      // Matte finishes still catch soft architectural rim light along eased 1.5 mm edges.
+      vec3 highlightLimit = diffuseColor.rgb * .04 ${solid ? '+ vec3(.014)' : ''};
       outgoingLight = min(diffuseColor.rgb * boardShade * boardHue, vec3(1.0)) + min(boardSpecular, highlightLimit);
       #include <opaque_fragment>
     `);
   };
-  material.customProgramCacheKey = () => solid ? 'catalog-solid-color-v3' : 'catalog-board-color-v2';
+  material.customProgramCacheKey = () => solid ? 'catalog-solid-color-v4' : 'catalog-board-color-v3';
 }

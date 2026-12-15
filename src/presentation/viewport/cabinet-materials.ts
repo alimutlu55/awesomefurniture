@@ -84,5 +84,7 @@ export function createCabinetMaterials(resources: Resources, design: Pick<Editor
   drawer.userData.finishZone = materials.drawerDecorId ? 'drawers' : 'carcass';
   const hardware = resources.M(handleFinish.colour, { ...SHEEN_LOOK[handleFinish.sheen] });
   const accessory = resources.M(accessoryFinish.colour, { ...SHEEN_LOOK[accessoryFinish.sheen] });
+  // Slim handles and rails cast crisp directional shadows; excluding them from screen-space GTAO prevents wide fuzzy halos on fronts.
+  hardware.userData.noAmbientShade = accessory.userData.noAmbientShade = true;
   return { panel, front, door, back, drawer, plinth, hardware, accessory, owned: [...new Set([panel, front, door, back, drawer, plinth, hardware, accessory])] };
 }

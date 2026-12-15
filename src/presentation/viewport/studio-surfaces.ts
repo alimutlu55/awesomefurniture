@@ -32,12 +32,18 @@ export function roomOutline(studio: Studio): { x: number; z: number }[] | null {
 }
 
 /** Oak floor boards: the photographed Oak Wood Planks (wood-textures.ts), 1.2 m square, boards along x.
- * UVs in centimetres give the true size: the colour map's repeat is one tile per PLANK_TILE (in Three r128 every
- * map follows the colour map's repeat and offset). The caller disposes the three textures. */
+ * UVs in centimetres give the true size: every map (colour, normal, roughness) shares the same repeat and
+ * offset so Three.js 0.187+ independent map UV transforms stay locked to the planks. Caller disposes the three. */
 export const PLANK_TILE = Object.freeze({ long: PLANK_TILE_CM, wide: PLANK_TILE_CM });
+export function syncMapTransform(maps: OakMaps, repeatX: number, repeatY: number, offsetX = 0, offsetY = 0): void {
+  for (const texture of [maps.map, maps.normalMap, maps.roughnessMap]) {
+    texture.repeat.set(repeatX, repeatY);
+    texture.offset.set(offsetX, offsetY);
+  }
+}
 export function planks(): OakMaps {
   const maps = oakMaps(document, 'planks');
-  maps.map.repeat.set(1 / PLANK_TILE.long, 1 / PLANK_TILE.wide);
+  syncMapTransform(maps, 1 / PLANK_TILE.long, 1 / PLANK_TILE.wide);
   return maps;
 }
 export const disposeMaps = (maps: OakMaps) => { maps.map.dispose(); maps.roughnessMap.dispose(); maps.normalMap.dispose(); };

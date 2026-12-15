@@ -58,14 +58,14 @@ export function productContact(subject: T.Group, stage: T.Group | null, centre: 
         float shade = min(.83, contact);
         reflectedLight.indirectDiffuse *= 1. - shade * vec3(.83,.94,1.);
         reflectedLight.directDiffuse *= 1. - shade * .32;
-        // Feather the studio light towards the edges of the set.
+        // Subtle studio light falloff without darkening lower drawer fronts.
         vec3 offset = (studioPoint - studioCentre) / span - vec3(-.38,.26,0.);
-        reflectedLight.directDiffuse *= 1. / (1. + dot(offset,offset) * .32);
+        reflectedLight.directDiffuse *= 1. / (1. + dot(offset,offset) * .06);
       `);
       // Bright room exposure can compress even a deeply shaded joint.
       // Keep a small part of the contact contrast after the swatch response.
       if (mat.userData.solidFinish) shader.fragmentShader = shader.fragmentShader.replace('#include <tonemapping_fragment>',
-        'gl_FragColor.rgb *= 1. - .32 * shade;\n#include <tonemapping_fragment>');
+        'gl_FragColor.rgb *= 1. - .18 * shade;\n#include <tonemapping_fragment>');
     };
   };
   subject.traverse(apply);

@@ -74,8 +74,8 @@ export function roomLighting(choice: RoomLightChoice, studio: Studio | null | un
   return {
     light, lamp, boardTint: lamp ? .8 : .8 * away,
     // The eye adapts: indoors, out of the sun, it sees the room's soft daylight as full light (measured so Cashmere Grey
-    // shows its swatch colour at midday, as the editor did with the sun on it); a lamp-lit room at night a little brighter.
-    boardExposure: lerp(daylight ? INDOOR_ADAPTATION : 1, lamp ? 1 + .25 * dimmer : 1, night),
+    // shows its swatch colour at midday, as the editor did with the sun on it); a closed room without a window adapts too.
+    boardExposure: lerp(daylight ? INDOOR_ADAPTATION : studio ? 1.32 : 1, lamp ? 1 + .25 * dimmer : 1, night),
     window: daylight?.window.id ?? null,
   };
 }

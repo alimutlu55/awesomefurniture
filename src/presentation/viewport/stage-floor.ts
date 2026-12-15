@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { disposeMaps, PLANK_TILE, planks } from './studio-surfaces';
+import { disposeMaps, PLANK_TILE, planks, syncMapTransform } from './studio-surfaces';
 
 type Piece = { x: number; z: number; angle: number; y?: number | undefined; state: { w: number; h: number; d: number } };
 
@@ -19,7 +19,7 @@ export function backdrop(pieces: readonly Piece[], x: number, z: number) {
 }
 
 export function createStageFloor(scene: THREE.Scene) {
-  const maps = planks(), boards = maps.map;
+  const maps = planks();
   const surface = (r: number, g: number, b: number) => new THREE.MeshStandardMaterial({
     color: new THREE.Color(r,g,b), toneMapped: false, roughness: .92, envMapIntensity: .23,
   });
@@ -70,8 +70,7 @@ export function createStageFloor(scene: THREE.Scene) {
     const extent = Math.max(4000, size * 16);
     mesh.position.set(x, -.05, z);
     mesh.scale.set(extent, 1, extent);
-    boards.repeat.set(extent / PLANK_TILE.long, extent / PLANK_TILE.wide);
-    boards.offset.set((x - extent / 2) / PLANK_TILE.long, (z - extent / 2) / PLANK_TILE.wide);
+    syncMapTransform(maps, extent / PLANK_TILE.long, extent / PLANK_TILE.wide, (x - extent / 2) / PLANK_TILE.long, (z - extent / 2) / PLANK_TILE.wide);
     const set = backdrop(pieces,x,z);
     wall.position.set(set.x,0,set.z);
     wall.rotation.y = set.yaw;

@@ -98,7 +98,7 @@ export function productStudio(renderer: T.WebGLRenderer, environment: T.Texture 
   }
   const wallZ = bounds.min.z - 2, extent = span * 16;
   const floor = slab(extent, 2, extent, -1.02, 0, new T.MeshStandardMaterial({ ...maps, normalScale: new T.Vector2(.35,.35), roughness: .88 }));
-  maps.map.repeat.set(extent / PLANK_TILE_CM, extent / PLANK_TILE_CM);
+  for (const t of [maps.map, maps.normalMap, maps.roughnessMap]) t.repeat.set(extent / PLANK_TILE_CM, extent / PLANK_TILE_CM);
   floor.material.color.setRGB(.86,.81,.76);
   slab(extent, extent, 2, 0, wallZ - 1, new T.MeshStandardMaterial({ color: new T.Color(.55,.52,.49), roughness: .94 }));
   slab(extent, 8, 1.4, 4, wallZ + .7, new T.MeshStandardMaterial({ color: new T.Color(.86,.81,.74) })).castShadow = true;

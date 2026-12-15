@@ -229,8 +229,9 @@ export function createStudioRenderer(scene: THREE.Scene) {
           box(13, 1.6, 1.6, right - 14, 100, side * (LEAF / 2 + 2), handle, details, o.id);
         }
       } else if (o.kind === 'window') {
-        // Daylight: the glass glows like a bright sky, as a window does in a photograph of a room.
-        box(o.width, o.height, 1, o.offset, o.sill + o.height / 2, 0, material(LOOK.glass, { opacity: .9, transparent: true, roughness: .05, depthWrite: false, emissive: linear('#f2f7f9'), emissiveIntensity: 1 }), details, o.id);
+        // Daylight: the glass glows like a bright sky through ACES tone mapping, without dark indoor reflections banding across the pane.
+        const glassM = material(LOOK.glass, { opacity: .92, transparent: true, roughness: .22, envMapIntensity: .2, depthWrite: false, emissive: linear('#eef6fb'), emissiveIntensity: 2.2 });
+        box(o.width, o.height, 1, o.offset, o.sill + o.height / 2, 0, glassM, details, o.id);
         // A sash frame around the glass, with a transom and a mullion.
         const sash = 5, cy = o.sill + o.height / 2;
         box(o.width, sash, 4, o.offset, o.sill + sash / 2, 0, frameM, details, o.id);

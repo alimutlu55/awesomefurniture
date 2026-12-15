@@ -4,14 +4,14 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 
 /** How the shade is set, in the scene's centimetres. */
 export const AMBIENT_SHADE = {
-  /** How far a surface looks for what closes it in: the width of a corner's shade. */
-  reach: 110,
-  /** How thick something must be to count as closing a surface in; thinner than this, light passes behind it. */
-  thickness: 45,
-  /** How dark a fully closed-in corner gets (0 none, 1 the shade colour itself). */
-  strength: .82,
-  /** The colour a closed-in corner goes to: a warm dark, never black, as light bounced off wood and walls is. */
-  colour: [.34, .29, .25] as const,
+  /** How far a surface looks for what closes it in: crisp architectural corner & contact grounding without polluting open faces. */
+  reach: 42,
+  /** How thick something must be to count as closing a surface in; thin casings and trims no longer cast oversized halos. */
+  thickness: 16,
+  /** Linear-space darkening in a fully closed-in corner (0 none, 1 the shade colour itself). */
+  strength: .48,
+  /** The colour a closed-in corner goes to: clean warm-neutral architectural stone, never muddy brown. */
+  colour: [.45, .43, .41] as const,
 };
 
 /** What both shaders below read the solid surfaces with: where a point of the picture stands, the way it faces, and how
@@ -20,16 +20,17 @@ const SURFACE = `
   uniform highp sampler2D tNormal; uniform highp sampler2D tDepth; uniform mat4 cameraProjectionMatrixInverse;
   // A coarse shade point lies just where four surface pixels meet: a nudge settles, for every reader, which one is meant.
   vec2 nudge(vec2 at) { return at + .25 / vec2(textureSize(tDepth, 0)); }
-  vec3 standsAt(vec2 point) {
-    vec2 at = nudge(point);
+  vec3 standsExact(vec2 at) {
     vec4 p = cameraProjectionMatrixInverse * vec4(vec3(at, textureLod(tDepth, at, 0.).r) * 2. - 1., 1.);
     return p.xyz / p.w;
   }
-  vec3 facesAt(vec2 at) { return normalize(textureLod(tNormal, nudge(at), 0.).rgb * 2. - 1.); }
+  vec3 standsAt(vec2 point) { return standsExact(nudge(point)); }
+  vec3 facesExact(vec2 at) { return normalize(textureLod(tNormal, at, 0.).rgb * 2. - 1.); }
+  vec3 facesAt(vec2 at) { return facesExact(nudge(at)); }
   float sameSurface(vec3 position, vec3 facing, vec2 at) {
     float way = max(dot(facing, facesAt(at)), 0.);
-    way *= way; way *= way; way *= way;
-    return way * way * max(1. - abs(dot(position - standsAt(at), facing)) / 3., 0.);
+    float way2 = way * way;
+    return way2 * way2 * way2 * max(1. - abs(dot(position - standsAt(at), facing)) / 6., 0.);
   }`;
 
 /** Takes the grain out of the shade. Each point looks round itself in one of 25 ways, laid out as a 5 x 5 tile over the
@@ -52,23 +53,28 @@ const SMOOTH = `
     gl_FragColor = vec4(vec3(sum / total), 1.);
   }`;
 
-/** Lays the shade over the picture. It may hold fewer points than the picture: each pixel takes it from the points round
- * it that lie on its own surface, so an edge stays as clean as the picture draws it. */
+/** Lays the shade over the picture in linear light space (converting the multiplier to sRGB before DstColor blending).
+ * Reads exact surface texels at canvas resolution and softens alpha transitions along glass/silhouette edges. */
 const LAY = `
   varying vec2 vUv; uniform sampler2D shade; uniform float strength; uniform vec3 colour; ${SURFACE}
   void main() {
-    float takes = textureLod(tNormal, vUv, 0.).a;
-    if (takes <= 0.) { gl_FragColor = vec4(1.); return; }
+    vec2 texel = 1. / vec2(textureSize(tNormal, 0));
+    float cTakes = textureLod(tNormal, vUv, 0.).a;
+    if (cTakes <= 0.) { gl_FragColor = vec4(1.); return; }
+    float takes = cTakes * (.2 + .2 * (
+      textureLod(tNormal, vUv + vec2(texel.x, 0.), 0.).a + textureLod(tNormal, vUv - vec2(texel.x, 0.), 0.).a +
+      textureLod(tNormal, vUv + vec2(0., texel.y), 0.).a + textureLod(tNormal, vUv - vec2(0., texel.y), 0.).a));
     vec2 points = vec2(textureSize(shade, 0)), place = vUv * points - .5, first = floor(place), part = place - first;
-    vec3 position = standsAt(vUv), facing = facesAt(vUv);
+    vec3 position = standsExact(vUv), facing = facesExact(vUv);
     float sum = 0., total = 0.;
     for (int y = 0; y <= 1; y++) for (int x = 0; x <= 1; x++) {
       vec2 at = (first + vec2(float(x), float(y)) + .5) / points;
       float near = (x == 0 ? 1. - part.x : part.x) * (y == 0 ? 1. - part.y : part.y);
-      float weight = (near + .01) * (sameSurface(position, facing, at) + .0001);
+      float weight = (near + .01) * (sameSurface(position, facing, at) + .001);
       sum += weight * textureLod(shade, at, 0.).r; total += weight;
     }
-    gl_FragColor = vec4(mix(vec3(1.), colour, (1. - sum / total) * strength * takes), 1.);
+    vec3 linearShade = mix(vec3(1.), colour, (1. - sum / total) * strength * takes);
+    gl_FragColor = vec4(pow(max(linearShade, vec3(0.)), vec3(1. / 2.2)), 1.);
   }`;
 
 /** Every one of `wanted` in `source` put in its place; a three.js that words its shader otherwise is found out at once. */
@@ -79,7 +85,8 @@ const reword = (source: string, wanted: [from: string, to: string][]) => wanted.
 
 /** A point looks for what closes it in at a few distances only, the same at every point, which draws a ring round a
  * cabinet at each of them. Here the 25 directions of the tile also stand at 25 places between one distance and the next,
- * well spread over the directions, so the mean of the tile (`SMOOTH`) holds every distance and the rings melt away. */
+ * well spread over the directions, so the mean of the tile (`SMOOTH`) holds every distance and the rings melt away.
+ * Ignoring micro-features under 1.5 cm prevents 2 mm drawer reveals and rounded bevels from self-aliasing. */
 function lookEvenly(occlusion: GTAOPass) {
   const { gtaoMaterial: material, gtaoNoiseTexture: tile } = occlusion, way = tile.image.data as Uint8Array;
   material.vertexShader = 'uniform highp sampler2D tDepth;\n' + reword(material.vertexShader, [['vUv = uv;', 'vUv = uv + .25 / vec2(textureSize(tDepth, 0));']]);
@@ -87,9 +94,10 @@ function lookEvenly(occlusion: GTAOPass) {
     ['0.5 + 0.5 * noiseTexel.w', '1.'],
     ['pow(float(j + 1) / float(STEPS)', 'pow((float(j) + .5 + noiseTexel.w) / float(STEPS)'],
     ['2. / float(j + 2)', '2. / (float(j) + 1.5 + noiseTexel.w)'],
+    ['if (abs(viewDelta.z) < thickness)', 'if (abs(viewDelta.z) < thickness && dot(viewDelta, viewDelta) > 2.25)'],
   ]);
-  // It looks three ways and back at once, so directions a sixth of a turn apart are one and the same.
-  const turn = (i: number) => (Math.atan2(way[i * 4 + 1]! - 127.5, way[i * 4]! - 127.5) + 2 * Math.PI) % (Math.PI / 3);
+  // Five directions and back at once (samples = 30), so directions a tenth of a turn apart are one and the same.
+  const turn = (i: number) => (Math.atan2(way[i * 4 + 1]! - 127.5, way[i * 4]! - 127.5) + 2 * Math.PI) % (Math.PI / 5);
   [...Array(way.length / 4).keys()].sort((a, b) => turn(a) - turn(b))
     .forEach((i, rank, all) => { way[i * 4 + 3] = Math.round(255 * ((rank * 7) % all.length) / (all.length - 1)); });
 }
@@ -100,8 +108,8 @@ const REST = 5, REFRESH = 1500, FINEST = 6e6, MOVING = 1.2e6;
 
 type Swap = [mesh: THREE.Mesh, material: THREE.Material | THREE.Material[], before: THREE.Mesh['onBeforeRender'] | null];
 
-/** What takes no part in the shade: what is see-through, an overlay painted over the scene, or drawn only to cast a shadow. */
-const apart = (material: THREE.Material) => !material.visible || material.transparent || !material.depthWrite || !material.colorWrite;
+/** What takes no part in the shade: see-through, overlays, shadow-only planes, or slim hardware (handles/rails). */
+const apart = (material: THREE.Material) => !material.visible || material.transparent || !material.depthWrite || !material.colorWrite || material.userData.noAmbientShade === true;
 
 /** What closes other surfaces in but takes no shade itself: what shines by itself or is drawn unlit (a lamp, a window's
  * daylight), and what says so (`takesNoShade`: cloth, whose folds are finer than the shade can read). */
@@ -114,14 +122,14 @@ const unshaded = (material: THREE.Material) => material.userData.takesNoShade ==
  *
  * It is worked out from the picture itself after the scene is drawn (ground-truth ambient occlusion, three.js's
  * `GTAOPass`): the scene's solid surfaces are drawn once more as depth and direction, the shade is found from those,
- * smoothed, and laid over the finished picture as a tint. Nothing else about how the scene is drawn changes, so a board's colour in open light stays the colour reference it is.
+ * smoothed, and laid over the finished picture as a linear-space tint. Nothing else about how the scene is drawn changes, so a board's colour in open light stays the colour reference it is.
  */
 export function createAmbientShade(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
   const depth = new THREE.DepthTexture(1, 1);
   // Bytes hold a direction well enough, and they are drawn at the canvas's own size.
   const surfaces = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, type: THREE.UnsignedByteType, depthTexture: depth });
   const occlusion = new GTAOPass(scene, camera, 1, 1, { depthTexture: depth, normalTexture: surfaces.texture });
-  occlusion.updateGtaoMaterial({ radius: AMBIENT_SHADE.reach, thickness: AMBIENT_SHADE.thickness, distanceExponent: 1.8, distanceFallOff: 1, scale: 1.3, samples: 16, screenSpaceRadius: false });
+  occlusion.updateGtaoMaterial({ radius: AMBIENT_SHADE.reach, thickness: AMBIENT_SHADE.thickness, distanceExponent: 1.6, distanceFallOff: 1, scale: 1.05, samples: 30, screenSpaceRadius: false });
   // The pass's own smoothing scatters its samples and leaves specks: ours takes its place, reading the same inputs.
   occlusion.pdMaterial.fragmentShader = SMOOTH;
   const smoothing = occlusion.pdMaterial.uniforms as Record<string, THREE.IUniform>, smooth = new FullScreenQuad(occlusion.pdMaterial);
