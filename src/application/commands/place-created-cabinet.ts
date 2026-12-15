@@ -20,7 +20,9 @@ export interface CreationSize { w?: number; h?: number; d?: number; from?: numbe
   /** The piece preset it is added from (piece-presets.ts). */
   preset?: string;
   /** Its preset's empty carcass, not the piece as the preset builds it (C5: every category offers one). */
-  empty?: boolean }
+  empty?: boolean;
+  /** A copy: where its original stands, to be put beside it. */
+  beside?: Pose }
 /** Prepare detached candidates. A failed search never changes the scene, its
  * selection, identity counters or undo history. Requested dimensions stay exact;
  * unrequested default width/depth can shrink to the available room. */
@@ -34,7 +36,6 @@ export function placeCreatedCabinet(scene: EditorScene, original: EditorCabinet,
   const roomFallback = size.fallbackToRoom && !copy && !wall && size.from === undefined;
   const placementObstacles = studioPlacementObstacles(studio);
   const collision = createCabinetGeometry(() => scene.wardrobes, () => placementObstacles);
-  if (!studio) return targetWall || collision.cabinetCollides(original) ? null : original;
   const obstacles = studioObstacles(studio);
   const wallsOnly = createCabinetGeometry(() => [], () => obstacles);
   // follow(…, false) never refits, so no command here sets an item id or a setting.
@@ -48,7 +49,8 @@ export function placeCreatedCabinet(scene: EditorScene, original: EditorCabinet,
     if (collision.cabinetCollides({ ...footprint, state: { ...footprint.state, h: 40 } })) return null;
     const candidate = structuredClone(footprint), state = candidate.state;
     if (state.shape && w !== original.state.w) state.shape = resizeShape(state.shape, original.state.w, w, state.h, state.h);
-    const cap = Math.min(sizes.h[1], roomHeight(studio!) - (candidate.y || 0));
+    if (!studio) return collision.cabinetCollides(candidate) ? null : candidate;
+    const cap = Math.min(sizes.h[1], roomHeight(studio) - (candidate.y || 0));
     if (cap < Math.min(40, sizes.h[0])) return null;
     if (state.h > cap) {
       if (copy || size.h !== undefined) return null;
@@ -64,7 +66,7 @@ export function placeCreatedCabinet(scene: EditorScene, original: EditorCabinet,
   }
   let accepted: EditorCabinet | null = null;
   const placement = pieceOf(original).place(roomOf(studio, scene.wardrobes), {
-    wallId: targetWall, near: size.placementAlong, from: size.from, copy, fillWall: wall !== undefined, fallback: !!roomFallback,
+    wallId: targetWall, near: size.placementAlong, from: size.from, copy, beside: size.beside, fillWall: wall !== undefined, fallback: !!roomFallback,
     specifiedSize: { width: size.w, depth: size.d, height: size.h },
     accept: ({ x, z, angle, size: dimensions }) => {
       accepted = prepare({ x, z, angle }, dimensions.width, dimensions.depth);

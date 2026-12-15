@@ -43,9 +43,9 @@ export function createMeasurementInspector({ dom, geometry, model, callbacks }) 
             panel.querySelector('.item-actions')?.setAttribute('aria-label', capWord(w) + ' actions');
         }
         {
-            const dup = $('#divider-dup'), spot = geometry.dividerDupSpot(model.activeCabinet().state.divider);
+            const dup = $('#divider-dup'), spot = geometry.boardCopy(model.activeCabinet().state.divider);
             dup.disabled = spot == null;
-            dup.title = spot == null ? 'No room for another ' + callbacks.divWord(model.activeCabinet().state.divider) + ' here' : 'Duplicate this ' + callbacks.divWord(model.activeCabinet().state.divider);
+            dup.title = spot == null ? 'No room for another ' + callbacks.divWord(model.activeCabinet().state.divider) + ' in this piece' : 'Duplicate this ' + callbacks.divWord(model.activeCabinet().state.divider);
         }
         {
             const m = geometry.dividerMeasurements(model.activeCabinet().state.divider);

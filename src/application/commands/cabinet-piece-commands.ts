@@ -79,7 +79,8 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
         // A storage piece's stamped size is exact, as an asked size is: never shrunk to the room. An axis asked for wins
         // (a sketch of a storage template is drawn at its own size, B75); the stamped size fills the rest.
         const asked: CreationSize = !copy && state.piecePreset
-            ? { ...size, w: size.w ?? state.w, h: size.h ?? state.h, d: size.d ?? state.d } : size;
+            ? { ...size, w: size.w ?? state.w, h: size.h ?? state.h, d: size.d ?? state.d }
+            : copy ? { ...size, beside: { x: original.x, y: original.y || 0, z: original.z, angle: original.angle } } : size;
         // A size asked for (a design spec): set before the shape and the place are worked out.
         if (!copy) for (const k of ['w', 'h', 'd'] as const) if (asked[k] !== undefined) state[k] = asked[k]!;
         if (!copy && template && template !== 'regular') {

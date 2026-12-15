@@ -6,6 +6,8 @@ import { createDividersRules } from './wardrobe-rules/dividers.js';
 import { createAttachmentRules } from './wardrobe-rules/attachments.js';
 import { createBoxesRules } from './wardrobe-rules/boxes.js';
 import { createSpacesRules } from './wardrobe-rules/spaces.js';
+import { createBoardCopyRules } from './wardrobe-rules/board-copy';
+import { createFittingCopyRules } from './wardrobe-rules/fitting-copy';
 import { createMovementRules } from './wardrobe-rules/movement.js';
 import { createClearanceRules } from './wardrobe-rules/clearances.js';
 import { createMeasurementsRules } from './wardrobe-rules/measurements.js';
@@ -30,6 +32,8 @@ export function createWardrobeGeometry(getDesign, getBudget = () => 900, options
     const boxesRules = createBoxesRules(ctx, { ...dividersRules });
     const spacesRules = createSpacesRules(ctx, { ...sizesRules, ...ceilingRules, ...layoutRules, ...dividersRules });
     const movementRules = createMovementRules(ctx, { ...sizesRules, ...ceilingRules, ...layoutRules, ...fitRules, ...dividersRules, ...spacesRules });
+    const boardCopyRules = createBoardCopyRules(ctx, { ...ceilingRules, ...layoutRules, ...dividersRules, ...spacesRules });
+    const fittingCopyRules = createFittingCopyRules(ctx, { ...sizesRules, ...ceilingRules, ...layoutRules, ...fitRules, ...dividersRules, ...spacesRules });
     const clearanceRules = createClearanceRules(ctx, { ...ceilingRules, ...layoutRules, ...fitRules, ...dividersRules });
     const measurementsRules = createMeasurementsRules(ctx, { ...ceilingRules, ...layoutRules, ...fitRules, ...spacesRules, ...clearanceRules });
     const costingRules = createCostingRules(ctx, { ...ceilingRules, ...layoutRules });
@@ -39,14 +43,14 @@ export function createWardrobeGeometry(getDesign, getBudget = () => 900, options
         floor2, ceilingIn, ceilingTop, ceilingOutline, floorOutline, clearSpans, windowClear, cutOutline, widths,
         computeLayout, ih, used, free, currentLayout, interiorFloor, itemFit, fitsCeiling, itemOverflow, overflow,
         sectionFits, fittingFit, dividerRect, visibleRect, sectionDividers, dividerBounds, boardFit, clampDivider,
-        dividerValid, dividerOrientation, dividerOverlaps, dividerMeasurements, dividerDupSpot, isBoxed,
+        dividerValid, dividerOrientation, dividerOverlaps, dividerMeasurements, boardCopy, fittingCopy, isBoxed,
         boxCapped, boxSupported, sectionSpaces, spaceCentre, chosenSpace, sectionSpaceMeasurements, spaceSpan, narrowToFit,
         edgeGap, itemFreeAbove, planItemMove, planFreeMove, verticalNeighbor, itemYBounds, sectionLayoutValid,
-        duplicateSideSpot, resizeObstacles, itemEdgeSize, widthEdgeFor, itemGeom, itemMeasurements, cost,
+        resizeObstacles, itemEdgeSize, widthEdgeFor, itemGeom, itemMeasurements, cost,
         stats, plannerConfig, planCfg, moveWithAttachments, carryOnMove, boardRun, shelfCutRefusal, sectionObstacles, gapsAround, itemGaps, railDrop, drawerStack, netOpening, spaceTallest,
     } = {
         ...sizesRules, ...ceilingRules, ...layoutRules, ...fitRules, ...dividersRules, ...attachmentRules, ...boxesRules,
-        ...spacesRules, ...movementRules, ...clearanceRules, ...measurementsRules, ...costingRules, ...plannerConfigRules,
+        ...spacesRules, ...boardCopyRules, ...fittingCopyRules, ...movementRules, ...clearanceRules, ...measurementsRules, ...costingRules, ...plannerConfigRules,
     };
     return {
         spaceCentre, clampDivider, shapeInfo, ceilingIn, ceilingTop, ceilingOutline, floorOutline, clearSpans, windowClear,
@@ -56,7 +60,7 @@ export function createWardrobeGeometry(getDesign, getBudget = () => 900, options
         dividerValid, dividerOrientation, itemYBounds, sectionDividers, dividerOverlaps, sectionLayoutValid,
         sectionSpaces, chosenSpace, sectionSpaceMeasurements, itemMinW, isBoxed, boxCapped, boxSupported, planCfg,
         plannerConfig, currentLayout, effectiveMin, effectiveMax, holdsMin, usualHeight, itemFeasible, fitShortfall, newItem, splitFor, edgeGap, bayMinW,
-        minTotal, okItem, duplicateSideSpot, resizeObstacles, itemEdgeSize, widthEdgeFor, dividerDupSpot,
+        minTotal, okItem, resizeObstacles, itemEdgeSize, widthEdgeFor, boardCopy, fittingCopy,
         moveWithAttachments, carryOnMove, boardRun, shelfCutRefusal, sectionObstacles, gapsAround, itemGaps, railDrop, drawerStack, netOpening, spaceTallest,
     };
 }

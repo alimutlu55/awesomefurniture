@@ -8,7 +8,7 @@ import { resolveVerticalEdge } from './edge-resize';
 /** @typedef {ReturnType<typeof import('./fit.js').createFitRules>} FitRules */
 /** @typedef {ReturnType<typeof import('./dividers.js').createDividersRules>} DividersRules */
 /** @typedef {ReturnType<typeof import('./spaces.js').createSpacesRules>} SpacesRules */
-/** Moving, swapping, resizing and duplicating fittings: plans that are checked before they are applied.
+/** Moving, swapping and resizing fittings: plans that are checked before they are applied (a copy's place: fitting-copy.ts).
  * Part of the wardrobe rules (see ../wardrobe-geometry.js). Centimetres; only the design is read.
  * @param {import('./context.js').GeometryContext} ctx
  * @param {SizesRules & LayoutRules & FitRules & DividersRules & SpacesRules} deps Rules from the modules created before this one. */
@@ -233,37 +233,6 @@ export function createMovementRules(ctx, deps) {
         const layout = computeLayout(i);
         return !dividerOverlaps(i, layout) && layout.every((q, j) => q.relY0 >= -.01 && fitsCeiling(i, q, getDesign().secs[i][j]) && layout.every((r, k) => j === k || q.x0 >= r.x1 - .01 || r.x0 >= q.x1 - .01 || q.relY0 >= r.relY1 - .01 || r.relY0 >= q.relY1 - .01));
     }
-    function duplicateSideSpot(i, j) {
-        const a = getDesign().secs[i], it = a && a[j], lay = computeLayout(i), pos = lay[j];
-        if (!it || !pos) {
-            return null;
-        }
-        const bw = widths()[i], w = pos.w, y0 = pos.relY0, y1 = pos.relY1;
-        if (w > bw - .5) {
-            return null;
-        }
-        const blockers = lay.map(q => ({ x0: q.x0, x1: q.x1, y0: q.relY0, y1: q.relY1 })).concat(sectionDividers(i).map(dividerRect));
-        const fits = x => x >= -.01 && x + w <= bw + .01 && fitsCeiling(i, { x0: x, x1: x + w, relY0: y0, relY1: y1 }, it) && !blockers.some(o => x < o.x1 - .01 && o.x0 < x + w - .01 && y0 < o.y1 - .01 && o.y0 < y1 - .01);
-        const r2 = v => Math.round(v * 100) / 100, xs = [...new Set([pos.x1, pos.x0 - w, 0, bw - w, ...blockers.flatMap(o => [o.x1, o.x0 - w])].map(v => r2(Math.max(0, Math.min(bw - w, v)))))].filter(fits);
-        if (!xs.length) {
-            return null;
-        }
-        // Prefer the spot right beside the item (right first, then left), then the nearest free spot in the same row.
-        xs.sort((p, q) => {
-            const rp = p >= pos.x1 - .01 ? 0 : 1, rq = q >= pos.x1 - .01 ? 0 : 1;
-            const dp = rp ? pos.x0 - (p + w) : p - pos.x1, dq = rq ? pos.x0 - (q + w) : q - pos.x1;
-            return Math.abs(dp) - Math.abs(dq) || rp - rq;
-        });
-        // Settle it: the copy rests on whatever is under it in its new column (an item, a shelf divider, or the floor) instead of hanging in mid-air.
-        const x = xs[0];
-        let y = 0;
-        for (const o of blockers) {
-            if (x < o.x1 - .01 && o.x0 < x + w - .01 && o.y1 <= y0 + .01) {
-                y = Math.max(y, o.y1);
-            }
-        }
-        return { x, y: Math.round(y * 100) / 100 };
-    }
     /** What an edge of a fitting in bay `i` meets: the bay's fittings in order, each with the least and most height it
      * takes (it gives way to an edge that moves into it, edge-resize.ts), then its boards, which never move.
      * @returns {Array<{x0:number;x1:number;y0:number;y1:number;relY0?:number;minH?:number;maxH?:number}>} */
@@ -305,5 +274,5 @@ export function createMovementRules(ctx, deps) {
     function widthEdgeFor(g) {
         return g.gapR < .05 && g.gapL > .05 ? 'left' : 'right';
     }
-    return { planItemMove, planFreeMove, verticalNeighbor, itemYBounds, sectionLayoutValid, duplicateSideSpot, resizeObstacles, itemEdgeSize, widthEdgeFor };
+    return { planItemMove, planFreeMove, verticalNeighbor, itemYBounds, sectionLayoutValid, resizeObstacles, itemEdgeSize, widthEdgeFor };
 }

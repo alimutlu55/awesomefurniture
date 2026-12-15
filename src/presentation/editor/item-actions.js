@@ -71,11 +71,11 @@ export function createItemActions({ dom, selectionState, model, commands, intera
                 if (dvt) {
                     const state = model.activeCabinet().state, stock = wardrobePanelThickness(state);
                     const m = geometry.dividerMeasurements(state.divider), ws = geometry.widths(), bayL = stock + ws.slice(0, dvt.i).reduce((a, b) => a + b + stock, 0);
-                    selectionState.itemBarCache = { stamp: renderState.buildStamp, S: model.activeCabinet().state, sel: model.activeCabinet().state.sel, item: model.activeCabinet().state.item, dv: model.activeCabinet().state.divider, g: m && { x0: bayL + m.x0, x1: bayL + m.x1, y0: geometry.interiorFloor() + m.y0, y1: geometry.interiorFloor() + m.y1 }, canDup: geometry.dividerDupSpot(model.activeCabinet().state.divider) != null };
+                    selectionState.itemBarCache = { stamp: renderState.buildStamp, S: model.activeCabinet().state, sel: model.activeCabinet().state.sel, item: model.activeCabinet().state.item, dv: model.activeCabinet().state.divider, g: m && { x0: bayL + m.x0, x1: bayL + m.x1, y0: geometry.interiorFloor() + m.y0, y1: geometry.interiorFloor() + m.y1 }, canDup: geometry.boardCopy(model.activeCabinet().state.divider) != null };
                 }
                 else {
                     const g = geometry.itemMeasurements(model.activeCabinet().state.sel, model.activeCabinet().state.item);
-                    selectionState.itemBarCache = { stamp: renderState.buildStamp, S: model.activeCabinet().state, sel: model.activeCabinet().state.sel, item: model.activeCabinet().state.item, dv: model.activeCabinet().state.divider, g, canDup: geometry.itemFreeAbove(model.activeCabinet().state.sel, model.activeCabinet().state.item) >= geometry.effectiveMin(it.k) || geometry.duplicateSideSpot(model.activeCabinet().state.sel, model.activeCabinet().state.item) != null };
+                    selectionState.itemBarCache = { stamp: renderState.buildStamp, S: model.activeCabinet().state, sel: model.activeCabinet().state.sel, item: model.activeCabinet().state.item, dv: model.activeCabinet().state.divider, g, canDup: geometry.fittingCopy(model.activeCabinet().state.sel, model.activeCabinet().state.item) != null };
                 }
             }
             const g = selectionState.itemBarCache.g;
@@ -100,7 +100,7 @@ export function createItemActions({ dom, selectionState, model, commands, intera
                 if (dvt || shelf) {
                     closeItemMenus();
                 }
-                dup.title = selectionState.itemBarCache.canDup || !dvt ? 'Duplicate' + (dvt ? ' this ' + w : ' (Ctrl/Cmd+D)') : 'No room for another ' + w + ' here';
+                dup.title = selectionState.itemBarCache.canDup || !dvt ? 'Duplicate' + (dvt ? ' this ' + w : '') + ' (Ctrl/Cmd+D)' : 'No room for another ' + w + ' in this piece';
                 selectionState.itemBar.querySelector('[data-ib=del]').title = 'Remove' + (dvt || shelf ? ' this ' + w : ' (Delete)');
                 selectionState.itemBar.setAttribute('aria-label', capWord(w) + ' actions');
             }

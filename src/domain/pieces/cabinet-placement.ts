@@ -4,13 +4,19 @@ import { flushAgainst, placeAgainstWall, placeOnRoomFloor, wallSpot } from '../s
 import { wallFace, wallLine, type StudioWall } from '../studio/studio';
 import { roomOfWall } from '../studio/room-polygons';
 import { createCabinetGeometry } from '../geometry/cabinet-geometry';
+import { wallAgainst } from '../studio/scene-gaps';
+import { piecePoint } from './piece-motion';
 import type { CabinetData } from './cabinet-piece';
 import type { Placement, PlaceHint, Pose, Room, Size, SizeLimits } from './piece-model';
 
+/** How far apart two pieces stand where there is no room around them, cm. */
+const OPEN_GAP = 15;
 export interface CabinetPlaceHint extends PlaceHint {
   readonly specifiedSize?: { readonly [K in keyof Size]?: number | undefined } | undefined;
   readonly from?: number | undefined;
   readonly copy?: boolean | undefined;
+  /** Where the piece a copy is made of stands: the copy goes beside it, then along its wall, before anywhere else. */
+  readonly beside?: Pose | undefined;
   readonly fillWall?: boolean | undefined;
   readonly fallback?: boolean | undefined;
 }
@@ -30,7 +36,16 @@ export function placeCabinet(room: Room, original: CabinetData, limits: SizeLimi
   };
   if (!Number.isFinite(original.state.w) || original.state.w < minW || original.state.w > maxW
     || !Number.isFinite(original.state.d) || original.state.d < minD || original.state.d > maxD) return null;
-  if (!studio) return targetWall || collision.cabinetCollides(original) ? null : prepare(original, original.state.w, original.state.d);
+  const { w: ownW, d: ownD } = original.state, source = copy ? hint.beside : undefined;
+  if (source) {
+    // Against its side in a room, as a run of wardrobes stands; with no room, a little apart. Right first, then left.
+    const step = ownW + (studio ? 0 : OPEN_GAP);
+    for (const aside of [step, -step]) {
+      const result = prepare({ ...piecePoint(source, aside, 0), angle: source.angle }, ownW, ownD);
+      if (result) return result;
+    }
+  }
+  if (!studio) return targetWall || collision.cabinetCollides(original) ? null : prepare(original, ownW, ownD);
   const standing = room.bodies.filter(body => body.key.family === 'cabinet').map(body => ({ ...body, w: body.width, d: body.depth }));
   // In a plan of several rooms, the room of the wall in view: Add furniture looks for room only there, never in the next.
   const inView = roomOfWall(studio, targetWall);
@@ -46,6 +61,15 @@ export function placeCabinet(room: Room, original: CabinetData, limits: SizeLimi
       return found === null;
     }, wallId, wallId !== undefined && wallId === size.placementWall ? size.placementAlong : undefined);
     return found;
+  }
+  // No room right beside it: a copy takes the nearest free stretch of its original's own wall.
+  const home = source && wallAgainst({ ...source, d: ownD }, studio);
+  if (home) {
+    placeAgainstWall(studio, { w: ownW, d: ownD }, pose => {
+      found = prepare(pose, ownW, ownD);
+      return found === null;
+    }, home.id, home.t);
+    if (found) return found;
   }
   // Preserve the normal default size whenever it can actually fit.
   if (!wall || copy) {

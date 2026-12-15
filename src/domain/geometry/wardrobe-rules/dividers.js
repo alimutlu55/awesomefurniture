@@ -6,7 +6,7 @@ import { shelfContact, uprightContact } from './board-contact.js';
 /** @typedef {ReturnType<typeof import('./layout.js').createLayoutRules>} LayoutRules */
 /** Shortest vertical divider, in cm. */
 const MIN_DIVIDER = 15;
-/** Divider and shelf-board geometry: bounds, cuts under the top, validity, measurements, duplication.
+/** Divider and shelf-board geometry: bounds, cuts under the top, validity, measurements (a copy's place: board-copy.ts).
  * Part of the wardrobe rules (see ../wardrobe-geometry.js). Centimetres; only the design is read.
  * @param {import('./context.js').GeometryContext} ctx
  * @param {CeilingRules & LayoutRules} deps Rules from the modules created before this one. */
@@ -145,45 +145,5 @@ export function createDividersRules(ctx, deps) {
             return layout.some(q => q.x0 < r.x1 - .01 && q.x1 > r.x0 + .01 && q.relY0 < r.y1 - .01 && q.relY1 > r.y0 + .01);
         });
     }
-    function dividerDupSpot(index) {
-        const d = getDesign().dividers?.[index];
-        if (!d) {
-            return null;
-        }
-        const hor = d.orientation === 'horizontal', key = hor ? 'y' : 'x', a = dividerBounds(d), thickness = wardrobeDividerThickness(getDesign(), d);
-        const lo = hor ? horizontalDividerOrdinate(a.y0) : a.x0 + thickness / 2;
-        const hi = hor ? horizontalDividerOrdinate(a.y1 - thickness) : a.x1 - thickness / 2, GAP = 3, bw = widths()[d.i];
-        const obs = computeLayout(d.i).map(q => ({ x0: q.x0, x1: q.x1, y0: q.relY0, y1: q.relY1 })).concat((getDesign().dividers || []).filter(q => q.i === d.i).map(dividerRect));
-        const ok = v => {
-            const r = dividerRect({ ...d, [key]: v });
-            if (r.x0 < -.01 || r.x1 > bw + .01 || r.y0 < -.01 || !boardFit(d.i, r, d.orientation)) {
-                return false;
-            }
-            const g = hor ? { x0: r.x0, x1: r.x1, y0: r.y0 - GAP, y1: r.y1 + GAP } : { x0: r.x0 - GAP, x1: r.x1 + GAP, y0: r.y0, y1: r.y1 };
-            return !obs.some(q => g.x0 < q.x1 - .01 && g.x1 > q.x0 + .01 && g.y0 < q.y1 - .01 && g.y1 > q.y0 + .01);
-        };
-        const runs = [];
-        let run = null;
-        for (let v = lo; v <= hi + 1e-6; v += .5) {
-            if (ok(v)) {
-                if (run) {
-                    run.end = v;
-                }
-                else {
-                    run = { start: v, end: v };
-                    runs.push(run);
-                }
-            }
-            else {
-                run = null;
-            }
-        }
-        if (!runs.length) {
-            return null;
-        }
-        const mid = r => (r.start + r.end) / 2;
-        runs.sort((p, q) => (q.end - q.start) - (p.end - p.start) || Math.abs(mid(p) - d[key]) - Math.abs(mid(q) - d[key]));
-        return mid(runs[0]);
-    }
-    return { dividerRect, visibleRect, sectionDividers, dividerBounds, boardFit, clampDivider, dividerValid, dividerOrientation, dividerOverlaps, dividerMeasurements, dividerDupSpot };
+    return { dividerRect, visibleRect, sectionDividers, dividerBounds, boardFit, clampDivider, dividerValid, dividerOrientation, dividerOverlaps, dividerMeasurements };
 }

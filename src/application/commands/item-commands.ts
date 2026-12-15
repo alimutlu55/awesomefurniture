@@ -16,7 +16,7 @@ import { fitRefusal, type FitShortfall } from './fit-refusal';
 type Ports = {
     getDesign(): import('../projects/editor-scene').EditorState;
     effects: Pick<Required<import('./command-effects').CommandEffects>, 'changed' | 'report' | 'closeInspector' | 'requestUndo' | 'milestone' | 'checkpoint'>;
-    rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'computeLayout' | 'interiorFloor' | 'ih' | 'fitsCeiling' | 'sectionFits' | 'itemFit' | 'dividerOverlaps' | 'itemMeasurements' | 'itemYBounds' | 'sectionDividers' | 'sectionSpaceMeasurements' | 'effectiveMin' | 'effectiveMax' | 'usualHeight' | 'itemFeasible' | 'fitShortfall' | 'newItem' | 'widths' | 'itemFreeAbove' | 'free' | 'edgeGap' | 'splitFor' | 'sectionLayoutValid' | 'duplicateSideSpot' | 'itemMinW' | 'used' | 'itemGeom' | 'maxN' | 'carryOnMove' | 'resizeObstacles' | 'itemEdgeSize'>;
+    rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'computeLayout' | 'interiorFloor' | 'ih' | 'fitsCeiling' | 'sectionFits' | 'itemFit' | 'dividerOverlaps' | 'itemMeasurements' | 'itemYBounds' | 'sectionDividers' | 'sectionSpaceMeasurements' | 'effectiveMin' | 'effectiveMax' | 'usualHeight' | 'itemFeasible' | 'fitShortfall' | 'newItem' | 'widths' | 'itemFreeAbove' | 'free' | 'edgeGap' | 'splitFor' | 'sectionLayoutValid' | 'fittingCopy' | 'itemMinW' | 'used' | 'itemGeom' | 'maxN' | 'carryOnMove' | 'resizeObstacles' | 'itemEdgeSize'>;
     /** Add item › Shelf: a board, or a shelf on the bay's Shelves; false where the piece takes it as an open shelf fitting. */
     callbacks: { addShelfBoard(): boolean | void };
     run(fn: () => void): void;
@@ -186,54 +186,19 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
         }
         return false;
     }
+    /** A copy that stands as its original does (fitting-copy.ts): over it, beside it or at the same height in the next bay. */
     function duplicateItem(i: number = getDesign().sel, j: number = getDesign().item) {
-        const a = getDesign().secs[i]!, it = a && a[j];
-        if (!it) {
+        if (!getDesign().secs[i]?.[j]) return;
+        const copy = rules.fittingCopy(i, j);
+        if (!copy) {
+            effects.report('No room in this piece for another of this item');
             return;
         }
-        const h = Math.min(it.h, rules.itemFreeAbove(i, j));
-        if (h >= rules.effectiveMin(it.k)) {
-            run(() => {
-                const q = rules.computeLayout(i)[j]!;
-                a.splice(j + 1, 0, { ...it, h, y: q.relY1 });
-                if (!rules.sectionLayoutValid(i)) {
-                    a.splice(j + 1, 1);
-                    effects.report('The duplicate would overlap an item or divider');
-                    return;
-                }
-                getDesign().item = j + 1;
-            });
-            return;
-        }
-        const spot = rules.duplicateSideSpot(i, j);
-        if (spot == null) {
-            effects.report('No room above or beside this item');
-            return;
-        }
-        const x = spot.x;
-        if (x === undefined)
-            return;
         run(() => {
-            const q = rules.computeLayout(i)[j]!, bw = rules.widths()[i]!, w = q.w, mxx = bw - w, copy = { ...it, w, y: spot.y };
-            delete copy.ax;
-            delete copy.x;
-            if (x < .01) {
-                copy.ax = 'l';
-            }
-            else if (x > mxx - .01) {
-                copy.ax = 'r';
-            }
-            else {
-                copy.x = x;
-            }
-            a.splice(j + 1, 0, copy);
-            if (!rules.sectionLayoutValid(i)) {
-                a.splice(j + 1, 1);
-                effects.report('The duplicate would overlap an item or divider');
-                return;
-            }
-            getDesign().item = j + 1;
+            getDesign().secs[copy.i]!.splice(copy.index, 0, copy.item);
+            Object.assign(getDesign(), { sel: copy.i, item: copy.index, divider: -1, space: null });
         });
+        if (copy.lower) effects.report('The copy is ' + copy.item.h + ' cm high, to fit the room left above');
     }
     function deleteItem(i: number = getDesign().sel, j: number = getDesign().item) {
         const a = getDesign().secs[i]!;

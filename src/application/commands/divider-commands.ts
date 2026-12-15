@@ -4,7 +4,7 @@ import { horizontalDividerOrdinate, horizontalDividerUnderside, interiorFloorOf,
 type Ports = {
     getDesign(): import('../projects/editor-scene').EditorState;
     effects: Pick<Required<import('./command-effects').CommandEffects>, 'report' | 'selectionChanged' | 'milestone' | 'closeInspector' | 'requestUndo'>;
-    rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'dividerBounds' | 'dividerValid' | 'dividerMeasurements' | 'sectionSpaceMeasurements' | 'dividerDupSpot' | 'clampDivider' | 'ceilingIn' | 'sectionSpaces'
+    rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'dividerBounds' | 'dividerValid' | 'dividerMeasurements' | 'sectionSpaceMeasurements' | 'boardCopy' | 'clampDivider' | 'ceilingIn' | 'sectionSpaces'
         | 'moveWithAttachments' | 'sectionLayoutValid' | 'ceilingTop' | 'widths' | 'boardRun' | 'shelfCutRefusal'>;
     run(fn: () => void): void;
 };
@@ -229,24 +229,21 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
         if (plan.note) effects.report(plan.note);
         return true;
     }
+    /** A copy that stands as its original does (board-copy.ts): as far over it as it is from what is under it, or at the
+     * same height in the next space or bay. */
     function duplicateDivider() {
-        const index = getDesign().divider, d = getDesign().dividers?.[index], v = rules.dividerDupSpot(index);
-        if (!d) {
+        const index = getDesign().divider, d = getDesign().dividers?.[index], copy = rules.boardCopy(index);
+        if (!d) return false;
+        if (!copy) {
+            effects.report('No room for another ' + (d.orientation === 'horizontal' ? 'shelf' : 'divider') + ' in this piece');
             return false;
         }
-        const word = d.orientation === 'horizontal' ? 'shelf' : 'divider';
-        if (v == null) {
-            effects.report('No room for another ' + word + ' here');
-            return false;
-        }
-        const key = d.orientation === 'horizontal' ? 'y' : 'x';
         run(() => {
-            const copy = structuredClone(d);
-            delete copy.id;
-            getDesign().dividers.push({ ...copy, [key]: v });
-            getDesign().divider = getDesign().dividers.length - 1;
-            getDesign().item = -1;
-            getDesign().space = null;
+            const design = getDesign(), at = design.dividers.length;
+            design.dividers.push(structuredClone(copy));
+            // Where its pins have nothing to rest in, the copy is fixed.
+            if (copy.held === 'pins' && pinsRefusal(design, at)) delete design.dividers[at]!.held;
+            Object.assign(design, { sel: copy.i, divider: at, item: -1, space: null });
             effects.selectionChanged({ pillOn: false, deep: true });
         });
         return true;

@@ -124,8 +124,10 @@ test('a step the editor refuses is a problem at its path, with the reason, and n
   assert.deepEqual(refused([{ do: 'add-fitting', bay: 9, kind: 'drawer' }]), [{ path: 'wardrobes[0].steps[0].bay', message: 'Give a bay by number, 1 to 1.' }]);
   assert.match(refused([{ do: 'add-fitting', bay: 1, kind: 'oven' }])[0]!.message, /^Built-in oven: /);
   assert.match(refused([{ do: 'add-fitting', bay: 1, kind: 'wings' }])[0]!.message, /one of "drawer"/);
-  // The editor's own reason, where its command refuses: a copy goes above its fitting, and there is one there.
-  assert.equal(refused([{ do: 'add-fitting', bay: 1, kind: 'drawer' }, { do: 'add-fitting', bay: 1, kind: 'drawer' }, { do: 'duplicate-fitting', bay: 1, fitting: 1 }])[0]!.message, 'No room above or beside this item');
+  // The editor's own reason, where its command refuses: nothing in a one-bay piece takes a second long hang.
+  assert.equal(refused([{ do: 'add-fitting', bay: 1, kind: 'long' }, { do: 'duplicate-fitting', bay: 1, fitting: 1 }], { width: 90, height: 240, depth: 60 })[0]!.message, 'No room in this piece for another of this item');
+  // A copy of the lower of two drawers goes on top of them both.
+  assert.deepEqual(built([{ do: 'add-fitting', bay: 1, kind: 'drawer' }, { do: 'add-fitting', bay: 1, kind: 'drawer' }, { do: 'duplicate-fitting', bay: 1, fitting: 1 }]).wardrobe.sections[0]!.fittings.length, 3);
   assert.equal(refused([{ do: 'add-fitting', bay: 1, kind: 'drawer' }, { do: 'remove-fitting', bay: 1, fitting: 2 }])[0]!.path, 'wardrobes[0].steps[1].fitting');
   assert.equal(refused([{ do: 'remove-board', board: 1 }])[0]!.message, 'There is no board there.');
   assert.match(refused([{ do: 'finish', part: 'carcass', decor: 'nope' }])[0]!.message, /not offered here/);

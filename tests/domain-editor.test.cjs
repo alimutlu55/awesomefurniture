@@ -69,7 +69,9 @@ test('scene commands duplicate independent cabinets and reject collision on resi
  const commands=createSceneCommands(()=>scene,{ catalog: platform, initialDesign:()=>structuredClone(initial)});
  const copy=commands.addCabinet(true);assert.equal(copy.angle,90);copy.state.secs[0][0].h=30;
  assert.equal(initial.secs[0][0].h,22);assert.equal(scene.activeWardrobe,2);
- copy.angle=0;copy.x=200;scene.wardrobes[0].angle=0;
+ // Beside a wardrobe turned a quarter is along z: stand both in line along x.
+ assert.ok(Math.abs(copy.x)<1e-6 && Math.abs(copy.z)>=200);
+ copy.angle=0;copy.x=200;copy.z=0;scene.wardrobes[0].angle=0;
  assert.equal(commands.setCabinetSize('w',300),false);assert.equal(copy.state.w,200);
  assert.equal(commands.removeCabinet(),copy.name);assert.equal(scene.wardrobes.length,1);
  assert.equal(commands.removeCabinet(),'Bedroom');assert.equal(scene.wardrobes.length,0);

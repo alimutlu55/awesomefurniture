@@ -157,7 +157,7 @@ again; the same spec always builds the same design. A step the editor refuses co
 - `clear-bay`: `bay`. Takes every fitting and board out of a bay.
 - `change-fitting`: `bay`, `fitting`, `kind`? (its new type), `purpose`? (what it stores), `tiers`? (how many tiers), `hinge`? (the side its door hangs on: "left", "right"), `decor`? (its front's finish, a decor id), `tray`? (how a shoe pull-out's tray lies: flat, or angled down towards the front: "flat", "angled"). Changes a fitting: its type, what it stores, how many tiers it has, the side its door hangs on, its front's finish, or how a shoe pull-out's tray lies.
 - `fitting-height`: `bay`, `fitting`, `height` (its height in cm). Sets a fitting's height; what stops it short is said, as when its edge is dragged.
-- `duplicate-fitting`: `bay`, `fitting`. Adds a copy of a fitting beside or above it, where there is room.
+- `duplicate-fitting`: `bay`, `fitting`. Adds a copy of a fitting that stands as it does: over it with the same clear distance under it, beside it, or at the same height in the next bay.
 - `remove-fitting`: `bay`, `fitting`. Takes a fitting out.
 - `finish`: `part` (the part), `decor` (the decor id). Sets the finish of one part of the piece (its carcass, fronts, back or drawers; a kitchen unit's worktop and backsplash too) to a decor.
 - `doors`: `layout` (the layout). Lays out the whole piece's doors one way, as Doors & handles offers.
@@ -169,7 +169,7 @@ again; the same spec always builds the same design. A step the editor refuses co
 - `add-partition`: `bay`. Stands a partition in the middle of a bay's open space, where each side keeps 25 cm.
 - `move-board`: `board`, `to` (where it goes, in cm). Moves a loose board: a shelf board to a height above the inside floor, a partition to a distance from the left, as the report gives `at`. Fittings beside it give way where they can.
 - `board-held`: `board`, `held` (how it is held: "pins", "fixed"). Holds a shelf board on pins (it can be moved later) or fixes it.
-- `duplicate-board`: `board`. Adds a copy of a loose board where there is room for another.
+- `duplicate-board`: `board`. Adds a copy of a loose board that stands as it does: a shelf as far over it as it is from what is under it, or at the same height in the next space or bay; a partition as far to its side.
 - `remove-board`: `board`. Takes a loose board out; the two rooms it parted join.
 - Fittings (`kind`; a bay takes those that fit it): `drawer` (Drawer), `sdrawer` (Small-item drawer), `shelf` (Shelf), `short` (Short hang), `long` (Long hang), `shoe` (Shoe rack), `shoepull` (Shoe pull-out), `pants` (Trouser pull-out), `folded` (Folded shelf), `seasonal` (Upper boxes), `basket` (Pull-out basket), `lift` (Pull-down rail), `flap` (Lift-up flap), `sink` (Sink and tap), `hob` (Hob), `oven` (Built-in oven), `fridge` (Integrated fridge), `microwave` (Built-in microwave), `dishwasher` (Built-in dishwasher), `washer` (Washing machine), `dryer` (Tumble dryer), `hood` (Cooker hood), `cargo` (Cargo pull-out), `pantry` (Pantry pull-out), `corner` (Corner pull-out), `cover` (Filler cover).
 
