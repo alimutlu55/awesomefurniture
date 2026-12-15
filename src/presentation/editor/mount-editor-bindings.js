@@ -284,7 +284,6 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
         optionalControl(dom, '#walls-btn')?.remove();
         $('#pop2').querySelector('.room-add')?.remove();
     }
-    if (!sketch) optionalControl(dom, '#sketch-new-btn')?.remove();
     planner2D = allowStudio && room ? createStudio2DPlanner({
         dom, model, sceneCommands, history, selectionState,
         callbacks: {
