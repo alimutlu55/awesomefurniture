@@ -44,7 +44,8 @@ export const page: Guide = {
       list: [
         'Automatische Aufteilung in Abteile nach Kleidungsmenge und Greifhöhe.',
         'Eigene senkrechte Zonen für Hemden, Kleider, gefaltete Strickware und Schuhe.',
-        'Prüfung der Freiräume für Schubladenauszug und Türöffnung in Echtzeit.',
+        'Türen und Schubladen öffnen in 3D auf ihrer echten Bahn, so sehen Sie, ob eine Innenschublade an den Türen '
+          + 'vorbeikommt.',
       ],
     },
     {

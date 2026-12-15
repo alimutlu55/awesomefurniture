@@ -35,9 +35,10 @@ export const page: Guide = {
     },
     {
       title: 'Fronty, szuflady i miejsce na okucia.',
-      body: 'Wybierz nowoczesne fronty gładkie albo klasyczne fronty w stylu shaker. Ustaw szuflady na prowadnicach montowanych '
-        + 'pod szufladą i ukryte zawiasy puszkowe. FurniDraw liczy pole otwierania drzwi i wysuw szuflad, '
-        + 'by nie kolidowały z sąsiednimi ścianami, uchwytami ani urządzeniami.',
+      body: 'Wybierz nowoczesne fronty gładkie albo klasyczne fronty w stylu shaker. Ustaw szuflady na prowadnicach '
+        + 'montowanych pod szufladą i ukryte zawiasy puszkowe. FurniDraw otwiera każde drzwi i każdą szufladę po ich '
+        + 'prawdziwym torze, dobiera zawias, który mija szufladę wysuwaną lub ścianę obok, a rysunki ostrzegają, gdzie '
+        + 'otwarte drzwi uderzyłyby w ścianę, inną szafkę albo drzwi pokoju.',
     },
     {
       title: 'Rysunki szafek z wymiarami i lista formatek dla warsztatu.',
@@ -73,8 +74,9 @@ export const page: Guide = {
     ],
     [
       'Czy dostanę plany wierceń dla maszyn CNC?',
-      'Eksportowane rysunki podają standardowe odniesienia otworów w systemie 32 i odsunięcie 37 mm dla wiertarek wielowrzecionowych '
-        + 'w warsztacie. Kod G dla CNC i pliki maszynowe CAM nie są dołączone.',
+      'Każde drzwi mają własny arkusz rysunku ze zwymiarowanymi otworami pod puszki zawiasów i uchwyty, a '
+        + '„Wykonanie” rozmieszcza otwory w korpusie w rastrze System 32, na linii 37 mm. Kod G dla CNC i pliki '
+        + 'maszynowe CAM nie są dołączone.',
     ],
   ],
 };

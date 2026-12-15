@@ -36,8 +36,9 @@ export const page: Guide = {
     {
       title: 'Frentes, sistemas de cajones y holguras de los herrajes.',
       body: 'Elige entre puertas lisas modernas o perfiles Shaker clásicos. Configura cajones sobre guías de montaje '
-        + 'inferior y bisagras europeas ocultas (de cazoleta). FurniDraw calcula el giro de las puertas y el recorrido '
-        + 'de los cajones para evitar choques con las paredes, los tiradores o los electrodomésticos contiguos.',
+        + 'inferior y bisagras europeas ocultas (de cazoleta). FurniDraw abre cada puerta y cada cajón por su recorrido '
+        + 'real, elige una bisagra que libre un extraíble o una pared contigua, y los planos avisan de dónde una puerta '
+        + 'abierta tocaría una pared, otro mueble o una puerta de la habitación.',
     },
     {
       title: 'Exporta planos acotados y listas de corte para el taller.',
@@ -75,8 +76,9 @@ export const page: Guide = {
     ],
     [
       '¿Incluye planos de taladrado para máquinas CNC?',
-      'Los planos exportados dan referencias de taladros estándar System 32 y retranqueos de 37 mm para las '
-        + 'taladradoras múltiples del taller. No se incluyen código G para CNC ni archivos CAM.',
+      'Cada puerta tiene su propia hoja de plano con las cazoletas de las bisagras y los taladros de los tiradores '
+        + 'acotados, y «Fabricar» sitúa los taladros del casco con el paso System 32, en la línea de 37 mm. No se '
+        + 'incluyen código G para CNC ni archivos CAM.',
     ],
   ],
 };

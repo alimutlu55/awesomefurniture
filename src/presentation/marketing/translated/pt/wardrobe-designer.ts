@@ -45,7 +45,7 @@ export const page: Guide = {
       list: [
         'Divisão automática dos vãos conforme o inventário de roupas e o alcance de quem usa.',
         'Zonas verticais dedicadas a camisas, vestidos, malhas dobradas e sapatos.',
-        'Verificação em tempo real das folgas para a abertura das gavetas e das portas.',
+        'Portas e gavetas abrem em 3D pelo seu percurso real, assim você vê se uma gaveta interna passa pelas portas.',
       ],
     },
     {

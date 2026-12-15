@@ -33,9 +33,10 @@ export const page: Guide = {
     },
     {
       title: 'Kapaklar, çekmece sistemleri ve donanım boşlukları.',
-      body: 'Modern düz kapaklar ya da klasik Shaker profilleri arasından seç. Çekmeceleri alttan montajlı raylarla, kapakları '
-        + 'gizli Avrupa tipi menteşelerle yapılandır. FurniDraw, yandaki duvarlara, kulplara ya da beyaz eşyalara çarpmayı '
-        + 'önlemek için kapak açılma boşluklarını ve çekmece açılma mesafesini hesaplar.',
+      body: 'Modern düz kapaklar ya da klasik Shaker profilleri arasından seç. Çekmeceleri alttan montajlı raylarla, '
+        + 'kapakları gizli Avrupa tipi menteşelerle yapılandır. FurniDraw her kapağı ve çekmeceyi gerçek yolunda açar, '
+        + 'yanındaki çekmeceye ya da duvara çarpmayan menteşeyi seçer; çizimler de açık bir kapağın nerede duvara, başka '
+        + 'bir dolaba ya da oda kapısına değeceği konusunda uyarır.',
     },
     {
       title: 'Ölçülü dolap çizimleri ve atölye kesim listeleri.',
@@ -71,8 +72,9 @@ export const page: Guide = {
     ],
     [
       'CNC makineleri için delik planları dahil mi?',
-      'Dışa aktarılan çizimler, atölyedeki sıra delik makineleri için standart System 32 delik referanslarını ve 37 mm kenar '
-        + 'mesafelerini verir. Ham CNC G-kodu ve CAM makine dosyaları dahil değildir.',
+      'Her kapağın, menteşe çanak delikleri ve kulp delikleri ölçülendirilmiş kendi çizim sayfası vardır; Üret de '
+        + 'gövde deliklerini System 32 aralığına ve 37 mm hattına göre yerleştirir. Ham CNC G-kodu ve CAM makine '
+        + 'dosyaları dahil değildir.',
     ],
   ],
 };

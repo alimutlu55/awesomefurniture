@@ -36,9 +36,10 @@ export const page: Guide = {
     },
     {
       title: 'Fronten, Schubladensysteme und Freiräume für Beschläge.',
-      body: 'Wählen Sie moderne glatte Fronten oder klassische Rahmenfronten im Shaker-Stil. Planen Sie Schubladen '
-        + 'auf unten montierten Führungen und verdeckt liegende Topfscharniere. FurniDraw berechnet den Schwenkbereich '
-        + 'der Türen und den Auszug der Schubladen, damit nichts an angrenzende Wände, Griffe oder Geräte stößt.',
+      body: 'Wählen Sie moderne glatte Fronten oder klassische Rahmenfronten im Shaker-Stil. Planen Sie Schubladen auf '
+        + 'unten montierten Führungen und verdeckt liegende Topfscharniere. FurniDraw öffnet jede Tür und Schublade auf '
+        + 'ihrer echten Bahn, wählt ein Scharnier, das an einem Auszug oder einer Wand daneben vorbeikommt, und die '
+        + 'Zeichnungen warnen, wo eine offene Tür an eine Wand, einen anderen Schrank oder eine Zimmertür stoßen würde.',
     },
     {
       title: 'Bemaßte Schrankzeichnungen und Zuschnittlisten für die Werkstatt.',
@@ -77,8 +78,9 @@ export const page: Guide = {
     ],
     [
       'Sind Bohrpläne für CNC-Maschinen enthalten?',
-      'Die exportierten Zeichnungen geben die üblichen Lochreihen nach System 32 und den Abstand von 37 mm '
-        + 'für Reihenbohrmaschinen in der Werkstatt an. CNC-G-Code und CAM-Maschinendateien sind nicht enthalten.',
+      'Jede Tür hat ein eigenes Zeichnungsblatt mit bemaßten Topf- und Griffbohrungen, und „Fertigen“ legt die '
+        + 'Bohrungen im Korpus nach System 32 auf der 37-mm-Linie an. CNC-G-Code und CAM-Maschinendateien sind nicht '
+        + 'enthalten.',
     ],
   ],
 };

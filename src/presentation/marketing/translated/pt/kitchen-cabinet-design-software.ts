@@ -35,9 +35,10 @@ export const page: Guide = {
     },
     {
       title: 'Frentes, sistemas de gavetas e folgas das ferragens.',
-      body: 'Escolha entre portas lisas modernas ou o perfil clássico Shaker. Configure gavetas em corrediças de montagem inferior '
-        + 'e dobradiças de caneco ocultas (padrão europeu). O FurniDraw calcula a folga de abertura das portas e o curso das gavetas '
-        + 'para evitar choques com paredes vizinhas, puxadores ou eletrodomésticos.',
+      body: 'Escolha entre portas lisas modernas ou o perfil clássico Shaker. Configure gavetas em corrediças de montagem '
+        + 'inferior e dobradiças de caneco ocultas (padrão europeu). O FurniDraw abre cada porta e cada gaveta pelo seu '
+        + 'percurso real, escolhe uma dobradiça que libere uma gaveta ou uma parede ao lado, e os desenhos avisam onde '
+        + 'uma porta aberta encostaria numa parede, em outro módulo ou em uma porta do cômodo.',
     },
     {
       title: 'Exporte desenhos cotados dos armários e lista de corte para a oficina.',
@@ -74,8 +75,9 @@ export const page: Guide = {
     ],
     [
       'Os planos de furação para máquinas CNC estão incluídos?',
-      'Os desenhos exportados trazem as referências de furação padrão do Sistema 32 e o recuo de 37 mm para as furadeiras múltiplas '
-        + 'da oficina. Código G bruto e arquivos de CAM para as máquinas não estão incluídos.',
+      'Cada porta tem sua própria folha de desenho, com a furação dos canecos das dobradiças e dos puxadores cotada, '
+        + 'e o "Fabricar" posiciona a furação da caixaria no Sistema 32, na linha de 37 mm. Código G bruto e arquivos de '
+        + 'CAM para as máquinas não estão incluídos.',
     ],
   ],
 };

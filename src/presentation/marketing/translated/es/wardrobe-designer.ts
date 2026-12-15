@@ -45,7 +45,8 @@ export const page: Guide = {
       list: [
         'División automática en módulos según tu inventario de ropa y la altura a la que llegas.',
         'Zonas verticales dedicadas a camisas, vestidos, punto doblado y zapatos.',
-        'Comprobación en tiempo real de holguras para el recorrido de los cajones y el giro de las puertas.',
+        'Puertas y cajones se abren en 3D por su recorrido real, así ves si un cajón interior pasa sin chocar con las '
+          + 'puertas.',
       ],
     },
     {

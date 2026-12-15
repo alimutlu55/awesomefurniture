@@ -45,7 +45,8 @@ export const page: Guide = {
       list: [
         'Répartition automatique en colonnes selon vos vêtements et la hauteur que vous atteignez.',
         'Zones verticales dédiées aux chemises, aux robes, aux pulls pliés et aux chaussures.',
-        'Contrôle en temps réel des dégagements pour la course des tiroirs et l’ouverture des portes.',
+        'Portes et tiroirs s’ouvrent en 3D selon leur trajectoire réelle : vous voyez si un tiroir intérieur passe les '
+          + 'portes.',
       ],
     },
     {

@@ -37,8 +37,9 @@ export const page: Guide = {
     {
       title: 'Façades, tiroirs et dégagements de la quincaillerie.',
       body: 'Choisissez des portes lisses modernes ou des profils Shaker classiques. Configurez des tiroirs sur coulisses '
-        + 'à montage inférieur et des charnières invisibles européennes. FurniDraw calcule le débattement des portes '
-        + 'et la course des tiroirs pour éviter qu’ils ne heurtent un mur, une poignée ou un appareil voisin.',
+        + 'à montage inférieur et des charnières invisibles européennes. FurniDraw ouvre chaque porte et chaque tiroir '
+        + 'selon sa trajectoire réelle, choisit une charnière qui dégage une coulisse ou un mur voisin, et les plans '
+        + 'signalent où une porte ouverte toucherait un mur, un autre meuble ou une porte de la pièce.',
     },
     {
       title: 'Exportez des plans cotés et la liste de débit pour l’atelier.',
@@ -76,8 +77,9 @@ export const page: Guide = {
     ],
     [
       'Les plans de perçage pour machines CNC sont-ils inclus ?',
-      'Les plans exportés donnent les repères de perçage System 32 standard et les retraits de 37 mm '
-        + 'pour les perceuses multibroches d’atelier. Le G-code brut et les fichiers FAO pour CNC ne sont pas inclus.',
+      'Chaque porte a sa propre feuille de plan, avec les perçages des boîtiers de charnière et des poignées cotés, '
+        + 'et « Fabriquer » place les perçages du caisson au pas System 32, sur la ligne de 37 mm. Le G-code brut et les '
+        + 'fichiers FAO pour CNC ne sont pas inclus.',
     ],
   ],
 };

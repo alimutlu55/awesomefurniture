@@ -41,7 +41,8 @@ export const page: Guide = {
       list: [
         'Giysi listesine ve uzanma mesafesine göre otomatik bölüm ayırma.',
         'Gömlekler, elbiseler, katlanmış triko ve ayakkabılar için ayrı dikey alanlar.',
-        'Çekmece açılma mesafesi ve kapak açılışları için anlık boşluk kontrolü.',
+        "Kapaklar ve çekmeceler 3D'de gerçek yollarında açılır; iç çekmecenin kapaklara takılmadan geçip geçmediğini "
+          + "görürsün.",
       ],
     },
     {

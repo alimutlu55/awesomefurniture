@@ -41,7 +41,8 @@ export const page: Guide = {
       list: [
         'Automatyczny podział szafy na sekcje według ilości ubrań i zasięgu ręki.',
         'Osobne strefy w pionie na koszule, sukienki, złożone swetry i buty.',
-        'Sprawdzanie na bieżąco miejsca na wysuw szuflad i otwieranie drzwi.',
+        'Drzwi i szuflady otwierają się w 3D po swoim prawdziwym torze, więc widzisz, czy szuflada wewnętrzna mija '
+          + 'drzwi.',
       ],
     },
     {
