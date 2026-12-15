@@ -17,6 +17,8 @@ import { createSketchInk, frameLimits, readStroke } from './sketch-ink';
 import { boardMenuMarkup, spaceChoice, spaceMenuMarkup } from './sketch-front-menu';
 import { catalogMarkup } from './sketch-catalog-bar';
 import { createSketchView, placeBeside } from './sketch-view';
+import { createSketchRulers, panelSpan, pathSpan } from './sketch-rulers';
+import { onLengthUnitChange } from '../editor/length-unit-state';
 import { SHEET_MARKUP } from './sketch-sheet-markup';
 import type { SketchSheetPorts } from './sketch-sheet.ports';
 
@@ -68,17 +70,20 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   let tapped = -Infinity;
   /** The last thing the sheet had to say about what was just tried (a board that cannot go there, a piece that does not fit
    * in the room), in its own status line: the editor's toast is under the sheet. Kept until the drawing next changes. */
-  let notice: { message: string; bad: boolean } | null = null;
+  let notice: { message: string; bad: boolean } | null = null, hover: { x: number; y: number } | undefined;
   const pointers = new Map<number, { x: number; y: number }>();
   const tolerance = (touch = false) => snapToleranceCm(1 / view.px(), touch);
-  /** How far from a board a pointer still takes hold of it: screen pixels, a fingertip's on a touch screen (the snap
-   * distance is capped in centimetres, and at a phone's zoom is smaller than a finger). */
   const reach = (touch = false) => (touch ? 26 : 10) * view.px();
   const hit = (touch = false) => Math.max(tolerance(touch), reach(touch) / 2);
   const narrow = () => stage.getBoundingClientRect().width <= 640;
   const designOf = (d: SketchDrawing) => { const s = recognize(d).sketch; return s ? check(s).design : null; };
-  const corners = createSketchCorners({ offer: cornerOffer, drawing: () => drawing, designOf, seen: () => seen, commit: next => commit(next), lifetime, root, redraw: () => render() }), ink = createSketchInk({ stage, lifetime });
+  const corners = createSketchCorners({ offer: cornerOffer, drawing: () => drawing, designOf, seen: () => seen, commit: next => commit(next), lifetime, root, redraw: () => render() });
+  const ink = createSketchInk({ stage, lifetime }), rulers = createSketchRulers({ stage });
   const focused = () => (root.getRootNode() as Document | ShadowRoot).activeElement;
+  function updateRulers() {
+    const g = gesture, span = g?.kind === 'ink' ? pathSpan(g.path) : g?.kind === 'stretch' || (g?.kind === 'move' && g.moved) ? panelSpan(drawing.panels.find(p => p.id === g.id)) : undefined;
+    rulers.update({ view: view.visible(), scale: 1 / view.px(), cursor: hover, span, active: !!span });
+  }
 
   function render() {
     if (root.hidden) return;
@@ -95,6 +100,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     view.apply();
     const badCells = new Set(problems.map(p => p.path).filter(p => p !== 'frame'));
     svg.innerHTML = sketchCanvasMarkup({ drawing, seen, px: view.px(), view: view.visible(), picked, preview, badCells, hideFronts }) + corners.render(design, view.px());
+    updateRulers();
     q<HTMLButtonElement>('[data-act="undo"]').disabled = !past.length;
     q<HTMLButtonElement>('[data-act="redo"]').disabled = !future.length;
     q<HTMLButtonElement>('[data-act="fronts"]').setAttribute('aria-pressed', String(hideFronts));
@@ -107,20 +113,11 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     status.textContent = notice?.message ?? wrong ?? (seen.sketch ? 'Draw shelves and uprights inside, or tap anything to change it.' : drawing.panels.length ? 'Keep going: two sides and a top make the piece.' : INK_START);
     status.classList.toggle('is-bad', notice ? notice.bad : !!wrong);
     const build = q<HTMLButtonElement>('[data-act="build"]');
-    build.lastChild!.textContent = label;
-    build.disabled = !seen.sketch || !!first;
-    q<HTMLElement>('.sk-empty').hidden = drawing.panels.length > 0;
-    renderPop();
+    build.lastChild!.textContent = label; build.disabled = !seen.sketch || !!first;
+    q<HTMLElement>('.sk-empty').hidden = drawing.panels.length > 0; renderPop();
   }
-  function field(key: 'w' | 'h' | 'd', value: number | undefined) {
-    const input = q<HTMLInputElement>(`[data-frame="${key}"]`);
-    if (value !== undefined && input !== focused()) input.value = String(value);
-  }
-  function renderCatalog() {
-    shelf.hidden = !catalog.open;
-    q<HTMLElement>('.sk-start').setAttribute('aria-expanded', String(catalog.open));
-    if (catalog.open) shelf.innerHTML = catalogMarkup(catalog.group, templates());
-  }
+  function field(key: 'w' | 'h' | 'd', value: number | undefined) { const input = q<HTMLInputElement>(`[data-frame="${key}"]`); if (value !== undefined && input !== focused()) input.value = String(value); }
+  function renderCatalog() { shelf.hidden = !catalog.open; q<HTMLElement>('.sk-start').setAttribute('aria-expanded', String(catalog.open)); if (catalog.open) shelf.innerHTML = catalogMarkup(catalog.group, templates()); }
   /** The panel for what is picked, beside it (a sheet at the bottom on a phone), and nothing when nothing is. */
   function renderPop() {
     const cell = picked.cell !== undefined ? seen.cells.find(c => c.path === picked.cell) : undefined;
@@ -144,7 +141,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   function room() {
     const box = stage.getBoundingClientRect(), panel = [shelf, ...(narrow() ? [pop] : [])].find(p => !p.hidden)?.getBoundingClientRect();
     const beside = panel && panel.height > box.height * .6 ? panel.width + 12 : 0, below = panel && !beside ? panel.height : 0;
-    return { top: 24, bottom: below ? below + 12 : 64, right: beside };
+    return { top: 24, bottom: below ? below + 24 : 82, right: beside };
   }
   function oneDoorFits(rect: SketchRect, leafRect?: SketchRect) {
     const tried = recognize(leafRect ? markFront(drawing, leafRect, { front: 'door' }) : markSpace(drawing, rect, { front: 'door' })), cell = tried.cells.find(x => x.rect.x0 === rect.x0 && x.rect.y0 === rect.y0);
@@ -219,17 +216,17 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     ink.hush(); ink.start(ev.clientX, ev.clientY);
   });
   lifetime.listen(svg, 'pointermove', (e: Event) => {
-    const ev = e as PointerEvent;
-    if (!pointers.has(ev.pointerId)) return;
+    const ev = e as PointerEvent, p = view.toWorld(ev.clientX, ev.clientY);
+    hover = p;
+    if (!pointers.has(ev.pointerId)) { updateRulers(); return; }
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    const p = view.toWorld(ev.clientX, ev.clientY), g = gesture;
+    const g = gesture;
     if (!g) { if (pointers.size === 1 && corners.move(p, tolerance(ev.pointerType === 'touch'))) render(); return; }
     if (g.kind === 'pinch') { view.pinchMove([...pointers.values()]); render(); return; }
     if (g.kind === 'pan') { view.panBy(ev.clientX - g.client.x, ev.clientY - g.client.y); g.client = { x: ev.clientX, y: ev.clientY }; render(); return; }
     if (g.kind === 'ink') {
-      // Every point the pen passes, as the browser kept them between frames: a quick curve stays a curve.
       for (const c of ev.getCoalescedEvents?.() ?? [ev]) { g.path.push(view.toWorld(c.clientX, c.clientY)); ink.add(c.clientX, c.clientY); }
-      return;
+      updateRulers(); return;
     }
     if (g.kind === 'stretch') {
       const panel = g.from.panels.find(x => x.id === g.id)!, stretched = stretchPanel(g.from, g.id, g.end, panel.axis === 'v' ? p.y : p.x, tolerance(g.touch));
@@ -298,7 +295,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   function inked(path: readonly { x: number; y: number }[], touch: boolean) {
     limits ??= frameLimits(check, drawing.d);
     const meant = readStroke(path, drawing, { scale: view.px(), touch, corners: corners.ink, frame: limits }, check, problems);
-    if (meant.kind === 'none') { ink.end(false); ink.say(meant.said, false); return; }
+    if (meant.kind === 'none') { ink.end(false); ink.say(meant.said, false); updateRulers(); return; }
     const before = drawing;
     if (meant.kind === 'front') {
       const c = seen.cells.find(x => x.rect.x0 === meant.rect.x0 && x.rect.y0 === meant.rect.y0);
@@ -318,9 +315,11 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     if (!curved || meant.made.panels.length) ink.say(meant.note ? [meant.said, meant.note].filter(Boolean).join(' · ') : meant.said, true);
   }
   lifetime.listen(svg, 'pointerup', end(false)); lifetime.listen(svg, 'pointercancel', end(true));
+  lifetime.listen(svg, 'pointerleave', () => { hover = undefined; updateRulers(); });
   lifetime.listen(svg, 'wheel', (e: Event) => { const ev = e as WheelEvent; ev.preventDefault(); view.zoomAt(ev.clientX, ev.clientY, Math.exp(-ev.deltaY * .0015)); render(); }, { passive: false });
   const ResizeWatch = root.ownerDocument.defaultView?.ResizeObserver;
   if (ResizeWatch) lifetime.observe(new ResizeWatch(() => { if (framing) view.fit(drawing, room()); render(); }), stage);
+  lifetime.cleanup(onLengthUnitChange(() => render()));
   lifetime.listen(pop, 'pointerdown', () => { tapped = -Infinity; });
   lifetime.listen(root, 'click', (e: Event) => click(e.target as HTMLElement, (e as MouseEvent).detail));
   function click(target: HTMLElement, detail: number) {
