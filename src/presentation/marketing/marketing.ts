@@ -9,10 +9,14 @@ import type { CatalogPort } from '../../domain/catalog/catalog-port';
 
 /** The marketing site's pages come alive: theme, language, films, the studies and the wardrobe designer's Sketch. Returns
  * false when the address belongs to the editor and the page is on its way there. */
-/** `catalog`: the site's catalog, which the wardrobe designer's Sketch builds with: what it offers (B23) and how it
- * stamps a new piece (B78). `returning`: this browser has used the editor, so the Sketch's button, untouched, goes back
- * to the person's latest design. */
-export function startMarketing({ track, catalog, returning = false }: { track: TrackEvent; catalog: CatalogPort; returning?: boolean }): boolean {
+/** `loadCatalog`: installs and returns the site's catalog on demand when the visitor interacts with the wardrobe
+ * designer's Sketch (B23, B78), keeping crawlers and passive readers off the full domain bundle. `returning`: this
+ * browser has used the editor, so the Sketch's button, untouched, goes back to the person's latest design. */
+export function startMarketing({ track, loadCatalog, returning = false }: {
+  track: TrackEvent;
+  loadCatalog: () => Promise<CatalogPort>;
+  returning?: boolean;
+}): boolean {
   mountThemeToggle();
   mountLanguagePicker();
   mountWardrobeStudy(document);
@@ -59,16 +63,46 @@ export function startMarketing({ track, catalog, returning = false }: { track: T
   });
   document.addEventListener('visibilitychange', reconcileFilms);
 
-  if (document.querySelector('main.home')) void import('./home-motion').then(({ mountHomeMotion }) => mountHomeMotion(document));
+  if (document.querySelector('main.home')) {
+    const startMotion = () => { void import('./home-motion').then(({ mountHomeMotion }) => mountHomeMotion(document)); };
+    if (window.scrollY > 0) startMotion();
+    else window.addEventListener('scroll', startMotion, { once: true, passive: true });
+  }
 
   document.querySelectorAll<HTMLInputElement>('.kitchen-comparison input').forEach(input => {
     input.addEventListener('input', () => input.parentElement!.style.setProperty('--reveal', input.value + '%'));
   });
   const wardrobePlanner = document.querySelector<HTMLElement>('[data-wardrobe-planner]');
   if (wardrobePlanner) {
-    void import('./wardrobe-planner').then(({ mountWardrobePlanner }) => mountWardrobePlanner(wardrobePlanner, catalog, track, returning)).catch(() => {
-      wardrobePlanner.querySelector<HTMLElement>('.wardrobe-planner-status')!.textContent = 'The live drawing could not load. Build it in 3D opens this wardrobe in the editor.';
-    });
+    const lang = document.documentElement.lang || 'en';
+    const openLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-wardrobe-open]'));
+    if (returning) {
+      const latestHref = '/editor/?' + new URLSearchParams({ lang });
+      openLinks.forEach(link => { link.href = latestHref; });
+    }
+    let mounted = false;
+    const onUntouchedOpen = (event: Event) => {
+      if (mounted) return;
+      const link = event.currentTarget as HTMLAnchorElement;
+      track('landing_editor_opened', { from: link.closest('header') ? 'header' : 'hero', changed_size: false, drew: false });
+    };
+    openLinks.forEach(link => link.addEventListener('click', onUntouchedOpen));
+
+    let loading = false;
+    const activateEvents = ['pointermove', 'pointerdown', 'touchstart', 'focusin', 'input', 'keydown'] as const;
+    const activate = () => {
+      if (loading) return;
+      loading = true;
+      activateEvents.forEach(type => window.removeEventListener(type, activate, true));
+      void Promise.all([import('./wardrobe-planner'), loadCatalog()]).then(([{ mountWardrobePlanner }, catalog]) => {
+        mounted = true;
+        openLinks.forEach(link => link.removeEventListener('click', onUntouchedOpen));
+        mountWardrobePlanner(wardrobePlanner, catalog, track, returning);
+      }).catch(() => {
+        wardrobePlanner.querySelector<HTMLElement>('.wardrobe-planner-status')!.textContent = 'The live drawing could not load. Build it in 3D opens this wardrobe in the editor.';
+      });
+    };
+    activateEvents.forEach(type => window.addEventListener(type, activate, { capture: true, passive: true }));
   }
   return !destination;
 }

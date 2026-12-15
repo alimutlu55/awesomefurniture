@@ -68,7 +68,7 @@ export function wardrobeHero(c: MarketingCopy, h: HomeCopy, guide: Guide, breadc
     </div>
     <div class="wardrobe-hero-bar">
       ${hookFields(s)}
-      <a class="btn wardrobe-build" data-wardrobe-open href="${e(wardrobeStartHref(c.lang))}">${e(s.build)} <span aria-hidden="true">→</span></a>
+      <a class="btn wardrobe-build" data-wardrobe-open rel="nofollow" href="${e(wardrobeStartHref(c.lang))}">${e(s.build)} <span aria-hidden="true">→</span></a>
     </div>
     ${hookSketch(s)}
     <p class="wardrobe-planner-status" role="status" data-nosnippet data-hint="${e(s.hint)}" data-invalid="${e(s.invalid)}">${e(s.hint)}</p>

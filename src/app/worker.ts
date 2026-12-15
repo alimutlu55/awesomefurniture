@@ -80,8 +80,20 @@ async function serveEntry(
   }
 
   switch (route.page) {
-    case 'built':
-      return env.ASSETS.fetch(request);
+    case 'built': {
+      const assetResponse = await env.ASSETS.fetch(request);
+      // Cloudflare Assets html_handling: "auto-trailing-slash" answers 307 for paths missing their trailing slash;
+      // upgrade pure trailing-slash redirects on GET/HEAD to 301 so search engines consolidate signals cleanly.
+      if (assetResponse.status === 307 && (request.method === 'GET' || request.method === 'HEAD')) {
+        const location = assetResponse.headers.get('Location');
+        if (location === `${url.pathname}/` || location === `${url.pathname}/${url.search}`) {
+          const headers = new Headers(assetResponse.headers);
+          headers.set('Location', `${url.pathname}/${url.search}`);
+          return new Response(null, { status: 301, headers });
+        }
+      }
+      return assetResponse;
+    }
     case 'robots-disallow':
       return new Response(ROBOTS_DISALLOW, {
         status: 200,

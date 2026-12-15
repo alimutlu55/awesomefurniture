@@ -5,9 +5,9 @@ export const productPages: readonly Guide[] = [
   {
     slug: 'wardrobe-designer',
     label: 'Online wardrobe designer',
-    title: 'Design a Fitted Wardrobe Online — Free 3D Wardrobe Planner',
-    description: 'Design a fitted or built-in wardrobe online, free to start. '
-      + 'Plan the layout in 3D to your room, then get dimensioned drawings and a cut list for your joiner.',
+    title: 'Free 3D Wardrobe Designer & Online Planner | FurniDraw',
+    description: 'Free online 3D wardrobe designer for fitted and built-in wardrobes. '
+      + 'Enter your room dimensions, plan rails, drawers and shelves, and export cut lists.',
     eyebrow: 'FITTED & BUILT-IN WARDROBE PLANNER',
     heading: 'Design a fitted wardrobe online.\nFree 3D wardrobe planner.',
     intro: 'Enter your room dimensions and what you need to store. FurniDraw suggests rails, drawers and shelves you can rearrange in 3D.',

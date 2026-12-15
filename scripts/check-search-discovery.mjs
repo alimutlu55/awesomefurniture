@@ -75,14 +75,19 @@ for (const [path, html] of pages) {
   }
   connections.set(path, outgoing);
   const resources = [...tags(html, 'script').map(t => t.src), ...tags(html, 'img').map(t => t.src),
-    ...links.filter(l => l.rel === 'stylesheet' || l.rel === 'icon').map(t => t.href),
+    ...links.filter(l => l.rel === 'stylesheet' || l.rel === 'icon' || l.rel === 'modulepreload').map(t => t.href),
     ...meta.filter(m => ['og:image', 'twitter:image'].includes(m.property ?? m.name)).map(t => t.content)];
+  let eagerJsBytes = 0;
   for (const value of resources.filter(Boolean)) {
     const url = new URL(value, siteOrigin + path);
     if (url.origin !== siteOrigin) continue;
-    check(existsSync(fileFor(url.pathname)), `missing asset: ${url.pathname}`); assets++;
-    check(!/mount-editor|assets\/editor-/.test(value), 'public page eagerly loads editor resources');
+    const assetFile = fileFor(url.pathname);
+    check(existsSync(assetFile), `missing asset: ${url.pathname}`); assets++;
+    check(!/mount-editor|assets\/editor-|assets\/build-from-spec-|assets\/front-values-|assets\/catalog-port-|assets\/fitting-offer-/.test(value),
+      'public page eagerly loads editor or spec engine resources');
+    if (url.pathname.endsWith('.js')) eagerJsBytes += readFileSync(assetFile).byteLength;
   }
+  check(eagerJsBytes <= 120 * 1024, `public page eager JS exceeds 120 KB budget (${eagerJsBytes} bytes)`);
 }
 for (let pass = 0; pass < routes.length; pass++) for (const path of [...reachable]) {
   for (const target of connections.get(path) ?? []) reachable.add(target);

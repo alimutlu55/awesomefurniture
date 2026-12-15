@@ -112,7 +112,7 @@ function fittingRoom(c: MarketingCopy, shape: StudyShape = 'regular'): string {
         <input id="study-width" type="range" min="${min}" max="${max}" step="${step}" value="${initial}" aria-valuetext="${e(measure)}">
       </div>
     </div>
-    <div class="study-handoff"><a id="study-start" class="text-link" href="${e(href)}">${e(c.dimensionCta)} ${arrow}</a>
+    <div class="study-handoff"><a id="study-start" class="text-link" rel="nofollow" href="${e(href)}">${e(c.dimensionCta)} ${arrow}</a>
       <p>${e(c.illustration)}</p></div>
   </div>`;
 }
@@ -131,7 +131,7 @@ function kitchenStudy(c: MarketingCopy): string {
     + `</div></div>`
     + `<div class="study-bottomline">`
     + `<ul class="classes kitchen-badges">${p.kitchenBadges.map(badge => `<li>${e(badge)}</li>`).join('')}</ul></div>`
-    + `<div class="study-handoff"><a id="study-start" class="text-link" href="${e(starterDesignHref(c.lang, { kind: 'kitchen' }))}">${e(p.kitchenOpen)} ${arrow}</a>`
+    + `<div class="study-handoff"><a id="study-start" class="text-link" rel="nofollow" href="${e(starterDesignHref(c.lang, { kind: 'kitchen' }))}">${e(p.kitchenOpen)} ${arrow}</a>`
     + `<p>${e(p.kitchenNote)}</p></div>`
     + `</div>`;
 }
@@ -202,12 +202,12 @@ export function guideBody(c: MarketingCopy, guide: Guide): string {
   return `<a class="skip-link" href="#main">${e(c.skip)}</a><header><div class="wrap nav"><a class="logo" href="${home}">FurniDraw<i>.</i></a>`
     + `<nav aria-label="FurniDraw"><a class="l" href="${home}">${e(p.home)}</a><a class="l" href="/pricing/"${english}>${e(h.pricingLabel)}</a>`
     + `<a class="guides-nav" href="/guides/"${english}>${e(h.guidesLabel)}</a>${languageMenu(c, pageVersions(guide))}`
-    + `<a class="btn sm"${wardrobe ? ' data-wardrobe-open' : ''} href="${e(studioHref)}">${e(p.openStudio)} ↗</a></nav></div></header>`
+    + `<a class="btn sm"${wardrobe ? ' data-wardrobe-open' : ''} rel="nofollow" href="${e(studioHref)}">${e(p.openStudio)} ↗</a></nav></div></header>`
     + `<main id="main" class="guide-page wrap">`
     + (wardrobe ? wardrobeHero(c, h, guide, breadcrumb)
       : `<section class="guide-hero">${breadcrumb}`
         + `<div class="eyebrow">${e(guide.eyebrow)}</div><h1>${e(guide.heading).replace('\n', '<br>')}</h1><p class="sub">${e(guide.intro)}</p>`
-        + bylineHtml + `<a class="btn" href="${e(editorHref)}">${e(c.start)} ${arrow}</a></section>`)
+        + bylineHtml + `<a class="btn" rel="nofollow" href="${e(editorHref)}">${e(c.start)} ${arrow}</a></section>`)
     + `<div class="guide-content${informational ? ' information-content' : ''}"><article class="guide-article">${guide.sections.map(s =>
       `<section><h2>${e(s.title)}</h2><p>${renderBody(s.body)}</p>${s.list ? `<ul>${s.list.map(t => `<li>${renderBody(t)}</li>`).join('')}</ul>` : ''}</section>`).join('')}`
     + hubGrid

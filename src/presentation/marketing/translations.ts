@@ -187,8 +187,8 @@ const polish: MarketingCopy = {
 };
 
 const portuguese: MarketingCopy = {
-  lang: 'pt', name: 'Português', title: 'FurniDraw — Projete móveis e armários online em 3D',
-  description: "Projete armários sob medida e móveis de cozinha em 3D. Gere desenhos cotados e listas de corte. Comece grátis, sem criar uma conta.",
+  lang: 'pt', name: 'Português', title: 'Móveis Planejados e Guarda-Roupa 3D Online Grátis | FurniDraw',
+  description: "Projete guarda-roupas planejados e móveis de cozinha em 3D grátis no navegador. Gere desenhos cotados e listas de corte para seu marceneiro, sem conta.",
   nav: ['A experiência', 'Os detalhes', 'Caderno de projeto'], start: 'Abrir o estúdio', eyebrow: "SEUS MÓVEIS. DA IDEIA À CONSTRUÇÃO.",
   headline: ["Projete.", "Detalhe.", "Construa."],
   intro: "Veja o que cabe no seu espaço, defina como as peças se encaixam e crie planos claros para construir. Tudo em um estúdio 3D.",

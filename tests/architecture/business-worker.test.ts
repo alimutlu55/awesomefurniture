@@ -46,6 +46,7 @@ function createFakeEnv(businessesDir: string): WorkerEnvironment {
         const path = new URL(request.url).pathname;
         if (path === '/') return new Response(marketingHome, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
         if (path === '/guides/') return new Response(marketingGuide, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+        if (path === '/guides') return new Response(null, { status: 307, headers: { Location: '/guides/' } });
         // Match Cloudflare html_handling: "auto-trailing-slash": /editor/ is canonical 200,
         // while /editor/index.html and /editor.html redirect to /editor/.
         if (path === '/editor/') {
@@ -260,6 +261,15 @@ test('Worker routes business, suspended, unknown and platform hosts according to
       assert.equal(moved.headers.get('Location'), 'https://furnidraw.com/guides/?utm_source=x', method);
       assert.equal(moved.headers.get('X-Content-Type-Options'), 'nosniff', `${method} keeps the security headers`);
     }
+    // Missing trailing slashes on public HTML routes upgrade Cloudflare Assets' 307 to 301 on GET/HEAD (query kept).
+    for (const method of ['GET', 'HEAD'] as const) {
+      const slash = await worker.fetch(new Request('https://furnidraw.com/guides?utm_source=x', { method }), env);
+      assert.equal(slash.status, 301, `${method} trailing slash`);
+      assert.equal(slash.headers.get('Location'), '/guides/?utm_source=x', `${method} trailing slash location`);
+      assert.equal(slash.headers.get('X-Content-Type-Options'), 'nosniff', `${method} trailing slash keeps security headers`);
+    }
+    const postSlash = await worker.fetch(new Request('https://furnidraw.com/guides', { method: 'POST' }), env);
+    assert.equal(postSlash.status, 307, 'POST keeps 307 for trailing slash');
     assert.equal((await worker.fetch(new Request('https://furnidraw.com/_businesses/index.json'), env)).status, 404);
     assert.equal((await worker.fetch(new Request('https://furnidraw.com/business-assets/studio/atelier-du-bois.png'), env)).status, 404);
 

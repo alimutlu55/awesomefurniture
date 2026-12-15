@@ -8,7 +8,7 @@ import { drawingFromSketch, recognize, tidyFrame } from '../../domain/sketch/ske
 import { sketchCanvasMarkup } from '../sketch/sketch-canvas';
 import { createSketchView } from '../sketch/sketch-view';
 import { emptyWardrobe } from './wardrobe-hero';
-import { landingEditorHref } from './wardrobe-planner-spec';
+import { WARDROBE_START, landingEditorHref } from './wardrobe-planner-spec';
 
 type Size = { w: number; h: number; d: number };
 const ENGLISH_HINT = 'Draw a line across for a shelf, or up and down for a divider.';
@@ -37,7 +37,7 @@ export function mountWardrobePlanner(root: HTMLElement, catalog: CatalogPort, tr
   svg.setAttribute('role', 'img');
   const view = createSketchView(svg, fn => requestAnimationFrame(() => fn()));
   const typed = (): Size => Object.fromEntries(inputs.map(input => [input.name, input.valueAsNumber])) as Size;
-  let drawing: SketchDrawing = drawingFromSketch(emptyWardrobe(typed()));
+  let drawing: SketchDrawing = drawingFromSketch(emptyWardrobe(WARDROBE_START));
   let past: SketchDrawing[] = [], said = HINT, pending = 0;
   let stroke: { path: { x: number; y: number }[]; touch: boolean; id: number } | null = null;
   const done = new Set<string>();
@@ -97,26 +97,33 @@ export function mountWardrobePlanner(root: HTMLElement, catalog: CatalogPort, tr
   svg.addEventListener('pointercancel', end(true));
   undo.addEventListener('click', () => { if (past.length) { drawing = past.pop()!; said = HINT; render(); } });
 
+  const applyInputs = () => {
+    const invalid = inputs.find(input => !input.validity.valid);
+    inputs.forEach(input => input.setAttribute('aria-invalid', String(!input.validity.valid)));
+    if (invalid) { status.textContent = INVALID.replace('{name}', invalid.dataset.name ?? '').replace('{min}', invalid.min).replace('{max}', invalid.max); status.classList.add('is-bad'); return; }
+    once('landing_size_changed');
+    const size = typed();
+    if (!past.length) { drawing = drawingFromSketch(emptyWardrobe(size)); frame(); return; }
+    // Lines drawn: stretched to the new size, boards in proportion, as Sketch's own size fields do.
+    const now = recognize(drawing).sketch, resized = now ? resizeFrame(now, size) : null;
+    if (!resized?.ok) { said = resized ? resized.message : 'Put the drawing right first.'; render(); return; }
+    change(drawingFromSketch(resized.sketch));
+    frame();
+  };
   root.querySelector('.wardrobe-measurements')!.addEventListener('input', () => {
     window.clearTimeout(pending);
-    pending = window.setTimeout(() => {
-      const invalid = inputs.find(input => !input.validity.valid);
-      inputs.forEach(input => input.setAttribute('aria-invalid', String(!input.validity.valid)));
-      if (invalid) { status.textContent = INVALID.replace('{name}', invalid.dataset.name ?? '').replace('{min}', invalid.min).replace('{max}', invalid.max); status.classList.add('is-bad'); return; }
-      once('landing_size_changed');
-      const size = typed();
-      if (!past.length) { drawing = drawingFromSketch(emptyWardrobe(size)); frame(); return; }
-      // Lines drawn: stretched to the new size, boards in proportion, as Sketch's own size fields do.
-      const now = recognize(drawing).sketch, resized = now ? resizeFrame(now, size) : null;
-      if (!resized?.ok) { said = resized ? resized.message : 'Put the drawing right first.'; render(); return; }
-      change(drawingFromSketch(resized.sketch));
-      frame();
-    }, 250);
+    pending = window.setTimeout(applyInputs, 250);
   });
   links.forEach(link => link.addEventListener('click', () => {
     track('landing_editor_opened', { from: link.closest('header') ? 'header' : 'hero', changed_size: done.has('landing_size_changed'), drew: done.has('landing_sketch_drawn') });
   }));
   card.replaceChildren(svg, undo);
   new ResizeObserver(frame).observe(card);
-  frame();
+  const initialInvalid = inputs.some(input => !input.validity.valid);
+  const initialSize = typed();
+  if (initialInvalid || initialSize.w !== WARDROBE_START.w || initialSize.h !== WARDROBE_START.h || initialSize.d !== WARDROBE_START.d) {
+    applyInputs();
+  } else {
+    frame();
+  }
 }

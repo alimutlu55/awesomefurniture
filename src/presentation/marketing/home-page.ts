@@ -30,14 +30,14 @@ function hero(c: MarketingCopy, h: HomeCopy): string {
   const s = h.studio, [first, second, third] = c.headline;
   return `<section class="hero" data-wardrobe-planner aria-labelledby="hero-title">
     <div class="hero-copy">
-      <h1 class="eyebrow" id="hero-title" data-arrive>${e(h.headline)}</h1>
-      <p class="display" data-arrive>${e(first)} ${e(second)} <em>${e(third)}</em></p>
+      <p class="eyebrow" data-arrive>${e(first)} ${e(second)} <em>${e(third)}</em></p>
+      <h1 class="display" id="hero-title" data-arrive>${e(h.headline)}</h1>
       <p class="lede" data-arrive>${e(h.intro)}</p>
       <div class="hero-hook" data-arrive>${hookFields(s)}
         <p class="wardrobe-planner-status" role="status" data-nosnippet data-hint="${e(s.hint)}" data-invalid="${e(s.invalid)}">${e(s.hint)}</p>
       </div>
       <div class="hero-actions" data-arrive>
-        <a class="btn" data-wardrobe-open href="${e(wardrobeStartHref(c.lang))}">${e(s.build)} <span aria-hidden="true">→</span></a>
+        <a class="btn" data-wardrobe-open rel="nofollow" href="${e(wardrobeStartHref(c.lang))}">${e(s.build)} <span aria-hidden="true">→</span></a>
         <a class="btn ghost" href="#drawing">${e(s.more)}</a>
       </div>
     </div>
@@ -67,7 +67,7 @@ function doorSection(c: MarketingCopy, s: Studio): string {
   const { leaf, maxAngle } = DOOR_STUDY, at = doorSwing(0), num = new Intl.NumberFormat(c.lang, { maximumFractionDigits: 0 });
   const readout = (key: string, name: string, value: string) =>
     `<div class="readout"><span>${e(name)}</span><output data-readout="${key}">${value}</output></div>`;
-  return `<section class="door-study" id="door" aria-labelledby="door-title" data-door-study data-lang="${e(c.lang)}">
+  return `<section class="door-study" id="door" aria-labelledby="door-title" data-door-study data-lang="${e(c.lang)}" data-leaf="${leaf}" data-max-angle="${maxAngle}">
     <div class="door-stage"><div class="wrap door-grid">
       <div class="door-copy">${label(s.doorLabel)}${heading('h2', s.doorTitle, s.doorEm, 'door-title')}
         <p class="lede" data-reveal>${e(fill(s.doorModel, { w: num.format(leaf), a: maxAngle }))}</p></div>
@@ -97,10 +97,10 @@ function workSection(c: MarketingCopy, s: Studio): string {
   const rows = SKETCH_CATALOG.map(t => {
     const href = wardrobePlannerHref(c.lang, wardrobeSketchSpec(t.sketch));
     return `<tr data-reveal><td class="work-picture">${catalogPicture(t)}</td>`
-      + `<th scope="row"><a href="${e(href)}"${c.lang === 'en' ? '' : ' lang="en"'}>${e(t.name)}</a></th>`
+      + `<th scope="row"><a rel="nofollow" href="${e(href)}"${c.lang === 'en' ? '' : ' lang="en"'}>${e(t.name)}</a></th>`
       + `<td data-label="${e(s.type)}"${c.lang === 'en' ? '' : ' lang="en"'}>${e(group(t.group))}</td>`
       + `<td data-label="${e(s.size)}">${t.sketch.w} × ${t.sketch.h} × ${t.sketch.d}</td>`
-      + `<td class="work-open"><a href="${e(href)}" tabindex="-1" aria-hidden="true">${e(s.openLink)} ${arrow}</a></td></tr>`;
+      + `<td class="work-open"><a rel="nofollow" href="${e(href)}" tabindex="-1" aria-hidden="true">${e(s.openLink)} ${arrow}</a></td></tr>`;
   }).join('');
   return `<section class="sheet work" id="work" aria-labelledby="work-title"><div class="wrap">
     <header class="sheet-head">${label(s.workLabel)}${heading('h2', s.workTitle, s.workEm, 'work-title')}</header>
@@ -130,8 +130,8 @@ function faqSection(c: MarketingCopy, h: HomeCopy): string {
 function closeSection(c: MarketingCopy, h: HomeCopy): string {
   return `<section class="close" id="start"><div class="wrap close-grid">
     <div><h2 data-reveal>${e(c.closing[0])} <em>${e(c.closing[1])}</em></h2><p class="fine" data-reveal>${e(c.note)}</p></div>
-    <div class="close-actions" data-reveal><a class="btn" data-wardrobe-open href="${e(wardrobeStartHref(c.lang))}">${e(h.studio.build)} <span aria-hidden="true">→</span></a>`
-    + `<a class="btn ghost" href="/editor/?lang=${c.lang}">${e(h.launch)} ${arrow}</a></div>
+    <div class="close-actions" data-reveal><a class="btn" data-wardrobe-open rel="nofollow" href="${e(wardrobeStartHref(c.lang))}">${e(h.studio.build)} <span aria-hidden="true">→</span></a>`
+    + `<a class="btn ghost" rel="nofollow" href="/editor/?lang=${c.lang}">${e(h.launch)} ${arrow}</a></div>
   </div></section>`;
 }
 
@@ -141,7 +141,7 @@ export function homeBody(c: MarketingCopy, offer: SpecOffer): string {
   return `<a class="skip-link" href="#top">${e(c.skip)}</a><header class="site-head"><div class="wrap nav"><a class="logo" href="#top">FurniDraw<i>.</i></a>`
     + `<nav aria-label="FurniDraw"><a class="l" href="#practice">${e(h.featuresLabel)}</a><a class="l" href="/pricing/">${e(h.pricingLabel)}</a>`
     + `<a class="l guides-nav" href="/guides/">${e(h.guidesLabel)}</a>${languageMenu(c)}`
-    + `<a class="btn sm" href="/editor/?lang=${c.lang}">${e(c.start)} ↗</a></nav></div></header>`
+    + `<a class="btn sm" rel="nofollow" href="/editor/?lang=${c.lang}">${e(c.start)} ↗</a></nav></div></header>`
     + `<main id="top" class="home">`
     + hero(c, h) + drawingSection(h.studio, offer) + doorSection(c, h.studio) + practiceSection(c, h) + workSection(c, h.studio)
     + guidesSection(c, h) + faqSection(c, h) + closeSection(c, h)

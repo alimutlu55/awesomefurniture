@@ -40,9 +40,9 @@ export interface MarketingCopy {
 export const english: MarketingCopy = {
   lang: 'en',
   name: 'English',
-  title: 'Online Furniture Design Software — 3D Planner and Cut Lists',
-  description: 'Design fitted wardrobes and kitchen cabinets in 3D in your browser, free to start. '
-    + 'Get dimensioned drawings and cut lists to hand to your joiner.',
+  title: 'Free 3D Furniture Design Software & Cut Lists | FurniDraw',
+  description: 'Design custom fitted wardrobes and kitchen cabinets free in 3D in your browser. '
+    + 'Get dimensioned drawings and cut lists for your joiner — no download.',
   nav: ['Workflow', 'Features', 'Guides'],
   start: 'Open the studio',
   eyebrow: 'YOUR FURNITURE. FROM IDEA TO BUILD.',
