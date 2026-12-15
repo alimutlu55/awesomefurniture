@@ -19,6 +19,10 @@ export interface Guide {
   starter?: StarterDesign;
   sections: readonly GuideSection[];
   faqs?: readonly [string, string][];
+  /** A translated page: its language (a studio language other than English) and the slug of the English page it
+   * translates, which it shares hreflang alternates with. Absent on English pages. */
+  lang?: string;
+  translationOf?: string;
   /** Guide articles: when the guide was first published and last changed in substance (ISO dates, YYYY-MM-DD). */
   published?: string;
   updated?: string;

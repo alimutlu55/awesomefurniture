@@ -1,6 +1,7 @@
 import { homePath, languages } from './translations';
 import type { MarketingCopy } from './copy';
 import type { Guide } from './guides';
+import type { PageVersion } from './translated-pages';
 
 export const escapeHtml = (value: string) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
   .replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll("'", '&#39;');
@@ -8,7 +9,10 @@ export const jsonLd = (value: unknown) => JSON.stringify(value).replaceAll('<', 
 
 /** The marketing page's head. `siteOrigin` is the marketing-site entry's (`https://` and its first host, B89), passed
  * in by the build. */
-export function seoHead(siteOrigin: string, copy: MarketingCopy, guide?: Guide, indexable = true): string {
+/** `versions`: a page's language versions (`pageVersions`), given by the build, so this module, which the browser's
+ * drawing also reads, never brings the translated pages with it. */
+export function seoHead(siteOrigin: string, copy: MarketingCopy, guide?: Guide, indexable = true,
+  versions: readonly PageVersion[] = []): string {
   const path = guide ? `/${guide.slug}/` : homePath(copy.lang), url = siteOrigin + path;
   const title = guide?.title ?? copy.title, description = guide?.description ?? copy.description;
   const graph: object[] = [
@@ -82,7 +86,7 @@ export function seoHead(siteOrigin: string, copy: MarketingCopy, guide?: Guide, 
   if (guide) {
     const isGuideArticle = guide.slug.startsWith('guides/');
     const itemListElement = [
-      { '@type': 'ListItem', position: 1, name: 'FurniDraw', item: siteOrigin + '/' },
+      { '@type': 'ListItem', position: 1, name: 'FurniDraw', item: siteOrigin + homePath(copy.lang) },
     ];
     if (isGuideArticle) {
       itemListElement.push({ '@type': 'ListItem', position: 2, name: 'Guides', item: siteOrigin + '/guides/' });
@@ -125,11 +129,14 @@ export function seoHead(siteOrigin: string, copy: MarketingCopy, guide?: Guide, 
     });
   }
 
-  const alternates = guide ? '' : languages.map(c =>
-    `<link rel="alternate" hreflang="${c.lang}" href="${siteOrigin + homePath(c.lang)}">`).join('\n')
-    + `\n<link rel="alternate" hreflang="x-default" href="${siteOrigin}/">`;
+  // The home pages, and a page written in several languages, name every version of themselves, English the default.
+  const alternateVersions = guide ? versions : languages.map(c => ({ lang: c.lang, path: homePath(c.lang) }));
+  const alternates = alternateVersions.length ? alternateVersions.map(v =>
+    `<link rel="alternate" hreflang="${v.lang}" href="${siteOrigin + v.path}">`).join('\n')
+    + `\n<link rel="alternate" hreflang="x-default" href="${siteOrigin + alternateVersions[0]!.path}">` : '';
 
-  const isKitchen = guide?.slug === 'kitchen-cabinet-design-software' || guide?.slug === 'guides/kitchen-layout-planning';
+  const base = guide?.translationOf ?? guide?.slug;
+  const isKitchen = base === 'kitchen-cabinet-design-software' || base === 'guides/kitchen-layout-planning';
   const socialImage = isKitchen ? `${siteOrigin}/assets/kitchen/render.jpg` : `${siteOrigin}/assets/furnidraw-design-social.png`;
 
   return `<title>${escapeHtml(title)}</title>
@@ -143,8 +150,8 @@ export function seoHead(siteOrigin: string, copy: MarketingCopy, guide?: Guide, 
     <meta property="og:description" content="${escapeHtml(description)}">
     <meta property="og:url" content="${url}">
     <meta property="og:locale" content="${socialLocales[copy.lang]}">
-    ${guide ? '' : languages.filter(c => c.lang !== copy.lang).map(c =>
-      `<meta property="og:locale:alternate" content="${socialLocales[c.lang]}">`).join('\n')}
+    ${alternateVersions.filter(v => v.lang !== copy.lang).map(v =>
+      `<meta property="og:locale:alternate" content="${socialLocales[v.lang]}">`).join('\n')}
     <meta property="og:image" content="${socialImage}">
     <meta property="og:image:type" content="${isKitchen ? 'image/jpeg' : 'image/png'}">
     <meta property="og:image:width" content="${isKitchen ? '1600' : '1200'}"><meta property="og:image:height" content="${isKitchen ? '1000' : '630'}">

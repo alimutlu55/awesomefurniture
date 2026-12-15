@@ -122,5 +122,28 @@
     "openLink": "Abrir",
     "guidesLabel": "06 — Guias",
     "faqLabel": "07 — Perguntas"
+  },
+  "page": {
+    "home": "Início",
+    "openStudio": "Abrir o estúdio",
+    "faq": "Perguntas frequentes",
+    "contact": "Contato",
+    "keepExploring": "CONTINUE EXPLORANDO",
+    "moreInEnglish": "MAIS GUIAS, EM INGLÊS",
+    "wardrobeTitle": "Projete seu guarda-roupa planejado",
+    "wardrobeTitleEm": "online.",
+    "wardrobeSub": "Digite as medidas do espaço, desenhe as prateleiras e divisórias com o dedo ou o mouse e depois monte em 3D.",
+    "kitchenModel": "Modelo CAD 3D",
+    "kitchenRender": "Visualização com IA",
+    "kitchenModelAlt": "Modelo 3D de armários de cozinha modulares",
+    "kitchenRenderAlt": "Imagem realista de um projeto de armários de cozinha",
+    "kitchenBadges": [
+      "Armários inferiores (60/80/100 cm)",
+      "Armários aéreos (72/90 cm)",
+      "Torre despenseiro",
+      "Bancada e rodapé contínuos"
+    ],
+    "kitchenOpen": "Abrir o planejador de cozinha em 3D",
+    "kitchenNote": "Planeje armários de cozinha modulares, inferiores, aéreos e torres, direto no navegador, com medidas em 3D em tempo real."
   }
 }

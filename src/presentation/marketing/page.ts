@@ -9,6 +9,7 @@ import { stageSvg } from './stage-art';
 import { homeCopy } from './home-copy';
 import { languageMenu } from './language-menu';
 import { wardrobeHero, wardrobeStartHref } from './wardrobe-hero';
+import { pageVersions, pagesInLanguage } from './translated-pages';
 
 const arrow = '<span aria-hidden="true">↗</span>';
 
@@ -117,25 +118,21 @@ function fittingRoom(c: MarketingCopy, shape: StudyShape = 'regular'): string {
 }
 
 function kitchenStudy(c: MarketingCopy): string {
+  const h = homeCopy(c.lang), p = h.page;
   return `<div class="fitting-room" data-nosnippet data-shape="regular" data-view="model">`
     + `<div class="assembly-stage kitchen-stage"><div class="kitchen-comparison">`
     + `<picture><source srcset="/assets/kitchen/render.webp" type="image/webp">`
-    + `<img src="/assets/kitchen/render.jpg" alt="Realistic kitchen cabinet design render" width="1600" height="1000" loading="lazy"></picture>`
+    + `<img src="/assets/kitchen/render.jpg" alt="${e(p.kitchenRenderAlt)}" width="1600" height="1000" loading="lazy"></picture>`
     + `<picture class="model-layer"><source srcset="/assets/kitchen/model.webp" type="image/webp">`
-    + `<img class="model-layer" src="/assets/kitchen/model.jpg" alt="Modular kitchen cabinet 3D model" width="1600" height="1000" loading="lazy"></picture>`
+    + `<img class="model-layer" src="/assets/kitchen/model.jpg" alt="${e(p.kitchenModelAlt)}" width="1600" height="1000" loading="lazy"></picture>`
     + `<span class="compare-line" aria-hidden="true"><b>‹ ›</b></span>`
-    + `<span class="compare-tag model-tag">3D CAD Model</span><span class="compare-tag render-tag">AI Visualisation</span>`
-    + `<input type="range" min="0" max="100" value="50" aria-label="Percentage of 3D kitchen view revealed">`
+    + `<span class="compare-tag model-tag">${e(p.kitchenModel)}</span><span class="compare-tag render-tag">${e(p.kitchenRender)}</span>`
+    + `<input type="range" min="0" max="100" value="50" aria-label="${e(h.compare)}">`
     + `</div></div>`
     + `<div class="study-bottomline">`
-    + `<ul class="classes kitchen-badges">`
-    + `<li>Base Units (60/80/100 cm)</li>`
-    + `<li>Wall Units (72/90 cm)</li>`
-    + `<li>Tall Pantry Housing</li>`
-    + `<li>Continuous Worktop &amp; Plinth</li>`
-    + `</ul></div>`
-    + `<div class="study-handoff"><a id="study-start" class="text-link" href="${e(starterDesignHref(c.lang, { kind: 'kitchen' }))}">Open kitchen planner in 3D ${arrow}</a>`
-    + `<p>Plan modular base, wall, and tall kitchen units directly in your browser with real-time 3D dimensions.</p></div>`
+    + `<ul class="classes kitchen-badges">${p.kitchenBadges.map(badge => `<li>${e(badge)}</li>`).join('')}</ul></div>`
+    + `<div class="study-handoff"><a id="study-start" class="text-link" href="${e(starterDesignHref(c.lang, { kind: 'kitchen' }))}">${e(p.kitchenOpen)} ${arrow}</a>`
+    + `<p>${e(p.kitchenNote)}</p></div>`
     + `</div>`;
 }
 
@@ -164,17 +161,21 @@ function renderBody(text: string): string {
 
 export function guideBody(c: MarketingCopy, guide: Guide): string {
   const informational = informationPages.some(page => page.slug === guide.slug);
-  const kitchen = guide.slug === 'kitchen-cabinet-design-software';
-  const wardrobe = guide.slug === 'wardrobe-designer';
+  // A translated page is laid out as the English page it translates (`translationOf`).
+  const base = guide.translationOf ?? guide.slug, translated = !!guide.translationOf;
+  const kitchen = base === 'kitchen-cabinet-design-software';
+  const wardrobe = base === 'wardrobe-designer';
   // The page's buttons open the editor on what the page is about, not on the welcome's questions: 28 of 31 people
   // who saw the welcome left it at its first question (analytics, November 2026).
   const starter = guide.starter ?? (kitchen ? { kind: 'kitchen' as const } : { kind: 'wardrobe' as const, width: STARTER_WARDROBE_WIDTH.initial, shape: guide.shape });
   const editorHref = informational ? `/editor/?lang=${c.lang}` : starterDesignHref(c.lang, starter);
   const studioHref = wardrobe ? wardrobeStartHref(c.lang) : editorHref;
-  const h = homeCopy(c.lang);
+  const h = homeCopy(c.lang), p = h.page, home = homePath(c.lang);
+  // Links to a page that is English only say so to the browser and to search engines on a translated page.
+  const english = translated ? ' hreflang="en"' : '';
   const isGuideArticle = guide.slug.startsWith('guides/');
-  const breadcrumb = `<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">FurniDraw</a><span aria-hidden="true"> / </span>`
-    + (isGuideArticle ? `<a href="/guides/">Guides</a><span aria-hidden="true"> / </span>` : '')
+  const breadcrumb = `<nav class="breadcrumb" aria-label="Breadcrumb"><a href="${home}">FurniDraw</a><span aria-hidden="true"> / </span>`
+    + (isGuideArticle ? `<a href="/guides/">${e(h.guidesLabel)}</a><span aria-hidden="true"> / </span>` : '')
     + `<span aria-current="page">${e(guide.label)}</span></nav>`;
   const dated = guide.updated ?? guide.published;
   const bylineHtml = isGuideArticle
@@ -187,24 +188,34 @@ export function guideBody(c: MarketingCopy, guide: Guide): string {
       + `</div></section>`
     : '';
 
-  return `<a class="skip-link" href="#main">${e(c.skip)}</a><header><div class="wrap nav"><a class="logo" href="/">FurniDraw<i>.</i></a>`
-    + `<nav aria-label="FurniDraw"><a class="l" href="/">Home</a><a class="l" href="/pricing/">${e(h.pricingLabel)}</a>`
-    + `<a class="guides-nav" href="/guides/">Guides</a>${languageMenu(c)}`
-    + `<a class="btn sm"${wardrobe ? ' data-wardrobe-open' : ''} href="${e(studioHref)}">Open the studio ↗</a></nav></div></header>`
+  // Siblings in the page's own language first; on a translated page, the English pages after them, marked as English.
+  const siblings = translated ? pagesInLanguage(c.lang).filter(g => g.slug !== guide.slug) : [];
+  const related = guides.filter(g => g.slug !== base && g.slug !== 'guides');
+  const relatedHtml = translated
+    ? `<section class="related"><div class="eyebrow">${e(p.keepExploring)}</div><div class="related-links">${siblings.map(g =>
+      `<a href="/${g.slug}/">${e(g.label)} ${arrow}</a>`).join('')}<a href="${home}">FurniDraw ${arrow}</a></div></section>`
+      + `<section class="related"><div class="eyebrow">${e(p.moreInEnglish)}</div><div class="related-links">${related.map(g =>
+        `<a href="/${g.slug}/" hreflang="en" lang="en">${e(g.label)} ${arrow}</a>`).join('')}</div></section>`
+    : `<section class="related"><div class="eyebrow">${e(p.keepExploring)}</div><div class="related-links">${related.map(g =>
+      `<a href="/${g.slug}/">${e(g.label)} ${arrow}</a>`).join('')}</div></section>`;
+
+  return `<a class="skip-link" href="#main">${e(c.skip)}</a><header><div class="wrap nav"><a class="logo" href="${home}">FurniDraw<i>.</i></a>`
+    + `<nav aria-label="FurniDraw"><a class="l" href="${home}">${e(p.home)}</a><a class="l" href="/pricing/"${english}>${e(h.pricingLabel)}</a>`
+    + `<a class="guides-nav" href="/guides/"${english}>${e(h.guidesLabel)}</a>${languageMenu(c, pageVersions(guide))}`
+    + `<a class="btn sm"${wardrobe ? ' data-wardrobe-open' : ''} href="${e(studioHref)}">${e(p.openStudio)} ↗</a></nav></div></header>`
     + `<main id="main" class="guide-page wrap">`
-    + (wardrobe ? wardrobeHero(c, guide, breadcrumb)
+    + (wardrobe ? wardrobeHero(c, h, guide, breadcrumb)
       : `<section class="guide-hero">${breadcrumb}`
         + `<div class="eyebrow">${e(guide.eyebrow)}</div><h1>${e(guide.heading).replace('\n', '<br>')}</h1><p class="sub">${e(guide.intro)}</p>`
         + bylineHtml + `<a class="btn" href="${e(editorHref)}">${e(c.start)} ${arrow}</a></section>`)
     + `<div class="guide-content${informational ? ' information-content' : ''}"><article class="guide-article">${guide.sections.map(s =>
       `<section><h2>${e(s.title)}</h2><p>${renderBody(s.body)}</p>${s.list ? `<ul>${s.list.map(t => `<li>${renderBody(t)}</li>`).join('')}</ul>` : ''}</section>`).join('')}`
     + hubGrid
-    + (guide.faqs && guide.faqs.length ? `<section class="guide-faq"><h2>Frequently Asked Questions</h2>`
+    + (guide.faqs && guide.faqs.length ? `<section class="guide-faq"><h2>${e(p.faq)}</h2>`
       + `${guide.faqs.map(([q, a]) => `<details><summary>${e(q)}</summary><p>${e(a)}</p></details>`).join('')}</section>` : '')
-    + `<a class="text-link" href="mailto:support@furnidraw.com">Contact support@furnidraw.com ${arrow}</a></article>`
+    + `<a class="text-link" href="mailto:support@furnidraw.com">${e(p.contact)} support@furnidraw.com ${arrow}</a></article>`
     + `${informational ? '<div class="fitting-room" data-nosnippet style="display:none"></div>'
       : `<aside id="fitting-room" aria-label="${e(c.study)}">${kitchen ? kitchenStudy(c) : fittingRoom(c, guide.shape)}</aside>`}</div>`
-    + `<section class="related"><div class="eyebrow">KEEP EXPLORING</div><div class="related-links">${guides.filter(g => g.slug !== guide.slug && g.slug !== 'guides').map(g =>
-      `<a href="/${g.slug}/">${e(g.label)} ${arrow}</a>`).join('')}</div></section>`
+    + relatedHtml
     + `</main>${footerHtml(c)}`;
 }

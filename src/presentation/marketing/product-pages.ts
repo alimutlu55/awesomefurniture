@@ -40,7 +40,7 @@ export const productPages: readonly Guide[] = [
         list: [
           'Automatic bay splitting based on clothing inventory and user reach.',
           'Dedicated vertical zones for shirts, dresses, folded knitwear, and shoes.',
-          'Real-time clearance checking for drawer travel and door swings.',
+          'Doors and drawers open along their real paths in 3D, so you see whether an inner drawer clears the doors.',
         ],
       },
       {
@@ -135,9 +135,10 @@ export const productPages: readonly Guide[] = [
       },
       {
         title: 'Door fronts, drawer systems & hardware clearances.',
-        body: 'Choose from modern slab doors or classic shaker profiles. Configure drawers on bottom-mounted '
-          + 'runners and concealed European hinges. FurniDraw calculates door swing clearances and drawer '
-          + 'travel to prevent clashes with adjacent walls, handles, or appliances.',
+        body: 'Choose from modern slab doors or classic shaker profiles. Configure drawers on bottom-mounted runners and '
+          + 'concealed European hinges. FurniDraw opens every door and drawer along its real path, picks a hinge that '
+          + 'clears a pull-out or a wall beside it, and the drawings warn where an open door would meet a wall, another '
+          + 'unit or a room door.',
       },
       {
         title: 'Export dimensioned cabinet drawings & workshop cut lists.',
@@ -173,8 +174,8 @@ export const productPages: readonly Guide[] = [
       ],
       [
         'Are drilling plans for CNC machines included?',
-        'Exported drawings provide standard System 32 hole references and 37 mm setbacks for workshop line-boring machines. '
-          + 'Raw CNC G-code and CAM machine files are not included.',
+        'Each door has its own drawing sheet with its hinge cups and handle holes dimensioned, and Make sets out the '
+          + 'carcass holes on System 32 spacing and the 37 mm line. Raw CNC G-code and CAM machine files are not included.',
       ],
     ],
   },

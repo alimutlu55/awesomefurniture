@@ -122,5 +122,28 @@
     "openLink": "Aç",
     "guidesLabel": "06 — Rehberler",
     "faqLabel": "07 — Sorular"
+  },
+  "page": {
+    "home": "Ana sayfa",
+    "openStudio": "Stüdyoyu aç",
+    "faq": "Sıkça Sorulan Sorular",
+    "contact": "İletişim",
+    "keepExploring": "KEŞFETMEYE DEVAM ET",
+    "moreInEnglish": "DAHA FAZLA REHBER, İNGİLİZCE",
+    "wardrobeTitle": "Gömme gardırobunu",
+    "wardrobeTitleEm": "online tasarla.",
+    "wardrobeSub": "Alanın ölçülerini yaz, rafları ve bölmeleri parmağınla ya da farenle çiz, sonra 3D olarak oluştur.",
+    "kitchenModel": "3D CAD Model",
+    "kitchenRender": "Yapay Zekâ Görseli",
+    "kitchenModelAlt": "Modüler mutfak dolabı 3D modeli",
+    "kitchenRenderAlt": "Gerçekçi mutfak dolabı tasarımı görseli",
+    "kitchenBadges": [
+      "Alt Dolaplar (60/80/100 cm)",
+      "Üst Dolaplar (72/90 cm)",
+      "Boy Kiler Dolabı",
+      "Kesintisiz Tezgâh ve Baza"
+    ],
+    "kitchenOpen": "Mutfak planlayıcısını 3D aç",
+    "kitchenNote": "Modüler alt, üst ve boy mutfak dolaplarını anlık 3D ölçülerle doğrudan tarayıcında planla."
   }
 }

@@ -122,5 +122,28 @@
     "openLink": "Ouvrir",
     "guidesLabel": "06 — Guides",
     "faqLabel": "07 — Questions"
+  },
+  "page": {
+    "home": "Accueil",
+    "openStudio": "Ouvrir le studio",
+    "faq": "Questions fréquentes",
+    "contact": "Contact",
+    "keepExploring": "À DÉCOUVRIR AUSSI",
+    "moreInEnglish": "PLUS DE GUIDES, EN ANGLAIS",
+    "wardrobeTitle": "Créez votre dressing sur mesure",
+    "wardrobeTitleEm": "en ligne.",
+    "wardrobeSub": "Entrez les dimensions de votre espace, tracez étagères et séparations au doigt ou à la souris, puis construisez-le en 3D.",
+    "kitchenModel": "Modèle CAO 3D",
+    "kitchenRender": "Visualisation IA",
+    "kitchenModelAlt": "Modèle 3D de meubles de cuisine modulaires",
+    "kitchenRenderAlt": "Rendu réaliste d’un projet de meubles de cuisine",
+    "kitchenBadges": [
+      "Meubles bas (60/80/100 cm)",
+      "Meubles hauts (72/90 cm)",
+      "Colonne garde-manger",
+      "Plan de travail et plinthe continus"
+    ],
+    "kitchenOpen": "Ouvrir le planificateur de cuisine en 3D",
+    "kitchenNote": "Planifiez meubles bas, hauts et colonnes de cuisine directement dans votre navigateur, avec les cotes en 3D en temps réel."
   }
 }

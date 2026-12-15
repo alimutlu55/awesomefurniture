@@ -122,5 +122,28 @@
     "openLink": "Abrir",
     "guidesLabel": "06 — Guías",
     "faqLabel": "07 — Preguntas"
+  },
+  "page": {
+    "home": "Inicio",
+    "openStudio": "Abrir el estudio",
+    "faq": "Preguntas frecuentes",
+    "contact": "Contacto",
+    "keepExploring": "SIGUE EXPLORANDO",
+    "moreInEnglish": "MÁS GUÍAS, EN INGLÉS",
+    "wardrobeTitle": "Diseña un armario empotrado",
+    "wardrobeTitleEm": "online.",
+    "wardrobeSub": "Escribe las medidas de tu hueco, dibuja los estantes y divisores con el dedo o el ratón, y constrúyelo en 3D.",
+    "kitchenModel": "Modelo CAD 3D",
+    "kitchenRender": "Visualización con IA",
+    "kitchenModelAlt": "Modelo 3D de muebles de cocina modulares",
+    "kitchenRenderAlt": "Imagen realista de un diseño de muebles de cocina",
+    "kitchenBadges": [
+      "Muebles bajos (60/80/100 cm)",
+      "Muebles altos (72/90 cm)",
+      "Columna despensa",
+      "Encimera y zócalo continuos"
+    ],
+    "kitchenOpen": "Abrir el planificador de cocinas en 3D",
+    "kitchenNote": "Planifica muebles de cocina modulares, bajos, altos y columnas, en tu navegador, con medidas en 3D en tiempo real."
   }
 }

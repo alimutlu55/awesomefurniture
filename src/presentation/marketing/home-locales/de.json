@@ -122,5 +122,28 @@
     "openLink": "Öffnen",
     "guidesLabel": "06 — Ratgeber",
     "faqLabel": "07 — Fragen"
+  },
+  "page": {
+    "home": "Startseite",
+    "openStudio": "Studio öffnen",
+    "faq": "Häufige Fragen",
+    "contact": "Kontakt",
+    "keepExploring": "WEITER ENTDECKEN",
+    "moreInEnglish": "WEITERE RATGEBER, AUF ENGLISCH",
+    "wardrobeTitle": "Kleiderschrank nach Maß",
+    "wardrobeTitleEm": "online planen.",
+    "wardrobeSub": "Geben Sie die Maße ein, zeichnen Sie Böden und Trennwände mit Finger oder Maus und bauen Sie den Schrank dann in 3D.",
+    "kitchenModel": "3D-CAD-Modell",
+    "kitchenRender": "KI-Visualisierung",
+    "kitchenModelAlt": "3D-Modell modularer Küchenschränke",
+    "kitchenRenderAlt": "Realistische Visualisierung eines Küchenentwurfs",
+    "kitchenBadges": [
+      "Unterschränke (60/80/100 cm)",
+      "Hängeschränke (72/90 cm)",
+      "Hoher Vorratsschrank",
+      "Durchgehende Arbeitsplatte & Sockel"
+    ],
+    "kitchenOpen": "Küchenplaner in 3D öffnen",
+    "kitchenNote": "Planen Sie modulare Unter-, Hänge- und Hochschränke direkt im Browser, mit Maßen in Echtzeit in 3D."
   }
 }
