@@ -1,6 +1,6 @@
 import { designLink } from './design-link';
 import { startMarketing } from '../presentation/marketing/marketing';
-import { createAnalyticsPlatform } from './analytics-platform';
+import { createAnalyticsPlatform, referrerHost } from './analytics-platform';
 import { cleanPath } from '../domain/analytics/analytics-validation';
 import { activeCatalog, installCatalog } from '../domain/catalog/active-catalog';
 import { readBusinessCatalogSource } from './business-entry';
@@ -30,4 +30,5 @@ try {
 // Someone who has used the editor goes back to their latest design from the Sketch's button, not to a new one.
 let returning = false;
 try { returning = hasVisited(localStorage); } catch { /* storage blocked: a first visit */ }
-if (installed && startMarketing({ track: (event, properties) => analytics.track(event, properties), catalog: appCatalog(), returning })) analytics.track('landing_viewed', { page: cleanPath(location.pathname) ?? '/' });
+if (installed && startMarketing({ track: (event, properties) => analytics.track(event, properties), catalog: appCatalog(), returning })) analytics.track('landing_viewed', {
+  page: cleanPath(location.pathname) ?? '/', referrer_host: referrerHost(new URL(location.href), document.referrer) });

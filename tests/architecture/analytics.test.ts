@@ -11,7 +11,7 @@ import { handleAnalytics } from '../../src/infrastructure/analytics/analytics-ht
 const FIXTURE_BUSINESS = 'joinery';
 import { createServerAnalytics, supabaseAnalyticsSink, type AnalyticsRuntime } from '../../src/infrastructure/analytics/analytics-store';
 import type { StoredAnalyticsEvent } from '../../src/domain/analytics/analytics-events';
-import { analyticsAllowed, entryOf, sessionStart } from '../../src/app/analytics-platform';
+import { analyticsAllowed, entryOf, referrerHost, sessionStart } from '../../src/app/analytics-platform';
 import { createAgentApi } from '../../src/app/agent-api';
 import { createCreditService } from '../../src/application/credits/credit-service';
 import { createMemoryCreditStore } from '../../src/infrastructure/credits/memory-credit-store';
@@ -210,7 +210,19 @@ test('the entry is read from the address and the referrer, and only a path on th
   assert.equal(entryOf(new URL('https://furnidraw.test/editor/?session=s1'), '').source, 'shared_session');
   const start = sessionStart(new URL('https://furnidraw.test/editor/?utm_source=newsletter&utm_campaign=autumn'),
     { client: null as never, draft: null as never, saved: false, deferCreation: true });
-  assert.deepEqual(start, { entry_type: 'new', utm_source: 'newsletter', utm_medium: null, utm_campaign: 'autumn', cloud_available: false });
+  assert.deepEqual(start, { entry_type: 'new', utm_source: 'newsletter', utm_medium: null, utm_campaign: 'autumn', referrer_host: null, cloud_available: false });
+  assert.equal(sessionStart(editor, { client: null as never, draft: null as never, saved: false, deferCreation: true }, null, undefined,
+    'https://www.google.pl/').referrer_host, 'google.pl');
+});
+
+test('the site a visit came from is kept by host alone, never its path or query', () => {
+  const page = new URL('https://furnidraw.test/wardrobe-designer/');
+  assert.equal(referrerHost(page, 'https://www.google.com/search?q=wardrobe+for+jan@example.com'), 'google.com');
+  assert.equal(referrerHost(page, 'https://old.reddit.com/r/woodworking/comments/abc'), 'old.reddit.com');
+  assert.equal(referrerHost(page, 'android-app://com.google.android.gm/'), 'com.google.android.gm');
+  assert.equal(referrerHost(page, 'https://furnidraw.test/'), null);
+  assert.equal(referrerHost(page, ''), null);
+  assert.equal(referrerHost(page, 'not a url'), null);
 });
 
 test('agent calls are counted once per kind and outcome, so a checking loop is one event', () => {

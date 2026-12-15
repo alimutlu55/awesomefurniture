@@ -108,6 +108,7 @@ export function createFileBusinessDirectory({
           studio: record.studio ?? { name: record.name },
           profile,
         },
+        ...(matched.canonicalHost ? { canonicalHost: matched.canonicalHost } : {}),
       };
     },
   };

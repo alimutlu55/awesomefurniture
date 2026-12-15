@@ -30,7 +30,6 @@ test('hostEntry names the entry of a record\'s own host, a development host and 
   // A record's own hosts, and the development hosts mapped to furnidraw.
   for (const host of [
     'furnidraw.com',
-    'www.furnidraw.com',
     'FURNIDRAW.COM:443',
     'preview.furnidraw.workers.dev',
     'abc-123.account.workers.dev:8787',
@@ -54,6 +53,11 @@ test('hostEntry names the entry of a record\'s own host, a development host and 
     ['b1-2c.localhost', 'b1-2c'],
   ] as const) {
     assert.deepEqual(hostEntry(host, TABLE, base), { kind: 'entry', id }, `expected entry ${id} for ${host}`);
+  }
+
+  // A record's other hosts name its first, its canonical address, which the Worker redirects to (www to bare).
+  for (const host of ['www.furnidraw.com', 'WWW.furnidraw.com:443']) {
+    assert.deepEqual(hostEntry(host, TABLE, base), { kind: 'entry', id: 'furnidraw', canonicalHost: 'furnidraw.com' }, host);
   }
 
   // Without baseDomain, only .localhost label hosts match.
@@ -146,6 +150,7 @@ test('createFileBusinessDirectory answers every host from the built index (B89)'
         assert.equal(answer.entry.id, 'furnidraw', host);
         assert.ok(answer.entry.agreement.includes('marketing-site'));
         assert.equal(answer.entry.profile, readFileSync(resolve('businesses/furnidraw/profile.json'), 'utf8'));
+        assert.equal(answer.canonicalHost, host === 'www.furnidraw.com' ? 'furnidraw.com' : undefined, host);
       }
     }
 

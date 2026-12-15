@@ -243,7 +243,7 @@ test('Worker routes business, suspended, unknown and platform hosts according to
 
     // 4. furnidraw's hosts (its own and the development hosts) serve the built files as they are, with CSP reporting, and
     // block internal business paths.
-    for (const path of ['/', '/editor/', '/guides/', '/manifest.json', '/robots.txt']) for (const host of ['furnidraw.com', 'www.furnidraw.com', 'preview.furnidraw.workers.dev', 'localhost:5173']) {
+    for (const path of ['/', '/editor/', '/guides/', '/manifest.json', '/robots.txt']) for (const host of ['furnidraw.com', 'preview.furnidraw.workers.dev', 'localhost:5173']) {
       const req = new Request(`https://${host}${path}`);
       const expected = withSecurityHeaders(await env.ASSETS.fetch(req));
       const actual = await worker.fetch(req, env);
@@ -252,6 +252,13 @@ test('Worker routes business, suspended, unknown and platform hosts according to
       assert.equal(actual.headers.get('Content-Type'), expected.headers.get('Content-Type'), `${host}${path} content-type`);
       assert.equal(actual.headers.get('Content-Security-Policy'), expected.headers.get('Content-Security-Policy'), `${host}${path} CSP`);
       assert.ok((actual.headers.get('Content-Security-Policy-Report-Only') ?? '').includes('report-uri /api/security/csp-report'), `${host}${path} keeps CSP reporting`);
+    }
+    // furnidraw's other host moves to its first (B89), path and query kept: one address per page for search engines.
+    for (const [method, status] of [['GET', 301], ['HEAD', 301], ['POST', 308]] as const) {
+      const moved = await worker.fetch(new Request('https://www.furnidraw.com/guides/?utm_source=x', { method }), env);
+      assert.equal(moved.status, status, method);
+      assert.equal(moved.headers.get('Location'), 'https://furnidraw.com/guides/?utm_source=x', method);
+      assert.equal(moved.headers.get('X-Content-Type-Options'), 'nosniff', `${method} keeps the security headers`);
     }
     assert.equal((await worker.fetch(new Request('https://furnidraw.com/_businesses/index.json'), env)).status, 404);
     assert.equal((await worker.fetch(new Request('https://furnidraw.com/business-assets/studio/atelier-du-bois.png'), env)).status, 404);

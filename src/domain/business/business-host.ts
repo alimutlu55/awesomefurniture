@@ -5,9 +5,10 @@ const LOCAL_LABEL_SUFFIX = 'localhost';
  * `businesses` table checks the same pattern (supabase/migrations/20261210120000_businesses.sql, business-database.test.ts). */
 export const BUSINESS_ID_PATTERN = /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,39}$/;
 
-/** Which directory entry a host names (B89), or none. */
+/** Which directory entry a host names (B89), or none. `canonicalHost`: the host is one of a record's own but not its
+ * first, which is the record's canonical address (B89), so the host is answered with a redirect there (www to bare). */
 export type HostEntryMatch =
-  | { readonly kind: 'entry'; readonly id: string }
+  | { readonly kind: 'entry'; readonly id: string; readonly canonicalHost?: string }
   | { readonly kind: 'unknown' };
 
 function stripPort(raw: string): string | null {
@@ -81,7 +82,7 @@ export interface HostTable {
 
 /**
  * Which entry an HTTP Host header names, from the directory's host table (B89). Pure. In this order:
- * 1. a record's own host;
+ * 1. a record's own host (any but its first is named with `canonicalHost`, the first);
  * 2. a development host, or a host under a development suffix;
  * 3. a single label before `baseDomain` or `localhost` that names a record without hosts (a record with hosts is served
  *    on them only, so `furnidraw.localhost` stays unknown).
@@ -92,7 +93,10 @@ export function hostEntry(host: string, table: HostTable, baseDomain = ''): Host
   if (!hostname) return { kind: 'unknown' };
 
   const own = table.records.find(record => record.hosts?.includes(hostname));
-  if (own) return { kind: 'entry', id: own.id };
+  if (own) {
+    const canonical = own.hosts![0]!;
+    return canonical === hostname ? { kind: 'entry', id: own.id } : { kind: 'entry', id: own.id, canonicalHost: canonical };
+  }
 
   const development = table.development;
   if (development && (development.hosts.includes(hostname)

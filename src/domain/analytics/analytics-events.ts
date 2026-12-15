@@ -49,7 +49,9 @@ export interface AssemblyVisitSummary {
 export interface AnalyticsEventMap {
   // Acquisition and start-up
   editor_session_started: { entry_type: 'new' | 'wardrobe_starter' | 'kitchen_starter' | 'restored_draft' | 'restored_cloud' | 'shared_session' | 'design_hash' | 'spec_hash' | 'library';
-    utm_source: string | null; utm_medium: string | null; utm_campaign: string | null; cloud_available: boolean;
+    utm_source: string | null; utm_medium: string | null; utm_campaign: string | null;
+    /** The other site the visit came from, by host alone (`referrerHost`, src/app/analytics-platform.ts). */
+    referrer_host: string | null; cloud_available: boolean;
     /** This browser's visits so far, this one included, and whole days since the first and the last one (src/application/retention/visits.ts). */
     visit_number?: number; days_since_first_visit?: number; days_since_last_visit?: number | null };
   editor_startup_failed: {
@@ -67,7 +69,7 @@ export interface AnalyticsEventMap {
   /** A page, the guide, robots.txt or the sitemap fetched by an AI assistant or crawler (`agent-visitors.ts`). */
   agent_page_fetched: { agent: string; kind: 'assistant' | 'crawler'; page: 'guide' | 'robots' | 'sitemap' | 'page'; path: string };
   /** A marketing page seen; on the wardrobe designer page, a size typed and a board drawn (once each a visit), the editor opened. */
-  landing_viewed: { page: string };
+  landing_viewed: { page: string; referrer_host: string | null };
   landing_size_changed: Record<string, never>;
   landing_sketch_drawn: Record<string, never>;
   landing_editor_opened: { from: 'hero' | 'header'; changed_size: boolean; drew: boolean };
