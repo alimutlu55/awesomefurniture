@@ -39,6 +39,17 @@ export interface SketchCell {
   readonly items?: readonly SketchItem[] | undefined;
   /** Boards of a `fittings` space that stand in it without splitting it whole, as the editor has them. */
   readonly boards?: readonly SketchBoard[] | undefined;
+  /** Open spaces left around `boards`, each with its own fill (absent when none are filled). */
+  readonly rooms?: readonly SketchRoom[] | undefined;
+}
+
+/** One open rectangular space left around partial boards inside a cell, measured from the cell's bottom-left. */
+export interface SketchRoom {
+  readonly index?: number | undefined;
+  readonly rect: SketchRect;
+  readonly fill: SketchFill;
+  readonly count?: number | undefined;
+  readonly items?: readonly SketchItem[] | undefined;
 }
 
 /** A board kept in its space as the editor has it (a divider), every position measured from the space's bottom left. */
@@ -98,7 +109,7 @@ export const SKETCH_BOARD = DEFAULT_BOARD_MM / 10;
 export const sketchGeometry = (design: EditorDesign) => createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null }));
 
 /** Rounded to whole millimetres. */
-export const mm = (cm: number) => Math.round(cm * 10) / 10;
+export const mm = (cm: number) => Math.round(cm * 10) / 10 || 0;
 
 /** How far up and across what a space keeps reaches: its fittings' tops and its boards' far faces and ends. */
 export function keptReach(cell: SketchCell, thickness = SKETCH_BOARD, shelfThickness = thickness): { top: number; right: number } {

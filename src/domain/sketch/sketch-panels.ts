@@ -166,11 +166,12 @@ export function movePanel(drawing: SketchDrawing, id: string, raw: number, toler
   const caught = resolveAlignment(raw, lines, { tolerance }), at = mm(caught ? caught.v : raw), shift = at - moving.at;
   const panels = drawing.panels.map(p => {
     if (p.id === id) return { ...p, at };
-    if (p.axis === moving.axis || !covers(moving, p.at, t / 2)) return p;
-    // An end resting on a face (or reaching the far face, as a top over the sides) moves with the board.
+    if (p.axis === moving.axis || !covers(moving, p.at, t / 2 + 1e-3)) return p;
+    // An end resting on a face (or reaching the far face, as a top over the sides or a flush L-corner) moves with the board.
     const touches = (v: number) => [moving.at - t / 2, moving.at + t / 2].some(f => Math.abs(v - f) < 1e-3);
     return { ...p, from: touches(p.from) ? mm(p.from + shift) : p.from, to: touches(p.to) ? mm(p.to + shift) : p.to };
   });
+  if (panels.some(p => p.to - p.from < t - 1e-6)) return { drawing, guide: null };
   return { drawing: { ...drawing, panels }, guide: caught ? { axis: moving.axis, v: at, from: moving.from, to: moving.to, label: 'line' } : null };
 }
 
@@ -206,8 +207,18 @@ export function stretchPanel(drawing: SketchDrawing, id: string, end: 'from' | '
   const p = drawing.panels.find(x => x.id === id), t = boardOf(drawing);
   if (!p) return { drawing, guide: null };
   const others = drawing.panels.filter(o => o.id !== id);
-  const crossing = others.filter(o => o.axis !== p.axis && covers(o, p.at, t / 2)), same = others.filter(o => o.axis === p.axis);
-  const v = mm(endSnap(raw, crossing, same, tolerance, t));
+  const same = others.filter(o => o.axis === p.axis);
+  const ends: AlignTarget[] = [];
+  for (const o of others) {
+    if (o.axis === p.axis) { ends.push({ v: o.from, label: 'end', penalty: tolerance / 3 }, { v: o.to, label: 'end', penalty: tolerance / 3 }); continue; }
+    if (!covers(o, p.at, t / 2 + tolerance)) continue;
+    const direct = covers(o, p.at, t / 2 + 1e-3), base = direct ? 0 : tolerance / 3;
+    // When a perpendicular board ends at this board's face (an L-corner), prefer the flush outer face over a notched inner face.
+    const cornerEnd = Math.abs(o.to - (p.at - t / 2)) < .2 || Math.abs(o.from - (p.at + t / 2)) < .2;
+    const innerFace = end === 'to' ? o.at - t / 2 : o.at + t / 2, outerFace = end === 'to' ? o.at + t / 2 : o.at - t / 2;
+    ends.push({ v: outerFace, label: 'face', penalty: base }, { v: innerFace, label: 'face', penalty: base + (cornerEnd ? tolerance / 2 : 0) });
+  }
+  const v = mm(resolveAlignment(raw, ends, { tolerance })?.v ?? raw);
   const from = end === 'from' ? Math.min(v, p.to - t) : p.from, to = end === 'to' ? Math.max(v, p.from + t) : p.to;
   if (same.some(o => Math.abs(o.at - p.at) < t - 1e-6 && o.from < to - 1e-6 && from < o.to - 1e-6)) return { drawing, guide: null };
   const panels = drawing.panels.map(x => x.id === id ? { ...x, from: mm(from), to: mm(to) } : x);
@@ -221,6 +232,24 @@ export function markSpace(drawing: SketchDrawing, rect: SketchRect, cell: Partia
   const merged = Object.assign({}, ...drawing.marks.filter(inside).map(({ x: _x, y: _y, ...rest }) => rest), cell) as Partial<SketchCell>;
   const clean = Object.fromEntries(Object.entries(merged).filter(([, v]) => v !== undefined));
   return { ...drawing, marks: [...drawing.marks.filter(m => !inside(m)), { x: mm((rect.x0 + rect.x1) / 2), y: mm((rect.y0 + rect.y1) / 2), ...clean }] };
+}
+
+/** A bay's front (doors) set over `rect` without disturbing any sub-room fills inside it. */
+export function markFront(drawing: SketchDrawing, rect: SketchRect, patch: Pick<Partial<SketchCell>, 'front' | 'hinge' | 'glass'>): SketchDrawing {
+  const inside = (m: SketchMark) => m.x > rect.x0 && m.x < rect.x1 && m.y > rect.y0 && m.y < rect.y1;
+  const kept: SketchMark[] = [];
+  let prev: Pick<Partial<SketchCell>, 'front' | 'hinge' | 'glass'> = {};
+  for (const m of drawing.marks) {
+    if (!inside(m)) { kept.push(m); continue; }
+    const { front, hinge, glass, ...rest } = m;
+    if (front !== undefined) prev = { ...prev, front, ...(front === 'open' ? { hinge: undefined, glass: undefined } : {}) };
+    if (hinge !== undefined) prev = { ...prev, hinge };
+    if (glass !== undefined) prev = { ...prev, glass };
+    if (Object.keys(rest).length > 2) kept.push(rest as SketchMark);
+  }
+  const merged = { ...prev, ...patch };
+  const clean = Object.fromEntries(Object.entries(merged).filter(([, v]) => v !== undefined));
+  return { ...drawing, marks: [...kept, { x: mm((rect.x0 + rect.x1) / 2), y: mm((rect.y0 + rect.y1) / 2), ...clean }] };
 }
 
 /** The clear gaps either side of a board, to the nearest board on each side that it faces (under the lowest shelf, the

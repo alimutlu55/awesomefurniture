@@ -1,5 +1,6 @@
-import { SKETCH_BOARD, isSplit, layoutSketch, mm, sketchInterior, type Sketch, type SketchCell, type SketchNode, type SketchRect } from './sketch';
+import { SKETCH_BOARD, isSplit, layoutSketch, mm, sketchInterior, type Sketch, type SketchBoard, type SketchCell, type SketchNode, type SketchRect, type SketchRoom } from './sketch';
 import { DEFAULT_PLINTH_CM } from '../wardrobe/plinth-values';
+import { horizontalDividerOrdinate, horizontalDividerUnderside } from '../wardrobe/carcass';
 import { SKETCH_FRAME, SKETCH_MIN_GAP, fillRange } from './sketch-rules';
 
 /**
@@ -18,6 +19,23 @@ function refit(cell: SketchCell, h: number, shelfThickness = SKETCH_BOARD): Sket
   return range ? { ...cell, count: Math.min(range[1], Math.max(range[0], cell.count)) } : { ...cell, fill: 'empty', count: undefined };
 }
 
+function scaleBoard(b: SketchBoard, sx: number, sy: number, t: number): SketchBoard {
+  if (b.orientation === 'horizontal') {
+    const cy = (horizontalDividerUnderside(b.y ?? 0) + t / 2) * sy;
+    return { ...b, ...(b.x0 !== undefined ? { x0: mm(b.x0 * sx) } : {}), ...(b.x1 !== undefined ? { x1: mm(b.x1 * sx) } : {}),
+      ...(b.y !== undefined ? { y: mm(horizontalDividerOrdinate(cy - t / 2)) } : {}) };
+  }
+  return { ...b, ...(b.x !== undefined ? { x: mm(b.x * sx) } : {}), ...(b.y0 !== undefined ? { y0: mm(b.y0 * sy) } : {}),
+    ...(b.y1 !== undefined ? { y1: mm(b.y1 * sy) } : {}), ...(b.want !== undefined ? { want: mm(b.want * sy) } : {}) };
+}
+
+function scaleRoom(r: SketchRoom, sx: number, sy: number, shelfThickness: number): SketchRoom {
+  const rect: SketchRect = { x0: mm(r.rect.x0 * sx), x1: mm(r.rect.x1 * sx), y0: mm(r.rect.y0 * sy), y1: mm(r.rect.y1 * sy) };
+  if (r.count === undefined) return { ...r, rect };
+  const range = fillRange(r.fill, rect.y1 - rect.y0, shelfThickness);
+  return range ? { ...r, rect, count: Math.min(range[1], Math.max(range[0], r.count)) } : { ...r, rect, fill: 'empty', count: undefined };
+}
+
 /** The frame at a new outer size: every board keeps its place in proportion, on whole millimetres. Refused when a
  * space would get smaller than one that takes a shelf. */
 export function resizeFrame(s: Sketch, size: Partial<Pick<Sketch, 'w' | 'h' | 'd'>>, thickness = SKETCH_BOARD, shelfThickness = thickness,
@@ -28,9 +46,15 @@ export function resizeFrame(s: Sketch, size: Partial<Pick<Sketch, 'w' | 'h' | 'd
     if (next[key] < lo || next[key] > hi) return no(`The ${{ w: 'width', h: 'height', d: 'depth' }[key]} must be ${lo}–${hi} cm.`);
   }
   const was = sketchInterior(s, thickness, plinth), now = sketchInterior(next, thickness, plinth), sx = now.W / was.W, sy = now.H / was.H;
-  const scale = (node: SketchNode): SketchNode => isSplit(node)
-    ? { ...node, at: mm(node.at * (node.axis === 'v' ? sx : sy)), a: scale(node.a), b: scale(node.b) }
-    : node;
+  const scale = (node: SketchNode): SketchNode => {
+    if (isSplit(node)) return { ...node, at: mm(node.at * (node.axis === 'v' ? sx : sy)), a: scale(node.a), b: scale(node.b) };
+    if (!node.boards?.length && !node.rooms?.length) return node;
+    return {
+      ...node,
+      ...(node.boards?.length ? { boards: node.boards.map(b => scaleBoard(b, sx, sy, shelfThickness)) } : {}),
+      ...(node.rooms?.length ? { rooms: node.rooms.map(r => scaleRoom(r, sx, sy, shelfThickness)) } : {}),
+    };
+  };
   const scaled = { ...next, root: scale(s.root) };
   const overlap = layoutSketch(scaled, thickness, shelfThickness, plinth).cells.find(c => c.rect.x1 - c.rect.x0 < SKETCH_MIN_GAP - 1e-6 || c.rect.y1 - c.rect.y0 < SKETCH_MIN_GAP - 1e-6);
   if (overlap) return no('At that size two boards would overlap: take one out first.');

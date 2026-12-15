@@ -104,8 +104,8 @@ export function createMovementRules(ctx, deps) {
         if (!it || to < 0 || to >= getDesign().n) {
             return fail('Drop inside a section. Outside the wardrobe cancels the move.');
         }
-        const m = MODS[it.k], w = WardrobePlanner.itemWidth(it, ws[from.i]);
-        if (w > ws[to] + .01) {
+        const m = MODS[it.k], w = WardrobePlanner.itemWidth(it, ws[from.i]), minW = itemMinW(it), minH = effectiveMin(it.k);
+        if (minW > ws[to] + .01) {
             return fail('This item is wider than section ' + (to + 1) + '. Resize it before moving.');
         }
         if (getDesign().d < fittingDepthNeed(getDesign(), it.k, m.d, !!it.front)) {
@@ -116,23 +116,53 @@ export function createMovementRules(ctx, deps) {
             old[i] = computeLayout(i);
             getDesign().secs[i].forEach((o, j) => oldPos.set(o, old[i][j]));
         }
-        const r = WardrobePlanner.placeItem({ bw: ws[to], H: ih(to), w, h: it.h, want, snap: !opts.free, grid: .1, others: old[to].map(q => ({ x0: q.x0, x1: q.x1, y0: q.relY0, y1: q.relY1 })).filter((_, j) => !(to === from.i && j === from.j)).concat(sectionDividers(to).map(dividerRect)) });
+        const others = old[to].map(q => ({ x0: q.x0, x1: q.x1, y0: q.relY0, y1: q.relY1 })).filter((_, j) => !(to === from.i && j === from.j)).concat(sectionDividers(to).map(dividerRect));
+        const here = oldPos.get(it), H = ih(to);
+        let useW = Math.min(w, ws[to]), useH = it.h;
+        let r = WardrobePlanner.placeItem({ bw: ws[to], H, w: useW, h: useH, want, snap: !opts.free, grid: .1, others });
+        // If the fitting cannot move as-is (e.g. a full-width rail dragged beside an L-corner or into a tighter room),
+        // refit it to the clear open span around the pointer within the fitting's legal min width and height.
+        const cx = Math.max(0, Math.min(ws[to], (want?.x ?? 0) + w / 2)), cy = Math.max(0, Math.min(H, (want?.y ?? 0) + it.h / 2));
+        const stuck = r && to === from.i && Math.abs(here.x0 - r.x) < .01 && Math.abs(here.relY0 - r.y) < .01
+            && (Math.abs((want?.x ?? r.x) - r.x) > 2 || Math.abs((want?.y ?? r.y) - r.y) > 2);
+        if (!r || stuck) {
+            const band = Math.min(it.h, H), yLo = Math.max(0, Math.min(H - band, want?.y ?? cy - band / 2)), yHi = yLo + band;
+            let xLo = 0, xHi = ws[to];
+            for (const o of others) {
+                if (o.y1 <= yLo + .01 || o.y0 >= yHi - .01) continue;
+                if (o.x1 <= cx + .01) xLo = Math.max(xLo, o.x1);
+                else if (o.x0 >= cx - .01) xHi = Math.min(xHi, o.x0);
+            }
+            const spanW = Math.round((xHi - xLo) * 100) / 100;
+            let vLo = 0, vHi = H;
+            for (const o of others) {
+                if (o.x1 <= xLo + .01 || o.x0 >= xHi - .01) continue;
+                if (o.y1 <= cy + .01) vLo = Math.max(vLo, o.y1);
+                else if (o.y0 >= cy - .01) vHi = Math.min(vHi, o.y0);
+            }
+            const spanH = Math.round((vHi - vLo) * 100) / 100;
+            const fitW = Math.min(w, spanW), fitH = Math.min(it.h, spanH);
+            if (fitW >= minW - .01 && fitH >= minH - .01 && (fitW < useW - .01 || fitH < useH - .01)) {
+                const refit = WardrobePlanner.placeItem({ bw: ws[to], H, w: fitW, h: fitH, want: { x: cx - fitW / 2, y: cy - fitH / 2 }, snap: !opts.free, grid: .1, others });
+                if (refit) { r = refit; useW = fitW; useH = fitH; }
+            }
+        }
         if (!r) {
             return fail('No free space in section ' + (to + 1) + ' for a ' + rd(w) + ' × ' + rd(it.h) + ' cm item.');
         }
-        const here = oldPos.get(it);
-        if (to === from.i && Math.abs(here.x0 - r.x) < .01 && Math.abs(here.relY0 - r.y) < .01) {
+        if (to === from.i && Math.abs(here.x0 - r.x) < .01 && Math.abs(here.relY0 - r.y) < .01 && Math.abs(useW - w) < .01 && Math.abs(useH - it.h) < .01) {
             return { valid: true, unchanged: true, reason: 'Already in this position.', to, index: from.j, layouts: old };
         }
         const next = { ...it };
         delete next.ax;
         delete next.x;
-        if (Math.abs(w - ws[to]) < .01) {
+        if (Math.abs(useH - it.h) >= .01) next.h = Math.round(useH * 100) / 100;
+        if (Math.abs(useW - ws[to]) < .01) {
             delete next.w;
         }
         else {
-            next.w = w;
-            const mxx = ws[to] - w;
+            next.w = Math.round(useW * 100) / 100;
+            const mxx = ws[to] - useW;
             if (r.x < .01) {
                 next.ax = 'l';
             }

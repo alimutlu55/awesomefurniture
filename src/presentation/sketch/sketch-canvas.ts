@@ -40,7 +40,8 @@ export function sketchCanvasMarkup(s: SketchScene): string {
   }
   // The spaces: a hit area each, lit when picked or wrong.
   for (const c of seen.cells) {
-    const cls = 'skc-cell' + (s.picked?.cell === c.path ? ' is-picked' : '') + (s.badCells?.has(c.path) ? ' is-bad' : '');
+    const bad = s.badCells?.has(c.path) || (c.parent !== undefined && s.badCells?.has(c.parent));
+    const cls = 'skc-cell' + (s.picked?.cell === c.path ? ' is-picked' : '') + (bad ? ' is-bad' : '');
     out.push(rectSvg(c.rect, cls, ` data-cell="${c.path}"`));
     if (c.cell.front === 'open' || s.hideFronts) out.push(inside(c.cell, c.room, px, c.cell.front !== 'open', t));
   }
@@ -51,8 +52,17 @@ export function sketchCanvasMarkup(s: SketchScene): string {
     const role = seen.roles.get(p.id), cls = 'skc-panel' + (role === 'loose' ? ' is-bad' : role === 'outside' ? ' is-outside' : '') + (s.picked?.panel === p.id ? ' is-picked' : '');
     out.push(rectSvg(panelRect(p, t), cls, ` data-panel="${p.id}" stroke-width="${n(px)}"`));
   }
-  // A space's own drawer fronts stand in its room (under a rounded corner, below the curve); a door closes all of it.
-  if (!s.hideFronts) for (const c of seen.cells) out.push(fronts(c.cell, c.cell.front === 'open' ? c.room : c.rect, px));
+  // A space's own drawer fronts stand in its room (under a rounded corner, below the curve); a door closes the whole bay.
+  if (!s.hideFronts) {
+    const closedLeaves = new Set<string>();
+    for (const c of seen.cells) {
+      if (c.cell.front === 'open') { out.push(fronts(c.cell, c.room, px)); continue; }
+      const leafKey = c.parent ?? c.path;
+      if (closedLeaves.has(leafKey)) continue;
+      closedLeaves.add(leafKey);
+      out.push(fronts(c.cell, c.leafRect ?? c.rect, px));
+    }
+  }
   if (!s.thumb) out.push(sizes(s));
   // A picked board's ends: handles to drag it longer or shorter.
   const pickedBoard = s.picked?.panel ? s.drawing.panels.find(p => p.id === s.picked!.panel) : undefined;

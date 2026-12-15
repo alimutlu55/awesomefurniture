@@ -90,7 +90,7 @@ export function inkShape(world: readonly InkPoint[], scale: number): InkShape {
   const scratch = isScratch(heading, length, diag, step);
   // Stretches across and stretches up and down; one too short to be a line is a blip in the stretch it interrupts, and at
   // an end it is the tick a hand makes putting the pen down or lifting it.
-  const least = Math.max(16, Math.min(40, .08 * diag));
+  const least = Math.max(16, Math.min(40, .08 * diag)), endLeast = Math.max(16, Math.min(22, .06 * diag));
   let groups: Group[] = [];
   for (let i = 0; i < n; i++) {
     const axis: InkAxis = Math.abs(heading[i]!.x) >= Math.abs(heading[i]!.y) ? 'h' : 'v', last = groups.at(-1);
@@ -103,8 +103,8 @@ export function inkShape(world: readonly InkPoint[], scale: number): InkShape {
     const i = groups.indexOf(inner);
     groups.splice(i - 1, 3, { axis: groups[i - 1]!.axis, from: groups[i - 1]!.from, to: groups[i + 1]!.to });
   }
-  while (groups.length > 1 && span(groups[0]!) < least) groups.shift();
-  while (groups.length > 1 && span(groups.at(-1)!) < least) groups.pop();
+  while (groups.length > 1 && span(groups[0]!) < endLeast) groups.shift();
+  while (groups.length > 1 && span(groups.at(-1)!) < endLeast) groups.pop();
   if (groups.length === 1 && span(groups[0]!) < least) return out(pts, [], [], false, scratch);
   const across = (p: InkPoint, axis: InkAxis) => axis === 'h' ? p.y : p.x, along = (p: InkPoint, axis: InkAxis) => axis === 'h' ? p.x : p.y;
   let runs: Run[] = groups.map(g => {

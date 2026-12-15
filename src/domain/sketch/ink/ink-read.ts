@@ -7,6 +7,7 @@ import { MIN_WARDROBE_WIDTH } from '../../wardrobe/cabinet-limits';
 import { inkShape, type InkBend, type InkPoint, type InkShape } from './ink-shape';
 import { addLine, findFrame, framePanels, linePanels, panelLine, type FoundFrame, type InkFrameLimits, type InkLine } from './ink-frame';
 import { placeBoard } from './ink-boards';
+import { placePolyline } from './ink-polyline';
 
 /**
  * What a pen stroke means for the drawing, read once the pen lifts: a person draws freely
@@ -71,12 +72,22 @@ export function readInk(points: readonly InkPoint[], drawing: SketchDrawing, opt
   // A curve drawn across a corner is that corner.
   const cornered = curve(shape, drawing, seen, options);
   if (cornered) return cornered;
-  // Round the piece again (its outline traced): only its corners are read, as curved as they are drawn now.
+  // Round the piece again (its outline traced): curved corners first, else a closed box against existing walls/boards.
   if (shape.closed) {
     const corners = bendCorners(shape.bends, drawing, options, finger);
-    return corners.changed.length ? { kind: 'drawing', drawing: corners.drawing, said: corners.said, made: { panels: [], corners: corners.changed }, note: corners.note } : { kind: 'none', said: INK_HINT };
+    if (corners.changed.length) return { kind: 'drawing', drawing: corners.drawing, said: corners.said, made: { panels: [], corners: corners.changed }, note: corners.note };
+    const boxed = placePolyline(drawing, shape, strokeLines(shape, options.scale, false), finger, seen);
+    return boxed ? { kind: 'drawing', drawing: boxed.drawing, said: boxed.said, made: { panels: boxed.panels, corners: [] } } : { kind: 'none', said: INK_HINT };
   }
   const lines = strokeLines(shape, options.scale);
+  if (lines.length >= 2) {
+    const poly = placePolyline(drawing, shape, lines, finger, seen);
+    if (poly) {
+      const corners = bendCorners(shape.bends, poly.drawing, options, finger);
+      const said = [poly.said, corners.said].filter(Boolean).join(' · ');
+      return { kind: 'drawing', drawing: corners.drawing, said, made: { panels: poly.panels, corners: corners.changed }, note: corners.note };
+    }
+  }
   let next = drawing, there = 0, outside = 0;
   const added: string[] = [];
   // The longer boards first: a shorter one drawn with them ends on them.

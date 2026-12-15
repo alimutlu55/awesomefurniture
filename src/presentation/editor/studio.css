@@ -77,11 +77,11 @@ svg.studio-plan-art{color:#6f6250;padding:14px 22px;box-sizing:border-box;filter
 /* The bar grows with the screen up to about 96 px a button, then stays centred: a phone gets it edge to edge, a
    tablet or a phone on its side a compact pill instead of buttons spread across the screen. */
 
- #toolbar[data-context] :is(#walls-btn,#add-furniture-btn) .tl{display:block;font-size:11px}
+ #toolbar[data-context] :is(#walls-btn,#add-furniture-btn,#sketch-new-btn) .tl{display:block;font-size:11px}
  #toolbar[data-context]{max-width:calc(var(--contextual-action-count,5) * 96px + 10px);margin-inline:auto}
 
 /* Every wardrobe removed: only the floor or room is left. Wardrobe controls go, and Wardrobe leads the toolbar. */
-#app[data-no-wardrobe] :is(#launch-wizard,#fitchip,#props-btn,#left,#empty-scene,.wardrobe-actions,.contextual-defaults>:not(#walls-btn,#add-furniture-btn)){display:none!important}
+#app[data-no-wardrobe] :is(#launch-wizard,#fitchip,#props-btn,#left,#empty-scene,.wardrobe-actions,.contextual-defaults>:not(#walls-btn,#add-furniture-btn,#sketch-new-btn)){display:none!important}
 
 
 /* Spatial modes share the existing tools; selection narrows each mode's dock. */

@@ -42,7 +42,16 @@ export function sketchToDesign(
         // Its fills in its room (fillRoom): under a rounded corner, up to where the corner starts to curve.
         const room = fillRoom(s, rect, panel, plinthOf(base));
         design.secs[i]!.push(...spaceItems(design, rules, node, room, { ...local, y1: room.y1 }, offersFitting, local.y1));
-        if (node.fill === 'fittings') design.dividers.push(...(node.boards ?? []).map(b => placedBoard(b, i, local)));
+        if (node.fill === 'fittings') {
+          design.dividers.push(...(node.boards ?? []).map(b => placedBoard(b, i, local)));
+          for (const sub of node.rooms ?? []) {
+            const subWorld: SketchRect = { x0: mm(rect.x0 + sub.rect.x0), x1: mm(rect.x0 + sub.rect.x1), y0: mm(rect.y0 + sub.rect.y0), y1: mm(rect.y0 + sub.rect.y1) };
+            const subLocal: SketchRect = { x0: mm(local.x0 + sub.rect.x0), x1: mm(local.x0 + sub.rect.x1), y0: mm(local.y0 + sub.rect.y0), y1: mm(local.y0 + sub.rect.y1) };
+            const subFill = fillRoom(s, subWorld, panel, plinthOf(base));
+            const subCell = { fill: sub.fill, front: 'open' as const, ...(sub.count !== undefined ? { count: sub.count } : {}), ...(sub.items ? { items: sub.items } : {}) };
+            design.secs[i]!.push(...spaceItems(design, rules, subCell, subFill, { ...subLocal, y1: subFill.y1 }, offersFitting, subLocal.y1));
+          }
+        }
         return;
       }
       const own = ownThickness(node), across = own ?? shelf;
