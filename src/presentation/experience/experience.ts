@@ -39,7 +39,9 @@ export interface ExperiencePorts {
     readonly lighting: { set(setting: LightSetting): void; setLamp(setting: LampSetting | null): void; setBoards(tint: number, exposure: number): void }; readonly frameHooks: Set<(camera: THREE.PerspectiveCamera, dt: number) => void>;
     readonly ground?: THREE.Object3D | undefined; readonly aoTexture?: THREE.Texture | undefined;
   };
-  readonly renderState: { readonly wardrobeGroups: THREE.Object3D[]; readonly pivots: THREE.Object3D[]; readonly buildStamp: number };
+  readonly renderState: {
+    readonly wardrobeGroups: THREE.Object3D[]; readonly sharedGroups: THREE.Object3D[]; readonly pivots: THREE.Object3D[]; readonly buildStamp: number;
+  };
   readonly cameraState: CameraState;
   readonly camera: {
     applyView(): void; cameraTransition(goal: CameraPose, duration: number): void; frameScene(): void;

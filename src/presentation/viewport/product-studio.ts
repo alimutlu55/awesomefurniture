@@ -40,12 +40,16 @@ export function productCamera(bounds: T.Box3, view: ProductView, aspect: number,
   return camera;
 }
 
-/** Freeze the selected piece in its local frame. Borrow buffers and texture
- * maps only. Avoid copying cyclic editor metadata or editor-only planes. */
-export function productSubject(group: T.Object3D) {
+/** Freeze the selected piece in its local frame, with the parts shown beside it (`company`: a kitchen's other units and
+ * the worktop, plinth, sinks and hobs they share) where they stand round it. With company the frame stands on the floor,
+ * so wall units hang over the base units whichever unit was chosen. Borrow buffers and texture maps only. Avoid copying
+ * cyclic editor metadata or editor-only planes. */
+export function productSubject(group: T.Object3D, company: readonly T.Object3D[] = []) {
   const subject = new T.Group(), materials = new Map<T.MeshStandardMaterial, T.MeshStandardMaterial>();
-  const root = new T.Matrix4().copy(group.matrixWorld).invert();
-  for (const child of group.children) child.traverseVisible(o => {
+  const frame = group.matrixWorld.clone();
+  if (company.length) frame.elements[13] = 0;
+  const root = frame.invert();
+  for (const part of [group, ...company]) for (const child of part.children) child.traverseVisible(o => {
     if (!(o instanceof T.Mesh)) return;
     const source = o.userData.origMaterial ?? o.material;
     if (!(source instanceof T.MeshStandardMaterial) || !source.visible || source.opacity === 0 || !source.depthTest) return;
@@ -68,11 +72,12 @@ export function productSubject(group: T.Object3D) {
   return { subject, materials };
 }
 
-export function productStudio(renderer: T.WebGLRenderer, environment: T.Texture | null, group: T.Object3D, canvas: HTMLCanvasElement, elevation = 0) {
+export function productStudio(renderer: T.WebGLRenderer, environment: T.Texture | null, group: T.Object3D, canvas: HTMLCanvasElement, elevation = 0,
+  company: readonly T.Object3D[] = []) {
   const context = canvas.getContext('2d');
   if (!context) throw Error('Canvas unavailable');
-  group.updateWorldMatrix(true, true);
-  const { subject, materials } = productSubject(group);
+  for (const part of [group, ...company]) part.updateWorldMatrix(true, true);
+  const { subject, materials } = productSubject(group, company);
   const bounds = new T.Box3().setFromObject(subject);
   if (bounds.isEmpty()) throw Error('No furniture');
   const centre = bounds.getCenter(new T.Vector3()), size = bounds.getSize(new T.Vector3());

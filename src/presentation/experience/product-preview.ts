@@ -1,3 +1,4 @@
+import { standsInRuns } from '../../domain/furniture/furniture';
 import { productStudio, SAMPLES, type ProductView } from '../viewport/product-studio';
 import type { ExperiencePorts } from './experience';
 
@@ -67,14 +68,20 @@ export function mountProductPreview(ports: ExperiencePorts, neutral: <T>(fn: () 
   }
   lifetime.listen(item,'click',() => {
     ports.closeMenu();
-    const group = renderState.wardrobeGroups.find(g => g.userData.wardrobe === ports.scene().activeWardrobe) ?? renderState.wardrobeGroups[0];
+    const scene = ports.scene(), active = scene.wardrobes.find(w => w.id === scene.activeWardrobe) ?? scene.wardrobes[0];
+    const groupOf = (id: number) => renderState.wardrobeGroups.find(g => g.userData.wardrobe === id);
+    const group = (active && groupOf(active.id)) ?? renderState.wardrobeGroups[0];
     if (!group || dialog.open) return;
+    // A unit that stands in runs is pictured with the kitchen it stands in: the other units and what they share.
+    const company = active && standsInRuns(active.state)
+      ? [...scene.wardrobes.filter(w => w !== active && standsInRuns(w.state)).flatMap(w => groupOf(w.id) ?? []), ...renderState.sharedGroups]
+      : [];
     dialog.showModal();
     resources.scene.userData.productPreview = true;
     stamp = renderState.buildStamp;
     canvas.width = 960; canvas.height = 1200;
     try {
-      studio = neutral(() => productStudio(resources.R, resources.scene.environment, group, canvas));
+      studio = neutral(() => productStudio(resources.R, resources.scene.environment, group, canvas, 0, company));
       shot('front');
     } catch { fail(); }
   });

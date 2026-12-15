@@ -37,6 +37,23 @@ test('studio isolates the selected piece in its local frame and borrows only buf
   assert.ok(original.toneMapped);
 });
 
+test('a kitchen unit is pictured with its kitchen, standing on the floor whichever unit was chosen', () => {
+  const unit = (x: number, y: number, h: number) => {
+    const g = new T.Group(), board = new T.Mesh(new T.BoxGeometry(60, h, 58).translate(0, h / 2, 0), new T.MeshStandardMaterial());
+    g.position.set(x, y, 30); g.add(board); g.updateMatrixWorld(true);
+    return g;
+  };
+  const wall = unit(0, 145, 72), bases = [unit(-60, 0, 86), unit(0, 0, 86), unit(60, 0, 86)];
+  const shared = new T.Group(), worktop = new T.Mesh(new T.BoxGeometry(180, 4, 62).translate(0, 88, 31), new T.MeshStandardMaterial());
+  shared.add(worktop); shared.updateMatrixWorld(true);
+  assert.equal(productSubject(wall).subject.children.length, 1);
+  const { subject } = productSubject(wall, [...bases, shared]);
+  assert.equal(subject.children.length, 5);
+  const box = new T.Box3().setFromObject(subject);
+  assert.ok(Math.abs(box.min.y) < 1e-6 && Math.abs(box.max.y - 217) < 1e-6, 'base units on the floor, the wall unit hung where it hangs');
+  assert.ok(Math.abs(box.max.x - box.min.x - 180) < 1e-6, 'every unit along the run');
+});
+
 test('level and elevated product views fit tall, wide and deep pieces including the near corner', () => {
   for (const size of [[200,230,60],[55,270,90],[360,75,60]]) for (const view of ['front','angle'] as const) {
     const box = new T.Box3(new T.Vector3(-40,0,-12),new T.Vector3().fromArray(size));
