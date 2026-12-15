@@ -44,7 +44,10 @@ export function sitemap(): string {
     const alternates = home ? [...languages.map(c =>
       `<xhtml:link rel="alternate" hreflang="${c.lang}" href="${siteOrigin + homePath(c.lang)}"/>`),
     `<xhtml:link rel="alternate" hreflang="x-default" href="${siteOrigin}/"/>`].join('') : '';
-    return `<url><loc>${escapeHtml(siteOrigin + path)}</loc>${alternates}</url>`;
+    // Only a page's own date of a change in substance: search engines stop reading lastmod that is not true (a build date).
+    const page = contentPages.find(g => `/${g.slug}/` === path), dated = page?.updated ?? page?.published;
+    const lastmod = dated ? `<lastmod>${dated}</lastmod>` : '';
+    return `<url><loc>${escapeHtml(siteOrigin + path)}</loc>${lastmod}${alternates}</url>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?>\n`
     + `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${pages.join('\n')}</urlset>\n`;

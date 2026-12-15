@@ -123,7 +123,12 @@ export default {
       const answer = await directoryFor(env, url.origin).byHost(host);
 
       let response: Response;
-      if (answer.kind === 'unknown') {
+      if (answer.kind === 'entry' && answer.canonicalHost) {
+        // One address per page for search engines (B89): a record's other hosts (www) move to its first, path kept.
+        const target = new URL(url.pathname + url.search, `https://${answer.canonicalHost}`);
+        const method = request.method === 'GET' || request.method === 'HEAD';
+        response = new Response(null, { status: method ? 301 : 308, headers: { Location: target.href } });
+      } else if (answer.kind === 'unknown') {
         response = notFound();
       } else if (answer.kind === 'unavailable') {
         response = new Response(unavailablePage(answer.name), {

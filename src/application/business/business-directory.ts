@@ -26,9 +26,10 @@ export interface RequestBusiness {
   readonly catalog: Catalog;
 }
 
-/** What a host is served from (B89): its directory entry, a suspended record's name, or nothing. */
+/** What a host is served from (B89): its directory entry, a suspended record's name, or nothing. `canonicalHost`: the
+ * host is one of the record's own but not its first (its canonical address), and is redirected there. */
 export type HostAnswer =
-  | { readonly kind: 'entry'; readonly entry: BusinessEntry }
+  | { readonly kind: 'entry'; readonly entry: BusinessEntry; readonly canonicalHost?: string }
   | { readonly kind: 'unavailable'; readonly name: string }
   | { readonly kind: 'unknown' };
 
