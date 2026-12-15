@@ -172,3 +172,33 @@ Kronospan woodgrains are reduced from 1200×1800 to 800×1200 WebP; they keep th
 - `kronospan-k5982-bs.webp`: https://www.kronospan.com/public/files/decors/kronodesign/K/K5982.jpg (resized from 1200×1800 to 160×240)
 - `kronospan-k7031-bs.webp`: https://www.kronospan.com/public/files/decors/kronodesign/K/K7031.jpg (resized from 1200×1800 to 160×240)
 - `kronospan-k7166-bs.webp`: https://www.kronospan.com/public/files/decors/kronodesign/K/K7166.jpg (resized from 1200×1800 to 160×240)
+
+## Sharp scans for boards in 3D (downloaded 2026-12-15)
+
+`public/textures/boards/` holds the same scans larger, under the same names (`.webp`), for boards drawn in 3D only
+(`src/domain/materials/board-scans.ts`); panels, cards and AI references keep the small files here. Egger: the same CDN images at
+`width=2048` (2048×1152, about 8.9 px per cm of board). Kronospan woodgrains: the manufacturer's full 1200×1800. Files over 380 KB are
+compressed to about that. Egger image addresses of the first library scans, matched pixel for pixel to the files here:
+
+- `egger-f186-st9.webp`: https://cdn.egger.com/img/pim/8854324805662/8854505521182/AR_16_9.webp?width=1024&srcext=png
+- `egger-f206-st9.webp`: https://cdn.egger.com/img/pim/8854326771742/8854506012702/AR_16_9.webp?width=1024&srcext=png
+- `egger-f244-st76.webp`: https://cdn.egger.com/img/pim/8854512402462/8854512435230/AR_16_9.webp?width=1024&srcext=png
+- `egger-f416-st10.webp`: https://cdn.egger.com/img/pim/8854334636062/8854514565150/AR_16_9.webp?width=1024&srcext=png
+- `egger-f417-st10.webp`: https://cdn.egger.com/img/pim/8854335029278/8854514663454/AR_16_9.webp?width=1024&srcext=png
+- `egger-f433-st10.webp`: https://cdn.egger.com/img/pim/8854336208926/8854514958366/AR_16_9.webp?width=1024&srcext=png
+- `egger-f500-st20.webp`: https://cdn.egger.com/img/pim/8854340927518/8854515449886/AR_16_9.webp?width=1024&srcext=png
+- `egger-f528-st20.webp`: https://cdn.egger.com/img/pim/8854516432926/8854516465694/AR_16_9.webp?width=1024&srcext=png
+- `egger-f637-st10.webp`: https://cdn.egger.com/img/pim/8854345973790/8854517743646/AR_16_9.webp?width=1024&srcext=png
+- `egger-f765-st20.webp`: https://cdn.egger.com/img/pim/8854519513118/8854519545886/AR_16_9.webp?width=1024&srcext=png
+- `egger-f812-st9.webp`: https://cdn.egger.com/img/pim/8854349512734/8854520102942/AR_16_9.webp?width=1024&srcext=png
+- `egger-h1176-st37.webp`: https://cdn.egger.com/img/pim/8854365110302/8854522658846/AR_16_9.webp?width=1024&srcext=png
+- `egger-h1180-st37.webp`: https://cdn.egger.com/img/pim/8854365503518/8854523150366/AR_16_9.webp?width=1024&srcext=png
+- `egger-h1250-st36.webp`: https://cdn.egger.com/img/pim/8854369042462/8854526132254/AR_16_9.webp?width=1024&srcext=png
+- `egger-h1344-st32.webp`: https://cdn.egger.com/img/pim/8854376906782/8854527901726/AR_16_9.webp?width=1024&srcext=png
+- `egger-h1385-st40.webp`: https://cdn.egger.com/img/pim/8854530424862/8854530457630/AR_16_9.webp?width=1024&srcext=png
+- `egger-h1386-st40.webp`: https://cdn.egger.com/img/pim/8854530818078/8854530850846/AR_16_9.webp?width=1024&srcext=png
+- `egger-h3157-st12.webp`: https://cdn.egger.com/img/pim/8854400598046/8854538453022/AR_16_9.webp?width=1024&srcext=png
+- `egger-h3158-st19.webp`: https://cdn.egger.com/img/pim/8854401384478/8854538649630/AR_16_9.webp?width=1024&srcext=png
+- `egger-h3309-st28.webp`: https://cdn.egger.com/img/pim/8854409248798/8854540517406/AR_16_9.webp?width=1024&srcext=png
+- `egger-h3331-st10.webp`: https://cdn.egger.com/img/pim/8854411214878/8854541795358/AR_16_9.webp?width=1024&srcext=png
+- `egger-h3710-st12.webp`: https://cdn.egger.com/img/pim/8854420258846/8854545137694/AR_16_9.webp?width=1024&srcext=png

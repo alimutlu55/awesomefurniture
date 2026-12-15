@@ -67,7 +67,9 @@ export function createViewportResources(cv) {
     const HM = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
     // Photographed oak veneer, one set of maps shared by every board of every wardrobe in this editor.
     const veneer = oakMaps(cv.ownerDocument, 'veneer', Math.min(8, R.capabilities.getMaxAnisotropy()));
-    const decorTexture = createDecorTextureLoader(cv.ownerDocument);
+    // Phones and tablets filter the grain of slanted boards less finely.
+    const coarse = !!cv.ownerDocument.defaultView?.matchMedia?.('(pointer: coarse)')?.matches;
+    const decorTexture = createDecorTextureLoader(cv.ownerDocument, Math.min(coarse ? 4 : 8, R.capabilities.getMaxAnisotropy()));
     const M = (c, o) => {
         const m = new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .82 }, o));
         m.color.convertSRGBToLinear();
@@ -92,7 +94,7 @@ export function createViewportResources(cv) {
     // The soft shade of corners and contacts, laid over each frame once the scene is drawn.
     const ambientShade = createAmbientShade(R, scene, cam);
     // Not yet on phones and tablets (their graphics chips are untried with it), nor where the shade cannot be drawn.
-    ambientShade.set(!cv.ownerDocument.defaultView?.matchMedia?.('(pointer: coarse)')?.matches
+    ambientShade.set(!coarse
         && (R.extensions.has('EXT_color_buffer_float') || R.extensions.has('EXT_color_buffer_half_float')));
     /** Draws the scene as the editor shows it. */
     const draw = () => {

@@ -6,6 +6,7 @@ import { getDecor, type BoardDecorSKU } from '../../domain/materials/decor-catal
 import { accessoryFinishDef, resolveMaterials, type LegacyFinish } from '../../domain/materials/configured-materials';
 import type { createViewportResources } from './viewport-resources.js';
 import { applyBoardColorRendering } from './board-color-rendering';
+import { boardScan } from '../../domain/materials/board-scans';
 import { applyMaterialRelief } from './material-relief';
 import { startLoadingShimmer } from './loading-shimmer';
 import { applyGlassSeeThrough } from './glass-see-through';
@@ -16,6 +17,32 @@ const SHEEN_LOOK: Readonly<Record<FinishSheen, { readonly metalness: number; rea
 };
 /** A sliding leaf's aluminium frame where its handle finish gives none. */
 const FRAME_COLOUR = '#242426';
+
+type DecorTexture = ReturnType<typeof createViewportResources>['decorTexture'];
+/** Shows a decor's scan on a surface: the everyday one as soon as it is here, then the sharp one in its place. The
+ * sharp one is asked for only after the first is shown, so nothing waits for it, and where it fails the first stays. */
+function showScan(material: THREE.MeshStandardMaterial, url: string, decorTexture: DecorTexture) {
+  const held = new Set<{ dispose(): void }>(), sharp = boardScan(url);
+  let disposed = false;
+  // Until its scan arrives the surface shows the app's loading state, on this surface only.
+  const loading = startLoadingShimmer(material);
+  const everyday = decorTexture(url, scan => {
+    loading.done();
+    if (disposed) return;
+    material.map = scan;
+    material.color.set('#ffffff'); material.userData.referenceColor = new THREE.Color('#ffffff'); material.needsUpdate = true;
+    if (!sharp) return;
+    held.add(decorTexture(sharp, better => {
+      if (disposed) return;
+      // Same kind of picture, so the surface's shader stands: only what it samples changes.
+      if (!material.map) material.needsUpdate = true;
+      material.map = better;
+      held.delete(everyday); everyday.dispose();
+    }));
+  }, () => loading.done());
+  held.add(everyday);
+  material.addEventListener('dispose', () => { disposed = true; for (const scan of held) scan.dispose(); });
+}
 
 type Resources = Pick<ReturnType<typeof createViewportResources>, 'M'> & Partial<Pick<ReturnType<typeof createViewportResources>, 'decorTexture' | 'boardLight'>>;
 /** Plain finishes never borrow generic oak grain. A verified albedo uses white tint. */
@@ -36,18 +63,7 @@ export function createDecorMaterial(resources: Resources, sku: BoardDecorSKU) {
   material.userData.boardMapping = { sizeCm: sku.pbr.textureSizeCm ?? [231.1, 130], grainAxis: sku.pbr.textureGrainAxis ?? 'u' };
   if (!physical && sku.category !== 'metallic_brushed') applyBoardColorRendering(material, resources.boardLight, sku.category === 'unicolor_matte');
   applyMaterialRelief(material, sku);
-  if (sku.pbr.textureUrl && resources.decorTexture) {
-    let disposed = false;
-    // Until its scan arrives the surface shows the app's loading state, on this surface only.
-    const loading = startLoadingShimmer(material);
-    const texture = resources.decorTexture(sku.pbr.textureUrl, loaded => {
-      loading.done();
-      if (disposed) return;
-      material.map = loaded;
-      material.color.set('#ffffff'); material.userData.referenceColor = new THREE.Color('#ffffff'); material.needsUpdate = true;
-    }, () => loading.done());
-    material.addEventListener('dispose', () => { disposed = true; texture.dispose(); });
-  }
+  if (sku.pbr.textureUrl && resources.decorTexture) showScan(material, sku.pbr.textureUrl, resources.decorTexture);
   return material;
 }
 
