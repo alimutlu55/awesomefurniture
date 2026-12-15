@@ -62,3 +62,46 @@
  #wizard #ideas.comparing .capacity>*:nth-child(-n+2){font-size:10px;color:var(--mute)}
  #wizard #ideas.comparing .capacity b{white-space:nowrap}
 }
+
+/* Mobile editor dock. Keep the two history targets together and reserve captions for editing tools. */
+@media(max-width:900px){
+ #app #toolbar[data-context]{
+  padding:5px 4px;max-width:calc(100% - 12px);border-radius:24px;gap:0;align-items:center;
+  border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);
+  background:color-mix(in srgb,var(--panel) 90%,transparent);
+  -webkit-backdrop-filter:blur(22px) saturate(145%);backdrop-filter:blur(22px) saturate(145%);
+  box-shadow:0 4px 20px #21170d1a,0 1px 3px #21170d0d
+ }
+ #app #toolbar[data-context] .tb{height:54px;min-height:54px;gap:5px;border-radius:17px}
+ #app #toolbar[data-context] .tb .ic{width:21px;height:21px;stroke-width:1.75}
+ #app #toolbar[data-context] .tb[data-action="more"] .ic{stroke-width:3.5}
+ #app #toolbar[data-context] .contextual-actions .tb>span{
+  white-space:nowrap!important;hyphens:none;font-size:clamp(10px,2.7vw,12px)!important;
+  line-height:14px!important;font-weight:550;letter-spacing:-.02em
+ }
+ #app #toolbar[data-context] .contextual-actions .tb:is([aria-expanded="true"],[aria-pressed="true"],.on){
+  background:var(--ink);color:var(--panel)
+ }
+ #app #toolbar[data-context] .contextual-history-label{display:none}
+ #app #toolbar[data-context] .contextual-history .tb{
+  border:solid transparent;border-width:4px 0;border-radius:16px;background:color-mix(in srgb,var(--ink) 6%,transparent) padding-box
+ }
+ #app #toolbar .contextual-history:has(.tb:not([hidden]) + .tb:not([hidden])) .tb:first-child{border-radius:16px 0 0 16px}
+ #app #toolbar .contextual-history:has(.tb:not([hidden]) + .tb:not([hidden])) .tb:last-child{border-radius:0 16px 16px 0}
+ #app #toolbar[data-context] .contextual-history .ic{width:19px;height:19px}
+ #app #toolbar[data-context] .tb:enabled:active{background:var(--seg)}
+ #app .contextual-popover[role="menu"]:not([hidden]){
+  min-width:min(212px,calc(100% - 24px));padding:6px;border-radius:20px;
+  background:color-mix(in srgb,var(--panel) 94%,transparent);
+  -webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);
+  box-shadow:0 8px 32px #21170d21,0 1px 4px #21170d12
+ }
+ #app .contextual-popover[role="menu"] button[role="menuitem"]{
+  min-height:44px;padding:8px 12px;gap:12px;font-size:14px;font-weight:500;border-radius:12px
+ }
+ #app .contextual-popover[role="menu"] button:enabled:is(:active,:hover,:focus-visible){background:var(--seg)}
+ #app .contextual-popover[role="menu"] button[data-action="duplicate"]{border:0;margin-top:8px;position:relative}
+ #app .contextual-popover[role="menu"] button[data-action="duplicate"]::before{
+  content:"";position:absolute;inset:-5px 12px auto;height:1px;background:var(--line)
+ }
+}

@@ -178,7 +178,10 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
             row.append(b);
         }
         while (tools.length > 1 && (!folded.length || crowded())) {
-            const b = tools.pop();
+            // Keep Finish one tap away on narrow phones. Make can follow Sketch into More.
+            const last = tools.length - 1;
+            const keepFinish = tools[last].dataset.action === 'fronts' && tools[last - 1].dataset.action === 'make';
+            const [b] = tools.splice(keepFinish ? last - 1 : last, 1);
             b.dataset.folded = ''; b.hidden = true;
             folded.unshift([b.dataset.action, b.dataset.label]);
         }

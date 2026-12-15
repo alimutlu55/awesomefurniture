@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:4173';
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH});
- try {for(const width of [320,375,430,768,844,1440]){
+ try {for(const width of [320,375,393,430,768,844,1440]){
   const page=await browser.newPage({viewport:{width,height:width===844?390:812},reducedMotion:'reduce'});
   await page.route('https://*.supabase.co/**',r=>r.fulfill({status:400,contentType:'application/json',body:'{"message":"Offline regression"}'}));
   const spec={specVersion:1,room:{width:150,depth:115},wardrobes:[]};
@@ -46,11 +46,22 @@ const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:4173';
   // Studio: Add (walls, ceiling and fixtures, a tab each), Undo, Redo.
   await page.locator('[data-view-mode="studio"]').click();await page.waitForTimeout(350);await check(3);
   await page.locator('[data-view-mode="furniture"]').click();await page.waitForTimeout(350);await check(3);
-  // A new wardrobe is selected: Auto design, Size, Inside, Doors, Finish, Sketch, Parts, Drawings, More, Undo, Redo; on a narrower screen Auto
-  // design is under More.
-  const tools=width===1440?11:10;
+  // Five primary tools, More and history. Narrow bars move any excess into More.
+  const tools=8;
   await furniture.click();
   {const tile=page.locator('[data-fc-category="wardrobe"]:visible');if(await tile.count())await tile.first().click();}await page.getByRole('button',{name:'Empty rectangular wardrobe',exact:true}).click();await page.waitForTimeout(500);await check(tools);
+  if(width<=900){
+   const row=toolbar.locator('.contextual-actions');
+   const keys=await row.locator('button').evaluateAll(bs=>bs.map(b=>b.dataset.action));
+   assert.deepEqual(keys,['add-item','resize','make','fronts','sketch','more']);
+   assert.ok(await row.locator('[data-action="fronts"]').isVisible(),width+' shows Finish');
+   if(process.env.SHOT_DIR) await page.screenshot({path:process.env.SHOT_DIR+'/bar-'+width+'.jpg',quality:92});
+   await row.locator('[data-action="more"]').click();
+   const menu=page.locator('.contextual-popover[role="menu"]');
+   await menu.locator('[data-action="drawings"]').waitFor();
+   if(process.env.SHOT_DIR) await page.screenshot({path:process.env.SHOT_DIR+'/dock-'+width+'.jpg',quality:92});
+   await page.keyboard.press('Escape');
+  }
   await page.keyboard.press('ControlOrMeta+z');await page.waitForTimeout(350);await check(3);
   await page.keyboard.press('ControlOrMeta+Shift+z');await page.waitForTimeout(350);await check(tools);
   console.log('PASS '+width+': empty, Studio, new actions, hidden actions, add, undo and redo');await page.close();
