@@ -64,7 +64,7 @@ export function createFrameRenderer({ dom, clock = performance, lifetime, render
             lastShadows = shadows;
             resources.R.shadowMap.needsUpdate = true;
         }
-        resources.R.render(resources.scene, resources.cam);
+        resources.draw();
         callbacks.positionLabels();
         const s = Math.floor((Date.now() - shellState.t0) / 1000);
         if (s !== lastClockSec) {

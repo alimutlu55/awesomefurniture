@@ -126,6 +126,8 @@ export function createGarmentMaterials(
     envMapIntensity: 0.7,
   });
 
+  // Cloth hangs in folds finer than the ambient shade can read (ambient-shade.ts): it shades what is behind it and takes none.
+  for (const material of [base, detail, trim]) material.userData.takesNoShade = true;
   return [base, detail, trim];
 }
 

@@ -68,7 +68,7 @@ test('independent render loops use their own frame clocks',()=>{
    const state=createRenderState();
    const renderer=createFrameRenderer({dom:require('./helpers/dom-fixture.cjs').domFixture(), clock:{now:()=>now},lifetime:{frame(){}},renderState:state,
     camera:{cameraTick:(_now,dt)=>elapsed.push(dt),cameraNearDistance:()=>1},cameraState:createCameraState(),
-    resources:{cam:new THREE.PerspectiveCamera(),scene:new THREE.Scene(),R:{render(){}},cv:{getBoundingClientRect:()=>({})}},
+    resources:{cam:new THREE.PerspectiveCamera(),scene:new THREE.Scene(),R:{render(){}},draw(){},cv:{getBoundingClientRect:()=>({})}},
     interactionState:{drag:null},shellState:{t0:Date.now()},callbacks:{positionLabels(){}}
    });
    return {elapsed,step(time){now=time;renderer.loop()}};

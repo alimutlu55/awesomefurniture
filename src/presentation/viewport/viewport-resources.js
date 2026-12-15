@@ -8,6 +8,7 @@ import { DRAPE } from './garment-types';
 import { createStageFloor } from './stage-floor';
 import { createDecorTextureLoader } from './decor-textures';
 import { createWebGLContext } from './webgl-context';
+import { createAmbientShade } from './ambient-shade';
 /** Three.js owns its renderer, lights, materials and reusable textures here. */
 export function createViewportResources(cv) {
     const context = createWebGLContext(cv);
@@ -88,8 +89,21 @@ export function createViewportResources(cv) {
     /** Per-frame work of the scene's moods (light, looks, assembly): run after the camera moves, before the frame is drawn.
      * @type {Set<(camera: THREE.PerspectiveCamera, dt: number) => void>} */
     const frameHooks = new Set();
+    // The soft shade of corners and contacts, laid over each frame once the scene is drawn.
+    const ambientShade = createAmbientShade(R, scene, cam);
+    // Not yet on phones and tablets (their graphics chips are untried with it), nor where the shade cannot be drawn.
+    ambientShade.set(!cv.ownerDocument.defaultView?.matchMedia?.('(pointer: coarse)')?.matches
+        && (R.extensions.has('EXT_color_buffer_float') || R.extensions.has('EXT_color_buffer_half_float')));
+    /** Draws the scene as the editor shows it. */
+    const draw = () => {
+        // A shadow redrawn means something in the scene moved: the shade is found again with it.
+        const changed = R.shadowMap.needsUpdate;
+        R.render(scene, cam);
+        ambientShade.draw(changed);
+    };
     function dispose() {
         frameHooks.clear();
+        ambientShade.dispose();
         lighting.dispose();
         stage.dispose();
         disposeSceneAssets(scene, [veneer.map, veneer.roughnessMap, veneer.normalMap, cloth, aoTexture], [HM]);
@@ -97,5 +111,5 @@ export function createViewportResources(cv) {
         R.dispose();
         R.forceContextLoss();
     }
-    return { cv, R, scene, cam, contact, aoTexture, HM, M, wood, decorTexture, boardLight: lighting.boardLight, fabric, softArea, shade, lighting, ground: stage.mesh, stage, frameHooks, dispose };
+    return { cv, R, scene, cam, draw, ambientShade, contact, aoTexture, HM, M, wood, decorTexture, boardLight: lighting.boardLight, fabric, softArea, shade, lighting, ground: stage.mesh, stage, frameHooks, dispose };
 }
