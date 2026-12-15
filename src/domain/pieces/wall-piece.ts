@@ -8,7 +8,7 @@ import type { Studio } from '../studio/studio';
 import { AUTO_ALIGN_CM, resolveAlignment } from '../geometry/alignment';
 import { furthestValid } from './piece-motion';
 import { Piece, roundPiece } from './piece';
-import { sameKey } from './piece-model';
+import { FROM_ABOVE, sameKey } from './piece-model';
 import type { Alignable, Body, DragPlane, FollowsRoom, Mobility, Movable, MoveOptions, MoveOutcome, PieceGuide, PieceTarget, PlaceHint, Placement, Pose, Room, WallChange, WallPlacement } from './piece-model';
 
 type WallLine = NonNullable<ReturnType<typeof wallLine>>;
@@ -23,7 +23,7 @@ function* wallOffsets(from: number, start: number, end: number) {
 
 export abstract class WallPiece<D> extends Piece<D> implements Alignable, Movable, FollowsRoom {
   readonly mobility: Mobility = 'along-wall';
-  dragsOn(_studio?: Studio): DragPlane { return 'wall'; }
+  dragsOn(_studio?: Studio, _tilt?: number): DragPlane { return 'wall'; }
   /** The wall it stands against, and its middle along the wall from corner a. */
   abstract wallId(studio: Studio | undefined): string | null;
   abstract offset(studio: Studio | undefined): number;
@@ -163,9 +163,10 @@ export abstract class WallPiece<D> extends Piece<D> implements Alignable, Movabl
  * is, and as far as the room allows. Without a wall to hang on (a kitchen drawn without a room) it moves freely. */
 export abstract class HangingPiece<D> extends WallPiece<D> {
   override readonly mobility: Mobility = 'on-wall';
-  /** A pointer moves it across the room at its height, as any piece: forward, back and sideways, off its wall and onto
-   * another, lined up along a wall it is on (`move`). */
-  override dragsOn(_studio: Studio | undefined): DragPlane { return 'floor'; }
+  /** On its wall a pointer moves it in the wall's face, along it and up and down. Seen from above, or on no wall (just
+   * added in the middle of the room, or with no room), it crosses the room at its height as any piece does: forward and
+   * back, off its wall and onto another, lined up along a wall it is on (`move`). */
+  override dragsOn(studio: Studio | undefined, tilt = 0): DragPlane { return tilt < FROM_ABOVE && this.wallId(studio) ? 'wall' : 'floor'; }
 
   override move(room: Room, to: Pose, options: MoveOptions = {}): MoveOutcome {
     const studio = room.studio, id = this.wallId(studio), w = studio && id && wall(studio, id), line = studio && w && wallLine(studio, w);

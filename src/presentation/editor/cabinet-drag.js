@@ -83,8 +83,8 @@ export function createCabinetDrag({ dom, camera, inspector, model, picking, inte
         projected.along = { x: (a1.x - a0.x) / 50, y: (a1.y - a0.y) / 50 };
         const planeHeight = axis === 'floor' ? (picking.cast(e, renderState.hits)?.point.y || 0) : 0;
         // Which guides the move can catch: a slide across the floor never changes a level.
-        // The piece says the plane it moves in (Movable.dragsOn): its wall's face, or across the room.
-        const onWall = pieceOf(w).dragsOn(model.scene.studio) === 'wall';
+        // The piece says the plane it moves in (Movable.dragsOn): its wall's face, or across the room when seen from above.
+        const onWall = pieceOf(w).dragsOn(model.scene.studio, cameraState.el) === 'wall';
         const guides = axis === 'floor' && !onWall ? 'floor' : axis === 'y' ? 'y' : undefined;
         interactionState.wardrobeGesture = { id: w.id, origin, axis, handle, projected, guides, onWall, held: new Set(),
             x: e.clientX, y: e.clientY, planeHeight, ground: picking.groundPoint(e, planeHeight), snapshot: model.snapshot(), moved: false, follows: false };
@@ -111,7 +111,12 @@ export function createCabinetDrag({ dom, camera, inspector, model, picking, inte
         if (g.axis === 'floor' && g.onWall) {
             // Wall units: the pointer moves them in the plane of their wall: along it and up or down.
             const u = g.projected.along, v = g.projected.y, det = u.x * v.y - u.y * v.x, turn = model.activeCabinet().angle * Math.PI / 180;
-            if (Math.abs(det) > .01) {
+            const upright = v.x * v.x + v.y * v.y;
+            // A wall seen nearly edge on shows no travel along it: there the pointer only raises and lowers.
+            if (Math.abs(det) < .15 * upright) {
+                delta = { y: (dx * v.x + dy * v.y) / upright };
+            }
+            else if (Math.abs(det) > .01) {
                 const along = (dx * v.y - dy * v.x) / det, up = (u.x * dy - u.y * dx) / det;
                 delta = { x: along * Math.cos(turn), y: up, z: -along * Math.sin(turn) };
             }

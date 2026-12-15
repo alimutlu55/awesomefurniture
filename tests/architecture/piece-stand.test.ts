@@ -3,6 +3,7 @@ import '../helpers/install-platform';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
 import { startingScene, projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
@@ -17,6 +18,8 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 import { standOf } from '../../src/domain/furniture/piece-stand';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
 import { pieceOf, roomOf } from '../../src/domain/pieces/pieces';
+import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
+import { createCabinetDrag } from '../../src/presentation/editor/cabinet-drag.js';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { pieceHardware } from '../../src/domain/hardware/piece-hardware';
@@ -149,4 +152,52 @@ test('piece stand · what a profile written before a later parameter reads is th
   const registry = registryProfile();
   for (const p of PARAMETERS.filter(p => p.addedLater)) assert.deepEqual({ min: p.platform.min, max: p.platform.max, defaults: p.addedLater!.defaults },
     (registry.parameters as Record<string, unknown>)[p.key], p.key);
+});
+
+/** Drags the active piece 60 px straight up the screen with the editor's own drag, the view looking down by `tilt` and from
+ * `side` of square to the piece (radians). */
+function dragUp(scene: EditorScene, commands: ReturnType<typeof createSceneCommands>, tilt: number, side = 0) {
+  const piece = scene.wardrobes.find(p => p.id === scene.activeWardrobe)!, turn = piece.angle * Math.PI / 180 + side;
+  const middle = new THREE.Vector3(piece.x, (piece.y || 0) + piece.state.h / 2, piece.z), camera = new THREE.PerspectiveCamera(35, 1, 1, 5000);
+  camera.position.copy(middle).add(new THREE.Vector3(Math.sin(turn) * Math.cos(tilt), Math.sin(tilt), Math.cos(turn) * Math.cos(tilt)).multiplyScalar(500));
+  camera.lookAt(middle); camera.updateMatrixWorld();
+  const screenPoint = (p: THREE.Vector3) => { const q = p.clone().project(camera); return { x: (q.x + 1) * 400, y: (1 - q.y) * 400 }; };
+  const groundPoint = (e: { clientX: number; clientY: number }, height = 0) => {
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(e.clientX / 400 - 1, 1 - e.clientY / 400), camera);
+    return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -height), new THREE.Vector3());
+  };
+  const Gr = new THREE.Group();
+  Gr.position.set(piece.x, piece.y || 0, piece.z); Gr.rotation.y = piece.angle * Math.PI / 180; Gr.updateMatrixWorld(true);
+  const drag = createCabinetDrag({ model: { scene, snapshot: () => '', activeCabinet: () => piece }, history: { checkpoint() {} }, interactionState: {},
+    renderState: { Gr, hits: [] }, dom: {}, inspector: { inside: () => false, hidePop() {}, update() {} }, camera: { camRelease() {} }, cameraState: { el: tilt },
+    resources: { cv: { style: {} } }, picking: { screenPoint, groundPoint, cast: () => ({ point: middle }) }, sceneCommands: commands,
+    cabinetGeometry: createCabinetGeometry(() => scene.wardrobes), callbacks: { cancelMovement() {}, wallGuide() {}, assist() {} } } as never);
+  const from = { x: piece.x, y: piece.y || 0, z: piece.z }, pointer = (y: number) => ({ clientX: 400, clientY: y, pointerType: 'mouse', shiftKey: true });
+  drag.beginWardrobeDrag(pointer(400), 'floor'); drag.moveWardrobeFromPointer(pointer(340)); drag.finishWardrobeDrag();
+  return { up: (piece.y || 0) - from.y, across: Math.hypot(piece.x - from.x, piece.z - from.z) };
+}
+const hungPieces: Record<string, (r: ReturnType<typeof room>) => void> = {
+  'kitchen wall cabinet': ({ scene, commands }) => {
+    const against = scene.studio!, piece = commands.addKitchenUnit('upper')!, set = pieceOf(piece).place(roomOf(against, scene.wardrobes.filter(p => p !== piece)));
+    if (set) Object.assign(piece, { x: set.x, z: set.z, angle: set.angle });
+  },
+  'sideboard hung on the wall': ({ commands }) => { commands.addCabinet(false, 'regular', undefined, presetChoice('sideboard')); assert.ok(commands.setPieceStand('wall')); },
+};
+for (const [name, add] of Object.entries(hungPieces)) test(`piece stand · a ${name} drags up its wall seen from the front or the side, and off it seen from above`, () => {
+  for (const [tilt, side] of [[.08, 0], [.08, .4], [.5, 0], [.08, Math.PI / 2]] as const) {
+    const r = room(); add(r);
+    assert.equal(pieceOf(r.scene.wardrobes.at(-1)!).dragsOn(r.scene.studio), 'wall', 'it is on its wall');
+    const moved = dragUp(r.scene, r.commands, tilt, side);
+    assert.ok(moved.up > 10, `tilt ${tilt}, side ${side}: it goes up, by ${moved.up}`);
+    assert.ok(moved.across < 12, `tilt ${tilt}, side ${side}: it stays where it is along the wall, ${moved.across}`);
+  }
+  const r = room(); add(r);
+  const piece = r.scene.wardrobes.at(-1)!;
+  assert.equal(pieceOf(piece).dragsOn(r.scene.studio, 1), 'floor');
+  // Pulled towards the viewer from above, it comes off its wall at its height.
+  const turn = piece.angle * Math.PI / 180, y = piece.y;
+  assert.ok(r.commands.previewTranslation(piece.id, { x: piece.x + Math.sin(turn) * 40, y: piece.y, z: piece.z + Math.cos(turn) * 40 }));
+  assert.equal(piece.y, y);
+  assert.equal(pieceOf(piece).dragsOn(r.scene.studio), 'floor', 'on no wall it crosses the room');
 });
