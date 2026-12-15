@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+// The cloth's shades are worked out on colours as the editor keeps them (three-compat.ts), wherever this is loaded from.
+import './three-compat';
 import { applyFabricSheen } from './fabric-sheen';
 import { mulberry32, TAU, type FabricKey, FABRICS, DRAPE } from './garment-shape';
 

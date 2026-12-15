@@ -61,6 +61,8 @@ export function productSubject(group: T.Object3D) {
     mesh.receiveShadow = true;
     mesh.matrixAutoUpdate = false;
     mesh.matrix.multiplyMatrices(root, o.matrixWorld);
+    // Set by hand, so it is said: three.js works a world matrix out again only when told it is stale.
+    mesh.matrixWorldNeedsUpdate = true;
     subject.add(mesh);
   });
   return { subject, materials };

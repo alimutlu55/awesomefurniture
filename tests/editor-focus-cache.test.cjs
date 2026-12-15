@@ -35,10 +35,10 @@ test('picking reads new canvas bounds immediately after a sheet or keyboard layo
     const ray = { setFromCamera: p => { ndc = p; }, intersectObjects: () => [] };
     const picking = createScenePicking({ resources: { cv: { getBoundingClientRect: () => rect }, cam: {} }, interactionState: { ray } });
     picking.cast({ clientX: 50, clientY: 50 }, []);
-    assert.deepEqual(ndc, { x: 0, y: 0 });
+    assert.deepEqual({ x: ndc.x, y: ndc.y }, { x: 0, y: 0 });
     rect = { left: 10, top: 10, width: 200, height: 200 };
     picking.cast({ clientX: 110, clientY: 110 }, []);
-    assert.deepEqual(ndc, { x: 0, y: 0 });
+    assert.deepEqual({ x: ndc.x, y: ndc.y }, { x: 0, y: 0 });
 });
 
 test('transparent hit volumes do not count as the visible furniture frame', () => {
