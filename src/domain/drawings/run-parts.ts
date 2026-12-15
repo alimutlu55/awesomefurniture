@@ -2,6 +2,7 @@ import { resolveMaterials } from '../materials/configured-materials';
 import { type KitchenSpan, kitchenSpans, unitAxes } from '../kitchen/kitchen-runs';
 import { plinthBoardThickness } from '../make/board-values';
 import type { EditorDesign } from '../wardrobe/editor-design';
+import { mm } from './drawing';
 import type { PlacedPiece } from './room-pieces';
 
 /**
@@ -28,6 +29,13 @@ export interface RunPart {
   readonly cutouts: readonly string[];
   readonly span: KitchenSpan;
 }
+
+/** The edges of a run part that are banded, as the cutting list and the factory job both write them: a worktop's front
+ * edge, a backsplash all round, a plinth none. */
+export const runPartEdges = (kind: KitchenSpan['kind']) => (kind === 'worktop' ? 'L1' : kind === 'backsplash' ? 'L2 W2' : '—');
+
+/** What a worktop with no decor chosen is cut from, wherever it is listed: its thickness, no board decor. */
+export const plainWorktop = (thicknessCm: number) => 'Worktop ' + mm(thicknessCm);
 
 export function runParts(pieces: readonly PlacedPiece[]): RunPart[] {
   const markOf = new Map(pieces.map(p => [p.id, p.mark]));

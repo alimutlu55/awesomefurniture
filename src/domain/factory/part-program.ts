@@ -115,6 +115,12 @@ export interface CompileProgramOptions {
   readonly bandOverrideMm?: number | undefined;
 }
 
+/** The file a part's CNC program is saved as: one name for the post-processors, the job cut list and the part labels. */
+export function programFileName(partCode: string, extension: 'dxf' | 'mpr' | 'cix', filePrefix?: string): string {
+  const slug = partCode.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  return `${filePrefix ? `${filePrefix}-` : ''}${slug}.${extension}`;
+}
+
 const mm = (cm: number) => Number((cm * 10).toPrecision(10));
 const round1 = (v: number) => Math.round(v * 100) / 100;
 
@@ -137,7 +143,7 @@ function grooveToOp(b: Board, g: Groove, offset: { u: number; v: number }): Groo
   const face: 'top' | 'bottom' = distHi <= distLo ? 'top' : 'bottom';
   const grooveKind: GrooveOp['grooveKind'] = b.note === 'drawer box'
     ? 'drawer-bottom'
-    : g.kind === 'rebate' ? 'rebate' : g.kind === 'groove' ? 'groove' : 'track';
+    : g.kind ?? 'groove';
   return { kind: 'groove', face, u0Mm: u0, v0Mm: v0, u1Mm: u1, v1Mm: v1, depthMm, grooveKind };
 }
 

@@ -77,6 +77,14 @@ export function createMakeGate(host: Host) {
       note('requested');
       // The parts list is free (no account, no credits); the cut list, CAM files and drawings are the paid set.
       if (!passes('drawings')) { note('gate_blocked'); return; }
+      // The job cut list is every piece's: it is refused, before anything is charged, while any of them is blocked.
+      const job = kind === 'job-csv'
+        ? compileFactoryJob(drawingInputOf(host.ports.scene()), typeof band === 'number' ? { bandOverrideMm: band } : {})
+        : null;
+      if (job && !job.ready) {
+        shut = { gate: { open: false, blockers: job.blockers, notes: [] }, wanted: 'drawings' };
+        host.showList(); note('gate_blocked'); return;
+      }
       if (kind !== 'parts' && !await host.ports.pay()) { note('not_paid'); return; }
       if (host.piece()?.piece !== open.piece) { note('piece_changed'); return; }
       const { piece, id } = open, title = host.ports.scene().wardrobes.find(c => c.id === id)?.name || 'Piece';
@@ -104,8 +112,7 @@ export function createMakeGate(host: Host) {
           note('saved');
           return;
         }
-        if (kind === 'job-csv') {
-          const job = compileFactoryJob(drawingInputOf(host.ports.scene()), typeof band === 'number' ? { bandOverrideMm: band } : {});
+        if (job) {
           await saveFile(doc, `${job.jobId.toLowerCase()}-job-cut-list.csv`, new Blob([exportJobCutListCsv(job, material)], { type: 'text/csv' }));
           note('saved');
           return;

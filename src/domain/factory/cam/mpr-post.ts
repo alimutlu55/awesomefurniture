@@ -1,4 +1,4 @@
-import type { PartProgram } from '../part-program';
+import { programFileName, type PartProgram } from '../part-program';
 
 /**
  * HOMAG WoodWOP (.mpr) CAM post-processor.
@@ -131,10 +131,9 @@ export function partProgramToMpr(program: PartProgram, filePrefix?: string): Cam
   }
 
   lines.push('!', '');
-  const slug = program.partCode.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   return {
     format: 'mpr',
-    file: `${filePrefix ? `${filePrefix}-` : ''}${slug}.mpr`,
+    file: programFileName(program.partCode, 'mpr', filePrefix),
     content: lines.join('\r\n'),
   };
 }

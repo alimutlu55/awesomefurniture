@@ -1,4 +1,4 @@
-import type { PartProgram } from '../part-program';
+import { programFileName, type PartProgram } from '../part-program';
 import type { CamProgramFile } from './mpr-post';
 
 /**
@@ -108,10 +108,9 @@ export function partProgramToCix(program: PartProgram, filePrefix?: string): Cam
     }
   }
 
-  const slug = program.partCode.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   return {
     format: 'cix',
-    file: `${filePrefix ? `${filePrefix}-` : ''}${slug}.cix`,
+    file: programFileName(program.partCode, 'cix', filePrefix),
     content: lines.join('\r\n'),
   };
 }

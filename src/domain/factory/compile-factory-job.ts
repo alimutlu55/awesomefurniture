@@ -16,7 +16,7 @@ import {
   type JobNesting,
   type PartLabel,
 } from './job-nesting';
-import { edgeDeductionsMm } from './part-edges';
+import { edgeDeductionsMm, edgeMapTag } from './part-edges';
 import {
   compilePartProgram,
   type MachiningOp,
@@ -98,6 +98,7 @@ export function compileFactoryJob(input: DrawingInput, options: FactoryCompileOp
     const builtByMark = new Map(model.pieces.map(p => [p.piece.mark, p]));
     const programs: PartProgram[] = [];
     const programByCode = new Map<string, PartProgram>();
+    const exploded = new Set<string>();
 
     for (const part of tree.allParts) {
       const built = builtByMark.get(part.unitMark);
@@ -116,8 +117,28 @@ export function compileFactoryJob(input: DrawingInput, options: FactoryCompileOp
             ...(options.bandOverrideMm !== undefined ? { bandOverrideMm: options.bandOverrideMm } : {}),
           })
         : standaloneProgram(part, datum);
+      if (mp && !matchesMakePart) exploded.add(part.code);
       programs.push(prog);
       programByCode.set(part.code, prog);
+    }
+
+    // A front made of several parts is drilled as one door once it is put together: its hinge cups and handle holes are
+    // the Make part's, set out on the finished front in a program of the assembly's own (none of its parts carries them).
+    for (const unit of tree.units) {
+      const built = builtByMark.get(unit.mark);
+      for (const asm of unit.assemblies) {
+        const mp = built?.make.parts.find(p => p.n === asm.parts[0]?.makePartNumber);
+        if (asm.kind !== 'front' || !built || !mp || !asm.parts.every(p => exploded.has(p.code))) continue;
+        const whole = compilePartProgram(built.make, mp, { partCode: asm.code, datum: 'finished' });
+        if (!whole.operations.length) continue;
+        // Its parts carry their own tape and cut sizes: the front put together is its finished size, nothing deducted.
+        const prog: PartProgram = {
+          ...whole, name: `${asm.label}, assembled`, qty: 1, cutMm: whole.finishedMm, outlineCutMm: whole.outlineFinishedMm,
+          banding: {}, edgeCode: '—', edgeMap: edgeMapTag({}), note: 'Drill the assembled front: hinge cups and handle holes',
+        };
+        programs.push(prog);
+        programByCode.set(asm.code, prog);
+      }
     }
 
     const nesting = optimizeJobNesting(model, tree);
@@ -157,6 +178,8 @@ export function exportJobCam(job: FactoryJob, format: 'mpr' | 'cix', includePlai
 }
 
 /** Export the order-level CutRite/Ardis panel-saw CSV for a compiled `FactoryJob`. */
-export function exportJobCutListCsv(job: FactoryJob, materialName: (decorId: string) => string): string {
-  return jobCutListCsv(job.tree.allParts, job.programByCode, materialName);
+export function exportJobCutListCsv(
+  job: FactoryJob, materialName: (decorId: string) => string, format: 'dxf' | 'mpr' | 'cix' = 'dxf',
+): string {
+  return jobCutListCsv(job.tree.allParts, job.programByCode, materialName, job.jobId, format);
 }

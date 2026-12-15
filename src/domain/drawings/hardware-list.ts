@@ -40,6 +40,7 @@ import { installationKind } from '../kitchen/kitchen-units';
 import { isKitchen } from '../furniture/furniture';
 import { mm, ROWS_PER_SHEET, type Table } from './drawing';
 import { piecefronts } from './fronts';
+import { frontThicknessOf } from '../wardrobe/front-values';
 import type { PlacedPiece } from './room-pieces';
 import { cornerFaceWidths } from './corner-widths';
 import { frontGrips, frontManufacturingSpec, pieceFront } from '../wardrobe/made-fronts';
@@ -73,7 +74,7 @@ export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
       if (f.own || !f.type || FRONT_TYPES[f.type].handle === 'none') continue;
       // Front-style hardware from geometry spec (aluminium frame profiles & corner brackets; handle rail profiles).
       const frontLeaf = pieceFront(d, f);
-      const { spec } = frontManufacturingSpec(d, frontLeaf, 1.8);
+      const { spec } = frontManufacturingSpec(d, frontLeaf, frontThicknessOf(d));
       for (const hw of spec.hardware) {
         if (hw.kind !== 'grip-profile') add(p, hw.name, hw.sizeMm ? hw.sizeMm + ' mm' : '', hw.qty);
       }

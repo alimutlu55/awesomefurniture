@@ -73,7 +73,7 @@ export function slidingTrackGrooves(piece: PlacedPiece, boards: readonly Board[]
     const x0 = Math.max(b.x0, cut.x0), x1 = Math.min(b.x1, cut.x1), z0 = Math.max(b.z0, cut.z0), z1 = Math.min(b.z1, cut.z1);
     if (x1 - x0 < 1e-6 || z1 - z0 < 1e-6) return [];
     const [y0, y1] = cut.at === 'head' ? [b.y0, b.y0 + cut.depth] : [b.y1 - cut.depth, b.y1];
-    return [{ board: i, lo: [x0, y0, z0], hi: [x1, y1, z1], kind: 'groove' }];
+    return [{ board: i, lo: [x0, y0, z0], hi: [x1, y1, z1], kind: 'track' }];
   }));
 }
 

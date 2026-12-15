@@ -101,10 +101,11 @@ export function compileJobHardware(model: BuildModel, tree: FactoryJobTree): Job
 
     // Front-style hardware from exploded assemblies (aluminium profiles, corner brackets, J-pull profiles).
     const unitTree = tree.units.find(u => u.id === p.id);
-    const styleRailCount = { count: 0 };
     for (const asm of unitTree?.assemblies ?? []) {
       for (const hw of asm.styleHardware) {
-        if (hw.kind === 'grip-profile') styleRailCount.count += hw.qty;
+        // A grip's rail profile is counted front by front below, as the drawings count it: a drawer front has no
+        // assembly of its own to carry one.
+        if (hw.kind === 'grip-profile') continue;
         add(mark, `front-${hw.kind}`, hw.name, hw.sizeMm ? `${hw.sizeMm} mm` : '', hw.qty, hw.unit, 'front');
       }
     }
@@ -115,7 +116,7 @@ export function compileJobHardware(model: BuildModel, tree: FactoryJobTree): Job
     for (const f of fronts) {
       if (f.own || !f.type || FRONT_TYPES[f.type].handle === 'none') continue;
       if (frontGrips(d, pieceFront(d, f))) {
-        if (styleRailCount.count === 0) add(mark, 'front-grip-profile', 'Handle rail profile', `${mm(f.x1 - f.x0)} mm`, 1, 'pc', 'front');
+        add(mark, 'front-grip-profile', 'Handle rail profile', `${mm(f.x1 - f.x0)} mm`, 1, 'pc', 'front');
         continue;
       }
       if (handle.none) {
@@ -125,7 +126,7 @@ export function compileJobHardware(model: BuildModel, tree: FactoryJobTree): Job
     if (!fittingsShowFronts(d)) {
       for (const df of drawerFronts(d).filter(b => !b.behindDoor)) {
         if (frontGrips(d, df)) {
-          if (styleRailCount.count === 0) add(mark, 'front-grip-profile', 'Handle rail profile', `${mm(df.x1 - df.x0)} mm`, 1, 'pc', 'front');
+          add(mark, 'front-grip-profile', 'Handle rail profile', `${mm(df.x1 - df.x0)} mm`, 1, 'pc', 'front');
         } else if (handle.none) {
           add(mark, PUSH_TO_OPEN_ENTRY.key, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1, 'pc', 'front');
         }

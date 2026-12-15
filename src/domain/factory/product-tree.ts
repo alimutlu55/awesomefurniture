@@ -39,7 +39,10 @@ export interface FactoryPart {
   readonly assemblyKind: AssemblyKind;
   readonly name: string;
   readonly qty: number;
+  /** The decor it is cut from; empty for a worktop with no decor chosen, which `material` names instead. */
   readonly decorId: string;
+  /** What it is cut from where no decor is chosen, as the drawings' cutting list words it ("Worktop 40"). */
+  readonly material?: string | undefined;
   readonly finishedMm: { readonly length: number; readonly width: number; readonly thickness: number };
   readonly cutMm: { readonly length: number; readonly width: number; readonly thickness: number };
   readonly banding: EdgeBandMap;

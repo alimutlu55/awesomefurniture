@@ -70,7 +70,7 @@ export interface Fitting {
 /** Where one board's edge meets another's face. */
 export interface Joint { readonly face: number; readonly edge: number; readonly axis: Axis; readonly plane: number; readonly side: 1 | -1 }
 /** A groove cut in a board for the back to slide into: the rectangle on its face, in the piece's frame. */
-export interface Groove { readonly board: number; readonly lo: Vec3; readonly hi: Vec3; readonly outline?: readonly Point[]; readonly kind?: 'rebate' | 'groove' }
+export interface Groove { readonly board: number; readonly lo: Vec3; readonly hi: Vec3; readonly outline?: readonly Point[]; readonly kind?: 'rebate' | 'groove' | 'track' }
 
 const EPS = .05, AX = { x: 0, y: 1, z: 2 } as const;
 export const lo = (b: Board): Vec3 => [b.x0, b.y0, b.z0];

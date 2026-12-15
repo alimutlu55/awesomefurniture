@@ -1,5 +1,5 @@
 import { contourPath, DXF_LAYERS, type DxfDrawing, type DxfEntity, type DxfVertex } from '../../make/part-dxf';
-import type { PartProgram } from '../part-program';
+import { programFileName, type PartProgram } from '../part-program';
 
 /**
  * Universal DXF post-processor: translates ANY compiled `PartProgram` (rectangular drilled panels,
@@ -96,6 +96,5 @@ export function partProgramToDxf(program: PartProgram, filePrefix?: string): Dxf
     text: `${program.partCode} ${program.name} (${program.cutMm.length}x${program.cutMm.width}x${program.cutMm.thickness} | ${program.edgeCode})`,
   });
 
-  const slug = program.partCode.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  return { file: `${filePrefix ? `${filePrefix}-` : ''}${slug}.dxf`, entities };
+  return { file: programFileName(program.partCode, 'dxf', filePrefix), entities };
 }

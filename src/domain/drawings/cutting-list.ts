@@ -6,7 +6,7 @@ import { mm, ROWS_PER_SHEET, type Table } from './drawing';
 import type { Board, BoardStock } from './cabinet-boards';
 import { makePlacedPiece } from '../make/make-parts';
 import type { PlacedPiece } from './room-pieces';
-import { runParts } from './run-parts';
+import { plainWorktop, runPartEdges, runParts } from './run-parts';
 
 const COLUMNS = ['Mark', 'Part', 'Qty', 'Length', 'Width', 'Thick', 'Material', 'Edges', 'Note'];
 const STOCK_LABEL: Record<BoardStock, string> = { carcass: 'Board', shelf: 'Board', back: 'Back panel', front: 'Front', door: 'Door', plinth: 'Board' };
@@ -49,13 +49,13 @@ export function cuttingList(pieces: readonly PlacedPiece[]): Table[] {
   for (const r of runParts(pieces)) {
     const size = { mark: r.run, qty: 1, length: mm(r.length), width: mm(r.width), thick: mm(r.thickness) };
     if (r.kind === 'worktop') {
-      all.push({ ...size, part: 'Worktop', material: r.decorId ? decorCode(getDecor(r.decorId)) : 'Worktop ' + mm(r.thickness),
-        edges: 'L1', note: r.cutouts.length ? 'cut-outs for ' + r.cutouts.join(', ') + ': UNCONFIRMED - obtain manufacturer templates' : '' });
+      all.push({ ...size, part: 'Worktop', material: r.decorId ? decorCode(getDecor(r.decorId)) : plainWorktop(r.thickness),
+        edges: runPartEdges(r.kind), note: r.cutouts.length ? 'cut-outs for ' + r.cutouts.join(', ') + ': UNCONFIRMED - obtain manufacturer templates' : '' });
     } else if (r.kind === 'backsplash') {
-      all.push({ ...size, part: 'Backsplash', material: decorCode(getDecor(r.decorId!)), edges: 'L2 W2', note: '600mm high; sealed edges and worktop joint' });
+      all.push({ ...size, part: 'Backsplash', material: decorCode(getDecor(r.decorId!)), edges: runPartEdges(r.kind), note: '600mm high; sealed edges and worktop joint' });
     } else {
       all.push({ ...size, part: 'Plinth', material: 'Plinth ' + mm(r.thickness) + ' · ' + decorCode(getDecor(r.decorId!)),
-        edges: '—', note: 'set back ' + mm(plinthSetbackOf(r.design)) + ' from the fronts' });
+        edges: runPartEdges(r.kind), note: 'set back ' + mm(plinthSetbackOf(r.design)) + ' from the fronts' });
     }
   }
   // Area of each material, for ordering boards.

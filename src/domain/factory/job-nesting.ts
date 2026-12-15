@@ -1,6 +1,6 @@
 import { hasGrain, PLATFORM_SHEET, stockSheetOf, type StockSheetSize } from '../make/stock-sheet';
 import type { BuildModel } from '../engine/build-model';
-import type { PartProgram } from './part-program';
+import { programFileName, type PartProgram } from './part-program';
 import type { FactoryJobTree, FactoryPart } from './product-tree';
 
 /**
@@ -179,6 +179,7 @@ export function optimizeJobNesting(model: BuildModel, tree: FactoryJobTree): Job
     const addEdge = (lenMm: number, spec?: { readonly thicknessMm: number; readonly decorId?: string | undefined }) => {
       if (!spec) return;
       const d = spec.decorId ?? p.decorId, t = spec.thicknessMm;
+      if (!d) return; // a part with no decor chosen (a plain worktop) orders no tape of another part's decor
       const key = `${d}|${t}`;
       const row = bandTotals.get(key) ?? { decorId: d, thicknessMm: t, mmTotal: 0 };
       row.mmTotal += p.qty * (lenMm + BAND_TRIM_MM);
@@ -210,11 +211,14 @@ export function optimizeJobNesting(model: BuildModel, tree: FactoryJobTree): Job
 
 const csvCell = (v: string | number) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
 
-/** Panel-saw & ERP job cut list CSV (CutRite / Ardis / OptiPlanning compatible). */
+/** Panel-saw & ERP job cut list CSV (CutRite / Ardis / OptiPlanning compatible). `CncFile` is the file the job's export
+ *  in `format` writes for the part (`programFileName`, with the job's id before it). */
 export function jobCutListCsv(
   parts: readonly FactoryPart[],
   programs: ReadonlyMap<string, PartProgram>,
   materialName: (decorId: string) => string,
+  jobId = '',
+  format: 'dxf' | 'mpr' | 'cix' = 'dxf',
 ): string {
   const head = [
     'PartCode', 'Unit', 'Assembly', 'Name', 'Qty', 'Material', 'ThicknessMm',
@@ -224,9 +228,9 @@ export function jobCutListCsv(
   const rows = parts.map(p => {
     const prog = programs.get(p.code);
     const route = prog?.route ?? 'saw';
-    const cncFile = prog && prog.route !== 'saw' ? `${p.code.toLowerCase()}.dxf` : '';
+    const cncFile = prog && prog.route !== 'saw' ? programFileName(p.code, format, jobId.toLowerCase()) : '';
     return [
-      p.code, p.unitMark, p.assemblyCode, p.name, p.qty, materialName(p.decorId), p.finishedMm.thickness,
+      p.code, p.unitMark, p.assemblyCode, p.name, p.qty, p.material ?? materialName(p.decorId), p.finishedMm.thickness,
       p.finishedMm.length, p.finishedMm.width, p.cutMm.length, p.cutMm.width,
       hasGrain(p.decorId) ? 'length' : 'none', p.edgeMap, p.edgeCode, route, cncFile, p.note ?? '',
     ];
@@ -239,12 +243,13 @@ export function jobPartLabels(
   jobId: string,
   parts: readonly FactoryPart[],
   programs: ReadonlyMap<string, PartProgram>,
+  format: 'dxf' | 'mpr' | 'cix' = 'dxf',
 ): PartLabel[] {
   const out: PartLabel[] = [];
   for (const p of parts) {
     const prog = programs.get(p.code);
     const route = prog?.route ?? 'saw';
-    const cncFile = prog && prog.route !== 'saw' ? `${p.code.toLowerCase()}.dxf` : '';
+    const cncFile = prog && prog.route !== 'saw' ? programFileName(p.code, format, jobId.toLowerCase()) : '';
     const grain = hasGrain(p.decorId) ? 'length' : 'none';
     for (let k = 1; k <= p.qty; k++) {
       out.push({
