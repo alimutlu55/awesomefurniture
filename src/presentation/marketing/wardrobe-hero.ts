@@ -1,6 +1,7 @@
 import type { MarketingCopy } from './copy';
 import type { Guide } from './guides';
 import { escapeHtml as e } from './seo';
+import type { HomeCopy } from './home-copy';
 import { SKETCH_FRAME } from '../../domain/sketch/sketch-rules';
 import { drawingFromSketch, recognize } from '../../domain/sketch/sketch-recognize';
 import { sketchCanvasMarkup } from '../sketch/sketch-canvas';
@@ -54,19 +55,22 @@ export function hookSketch(labels: HookLabels = ENGLISH_HOOK): string {
     + `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button></div>`;
 }
 
-export function wardrobeHero(c: MarketingCopy, guide: Guide, breadcrumb: string): string {
+/** `h`: the page language's own words (home-locales), given by the page so this module, which the browser's drawing
+ * also reads, never brings every language's words with it. */
+export function wardrobeHero(c: MarketingCopy, h: HomeCopy, guide: Guide, breadcrumb: string): string {
+  const s = h.studio, p = h.page;
   return `<section class="wardrobe-hero" data-wardrobe-planner>
     ${breadcrumb}
     <div class="wardrobe-hero-head">
       <div class="eyebrow">${e(guide.eyebrow)}</div>
-      <h1>Design a fitted wardrobe <em>online.</em></h1>
-      <p class="sub">Type your space, draw the shelves and dividers with your finger or mouse, then build it in 3D.</p>
+      <h1>${e(p.wardrobeTitle)} <em>${e(p.wardrobeTitleEm)}</em></h1>
+      <p class="sub">${e(p.wardrobeSub)}</p>
     </div>
     <div class="wardrobe-hero-bar">
-      ${hookFields()}
-      <a class="btn wardrobe-build" data-wardrobe-open href="${e(wardrobeStartHref(c.lang))}">Build it in 3D <span aria-hidden="true">→</span></a>
+      ${hookFields(s)}
+      <a class="btn wardrobe-build" data-wardrobe-open href="${e(wardrobeStartHref(c.lang))}">${e(s.build)} <span aria-hidden="true">→</span></a>
     </div>
-    ${hookSketch()}
-    <p class="wardrobe-planner-status" role="status" data-nosnippet>Draw a line across for a shelf, or up and down for a divider.</p>
+    ${hookSketch(s)}
+    <p class="wardrobe-planner-status" role="status" data-nosnippet data-hint="${e(s.hint)}" data-invalid="${e(s.invalid)}">${e(s.hint)}</p>
   </section>`;
 }

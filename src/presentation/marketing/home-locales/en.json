@@ -122,5 +122,28 @@
     "openLink": "Open",
     "guidesLabel": "06 — Guides",
     "faqLabel": "07 — Questions"
+  },
+  "page": {
+    "home": "Home",
+    "openStudio": "Open the studio",
+    "faq": "Frequently Asked Questions",
+    "contact": "Contact",
+    "keepExploring": "KEEP EXPLORING",
+    "moreInEnglish": "MORE GUIDES, IN ENGLISH",
+    "wardrobeTitle": "Design a fitted wardrobe",
+    "wardrobeTitleEm": "online.",
+    "wardrobeSub": "Type your space, draw the shelves and dividers with your finger or mouse, then build it in 3D.",
+    "kitchenModel": "3D CAD Model",
+    "kitchenRender": "AI Visualisation",
+    "kitchenModelAlt": "Modular kitchen cabinet 3D model",
+    "kitchenRenderAlt": "Realistic kitchen cabinet design render",
+    "kitchenBadges": [
+      "Base Units (60/80/100 cm)",
+      "Wall Units (72/90 cm)",
+      "Tall Pantry Housing",
+      "Continuous Worktop & Plinth"
+    ],
+    "kitchenOpen": "Open kitchen planner in 3D",
+    "kitchenNote": "Plan modular base, wall, and tall kitchen units directly in your browser with real-time 3D dimensions."
   }
 }

@@ -5,6 +5,7 @@ import { english } from '../src/presentation/marketing/copy';
 import { languages, homePath } from '../src/presentation/marketing/translations';
 import { guides } from '../src/presentation/marketing/guides';
 import { informationPages } from '../src/presentation/marketing/information-pages';
+import { translatedPages, pageVersions } from '../src/presentation/marketing/translated-pages';
 import { guideBody } from '../src/presentation/marketing/page';
 import { homeBody } from '../src/presentation/marketing/home-page';
 import { seoHead, escapeHtml } from '../src/presentation/marketing/seo';
@@ -25,15 +26,16 @@ const siteOffer = specOffer(siteCatalog);
 // own items (B90) and never the installed catalog.
 installCatalog(siteSource);
 
-const contentPages = [...guides, ...informationPages];
+const contentPages = [...guides, ...informationPages, ...translatedPages];
 export const publicPaths = () => [...languages.map(c => homePath(c.lang)), ...contentPages.map(g => `/${g.slug}/`)];
 export const isIndexableBuild = (branch = process.env.WORKERS_CI_BRANCH) => !branch || branch === 'main';
 export function renderMarketing(template: string, path: string, indexable = true): string {
   const guide = contentPages.find(g => `/${g.slug}/` === path);
-  const copy = languages.find(c => homePath(c.lang) === path) ?? english;
+  // A translated page is in its own language; the home pages by their address; every other page is English.
+  const copy = languages.find(c => guide?.lang ? c.lang === guide.lang : homePath(c.lang) === path) ?? english;
   return template.replace(/<html lang="[^"]+"/, `<html lang="${copy.lang}"`)
     .replace(/<!--fd:head:start-->[\s\S]*?<!--fd:head:end-->/,
-      `<!--fd:head:start-->${seoHead(siteOrigin, copy, guide, indexable)}<!--fd:head:end-->`)
+      `<!--fd:head:start-->${seoHead(siteOrigin, copy, guide, indexable, guide ? pageVersions(guide) : [])}<!--fd:head:end-->`)
     .replace(/<!--fd:body:start-->[\s\S]*?<!--fd:body:end-->/,
       `<!--fd:body:start-->${guide ? guideBody(copy, guide) : homeBody(copy, siteOffer)}<!--fd:body:end-->`);
 }
@@ -41,11 +43,14 @@ export function renderMarketing(template: string, path: string, indexable = true
 export function sitemap(): string {
   const pages = publicPaths().map(path => {
     const home = languages.some(c => homePath(c.lang) === path);
-    const alternates = home ? [...languages.map(c =>
-      `<xhtml:link rel="alternate" hreflang="${c.lang}" href="${siteOrigin + homePath(c.lang)}"/>`),
-    `<xhtml:link rel="alternate" hreflang="x-default" href="${siteOrigin}/"/>`].join('') : '';
+    const page = contentPages.find(g => `/${g.slug}/` === path);
+    // The home pages, and a page written in several languages (pageVersions), list every version, English the default.
+    const versions = home ? languages.map(c => ({ lang: c.lang, path: homePath(c.lang) })) : page ? pageVersions(page) : [];
+    const alternates = versions.length ? [...versions.map(v =>
+      `<xhtml:link rel="alternate" hreflang="${v.lang}" href="${siteOrigin + v.path}"/>`),
+    `<xhtml:link rel="alternate" hreflang="x-default" href="${siteOrigin + versions[0]!.path}"/>`].join('') : '';
     // Only a page's own date of a change in substance: search engines stop reading lastmod that is not true (a build date).
-    const page = contentPages.find(g => `/${g.slug}/` === path), dated = page?.updated ?? page?.published;
+    const dated = page?.updated ?? page?.published;
     const lastmod = dated ? `<lastmod>${dated}</lastmod>` : '';
     return `<url><loc>${escapeHtml(siteOrigin + path)}</loc>${lastmod}${alternates}</url>`;
   });

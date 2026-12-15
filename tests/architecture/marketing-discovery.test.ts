@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { editorEntry } from '../../src/presentation/marketing/entry-route';
 import { languages, homePath } from '../../src/presentation/marketing/translations';
 import { guides } from '../../src/presentation/marketing/guides';
+import { pageVersions } from '../../src/presentation/marketing/translated-pages';
 import { renderMarketing, sitemap, publicPaths, isIndexableBuild } from '../../scripts/marketing-site';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { landingEditorHref, WARDROBE_START } from '../../src/presentation/marketing/wardrobe-planner-spec';
@@ -37,7 +38,10 @@ test('search pages have distinct useful text, one heading and their own canonica
     assert.ok(html.includes(`href="https://furnidraw.com/${guide.slug}/"`));
     assert.ok(html.includes(guide.sections[0]!.title));
     assert.ok(html.includes('BreadcrumbList'));
-    assert.ok(!html.includes('hreflang="x-default"'), 'guides have no fictitious translations');
+    // Only a page written in other languages names its versions (translated-pages.ts); no other has invented ones.
+    const versions = pageVersions(guide);
+    assert.equal(html.includes('hreflang="x-default"'), versions.length > 0, guide.slug);
+    for (const v of versions) assert.ok(html.includes(`hreflang="${v.lang}" href="https://furnidraw.com${v.path}"`), `${guide.slug} ${v.lang}`);
   }
 });
 

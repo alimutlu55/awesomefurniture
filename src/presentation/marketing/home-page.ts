@@ -4,6 +4,7 @@ import { escapeHtml as e } from './seo';
 import { homeCopy, type HomeCopy } from './home-copy';
 import { languageMenu } from './language-menu';
 import { FEATURES, footerHtml, stageHtml } from './page';
+import { pagesInLanguage } from './translated-pages';
 import { hookFields, hookSketch, wardrobeStartHref } from './wardrobe-hero';
 import { wardrobePlannerHref, wardrobeSketchSpec } from './wardrobe-planner-spec';
 import { DOOR_STUDY, doorSwing } from './door-swing';
@@ -112,7 +113,9 @@ function guidesSection(c: MarketingCopy, h: HomeCopy): string {
   return `<section class="sheet guides" id="guides" aria-labelledby="guides-title"><div class="wrap split">
     <div class="split-copy">${label(h.studio.guidesLabel)}<h2 id="guides-title" data-reveal>${e(h.guidesTitle)}</h2>
       <p class="lede" data-reveal>${e(c.resourceIntro)}</p></div>
-    <ul class="ruled-links">${guides.map(g => `<li data-reveal><a href="/${g.slug}/" hreflang="en"><span class="ruled-title" lang="en">${e(g.label)}</span>`
+    <ul class="ruled-links">${pagesInLanguage(c.lang).map(g => `<li data-reveal><a href="/${g.slug}/"><span class="ruled-title">${e(g.label)}</span>`
+      + `<span class="ruled-text">${e(g.description)}</span><span class="ruled-go">${e(c.resourceLink)} ${arrow}</span></a></li>`).join('')}`
+    + `${guides.map(g => `<li data-reveal><a href="/${g.slug}/" hreflang="en"><span class="ruled-title" lang="en">${e(g.label)}</span>`
       + `<span class="ruled-text" lang="en">${e(g.description)}</span><span class="ruled-go">${e(c.resourceLink)} ${arrow}</span></a></li>`).join('')}</ul>
   </div></section>`;
 }

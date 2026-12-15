@@ -122,5 +122,28 @@
     "openLink": "Otwórz",
     "guidesLabel": "06 — Poradniki",
     "faqLabel": "07 — Pytania"
+  },
+  "page": {
+    "home": "Strona główna",
+    "openStudio": "Otwórz studio",
+    "faq": "Najczęściej zadawane pytania",
+    "contact": "Kontakt",
+    "keepExploring": "ZOBACZ TEŻ",
+    "moreInEnglish": "WIĘCEJ PORADNIKÓW, PO ANGIELSKU",
+    "wardrobeTitle": "Zaprojektuj szafę na wymiar",
+    "wardrobeTitleEm": "online.",
+    "wardrobeSub": "Wpisz wymiary miejsca, narysuj półki i przegrody palcem lub myszą, a potem zbuduj szafę w 3D.",
+    "kitchenModel": "Model CAD 3D",
+    "kitchenRender": "Wizualizacja AI",
+    "kitchenModelAlt": "Model 3D modułowych szafek kuchennych",
+    "kitchenRenderAlt": "Realistyczna wizualizacja projektu szafek kuchennych",
+    "kitchenBadges": [
+      "Szafki dolne (60/80/100 cm)",
+      "Szafki górne (72/90 cm)",
+      "Wysoki słupek spiżarniany",
+      "Ciągły blat i cokół"
+    ],
+    "kitchenOpen": "Otwórz planer kuchni w 3D",
+    "kitchenNote": "Zaplanuj modułowe szafki kuchenne – dolne, górne i wysokie – w przeglądarce, z wymiarami 3D widocznymi na bieżąco."
   }
 }
