@@ -9,7 +9,7 @@ import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { createKitchenCover, createKitchenDesign, createKitchenFiller } from '../../domain/kitchen/kitchen-design';
-import { installationKind, isFixture } from '../../domain/kitchen/kitchen-units';
+import { installationKind, isFixture, isSingleBoardUnit } from '../../domain/kitchen/kitchen-units';
 import { isOwnUnitPreset, unitTypeName, unitTypeOf, type CabinetPreset, type UnitTypeDesign } from '../../domain/kitchen/kitchen-unit-types';
 import { MAX_ARRAY_COPIES, arrayPoses, besidePanel, besidePose, isKitchenUnit, runOf as runOfUnit, unitAxes, type Pose } from '../../domain/kitchen/kitchen-runs';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
@@ -127,7 +127,10 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       const raw = createKitchenDesign(preset.unit, preset.key, placement.empty);
       const installation = installationKind(raw);
       // A preset's own size wins over its unit's starting size.
-      const design = stampNewPiece(raw, catalog.stamp, start.own).design;
+      const stamped = stampNewPiece(raw, catalog.stamp, start.own).design;
+      // A standalone board (such as a wall shelf) added to an existing kitchen inherits its materials so it matches the fronts right away.
+      const design = isSingleBoardUnit(stamped) && !installation && anchor && isKitchenUnit(anchor) && anchor.state.materials
+        ? { ...stamped, fin: anchor.state.fin, materials: structuredClone(anchor.state.materials) } : stamped;
       const selection = { sel: 0, item: -1, divider: -1, space: null, open: false };
       const fresh: EditorCabinet = { ...pose, state: { ...design, ...typed, ...selection } };
       const addNear = (source: EditorCabinet) => {

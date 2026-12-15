@@ -23,7 +23,7 @@ import { fittingPanels, sectionDividerBoards, sectionUprights } from '../../doma
 import { createItemDimensions } from './item-dimensions.js';
 import { chosenBoard } from '../editor/board-focus';
 import { isKitchen } from '../../domain/furniture/furniture';
-import { kitchenUnit as kitchenUnitDef } from '../../domain/kitchen/kitchen-units';
+import { isSingleBoardUnit } from '../../domain/kitchen/kitchen-units';
 import { drawKitchenFixture } from './kitchen-fixture-renderer';
 import { placeSpaceAddButton } from './space-add-button.js';
 import { decorateMeasurementBadge } from '../components/measurement-badge';
@@ -127,7 +127,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
         const cabinet = renderState.renderCabinet;
         // A sink or hob placed on its own is just the fixture: no carcass, sections or shadow.
         const owned = [], focused = renderState.renderActive && selectionState.focusOn;
-        const own = isKitchen(getRenderDesign()) && (kitchenUnitDef(getRenderDesign().unit).fixture === 'shelf' || kitchenUnitDef(getRenderDesign().unit).installation) ? createCabinetMaterials(resources, getRenderDesign()) : null;
+        const own = isSingleBoardUnit(getRenderDesign()) ? createCabinetMaterials(resources, getRenderDesign()) : null;
         if (own) owned.push(...own.owned);
         const measure = focused ? { format: v => measureNumber(v) + unitSuffix(), label: (p, text, cls) => label(p, text, cls), bindRuler } : null;
         if (drawKitchenFixture({ group: renderState.Gr, design: getRenderDesign(), hitMaterial: resources.HM, panel: own?.panel, front: own?.front, M: resources.M, owned, hits: renderState.hits, measure })) {

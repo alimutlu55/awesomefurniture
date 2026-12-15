@@ -185,6 +185,8 @@ function held(mp: MakePiece, report: Report) {
       // A pull-out set on its own runners (B80: a basket behind a kitchen front) carries its front too.
       if (naming(i, f => !!f.cargo || f.kind === 'liftFitting' || f.kind === 'applianceKit' || f.kind === 'slidingTrack' || (hardware(f.kind)?.category === 'runner' && hardware(f.kind)?.unit === 'set'))) return;
       if (naming(i, f => f.purpose === 'front-fixing') >= 2) return;
+      const brackets = naming(i, f => f.kind === 'shelfBracket');
+      if (brackets) { atTwo(i, brackets, b.name + ' is not fixed to anything', 'A wall shelf stands on two brackets or more.'); return; }
       unheld(i, b.name + ' is not fixed to anything', 'A front is hung on hinges, carried by its drawer or mechanism, or screwed on.');
       return;
     }

@@ -1,6 +1,7 @@
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { decorBadge, getDecor, type TargetZone } from '../../domain/materials/decor-catalog';
-import { materialZoneFields, resolveMaterials } from '../../domain/materials/configured-materials';
+import { boardFinishZones, materialZoneFields, resolveMaterials } from '../../domain/materials/configured-materials';
+import { isSingleBoardUnit } from '../../domain/kitchen/kitchen-units';
 import { offeredPalettes } from '../../domain/materials/designer-palettes';
 import { createMaterialPanel } from './material-panel';
 import { createHandlesPanel } from './handles-panel';
@@ -83,10 +84,13 @@ export function bindDecorPicker(root: HTMLElement, piece: Commands, all: AllPort
 
 export function syncDecorPicker(root: HTMLElement, design: EditorDesign) {
   panels.get(root)?.sync(design);
-  const materials = resolveMaterials(design);
+  const materials = resolveMaterials(design), zones = boardFinishZones(design), single = isSingleBoardUnit(design);
+  const more = root.querySelector<HTMLElement>('.mp-more-section');
+  if (more) more.hidden = single;
   const ids = Object.fromEntries(Object.entries(materialZoneFields).map(([zone, field]) => [zone, materials[field]])) as Record<TargetZone, string | undefined>;
   for (const section of root.querySelectorAll<HTMLElement>('[data-decor-section]')) {
     const zone = section.dataset.decorSection as TargetZone;
+    section.hidden = !zones.includes(zone);
     section.dataset.selectedDecor = ids[zone] ?? '';
   }
   for (const button of root.querySelectorAll<HTMLButtonElement>('[data-decor-id]')) {

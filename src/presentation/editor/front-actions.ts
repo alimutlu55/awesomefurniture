@@ -175,7 +175,7 @@ export function openAction(key: string, { model, frontMotion }: Pick<LeafActionP
 export function partCapabilitiesFor(selection: string, ports: Pick<LeafActionPorts, 'selectionState' | 'model'>): PartCapabilities | undefined {
     if (!ports.model.scene.wardrobes.length) return undefined;
     const state = ports.model.activeCabinet().state;
-    if ((furnitureContexts as readonly string[]).includes(selection)) return pieceCapabilities(state);
+    if ((furnitureContexts as readonly string[]).includes(selection) || selection === 'installation' || selection === 'fixture') return pieceCapabilities(state);
     if (selection === 'leaf') { const key = chosen(ports); return key ? frontCapabilities(state, key) : undefined; }
     if (selection === 'item') return fittingCapabilities(state, state.sel, state.item);
     if (selection === 'divider') {

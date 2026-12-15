@@ -59,9 +59,25 @@ export const isWorktopFixture = (design: { product?: string | undefined; unit?: 
   const fixture = design.product === 'kitchen' ? kitchenUnit(design.unit).fixture : undefined;
   return fixture === 'sink' || fixture === 'hob';
 };
+/** The board stock a standalone single-board kitchen piece is cut from: front stock for fillers and visible wall
+ * shelves (so they match cabinet fronts and accept visible decors), carcass stock for end panels; undefined for
+ * cabinets and worktop appliances. */
+export const singleBoardStock = (design: { product?: string | undefined; unit?: string | undefined }): 'front' | 'carcass' | undefined => {
+  if (design.product !== 'kitchen') return undefined;
+  const u = kitchenUnit(design.unit);
+  if (u.installation === 'filler' || u.fixture === 'shelf') return 'front';
+  if (u.installation === 'end-panel') return 'carcass';
+  return undefined;
+};
+/** A kitchen piece built from one cut board, with no carcass interior or doors (filler, end panel, wall shelf). */
+export const isSingleBoardUnit = (design: { product?: string | undefined; unit?: string | undefined }) => singleBoardStock(design) !== undefined;
+/** What a piece physically is: a cabinet with an interior, a single cut board, or a worktop appliance (sink/hob). */
+export type PieceForm = 'cabinet' | 'board' | 'appliance';
+export const pieceForm = (design: { product?: string | undefined; unit?: string | undefined }): PieceForm =>
+  isWorktopFixture(design) ? 'appliance' : isSingleBoardUnit(design) ? 'board' : 'cabinet';
 /** A piece with boards cut from a stock sheet: anything but a sink or hob. Wardrobes, storage pieces, kitchen carcasses,
  * fillers, end panels and wall shelves. */
-export const hasSheetParts = (design: { product?: string | undefined; unit?: string | undefined }) => !isWorktopFixture(design);
+export const hasSheetParts = (design: { product?: string | undefined; unit?: string | undefined }) => pieceForm(design) !== 'appliance';
 export type KitchenUnitKey = typeof KITCHEN_UNITS[number]['key'];
 export const KITCHEN_UNIT_KEYS = KITCHEN_UNITS.map(u => u.key) as readonly KitchenUnitKey[];
 /** A platform unit by key. No key is the first unit (a design that names none); a key nothing defines throws, never

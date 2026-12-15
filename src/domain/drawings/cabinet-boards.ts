@@ -1,7 +1,7 @@
 import type { AssemblyStage, MountTarget } from '../hardware/hardware-types';
 import { backBoards } from '../make/back-construction';
 import type { FaceWidth } from '../kitchen/corner-widths';
-import { installationSlab } from '../kitchen/installation-parts';
+import { singleBoardSpec } from '../kitchen/installation-parts';
 import { kitchenFrontThickness } from '../kitchen/installation-parts';
 import { defaultMaterials, resolveMaterials } from '../materials/configured-materials';
 import { findDecor, knownDecors } from '../materials/decor-catalog';
@@ -171,7 +171,7 @@ export function legacyPartStock(carcassDecorId: string, thicknessMm: number): st
  * belong to the run, not to a unit.
  */
 export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWidth[] = []): MountedBoard[] {
-  const slab = installationSlab(design);
+  const slab = singleBoardSpec(design);
   if (slab) return [slab];
   // A piece whose fittings show fronts over its carcass (a kitchen unit's) seats them and cuts their fronts (below); its
   // base is its methods', as every piece's.

@@ -31,7 +31,7 @@ import { MODS } from '../../domain/wardrobe/catalog.js';
 import { renderKeyboardHelp } from './keyboard-help.js';
 import { edgeStopMessage } from '../../application/commands/item-edge-resize';
 import { furnitureKind, furnitureModule } from '../../domain/furniture/furniture';
-import { isFixture, installationKind } from '../../domain/kitchen/kitchen-units';
+import { pieceForm } from '../../domain/kitchen/kitchen-units';
 import { OPENING_KINDS } from '../../domain/studio/wall-utilities';
 import { selectedPiece } from '../../domain/pieces/pieces';
 import { offersItemType } from './item-type-choices';
@@ -318,7 +318,8 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
             if (allowStudio && selectionState.viewMode === 'studio') return { fixture: 'room-fixture', furnishing: 'room-furnishing' }[selectionState.room?.kind] ?? selectionState.room?.kind ?? 'studio';
             if (!selectionState.focusOn || !model.scene.wardrobes.length) return 'none';
             const state = model.activeCabinet().state;
-            return leafContext(selectionState, model) ?? (state.divider >= 0 ? 'divider' : state.item >= 0 ? itemContext(state) : installationKind(state) ? 'installation' : isFixture(state) ? 'fixture' : furnitureKind(state));
+            const form = pieceForm(state);
+            return leafContext(selectionState, model) ?? (state.divider >= 0 ? 'divider' : state.item >= 0 ? itemContext(state) : form === 'board' ? 'installation' : form === 'appliance' ? 'fixture' : furnitureKind(state));
         },
         getRoomPiece: () => allowStudio && selectionState.viewMode === 'studio' && !make?.active ? selectedPiece(model.scene.studio, selectionState.room) : undefined,
         getCapabilities: selection => partCapabilitiesFor(selection, { selectionState, model }),

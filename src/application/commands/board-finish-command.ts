@@ -4,13 +4,11 @@ import { parameterRange } from '../../domain/construction/parameters';
 import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
 import { applyBoardMaterial, ensureDrawerStock } from '../../domain/make/board-stock-selection';
 import { hasCarcass, hasDrawers, isDrawerBoxFitting, isStockBacked } from '../../domain/make/board-values';
-import { materialZoneFields, resolveMaterials, withBoardFinish, withOwnBoardFinish } from '../../domain/materials/configured-materials';
-import type { BoardDecorSKU, TargetZone } from '../../domain/materials/decor-types';
+import { boardFinishZones, decorAllowedOnPiece, resolveMaterials, withBoardFinish, withOwnBoardFinish } from '../../domain/materials/configured-materials';
+import type { BoardDecorSKU } from '../../domain/materials/decor-types';
 import { wardrobeBackThickness } from '../../domain/wardrobe/carcass';
 import type { EditorState } from '../projects/editor-scene';
 import { stockLimitRefusal } from './stock-limits';
-
-const BOARD_ZONES = Object.keys(materialZoneFields) as readonly TargetZone[];
 
 export type BoardDecorCommandResult =
   | { readonly ok: true; readonly state: EditorState }
@@ -39,11 +37,12 @@ export function resolveCabinetBoardDecor(
 function chooseBoardDecor(
   design: EditorState, group: string, id: string, items: ItemOffer, options: { readonly own?: boolean },
 ): BoardDecorCommandResult {
-  const zone = BOARD_ZONES.find(z => z === group);
+  const zone = boardFinishZones(design).find(z => z === group);
   if (!zone) return { ok: false };
   const offer = offeredItem(items, 'materials', id);
   if (offer.ok === false) return { ok: false, message: offer.message };
   const chosen = offer.entry.item;
+  if (!decorAllowedOnPiece(design, zone, chosen)) return { ok: false };
   const offered = items.offered('materials').map(entry => entry.item);
   const needsDrawerValidation = zone === 'drawers' && hasCarcass(design);
   if (needsDrawerValidation) {

@@ -1,4 +1,4 @@
-import { WORKTOP } from '../kitchen/kitchen-units';
+import { isSingleBoardUnit, isWorktopFixture, kitchenUnit, singleBoardStock, WORKTOP } from '../kitchen/kitchen-units';
 import { findDecor, getDecor, knownDecors, type BoardDecorSKU, type TargetZone } from './decor-catalog';
 import { withBacking } from '../make/backing-stock';
 
@@ -67,25 +67,40 @@ export function assertDecorZone(id: string, zone: TargetZone) {
   if (!getDecor(id).allowedZones.includes(zone)) throw new Error(`Board decor ${id} is not allowed for ${zone}`);
 }
 type BoardFinishDesign = {
-  product?: string | undefined; fin?: LegacyFinish | undefined;
+  product?: string | undefined; unit?: string | undefined; fin?: LegacyFinish | undefined;
   doors?: 'none' | 'hinged' | 'glass' | undefined; materials?: ConfiguredMaterialsState | undefined;
 };
 const boardZones = Object.keys(materialZoneFields) as TargetZone[];
 const kitchenOnlyZone = (zone: TargetZone) => zone === 'worktop' || zone === 'backsplash';
 
-/** The board zones a piece has (a worktop and backsplash only for kitchens). */
-export const boardFinishZones = (design: BoardFinishDesign): readonly TargetZone[] =>
-  boardZones.filter(zone => design.product === 'kitchen' || !kitchenOnlyZone(zone));
+/** Whether a decor can be used on `zone` of `design`: standalone solid boards (fillers, end panels, wall shelves)
+ * take solid sheet finishes, never glass or mirror door glazing. */
+export const decorAllowedOnPiece = (design: BoardFinishDesign, zone: TargetZone, decor: Pick<BoardDecorSKU, 'allowedZones' | 'category'>): boolean =>
+  decor.allowedZones.includes(zone) && !(isSingleBoardUnit(design) && decor.category === 'glass_mirror');
+
+/** The board zones a piece physically has: appliances have none; single-board pieces have their own board stock
+ * (plus worktop/backsplash only when standing under a worktop); cabinets have all zones of their kind. */
+export const boardFinishZones = (design: BoardFinishDesign): readonly TargetZone[] => {
+  if (design.product === 'kitchen') {
+    if (isWorktopFixture(design)) return [];
+    const stock = singleBoardStock(design);
+    if (stock) {
+      const primary: TargetZone = stock === 'front' ? 'fronts' : 'carcass';
+      return kitchenUnit(design.unit).worktop ? [primary, 'worktop', 'backsplash'] : [primary];
+    }
+  }
+  return boardZones.filter(zone => design.product === 'kitchen' || !kitchenOnlyZone(zone));
+};
 
 /** Each board zone a piece has, with the decors of `items` it takes: `items` is the caller's (B78). */
 export const boardFinishGroups = (design: BoardFinishDesign, items: readonly BoardDecorSKU[]) =>
-  boardFinishZones(design).map(id => ({ id, choices: items.filter(decor => decor.allowedZones.includes(id)) }));
+  boardFinishZones(design).map(id => ({ id, choices: items.filter(decor => decorAllowedOnPiece(design, id, decor)) }));
 
 /** The same board finish edit used by the materials panel and by room-piece commands. */
 export function withBoardFinish<D extends BoardFinishDesign>(design: D, group: string, id: string, resolved?: BoardDecorSKU): D | null {
-  const zone = boardZones.find(z => z === group && (design.product === 'kitchen' || !kitchenOnlyZone(z)));
+  const zone = boardFinishZones(design).find(z => z === group);
   const decor = zone ? (resolved && resolved.id === id ? resolved : findDecor(id)) : undefined;
-  if (!zone || !decor || !decor.allowedZones.includes(zone)) return null;
+  if (!zone || !decor || !decorAllowedOnPiece(design, zone, decor)) return null;
   const current = resolveMaterials({ materials: design.materials, fin: design.fin ?? 'Oak' });
   // The backing saves its drawer bottom stock with it (B72), from the installed known items: this edit has no offer.
   const materials = zone === 'backing' ? withBacking(current, decor, knownDecors()) : { ...current };

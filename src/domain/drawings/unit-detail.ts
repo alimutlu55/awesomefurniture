@@ -72,8 +72,6 @@ function clearSpaces(boards: readonly (readonly [number, number])[], lo: number,
  * or hob (they are bought). Centimetres, from the piece's left face, bottom and back. */
 export function pieceBoards(p: PlacedPiece, pieces?: readonly PlacedPiece[]): MountedBoard[] {
   if (p.fixture === 'sink' || p.fixture === 'hob') return [];
-  const { w, h, d } = p.design;
-  if (p.fixture === 'shelf') return [{ name: 'Shelf board', role: 'shelf', stock: 'carcass', x0: 0, x1: w, y0: 0, y1: h, z0: 0, z1: d, cut: { length: w, width: d, thickness: h }, edges: 'L1 W2' }];
   // Once in a pass over the scene (derive-once.ts): the list is shared there, so it is never changed in place.
   return pieces ? derivedFor('boards', p, pieces, () => cabinetBoards(p.design, cornerFaceWidths(p, pieces))) : cabinetBoards(p.design, cornerFaceWidths(p, [p]));
 }

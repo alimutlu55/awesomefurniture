@@ -3,9 +3,9 @@ import { overlaysFronts, piecefronts } from '../../domain/drawings/fronts';
 import { hasDrawers } from '../../domain/make/board-values';
 import { getDecor, type BoardDecorSKU, type TargetZone } from '../../domain/materials/decor-catalog';
 import { browseMaterials, materialFilters, type MaterialFilter } from '../../domain/materials/material-browser';
-import { resolveMaterials } from '../../domain/materials/configured-materials';
+import { boardFinishZones, decorAllowedOnPiece, resolveMaterials } from '../../domain/materials/configured-materials';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
-import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
+import { isSingleBoardUnit } from '../../domain/kitchen/kitchen-units';
 import { keepRowInPlace } from './panel-rows';
 
 /** The boards of a piece a person paints first. Inside is the carcass (drawer interiors and back panels follow it unless
@@ -158,17 +158,18 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
   const zoneRow = (key: string, title: string, zone: TargetZone, items: readonly BoardDecorSKU[]) =>
     row(key, title, (open.has(key) ? items : items.slice(0, ROW_PREVIEW)).map(s => card(s, zone)), items.length);
   const materials = ports.materials;
+  const available = (zone: TargetZone) => design ? materials.filter(s => decorAllowedOnPiece(design!, zone, s)) : materials;
   function decorRows(zone: TargetZone) {
-    const q = search.value.trim();
+    const q = search.value.trim(), pool = available(zone);
     if (shelf !== 'all') {
-      const found = library.items(shelf,browseMaterials(materials,zone,q));
+      const found = library.items(shelf,browseMaterials(pool,zone,q));
       const title = shelf === 'saved' ? 'Favorites' : 'Recently used';
       return found.length ? [row(shelf,title,found.map(s => card(s,zone)),found.length,false)]
         : [Object.assign(document.createElement('p'),{ className:'mp-empty', textContent:q ? 'No finishes match.' :
           shelf === 'saved' ? 'Tap the heart on a finish to save it here.' : 'Finishes used on this part will appear here.' })];
     }
     if (q) {
-      const found = browseMaterials(materials, zone, q);
+      const found = browseMaterials(pool, zone, q);
       open.add('results');
       return found.length ? [row('results', 'Results', found.map(s => card(s, zone)), found.length, false)]
         : [Object.assign(document.createElement('p'), { className: 'mp-empty', textContent: 'No finishes match.' })];
@@ -176,35 +177,38 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
     // Every family the library has gets a row: those in ROW_ORDER first, any other after them, by the library's name.
     const families = [...ROW_ORDER, ...materialFilters.map(f => f.id).filter(id => id !== 'all' && !ROW_ORDER.includes(id))];
     const rows = families.flatMap(f => {
-      const items = browseMaterials(materials, zone, '', f);
+      const items = browseMaterials(pool, zone, '', f);
       return items.length ? [zoneRow(f, ROW_TITLES[f] ?? materialFilters.find(x => x.id === f)!.label, zone, items)] : [];
     });
     // The backsplash goes with the worktop.
-    if (zone === 'worktop') { const splash = browseMaterials(materials, 'backsplash', ''); if (splash.length) rows.push(zoneRow('backsplash', 'Backsplash', 'backsplash', splash)); }
+    if (zone === 'worktop') { const splash = browseMaterials(available('backsplash'), 'backsplash', ''); if (splash.length) rows.push(zoneRow('backsplash', 'Backsplash', 'backsplash', splash)); }
     return rows;
   }
   /** Inside: one tap gives it the fronts' decor, when the carcass can take it. */
   function renderMatch() {
     const front = currentDecor('fronts'), sku = front ? getDecor(front) : null;
-    match.hidden = !fronts || shelf !== 'all' || part !== 'inside' || !!search.value.trim() || !sku || !(sku.allowedZones as readonly string[]).includes('carcass');
+    const single = !!design && isSingleBoardUnit(design);
+    match.hidden = single || !fronts || shelf !== 'all' || part !== 'inside' || !!search.value.trim() || !sku || !(sku.allowedZones as readonly string[]).includes('carcass');
     if (match.hidden || !sku) return;
     paint(match.querySelector('i')!, sku);
     match.querySelector('small')!.textContent = sku.name;
     const on = currentDecor('carcass') === sku.id;
     match.classList.toggle('on', on); match.setAttribute('aria-pressed', String(on));
   }
-  /** What decides the rows listed: the part, the search and which rows are open. */
-  const listed = () => [part, search.value, [...open].join()].join('|');
+  /** What decides the rows listed: the part, whether it is a standalone board, the search and which rows are open. */
+  const listed = () => [part, design && isSingleBoardUnit(design) ? 'board' : 'cab', search.value, [...open].join()].join('|');
   /** Rebuilds the samples for the part shown (only when something changed what is listed), then marks what is in use. */
   function render(rebuild = false) {
     if (!design) return;
-    // Only units under a worktop (base units, fillers, end panels) show it; a tall or wall unit has none.
-    const worktop = design.product === 'kitchen' && kitchenUnit(design.unit).worktop;
-    if ((part === 'worktop' && !worktop) || (part === 'fronts' && !fronts)) part = fronts ? 'fronts' : 'inside';
+    const zones = boardFinishZones(design), single = isSingleBoardUnit(design);
+    const hasFronts = single ? zones.includes('fronts') : fronts;
+    const hasInside = zones.includes('carcass'), worktop = zones.includes('worktop');
+    const firstPart: PartId = hasFronts && (preferFronts || !hasInside) ? 'fronts' : hasInside ? 'inside' : 'worktop';
+    if ((part === 'worktop' && !worktop) || (part === 'fronts' && !hasFronts) || (part === 'inside' && !hasInside)) part = firstPart;
     for (const tile of parts.querySelectorAll<HTMLElement>('[data-part]')) {
       const p = PARTS.find(x => x.id === tile.dataset.part)!;
-      tile.hidden = (p.id === 'worktop' && !worktop) || (p.id === 'fronts' && !fronts);
-      tile.querySelector('small')!.textContent = p.id === 'inside' && !preferFronts ? 'Cabinet body' : p.title;
+      tile.hidden = (p.id === 'worktop' && !worktop) || (p.id === 'fronts' && !hasFronts) || (p.id === 'inside' && !hasInside);
+      tile.querySelector('small')!.textContent = single && p.id !== 'worktop' ? 'Board' : p.id === 'inside' && !preferFronts ? 'Cabinet body' : p.title;
       tile.setAttribute('aria-selected', String(p.id === part));
       const id = currentDecor(p.zone), sku = id ? getDecor(id) : null;
       // A worktop nobody chose is drawn in plain stone (kitchen-run-renderer.ts).
@@ -212,7 +216,7 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
       paint(tile.querySelector('i')!, sku);
     }
     const active = materials.find(s => s.id === currentDecor(zoneOf()));
-    whole.hidden = part === 'worktop' || !active;
+    whole.hidden = single || part === 'worktop' || !active;
     whole.disabled = !active?.allowedZones.includes('carcass') || !active.allowedZones.includes('fronts');
     whole.textContent = whole.disabled ? 'Unavailable for the whole cabinet' : 'Apply to whole cabinet';
     for (const b of panel.querySelectorAll('[data-shelf]')) b.setAttribute('aria-pressed',String(b.getAttribute('data-shelf') === shelf));
@@ -228,7 +232,7 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
     }
     const pick = $<HTMLButtonElement>('[data-mp-pick]'), pieces = ports.pieces();
     pick.hidden = !ports.pick || pieces < 2;
-    pick.setAttribute('aria-label', `Choose the pieces that take this ${PARTS.find(p => p.id === part)!.title.toLowerCase()} finish`);
+    pick.setAttribute('aria-label', `Choose the pieces that take this ${(single && part !== 'worktop' ? 'board' : PARTS.find(p => p.id === part)!.title.toLowerCase())} finish`);
   }
   // The magnifier only opens search (a second tap, or a repeated click on a phone, never closes it); Cancel closes it.
   const tools = $<HTMLElement>('.mp-tools');
@@ -250,15 +254,20 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
     /** Shows the selected piece's finishes. */
     sync(next: EditorDesign) {
       design = next;
+      const zones = boardFinishZones(next), single = isSingleBoardUnit(next);
       const doors = (next.doors !== 'none' || overlaysFronts(next)) &&
         piecefronts(next).fronts.some(f => f.type && !f.own && !f.decorId);
-      const visible = doors || hasDrawers(next);
-      preferFronts = doors;
-      if (visible !== fronts) { fronts = visible; part = preferFronts ? 'fronts' : 'inside'; signal(zoneOf()); }
+      const visible = single ? zones.includes('fronts') : doors || hasDrawers(next);
+      preferFronts = single ? zones.includes('fronts') : doors;
+      const wanted: PartId = preferFronts || !zones.includes('carcass') ? 'fronts' : 'inside';
+      if (visible !== fronts || (single && part !== wanted)) { fronts = visible; part = wanted; signal(zoneOf()); }
       render();
     },
     enter() {
-      reset(); part = preferFronts ? 'fronts' : 'inside'; searching(false);
+      reset();
+      const zones = design ? boardFinishZones(design) : [];
+      part = preferFronts || (zones.length && !zones.includes('carcass')) ? 'fronts' : 'inside';
+      searching(false);
       signal(zoneOf());
     },
   };

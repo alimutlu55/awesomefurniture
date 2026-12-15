@@ -1,7 +1,7 @@
 import type { MountedBoard } from '../drawings/cabinet-boards';
 import { unitAxes, type UnitPose } from './kitchen-runs';
 import { plinthOf } from '../wardrobe/carcass';
-import { installationKind } from './kitchen-units';
+import { installationKind, kitchenUnit, singleBoardStock } from './kitchen-units';
 import { frontThicknessOf } from '../wardrobe/front-values';
 import type { EditorDesign } from '../wardrobe/editor-design';
 
@@ -12,12 +12,27 @@ export function installationSlab(d: Pick<EditorDesign, 'product' | 'unit' | 'w' 
   if (!kind) return undefined;
   const thickness = kitchenFrontThickness(d);
   return { role: kind === 'filler' ? 'fixed-front' : 'end-panel', name: kind === 'filler' ? 'Installation strip' : 'End/Separator pane',
-    stock: kind === 'filler' ? 'front' as const : 'carcass' as const,
+    stock: singleBoardStock(d) ?? 'carcass',
     x0: 0, x1: d.w, y0: kind === 'filler' ? Math.min(plinthOf(d), d.h - .1) : 0, y1: d.h,
     z0: kind === 'filler' ? d.d : 0, z1: kind === 'filler' ? d.d + thickness : d.d,
     cut: { length: d.h - (kind === 'filler' ? Math.min(plinthOf(d), d.h - .1) : 0),
       width: kind === 'filler' ? d.w : d.d, thickness: kind === 'filler' ? thickness : d.w },
     edges: 'L2 W2', note: d.shape ? 'Cut top to inherited front/rear side profile; dimensions are the enclosing blank' : 'Exact installed size; no automatic scribing or trimming allowance' };
+}
+
+/** The single cut board of any standalone board piece (filler, end panel, or wall shelf). Shared by 3D rendering,
+ * cut lists, Make, and the material schedule so a board piece is defined in one place. */
+export function singleBoardSpec(d: Pick<EditorDesign, 'product' | 'unit' | 'w' | 'h' | 'd' | 'materials' | 'fin' | 'plinthHeight' | 'frontThickness' | 'shape'>): MountedBoard | undefined {
+  const slab = installationSlab(d);
+  if (slab) return slab;
+  const stock = singleBoardStock(d);
+  if (!stock || d.product !== 'kitchen' || kitchenUnit(d.unit).fixture !== 'shelf') return undefined;
+  return {
+    role: 'shelf', name: 'Wall shelf', stock,
+    x0: 0, x1: d.w, y0: 0, y1: d.h, z0: 0, z1: d.d,
+    cut: { length: d.w, width: d.d, thickness: d.h },
+    edges: 'L1 W2',
+  };
 }
 
 /** A kitchen unit's front thickness (front-values.ts), for the kitchen readers that hold a unit's state without its

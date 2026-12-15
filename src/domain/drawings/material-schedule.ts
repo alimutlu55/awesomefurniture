@@ -1,6 +1,6 @@
 import { cornerStripWidth } from '../kitchen/corner-widths';
 import { ventilationGrille } from '../kitchen/ventilation';
-import { kitchenFrontThickness, installationSlab } from '../kitchen/installation-parts';
+import { kitchenFrontThickness, singleBoardSpec } from '../kitchen/installation-parts';
 import { worktopThickness } from '../materials/configured-materials';
 import { resolveHandle } from '../wardrobe/handles';
 import { plinthOf } from '../wardrobe/carcass';
@@ -26,7 +26,7 @@ export function materialSchedule(pieces: readonly PlacedPiece[]): Table[] {
   const rows: string[][] = [];
   for (const piece of pieces.filter(p => !p.fixture || p.fixture === 'shelf')) {
     const materials = resolveMaterials(piece.design);
-    const slab = installationSlab(piece.design);
+    const slab = singleBoardSpec(piece.design);
     if (slab) {
       const sku = getDecor(slab.stock === 'front' ? materials.frontDecorId : materials.carcassDecorId);
       rows.push([piece.mark, slab.name, `${decorCode(sku)} (${sku.name})`, `${slab.cut.thickness * 10}mm`,
@@ -36,7 +36,7 @@ export function materialSchedule(pieces: readonly PlacedPiece[]): Table[] {
     for (const [zone, id] of [['Carcass Board', materials.carcassDecorId], ['Fronts Board', materials.frontDecorId],
       ['Drawer interiors', materials.drawerDecorId], ['Backing', materials.backingDecorId],
       ['Worktop', materials.worktopDecorId], ['Backsplash', materials.backsplashDecorId]] as const) {
-      if (!id || (piece.fixture === 'shelf' && zone !== 'Carcass Board')) continue;
+      if (!id) continue;
       const sku = getDecor(id);
       const thickness = zone === 'Fronts Board' && piece.design.product === 'kitchen' ? kitchenFrontThickness(piece.design) * 10
         : zone === 'Worktop' ? worktopThickness(piece.design) * 10 : zone === 'Fronts Board' && !piece.design.product && piece.design.doors === 'hinged' ? doorThickness(piece.design) * 10 : sku.thicknessMm;

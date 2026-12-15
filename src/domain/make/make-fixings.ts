@@ -55,7 +55,8 @@ function suits(b: Board, target: FixingSpec['target'] | undefined): boolean {
   const thin = thinAxis(b), front = b.stock === 'door' || b.stock === 'front';
   if (target === 'door' || target === 'front') return front;
   if (target === 'side' || target === 'partition') return !front && thin === 'x';
-  if (target === 'base' || target === 'top' || target === 'shelf') return !front && thin === 'y';
+  if (target === 'base' || target === 'top') return !front && thin === 'y';
+  if (target === 'shelf') return thin === 'y';
   return true;
 }
 

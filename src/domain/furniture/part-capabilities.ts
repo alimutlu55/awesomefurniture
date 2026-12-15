@@ -9,6 +9,7 @@ import { parseLeafKey } from '../wardrobe/front-styles';
 import { doorAt } from '../wardrobe/door-shaping';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { HUNG_FRONT_TYPES, frontTypeRefusal } from '../wardrobe/front-type-fit';
+import { pieceForm } from '../kitchen/kitchen-units';
 
 /**
  * What each part of a piece can do, read from the model (D7): a piece, a front hung on its carcass, a fitting, a board. The
@@ -21,8 +22,8 @@ export type Can = true | { readonly blocked: string };
 const blocked = (reason: string): Can => ({ blocked: reason });
 
 export interface PieceCapabilities {
-  readonly autoDesign?: Can; readonly addInside: Can; readonly size: Can; readonly sketch?: Can; readonly make: Can; readonly drawings: Can;
-  readonly open: Can; readonly finish: Can; readonly doors: Can; readonly duplicate: Can; readonly reset: Can; readonly remove: Can;
+  readonly autoDesign?: Can; readonly addInside?: Can; readonly size: Can; readonly sketch?: Can; readonly make?: Can; readonly drawings?: Can;
+  readonly open?: Can; readonly finish?: Can; readonly doors?: Can; readonly duplicate: Can; readonly reset?: Can; readonly remove: Can;
 }
 export interface FrontCapabilities {
   readonly open?: Can; readonly hingeSide?: Can; readonly style?: Can; readonly handle?: Can; readonly material?: Can;
@@ -44,8 +45,12 @@ export function moduleCapabilities(module: Pick<FurnitureModule, 'autoDesign' | 
     open: true, finish: true, doors: true, duplicate: true, reset: true, remove: true };
 }
 
-/** A piece: its kind's tools, Open / close blocked while nothing on it opens (an oven, a microwave or a hood alone). */
+/** A piece: derived from its physical form (cabinet, single cut board, or worktop appliance). On a cabinet, Open / close
+ * is blocked while nothing on it opens (an oven, a microwave or a hood alone). */
 export function pieceCapabilities(design: EditorDesign): PieceCapabilities {
+  const form = pieceForm(design);
+  if (form === 'board') return { size: true, finish: true, duplicate: true, remove: true };
+  if (form === 'appliance') return { size: true, duplicate: true, remove: true };
   return { ...moduleCapabilities(furnitureModule(design)), open: opensAFront(design) ? true : blocked('Nothing on it opens') };
 }
 

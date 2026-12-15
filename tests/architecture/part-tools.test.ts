@@ -8,6 +8,7 @@ import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { furnitureKind, furnitureModule } from '../../src/domain/furniture/furniture';
+import { pieceForm } from '../../src/domain/kitchen/kitchen-units';
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { fittingFrontType } from '../../src/domain/wardrobe/front-types';
 import { boardCapabilities, fittingCapabilities, frontCapabilities, frontLeafCount, pieceCapabilities } from '../../src/domain/furniture/part-capabilities';
@@ -43,6 +44,9 @@ const furnished = (design: EditorDesign): EditorDesign => furnitureModule(design
 
 const PIECE = ['add-item', 'resize', 'make', 'fronts', 'more', 'undo', 'redo'];
 const PIECE_MORE = ['open-fronts', 'drawings', 'handles', 'duplicate', 'reset', 'remove'];
+const BOARD_PIECE = ['resize', 'fronts', 'more', 'undo', 'redo'];
+const APPLIANCE_PIECE = ['resize', 'more', 'undo', 'redo'];
+const SIMPLE_MORE = ['duplicate', 'remove'];
 /** A single door's: a pair's leaf has no Hinge side. */
 const DOOR = ['leaf-open', 'leaf-hinge', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts', 'leaf-remove', 'undo', 'redo'];
 const DRAWER = ['open-drawer', 'resize', 'drawer-material', 'duplicate', 'remove', 'more', 'undo', 'redo'];
@@ -51,12 +55,14 @@ const SHELF = ['resize', 'duplicate', 'remove', 'more', 'undo', 'redo'];
 test('every preset of every category: a piece, a hinged door, a drawer and a shelf offer the same tools in the same order', () => {
   const seen = { doors: new Set<string>(), drawers: new Set<string>(), shelves: new Set<string>() };
   for (const [name, preset] of presets) {
-    const design = furnished(preset), kind = furnitureKind(design), module = furnitureModule(design), can = pieceCapabilities(design);
-    // The piece: its kind states Auto design and Sketch; everything else is every piece's.
-    const own = [...module.autoDesign ? ['auto'] : [], ...module.sketch ? ['sketch'] : []];
-    assert.deepEqual(tools(kind, can).filter(k => !own.includes(k)), PIECE, `${name}: piece tools`);
+    const design = furnished(preset), kind = furnitureKind(design), module = furnitureModule(design), can = pieceCapabilities(design), form = pieceForm(design);
+    // The piece: derived from its physical form (cabinet, standalone board, or worktop appliance); a cabinet's kind states Auto design and Sketch.
+    const own = form === 'cabinet' ? [...module.autoDesign ? ['auto'] : [], ...module.sketch ? ['sketch'] : []] : [];
+    const expectedBar = form === 'board' ? BOARD_PIECE : form === 'appliance' ? APPLIANCE_PIECE : PIECE;
+    const expectedMore = form === 'cabinet' ? PIECE_MORE : SIMPLE_MORE;
+    assert.deepEqual(tools(kind, can).filter(k => !own.includes(k)), expectedBar, `${name}: piece tools`);
     assert.deepEqual(tools(kind, can).filter(k => own.includes(k)), own, `${name}: Auto design and Sketch as its kind states`);
-    assert.deepEqual(keys(furnitureMoreFor(kind, false, undefined, can)!), PIECE_MORE, `${name}: More`);
+    assert.deepEqual(keys(furnitureMoreFor(kind, false, undefined, can)!), expectedMore, `${name}: More`);
     for (const f of piecefronts(design).fronts) {
       if (f.type !== 'hinged' || !f.leaf) continue;
       // A leaf of a pair hangs one each side: it has no side to choose, on every kind.
