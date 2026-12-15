@@ -119,7 +119,6 @@ export function createShapeHandleEditing({ model, sceneCommands, picking, callba
         model.restore(g.snapshot);
         if (!cancel && g.moved && final) sceneCommands.setShape(final, true, true, frame);
         callbacks.histUI(); callbacks.refresh();
-        if (!cancel && g.moved && frame.w !== g.frame.w) callbacks.frame?.();
     }
     function nudge(index: number, dx: number, dy: number, side: ShapeSide = 'front') {
         const cabinet = model.activeCabinet(), shape = current();
@@ -130,7 +129,6 @@ export function createShapeHandleEditing({ model, sceneCommands, picking, callba
         const next = side === 'front' ? sceneCommands.growFrontShape(edit.shape, shape, frame) : edit.shape;
         sceneCommands.setShape(editable(next), true, true, frame);
         focusedSide = side; callbacks.refresh();
-        if (state().w !== oldWidth) callbacks.frame?.();
     }
     function setFocusedPoint(index: number | null, side: ShapeSide = 'front') {
         if (focusedPoint === index && focusedSide === side) return;

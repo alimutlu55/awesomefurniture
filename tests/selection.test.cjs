@@ -8,7 +8,7 @@ const {bindCanvasPointerdown,bindCanvasPointerup,bindCanvasLostpointercapture}=r
 function fixture(width=1200){
  const handlers={};const context=vm.createContext({handlers,allHits:'bays',allItemHits:'items',ihits:'items',ptrs:new Map(),focusOn:false,deep:false,pillOn:false,activeWardrobe:1,S:{w:200,sel:0,item:-1,doors:'none'},wardrobeGesture:null,rotationGesture:null,rotationClick:false,drag:null,hit:null,itemHit:null,panel:null,wardrobeDrag:false,camRelease(){},beginWardrobeDrag(){context.wardrobeDrag=true},cv:{addEventListener(name,fn){handlers[name]=fn},focus(){},setPointerCapture(){}},frontPoint(){return null},clearFocus(){context.focusOn=false;context.deep=false;context.S.item=-1},cancelMovement(){},hidePop(){context.panel=null},update(){context.focusOn=true},showPop(e,p){context.panel=p},selectCabinet(id){context.activeWardrobe=id;context.S={w:200,sel:0,item:-1,doors:'none'};context.deep=false;context.pillOn=false;context.panel=null;context.focusOn=true},cast(e,arr){return arr==='bays'?context.hit:context.itemHit}});
  context.frames=0;context.releases=0;
- context.frameMobileInspector=()=>context.frames++;
+ for(const name of ["frameBox","frameScene","frameWardrobe","frameFront"])context[name]=()=>context.frames++;
  context.camRelease=()=>context.releases++;
  context.pieceAt=()=>undefined;
  // No door leaf under the pointer (a tap chooses a front hung on the carcass on every kind, scene-selection.js).

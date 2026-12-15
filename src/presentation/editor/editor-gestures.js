@@ -27,7 +27,6 @@ export function createEditorGestures({ dom, camera, rendering, inspector, shell,
             interactionState.panelWasOpen = false;
             queueMicrotask(inspector.reopenItemPanel);
         }
-        camera.moveViewOff();
         interactionState.drag = null;
         interactionState.moveMode = null;
         interactionState.lastMoveEvent = null;
@@ -61,7 +60,6 @@ export function createEditorGestures({ dom, camera, rendering, inspector, shell,
         inspector.showPop({ clientX: resources.cv.getBoundingClientRect().left + 30, clientY: resources.cv.getBoundingClientRect().top + 30 }, '#pop3');
         cameraState.vsT = cameraState.vs;
         cameraState.vzT = cameraState.vz;
-        camera.moveViewOn();
         inspector.movementUI();
         resources.cv.focus({ preventScroll: true });
         const status = $('#move-status');

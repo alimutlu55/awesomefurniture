@@ -21,7 +21,7 @@ interface ShapeInspectorPorts {
     sceneCommands: Pick<ReturnType<typeof createSceneCommands>, 'applyShapeTemplate' | 'setShape' | 'shapeEditProblem' | 'frontShape' | 'growFrontShape'>;
     picking: ShapeHandlePorts['picking'];
     selectionState: { shapeEditing?: boolean; focusOn: boolean };
-    callbacks: { refresh(): void; rebuild(): void; histUI(): void; frame?(): void; report?(message: string): void };
+    callbacks: { refresh(): void; rebuild(): void; histUI(): void; report?(message: string): void };
     /** The shapes the business offers, under its names (B24). */
     offer: Pick<FurnitureOffer, 'shapes' | 'offersShape'>;
 }

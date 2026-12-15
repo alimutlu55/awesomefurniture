@@ -275,7 +275,7 @@ const shots = process.env.SHOTS || path.join(require('node:os').tmpdir(), 'empty
    got = await read();
    assert.equal(got.item, rail, `${width} wardrobe: a tap on the clothes chooses the rail (${JSON.stringify(got)})`);
    await shot('wardrobe-rail');
-   // A phone flies in to the chosen rail; the piece chosen again shows it whole.
+   // The piece chosen again, from its free space.
    await choosePiece(); await page.waitForTimeout(800);
    for (const j of drawers) {
     const g = await geom(j);

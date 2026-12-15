@@ -5,7 +5,7 @@ interface TouchCameraPorts {
   readonly dom: ReturnType<typeof import('./editor-dom.js').createEditorDom>;
   readonly camera: Readonly<Pick<ReturnType<typeof import('../viewport/camera-controller.js').createCameraController>,
     'panBy' | 'cameraZoomPoint' | 'cameraZoomDistance' | 'cameraDistance' | 'zoomOutTo'>>;
-  readonly cameraState: { az: number; el: number; dist: number; tgt: Vector3; tgtY: number; panned?: boolean };
+  readonly cameraState: { az: number; el: number; dist: number; tgt: Vector3; tgtY: number };
   /** The surface the view looks at: what a turn goes around (scene-picking.js). */
   readonly picking: Readonly<Pick<ReturnType<typeof import('./scene-picking.js').createScenePicking>, 'surfaceAlong'>>;
   /** The editor lifetime's frames (editor-lifetime.js), so a view following a drag stops with the editor. */
@@ -43,7 +43,6 @@ export function createTouchCamera({ dom, camera, cameraState, lifetime, picking 
       if (next > cameraState.dist) { anchor = null; camera.zoomOutTo(next); }
       else camera.cameraZoomDistance(next, anchor ??= camera.cameraZoomPoint(to));
     }
-    cameraState.panned = true;
   }
   /** The swipe turning the view: how far it has gone each way, and the direction it keeps to. */
   let swipe: { x: number; y: number; lock: 'turn' | 'tilt' | 'free' | null; stray: number } | null = null;
@@ -57,7 +56,7 @@ export function createTouchCamera({ dom, camera, cameraState, lifetime, picking 
     const at = picking.surfaceAlong(eye, s.tgt, s.dist * 3);
     const along = at && (at.x - eye.x) * -d.x + (at.y - eye.y) * -d.y + (at.z - eye.z) * -d.z;
     if (!at || !along || along < 20) return;
-    s.tgt.set(eye.x - d.x * along, eye.y - d.y * along, eye.z - d.z * along); s.tgtY = s.tgt.y; s.dist = along; s.panned = true;
+    s.tgt.set(eye.x - d.x * along, eye.y - d.y * along, eye.z - d.z * along); s.tgtY = s.tgt.y; s.dist = along;
   }
   /** One finger moved by `dx`, `dy` pixels. Its first few pixels say whether the swipe turns, tilts or both; a turning
    * swipe that then strays far up or down starts tilting too (and the other way round). */

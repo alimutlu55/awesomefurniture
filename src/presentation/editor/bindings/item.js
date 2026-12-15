@@ -24,10 +24,6 @@ export function bindItemDimensions({ dom, camera, interactions, inspector, lifet
         const input = $('#' + id);
         lifetime.listen(input, 'focus', () => {
             camera.camRelease();
-            camera.moveViewOn();
-        });
-        lifetime.listen(input, 'blur', () => {
-            camera.moveViewOff();
         });
         for (const event of ['change', 'blur']) {
             lifetime.listen(input, event, () => interactions.setManualItemSize(edge, ( /** @type {HTMLInputElement} */(input)).valueAsNumber));

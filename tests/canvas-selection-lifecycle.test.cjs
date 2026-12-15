@@ -45,7 +45,7 @@ function fixture(width = 375) {
         pieceAt: e => e.zone === 'frame' ? 1 : undefined, hitAt: () => -1, leafAt: () => undefined,
         frontBlocks: () => false, frontPoint: e => new THREE.Vector3(e.clientX, e.clientY, 0), groundPoint: e => new THREE.Vector3(e.clientX, 0, e.clientY), screenPoint: p => ({ x: p.x, y: p.z - p.y }) };
     const cameraState = { tgt: new THREE.Vector3(), vs: 0, vz: 1, el: .4 };
-    const camera = { camRelease() {}, moveViewOff() {}, frameMobileInspector() {}, frameScene() {}, panBy() {} };
+    const camera = { camRelease() {}, frameScene() {}, panBy() {} };
     let panel = '#pop4';
     const reset = () => { Object.assign(state(), { item: -1, divider: -1, space: null }); selectionState.deep = selectionState.pillOn = false; panel = null; };
     const inspector = { inside: () => selectionState.deep || state().item >= 0 || state().divider >= 0, update() {}, histUI() {}, movementUI() {}, reopenItemPanel() {},

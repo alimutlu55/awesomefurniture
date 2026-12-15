@@ -27,15 +27,10 @@ export function createInspectorPanels({ dom, geometry, model, resources, cameraS
         q.project(resources.cam);
         return (q.x - 2 * cameraState.vs / r.width) / cameraState.vz > 0 ? 'l' : 'r';
     }
-    function layoutPop(p) {
-        cameraState.vsT = camera.baseShift();
-        if (p.dataset.contextSection !== 'resize') cameraState.vzT = 1;
-    }
     function dockPop(p) {
         p.classList.add("docked");
         p.dataset.side = "r";
         p.style.top = p.style.left = p.style.right = "";
-        layoutPop(p);
     }
     function syncMin(p) {
         p.classList.toggle('min', selectionState.popMin);
@@ -79,16 +74,12 @@ export function createInspectorPanels({ dom, geometry, model, resources, cameraS
         placePop(p, e, v);
         if (id === '#pop2') {
             $('#app').classList.add('adding', 'inspecting');
-            // Adding to the scene frames the scene: its opener does that.
-            if (!p.dataset.addContext) camera.camRelease();
+            camera.camRelease();
         }
         else {
             $('#app').classList.remove('adding');
             $('#app').classList.add('inspecting');
-            // On a phone a chosen part keeps its close-up (part-framing.ts), fitted again as the sheet takes its share.
-            if (cameraState.part) return;
-            if (mode === 'resize') camera.camRelease(true);
-            else camera.frameMobileInspector(true);
+            camera.camRelease();
         }
     }
     function popUI() {
@@ -131,10 +122,8 @@ export function createInspectorPanels({ dom, geometry, model, resources, cameraS
         takeMobilePanel(dom, t);
         t.classList.add('show');
         syncMin(t);
-        layoutPop(t);
         $('#app').classList.add('inspecting');
         $('#app').classList.toggle('adding', to === '#pop2');
-        if (to === '#pop2' || !cameraState.part) camera.frameMobileInspector(to !== '#pop2');
     }
-    return { sideFor, layoutPop, dockPop, syncMin, placePop, showPop, popUI, swapPop };
+    return { sideFor, dockPop, syncMin, placePop, showPop, popUI, swapPop };
 }

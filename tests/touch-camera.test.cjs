@@ -7,7 +7,7 @@ function fixture(surface = null) {
     const calls = [], frames = [], cleanups = [];
     const view = { left: 0, top: 0, right: 375, bottom: 812, width: 375, height: 812 }, bar = { top: 735, height: 70 };
     const dom = { $: id => ({ getBoundingClientRect: () => id === '#toolbar' ? bar : view }) };
-    const cameraState = { az: 0, el: .3, dist: 1000, tgt: new Vector3(0, 100, 0), tgtY: 100, panned: false };
+    const cameraState = { az: 0, el: .3, dist: 1000, tgt: new Vector3(0, 100, 0), tgtY: 100 };
     const picking = { surfaceAlong: (from, toward, far) => surface && surface(from, toward, far) };
     let anchors = 0;
     const camera = {
@@ -30,7 +30,6 @@ test('a pinch zooms about the point that was between the fingers, by the change 
     const zoom = f.calls.find(c => c[0] === 'zoom');
     assert.equal(zoom[1], 1000 * 100 / 140, 'spreading the fingers 1.4 times comes 1.4 times closer');
     assert.deepEqual(zoom[2], { x: 250, y: 400, z: 0 }, 'about the point between the fingers');
-    assert.equal(f.cameraState.panned, true);
     f.touch.pinch([at(180, 400), at(320, 400)], [at(170, 410), at(330, 410)]);
     assert.equal(f.anchors, 1, 'one point for the whole pinch');
     assert.deepEqual(f.calls.filter(c => c[0] === 'pan').at(-1), ['pan', 0, 10], 'both fingers moving together pan the view');

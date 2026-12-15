@@ -4,9 +4,9 @@ import type { createStudioFields } from './studio-fields';
 import type { RoomSelection } from '../viewport/studio-renderer';
 
 /** All room sizes use the wardrobe's existing panel and shared sizing controls. */
-export function createStudioResizePanel({ dom, fields, selection, prepare, frame, paint, shape, fixture }: {
+export function createStudioResizePanel({ dom, fields, selection, prepare, paint, shape, fixture }: {
   dom: ReturnType<typeof createEditorDom>; fields: ReturnType<typeof createStudioFields>;
-  selection(): RoomSelection; prepare(): void; frame(): void;
+  selection(): RoomSelection; prepare(): void;
   paint?: { root: HTMLElement; render(): void };
   /** The Shape editor of a wall or ceiling shape. */
   shape?: { root: HTMLElement; render(): void };
@@ -48,7 +48,6 @@ export function createStudioResizePanel({ dom, fields, selection, prepare, frame
     panel.dataset.roomResize = ''; panel.dataset.contextSection = 'wall-paint'; panel.dataset.sheetPosition = 'compact';
     paint.render(); panel.scrollTop = 0;
     app.classList.add('props-open'); app.classList.remove('props-hidden', 'inspecting', 'adding');
-    frame();
   }
   /** Size combines the drawing and original dimensions: a desktop panel or a phone sheet. */
   /** `fresh` starts the panel at its top; moving from one shape to the next keeps where it was scrolled. */

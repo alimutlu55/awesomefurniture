@@ -38,6 +38,4 @@ export interface DoorModePorts {
   undo(): void;
   /** Rebuilds the 3D view (the outlines, the drag). */
   redraw(): void;
-  /** Turns the view squarely onto the chosen piece's front, `below` pixels at the view's foot kept free for the bar. */
-  frame(below: number): void;
 }

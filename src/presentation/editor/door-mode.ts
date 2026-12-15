@@ -85,7 +85,7 @@ export function createDoorMode(ports: DoorModePorts) {
         ports.closeFronts();
         Object.assign(selectionState, { placingDoors: true, doorDraft: null, leaf: null });
         bar.hidden = false; view.classList.add('placing-doors');
-        seen = []; render(); ports.frame(bar.offsetHeight); ports.redraw();
+        seen = []; render(); ports.redraw();
         return true;
     }
     function stop() {

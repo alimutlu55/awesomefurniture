@@ -61,11 +61,11 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     observeViewportSize({ dom, camera, lifetime });
     const touch = createTouchCamera({ dom, camera, cameraState, lifetime, picking });
     const picker = bindFinishSwatches({ dom, commands, sceneCommands, model, inspector, picking, lifetime, catalog });
-    bindFinishFocus({ dom, camera, cameraState, renderState, resources, model, lifetime });
+    bindFinishFocus({ dom, renderState, resources, model, lifetime });
     const doors = createDoorMode({ view: $('#view'), keys: dom.window, lifetime, selectionState, piece: () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined,
         panel: () => $('#hnds')?.querySelector('.hp-doors'), closePanel: () => $('#left-close')?.click(),
         widths: () => geometry.widths(), closeFronts: () => renderState.frontMotion.closeCabinet(model.scene.activeWardrobe),
-        frontPoint: e => picking.frontPoint(e), commands, report: message => shell.toast(message), undo: () => inspector.undo(), redraw: () => rendering.build(), frame: below => camera.frameFront({ below }) });
+        frontPoint: e => picking.frontPoint(e), commands, report: message => shell.toast(message), undo: () => inspector.undo(), redraw: () => rendering.build() });
     bindCanvasPointerdown({ dom, camera, touch, interactions, inspector, picking, geometry, interactionState, renderState, selectionState, resources, model, lifetime, room: room?.surface,
         kitchenArray, make, picker, doors });
     bindCanvasPointermove({ dom, camera, touch, rendering, interactions, inspector, cameraState, interactionState, resources, lifetime, room: room?.surface, kitchenArray, make, doors });
@@ -96,7 +96,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     bindResetAll({ dom, inspector, shell, plannerState, sceneCommands, model });
     bindEscapeKey({ dom, interactions, inspector, planner, shell, interactionState, selectionState, model, commands, sceneCommands, history, make, lifetime });
     bindPanelMinimize({ dom, inspector, selectionState, lifetime });
-    bindPanelHeaderDrag({ dom, camera, inspector, cameraState, selectionState, lifetime });
+    bindPanelHeaderDrag({ dom, inspector, selectionState, lifetime });
     bindPropertiesPanelClose({ dom, inspector });
     bindAddPanel({ dom, inspector, model, commands, lifetime });
     bindItemResizeEscape({ dom, interactions, interactionState, lifetime });
@@ -117,7 +117,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     } else { $('#launch-wizard')?.remove(); $('#empty-launch')?.remove(); $('#wizard')?.remove(); }
     addToolbarSeparator({ dom, });
     renderDoorChoices({ dom, });
-    shellBindings.bindFurnitureButtons({ dom, inspector, shell, camera, lifetime });
+    shellBindings.bindFurnitureButtons({ dom, inspector, shell, lifetime });
     shellBindings.bindDropdownOpen({ dom, shell, lifetime });
     shellBindings.bindHelpMenu({ dom, shell, lifetime });
     shellBindings.bindSupportMenu({ dom, shell, lifetime, supportEmail: studio.supportEmail ?? null, studioName: studio.name });
@@ -138,7 +138,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     shellBindings.bindPropertiesToggle({ dom, inspector, shell, lifetime, elements });
     shellBindings.observeInspectorPanels({ dom, shell, lifetime });
     shellBindings.bindResponsiveInspectors({ dom, inspector, model, lifetime, elements });
-    shellBindings.bindRemoveWardrobe({ dom, camera, interactions, inspector, shell, interactionState, selectionState, model, sceneCommands });
+    shellBindings.bindRemoveWardrobe({ dom, interactions, inspector, shell, interactionState, selectionState, model, sceneCommands });
     shellBindings.bindDividerDup({ dom, commands });
     shellBindings.bindCanvasHintDismiss({ dom, lifetime });
     renderState.itemEdgeHandles = ['left', 'right', 'top', 'bottom'].map(edge => {
@@ -263,11 +263,9 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
         elements.app.classList.add('props-open');
         elements.app.classList.remove('props-hidden', 'inspecting', 'adding');
         $('#left').scrollTop = 0;
-        // Wardrobes retain the outline editor's framing; other furniture keeps the user's view, and so do the finishes.
-        if (key === 'resize') {
-            if (module.shaped) camera.frameMobileInspector(true); else camera.camRelease(true);
-            inspector.update(true);
-        } else if (key === 'fronts' || key === 'handles') camera.holdView(); else camera.frameMobileInspector(false);
+        // A panel never moves the view: it stays as the user left it.
+        camera.camRelease();
+        if (key === 'resize') inspector.update(true);
     };
     const resize = createResizePresenter({
         getSelection: () => model.activeCabinet().state,
@@ -296,14 +294,13 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
         observe: lifetime.observe,
     }) : null;
     const viewModes = createViewModes({
-        dom, selectionState, camera, inspector, shell, planner, lifetime, allowStudio,
+        dom, selectionState, inspector, shell, planner, lifetime, allowStudio,
         onStudioFormatChange: format => {
             if (format === '2d') {
                 planner2D?.show();
             } else {
                 planner2D?.hide();
                 rendering.redrawStudio();
-                camera.frameScene();
             }
         },
     });
@@ -354,7 +351,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
             // Nothing selected in Studio: Add opens the room's parts, a tab each (walls, ceiling, fixtures).
             if (room && key === 'new' && selectionState.viewMode === 'studio' && !selectionState.room) {
                 if ($('#pop2').classList.contains('show') && $('#pop2').dataset.addContext === 'studio') { inspector.hidePop(); return; }
-                shellBindings.openSceneAdd({ dom, inspector, shell }, 'studio'); camera.frameScene(); return;
+                shellBindings.openSceneAdd({ dom, inspector, shell }, 'studio'); return;
             }
             if (room && selectionState.viewMode === 'studio' && OPENING_KINDS.includes(key)) { room.actOnWall(key); return; }
             if (room && (key === 'wall-size' || key === 'ceiling-size')) {

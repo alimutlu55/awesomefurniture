@@ -2,19 +2,18 @@ import { EdgesGeometry, Group, LineBasicMaterial, LineSegments, Mesh, type Objec
 import type { MountEditorBindingsPorts } from './mount-editor-bindings.ports';
 import { enterFinish } from './decor-picker';
 
-type Ports = Pick<MountEditorBindingsPorts, 'dom' | 'camera' | 'cameraState' | 'renderState' | 'resources' | 'model' | 'lifetime'>;
+type Ports = Pick<MountEditorBindingsPorts, 'dom' | 'renderState' | 'resources' | 'model' | 'lifetime'>;
 
-/** Temporary outlines belong to the editor, never to the cabinet or the exported mesh. */
-export function bindFinishFocus({dom,camera,cameraState,renderState,resources,model,lifetime}: Ports) {
+/** Finish shows which boards it colours with an outline that fades. The view stays the user's own: opening Finish, choosing
+ * a part or closing it never moves the camera. The outlines belong to the editor, never to the cabinet or the exported mesh. */
+export function bindFinishFocus({dom,renderState,resources,model,lifetime}: Ports) {
   const app = dom.$('#app'), left = dom.$('#left'), root = dom.$('#fins');
   const panel = root?.querySelector<HTMLElement>('.mp');
   if (!panel || !resources.frameHooks) return;
   const lines = new Group();
   const ink = new LineBasicMaterial({ color:0x438abb, transparent:true, depthWrite:false, toneMapped:false });
   const targets = new Map<LineSegments, Object3D>();
-  let active: number | undefined, previous = '', age = 0, zone = '', stamp = -1;
-  let home: ReturnType<typeof camera.camNow> | undefined, height = 0;
-  let manual = false, fittedHeight = 0, fittedWidth = 0;
+  let active: number | undefined, previous = '', age = 0, stamp = -1;
   function clear() {
     for (const edge of targets.keys()) edge.geometry.dispose();
     targets.clear(); lines.clear(); lines.parent?.remove(lines);
@@ -39,46 +38,20 @@ export function bindFinishFocus({dom,camera,cameraState,renderState,resources,mo
     if (targets.size) resources.scene.add(lines);
     age = 0;
   }
-  function focus(part: string, close: boolean) {
-    fittedHeight = resources.cv.clientHeight; fittedWidth = resources.cv.clientWidth;
-    const w = model.activeCabinet(), {h,d} = w.state;
-    const top = part === 'worktop' || part === 'backsplash', front = part === 'fronts';
-    const az = w.angle * Math.PI/180, angle = front ? .08 : .19;
-    const y = (w.y ?? 0) + (top ? h : h/2);
-    const goal = camera.fittedCamera(angle,top ? .56 : .075,close ? 1.01 : 1.09,{x:w.x,z:w.z,y,w:w.state.w,h:top ? Math.min(h,50) : h,d});
-    goal.az += az;
-    cameraState.vsT = camera.baseShift(goal);
-    cameraState.vzT = 1;
-    camera.cameraFlyTo(goal,true);
-    manual = false;
-  }
-  function userView() { if (home) manual = true; }
-  lifetime.listen(resources.cv,'pointerdown',userView);
-  lifetime.listen(resources.cv,'wheel',userView);
   function frame(_cam: unknown, dt: number) {
     const open = app.classList.contains('props-open') && left.dataset.contextSection === 'fronts';
     if (!open || !model.scene.wardrobes.length) {
-      if (home) {
-        clear();
-        if (!manual && !app.classList.contains('props-open') && active === model.scene.activeWardrobe && !app.classList.contains('inspecting')) {
-          camera.cameraFlyTo({...home,dist:home.dist * (resources.cv.clientHeight || height)/height},true);
-        }
-        active = home = undefined; previous = zone = '';
-      }
+      if (active !== undefined) { clear(); active = undefined; previous = ''; }
       return;
     }
     const id = model.scene.activeWardrobe;
     if (active !== id) {
-      active = id; previous = zone = '';
-      home = camera.camNow(); height = resources.cv.clientHeight || 1;
+      active = id; previous = '';
       enterFinish(root);
     }
     const part = panel!.dataset.zone ?? 'carcass', pulse = panel!.dataset.pulse ?? '';
-    // Mobile sheets resize the canvas during their opening transition.
-    const resized = fittedHeight !== resources.cv.clientHeight || fittedWidth !== resources.cv.clientWidth;
-    if (previous !== pulse || (resized && !manual)) focus(part, zone === part && previous !== pulse);
     if (previous !== pulse || stamp !== renderState.buildStamp) {
-      previous = pulse; zone = part; stamp = renderState.buildStamp;
+      previous = pulse; stamp = renderState.buildStamp;
       mark(id,part);
     }
     if (!targets.size) return;

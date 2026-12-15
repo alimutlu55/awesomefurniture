@@ -30,12 +30,12 @@ function fixture(t, width, studio = true) {
     const renderState = { allHits: [], allItemHits: [], ihits: [], outs: [], wardrobeGroups: [] };
     let height = 600, hit = null, roomHit = null, overviewCalls = 0;
     const element = { dataset: {}, getBoundingClientRect: () => ({ width, height }), classList: { contains: () => true }, matches: () => false, querySelector: () => null };
-    const dom = { width, $: () => element, document: { documentElement: {}, querySelector: () => null } };
+    const dom = { width, height: 812, $: () => element, document: { documentElement: {}, querySelector: () => null } };
     const handlers = {}, cv = { ...element, style: {}, focus() {}, setPointerCapture() {}, hasPointerCapture: () => false };
     const resources = { cv }, picking = { hitAt: () => -1, pieceAt: () => undefined, leafAt: () => undefined,
         cast: (_e, objects) => objects === renderState.allHits ? hit : objects === roomObjects ? roomHit : null };
     const inspector = {
-        inside: () => selectionState.deep, layoutPop() {}, hidePop() {}, update() {}, selectCabinet() { selectionState.focusOn = true; }, showPop() {},
+        inside: () => selectionState.deep, hidePop() {}, update() {}, selectCabinet() { selectionState.focusOn = true; }, showPop() {},
         clearFocus() { selectionState.focusOn = selectionState.deep = selectionState.pillOn = false; state.item = state.divider = -1; height = 812; }
     };
     const camera = createCameraController({ dom, inspector, picking, cameraState, interactionState, renderState,
@@ -48,8 +48,8 @@ function fixture(t, width, studio = true) {
     const ports = { dom, inspector, picking, camera, selectionState, renderState, model, resources, interactions, interactionState, touch: { pinch() {}, release() {}, followEdge() {}, stopFollowing() {} },
         lifetime: { listen: (_target, event, fn) => { handlers[event] = fn; } } };
     bindCanvasPointerdown(ports); bindCanvasPointerup(ports);
-    // The fitting has just been added with its panel open and its wardrobe framed.
-    camera.frameMobileInspector(); camera.cameraTick(1000, 1 / 60);
+    // The user is looking at the wardrobe from close by.
+    camera.frameWardrobe({ instant: true }); camera.camRelease(); cameraState.dist *= .8; camera.resize();
     // Taps are a second apart unless `gap` (ms) says otherwise: two finger taps close together are a double tap.
     let clock = 0;
     const tap = (pointerType, gap = 1000) => {
@@ -61,6 +61,8 @@ function fixture(t, width, studio = true) {
     const overview = pointerType => { tap(pointerType); tap(pointerType, 200); };
     return { camera, cameraState, interactionState, selectionState, model, tap, overview,
         get overviewCalls() { return overviewCalls; }, setHeight: n => { height = n; },
+        /** The editor itself changes size (a phone turned), not a sheet over it. */
+        turn: n => { height = dom.height = n; },
         hit: () => { hit = { object: { userData: { wardrobe: 1, i: 0 } }, distance: 10 }; },
         wall: () => { roomHit = { object: { userData: { studioWall: 'w1' } }, distance: 5 }; } };
 }
@@ -82,13 +84,13 @@ for (const [width, pointerType] of [[375, 'touch'], [1280, 'mouse']]) {
     test(`${pointerType}: wardrobe framing survives resize and yields to manual camera control`, t => {
         const f = fixture(t, width);
         f.camera.frameWardrobe(); f.camera.cameraTick(2000, 1 / 60);
-        f.setHeight(650); f.camera.resize(); f.camera.cameraTick(2000, 1 / 60);
+        f.turn(650); f.camera.resize(); f.camera.cameraTick(2000, 1 / 60);
         assert.equal(f.cameraState.tgt.x, -80);
         assert.equal(f.cameraState.tgt.z, 30);
         assert.equal(f.cameraState.tgt.y, 115);
         f.camera.camRelease();
         f.cameraState.dist = 900;
-        f.setHeight(812); f.camera.resize(); f.camera.cameraTick(2000, 1 / 60);
+        f.turn(812); f.camera.resize(); f.camera.cameraTick(2000, 1 / 60);
         assert.ok(Math.abs(f.cameraState.dist - 900 * 812 / 650) < 1e-9, 'resize keeps the manual zoom: the furniture keeps its size on screen');
     });
     for (const studio of [false, true]) {
@@ -102,7 +104,7 @@ for (const [width, pointerType] of [[375, 'touch'], [1280, 'mouse']]) {
             f.tap(pointerType);
             f.camera.cameraTick(2000, 1 / 60);
             assert.deepEqual(f.camera.camNow(), initial);
-            f.setHeight(650);
+            f.turn(650);
             f.camera.resize(); f.camera.cameraTick(2000, 1 / 60);
             assert.equal(f.cameraState.tgt.y, initial.y, 'startup retains overview framing on resize');
             assert.equal(f.cameraState.tgt.z, initial.z);
@@ -122,7 +124,7 @@ for (const [width, pointerType] of [[375, 'touch'], [1280, 'mouse']]) {
         const distance = f.cameraState.dist;
         f.overview(pointerType); f.camera.cameraTick(2000, 1 / 60);
         assert.equal(f.cameraState.dist, distance, 'repeated taps do not keep zooming out');
-        f.setHeight(650); f.camera.resize(); f.camera.cameraTick(2000, 1 / 60);
+        f.turn(650); f.camera.resize(); f.camera.cameraTick(2000, 1 / 60);
         assert.equal(f.cameraState.tgt.z, 175, 'viewport changes retain studio framing');
         assert.equal(f.cameraState.tgt.y, 130);
     });

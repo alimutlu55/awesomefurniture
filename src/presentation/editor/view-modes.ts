@@ -3,7 +3,6 @@ import { optionalControl } from './editor-dom.js';
 interface ViewModePorts {
     dom: ReturnType<typeof import('./editor-dom').createEditorDom>;
     selectionState: ReturnType<typeof import('./selection-state.js').createSelectionState>;
-    camera: Pick<ReturnType<typeof import('../viewport/camera-controller.js').createCameraController>, 'frameScene'>;
     inspector: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'clearFocus' | 'update'>;
     shell: Pick<ReturnType<typeof import('./editor-shell.js').createEditorShell>, 'closeDD'>;
     planner: Pick<ReturnType<typeof import('./planner-presenter.js').createPlannerPresenter>, 'closeWizard'>;
@@ -12,8 +11,8 @@ interface ViewModePorts {
     allowStudio?: boolean;
 }
 
-/** Modes own selection scope; changing a view never changes the design or its history. */
-export function createViewModes({ dom, selectionState, camera, inspector, shell, planner, lifetime, onStudioFormatChange, allowStudio = true }: ViewModePorts) {
+/** Modes own selection scope; changing a view never changes the design, its history or where the camera stands. */
+export function createViewModes({ dom, selectionState, inspector, shell, planner, lifetime, onStudioFormatChange, allowStudio = true }: ViewModePorts) {
     const { $ } = dom;
     const switcher = $('#view-modes');
 
@@ -82,8 +81,7 @@ export function createViewModes({ dom, selectionState, camera, inspector, shell,
         if (mode === 'studio' && selectionState.studioView === '2d') {
             onStudioFormatChange?.('2d');
         } else {
-            if (onStudioFormatChange) onStudioFormatChange('3d');
-            else camera.frameScene();
+            onStudioFormatChange?.('3d');
         }
     };
 

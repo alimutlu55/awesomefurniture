@@ -34,8 +34,6 @@ export function createItemResize({ dom, geometry, model, picking, camera, camera
         // A few screen pixels on the fitting's face, so an edge catches what its guide shows and holds through the release.
         interactionState.itemEdgeGesture.tolerance = snapToleranceCm(snapPxPerCm(interactionState.itemEdgeGesture), e.pointerType === 'touch', INTERIOR_SNAP_CM);
         interactionState.itemEdgeGesture.lock = null;
-        // Under a finger the view holds still, so the edge stays under it; a mouse turns to the front for precision.
-        if (e.pointerType !== 'touch') camera.moveViewOn();
         handle.classList.add('resizing');
         handle.setPointerCapture(e.pointerId);
     }
@@ -99,7 +97,6 @@ export function createItemResize({ dom, geometry, model, picking, camera, camera
         if (a.handle.hasPointerCapture(a.pointer)) {
             a.handle.releasePointerCapture(a.pointer);
         }
-        camera.moveViewOff();
         inspector.update(true);
         if (!cancel && a.stopped) shell?.toast(a.stopped);
     }

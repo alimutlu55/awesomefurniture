@@ -10,7 +10,7 @@ test('a fresh editor starts in Wardrobe mode without an object selection', () =>
     assert.equal(state.room, null);
 });
 
-test('switching spatial modes clears editing selection and frames the correct scope without opening settings', () => {
+test('switching spatial modes clears editing selection without moving the view or opening settings', () => {
     const selectionState = createSelectionState(), calls = [], classes = new Set(['props-open']);
     selectionState.viewMode = 'studio';
     const buttons = ['studio', 'furniture'].map(mode => ({ dataset: { viewMode: mode }, setAttribute(k, v) { this[k] = v; } }));
@@ -18,7 +18,7 @@ test('switching spatial modes clears editing selection and frames the correct sc
     const wizard = { hidden: true }, switcher = { querySelectorAll: () => buttons };
     const modes = createViewModes({
         dom: { $: id => ({ '#app': app, '#view-modes': switcher, '#wizard': wizard })[id] }, selectionState,
-        camera: { frameScene: () => calls.push('room'), frameWardrobe: () => calls.push('wardrobe') },
+        camera: { frameScene: () => calls.push('camera'), frameWardrobe: () => calls.push('camera') },
         inspector: { clearFocus() { selectionState.focusOn = false; calls.push('clear'); }, update: () => calls.push('update') },
         shell: { closeDD: () => calls.push('close menus') }, planner: { closeWizard: () => calls.push('close wizard') },
         lifetime: { listen() {} },
@@ -36,12 +36,12 @@ test('switching spatial modes clears editing selection and frames the correct sc
     assert.deepEqual(buttons.map(b => b['aria-pressed']), ['false', 'true']);
     assert.equal(classes.has('props-open'), false);
     assert.equal(classes.has('props-hidden'), true);
-    assert.deepEqual(calls, ['close menus', 'clear', 'update', 'room'], 'Furniture shows the whole scene, as far away as Studio');
+    assert.deepEqual(calls, ['close menus', 'clear', 'update'], 'the view stays where the user left it');
     modes.change('furniture');
-    assert.equal(calls.length, 4, 'reselecting the current mode does not reset the camera');
+    assert.equal(calls.length, 3, 'reselecting the current mode does nothing');
     wizard.hidden = false;
     modes.change('studio');
-    assert.deepEqual(calls.slice(4), ['close menus', 'close wizard', 'clear', 'update', 'room']);
+    assert.deepEqual(calls.slice(3), ['close menus', 'close wizard', 'clear', 'update']);
     assert.deepEqual(buttons.map(b => b['aria-pressed']), ['true', 'false']);
 });
 

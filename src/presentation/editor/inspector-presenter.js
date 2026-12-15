@@ -38,7 +38,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             }, get divWord() {
                 return divWord;
             } } });
-    const { sideFor, layoutPop, dockPop, syncMin, placePop, showPop, popUI, swapPop } = createInspectorPanels({ dom, geometry, model, resources, cameraState, camera, selectionState, callbacks: { get hidePop() {
+    const { sideFor, dockPop, syncMin, placePop, showPop, popUI, swapPop } = createInspectorPanels({ dom, geometry, model, resources, cameraState, camera, selectionState, callbacks: { get hidePop() {
                 return hidePop;
             }, get renderAddChoices() {
                 return renderAddChoices;
@@ -50,13 +50,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
     const divWord = i => model.activeCabinet().state.dividers?.[i]?.orientation === 'horizontal' ? 'shelf' : 'divider';
     const bar = (id, p) => $(id).style.width = Math.max(0, Math.min(100, p)) + '%';
     const hidePop = () => {
-        // Closing the catalogue enlarges the canvas. Stop its automatic fit
-        // before ResizeObserver can pull the camera away from the newly placed item.
-        const add = $('#pop2');
-        if (add.classList.contains('show') && !add.dataset.addContext) camera.camRelease();
         (document.querySelectorAll('.pop.show')).forEach(p => { animateMobileSheetClose(p); p.classList.remove('show'); });
-        cameraState.vsT = camera.baseShift();
-        cameraState.vzT = 1;
     };
     function selectCabinet(id, refresh = true) {
         selectionState.shapeEditing = false;
@@ -89,7 +83,6 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         selectionState.pillOn = true;
         selectionState.deep = true;
         update();
-        camera.frameMobileInspector(true); // frame the new wardrobe, not all of them
         return true;
     }
     function wardrobeUI() {
@@ -433,5 +426,5 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         $('#ifin').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.f || null) === (it.f || null)));
         syncResizeFields(p);
     }
-    return { syncResponsive, selectCabinet, addCabinet, wardrobeUI, histUI, editableItemClearance, selectSpaceAt, measurementUI, editableDividerClearance, dividerUI, movementUI, reopenItemPanel, closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, ui, inside, goUp, crumbUI, clearFocus, update, sectionsUI, openPillMenu, renderAddChoices, undo, redo, setCabinetPose, sideFor, layoutPop, dockPop, syncMin, placePop, showPop, popUI, swapPop, itemUI, divWord, bar, hidePop };
+    return { syncResponsive, selectCabinet, addCabinet, wardrobeUI, histUI, editableItemClearance, selectSpaceAt, measurementUI, editableDividerClearance, dividerUI, movementUI, reopenItemPanel, closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, ui, inside, goUp, crumbUI, clearFocus, update, sectionsUI, openPillMenu, renderAddChoices, undo, redo, setCabinetPose, sideFor, dockPop, syncMin, placePop, showPop, popUI, swapPop, itemUI, divWord, bar, hidePop };
 }

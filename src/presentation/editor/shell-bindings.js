@@ -20,9 +20,9 @@ export function openSceneAdd({ dom, inspector, shell }, context) {
  * chosen by tapping it. Keep the view: its facing wall decides where.
  * @param {import('./shell-bindings.ports').BindFurnitureButtonsPorts} ports */
 export function bindFurnitureButtons(ports) {
-    const { dom, camera, lifetime } = ports;
+    const { dom, lifetime } = ports;
     const walls = optionalControl(dom, '#walls-btn');
-    if (walls) lifetime.listen(walls, 'click', () => { openSceneAdd(ports, 'room'); camera.frameScene(); });
+    if (walls) lifetime.listen(walls, 'click', () => { openSceneAdd(ports, 'room'); });
     lifetime.listen(dom.$('#add-furniture-btn'), 'click', () => openSceneAdd(ports, 'furniture'));
 }
 /** @param {import('./shell-bindings.ports').BindDropdownOpenPorts} ports */
@@ -231,7 +231,7 @@ export function bindResponsiveInspectors({ dom, inspector, model, lifetime, elem
     $('#divider-close').onclick = () => inspector.hidePop();
 }
 /** @param {import('./shell-bindings.ports').BindRemoveWardrobePorts} ports */
-export function bindRemoveWardrobe({ dom, camera, interactions, inspector, shell, interactionState, selectionState, model, sceneCommands }) {
+export function bindRemoveWardrobe({ dom, interactions, inspector, shell, interactionState, selectionState, model, sceneCommands }) {
     const { $ } = dom;
     $('#remove-wardrobe').onclick = () => {
         if (!model.scene.wardrobes.length) {
@@ -250,7 +250,6 @@ export function bindRemoveWardrobe({ dom, camera, interactions, inspector, shell
         selectionState.pillOn = true;
         selectionState.deep = true;
         inspector.update();
-        camera.fit();
     };
 }
 /** @param {import('./shell-bindings.ports').BindDividerDupPorts} ports */

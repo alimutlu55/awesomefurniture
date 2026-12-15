@@ -161,7 +161,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
                 selectionState.pendingStudioAction = null;
                 inspector.hidePop();
                 inspector.update(true);
-                if (flags.focusOn) camera.frameWardrobe(); else camera.frameScene();
+                if (flags.focusOn) camera.frameWardrobe({ instant: true }); else camera.frameScene({ instant: true });
                 if (session.openPanel === 'planner') {
                     planner.openWizard();
                 }
@@ -186,11 +186,11 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             chooseCeiling: shape => { inspector.hidePop(); room.actOnWall('ceiling:' + shape); },
             chooseFixture: kind => { inspector.hidePop(); room.addFixture(kind); },
             chooseFurnishing: kind => { inspector.hidePop(); room.addFurnishing(kind); },
-            placed: () => { selectionState.viewMode = 'studio'; selectionState.room = null; inspector.clearFocus(); room.frameRoom(); },
-            // A part just added is selected; a ceiling also turns the view to eye level to shape it.
+            placed: () => { selectionState.viewMode = 'studio'; selectionState.room = null; inspector.clearFocus(); },
+            // A part just added is selected.
             added: selection => { inspector.hidePop(); inspector.clearFocus(); room.editor.select(selection); }, refresh: () => inspector.update(true) } }) : undefined;
         const framing = createFurnitureFraming({ model, camera });
-        // Kitchen cabinets: a new unit is selected and framed with its run, ready for Add item and the pull-out gesture.
+        // Kitchen cabinets: a new unit is selected, ready for Add item and the pull-out gesture.
         const kitchenPanel = createKitchenPanel({ dom, add: (preset, empty) => {
             // From a selected cabinet's Add it joins that cabinet; from Add furniture it goes on the wall in view.
             const beside = dom.$('#pop2').dataset.addContext === 'kitchen';
@@ -199,18 +199,17 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             Object.assign(selectionState, { room: null, pillOn: true, deep: true, shapeEditing: false });
             inspector.hidePop();
             inspector.update();
-            framing.frame();
             return true;
         }, offer });
         // Pull-to-array: copies of a kitchen unit pulled out from its side or after a long press.
         const arrayFeedback = createTactileFeedback(dom);
         const kitchenArray = createKitchenArrayGesture({ dom, model, sceneCommands, history: { checkpoint: snapshot => history.checkpoint(snapshot) }, lifetime, picking, renderState,
             callbacks: { rebuild: () => rendering.build(), finished: () => { inspector.update(true); inspector.histUI(); },
-                added: count => { framing.frame(); track('kitchen_array_committed', { copies_added: count }); }, toast: message => shell.toast(message), tick: count => arrayFeedback.tick(count) } });
+                added: count => { track('kitchen_array_committed', { copies_added: count }); }, toast: message => shell.toast(message), tick: count => arrayFeedback.tick(count) } });
         lifetime.cleanup(() => kitchenArray.dispose());
         const shapeInspector = createShapeInspector({ dom, model, sceneCommands, picking, selectionState, offer, callbacks: {
             refresh: () => inspector.update(true), rebuild: () => rendering.build(), histUI: () => inspector.histUI(),
-            frame: () => camera.frameMobileInspector(true), report: message => shell.toast(message) } });
+            report: message => shell.toast(message) } });
         const sizeDrawing = createWardrobeSizeEditor({ dom, model, sceneCommands, history, offer: specOffered, allowed: piece => features.on('auto-design',piece),
             listen: (target, type, handler, options) => lifetime.listen(target, type, handler, options), callbacks: {
                 redraw: () => rendering.build(), rebuild: () => rendering.build(), refresh: () => inspector.update(true),
@@ -252,8 +251,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const sketch = sketchOn ? createSketchWiring({ dom, lifetime, active: () => model.activeCabinet(), checkpoint: historyActions.checkpoint, toast: message => shell.toast(message), track,
             catalog, offer, startOf,
             addPiece: size => inspector.addCabinet(false, 'regular', undefined, size) ? model.activeCabinet() : null,
-            // Left as a piece added from Add furniture is: rebuilt, then framed by the same call.
-            refresh: () => { rendering.build(); inspector.update(true); inspector.histUI(); camera.frameMobileInspector(true); }, closePanels }) : undefined;
+            refresh: () => { rendering.build(); inspector.update(true); inspector.histUI(); }, closePanels }) : undefined;
         mountEditorBindings({
             dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState,
             plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements,
@@ -368,8 +366,9 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             if (!keepPanel) { inspector.hidePop(); inspector.clearFocus(); }
             inspector.update(true);
             inspector.histUI();
-            if (cameraPerspective === 'front') camera.frameFront();
-            else camera.frameScene({ zoom: !model.scene.studio && model.scene.wardrobes.length === 1 });
+            // A design opened is shown in place at once: nothing flies to it.
+            if (cameraPerspective === 'front') camera.frameFront({ instant: true });
+            else camera.frameScene({ instant: true });
         }
         return {
             // While the welcome previews a space, the design saved and reported is still the one it opened over.

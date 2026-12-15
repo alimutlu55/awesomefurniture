@@ -15,7 +15,7 @@ const platform = catalogPort(platformCatalog());
 const platformPort = catalogPort(platformCatalog());
 
 function fixture(width=375,context) {
- let height=690,releases=0;
+ let height=690;
  const nodes=new Map();
  const $=id=>{
   if(!nodes.has(id)){
@@ -32,12 +32,11 @@ function fixture(width=375,context) {
  const state=createEditorState(platform),wardrobes=[{id:1,x:0,y:0,z:0,angle:0,state}];
  const model={scene:{wardrobes,activeWardrobe:1},activeCabinet:()=>wardrobes[0]};
  const geometry=createWardrobeGeometry(()=>state),cameraState=createCameraState({reducedMotion:{matches:true}});
- const camera=createCameraController({dom,model,geometry,cameraState,inspector:{layoutPop(){}},resources:{},renderState:{},interactionState:{},
+ const camera=createCameraController({dom,model,geometry,cameraState,inspector:{},resources:{},renderState:{},interactionState:{},
   cabinetGeometry:createCabinetGeometry(()=>wardrobes),viewport:{resize(){}},clock:{now:()=>0}});
- const release=camera.camRelease;camera.camRelease=()=>{releases++;release();};
  const inspector=createInspectorPresenter({ catalog: platformPort, offer: furnitureOffer(platformPort), dom,model,geometry,cameraState,camera,studioPanel:{},elements:{},commands:{}});
- camera.resize();camera.frameMobileInspector();
- return {state,camera,cameraState,inspector,model,get releases(){return releases;},close(){inspector.hidePop();height=900;camera.resize();camera.cameraTick(2000,1/60);}};
+ cameraState.dist=700;camera.resize();
+ return {state,camera,cameraState,inspector,model,close(){inspector.hidePop();height=900;camera.resize();camera.cameraTick(2000,1/60);}};
 }
 
 for(const kind of ['drawer','short','shelf'])test(`mobile: adding ${kind} and closing the catalogue retains the camera pose`,()=>{
@@ -47,11 +46,9 @@ for(const kind of ['drawer','short','shelf'])test(`mobile: adding ${kind} and cl
  f.close();
  // The view grows from 690 to 900 px tall: the camera backs away by as much, so the wardrobe keeps its size on screen.
  assert.deepEqual(f.camera.camNow(),{...before,dist:before.dist*900/690},'Canvas growth must not refit the wardrobe or zoom in or out');
- assert.equal(f.releases,1);
+ assert.equal(f.cameraState.camGoal,null);
 });
-for(const [width,context] of [[375,'wardrobe'],[375,'room'],[1440,'wardrobe']])test(`${width}px ${context}: scene-add framing is unchanged`,()=>{
- const f=fixture(width,context);f.close();assert.equal(f.releases,0);
-});
-test('1440px fittings: closing catalogue releases framing just like mobile',()=>{
- const f=fixture(1440);f.close();assert.equal(f.releases,1);
+for(const [width,context] of [[375,'wardrobe'],[375,'room'],[1440,'wardrobe'],[1440,undefined]])test(`${width}px ${context??'fittings'}: closing the catalogue leaves the view where it was`,()=>{
+ const f=fixture(width,context),before=f.camera.camNow(),shift=f.cameraState.vs;f.close();
+ assert.deepEqual(f.camera.camNow(),{...before,dist:before.dist*900/690});assert.equal(f.cameraState.vsT,shift);
 });

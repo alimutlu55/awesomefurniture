@@ -19,11 +19,10 @@ export function bindPanelMinimize({ dom, inspector, selectionState, lifetime }) 
         selectionState.popMin = !selectionState.popMin;
         const p = b.closest(dom.selector('.pop'));
         inspector.syncMin(p);
-        inspector.layoutPop(p);
     }));
 }
 /** @param {import('./panels.ports').BindPanelHeaderDragPorts} ports */
-export function bindPanelHeaderDrag({ dom, camera, inspector, cameraState, selectionState, lifetime }) {
+export function bindPanelHeaderDrag({ dom, inspector, selectionState, lifetime }) {
     const { $, document } = dom;
     /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.pop .ph')).forEach(h => {
         h.title = '';
@@ -41,8 +40,6 @@ export function bindPanelHeaderDrag({ dom, camera, inspector, cameraState, selec
                 p.style.left = x + 'px';
                 p.style.top = y + 'px';
                 selectionState.popPos = { x, y };
-                cameraState.vsT = camera.baseShift();
-                cameraState.vzT = 1;
             }, up = () => {
                 h.style.cursor = '';
                 h.removeEventListener('pointermove', mv);

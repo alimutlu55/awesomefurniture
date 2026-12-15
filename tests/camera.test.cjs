@@ -1,16 +1,16 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
 const {dependencies}=require('./helpers/editor-fixture.cjs');
 const {createCameraController}=require('../src/presentation/viewport/camera-controller.js');
-function fixture(width=1200,domOverrides={}){let time=0;const c=vm.createContext({az:0,el:.1,dist:500,tgt:new (require('three').Vector3)(0,100,0),tgtY:100,vs:0,vsT:0,vz:1,vzT:1,camGoal:null,camHome:null,camRestore:null,zoomTarget:null,zoomAnchor:null,zoomFocus:null,reducedCameraMotion:{matches:false},activeCabinet:()=>({x:0,y:0,z:0,angle:0}),S:{w:200,h:200,d:60,item:-1,divider:-1},focusOn:false,inside:()=>false});Object.assign(c,createCameraController({...dependencies(c),dom:{...require('./helpers/dom-fixture.cjs').domFixture(),width,...domOverrides},clock:{now:()=>time}}));const transition=c.cameraTransition;c.cameraTransition=(...a)=>{transition(...a);if(c.camGoal)c.camGoal.start=time};return{run:s=>vm.runInContext(s,c),time:t=>time=t}}
+function fixture(width=1200,domOverrides={},ports={}){let time=0;const c=vm.createContext({az:0,el:.1,dist:500,tgt:new (require('three').Vector3)(0,100,0),tgtY:100,vs:0,vsT:0,vz:1,vzT:1,camGoal:null,zoomTarget:null,zoomAnchor:null,zoomFocus:null,reducedCameraMotion:{matches:false},activeCabinet:()=>({x:0,y:0,z:0,angle:0}),S:{w:200,h:200,d:60,item:-1,divider:-1},focusOn:false,inside:()=>false});Object.assign(c,createCameraController({...dependencies(c),dom:{...require('./helpers/dom-fixture.cjs').domFixture(),width,...domOverrides},clock:{now:()=>time},...ports}));const transition=c.cameraTransition;c.cameraTransition=(...a)=>{transition(...a);if(c.camGoal)c.camGoal.start=time};return{run:s=>vm.runInContext(s,c),time:t=>time=t}}
 
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} != ${b}`);
 test('a framing never changes the zoom unless it is one the user asked for',()=>{const{run}=fixture();run('cameraTransition({az:.4,el:.3,dist:250,x:50,y:150,z:20},600);cameraTick(600,1/60)');near(run('dist'),500);near(run('az'),.4);near(run('tgt.y'),150);run('cameraFlyTo({az:.4,el:.3,dist:900,x:0,y:100,z:0});cameraTick(5000,1/60)');near(run('dist'),500);run('cameraTransition({az:.4,el:.3,dist:250,x:50,y:150,z:20},600,true);cameraTick(9000,1/60)');near(run('dist'),250)});
 test('camera transitions have exact endpoints, smooth ends and take shortest angular path',()=>{const{run}=fixture();run('cameraTransition({az:Math.PI*2-.1,el:.3,dist:250,x:50,y:150,z:20},600,true)');run('cameraTick(0,1/60)');near(run('dist'),500);run('cameraTick(300,1/60)');near(run('az'),-.05);near(run('dist'),Math.sqrt(500*250));run('cameraTick(600,1/60)');near(run('dist'),250);near(run('tgt.y'),150);assert.equal(run('camGoal'),null);near(run('cameraEase(0)'),0);near(run('cameraEase(1)'),1);assert.ok(run('cameraEase(.001)')<1e-7)});
-test('manual takeover freezes all axes and prevents a later camera return',()=>{const{run}=fixture();run('camHome=camNow();cameraTransition({az:1,el:.3,dist:250,x:50,y:150,z:20});cameraTick(200,.016)');const before=run('JSON.stringify(camNow())');run('camRelease();moveViewOff();cameraTick(2000,.016)');assert.equal(run('JSON.stringify(camNow())'),before);assert.equal(run('camHome'),null)});
+test('manual takeover freezes all axes and nothing moves the view afterwards',()=>{const{run}=fixture();run('cameraTransition({az:1,el:.3,dist:250,x:50,y:150,z:20});cameraTick(200,.016)');const before=run('JSON.stringify(camNow())');run('camRelease();cameraTick(2000,.016)');assert.equal(run('JSON.stringify(camNow())'),before);assert.equal(run('camGoal'),null)});
 const viewDom={$:()=>({getBoundingClientRect:()=>({width:1200,height:800}),classList:{contains:()=>false}}),document:{documentElement:{},querySelector:()=>null}};
 test('repeated zoom accumulates intent and converges monotonically with bounded travel',()=>{const{run}=fixture(1200,viewDom);run('sceneBounds=()=>({x:0,z:0,w:200,d:60,h:200})');run('cameraZoom(1/1.2);cameraZoom(1/1.2)');near(run('zoomTarget'),500/1.44);let previous=500;for(let n=0;n<100;n++){run('cameraTick(0,1/60)');let current=run('dist');assert.ok(current<=previous&&current>=500/1.44-1e-6);previous=current}near(previous,500/1.44);run('cameraZoom(.000001)');near(run('zoomTarget'),120);run('cameraZoom(1e10)');near(run('zoomTarget'),15000,'zooming out retains the global distance bound')});
 test('zooming out with the buttons or wheel ends on the middle of the whole scene, from wherever the view was',()=>{
- const{run}=fixture(1200,viewDom);run('sceneBounds=()=>({x:40,z:10,w:300,d:60,h:220});tgt.set(160,40,-120);tgtY=40;dist=300;panned=true');
+ const{run}=fixture(1200,viewDom);run('sceneBounds=()=>({x:40,z:10,w:300,d:60,h:220});tgt.set(160,40,-120);tgtY=40;dist=300');
  const whole=run('overview=fittedCamera(az,el,1.05,{x:40,z:10,w:460,d:220,h:220});overview.dist');
  for(let n=0;n<30&&run('dist')<whole;n++){run('cameraZoom(1.2)');for(let k=0;k<200;k++)run('cameraTick(0,1/60)')}
  assert.ok(run('dist')>=whole,'zoomed out far enough to see everything');
@@ -47,10 +47,10 @@ test('repeated mobile framing preserves an in-flight transition and manual takeo
  run('camRelease();cameraTick(1000,1/60)');
  assert.equal(run('JSON.stringify(camNow())'),before);
 });
-test('mobile button zoom centres the wardrobe instead of chasing a low selected fitting',()=>{
+test('button zoom keeps the middle of the view where the user left it, whatever is selected',()=>{
  const{run}=fixture(390);
  run('S.item=0;tgt.set(0,30,0);cameraZoom(.8)');
- near(run('zoomFocus.y'),100);
+ near(run('zoomFocus.y'),30);
  near(run('zoomTarget'),400);
 });
 test('desktop wheel zoom-in zooms toward the pointer instead of snapping to the active furniture',()=>{
@@ -64,35 +64,18 @@ test('desktop wheel zoom-in zooms toward the pointer instead of snapping to the 
  near(run('tgt.x'),90);near(run('tgt.y'),120);near(run('tgt.z'),15);
 });
 
-test('phone tools frame the selection like desktop, at the user\'s zoom',t=>{
- const previous=global.getComputedStyle;global.getComputedStyle=()=>({getPropertyValue:()=> '0'});
- t.after(()=>{global.getComputedStyle=previous});
+test('a panel or sheet taking part of the view moves nothing: the furniture keeps its place and its size',()=>{
  for(const width of [390,1200]) {
   let height=640;
-  const element={classList:{contains:()=>false},getBoundingClientRect:()=>({width:1000,height})};
-  const{run,time}=fixture(width,{$:()=>element,document:{documentElement:{},querySelector:()=>null}});
-  run('az=.4;el=.3;dist=4000;tgt.set(150,60,-80);S.item=0;S.sel=0;S.divider=-1;itemGeom=()=>({x0:80,x1:120,y0:20,y1:40,w:40,h:20});frameMobileInspector(true);savedGoal=camGoal');
-  // Both use the same gentle cabinet-context bias and keep the user's zoom.
-  near(run('camGoal.x'),0);near(run('camGoal.y'),91.6);near(run('camGoal.z'),0);
-  near(run('camGoal.az'),.4);near(run('camGoal.el'),.3);
-  near(run('camGoal.dist'),4000);
-  time(100);run('cameraTick(100,1/60)');height=520;run('frameMobileInspector(true,true)');
-  assert.equal(run('camGoal===savedGoal'),true,'resizing an explicit tool retains its current animation');
- }
-});
-
-test('move mode turns to the front at the user\'s zoom on mobile and desktop',t=>{
- const previous=global.getComputedStyle;
- global.getComputedStyle=()=>({getPropertyValue:()=> '0'});
- t.after(()=>{global.getComputedStyle=previous});
- for(const width of [390,1200]) {
-  const element={getBoundingClientRect:()=>({width,height:600}),classList:{contains:()=>true}};
-  const{run}=fixture(width,{$:()=>element,document:{documentElement:{},querySelector:()=>null}});
-  const front=run('camFront().dist');
-  run('moveViewOn()');
-  assert.ok(front>0);
-  near(run('camGoal.dist'),500);
-  near(run('camGoal.y'),100);
+  const element={classList:{contains:()=>true},getBoundingClientRect:()=>({width,height})};
+  const{run}=fixture(width,{height:812,$:()=>element,document:{documentElement:{},querySelector:()=>element}},{viewport:{resize(){}}});
+  run('az=.4;el=.3;dist=900;tgt.set(150,60,-80);resize()');
+  const before=JSON.parse(run('JSON.stringify(camNow())'));
+  height=320;run('resize();cameraTick(2000,1/60)');
+  const after=JSON.parse(run('JSON.stringify(camNow())'));
+  assert.equal(run('camGoal'),null);assert.equal(run('vsT'),run('vs'),'the view does not slide beside the panel');
+  for(const key of ['az','el','x','y','z'])near(after[key],before[key]);
+  near(after.dist,before.dist/2,'half the height, half as far away: the same size on screen');
  }
 });
 

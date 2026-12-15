@@ -3,7 +3,6 @@ import { createMeasurementPreview } from '../../application/commands/measurement
 import type { SceneMeasurement } from '../../application/commands/scene-measurements';
 import { bindMeasurementBadges, type MeasurementBadgeBinding } from '../components/measurement-badge';
 import { bindAccordionGestures } from './accordion-gestures';
-import { bindPartFraming } from './part-framing';
 import { createTactileFeedback } from './tactile-feedback';
 import type { MountEditorBindingsPorts } from './mount-editor-bindings.ports';
 
@@ -13,7 +12,6 @@ export function bindTactileCanvas(ports: TactilePorts) {
     const edits = createTactileEdits({ model: ports.model, checkpoint: ports.history.checkpoint, catalog: ports.catalog });
     bindAccordionGestures({ ...ports, edits });
     bindMeasurementEditing(ports, edits);
-    bindPartFraming(ports);
 }
 
 /** The measurements on the model are controls: drag one to change it, tap it to type the exact value, or use the

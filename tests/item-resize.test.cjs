@@ -53,7 +53,7 @@ function edgeGestureFixture(items,index=1,design={}){
  const api=createItemResize({dom:{$:()=>labels},geometry:c,commands:c,
   model:{activeCabinet:()=>({state:c.S}),scene:{activeWardrobe:1},snapshot:()=>JSON.stringify(c.S),restore:s=>{c.S=JSON.parse(s)}},
   picking:{frontBlocks:()=>false,frontPoint:e=>({x:e.clientX/10,y:-e.clientY/10}),screenPoint:p=>({x:p.x*10,y:-p.y*10})},
-  camera:{camRelease(){},moveViewOn(){},moveViewOff(){}},cameraState:{tgt:{y:0}},interactionState,
+  camera:{camRelease(){}},cameraState:{tgt:{y:0}},interactionState,
   history:{checkpoint:s=>history.push(s)},shellState:{G:{}},inspector:{update(){},histUI(){},itemUI(){}},
   renderState:{Gr:{localToWorld:p=>p}},callbacks:{cancelMovement(){}}});
  const begin=(edge='bottom')=>api.beginItemEdgeResize({button:0,pointerId:1,pointerType:'touch',clientX:100,clientY:100,preventDefault(){},stopPropagation(){}},edge,handle);
@@ -175,44 +175,44 @@ test('invalid direct resize is rejected without changing any stored items',()=>{
  assert.equal(ok,false);assert.equal(JSON.stringify(c.S.secs),before);
 });
 function cameraFixture(){
- const calls={focus:0,return:0,reopen:0};
- const c=vm.createContext({snapItemEdge(){return null},calls,focusReady:false,scale:1,cameraX:0,vs:0,vz:1,hist:[],redoH:[],G:{},frontPoint(e){return{x:e.clientX/c.scale+c.cameraX,y:-e.clientY/c.scale}},$(selector){return{classList:{contains(){return true}}}},itemResizeFocusReady(){return c.focusReady},moveViewOn(){calls.focus++},moveViewOff(){calls.return++},hidePop(){},reopenItemPanel(){calls.reopen++},update(){},applyItemEdgeSize(a,q){c.target=q},sceneSnapshot(){return c.target?'changed':'original'},restoreScene(){calls.restored=true}});
+ const calls={reopen:0};
+ const c=vm.createContext({snapItemEdge(){return null},calls,focusReady:false,scale:1,cameraX:0,vs:0,vz:1,hist:[],redoH:[],G:{},frontPoint(e){return{x:e.clientX/c.scale+c.cameraX,y:-e.clientY/c.scale}},$(selector){return{classList:{contains(){return true}}}},itemResizeFocusReady(){return c.focusReady},hidePop(){},reopenItemPanel(){calls.reopen++},update(){},applyItemEdgeSize(a,q){c.target=q},sceneSnapshot(){return c.target?'changed':'original'},restoreScene(){calls.restored=true}});
  c.itemEdgeGesture={pointer:1,edge:'right',g:{x0:0,x1:50,bayL:0,bw:200,w:50,h:30,y0:0,y1:30},pressX:100,pressY:100,lastX:100,lastY:100,delta:0,moved:false,layout:[],index:0,minW:25,minH:15,maxH:50,section:0,original:[],snapshot:'original',handle:{classList:{add(){},remove(){}},hasPointerCapture(){return false}}};
  Object.assign(c,{itemEdgeSize:context.itemEdgeSize});
  gestureFixture(c);
  return {c,calls,run:code=>vm.runInContext(code,c)};
 }
-test('resizing responds immediately without hiding the panel, then restores the movement camera',()=>{
+test('resizing responds immediately without hiding the panel',()=>{
  const {c,calls,run}=cameraFixture();
- run('moveItemEdgeResize({pointerId:1,clientX:130,clientY:100})');assert.equal(c.target.w,80);assert.equal(calls.focus,0);
+ run('moveItemEdgeResize({pointerId:1,clientX:130,clientY:100})');assert.equal(c.target.w,80);
  c.cameraX=100;c.scale=2;
  run('moveItemEdgeResize({pointerId:1,clientX:130,clientY:100})');assert.equal(c.target.w,80);
  run('moveItemEdgeResize({pointerId:1,clientX:140,clientY:100})');assert.equal(c.target.w,85);
- run('finishItemEdgeResize()');assert.equal(calls.return,1);assert.equal(calls.reopen,0);assert.equal(c.hist.length,1);
+ run('finishItemEdgeResize()');assert.equal(calls.reopen,0);assert.equal(c.hist.length,1);
 });
 test('a click without dragging leaves size and undo history unchanged',()=>{
  const {c,calls,run}=cameraFixture();
  run('moveItemEdgeResize({pointerId:1,clientX:102,clientY:100});finishItemEdgeResize()');
- assert.equal(c.target,undefined);assert.equal(c.hist.length,0);assert.equal(calls.return,1);
+ assert.equal(c.target,undefined);assert.equal(c.hist.length,0);
 });
-test('cancelled resizing restores the item and returns the movement camera',()=>{
+test('cancelled resizing restores the item',()=>{
  const {c,calls,run}=cameraFixture();
  run('moveItemEdgeResize({pointerId:1,clientX:130,clientY:100});finishItemEdgeResize(true)');
- assert.equal(calls.restored,true);assert.equal(calls.return,1);assert.equal(calls.focus,0);assert.equal(c.hist.length,0);
+ assert.equal(calls.restored,true);assert.equal(c.hist.length,0);
 });
 
- test('edge resizing uses the same movement camera on mobile and desktop',()=>{
+ test('edge resizing lets go of a flight and never turns or moves the view, on mobile and desktop',()=>{
  const {createItemResize}=require('../src/presentation/editor/item-resize.js');
  for(const width of [390,1200]){
   const calls=[];
   const item={k:'drawer',h:22};
   const state={sel:0,item:0,doors:'none',secs:[[item]]};
   const handle={classList:{add(){},remove(){}},setPointerCapture(){},hasPointerCapture(){return false}};
-  const api=createItemResize({dom:{width},geometry:{itemGeom:()=>({...g,freeTop:50}),resizeObstacles:()=>[],itemMinW:()=>25,effectiveMin:()=>15,effectiveMax:()=>30,widths:()=>[200],ih:()=>190,interiorFloor:()=>9.8},model:{activeCabinet:()=>({state}),scene:{activeWardrobe:1},snapshot:()=> 'original'},picking:{frontBlocks:()=>false,frontPoint:()=>({x:0,y:0})},camera:{camRelease(){},moveViewOn(){calls.push('movement framing')},moveViewOff(){calls.push('restore')}},cameraState:{tgt:{y:100},vs:0,vz:1},interactionState:{},commands:{},history:{},shellState:{},inspector:{update(){}},renderState:{},callbacks:{cancelMovement(){}}});
+  const api=createItemResize({dom:{width},geometry:{itemGeom:()=>({...g,freeTop:50}),resizeObstacles:()=>[],itemMinW:()=>25,effectiveMin:()=>15,effectiveMax:()=>30,widths:()=>[200],ih:()=>190,interiorFloor:()=>9.8},model:{activeCabinet:()=>({state}),scene:{activeWardrobe:1},snapshot:()=> 'original'},picking:{frontBlocks:()=>false,frontPoint:()=>({x:0,y:0})},camera:new Proxy({},{get:(_,name)=>()=>{calls.push(name)}}),cameraState:{tgt:{y:100},vs:0,vz:1},interactionState:{},commands:{},history:{},shellState:{},inspector:{update(){}},renderState:{},callbacks:{cancelMovement(){}}});
   api.beginItemEdgeResize({button:0,pointerId:1,clientX:100,clientY:100,preventDefault(){},stopPropagation(){}},'right',handle);
-  assert.deepEqual(calls,['movement framing']);
+  assert.deepEqual(calls,['camRelease']);
   api.finishItemEdgeResize();
-  assert.deepEqual(calls,['movement framing','restore']);
+  assert.deepEqual([...new Set(calls)],['camRelease']);
  }
 });
 

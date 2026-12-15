@@ -78,7 +78,6 @@ export function createMakeView(ports: MakeViewPorts) {
   // What leaves Make passes the gate: Assembly and the paper only for a piece that can be built (make-gate.ts).
   const gate = createMakeGate({ ports, piece: () => st.piece ? { piece: st.piece, id: st.id } : null, rebuild: () => rebuild(), assemble: () => enterStudio(undefined, true, 'gate_retry'),
     showList: () => { make3d.ring(null); st.selected = null; make3d.setSelected(null); showPanel('list'); pressed(); } });
-  let editorPose: Pose | null = null;
   let band = (() => { try { return Number(globalThis.localStorage?.getItem(BAND_KEY)) || 0; } catch { return 0; } })();
   const length = (cm: number) => lengthText(cm);
   const raycaster = new THREE.Raycaster(), local = new THREE.Vector3();
@@ -269,7 +268,6 @@ export function createMakeView(ports: MakeViewPorts) {
   function open() {
     const { cabinet, piece, input } = pieceOf(ports.scene().activeWardrobe);
     if (!piece || !cabinet) { ports.toast('Select a wardrobe or cabinet to make'); return; }
-    editorPose = { ...ports.camera.camNow() };
     ports.closePanels();
     Object.assign(st, { piece, pose: { x: cabinet.x, y: cabinet.y || 0, z: cabinet.z, angle: cabinet.angle }, apartOn: false, apart: 0, selected: null, marks: '',
       id: cabinet.id, tab: 'parts', cut: null, openOn: false, open: 0, filming: false });
@@ -284,7 +282,6 @@ export function createMakeView(ports: MakeViewPorts) {
     app.classList.add('make-on');
     ports.refreshToolbar();
     pressed(); ports.note?.({ kind: 'opened', parts: piece.parts.length, findings: piece.findings.length });
-    ports.camera.frameWardrobe();
   }
   function close(exit: MakeExit = 'editor_closed') {
     if (!st.piece) return;
@@ -300,7 +297,6 @@ export function createMakeView(ports: MakeViewPorts) {
     app.classList.remove('make-on');
     Object.assign(st, { piece: null, selected: null, marks: '', cut: null });
     ports.refreshToolbar();
-    if (editorPose) ports.camera.cameraTransition(editorPose, 300, true);
   }
   /** A tool from the bottom toolbar or its View menu. */
   function act(key: string) {
@@ -308,12 +304,7 @@ export function createMakeView(ports: MakeViewPorts) {
     if (key === 'make-done') { close('done'); return; }
     ports.note?.({ kind: 'tool', key });
     if (key === 'make-assembly') { if (allowAssembly) enterStudio(); return; }
-    if (key === 'make-apart') {
-      st.apartOn = !st.apartOn;
-      // The camera keeps its angle and the user's zoom, and centres the piece.
-      const now = ports.camera.camNow();
-      ports.camera.frameBox(bounds(), now.az, now.el, 1.04);
-    }
+    if (key === 'make-apart') st.apartOn = !st.apartOn;
     else if (key === 'make-fronts') { st.solidFronts = !st.solidFronts; make3d.setSolidFronts(st.solidFronts); }
     else if (key === 'make-measures') st.measures = !st.measures;
     else if (key === 'make-numbers') st.numbers = !st.numbers;

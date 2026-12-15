@@ -12,8 +12,6 @@ import { createFixturePanel } from './fixture-panel';
 import { createSurfaceShapeEditor } from './surface-shape-editor';
 import { addCeiling } from '../../domain/studio/studio-ceiling';
 import { surfaceProfile } from '../../domain/studio/surface-profile';
-import { fixturePlace } from '../../domain/studio/fixtures/fixture-place';
-import { furnishingAxes } from '../../domain/studio/furnishings/furnishing-place';
 import type { StudioEditorPorts } from './studio-editor.ports';
 
 type Listenable = { addEventListener(event: string, handler: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void };
@@ -86,7 +84,6 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
                     if (shapeTarget()) openShape(false);
                     else { shape.close(); if (room.selection()) resizePanel.open(); else resizePanel.close(); }
                 }
-                frameSelection();
             },
             redraw: () => { late.rendering().redrawStudio(); fields?.render(); if (shape.active() && !shape.dragging()) shape.render(); },
             rebuild: () => { late.rendering().build(); late.rendering().redrawStudio(); fields?.render(); },
@@ -154,7 +151,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
     const typeAndFinish = { root: dom.document.createElement('div'), show(view: 'fixture-type' | 'fixture-finish') { fixturePanel!.show(view); furnishingPanel!.show(view); } };
     typeAndFinish.root.append(fixturePanel.root, furnishingPanel.root);
     resizePanel = createStudioResizePanel({ dom, fields, selection: editor.selection, paint: paintPanel, shape, fixture: typeAndFinish,
-        prepare: () => { dom.$('#px').click(); late.camera().camRelease(); }, frame: () => late.camera().frameScene() });
+        prepare: () => { dom.$('#px').click(); late.camera().camRelease(); } });
 
     /** Escape leaves the room part; Delete removes it. Other keys are not meant for the wardrobes then. */
     listen(dom.window, 'keydown', e => {
@@ -184,59 +181,19 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
         k.stopImmediatePropagation();
     }, true);
 
-    /** Wall and ceiling selection preserves the view. Openings and fixtures may need a wall-facing view for editing. */
-    function frameSelection() {
-        const room = model.scene.studio, s = editor.selection();
-        if (!room || !s) return;
-        if (s.kind === 'wall' || s.kind === 'ceiling') return;
-        if (s.kind === 'fixture') { frameFixture(s.id, false); return; }
-        if (s.kind === 'furnishing') return;
-        // An opening keeps its own wall-facing view for adjusting its position and exact size.
-        const id = room.openings.find(o => o.id === s.id)?.wall, w = room.walls.find(x => x.id === id);
-        const line = w && wallLine(room, w), face = w && wallFace(room, w);
-        if (!w || !line || !face) return;
-        const c = late.camera().camNow(), cam = { x: c.x + c.dist * Math.cos(c.el) * Math.sin(c.az), z: c.z + c.dist * Math.cos(c.el) * Math.cos(c.az) };
-        const mid = { x: (face.from.x + face.to.x) / 2, z: (face.from.z + face.to.z) / 2 };
-        // Seen from the room and from high enough to drag its grips: keep the view. From behind, or from eye
-        // level (where moving the wall would point straight at the camera), turn to a three-quarter view above.
-        if ((cam.x - mid.x) * line.nx + (cam.z - mid.z) * line.nz > 0 && c.el >= .35) return;
-        const span = Math.max(150, face.length);
-        late.camera().frameBox({ x: mid.x + line.nx * 60, z: mid.z + line.nz * 60, w: span, d: span * .5, h: w.height }, Math.atan2(line.nx, line.nz) + .62, .55, 1.08);
-    }
-
-    /** A three-quarter view from above the room onto a fixture and the wall behind it, as you would stand to look at a
-     * toilet or a basin. `always` turns to it even when it is already in good view (a fixture just added). */
-    function frameFixture(id: string, always: boolean) {
-        const room = model.scene.studio, f = room?.fixtures?.find(x => x.id === id), place = room && f && fixturePlace(room, f);
-        if (!room || !f || !place) return;
-        const c = late.camera().camNow(), line = place.line, front = place.at(f.offset, place.back + f.depth / 2);
-        const cam = { x: c.x + c.dist * Math.cos(c.el) * Math.sin(c.az), z: c.z + c.dist * Math.cos(c.el) * Math.cos(c.az) };
-        const facing = (cam.x - front.x) * line.nx + (cam.z - front.z) * line.nz > 0, near = Math.hypot(cam.x - front.x, cam.z - front.z) < 450;
-        if (!always && facing && c.el >= .3 && near) return;
-        const span = Math.max(150, f.width * 3.2), mid = place.at(f.offset, (place.back + f.depth) / 2 + 30);
-        late.camera().frameBox({ x: mid.x, z: mid.z, w: span, d: span * .7, h: Math.min(place.wall.height, 190) }, Math.atan2(line.nx, line.nz) + .5, .42, 1.05);
-    }
-
-    /** Flies to show the whole room: every wall, the floor and the wardrobes (`frameScene`). */
-    function frameRoom() {
-        if (model.scene.studio) late.camera().frameScene();
-    }
-
     /** The selected wall or ceiling shape, as the Shape editor names it. */
     function shapeTarget() {
         const s = editor.selection();
         return s?.kind === 'wall' || s?.kind === 'ceiling' ? { kind: s.kind, id: s.id } : null;
     }
-    /** Opens the Shape editor on the selection and turns the view to face it: the wall face on, or a roof that
-     * slopes down to the wall from the side. `turn` false keeps the view (moving from one shape to the next). */
-    function openShape(turn = true) {
+    /** Opens the Shape editor on the selection. `fresh` starts its panel at the top (not from one shape to the next). */
+    function openShape(fresh = true) {
         const target = shapeTarget(), room = model.scene.studio;
         if (!target || !room) return;
         shape.open(target);
-        resizePanel!.openShape(turn);
-        if (turn) frameShape();
+        resizePanel!.openShape(fresh);
     }
-    /** Turns the view to face the shape from the side the editor shows: the wall face on, or along the wall. */
+    /** The user chose the editor's other side (Front, Side): the view turns to face the shape from it: the wall face on, or along the wall. */
     function frameShape() {
         const target = shapeTarget(), room = model.scene.studio;
         if (!target || !room) return;
@@ -274,11 +231,9 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
         editor.select({ kind: 'fixture', id });
         refresh();
         late.rendering().redrawStudio();
-        frameFixture(id, true);
     }
 
-    /** A bed, a rug or other furnishing where its kind goes, near the wall in view (or the selected wall); it is selected
-     * and shown from a three-quarter view above its front. */
+    /** A bed, a rug or other furnishing where its kind goes, near the wall in view (or the selected wall); it is selected. */
     function addFurnishing(kind: string) {
         const room = model.scene.studio, s = editor.selection(), view = late.viewed();
         if (!room?.walls.length) { late.report('Add a room first, then furniture in it.'); return; }
@@ -288,9 +243,6 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
         editor.select({ kind: 'furnishing', id });
         refresh();
         late.rendering().redrawStudio();
-        // From where the view already looks (the wall in view), from high enough to see it over the wardrobes.
-        const f = model.scene.studio!.furnishings!.find(x => x.id === id)!, { f: front } = furnishingAxes(f.angle), span = Math.max(220, f.width * 2.2, f.depth * 1.8), c = late.camera().camNow();
-        late.camera().frameBox({ x: f.x + front.x * 30, z: f.z + front.z * 30, w: span, d: span * .8, h: Math.max(120, f.height) }, c.az, Math.max(.75, c.el), 1.1);
     }
 
     /** Room-level opening, utility and ceiling tools first ask for their supporting wall. */
@@ -304,11 +256,10 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
         if (editor.selection()) { editor.act(key); return; }
         selectionState.pendingStudioAction = key;
         late.report('Select a wall for the ' + label + '.');
-        late.camera().frameScene();
     }
 
     return {
-        editor, fields, frameRoom, resizePanel, actOnWall, addFixture, addFurnishing, paintPanel, shape, openShape,
+        editor, fields, resizePanel, actOnWall, addFixture, addFurnishing, paintPanel, shape, openShape,
         /** Dragging the selected wall, opening or ceiling by its surface on the canvas. */
         surface: {
             grab(e: PointerEvent, wardrobe: THREE.Intersection | undefined) {
