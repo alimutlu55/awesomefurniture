@@ -47,8 +47,9 @@ export const productPages: readonly Guide[] = [
         title: 'Fitted or built-in: design for the space you have.',
         body: '“Fitted” and “built-in” usually describe the same thing: a wardrobe made to fill the space between walls, '
           + 'floor and ceiling instead of standing in front of them. Awkward rooms have their own starting points: '
-          + 'the [alcove wardrobe designer](/alcove-wardrobe-designer/), the [sloped ceiling wardrobe designer](/sloped-ceiling-wardrobe-designer/) '
-          + 'and [under stairs wardrobe design](/under-stairs-wardrobe/). For a whole dressing room, use the [walk-in closet planner](/walk-in-closet-planner/).',
+          + 'the [alcove wardrobe designer](/alcove-wardrobe-designer/), the [sloped ceiling wardrobe designer](/sloped-ceiling-wardrobe-designer/), '
+          + '[under stairs wardrobe design](/under-stairs-wardrobe/) and the [sliding door wardrobe designer](/sliding-door-wardrobe-designer/). '
+          + 'For a whole dressing room, use the [walk-in closet planner](/walk-in-closet-planner/).',
       },
       {
         title: 'Door front styles, carcass finishes & hardware clearances.',
@@ -325,9 +326,9 @@ export const productPages: readonly Guide[] = [
   {
     slug: '3d-furniture-configurator',
     label: '3D furniture configurator',
-    title: 'Online Wardrobe & Cabinet Configurator in 3D | FurniDraw',
-    description: 'Free online 3D furniture configurator. '
-      + 'Customise wardrobes and cabinets to the millimetre with real-time parametric CAD and cut lists.',
+    title: 'Free 3D Furniture & Wardrobe Configurator | FurniDraw',
+    description: 'Free online 3D furniture configurator for custom wardrobes, chests, sideboards and cabinets. '
+      + 'Resize to the millimetre in real time with workshop cut lists.',
     eyebrow: '3D FURNITURE CONFIGURATOR & PARAMETRIC DESIGN',
     heading: '3D furniture configurator online.\nCustom wardrobes & cabinetry.',
     intro: 'Configure custom wardrobes, closets, and modular cabinetry with real-time 3D parametric controls. '
@@ -362,7 +363,8 @@ export const productPages: readonly Guide[] = [
         title: 'Export workshop-ready drawings, cutting lists & assembly steps.',
         body: 'Turn your 3D configuration into actionable workshop data. Export 2D dimensional elevations, cross-sections, '
           + 'part-by-part cutting lists, and step-by-step 3D assembly guides that make building or ordering custom furniture '
-          + 'straightforward. Also check out our [kitchen cabinet design software](/kitchen-cabinet-design-software/).',
+          + 'straightforward. Explore our [custom cabinet designer](/custom-cabinet-designer/) and '
+          + '[kitchen cabinet design software](/kitchen-cabinet-design-software/).',
       },
     ],
     faqs: [

@@ -3,6 +3,16 @@ import type { MarketingCopy } from './copy';
 import type { Guide } from './guides';
 import type { PageVersion } from './translated-pages';
 
+/** Exact durations and upload date of the five studio showcase clips on the home pages (`public/assets/video/*.mp4`). */
+const HOME_VIDEOS: readonly { readonly slug: string; readonly duration: string }[] = [
+  { slug: 'studio', duration: 'PT9S' },
+  { slug: 'parametric', duration: 'PT10S' },
+  { slug: 'autolayout', duration: 'PT9S' },
+  { slug: 'make', duration: 'PT10S' },
+  { slug: 'drawings', duration: 'PT9S' },
+];
+const HOME_VIDEO_UPLOAD_DATE = '2026-11-05T00:00:00Z';
+
 export const escapeHtml = (value: string) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
   .replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll("'", '&#39;');
 export const jsonLd = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c');
@@ -12,7 +22,8 @@ export const jsonLd = (value: unknown) => JSON.stringify(value).replaceAll('<', 
 /** `versions`: a page's language versions (`pageVersions`), given by the build, so this module, which the browser's
  * drawing also reads, never brings the translated pages with it. */
 export function seoHead(siteOrigin: string, copy: MarketingCopy, guide?: Guide, indexable = true,
-  versions: readonly PageVersion[] = []): string {
+  versions: readonly PageVersion[] = [],
+  homeVideos: readonly { readonly t: string; readonly p: string }[] = []): string {
   const path = guide ? `/${guide.slug}/` : homePath(copy.lang), url = siteOrigin + path;
   const title = guide?.title ?? copy.title, description = guide?.description ?? copy.description;
   const graph: object[] = [
@@ -114,6 +125,25 @@ export function seoHead(siteOrigin: string, copy: MarketingCopy, guide?: Guide, 
         publisher: { '@id': `${siteOrigin}/#organization` },
       });
     }
+  }
+
+  if (!guide && homeVideos.length > 0) {
+    HOME_VIDEOS.forEach((video, index) => {
+      const feature = homeVideos[index];
+      if (!feature) return;
+      graph.push({
+        '@type': 'VideoObject',
+        '@id': `${url}#video-${video.slug}`,
+        name: feature.t,
+        description: feature.p,
+        thumbnailUrl: `${siteOrigin}/assets/video/${video.slug}.jpg`,
+        contentUrl: `${siteOrigin}/assets/video/${video.slug}.mp4`,
+        uploadDate: HOME_VIDEO_UPLOAD_DATE,
+        duration: video.duration,
+        inLanguage: copy.lang,
+        publisher: { '@id': `${siteOrigin}/#organization` },
+      });
+    });
   }
 
   const faqs = guide?.faqs ?? (!guide ? copy.faqs : undefined);

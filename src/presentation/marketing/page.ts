@@ -42,7 +42,8 @@ export function stageHtml(slug: string, lang = 'en'): string {
   const index = FEATURES.findIndex(feature => feature.s === slug);
   const label = h.features[index]?.t || stageLabels[slug] || stageLabels.hero!;
   return fallback
-    + `<video muted loop playsinline preload="none" poster="/assets/video/${slug}.jpg" data-src="/assets/video/${slug}.mp4" aria-label="${e(label)}"></video>`;
+    + `<video muted loop playsinline preload="none" poster="/assets/video/${slug}.jpg" aria-label="${e(label)}">`
+    + `<source src="/assets/video/${slug}.mp4" type="video/mp4"></video>`;
 }
 
 interface FeaturePillar {

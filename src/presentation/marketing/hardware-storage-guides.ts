@@ -86,9 +86,9 @@ export const closetGuide: Guide = {
   published: '2026-11-04',
   updated: '2026-12-15',
   label: 'Closet vs. wardrobe: the difference',
-  title: 'Closet vs Wardrobe: The Difference and How to Plan Each',
-  description: 'Closet vs wardrobe: a closet is built into the room, a wardrobe is furniture. See the difference, '
-    + 'what each costs in space, and how to plan rails, shelves and drawers for either.',
+  title: 'Closet vs Wardrobe: Key Differences & Space Guide | FurniDraw',
+  description: 'Closet vs wardrobe explained: a closet is built into the room, a wardrobe is furniture. Compare space, '
+    + 'depth, doors and how to plan either in 3D for free.',
   eyebrow: 'STORAGE PLANNING & TERMINOLOGY GUIDE',
   heading: 'Closet or wardrobe?\nThe difference, and how to plan each.',
   intro: 'A closet is part of the room: a recess or a small room behind a door, fitted with rails and shelves. A wardrobe is '
@@ -134,8 +134,9 @@ export const closetGuide: Guide = {
     },
     {
       title: 'Compare interiors and door access in 3D.',
-      body: 'Test hanging rails, shelves, and drawers in the 3D studio. Open the doors to see how they swing beside a bed, '
-        + 'and whether drawers behind them clear the open doors.',
+      body: 'Test hanging rails, shelves, and drawers in the 3D studio. Open hinged doors to see how they swing beside a bed, '
+        + 'test whether drawers behind them clear the open doors, or try our '
+        + '[sliding door wardrobe designer](/sliding-door-wardrobe-designer/) when walkway clearance is tight.',
     },
     {
       title: 'Prepare workshop documentation for your maker.',

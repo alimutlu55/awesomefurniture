@@ -1,5 +1,6 @@
 import { productPages } from './product-pages';
 import { nichePages } from './niche-pages';
+import { storagePages } from './storage-pages';
 import { closetGuide, hingeGuide } from './hardware-storage-guides';
 import type { Guide, GuideSection } from './guide-types';
 export type { Guide, GuideSection };
@@ -31,7 +32,8 @@ export const guideArticles: readonly Guide[] = [
         title: '02. Draw and measure what the tape cannot explain.',
         body: 'Sketch all obstructions: baseboards (skirting), coving, radiators, electrical sockets, light switches, '
           + 'access hatches, and pipes. Note the swing direction and handle clearance of bedroom doors and windows. '
-          + 'For sloping ceilings or recesses, reference our [alcove wardrobe designer](/alcove-wardrobe-designer/) templates.',
+          + 'For sloping ceilings or recesses, reference our [alcove wardrobe designer](/alcove-wardrobe-designer/) and '
+          + '[under stairs wardrobe design](/under-stairs-wardrobe/) templates.',
         list: [
           'Width at 3 heights; height at 3 positions; depth at left, middle, and right.',
           'Position and dimensions of electrical outlets, switches, radiators, and pipes.',
@@ -90,7 +92,7 @@ export const guideArticles: readonly Guide[] = [
   {
     slug: 'guides/standard-wardrobe-dimensions',
     published: '2026-11-04',
-    updated: '2026-11-05',
+    updated: '2026-12-15',
     label: 'Standard wardrobe dimensions guide',
     title: 'Standard Wardrobe Dimensions: Depth, Rail and Shelf Heights',
     description: 'Standard wardrobe dimensions: depth requirements, '
@@ -104,7 +106,8 @@ export const guideArticles: readonly Guide[] = [
       {
         title: 'Carcass depth requirements: reach-in vs walk-in.',
         body: 'Standard adult hangers are 420–450 mm wide. Adding coat sleeve bulk requires a minimum internal carcass depth '
-          + 'of 550 mm for hinged door wardrobes and 580–600 mm for sliding door wardrobes to prevent sleeves from catching. '
+          + 'of 550 mm for hinged door wardrobes and 580–600 mm in a [sliding door wardrobe designer](/sliding-door-wardrobe-designer/) '
+          + 'to prevent sleeves from catching on the tracks. '
           + 'Open [walk-in closet planner](/walk-in-closet-planner/) shelving requires only 350–400 mm depth for folded clothing.',
       },
       {
@@ -131,13 +134,33 @@ export const guideArticles: readonly Guide[] = [
           + 'Wider wardrobes should be divided into multiple narrower bays using vertical partitions (gables).',
       },
     ],
+    faqs: [
+      [
+        'What is the standard depth of a fitted wardrobe?',
+        'A standard hanging wardrobe needs 600 mm overall depth (about 550 mm clear inside) so adult hangers and coat sleeves '
+          + 'clear the doors. Sliding door wardrobes typically need 600–650 mm overall to allow for the front track lanes.',
+      ],
+      [
+        'How high should a hanging rail be for shirts versus long coats?',
+        'Allow 1000–1050 mm clear vertical space for shirts, jackets and folded trousers, and 1500–1650 mm for full-length '
+          + 'coats and dresses. Two stacked short-hanging rails fit comfortably in a 220–240 cm tall wardrobe.',
+      ],
+      [
+        'What is the ideal shelf spacing for folded clothes and shoes?',
+        'Space shelves 280–320 mm apart for folded jumpers and t-shirts so stacks stay tidy, and 180–220 mm per tier for shoes.',
+      ],
+      [
+        'How wide can an 18 mm wardrobe shelf be without sagging?',
+        'Keep 18 mm MFC or MDF shelves under 800–900 mm wide; wider spans should be split with a vertical partition.',
+      ],
+    ],
   },
   hingeGuide,
   closetGuide,
   {
     slug: 'guides/kitchen-layout-planning',
     published: '2026-11-04',
-    updated: '2026-11-05',
+    updated: '2026-12-15',
     label: 'How to plan a kitchen cabinet layout',
     title: 'Kitchen Layout Planning Guide — Base, Wall & Tall Units',
     description: 'Plan a kitchen cabinet layout around room measurements, appliances, and access. '
@@ -177,11 +200,33 @@ export const guideArticles: readonly Guide[] = [
           + 'and corner clearances with your kitchen fitter. Confirm wall fixings, service voids, and worktop joints.',
       },
     ],
+    faqs: [
+      [
+        'What is the standard depth of kitchen base cabinets and worktops?',
+        'Modular base carcasses are typically 560–580 mm deep under a 600–650 mm worktop, leaving room for door fronts '
+          + 'and a rear service void for pipes and cables.',
+      ],
+      [
+        'How much walkway space should I leave between kitchen cabinet runs?',
+        'Leave at least 1000–1200 mm clear walkway between opposing cabinet runs so drawers, oven doors and dishwashers '
+          + 'can open safely without colliding.',
+      ],
+      [
+        'What are standard widths for modular kitchen base and wall cabinets?',
+        'Common modular widths are 600 mm, 800 mm and 1000 mm for base units, with 720 mm or 900 mm tall wall cupboards '
+          + 'and 600 mm appliance housings.',
+      ],
+      [
+        'Can I plan a kitchen layout in 3D online for free?',
+        'Yes. You can model your room walls, arrange base, wall and tall units with continuous worktops and plinths, '
+          + 'and inspect clearances in 3D for free in your browser.',
+      ],
+    ],
   },
   {
     slug: 'guides/read-a-cabinet-cutting-list',
     published: '2026-11-04',
-    updated: '2026-11-05',
+    updated: '2026-12-15',
     label: 'How to read a cabinet cutting list',
     title: 'How to Read a Cabinet Cutting List: Workshop Guide',
     description: 'Understand cabinet cutting list dimensions, quantities, and materials. '
@@ -222,6 +267,26 @@ export const guideArticles: readonly Guide[] = [
           + 'in our [furniture making software](/furniture-making-software/).',
       },
     ],
+    faqs: [
+      [
+        'Are FurniDraw cutting list measurements finished sizes or saw cut sizes?',
+        'They are finished component sizes in millimetres. If you apply 1 mm or 2 mm edge banding, confirm whether your '
+          + 'panel saw or supplier deducts banding thickness before cutting.',
+      ],
+      [
+        'Which measurement shows the woodgrain direction on a cutting list?',
+        'Each component is listed with its length running along the grain—vertical on side gables and doors, horizontal on shelves.',
+      ],
+      [
+        'What board thicknesses appear on a standard cabinet cutting list?',
+        'Carcass sides, tops, bases, partitions, shelves and fronts are grouped under 18 mm boards, while recessed rear panels '
+          + 'are listed separately under 6 mm backing boards.',
+      ],
+      [
+        'Does the cutting list include hardware counts?',
+        'Hardware is listed on its own schedule alongside the cutting list, detailing hinges, drawer runners, rails and connectors.',
+      ],
+    ],
   },
 ];
 
@@ -241,7 +306,8 @@ export const guidesHub: Guide = {
       title: 'Planning and measuring built-in furniture.',
       body: 'Successful custom cabinetry starts on site with accurate dimensions. Learn how to record clear room dimensions, '
         + 'handle out-of-plumb walls, and account for skirting boards and cornice details before designing in our '
-        + '[free online wardrobe designer](/wardrobe-designer/). Consult our checklist on '
+        + '[free online wardrobe designer](/wardrobe-designer/), [sliding door wardrobe designer](/sliding-door-wardrobe-designer/) '
+        + 'or [under stairs wardrobe planner](/under-stairs-wardrobe/). Consult our checklist on '
         + '[how to measure for a fitted wardrobe](/guides/measure-for-a-fitted-wardrobe/).',
     },
     {
@@ -270,4 +336,4 @@ export const guidesHub: Guide = {
   ],
 };
 
-export const guides: readonly Guide[] = [...productPages, ...nichePages, guidesHub, ...guideArticles];
+export const guides: readonly Guide[] = [...productPages, ...nichePages, ...storagePages, guidesHub, ...guideArticles];

@@ -8,6 +8,7 @@ import { informationPages } from '../src/presentation/marketing/information-page
 import { translatedPages, pageVersions } from '../src/presentation/marketing/translated-pages';
 import { guideBody } from '../src/presentation/marketing/page';
 import { homeBody } from '../src/presentation/marketing/home-page';
+import { homeCopy } from '../src/presentation/marketing/home-copy';
 import { seoHead, escapeHtml } from '../src/presentation/marketing/seo';
 import { agentGuide } from '../src/app/agent-api';
 import { specOffer } from '../src/application/spec/build-from-spec';
@@ -35,7 +36,7 @@ export function renderMarketing(template: string, path: string, indexable = true
   const copy = languages.find(c => guide?.lang ? c.lang === guide.lang : homePath(c.lang) === path) ?? english;
   return template.replace(/<html lang="[^"]+"/, `<html lang="${copy.lang}"`)
     .replace(/<!--fd:head:start-->[\s\S]*?<!--fd:head:end-->/,
-      `<!--fd:head:start-->${seoHead(siteOrigin, copy, guide, indexable, guide ? pageVersions(guide) : [])}<!--fd:head:end-->`)
+      `<!--fd:head:start-->${seoHead(siteOrigin, copy, guide, indexable, guide ? pageVersions(guide) : [], guide ? [] : homeCopy(copy.lang).features)}<!--fd:head:end-->`)
     .replace(/<!--fd:body:start-->[\s\S]*?<!--fd:body:end-->/,
       `<!--fd:body:start-->${guide ? guideBody(copy, guide) : homeBody(copy, siteOffer)}<!--fd:body:end-->`);
 }
