@@ -36,6 +36,7 @@ import { baseSpan, bottomCornerBands, outerBottomPolyline, sideFrom } from '../w
 import type { P } from './drawing';
 import { withContour, type BoardContour, type BoardForm } from './board-shape';
 import { frontStyleMark, pieceFront } from '../wardrobe/made-fronts';
+import { bandingFromCode, edgeCodeFromBanding, type EdgeBandMap } from '../factory/part-edges';
 
 /** What a board is cut from. */
 export type BoardStock = 'carcass' | 'back' | 'front' | 'door' | 'shelf' | 'plinth';
@@ -60,6 +61,8 @@ export interface Board {
   /** Material removed from the stock envelope, in board/world-local coordinates. */
   readonly machining?: readonly { readonly outline: readonly P[]; readonly z0: number; readonly z1: number; readonly kind: 'rebate' | 'groove' }[];
   readonly edges: string;
+  /** Physical per-edge banding map in the board's local `(u, v)` grain/across frame (factory/part-edges.ts). */
+  readonly banding?: EdgeBandMap | undefined;
   readonly note?: string | undefined;
   /** The fitting whose own front it is (a drawer front inside a wardrobe). */
   readonly kind?: FittingKind | undefined;
@@ -92,7 +95,9 @@ export type BoardMaker = typeof board;
 function board(name: string, stock: BoardStock, role: BoardRole, box: { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number }, edges: string, grain: 'x' | 'y' | 'z', extra: Partial<Board> = {}): MountedBoard {
   const extent = { x: box.x1 - box.x0, y: box.y1 - box.y0, z: box.z1 - box.z0 }, thin = (Object.keys(extent) as ('x' | 'y' | 'z')[]).sort((a, b) => extent[a] - extent[b])[0]!;
   const along = grain === thin ? (grain === 'x' ? 'y' : 'x') : grain, across = (['x', 'y', 'z'] as const).find(k => k !== along && k !== thin)!;
-  return { name, stock, role, ...box, cut: { length: extent[along], width: extent[across], thickness: extent[thin] }, edges, ...extra };
+  const banding = extra.banding ?? bandingFromCode(edges, 0, extra.decorId);
+  const edgeCode = extra.banding ? edgeCodeFromBanding(extra.banding) : edges;
+  return { name, stock, role, ...box, cut: { length: extent[along], width: extent[across], thickness: extent[thin] }, edges: edgeCode, banding, ...extra };
 }
 
 /** The outline of an upright board from `y0` up to the underside of the top over x0..x1 (shaped tops cut it to slope). */

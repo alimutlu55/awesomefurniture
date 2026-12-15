@@ -1,5 +1,6 @@
 import { flatFrame, flatHoles, flatOutline, type FlatHole } from '../../domain/make/make-assembly';
 import { bandedEdges, cutWithBand, type MakePart, type MakePiece } from '../../domain/make/make-parts';
+import { bandingFromCode } from '../../domain/factory/part-edges';
 import type { LengthText } from './make-marks';
 
 /** A part's face as it lies flat, in centimetres: length across, width up. A back or front cut to a slope keeps its
@@ -10,13 +11,16 @@ function faceOutline(part: MakePart): { x: number; y: number }[] {
 const n2 = (v: number) => v.toFixed(2);
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
-/** The banded edges of a flat part, as segments of its outline: the long edge at the front first, then the others. */
+/** The banded edges of a flat part from its physical `banding` map (u0/u1 along grain ends, v0/v1 across-grain edges):
+ *  never sorted by geometric span, so a narrow shelf bands its front edge (`v1`, y = W) rather than its deeper side. */
 function bandedSides(part: MakePart, pts: readonly { x: number; y: number }[]) {
-  const { long, short } = bandedEdges(part.edges);
+  const banding = part.banding ?? bandingFromCode(part.edges);
+  const L = Math.max(...pts.map(p => p.x)), Wd = Math.max(...pts.map(p => p.y)), tol = .05;
   const sides = pts.map((p, k) => [p, pts[(k + 1) % pts.length]!] as const);
-  const length = (s: typeof sides[number]) => Math.hypot(s[1].x - s[0].x, s[1].y - s[0].y);
-  const longest = [...sides].sort((a, b) => length(b) - length(a)), longs = longest.slice(0, 2), shorts = longest.slice(2, 4);
-  return [...longs.sort((a, b) => Math.min(a[0].y, a[1].y) - Math.min(b[0].y, b[1].y)).slice(0, long), ...shorts.slice(0, short)];
+  const onY = (s: typeof sides[number], y: number) => Math.abs(s[0].y - y) < tol && Math.abs(s[1].y - y) < tol;
+  const onX = (s: typeof sides[number], x: number) => Math.abs(s[0].x - x) < tol && Math.abs(s[1].x - x) < tol;
+  return sides.filter(s =>
+    (banding.v1 && onY(s, Wd)) || (banding.v0 && onY(s, 0)) || (banding.u0 && onX(s, 0)) || (banding.u1 && onX(s, L)));
 }
 
 /** What is drilled and grooved in a part, as it lies flat on the sheet: holes in millimetres from its corner (the face
@@ -40,7 +44,7 @@ const NONE: SheetDrilling = { holes: [], grooves: [] };
 
 /** A part lying flat, drawn to scale: its face with banded edges and grain, its two edges seen end on, its overall
  * sizes, and a title strip with what to cut. `bandMm` is the edge banding taken off the cut size. */
-export function partSheetSvg(part: MakePart, length: LengthText, material: string, bandMm: number, compact = false, drilling = NONE) {
+export function partSheetSvg(part: MakePart, length: LengthText, material: string, bandMm: number | 'catalog', compact = false, drilling = NONE) {
   const pts = faceOutline(part), L = Math.max(...pts.map(p => p.x)), Wd = Math.max(...pts.map(p => p.y)), T = part.cut.thickness;
   // Compact (in a panel): a narrower sheet, so its figures read at the panel's width.
   // Holes are measured from the corner along the top and down the left: room for those figures.

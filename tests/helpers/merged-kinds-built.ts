@@ -15,7 +15,10 @@ const NAMES: [RegExp, string][] = [
 ];
 export function mergedKindsBuilt(scene: Scene): string {
   const pieces = placePieces({ pieces: scene.wardrobes.map(w => ({ id: w.id, name: w.name, x: w.x, y: w.y, z: w.z, angle: w.angle, design: w.state as never })) });
-  const make = pieces.map(p => { const m = makePlacedPiece(p, pieces); if (!m) return null; const { piece: _p, opens: _o, ...rest } = m; return rest; });
+  // `banding` (new with the factory per-edge model) is strictly additive on Board/MakePart alongside legacy `edges`.
+  const withoutBanding = (v: unknown): unknown => Array.isArray(v) ? v.map(withoutBanding)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'banding').map(([k, val]) => [k, withoutBanding(val)])) : v;
+  const make = pieces.map(p => { const m = makePlacedPiece(p, pieces); if (!m) return null; const { piece: _p, opens: _o, ...rest } = m; return withoutBanding(rest); });
   // `opens` (new with front mechanisms) is each front's motion as designed; `motions` keeps what actually moves.
   const fronts = pieces.map(p => piecefronts(p.design, cornerFaceWidths(p, pieces)).fronts.map(({ type: _t, leaf: _l, ...f }) => f));
   return NAMES.reduce((s, [from, to]) => s.replace(from, to), JSON.stringify({ make, hardware: hardwareList(pieces), fronts }));

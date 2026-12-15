@@ -137,7 +137,11 @@ export function cuttingTab(layout: CutLayout, stock: StockSheetSize, material: (
   const band = layout.band.map(b => `<div class="make-line"><span><span>Edge banding</span> · <span translate="no">${esc(material(b.decorId))}</span></span><b>${b.metres} m</b></div>`).join('');
   const exportButtons = allowDrawings
     ? '<div class="make-line make-steps"><button type="button" data-save="csv">Cut list</button><button type="button" data-save="pdf">Drawings</button>'
-      + (cnc ? '<button type="button" data-save="dxf" title="The outline, holes and slots of each rounded part, and each former at 1:1, as DXF">CNC files</button>' : '') + '</div>'
+      + '<button type="button" data-save="job-csv" title="Order-level CutRite/Ardis CSV across all pieces in this design">Job CSV</button>'
+      + (cnc ? '<button type="button" data-save="dxf" title="Layered CNC DXF files for every machined, drilled, grooved or shaped part">CNC DXF</button>'
+        + '<button type="button" data-save="mpr" title="HOMAG WoodWOP (.mpr) CNC programs for every machined part">WoodWOP</button>'
+        + '<button type="button" data-save="cix" title="BiesseWorks (.cix) CNC programs for every machined part">Biesse</button>' : '')
+      + '</div>'
     : '';
   return `<p class="make-sub" translate="no">${stock.length} × ${stock.width} mm · ✂ ${stock.kerf} mm</p>${sheets}${oversize}${band}${exportButtons}`;
 }

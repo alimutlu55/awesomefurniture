@@ -11,17 +11,17 @@
  *
  * Numbers are whole millimetres (`…Mm`) or degrees (`…Deg`); a leaf's size is in centimetres, as door geometry is.
  */
-import { shareMillimetres } from '../geometry/millimetres';
 import { GROOVE_GEOMETRIES } from './front-geometries-grooves';
 import { SLAT_GEOMETRIES } from './front-geometries-slats';
 import { FRAME_GEOMETRIES } from './front-geometries-frames';
 import { PANEL_GEOMETRIES } from './front-geometries-panels';
 import { ROUNDED_GEOMETRIES } from './front-geometries-rounded';
-import { RECESS_FIELD, REMAINDERS, RHYTHMS, choice, frameFits, framed, frontChoice, frontNumber, mm, proud, type FrontGeometryDef, type FrontLeaf,
-  type FrontNumbers, type OverlayHang } from './front-geometry-fields';
+import { RECESS_FIELD, choice, frameFits, framed, frontChoice, frontNumber, mm, proud, type FrontGeometryDef, type FrontLeaf,
+  type FrontManufacturingSpec, type FrontNumbers, type OverlayHang } from './front-geometry-fields';
 
-export { REMAINDERS, RHYTHMS, frontChoice, frontNumber } from './front-geometry-fields';
-export type { FrontChoiceField, FrontGeometryDef, FrontLeaf, FrontNumberField, FrontNumbers, OverlayHang } from './front-geometry-fields';
+export { REMAINDERS, RHYTHMS, divideRun, frontChoice, frontNumber } from './front-geometry-fields';
+export type { FrontChoiceField, FrontFaceOp, FrontGeometryDef, FrontLeaf, FrontManufacturingSpec, FrontNumberField, FrontNumbers,
+  FrontStyleHardware, FrontSubPart, OverlayHang, RunDivision } from './front-geometry-fields';
 
 export const FRONT_GEOMETRIES = [
   {
@@ -43,6 +43,15 @@ export const FRONT_GEOMETRIES = [
       chamfer: 'flat, unframed door and drawer fronts with a chamfered face edge',
     } as Record<string, string>)[frontChoice(n, 'edge')] ?? 'flat, unframed door and drawer fronts',
     infill: false,
+    manufacture: (leaf, n): FrontManufacturingSpec => {
+      const edge = frontChoice(n, 'edge');
+      if (edge !== 'moulded') return { buildMode: 'slab', subParts: [], faceOps: [], hardware: [] };
+      const p = frontNumber(n, 'profileMm'), W = Math.round(leaf.width * 10), H = Math.round(leaf.height * 10);
+      return {
+        buildMode: 'cnc-face', subParts: [], hardware: [],
+        faceOps: [{ kind: 'pocket', x0Mm: p, y0Mm: p, x1Mm: W - p, y1Mm: H - p, depthMm: 4, purpose: 'moulded-border', profile: 'moulded' }],
+      };
+    },
   },
   {
     key: 'shaker', name: 'Shaker',
@@ -62,6 +71,29 @@ export const FRONT_GEOMETRIES = [
       : `${frontNumber(n, 'stileMm')}/${frontNumber(n, 'railMm')}/${frontNumber(n, 'recessMm')}`,
     describe: n => `${frontNumber(n, 'stileMm')}mm stiles and ${frontNumber(n, 'railMm')}mm rails framing a ${frontNumber(n, 'recessMm')}mm recessed centre panel on every door and drawer front`,
     infill: false,
+    manufacture: (leaf, n, thicknessMm): FrontManufacturingSpec => {
+      const W = Math.round(leaf.width * 10), H = Math.round(leaf.height * 10);
+      const stile = frontNumber(n, 'stileMm'), rail = frontNumber(n, 'railMm'), recess = frontNumber(n, 'recessMm');
+      if (frontChoice(n, 'build') === 'five-piece') {
+        const railLen = Math.max(20, W - 2 * stile + 20);
+        const panelW = Math.max(20, W - 2 * stile + 18), panelH = Math.max(20, H - 2 * rail + 18);
+        return {
+          buildMode: 'assembled', faceOps: [], hardware: [],
+          subParts: [
+            { role: 'stile', name: 'Door stile', qty: 2, lengthMm: H, widthMm: stile, thicknessMm, edges: 'L1 W2', note: 'inner 10 mm panel groove' },
+            { role: 'rail', name: 'Door rail', qty: 2, lengthMm: railLen, widthMm: rail, thicknessMm, edges: 'L1', note: '10 mm cope-and-stick tenon each end' },
+            { role: 'panel', name: 'Centre panel', qty: 1, lengthMm: panelH, widthMm: panelW, thicknessMm: Math.max(6, thicknessMm - recess), edges: '—', note: 'floating panel in 10 mm frame groove' },
+          ],
+        };
+      }
+      return {
+        buildMode: 'cnc-face', subParts: [], hardware: [],
+        faceOps: [{
+          kind: 'pocket', x0Mm: stile, y0Mm: rail, x1Mm: W - stile, y1Mm: H - rail,
+          depthMm: Math.min(recess, Math.max(2, thicknessMm - 4)), purpose: 'shaker-recess', profile: frontChoice(n, 'innerProfile'),
+        }],
+      };
+    },
   },
   {
     key: 'grip', name: 'Handle-less grip',
@@ -80,6 +112,17 @@ export const FRONT_GEOMETRIES = [
       ? `a ${frontNumber(n, 'heightMm')}mm-high aluminium J-pull profile fitted along the ${frontChoice(n, 'side')} edge of every front`
       : `a ${frontNumber(n, 'heightMm')}mm-high, ${frontNumber(n, 'depthMm')}mm-deep finger grip routed along the ${frontChoice(n, 'side')} edge of every front`,
     infill: false,
+    manufacture: (leaf, n, thicknessMm): FrontManufacturingSpec => {
+      const W = Math.round(leaf.width * 10), H = Math.round(leaf.height * 10);
+      const gh = frontNumber(n, 'heightMm'), gd = Math.min(frontNumber(n, 'depthMm'), Math.max(4, thicknessMm - 4));
+      const top = frontChoice(n, 'side') === 'top', y0Mm = top ? H - gh : 0, y1Mm = top ? H : gh;
+      const isJ = frontChoice(n, 'kind') === 'j-pull';
+      return {
+        buildMode: 'cnc-face', subParts: [],
+        faceOps: [{ kind: 'pocket', x0Mm: 0, y0Mm, x1Mm: W, y1Mm, depthMm: gd, purpose: 'grip', profile: frontChoice(n, 'kind') }],
+        hardware: isJ ? [{ kind: 'grip-profile', name: 'Handle rail profile', sizeMm: W, qty: 1, unit: 'pc' }] : [],
+      };
+    },
   },
   ...GROOVE_GEOMETRIES,
   ...SLAT_GEOMETRIES,
@@ -116,42 +159,4 @@ export function frontLeafOf(outline: readonly { readonly x: number; readonly y: 
   const xs = outline.map(p => p.x), ys = outline.map(p => p.y), top = Math.max(...ys);
   return { width: Math.max(...xs) - Math.min(...xs), height: top - Math.min(...ys),
     rectangular: outline.length === 4 && outline.filter(p => Math.abs(p.y - top) < .01).length >= 2 };
-}
-
-export interface RunDivision {
-  /** Each element's width (a slat, a groove). */
-  readonly widthMm: number;
-  /** The gap between two elements. */
-  readonly gapMm: number;
-  readonly remainder: typeof REMAINDERS[number];
-  readonly rhythm: typeof RHYTHMS[number];
-  /** With the row rhythm: where the leaf starts, from the piece's left edge. */
-  readonly offsetMm?: number | undefined;
-}
-
-/**
- * One rule for repeated things on a front (grooves, slats, louvres): as many elements of `widthMm` with `gapMm` between
- * as fit the run (`runMm`, and a row's `offsetMm`, rounded to whole millimetres first), each as `[from, to]` whole
- * millimetres from the run's start. The millimetres left over are shared
- * in whole millimetres (`shareMillimetres`) where `remainder` says. With the row rhythm, elements sit on one grid from
- * the piece's left edge, so neighbouring leaves line up; only whole elements inside the leaf are kept.
- */
-export function divideRun(runMm: number, division: RunDivision): [number, number][] {
-  // A leaf is measured in centimetres: its run and where it starts are first taken to whole millimetres.
-  const { widthMm: w, gapMm: g } = division, pitch = w + g, lengthMm = Math.round(runMm);
-  if (!(w > 0) || g < 0 || lengthMm < w) return [];
-  if (division.rhythm === 'row') {
-    const offset = Math.round(division.offsetMm ?? 0), first = Math.ceil(offset / pitch), out: [number, number][] = [];
-    for (let k = first; k * pitch + w <= offset + lengthMm; k++) out.push([k * pitch - offset, k * pitch + w - offset]);
-    return out;
-  }
-  const count = Math.floor((lengthMm + g) / pitch), left = lengthMm - (count * w + (count - 1) * g);
-  const widths = Array.from({ length: count }, () => w);
-  let start = 0;
-  if (division.remainder === 'ends') start = shareMillimetres(left, [1, 1])[0]!;
-  else if (division.remainder === 'start') start = left;
-  else widths[Math.floor((count - 1) / 2)]! += left;
-  const out: [number, number][] = [];
-  for (const width of widths) { out.push([start, start + width]); start += width + g; }
-  return out;
 }

@@ -1,0 +1,172 @@
+import type { BuildModel } from '../engine/build-model';
+import {
+  PUSH_TO_OPEN_ENTRY,
+  VENT_GRILLE_ENTRY,
+  hardware as hardwareEntry,
+} from '../hardware/hardware-registry';
+import { ventilationGrille } from '../kitchen/ventilation';
+import { resolveMaterials } from '../materials/configured-materials';
+import { FRONT_TYPES } from '../wardrobe/front-types';
+import { resolveHandle } from '../wardrobe/handles';
+import { frontGrips, pieceFront } from '../wardrobe/made-fronts';
+import { cornerFaceWidths } from '../drawings/corner-widths';
+import { drawerFronts } from '../drawings/drawer-fronts';
+import { piecefronts } from '../drawings/fronts';
+import { fittingsShowFronts } from '../furniture/furniture';
+import type { FactoryJobTree } from './product-tree';
+
+/**
+ * Single authoritative Job Hardware BOM & Cabinet Kitting List.
+ *
+ * Unifies:
+ * - All modeled hardware & screws from `MakePiece.buy`
+ * - Front-style profiles & corner brackets from `FactoryAssembly.styleHardware` (alu frames, J-pull rails)
+ * - Handleless push-to-open latches & plinth ventilation grilles
+ * - Run-level worktop dogbone bolts & inter-cabinet connecting screws
+ */
+
+export interface JobHardwareLine {
+  readonly key: string;
+  readonly name: string;
+  readonly size: string;
+  readonly unit: string;
+  readonly qty: number;
+  readonly marks: readonly string[];
+  readonly category: 'carcass' | 'front' | 'mechanism' | 'installation' | 'run';
+}
+
+export interface UnitHardwareKit {
+  readonly mark: string;
+  readonly items: readonly { readonly key: string; readonly name: string; readonly size: string; readonly qty: number; readonly unit: string }[];
+}
+
+export interface JobHardwareBom {
+  readonly purchasing: readonly JobHardwareLine[];
+  readonly kittingByUnit: readonly UnitHardwareKit[];
+  readonly totalItems: number;
+}
+
+const mm = (cm: number) => Math.round(cm * 10);
+
+function categoryOf(kind: string): JobHardwareLine['category'] {
+  const cat = hardwareEntry(kind)?.category;
+  if (cat === 'connector' || cat === 'fixing') return 'carcass';
+  if (cat === 'hinge' || cat === 'handle' || cat === 'track') return 'front';
+  if (cat === 'bracket' || cat === 'leg' || cat === 'plinth' || cat === 'support') return 'installation';
+  return 'mechanism';
+}
+
+/** Compile the complete unified purchasing & kitting hardware BOM for a factory job. */
+export function compileJobHardware(model: BuildModel, tree: FactoryJobTree): JobHardwareBom {
+  const purchasingMap = new Map<string, {
+    key: string; name: string; size: string; unit: string; qty: number; marks: Set<string>; category: JobHardwareLine['category'];
+  }>();
+  const kits = new Map<string, Map<string, { key: string; name: string; size: string; qty: number; unit: string }>>();
+
+  const add = (
+    mark: string,
+    key: string,
+    name: string,
+    size: string,
+    qty: number,
+    unit: string,
+    category: JobHardwareLine['category'],
+  ) => {
+    if (qty <= 0) return;
+    const id = `${key}|${name}|${size}`;
+    const existing = purchasingMap.get(id);
+    if (existing) {
+      existing.qty += qty;
+      existing.marks.add(mark);
+    } else {
+      purchasingMap.set(id, { key, name, size, unit, qty, marks: new Set([mark]), category });
+    }
+    let unitKit = kits.get(mark);
+    if (!unitKit) kits.set(mark, unitKit = new Map());
+    const kitLine = unitKit.get(id);
+    if (kitLine) kitLine.qty += qty;
+    else unitKit.set(id, { key, name, size, qty, unit });
+  };
+
+  // 1. Every piece's Make hardware + front-style hardware + push-to-open + ventilation grilles.
+  for (const built of model.pieces) {
+    const p = built.piece, d = p.design, mark = p.mark;
+    for (const line of built.make.buy) {
+      const entry = hardwareEntry(line.kind);
+      const name = entry?.display.listLine.label ?? entry?.name ?? line.kind;
+      const size = line.size ?? '';
+      const unit = entry?.unit ?? 'pc';
+      add(mark, line.kind, name, size, line.qty, unit, categoryOf(line.kind));
+    }
+
+    // Front-style hardware from exploded assemblies (aluminium profiles, corner brackets, J-pull profiles).
+    const unitTree = tree.units.find(u => u.id === p.id);
+    const styleRailCount = { count: 0 };
+    for (const asm of unitTree?.assemblies ?? []) {
+      for (const hw of asm.styleHardware) {
+        if (hw.kind === 'grip-profile') styleRailCount.count += hw.qty;
+        add(mark, `front-${hw.kind}`, hw.name, hw.sizeMm ? `${hw.sizeMm} mm` : '', hw.qty, hw.unit, 'front');
+      }
+    }
+
+    // Push-to-open latches for handleless fronts & non-J-pull gripping fronts.
+    const handle = resolveHandle(resolveMaterials(d));
+    const fronts = piecefronts(d, cornerFaceWidths(p, model.placed)).fronts;
+    for (const f of fronts) {
+      if (f.own || !f.type || FRONT_TYPES[f.type].handle === 'none') continue;
+      if (frontGrips(d, pieceFront(d, f))) {
+        if (styleRailCount.count === 0) add(mark, 'front-grip-profile', 'Handle rail profile', `${mm(f.x1 - f.x0)} mm`, 1, 'pc', 'front');
+        continue;
+      }
+      if (handle.none) {
+        add(mark, PUSH_TO_OPEN_ENTRY.key, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1, 'pc', 'front');
+      }
+    }
+    if (!fittingsShowFronts(d)) {
+      for (const df of drawerFronts(d).filter(b => !b.behindDoor)) {
+        if (frontGrips(d, df)) {
+          if (styleRailCount.count === 0) add(mark, 'front-grip-profile', 'Handle rail profile', `${mm(df.x1 - df.x0)} mm`, 1, 'pc', 'front');
+        } else if (handle.none) {
+          add(mark, PUSH_TO_OPEN_ENTRY.key, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1, 'pc', 'front');
+        }
+      }
+    }
+
+    // Plinth ventilation grille.
+    const vent = ventilationGrille(d);
+    if (vent) {
+      add(mark, VENT_GRILLE_ENTRY.key, VENT_GRILLE_ENTRY.display.listLine.label,
+        `${mm(vent.width)} × ${mm(vent.height)} mm`, 1, 'pc', 'installation');
+    }
+  }
+
+  // 2. Run seam connecting hardware (worktop dogbone bolts).
+  for (const run of tree.runs) {
+    if (run.kind === 'worktop' && run.seams > 0) {
+      add(run.runLabel, 'worktop-bolt', 'Worktop connecting bolt (dogbone)', '150 mm', run.seams * 3, 'pc', 'run');
+    }
+  }
+
+  // 3. Inter-cabinet connecting screws along shared vertical seams.
+  for (const joint of tree.interCabinetJoints) {
+    add(`${joint.leftMark}-${joint.rightMark}`, 'cabinet-connector', 'Cabinet connecting screw', joint.fastener, joint.connectors, 'pc', 'installation');
+  }
+
+  const purchasing: JobHardwareLine[] = [...purchasingMap.values()]
+    .map(l => ({
+      key: l.key, name: l.name, size: l.size, unit: l.unit, qty: l.qty,
+      marks: [...l.marks], category: l.category,
+    }))
+    .sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name) || a.size.localeCompare(b.size));
+
+  const kittingByUnit: UnitHardwareKit[] = [...kits.entries()].map(([mark, items]) => ({
+    mark,
+    items: [...items.values()].sort((a, b) => a.name.localeCompare(b.name) || a.size.localeCompare(b.size)),
+  }));
+
+  return {
+    purchasing,
+    kittingByUnit,
+    totalItems: purchasing.reduce((s, l) => s + l.qty, 0),
+  };
+}

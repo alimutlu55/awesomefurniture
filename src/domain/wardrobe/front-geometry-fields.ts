@@ -1,4 +1,5 @@
 import type { ContourCorner } from '../drawings/board-shape';
+import { shareMillimetres } from '../geometry/millimetres';
 /**
  * What a front geometry is made of (front-geometries.ts): its type, the helpers its entries are written with, and the
  * choices its numbers share. Kept apart so each family of geometries can be its own file.
@@ -22,6 +23,62 @@ export interface OverlayHang { readonly cover: number; readonly inset: boolean }
 export type FrontChoiceField = ChoiceFieldDescriptor & { readonly from: { readonly options: readonly { readonly value: string; readonly label: string }[] } };
 export type FrontNumberField = NumberFieldDescriptor | FrontChoiceField;
 
+/** A machined feature on a single-piece front's outer face (mm, leaf-local x across width, y up height). */
+export type FrontFaceOp =
+  | {
+      readonly kind: 'pocket';
+      readonly x0Mm: number;
+      readonly y0Mm: number;
+      readonly x1Mm: number;
+      readonly y1Mm: number;
+      readonly depthMm: number;
+      readonly purpose: 'shaker-recess' | 'grip' | 'panel-recess' | 'moulded-border';
+      readonly profile?: string | undefined;
+      readonly archMm?: number | undefined;
+    }
+  | {
+      readonly kind: 'groove';
+      readonly axis: 'vertical' | 'horizontal';
+      readonly atMm: number;
+      readonly fromMm: number;
+      readonly toMm: number;
+      readonly widthMm: number;
+      readonly depthMm: number;
+      readonly shape: string;
+    };
+
+/** One cut component of a multi-part front sub-assembly (5-piece Shaker, framed infill, slatted, louvre). */
+export interface FrontSubPart {
+  readonly role: 'stile' | 'rail' | 'panel' | 'infill' | 'slat' | 'batten' | 'backing';
+  readonly name: string;
+  readonly qty: number;
+  /** Finished dimensions in millimetres: length along grain first, width across, thickness. */
+  readonly lengthMm: number;
+  readonly widthMm: number;
+  readonly thicknessMm: number;
+  readonly edges: string;
+  /** True when cut from the style's infill material (glass, mirror, cane) instead of the frame board. */
+  readonly usesInfillDecor?: boolean | undefined;
+  readonly note?: string | undefined;
+}
+
+/** Profile or assembly hardware required by a front style itself (aluminium frame profiles, corner brackets, grip rails). */
+export interface FrontStyleHardware {
+  readonly kind: 'profile' | 'bracket' | 'grip-profile';
+  readonly name: string;
+  readonly sizeMm?: number | undefined;
+  readonly qty: number;
+  readonly unit: 'pc' | 'm';
+}
+
+/** Complete factory manufacturing breakdown of one front leaf in its chosen style. */
+export interface FrontManufacturingSpec {
+  readonly buildMode: 'slab' | 'cnc-face' | 'assembled';
+  readonly subParts: readonly FrontSubPart[];
+  readonly faceOps: readonly FrontFaceOp[];
+  readonly hardware: readonly FrontStyleHardware[];
+}
+
 export interface FrontGeometryDef {
   readonly key: string;
   readonly name: string;
@@ -42,6 +99,8 @@ export interface FrontGeometryDef {
   /** Its corners cut to a curve (front-geometries-rounded.ts): the leaf's contour in its face, read by the board
    * (front-contours.ts), the 3D view and the card. Absent: a rectangle. */
   readonly contour?: (numbers: FrontNumbers) => readonly ContourCorner[];
+  /** How a woodworking factory manufactures one leaf of this geometry: sub-assembly parts, CNC face milling, and profiles. */
+  readonly manufacture?: (leaf: FrontLeaf, numbers: FrontNumbers, thicknessMm: number, offsetMm?: number) => FrontManufacturingSpec;
 }
 
 /** A number of a style's numbers (the style is checked against its geometry's fields, so it is there). */
@@ -81,3 +140,34 @@ export const FRAME_FIELD = mm('frameMm', 'Frame width', 20, 150, 'The frame\'s w
 export const SLAT_WIDTH_FIELD = mm('slatWidthMm', 'Slat width', 10, 120, 'How wide each slat is.');
 export const GAP_FIELD = mm('gapMm', 'Gap', 2, 40, 'The gap between two slats.');
 export const RECESS_FIELD = mm('recessMm', 'Recess', 2, 12, 'How far the centre panel sits back from the frame\'s face.');
+
+export interface RunDivision {
+  /** Each element's width (a slat, a groove). */
+  readonly widthMm: number;
+  /** The gap between two elements. */
+  readonly gapMm: number;
+  readonly remainder: typeof REMAINDERS[number];
+  readonly rhythm: typeof RHYTHMS[number];
+  /** With the row rhythm: where the leaf starts, from the piece's left edge. */
+  readonly offsetMm?: number | undefined;
+}
+
+/** Shared run divider for grooves, slats, and louvres in whole millimetres. */
+export function divideRun(runMm: number, division: RunDivision): [number, number][] {
+  const { widthMm: w, gapMm: g } = division, pitch = w + g, lengthMm = Math.round(runMm);
+  if (!(w > 0) || g < 0 || lengthMm < w) return [];
+  if (division.rhythm === 'row') {
+    const offset = Math.round(division.offsetMm ?? 0), first = Math.ceil(offset / pitch), out: [number, number][] = [];
+    for (let k = first; k * pitch + w <= offset + lengthMm; k++) out.push([k * pitch - offset, k * pitch + w - offset]);
+    return out;
+  }
+  const count = Math.floor((lengthMm + g) / pitch), left = lengthMm - (count * w + (count - 1) * g);
+  const widths = Array.from({ length: count }, () => w);
+  let start = 0;
+  if (division.remainder === 'ends') start = shareMillimetres(left, [1, 1])[0]!;
+  else if (division.remainder === 'start') start = left;
+  else widths[Math.floor((count - 1) / 2)]! += left;
+  const out: [number, number][] = [];
+  for (const width of widths) { out.push([start, start + width]); start += width + g; }
+  return out;
+}

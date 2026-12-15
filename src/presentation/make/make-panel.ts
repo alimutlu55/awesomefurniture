@@ -12,13 +12,13 @@ import { paxKitPicker } from './pax-assembly-studio';
 import { drillingSummary, partDrilling, partSheetSvg, partTileSvg } from './make-sheet';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
-const BANDS = [0, .4, 1, 2] as const;
+const BANDS = ['catalog', 0, .4, 1, 2] as const;
 
 /** What the panel shows: every part, or one part with its drawing. */
 export interface PanelView {
   readonly piece: MakePiece;
   readonly selected: number | null;
-  readonly band: number;
+  readonly band: number | 'catalog';
   readonly length: LengthText;
   readonly material: (decorId: string) => string;
   readonly tab: PanelTab;
@@ -36,8 +36,10 @@ export interface PanelView {
 /** The piece as a whole, by tab: its parts, its hardware, how it goes together, how it is cut. */
 export function pieceTabs(view: PanelView) {
   const allowAssembly = view.assembly !== false, allowDrawings = view.drawings !== false;
+  const hasMachining = view.piece.holes.length > 0 || view.piece.grooves.length > 0
+    || view.piece.parts.some(p => partRoute(p.boards[0]!) === 'cnc' || !!p.boards[0]!.form);
   const body = view.tab === 'hardware' ? hardwareTab(view.piece, allowAssembly)
-    : view.tab === 'cutting' ? cuttingTab(view.cut(), stockSheetOf(view.piece.piece.design), view.material, allowDrawings, view.piece.parts.some(p => partRoute(p.boards[0]!) === 'cnc' || !!p.boards[0]!.form)) : partsList(view);
+    : view.tab === 'cutting' ? cuttingTab(view.cut(), stockSheetOf(view.piece.piece.design), view.material, allowDrawings, hasMachining) : partsList(view);
   const studioShortcut = allowAssembly
     ? '<button type="button" class="make-studio-shortcut" data-assembly><span class="make-studio-symbol">▷</span>'
       + '<span><b>Assembly Studio</b><small>Watch and explore, step by step.</small></span><span>›</span></button>'
@@ -92,18 +94,19 @@ export function partDetail({ piece, selected, band, length, material, assembly =
   const part = piece.parts.find(p => p.n === selected);
   if (!part) return '';
   const cut = cutWithBand(part, band), decor = material(part.decorId), banded = part.edges !== '—', drilling = partDrilling(piece, part);
+  const deducted = cut.length !== part.cut.length || cut.width !== part.cut.width;
   const holes = drillingSummary(drilling);
   const studioShortcut = assembly
     ? `<button type="button" class="make-studio-shortcut" data-assembly-part="${part.n}">View this assembly stage <span>→</span></button>`
     : '';
   return studioShortcut
     + `<div class="make-size" translate="no">${length(part.cut.length)} × ${length(part.cut.width)} × ${length(part.cut.thickness)}</div>`
-    + `<p class="make-sub">${part.boards.length > 1 ? `×${part.boards.length} · ` : ''}${esc(decor)}${banded && band ? ` · cut ${length(cut.length)} × ${length(cut.width)}` : ''}</p>`
+    + `<p class="make-sub">${part.boards.length > 1 ? `×${part.boards.length} · ` : ''}${esc(decor)}${banded && deducted ? ` · cut ${length(cut.length)} × ${length(cut.width)}` : ''}</p>`
     + partSheetSvg(part, length, decor, band, true, drilling)
     + (holes.length ? `<div class="make-chips" translate="no">${holes.map(h => `<span class="make-chip"><svg class="make-ico" viewBox="0 0 24 24" aria-hidden="true">`
       + `<circle cx="12" cy="12" r="6"${h.depth ? '' : ' class="through"'}/></svg><span>Ø${h.d}${h.depth ? ' · ' + h.depth : ''} ×${h.qty}</span></span>`).join('')}</div>` : '')
     + (banded ? `<div class="make-line"><span>Edge banding</span><span class="unit-seg" role="group" aria-label="Edge banding taken off the cut size">`
-      + BANDS.map(v => `<button type="button" data-band="${v}" aria-pressed="${band === v}">${v}</button>`).join('') + '</span></div>' : '')
+      + BANDS.map(v => `<button type="button" data-band="${v}" aria-pressed="${band === v}">${v === 'catalog' ? 'Auto' : v}</button>`).join('') + '</span></div>' : '')
     + '<div class="make-line make-steps"><button type="button" data-step="-1">Previous</button><button type="button" data-step="1">Next</button></div>';
 }
 

@@ -4,6 +4,7 @@ import { plinthOf } from '../wardrobe/carcass';
 import { installationKind, kitchenUnit, singleBoardStock } from './kitchen-units';
 import { frontThicknessOf } from '../wardrobe/front-values';
 import type { EditorDesign } from '../wardrobe/editor-design';
+import { bandingFromCode } from '../factory/part-edges';
 
 /** Cabinet-local centimetres. The envelope reserves the exact installation width; only this slab is cut.
  * A strip occupies the front of that envelope, an end panel its full depth. Neither has a carcass. */
@@ -17,7 +18,7 @@ export function installationSlab(d: Pick<EditorDesign, 'product' | 'unit' | 'w' 
     z0: kind === 'filler' ? d.d : 0, z1: kind === 'filler' ? d.d + thickness : d.d,
     cut: { length: d.h - (kind === 'filler' ? Math.min(plinthOf(d), d.h - .1) : 0),
       width: kind === 'filler' ? d.w : d.d, thickness: kind === 'filler' ? thickness : d.w },
-    edges: 'L2 W2', note: d.shape ? 'Cut top to inherited front/rear side profile; dimensions are the enclosing blank' : 'Exact installed size; no automatic scribing or trimming allowance' };
+    edges: 'L2 W2', banding: bandingFromCode('L2 W2'), note: d.shape ? 'Cut top to inherited front/rear side profile; dimensions are the enclosing blank' : 'Exact installed size; no automatic scribing or trimming allowance' };
 }
 
 /** The single cut board of any standalone board piece (filler, end panel, or wall shelf). Shared by 3D rendering,
@@ -32,6 +33,7 @@ export function singleBoardSpec(d: Pick<EditorDesign, 'product' | 'unit' | 'w' |
     x0: 0, x1: d.w, y0: 0, y1: d.h, z0: 0, z1: d.d,
     cut: { length: d.w, width: d.d, thickness: d.h },
     edges: 'L1 W2',
+    banding: bandingFromCode('L1 W2'),
   };
 }
 

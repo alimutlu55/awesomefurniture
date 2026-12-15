@@ -41,10 +41,12 @@ import { styleGrips } from '../../domain/wardrobe/front-styles';
 import { styledPanel } from './front-style-geometry';
 import { frameMetal } from './front-surface';
 import { drawerFronts } from '../../domain/drawings/drawer-fronts';
+import type { MountedBoard } from '../../domain/drawings/cabinet-boards';
 import { isShoeTray, trayFrontHeight } from '../../domain/wardrobe/shoe-tray';
 import { drawShoeTray } from './shoe-tray-3d';
 interface FittingRendererPorts {
     faceWidths?: readonly FaceWidth[];
+    boards?: readonly MountedBoard[];
     resources: Pick<ReturnType<typeof createViewportResources>, 'M' | 'wood' | 'shade'> & Partial<Pick<ReturnType<typeof createViewportResources>, 'fabric'>>;
     mp: THREE.Material;
     md: THREE.Material;
@@ -74,7 +76,7 @@ export interface FittingCut {
 /** How much deeper a hung garment stands than its shoulders, turned on its hanger with its sleeves and hem: measured on
  * the drawn coats and shirts. */
 const GARMENT_SPREAD = 1.45;
-export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h, box, d, mh, ma = mh, group, getRenderDesign, garment, handbag, trouserPullOut, faceWidths = [] }: FittingRendererPorts) {
+export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h, box, d, mh, ma = mh, group, getRenderDesign, garment, handbag, trouserPullOut, faceWidths = [], boards }: FittingRendererPorts) {
     /** Woven cloth for folded clothes, or a plain material where no cloth is provided (renderer tests). */
     const cloth = (color: string) => resources.fabric ? resources.fabric(color) : resources.M(color);
     /** Leather by colour, made once per build: a shoe shelf holds many shoes. */
@@ -85,12 +87,15 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
     let metal: THREE.Material | undefined;
     const styleMaterials = { metal: () => metal ??= owned(frameMetal(mf)),
         infill: (id: string) => infills.get(id) ?? infills.set(id, owned(createDecorMaterial(resources, getDecor(id)))).get(id)! };
-    // A drawer's front as Make cuts it, found by where it is (from the piece's left face): made once per build.
+    // A drawer's front as Make cuts it, reused from compiled `boards` when supplied (zero redundant cabinetBoards pass).
     let cutDrawerFronts: ReturnType<typeof drawerFronts> | undefined;
-    const drawerFrontAt = (x0: number, x1: number, y0: number) => (cutDrawerFronts ??= getRenderDesign().secs ? drawerFronts(getRenderDesign()) : [])
+    const resolveDrawerFronts = () => (cutDrawerFronts ??= boards
+        ? boards.filter(b => b.name === 'Drawer front' && b.kind).map(b => ({ ...b, behindDoor: !!b.behindDoor }))
+        : getRenderDesign().secs ? drawerFronts(getRenderDesign()) : []);
+    const drawerFrontAt = (x0: number, x1: number, y0: number) => resolveDrawerFronts()
         .find(b => b.x0 < x1 && b.x1 > x0 && Math.abs(b.y0 - y0) < .05);
     /** A drawer's overlay front as Make cuts it (drawer-fronts.ts), found by the drawer's span: its middle is in it. */
-    const overlayFrontOver = (x0: number, x1: number, y0: number, y1: number) => (cutDrawerFronts ??= getRenderDesign().secs ? drawerFronts(getRenderDesign()) : [])
+    const overlayFrontOver = (x0: number, x1: number, y0: number, y1: number) => resolveDrawerFronts()
         .find(b => b.overlay && b.x0 < x1 && b.x1 > x0 && (b.y0 + b.y1) / 2 > y0 && (b.y0 + b.y1) / 2 < y1);
     // A kitchen fitting's front in its own decor, cut at the unit's front thickness as the cutting list cuts it (cabinet-boards.ts):
     // one material per decor, made once per build.
@@ -173,7 +178,9 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
                 }
                 const bayLay = geo.computeLayout(bayIdx), bayItems = rd.secs[bayIdx] ?? [], iy = interiorFloorOf(rd);
                 const baySpans: [number, number][] = bayLay.flatMap((pos, idx) =>
-                    fitting(bayItems[idx]!.k)?.innerFront ? [[iy + pos.y0, iy + pos.y0 + bayItems[idx]!.h] as [number, number]] : [],
+                    fitting(bayItems[idx]!.k)?.innerFront
+                        ? [[iy + pos.y0, iy + pos.y0 + bayItems[idx]!.h] as [number, number]]
+                        : isShoeTray(bayItems[idx]!.k) ? [[iy + pos.y0, iy + pos.y0 + trayFrontHeight()] as [number, number]] : [],
                 );
                 sp = drawerHingeSpacers(rd, ws, bayIdx, itemLeft, itemRight, front!.y0, front!.y1, baySpans);
             }

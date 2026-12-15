@@ -12,6 +12,7 @@ import { centre, frontOf, uprightsAround } from './make-hardware';
 import type { Fitting, Groove, Hole } from './make-joints';
 import { thinAxis, type Vec3 } from './make-measures';
 import { isTrayFront } from '../wardrobe/shoe-tray';
+import { bandingFromCode } from '../factory/part-edges';
 
 /**
  * Knock-down drawer boxes on bottom-mounted runners, built as flat-pack drawers are put together:
@@ -61,7 +62,11 @@ export interface DrawerBox {
 function part(name: string, role: 'drawer-box' | 'drawer-bottom', x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, grain: 0 | 1 | 2, edges: string, decorId: string): MountedBoard {
   const e = [x1 - x0, y1 - y0, z1 - z0], order = [0, 1, 2].sort((a, b) => e[a]! - e[b]!), t = order[0]!;
   const along = grain === t ? order[2]! : grain, across = [0, 1, 2].find(a => a !== along && a !== t)!;
-  return { name, role, stock: role === 'drawer-bottom' ? 'back' : 'carcass', decorId, x0, x1, y0, y1, z0, z1, cut: { length: e[along]!, width: e[across]!, thickness: e[t]! }, edges, note: 'drawer box' };
+  return {
+    name, role, stock: role === 'drawer-bottom' ? 'back' : 'carcass', decorId, x0, x1, y0, y1, z0, z1,
+    cut: { length: e[along]!, width: e[across]!, thickness: e[t]! },
+    edges, banding: bandingFromCode(edges, 0, decorId), note: 'drawer box',
+  };
 }
 
 /** Whether `f` is a front a drawer box is built behind: a wardrobe drawer's inner front, or a pull-out front that runs on

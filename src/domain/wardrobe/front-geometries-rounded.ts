@@ -32,5 +32,6 @@ export const ROUNDED_GEOMETRIES = [
     describe: n => `flat door and drawer fronts with their ${frontChoice(n, 'which') === 'all' ? '' : frontChoice(n, 'which') + ' '}corners rounded ${frontNumber(n, 'cornerMm')}mm`,
     infill: false,
     contour: roundedFrontCorners,
+    manufacture: () => ({ buildMode: 'cnc-face', subParts: [], faceOps: [], hardware: [] }),
   },
 ] as const satisfies readonly FrontGeometryDef[];

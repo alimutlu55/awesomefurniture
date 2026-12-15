@@ -5,6 +5,7 @@ import { formedProduction } from '../../domain/make/formed-parts';
 import { flatOutline } from '../../domain/make/make-assembly';
 import type { CutLayout } from '../../domain/make/make-cut-layout';
 import { cutWithBand, type MakePart, type MakePiece } from '../../domain/make/make-parts';
+import { bandingFromCode } from '../../domain/factory/part-edges';
 import { thinAxis } from '../../domain/make/make-measures';
 import { box, type Mark, type Pt, shape, words } from '../drawings/paper-marks';
 import { marksToPdf, type PdfImage } from '../drawings/pdf-writer';
@@ -23,7 +24,7 @@ import { drillingSummary, partDrilling } from './make-sheet';
 export interface ExportInfo {
   readonly title: string;
   readonly material: (decorId: string) => string;
-  readonly band: number;
+  readonly band: number | 'catalog';
   readonly cut: CutLayout;
   /** The assembly plan to print; made from the piece when absent (then it knows no ceiling). */
   readonly plan?: AssemblyPlan | undefined;
@@ -39,7 +40,7 @@ const csvCell = (v: string | number) => /[",\n]/.test(String(v)) ? '"' + String(
 /** The cut list: one line a part, sizes in millimetres; the cut size has the edge banding taken off. A piece with rounded
  * parts adds how each part is cut (saw or CNC) and, for a formed corner, how it is made: its length is its developed
  * length, cut flat before it is formed (D10). */
-export function cutListCsv(piece: MakePiece, material: (decorId: string) => string, bandMm: number): string {
+export function cutListCsv(piece: MakePiece, material: (decorId: string) => string, bandMm: number | 'catalog'): string {
   const rounded = piece.parts.some(p => partRoute(p.boards[0]!) === 'cnc' || p.boards[0]!.form);
   const head = ['Part', 'Name', 'Qty', 'Length mm', 'Width mm', 'Thickness mm', 'Material', 'Edge banding', 'Cut length mm', 'Cut width mm', 'Grain', 'Holes', 'Local machining mm',
     ...(rounded ? ['Route', 'Formed'] : [])];
@@ -86,12 +87,12 @@ function partCell(piece: MakePiece, part: MakePart, info: ExportInfo, x0: number
   if (outlined) {
     out.push(shape(flatOutline(b).map(p => P(X(p.x), Y(p.y))), 'outline', true, 'white'));
   } else out.push(box(X(0), Y(W), X(L), Y(0), 'outline', 'white'));
-  // Banding: the front long edge (bottom) first, then the far one, then the ends.
-  const long = Number(/L(\d)/.exec(part.edges)?.[1] ?? 0), short = Number(/W(\d)/.exec(part.edges)?.[1] ?? 0);
-  if (long > 0) out.push(line(P(X(0), Y(0)), P(X(L), Y(0)), 'frame'));
-  if (long > 1) out.push(line(P(X(0), Y(W)), P(X(L), Y(W)), 'frame'));
-  if (short > 0) out.push(line(P(X(L), Y(0)), P(X(L), Y(W)), 'frame'));
-  if (short > 1) out.push(line(P(X(0), Y(0)), P(X(0), Y(W)), 'frame'));
+  // Banding: read explicit physical edges from part.banding (`v1` front/top at Y(W), `v0` rear/bottom at Y(0), ends `u0`/`u1`).
+  const banding = part.banding ?? bandingFromCode(part.edges);
+  if (banding.v1) out.push(line(P(X(0), Y(W)), P(X(L), Y(W)), 'frame'));
+  if (banding.v0) out.push(line(P(X(0), Y(0)), P(X(L), Y(0)), 'frame'));
+  if (banding.u1) out.push(line(P(X(L), Y(0)), P(X(L), Y(W)), 'frame'));
+  if (banding.u0) out.push(line(P(X(0), Y(0)), P(X(0), Y(W)), 'frame'));
   for (const g of drill.grooves) out.push(box(X(g.u0), Y(g.v1), X(g.u1), Y(g.v0), 'hidden'));
   const us = new Set<number>(), vs = new Set<number>();
   for (const h of drill.holes) {

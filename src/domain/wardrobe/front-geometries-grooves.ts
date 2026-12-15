@@ -2,8 +2,8 @@
  * Grooved fronts (front-geometries.ts): a groove round a slab (mock in-frame), and a repeated groove across the face
  * (tongue-and-groove, V-groove, fluted or reeded). The run of grooves is shared by `divideRun`.
  */
-import { DIRECTION_FIELD, GROOVE_DEPTH_FIELD, GROOVE_WIDTH_FIELD, REMAINDER_FIELD, RHYTHM_FIELD, choice, frontChoice, frontNumber, mm,
-  type FrontGeometryDef } from './front-geometry-fields';
+import { DIRECTION_FIELD, GROOVE_DEPTH_FIELD, GROOVE_WIDTH_FIELD, REMAINDER_FIELD, RHYTHM_FIELD, choice, divideRun, frontChoice, frontNumber, mm,
+  type FrontFaceOp, type FrontGeometryDef, type FrontManufacturingSpec, type REMAINDERS, type RHYTHMS } from './front-geometry-fields';
 
 const SHAPE_WORDS: Readonly<Record<string, string>> = { v: 'V-groove', square: 'square groove', round: 'rounded flute' };
 
@@ -21,6 +21,20 @@ export const GROOVE_GEOMETRIES = [
     label: n => `${frontNumber(n, 'insetMm')}/${frontNumber(n, 'grooveWidthMm')}`,
     describe: n => `a ${frontNumber(n, 'grooveWidthMm')}mm groove routed ${frontNumber(n, 'insetMm')}mm in from the edge round every door and drawer front, a mock in-frame look`,
     infill: false,
+    manufacture: (leaf, n): FrontManufacturingSpec => {
+      const W = Math.round(leaf.width * 10), H = Math.round(leaf.height * 10);
+      const inset = frontNumber(n, 'insetMm'), gw = frontNumber(n, 'grooveWidthMm'), gd = frontNumber(n, 'grooveDepthMm');
+      const at = inset + gw / 2;
+      return {
+        buildMode: 'cnc-face', subParts: [], hardware: [],
+        faceOps: [
+          { kind: 'groove', axis: 'vertical', atMm: at, fromMm: at, toMm: H - at, widthMm: gw, depthMm: gd, shape: 'square' },
+          { kind: 'groove', axis: 'vertical', atMm: W - at, fromMm: at, toMm: H - at, widthMm: gw, depthMm: gd, shape: 'square' },
+          { kind: 'groove', axis: 'horizontal', atMm: at, fromMm: at, toMm: W - at, widthMm: gw, depthMm: gd, shape: 'square' },
+          { kind: 'groove', axis: 'horizontal', atMm: H - at, fromMm: at, toMm: W - at, widthMm: gw, depthMm: gd, shape: 'square' },
+        ],
+      };
+    },
   },
   {
     key: 'grooved', name: 'Grooved',
@@ -40,5 +54,21 @@ export const GROOVE_GEOMETRIES = [
     describe: n => `${SHAPE_WORDS[frontChoice(n, 'grooveShape')] ?? 'groove'}s ${frontNumber(n, 'grooveWidthMm')}mm wide every ${frontNumber(n, 'pitchMm')}mm, `
       + `running ${frontChoice(n, 'direction') === 'vertical' ? 'up' : 'across'} every door and drawer front`,
     infill: false,
+    manufacture: (leaf, n, _t, offsetMm = 0): FrontManufacturingSpec => {
+      const W = Math.round(leaf.width * 10), H = Math.round(leaf.height * 10);
+      const vertical = frontChoice(n, 'direction') === 'vertical';
+      const gw = frontNumber(n, 'grooveWidthMm'), gd = frontNumber(n, 'grooveDepthMm'), pitch = frontNumber(n, 'pitchMm');
+      const spans = divideRun(vertical ? W : H, {
+        widthMm: Math.max(1, pitch - gw), gapMm: gw,
+        remainder: frontChoice(n, 'remainder') as typeof REMAINDERS[number],
+        rhythm: frontChoice(n, 'rhythm') as typeof RHYTHMS[number], offsetMm,
+      });
+      const shape = frontChoice(n, 'grooveShape'), toMm = vertical ? H : W;
+      const faceOps: FrontFaceOp[] = spans.slice(0, -1).map(s => ({
+        kind: 'groove', axis: vertical ? 'vertical' : 'horizontal',
+        atMm: s[1] + gw / 2, fromMm: 0, toMm, widthMm: gw, depthMm: gd, shape,
+      }));
+      return { buildMode: 'cnc-face', subParts: [], faceOps, hardware: [] };
+    },
   },
 ] as const satisfies readonly FrontGeometryDef[];

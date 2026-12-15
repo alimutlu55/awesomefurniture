@@ -27,7 +27,7 @@ interface Piece { n: number; l: number; w: number; grain: boolean }
 interface Strip { y: number; h: number; x: number }
 interface Open { decorId: string; thickness: number; strips: Strip[]; parts: Placed[]; y: number }
 
-export function cutLayout(parts: readonly MakePart[], stock: StockSheetSize, bandMm = 0): CutLayout {
+export function cutLayout(parts: readonly MakePart[], stock: StockSheetSize, bandMm: number | 'catalog' = 0): CutLayout {
   const L = stock.length - 2 * stock.trim, W = stock.width - 2 * stock.trim, k = stock.kerf, sheets: Open[] = [], oversize: number[] = [];
   const groups = new Map<string, { decorId: string; thickness: number; pieces: Piece[] }>();
   for (const p of parts) {
@@ -73,8 +73,10 @@ export function cutLayout(parts: readonly MakePart[], stock: StockSheetSize, ban
 }
 
 /** One piece's parts laid on its own sheet (`stockSheetOf`), as Make's Cutting tab and saved files show them. */
-export const pieceCutLayout = (piece: { readonly parts: readonly MakePart[]; readonly piece: { readonly design: StockSheetDesign } }, bandMm = 0) =>
-  cutLayout(piece.parts, stockSheetOf(piece.piece.design), bandMm);
+export const pieceCutLayout = (
+  piece: { readonly parts: readonly MakePart[]; readonly piece: { readonly design: StockSheetDesign } },
+  bandMm: number | 'catalog' = 0,
+) => cutLayout(piece.parts, stockSheetOf(piece.piece.design), bandMm);
 
 /** Layouts of several sheet sizes as one: their sheets and oversize parts in order, the banding summed per decor (in the
  * order each decor first appears). One layout comes back as it is. */

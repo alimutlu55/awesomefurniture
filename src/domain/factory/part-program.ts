@@ -1,0 +1,318 @@
+import type { Board } from '../drawings/cabinet-boards';
+import { type ContourCorner, type FaceCorner, faceOutline } from '../drawings/board-shape';
+import { flatFrame, flatHoles, flatOutline, type FlatHole } from '../make/make-assembly';
+import { formedProduction } from '../make/formed-parts';
+import type { Groove, HoleKind } from '../make/make-joints';
+import type { MakePart, MakePiece } from '../make/make-parts';
+import { hasGrain } from '../make/stock-sheet';
+import { frontManufacturingSpec, type FrontFaceOp } from '../wardrobe/made-fronts';
+import {
+  boardAxes,
+  cutSizeFromBanding,
+  edgeDeductionsMm,
+  edgeMapTag,
+  resolveBanding,
+  type EdgeBandMap,
+  type EdgeDeductionsMm,
+} from './part-edges';
+
+/**
+ * Unified 6-sided manufacturing operation IR (`PartProgram`) in part-local millimetres.
+ *
+ * Every downstream factory consumer — layered DXF, HOMAG WoodWOP (.mpr), Biesse (.cix),
+ * panel-saw CSVs, shop drawings, and part labels — translates directly from `PartProgram`.
+ *
+ * Coordinate frame:
+ * - `u` along cut length / grain (`0 .. cutLengthMm` in `'pre-edge'` datum, `0 .. finishedLengthMm` in `'finished'`)
+ * - `v` across cut width (`0 .. cutWidthMm` in `'pre-edge'` datum, `0 .. finishedWidthMm` in `'finished'`)
+ * - `face`: `'top'` (+thin), `'bottom'` (-thin), `'u0'`/`'u1'` (ends), `'v0'`/`'v1'` (long edges)
+ */
+
+export type MachineFace = 'top' | 'bottom' | 'u0' | 'u1' | 'v0' | 'v1';
+export type ProgramDatum = 'pre-edge' | 'finished';
+export type MachineRoute = 'saw' | 'saw-drill' | 'cnc' | 'formed';
+
+export interface Point2Mm { readonly u: number; readonly v: number }
+
+export interface DrillOp {
+  readonly kind: 'drill';
+  readonly face: MachineFace;
+  readonly uMm: number;
+  readonly vMm: number;
+  /** Distance from the board's bottom face into the thickness for horizontal edge bores; undefined for face bores. */
+  readonly zMm?: number | undefined;
+  readonly diameterMm: number;
+  readonly depthMm: number;
+  readonly through: boolean;
+  readonly purpose: HoleKind;
+}
+
+export interface GrooveOp {
+  readonly kind: 'groove';
+  readonly face: 'top' | 'bottom';
+  readonly u0Mm: number;
+  readonly v0Mm: number;
+  readonly u1Mm: number;
+  readonly v1Mm: number;
+  readonly depthMm: number;
+  readonly grooveKind: 'groove' | 'rebate' | 'track' | 'drawer-bottom';
+}
+
+export interface PocketOp {
+  readonly kind: 'pocket';
+  readonly face: 'top' | 'bottom';
+  readonly u0Mm: number;
+  readonly v0Mm: number;
+  readonly u1Mm: number;
+  readonly v1Mm: number;
+  readonly depthMm: number;
+  readonly purpose: 'shaker-recess' | 'grip' | 'panel-recess' | 'moulded-border' | 'cutout';
+  readonly profile?: string | undefined;
+  readonly archMm?: number | undefined;
+}
+
+export interface SlotOp {
+  readonly kind: 'slot';
+  readonly face: 'top' | 'bottom';
+  readonly u0Mm: number;
+  readonly v0Mm: number;
+  readonly u1Mm: number;
+  readonly v1Mm: number;
+  readonly widthMm: number;
+  readonly depthMm: number;
+  readonly purpose: 'kerf' | 'decorative';
+  readonly shape?: string | undefined;
+}
+
+export type MachiningOp = DrillOp | GrooveOp | PocketOp | SlotOp;
+
+export interface PartProgram {
+  readonly partCode: string;
+  readonly name: string;
+  readonly qty: number;
+  readonly decorId: string;
+  readonly datum: ProgramDatum;
+  readonly route: MachineRoute;
+  readonly grain: 'length' | 'none';
+  readonly finishedMm: { readonly length: number; readonly width: number; readonly thickness: number };
+  readonly cutMm: { readonly length: number; readonly width: number; readonly thickness: number };
+  /** Offset subtracted from finished `(u, v)` to reach the working datum (`{ u: 0, v: 0 }` in `'finished'` mode). */
+  readonly datumOffsetMm: { readonly u: number; readonly v: number };
+  readonly banding: EdgeBandMap;
+  readonly edgeCode: string;
+  readonly edgeMap: string;
+  readonly outlineFinishedMm: readonly Point2Mm[];
+  readonly outlineCutMm: readonly Point2Mm[];
+  readonly contourCornersMm: readonly ContourCorner[];
+  readonly operations: readonly MachiningOp[];
+  readonly note?: string | undefined;
+}
+
+export interface CompileProgramOptions {
+  readonly partCode?: string | undefined;
+  readonly datum?: ProgramDatum | undefined;
+  /** Override all banded edges with one thickness (mm), or leave undefined to use resolved catalog banding. */
+  readonly bandOverrideMm?: number | undefined;
+}
+
+const mm = (cm: number) => Number((cm * 10).toPrecision(10));
+const round1 = (v: number) => Math.round(v * 100) / 100;
+
+function mapFlatFace(face: FlatHole['face']): MachineFace {
+  if (face === '+') return 'top';
+  if (face === '-') return 'bottom';
+  return face;
+}
+
+function grooveToOp(b: Board, g: Groove, offset: { u: number; v: number }): GrooveOp | null {
+  const { along, across, thin } = flatFrame(b);
+  const lo = [b.x0, b.y0, b.z0], hi = [b.x1, b.y1, b.z1];
+  const u0 = round1(mm(g.lo[along]! - lo[along]!) - offset.u);
+  const u1 = round1(mm(g.hi[along]! - lo[along]!) - offset.u);
+  const v0 = round1(mm(g.lo[across]! - lo[across]!) - offset.v);
+  const v1 = round1(mm(g.hi[across]! - lo[across]!) - offset.v);
+  const depthMm = round1(mm(g.hi[thin]! - g.lo[thin]!));
+  if (u1 - u0 <= .01 || v1 - v0 <= .01 || depthMm <= .01) return null;
+  const distHi = Math.abs(hi[thin]! - g.hi[thin]!), distLo = Math.abs(g.lo[thin]! - lo[thin]!);
+  const face: 'top' | 'bottom' = distHi <= distLo ? 'top' : 'bottom';
+  const grooveKind: GrooveOp['grooveKind'] = b.note === 'drawer box'
+    ? 'drawer-bottom'
+    : g.kind === 'rebate' ? 'rebate' : g.kind === 'groove' ? 'groove' : 'track';
+  return { kind: 'groove', face, u0Mm: u0, v0Mm: v0, u1Mm: u1, v1Mm: v1, depthMm, grooveKind };
+}
+
+function mapFrontFaceOp(op: FrontFaceOp, b: Board, offset: { u: number; v: number }): PocketOp | SlotOp {
+  const { along } = flatFrame(b);
+  // On a front (`thin = z`), leaf-local x is cabinet x and leaf-local y is cabinet y.
+  // When grain runs vertically (`along = 1`), u = y and v = x; when horizontally (`along = 0`), u = x and v = y.
+  const verticalGrain = along === 1;
+  const toU = (xMm: number, yMm: number) => round1((verticalGrain ? yMm : xMm) - offset.u);
+  const toV = (xMm: number, yMm: number) => round1((verticalGrain ? xMm : yMm) - offset.v);
+  if (op.kind === 'pocket') {
+    const aU = toU(op.x0Mm, op.y0Mm), bU = toU(op.x1Mm, op.y1Mm);
+    const aV = toV(op.x0Mm, op.y0Mm), bV = toV(op.x1Mm, op.y1Mm);
+    return {
+      kind: 'pocket', face: 'top',
+      u0Mm: Math.min(aU, bU), v0Mm: Math.min(aV, bV),
+      u1Mm: Math.max(aU, bU), v1Mm: Math.max(aV, bV),
+      depthMm: op.depthMm, purpose: op.purpose,
+      ...(op.profile ? { profile: op.profile } : {}),
+      ...(op.archMm ? { archMm: op.archMm } : {}),
+    };
+  }
+  const p0 = op.axis === 'vertical' ? { x: op.atMm, y: op.fromMm } : { x: op.fromMm, y: op.atMm };
+  const p1 = op.axis === 'vertical' ? { x: op.atMm, y: op.toMm } : { x: op.toMm, y: op.atMm };
+  return {
+    kind: 'slot', face: 'top',
+    u0Mm: toU(p0.x, p0.y), v0Mm: toV(p0.x, p0.y),
+    u1Mm: toU(p1.x, p1.y), v1Mm: toV(p1.x, p1.y),
+    widthMm: op.widthMm, depthMm: op.depthMm, purpose: 'decorative', shape: op.shape,
+  };
+}
+
+function contourInLocalUv(b: Board, d: EdgeDeductionsMm, datum: ProgramDatum): ContourCorner[] {
+  if (!b.contour?.corners.length) return [];
+  const { along, thin } = boardAxes(b);
+  const axes = faceOutline({ ...b, contour: undefined }, (['x', 'y', 'z'] as const)[thin]!).axes;
+  const alongIsA = (['x', 'y', 'z'] as const)[along] === axes[0];
+  const mapCorner = (at: FaceCorner): FaceCorner => {
+    if (alongIsA) return at;
+    return (`${at[1]}${at[0]}`) as FaceCorner;
+  };
+  return b.contour.corners.map(k => {
+    const at = mapCorner(k.at);
+    const taped = (at[0] === '0' && d.u0 > 0) || (at[0] === '1' && d.u1 > 0) || (at[1] === '0' && d.v0 > 0) || (at[1] === '1' && d.v1 > 0);
+    const shrink = datum === 'pre-edge' && taped ? Math.max(d.u0, d.u1, d.v0, d.v1) : 0;
+    return { at, curve: k.curve, r: round1(Math.max(0, mm(k.r) - shrink)) };
+  });
+}
+
+function rectOutline(L: number, W: number): Point2Mm[] {
+  return [{ u: 0, v: 0 }, { u: L, v: 0 }, { u: L, v: W }, { u: 0, v: W }];
+}
+
+/** Compile one `MakePart` of a `MakePiece` into its unified 6-sided factory `PartProgram`. */
+export function compilePartProgram(
+  piece: MakePiece,
+  part: MakePart,
+  options: CompileProgramOptions = {},
+): PartProgram {
+  const b = part.boards[0]!, boardIdx = part.ids[0]!;
+  const datum: ProgramDatum = options.datum ?? 'pre-edge';
+  const banding = resolveBanding(b, part.decorId, options.bandOverrideMm);
+  const deductions = edgeDeductionsMm(banding);
+  const offset = datum === 'pre-edge' ? { u: deductions.u0, v: deductions.v0 } : { u: 0, v: 0 };
+  const finishedMm = { length: round1(mm(part.cut.length)), width: round1(mm(part.cut.width)), thickness: round1(mm(part.cut.thickness)) };
+  const cutCm = cutSizeFromBanding(part.cut, banding);
+  const cutMm = { length: round1(mm(cutCm.length)), width: round1(mm(cutCm.width)), thickness: round1(mm(cutCm.thickness)) };
+
+  const operations: MachiningOp[] = [];
+
+  // 1. All 6-sided drilling operations from Make.
+  const ownHoles = piece.holes.filter(h => h.board === boardIdx);
+  const flat = flatHoles(b, ownHoles);
+  const { thin } = flatFrame(b), lo = [b.x0, b.y0, b.z0];
+  flat.forEach((h, idx) => {
+    const raw = ownHoles[idx]!;
+    const face = mapFlatFace(h.face);
+    const edgeBore = face !== 'top' && face !== 'bottom';
+    operations.push({
+      kind: 'drill',
+      face,
+      uMm: round1(h.u - offset.u),
+      vMm: round1(h.v - offset.v),
+      ...(edgeBore ? { zMm: round1(mm(raw.at[thin]! - lo[thin]!)) } : {}),
+      diameterMm: h.d,
+      depthMm: h.depth,
+      through: h.depth === 0,
+      purpose: h.kind,
+    });
+  });
+
+  // 2. All grooves & rebates (unified: back grooves/rebates, drawer-bottom grooves, sliding-track grooves).
+  const seenGrooves = new Set<string>();
+  for (const g of piece.grooves.filter(gr => gr.board === boardIdx)) {
+    const op = grooveToOp(b, g, offset);
+    if (!op) continue;
+    const key = `${op.face}:${op.u0Mm}:${op.v0Mm}:${op.u1Mm}:${op.v1Mm}:${op.depthMm}`;
+    if (seenGrooves.has(key)) continue;
+    seenGrooves.add(key);
+    operations.push(op);
+  }
+  for (const m of b.machining ?? []) {
+    const xs = m.outline.map(p => p.x), ys = m.outline.map(p => p.y);
+    const g: Groove = {
+      board: boardIdx, kind: m.kind,
+      lo: [Math.min(...xs), Math.min(...ys), m.z0],
+      hi: [Math.max(...xs), Math.max(...ys), m.z1],
+    };
+    const op = grooveToOp(b, g, offset);
+    if (!op) continue;
+    const key = `${op.face}:${op.u0Mm}:${op.v0Mm}:${op.u1Mm}:${op.v1Mm}:${op.depthMm}`;
+    if (seenGrooves.has(key)) continue;
+    seenGrooves.add(key);
+    operations.push(op);
+  }
+
+  // 3. Formed corner kerf slots (when bent by kerfing).
+  if (b.form) {
+    const made = formedProduction(b, piece.piece.design);
+    if (made) {
+      for (const s of made.slots) {
+        const at = round1(mm(s.at) - offset.u);
+        operations.push({
+          kind: 'slot', face: 'bottom',
+          u0Mm: at, v0Mm: 0, u1Mm: at, v1Mm: cutMm.width,
+          widthMm: round1(mm(s.width)), depthMm: round1(mm(s.depth)),
+          purpose: 'kerf',
+        });
+      }
+    }
+  }
+
+  // 4. Front-style CNC face milling (routed Shaker pocket, fluted grooves, J-pull/routed finger grip).
+  if ((b.stock === 'door' || b.stock === 'front') && !b.behindDoor) {
+    const { spec } = frontManufacturingSpec(piece.piece.design, b, b.cut.thickness, round1(mm(b.x0)));
+    for (const faceOp of spec.faceOps) operations.push(mapFrontFaceOp(faceOp, b, offset));
+  }
+
+  const rawOutline = flatOutline(b).map(p => ({ u: round1(mm(p.x)), v: round1(mm(p.y)) }));
+  const isRect = rawOutline.length === 4 && !b.outline;
+  const outlineFinishedMm = isRect ? rectOutline(finishedMm.length, finishedMm.width) : rawOutline;
+  const outlineCutMm = isRect
+    ? rectOutline(cutMm.length, cutMm.width)
+    : rawOutline.map(p => ({ u: round1(p.u - offset.u), v: round1(p.v - offset.v) }));
+  const contourCornersMm = contourInLocalUv(b, deductions, datum);
+
+  const hasCncFeature = contourCornersMm.length > 0
+    || !!b.outline
+    || operations.some(op => op.kind === 'pocket' || op.kind === 'slot');
+  const route: MachineRoute = b.form
+    ? 'formed'
+    : hasCncFeature
+      ? 'cnc'
+      : operations.length > 0
+        ? 'saw-drill'
+        : 'saw';
+
+  return {
+    partCode: options.partCode ?? `${piece.piece.mark}-P${part.n}`,
+    name: part.name,
+    qty: part.boards.length,
+    decorId: part.decorId,
+    datum,
+    route,
+    grain: hasGrain(part.decorId) ? 'length' : 'none',
+    finishedMm,
+    cutMm,
+    datumOffsetMm: offset,
+    banding,
+    edgeCode: part.edges,
+    edgeMap: edgeMapTag(banding),
+    outlineFinishedMm,
+    outlineCutMm,
+    contourCornersMm,
+    operations,
+    ...(part.note ? { note: part.note } : {}),
+  };
+}

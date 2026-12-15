@@ -1,5 +1,6 @@
 import { flatHoles, type FlatHole } from '../make/make-assembly';
-import { bandedEdges, makePiece, type MakePart } from '../make/make-parts';
+import { makePiece, type MakePart } from '../make/make-parts';
+import { bandingFromCode } from '../factory/part-edges';
 import { HINGE_SOURCE } from '../wardrobe/hinges';
 import { type Item, type P, type Sheet, line, mm, note, rect } from './drawing';
 import type { DrawingInput, PlacedPiece } from './room-pieces';
@@ -18,13 +19,13 @@ export const doorHolePoint = (h: Pick<FlatHole, 'u' | 'v'>): P => ({ x: h.v, y: 
 /** One door as the joiner drills it: its outline with the banded edges drawn heavy, the hinge cups (on the back, dashed)
  * with their distance from the hinge edge and from the ends, the handle holes, and the grain. */
 function doorView(part: MakePart, holes: readonly FlatHole[]): Item[] {
-  const W = mm(part.cut.width), H = mm(part.cut.length), banded = bandedEdges(part.edges);
+  const W = mm(part.cut.width), H = mm(part.cut.length), banding = part.banding ?? bandingFromCode(part.edges);
   const items: Item[] = [rect(0, 0, W, H, 'thin')];
-  // Banded edges heavy: the long edges first (left, right), then the short ones (bottom, top).
-  if (banded.long > 0) items.push(line({ x: 0, y: 0 }, { x: 0, y: H }, 'cut'));
-  if (banded.long > 1) items.push(line({ x: W, y: 0 }, { x: W, y: H }, 'cut'));
-  if (banded.short > 0) items.push(line({ x: 0, y: 0 }, { x: W, y: 0 }, 'cut'));
-  if (banded.short > 1) items.push(line({ x: 0, y: H }, { x: W, y: H }, 'cut'));
+  // Banded edges heavy from physical banding (`v0`/`v1` left/right along width, `u0`/`u1` bottom/top along length).
+  if (banding.v0) items.push(line({ x: 0, y: 0 }, { x: 0, y: H }, 'cut'));
+  if (banding.v1) items.push(line({ x: W, y: 0 }, { x: W, y: H }, 'cut'));
+  if (banding.u0) items.push(line({ x: 0, y: 0 }, { x: W, y: 0 }, 'cut'));
+  if (banding.u1) items.push(line({ x: 0, y: H }, { x: W, y: H }, 'cut'));
   const cups = holes.filter(h => h.kind === 'cup'), handles = holes.filter(h => h.kind === 'handle');
   for (const h of cups) items.push(circle(doorHolePoint(h), h.d, 'hidden'));
   for (const h of handles) items.push(circle(doorHolePoint(h), h.d, h.face === '+' ? 'outline' : 'hidden'));

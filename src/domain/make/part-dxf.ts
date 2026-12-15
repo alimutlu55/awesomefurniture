@@ -5,6 +5,8 @@ import { type FaceSide, cornerTaped, partRoute, tapedSides } from './contour-par
 import { formedProduction } from './formed-parts';
 import type { MakePart, MakePiece } from './make-parts';
 import { thinAxis } from './make-measures';
+import { compilePartProgram } from '../factory/part-program';
+import { partProgramToDxf } from '../factory/cam/dxf-post';
 
 /**
  * The production files of a piece's rounded parts, as drawing data: one per CNC
@@ -126,5 +128,23 @@ export function pieceDxf(piece: MakePiece, name: string, tapeMm: (decorId: strin
     if (b.form) return formedPartDxf(part, piece.piece.design, name);
     const contour = contourPartDxf(piece, part, name, tapeMm(part.decorId));
     return contour ? [contour] : [];
+  });
+}
+
+/** Universal factory CNC DXF files for EVERY machined, drilled, grooved, sloped, routed, or formed part of a piece. */
+export function pieceAllPartDxf(piece: MakePiece, name: string, tapeMm?: (decorId: string) => number): DxfDrawing[] {
+  return piece.parts.flatMap(part => {
+    const b = part.boards[0]!;
+    if (b.form) return formedPartDxf(part, piece.piece.design, name);
+    if (partRoute(b) === 'cnc') {
+      const contour = contourPartDxf(piece, part, name, tapeMm ? tapeMm(part.decorId) : 0);
+      return contour ? [contour] : [];
+    }
+    const program = compilePartProgram(piece, part, {
+      partCode: `${piece.piece.mark}-P${part.n}`,
+      datum: 'pre-edge',
+      ...(tapeMm ? { bandOverrideMm: tapeMm(part.decorId) } : {}),
+    });
+    return program.route === 'saw' ? [] : [partProgramToDxf(program, name)];
   });
 }

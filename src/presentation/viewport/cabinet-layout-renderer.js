@@ -156,7 +156,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
             return el;
         };
         const { mod } = createFittingRenderer({ resources, mp, md: materials.drawer, mf, ma, door: materials.door, geometry, h, box, d, mh,
-            group: renderState.Gr, getRenderDesign, garment, handbag, trouserPullOut, faceWidths: getWidthSegments() });
+            group: renderState.Gr, getRenderDesign, garment, handbag, trouserPullOut, faceWidths: getWidthSegments(), boards });
         const itemDims = (i, j) => drawItemDims(i, j, w, d, h, maxReach());
         const stock = wardrobePanelThickness(getRenderDesign());
         let x = -w / 2 + stock, noFreeSpace = false;
@@ -256,7 +256,13 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
                     && q.want >= geometry.ceilingTop(i, 0, sw) - .5 && r.y1 >= geometry.ceilingIn(i, r.x0, r.x1) - .05));
                 const roof = roofFit ? roofDividerMesh(getRenderDesign(), x + w / 2 + r.x0, x + w / 2 + r.x1, iy + r.y0, mp) : null;
                 if (roof) renderState.Gr.add(roof);
-                const panel = roof ? null : boardCut ? (slabIn(x, r.x1 - r.x0, r.y1 - r.y0, fd.depth, cx, cy, fd.centre, mp), null)
+                const cutBoard = !roof && !boardCut && q.held === 'pins' && q.orientation === 'horizontal'
+                    ? boards.find(b => b.note === 'adjustable' && Math.abs(b.y0 - (iy + r.y0)) < .05 && b.x0 >= x + w / 2 + r.x0 - .5 && b.x1 <= x + w / 2 + r.x1 + .5)
+                    : null;
+                const panel = roof ? null
+                    : cutBoard ? box(cutBoard.x1 - cutBoard.x0, cutBoard.y1 - cutBoard.y0, cutBoard.z1 - cutBoard.z0,
+                        (cutBoard.x0 + cutBoard.x1 - w) / 2, (cutBoard.y0 + cutBoard.y1) / 2, (cutBoard.z0 + cutBoard.z1 - d) / 2, mp)
+                    : boardCut ? (slabIn(x, r.x1 - r.x0, r.y1 - r.y0, fd.depth, cx, cy, fd.centre, mp), null)
                     : box(r.x1 - r.x0, r.y1 - r.y0, fd.depth, cx, cy, fd.centre, mp);
                 // Picking follows the cut roof, including the taller front/rear area.
                 const vr = geometry.visibleRect(q), vcx = x + (vr.x0 + vr.x1) / 2, vcy = iy + (vr.y0 + vr.y1) / 2;
@@ -315,8 +321,14 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
             }
             x += sw;
             if (i < n - 1) {
-                // Partitions run from the base board up to the top's underside.
-                renderUpright(getRenderDesign(), x + w / 2, x + w / 2 + stock, iy, pd.depth, mp, box, prism, pd.centre);
+                // Partitions render directly from compiled `boards` when not rear-sloped so stock-sheet split seams match Make.
+                const cutPart = !resolveShape(rd).back ? boards.find(b => b.name === 'Partition' && Math.abs(b.x0 - (x + w / 2)) < .05) : null;
+                if (cutPart) {
+                    if (cutPart.outline) panel(cutPart.outline.map(p => ({ x: p.x - w / 2, y: p.y })), cutPart.z1 - cutPart.z0, (cutPart.z0 + cutPart.z1 - d) / 2, mp);
+                    else box(cutPart.x1 - cutPart.x0, cutPart.y1 - cutPart.y0, cutPart.z1 - cutPart.z0, (cutPart.x0 + cutPart.x1 - w) / 2, (cutPart.y0 + cutPart.y1) / 2, (cutPart.z0 + cutPart.z1 - d) / 2, mp);
+                } else {
+                    renderUpright(getRenderDesign(), x + w / 2, x + w / 2 + stock, iy, pd.depth, mp, box, prism, pd.centre);
+                }
                 x += stock;
             }
         });

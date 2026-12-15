@@ -1,4 +1,3 @@
-import { hingeEdge } from '../wardrobe/door-layout';
 import { hangsOnWall } from '../furniture/piece-stand';
 import { FRONT_TYPES, frontHangsOn } from '../wardrobe/front-types';
 import { FIXED_PANEL_SCREW_SIZE } from '../hardware/fixed-panel-screw';
@@ -18,11 +17,11 @@ import {
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { hasPlinth, wardrobePanelThickness } from '../wardrobe/carcass';
 import { fitting, FITTING_HARDWARE_KEYS, hasTrait, type FittingHardware } from '../wardrobe/fittings';
-import { hingeReaches, hingesCarrying, resolveHinge, staggerHingeStations } from '../wardrobe/hinges';
+import { pulloutSpans, solveDoorHinges, uprightsAround } from '../wardrobe/door-hinges';
 import { handleFittingSize, handlePlacement, resolveHandle, resolveLeafHandle } from '../wardrobe/handles';
 import { doorHandleHeight } from '../wardrobe/front-values';
 import { boreIsClear } from './bore-clearance';
-import { clampedFront, frontDecorOf, frontKg } from './front-weight';
+import { frontDecorOf } from './front-weight';
 import { completeDrawerHardware } from './drawer-installation';
 import { connectorStations, type Fitting, type Groove, type Hole } from './make-joints';
 import { heightsAt, thinAxis, type Vec3 } from './make-measures';
@@ -62,30 +61,8 @@ function fixedPanelStations(b: Board): Vec3[] {
   return rows.flatMap(row => connectorStations(hi[u]! - lo[u]!).map(s => { const p = [0, 0, 0]; p[t] = lo[t]!; p[u] = lo[u]! + s; p[v] = row; return p as unknown as Vec3; }));
 }
 
-/** How near the upright's face something must come to slide past the hinges on it, centimetres. */
-const PAST_HINGES = 2.5;
-/**
- * The heights, from `door`'s lower end, of what slides out past the hinges on `post` behind that door: a drawer's own
- * front inside the carcass and its box, beside the face the door hangs from.
- */
-export function pulloutSpans(boards: readonly Board[], post: Board, side: 'left' | 'right', door: Board): [number, number][] {
-  const face = side === 'left' ? post.x1 : post.x0;
-  return boards.filter(q => (q.note === 'drawer box' || (q.stock === 'front' && q.z1 <= door.z0 + .01))
-    && (side === 'left' ? q.x0 >= face - .01 && q.x0 - face < PAST_HINGES : q.x1 <= face + .01 && face - q.x1 < PAST_HINGES)
-    && q.y1 > door.y0 && q.y0 < door.y1)
-    .map(q => [q.y0 - door.y0, q.y1 - door.y0]);
-}
-
+export { pulloutSpans, uprightsAround };
 export const centre = (b: Board): Vec3 => [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2];
-// A divider is an upright however short (a drawer stack's side); a drawer box's own sides are not.
-const isUpright = (b: Board, h: number) => b.stock === 'carcass' && thinAxis(b) === 'x' && b.note !== 'drawer box' && (b.y1 - b.y0 > h * .2 || b.name === 'Divider');
-/** The uprights either side of a point, nearest first: the board whose face is left of `x` and the one right of it. */
-export function uprightsAround(boards: readonly Board[], x: number, y: number, h: number) {
-  const ups = boards.map((b, i) => ({ b, i })).filter(({ b }) => isUpright(b, h) && b.y0 <= y && b.y1 >= y);
-  const left = ups.filter(u => u.b.x1 <= x + .01).sort((p, q) => q.b.x1 - p.b.x1)[0];
-  const right = ups.filter(u => u.b.x0 >= x - .01).sort((p, q) => p.b.x0 - q.b.x0)[0];
-  return { left, right };
-}
 /** The cut front that is this board. */
 export const frontOf = (fronts: readonly Front[], b: Board) => fronts.find(f => isFrontBoard(f, b));
 
@@ -100,37 +77,26 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
     if (b.stock !== 'door' && b.stock !== 'front') return;
     const f = frontOf(fronts, b);
     if (f && frontHangsOn(f.type, !!f.label) === HINGE_ENTRY.key) {
-      // Hinges along the hinge edge: a cup in the door's back, a plate on the upright it hangs from.
-      // Round a rounded corner only the straight stretch of the edge takes hinges (door-layout.ts hingeEdge).
-      const hinge = f.hinge ?? 'left', edge = hingeEdge(design, { x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, hinge }), foot = Math.max(b.y0, edge.y0);
-      const edgeX = hinge === 'left' ? b.x0 : b.x1, { left, right } = uprightsAround(boards, hinge === 'left' ? edgeX + 3 : edgeX - 3, foot + 10, h);
-      // Under a slope the upright it hangs from can end below the door's top: hinges go along what they share.
-      // The upright it hangs from: the one beside its hinge edge, within a hinge's reach (hingeReaches); none, no hinge holds it.
-      const near = hinge === 'left' ? left : right, nearFace = near ? (hinge === 'left' ? near.b.x1 : near.b.x0) : 0;
-      const post = near && hingeReaches(edgeX, nearFace, near.b.x1 - near.b.x0) ? near : undefined, edgeTop = Math.min(b.y1, post?.b.y1 ?? b.y1, edge.y1);
-      // The leaf's hinge (resolveHinge: set, corner, glass clamp, zero-protrusion, wide by a wall, else standard): its cup in the door
-      // (none in glass) and its plate's two screws on the upright, a pitch apart on its System 32 line.
-      const kind = resolveHinge(f, design, clampedFront(design, f, b), piece.sides), { plate } = kind, pitch = plate.pitch / 10;
-      const face = post ? (hinge === 'left' ? post.b.x1 : post.b.x0) : 0, sign = hinge === 'left' ? -1 : 1, z = post ? post.b.z1 - plate.line / 10 : 0;
-      // A partition with doors hinged on both faces (a pair either side of it): a plate whose screws would meet the other
-      // face's, or a connector, inside the board steps one System 32 pitch along it.
-      const clear = (y: number) => y >= b.y0 + 3 && y <= edgeTop - 3 && (!post || (y - pitch / 2 >= post.b.y0 + 2 && y + pitch / 2 <= post.b.y1 - 2
-        && [-pitch / 2, pitch / 2].every(dy => !inTheWay(boards, [...drilled, ...holes], post, [face, y + dy, z], sign, plate.screw, 'plate'))));
-      // Drawers and horizontal shelves beside the upright clear the hinges' plates and arms (hingeStationsClear).
-      const shelfSpans: [number, number][] = post ? boards.filter(q => thinAxis(q) === 'y' && q.stock === 'carcass' && q.z1 > b.z0 - 12
-        && q.y0 > b.y0 + 2 && q.y1 < b.y1 - 2 && (hinge === 'left' ? Math.abs(q.x0 - face) < 1 : Math.abs(q.x1 - face) < 1)).map(q => [q.y0 - b.y0, q.y1 - b.y0]) : [];
-      const spans = post ? [...pulloutSpans(boards, post.b, hinge, b), ...shelfSpans] : [];
-      // As many hinges as the edge's length takes, and enough to carry the door's weight (hinges.ts hingesCarrying).
-      const count = hingesCarrying(Math.round((edgeTop - foot) * 10), frontKg(design, b), kind.loadKg);
-      for (const y of staggerHingeStations(foot, edgeTop, spans, PITCH, clear, count)) {
+      // Single shared domain hinge solver (door-hinges.ts): Make and the 3D viewport agree on upright, hinge count and stations.
+      const solved = solveDoorHinges(design, boards, b, f, {
+        sides: piece.sides,
+        isClear: (y, post, pitch, kind) => {
+          if (!post) return true;
+          const face = f.hinge === 'right' ? post.b.x0 : post.b.x1;
+          const sign = f.hinge === 'right' ? 1 : -1;
+          const z = post.b.z1 - kind.plate.line / 10;
+          return [-pitch / 2, pitch / 2].every(dy => !inTheWay(boards, [...drilled, ...holes], post, [face, y + dy, z], sign, kind.plate.screw, 'plate'));
+        },
+      });
+      const { hinge, edgeX, post, faceX: face, sign, kind, stations, cranking, plateHeight } = solved;
+      const pitch = kind.plate.pitch / 10, z = post ? post.b.z1 - kind.plate.line / 10 : 0;
+      for (const y of stations) {
         const inset = (kind.cup?.fromEdge ?? 22.5) / 10, cup: Vec3 = [edgeX + (hinge === 'left' ? inset : -inset), y, b.z0];
         if (kind.cup) holes.push({ board: i, kind: 'cup', at: cup, axis: 2, sign: 1, d: kind.cup.d, depth: kind.cup.depth, of: fittings.length });
-        const crank = post ? (hinge === 'left' ? post.b.x1 - edgeX : edgeX - post.b.x0) * 10 : 16;
-        const cranking = crank < -0.5 ? 'inset' : crank < 12 ? 'half-overlay' : 'full-overlay';
         fittings.push({ kind: 'hinge', at: cup, axis: 2, boards: post ? [i, post.i] : [i], size: kind.size, purpose: cranking, item: kind.key });
         if (!post) continue;
-        for (const dy of [-pitch / 2, pitch / 2]) holes.push({ board: post.i, kind: 'plate', at: [face, y + dy, z], axis: 0, sign, ...plate.screw, of: fittings.length });
-        fittings.push({ kind: 'plate', at: [face, y, z], axis: 0, boards: [post.i], size: crank < -0.5 && kind.key === 'zero' ? '9 mm' : '0 mm' });
+        for (const dy of [-pitch / 2, pitch / 2]) holes.push({ board: post.i, kind: 'plate', at: [face, y + dy, z], axis: 0, sign, ...kind.plate.screw, of: fittings.length });
+        fittings.push({ kind: 'plate', at: [face, y, z], axis: 0, boards: [post.i], size: plateHeight });
       }
     }
     // A drawer's own front behind a door that covers it has a finger grip, not a handle (D4).

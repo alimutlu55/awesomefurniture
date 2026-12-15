@@ -4,7 +4,12 @@ import type { MakePiece } from '../../domain/make/make-parts';
 import { saveFile } from '../components/save-file';
 import { planFor } from './assembly-plan-text';
 import { cutListCsv, makePdf, partsListCsv } from './make-export';
-import { pieceDxf } from '../../domain/make/part-dxf';
+import { pieceAllPartDxf } from '../../domain/make/part-dxf';
+import { compilePartProgram } from '../../domain/factory/part-program';
+import { partProgramToMpr } from '../../domain/factory/cam/mpr-post';
+import { partProgramToCix } from '../../domain/factory/cam/cix-post';
+import { compileFactoryJob, exportJobCutListCsv } from '../../domain/factory/compile-factory-job';
+import { drawingInputOf } from '../../application/engine/scene-input';
 import { tapeMmOf } from '../../domain/make/contour-parts';
 import { dxfText } from './dxf-writer';
 import { gateView } from './make-panel';
@@ -64,21 +69,44 @@ export function createMakeGate(host: Host) {
     },
     /** Saves the piece's drawings (PDF, with each step's pictures taken from the film) or cut list (CSV): part of the
      * paid drawing set, and only for a piece that can be built. */
-    async save(kind: 'pdf' | 'csv' | 'parts' | 'dxf', doc: Document, band: number, material: (decorId: string) => string, cut: () => CutLayout, pictures: () => readonly StepPicture[]) {
+    async save(kind: 'pdf' | 'csv' | 'parts' | 'dxf' | 'mpr' | 'cix' | 'job-csv', doc: Document, band: number | 'catalog', material: (decorId: string) => string, cut: () => CutLayout, pictures: () => readonly StepPicture[]) {
       const open = host.piece();
       if (!open) return;
-      const note = (outcome: SaveOutcome) => host.ports.note?.({ kind: 'export', format: kind, parts: open.piece.parts.length, outcome });
+      const format = kind === 'mpr' || kind === 'cix' ? 'dxf' : kind === 'job-csv' ? 'csv' : kind;
+      const note = (outcome: SaveOutcome) => host.ports.note?.({ kind: 'export', format, parts: open.piece.parts.length, outcome });
       note('requested');
-      // The parts list is free (no account, no credits); the cut list and the drawings are the paid set.
+      // The parts list is free (no account, no credits); the cut list, CAM files and drawings are the paid set.
       if (!passes('drawings')) { note('gate_blocked'); return; }
       if (kind !== 'parts' && !await host.ports.pay()) { note('not_paid'); return; }
       if (host.piece()?.piece !== open.piece) { note('piece_changed'); return; }
       const { piece, id } = open, title = host.ports.scene().wardrobes.find(c => c.id === id)?.name || 'Piece';
       const name = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'piece';
+      const tapeFn = (decorId: string) => (typeof band === 'number' ? band : tapeMmOf(decorId));
       try {
-        // The CNC files of its rounded parts (D10), one file each.
         if (kind === 'dxf') {
-          for (const drawing of pieceDxf(piece, name, decorId => tapeMmOf(decorId))) await saveFile(doc, drawing.file, new Blob([dxfText(drawing)], { type: 'application/dxf' }));
+          for (const drawing of pieceAllPartDxf(piece, name, tapeFn)) {
+            await saveFile(doc, drawing.file, new Blob([dxfText(drawing)], { type: 'application/dxf' }));
+          }
+          note('saved');
+          return;
+        }
+        if (kind === 'mpr' || kind === 'cix') {
+          const translate = kind === 'mpr' ? partProgramToMpr : partProgramToCix;
+          for (const part of piece.parts) {
+            const prog = compilePartProgram(piece, part, {
+              partCode: `${piece.piece.mark}-P${part.n}`, datum: 'pre-edge',
+              ...(typeof band === 'number' ? { bandOverrideMm: band } : {}),
+            });
+            if (prog.route === 'saw') continue;
+            const cam = translate(prog, name);
+            await saveFile(doc, cam.file, new Blob([cam.content], { type: 'text/plain' }));
+          }
+          note('saved');
+          return;
+        }
+        if (kind === 'job-csv') {
+          const job = compileFactoryJob(drawingInputOf(host.ports.scene()), typeof band === 'number' ? { bandOverrideMm: band } : {});
+          await saveFile(doc, `${job.jobId.toLowerCase()}-job-cut-list.csv`, new Blob([exportJobCutListCsv(job, material)], { type: 'text/csv' }));
           note('saved');
           return;
         }

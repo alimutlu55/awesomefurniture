@@ -109,12 +109,15 @@ function built(scene: EditorScene) {
   const pieces = placePieces({ pieces: scene.wardrobes.map(w => ({ id: w.id, name: w.name, x: w.x, y: w.y, z: w.z, angle: w.angle, design: w.state })) });
   // Everything Make sets out, but the design it was given (the saved form drops an empty `fronts.leaves`); the fronts as
   // the drawings set them out, but their type (new in C2) and their key in the fronts model (new in C3).
+  // `banding` (new with the factory per-edge model) is strictly additive on Board/MakePart alongside legacy `edges`.
+  const withoutBanding = (v: unknown): unknown => Array.isArray(v) ? v.map(withoutBanding)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'banding').map(([k, val]) => [k, withoutBanding(val)])) : v;
   const make = pieces.map(p => {
     const m = makePlacedPiece(p, pieces);
     if (!m) return null;
     // `opens` (new with front mechanisms) is each front's motion as designed; `motions` keeps what actually moves.
     const { piece: _piece, opens: _opens, ...rest } = m;
-    return rest;
+    return withoutBanding(rest);
   });
   const fronts = pieces.map(p => piecefronts(p.design, cornerFaceWidths(p, pieces)).fronts.map(({ type: _type, leaf: _leaf, ...f }) => f));
   return { make, hardware: hardwareList(pieces), fronts };

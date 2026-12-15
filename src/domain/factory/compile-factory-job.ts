@@ -1,0 +1,162 @@
+import { derivingOnce } from '../drawings/derive-once';
+import type { DrawingInput } from '../drawings/room-pieces';
+import { buildModel, type BuildModel, type BuildOptions } from '../engine/build-model';
+import { evaluate } from '../engine/rules/rule-packs';
+import type { EngineFinding, Evaluation } from '../engine/rules/engine-rules';
+import type { DxfDrawing } from '../make/part-dxf';
+import { hasGrain } from '../make/stock-sheet';
+import { partProgramToCix } from './cam/cix-post';
+import { partProgramToDxf } from './cam/dxf-post';
+import { partProgramToMpr, type CamProgramFile } from './cam/mpr-post';
+import { compileJobHardware, type JobHardwareBom } from './job-hardware';
+import {
+  jobCutListCsv,
+  jobPartLabels,
+  optimizeJobNesting,
+  type JobNesting,
+  type PartLabel,
+} from './job-nesting';
+import { edgeDeductionsMm } from './part-edges';
+import {
+  compilePartProgram,
+  type MachiningOp,
+  type PartProgram,
+  type ProgramDatum,
+} from './part-program';
+import { buildProductTree, type FactoryJobTree, type FactoryPart, type ProductTreeOptions } from './product-tree';
+
+/**
+ * Top-level Woodworking Factory Compiler (`compileFactoryJob`).
+ *
+ * Compiles a scene (`DrawingInput`) in ONE synchronized pass (`derivingOnce`) into a complete,
+ * verified manufacturing dossier:
+ *   Source Design → BuildModel → DFM Gate → Product Tree (EBOM) → 6-Sided PartPrograms (BOP)
+ *   → Job-Level Nesting & Offcuts → Unified Purchasing/Kitting Hardware BOM → Shop Labels & CAM Export.
+ */
+
+export interface FactoryCompileOptions extends BuildOptions, ProductTreeOptions {
+  /** Human/ERP job identifier embedded in barcodes and CAM headers (default derived from model revision). */
+  readonly jobId?: string | undefined;
+  /** Coordinate datum for CNC programs: `'pre-edge'` (deducting tape before CNC) or `'finished'`. */
+  readonly datum?: ProgramDatum | undefined;
+}
+
+export interface FactoryJob {
+  readonly jobId: string;
+  readonly revision: string;
+  readonly ready: boolean;
+  readonly blockers: readonly EngineFinding[];
+  readonly evaluation: Evaluation;
+  readonly model: BuildModel;
+  readonly tree: FactoryJobTree;
+  readonly programs: readonly PartProgram[];
+  readonly programByCode: ReadonlyMap<string, PartProgram>;
+  readonly nesting: JobNesting;
+  readonly hardware: JobHardwareBom;
+  readonly labels: readonly PartLabel[];
+}
+
+function standaloneProgram(part: FactoryPart, datum: ProgramDatum): PartProgram {
+  const deductions = edgeDeductionsMm(part.banding);
+  const offset = datum === 'pre-edge' ? { u: deductions.u0, v: deductions.v0 } : { u: 0, v: 0 };
+  const L = datum === 'pre-edge' ? part.cutMm.length : part.finishedMm.length;
+  const W = datum === 'pre-edge' ? part.cutMm.width : part.finishedMm.width;
+  const operations: MachiningOp[] = (part.cutouts ?? []).map(c => ({
+    kind: 'pocket', face: 'top',
+    u0Mm: Math.round((c.centerAlongMm - c.lengthMm / 2 - offset.u) * 10) / 10,
+    v0Mm: Math.round((c.centerAcrossMm - c.widthMm / 2 - offset.v) * 10) / 10,
+    u1Mm: Math.round((c.centerAlongMm + c.lengthMm / 2 - offset.u) * 10) / 10,
+    v1Mm: Math.round((c.centerAcrossMm + c.widthMm / 2 - offset.v) * 10) / 10,
+    depthMm: 0, purpose: 'cutout',
+  }));
+  const outlineFinishedMm = [
+    { u: 0, v: 0 }, { u: part.finishedMm.length, v: 0 },
+    { u: part.finishedMm.length, v: part.finishedMm.width }, { u: 0, v: part.finishedMm.width },
+  ];
+  const outlineCutMm = [{ u: 0, v: 0 }, { u: L, v: 0 }, { u: L, v: W }, { u: 0, v: W }];
+  return {
+    partCode: part.code, name: part.name, qty: part.qty, decorId: part.decorId,
+    datum, route: operations.length > 0 ? 'cnc' : 'saw',
+    grain: hasGrain(part.decorId) ? 'length' : 'none',
+    finishedMm: part.finishedMm, cutMm: part.cutMm, datumOffsetMm: offset,
+    banding: part.banding, edgeCode: part.edgeCode, edgeMap: part.edgeMap,
+    outlineFinishedMm, outlineCutMm, contourCornersMm: [], operations,
+    ...(part.note ? { note: part.note } : {}),
+  };
+}
+
+/** Compile an entire scene into one authoritative, gate-checked `FactoryJob`. */
+export function compileFactoryJob(input: DrawingInput, options: FactoryCompileOptions = {}): FactoryJob {
+  return derivingOnce(() => {
+    const model = buildModel(input, options);
+    const evaluation = evaluate(model);
+    const blockers = evaluation.findings.filter(f => f.severity === 'blocking');
+    const tree = buildProductTree(model, options);
+    const datum: ProgramDatum = options.datum ?? 'pre-edge';
+    const jobId = options.jobId ?? `FD-${model.revision.slice(0, 8).toUpperCase()}`;
+
+    const builtByMark = new Map(model.pieces.map(p => [p.piece.mark, p]));
+    const programs: PartProgram[] = [];
+    const programByCode = new Map<string, PartProgram>();
+
+    for (const part of tree.allParts) {
+      const built = builtByMark.get(part.unitMark);
+      const mp = built && part.makePartNumber !== undefined
+        ? built.make.parts.find(p => p.n === part.makePartNumber)
+        : undefined;
+      // Multi-part exploded front sub-parts have distinct dimensions from the parent door envelope -> standalone program.
+      const matchesMakePart = !!mp && !!built
+        && Math.abs(Math.round(mp.cut.length * 10) - Math.round(part.finishedMm.length)) <= 1
+        && Math.abs(Math.round(mp.cut.width * 10) - Math.round(part.finishedMm.width)) <= 1;
+
+      const prog = matchesMakePart
+        ? compilePartProgram(built.make, mp, {
+            partCode: part.code,
+            datum,
+            ...(options.bandOverrideMm !== undefined ? { bandOverrideMm: options.bandOverrideMm } : {}),
+          })
+        : standaloneProgram(part, datum);
+      programs.push(prog);
+      programByCode.set(part.code, prog);
+    }
+
+    const nesting = optimizeJobNesting(model, tree);
+    const hardware = compileJobHardware(model, tree);
+    const labels = jobPartLabels(jobId, tree.allParts, programByCode);
+
+    return {
+      jobId,
+      revision: model.revision,
+      ready: blockers.length === 0,
+      blockers,
+      evaluation,
+      model,
+      tree,
+      programs,
+      programByCode,
+      nesting,
+      hardware,
+      labels,
+    };
+  });
+}
+
+/** Export ALL machined parts of a compiled `FactoryJob` as layered DXF drawings. */
+export function exportJobDxf(job: FactoryJob, includePlainSaw = false): DxfDrawing[] {
+  return job.programs
+    .filter(p => includePlainSaw || p.route !== 'saw')
+    .map(p => partProgramToDxf(p, job.jobId.toLowerCase()));
+}
+
+/** Export ALL machined parts of a compiled `FactoryJob` as HOMAG WoodWOP (.mpr) or Biesse (.cix) CAM files. */
+export function exportJobCam(job: FactoryJob, format: 'mpr' | 'cix', includePlainSaw = false): CamProgramFile[] {
+  const translate = format === 'mpr' ? partProgramToMpr : partProgramToCix;
+  return job.programs
+    .filter(p => includePlainSaw || p.route !== 'saw')
+    .map(p => translate(p, job.jobId.toLowerCase()));
+}
+
+/** Export the order-level CutRite/Ardis panel-saw CSV for a compiled `FactoryJob`. */
+export function exportJobCutListCsv(job: FactoryJob, materialName: (decorId: string) => string): string {
+  return jobCutListCsv(job.tree.allParts, job.programByCode, materialName);
+}

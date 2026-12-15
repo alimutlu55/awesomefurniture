@@ -1,0 +1,300 @@
+import type { Board } from '../drawings/cabinet-boards';
+import type { BuildModel, BuiltPiece } from '../engine/build-model';
+import { installationKind } from '../kitchen/kitchen-units';
+import { resolveMaterials } from '../materials/configured-materials';
+import { decorOf, type MakePart } from '../make/make-parts';
+import { frontManufacturingSpec, type FrontStyleHardware } from '../wardrobe/made-fronts';
+import { cutSizeFromBanding, edgeMapTag, resolveBanding, type EdgeBandMap } from './part-edges';
+import { buildRunTree, findInterCabinetJoints, type FactoryRun, type InterCabinetJoint } from './run-tree';
+
+export type { FactoryRun, InterCabinetJoint } from './run-tree';
+
+/**
+ * Explicit hierarchical factory Product Tree (EBOM) compiled from `BuildModel`.
+ *
+ * Unlike the flat `Board[]` array used for early drawing sheets, the Product Tree preserves:
+ * - Stable, deterministic part codes & sub-assembly ownership (`W1-CARC-SL`, `K2-DR1-BL`, `K2-FR1-ST`, `R1-WT-1`)
+ * - Multi-part front sub-assembly explosion (5-piece Shaker stiles/rails/panel, framed infills, slats, alu frames)
+ * - Kitchen run worktop slab splitting (max stock slab length), seam bolts, and sink/hob CNC cutout pockets
+ * - Adjacent inter-cabinet connecting joints (M4 connecting screws along shared vertical seams)
+ */
+
+export type AssemblyKind = 'carcass' | 'plinth' | 'back' | 'interior' | 'drawer' | 'front' | 'installation' | 'run';
+
+export interface WorktopCutout {
+  readonly fixtureMark: string;
+  readonly fixtureKind: string;
+  readonly centerAlongMm: number;
+  readonly centerAcrossMm: number;
+  readonly lengthMm: number;
+  readonly widthMm: number;
+  readonly status: 'nominal-confirm-template';
+}
+
+export interface FactoryPart {
+  /** Deterministic part code stable across small unrelated edits (e.g. `K1-CARC-SL`, `K1-DR1-BS`). */
+  readonly code: string;
+  readonly unitMark: string;
+  readonly assemblyCode: string;
+  readonly assemblyKind: AssemblyKind;
+  readonly name: string;
+  readonly qty: number;
+  readonly decorId: string;
+  readonly finishedMm: { readonly length: number; readonly width: number; readonly thickness: number };
+  readonly cutMm: { readonly length: number; readonly width: number; readonly thickness: number };
+  readonly banding: EdgeBandMap;
+  readonly edgeCode: string;
+  readonly edgeMap: string;
+  /** Source `MakePart.n` when this part maps 1:1 to a Make part; undefined for exploded front sub-parts or run slabs. */
+  readonly makePartNumber?: number | undefined;
+  /** Source board indices in `MakePiece.boards`, when backed by Make boards. */
+  readonly boardIndices?: readonly number[] | undefined;
+  /** Optional wall-scribe oversize allowance on wall-adjacent installation fillers, millimetres. */
+  readonly scribeAllowanceMm?: number | undefined;
+  /** Optional worktop cutouts routed into this slab. */
+  readonly cutouts?: readonly WorktopCutout[] | undefined;
+  readonly note?: string | undefined;
+}
+
+export interface FactoryAssembly {
+  readonly code: string;
+  readonly kind: AssemblyKind;
+  readonly label: string;
+  readonly parts: readonly FactoryPart[];
+  /** Extra hardware introduced by this sub-assembly itself (e.g., aluminium frame profiles, corner brackets, grip rails). */
+  readonly styleHardware: readonly FrontStyleHardware[];
+}
+
+export interface FactoryUnit {
+  readonly id: number;
+  readonly mark: string;
+  readonly name: string;
+  readonly sizeMm: { readonly w: number; readonly h: number; readonly d: number };
+  readonly assemblies: readonly FactoryAssembly[];
+  readonly totalBoards: number;
+}
+
+export interface FactoryJobTree {
+  readonly units: readonly FactoryUnit[];
+  readonly runs: readonly FactoryRun[];
+  readonly interCabinetJoints: readonly InterCabinetJoint[];
+  readonly allParts: readonly FactoryPart[];
+}
+
+export interface ProductTreeOptions {
+  /** Maximum length of one continuous worktop/backsplash/plinth slab before adding a seam joint, mm (default 4100). */
+  readonly maxWorktopSlabMm?: number | undefined;
+  /** Override all edgeband thicknesses (mm); leave undefined to use each material's catalog edgeband thickness. */
+  readonly bandOverrideMm?: number | undefined;
+  /** Wall-scribe oversize allowance on installation filler strips, mm (default 0 = exact installed size). */
+  readonly fillerScribeMm?: number | undefined;
+}
+
+const mm = (cm: number) => Math.round(cm * 100) / 10;
+
+const ROLE_CODES: Readonly<Record<string, string>> = {
+  Side: 'SD', Top: 'TP', 'Top riser': 'TR', Base: 'BS', Back: 'BK', Partition: 'PT',
+  Shelf: 'SH', Divider: 'DV', 'Hinge post': 'HP', 'Hinge spacer': 'HS', Corner: 'CR',
+  'Plinth rail': 'PR', 'Plinth bearer': 'PB', 'Plinth board': 'PL',
+  Door: 'DR', 'Drawer front': 'DF', 'Sliding door': 'SL', 'Sliding door panel': 'SI',
+  'Box front': 'BF', 'Box side': 'BS', 'Box back': 'BB', 'Box bottom': 'BT',
+  'Installation strip': 'FL', 'End/Separator pane': 'EP', 'Wall shelf': 'WS',
+};
+
+function shortCode(name: string): string {
+  const base = name.split(',')[0]!.trim();
+  return ROLE_CODES[base] ?? (base.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase() || 'PT');
+}
+
+function makeFactoryPart(
+  code: string,
+  unitMark: string,
+  assemblyCode: string,
+  assemblyKind: AssemblyKind,
+  part: MakePart,
+  bandOverrideMm?: number,
+  extra?: Partial<Pick<FactoryPart, 'scribeAllowanceMm' | 'note'>>,
+): FactoryPart {
+  const banding = resolveBanding(part.boards[0]!, part.decorId, bandOverrideMm);
+  const cut = cutSizeFromBanding(part.cut, banding);
+  const scribe = extra?.scribeAllowanceMm ?? 0;
+  return {
+    code, unitMark, assemblyCode, assemblyKind,
+    name: part.name,
+    qty: part.boards.length,
+    decorId: part.decorId,
+    finishedMm: { length: mm(part.cut.length), width: mm(part.cut.width), thickness: mm(part.cut.thickness) },
+    cutMm: { length: mm(cut.length), width: mm(cut.width) + scribe, thickness: mm(cut.thickness) },
+    banding,
+    edgeCode: part.edges,
+    edgeMap: edgeMapTag(banding),
+    makePartNumber: part.n,
+    boardIndices: part.ids,
+    ...(scribe > 0 ? { scribeAllowanceMm: scribe } : {}),
+    ...(extra?.note ?? part.note ? { note: extra?.note ?? part.note } : {}),
+  };
+}
+
+function explodeUnit(built: BuiltPiece, options: ProductTreeOptions): FactoryUnit {
+  const { piece, make } = built, mark = piece.mark, design = piece.design;
+  const assemblies: FactoryAssembly[] = [];
+  const usedBoards = new Set<number>();
+
+  // 1. Standalone installation parts (fillers, end panels, wall shelves).
+  if (installationKind(design) || piece.fixture === 'shelf') {
+    const isFiller = installationKind(design) === 'filler';
+    const scribe = isFiller ? (options.fillerScribeMm ?? 0) : 0;
+    const asmCode = `${mark}-INST`;
+    const parts = make.parts.map((p, idx) =>
+      makeFactoryPart(`${asmCode}-${shortCode(p.name)}${idx + 1}`, mark, asmCode, 'installation', p, options.bandOverrideMm,
+        scribe > 0 ? { scribeAllowanceMm: scribe, note: `includes +${scribe} mm wall scribe allowance` } : undefined));
+    assemblies.push({ code: asmCode, kind: 'installation', label: 'Installation component', parts, styleHardware: [] });
+    return {
+      id: piece.id, mark, name: piece.name,
+      sizeMm: { w: mm(design.w), h: mm(design.h), d: mm(design.d) },
+      assemblies,
+      totalBoards: parts.reduce((s, p) => s + p.qty, 0),
+    };
+  }
+
+  // 2. Explicit drawer sub-assemblies (linked directly from `make.drawers`).
+  make.drawers.forEach((d, idx) => {
+    const asmCode = `${mark}-DR${idx + 1}`;
+    const boardSet = new Set([d.front, d.back, d.bottom, ...d.sides, ...(d.applied !== null ? [d.applied] : [])]);
+    for (const bi of boardSet) usedBoards.add(bi);
+    const parts: FactoryPart[] = [];
+    const seen = new Map<string, number>();
+    for (const bi of boardSet) {
+      const b = make.boards[bi]!;
+      const mp = make.parts.find(p => p.ids.includes(bi))!;
+      const decorId = decorOf(b, design);
+      const banding = resolveBanding(b, decorId, options.bandOverrideMm);
+      const cut = cutSizeFromBanding(b.cut, banding);
+      const tag = shortCode(b.name);
+      const seq = (seen.get(tag) ?? 0) + 1;
+      seen.set(tag, seq);
+      // Merge twin drawer box sides into one qty-2 line inside this drawer sub-assembly.
+      const existing = parts.find(p => p.name === b.name && p.finishedMm.length === mm(b.cut.length)
+        && p.finishedMm.width === mm(b.cut.width) && p.decorId === decorId);
+      if (existing) {
+        const i = parts.indexOf(existing);
+        parts[i] = { ...existing, qty: existing.qty + 1, boardIndices: [...(existing.boardIndices ?? []), bi] };
+      } else {
+        parts.push({
+          code: `${asmCode}-${tag}${seq > 1 ? seq : ''}`,
+          unitMark: mark, assemblyCode: asmCode, assemblyKind: 'drawer',
+          name: b.styleLabel ? `${b.name}, ${b.styleLabel}` : b.name,
+          qty: 1, decorId,
+          finishedMm: { length: mm(b.cut.length), width: mm(b.cut.width), thickness: mm(b.cut.thickness) },
+          cutMm: { length: mm(cut.length), width: mm(cut.width), thickness: mm(cut.thickness) },
+          banding, edgeCode: b.edges, edgeMap: edgeMapTag(banding),
+          makePartNumber: mp.n, boardIndices: [bi],
+          ...(b.note ? { note: b.note } : {}),
+        });
+      }
+    }
+    assemblies.push({ code: asmCode, kind: 'drawer', label: `Drawer ${idx + 1}`, parts, styleHardware: [] });
+  });
+
+  // 3. Explicit front/door sub-assemblies (exploding multi-part styles like 5-piece Shaker, framed infill, slatted, alu frame).
+  const frontBoards = make.boards.map((b, i) => ({ b, i })).filter(({ b, i }) => !usedBoards.has(i) && (b.stock === 'door' || b.stock === 'front'));
+  const materials = resolveMaterials(design);
+  frontBoards.forEach(({ b, i }, idx) => {
+    usedBoards.add(i);
+    const asmCode = `${mark}-FR${idx + 1}`;
+    const mp = make.parts.find(p => p.ids.includes(i))!;
+    const decorId = decorOf(b, design);
+    const { style, spec } = b.behindDoor
+      ? { style: undefined, spec: { buildMode: 'slab' as const, subParts: [], faceOps: [], hardware: [] } }
+      : frontManufacturingSpec(design, b, b.cut.thickness, mm(b.x0));
+    const infillDecor = style?.infill ?? materials.frontDecorId;
+
+    if (spec.buildMode === 'assembled' && spec.subParts.length > 0) {
+      const parts: FactoryPart[] = spec.subParts.map((sp, spIdx) => {
+        const subDecor = sp.usesInfillDecor ? infillDecor : decorId;
+        const banding = resolveBanding({ edges: sp.edges, decorId: subDecor }, subDecor, options.bandOverrideMm);
+        const cutCm = cutSizeFromBanding({ length: sp.lengthMm / 10, width: sp.widthMm / 10, thickness: sp.thicknessMm / 10 }, banding);
+        return {
+          code: `${asmCode}-${sp.role.slice(0, 2).toUpperCase()}${spIdx + 1}`,
+          unitMark: mark, assemblyCode: asmCode, assemblyKind: 'front',
+          name: `${b.name} · ${sp.name}`,
+          qty: sp.qty, decorId: subDecor,
+          finishedMm: { length: sp.lengthMm, width: sp.widthMm, thickness: sp.thicknessMm },
+          cutMm: { length: mm(cutCm.length), width: mm(cutCm.width), thickness: mm(cutCm.thickness) },
+          banding, edgeCode: sp.edges, edgeMap: edgeMapTag(banding),
+          makePartNumber: mp.n, boardIndices: [i],
+          ...(sp.note ? { note: sp.note } : {}),
+        };
+      });
+      assemblies.push({
+        code: asmCode, kind: 'front',
+        label: `${b.name}${style ? ` (${style.name})` : ''} #${idx + 1}`,
+        parts, styleHardware: spec.hardware,
+      });
+    } else {
+      const banding = resolveBanding(b, decorId, options.bandOverrideMm);
+      const cut = cutSizeFromBanding(b.cut, banding);
+      const part: FactoryPart = {
+        code: `${asmCode}-${shortCode(b.name)}`,
+        unitMark: mark, assemblyCode: asmCode, assemblyKind: 'front',
+        name: b.styleLabel ? `${b.name}, ${b.styleLabel}` : b.name,
+        qty: 1, decorId,
+        finishedMm: { length: mm(b.cut.length), width: mm(b.cut.width), thickness: mm(b.cut.thickness) },
+        cutMm: { length: mm(cut.length), width: mm(cut.width), thickness: mm(cut.thickness) },
+        banding, edgeCode: b.edges, edgeMap: edgeMapTag(banding),
+        makePartNumber: mp.n, boardIndices: [i],
+        ...(b.note ? { note: b.note } : {}),
+      };
+      assemblies.push({
+        code: asmCode, kind: 'front',
+        label: `${b.name} #${idx + 1}`,
+        parts: [part], styleHardware: spec.hardware,
+      });
+    }
+  });
+
+  // 4. Carcass, Plinth, Back, and Interior adjustable shelves grouped cleanly.
+  const buckets: { kind: AssemblyKind; suffix: string; label: string; test: (b: Board) => boolean }[] = [
+    { kind: 'carcass', suffix: 'CARC', label: 'Carcass', test: b => b.stock === 'carcass' && b.note !== 'adjustable' },
+    { kind: 'plinth', suffix: 'PLIN', label: 'Plinth', test: b => b.stock === 'plinth' },
+    { kind: 'back', suffix: 'BACK', label: 'Back', test: b => b.stock === 'back' },
+    { kind: 'interior', suffix: 'INT', label: 'Adjustable shelves', test: b => b.stock === 'shelf' || b.note === 'adjustable' },
+  ];
+  for (const bucket of buckets) {
+    const asmCode = `${mark}-${bucket.suffix}`;
+    const bucketParts: FactoryPart[] = [];
+    const seen = new Map<string, number>();
+    for (const mp of make.parts) {
+      const ids = mp.ids.filter(i => !usedBoards.has(i) && bucket.test(make.boards[i]!));
+      if (!ids.length) continue;
+      for (const bi of ids) usedBoards.add(bi);
+      const tag = shortCode(mp.name);
+      const seq = (seen.get(tag) ?? 0) + 1;
+      seen.set(tag, seq);
+      const sub: MakePart = { ...mp, ids, boards: ids.map(i => make.boards[i]!) };
+      bucketParts.push(makeFactoryPart(`${asmCode}-${tag}${seq}`, mark, asmCode, bucket.kind, sub, options.bandOverrideMm));
+    }
+    if (bucketParts.length) {
+      assemblies.push({ code: asmCode, kind: bucket.kind, label: bucket.label, parts: bucketParts, styleHardware: [] });
+    }
+  }
+
+  const totalBoards = assemblies.reduce((s, a) => s + a.parts.reduce((q, p) => q + p.qty, 0), 0);
+  return {
+    id: piece.id, mark, name: piece.name,
+    sizeMm: { w: mm(design.w), h: mm(design.h), d: mm(design.d) },
+    assemblies, totalBoards,
+  };
+}
+
+/** Compile the complete explicit Product Tree (EBOM) for a `BuildModel`. */
+export function buildProductTree(model: BuildModel, options: ProductTreeOptions = {}): FactoryJobTree {
+  const units = model.pieces.map(built => explodeUnit(built, options));
+  const runs = buildRunTree(model, options);
+  const interCabinetJoints = findInterCabinetJoints(model);
+  const allParts = [
+    ...units.flatMap(u => u.assemblies.flatMap(a => a.parts)),
+    ...runs.flatMap(r => r.parts),
+  ];
+  return { units, runs, interCabinetJoints, allParts };
+}

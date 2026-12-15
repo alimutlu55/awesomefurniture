@@ -42,7 +42,7 @@ import { mm, ROWS_PER_SHEET, type Table } from './drawing';
 import { piecefronts } from './fronts';
 import type { PlacedPiece } from './room-pieces';
 import { cornerFaceWidths } from './corner-widths';
-import { frontGrips, pieceFront } from '../wardrobe/made-fronts';
+import { frontGrips, frontManufacturingSpec, pieceFront } from '../wardrobe/made-fronts';
 import { drawerFronts } from './drawer-fronts';
 
 interface Line { item: string; size: string; qty: number; marks: string[] }
@@ -71,9 +71,15 @@ export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
     for (const f of piecefronts(d, cornerFaceWidths(p, pieces)).fronts) {
       // A sliding leaf's gear, dampers, profiles and routed pull come from Make (below).
       if (f.own || !f.type || FRONT_TYPES[f.type].handle === 'none') continue;
+      // Front-style hardware from geometry spec (aluminium frame profiles & corner brackets; handle rail profiles).
+      const frontLeaf = pieceFront(d, f);
+      const { spec } = frontManufacturingSpec(d, frontLeaf, 1.8);
+      for (const hw of spec.hardware) {
+        if (hw.kind !== 'grip-profile') add(p, hw.name, hw.sizeMm ? hw.sizeMm + ' mm' : '', hw.qty);
+      }
       // A front made in a style that is its own grip (made-fronts.ts), an integrated appliance's too: its profile, as long as
       // the front is wide, in place of a handle.
-      const gripping = frontGrips(d, pieceFront(d, f));
+      const gripping = frontGrips(d, frontLeaf);
       if (gripping) { add(p, 'Handle rail profile', mm(f.x1 - f.x0) + ' mm long', 1); continue; }
       const handle = resolveHandle(resolveMaterials(d));
       if (handle.none) add(p, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1);

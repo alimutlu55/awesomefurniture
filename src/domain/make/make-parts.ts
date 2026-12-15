@@ -17,6 +17,7 @@ import { type DrawerBox, drawerBoxes, drawerBoxJoints } from './drawer-box';
 import { fixingScrews } from './make-fixings';
 import { backFixing, findJoints, type Fitting, type Groove, type Hole, jointFittings } from './make-joints';
 import { type BuildSequence, buildSequence, chooseConnectors, type JointChoice } from './make-sequence';
+import { cutSizeFromBanding, resolveBanding, type EdgeBandMap } from '../factory/part-edges';
 
 /**
  * Make: one piece of furniture taken down to the boards it is cut from. Every board comes from `cabinetBoards` (through
@@ -32,6 +33,8 @@ export interface MakePart {
   readonly stock: BoardStock;
   readonly cut: Board['cut'];
   readonly edges: string;
+  /** Physical per-edge banding resolved against the part's decor catalog entry (factory/part-edges.ts). */
+  readonly banding: EdgeBandMap;
   /** The decor it is cut from: its own (a drawer front), else the piece's front, back or carcass decor. */
   readonly decorId: string;
   readonly note?: string | undefined;
@@ -101,7 +104,10 @@ export function makeParts(boards: readonly Board[], design: EditorDesign, holes:
   });
   return [...groups.values()].map((g, i) => {
     const b = g.boards[0]!;
-    return { n: i + 1, name: b.styleLabel ? `${b.name}, ${b.styleLabel}` : b.name, stock: b.stock, cut: b.cut, edges: b.edges, decorId: g.decor, note: b.note, boards: g.boards, ids: g.ids };
+    return {
+      n: i + 1, name: b.styleLabel ? `${b.name}, ${b.styleLabel}` : b.name, stock: b.stock, cut: b.cut, edges: b.edges,
+      banding: resolveBanding(b, g.decor), decorId: g.decor, note: b.note, boards: g.boards, ids: g.ids,
+    };
   });
 }
 
@@ -165,9 +171,17 @@ export function bandedEdges(code: string): { long: number; short: number } {
   return { long: long ? Number(long[1]) : 0, short: short ? Number(short[1]) : 0 };
 }
 
-/** The size to cut a part so that, with `bandMm` of edge banding on its banded edges, it finishes at its size. Banding on
- * a long edge makes the board wider, on a short edge longer. Centimetres. */
-export function cutWithBand(part: Pick<MakePart, 'cut' | 'edges'>, bandMm: number): Board['cut'] {
-  const e = bandedEdges(part.edges), t = bandMm / 10, exact = (cm: number) => Number(cm.toPrecision(14));
-  return { length: exact(part.cut.length - e.short * t), width: exact(part.cut.width - e.long * t), thickness: part.cut.thickness };
+/** The size to cut a part so that, with edge banding applied to its banded edges, it finishes at its exact size.
+ *  Pass a number `bandMm` to override every banded edge with that thickness; pass `'catalog'` (or omit) to use each
+ *  edge's resolved catalog `EdgeBandSpec` (thickness and pre-milling allowance). Centimetres. */
+export function cutWithBand(
+  part: Pick<MakePart, 'cut' | 'edges'> & { readonly banding?: EdgeBandMap | undefined; readonly decorId?: string | undefined },
+  bandMm?: number | 'catalog',
+): Board['cut'] {
+  if (typeof bandMm === 'number') {
+    const banding = resolveBanding(part, part.decorId, bandMm);
+    return cutSizeFromBanding(part.cut, banding);
+  }
+  const banding = part.banding ?? resolveBanding(part, part.decorId);
+  return cutSizeFromBanding(part.cut, banding);
 }

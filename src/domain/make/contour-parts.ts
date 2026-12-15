@@ -2,9 +2,9 @@ import type { Board } from '../drawings/cabinet-boards';
 import { type BoardContour, type ContourCorner, type FaceCorner, contourTightest, faceOutline, roundedRectangle } from '../drawings/board-shape';
 import type { P } from '../drawings/drawing';
 import { cornerCurve, cornerLength } from '../wardrobe/shape/corners';
-import { bandedEdges } from './make-parts';
 import { thinAxis } from './make-measures';
 import { findDecor } from '../materials/decor-catalog';
+import { bandedFaceSides } from '../factory/part-edges';
 
 /**
  * A board with rounded corners as a workshop makes it: routed on a CNC, its blank
@@ -22,16 +22,11 @@ export type PartRoute = 'saw' | 'cnc';
 export const partRoute = (b: Pick<Board, 'contour'>): PartRoute => b.contour?.corners.length ? 'cnc' : 'saw';
 
 /**
- * The sides of a board's face its tape is on, from its edge code (`L1`, `L2 W2`): the long sides run along the face's
- * longer axis. One taped long side is the one at the high end of the other axis (a shelf's front, a side's front edge);
- * one taped short side the one at the high end of its own axis.
+ * The sides of a board's face its tape is on, read from the board's explicit physical banding (`factory/part-edges.ts`)
+ * rather than guessing by geometric span length — so narrow shelves always band their visible front edge (`v1`).
  */
 export function tapedSides(b: Board): Set<FaceSide> {
-  const face = faceOutline({ ...b, contour: undefined }, thinAxis(b)), [a, c] = face.axes;
-  const spanA = b[`${a}1`] - b[`${a}0`], spanB = b[`${c}1`] - b[`${c}0`], e = bandedEdges(b.edges);
-  // The sides running along the longer axis are its long sides; a long side along `a` sits at an end of `b`.
-  const [long, short]: [[FaceSide, FaceSide], [FaceSide, FaceSide]] = spanA >= spanB ? [['b1', 'b0'], ['a1', 'a0']] : [['a1', 'a0'], ['b1', 'b0']];
-  return new Set([...long.slice(0, e.long), ...short.slice(0, e.short)]);
+  return bandedFaceSides(b);
 }
 
 /** Whether the tape runs round the corner `at`: it is next to a taped side. */

@@ -5,7 +5,8 @@ import { fittingsShowFronts } from '../furniture/furniture';
  * small for its style is its fallback everywhere). Centimetres.
  */
 import { resolveMaterials } from '../materials/configured-materials';
-import { frontGeometry, frontLeafOf, type FrontLeaf } from './front-geometries';
+import { frontGeometry, frontLeafOf, type FrontLeaf, type FrontManufacturingSpec } from './front-geometries';
+export type { FrontFaceOp, FrontManufacturingSpec, FrontStyleHardware, FrontSubPart } from './front-geometries';
 import { doorLeafOutline } from './door-layout';
 
 import type { EditorDesign } from './editor-design';
@@ -47,6 +48,22 @@ export const frontGrips = (design: Parameters<typeof frontMadeStyle>[0], front: 
 export function styleLabel(style: FrontStyleDef): string {
   const numbers = frontGeometry(style.geometry)?.label(style.numbers) ?? '';
   return !numbers || style.name.endsWith(numbers) ? style.name : `${style.name} ${numbers}`;
+}
+
+/** Complete manufacturing decomposition of a front leaf (sub-parts, CNC face operations, and style profiles/brackets).
+ *  Every downstream factory module reads this instead of inspecting front style keys or numbers directly. */
+export function frontManufacturingSpec(
+  design: Parameters<typeof frontMadeStyle>[0],
+  front: MadeFront,
+  thicknessCm: number,
+  offsetMm = 0,
+): { readonly style: FrontStyleDef; readonly spec: FrontManufacturingSpec } {
+  const style = frontMadeStyle(design, front);
+  const leaf = madeFrontLeaf(front);
+  const thicknessMm = Math.round(thicknessCm * 10);
+  const spec = frontGeometry(style.geometry)?.manufacture?.(leaf, style.numbers, thicknessMm, offsetMm)
+    ?? { buildMode: 'slab', subParts: [], faceOps: [], hardware: [] };
+  return { style, spec };
 }
 
 /** What a front board carries of the style it is made in, for Make, the cut list and the material schedule: the style's id

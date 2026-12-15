@@ -78,7 +78,14 @@ export function createMakeView(ports: MakeViewPorts) {
   // What leaves Make passes the gate: Assembly and the paper only for a piece that can be built (make-gate.ts).
   const gate = createMakeGate({ ports, piece: () => st.piece ? { piece: st.piece, id: st.id } : null, rebuild: () => rebuild(), assemble: () => enterStudio(undefined, true, 'gate_retry'),
     showList: () => { make3d.ring(null); st.selected = null; make3d.setSelected(null); showPanel('list'); pressed(); } });
-  let band = (() => { try { return Number(globalThis.localStorage?.getItem(BAND_KEY)) || 0; } catch { return 0; } })();
+  let band: number | 'catalog' = (() => {
+    try {
+      const saved = globalThis.localStorage?.getItem(BAND_KEY);
+      if (saved === null || saved === undefined || saved === 'catalog') return 'catalog';
+      const parsed = Number(saved);
+      return Number.isFinite(parsed) ? parsed : 'catalog';
+    } catch { return 'catalog'; }
+  })();
   const length = (cm: number) => lengthText(cm);
   const raycaster = new THREE.Raycaster(), local = new THREE.Vector3();
 
@@ -340,7 +347,9 @@ export function createMakeView(ports: MakeViewPorts) {
     else if (t.closest<HTMLElement>('[data-finding]')) showFinding(Number(t.closest<HTMLElement>('[data-finding]')!.dataset.finding));
     else if (row) select(Number(row.dataset.n), 'list');
     else if (bandButton) {
-      st.cut = null; band = Number(bandButton.dataset.band);
+      st.cut = null;
+      const raw = bandButton.dataset.band;
+      band = raw === 'catalog' ? 'catalog' : Number(raw);
       try { globalThis.localStorage?.setItem(BAND_KEY, String(band)); } catch { /* private window */ }
       renderPanel(); ports.note?.({ kind: 'construction', setting: 'edge_band_mm', value: String(band) });
     }
@@ -353,7 +362,7 @@ export function createMakeView(ports: MakeViewPorts) {
     }
     else if (t.closest<HTMLElement>('[data-tab]')) { st.tab = t.closest<HTMLElement>('[data-tab]')!.dataset.tab as PanelTab; renderPanel(); ports.note?.({ kind: 'tab', tab: st.tab }); }
     else if (t.closest<HTMLElement>('[data-save]')) {
-      const saveKind = t.closest<HTMLElement>('[data-save]')!.dataset.save as 'pdf' | 'csv' | 'parts' | 'dxf';
+      const saveKind = t.closest<HTMLElement>('[data-save]')!.dataset.save as 'pdf' | 'csv' | 'parts' | 'dxf' | 'mpr' | 'cix' | 'job-csv';
       if (saveKind !== 'parts' && !allowDrawings) return;
       const piece = st.piece!;
       const shots = () => picturesFor(piece, player, { renderer: resources.R, scene: resources.scene, layer: MAKE_LAYER, document: doc, make3d, camera: ports.camera },
