@@ -213,19 +213,21 @@ export function recognize(drawing: SketchDrawing): Recognition {
   return { sketch: { ...sketch0, root, ...fronts, ...preset, ...corners }, box: { x0: mm(x0), x1: mm(x1), y0: mm(y0), y1: mm(top.at + t / 2) }, roles, cells, problems };
 }
 
-function frontOf(marks: readonly SketchMark[], r: SketchRect): Pick<SketchCell, 'front' | 'hinge' | 'glass'> {
-  let front: SketchCell['front'] = 'open', hinge: SketchCell['hinge'], glass: SketchCell['glass'];
+function frontOf(marks: readonly SketchMark[], r: SketchRect): Pick<SketchCell, 'front' | 'hinge' | 'glass' | 'shared' | 'hung'> {
+  let front: SketchCell['front'] = 'open', hinge: SketchCell['hinge'], glass: SketchCell['glass'], shared: SketchCell['shared'], hung: SketchCell['hung'];
   for (const m of marks) {
     if (m.x <= r.x0 || m.x >= r.x1 || m.y <= r.y0 || m.y >= r.y1) continue;
     if (m.front !== undefined) {
       front = m.front;
+      shared = m.front === 'open' ? undefined : m.shared;
+      hung = m.front === 'open' ? undefined : m.hung;
       hinge = m.front === 'door' ? m.hinge : undefined;
       if (m.front === 'open') glass = undefined;
     }
     if (m.hinge !== undefined && front === 'door') hinge = m.hinge;
     if (m.glass !== undefined && front !== 'open') glass = m.glass;
   }
-  return { front, ...(front === 'door' && hinge ? { hinge } : {}), ...(front !== 'open' && glass ? { glass } : {}) };
+  return { front, ...(front === 'door' && hinge ? { hinge } : {}), ...(front !== 'open' && glass ? { glass } : {}), ...(shared ? { shared } : {}), ...(hung ? { hung } : {}) };
 }
 
 function cellOf(marks: readonly SketchMark[], r: SketchRect): SketchCell {
@@ -235,10 +237,11 @@ function cellOf(marks: readonly SketchMark[], r: SketchRect): SketchCell {
   }
   // Only fields a space keeps: a count belongs to shelves and drawers, fittings and boards to a space that keeps them, a
   // hinge to one leaf, glass to a door.
-  const { fill, count, front, hinge, glass, items, boards } = cell;
+  const { fill, count, front, hinge, glass, shared, hung, items, boards } = cell;
   const kept = fill === 'fittings' ? { items: items ?? [], ...(boards?.length ? { boards } : {}) } : {};
   return { fill, front, ...((fill === 'shelves' || fill === 'drawers') && count ? { count } : {}), ...kept,
-    ...(front === 'door' && hinge ? { hinge } : {}), ...(front !== 'open' && glass ? { glass } : {}) };
+    ...(front === 'door' && hinge ? { hinge } : {}), ...(front !== 'open' && glass ? { glass } : {}), ...(front !== 'open' && shared ? { shared } : {}),
+    ...(front !== 'open' && hung ? { hung } : {}) };
 }
 
 function replace(root: SketchNode, path: SketchPath, next: SketchNode): SketchNode {
@@ -275,7 +278,8 @@ export function drawingFromSketch(s: Sketch, at: { x: number } = { x: 0 }, board
         }
         if (node.front !== 'open') {
           marks.push({ x: mm((r.x0 + r.x1) / 2 + ox), y: mm((r.y0 + r.y1) / 2 + oy), front: node.front,
-            ...(node.hinge ? { hinge: node.hinge } : {}), ...(node.glass ? { glass: node.glass } : {}) });
+            ...(node.hinge ? { hinge: node.hinge } : {}), ...(node.glass ? { glass: node.glass } : {}), ...(node.shared ? { shared: node.shared } : {}),
+            ...(node.hung ? { hung: node.hung } : {}) });
         }
         return;
       }

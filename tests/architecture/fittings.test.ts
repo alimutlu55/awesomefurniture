@@ -201,7 +201,9 @@ test('fitting heights · the public app offers each entry\'s heights, as before 
 });
 
 test('fitting heights · a long hang goes down to its 100 cm lowest; only a new one starts at the long-garment minimum', async () => {
-  const { addFitting } = await import('../../src/domain/sketch/sketch-fittings');
+  const { landFitting, newFitting } = await import('../../src/domain/sketch/sketch-place');
+  const { drawingFromSketch, recognize } = await import('../../src/domain/sketch/sketch-recognize');
+  const { newSketch } = await import('../../src/domain/sketch/sketch');
   const { createInitialDesign } = await import('../../src/domain/wardrobe/default-design');
   const { constructionOf } = await import('../../src/domain/make/make-construction');
   // The public app: a long hang may be made 100 cm tall, and is added at 168 cm (its usual 160 raised to the
@@ -219,8 +221,9 @@ test('fitting heights · a long hang goes down to its 100 cm lowest; only a new 
   commands.addMod('long');
   assert.equal(state.secs[0]![0]!.h, 150);
   const design = { ...createInitialDesign(), construction: constructionOf({ construction: { fittingHeightsMm: { long: { max: 1500 } } } }) };
-  const sketched = addFitting(design, { fill: 'empty', front: 'open' }, { w: 60, h: 200 }, 'long', PLATFORM_OFFER.offersFitting);
-  assert.ok(!('message' in sketched), 'Sketch adds it');
+  const drawing = drawingFromSketch(newSketch(64, 212, 60)), piece = { drawing, seen: recognize(drawing), design, offers: PLATFORM_OFFER.offersFitting }, at = { x: 32, y: 100 };
+  const sketched = landFitting(piece, newFitting(piece, 'long'), at, at, { tolerance: 2 });
+  assert.ok(sketched.ok && sketched.item.h === 150, 'Sketch adds it');
 });
 
 test('fitting heights · one usual height for Add item, Sketch, kitchen fit and the Add item tooltip', () => {

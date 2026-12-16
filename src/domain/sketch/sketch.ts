@@ -2,7 +2,7 @@ import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { DEFAULT_PLINTH_CM, horizontalDividerUnderside } from '../wardrobe/carcass';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
-import type { FrontOverlay, FrontStyle } from '../wardrobe/front-styles';
+import type { FrontOverlay, FrontStyle, LeafSettings } from '../wardrobe/front-styles';
 import type { PieceCorners } from '../wardrobe/shape/piece-corners';
 
 /**
@@ -35,6 +35,11 @@ export interface SketchCell {
   readonly hinge?: 'left' | 'right' | undefined;
   /** A glazed or mirrored door (its leaves in the decor catalogue's glass or mirror); absent: the piece's front decor. */
   readonly glass?: SketchGlass | undefined;
+  /** One door over several spaces: every space it covers names it by the same word. Absent: the space's own door. */
+  readonly shared?: string | undefined;
+  /** What a redrawn piece's door has that a sketch does not draw (its own style, handle, hinge, decor, type; by leaf where
+   * a leaf has its own): carried through the drawing and hung again as it was. */
+  readonly hung?: SketchHung | undefined;
   /** The fittings of a `fittings` space, bottom first. */
   readonly items?: readonly SketchItem[] | undefined;
   /** Boards of a `fittings` space that stand in it without splitting it whole, as the editor has them. */
@@ -42,6 +47,9 @@ export interface SketchCell {
   /** Open spaces left around `boards`, each with its own fill (absent when none are filled). */
   readonly rooms?: readonly SketchRoom[] | undefined;
 }
+
+/** A door's settings kept through a redraw: the door's, and each of its leaves'. */
+export interface SketchHung { readonly door?: LeafSettings | undefined; readonly leaves?: Readonly<Record<string, LeafSettings>> | undefined }
 
 /** One open rectangular space left around partial boards inside a cell, measured from the cell's bottom-left. */
 export interface SketchRoom {

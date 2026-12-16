@@ -4,13 +4,18 @@ import { esc, measureNumber, unitSuffix } from '../editor/editor-format.js';
 
 /**
  * The small panel beside what is picked, and only that: for a space, what is in front of it and what is inside; for a
- * board, the clear gap either side and Remove. Markup and the change each control asks for; the sheet applies it.
+ * fitting, its height and the space under and over it; for a board, the clear gap either side; and for both Duplicate and
+ * Remove. Markup and the change each control asks for; sketch-picked.ts makes it.
  */
 export type SpaceChoice =
   | { readonly kind: 'cell'; readonly cell: Partial<SketchCell> }
   | { readonly kind: 'remove' }
-  | { readonly kind: 'more' }
-  | { readonly kind: 'fitting'; readonly fitting: string }
+  /** One more of it. */
+  | { readonly kind: 'copy' }
+  /** The space a fitting stands in. */
+  | { readonly kind: 'space' }
+  /** A door of its own for each space one door closes. */
+  | { readonly kind: 'apart' }
   | { readonly kind: 'close' };
 
 const cm = (v: number) => measureNumber(Math.round(v * 10) / 10);
@@ -23,15 +28,12 @@ const ICON = {
   shelves: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 9h16M4 15h16"/></svg>',
   rail: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M6 7h12M12 7v2l-4 3h8l-4-3"/></svg>',
   drawers: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 9h16M4 15h16M10 6h4M10 12h4M10 18h4"/></svg>',
-  more: '<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/></svg>',
 };
 
-/** A space picked: in front of it (open, a door either way, two doors; board, glass or mirror) and inside it: the quick
- * fills, and More, which opens every other fitting the piece takes (`choices`) to put in; then what it keeps, each to take
- * out. */
-/** `fills`: the quick fills the business offers here (sketch-fittings.ts `quickFills`). */
-export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect, problem: string | undefined, choices: readonly { kind: string; name: string; icon: string }[], more: boolean,
-  fills: QuickFills): string {
+/** A space picked: in front of it (open, a door either way, two doors; board, glass or mirror) and inside it: filled evenly
+ * at once (`fills`: the quick fills the business offers here, sketch-fittings.ts `quickFills`), and what it keeps, each to
+ * take out. `behind`: how many spaces its one door closes. */
+export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect, problem: string | undefined, fills: QuickFills, behind: number): string {
   const on = (v: boolean) => ` aria-pressed="${v}"`, door = cell.front !== 'open';
   const tile = (attrs: string, icon: string, label: string, pressed: boolean) =>
     `<button type="button" class="skp-tile" ${attrs}${on(pressed)}>${icon}<span>${esc(label)}</span></button>`;
@@ -51,12 +53,10 @@ export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect, problem: str
     + tile('data-front="pair"', ICON.pair, 'Two doors', cell.front === 'pair') + '</div>'
     + (door ? `<div class="skp-chips">${(['', 'glass', 'mirror'] as const).map(g =>
       `<button type="button" data-glass="${g}"${on((cell.glass ?? '') === g)}>${g ? (g === 'glass' ? 'Glass' : 'Mirror') : 'Board'}</button>`).join('')}</div>` : '')
-    + `<p class="skp-label">Inside</p><div class="skp-tiles">`
+    + (door && behind > 1 ? `<p class="skp-note">One door over ${behind} spaces. <button type="button" class="skp-link" data-apart>A door each</button></p>` : '')
+    + `<p class="skp-label">Fill it evenly</p><div class="skp-tiles">`
     + tile('data-fill="empty"', ICON.empty, 'Empty', cell.fill === 'empty') + fill('shelves', ICON.shelves, 'Shelves')
     + fill('rail', ICON.rail, 'Hanging') + fill('drawers', ICON.drawers, 'Drawers')
-    + (choices.length ? tile(`data-more aria-expanded="${more}"`, ICON.more, more ? 'Less' : 'More', false) : '')
-    + (more ? choices.map(c => tile(`data-fitting="${esc(c.kind)}"`, `<svg viewBox="0 0 24 24"><path d="${esc(c.icon)}"/></svg>`, c.name,
-      cell.fill === 'fittings' && !!cell.items?.some(it => it.k === c.kind))).join('') : '')
     + `</div>${count}` + keptMarkup(cell);
 }
 
@@ -71,14 +71,21 @@ function keptMarkup(cell: SketchCell): string {
   return rows.length ? `<ul class="skp-items">${rows.join('')}</ul>` : '';
 }
 
-/** A board picked: the clear gap on each side, typed to move it, and Remove. */
-export function boardMenuMarkup(axis: 'v' | 'h', gaps: { before: number | null; after: number | null }): string {
-  const field = (side: 'before' | 'after', label: string, v: number | null) => v === null ? ''
-    : `<label class="skp-field">${label}<input type="number" inputmode="decimal" step="0.1" min="0" data-gap="${side}" value="${v}"></label>`;
+const head = (name: string) => `<header class="skp-head"><b>${esc(name)}</b><button type="button" class="skp-x" data-close aria-label="Close">×</button></header>`;
+const field = (attrs: string, label: string, v: number | null) => v === null ? ''
+  : `<label class="skp-field">${label}<input type="number" inputmode="decimal" step="0.1" min="0" ${attrs} value="${v}"></label>`;
+const buttons = (copy: boolean) => `<div class="skp-chips">${copy ? '<button type="button" data-copy>Duplicate</button>' : ''}<button type="button" class="skp-remove" data-remove>Remove</button></div>`;
+
+/** A board picked: the clear gap on each side, typed to move it, Duplicate (for one inside the piece) and Remove. */
+export function boardMenuMarkup(axis: 'v' | 'h', role: string | undefined, gaps: { before: number | null; after: number | null }): string {
   const [before, after] = axis === 'v' ? ['Space left', 'Space right'] : ['Space below', 'Space above'];
-  return `<header class="skp-head"><b>${axis === 'v' ? 'Upright' : 'Shelf'}</b><button type="button" class="skp-x" data-close aria-label="Close">×</button></header>`
-    + `<div class="skp-fields">${field('before', before, gaps.before)}${field('after', after, gaps.after)}</div>`
-    + `<button type="button" class="skp-remove" data-remove>Remove</button>`;
+  const name = role === 'side' ? 'Side' : role === 'top' ? 'Top' : role === 'base' ? 'Base' : axis === 'v' ? 'Upright' : 'Shelf';
+  return head(name) + `<div class="skp-fields">${field('data-gap="before"', before, gaps.before)}${field('data-gap="after"', after, gaps.after)}</div>` + buttons(role === 'inner');
+}
+/** A fitting picked: its height, and the clear space under and over it, each typed; Duplicate, Remove, and its space. */
+export function fittingMenuMarkup(name: string, height: number, gaps: { below: number; above: number }): string {
+  return head(name) + `<div class="skp-fields">${field('data-fit="height"', 'Height', height)}${field('data-fit="below"', 'Space below', gaps.below)}${field('data-fit="above"', 'Space above', gaps.above)}</div>`
+    + buttons(true) + '<button type="button" class="skp-link" data-space>Doors and the whole space</button>';
 }
 
 /** What a click in the panel asks for, given the space as it is. */
@@ -86,9 +93,9 @@ export function spaceChoice(target: HTMLElement, cell: SketchCell | undefined): 
   const at = <K extends string>(attr: string) => target.closest<HTMLElement>(`[${attr}]`)?.getAttribute(attr) as K | null | undefined;
   if (target.closest('[data-close]')) return { kind: 'close' };
   if (target.closest('[data-remove]')) return { kind: 'remove' };
-  if (target.closest('[data-more]')) return { kind: 'more' };
-  const put = at('data-fitting');
-  if (put) return { kind: 'fitting', fitting: put };
+  if (target.closest('[data-copy]')) return { kind: 'copy' };
+  if (target.closest('[data-space]')) return { kind: 'space' };
+  if (target.closest('[data-apart]')) return { kind: 'apart' };
   if (!cell) return null;
   const out = at('data-take-out');
   if (out) return { kind: 'cell', cell: takeOut(cell, out) };

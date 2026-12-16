@@ -49,7 +49,8 @@ export type InkMeaning =
   | { readonly kind: 'drawing'; readonly drawing: SketchDrawing; readonly said: string; readonly made: InkMade; readonly note?: string | undefined }
   /** A space's front set (its doors scratched out). */
   | { readonly kind: 'front'; readonly rect: SketchRect; readonly cell: Partial<SketchCell>; readonly said: string }
-  | { readonly kind: 'none'; readonly said: string };
+  /** `scratched`: where a scratch-out fell on none of these, for the sheet to take out the fitting there. */
+  | { readonly kind: 'none'; readonly said: string; readonly scratched?: InkPoint | undefined };
 
 export const INK_START = 'Draw the outline of the piece, or its sides and top.';
 export const INK_HINT = 'Draw a line across a space for a shelf, or up and down for an upright.';
@@ -219,5 +220,5 @@ function erase(shape: InkShape, drawing: SketchDrawing, seen: Recognition, finge
   }
   const space = seen.cells.find(c => cx > c.rect.x0 && cx < c.rect.x1 && cy > c.rect.y0 && cy < c.rect.y1);
   if (space && space.cell.front !== 'open') return { kind: 'front', rect: space.rect, cell: { front: 'open' }, said: 'Doors taken off' };
-  return { kind: 'none', said: 'Nothing there to scratch out.' };
+  return { kind: 'none', said: 'Nothing there to scratch out.', scratched: { x: cx, y: cy } };
 }

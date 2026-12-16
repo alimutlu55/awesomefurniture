@@ -1,7 +1,7 @@
 // Real browser check: a wardrobe Auto design filled (shoe racks, upper boxes, boards that stop under a shelf) opens with
-// its Sketch tool, with no refusal, at 1440×900 with the mouse and 375×812 by touch. A space picked: Inside's More opens
-// every other fitting as tiles (and no second picker); a shoe rack and a pull-out basket put in are listed, drawn, and
-// built into the piece by Update piece.
+// its Sketch tool, with no refusal, at 1440×900 with the mouse and 375×812 by touch. A space picked and emptied; a shoe
+// rack and a pull-out basket dragged in from the cards beside the drawing stand there one over the other, the rack moved
+// over the basket by hand, and both built into the piece by Update piece.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 (async () => {
@@ -50,14 +50,42 @@ const assert = require('node:assert/strict');
         const b = await sheet.locator(`[data-cell="${first.path}"]`).boundingBox();
         await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await pop.waitFor({ state: 'visible' });
       }
-      await press(pop.locator('[data-more]'));
-      const offered = await pop.locator('[data-fitting] span').allTextContents();
-      for (const name of ['Shoe rack', 'Pull-out basket', 'Trouser pull-out']) assert.ok(offered.some(o => o.includes(name)), `${width}: ${name} is offered: ${offered.join(', ')}`);
-      assert.ok(!offered.some(o => /^(Shelf|Drawer)$/.test(o)), `${width}: the quick fills are not offered twice`);
-      for (const value of ['shoe', 'basket']) { await press(pop.locator(`[data-fitting="${value}"]`)); await page.waitForTimeout(300); }
-      assert.equal(await pop.locator('[data-fitting="shoe"]').getAttribute('aria-pressed'), 'true', `${width}: the shoe rack tile shows it is in`);
-      const listed = await pop.locator('.skp-items li span').allTextContents();
-      assert.deepEqual(listed, ['Shoe rack', 'Pull-out basket'], `${width}: both are in the space`);
+      const offered = await sheet.locator('[data-kit] span').allTextContents();
+      for (const name of ['Shelf', 'Upright', 'Drawer', 'Shoe rack', 'Pull-out basket', 'Trouser pull-out']) assert.ok(offered.some(o => o.includes(name)), `${width}: ${name} is there to drag in: ${offered.join(', ')}`);
+      if (await pop.isVisible()) await press(pop.locator('[data-close]'));
+      const cdp = touch ? await page.context().newCDPSession(page) : null;
+      const drag = async (a, b) => {
+        const at = k => ({ x: a.x + (b.x - a.x) * k / 12, y: a.y + (b.y - a.y) * k / 12 });
+        if (cdp) {
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at(0)] });
+          // Up off the strip of cards first: along it, a finger scrolls them.
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a.x, y: a.y - 30 }] });
+          for (let k = 1; k <= 12; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [at(k)] });
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        } else { await page.mouse.move(a.x, a.y); await page.mouse.down(); for (let k = 1; k <= 12; k++) await page.mouse.move(at(k).x, at(k).y); await page.mouse.up(); }
+        await page.waitForTimeout(250);
+      };
+      const box = () => sheet.locator(`[data-cell="${first.path}"]`).boundingBox();
+      for (const [kind, up] of [['shoe', 4], ['basket', .55]]) {
+        const card = sheet.locator(`[data-kit="${kind}"]`); await card.scrollIntoViewIfNeeded();
+        const from = await card.boundingBox(), space = await box();
+        // A finger holds what it drags in a little under it.
+        await drag({ x: from.x + from.width / 2, y: from.y + from.height / 2 }, { x: space.x + space.width / 2, y: (up > 1 ? space.y + space.height - up : space.y + space.height * (1 - up)) + (touch ? 46 : 0) });
+      }
+      await page.screenshot({ path: `${shots}/sketch-redraw-dragged-${width}.png` });
+      // The space itself, tapped where it is clear (a share of its height from the top): both are listed, the lower first.
+      const inSpace = async share => {
+        const space = await box(), x = space.x + space.width / 2, y = space.y + space.height * share;
+        if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
+        await pop.waitFor({ state: 'visible' }); await page.waitForTimeout(600);
+        const listed = await pop.locator('.skp-items li span').allTextContents();
+        await press(pop.locator('[data-close]')); await page.waitForTimeout(200);
+        return listed;
+      };
+      assert.deepEqual(await inSpace(.18), ['Shoe rack', 'Pull-out basket'], `${width}: both stand in the space`);
+      const space = await box();
+      await drag({ x: space.x + space.width / 2, y: space.y + space.height - 12 }, { x: space.x + space.width / 2, y: space.y + space.height * .14 });
+      assert.deepEqual(await inSpace(.8), ['Pull-out basket', 'Shoe rack'], `${width}: the rack carried over the basket, which did not move`);
       await page.screenshot({ path: `${shots}/sketch-redraw-fittings-${width}.png` });
       await press(sheet.locator('[data-act="build"]'));
       await page.waitForTimeout(800);

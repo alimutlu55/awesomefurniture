@@ -3,7 +3,9 @@ import type { SketchDrawing, SketchGuide, SketchPanel } from '../../domain/sketc
 import { boardOf, drawingBottom } from '../../domain/sketch/sketch-panels';
 import type { Recognition } from '../../domain/sketch/sketch-recognize';
 import { itemName } from '../../domain/sketch/sketch-fittings';
-import { hasTrait } from '../../domain/wardrobe/fittings';
+import { FILL_KIND } from '../../domain/sketch/sketch-rules';
+import { isRail, isShelf, railLine } from '../../domain/sketch/sketch-objects';
+import type { SketchItem } from '../../domain/sketch/sketch';
 import { esc, measureNumber } from '../editor/editor-format.js';
 
 /**
@@ -18,8 +20,16 @@ export interface SketchScene {
   /** The visible area, for the grid. */
   readonly view: SketchRect;
   readonly picked?: { panel?: string | undefined; cell?: string | undefined } | undefined;
+  /** The fitting (or the shelf a space spreads) picked, where it stands; a fitting has its edges to drag. */
+  readonly thing?: { readonly rect: SketchRect; readonly edges: boolean } | undefined;
   /** A board being drawn or an area being marked, its guides, and spaces with problems. */
-  readonly preview?: { panel?: SketchPanel | undefined; area?: SketchRect | undefined; guides?: readonly SketchGuide[] | undefined; bad?: boolean | undefined } | undefined;
+  readonly preview?: { panel?: SketchPanel | undefined; area?: SketchRect | undefined; guides?: readonly SketchGuide[] | undefined; bad?: boolean | undefined;
+    /** Where the stroke being drawn would put its board. */
+    faint?: boolean | undefined;
+    /** A fitting held: where it would stand, with the clear height under and over it. */
+    ghost?: { readonly item: SketchItem; readonly rect: SketchRect; readonly gaps?: { readonly below: number; readonly above: number } | undefined; readonly bad?: boolean | undefined } | undefined } | undefined;
+  /** The boards its fittings are closed with when it is built (sketch-built.ts). */
+  readonly built?: readonly SketchRect[] | undefined;
   readonly badCells?: ReadonlySet<string> | undefined;
   readonly hideFronts?: boolean | undefined;
   /** A small picture (the catalogue's cards): no grid or sizes. */
@@ -45,6 +55,10 @@ export function sketchCanvasMarkup(s: SketchScene): string {
     out.push(rectSvg(c.rect, cls, ` data-cell="${c.path}"`));
     if (c.cell.front === 'open' || s.hideFronts) out.push(inside(c.cell, c.room, px, c.cell.front !== 'open', t));
   }
+  for (const b of s.built ?? []) {
+    const x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2, space = seen.cells.find(c => x > c.rect.x0 && x < c.rect.x1 && y > c.rect.y0 && y < c.rect.y1);
+    if (space && (space.cell.front === 'open' || s.hideFronts)) out.push(rectSvg(b, 'skc-shelf' + (space.cell.front === 'open' ? '' : ' is-behind')));
+  }
   // The plinth under the base, set back between the sides: a box drawn closed stays a box.
   const base = seen.box && s.drawing.panels.find(p => seen.roles.get(p.id) === 'base');
   if (seen.box && base && base.at - t / 2 - seen.box.y0 > .5) out.push(rectSvg({ x0: base.from, x1: base.to, y0: seen.box.y0, y1: base.at - t / 2 }, 'skc-plinth', ` stroke-width="${n(px)}"`));
@@ -57,10 +71,12 @@ export function sketchCanvasMarkup(s: SketchScene): string {
     const closedLeaves = new Set<string>();
     for (const c of seen.cells) {
       if (c.cell.front === 'open') { out.push(fronts(c.cell, c.room, px)); continue; }
-      const leafKey = c.parent ?? c.path;
+      const leafKey = c.cell.shared ?? c.parent ?? c.path;
       if (closedLeaves.has(leafKey)) continue;
       closedLeaves.add(leafKey);
-      out.push(fronts(c.cell, c.leafRect ?? c.rect, px));
+      // One door over several spaces is drawn as the one door it is.
+      const over = c.cell.shared ? seen.cells.filter(o => o.cell.shared === c.cell.shared).map(o => o.leafRect ?? o.rect) : [c.leafRect ?? c.rect];
+      out.push(fronts(c.cell, { x0: Math.min(...over.map(r => r.x0)), x1: Math.max(...over.map(r => r.x1)), y0: Math.min(...over.map(r => r.y0)), y1: Math.max(...over.map(r => r.y1)) }, px));
     }
   }
   if (!s.thumb) out.push(sizes(s));
@@ -70,6 +86,7 @@ export function sketchCanvasMarkup(s: SketchScene): string {
     const [x, y] = pickedBoard.axis === 'v' ? [pickedBoard.at, v] : [v, pickedBoard.at];
     out.push(`<circle class="skc-handle" cx="${n(x)}" cy="${n(-y)}" r="${n(7 * px)}" stroke-width="${n(2 * px)}"/>`);
   }
+  if (s.thing && !s.preview?.ghost) out.push(pickedThing(s.thing, px));
   const pv = s.preview;
   if (pv?.guides) for (const g of pv.guides) {
     const d = g.axis === 'v' ? `M${n(g.v)} ${n(-g.from)}V${n(-g.to)}` : `M${n(g.from)} ${n(-g.v)}H${n(g.to)}`;
@@ -77,12 +94,13 @@ export function sketchCanvasMarkup(s: SketchScene): string {
   }
   if (pv?.panel) {
     const p = pv.panel, r = panelRect(p, t), along = p.to - p.from;
-    out.push(rectSvg(r, 'skc-panel is-drawing' + (pv.bad ? ' is-bad' : ''), ` stroke-width="${n(px)}"`));
+    out.push(rectSvg(r, 'skc-panel is-drawing' + (pv.bad ? ' is-bad' : '') + (pv.faint ? ' is-faint' : ''), ` stroke-width="${n(px)}"`));
     out.push(p.axis === 'v'
-      ? label(p.at + 10 * px, (p.from + p.to) / 2, len(along), px, 'start', true)
-      : label((p.from + p.to) / 2, p.at + 8 * px, len(along), px, 'middle'));
-    out.push(neighbourGap(s.drawing, p, px, t));
+      ? label(p.at + 10 * px, p.from + along * .75, len(along), px, 'start', true)
+      : label(p.from + along * .75, p.at + 8 * px, len(along), px, 'middle'));
+    if (!pv.bad) out.push(neighbourGaps(s.drawing, p, px, t));
   }
+  if (pv?.ghost) out.push(ghost(pv.ghost, px));
   if (pv?.area) {
     const a = pv.area;
     out.push(rectSvg(a, 'skc-area', ` stroke-width="${n(1.5 * px)}" stroke-dasharray="${n(5 * px)} ${n(3 * px)}"`));
@@ -124,20 +142,35 @@ function sizes(s: SketchScene): string {
   return out.join('');
 }
 
-/** While a board is drawn: how far it stands from the board before it (an upright from the one on its left, a shelf above
- * the one below or the bottom of the sides). */
-function neighbourGap(d: SketchDrawing, p: SketchPanel, px: number, t: number): string {
+/** A fitting picked: lit, with a bar on its top and bottom edge to make it taller or lower. */
+function pickedThing({ rect: r, edges }: NonNullable<SketchScene['thing']>, px: number): string {
+  const mid = (r.x0 + r.x1) / 2, w = Math.min(34 * px, (r.x1 - r.x0) * .4), h = 6 * px;
+  const bar = (y: number) => `<rect class="skc-edge" x="${n(mid - w / 2)}" y="${n(-y - h / 2)}" width="${n(w)}" height="${n(h)}" rx="${n(h / 2)}" stroke-width="${n(1.5 * px)}"/>`;
+  return rectSvg(r, 'skc-picked', ` stroke-width="${n(2 * px)}"`) + (edges ? bar(r.y1) + bar(r.y0) : '');
+}
+
+/** A fitting held, drawn where it would stand: its height, and how far it is from what is under and over it. */
+function ghost({ item, rect: r, gaps, bad }: NonNullable<NonNullable<SketchScene['preview']>['ghost']>, px: number): string {
+  const x = r.x0 + Math.min(22 * px, (r.x1 - r.x0) * .2), live = (a: number, b: number) => b - a > .5 ? dim('v', a, b, x, px, 'skc-dim is-live') : '';
+  return rectSvg(r, 'skc-held' + (bad ? ' is-bad' : ''), ` stroke-width="${n(2 * px)}"`) + fittingMark(item, r, px, bad ? ' is-bad' : '', false)
+    + (bad || !gaps ? '' : live(r.y0, r.y1) + live(r.y0 - gaps.below, r.y0) + live(r.y1, r.y1 + gaps.above));
+}
+
+/** While a board is drawn or moved: how far it stands from the board before it and after it (an upright from the ones on
+ * its left and right, a shelf from the ones below and above, or the bottom of the sides). */
+function neighbourGaps(d: SketchDrawing, p: SketchPanel, px: number, t: number): string {
   const mid = (p.from + p.to) / 2, before = d.panels.filter(o => o.axis === p.axis && o.at < p.at - t && mid >= o.from - 1 && mid <= o.to + 1)
     .sort((a, b) => b.at - a.at)[0];
+  const after = d.panels.filter(o => o.axis === p.axis && o.at > p.at + t && mid >= o.from - 1 && mid <= o.to + 1).sort((a, b) => a.at - b.at)[0], axis = p.axis === 'v' ? 'h' : 'v';
+  const over = after && after.at - p.at - t > .5 ? dim(axis, p.at + t / 2, after.at - t / 2, mid, px, 'skc-dim is-live') : '';
   const from = before ? before.at + t / 2 : p.axis === 'h' && d.panels.some(o => o.axis === 'v') ? drawingBottom(d) : null;
-  if (from === null || p.at - t / 2 - from < .5) return '';
-  return p.axis === 'v' ? dim('h', from, p.at - t / 2, mid, px, 'skc-dim is-live') : dim('v', from, p.at - t / 2, mid, px, 'skc-dim is-live');
+  return over + (from === null || p.at - t / 2 - from < .5 ? '' : dim(axis, from, p.at - t / 2, mid, px, 'skc-dim is-live'));
 }
 
 /** What an open space holds (or, with the fronts hidden, a closed one): shelves, drawer boxes, a rail, or the fittings
  * it keeps, each where it is. */
 function inside(cell: SketchCell, r: SketchRect, px: number, behind: boolean, t: number): string {
-  const w = r.x1 - r.x0, h = r.y1 - r.y0, k = Math.max(1, cell.count ?? 1), cls = behind ? ' is-behind' : '';
+  const h = r.y1 - r.y0, k = Math.max(1, cell.count ?? 1), cls = behind ? ' is-behind' : '';
   if (cell.fill === 'fittings') return (cell.boards ?? []).map(b => keptBoard(b, r, px, t)).join('') + (cell.items ?? []).map(it => kept(it, r, px, cls, t)).join('');
   if (cell.fill === 'shelves') {
     const gap = (h - k * t) / (k + 1);
@@ -148,12 +181,21 @@ function inside(cell: SketchCell, r: SketchRect, px: number, behind: boolean, t:
     return Array.from({ length: k }, (_, i) => rectSvg({ x0: r.x0 + 1, x1: r.x1 - 1, y0: r.y0 + i * each + .6, y1: r.y0 + (i + 1) * each - .6 }, 'skc-box' + cls,
       ` stroke-width="${n(px)}" stroke-dasharray="${n(4 * px)} ${n(3 * px)}"`)).join('');
   }
-  if (cell.fill === 'rail') {
-    const y = r.y1 - Math.min(5, h * .06), cx = (r.x0 + r.x1) / 2, hw = Math.min(w * .3, 18);
-    return `<path class="skc-rail${cls}" stroke-width="${n(2.5 * px)}" d="M${n(r.x0 + 1.5)} ${n(-y)}H${n(r.x1 - 1.5)}"/>`
-      + `<path class="skc-hanger${cls}" stroke-width="${n(1.2 * px)}" d="M${n(cx)} ${n(-y)}v3l${n(hw)} 7h${n(-2 * hw)}l${n(hw)} -7"/>`;
-  }
-  return '';
+  return cell.fill === 'rail' ? rail(r, px, cls) : '';
+}
+
+/** A rail as a rod with a hanger on it. */
+function rail(r: SketchRect, px: number, cls: string): string {
+  const y = railLine(r), cx = (r.x0 + r.x1) / 2, hw = Math.min((r.x1 - r.x0) * .3, 18);
+  return `<path class="skc-rail${cls}" stroke-width="${n(2.5 * px)}" d="M${n(r.x0 + 1.5)} ${n(-y)}H${n(r.x1 - 1.5)}"/>`
+    + `<path class="skc-hanger${cls}" stroke-width="${n(1.2 * px)}" d="M${n(cx)} ${n(-y)}v3l${n(hw)} 7h${n(-2 * hw)}l${n(hw)} -7"/>`;
+}
+
+/** One drawer front with its pull. */
+function drawerFront(r: SketchRect, px: number, cls = ''): string {
+  const g = .5, y0 = r.y0 + g, y1 = r.y1 - g, pull = Math.min((r.x1 - r.x0) * .18, 10);
+  return rectSvg({ x0: r.x0 + g, x1: r.x1 - g, y0, y1 }, 'skc-front' + cls, ` stroke-width="${n(1.2 * px)}"`)
+    + `<path class="skc-pull" stroke-width="${n(2.2 * px)}" d="M${n((r.x0 + r.x1) / 2 - pull / 2)} ${n(-(y1 - Math.min(4, (y1 - y0) * .22)))}h${n(pull)}"/>`;
 }
 
 /** A board kept in a space as the editor has it, drawn like any board. */
@@ -167,12 +209,24 @@ function keptBoard(b: NonNullable<SketchCell['boards']>[number], r: SketchRect, 
 /** One kept fitting: a shelf as its board, a rail as a rod with a hanger, anything else as its outline with its name. */
 function kept(it: NonNullable<SketchCell['items']>[number], r: SketchRect, px: number, cls: string, t: number): string {
   const x0 = r.x0 + (it.x ?? 0), x1 = it.w === undefined ? r.x1 : Math.min(r.x1, x0 + it.w), y0 = r.y0 + it.y, y1 = Math.min(r.y1, y0 + it.h);
-  if (it.k === 'shelf') return rectSvg({ x0, x1, y0, y1: Math.min(y1, y0 + t) }, 'skc-shelf' + cls);
-  if (hasTrait(it.k, 'fixedRail')) return inside({ fill: 'rail', front: 'open' }, { x0, x1, y0, y1 }, px, cls !== '', t);
+  if (isShelf({ k: it.k, w: undefined })) return rectSvg({ x0, x1, y0, y1: Math.min(y1, y0 + t) }, 'skc-shelf' + cls);
+  return fittingMark(it, { x0, x1, y0, y1 }, px, cls, cls !== '');
+}
+/** A fitting where it stands: a rail, a drawer with its front (behind a door, its box), anything else its outline and name. */
+function fittingMark(it: Pick<SketchItem, 'k'>, { x0, x1, y0, y1 }: SketchRect, px: number, cls: string, behind: boolean): string {
+  if (isRail(it)) return rail({ x0, x1, y0, y1 }, px, cls);
+  if (it.k === FILL_KIND.drawers && !behind) return drawerFront({ x0, x1, y0, y1 }, px, cls);
   const box = rectSvg({ x0: x0 + .6, x1: x1 - .6, y0: y0 + .6, y1: y1 - .6 }, 'skc-box' + cls, ` stroke-width="${n(px)}" stroke-dasharray="${n(4 * px)} ${n(3 * px)}"`);
-  const room = (y1 - y0) / px > 16 && (x1 - x0) / px > 50;
-  return box + (room ? `<text class="skc-label is-fitting${cls}" x="${n((x0 + x1) / 2)}" y="${n(-(y0 + y1) / 2 + 4 * px)}" font-size="${n(10 * px)}" `
-    + `text-anchor="middle">${esc(itemName(it))}</text>` : '');
+  return box + nameIn(itemName(it), { x0, x1, y0, y1 }, px, cls);
+}
+
+/** A fitting's name in its outline: on one line, on two where the space is narrow, left out where neither fits. */
+function nameIn(name: string, { x0, x1, y0, y1 }: SketchRect, px: number, cls: string): string {
+  const words = name.split(' '), w = (x1 - x0) / px - 6, h = (y1 - y0) / px, fits = (lines: string[]) => h > 4 + 12 * lines.length && lines.every(l => l.length * 5.7 <= w);
+  const lines = [[name], [words.slice(0, -1).join(' '), words.at(-1)!]].find(fits);
+  if (!lines) return '';
+  const x = n((x0 + x1) / 2), top = -(y0 + y1) / 2 + (4 - 6 * (lines.length - 1)) * px;
+  return `<text class="skc-label is-fitting${cls}" font-size="${n(10 * px)}" text-anchor="middle">${lines.map((l, i) => `<tspan x="${x}" y="${n(top + 12 * i * px)}">${esc(l)}</tspan>`).join('')}</text>`;
 }
 
 /** A space's front: drawer fronts each with a pull, or door leaves with a pull by the free edge; glass and mirror tinted. */
@@ -180,11 +234,7 @@ function fronts(cell: SketchCell, r: SketchRect, px: number): string {
   const g = .5, out: string[] = [], tint = cell.glass ? ' is-' + cell.glass : '';
   if (cell.front === 'open' && cell.fill === 'drawers') {
     const k = Math.max(1, cell.count ?? 1), each = (r.y1 - r.y0) / k;
-    for (let i = 0; i < k; i++) {
-      const y0 = r.y0 + i * each + g, y1 = r.y0 + (i + 1) * each - g, pull = Math.min((r.x1 - r.x0) * .18, 10);
-      out.push(rectSvg({ x0: r.x0 + g, x1: r.x1 - g, y0, y1 }, 'skc-front', ` stroke-width="${n(1.2 * px)}"`),
-        `<path class="skc-pull" stroke-width="${n(2.2 * px)}" d="M${n((r.x0 + r.x1) / 2 - pull / 2)} ${n(-(y1 - Math.min(4, (y1 - y0) * .22)))}h${n(pull)}"/>`);
-    }
+    for (let i = 0; i < k; i++) out.push(drawerFront({ ...r, y0: r.y0 + i * each, y1: r.y0 + (i + 1) * each }, px));
     return out.join('');
   }
   if (cell.front === 'open') return '';

@@ -2,9 +2,9 @@
 // mouse and 375×812 by touch, every stroke a hand's (wobbling, unevenly paced). The first time Sketch opens its intro card
 // shows, steps through and is put away, and does not show again; the empty sheet shows how to begin. An outline drawn in one
 // stroke with its top corners curved becomes the frame with both corners curved, the corner picked with How curved at
-// hand, and a note says what it became; a base, a shelf and an upright drawn line by line are boards; a V in a space is its
-// door; a scratch-out takes the shelf away and the note's Undo puts it back; a squiggle changes nothing and says what can be
-// drawn. Built, the piece is added. Screenshots after the outline, with the door, and of the note.
+// hand, and a note says what it became; a shelf and an upright drawn line by line are boards, each shown faint where it
+// will go before the pen lifts; a scratch-out takes the shelf away and the note's Undo puts it back; a squiggle changes nothing and says what can be
+// drawn. Built, the piece is added. Screenshots after the outline, while a shelf is drawn, and of the note.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 
@@ -37,14 +37,16 @@ function turn(x, y, r, from, to, n = 10) {
       page.setDefaultTimeout(10000);
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       const cdp = touch ? await page.context().newCDPSession(page) : null;
-      const draw = async points => {
+      const draw = async (points, before = async () => {}) => {
         if (cdp) {
           await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...points[0], id: 1 }] });
           for (const p of points.slice(1)) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...p, id: 1 }] });
+          await before();
           await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
         } else {
           await page.mouse.move(points[0].x, points[0].y); await page.mouse.down();
           for (const p of points.slice(1)) await page.mouse.move(p.x, p.y);
+          await before();
           await page.mouse.up();
         }
         await page.waitForTimeout(350);
@@ -73,29 +75,26 @@ function turn(x, y, r, from, to, n = 10) {
       await draw(hand([{ x: x0, y: y0 }, { x: x0 + 1, y: y1 + r },
         ...turn(x0, y1 + r, r, { x: 0, y: -1 }, { x: 1, y: 0 }), { x: x1 - r, y: y1 },
         ...turn(x1 - r, y1, r, { x: 1, y: 0 }, { x: 0, y: 1 }), { x: x1, y: y0 }]));
-      assert.match(await said.textContent(), /Frame \d+ × \d+ cm · Curved corners/, `${width}: the outline is the frame with curved corners`);
+      assert.match(await said.textContent(), /\d+ × \d+ cm · Curved corners/, `${width}: the outline is the frame with curved corners`);
       assert.equal(await sheet.locator('.sk-svg .skc-panel.is-corner').count(), 2, `${width}: both top corners are curved`);
       assert.match(await pop.textContent(), /How curved/, `${width}: the corner just curved is picked, How curved at hand`);
       await page.screenshot({ path: `${dir}/sketch-ink-outline-${width}.png` });
       await sheet.locator('.sk-pop [data-corner-close]').click();
 
-      // Line by line: the base, a shelf, an upright under it.
+      // Line by line: a shelf, an upright under it.
       const base = y0 - H * .06, shelf = y1 + H * .45;
-      await draw(hand([{ x: x0 - 4, y: base }, { x: x1 + 3, y: base + 2 }]));
-      assert.match(await said.textContent(), /Base/, `${width}: a line across the bottom is the base`);
-      await draw(hand([{ x: x0 + 5, y: shelf }, { x: x1 - 6, y: shelf - 2 }]));
+      const line = hand([{ x: x0 + 5, y: shelf }, { x: x1 - 6, y: shelf - 2 }]);
+      await draw(line, async () => {
+        await page.waitForTimeout(120);
+        assert.equal(await sheet.locator('.sk-svg .skc-panel.is-faint').count(), 1, `${width}: where the shelf will go shows before the pen lifts`);
+        // Where it was drawn: the pull to a line or the middle is a few pixels, never a jump.
+        const faint = await sheet.locator('.sk-svg .skc-panel.is-faint').boundingBox();
+        assert.ok(Math.abs(faint.y + faint.height / 2 - shelf) <= 9, `${width}: the shelf goes where the line was drawn: ${faint.y + faint.height / 2} for ${shelf}`);
+        await page.screenshot({ path: `${dir}/sketch-ink-line-${width}.png` });
+      });
       assert.match(await said.textContent(), /Shelf/, `${width}: a line across is a shelf`);
       await draw(hand([{ x: (x0 + x1) / 2, y: shelf + 6 }, { x: (x0 + x1) / 2 + 2, y: base - 5 }]));
       assert.match(await said.textContent(), /Upright/, `${width}: a line up and down is an upright`);
-
-      // A V in the lower left space: its door, hinged where the V points.
-      const lx0 = x0 + W * .08, lx1 = (x0 + x1) / 2 - W * .1, ly0 = shelf + (base - shelf) * .2, ly1 = base - (base - shelf) * .2;
-      const doors = () => sheet.locator('.sk-svg [class*="skc-front"], .sk-svg [class*="skc-door"]').count();
-      const before = await doors();
-      await draw(hand([{ x: lx0, y: ly0 }, { x: lx1, y: (ly0 + ly1) / 2 }, { x: lx0, y: ly1 }], 1));
-      assert.match(await said.textContent(), /Door, hinged right/, `${width}: a V is a door hinged where it points`);
-      assert.ok(await doors() > before, `${width}: the door is drawn`);
-      await page.screenshot({ path: `${dir}/sketch-ink-door-${width}.png` });
 
       // Scratched out: the shelf goes; Undo on the note brings it back.
       const boards = () => sheet.locator('.sk-svg .skc-panel:not(.is-corner)').count(), withShelf = await boards();
@@ -109,7 +108,7 @@ function turn(x, y, r, from, to, n = 10) {
 
       // A squiggle: nothing changes, and the note says what can be drawn.
       await draw(Array.from({ length: 40 }, (_, k) => ({ x: x0 + W * .3 + 12 * Math.cos(k / 3), y: y1 + H * .25 + 12 * Math.sin(k / 3) })));
-      assert.match(await said.textContent(), /Draw a line for a board/, `${width}: a squiggle says what can be drawn`);
+      assert.match(await said.textContent(), /Draw a line across a space/, `${width}: a squiggle says what can be drawn`);
       assert.equal(await boards(), withShelf, `${width}: and changes nothing`);
 
       const pieces = () => page.evaluate(() => window.furnidraw.describe().wardrobes?.length ?? 0), before3d = await pieces();

@@ -16,10 +16,22 @@ export function frameLimits(check: (sketch: Sketch) => SketchCheck, depth: numbe
 /** A stroke read for the sheet. A board the piece cannot take (one bay too many) is not put in: the reason is what the
  * stroke says, and nothing is left on the drawing to put right. `known`: the problems the drawing has already. */
 export function readStroke(path: readonly { x: number; y: number }[], drawing: SketchDrawing, options: InkOptions, check: (sketch: Sketch) => SketchCheck, known: readonly SketchProblem[]): InkMeaning {
-  const meant = readInk(path, drawing, options), made = meant.kind === 'drawing' ? recognize(meant.drawing).sketch : null;
-  const refused = made && check(made).problems.find(p => p.path === 'frame' && !known.some(q => q.message === p.message));
-  return refused ? { kind: 'none', said: refused.message } : meant;
+  const refusal = (meant: InkMeaning) => {
+    const made = meant.kind === 'drawing' ? recognize(meant.drawing).sketch : null;
+    return made ? check(made).problems.find(p => p.path === 'frame' && !known.some(q => q.message === p.message)) : undefined;
+  };
+  const meant = readInk(path, drawing, options), refused = refusal(meant);
+  if (!refused) return meant;
+  // A corner drawn a little more curved than can be built here (a door's hinges need their edge straight): the most that can.
+  const drawn = meant.kind === 'drawing' && meant.made.corners.length ? meant.drawing.corners?.r : undefined;
+  for (let most = Math.ceil(drawn ?? 0) - 1; most >= Math.max(1, (drawn ?? 0) * LEAST_OF_DRAWN); most--) {
+    const less = readInk(path, drawing, { ...options, corners: next => { const offer = options.corners?.(next); return offer ? { ...offer, size: r => offer.size(Math.min(r, most)) } : null; } });
+    if (less.kind === 'drawing' && less.made.corners.length && !refusal(less)) return less;
+  }
+  return { kind: 'none', said: refused.message };
 }
+/** A corner is made smaller than drawn down to this share of it: smaller still it would not be what was drawn. */
+const LEAST_OF_DRAWN = .5;
 
 /**
  * The pen on the sketch: a stroke is drawn as ink exactly as the hand makes it, nothing

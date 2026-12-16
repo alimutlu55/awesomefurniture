@@ -1,7 +1,8 @@
 import { dividerBoardRect, plinthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 import type { OffersFitting } from '../wardrobe/fitting-offer';
-import { cabinetOpenings, autoLeafCount, doorFit } from '../wardrobe/door-layout';
-import { leafKey, resolveFronts } from '../wardrobe/front-styles';
+import { cabinetOpenings, doorJoinAcross, doorLeafCount } from '../wardrobe/door-layout';
+import { groupOpenings } from '../wardrobe/door-groups';
+import { leafKey, resolveFronts, type LeafSettings } from '../wardrobe/front-styles';
 import { hasTrait } from '../wardrobe/fittings';
 import { isRegularShape, sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 import type { EditorDesign, EditorDivider } from '../wardrobe/editor-design';
@@ -107,17 +108,29 @@ function readCell(design: EditorDesign, rules: Rules, { items, layout, boards }:
 function readFronts(design: EditorDesign, sketch: Sketch, widths: readonly number[], panel: number, shelf: number): Sketch {
   if (design.doors === 'none') return sketch;
   const plinth = plinthOf(design), cells = layoutSketch(sketch, panel, shelf, plinth).cells, interior = sketchInterior(sketch, panel, plinth);
-  const floor = interior.floor + panel, { leaves } = resolveFronts(design), reveal = doorFit(design).reveal;
+  const floor = interior.floor + panel, { leaves } = resolveFronts(design);
   let root = sketch.root;
-  for (const o of cabinetOpenings(design, widths)) {
+  // A door over several spaces is one door in each of them, under the same name.
+  const openings = groupOpenings(cabinetOpenings(design, widths), leaves, doorJoinAcross(design)).flatMap((door, k) => door.openings.map(o => ({ ...o, door, shared: door.openings.length > 1 ? `d${k}` : undefined })));
+  for (const { door, shared, ...o } of openings) {
     const x = (o.x0 + o.x1) / 2 - panel, y0 = o.y0 - floor, y1 = Math.min(o.y1 - floor, interior.H);
     const cell = cells.filter(c => x > c.rect.x0 && x < c.rect.x1).sort((a, b) => overlap(b.rect, y0, y1) - overlap(a.rect, y0, y1))[0];
     if (!cell) continue;
-    const set = leaves[leafKey(o.bay, o.row)], n = set?.leaves ?? autoLeafCount(o.x1 - o.x0, reveal);
+    const set = leaves[leafKey(door.bay, door.row)], n = doorLeafCount(design, door);
     const front = n === 0 ? 'open' : n === 1 ? 'door' : 'pair', hinge = n === 1 ? set?.hinge : undefined, glass = n ? glassKind(set?.decor) : undefined;
-    root = replaceAt(root, cell.path, { ...cell.cell, front, ...(hinge ? { hinge } : {}), ...(glass ? { glass } : {}) });
+    const hung = n ? keptDoor(leaves, leafKey(door.bay, door.row), glass !== undefined) : undefined;
+    root = replaceAt(root, cell.path, { ...cell.cell, front, ...(hinge ? { hinge } : {}), ...(glass ? { glass } : {}), ...(n && shared ? { shared } : {}), ...(hung ? { hung } : {}) });
   }
   return { ...sketch, root };
+}
+
+/** What a door has that a sketch does not draw: its settings but its leaves, hinge side and joins (and a decor its glass
+ * says), and each leaf's own. */
+function keptDoor(leaves: Readonly<Record<string, LeafSettings>>, key: string, glazed: boolean): SketchCell['hung'] {
+  const { leaves: _n, hinge: _hinge, join: _join, decor, ...rest } = leaves[key] ?? {}, door = { ...rest, ...(decor && !glazed ? { decor } : {}) };
+  const own = Object.fromEntries(Object.entries(leaves).filter(([k]) => k.startsWith(key + '.')).map(([k, v]) => [k.slice(key.length + 1), v]));
+  const has = { ...(Object.keys(door).length ? { door } : {}), ...(Object.keys(own).length ? { leaves: own } : {}) };
+  return Object.keys(has).length ? has : undefined;
 }
 
 const overlap = (r: SketchRect, y0: number, y1: number) => Math.min(y1, r.y1) - Math.max(y0, r.y0);

@@ -76,7 +76,8 @@ function snapLineAt(drawing: SketchDrawing, axis: 'h' | 'v', at: number, from: n
   room: [number, number], catchCm: number, t: number): number {
   const middle = (c0 + c1) / 2;
   const lines: AlignTarget[] = drawing.panels.filter(p => p.axis === axis && (p.to <= from + 1e-6 || p.from >= to - 1e-6)).map(p => ({ v: p.at, label: 'line' }));
-  const caught = Math.abs(at - middle) <= Math.max(catchCm, .04 * (c1 - c0)) ? middle : resolveAlignment(at, lines, { tolerance: catchCm, within: room })?.v;
+  // The middle catches from as near as any other line, however tall the space: drawn 7 cm off it, a shelf stays 7 cm off.
+  const caught = Math.abs(at - middle) <= catchCm ? middle : resolveAlignment(at, lines, { tolerance: catchCm, within: room })?.v;
   return mm(Math.min(room[1], Math.max(room[0], caught ?? c0 + t / 2 + Math.round(at - c0 - t / 2))));
 }
 

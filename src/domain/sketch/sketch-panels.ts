@@ -234,15 +234,18 @@ export function markSpace(drawing: SketchDrawing, rect: SketchRect, cell: Partia
   return { ...drawing, marks: [...drawing.marks.filter(m => !inside(m)), { x: mm((rect.x0 + rect.x1) / 2), y: mm((rect.y0 + rect.y1) / 2), ...clean }] };
 }
 
+/** How a space closes, as a mark says it. */
+export type SketchDoor = Pick<Partial<SketchCell>, 'front' | 'hinge' | 'glass' | 'shared' | 'hung'>;
+
 /** A bay's front (doors) set over `rect` without disturbing any sub-room fills inside it. */
-export function markFront(drawing: SketchDrawing, rect: SketchRect, patch: Pick<Partial<SketchCell>, 'front' | 'hinge' | 'glass'>): SketchDrawing {
+export function markFront(drawing: SketchDrawing, rect: SketchRect, patch: SketchDoor): SketchDrawing {
   const inside = (m: SketchMark) => m.x > rect.x0 && m.x < rect.x1 && m.y > rect.y0 && m.y < rect.y1;
   const kept: SketchMark[] = [];
-  let prev: Pick<Partial<SketchCell>, 'front' | 'hinge' | 'glass'> = {};
+  let prev: SketchDoor = {};
   for (const m of drawing.marks) {
     if (!inside(m)) { kept.push(m); continue; }
-    const { front, hinge, glass, ...rest } = m;
-    if (front !== undefined) prev = { ...prev, front, ...(front === 'open' ? { hinge: undefined, glass: undefined } : {}) };
+    const { front, hinge, glass, shared, hung, ...rest } = m;
+    if (front !== undefined) prev = { ...prev, front, shared, hung, ...(front === 'open' ? { hinge: undefined, glass: undefined } : {}) };
     if (hinge !== undefined) prev = { ...prev, hinge };
     if (glass !== undefined) prev = { ...prev, glass };
     if (Object.keys(rest).length > 2) kept.push(rest as SketchMark);

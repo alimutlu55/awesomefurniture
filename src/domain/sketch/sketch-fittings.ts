@@ -1,9 +1,9 @@
-import { fitting, hasTrait, type FittingKind } from '../wardrobe/fittings';
+import { fitting, type FittingKind } from '../wardrobe/fittings';
 import type { OffersFitting } from '../wardrobe/fitting-offer';
-import { wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
+import { wardrobeShelfThickness } from '../wardrobe/carcass';
 import { suitedKinds } from '../furniture/fitting-fit';
 import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
-import { keptReach, mm, sketchGeometry, type SketchBoard, type SketchCell, type SketchItem, type SketchRect } from './sketch';
+import { mm, sketchGeometry, type SketchBoard, type SketchCell, type SketchItem, type SketchRect } from './sketch';
 import { FILL_KIND, railKind } from './sketch-rules';
 
 /**
@@ -87,12 +87,10 @@ export function fittingsIn(design: EditorDesign, cell: SketchCell, size: { reado
   return spaceItems(design, sketchGeometry(design), cell, space, space, offersFitting).map(it => keptItem(it, { x0: it.x ?? 0, x1: (it.x ?? 0) + (it.w ?? size.w), y0: it.y ?? 0 }, space));
 }
 
-/** The fittings a space can take besides the quick fills (shelves, drawers, a hanging rail), in the editor's own Add item
- * order and wording, each with its icon: what Inside's More opens. Only those the business offers (B23). */
-export function fittingChoices(design: EditorDesign, offersFitting: OffersFitting): { readonly kind: FittingKind; readonly name: string; readonly icon: string }[] {
-  const quick = new Set<string>(Object.values(FILL_KIND));
-  return suitedKinds(design).filter(kind => !quick.has(kind) && !hasTrait(kind, 'fixedRail') && offersFitting(kind))
-    .map(kind => ({ kind, name: fitting(kind)?.menu?.label ?? fitting(kind)?.name ?? kind, icon: fitting(kind)?.icon ?? '' }));
+/** The fittings dragged into a sketch one at a time, in the editor's own Add item order and wording: all the piece takes
+ * that the business offers (B23). A shelf is not one of them: it is a board (`shelf`: whether the business offers it). */
+export function kitFittings(design: EditorDesign, offersFitting: OffersFitting): { readonly shelf: boolean; readonly kinds: readonly { readonly kind: FittingKind; readonly name: string }[] } {
+  return { shelf: offersFitting(FILL_KIND.shelves), kinds: suitedKinds(design).filter(kind => kind !== FILL_KIND.shelves && offersFitting(kind)).map(kind => ({ kind, name: fitting(kind)?.menu?.label ?? fitting(kind)?.name ?? kind })) };
 }
 
 /** The quick fills a space's Inside offers (B23): shelves when the business offers a shelf, drawers a drawer, and Hanging
@@ -101,26 +99,6 @@ export type QuickFills = Readonly<Record<'shelves' | 'drawers' | 'rail', boolean
 export function quickFills(design: EditorDesign, rect: SketchRect, offersFitting: OffersFitting): QuickFills {
   const rail = railKind(design, rect, offersFitting);
   return { shelves: offersFitting(FILL_KIND.shelves), drawers: offersFitting(FILL_KIND.drawers), rail: rail !== undefined };
-}
-
-/** A fitting put into a space, on top of what it holds; or why it does not fit. It fills the height left when it can be
- * that tall (a drawer in a 30 cm space is a 30 cm drawer, not a 22 cm one under a gap); otherwise it takes its usual
- * height inside the piece's lowest and highest for it, leaving room for more. */
-export function addFitting(design: EditorDesign, cell: SketchCell, size: { readonly w: number; readonly h: number }, kind: FittingKind, offersFitting: OffersFitting): { cell: SketchCell } | { message: string } {
-  const rules = sketchGeometry(design), def = fitting(kind);
-  if (!def) return { message: 'That fitting is not in the catalogue.' };
-  const short = rules.fitShortfall(kind, size.w, size.h);
-  if (short?.what === 'limits') return { message: `${def.name} needs ${short.need} cm of height, more than this piece's highest, ${short.have} cm.` };
-  if (!rules.itemFeasible(kind, size.w)) return { message: `${def.name} needs ${def.fits.minWidth} cm of width and ${def.fits.minDepth} cm of depth.` };
-  const items = fittingsIn(design, cell, size, offersFitting), top = Math.max(keptReach({ ...cell, items }, wardrobePanelThickness(design), wardrobeShelfThickness(design)).top, 0);
-  const free = mm(size.h - top), least = rules.effectiveMin(kind);
-  if (free < least - 1e-6) {
-    const left = free > .05 ? `only ${free} cm is free here` : 'nothing is free here';
-    return { message: `${def.name} needs ${least} cm of height and ${left}: choose Empty or take a fitting out first.` };
-  }
-  const h = free <= rules.effectiveMax(kind) + 1e-6 ? free : rules.usualHeight(kind);
-  const added: SketchItem = { ...definedOnly(rules.newItem(kind, mm(h)) as EditorItem), y: top };
-  return { cell: { ...cell, fill: 'fittings', count: undefined, items: [...items, added], ...(cell.fill === 'fittings' ? {} : { boards: undefined }) } };
 }
 
 /** A space with one of the fittings (`i3`) or boards (`b0`) it keeps taken out; empty once nothing is left. */

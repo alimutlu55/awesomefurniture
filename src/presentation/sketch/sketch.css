@@ -1,6 +1,7 @@
 /* The sketch sheet (presentation/sketch/), in the editor's own colours and panels: light or dark with the editor. */
-.sketch-sheet{position:fixed;inset:0;z-index:90;display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
-  grid-template-areas:"head head" "rail stage" "foot foot";background:var(--bg);color:var(--ink)}
+.sketch-sheet{position:fixed;inset:0;z-index:90;display:grid;grid-template-columns:76px minmax(0,1fr) 124px;grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"head head head" "rail stage kit" "foot foot foot";background:var(--bg);color:var(--ink);-webkit-user-select:none;user-select:none}
+.sketch-sheet input{-webkit-user-select:text;user-select:text}
 .sketch-sheet input,.sketch-sheet select{width:5.6em}
 /* Header: what it is, its sizes, Done. */
 .sk-head{grid-area:head;display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
@@ -159,3 +160,33 @@
 .skr-pill text{fill:var(--ink);font-family:inherit;font-size:8.5px;font-weight:650;font-variant-numeric:tabular-nums;user-select:none}
 .skr-pill.is-pos rect{fill:color-mix(in srgb,var(--panel) 92%,var(--scene));stroke:color-mix(in srgb,var(--ink) 20%,transparent);stroke-width:.85}
 .skr-pill.is-pos text{fill:color-mix(in srgb,var(--ink) 76%,transparent);font-weight:600}
+/* What goes inside (sketch-kit.ts): the editor's Add item pictures, dragged in one at a time. */
+.sk-kit{grid-area:kit;min-height:0;overflow:auto;padding:10px;background:var(--panel);border-left:1px solid var(--line);transition:opacity .2s}
+.sk-cards{display:grid;gap:8px;margin-top:8px}
+.sk-card{display:grid;justify-items:center;gap:4px;padding:5px 4px 7px;font-size:11.5px;line-height:1.2;background:var(--bg);cursor:grab;user-select:none;touch-action:pan-y;-webkit-touch-callout:none}
+.sk-card .product-art{width:100%;max-width:92px;height:auto;aspect-ratio:146/110;object-fit:cover;border-radius:8px;pointer-events:none}
+.sk-card[aria-pressed="true"]{background:color-mix(in srgb,var(--acc) 14%,var(--panel));border-color:var(--acc);font-weight:600}
+.sketch-sheet:not(.has-piece) .sk-kit{opacity:.4;pointer-events:none}
+.sk-held{position:fixed;z-index:5;width:92px;margin:-40px 0 0 -46px;display:grid;justify-items:center;gap:4px;padding:5px;font-size:11.5px;background:var(--panel);border:1px solid var(--acc);border-radius:12px;box-shadow:0 8px 24px #0003;pointer-events:none}
+.sk-held[hidden]{display:none}
+.sk-held .product-art{width:100%;height:auto;aspect-ratio:146/110;object-fit:cover;border-radius:8px}
+.sketch-sheet.is-holding,.sketch-sheet.is-holding *{cursor:grabbing!important}
+.sk-rail-line{width:60%;margin:4px auto;border:0;border-top:1px solid var(--line)}
+.skc-held{fill:color-mix(in srgb,var(--acc) 16%,transparent);stroke:var(--acc);pointer-events:none}
+.skc-held.is-bad{fill:color-mix(in srgb,var(--bad) 16%,transparent);stroke:var(--bad)}
+.skc-picked{fill:color-mix(in srgb,var(--gold) 20%,transparent);stroke:var(--acc);pointer-events:none}
+.skc-edge{fill:var(--panel);stroke:var(--acc);pointer-events:none}
+.skc-panel.is-faint{opacity:.38}
+.skp-link{justify-self:start;padding:2px 0;border:0;background:none;color:var(--acc);font-size:12.5px;font-weight:600}
+@media (max-width:640px){
+  .sketch-sheet{grid-template-rows:auto minmax(0,1fr) auto auto auto;grid-template-areas:"head" "stage" "kit" "rail" "foot"}
+  .sk-kit{padding:6px 8px;border-left:0;border-top:1px solid var(--line);overflow:auto hidden}
+  .sk-kit .skp-label{display:none}
+  .sk-cards{display:flex;gap:6px;margin:0}
+  .sk-card{flex:0 0 66px;padding:3px 3px 5px;font-size:10.5px;touch-action:pan-x}
+  .sk-card .product-art{max-width:56px}
+  .sk-rail-line{display:none}
+  .skp-fields{display:flex;gap:10px}
+  .skp-field{flex:1;display:grid;gap:4px;justify-content:stretch}
+  .sketch-sheet .skp-field input{width:100%;box-sizing:border-box}
+}

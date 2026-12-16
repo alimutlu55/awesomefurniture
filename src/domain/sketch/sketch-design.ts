@@ -2,7 +2,9 @@ import { horizontalDividerOrdinate, plinthOf, wardrobePanelThickness, wardrobeSh
 import type { OffersFitting } from '../wardrobe/fitting-offer';
 import { findDecor, isMirror, type BoardDecorSKU } from '../materials/decor-catalog';
 import { createInitialDesign } from '../wardrobe/default-design';
-import { cabinetOpenings, cabinetDoorLeaves } from '../wardrobe/door-layout';
+import { cabinetOpenings, cabinetDoorLeaves, doorJoinAcross, type DoorOpening } from '../wardrobe/door-layout';
+import { slides } from '../wardrobe/sliding-doors';
+import { groupOpenings, joinsWithin } from '../wardrobe/door-groups';
 import { leafKey, savedFronts, type LeafSettings } from '../wardrobe/front-styles';
 import type { EditorDesign, EditorDivider } from '../wardrobe/editor-design';
 import type { SketchLeaf } from './sketch-rules';
@@ -66,7 +68,10 @@ export function sketchToDesign(
     };
     visit(bay.node, { x0: bay.x0, x1: bay.x1, y0: 0, y1: H });
   });
-  return { design, leaves: hangFronts(s, design, base.doors === 'glass' ? 'glass' : 'hinged', materials) };
+  const leaves = hangFronts(s, design, base.doors === 'glass' ? 'glass' : 'hinged', materials);
+  // Sliding doors run across the whole front, over every space: they stay until a space is given a door of its own.
+  if (!leaves.length && slides(base)) design.doors = base.doors;
+  return { design, leaves };
 }
 
 /** The doors: on when any space closes, then each opening set to the space it covers (none, one leaf hinged as drawn,
@@ -76,14 +81,33 @@ function hangFronts(s: Sketch, design: EditorDesign, doors: EditorDesign['doors'
   const plinth = plinthOf(design), cells = layoutSketch(s, panel, shelf, plinth).cells;
   if (cells.every(c => c.cell.front === 'open')) return [];
   design.doors = doors;
+  // A door drawn on a space hangs on hinges: the piece's sliding doors, were there any, are gone.
+  if (design.fronts?.sliding) { const { sliding: _sliding, ...hinged } = design.fronts; design.fronts = hinged; }
   const widths = sketchGeometry(design).widths(), interior = sketchInterior(s, panel, plinth), floor = interior.floor + panel, top = interior.H;
-  const leaves: Record<string, LeafSettings> = {}, owner = new Map<string, PlacedCell>();
+  const leaves: Record<string, LeafSettings> = {}, owner = new Map<string, PlacedCell>(), shared = new Map<string, DoorOpening[]>();
   for (const opening of cabinetOpenings(design, widths)) {
     const cell = coveredCell(cells, (opening.x0 + opening.x1) / 2 - panel, opening.y0 - floor, Math.min(opening.y1 - floor, top));
     if (!cell) continue;
-    const key = leafKey(opening.bay, opening.row), { front, hinge, glass } = cell.cell, decor = glass && glassDecor(glass, materials);
+    const key = leafKey(opening.bay, opening.row), { front, hinge, glass, hung } = cell.cell, decor = glass && glassDecor(glass, materials);
     owner.set(key, cell);
-    leaves[key] = front === 'open' ? { leaves: 0 } : { leaves: front === 'pair' ? 2 : 1, ...(front === 'door' && hinge ? { hinge } : {}), ...(decor ? { decor } : {}) };
+    leaves[key] = front === 'open' ? { leaves: 0 } : { ...hung?.door, leaves: front === 'pair' ? 2 : 1, ...(front === 'door' && hinge ? { hinge } : {}), ...(decor ? { decor } : {}) };
+    if (front !== 'open') for (const [k, own] of Object.entries(hung?.leaves ?? {})) leaves[`${key}.${k}`] = own;
+    if (front !== 'open' && cell.cell.shared) shared.set(cell.cell.shared, [...shared.get(cell.cell.shared) ?? [], opening]);
+  }
+  // One door over several spaces: its openings joined, as the door stretched over them in the editor is (door-groups.ts).
+  const across = doorJoinAcross(design);
+  for (const members of shared.values()) {
+    for (const o of members) {
+      const join = joinsWithin(members, o, across), key = leafKey(o.bay, o.row);
+      if (join.length) leaves[key] = { ...leaves[key], join };
+    }
+    // Its settings stay with its first opening, the one that names it.
+    for (const door of groupOpenings(members, leaves, across)) for (const o of door.openings) {
+      const key = leafKey(o.bay, o.row), { leaves: n, hinge, join } = leaves[key]!;
+      if (key === leafKey(door.bay, door.row)) continue;
+      leaves[key] = { ...(n !== undefined ? { leaves: n } : {}), ...(hinge ? { hinge } : {}), ...(join ? { join } : {}) };
+      for (const k of Object.keys(leaves)) if (k.startsWith(key + '.') && k !== key) delete leaves[k];
+    }
   }
   design.fronts = savedFronts({ ...design.fronts, leaves }, design);
   return cabinetDoorLeaves(design, widths).flatMap(l => {

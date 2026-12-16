@@ -28,9 +28,9 @@ const MARK = () => {
     disc.style.cssText = 'width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:rgba(37,34,30,.16);'
       + 'box-shadow:0 0 0 1.5px rgba(255,255,255,.75),0 3px 10px rgba(0,0,0,.14);transition:transform .12s ease-out,background-color .12s';
     mark.append(disc); document.body.append(mark);
-    addEventListener('mousemove', e => { mark.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; }, true);
-    addEventListener('mousedown', () => { disc.style.transform = 'scale(.8)'; disc.style.backgroundColor = 'rgba(37,34,30,.34)'; }, true);
-    addEventListener('mouseup', () => { disc.style.transform = ''; disc.style.backgroundColor = 'rgba(37,34,30,.16)'; }, true);
+    addEventListener('pointermove', e => { mark.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; }, true);
+    addEventListener('pointerdown', () => { disc.style.transform = 'scale(.8)'; disc.style.backgroundColor = 'rgba(37,34,30,.34)'; }, true);
+    addEventListener('pointerup', () => { disc.style.transform = ''; disc.style.backgroundColor = 'rgba(37,34,30,.16)'; }, true);
   });
   try { localStorage.setItem('furnidraw.intros', JSON.stringify({ sketch: 999 })); } catch { /* fine */ }
 };
@@ -193,18 +193,22 @@ const CLIPS = {
     await rec.drag([at(now), at(Math.min(max, now + 22)), at(now + 9)], 2.2, 2);
     rec.write('corner', paper);
   },
-  // Anything tapped can be changed: a space gets doors and a rail; a board scratched out is taken away.
-  async change({ page, sheet, box, crop, paper }) {
+  // Fittings dragged in one at a time from the cards beside the drawing, and one dragged on to another space.
+  async change({ page, sheet, box, paper }) {
     await furnish(page, sheet, box, .52);
-    const f = await pieceBox(sheet), mid = (f.left + f.right) / 2, y = k => f.top + (f.bottom - f.top) * k;
-    const rec = recorder(page, beside(f));
+    const f = await pieceBox(sheet), mid = (f.left + f.right) / 2, right = (mid + f.right) / 2, y = k => f.top + (f.bottom - f.top) * k;
+    const view = { width: 660, height: 495 }, rec = recorder(page, { x: VIEW.width - view.width, y: 46, ...view });
+    // The panel of what was just put in opens beside the piece, outside what this clip looks at: left out whole.
+    await sheet.locator('.sk-pop').evaluate(node => { node.style.visibility = 'hidden'; });
+    // The cards wanted in view, as a person scrolls to them.
+    await sheet.locator('[data-kit="short"]').evaluate(card => card.scrollIntoView({ block: 'start' }));
+    const card = async kind => { const b = await sheet.locator(`[data-kit="${kind}"]`).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+    const away = async () => { await page.keyboard.press('Escape'); };
     await rec.rest(); await rec.hold(.5);
-    await rec.tap({ x: (f.left + mid) / 2, y: y(.24) }, .9);
-    const centre = async selector => { const b = await sheet.locator(selector).first().boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
-    await rec.tap(await centre('.sk-pop [data-front="pair"]'), .7);
-    await rec.tap(await centre('.sk-pop [data-fill="rail"]'), .9);
-    await rec.tap(await centre('.sk-pop [data-close]'), .5);
-    await rec.stroke(H.hand(H.scratch((mid + f.right) / 2, y(.46), (f.right - mid) * .62, { seed: 3, passes: 6 }), { pace: 620, flow: .42, hz: 120, wobble: 1, seed: 11 }), 2.2);
+    await rec.drag([await card('drawer'), { x: right, y: y(.9) }], .9, .5); await away();
+    await rec.drag([await card('drawer'), { x: right, y: y(.8) }], .9, .5); await away();
+    await rec.drag([await card('short'), { x: right, y: y(.12) }], .9, .6); await away();
+    await rec.drag([{ x: right, y: y(.815) }, { x: (f.left + mid) / 2, y: y(.9) }], 1, 1.8);
     rec.write('change', paper);
   },
 };

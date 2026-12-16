@@ -7,7 +7,7 @@ import { newSketch, layoutSketch, type Sketch, type SketchCell } from '../../src
 import { sketchToDesign } from '../../src/domain/sketch/sketch-design';
 import { designToSketch } from '../../src/domain/sketch/sketch-read';
 import { sketchProblems } from '../../src/domain/sketch/sketch-rules';
-import { addFitting, fittingChoices, quickFills, takeOut } from '../../src/domain/sketch/sketch-fittings';
+import { kitFittings, quickFills, takeOut } from '../../src/domain/sketch/sketch-fittings';
 import { railKind } from '../../src/domain/sketch/sketch-rules';
 import { spaceMenuMarkup } from '../../src/presentation/sketch/sketch-front-menu';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
@@ -80,55 +80,10 @@ test('the drawing keeps the fittings: drawn out and read again, the space is the
   assert.deepEqual(seen.sketch?.root, read.sketch.root);
 });
 
-test('any fitting the piece takes goes into a space, on top of what it holds; one that does not fit says why', () => {
-  const sketch: Sketch = { ...newSketch(100, 220, 60), root: { axis: 'h', at: 60, a: { fill: 'shelves', count: 1, front: 'open' }, b: { fill: 'empty', front: 'open' } } };
-  const { design } = sketchToDesign(sketch, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item)), [low, high] = layoutSketch(sketch).cells, size = (c: typeof low) => ({ w: c!.rect.x1 - c!.rect.x0, h: c!.rect.y1 - c!.rect.y0 });
-  const choices = fittingChoices(design, PLATFORM_OFFER.offersFitting).map(c => c.kind);
-  assert.ok(choices.includes('shoe') && choices.includes('basket') && choices.includes('pants'), choices.join());
-  assert.ok(!choices.some(k => ['shelf', 'drawer', 'short', 'long'].includes(k)), 'the quick fills are not offered twice: ' + choices.join());
-  let cell: SketchCell = high!.cell;
-  for (const kind of ['shoe', 'basket', 'shoe'] as const) {
-    const added = addFitting(design, cell, size(high), kind, PLATFORM_OFFER.offersFitting);
-    assert.ok('cell' in added, 'message' in added ? added.message : '');
-    cell = added.cell;
-  }
-  assert.deepEqual(cell.items?.map(it => [it.k, it.y]), [['shoe', 0], ['basket', 24], ['shoe', 56]]);
-  const next: Sketch = { ...sketch, root: { ...sketch.root, b: cell } as Sketch['root'] }, built = sketchToDesign(next, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
-  assert.deepEqual(sketchProblems(next, built.design, PLATFORM_OFFER.offersFitting, built.leaves), []);
-  assert.deepEqual(built.design.secs[0]!.map(it => it.k), ['shelf', 'shoe', 'basket', 'shoe']);
-  // Shelves spread over the low space fill it: nothing more goes in, and it says what to do.
-  const full = addFitting(design, low!.cell, size(low), 'shoe', PLATFORM_OFFER.offersFitting);
-  assert.ok('message' in full && /nothing is free here: choose Empty or take a fitting out/.test(full.message));
-  const narrow = addFitting(design, high!.cell, { w: 30, h: 100 }, 'pants', PLATFORM_OFFER.offersFitting);
-  assert.ok('message' in narrow && /45 cm of width/.test(narrow.message));
-  // Taken out one by one: empty once none is left.
+test('a fitting a space keeps is taken out by itself: empty once none is left', () => {
+  const cell: SketchCell = { fill: 'fittings', front: 'open', items: [{ k: 'shoe', h: 24, y: 0 }, { k: 'basket', h: 32, y: 24 }, { k: 'shoe', h: 24, y: 56 }] };
   assert.deepEqual(takeOut(cell, 'i1').items?.map(it => it.k), ['shoe', 'shoe']);
   assert.deepEqual(takeOut({ ...cell, items: cell.items!.slice(0, 1) }, 'i0'), { fill: 'empty', items: undefined, boards: undefined });
-});
-
-test('a fitting fills the height left when it can be that tall, and otherwise takes its usual height', () => {
-  const { design } = sketchToDesign(newSketch(200, 230, 60), PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item)), empty: SketchCell = { fill: 'empty', front: 'open' };
-  const put = (h: number, kind: 'drawer' | 'shoe') => { const r = addFitting(design, empty, { w: 196.4, h }, kind, PLATFORM_OFFER.offersFitting); assert.ok('cell' in r); return r.cell.items![0]!.h; };
-  assert.equal(put(29.9, 'drawer'), 29.9, 'a 29.9 cm space holds one 29.9 cm drawer, no gap above it');
-  assert.equal(put(18, 'drawer'), 18);
-  assert.equal(put(100, 'drawer'), 22, 'a tall space: the usual height, room for more');
-  assert.equal(put(30, 'shoe'), 30);
-  assert.equal(put(60, 'shoe'), 24);
-});
-
-test('a fitting put into a space keeps inside the piece\'s heights (B50 bug)', () => {
-  const { design } = sketchToDesign(newSketch(200, 230, 60), PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item)), empty: SketchCell = { fill: 'empty', front: 'open' };
-  const put = (d: EditorDesign, w: number, h: number) => { const r = addFitting(d, empty, { w, h }, 'drawer', PLATFORM_OFFER.offersFitting); assert.ok('cell' in r); return r.cell.items![0]!.h; };
-  const narrow = (min: number, max: number): EditorDesign => ({ ...design, construction: { ...design.construction, fittingHeightsMm: { drawer: { min, max } } } } as EditorDesign);
-  assert.equal(put(design, 60, 40), 22);
-  assert.equal(put(design, 60, 25), 25);
-  assert.equal(put(narrow(150, 200), 60, 40), 20, 'a 60 × 40 space');
-  assert.equal(put(narrow(150, 200), 60, 25), 20, 'a 60 × 25 space');
-  assert.equal(put(narrow(150, 200), 60, 18), 18, 'a space lower than the highest is filled');
-  assert.equal(put(narrow(240, 280), 60, 40), 24);
-  assert.equal(put(narrow(240, 280), 60, 26), 26);
-  const low = addFitting(narrow(240, 280), empty, { w: 60, h: 22 }, 'drawer', PLATFORM_OFFER.offersFitting);
-  assert.ok('message' in low && /needs 24 cm of height/.test(low.message));
 });
 
 test('fittings kept in a space made too low by a moved board say so', () => {
@@ -166,27 +121,30 @@ const portWithout = (...retired: string[]) => {
 };
 const offerWithout = (...retired: string[]) => furnitureOffer(portWithout(...retired));
 
-test('a business without shelves: the space menu has no Shelves fill and no Shelf choice; a space that has them keeps them', () => {
+test('a business without shelves: the space menu has no Shelves fill and no Shelf is dragged in; a space that has them keeps them', () => {
   const offer = offerWithout('shelf');
   const sketch: Sketch = { ...newSketch(100, 220, 60), root: { axis: 'h', at: 60, a: { fill: 'shelves', count: 1, front: 'open' }, b: { fill: 'empty', front: 'open' } } };
   const { design } = sketchToDesign(sketch, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item)), [low, high] = layoutSketch(sketch).cells;
   const fills = quickFills(design, high!.rect, offer.offersFitting);
   assert.deepEqual(fills, { shelves: false, drawers: true, rail: true });
   assert.deepEqual(quickFills(design, high!.rect, PLATFORM_OFFER.offersFitting), { shelves: true, drawers: true, rail: true }, 'the platform offers every fill');
-  const menu = spaceMenuMarkup(high!.cell, high!.rect, undefined, fittingChoices(design, offer.offersFitting), true, fills);
-  assert.ok(!menu.includes('data-fill="shelves"') && !menu.includes('data-fitting="shelf"') && !/>Shelf</.test(menu), menu);
+  const menu = spaceMenuMarkup(high!.cell, high!.rect, undefined, fills, 1);
+  assert.ok(!menu.includes('data-fill="shelves"'), menu);
+  assert.equal(kitFittings(design, offer.offersFitting).shelf, false);
+  assert.equal(kitFittings(design, PLATFORM_OFFER.offersFitting).shelf, true);
   assert.ok(menu.includes('data-fill="drawers"') && menu.includes('data-fill="rail"'));
   // A space that already holds shelves (sketching an existing piece) keeps its Shelves tile.
-  assert.ok(spaceMenuMarkup(low!.cell, low!.rect, undefined, [], false, fills).includes('data-fill="shelves"'));
+  assert.ok(spaceMenuMarkup(low!.cell, low!.rect, undefined, fills, 1).includes('data-fill="shelves"'));
   // On the platform every quick fill is offered, as before B23.
-  assert.equal(spaceMenuMarkup(high!.cell, high!.rect, undefined, fittingChoices(design, PLATFORM_OFFER.offersFitting), true, quickFills(design, high!.rect, PLATFORM_OFFER.offersFitting)),
-    spaceMenuMarkup(high!.cell, high!.rect, undefined, fittingChoices(design, PLATFORM_OFFER.offersFitting), true, { shelves: true, drawers: true, rail: true }));
+  assert.equal(spaceMenuMarkup(high!.cell, high!.rect, undefined, quickFills(design, high!.rect, PLATFORM_OFFER.offersFitting), 1),
+    spaceMenuMarkup(high!.cell, high!.rect, undefined, { shelves: true, drawers: true, rail: true }, 1));
 });
 
-test('More offers only offered fittings, and Hanging only when an offered rail fits', () => {
+test('only offered fittings are dragged in, and Hanging only when an offered rail fits', () => {
   const sketch: Sketch = { ...newSketch(100, 220, 60), root: { fill: 'empty', front: 'open' } };
   const { design } = sketchToDesign(sketch, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item)), [space] = layoutSketch(sketch).cells;
-  const kinds = fittingChoices(design, offerWithout('pants', 'basket').offersFitting).map(c => c.kind);
+  const kit = (offers: typeof PLATFORM_OFFER.offersFitting) => kitFittings(design, offers).kinds.map(c => c.kind as string), kinds = kit(offerWithout('pants', 'basket').offersFitting), all = kit(PLATFORM_OFFER.offersFitting);
+  assert.ok(['drawer', 'short', 'long', 'shoe', 'basket', 'pants'].every(k => all.includes(k)) && !all.includes('shelf'), all.join());
   assert.ok(!kinds.includes('pants') && !kinds.includes('basket') && kinds.includes('shoe'), kinds.join());
   assert.equal(quickFills(design, space!.rect, offerWithout('short', 'long').offersFitting).rail, false);
   assert.equal(railKind(design, space!.rect, offerWithout('long').offersFitting), 'short', 'the tallest offered rail');

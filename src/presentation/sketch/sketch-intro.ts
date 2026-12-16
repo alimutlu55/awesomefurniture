@@ -9,7 +9,7 @@ const clip = (name: string) => new URL(`./intro/${name}.mp4`, import.meta.url).h
 
 export const SKETCH_INTRO: Intro = {
   id: 'sketch',
-  version: 3,
+  version: 4,
   title: 'Sketch',
   slides: [
     { title: 'Draw it like on paper', text: 'Draw the outline of your piece in one go, or line by line. Lift the pen and it straightens into boards.',
@@ -18,7 +18,7 @@ export const SKETCH_INTRO: Intro = {
       media: { kind: 'video', src: clip('inside'), label: 'An upright drawn down the piece, then shelves drawn across the spaces beside it' } },
     { title: 'Curve a corner', text: 'Draw a corner round and it is built curved. Tap any corner to set how curved it is.',
       media: { kind: 'video', src: clip('corner'), label: 'A curve drawn across the top corner makes it curved; How curved is slid to curve it more' } },
-    { title: 'Change anything', text: 'Tap a space to give it doors, drawers or a rail. Scratch a board out to take it away.',
-      media: { kind: 'video', src: clip('change'), label: 'A space tapped and given two doors and a hanging rail; a shelf scratched out' } },
+    { title: 'Drag in what it holds', text: 'Drag in drawers, rails and more, one at a time. Drag anything again to move it, or tap it to change it.',
+      media: { kind: 'video', src: clip('change'), label: 'Two drawers and a hanging rail dragged into a space one by one, then a drawer dragged to another space' } },
   ],
 };
