@@ -56,8 +56,8 @@ test('every preset of every category: a piece, a hinged door, a drawer and a she
   const seen = { doors: new Set<string>(), drawers: new Set<string>(), shelves: new Set<string>() };
   for (const [name, preset] of presets) {
     const design = furnished(preset), kind = furnitureKind(design), module = furnitureModule(design), can = pieceCapabilities(design), form = pieceForm(design);
-    // The piece: derived from its physical form (cabinet, standalone board, or worktop appliance); a cabinet's kind states Auto design and Sketch.
-    const own = form === 'cabinet' ? [...module.autoDesign ? ['auto'] : [], ...module.sketch ? ['sketch'] : []] : [];
+    // The piece: derived from its physical form (cabinet, standalone board, or worktop appliance); a cabinet's kind states Sketch and Auto design.
+    const own = form === 'cabinet' ? [...module.sketch ? ['sketch'] : [], ...module.autoDesign ? ['auto'] : []] : [];
     const expectedBar = form === 'board' ? BOARD_PIECE : form === 'appliance' ? APPLIANCE_PIECE : PIECE;
     const expectedMore = form === 'cabinet' ? PIECE_MORE : SIMPLE_MORE;
     assert.deepEqual(tools(kind, can).filter(k => !own.includes(k)), expectedBar, `${name}: piece tools`);

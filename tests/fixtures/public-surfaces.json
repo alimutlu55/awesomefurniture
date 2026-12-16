@@ -71,8 +71,9 @@
     "wardrobe": {
       "wide": [
         [
-          "auto",
-          "Auto design"
+          "sketch",
+          "Sketch",
+          "Redraw it as a sketch"
         ],
         [
           "add-item",
@@ -106,6 +107,11 @@
       ],
       "compact": [
         [
+          "sketch",
+          "Sketch",
+          "Redraw it as a sketch"
+        ],
+        [
           "add-item",
           "Fittings"
         ],
@@ -121,11 +127,6 @@
         [
           "fronts",
           "Finish"
-        ],
-        [
-          "sketch",
-          "Sketch",
-          "Redraw it as a sketch"
         ],
         [
           "more",
@@ -1025,10 +1026,6 @@
         ]
       ],
       "compact": [
-        [
-          "auto",
-          "Auto design"
-        ],
         [
           "open-fronts",
           "Open / close"

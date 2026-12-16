@@ -5,14 +5,14 @@ const {fixturePiece,furnishingPiece}=require('../src/domain/pieces/pieces');
 const toilet=fixturePiece({id:'f1',kind:'toilet',type:'wall-hung'}).capabilities;
 // Auto design and Sketch (redrawing from the front) are available for wardrobes, but not kitchen cabinets.
 const FURNITURE_TOOLS=['add-item','resize','make','fronts','more'];
-for(const [selection,expected] of [['none',['add','more']],['studio',['new']],['room-fixture',['fixture-type','fixture-size','fixture-finish','more']],['wardrobe',['auto','add-item','resize','make','fronts','more']],['kitchen',FURNITURE_TOOLS],['item',['open-drawer','resize','drawer-material','duplicate','remove','more']],['divider',['resize','duplicate','remove']]]) {
+for(const [selection,expected] of [['none',['add','more']],['studio',['new']],['room-fixture',['fixture-type','fixture-size','fixture-finish','more']],['wardrobe',['sketch','add-item','resize','make','fronts','more']],['kitchen',FURNITURE_TOOLS],['item',['open-drawer','resize','drawer-material','duplicate','remove','more']],['divider',['resize','duplicate','remove']]]) {
  test(selection+' exposes its editing commands with persistent history',()=>assert.deepEqual(contextualActions(selection,selection==='room-fixture'?toilet:undefined).map(([key])=>key),[...expected,'undo','redo']));
 }
-test('a wide wardrobe has Sketch first in More; a compact one shows it and puts Auto design first in More',()=>{
- assert.deepEqual(overflowActions('wardrobe').map(([key])=>key),['sketch']);
- assert.deepEqual(contextualActions('wardrobe',undefined,true).map(([key])=>key),['add-item','resize','make','fronts','sketch','more','undo','redo']);
- assert.deepEqual(overflowActions('wardrobe',undefined,true),[]);
- assert.deepEqual(furnitureMoreFor('wardrobe',true),[['auto','Auto design'],...wardrobeMoreActions]);
+test('a wardrobe shows Sketch on the bar and puts Auto design first in More on wide and compact layouts alike',()=>{
+ assert.deepEqual(overflowActions('wardrobe').map(([key])=>key),['auto']);
+ assert.deepEqual(contextualActions('wardrobe',undefined,true).map(([key])=>key),['sketch','add-item','resize','make','fronts','more','undo','redo']);
+ assert.deepEqual(overflowActions('wardrobe',undefined,true).map(([key])=>key),['auto']);
+ assert.deepEqual(furnitureMoreFor('wardrobe',true),wardrobeMoreActions);
  assert.deepEqual(furnitureMoreFor('wardrobe'),wardrobeMoreActions);
  assert.deepEqual(furnitureMoreFor('kitchen',true),furnitureMoreActions.kitchen);
  assert.equal(furnitureMoreFor('item',true),undefined);

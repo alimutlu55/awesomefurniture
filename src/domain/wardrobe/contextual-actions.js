@@ -9,10 +9,10 @@ import { moduleCapabilities } from '../furniture/part-capabilities';
  * a room piece's is (roomPieceActions): the same tools in the same order on every kind of furniture.
  */
 const PART_TOOLS = {
-    // A selected piece, in priority order (MAX_BAR_TOOLS show, the rest lead More): Auto design where its kind has it, Add
-    // item (its inside), Size, Make, Finish (its boards), then Sketch where its kind has it.
-    piece: [['auto', 'Auto design', undefined, 'autoDesign'], ['add-item', 'Fittings', undefined, 'addInside'], ['resize', 'Size', undefined, 'size'],
-        ['make', 'Make', 'Make: every part, measured', 'make'], ['fronts', 'Finish', undefined, 'finish'], ['sketch', 'Sketch', 'Redraw it as a sketch', 'sketch'], ['more', 'More']],
+    // A selected piece, in priority order (MAX_BAR_TOOLS show, the rest lead More): Sketch where its kind has it, Add
+    // item (its inside), Size, Make, Finish (its boards), then Auto design where its kind has it.
+    piece: [['sketch', 'Sketch', 'Redraw it as a sketch', 'sketch'], ['add-item', 'Fittings', undefined, 'addInside'], ['resize', 'Size', undefined, 'size'],
+        ['make', 'Make', 'Make: every part, measured', 'make'], ['fronts', 'Finish', undefined, 'finish'], ['auto', 'Auto design', undefined, 'autoDesign'], ['more', 'More']],
     /** More: open or close every front of the piece (a preview: not an undo step, never saved), its technical drawings,
      * its doors and handles (where its doors are laid out and drawn too), duplicate, reset, remove. */
     pieceMore: [['open-fronts', 'Open / close', undefined, 'open'], ['drawings', 'Drawings', undefined, 'drawings'], ['handles', 'Doors & handles', undefined, 'doors'],
@@ -83,14 +83,13 @@ export const furnitureMoreActions = Object.fromEntries(FURNITURE.map(m => [m.key
 export function furnitureMoreActionsFor(selection, allowed = allAllowed, capabilities) {
     return furnitureMoreFor(selection, false, allowed, capabilities);
 }
-/** A piece's More: what it can do of its kind's More (Open / close stays, blocked, when nothing on it opens); on a phone
- * Auto design first. */
-/** @param {string} selection @param {boolean} [compact] @param {(key: string) => boolean} [allowed] @param {object} [capabilities] @returns {string[][] | undefined} */
-export function furnitureMoreFor(selection, compact = false, allowed = allAllowed, capabilities) {
+/** A piece's More: what it can do of its kind's More (Open / close stays, blocked, when nothing on it opens); tools that
+ * did not fit the bar (such as Auto design) lead it via `overflowActions`. */
+/** @param {string} selection @param {boolean} [_compact] @param {(key: string) => boolean} [allowed] @param {object} [capabilities] @returns {string[][] | undefined} */
+export function furnitureMoreFor(selection, _compact = false, allowed = allAllowed, capabilities) {
     if (partOf(selection) !== 'piece') return undefined;
     const can = capabilitiesOf(selection, capabilities), menu = partTools(PART_TOOLS.pieceMore, can);
-    const items = compact && can.autoDesign ? [['auto', 'Auto design'], ...menu] : menu;
-    return items.filter(([key]) => allowed(key));
+    return menu.filter(([key]) => allowed(key));
 }
 export const wardrobeMoreActions = furnitureMoreActions.wardrobe;
 export const studioMoreActions = [];
@@ -169,7 +168,7 @@ function barOf(selection, capabilities, compact, allowed) {
     const tools = type ? capabilities ? roomPieceActions(type, capabilities) : [] : part
         ? partTools(PART_TOOLS[part], can, part === 'piece' ? PART_TOOLS.pieceMore : part === 'fitting' ? PART_TOOLS.fittingMore : [])
         : actions[selection] || actions.none;
-    const listed = (compact && part === 'piece' ? tools.filter(([key]) => key !== 'auto') : tools).filter(([key]) => key !== 'more' && allowed(key));
+    const listed = tools.filter(([key]) => key !== 'more' && allowed(key));
     const most = OWN_BAR.includes(selection) ? listed.length : MAX_BAR_TOOLS;
     return { bar: listed.slice(0, most), overflow: listed.slice(most), more: tools.some(([key]) => key === 'more') };
 }
