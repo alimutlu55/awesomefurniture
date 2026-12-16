@@ -59,7 +59,9 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
     };
     const syncWallGhosting = () => {
         const sel = studioEditor?.valid() ?? selectionState.room ?? null;
-        syncFurnitureTransparency(renderState.wardrobeGroups, sel?.kind === 'wall' || sel?.kind === 'opening', resources?.scene);
+        // The 2D plan covers this view: nothing there to see through until the room is shown in 3D again.
+        const seeThrough = selectionState.studioView !== '2d' && (sel?.kind === 'wall' || sel?.kind === 'opening');
+        syncFurnitureTransparency(renderState.wardrobeGroups, seeThrough, resources?.scene);
     };
     const sceneFrame = { shadowKey, frame: (cam, dt) => {
         studio?.frame(cam, dt); kitchenRuns?.sync(model.scene.wardrobes); syncWallGhosting();

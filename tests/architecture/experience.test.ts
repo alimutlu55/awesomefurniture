@@ -11,6 +11,7 @@ import { dollyZoom } from '../../src/presentation/viewport/workshop-lens';
 import { stageShift } from '../../src/presentation/experience/stage-framing';
 import { fitSummary } from '../../src/presentation/experience/reveal';
 import { createSceneLooks, surfaceLook } from '../../src/presentation/viewport/scene-looks';
+import { syncFurnitureTransparency } from '../../src/presentation/viewport/wardrobe-occlusion';
 import { TIMES_OF_DAY, lampSpots } from '../../src/presentation/viewport/daylight';
 import { MIDDAY_LIGHT } from '../../src/presentation/viewport/scene-lighting';
 import { readPreferences } from '../../src/presentation/experience/preferences';
@@ -129,6 +130,26 @@ test('looks change surfaces in place and put every one back exactly', () => {
   assert.deepEqual({ color: board.color.getHex(), roughness: board.roughness, env: board.envMapIntensity }, before);
   assert.equal(ao.visible, true);
   assert.ok(!scene.children[0]!.children.length, 'edges are gone');
+  looks.dispose();
+});
+
+test('seeing through the furniture at any hour never writes a surface’s textures out (clicking a wall or a door froze the room)', () => {
+  const scene = new THREE.Scene(), furniture = new THREE.Group(), map = new THREE.Texture();
+  let written = 0;
+  map.toJSON = () => { written++; return {} as never; };
+  const board = new THREE.MeshStandardMaterial({ map });
+  furniture.add(new THREE.Mesh(new THREE.BoxGeometry(10, 10, 2), board));
+  scene.add(furniture);
+  const looks = createSceneLooks({ scene });
+  looks.set({ look: 'living', env: .6, emissive: .8 });
+  syncFurnitureTransparency([furniture], true, scene);
+  const ghost = (furniture.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial;
+  assert.notEqual(ghost, board, 'the furniture is seen through');
+  assert.equal(ghost.map, map, 'with its own texture');
+  assert.equal(written, 0, 'and no texture was encoded to get there');
+  syncFurnitureTransparency([furniture], false, scene);
+  looks.set({ look: 'living', env: 1, emissive: 1 });
+  assert.equal(board.envMapIntensity, 1);
   looks.dispose();
 });
 

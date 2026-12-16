@@ -36,6 +36,9 @@ const written = (m: THREE.MeshStandardMaterial): Written => ({
   color: m.color.getHex(), emissive: m.emissive.getHex(), roughness: m.roughness, metalness: m.metalness, toneMapped: m.toneMapped,
   map: m.map, normalMap: m.normalMap, roughnessMap: m.roughnessMap, bumpMap: m.bumpMap, shader: m.onBeforeCompile, cacheKey: m.customProgramCacheKey,
 });
+/** Kept beside the surfaces, never in their `userData`: cloning a material writes `userData` out as JSON, which encodes
+ * every texture in it as a PNG (seconds of a frozen page for a furnished room). */
+const lastWritten = new WeakMap<THREE.Material, Written>();
 const PLAIN_SHADER: THREE.Material['onBeforeCompile'] = () => {};
 const plainKey = () => 'scene-look-plain';
 type Standard = THREE.MeshStandardMaterial;
@@ -73,7 +76,7 @@ export function createSceneLooks({ scene, skip = () => false, shading = () => fa
    * that is now the surface's own value, kept when the surface is put back. Without this, a texture that loads
    * after a surface was first directed would be taken off it again at the next change of look or light. */
   function adopt(m: Standard, o: Original) {
-    const w = m.userData.lookWritten as Written | undefined;
+    const w = lastWritten.get(m);
     if (!w) return false;
     let changed = false;
     if (m.color.getHex() !== w.color) { o.color.copy(m.color); changed = true; }
@@ -94,7 +97,7 @@ export function createSceneLooks({ scene, skip = () => false, shading = () => fa
     m.roughness = o.roughness; m.metalness = o.metalness; m.map = o.map; m.normalMap = o.normalMap; m.roughnessMap = o.roughnessMap; m.bumpMap = o.bumpMap; m.toneMapped = o.toneMapped;
     m.onBeforeCompile = o.shader; m.customProgramCacheKey = o.cacheKey;
     if (changedMaps) m.needsUpdate = true;
-    m.userData.lookWritten = written(m);
+    lastWritten.set(m, written(m));
   }
   function direct(m: Standard) {
     const known = originals.get(m);
@@ -115,7 +118,7 @@ export function createSceneLooks({ scene, skip = () => false, shading = () => fa
       m.onBeforeCompile = PLAIN_SHADER; m.customProgramCacheKey = plainKey;
       m.needsUpdate = true;
     }
-    m.userData.lookWritten = written(m);
+    lastWritten.set(m, written(m));
   }
   function outline(mesh: THREE.Mesh) {
     if (edges.has(mesh)) { edges.get(mesh)!.material = look === 'workshop' ? lines.workshop : lines.maquette; return; }
