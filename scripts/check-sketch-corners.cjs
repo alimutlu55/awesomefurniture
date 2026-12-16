@@ -101,6 +101,46 @@ const assert = require('node:assert/strict');
       assert.match(await corners.first().getAttribute('d'), /A/, `${width}: still the one even curve`);
       await page.screenshot({ path: `${dir}/sketch-corners-how-curved-${width}.png` });
       await pop.locator('[data-corner-close]').click(); await page.waitForTimeout(200);
+      // The top, then a side, dragged with Move: the curved corners go with them all the way, never left where they were.
+      await sheet.locator('[data-tool="move"]').click();
+      const box = () => sheet.locator('.sk-svg .skc-panel:not(.is-drawing)').evaluateAll(ps => {
+        const of = list => { const r = list.map(p => p.getBoundingClientRect()); return { left: Math.min(...r.map(x => x.left)), right: Math.max(...r.map(x => x.right)), top: Math.min(...r.map(x => x.top)) }; };
+        return { boards: of(ps.filter(p => !p.classList.contains('is-corner'))), corners: of(ps.filter(p => p.classList.contains('is-corner'))) };
+      });
+      const along = async (from, to, name) => {
+        const at = k => ({ x: from.x + (to.x - from.x) * k / 6, y: from.y + (to.y - from.y) * k / 6 });
+        const step = async (type, p) => { if (cdp) await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ ...p, id: 1 }] });
+          else if (type === 'touchStart') { await page.mouse.move(p.x, p.y); await page.mouse.down(); } else if (type === 'touchMove') await page.mouse.move(p.x, p.y); else await page.mouse.up(); };
+        const was = await box();
+        await step('touchStart', at(0));
+        for (let k = 1; k <= 6; k++) {
+          await step('touchMove', at(k)); await page.waitForTimeout(60);
+          const now = await box();
+          for (const edge of ['left', 'right', 'top']) assert.ok(Math.abs(now.boards[edge] - now.corners[edge]) < 1, `${width}: the corners follow ${name} (${edge}, step ${k}): ${JSON.stringify(now)}`);
+        }
+        await page.screenshot({ path: `${dir}/sketch-corners-${name.replace(/ /g, '-')}-${width}.png` });
+        const last = await box();
+        assert.ok(['left', 'right', 'top'].some(edge => Math.abs(last.boards[edge] - was.boards[edge]) > 2), `${width}: ${name} moved`);
+        await step('touchEnd'); await page.waitForTimeout(600);
+        await sheet.locator('[data-act="undo"]').click(); await page.waitForTimeout(400);
+      };
+      const middle = (frame.left + frame.right) / 2;
+      await along({ x: middle, y: frame.top + 2 }, { x: middle, y: frame.top - 24 }, 'the top up');
+      // On the phone the curve is as large as the door under it takes: the top goes no lower there.
+      if (!touch) await along({ x: middle, y: frame.top + 2 }, { x: middle, y: frame.top + 14 }, 'the top down');
+      await along({ x: frame.right - 2, y: (frame.top + frame.bottom) / 2 }, { x: frame.right + 30, y: (frame.top + frame.bottom) / 2 }, 'a side out');
+      // A side brought in past where the curves meet: they get smaller with the piece, never cross, and grow back with it.
+      if (!touch) {
+        const reach = () => corners.evaluateAll(ps => { const r = ps.map(p => p.getBoundingClientRect()).sort((a, b) => a.left - b.left); return { left: r[0].right, right: r.at(-1).left, width: r[0].width }; });
+        const at = { x: frame.right - 2, y: (frame.top + frame.bottom) / 2 }, was = await reach();
+        await page.mouse.move(at.x, at.y); await page.mouse.down();
+        for (let k = 1; k <= 40; k++) { await page.mouse.move(at.x - 6 * k, at.y); const now = await reach(); assert.ok(now.left <= now.right + 1.5, `${width}: the curves never cross (step ${k}): ${JSON.stringify(now)}`); }
+        for (let k = 39; k >= 0; k--) await page.mouse.move(at.x - 6 * k, at.y);
+        assert.ok(Math.abs((await reach()).width - was.width) < 1, `${width}: pulled out again, as curved as before`);
+        await page.mouse.up(); await page.waitForTimeout(300);
+        if (await pop.isVisible()) await pop.locator('[data-close]').click();
+      }
+      await sheet.locator('[data-tool="draw"]').click();
       // A line drawn into the square corner, side to top, makes it square again.
       const r = 30 * frame.s;
       await draw([{ x: frame.right, y: frame.top + r }, { x: frame.right, y: frame.top + r / 2 }, { x: frame.right, y: frame.top }, { x: frame.right - r / 2, y: frame.top }, { x: frame.right - r, y: frame.top }]);

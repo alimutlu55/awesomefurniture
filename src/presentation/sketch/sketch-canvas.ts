@@ -7,6 +7,7 @@ import { FILL_KIND } from '../../domain/sketch/sketch-rules';
 import { isRail, isShelf, railLine } from '../../domain/sketch/sketch-objects';
 import type { SketchItem } from '../../domain/sketch/sketch';
 import { esc, measureNumber } from '../editor/editor-format.js';
+import { isFrameBoard } from './sketch-desk';
 
 /**
  * The sketch sheet's drawing, as a joiner draws an elevation: a grid, the boards as drawn, each space's
@@ -81,7 +82,7 @@ export function sketchCanvasMarkup(s: SketchScene): string {
   }
   if (!s.thumb) out.push(sizes(s));
   // A picked board's ends: handles to drag it longer or shorter.
-  const pickedBoard = s.picked?.panel ? s.drawing.panels.find(p => p.id === s.picked!.panel) : undefined;
+  const pickedBoard = s.picked?.panel ? s.drawing.panels.find(p => p.id === s.picked!.panel && !isFrameBoard(seen, p.id)) : undefined;
   if (pickedBoard) for (const v of [pickedBoard.from, pickedBoard.to]) {
     const [x, y] = pickedBoard.axis === 'v' ? [pickedBoard.at, v] : [v, pickedBoard.at];
     out.push(`<circle class="skc-handle" cx="${n(x)}" cy="${n(-y)}" r="${n(7 * px)}" stroke-width="${n(2 * px)}"/>`);

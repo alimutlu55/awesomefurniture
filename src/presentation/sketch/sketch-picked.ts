@@ -91,7 +91,7 @@ export function createSketchPicked({ desk, offers }: { desk: SketchDesk; offers:
   function carryBy(by: number) {
     const b = board();
     if (!b) return;
-    const p = b.piece.drawing.panels.find(x => x.id === b.id)!, edit: CarryEdit = (d, v) => movePanel(d, b.id, v, 0).drawing;
+    const p = b.piece.drawing.panels.find(x => x.id === b.id)!, edit: CarryEdit = (d, v) => desk.fit(movePanel(d, b.id, v, 0).drawing);
     const { drawing, stopped } = carryBoard(b.piece, b.id, edit, p.at, p.at + by, refused);
     desk.commit(drawing, { panel: b.id });
     if (stopped) desk.say(stopped, false);

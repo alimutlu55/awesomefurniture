@@ -77,7 +77,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   const focused = () => (root.getRootNode() as Document | ShadowRoot).activeElement;
 
   const desk: SketchDesk = {
-    drawing: () => drawing, read, tool: () => tool, picked: () => picked, quiet: () => laid, commit, say, redraw: () => render(),
+    drawing: () => drawing, read, tool: () => tool, picked: () => picked, quiet: () => laid, commit, fit: next => corners.fit(next), say, redraw: () => render(),
     show(next, over, saying) {
       const still = !live && !preview && !note && !next && !over && !saying;
       live = next; preview = over; note = saying;
@@ -108,7 +108,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     const badCells = new Set(problems.map(p => p.path).filter(p => p !== 'frame')), thing = live ? undefined : chosen.thing();
     const built = design && seen.box ? builtBoards(design, seen.box) : undefined;
     svg.innerHTML = sketchCanvasMarkup({ drawing: over, seen, built, px: view.px(), view: view.visible(), picked: live ? undefined : picked, preview, badCells, hideFronts: hideFronts || !!preview?.ghost,
-      thing: thing && { rect: thing.rect, edges: !!thing.item } }) + corners.render(design, view.px());
+      thing: thing && { rect: thing.rect, edges: !!thing.item } }) + corners.render({ drawing: over, seen, design }, view.px());
     updateRulers();
     for (const b of root.querySelectorAll<HTMLElement>('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
     q<HTMLButtonElement>('[data-act="undo"]').disabled = !past.length;
@@ -257,7 +257,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     if (!seen.sketch || !seen.box) return;
     const resized = resizeFrame(seen.sketch, { [key]: value }, boardOf(drawing), boardOf(drawing), plinthOfDrawing(drawing));
     if ('message' in resized) { say(resized.message); return; }
-    commit(drawingFromSketch(resized.sketch, { x: seen.box.x0 }, drawing.boardThickness, drawing.plinthHeight));
+    commit(corners.fit(drawingFromSketch(resized.sketch, { x: seen.box.x0 }, drawing.boardThickness, drawing.plinthHeight)));
   });
   // While the sheet is open the keys are its own, wherever the last click left the focus.
   lifetime.listen(root.ownerDocument, 'keydown', (e: Event) => {

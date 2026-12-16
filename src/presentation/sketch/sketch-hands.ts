@@ -7,7 +7,7 @@ import { asBoard, boardAcross, holdHeight, landFitting, newFitting, putFitting, 
 import { cellOfPath, findObject, holdOf, objectsOf, type ObjectRef, type SketchObject, type SketchPiece } from '../../domain/sketch/sketch-objects';
 import type { SketchScene } from './sketch-canvas';
 import type { createSketchCorners } from './sketch-corners';
-import { newProblem, type SketchDesk } from './sketch-desk';
+import { isFrameBoard, newProblem, type SketchDesk } from './sketch-desk';
 import type { createSketchInk } from './sketch-ink';
 import type { createSketchView } from './sketch-view';
 import type { KitThing } from './sketch-kit';
@@ -82,7 +82,7 @@ export function createSketchHands({ svg, lifetime, desk, view, corners, ink, ink
 
   function holdBoard(piece: SketchPiece | null, id: string, p: Point, touch: boolean): Held {
     const drawing = piece?.drawing ?? desk.drawing(), panel = drawing.panels.find(x => x.id === id)!, along = panel.axis === 'v' ? 'x' : 'y';
-    const edit: CarryEdit = (d, v, free) => movePanel(d, id, v, free ? 0 : tolerance(touch)).drawing;
+    const edit: CarryEdit = (d, v, free) => desk.fit(movePanel(d, id, v, free ? 0 : tolerance(touch)).drawing);
     return { kind: 'board', touch, id, piece, along, edit, offset: p[along] - panel.at, last: { drawing, at: panel.at } };
   }
   function holdFitting(o: SketchObject, p: Point, touch: boolean, copy: boolean): Held {
@@ -179,7 +179,7 @@ export function createSketchHands({ svg, lifetime, desk, view, corners, ink, ink
       const { piece, ref } = takeHold(now.piece!, picked.item!), o = findObject(piece, ref)!;
       return { kind: 'press', touch, at: p, begin: () => ({ kind: 'size', touch, piece, ref, edge, offset: p.y - (edge === 'top' ? o.rect.y1 : o.rect.y0), next: desk.drawing() }) };
     }
-    const own = picked.panel ? drawing.panels.find(x => x.id === picked.panel) : undefined, end = own && panelEndNear(own, p.x, p.y, reach(touch), boardOf(drawing));
+    const own = picked.panel ? drawing.panels.find(x => x.id === picked.panel) : undefined, end = own && !isFrameBoard(now.seen, own.id) && panelEndNear(own, p.x, p.y, reach(touch), boardOf(drawing));
     if (own && end) return stretching(now.piece, own.id, end, touch);
     if (corners.down(p, reach(touch))) return { kind: 'curve' };
     const panel = boardAt(p, touch);

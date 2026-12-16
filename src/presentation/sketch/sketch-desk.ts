@@ -28,6 +28,8 @@ export interface SketchDesk {
   show(live: SketchDrawing | null, preview?: SketchScene['preview'], note?: { readonly message: string; readonly bad: boolean }): void;
   /** Drawn again: the view moved. */
   redraw(): void;
+  /** A drawing just resized with its curved corners no larger than can be built at that size: they go down with it. */
+  fit(next: SketchDrawing): SketchDrawing;
   /** Kept, as one undo step, with what is picked then. */
   commit(next: SketchDrawing, picked?: Picked): void;
   picked(): Picked;
@@ -46,4 +48,6 @@ export function newProblem(desk: SketchDesk, next: SketchDrawing): string | unde
   const known = new Set(desk.read().problems.map(p => p.message));
   return desk.read(next).problems.find(p => !known.has(p.message) && !isLeafProblem(p))?.message;
 }
+/** Whether a board is the piece's own frame (a side, the top, the base): it is moved, but has no free ends to pull. */
+export const isFrameBoard = (seen: Recognition, id: string) => !!seen.sketch && ['side', 'top', 'base'].includes(seen.roles.get(id) ?? '');
 export const isLeafProblem = (p: SketchProblem) => /leaf/.test(p.message);

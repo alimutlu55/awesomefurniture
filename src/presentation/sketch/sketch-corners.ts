@@ -8,7 +8,7 @@ import type { InkCornerOffer } from '../../domain/sketch/ink/ink-read';
 import type { SketchRect } from '../../domain/sketch/sketch';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { cornerCurve } from '../../domain/wardrobe/shape/corners';
-import { CARCASS_CORNERS, type CarcassCorner, type PieceCorners } from '../../domain/wardrobe/shape/piece-corners';
+import { CARCASS_CORNERS, cornerCurveOf, type CarcassCorner, type PieceCorners } from '../../domain/wardrobe/shape/piece-corners';
 import { measureNumber } from '../editor/editor-format.js';
 
 /**
@@ -52,9 +52,10 @@ export function createSketchCorners({ offer, drawing, designOf, seen, commit, li
     if (out) out.textContent = `${measureNumber(sliding)} cm`;
     redraw();
   });
-  const frame = (): CornerFrame | null => {
-    const b = seen().box;
-    return b && seen().sketch ? { x0: b.x0, x1: b.x1, y1: b.y1, bottom: b.y0 + plinthOfDrawing(drawing()), floor: b.y0 } : null;
+  /** The frame the corners stand on: the drawing's own, or that of the one shown (a board being dragged moves it). */
+  const frame = (d = drawing(), now = seen()): CornerFrame | null => {
+    const b = now.box;
+    return b && now.sketch ? { x0: b.x0, x1: b.x1, y1: b.y1, bottom: b.y0 + plinthOfDrawing(d), floor: b.y0 } : null;
   };
   const corners = (): PieceCorners | undefined => drawing().corners;
   const isOn = (at: CarcassCorner) => !!corners()?.[at];
@@ -65,9 +66,7 @@ export function createSketchCorners({ offer, drawing, designOf, seen, commit, li
   const legNow = () => corners()?.r ?? offered?.start ?? 0;
 
   /** A rounded corner as SVG paths: the paper outside its curve, and its band (outer line, then inner line back). */
-  function cornerPaths(at: CarcassCorner, r: number, curve: string, t: number, px: number, cls: string): string {
-    const f = frame();
-    if (!f) return '';
+  function cornerPaths(f: CornerFrame, at: CarcassCorner, r: number, curve: string, t: number, px: number, cls: string): string {
     const c = frameCorner(f, at), s = (q: StrokePoint) => `${n(q.x)} ${n(-q.y)}`;
     const P = (u: number, v: number): StrokePoint => ({ x: c.x + c.dx * u, y: c.y + c.dy * v });
     const round = cornerCurve(curve).circular;
@@ -114,24 +113,24 @@ export function createSketchCorners({ offer, drawing, designOf, seen, commit, li
     }) ?? null;
   }
   /** Where a picked corner's handle stands: the middle of its curve. */
-  function handle(at: CarcassCorner, r = legNow()): StrokePoint | null {
-    const f = frame();
+  function handle(at: CarcassCorner, r = legNow(), f = frame()): StrokePoint | null {
     if (!f || !r || !isOn(at)) return null;
     const c = frameCorner(f, at), mid = cornerCurve(curveNow()).at(r, .5);
     return { x: c.x + c.dx * mid.u, y: c.y + c.dy * mid.v };
   }
 
   return {
-    /** The corners on the canvas for `design` (the piece the drawing makes) at `px`: the rounded ones, a stroke being
-     * drawn, and a picked corner's handle. */
-    render(design: EditorDesign | null, px: number): string {
-      offered = design ? offer(design) : null;
-      const f = frame(), out: string[] = [];
+    /** The corners on the canvas at `px`: the rounded ones and a picked corner's handle, on `shown`, the drawing on the
+     * sheet (while a board is dragged, the one being made, so the corners go with the top and the sides), and the piece it
+     * makes. */
+    render(shown: { readonly drawing: SketchDrawing; readonly seen: Recognition; readonly design: EditorDesign | null }, px: number): string {
+      offered = shown.design ? offer(shown.design) : null;
+      const f = frame(shown.drawing, shown.seen), out: string[] = [];
       if (!offered?.curves.length || !f) { picked = null; return out.join(''); }
-      const t = boardOf(drawing()), r = drag?.moved ? drag.r : sliding ?? legNow(), curve = curveNow();
-      for (const at of CARCASS_CORNERS) if (isOn(at)) out.unshift(cornerPaths(at, r, curve, t, px, at === picked ? ' is-picked' : ''));
+      const t = boardOf(shown.drawing), now = shown.drawing.corners, r = drag?.moved ? drag.r : sliding ?? now?.r ?? legNow(), curve = now?.curve ?? curveNow();
+      for (const at of CARCASS_CORNERS) if (now?.[at]) out.unshift(cornerPaths(f, at, r, curve, t, px, at === picked ? ' is-picked' : ''));
       // A picked corner's handle: on its curve, where it drags its size; on a square corner, at the corner.
-      const square = picked && !isOn(picked) ? frameCorner(f, picked) : null, h = picked ? handle(picked, r) ?? (square && { x: square.x + square.dx * t / 2, y: square.y + square.dy * t / 2 }) : null;
+      const square = picked && !isOn(picked) ? frameCorner(f, picked) : null, h = picked ? handle(picked, r, f) ?? (square && { x: square.x + square.dx * t / 2, y: square.y + square.dy * t / 2 }) : null;
       if (h) out.push(`<circle class="skc-handle" cx="${n(h.x)}" cy="${n(-h.y)}" r="${n(7 * px)}" stroke-width="${n(2 * px)}"/>`);
       return out.join('');
     },
@@ -142,6 +141,13 @@ export function createSketchCorners({ offer, drawing, designOf, seen, commit, li
       const curve = (given?.curves.find(c => cornerCurve(c.key).circular) ?? given?.curves[0])?.key;
       if (!given || !curve) return null;
       return { curve, size: raw => catchLeg(raw, 2, null, given, curve)?.r ?? null, blocked: at => given.blocked[at] ?? null };
+    },
+    /** `next` with its corners as curved as can be built at its size, when they are more than that (a side brought in). */
+    fit(next: SketchDrawing): SketchDrawing {
+      const now = next.corners, design = now?.r ? designOf(next) : null, size = design && offer(design).size(cornerCurveOf(design), now!.r!);
+      if (!size || size.disabled) return next;
+      const [least, most] = size.kind === 'range' ? [size.min, size.max] : [Math.min(...size.values), Math.max(...size.values)];
+      return now!.r! <= most + 1e-6 || most < least ? next : { ...next, corners: { ...now, r: Math.max(least, size.kind === 'range' ? Math.floor(most) : most) } };
     },
     /** A curved corner just drawn: picked, so How curved is at hand. */
     pick(at: CarcassCorner) { if (isOn(at)) picked = at; },
