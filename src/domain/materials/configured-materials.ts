@@ -100,8 +100,12 @@ export const boardFinishGroups = (design: BoardFinishDesign, items: readonly Boa
 export function withBoardFinish<D extends BoardFinishDesign>(design: D, group: string, id: string, resolved?: BoardDecorSKU): D | null {
   const zone = boardFinishZones(design).find(z => z === group);
   const decor = zone ? (resolved && resolved.id === id ? resolved : findDecor(id)) : undefined;
-  if (!zone || !decor || !decorAllowedOnPiece(design, zone, decor)) return null;
-  const current = resolveMaterials({ materials: design.materials, fin: design.fin ?? 'Oak' });
+  return zone && decor ? setBoardFinish(design, zone, decor) : null;
+}
+
+function setBoardFinish<D extends BoardFinishDesign>(design: D, zone: TargetZone, decor: BoardDecorSKU): D | null {
+  if (!decorAllowedOnPiece(design, zone, decor)) return null;
+  const id = decor.id, current = resolveMaterials({ materials: design.materials, fin: design.fin ?? 'Oak' });
   // The backing saves its drawer bottom stock with it (B72), from the installed known items: this edit has no offer.
   const materials = zone === 'backing' ? withBacking(current, decor, knownDecors()) : { ...current };
   const linked = (zone === 'carcass' || zone === 'fronts') && materials.linkedDecors;
@@ -122,6 +126,14 @@ export function withBoardFinish<D extends BoardFinishDesign>(design: D, group: s
 export function withOwnBoardFinish<D extends BoardFinishDesign>(design: D, zone: TargetZone, id: string, resolved?: BoardDecorSKU): D | null {
   const materials = { ...resolveMaterials(design), linkedDecors: false };
   return withBoardFinish({ ...design, materials }, zone, id, resolved);
+}
+
+/** A business's default for one zone of a kind, saved on every new piece of it, a single board or an appliance too:
+ * what its kitchen is made of, also in the zones this piece has no board for, so no decor it never chose stays behind. */
+export function withDefaultBoardFinish<D extends BoardFinishDesign>(design: D, zone: TargetZone, id: string, resolved?: BoardDecorSKU): D | null {
+  const decor = resolved?.id === id ? resolved : findDecor(id);
+  if (!decor || !boardFinishZones({ product: design.product }).includes(zone)) return null;
+  return setBoardFinish({ ...design, materials: { ...resolveMaterials(design), linkedDecors: false } }, zone, decor);
 }
 
 /** A known handle finish (the installed catalog's, own ones too); null for an id no catalog knows. */

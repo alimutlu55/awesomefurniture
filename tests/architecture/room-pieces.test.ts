@@ -7,7 +7,7 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { KITCHEN_UNITS } from '../../src/domain/kitchen/kitchen-units';
+import { KITCHEN_UNITS, pieceForm } from '../../src/domain/kitchen/kitchen-units';
 import { FIXTURES } from '../../src/domain/studio/fixtures/fixture-kinds';
 import { FURNISHINGS } from '../../src/domain/studio/furnishings/furnishing-kinds';
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
@@ -30,8 +30,9 @@ test('existing furniture catalogues produce one entry per room-piece kind, with 
     const entry = PIECE_KINDS.cabinet.find(kind => kind.id === unit.key)!;
     assert.equal(piece.mobility, entry.mobility);
     assert.equal(piece.body(undefined).y, unit.elevation);
-    assert.ok(piece.finishGroups().length);
-    assert.ok(piece.withFinish('carcass', piece.finishGroups()[0]!.choices[0]!.id));
+    // A sink or hob is bought, not cut: it has no board to finish. Every other piece takes a finish in each zone it has.
+    assert.equal(piece.finishGroups().length > 0, pieceForm(design) !== 'appliance', unit.key);
+    for (const group of piece.finishGroups()) assert.ok(piece.withFinish(group.id, group.choices[0]!.id), `${unit.key} ${group.id}`);
   }
   for (const def of FIXTURES) {
     const piece = newFixturePiece(def.key)!;

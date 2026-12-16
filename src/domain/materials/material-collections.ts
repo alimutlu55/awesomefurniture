@@ -6,7 +6,7 @@ import { CATEGORY_PHYSICS } from './decor-factory';
 import {
   CONSTRUCTIONS, MATERIAL_FAMILIES, PLATFORM_MATERIAL_FAMILIES, isPlatformFamily, type BoardConstruction, type BoardDecorSKU, type DecorCategory, type MaterialFamily,
 } from './decor-types';
-import { ACCESSORY_FINISH_CATALOG, boardFinishZones, materialZoneFields, resolveMaterials, withAccessoryFinish, withHandleFinish, withOwnBoardFinish } from './configured-materials';
+import { ACCESSORY_FINISH_CATALOG, boardFinishZones, materialZoneFields, resolveMaterials, withAccessoryFinish, withDefaultBoardFinish, withHandleFinish } from './configured-materials';
 
 /** The materials a business could offer: board decors, with their stocks. One slot per zone of a piece (carcass, fronts, worktop...). */
 const zones = Object.keys(materialZoneFields) as TargetZone[];
@@ -18,7 +18,7 @@ const zoneSlot = (zone: TargetZone): CollectionSlot<BoardDecorSKU> => ({
   // Absent where the zone follows another (backing, drawers and backsplash follow the carcass).
   platformDefault: design => resolveMaterials(design)[materialZoneFields[zone]],
   assign: (design, id, item) => resolveMaterials(design)[materialZoneFields[zone]] === id
-    ? design : withOwnBoardFinish(design, zone, id, item) ?? design,
+    ? design : withDefaultBoardFinish(design, zone, id, item) ?? design,
 });
 
 const CATEGORY_OPTIONS = (Object.entries(MATERIAL_FAMILIES) as [DecorCategory, string][]).map(([value, label]) => ({ value, label }));

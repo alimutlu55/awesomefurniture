@@ -7,7 +7,7 @@ import { activeCatalog } from '../../src/domain/catalog/active-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { param } from '../../src/domain/construction/parameters';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
-import { materialZoneFields } from '../../src/domain/materials/configured-materials';
+import { boardFinishZones, decorAllowedOnPiece, materialZoneFields } from '../../src/domain/materials/configured-materials';
 import type { TargetZone } from '../../src/domain/materials/decor-types';
 
 /**
@@ -29,6 +29,8 @@ test('material limits · platform: every material choice on every new design is 
     const label = `${design.unit ?? design.piecePreset ?? design.product ?? 'wardrobe'} ${zone} ${item.id}`;
     const checked = resolveCabinetBoardDecor(design, zone, item.id, catalog, catalog.limits);
     assert.deepEqual(checked, resolveCabinetBoardDecor(design, zone, item.id, catalog, NONE), label);
+    // A zone the piece has no board for (a filler's drawers), or glass on a single board, is never offered for it.
+    if (!boardFinishZones(design).includes(zone) || !decorAllowedOnPiece(design, zone, item)) { assert.ok(!checked.ok, label); continue; }
     walked++;
     if (!checked.ok) continue;
     taken++;

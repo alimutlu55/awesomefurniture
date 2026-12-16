@@ -156,7 +156,7 @@ test('K32 wall shelf stays one board, has shelf labels and brackets, and is neve
   assert.equal(schedule.columns[1], 'Item'); assert.equal(schedule.rows[0]![1], 'Wall shelf');
   assert.equal(schedule.rows[0]![2], '2930 × 30 × 300'); assert.match(schedule.notes.join(' '), /K = kitchen item/);
   const cutting = sheets.filter(s => s.title.startsWith('Cutting list')).flatMap(s => s.table!.rows);
-  assert.equal(cutting.length, 1); assert.equal(cutting[0]![1], 'Shelf board');
+  assert.equal(cutting.length, 1); assert.equal(cutting[0]![1], 'Wall shelf');
   const hardware = sheets.filter(s => s.title.startsWith('Hardware list')).flatMap(s => s.table!.rows);
   // Five brackets for 2930 mm (one at each end, one more every 800 mm), and the two wall screws each is held by.
   assert.deepEqual(hardware.map(row => row.slice(0, 3)), [['Shelf bracket', 'for 300 deep', '5'], ['Screw', '5 × 60', '10']]);
