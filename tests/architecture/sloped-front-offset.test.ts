@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { insetPolygon, type Point2 } from '../../src/domain/geometry/polygon-offset';
 import { roundedRectangle } from '../../src/domain/drawings/board-shape';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { defaultMaterials } from '../../src/domain/materials/configured-materials';
 import { buildModel } from '../../src/domain/engine/build-model';
 import { LIFT_FITTING_ENTRY } from '../../src/domain/hardware/kitchen-hardware';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
@@ -125,29 +124,11 @@ test('polygon offset · a rounded front keeps a clean frame: no crossing where t
   approx(Math.max(...inRound.map(p => p.y)), 191, 1e-6, 'top rail 9 cm');
 });
 
-test('flap load check · LIFT_FITTING_ENTRY declares a load rating and buildModel checks lift-up flap weight', () => {
-  assert.ok(typeof LIFT_FITTING_ENTRY.rules.ratedLoadKg === 'number' && LIFT_FITTING_ENTRY.rules.ratedLoadKg > 0,
-    'lift fitting declares ratedLoadKg');
-
-  const baseFlap: EditorDesign = {
-    ...createKitchenDesign('upper', 'lift'),
-    w: 80, h: 45, d: 35,
-  };
-  const model = buildModel({ pieces: [{ id: 1, name: 'Wall flap', x: 0, y: 142, z: 0, angle: 0, design: baseFlap }] });
-  const flapCheck = model.pieces[0]!.loads.find(l => l.kind === 'flap-load');
-  assert.ok(flapCheck, 'buildModel emits a flap-load check for lift-up wall cabinets');
-  assert.ok(flapCheck.measured > 0 && flapCheck.limit === LIFT_FITTING_ENTRY.rules.ratedLoadKg);
-  assert.ok(flapCheck.utilisation < 1, 'normal 80 × 45 cm flap stays within load rating');
-
-  // Extreme heavy 150 × 60 cm × 35 mm lacquered MDF flap exceeds standard stay-lift capacity (18 kg).
-  const heavyFlap: EditorDesign = {
-    ...baseFlap,
-    w: 150, h: 60, frontThickness: 3.5,
-    secs: [[{ k: 'flap', h: 60 }]],
-    materials: { ...defaultMaterials('White'), frontDecorId: 'egger-w1100-pm' },
-  };
-  const heavyModel = buildModel({ pieces: [{ id: 1, name: 'Heavy flap', x: 0, y: 142, z: 0, angle: 0, design: heavyFlap }] });
-  const heavyCheck = heavyModel.pieces[0]!.loads.find(l => l.kind === 'flap-load');
-  assert.ok(heavyCheck && heavyCheck.utilisation > 1,
-    `oversized heavy flap (${heavyCheck?.measured.toFixed(1)} kg > ${heavyCheck?.limit} kg) flags overload`);
+test('flap load check · the lift fitting carries no invented rating: a flap is checked only against a product\'s own', () => {
+  // Lift fittings are sold by the leaf's weight and height together (a maker's power factor), not by one weight: the
+  // platform entry states none, so no flap is passed or failed against a guess.
+  assert.equal(LIFT_FITTING_ENTRY.rules.ratedLoadKg, undefined, 'no single weight rating on the platform lift fitting');
+  const flap: EditorDesign = { ...createKitchenDesign('upper', 'lift'), w: 80, h: 45, d: 35 };
+  const model = buildModel({ pieces: [{ id: 1, name: 'Wall flap', x: 0, y: 142, z: 0, angle: 0, design: flap }] });
+  assert.equal(model.pieces[0]!.loads.some(l => l.kind === 'flap-load'), false, 'no flap check without a rating');
 });
