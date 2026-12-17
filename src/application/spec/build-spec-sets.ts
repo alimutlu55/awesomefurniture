@@ -1,6 +1,6 @@
 import type { DesignSpec, SpecKitchenUnit, SpecSet, SpecStorage, SpecWardrobe } from '../../domain/spec/design-spec';
 import type { FurnitureSet, SetPiece } from '../../domain/sets/furniture-set';
-import { layoutSet, type LaidPiece, type SetSizes } from '../../domain/sets/set-layout';
+import { layoutSet, type LaidPiece, type SetRow, type SetSizes } from '../../domain/sets/set-layout';
 import { flushAgainst } from '../../domain/studio/studio-placement';
 import { wallFace } from '../../domain/studio/studio';
 import { unitAxes } from '../../domain/kitchen/kitchen-runs';
@@ -26,7 +26,24 @@ export interface SetEntries {
 }
 
 /** The sizes a set's pieces start at under a business (its starting sizes and limits), and its corner strip. */
+const sizesOf = new WeakMap<SpecOffer, SetSizes>();
+
 export function setSizes(offer: SpecOffer): SetSizes {
+  // An offer is frozen (one per catalog, specOffer): the sizes its pieces start at are read once.
+  const known = sizesOf.get(offer);
+  if (known) return known;
+  const read = readSetSizes(offer), each = new Map<string, ReturnType<SetSizes['size']>>();
+  // A piece's starting size, by what it is (a preset is built to read it): once each.
+  const sizes: SetSizes = { cornerGap: read.cornerGap, size(piece) {
+    const key = JSON.stringify(piece);
+    if (!each.has(key)) each.set(key, read.size(piece));
+    return each.get(key)!;
+  } };
+  sizesOf.set(offer, sizes);
+  return sizes;
+}
+
+function readSetSizes(offer: SpecOffer): SetSizes {
   const port = offer.port;
   const base = offer.kitchenPresets.find(entry => entry.item.unit === 'base')?.item;
   const kitchenStart = (key: string) => {
@@ -81,11 +98,32 @@ function fillLength(scene: EditorScene, placement: SpecSet): number | undefined 
   return face ? Math.floor((face.length - (placement.from ?? 0)) * 10) / 10 : undefined;
 }
 
+/** Where a laid piece stands in the scene: its centre and turn, the frame's turn added to its own. */
+function placeOf(laid: LaidPiece, frame: Frame) {
+  const { u, v } = unitAxes(frame.turn);
+  return { x: Math.round((frame.x + u.x * laid.x + v.x * laid.z) * 10) / 10, z: Math.round((frame.z + u.z * laid.x + v.z * laid.z) * 10) / 10,
+    turn: (((frame.turn + laid.turn) % 360) + 360) % 360 };
+}
+
+/** One piece of a set seen from above where it would stand: its centre, turn, width and depth, and its row. */
+export interface SetFootprint { readonly x: number; readonly z: number; readonly turn: number; readonly w: number; readonly d: number; readonly row: SetRow }
+
+/** A set's pieces seen from above as `placement` would stand them in `scene`, without building any (a card's picture);
+ * null where the set is not offered or does not lay out there. */
+export function setFootprints(scene: EditorScene, placement: SpecSet, offer: SpecOffer): readonly SetFootprint[] | null {
+  const set = offer.furnitureSets.find(entry => entry.id === placement.set)?.item;
+  const frame = set && frameOf(scene, placement, '');
+  if (!set || !frame || 'problem' in frame) return null;
+  const lengths = (placement.lengths ?? []).map(n => n ?? undefined);
+  if (placement.fill) lengths[0] = fillLength(scene, placement);
+  const layout = layoutSet(set, setSizes(offer), lengths);
+  if ('problems' in layout) return null;
+  return layout.pieces.map(laid => ({ ...placeOf(laid, frame), w: laid.w, d: laid.d, row: laid.row }));
+}
+
 /** A laid piece as the spec's own entry, standing where the frame puts it. */
 function entryOf(laid: LaidPiece, frame: Frame) {
-  const { u, v } = unitAxes(frame.turn);
-  const place = { x: Math.round((frame.x + u.x * laid.x + v.x * laid.z) * 10) / 10, z: Math.round((frame.z + u.z * laid.x + v.z * laid.z) * 10) / 10,
-    turn: (((frame.turn + laid.turn) % 360) + 360) % 360 };
+  const place = placeOf(laid, frame);
   const piece = laid.piece;
   if ('kitchen' in piece) return { kitchen: { ...piece.kitchen, place } as SpecKitchenUnit };
   if ('storage' in piece) return { storage: { ...piece.storage, place } as SpecStorage };

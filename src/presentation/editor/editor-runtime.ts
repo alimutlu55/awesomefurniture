@@ -82,6 +82,7 @@ import type { StudioSettings } from '../../domain/catalog/business-profile';
 import type { SpecOffer } from '../../application/spec/build-from-spec';
 import { storagePieceSize } from '../../domain/catalog/stamp';
 import type { FeaturesPort } from '../../domain/features/feature-on';
+import { createReadyMade } from './ready-made';
 /** Composition root: construct services, connect explicit ports, then mount the UI. */
 export function startEditor(initialScene: EditorScene | undefined, dom: ReturnType<typeof createEditorDom>, shareLink: ((scene: EditorScene) => Promise<string>) | undefined,
     creditsPlatform: CreditsPlatform | undefined, accountPlatform: AccountPlatform | undefined, cameraPerspective: 'front' | 'scene' | undefined, track: TrackEvent = () => {},
@@ -230,7 +231,9 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             // A room part's fields and, for a wall or ceiling, its Size drawing: both follow undo and redo.
             ...(studioPanel ? { studioPanel } : {}), kitchenPanel,
             ...(room ? { roomFields: { render() { room.fields.render(); if (room.shape.active() && !room.shape.dragging()) room.shape.render(); } } } : {}),
-            offer, startOf, catalog, allowAutoDesign: piece => features.on('auto-design', piece), allowSketch: sketchOn, allowStudio: studioOn }));
+            offer, startOf, catalog, allowAutoDesign: piece => features.on('auto-design', piece), allowSketch: sketchOn, allowStudio: studioOn,
+            readyMade: createReadyMade({ offer: specOffered, features, scene: () => model.scene, replace: project => replaceDesign(project),
+                toast: message => shell.toast(message), later: fn => lifetime.timeout(fn, 60) }) }));
         plannerPort.connect(createPlannerPresenter({ dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track, allowAutoDesign: piece => features.on('auto-design', piece) }));
         shellPort.connect(createEditorShell({ dom, shellState, geometry, model, lifetime, elements }));
         // Make: the selected piece taken down to its parts, in the editor's own view, toolbar and panel. Its full drawing set

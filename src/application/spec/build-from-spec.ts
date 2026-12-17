@@ -294,7 +294,7 @@ function notOffered(known: KnownItems, path: string, collection: CollectionKey, 
 }
 
 /** The room from its spec: a built-in one or a rectangle, its wall height and thickness, then its openings. */
-function buildRoom(spec: DesignSpec, problems: SpecProblem[]): Studio | null {
+export function buildRoom(spec: DesignSpec, problems: SpecProblem[]): Studio | null {
   const r = spec.room!;
   let room: Studio;
   if (r.template !== undefined) {
