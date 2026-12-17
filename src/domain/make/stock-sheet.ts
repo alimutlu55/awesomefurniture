@@ -1,10 +1,11 @@
-import { getDecor } from '../materials/decor-catalog';
+import { findDecor, getDecor } from '../materials/decor-catalog';
 
 /**
  * The stock sheet boards are cut from (decision D9): 2800 × 2070 mm, trimmed 10 mm all round, with a 4 mm saw kerf
  * between parts. Millimetres.
  */
-export interface StockSheetSize { readonly length: number; readonly width: number; readonly kerf: number; readonly trim: number }
+export interface SheetDimensions { readonly length: number; readonly width: number }
+export interface StockSheetSize extends SheetDimensions { readonly kerf: number; readonly trim: number }
 export const PLATFORM_SHEET: StockSheetSize = { length: 2800, width: 2070, kerf: 4, trim: 10 };
 
 /** What a piece's sheet is read from: its saved construction (stock-parameters.ts writes it). */
@@ -30,8 +31,25 @@ export function stockSheetOf(design: StockSheetDesign): StockSheetSize {
   };
 }
 
+/** The stock sheet for a specific material SKU on `design`: explicit per-decor override, else the SKU's own `sheetMm`,
+ *  else the piece's stock sheet (`stockSheetOf`). Saw kerf and edge trim always follow the piece's machine settings. */
+export function stockSheetForDecor(
+  design: StockSheetDesign,
+  decorId: string,
+  overrides?: Readonly<Record<string, SheetDimensions>>,
+): StockSheetSize {
+  const base = stockSheetOf(design);
+  const custom = overrides?.[decorId] ?? findDecor(decorId)?.sheetMm;
+  return custom ? { ...base, length: custom.length, width: custom.width } : base;
+}
+
+/** The grain direction of a material SKU (`'vertical' | 'horizontal' | 'none'`). Unknown decors default to `'vertical'`. */
+export const grainDirectionOf = (decorId: string): 'vertical' | 'horizontal' | 'none' => {
+  try { return getDecor(decorId).grainDirection; } catch { return 'vertical'; }
+};
+
 /** A decor with a grain is cut along it: its parts may not turn on the sheet. An unknown decor is taken to have one. */
-export const hasGrain = (decorId: string) => { try { return getDecor(decorId).grainDirection !== 'none'; } catch { return true; } };
+export const hasGrain = (decorId: string) => grainDirectionOf(decorId) !== 'none';
 
 /** Whether a part `length` along its grain by `width` fits the piece's trimmed sheet (`stockSheetOf`): as it lies, or
  * turned when the decor has no grain. Millimetres. */

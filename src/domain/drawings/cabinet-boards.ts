@@ -8,12 +8,14 @@ import { findDecor, knownDecors } from '../materials/decor-catalog';
 import { stocksOf } from '../materials/material-stocks';
 import { hasStockBackedRole } from '../make/board-values';
 import { fitsStock, stockSheetOf, type StockSheetSize } from '../make/stock-sheet';
+import { depthSlopedTopBoards, depthSlopedUpright, frontGrain, uprightFrontBand, uprightGrain } from './board-grain';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import {
   backFaceOf, baseDepthOf, besideInnerFrontDepth, boardDepth, innerFront, partitionSetbackFor, plinthOf, wardrobeBackThickness,
   wardrobePanelThickness, wardrobeShelfThickness,
 } from '../wardrobe/carcass';
 import { type BoardPolygon, ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../wardrobe/shape/wardrobe-shape';
+import { depthSlopeOf, type DepthSlope } from '../wardrobe/shape/depth-shape';
 import { neutralInset } from '../make/formed-method';
 import { CORNER_STEPS, cornerCurve, cornerInnerBend, cornerLength } from '../wardrobe/shape/corners';
 import { doorFit, doorBottom, doorTop, fittingDepthOf, frontInside, leafThickness, partitionInside } from '../wardrobe/door-layout';
@@ -53,6 +55,8 @@ export interface Board {
   readonly stock: BoardStock;
   readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number; readonly z0: number; readonly z1: number;
   readonly outline?: readonly P[] | undefined;
+  /** Side-elevation `(z, y)` outline for boards sloped front-to-back (attic eaves top, trapezoidal sides/partitions). */
+  readonly sideOutline?: readonly P[] | undefined;
   /** Its face is a rectangle with rounded corners, cut on a CNC (board-shape.ts). */
   readonly contour?: BoardContour | undefined;
   /** It is formed to a curve about the depth: a rounded carcass corner (board-shape.ts); `outline` is its band. */
@@ -105,14 +109,25 @@ function underTop(design: EditorDesign, x0: number, x1: number, y0: number): P[]
   const pieces = ceilingPieces({ ...resolveShape(design), back: undefined }, wardrobePanelThickness(design));
   return [{ x: x0, y: y0 }, { x: x1, y: y0 }, ...ceilingPolyline(pieces, x0, x1).reverse()];
 }
-/** An upright under the top: its box, and its outline and a note when the top slopes over it. */
-function upright(name: string, stock: BoardStock, role: BoardRole, design: EditorDesign, x0: number, x1: number, y0: number, z0: number, z1: number, edges: string) {
+/** An upright under the top: its box, and its outline (front or side trapezoid under a depth slope). */
+function upright(name: string, stock: BoardStock, role: BoardRole, design: EditorDesign, x0: number, x1: number, y0: number, z0: number, z1: number, edges: string, decorId?: string, depthSlope?: DepthSlope) {
+  if (depthSlope?.kind === 'planar' && stock !== 'back') {
+    return depthSlopedUpright(board, name, stock, role, { x0, x1, y0, z0, z1 }, edges, decorId, depthSlope);
+  }
+  const grain = stock === 'back' ? 'y' : uprightGrain(decorId);
   const outline = underTop(design, x0, x1, y0), top = Math.max(...outline.map(p => p.y)), sloped = span(outline.slice(2), 'y') > .05;
-  return board(name, stock, role, { x0, x1, y0, y1: top, z0, z1 }, edges, 'y', sloped ? { outline, note: 'cut to the top, see Inside' } : {});
+  return board(name, stock, role, { x0, x1, y0, y1: top, z0, z1 }, edges, grain, {
+    ...uprightFrontBand(grain, edges, decorId),
+    ...(sloped ? { outline, note: 'cut to the top, see Inside' } : {}),
+  });
 }
 
 /** The back over x0..x1: from the underside (up a rounded bottom corner's outer line, bottom-profile.ts) to the top. */
-function backUpright(design: EditorDesign, x0: number, x1: number, sidesFrom: number, back: number): MountedBoard {
+function backUpright(design: EditorDesign, x0: number, x1: number, sidesFrom: number, back: number, depthSlope?: DepthSlope): MountedBoard {
+  if (depthSlope?.kind === 'planar') {
+    const y1 = Math.min(depthSlope.underAt(0), depthSlope.underAt(back));
+    return board('Back', 'back', 'back', { x0, x1, y0: plinthOf(design), y1, z0: 0, z1: back }, '—', 'y');
+  }
   const standing = upright('Back', 'back', 'back', design, x0, x1, plinthOf(design), 0, back, '—');
   const under = outerBottomPolyline(design, sidesFrom, x0, x1);
   if (span(under, 'y') <= .05) return standing;
@@ -201,7 +216,13 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
   };
   // Where a split top or base stops either side of a partition, that partition runs through it (overPartitions).
   const topSeams = new Map<number, number>();
-  for (const b of shapeBoards(resolveShape(design), stock)) {
+  const resolvedShape = resolveShape(design);
+  const depthSlope = depthSlopeOf(resolvedShape, d, stock);
+  if (depthSlope.kind === 'planar') {
+    const { boards: pieces, y1 } = depthSlopedTopBoards(board, (a, z, mk) => overPartitions(a, z, lines, carcass, sheet, mk, stock / 2), w, d, stock, depthSlope);
+    for (const x of seamsOf(pieces)) topSeams.set(Math.round(x * 100), y1);
+    out.push(...pieces);
+  } else for (const b of shapeBoards(resolvedShape, stock)) {
     const sloped = Math.abs(b.points[0]!.y - b.points[1]!.y) > .05, run = Math.hypot(b.points[1]!.x - b.points[0]!.x, b.points[1]!.y - b.points[0]!.y);
     const x0 = Math.min(...b.points.map(p => p.x)), x1 = Math.max(...b.points.map(p => p.x)), y0 = Math.min(...b.points.map(p => p.y)), y1 = Math.max(...b.points.map(p => p.y));
     const name = b.kind === 'riser' ? 'Top riser' : 'Top';
@@ -218,15 +239,15 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
   }
   // The bottom as one profile (bottom-profile.ts): a side stands on a rounded bottom corner's formed board, the base
   // spans between them; with none, the sides start where the methods start them and the base spans between the sides.
-  out.push(upright('Side', 'carcass', 'side', design, 0, stock, sideFrom(design, sidesFrom, 'left'), 0, d, 'L1'),
-    upright('Side', 'carcass', 'side', design, w - stock, w, sideFrom(design, sidesFrom, 'right'), 0, d, 'L1'));
+  out.push(upright('Side', 'carcass', 'side', design, 0, stock, sideFrom(design, sidesFrom, 'left'), 0, d, 'L1', carcass, depthSlope),
+    upright('Side', 'carcass', 'side', design, w - stock, w, sideFrom(design, sidesFrom, 'right'), 0, d, 'L1', carcass, depthSlope));
   const baseRun = baseSpan(design, sidesFrom);
   const bases = overPartitions(baseRun.x0, baseRun.x1, lines, carcass, sheet, (x0, x1) => board('Base', 'carcass', 'base', { x0, x1, y0: lift, y1: lift + stock, z0: part.z0, z1: part.z1 }, 'L1', 'x'), stock / 2);
   const baseSeams = seamsOf(bases);
   out.push(...bases);
   for (const band of bottomCornerBands(design, sidesFrom))
     out.push(formedCorner(band, 'bottom', stock, d, board('Corner', 'carcass', 'base', { ...bandBox(band.points), z0: 0, z1: d }, 'L1', 'x'), neutralInset(design, stock)));
-  out.push(...overPartitions(stock, w - stock, lines, materials.backingDecorId ?? carcass, sheet, (x0, x1) => backUpright(design, x0, x1, sidesFrom, back)));
+  out.push(...overPartitions(stock, w - stock, lines, materials.backingDecorId ?? carcass, sheet, (x0, x1) => backUpright(design, x0, x1, sidesFrom, back, depthSlope)));
   // The base the piece's methods build (method-parts.ts): a plinth frame's rails and bearers, legs' own plinth board.
   out.push(...pieceMethodBoards({ design, stock, inside, board,
     across: (x0, x1, make) => overPartitions(x0, x1, lines, carcass, sheet, make) }));
@@ -237,8 +258,10 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
       const line = bayL + sw + stock / 2, from = near(baseSeams, line) ? lift : iy, through = topSeams.get(Math.round(line * 100));
       // Behind sliding doors a partition stops behind their tracks; behind hinged/glass doors it runs flush to the front.
       const between = boardDepth(d, partitionSetbackFor(design) + partitionInside(design), back);
-      const standing = upright('Partition', 'carcass', 'partition', design, bayL + sw, bayL + sw + stock, from, between.z0, between.z1, 'L1');
-      out.push(through === undefined ? standing : board('Partition', 'carcass', 'partition', { x0: standing.x0, x1: standing.x1, y0: from, y1: through, z0: between.z0, z1: between.z1 }, 'L1', 'y'));
+      const standing = upright('Partition', 'carcass', 'partition', design, bayL + sw, bayL + sw + stock, from, between.z0, between.z1, 'L1', carcass, depthSlope);
+      const partGrain = uprightGrain(carcass);
+      const partBox = { x0: standing.x0, x1: standing.x1, y0: from, y1: through ?? standing.y1, z0: between.z0, z1: between.z1 };
+      out.push(through === undefined ? standing : board('Partition', 'carcass', 'partition', partBox, 'L1', partGrain, uprightFrontBand(partGrain, 'L1', carcass)));
     }
     const lay = geometry.computeLayout(i), items = design.secs[i] ?? [];
     if (overlay) {
@@ -271,7 +294,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
           const extent = overlayDrawerFront(design, { x0, x1, y0: p.front.y0, y1: p.front.y1, atLeft: Math.abs(x0 - stock) < .05, atRight: Math.abs(x1 - (w - stock)) < .05,
             floor: iy, ceiling: iy + geometry.ceilingTop(i, pos.off, pos.off + pos.w), under: p.bottom.length > 0, over: p.top.length > 0, stock }, frontStock);
           const decorId = it.decor ?? (it.f ? defaultMaterials(it.f).frontDecorId : undefined);
-          out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', 'y', { kind: it.k, overlay: true, ...(decorId ? { decorId } : {}),
+          out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', frontGrain(decorId ?? materials.frontDecorId), { kind: it.k, overlay: true, ...(decorId ? { decorId } : {}),
             ...frontStyleMark(design, { ...extent, decorId }) }));
         }
         // The boards over and under a drawer stop behind its front (carcass.ts).
@@ -297,7 +320,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
           const decorId = it.decor ?? (it.f ? defaultMaterials(it.f).frontDecorId : undefined), behind = behindDoors.has(i + '.' + j);
           // A drawer's front on show is made in the piece's style (made-fronts.ts); behind doors it is a plain board.
           const style = behind ? {} : frontStyleMark(design, { ...extent, decorId });
-          out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', 'y', { kind: it.k, ...(decorId ? { decorId } : {}),
+          out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', frontGrain(decorId ?? materials.frontDecorId), { kind: it.k, ...(decorId ? { decorId } : {}),
             ...(behind ? { note: 'finger grip', behindDoor: true } : {}), ...style }));
         }
       });
@@ -334,7 +357,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
       const gap = f.installation ? 0 : frontRevealOf(design) / 2, box = { x0: f.x0 + gap, x1: f.x1 - gap, y0: f.y0 + gap, y1: f.y1 - gap };
       // A front in its own decor (the fitting's) is cut from it, in the unit's front thickness, as the 3D view draws it.
       const own = f.decorId ? { decorId: f.decorId } : {}, style = f.installation ? {} : frontStyleMark(design, { ...box, ...own });
-      out.push(board(f.name, 'front', frontMotionKind(f) ? 'front' : 'fixed-front', { ...box, z0: d, z1: d + kitchenFrontThickness(design) }, 'L2 W2', 'y', { ...own, ...style }));
+      out.push(board(f.name, 'front', frontMotionKind(f) ? 'front' : 'fixed-front', { ...box, z0: d, z1: d + kitchenFrontThickness(design) }, 'L2 W2', frontGrain(f.decorId ?? materials.frontDecorId), { ...own, ...style }));
       continue;
     }
     // A sliding leaf on its track: a board leaf whole, an aluminium one as the infill of each panel (its frame is
@@ -343,11 +366,11 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
       const l = f.sliding;
       if (l.build === 'board') {
         const style = frontStyleMark(design, { x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, decorId: l.decorId });
-        out.push(board('Sliding door', 'door', 'sliding-door', { x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, z0: l.z - l.depth / 2, z1: l.z + l.depth / 2 }, 'L2 W2', 'y',
+        out.push(board('Sliding door', 'door', 'sliding-door', { x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, z0: l.z - l.depth / 2, z1: l.z + l.depth / 2 }, 'L2 W2', frontGrain(l.decorId ?? materials.frontDecorId),
           { ...(l.decorId ? { decorId: l.decorId } : {}), ...style }));
       } else for (const r of infillRects(l)) {
         const t = infillCm(r.decorId);
-        out.push(board('Sliding door panel', 'door', 'sliding-infill', { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, z0: l.z - t / 2, z1: l.z + t / 2 }, '—', 'y',
+        out.push(board('Sliding door panel', 'door', 'sliding-infill', { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, z0: l.z - t / 2, z1: l.z + t / 2 }, '—', frontGrain(r.decorId),
           { decorId: r.decorId, note: 'infill, set in the aluminium frame' }));
       }
       continue;
@@ -360,7 +383,9 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     const t = leafThickness(design, f), own = f.decorId ? { decorId: f.decorId } : {}, style = frontStyleMark(design, pieceFront(design, f));
     // Where a perpendicular return covers a door (a corner, clipToFaceWidths), that part is a fixed panel.
     const fixed = !frontMotionKind(f);
-    out.push(board(fixed ? f.name : 'Door', 'door', fixed ? 'fixed-front' : 'door', { x0: f.x0, x1: f.x1, y0: f.y0, y1: Math.max(...top.map(p => p.y)), z0: z - t / 2, z1: z + t / 2 }, 'L2 W2', 'y',
+    const doorBox = { x0: f.x0, x1: f.x1, y0: f.y0, y1: Math.max(...top.map(p => p.y)), z0: z - t / 2, z1: z + t / 2 };
+    const doorGrain = frontGrain(f.decorId ?? materials.frontDecorId);
+    out.push(board(fixed ? f.name : 'Door', 'door', fixed ? 'fixed-front' : 'door', doorBox, 'L2 W2', doorGrain,
       { ...own, ...style, ...(sloped ? { outline: [...foot, ...top.slice().reverse()], note: span(foot, 'y') > .05 ? 'cut to the corners, see Front' : 'top cut to the slope, see Front' } : {}) }));
   }
   // A front cut to its style's rounded corners takes them as its front outline (board-shape.ts withContour).

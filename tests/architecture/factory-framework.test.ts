@@ -217,7 +217,7 @@ test('FactoryJob · compiles a multi-unit kitchen run with worktop splits, cutou
   const service = createFactoryService();
   const badDesign: EditorDesign = {
     ...createInitialDesign(), w: 100, h: 220, d: 60, n: 1, wt: [1],
-    shape: { template: 'custom', top: [{ x: 0, y: 220 }, { x: 100, y: 220 }], back: [210, 210] } as EditorDesign['shape'],
+    shape: { template: 'custom', top: [{ x: 0, y: 220 }, { x: 100, y: 190 }], back: [210, 190] } as EditorDesign['shape'],
   };
   const badScene: EditorScene = {
     wardrobes: [{ id: 1, name: 'Bad', x: 0, y: 0, z: 0, angle: 0, state: badDesign as never }],

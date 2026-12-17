@@ -37,11 +37,17 @@ export function tiltOf(b: Board): number {
   // Its outline's first side runs along the slope, from one end of its underside to the other.
   return Math.atan2(o[1]!.y - o[0]!.y, o[1]!.x - o[0]!.x);
 }
+/** How far a board is turned from level front-to-back about the width (radians; 0 for square): an attic top sloped along `z`. */
+export function depthTiltOf(b: Board): number {
+  const e = extent(b), o = b.sideOutline;
+  if (b.form || !o || o.length < 2 || Math.min(e.x, e.y, e.z) <= b.cut.thickness + .05) return 0;
+  return Math.atan2(o[1]!.y - o[0]!.y, o[1]!.x - o[0]!.x);
+}
 /** The axis a board is thinnest along: x for a side or partition, y for a shelf, top or base (a sloped top too), z for a
  * back or a front. */
 export function thinAxis(b: Board): 'x' | 'y' | 'z' {
   // A formed board (a rounded carcass corner) goes with the top or the base it carries on round.
-  if (b.form) return 'y';
+  if (b.form || depthTiltOf(b)) return 'y';
   const e = extent(b), tilt = tiltOf(b);
   if (tilt) return Math.abs(Math.cos(tilt)) >= Math.abs(Math.sin(tilt)) ? 'y' : 'x';
   return e.x <= e.y && e.x <= e.z ? 'x' : e.y <= e.z ? 'y' : 'z';

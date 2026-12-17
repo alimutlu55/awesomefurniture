@@ -12,7 +12,7 @@ import type { Board } from '../drawings/cabinet-boards';
 import { boreIsClear, boreMeetsGroove, meantToMeet } from './bore-clearance';
 import { cornerFittings } from './corner-joints';
 import type { Construction, JointSystem } from './make-construction';
-import { heightsAt, thinAxis, tiltOf, type Vec3 } from './make-measures';
+import { depthTiltOf, heightsAt, thinAxis, tiltOf, type Vec3 } from './make-measures';
 
 /**
  * How the boards of a piece hold together: every place one board's edge meets another board's face, and what joins
@@ -78,7 +78,7 @@ export const hi = (b: Board): Vec3 => [b.x1, b.y1, b.z1];
 const thin = (b: Board) => AX[thinAxis(b)];
 /** A board set at a slope (the top under a sloped ceiling): its box is not its shape, so it is screwed down onto the
  * uprights under it (`slopeFittings`) rather than joined like a square board. */
-export const isTilted = (b: Board) => tiltOf(b) !== 0;
+export const isTilted = (b: Board) => tiltOf(b) !== 0 || depthTiltOf(b) !== 0;
 /** A formed board's box is not its shape either: it is joined end to end (`cornerFittings`), never face to edge. */
 const isPanel = (b: Board) => b.stock !== 'door' && b.stock !== 'front' && b.stock !== 'back' && b.note !== 'adjustable' && !isTilted(b) && !b.form;
 
@@ -236,22 +236,46 @@ function across(outline: readonly { x: number; y: number }[], x: number): [numbe
  */
 function slopeFittings(boards: readonly Board[], holes: Hole[], fittings: Fitting[]) {
   boards.forEach((top, t) => {
-    if (!top.outline || !isTilted(top) || top.stock !== 'carcass') return;
+    if (!isTilted(top) || top.stock !== 'carcass') return;
+    const depthSloped = !!top.sideOutline && depthTiltOf(top) !== 0;
+    if (!depthSloped && !top.outline) return;
     boards.forEach((up, u) => {
       if (!isPanel(up) || thin(up) !== 0 || up.stock === 'plinth') return;
       const x = (up.x0 + up.x1) / 2, r0 = Math.max(top.z0, up.z0), r1 = Math.min(top.z1, up.z1);
       if (x < top.x0 || x > top.x1 || r1 - r0 < .5) return;
-      const [under, over] = across(top.outline!, x), end = up.outline ? across(up.outline, x)[1] : up.y1;
-      if (Math.abs(end - under) > .3) return;
+      if (!depthSloped) {
+        const [under, over] = across(top.outline!, x), end = up.outline ? across(up.outline, x)[1] : up.y1;
+        if (Math.abs(end - under) > .3) return;
+        for (const station of connectorStations(r1 - r0)) {
+          const pair = (z: number): Hole[] => [
+            { board: t, kind: 'connector', at: [x, over, z], axis: 1, sign: -1, d: CONFIRMAT_FACE.dMm, depth: CONFIRMAT_FACE.depthMm, of: fittings.length },
+            { board: u, kind: 'pilot', at: [x, under, z], axis: 1, sign: -1, d: CONFIRMAT_EDGE.dMm, depth: CONFIRMAT_EDGE.depthMm, of: fittings.length }];
+          const tries = STEPS_ASIDE.map(step => r0 + station + step).filter(z => z >= r0 + CONNECTOR_END_CM && z <= r1 - CONNECTOR_END_CM);
+          const z = tries.find(q => pair(q).every(h => boreIsClear(boards, holes, h))) ?? r0 + station;
+          holes.push(...pair(z));
+          fittings.push({ kind: 'confirmat', at: [x, under, z], axis: 1, boards: [t, u], size: CONFIRMAT_ENTRY.display.listLine.defaultSpec });
+        }
+        return;
+      }
       for (const station of connectorStations(r1 - r0)) {
-        const pair = (z: number): Hole[] => [
-          { board: t, kind: 'connector', at: [x, over, z], axis: 1, sign: -1, d: CONFIRMAT_FACE.dMm, depth: CONFIRMAT_FACE.depthMm, of: fittings.length },
-          { board: u, kind: 'pilot', at: [x, under, z], axis: 1, sign: -1, d: CONFIRMAT_EDGE.dMm, depth: CONFIRMAT_EDGE.depthMm, of: fittings.length }];
-        // Clear of the upright's other connectors (a shelf screwed into it just under the top), a System 32 step at a time.
+        const pair = (z: number): { holes: Hole[]; under: number } | null => {
+          const [under, over] = across(top.sideOutline!, z);
+          const end = up.sideOutline ? across(up.sideOutline, z)[1] : up.y1;
+          if (Math.abs(end - under) > .3) return null;
+          return {
+            under,
+            holes: [
+              { board: t, kind: 'connector', at: [x, over, z], axis: 1, sign: -1, d: CONFIRMAT_FACE.dMm, depth: CONFIRMAT_FACE.depthMm, of: fittings.length },
+              { board: u, kind: 'pilot', at: [x, under, z], axis: 1, sign: -1, d: CONFIRMAT_EDGE.dMm, depth: CONFIRMAT_EDGE.depthMm, of: fittings.length },
+            ],
+          };
+        };
         const tries = STEPS_ASIDE.map(step => r0 + station + step).filter(z => z >= r0 + CONNECTOR_END_CM && z <= r1 - CONNECTOR_END_CM);
-        const z = tries.find(q => pair(q).every(h => boreIsClear(boards, holes, h))) ?? r0 + station;
-        holes.push(...pair(z));
-        fittings.push({ kind: 'confirmat', at: [x, under, z], axis: 1, boards: [t, u], size: CONFIRMAT_ENTRY.display.listLine.defaultSpec });
+        const z = tries.find(q => { const p = pair(q); return !!p && p.holes.every(h => boreIsClear(boards, holes, h)); }) ?? r0 + station;
+        const chosen = pair(z);
+        if (!chosen) continue;
+        holes.push(...chosen.holes);
+        fittings.push({ kind: 'confirmat', at: [x, chosen.under, z], axis: 1, boards: [t, u], size: CONFIRMAT_ENTRY.display.listLine.defaultSpec });
       }
     });
   });

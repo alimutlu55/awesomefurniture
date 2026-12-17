@@ -13,7 +13,7 @@ import {
   edgeMapTag,
   resolveBanding,
   type EdgeBandMap,
-  type EdgeDeductionsMm,
+  type EdgeBandPolicy,
 } from './part-edges';
 
 /**
@@ -111,8 +111,10 @@ export interface PartProgram {
 export interface CompileProgramOptions {
   readonly partCode?: string | undefined;
   readonly datum?: ProgramDatum | undefined;
-  /** Override all banded edges with one thickness (mm), or leave undefined to use resolved catalog banding. */
+  /** Override all banded edges with one thickness (mm), or leave undefined to use `edgePolicy` / catalog banding. */
   readonly bandOverrideMm?: number | undefined;
+  /** Role-based edgebanding & pre-milling policy (ignored when `bandOverrideMm` is set). */
+  readonly edgePolicy?: EdgeBandPolicy | undefined;
 }
 
 /** The file a part's CNC program is saved as: one name for the post-processors, the job cut list and the part labels. */
@@ -176,7 +178,7 @@ function mapFrontFaceOp(op: FrontFaceOp, b: Board, offset: { u: number; v: numbe
   };
 }
 
-function contourInLocalUv(b: Board, d: EdgeDeductionsMm, datum: ProgramDatum): ContourCorner[] {
+function contourInLocalUv(b: Board, banding: EdgeBandMap, datum: ProgramDatum): ContourCorner[] {
   if (!b.contour?.corners.length) return [];
   const { along, thin } = boardAxes(b);
   const axes = faceOutline({ ...b, contour: undefined }, (['x', 'y', 'z'] as const)[thin]!).axes;
@@ -185,10 +187,12 @@ function contourInLocalUv(b: Board, d: EdgeDeductionsMm, datum: ProgramDatum): C
     if (alongIsA) return at;
     return (`${at[1]}${at[0]}`) as FaceCorner;
   };
+  const tape = (side: 'u0' | 'u1' | 'v0' | 'v1') => banding[side]?.thicknessMm ?? 0;
   return b.contour.corners.map(k => {
     const at = mapCorner(k.at);
-    const taped = (at[0] === '0' && d.u0 > 0) || (at[0] === '1' && d.u1 > 0) || (at[1] === '0' && d.v0 > 0) || (at[1] === '1' && d.v1 > 0);
-    const shrink = datum === 'pre-edge' && taped ? Math.max(d.u0, d.u1, d.v0, d.v1) : 0;
+    // Contour edgebanders do not straight-line pre-mill curved CNC contours: the CNC cuts the curve inset by full tape thickness.
+    const meeting = [at[0] === '0' ? tape('u0') : tape('u1'), at[1] === '0' ? tape('v0') : tape('v1')];
+    const shrink = datum === 'pre-edge' ? Math.max(...meeting) : 0;
     return { at, curve: k.curve, r: round1(Math.max(0, mm(k.r) - shrink)) };
   });
 }
@@ -205,7 +209,7 @@ export function compilePartProgram(
 ): PartProgram {
   const b = part.boards[0]!, boardIdx = part.ids[0]!;
   const datum: ProgramDatum = options.datum ?? 'pre-edge';
-  const banding = resolveBanding(b, part.decorId, options.bandOverrideMm);
+  const banding = resolveBanding(b, part.decorId, options.bandOverrideMm ?? options.edgePolicy);
   const deductions = edgeDeductionsMm(banding);
   const offset = datum === 'pre-edge' ? { u: deductions.u0, v: deductions.v0 } : { u: 0, v: 0 };
   const finishedMm = { length: round1(mm(part.cut.length)), width: round1(mm(part.cut.width)), thickness: round1(mm(part.cut.thickness)) };
@@ -288,7 +292,7 @@ export function compilePartProgram(
   const outlineCutMm = isRect
     ? rectOutline(cutMm.length, cutMm.width)
     : rawOutline.map(p => ({ u: round1(p.u - offset.u), v: round1(p.v - offset.v) }));
-  const contourCornersMm = contourInLocalUv(b, deductions, datum);
+  const contourCornersMm = contourInLocalUv(b, banding, datum);
 
   const hasCncFeature = contourCornersMm.length > 0
     || !!b.outline

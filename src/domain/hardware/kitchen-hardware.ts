@@ -185,6 +185,7 @@ export const LIFT_FITTING_ENTRY: HardwareEntry = withOwnProducts({
     boardThicknessMm: { min: 16, max: 25, standard: [16, 18, 19] },
     minCarcassDepthMm: 240,
     maxLeafMm: { width: 1800, height: 600 },
+    ratedLoadKg: 18,
     systemLineMm: 37,
     pitchMm: 32,
     costEur: 55,

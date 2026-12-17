@@ -113,8 +113,8 @@ test('an 8 mm edge bore centred 1 mm from the face breaks out by 3 mm',()=>{
 });
 
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-test('a 100 mm front-to-back roof difference cannot be released as complete construction',()=>{
- const d={...design,shape:{template:'custom' as const,top:[{x:0,y:220},{x:100,y:220}],back:[210,210]}};
+test('a 100 mm twisted two-axis roof difference cannot be released as complete construction',()=>{
+ const d={...design,shape:{template:'custom' as const,top:[{x:0,y:220},{x:100,y:190}],back:[210,190]}};
  const v=validateForManufacture(input(d as typeof design));
  assert.equal(v.ready,false);
  const f=v.findings.find(f=>f.id.startsWith('compound-roof:'))!;

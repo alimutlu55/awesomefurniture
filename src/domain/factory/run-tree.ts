@@ -67,9 +67,9 @@ export function buildRunTree(model: BuildModel, options: ProductTreeOptions): Fa
     // A worktop with no decor chosen is no board of the carcass decor: it keeps the cutting list's name and takes no tape.
     const decorId = run.decorId ?? '';
     const banding = resolveBanding(
-      { edges: edgeCode, banding: bandingFromCode(edgeCode), decorId },
+      { edges: edgeCode, banding: bandingFromCode(edgeCode), decorId, stock: run.kind === 'plinth' ? 'plinth' : 'carcass' },
       decorId,
-      run.decorId ? options.bandOverrideMm : undefined,
+      run.decorId ? (options.bandOverrideMm ?? options.edgePolicy) : undefined,
     );
     const { u, v } = unitAxes(run.span.angle);
 

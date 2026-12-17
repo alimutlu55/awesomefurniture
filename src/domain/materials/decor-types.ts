@@ -34,6 +34,8 @@ export interface BoardDecorSKU {
   readonly edgeBand: { readonly thicknessMm: number; readonly matching: boolean };
   readonly edgeBandingSpec: string;
   readonly grainDirection: 'vertical' | 'horizontal' | 'none';
+  /** Optional manufacturer stock sheet format (length along grain × width across grain, mm). Absent uses piece/platform stock. */
+  readonly sheetMm?: { readonly length: number; readonly width: number } | undefined;
   readonly construction?: BoardConstruction;
   readonly glassStyle?: 'smoked' | 'fluted' | 'silver_mirror' | 'bronze_mirror';
   readonly pbr: {

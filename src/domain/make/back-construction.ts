@@ -3,6 +3,7 @@ import type { Board, MountedBoard } from '../drawings/cabinet-boards';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { backLipOf, interiorFloorOf, wardrobeBackThickness, wardrobePanelThickness } from '../wardrobe/carcass';
 import { ceilingPieces, ceilingPolyline, resolveShape } from '../wardrobe/shape/wardrobe-shape';
+import { depthSlopeOf } from '../wardrobe/shape/depth-shape';
 import { thinAxis } from './make-measures';
 import { floorPolyline } from '../wardrobe/shape/bottom-profile';
 import { pieceSidesFrom } from './method-parts';
@@ -16,10 +17,17 @@ const BACK_JOINERY = { engagement: .6 } as const;
 export function backBoards(boards: readonly MountedBoard[], design: EditorDesign): MountedBoard[] {
   const lip = constructionOf(design).back === 'grooved' ? backLipOf(design) : 0, e = BACK_JOINERY.engagement;
   const thickness = wardrobePanelThickness(design), back = wardrobeBackThickness(design);
-  const roof = ceilingPieces({ ...resolveShape(design), back: undefined }, thickness);
+  const resolved = resolveShape(design);
+  const depthSlope = depthSlopeOf(resolved, design.d, thickness);
+  const roof = ceilingPieces({ ...resolved, back: undefined }, thickness);
   const stock = boards.map(b => {
     if (b.name === 'Back') {
       const x0 = b.x0 === thickness ? b.x0 - e : b.x0, x1 = Math.abs(b.x1 - (design.w - thickness)) < 1e-9 ? b.x1 + e : b.x1;
+      if (depthSlope.kind === 'planar') {
+        const y0 = interiorFloorOf(design) - e;
+        const y1 = Math.min(depthSlope.underAt(lip), depthSlope.underAt(lip + back)) + e;
+        return { ...b, x0, x1, y0, y1, z0: lip, z1: lip + back, outline: undefined, cut: { length: y1 - y0, width: x1 - x0, thickness: back } };
+      }
       // The floor follows a rounded bottom corner's inner face (bottom-profile.ts), as the top follows the roof's.
       const drop = interiorFloorOf(design) - e, floor = floorPolyline(design, pieceSidesFrom(design), x0, x1).map(p => ({ x: p.x, y: p.y - interiorFloorOf(design) + drop }));
       const y0 = Math.min(...floor.map(p => p.y)), top = ceilingPolyline(roof, x0, x1).map(p => ({ x: p.x, y: p.y + e }));
@@ -33,6 +41,11 @@ export function backBoards(boards: readonly MountedBoard[], design: EditorDesign
     const depth = b.z1 - z0, old = b.z1 - b.z0, cut = { ...b.cut };
     if (thinAxis(b) !== 'z') {
       if (Math.abs(cut.width - old) < 1e-9) cut.width = depth; else cut.length = depth;
+    }
+    if (b.sideOutline && depthSlope.kind === 'planar' && thinAxis(b) === 'x') {
+      const yRear = depthSlope.underAt(z0), yFront = depthSlope.underAt(b.z1), y1 = Math.max(yRear, yFront);
+      const sideOutline = [{ x: z0, y: b.y0 }, { x: b.z1, y: b.y0 }, { x: b.z1, y: yFront }, { x: z0, y: yRear }];
+      return { ...b, z0, y1, cut: { ...cut, length: Math.abs(cut.length - (b.y1 - b.y0)) < 1e-9 ? y1 - b.y0 : cut.length }, sideOutline };
     }
     return { ...b, z0, cut };
   });

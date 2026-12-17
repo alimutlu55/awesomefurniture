@@ -41,6 +41,36 @@ function clearHeights(studio: Studio, f: Placed): number[] {
   return out;
 }
 
+/** Detect a clean planar front-to-back eaves ceiling (flat across width, linearly sloped across depth). */
+export function depthSlopedCeilingFit(
+  studio: Studio | undefined,
+  f: Placed,
+  thickness = DEFAULT_THICKNESS,
+  plinth = DEFAULT_PLINTH_CM,
+): CeilingFit | null {
+  if (!studio?.ceilings?.length) return null;
+  const cap = Math.min(MAX_OUTER_HEIGHT, roomHeight(studio) - (f.y ?? 0));
+  const a = f.angle * Math.PI / 180, ux = Math.cos(a), uz = -Math.sin(a), fx = Math.sin(a), fz = Math.cos(a);
+  const inset = .05, n = Math.max(2, Math.round(f.w / 10)), base = f.y ?? 0;
+  const sampleAt = (lz: number) => Array.from({ length: n + 1 }, (_, i) => {
+    const lx = Math.min(f.w - inset, Math.max(inset, i * f.w / n)) - f.w / 2;
+    return Math.min(cap, ceilingAt(studio, { x: f.x + lx * ux + lz * fx, z: f.z + lx * uz + lz * fz }) - base);
+  });
+  const rear = sampleAt(-f.d / 2 + inset), front = sampleAt(f.d / 2 - inset);
+  if (Math.max(...rear) - Math.min(...rear) > .5 || Math.max(...front) - Math.min(...front) > .5) return null;
+  const rearY = round(Math.min(...rear)), frontY = round(Math.min(...front));
+  if (Math.abs(frontY - rearY) <= 1 || Math.min(rearY, frontY) < MIN_OUTER_HEIGHT) return null;
+  if (Math.atan2(Math.abs(frontY - rearY), f.d) * 180 / Math.PI > MAX_SLOPE_DEG) return null;
+  // Ensure no intermediate ceiling dip along depth drops below the planar roof line between rearY and frontY.
+  for (let k = 1; k <= 4; k++) {
+    const t = k / 5, lz = -f.d / 2 + inset + t * (f.d - 2 * inset);
+    const lineY = rearY + t * (frontY - rearY);
+    if (sampleAt(lz).some(y => y < lineY - .4)) return null;
+  }
+  const shape: WardrobeShape = { template: 'room', top: [{ x: 0, y: frontY }, { x: f.w, y: frontY }], back: [rearY, rearY] };
+  return shapeProblems(shape, f.w, thickness, plinth).length === 0 ? { shape } : null;
+}
+
 /** The wardrobe's top under the room's ceilings: a shape when a ceiling comes down over it, a problem
  * when it is too low there for any wardrobe, null when none does (it stays as it is). */
 export function ceilingTop(studio: Studio | undefined, f: Placed, thickness = DEFAULT_THICKNESS, plinth = DEFAULT_PLINTH_CM): CeilingFit | null {

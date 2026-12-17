@@ -1,4 +1,50 @@
 import type { ShapePoint, WardrobeShape } from './wardrobe-shape';
+
+export type DepthSlope =
+  | { readonly kind: 'none' }
+  | {
+      readonly kind: 'planar';
+      readonly frontY: number;
+      readonly rearY: number;
+      readonly dropCm: number;
+      readonly angleRad: number;
+      readonly bevelDeg: number;
+      readonly thicknessDropCm: number;
+      readonly runCm: number;
+      /** Outer roof height at cabinet depth `z` (0 = rear, `depth` = front), cm. */
+      overAt(z: number): number;
+      /** Inner underside height of the roof board at cabinet depth `z`, cm. */
+      underAt(z: number): number;
+    }
+  | { readonly kind: 'compound'; readonly maxDiffCm: number };
+
+const FLAT_EPS = 1e-4;
+
+/** Classify a shape's front-to-back roof variation (`shape.back` vs `shape.top`):
+ *  - `'none'`: front and rear match across the width;
+ *  - `'planar'`: level front and level rear at different heights (a single-plane attic eaves roof, buildable from flat boards);
+ *  - `'compound'`: doubly sloped or twisted across both X and Z (no flat-board stock/joinery model). */
+export function depthSlopeOf(shape: WardrobeShape | undefined, depth: number, thickness: number): DepthSlope {
+  if (!shape?.back?.length) return { kind: 'none' };
+  const diffs = shape.back.map((y, i) => Math.abs(y - (shape.top[i]?.y ?? y)));
+  const maxDiffCm = Math.max(0, ...diffs);
+  if (maxDiffCm <= FLAT_EPS) return { kind: 'none' };
+
+  const frontFlat = shape.top.length === 2 && Math.abs(shape.top[0]!.y - shape.top[1]!.y) <= FLAT_EPS;
+  const rearFlat = shape.back.length === 2 && Math.abs(shape.back[0]! - shape.back[1]!) <= FLAT_EPS;
+  if (!frontFlat || !rearFlat || depth <= FLAT_EPS) return { kind: 'compound', maxDiffCm };
+
+  const frontY = shape.top[0]!.y, rearY = shape.back[0]!;
+  const dropCm = frontY - rearY;
+  const runCm = Math.hypot(depth, dropCm);
+  const angleRad = Math.atan2(dropCm, depth);
+  const bevelDeg = Math.abs(angleRad) * 180 / Math.PI;
+  const thicknessDropCm = thickness * runCm / depth;
+  const overAt = (z: number) => rearY + (z / depth) * dropCm;
+  const underAt = (z: number) => overAt(z) - thicknessDropCm;
+  return { kind: 'planar', frontY, rearY, dropCm, angleRad, bevelDeg, thicknessDropCm, runCm, overAt, underAt };
+}
+
 /** An independent rear profile shares the front board joins and can keep its own ceiling contact. */
 export function rearShape(shape: WardrobeShape): WardrobeShape {
   return { template: shape.template, top: shape.top.map((p, i) => ({ ...p, y: shape.back?.[i] ?? p.y })) };

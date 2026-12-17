@@ -21,6 +21,18 @@ export type FaceEdgeSide = 'a0' | 'a1' | 'b0' | 'b1';
 
 export type EdgeBandRole = 'exposed' | 'seal';
 
+/** Workshop edgebanding & diamond pre-milling policy applied across a job or studio profile. */
+export interface EdgeBandPolicy {
+  /** Tape thickness (mm) for doors and visible fronts (e.g. 2.0 mm ABS). Undefined falls back to board/catalog. */
+  readonly frontMm?: number | undefined;
+  /** Tape thickness (mm) for visible carcass, shelf, plinth and panel edges (e.g. 0.8 or 1.0 mm). */
+  readonly carcassMm?: number | undefined;
+  /** Tape thickness (mm) for hidden/seal edges (e.g. 0.4 mm). */
+  readonly sealMm?: number | undefined;
+  /** Edgebander diamond pre-milling allowance removed per banded straight edge before taping, mm (e.g. 0, 0.5, 1.0). */
+  readonly preMillMm?: number | undefined;
+}
+
 export interface EdgeBandSpec {
   /** Edgeband tape thickness, millimetres (e.g. 0.4, 0.8, 1, 2). */
   readonly thicknessMm: number;
@@ -90,23 +102,35 @@ export function edgeCodeFromBanding(banding: EdgeBandMap): string {
 }
 
 /** Resolve the authoritative edge-band map for a board, hydrating catalog tape thickness from `decorId` when a spec's
- *  thickness is unset (`0`) or applying an explicit override (`overrideMm`). */
+ *  thickness is unset (`0`), or applying an explicit flat override (`number`) or role-based `EdgeBandPolicy`. */
 export function resolveBanding(
-  board: Pick<Board, 'edges' | 'banding' | 'decorId'>,
+  board: Pick<Board, 'edges' | 'banding' | 'decorId'> & { readonly stock?: Board['stock'] | undefined },
   decorId?: string,
-  overrideMm?: number,
+  overrideOrPolicy?: number | EdgeBandPolicy,
 ): EdgeBandMap {
   const effectiveDecor = decorId ?? board.decorId;
   const catalogMm = effectiveDecor ? (findDecor(effectiveDecor)?.edgeBand.thicknessMm ?? 0) : 0;
   const raw = board.banding ?? bandingFromCode(board.edges, catalogMm, effectiveDecor);
+  const flatOverride = typeof overrideOrPolicy === 'number' ? overrideOrPolicy : undefined;
+  const policy = typeof overrideOrPolicy === 'object' ? overrideOrPolicy : undefined;
+  const isFront = board.stock === 'front' || board.stock === 'door';
   const out: Partial<Record<EdgeSide, EdgeBandSpec>> = {};
   for (const side of ['u0', 'u1', 'v0', 'v1'] as const) {
     const spec = raw[side];
     if (!spec) continue;
-    const thicknessMm = overrideMm !== undefined ? overrideMm : (spec.thicknessMm > 0 ? spec.thicknessMm : catalogMm);
+    const policyMm = policy
+      ? (spec.role === 'seal' ? (policy.sealMm ?? policy.carcassMm) : (isFront ? policy.frontMm : policy.carcassMm))
+      : undefined;
+    const thicknessMm = flatOverride !== undefined
+      ? flatOverride
+      : policyMm !== undefined
+        ? policyMm
+        : (spec.thicknessMm > 0 ? spec.thicknessMm : catalogMm);
+    const preMillMm = policy?.preMillMm !== undefined ? policy.preMillMm : spec.preMillMm;
     out[side] = {
       ...spec,
       thicknessMm,
+      preMillMm,
       decorId: spec.decorId ?? effectiveDecor,
     };
   }
@@ -155,11 +179,12 @@ export interface EdgeDeductionsMm {
   readonly width: number;
 }
 
-/** Compute exact per-edge cutting deductions in millimetres from an `EdgeBandMap`.
- *  Note: pre-milling adds back raw stock (`cut = finished - tape + preMill`) because the edgebander mills off
- *  `preMill` before gluing `tape`. When `preMillMm = 0`, `deduction = thicknessMm`. */
+/** Compute exact signed per-edge cutting deductions in millimetres from an `EdgeBandMap`.
+ *  Formula: `deduction = thicknessMm - preMillMm`, so `cut = finished - deduction = finished - tape + preMill`.
+ *  When `preMillMm > thicknessMm` (e.g. 0.4 mm PVC tape on a 1.0 mm pre-milling edgebander), the deduction is negative
+ *  (`-0.6 mm`), causing the panel saw to cut oversize so pre-milling + taping lands on the exact finished dimension. */
 export function edgeDeductionsMm(banding: EdgeBandMap): EdgeDeductionsMm {
-  const net = (s?: EdgeBandSpec) => (s ? Math.max(0, s.thicknessMm - s.preMillMm) : 0);
+  const net = (s?: EdgeBandSpec) => (s ? s.thicknessMm - s.preMillMm : 0);
   const u0 = net(banding.u0), u1 = net(banding.u1), v0 = net(banding.v0), v1 = net(banding.v1);
   const exact = (v: number) => Number(v.toPrecision(12));
   return { u0: exact(u0), u1: exact(u1), v0: exact(v0), v1: exact(v1), length: exact(u0 + u1), width: exact(v0 + v1) };

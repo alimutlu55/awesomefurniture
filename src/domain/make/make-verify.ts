@@ -87,7 +87,7 @@ function cutSizes(mp: MakePiece, report: Report) {
       report({ kind: 'cut-size', board: i, what: b.name + ' has no real cutting size', why: 'Every board has a length, a width and a thickness.' });
       return;
     }
-    if (b.outline) return;
+    if (b.outline || b.sideOutline) return;
     const extent = [b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0].sort((p, q) => p - q), sorted = [...cut].sort((p, q) => p - q);
     const off = Math.max(...sorted.map((v, k) => Math.abs(v - extent[k]!)));
     if (off <= 1e-7) return;
@@ -252,7 +252,7 @@ function connectors(mp: MakePiece, report: Report) {
   // A hole run into a board's edge keeps board either side of it.
   for (const h of mp.holes) {
     const b = B[h.board]!, t = AX[thinAxis(b)];
-    if (h.axis === t || b.outline || isTilted(b)) continue;
+    if (h.axis === t || b.outline || b.sideOutline || isTilted(b)) continue;
     const lo = [b.x0, b.y0, b.z0][t]!, hi = [b.x1, b.y1, b.z1][t]!, wall = tidy(mm(Math.min(h.at[t] - lo, hi - h.at[t])) - h.d / 2);
     if (wall >= MIN_WALL - 1e-9) continue;
     bad(h.board, 'A ' + h.d + ' mm hole in the edge of ' + b.name + ' leaves ' + wall + ' mm of board beside it', RULE.edgeWall, wall, MIN_WALL);
