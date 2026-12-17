@@ -1,0 +1,68 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 260,
+  "depth": 240,
+  "height": 250
+ },
+ "kitchen": [
+  {
+   "unit": "fridge-under",
+   "against": 1,
+   "from": 20,
+   "steps": [
+    {
+     "do": "finish",
+     "part": "fronts",
+     "decor": "egger-w1000-st9"
+    }
+   ]
+  },
+  {
+   "unit": "sink-top"
+  },
+  {
+   "unit": "drawers",
+   "steps": [
+    {
+     "do": "finish",
+     "part": "fronts",
+     "decor": "egger-w1000-st9"
+    }
+   ]
+  },
+  {
+   "unit": "hob-top"
+  },
+  {
+   "unit": "upper",
+   "against": 1,
+   "from": 20,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    },
+    {
+     "do": "finish",
+     "part": "fronts",
+     "decor": "egger-w1000-st9"
+    }
+   ]
+  },
+  {
+   "unit": "upper",
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    },
+    {
+     "do": "finish",
+     "part": "fronts",
+     "decor": "egger-w1000-st9"
+    }
+   ]
+  }
+ ]
+}

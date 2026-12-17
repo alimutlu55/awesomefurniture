@@ -1,0 +1,125 @@
+{
+ "specVersion": 1,
+ "name": "Galley",
+ "room": {
+  "width": 300,
+  "depth": 380,
+  "height": 250
+ },
+ "kitchen": [
+  {
+   "unit": "fridge-tall",
+   "against": 4,
+   "from": 20,
+   "width": 60
+  },
+  {
+   "unit": "drawers",
+   "against": 4,
+   "from": 80,
+   "width": 60
+  },
+  {
+   "unit": "base",
+   "against": 4,
+   "from": 140,
+   "width": 80,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "sink-top"
+  },
+  {
+   "unit": "dishwasher",
+   "against": 4,
+   "from": 220,
+   "width": 60
+  },
+  {
+   "unit": "base",
+   "against": 4,
+   "from": 280,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "oven-tower",
+   "against": 2,
+   "from": 40,
+   "width": 60
+  },
+  {
+   "unit": "drawers",
+   "against": 2,
+   "from": 110,
+   "width": 60
+  },
+  {
+   "unit": "oven-under",
+   "against": 2,
+   "from": 180,
+   "width": 60
+  },
+  {
+   "unit": "hob-top"
+  },
+  {
+   "unit": "base",
+   "against": 2,
+   "from": 240,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "upper",
+   "against": 4,
+   "from": 140,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "upper",
+   "against": 4,
+   "from": 200,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "upper",
+   "against": 4,
+   "from": 260,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  }
+ ]
+}

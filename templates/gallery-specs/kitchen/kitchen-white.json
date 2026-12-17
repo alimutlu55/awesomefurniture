@@ -1,0 +1,120 @@
+{
+ "specVersion": 1,
+ "name": "Small L-shaped kitchen",
+ "room": {
+  "width": 360,
+  "depth": 300,
+  "height": 250
+ },
+ "kitchen": [
+  {
+   "unit": "fridge-tall",
+   "against": 1,
+   "from": 0,
+   "steps": [
+    {
+     "do": "finish",
+     "part": "fronts",
+     "decor": "egger-w1000-st9"
+    }
+   ]
+  },
+  {
+   "unit": "drawers",
+   "steps": [
+    {
+     "do": "finish",
+     "part": "fronts",
+     "decor": "egger-w1000-st9"
+    }
+   ]
+  },
+  {
+   "unit": "oven-under",
+   "steps": [
+    {
+     "do": "finish",
+     "part": "fronts",
+     "decor": "egger-w1000-st9"
+    }
+   ]
+  },
+  {
+   "unit": "hob-top"
+  },
+  {
+   "unit": "base",
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    },
+    {
+     "do": "finish",
+     "part": "fronts",
+     "decor": "egger-w1000-st9"
+    }
+   ]
+  },
+  {
+   "unit": "sink-top"
+  },
+  {
+   "unit": "dishwasher",
+   "steps": [
+    {
+     "do": "finish",
+     "part": "fronts",
+     "decor": "egger-w1000-st9"
+    }
+   ]
+  },
+  {
+   "unit": "upper",
+   "against": 1,
+   "from": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    },
+    {
+     "do": "finish",
+     "part": "fronts",
+     "decor": "egger-w1000-st9"
+    }
+   ]
+  },
+  {
+   "unit": "hood"
+  },
+  {
+   "unit": "upper",
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    },
+    {
+     "do": "finish",
+     "part": "fronts",
+     "decor": "egger-w1000-st9"
+    }
+   ]
+  },
+  {
+   "unit": "upper",
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    },
+    {
+     "do": "finish",
+     "part": "fronts",
+     "decor": "egger-w1000-st9"
+    }
+   ]
+  }
+ ]
+}

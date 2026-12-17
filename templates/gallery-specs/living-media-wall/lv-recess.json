@@ -1,0 +1,49 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 420,
+  "depth": 360,
+  "height": 250,
+  "furnishings": [
+   {
+    "kind": "rug",
+    "type": "medium",
+    "finish": {
+     "fabric": "oatmeal"
+    }
+   }
+  ]
+ },
+ "storage": [
+  {
+   "piece": "tv-unit",
+   "against": 1,
+   "from": 115,
+   "width": 180
+  }
+ ],
+ "wardrobes": [
+  {
+   "against": 1,
+   "from": 0,
+   "width": 110,
+   "doors": "hinged",
+   "for": {
+    "short": 10,
+    "long": 4,
+    "folded": 10
+   }
+  },
+  {
+   "against": 1,
+   "from": 305,
+   "width": 115,
+   "doors": "hinged",
+   "for": {
+    "short": 10,
+    "long": 4,
+    "folded": 10
+   }
+  }
+ ]
+}

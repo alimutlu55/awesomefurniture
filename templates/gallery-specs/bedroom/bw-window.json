@@ -1,0 +1,42 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 400,
+  "depth": 350,
+  "height": 250,
+  "openings": [
+   {
+    "wall": 1,
+    "kind": "window",
+    "width": 110,
+    "from": 145
+   }
+  ]
+ },
+ "wardrobes": [
+  {
+   "against": 1,
+   "from": 0,
+   "width": 135,
+   "doors": "hinged",
+   "for": {
+    "short": 20,
+    "long": 6,
+    "folded": 20,
+    "shoes": 8
+   }
+  },
+  {
+   "against": 1,
+   "from": 265,
+   "width": 135,
+   "doors": "hinged",
+   "for": {
+    "short": 20,
+    "long": 6,
+    "folded": 20,
+    "shoes": 8
+   }
+  }
+ ]
+}

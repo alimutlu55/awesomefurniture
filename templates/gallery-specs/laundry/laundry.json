@@ -1,0 +1,44 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 280,
+  "depth": 220,
+  "height": 250
+ },
+ "kitchen": [
+  {
+   "unit": "laundry-tower",
+   "against": 1,
+   "from": 0
+  },
+  {
+   "unit": "laundry-washer"
+  },
+  {
+   "unit": "laundry-sink"
+  },
+  {
+   "unit": "laundry-baskets"
+  },
+  {
+   "unit": "laundry-wall",
+   "against": 1,
+   "from": 70,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "laundry-wall",
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  }
+ ]
+}

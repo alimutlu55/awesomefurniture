@@ -1,0 +1,47 @@
+{
+ "specVersion": 1,
+ "name": "Tall wall",
+ "room": {
+  "width": 360,
+  "depth": 300,
+  "height": 250
+ },
+ "kitchen": [
+  {
+   "unit": "fridge-tall",
+   "against": 1,
+   "from": 30,
+   "width": 60
+  },
+  {
+   "unit": "larder",
+   "against": 1,
+   "from": 90,
+   "width": 60
+  },
+  {
+   "unit": "drawers",
+   "against": 1,
+   "from": 150,
+   "width": 60
+  },
+  {
+   "unit": "shelf",
+   "against": 1,
+   "from": 150,
+   "width": 60
+  },
+  {
+   "unit": "oven-tower",
+   "against": 1,
+   "from": 210,
+   "width": 60
+  },
+  {
+   "unit": "tall",
+   "against": 1,
+   "from": 270,
+   "width": 60
+  }
+ ]
+}

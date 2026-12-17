@@ -1,0 +1,70 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 340,
+  "depth": 340,
+  "height": 250
+ },
+ "kitchen": [
+  {
+   "unit": "tall",
+   "against": 1,
+   "from": 20,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "tall",
+   "against": 1,
+   "from": 80,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "tall",
+   "against": 1,
+   "from": 140,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "tall",
+   "against": 1,
+   "from": 200,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "tall",
+   "against": 1,
+   "from": 260,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  }
+ ]
+}

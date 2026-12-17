@@ -1,0 +1,32 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 240,
+  "depth": 300,
+  "height": 250
+ },
+ "wardrobes": [
+  {
+   "against": 4,
+   "for": {
+    "short": 20,
+    "long": 6,
+    "folded": 20,
+    "shoes": 8
+   },
+   "from": 20,
+   "width": 240
+  },
+  {
+   "against": 2,
+   "for": {
+    "short": 20,
+    "long": 6,
+    "folded": 20,
+    "shoes": 8
+   },
+   "from": 40,
+   "width": 240
+  }
+ ]
+}

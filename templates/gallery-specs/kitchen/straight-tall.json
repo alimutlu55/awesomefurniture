@@ -1,0 +1,101 @@
+{
+ "specVersion": 1,
+ "name": "One wall tall",
+ "room": {
+  "width": 420,
+  "depth": 300,
+  "height": 250
+ },
+ "kitchen": [
+  {
+   "unit": "fridge-tall",
+   "against": 1,
+   "from": 0,
+   "width": 60
+  },
+  {
+   "unit": "oven-tower",
+   "against": 1,
+   "from": 60,
+   "width": 60
+  },
+  {
+   "unit": "drawers",
+   "against": 1,
+   "from": 120,
+   "width": 60
+  },
+  {
+   "unit": "base",
+   "against": 1,
+   "from": 180,
+   "width": 80,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "sink-top"
+  },
+  {
+   "unit": "dishwasher",
+   "against": 1,
+   "from": 260,
+   "width": 60
+  },
+  {
+   "unit": "oven-under",
+   "against": 1,
+   "from": 320,
+   "width": 60
+  },
+  {
+   "unit": "hob-top"
+  },
+  {
+   "unit": "upper",
+   "against": 1,
+   "from": 120,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "upper",
+   "against": 1,
+   "from": 180,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "upper",
+   "against": 1,
+   "from": 240,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "hood",
+   "against": 1,
+   "from": 300,
+   "width": 60
+  }
+ ]
+}

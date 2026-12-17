@@ -1,0 +1,70 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 340,
+  "depth": 340,
+  "height": 250
+ },
+ "kitchen": [
+  {
+   "unit": "drawers",
+   "against": 1,
+   "from": 40,
+   "width": 60
+  },
+  {
+   "unit": "base",
+   "against": 1,
+   "from": 100,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "base",
+   "against": 1,
+   "from": 160,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "drawers",
+   "against": 1,
+   "from": 220,
+   "width": 60
+  },
+  {
+   "unit": "shelf",
+   "against": 1,
+   "from": 40,
+   "width": 60
+  },
+  {
+   "unit": "shelf",
+   "against": 1,
+   "from": 100,
+   "width": 60
+  },
+  {
+   "unit": "shelf",
+   "against": 1,
+   "from": 160,
+   "width": 60
+  },
+  {
+   "unit": "shelf",
+   "against": 1,
+   "from": 220,
+   "width": 60
+  }
+ ]
+}

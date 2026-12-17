@@ -1,0 +1,161 @@
+{
+ "specVersion": 1,
+ "name": "U kitchen",
+ "room": {
+  "width": 340,
+  "depth": 300,
+  "height": 250
+ },
+ "kitchen": [
+  {
+   "unit": "base",
+   "against": 1,
+   "from": 0,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "base",
+   "against": 1,
+   "from": 60,
+   "width": 80,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "sink-top"
+  },
+  {
+   "unit": "dishwasher",
+   "against": 1,
+   "from": 140,
+   "width": 60
+  },
+  {
+   "unit": "drawers",
+   "against": 1,
+   "from": 200,
+   "width": 60
+  },
+  {
+   "unit": "base",
+   "against": 1,
+   "from": 260,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "fridge-tall",
+   "against": 4,
+   "from": 40,
+   "width": 60
+  },
+  {
+   "unit": "drawers",
+   "against": 4,
+   "from": 100,
+   "width": 60
+  },
+  {
+   "unit": "base",
+   "against": 4,
+   "from": 160,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "base",
+   "against": 2,
+   "from": 62,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "oven-under",
+   "against": 2,
+   "from": 122,
+   "width": 60
+  },
+  {
+   "unit": "hob-top"
+  },
+  {
+   "unit": "drawers",
+   "against": 2,
+   "from": 182,
+   "width": 60
+  },
+  {
+   "unit": "upper",
+   "against": 1,
+   "from": 60,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "upper",
+   "against": 1,
+   "from": 120,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "upper",
+   "against": 1,
+   "from": 180,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "upper",
+   "against": 1,
+   "from": 240,
+   "width": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  }
+ ]
+}

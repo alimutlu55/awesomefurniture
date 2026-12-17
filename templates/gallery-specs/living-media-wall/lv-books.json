@@ -1,0 +1,61 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 400,
+  "depth": 360,
+  "height": 250,
+  "furnishings": [
+   {
+    "kind": "armchair",
+    "finish": {
+     "fabric": "sage",
+     "wood": "oak"
+    }
+   },
+   {
+    "kind": "rug",
+    "type": "medium",
+    "finish": {
+     "fabric": "oatmeal"
+    }
+   }
+  ]
+ },
+ "wardrobes": [
+  {
+   "against": 1,
+   "layout": {
+    "axis": "v",
+    "at": 99.0,
+    "a": {
+     "fill": "shelves",
+     "count": 6,
+     "front": "open"
+    },
+    "b": {
+     "axis": "v",
+     "at": 198.0,
+     "a": {
+      "fill": "shelves",
+      "count": 6,
+      "front": "open"
+     },
+     "b": {
+      "axis": "v",
+      "at": 297.0,
+      "a": {
+       "fill": "shelves",
+       "count": 6,
+       "front": "open"
+      },
+      "b": {
+       "fill": "shelves",
+       "count": 6,
+       "front": "open"
+      }
+     }
+    }
+   }
+  }
+ ]
+}

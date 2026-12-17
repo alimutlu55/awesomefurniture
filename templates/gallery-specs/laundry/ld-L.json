@@ -1,0 +1,62 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 300,
+  "depth": 260,
+  "height": 250
+ },
+ "kitchen": [
+  {
+   "unit": "laundry-washer",
+   "against": 1,
+   "from": 0
+  },
+  {
+   "unit": "laundry-dryer",
+   "against": 1,
+   "from": 60
+  },
+  {
+   "unit": "laundry-sink",
+   "against": 1,
+   "from": 120
+  },
+  {
+   "unit": "laundry-baskets",
+   "against": 1,
+   "from": 180
+  },
+  {
+   "unit": "laundry-wall",
+   "against": 1,
+   "from": 60,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "laundry-wall",
+   "against": 1,
+   "from": 120,
+   "steps": [
+    {
+     "do": "door-on",
+     "door": "0.0"
+    }
+   ]
+  },
+  {
+   "unit": "laundry-tower",
+   "against": 4,
+   "from": 40
+  },
+  {
+   "unit": "laundry-cleaning",
+   "against": 4,
+   "from": 110
+  }
+ ]
+}

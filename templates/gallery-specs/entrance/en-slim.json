@@ -1,0 +1,20 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 340,
+  "depth": 180,
+  "height": 250
+ },
+ "storage": [
+  {
+   "piece": "shoe-cabinet",
+   "against": 1,
+   "from": 20
+  },
+  {
+   "piece": "shoe-cabinet",
+   "against": 1,
+   "from": 160
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 420,
+  "depth": 360,
+  "height": 250,
+  "furnishings": [
+   {
+    "kind": "armchair",
+    "finish": {
+     "fabric": "sage",
+     "wood": "oak"
+    }
+   },
+   {
+    "kind": "rug",
+    "type": "medium",
+    "finish": {
+     "fabric": "oatmeal"
+    }
+   }
+  ]
+ },
+ "storage": [
+  {
+   "piece": "tv-unit",
+   "against": 1,
+   "from": 110
+  }
+ ]
+}

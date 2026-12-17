@@ -1,0 +1,48 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 420,
+  "depth": 360,
+  "height": 250,
+  "furnishings": [
+   {
+    "kind": "rug",
+    "type": "medium",
+    "finish": {
+     "fabric": "oatmeal"
+    }
+   }
+  ]
+ },
+ "storage": [
+  {
+   "piece": "sideboard",
+   "against": 1,
+   "from": 110
+  }
+ ],
+ "wardrobes": [
+  {
+   "against": 1,
+   "from": 0,
+   "width": 90,
+   "doors": "glass",
+   "layout": {
+    "fill": "shelves",
+    "count": 5,
+    "front": "open"
+   }
+  },
+  {
+   "against": 1,
+   "from": 330,
+   "width": 90,
+   "doors": "glass",
+   "layout": {
+    "fill": "shelves",
+    "count": 5,
+    "front": "open"
+   }
+  }
+ ]
+}

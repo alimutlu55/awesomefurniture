@@ -1,0 +1,26 @@
+{
+ "specVersion": 1,
+ "room": {
+  "template": "under-stairs",
+  "furnishings": [
+   {
+    "kind": "desk",
+    "wall": 1,
+    "finish": {
+     "wood": "oak",
+     "fabric": "charcoal"
+    }
+   }
+  ]
+ },
+ "wardrobes": [
+  {
+   "against": 1,
+   "from": 230,
+   "width": 150,
+   "for": {
+    "folded": 20
+   }
+  }
+ ]
+}

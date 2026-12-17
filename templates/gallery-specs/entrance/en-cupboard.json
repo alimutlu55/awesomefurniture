@@ -1,0 +1,29 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 320,
+  "depth": 220,
+  "height": 250
+ },
+ "wardrobes": [
+  {
+   "against": 1,
+   "from": 0,
+   "width": 110,
+   "doors": "hinged",
+   "for": {
+    "long": 8,
+    "short": 6
+   }
+  }
+ ],
+ "storage": [
+  {
+   "piece": "chest",
+   "against": 1,
+   "from": 120,
+   "width": 140,
+   "height": 60
+  }
+ ]
+}

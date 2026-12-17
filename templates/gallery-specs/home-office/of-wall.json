@@ -1,0 +1,40 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 360,
+  "depth": 300,
+  "height": 250,
+  "furnishings": [
+   {
+    "kind": "desk",
+    "wall": 1,
+    "finish": {
+     "wood": "oak",
+     "fabric": "charcoal"
+    }
+   }
+  ]
+ },
+ "wardrobes": [
+  {
+   "against": 1,
+   "from": 0,
+   "width": 100,
+   "layout": {
+    "fill": "shelves",
+    "count": 5,
+    "front": "open"
+   }
+  },
+  {
+   "against": 1,
+   "from": 260,
+   "width": 100,
+   "layout": {
+    "fill": "shelves",
+    "count": 5,
+    "front": "open"
+   }
+  }
+ ]
+}

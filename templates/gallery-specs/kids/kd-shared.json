@@ -1,0 +1,52 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 380,
+  "depth": 340,
+  "height": 250,
+  "furnishings": [
+   {
+    "kind": "bed",
+    "type": "single",
+    "wall": 4,
+    "finish": {
+     "fabric": "sage"
+    }
+   },
+   {
+    "kind": "bed",
+    "type": "single",
+    "wall": 2,
+    "finish": {
+     "fabric": "sage"
+    }
+   }
+  ]
+ },
+ "wardrobes": [
+  {
+   "against": 1,
+   "from": 0,
+   "width": 110,
+   "doors": "hinged",
+   "for": {
+    "short": 14,
+    "long": 2,
+    "folded": 16,
+    "shoes": 6
+   }
+  },
+  {
+   "against": 1,
+   "from": 270,
+   "width": 110,
+   "doors": "hinged",
+   "for": {
+    "short": 14,
+    "long": 2,
+    "folded": 16,
+    "shoes": 6
+   }
+  }
+ ]
+}

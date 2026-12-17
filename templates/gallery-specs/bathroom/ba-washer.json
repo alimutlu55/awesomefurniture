@@ -1,0 +1,27 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 260,
+  "depth": 240,
+  "height": 250,
+  "fixtures": [
+   {
+    "kind": "basin",
+    "type": "vanity",
+    "wall": 1,
+    "at": 70,
+    "width": 80,
+    "finish": {
+     "front": "oak"
+    }
+   }
+  ]
+ },
+ "kitchen": [
+  {
+   "unit": "laundry-tower",
+   "against": 1,
+   "from": 180
+  }
+ ]
+}

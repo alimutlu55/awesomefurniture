@@ -1,0 +1,27 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 260,
+  "depth": 240,
+  "height": 250,
+  "fixtures": [
+   {
+    "kind": "basin",
+    "type": "vanity",
+    "wall": 4,
+    "at": 180,
+    "width": 70,
+    "finish": {
+     "front": "oak"
+    }
+   },
+   {
+    "kind": "toilet",
+    "type": "wall-hung",
+    "setup": "wall-hung",
+    "wall": 1,
+    "at": 130
+   }
+  ]
+ }
+}

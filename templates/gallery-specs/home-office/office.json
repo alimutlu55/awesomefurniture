@@ -1,0 +1,29 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 340,
+  "depth": 300,
+  "height": 250,
+  "furnishings": [
+   {
+    "kind": "desk",
+    "finish": {
+     "wood": "oak",
+     "fabric": "charcoal"
+    }
+   }
+  ]
+ },
+ "storage": [
+  {
+   "piece": "chest",
+   "against": 2,
+   "from": 40
+  },
+  {
+   "piece": "sideboard",
+   "against": 1,
+   "from": 20
+  }
+ ]
+}

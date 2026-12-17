@@ -1,0 +1,43 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 300,
+  "depth": 220,
+  "height": 250
+ },
+ "wardrobes": [
+  {
+   "against": 1,
+   "from": 30,
+   "width": 240,
+   "layout": {
+    "axis": "v",
+    "at": 59.0,
+    "a": {
+     "fill": "rail",
+     "front": "open"
+    },
+    "b": {
+     "axis": "v",
+     "at": 118.0,
+     "a": {
+      "fill": "rail",
+      "front": "open"
+     },
+     "b": {
+      "axis": "v",
+      "at": 177.0,
+      "a": {
+       "fill": "rail",
+       "front": "open"
+      },
+      "b": {
+       "fill": "rail",
+       "front": "open"
+      }
+     }
+    }
+   }
+  }
+ ]
+}

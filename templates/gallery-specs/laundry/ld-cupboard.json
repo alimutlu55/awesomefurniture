@@ -1,0 +1,20 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 160,
+  "depth": 120,
+  "height": 250
+ },
+ "kitchen": [
+  {
+   "unit": "laundry-tower",
+   "against": 1,
+   "from": 10
+  },
+  {
+   "unit": "laundry-cleaning",
+   "against": 1,
+   "from": 80
+  }
+ ]
+}

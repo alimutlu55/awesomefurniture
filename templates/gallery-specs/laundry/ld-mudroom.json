@@ -1,0 +1,37 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 360,
+  "depth": 240,
+  "height": 250
+ },
+ "kitchen": [
+  {
+   "unit": "laundry-washer",
+   "against": 1,
+   "from": 0
+  },
+  {
+   "unit": "laundry-dryer",
+   "against": 1,
+   "from": 60
+  },
+  {
+   "unit": "laundry-sink",
+   "against": 1,
+   "from": 120
+  }
+ ],
+ "wardrobes": [
+  {
+   "against": 1,
+   "from": 220,
+   "width": 140,
+   "doors": "hinged",
+   "for": {
+    "long": 8,
+    "shoes": 10
+   }
+  }
+ ]
+}

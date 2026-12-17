@@ -1,0 +1,37 @@
+{
+ "specVersion": 1,
+ "room": {
+  "width": 360,
+  "depth": 320,
+  "height": 250,
+  "furnishings": [
+   {
+    "kind": "rug",
+    "type": "large",
+    "finish": {
+     "fabric": "charcoal"
+    }
+   }
+  ]
+ },
+ "wardrobes": [
+  {
+   "against": 1,
+   "from": 0,
+   "width": 100,
+   "doors": "hinged",
+   "for": {
+    "folded": 20
+   }
+  },
+  {
+   "against": 1,
+   "from": 260,
+   "width": 100,
+   "doors": "hinged",
+   "for": {
+    "folded": 20
+   }
+  }
+ ]
+}
