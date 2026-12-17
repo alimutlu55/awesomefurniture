@@ -7548,5 +7548,201 @@
    },
    "visible": true
   }
+ },
+ "kitchen-preset:wine-cooler": {
+  "plinthHeight": {
+   "value": 8,
+   "range": {
+    "min": 0,
+    "max": 22
+   },
+   "visible": true
+  },
+  "cornerStrip": {
+   "value": 4,
+   "range": {
+    "min": 0.1,
+    "max": 30
+   },
+   "visible": true
+  },
+  "leftPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": true
+  },
+  "rightPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": true
+  },
+  "endPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": null
+  },
+  "frontThickness": {
+   "value": 1.8,
+   "range": {
+    "min": 1.6,
+    "max": 2.2
+   },
+   "visible": true
+  },
+  "worktopThickness": {
+   "value": 4,
+   "range": {
+    "min": 1,
+    "max": 15
+   },
+   "visible": true
+  },
+  "ventilationWidth": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 30
+   },
+   "visible": false
+  },
+  "ventilationHeight": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 8
+   },
+   "visible": false
+  },
+  "fridgeSplit": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 86
+   },
+   "visible": false
+  },
+  "carcassThickness": {
+   "value": 18,
+   "range": {
+    "min": 18,
+    "max": 25
+   },
+   "visible": true
+  },
+  "shelfThickness": {
+   "value": 18,
+   "range": {
+    "min": 18,
+    "max": 25
+   },
+   "visible": true
+  }
+ },
+ "kitchen-preset:bar-counter": {
+  "plinthHeight": {
+   "value": 8,
+   "range": {
+    "min": 0,
+    "max": 8
+   },
+   "visible": true
+  },
+  "cornerStrip": {
+   "value": 4,
+   "range": {
+    "min": 0.1,
+    "max": 30
+   },
+   "visible": true
+  },
+  "leftPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": true
+  },
+  "rightPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": true
+  },
+  "endPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": null
+  },
+  "frontThickness": {
+   "value": 1.8,
+   "range": {
+    "min": 0.4,
+    "max": 5
+   },
+   "visible": true
+  },
+  "worktopThickness": {
+   "value": 4,
+   "range": {
+    "min": 1,
+    "max": 15
+   },
+   "visible": true
+  },
+  "ventilationWidth": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 60
+   },
+   "visible": false
+  },
+  "ventilationHeight": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 8
+   },
+   "visible": false
+  },
+  "fridgeSplit": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 100
+   },
+   "visible": false
+  },
+  "carcassThickness": {
+   "value": 18,
+   "range": {
+    "min": 18,
+    "max": 25
+   },
+   "visible": true
+  },
+  "shelfThickness": {
+   "value": 18,
+   "range": {
+    "min": 18,
+    "max": 25
+   },
+   "visible": true
+  }
  }
 }

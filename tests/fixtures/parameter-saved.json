@@ -2,6 +2,7 @@
  "_c4": "C4 merged the cutlery and pan drawers into the drawer: the drawers, oven-under and oven-tower presets now save their drawers as kind drawer where develop wrote cutlery or pan. Their hashes are recorded again with only that change (every other line of the saved file is the same as on develop); a file saved with the old kinds is read as drawers (merged-fittings.ts).",
  "_shelves": "The Shelves fitting (cupboard) was taken out of the code: a new base, wall or tall unit is empty, and a preset's Shelves are room left empty with what stands above them keeping its height (y). The designs that held Shelves (unit:base, unit:upper, unit:tall, kitchen-preset:cargo-tall, kitchen-preset:oven-tower, kitchen-preset:larder, kitchen:everything-saved, kitchen:legacy-end-panels, kitchen:end-panels-both, kitchen:corner-strip-zero, kitchen:no-materials, kitchen:thin-front, kitchen:wall-unit-stray-plinth, kitchen:stray-board-stock, kitchen-preset:laundry-cleaning, kitchen-preset:laundry-wall) now save without them. Their hashes are recorded again with only that change: each file is the one develop wrote with its Shelves items taken out as a file saved with them is read (retired-shelves.ts), the items after them renumbered; every other line is the same.",
  "_books": "The ready-made rooms brought a shelf possession, books (possessions.ts): every saved file writes \"books\": 0 in its profile's needs after handbags. Every hash is recorded again with only that line added (checked against the file develop wrote, line for line); the fifteen new storage pieces are recorded as they are written.",
+ "_readyMade": "The ready-made rooms added the wine cooler and the bar-height cabinet presets (recorded from the codec as it writes them now, as a new preset is), and stood the oven tower's oven on three pan drawers in place of the room at knee height under it (designer review): its hash is recorded again with only that change.",
  "saved": {
   "unit:base": "718d96de26d18d7c84ea220079cd56c182b86e16ed3d54419b4cec9f4988d6e9",
   "unit:upper": "d23fa91ffc84487855be9871bc504eefa44c8aef7a8cfad2fe35661a7dda58a6",
@@ -31,7 +32,7 @@
   "kitchen-preset:cargo-tall": "90ea3a5aa5bb39d409168d5029437387965b1566dea8b7abccff073489225c9b",
   "kitchen-preset:fridge": "b7a69eb30634d4d0d964818cab5b064c350ea5c951c5c846a9f4628b3bf4e3a6",
   "kitchen-preset:fridge-tall": "9682da81934af1b4fff0cf1d28c3edb296143534c93da061284378ceea53136d",
-  "kitchen-preset:oven-tower": "d3e2134adc1137c1f74cfec0f52ae5f0b27013af4e288308bcb86588732e7d0b",
+  "kitchen-preset:oven-tower": "cee0e60c63e4f65d6a8b5e6e5238904508ce3a8e6dd065bfc1fd193e26f89546",
   "kitchen-preset:larder": "1e296a6606a320781dd631d15161e2da8d533d238f9c1672efce2f97898f3b78",
   "piece-preset:chest": "33738ac8713f8330ced2a900ec219a028bc2fe1e2c504bd0a367ec6acd2ba812",
   "piece-preset:sideboard": "2c82466dc30c65a732c555c6131d4cd0de610c47897b0ec050b343add58a84ec",
@@ -79,7 +80,9 @@
   "piece-preset:toy-storage": "69dca77d97a7aeb89343d1dad809a1cc37dfe6b98d226a3a08d0a9b926919ae2",
   "piece-preset:changing-unit": "bf64214bddf397438c65778016cb100a79514f667848ae20515ab3b03e892127",
   "piece-preset:bathroom-tall": "a7bf42de64adc565d3898cb7440cacaadb782ad6b925f8c2afcbe5fa035805ec",
-  "piece-preset:mirror-cabinet": "2ce37b61feb86bbbd144787743ba5399acbf152065cfc2b8ca0fbba36e9f2a8b"
+  "piece-preset:mirror-cabinet": "2ce37b61feb86bbbd144787743ba5399acbf152065cfc2b8ca0fbba36e9f2a8b",
+  "kitchen-preset:wine-cooler": "a6468cea86ff6263148d41b51bfbae2bd8151fb96607b25499f4b19364cbc68f",
+  "kitchen-preset:bar-counter": "eb13e4044080f7b44881806c842546bce00ad87a7ee861c2fbb6bc2825e5508e"
  },
  "cases": {
   "front thinner than any board": {

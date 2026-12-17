@@ -1092,6 +1092,20 @@
         "wardrobe": 200
       }
     },
+    "wineCoolerPresetWidth": {
+      "min": 150,
+      "max": 1500,
+      "defaults": {
+        "kitchen": 300
+      }
+    },
+    "barCounterPresetHeight": {
+      "min": 700,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 1000
+      }
+    },
     "liftPresetWidth": {
       "min": 300,
       "max": 1500,
@@ -2344,20 +2358,6 @@
       "defaults": {
         "wardrobe": 900
       }
-    },
-    "wineCoolerPresetWidth": {
-      "min": 150,
-      "max": 1500,
-      "defaults": {
-        "kitchen": 300
-      }
-    },
-    "barCounterPresetHeight": {
-      "min": 700,
-      "max": 1000,
-      "defaults": {
-        "kitchen": 1000
-      }
     }
   },
   "collections": {
@@ -3083,8 +3083,7 @@
     },
     "rooms": {
       "allow": [
-        "dressing",
-        "gym"
+        "dressing"
       ],
       "declined": [
         "bedroom",
@@ -3097,7 +3096,8 @@
         "dining",
         "bathroom",
         "garage",
-        "under-stairs"
+        "under-stairs",
+        "gym"
       ]
     },
     "wardrobe-shapes": {

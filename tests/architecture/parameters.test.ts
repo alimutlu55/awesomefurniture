@@ -51,9 +51,10 @@ test('parameters · the registry holds the thirty-six settings, the generated fi
   assert.equal(heights.length, 34);
   // The ready-made rooms' fifteen storage pieces: six size limits and three starting sizes each, and four hanging heights.
   assert.equal(sizes.length, 162);
-  assert.equal(starting.length, 98);
-  // B53's storage kinds bring nine each: 155; B16's stock sheet four more: 159; B81's four dressing kinds nine each: 195; C4's three merged kinds two heights each fewer: 189; C5's two hanging heights: 191; the Shelves' two heights gone: 189; rounded corners' seven: 196; the shoe pull-out's two heights: 198; the ready-made rooms' fifteen storage pieces nine each and four hanging heights: 337 in all.
-  assert.equal(PARAMETERS.length, 337);
+  // The wine cooler's width and the bar-height cabinet's height: 100.
+  assert.equal(starting.length, 100);
+  // B53's storage kinds bring nine each: 155; B16's stock sheet four more: 159; B81's four dressing kinds nine each: 195; C4's three merged kinds two heights each fewer: 189; C5's two hanging heights: 191; the Shelves' two heights gone: 189; rounded corners' seven: 196; the shoe pull-out's two heights: 198; the ready-made rooms' fifteen storage pieces nine each and four hanging heights: 337; the wine cooler's width and the bar-height cabinet's height: 339 in all.
+  assert.equal(PARAMETERS.length, 339);
   assert.deepEqual(PARAMETERS.map(p => p.key), ['plinthHeight', 'plinthSetback', 'cornerStrip', 'leftPanelThickness', 'rightPanelThickness', 'endPanelThickness',
     'endPanelDefaultThickness', 'frontThickness', 'worktopThickness', 'worktopOverhang', 'ventilationWidth', 'ventilationHeight',
     'ventGrilleWidth', 'ventGrilleHeight', 'fridgeSplit', 'carcassThickness', 'shelfThickness', 'drawerThickness',

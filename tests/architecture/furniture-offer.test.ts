@@ -88,9 +88,9 @@ test('kitchen-studio: kitchens only, one tile, the six rooms, a base unit first'
   assert.deepEqual(ids(offer.kinds), ['kitchen']);
   assert.deepEqual(ids(offer.tiles), ['kitchen']);
   assert.deepEqual(labels(offer.tiles), ['Kitchen cabinets']);
-  assert.deepEqual(ids(offer.rooms), ['bedroom', 'living', 'hallway', 'kitchen', 'laundry', 'dressing', 'office', 'kids', 'dining', 'bathroom', 'garage', 'under-stairs']);
+  assert.deepEqual(ids(offer.rooms), ['bedroom', 'living', 'hallway', 'kitchen', 'laundry', 'dressing', 'office', 'kids', 'dining', 'bathroom', 'garage', 'under-stairs', 'gym']);
   // No laundry preset among its four (B80), and no wardrobe kind for a dressing (B81): those rooms are in the filter with no tile.
-  for (const room of ['bedroom', 'living', 'hallway', 'laundry', 'dressing', 'office', 'kids', 'bathroom', 'under-stairs']) assert.deepEqual(ids(offer.tilesIn(room)), [], room);
+  for (const room of ['bedroom', 'living', 'hallway', 'laundry', 'dressing', 'office', 'kids', 'bathroom', 'under-stairs', 'gym']) assert.deepEqual(ids(offer.tilesIn(room)), [], room);
   // Kitchen cabinets are filed in the kitchen, the dining room (a home bar) and the garage (garage cabinets).
   for (const room of ['kitchen', 'dining', 'garage']) assert.deepEqual(ids(offer.tilesIn(room)), ['kitchen'], room);
   assert.equal(offer.firstKind, 'kitchen');
@@ -120,7 +120,7 @@ test('joinery: every kind, its own category and room names', () => {
   // The categories and rooms added with the ready-made rooms keep the platform's names: the studio has not renamed them.
   assert.deepEqual(labels(offer.tiles), ['Armoires', 'Commodes', 'Buffets et meubles TV', 'Display and drinks cabinets', 'Bookcases and shelving', 'Desks',
     'Benches and window seats', 'Meubles à chaussures', 'Cupboards and lockers', 'Kids\' storage', 'Bathroom cabinets', 'Cuisines', 'Buanderie', 'Dressings']);
-  assert.deepEqual(labels(offer.rooms), ['Chambre', 'Salon', 'Entrée', 'Cuisine', 'Buanderie', 'Dressing', 'Home office', 'Kids\' room', 'Dining room', 'Bathroom', 'Garage', 'Under the stairs']);
+  assert.deepEqual(labels(offer.rooms), ['Chambre', 'Salon', 'Entrée', 'Cuisine', 'Buanderie', 'Dressing', 'Home office', 'Kids\' room', 'Dining room', 'Bathroom', 'Garage', 'Under the stairs', 'Home gym']);
   assert.deepEqual(offer.categoryPath('wardrobe'), ['Furniture', 'Cabinets and storage'], 'the parents keep the registry\'s names');
   assert.equal(offer.shapes.length, SHAPE_TEMPLATES.length);
 });
