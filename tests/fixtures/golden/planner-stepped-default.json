@@ -21,6 +21,7 @@
    "shoes": 10,
    "small": 36,
    "handbags": 0,
+   "books": 0,
    "seasonalBoxes": 2,
    "seasonalLitres": 107.64,
    "drawerFolded": 36
@@ -174,6 +175,7 @@
    "shoes": 8,
    "small": 36,
    "handbags": 0,
+   "books": 0,
    "seasonalBoxes": 2,
    "seasonalLitres": 107.64,
    "drawerFolded": 36
@@ -320,6 +322,7 @@
    "shoes": 10,
    "small": 36,
    "handbags": 0,
+   "books": 0,
    "seasonalBoxes": 2,
    "seasonalLitres": 107.64,
    "drawerFolded": 0
@@ -482,6 +485,7 @@
    "shoes": 6,
    "small": 36,
    "handbags": 0,
+   "books": 0,
    "seasonalBoxes": 2,
    "seasonalLitres": 107.64,
    "drawerFolded": 36

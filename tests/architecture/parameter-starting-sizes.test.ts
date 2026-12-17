@@ -39,9 +39,11 @@ const shape = (p: typeof STARTING_PARAMETERS[number]) => ({
   read: p.readAtCreation ?? false,
 });
 
-test('starting sizes · forty-nine parameters: thirty-six starting sizes, ten preset sizes, one wall unit height, two hanging heights', () => {
-  // B81's four dressing presets brought three starting sizes each: 35 became 47; C5's hung sideboard and TV unit two more.
-  assert.equal(STARTING_PARAMETERS.length, 49);
+test('starting sizes · ninety-eight parameters: eighty-one starting sizes, ten preset sizes, one wall unit height, six hanging heights', () => {
+  // B81's four dressing presets brought three starting sizes each: 35 became 47; C5's hung sideboard and TV unit two more;
+  // the ready-made rooms' fifteen storage pieces three each and four hanging heights (wall shelves, wall cupboard, tall
+  // bathroom cabinet, mirror cabinet): 98.
+  assert.equal(STARTING_PARAMETERS.length, 98);
   const wardrobe = createInitialDesign();
   // Starting sizes: from each size kind, its platform, today's new wardrobe, the unit's registry size or the storage
   // preset's size (B53).
@@ -58,10 +60,15 @@ test('starting sizes · forty-nine parameters: thirty-six starting sizes, ten pr
     'dressingHangingPieceDefaultWidth', 'dressingHangingPieceDefaultHeight', 'dressingHangingPieceDefaultDepth',
     'dressingDoublePieceDefaultWidth', 'dressingDoublePieceDefaultHeight', 'dressingDoublePieceDefaultDepth',
     'dressingDrawersPieceDefaultWidth', 'dressingDrawersPieceDefaultHeight', 'dressingDrawersPieceDefaultDepth',
-    'dressingShoesPieceDefaultWidth', 'dressingShoesPieceDefaultHeight', 'dressingShoesPieceDefaultDepth']);
+    'dressingShoesPieceDefaultWidth', 'dressingShoesPieceDefaultHeight', 'dressingShoesPieceDefaultDepth',
+    ...['bookcase', 'bookcaseCupboard', 'wallShelves', 'wallCupboard', 'displayCabinet', 'drinksCabinet', 'desk', 'storageBench', 'windowSeat',
+      'lockers', 'tallCupboard', 'toyStorage', 'changingUnit', 'bathroomTall', 'mirrorCabinet']
+      .flatMap(piece => ['Width', 'Height', 'Depth'].map(axis => `${piece}PieceDefault${axis}`))]);
   assert.deepEqual(STARTING_SIZE_PARAMETERS.map(p => p.fallback(wardrobe)),
     [2000, 2300, 600, 600, 860, 580, 600, 700, 350, 600, 2150, 580, 800, 900, 450, 1800, 750, 450, 2000, 500, 400, 800, 1200, 350,
-      1000, 2510, 600, 1000, 2510, 600, 600, 2510, 600, 600, 2510, 600]);
+      1000, 2510, 600, 1000, 2510, 600, 600, 2510, 600, 600, 2510, 600,
+      800, 2000, 350, 800, 2000, 350, 800, 600, 250, 800, 600, 350, 800, 1900, 400, 1000, 1200, 450, 1400, 750, 600, 1200, 450, 400,
+      1600, 480, 500, 1200, 1900, 500, 600, 2000, 450, 1200, 800, 400, 800, 920, 500, 400, 1700, 350, 600, 700, 200]);
   // Preset sizes: each axis a preset declares, on its unit's platform, its own size as the fallback.
   const sized = KITCHEN_PRESETS.flatMap(preset => 'size' in preset ? (['w', 'h'] as const).filter(axis => axis in preset.size).map(axis => {
     const kind = SIZE_KINDS.find(kind => kind.unit === preset.unit)!, own = (preset.size as { w?: number; h?: number })[axis]!;
@@ -80,6 +87,11 @@ test('starting sizes · forty-nine parameters: thirty-six starting sizes, ten pr
   assert.deepEqual(HANG_HEIGHT_PARAMETERS.map(shape), [
     { key: 'sideboardPieceHangHeight', label: 'Sideboard: hanging height', min: 100, max: 1100, fallback: 300, read: true },
     { key: 'tvUnitPieceHangHeight', label: 'TV unit: hanging height', min: 100, max: 1100, fallback: 300, read: true },
+    // A piece that hangs first (wall shelves, a wall cupboard, a mirror cabinet) hangs at its own height, up to 2200 mm.
+    { key: 'wallShelvesPieceHangHeight', label: 'Wall shelves: hanging height', min: 100, max: 2200, fallback: 1400, read: true },
+    { key: 'wallCupboardPieceHangHeight', label: 'Wall cupboard: hanging height', min: 100, max: 2200, fallback: 1400, read: true },
+    { key: 'bathroomTallPieceHangHeight', label: 'Tall bathroom cabinet: hanging height', min: 100, max: 1100, fallback: 300, read: true },
+    { key: 'mirrorCabinetPieceHangHeight', label: 'Mirror cabinet: hanging height', min: 100, max: 2200, fallback: 1200, read: true },
   ]);
   for (const p of STARTING_PARAMETERS) {
     assert.equal(p.unit, 'mm', p.key);
@@ -93,8 +105,8 @@ test('starting sizes · forty-nine parameters: thirty-six starting sizes, ten pr
   // Registered after the fitting heights and before the size limits, which stay last.
   const keys = PARAMETERS.map(p => p.key), first = keys.indexOf(STARTING_PARAMETERS[0]!.key);
   assert.equal(keys[first - 1], FITTING_HEIGHT_PARAMETERS.at(-1)!.key);
-  assert.deepEqual(keys.slice(first, first + 49), STARTING_PARAMETERS.map(p => p.key));
-  assert.deepEqual(keys.slice(-72), SIZE_LIMIT_PARAMETERS.map(p => p.key));
+  assert.deepEqual(keys.slice(first, first + STARTING_PARAMETERS.length), STARTING_PARAMETERS.map(p => p.key));
+  assert.deepEqual(keys.slice(-SIZE_LIMIT_PARAMETERS.length), SIZE_LIMIT_PARAMETERS.map(p => p.key));
   // Keys are literal types.
   assert.equal(parameter('liftPresetWidth').label, 'Lift-up wall cabinet: width');
   assert.equal(parameter('cargoTallPresetWidth').label, 'Tall cargo: width');

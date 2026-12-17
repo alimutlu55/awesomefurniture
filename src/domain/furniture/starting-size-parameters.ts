@@ -95,12 +95,16 @@ type HangKey = `${SizeKindKey}HangHeight`;
 const hangKey = (kind: SizeKind) => `${kind.key}HangHeight` as HangKey;
 /** Whether a size kind's pieces may hang on a wall: a storage preset whose `stands` lists the wall. */
 const hangs = (kind: SizeKind) => !!kind.preset && !!piecePreset(kind.preset)?.stands?.includes('wall');
+/** A piece hung higher than a floating sideboard (a wall cupboard over a desk, a mirror cabinet over a basin, a preset's
+ * `hangsAt`) may hang as high as a 40 cm cupboard can under a 260 cm room's ceiling. */
+const HIGH_HANG_PLATFORM = { min: 100, max: 2200, step: 1 } as const;
 function hangHeightParameter(kind: SizeKind) {
+  const at = kind.preset ? piecePreset(kind.preset)?.hangsAt : undefined, mm = at === undefined ? HANG_HEIGHT_MM : at * 10;
   return defineParameter({
-    key: hangKey(kind), unit: 'mm', platform: HANG_PLATFORM, levels: ['business'], group: GROUP, field: false, addedLater: { defaults: { ['wardrobe' satisfies FurnitureKind]: HANG_HEIGHT_MM } },
+    key: hangKey(kind), unit: 'mm', platform: at === undefined ? HANG_PLATFORM : HIGH_HANG_PLATFORM, levels: ['business'], group: GROUP, field: false, addedLater: { defaults: { ['wardrobe' satisfies FurnitureKind]: mm } },
     readAtCreation: true, label: `${kind.name}: hanging height`,
     help: `How high above the floor a ${nameInSentence(kind.name)} hangs when it is hung on a wall, to its underside.`,
-    saved: () => undefined, fallback: () => HANG_HEIGHT_MM, appliesTo: appliesToKind(kind),
+    saved: () => undefined, fallback: () => mm, appliesTo: appliesToKind(kind),
   });
 }
 

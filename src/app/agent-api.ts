@@ -71,7 +71,7 @@ export function createAgentApi(
   // The guide and the schema name the items of the installed catalog: a business's own on its host.
   const guide = () => {
     const catalog = activeCatalog();
-    return agentGuide({ priceEstimates: getFeatures().on('price-estimates'), known: knownItems(catalog), limits: parameterLimits(catalog) });
+    return agentGuide({ priceEstimates: getFeatures().on('price-estimates'), readySets: getFeatures().on('furniture-sets'), readyRooms: getFeatures().on('room-templates'), known: knownItems(catalog), limits: parameterLimits(catalog) });
   };
   const api = {
     version: 1,

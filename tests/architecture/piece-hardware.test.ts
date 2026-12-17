@@ -16,6 +16,11 @@ test('piece hardware includes the registered entries on Make’s buy list', () =
       const entries = new Set(pieceHardware(configured).map(entry => entry.key));
       for (const line of buy) {
         if (!hardware(line.kind)?.rules.boardThicknessMm) continue;
+        // A pane of glass or mirror hangs on the clamp hinge, which bores and binds no board: pieceHardware leaves it out
+        // (the glass-door assertion below; hingeRecords too). The first platform pieces with glass doors are the display
+        // and drinks cabinets and the mirror cabinet.
+        const variant = hardware(line.kind)?.variants?.find(v => v.key === (line as { item?: string }).item) as { cup?: unknown } | undefined;
+        if (variant && variant.cup === null) continue;
         assert.ok(entries.has(line.kind), `${name}, ${joints}: ${line.kind}`);
       }
     }

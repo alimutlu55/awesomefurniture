@@ -98,6 +98,7 @@ What wardrobes hold (`wardrobes[].for`, counts):
 - `shoes`: Shoes
 - `small`: Underwear & socks
 - `handbags`: Handbags
+- `books`: Books
 
 ## A wardrobe drawn from the front (`wardrobes[].layout`, instead of `for`)
 A tree of boards, as a person draws it: `{ "axis": "v" | "h", "at": cm, "a": ..., "b": ... }` is an upright (`v`) or a board
@@ -110,7 +111,7 @@ the top make the bays (at most 6). Each space's door follows its `front`; `front
 `{ "piece": "chest", "against": 1, "from": 20 }`: a storage piece built as its preset builds it, at its own size unless you give
 `width`, `height`, `depth` (each preset has its own limits; a problem names them). `"empty": true` is its bare carcass.
 Against a wall with `from`, or on the open floor. Its `doors`, `fronts`, `handle` and `steps` are a wardrobe's.
-- `piece`: `chest` (Chest of drawers), `sideboard` (Sideboard), `tv-unit` (TV unit), `shoe-cabinet` (Shoe cabinet), `dressing-hanging` (Hanging unit), `dressing-double` (Double hanging unit), `dressing-drawers` (Drawers and shelves), `dressing-shoes` (Shoe unit).
+- `piece`: `chest` (Chest of drawers), `sideboard` (Sideboard), `tv-unit` (TV unit), `shoe-cabinet` (Shoe cabinet), `dressing-hanging` (Hanging unit), `dressing-double` (Double hanging unit), `dressing-drawers` (Drawers and shelves), `dressing-shoes` (Shoe unit), `bookcase` (Bookcase), `bookcase-cupboard` (Bookcase with cupboard), `wall-shelves` (Wall shelves), `wall-cupboard` (Wall cupboard), `display-cabinet` (Display cabinet), `drinks-cabinet` (Drinks cabinet), `desk` (Desk with drawers), `storage-bench` (Storage bench), `window-seat` (Window seat), `lockers` (Lockers), `tall-cupboard` (Tall cupboard), `toy-storage` (Toy storage), `changing-unit` (Changing unit), `bathroom-tall` (Tall bathroom cabinet), `mirror-cabinet` (Mirror cabinet).
 
 ## Kitchen units (`kitchen[]`)
 `{ "unit": "base", "against": 1, "from": 0 }` then `{ "unit": "drawers" }`, `{ "unit": "sink-top" }`: units in order along their
@@ -139,6 +140,66 @@ worktop, backsplash and fronts with `finish`. The worktop and plinth run along u
 - `ceilings[].flip`: `true` turns it end for end along its wall.
 - The report lists every piece under `wardrobes` with its `kind` (a wardrobe, a storage preset, `kitchen:` and its unit), and the
   room's `fixtures` and `furnishings`.
+
+## Ready-made furniture (`sets[]`)
+`{ "set": "kitchen-l", "against": 1, "from": 0 }`: a set of pieces laid out together (a kitchen run, a wardrobe wall, a desk
+between bookcases), each piece built by the same commands as one written out. Its first row stands along the wall
+(`against`, `from` its left end), a row turned at an end runs along the next wall; `"fill": true` stretches the first
+row to the wall's free length; `lengths` sets each row's length in order (its pieces' widths share it); without a wall,
+`place` (`x`, `z`, `turn`) stands it on the open floor. The report lists each piece it built, to change with `edit`.
+- `set`:
+  - `kitchen-straight` (One-wall kitchen): Fridge, sink, dishwasher, oven and hob along one wall
+  - `kitchen-l` (L-shaped kitchen): A corner kitchen: the sink run on one wall, the cooking run round the corner
+  - `laundry-wall` (Laundry wall): Washer and dryer stacked, a laundry sink, baskets and a cleaning cupboard
+  - `kitchen-compact` (Compact kitchen): Sink, oven and hob and an under-counter fridge on one short wall
+  - `kitchen-galley` (Galley kitchen): Two facing runs: the sink side and the cooking side, an aisle between
+  - `kitchen-island` (Kitchen with island): Tall units and the hob on the wall, the sink and dishwasher in an island
+  - `pantry-wall` (Pantry wall): Tall units floor to ceiling: two pantries, an oven tower and a fridge-freezer
+  - `coffee-station` (Coffee station): A pantry, a drawer unit and a cupboard under a wall cupboard and an open shelf
+  - `home-bar` (Home bar): A bar sink, a drinks fridge and drawers, glass shelves and cupboards above
+  - `garage-workbench` (Garage cabinets and workbench): Two tall cupboards and a worktop on base units, wall cupboards above
+  - `garage-lockers` (Garage lockers): Lockers for coats and kit beside a tall cupboard for tools
+  - `laundry-side` (Side-by-side laundry): Washer and dryer under a worktop, baskets and a cleaning cupboard
+  - `linen-cupboards` (Linen cupboards): Three tall cupboards of shelves for linen, towels and cleaning things
+  - `wardrobe-wall` (Wardrobe wall): Two fitted wardrobes side by side, planned for a couple's clothes
+  - `wardrobe-chest` (Wardrobe and chest of drawers): A fitted wardrobe with a chest of drawers beside it
+  - `window-seat-bookcases` (Window seat with bookcases): A seat with drawers under a window, a bookcase either side
+  - `media-wall` (Media wall): A TV unit between two bookcases with cupboards
+  - `bookcase-wall` (Bookcase wall): Three bookcases side by side, cupboards in the middle one
+  - `tv-unit-shelves` (TV unit with wall shelves): A low TV unit, open shelves hung either side of the screen
+  - `sideboard-display` (Sideboard and display cabinets): A sideboard between two glass-fronted display cabinets
+  - `dining-drinks` (Sideboard and drinks cabinet): A drinks cabinet with glass doors beside a sideboard
+  - `walk-in-wall` (Walk-in, one wall): Long hanging, drawers, double hanging and shoes along one wall
+  - `walk-in-l` (Walk-in, L-shaped): Open units round a corner, the corner left open to reach both
+  - `walk-in-u` (Walk-in, U-shaped): Open units on three walls, both corners left open
+  - `hallway-coats-shoes` (Coat cupboard and shoe cabinet): A narrow wardrobe for coats beside a shoe cabinet
+  - `hallway-bench` (Hallway bench and cupboards): A storage bench between two tall cupboards
+  - `hallway-lockers` (Hallway lockers): Lockers for coats and bags beside a shoe cabinet
+  - `office-desk-wall` (Desk wall): A desk between two bookcases, shelves on the wall over it
+  - `office-desk-cupboards` (Desk with tall cupboards): A desk between two tall cupboards, a wall cupboard over it
+  - `kids-wardrobe-toys` (Kids' wardrobe and toy storage): A wardrobe for a child's clothes beside low toy cubbies
+  - `kids-study` (Study corner): A desk and a bookcase, shelves over the desk
+  - `nursery` (Nursery): A changing unit with shelves over it, a small wardrobe beside
+  - `bathroom-storage` (Bathroom cabinets): A tall cabinet hung beside the basin, a mirror cabinet over it
+  - `under-stairs` (Under-stairs cupboard): A wardrobe shaped to the stairs over it, its inside planned by Auto design
+
+## Ready-made rooms
+Each is a spec: start from it and change what the person wants (the room's sizes, a set's `lengths`, a finish, a piece).
+A person opens one as it is at `/editor/?starter=room&room=<id>`.
+- `kitchen-corner` (Corner kitchen): An L-shaped kitchen in a 3.6 × 3 m room, with a window over the sink. `{"specVersion":1,"name":"Corner kitchen","room":{"width":360,"depth":300,"openings":[{"wall":3,"kind":"door","from":250},{"wall":2,"kind":"window","from":100}],"paint":[{"color":"#efebe3"}],"furnishings":[{"kind":"rug","type":"small"}]},"sets":[{"set":"kitchen-l","against":1,"from":0}]}`
+- `kitchen-galley-room` (Galley kitchen): Two facing runs in a 3 × 2.4 m kitchen, a door at one end and a window at the other. `{"specVersion":1,"name":"Galley kitchen","room":{"width":300,"depth":240,"openings":[{"wall":4,"kind":"door"},{"wall":2,"kind":"window","width":100}],"paint":[{"color":"#eef0ea"}]},"sets":[{"set":"kitchen-galley","against":1,"from":0,"lengths":[300,300]}]}`
+- `kitchen-island-room` (Kitchen with island): Tall units and the hob on the back wall, an island with the sink, in a 4.4 × 4.2 m room. `{"specVersion":1,"name":"Kitchen with island","room":{"width":440,"depth":420,"openings":[{"wall":3,"kind":"door","from":320},{"wall":2,"kind":"window","from":120,"width":140}],"paint":[{"color":"#f1ede6"}]},"sets":[{"set":"kitchen-island","against":1,"from":30}]}`
+- `bedroom-wardrobes` (Bedroom with a wardrobe wall): Fitted wardrobes along the back wall of a 4.2 × 4.2 m bedroom, a double bed facing the window. `{"specVersion":1,"name":"Bedroom with a wardrobe wall","room":{"width":420,"depth":420,"openings":[{"wall":4,"kind":"door","from":300},{"wall":3,"kind":"window","width":140}],"paint":[{"color":"#e9e4dc"}],"furnishings":[{"kind":"bed","type":"double","wall":2,"at":250},{"kind":"bedside","wall":2,"at":355},{"kind":"rug","type":"medium"}]},"sets":[{"set":"wardrobe-wall","against":1,"from":0,"fill":true}]}`
+- `living-media-wall` (Living room with a media wall): A TV unit between bookcases on the long wall of a 4.8 × 4 m living room. `{"specVersion":1,"name":"Living room with a media wall","room":{"width":480,"depth":400,"openings":[{"wall":4,"kind":"door","from":280},{"wall":3,"kind":"window","width":180}],"paint":[{"color":"#e6e1d8"}],"furnishings":[{"kind":"armchair","wall":3,"at":190},{"kind":"armchair","wall":3,"at":290},{"kind":"rug","type":"large"}]},"sets":[{"set":"media-wall","against":1,"from":60}]}`
+- `walk-in-u` (Walk-in wardrobe): Open hanging, drawers and shoe units on three walls of a 2.2 × 2.4 m dressing room. `{"specVersion":1,"name":"Walk-in wardrobe","room":{"template":"walk-in","paint":[{"color":"#ece8e1"}]},"sets":[{"set":"walk-in-u","against":1,"from":0}]}`
+- `entrance-hall` (Entrance hall): A bench between tall cupboards, coats and shoes by the front door. `{"specVersion":1,"name":"Entrance hall","room":{"width":320,"depth":220,"openings":[{"wall":3,"kind":"door","from":200},{"wall":4,"kind":"door"}],"paint":[{"color":"#ebe7df"}],"furnishings":[{"kind":"rug","type":"small"}]},"sets":[{"set":"hallway-bench","against":1,"from":20}]}`
+- `home-office` (Home office): A desk between bookcases, shelves over it, in a 3.4 × 3 m room. `{"specVersion":1,"name":"Home office","room":{"width":340,"depth":300,"openings":[{"wall":3,"kind":"door","from":240},{"wall":2,"kind":"window","width":120}],"paint":[{"color":"#e8e6e0"}],"furnishings":[{"kind":"armchair","wall":2,"at":220},{"kind":"rug","type":"small"}]},"sets":[{"set":"office-desk-wall","against":1,"from":20}]}`
+- `kids-room` (Kids' room): A wardrobe and toy cubbies, a study corner and a single bed in a 3.6 × 3.4 m room. `{"specVersion":1,"name":"Kids' room","room":{"width":360,"depth":340,"openings":[{"wall":3,"kind":"door","from":260},{"wall":2,"kind":"window","width":120}],"paint":[{"color":"#e4ebe8"}],"furnishings":[{"kind":"bed","type":"single","wall":4,"at":150},{"kind":"rug","type":"small"}]},"sets":[{"set":"kids-wardrobe-toys","against":1,"from":0},{"set":"kids-study","against":3,"from":0}]}`
+- `laundry-room` (Laundry room): A washer and dryer tower, a laundry sink, baskets and a cleaning cupboard on one wall. `{"specVersion":1,"name":"Laundry room","room":{"width":280,"depth":200,"openings":[{"wall":3,"kind":"door","from":180}],"paint":[{"color":"#eceeec"}]},"sets":[{"set":"laundry-wall","against":1,"from":0,"fill":true}]}`
+- `dining-bar` (Dining room with a bar): A home bar on one wall and a sideboard with a drinks cabinet on another. `{"specVersion":1,"name":"Dining room with a bar","room":{"width":420,"depth":380,"openings":[{"wall":3,"kind":"door","from":300},{"wall":4,"kind":"window","width":140}],"paint":[{"color":"#e7e0d6"}],"furnishings":[{"kind":"rug","type":"large"}]},"sets":[{"set":"home-bar","against":1,"from":30},{"set":"dining-drinks","against":2,"from":40}]}`
+- `bathroom` (Bathroom): A vanity basin with a mirror cabinet over it, a tall cabinet and a toilet. `{"specVersion":1,"name":"Bathroom","room":{"width":260,"depth":220,"openings":[{"wall":3,"kind":"door","from":150},{"wall":2,"kind":"window","width":80}],"paint":[{"color":"#eef0f0"}],"fixtures":[{"kind":"basin","wall":1,"at":90,"type":"vanity"},{"kind":"toilet","wall":4,"at":60}]},"sets":[{"set":"bathroom-storage","against":1,"from":10}]}`
+- `under-stairs-room` (Under the stairs): A cupboard shaped to the stairs over it, in the space under a staircase. `{"specVersion":1,"name":"Under the stairs","room":{"template":"under-stairs","height":240},"sets":[{"set":"under-stairs","against":1,"from":0}]}`
+- `garage` (Garage): Tall cupboards and a workbench on the back wall, lockers on the side. `{"specVersion":1,"name":"Garage","room":{"width":520,"depth":560,"openings":[{"wall":3,"kind":"door","width":240},{"wall":2,"kind":"door","from":400}],"paint":[{"color":"#dcdcd8"}]},"sets":[{"set":"garage-workbench","against":1,"from":0},{"set":"garage-lockers","against":4,"from":0}]}`
 
 ## One change at a time (`steps` on a wardrobe, a storage piece, a kitchen unit or an `edit`): what a person does in the editor
 After a piece is set out (a wardrobe by `for`, a `layout`, or empty; a storage piece or kitchen unit by its preset), `steps` are run on it in order, each by the editor's own

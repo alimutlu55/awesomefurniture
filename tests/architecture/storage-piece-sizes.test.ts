@@ -31,7 +31,7 @@ const before = (name: string, size: { w: number; h: number; d: number }, z: numb
   state: {
     ...size, n: 1, wt: [100, 100, 100, 100, 100, 100], secs: [[], [], [], [], [], []], dividers: [], fin: 'Oak', doors: 'none',
     profile: {
-      needs: { short: 0, long: 0, pants: 0, folded: 0, shoes: 0, small: 0, handbags: 0, ...needs },
+      needs: { short: 0, long: 0, pants: 0, folded: 0, shoes: 0, small: 0, handbags: 0, books: 0, ...needs },
       reach: 185, longDrop: 160, upper: 'none', drawers: 'auto', allowLift: false, density: 'comfort', growth: 15, jackets: 0,
       coats: 0, accessible: false, reachStd: 185, engaged: false,
     },
@@ -91,7 +91,11 @@ const scene = (piece: EditorCabinet) => ({ activeWardrobe: piece.id, nextWardrob
 test('storage pieces · a size kind each, generated from PIECE_PRESETS after the kitchen units', () => {
   const storage = SIZE_KINDS.slice(-PIECE_PRESETS.length);
   assert.deepEqual(storage.map(kind => kind.key), ['chestPiece', 'sideboardPiece', 'tvUnitPiece', 'shoeCabinetPiece',
-    'dressingHangingPiece', 'dressingDoublePiece', 'dressingDrawersPiece', 'dressingShoesPiece']);
+    'dressingHangingPiece', 'dressingDoublePiece', 'dressingDrawersPiece', 'dressingShoesPiece',
+    // The ready-made rooms' pieces.
+    'bookcasePiece', 'bookcaseCupboardPiece', 'wallShelvesPiece', 'wallCupboardPiece', 'displayCabinetPiece', 'drinksCabinetPiece',
+    'deskPiece', 'storageBenchPiece', 'windowSeatPiece', 'lockersPiece', 'tallCupboardPiece', 'toyStoragePiece', 'changingUnitPiece',
+    'bathroomTallPiece', 'mirrorCabinetPiece']);
   assert.deepEqual(storage.map(kind => kind.preset), PIECE_PRESETS.map(preset => preset.id));
   assert.equal(sizeKindOf({ piecePreset: 'chest' })?.key, 'chestPiece');
   assert.equal(sizeKindOf({ product: 'wardrobe', piecePreset: 'tv-unit' })?.key, 'tvUnitPiece');

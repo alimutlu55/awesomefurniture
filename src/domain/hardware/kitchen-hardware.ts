@@ -187,6 +187,8 @@ export const LIFT_FITTING_ENTRY: HardwareEntry = withOwnProducts({
     maxLeafMm: { width: 1800, height: 600 },
     systemLineMm: 37,
     pitchMm: 32,
+    // Its arm is screwed to the back of the flap (fixings): a pane of glass takes no screw, and there is no clamped variant.
+    exclusions: [{ material: 'glass', forbidsHoles: true, reason: 'its arm is screwed to the flap, and a pane of glass takes no screw' }],
     costEur: 55,
   },
   drilling: [

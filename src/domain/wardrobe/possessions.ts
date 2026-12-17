@@ -115,6 +115,15 @@ export const POSSESSIONS = [
     look: { color: '#a0664f', icon: 'M6 9h12l1 11H5L6 9Zm3 0V7a3 3 0 0 1 6 0v2', stroke: '#6b4a3a' },
     menu: { why: 'Bags stand upright on a shelf', score: 42 },
   },
+  {
+    key: 'books', label: 'Books', engine: 'shelf', need: { default: 0, max: 400 }, planner: { frequency: .4, home: [.15, .85] },
+    // A run of books 20 cm long (about eight hardbacks or twelve paperbacks), standing on a shelf 25 cm deep: books are
+    // heavy, about 25 kg a metre of shelf, which over a 25 cm depth is 100 kg/m².
+    load: { kgPerM2: 100 },
+    holder: { height: 28, pitch: 20, margin: 2, maxStack: 3, unit: { width: 19, depth: 17, height: 24, handle: false } },
+    look: { color: '#7a6a4f', icon: 'M5 4h3v16H5zM9 4h3v16H9zM13.5 5.2l2.9-.8 3.6 14.6-2.9.8z', stroke: '#5a4a36' },
+    menu: { why: 'Books stand in a row on a shelf', score: 30 },
+  },
 ] as const satisfies readonly Possession[];
 
 export type PossessionKey = typeof POSSESSIONS[number]['key'];

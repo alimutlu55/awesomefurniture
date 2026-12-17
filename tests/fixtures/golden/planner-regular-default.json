@@ -21,6 +21,7 @@
    "shoes": 10,
    "small": 36,
    "handbags": 0,
+   "books": 0,
    "seasonalBoxes": 4,
    "seasonalLitres": 322.75,
    "drawerFolded": 36
@@ -217,6 +218,7 @@
    "shoes": 10,
    "small": 36,
    "handbags": 0,
+   "books": 0,
    "seasonalBoxes": 4,
    "seasonalLitres": 322.75,
    "drawerFolded": 36
@@ -405,6 +407,7 @@
    "shoes": 10,
    "small": 36,
    "handbags": 0,
+   "books": 0,
    "seasonalBoxes": 4,
    "seasonalLitres": 322.75,
    "drawerFolded": 0
@@ -593,6 +596,7 @@
    "shoes": 10,
    "small": 36,
    "handbags": 0,
+   "books": 0,
    "seasonalBoxes": 4,
    "seasonalLitres": 322.75,
    "drawerFolded": 12
@@ -782,6 +786,7 @@
    "shoes": 10,
    "small": 42,
    "handbags": 0,
+   "books": 0,
    "seasonalBoxes": 5,
    "seasonalLitres": 322.74,
    "drawerFolded": 0
@@ -970,6 +975,7 @@
    "shoes": 8,
    "small": 42,
    "handbags": 0,
+   "books": 0,
    "seasonalBoxes": 5,
    "seasonalLitres": 322.74,
    "drawerFolded": 24
@@ -1158,6 +1164,7 @@
    "shoes": 10,
    "small": 42,
    "handbags": 0,
+   "books": 0,
    "seasonalBoxes": 5,
    "seasonalLitres": 322.75,
    "drawerFolded": 36
@@ -1345,6 +1352,7 @@
    "shoes": 10,
    "small": 42,
    "handbags": 0,
+   "books": 0,
    "seasonalBoxes": 5,
    "seasonalLitres": 322.74,
    "drawerFolded": 24

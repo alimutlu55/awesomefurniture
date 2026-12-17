@@ -76,7 +76,9 @@ test('a template needs its kind, its storage preset and every fitting of its pie
   };
   assert.ok(!ids(offeredSketchTemplates(offerOf({ 'piece-presets': { retired: ['chest'] } }), SKETCH_CATALOG)).includes('chest'));
   const noDrawers = ids(offeredSketchTemplates(offerOf({ fittings: { retired: ['drawer'] } }), SKETCH_CATALOG));
-  assert.deepEqual(noDrawers, ['wardrobe-2', 'wardrobe-2-mirror', 'wardrobe-3', 'rail-shelf', 'two-rails', 'shelves', 'shoe-cabinet']);
+  assert.deepEqual(noDrawers, ['wardrobe-2', 'wardrobe-2-mirror', 'wardrobe-3', 'rail-shelf', 'two-rails', 'shelves', 'shoe-cabinet',
+    'bookcase', 'bookcase-cupboard', 'wall-shelves', 'wall-cupboard', 'display-cabinet', 'lockers', 'tall-cupboard', 'toy-storage',
+    'bathroom-tall', 'mirror-cabinet']);
 });
 
 test('joinery: the chest template is 100 cm wide and the TV unit 55 cm high, as a piece from the Add sheet starts', () => {

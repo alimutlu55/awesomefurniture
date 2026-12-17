@@ -16,8 +16,10 @@ export interface FrontPlace { readonly x0: number; readonly x1: number; readonly
 const cm = (mm: number) => Math.round(mm) / 10;
 
 /** Why a door over `place` cannot be of `type` on a piece `depth` deep, or null when it can. A hinged door splits into as
- * many leaves as it needs, so only its height binds it. */
-export function frontTypeRefusal(type: FrontTypeKey, place: FrontPlace, depth: number): string | null {
+ * many leaves as it needs, so only its height binds it. A pane of glass or mirror clamped at its edge (`glass`) takes only
+ * hardware that bores nothing in it or has a clamped variant: the entry's glass exclusion says so (a hinge has its clamp
+ * hinge, a lift fitting none). */
+export function frontTypeRefusal(type: FrontTypeKey, place: FrontPlace, depth: number, glass = false): string | null {
   const def = FRONT_TYPES[type];
   if (def.family !== 'hung' || def.opens === 'slide') return `${def.name}: not a front an opening hangs`;
   const key = frontHangsOn(type, false);
@@ -31,5 +33,7 @@ export function frontTypeRefusal(type: FrontTypeKey, place: FrontPlace, depth: n
     return `${entry.name}: ${cm(rules.maxLeafMm.width)} cm wide at most (this opening is ${cm(wide)} cm)`;
   if (rules.minCarcassDepthMm && depth * 10 < rules.minCarcassDepthMm - .5)
     return `${entry.name}: needs a carcass ${cm(rules.minCarcassDepthMm)} cm deep`;
+  const pane = glass ? rules.exclusions?.find(rule => rule.material === 'glass' && rule.forbidsHoles && !rule.fallbackVariant) : undefined;
+  if (pane) return `${entry.name}: not on a glass door: ${pane.reason}`;
   return null;
 }

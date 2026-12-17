@@ -52,6 +52,10 @@ export interface SetLeg {
   readonly turn?: LegTurn | undefined;
   /** `facing` only: the clear floor between the two legs' fronts, cm. */
   readonly aisle?: number | undefined;
+  /** Floor left open before its first piece and after its last, cm: an open corner, where units with no doors (a walk-in's)
+   * meet another leg without one standing in front of the other. A leg turned at an open end starts in line with the
+   * first leg's front. Absent: none, and a turned leg starts the corner gap beyond the end piece's front (a blind corner). */
+  readonly clear?: readonly [number, number] | undefined;
   readonly floor: readonly SetSlot[];
   readonly tops?: readonly SetTop[] | undefined;
   readonly wall?: readonly SetWallSlot[] | undefined;

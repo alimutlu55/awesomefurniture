@@ -45,13 +45,15 @@ export const DEFAULT_AISLE = 120;
 const round = (n: number) => Math.round(n * 10) / 10;
 const widthOf = (piece: SetPiece): number | undefined => 'kitchen' in piece ? piece.kitchen.width : 'storage' in piece ? piece.storage.width : piece.wardrobe.width;
 const depthOf = (piece: SetPiece): number | undefined => 'kitchen' in piece ? piece.kitchen.depth : 'storage' in piece ? piece.storage.depth : piece.wardrobe.depth;
+/** The open floor a leg keeps at its ends (an open corner). */
+const clearOf = (leg: SetLeg) => (leg.clear?.[0] ?? 0) + (leg.clear?.[1] ?? 0);
 
 /** Where a leg starts, the way it runs and the way it faces, in the set's frame. */
 interface LegFrame { readonly px: number; readonly pz: number; readonly rx: number; readonly rz: number; readonly turn: number }
 
 /** The shortest and longest a leg's floor row can be: its fixed pieces at their width, its flex pieces within theirs. */
 export function legRange(leg: SetLeg, sizes: SetSizes): [number, number] | string {
-  let lo = 0, hi = 0;
+  let lo = clearOf(leg), hi = clearOf(leg);
   for (const slot of leg.floor) {
     const size = sizes.size(slot.piece);
     if (typeof size === 'string') return size;
@@ -92,21 +94,23 @@ export function layoutSet(set: FurnitureSet, sizes: SetSizes, lengths: readonly 
         return;
       }
       const flex = leg.floor.map((slot, k) => slot.flex ? k : -1).filter(k => k >= 0);
-      const fixedSum = leg.floor.reduce((sum, slot, k) => sum + (slot.flex ? 0 : fixed[k]!), 0);
+      const fixedSum = clearOf(leg) + leg.floor.reduce((sum, slot, k) => sum + (slot.flex ? 0 : fixed[k]!), 0);
       row = shareFlex(asked - fixedSum, flex.map(k => own[k]!), fixed, flex);
     }
     widths.push(row);
     depths.push(leg.floor.map((slot, k) => depthOf(slot.piece) ?? own[k]!.d));
-    totals.push(round(row.reduce((a, b) => a + b, 0)));
+    totals.push(round(clearOf(leg) + row.reduce((a, b) => a + b, 0)));
   });
   if (problems.length) return { ok: false, problems };
 
-  const first = { depths: depths[0]! }, length0 = totals[0]!;
+  const first = { depths: depths[0]!, clear: set.legs[0]!.clear ?? [0, 0] }, length0 = totals[0]!;
+  // A turned leg at an open end of the first starts in line with its front; at a blind end, the corner gap beyond the end
+  // piece's front, so its side meets that front as the corner rules ask.
+  const corner = (end: number, depth: number | undefined) => end > 0 ? Math.max(0, ...first.depths) : (depth ?? 0) + sizes.cornerGap;
   const frames: LegFrame[] = set.legs.map((leg, l): LegFrame => {
-    const gap = sizes.cornerGap;
     switch (leg.turn) {
-      case 'left': return { px: 0, pz: (first.depths[0] ?? 0) + gap, rx: 0, rz: 1, turn: 90 };
-      case 'right': return { px: length0, pz: (first.depths.at(-1) ?? 0) + gap, rx: 0, rz: 1, turn: -90 };
+      case 'left': return { px: 0, pz: corner(first.clear[0], first.depths[0]), rx: 0, rz: 1, turn: 90 };
+      case 'right': return { px: length0, pz: corner(first.clear[1], first.depths.at(-1)), rx: 0, rz: 1, turn: -90 };
       case 'facing': {
         const back = Math.max(0, ...first.depths) + (leg.aisle ?? DEFAULT_AISLE) + Math.max(0, ...depths[l]!);
         return { px: 0, pz: back, rx: 1, rz: 0, turn: 180 };
@@ -123,7 +127,7 @@ export function layoutSet(set: FurnitureSet, sizes: SetSizes, lengths: readonly 
     const at = (s: number, w: number, d: number) => ({ x: round(frame.px + frame.rx * (s + w / 2) + vx * d / 2), z: round(frame.pz + frame.rz * (s + w / 2) + vz * d / 2) });
     // A turned leg runs out of the corner; a facing leg runs left to right as its pieces face it, so from the far end.
     const starts: number[] = [];
-    let s = 0;
+    let s = leg.clear?.[0] ?? 0;
     leg.floor.forEach((slot, k) => {
       const w = widths[l]![k]!, d = depths[l]![k]!;
       const along = leg.turn === 'facing' ? totals[l]! - s - w : s;

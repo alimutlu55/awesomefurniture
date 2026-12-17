@@ -12,6 +12,7 @@ import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
+import { SELECTION_RULES } from '../../src/domain/planner/selection-config';
 import { createPresetDesign } from '../../src/domain/wardrobe/default-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
@@ -51,6 +52,8 @@ test('minimal · Auto design plans 60–300 cm wardrobes and every storage piece
     const cfg = createWardrobeGeometry(() => state, undefined, options).plannerConfig();
     assert.deepEqual(cfg.fittings, offer.fittingLimit, what);
     const proposals = generateDesignedLayouts(cfg), kinds = kindsIn(proposals);
+    // A piece shallower than Auto design's rules allow (wall shelves, a mirror cabinet) gets none, as on the platform.
+    if (state.d * 10 < SELECTION_RULES.minDepth) { assert.equal(proposals.length, 0, what); continue; }
     assert.ok(proposals.length >= 1, `${what}: no proposal`);
     for (const kind of LEFT_OUT) assert.ok(!kinds.has(kind), `${what} holds ${kind}`);
   }

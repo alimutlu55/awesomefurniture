@@ -12,10 +12,16 @@ import { describeScene } from '../../src/application/spec/describe-scene';
 import { FURNITURE_SETS } from '../../src/domain/sets/furniture-sets';
 import { layoutSet, legRange } from '../../src/domain/sets/set-layout';
 import type { FurnitureSet } from '../../src/domain/sets/furniture-set';
+import { buildModel } from '../../src/domain/engine/build-model';
+import { evaluate, RULE_PACKS } from '../../src/domain/engine/rules/rule-packs';
+import type { EditorScene } from '../../src/application/projects/editor-scene';
 
 /** Furniture sets: laid out in their own frame, placed whole with the editor's own commands, every piece built. */
 
 const build = (spec: object) => buildFromSpec(parseDesignSpec({ specVersion: 1, ...spec }, platformKnownItems()), 'p', { offer: PLATFORM_OFFER });
+/** What the Design check blocks in a scene, every piece standing where it does (a shelf spanning too far, a clash). */
+const blocking = (scene: EditorScene) => evaluate(buildModel({ pieces: scene.wardrobes.map(w => ({ id: w.id, name: w.name, x: w.x, y: w.y, z: w.z, angle: w.angle, design: w.state })) } as never), RULE_PACKS)
+  .findings.filter(f => f.severity === 'blocking').map(f => f.id + ': ' + f.title);
 /** A room large enough for any set, its first leg against wall 1. */
 const ROOM = { width: 520, depth: 420 };
 
@@ -45,6 +51,7 @@ for (const set of FURNITURE_SETS as readonly FurnitureSet[]) {
       assert.equal(describeScene(scene).wardrobes.length, expected, 'every piece stands');
       const made = makeReport(scene);
       for (const piece of made.pieces) assert.ok(piece.buildable, `${piece.name}: ${JSON.stringify(piece.defects)}`);
+      assert.deepEqual(blocking(scene), [], `${set.id}: the Design check blocks nothing`);
     }
   });
 }
@@ -75,20 +82,23 @@ test('every room template builds: its room, and every set in it standing where i
   for (const template of ROOM_TEMPLATES) {
     const built = buildFromSpec(parseDesignSpec(template.spec, platformKnownItems()), 'p', { offer: PLATFORM_OFFER });
     assert.ok(built.ok, `${template.id}: ${JSON.stringify(!built.ok && built.problems)}`);
-    const made = makeReport(projectToScene(built.project)!);
+    const scene = projectToScene(built.project)!, made = makeReport(scene);
     for (const piece of made.pieces) assert.ok(piece.buildable, `${template.id} ${piece.name}: ${JSON.stringify(piece.defects)}`);
+    assert.deepEqual(blocking(scene), [], `${template.id}: the Design check blocks nothing`);
   }
 });
 
 test('a set or a room opens from a starter link only where it is offered and its feature is on', async () => {
   const { starterDesignFromUrl } = await import('../../src/domain/project/starter-design');
   const { buildStarterDesign } = await import('../../src/application/projects/build-starter-design');
+  const { furnitureOffer } = await import('../../src/domain/furniture/furniture-offer');
+  const offer = furnitureOffer(PLATFORM_OFFER.port);
   const url = (query: string) => new URL('https://furnidraw.com/editor/?' + query);
-  assert.deepEqual(starterDesignFromUrl(url('starter=set&set=kitchen-l'), PLATFORM_OFFER), { kind: 'set', set: 'kitchen-l' });
-  assert.deepEqual(starterDesignFromUrl(url('starter=room&room=kitchen-corner'), PLATFORM_OFFER), { kind: 'room', room: 'kitchen-corner' });
-  assert.equal(starterDesignFromUrl(url('starter=set&set=nothing'), PLATFORM_OFFER), null, 'a set not offered');
-  assert.equal(starterDesignFromUrl(url('starter=set&set=kitchen-l'), PLATFORM_OFFER, () => false), null, 'the feature off');
-  assert.equal(starterDesignFromUrl(url('starter=room&room=kitchen-corner'), PLATFORM_OFFER, key => key === 'set'), null, 'rooms off, sets on');
+  assert.deepEqual(starterDesignFromUrl(url('starter=set&set=kitchen-l'), offer), { kind: 'set', set: 'kitchen-l' });
+  assert.deepEqual(starterDesignFromUrl(url('starter=room&room=kitchen-corner'), offer), { kind: 'room', room: 'kitchen-corner' });
+  assert.equal(starterDesignFromUrl(url('starter=set&set=nothing'), offer), null, 'a set not offered');
+  assert.equal(starterDesignFromUrl(url('starter=set&set=kitchen-l'), offer, () => false), null, 'the feature off');
+  assert.equal(starterDesignFromUrl(url('starter=room&room=kitchen-corner'), offer, key => key === 'set'), null, 'rooms off, sets on');
   for (const set of FURNITURE_SETS) {
     const project = buildStarterDesign({ kind: 'set', set: set.id }, 'p', PLATFORM_OFFER);
     assert.ok(project, `${set.id} opens`);

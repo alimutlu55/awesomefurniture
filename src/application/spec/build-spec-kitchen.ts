@@ -39,6 +39,11 @@ export function buildKitchen(build: RoomBuild, units: readonly SpecKitchenUnit[]
       if (value === undefined || cabinet.state[key] === value) continue;
       build.listen();
       commands.setCabinetSize(key, value, false, cabinet);
+      // Where it was added left no room to grow (beside a piece already placed): sized again at the place it is given.
+      if (cabinet.state[key] !== value && u.place && !standAt(build, cabinet, placePose(u.place))) {
+        build.listen();
+        commands.setCabinetSize(key, value, false, cabinet);
+      }
       if (cabinet.state[key] !== value) {
         const range = pieceOf(cabinet).limits()[name];
         const outside = range && (value < range[0]! || value > range[1]!);

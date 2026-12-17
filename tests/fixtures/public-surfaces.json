@@ -1294,6 +1294,111 @@
         "kind": "piece",
         "preset": "dressing-shoes"
       }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=bookcase",
+      "parsed": {
+        "kind": "piece",
+        "preset": "bookcase"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=bookcase-cupboard",
+      "parsed": {
+        "kind": "piece",
+        "preset": "bookcase-cupboard"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=wall-shelves",
+      "parsed": {
+        "kind": "piece",
+        "preset": "wall-shelves"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=wall-cupboard",
+      "parsed": {
+        "kind": "piece",
+        "preset": "wall-cupboard"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=display-cabinet",
+      "parsed": {
+        "kind": "piece",
+        "preset": "display-cabinet"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=drinks-cabinet",
+      "parsed": {
+        "kind": "piece",
+        "preset": "drinks-cabinet"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=desk",
+      "parsed": {
+        "kind": "piece",
+        "preset": "desk"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=storage-bench",
+      "parsed": {
+        "kind": "piece",
+        "preset": "storage-bench"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=window-seat",
+      "parsed": {
+        "kind": "piece",
+        "preset": "window-seat"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=lockers",
+      "parsed": {
+        "kind": "piece",
+        "preset": "lockers"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=tall-cupboard",
+      "parsed": {
+        "kind": "piece",
+        "preset": "tall-cupboard"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=toy-storage",
+      "parsed": {
+        "kind": "piece",
+        "preset": "toy-storage"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=changing-unit",
+      "parsed": {
+        "kind": "piece",
+        "preset": "changing-unit"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=bathroom-tall",
+      "parsed": {
+        "kind": "piece",
+        "preset": "bathroom-tall"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=mirror-cabinet",
+      "parsed": {
+        "kind": "piece",
+        "preset": "mirror-cabinet"
+      }
     }
   ]
 }

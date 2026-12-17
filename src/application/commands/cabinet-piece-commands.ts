@@ -1,3 +1,4 @@
+import { hangsOnWall } from '../../domain/furniture/piece-stand';
 import { reconcileInstallation } from '../projects/installation-reconciliation';
 import type { EditorCabinet, EditorScene, EditorState } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry';
@@ -38,6 +39,9 @@ interface CabinetCommandOptions {
   fittings: readonly import('../../domain/wardrobe/fittings').FittingKind[] | undefined;
   /** What the studio allows each setting to be: every design command keeps to it (B69). */
   limits: ParameterLimits;
+  /** How high a piece hangs when hung, to its underside (cm; the business's, catalog/starting-values.ts hangingHeight): a
+   * new piece whose preset hangs it first (wall shelves, a mirror cabinet) is hung there, as Size hangs one. */
+  hangingHeight?(design: EditorState): number | undefined;
 }
 
 /** Cabinet construction and installation adapters for the shared piece commands. */
@@ -97,6 +101,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
             return null;
         }
         cabinet = placed;
+        if (!copy && hangsOnWall(cabinet.state)) cabinet.y = options.hangingHeight?.(cabinet.state) ?? cabinet.y;
         if (wall && !copy && cabinet.state.shape) {
             const geometry = createWardrobeGeometry(() => cabinet.state);
             Object.assign(cabinet.state, sectionsUnder(cabinet.state.shape, cabinet.state.w, geometry.maxN(), wardrobePanelThickness(cabinet.state)));
