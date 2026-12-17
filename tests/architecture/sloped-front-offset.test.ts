@@ -2,6 +2,7 @@ import '../helpers/install-platform';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { insetPolygon, type Point2 } from '../../src/domain/geometry/polygon-offset';
+import { roundedRectangle } from '../../src/domain/drawings/board-shape';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { defaultMaterials } from '../../src/domain/materials/configured-materials';
 import { buildModel } from '../../src/domain/engine/build-model';
@@ -90,6 +91,38 @@ test('polygon offset · pitched attic pentagon door with asymmetric stile/rail w
     approx(pointToLineDist(ia, a, b), expected, 1e-6, `pentagon edge ${i} start distance`);
     approx(pointToLineDist(ib, a, b), expected, 1e-6, `pentagon edge ${i} end distance`);
   }
+});
+
+/** Whether any two edges of a closed outline that do not share a corner cross. */
+function crossesItself(p: readonly Point2[]): boolean {
+  const n = p.length, cross = (a: Point2, b: Point2, c: Point2) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) {
+    if (i === 0 && j === n - 1) continue;
+    const a = p[i]!, b = p[(i + 1) % n]!, c = p[j]!, d = p[(j + 1) % n]!;
+    if (cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0) return true;
+  }
+  return false;
+}
+
+test('polygon offset · a rounded front keeps a clean frame: no crossing where the frame is wider than the corner, no narrowing stile', () => {
+  const tight = roundedRectangle(0, 50, 0, 200, [{ at: '11', curve: 'round', r: 3 }, { at: '01', curve: 'round', r: 3 }]);
+  const inTight = insetPolygon(tight, 7, 7);
+  assert.equal(crossesItself(inTight), false, 'a 3 cm corner under a 7 cm frame closes up to a corner');
+  approx(Math.max(...inTight.map(p => p.x)), 43, 1e-6, 'stile inner edge');
+  approx(Math.max(...inTight.map(p => p.y)), 193, 1e-6, 'rail inner edge');
+
+  const round = roundedRectangle(0, 50, 0, 200, [{ at: '11', curve: 'round', r: 10 }]);
+  const inRound = insetPolygon(round, 7, 9);
+  assert.equal(crossesItself(inRound), false);
+  // The stile keeps its 7 cm right up to where the corner starts (190 cm), not tapering over the door's height.
+  for (const y of [20, 100, 180, 189]) {
+    const onStile = inRound.filter(p => p.x > 40).reduce((best, p) => Math.abs(p.y - y) < Math.abs(best.y - y) ? p : best);
+    const xs = inRound.filter(p => Math.abs(p.y - onStile.y) < 1e-9).map(p => p.x);
+    if (xs.length) assert.ok(Math.max(...xs) >= 43 - 0.05, `stile at ${y} cm stays 7 cm wide (inner edge ${Math.max(...xs)})`);
+  }
+  const right = inRound.filter(p => p.y > 9.5 && p.y < 185);
+  assert.ok(right.filter(p => p.x > 25).every(p => Math.abs(p.x - 43) < 0.05), 'the inner stile edge is straight up to the corner');
+  approx(Math.max(...inRound.map(p => p.y)), 191, 1e-6, 'top rail 9 cm');
 });
 
 test('flap load check · LIFT_FITTING_ENTRY declares a load rating and buildModel checks lift-up flap weight', () => {
