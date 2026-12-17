@@ -19,7 +19,7 @@ export interface StockSheetDesign {
 
 /** The sheet a piece's boards are cut from (B16): each of the four the piece saves, else the platform sheet's. A piece
  * saving only a kerf keeps the platform's size. The only reader of the piece's sheet; a leaf (the server Worker reaches
- * it through the boards and the stock-size rule), so it never reads the active catalog. */
+ * it through the boards), so it never reads the active catalog. */
 export function stockSheetOf(design: StockSheetDesign): StockSheetSize {
   const saved = design.construction;
   return {

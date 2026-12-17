@@ -5,7 +5,6 @@ import { methodLimits } from './method-limits';
 import { leafSize } from './leaf-size';
 import { shelfSpan } from './shelf-span';
 import { hangingDepth } from './hanging-depth';
-import { stockSize } from './stock-size';
 import { frontClash } from './front-clash';
 import { swing } from './swing';
 import { hingeDrawer } from './hinge-drawer';
@@ -29,7 +28,6 @@ export const RULES: readonly Rule[] = [
   methodLimits,
   shelfSpan,
   hangingDepth,
-  stockSize,
   frontClash,
   swing,
   hingeDrawer,

@@ -40,15 +40,12 @@ const BAD: [string, Partial<EditorDesign>, string[]][] = [
   ['a short hang 50 cm deep behind doors', { w: 60, d: 50, n: 1, doors: 'hinged', secs: bays([short]) }, ['hanging-depth']],
   ['a pull-down rail 40 cm deep behind glass doors', { w: 60, d: 40, n: 1, doors: 'glass', secs: bays([lift]) }, ['hanging-depth']],
   ['two side-facing rails 54 cm deep behind doors', { w: 116, d: 54, n: 2, wt: [1, 1], doors: 'hinged', secs: bays([long], [short, short]) }, ['hanging-depth']],
-  // Parts larger than a stock sheet (D9).
-  ['a 240 × 230 cm wardrobe with no partition', { w: 240, h: 230, n: 1 }, ['stock-size']],
-  ['a 290 cm wardrobe with no partition', { w: 290, n: 1 }, ['stock-size']],
-  ['a 260 cm wide frame with shelves and no partition', { w: 260, h: 220, n: 1, secs: bays(shelves(2)) }, ['shelf-span', 'stock-size']],
+  ['a 260 cm wide frame with shelves and no partition', { w: 260, h: 220, n: 1, secs: bays(shelves(2)) }, ['shelf-span']],
   // Combinations.
   ['wide leaves over shallow hanging', { w: 80, d: 45, n: 1, doors: 'hinged', secs: bays([long]), ...oneLeaf(0) }, ['hanging-depth', 'leaf-width']],
   ['wide leaves over long shelves', { w: 124, n: 1, doors: 'hinged', secs: bays(shelves(3)) }, ['leaf-width', 'shelf-span']],
   ['shallow hanging beside long shelves', { w: 160, d: 45, n: 2, wt: [40, 116.4], doors: 'hinged', secs: bays([long], shelves(3)), ...oneLeaf(1) }, ['hanging-depth', 'leaf-width', 'shelf-span']],
-  ['oversize, wide, tall and shallow at once', { w: 250, h: 270, d: 45, n: 1, doors: 'hinged', secs: bays([long]) }, ['hanging-depth', 'leaf-height', 'leaf-width', 'shelf-span', 'stock-size']],
+  ['oversize, wide, tall and shallow at once', { w: 250, h: 270, d: 45, n: 1, doors: 'hinged', secs: bays([long]) }, ['hanging-depth', 'leaf-height', 'leaf-width', 'shelf-span']],
 ];
 
 const GOOD: [string, DrawingInput][] = [
@@ -57,6 +54,7 @@ const GOOD: [string, DrawingInput][] = [
   ['a 60 cm bay behind hinged doors', alone(wardrobe({ w: 60, n: 1, doors: 'hinged', secs: bays([long]) }))],
   ['drawers behind hinged doors, with finger grips', alone(wardrobe({ w: 100, h: 220, n: 2, wt: [1, 1], doors: 'hinged', secs: bays([...drawers, ...shelves(2)], [long]) }))],
   ['a 45 cm deep wardrobe with a front-facing rail', alone(wardrobe({ w: 60, d: 45, n: 1, doors: 'hinged', secs: bays([{ ...long, front: true }]) }))],
+  ['a 240 × 230 cm wardrobe with no partition, its back larger than a stock sheet', alone(wardrobe({ w: 240, h: 230, n: 1 }))],
   ['a 240 cm wardrobe of three bays, back split over a partition', alone(wardrobe({ w: 240, n: 3, wt: [1, 1, 1], secs: bays(shelves(3), [long], shelves(3)) }))],
   ['a 320 cm wardrobe of four bays: top, base and plinth split', alone(wardrobe({ w: 320, n: 4, wt: [1, 1, 1, 1] }))],
   ['kitchen base, wall and fridge units', { pieces: [

@@ -30,7 +30,7 @@ const installedPort = () => catalogPort(activeCatalog());
 
 /**
  * B16 with a workshop that buys 3050 × 1300 sheets and cuts with a 3.2 mm blade: new wardrobes are stamped with its sheet,
- * and the cut layout, the split over a partition, the stock-size check and the passport read it, while the parts stay the
+ * and the cut layout, the split over a partition and the passport read it, while the parts stay the
  * public app's. Own file: it installs a catalog for the whole process.
  */
 const PROFILE = completeProfile({
@@ -49,7 +49,7 @@ const publicWardrobe = (over: Partial<EditorDesign>) => sized(createInitialDesig
 const alone = (design: EditorDesign): DrawingInput => ({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] });
 const make = (design: EditorDesign) => makePiece(alone(design), 1)!;
 const percent = (layout: ReturnType<typeof cutLayout>) => layout.sheets.map(s => Math.round(s.used * 100));
-const stockFindings = (design: EditorDesign) => validateForManufacture(alone(design)).findings.filter(f => f.id.startsWith('stock-size:'));
+const oversize = (design: EditorDesign) => pieceCutLayout(make(design)).oversize;
 const documentOf = (design: EditorDesign) => sceneToProject(createProject('p', 'Sheets'),
   { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(design) }] });
 const stepMessage = /Use a multiple of 0\.1 mm from 1 mm\./;
@@ -86,23 +86,18 @@ test('stock sheet · at 120 × 200 × 60 the parts are the public ones, laid on 
 
 test('stock sheet · at 200 × 230 × 60 one bay\'s back is larger than the trimmed business sheet; two bays split it', () => {
   const one = sized(stamped(), { w: 200, h: 230, d: 60, n: 1, wt: [1] });
-  const found = stockFindings(one);
-  assert.equal(found.length, 1, JSON.stringify(found));
-  const f = found[0]!;
-  assert.equal(f.severity, 'critical');
-  assert.equal(f.message, 'W1 Back is 2196 × 1976 mm, larger than a 3030 × 1280 mm sheet');
-  assert.equal(f.rule, 'Every part is cut from one 3050 × 1300 mm sheet');
-  assert.deepEqual([f.measured, f.limit], [1976, 1280]);
+  assert.equal(oversize(one).length, 1, 'the cut layout lists the back as longer than a sheet');
+  assert.deepEqual(validateForManufacture(alone(one)).findings.filter(f => f.message.includes('sheet')), [], 'and nothing is refused for it');
   assert.equal(cabinetBoards(one).length, 9);
   assert.equal(cabinetBoards(one).filter(b => b.stock === 'back').length, 1);
-  assert.deepEqual(stockFindings(publicWardrobe({ w: 200, h: 230, d: 60, n: 1, wt: [1] })), [], 'the public sheet takes it');
+  assert.deepEqual(oversize(publicWardrobe({ w: 200, h: 230, d: 60, n: 1, wt: [1] })), [], 'the public sheet takes it');
 
   const two = sized(stamped(), { w: 200, h: 230, d: 60, n: 2, wt: [1, 1] });
   const backs = cabinetBoards(two).filter(b => b.stock === 'back');
   assert.equal(backs.length, 2, 'the back is split over the partition');
   assert.equal(cabinetBoards(two).length, 11);
   assert.equal(cabinetBoards(publicWardrobe({ w: 200, h: 230, d: 60, n: 2, wt: [1, 1] })).length, 10, 'the public sheet keeps one back');
-  assert.deepEqual(stockFindings(two), []);
+  assert.deepEqual(oversize(two), []);
 });
 
 test('stock sheet · a kitchen profile stamps every unit with boards, never a sink or hob', () => {

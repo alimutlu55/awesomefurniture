@@ -51,7 +51,7 @@ function grouped(e: Evaluation): { finding: EngineFinding; index: number; count:
 
 export function findingsMarkup(e: Evaluation | null): string {
   if (!e) return '';
-  if (!e.findings.length) return '<p class="in-empty">Nothing to fix. Every board is within the stock sheet, every shelf within its span and load, every hole clear of the next.</p>';
+  if (!e.findings.length) return '<p class="in-empty">Nothing to fix. Every shelf within its span and load, every hole clear of the next.</p>';
   return '<ul class="in-findings">' + grouped(e).map(({ finding: f, index: i, count }) => `<li class="in-finding ${f.severity}">
     <span class="in-tag">${SEVERITY[f.severity].label}${count > 1 ? ` <em>× ${count}</em>` : ''}</span><b>${escape(f.title)}</b>${meter(f)}
     <small>${escape(f.why)}</small>${f.fixes.length ? `<span class="in-fixes">${f.fixes.map((x, k) => fixButton(x, i, k)).join('')}</span>` : ''}</li>`).join('') + '</ul>';
