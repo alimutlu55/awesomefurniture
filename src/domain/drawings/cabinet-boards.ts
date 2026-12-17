@@ -8,7 +8,7 @@ import { findDecor, knownDecors } from '../materials/decor-catalog';
 import { stocksOf } from '../materials/material-stocks';
 import { hasStockBackedRole } from '../make/board-values';
 import { fitsStock, stockSheetOf, type StockSheetSize } from '../make/stock-sheet';
-import { depthSlopedTopBoards, depthSlopedUpright, frontGrain, uprightFrontBand, uprightGrain } from './board-grain';
+import { depthSlopedTopBoards, depthSlopedUpright, frontGrain, throughPartition, uprightFrontBand, uprightGrain } from './board-grain';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import {
   backFaceOf, baseDepthOf, besideInnerFrontDepth, boardDepth, innerFront, partitionSetbackFor, plinthOf, wardrobeBackThickness,
@@ -259,9 +259,8 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
       // Behind sliding doors a partition stops behind their tracks; behind hinged/glass doors it runs flush to the front.
       const between = boardDepth(d, partitionSetbackFor(design) + partitionInside(design), back);
       const standing = upright('Partition', 'carcass', 'partition', design, bayL + sw, bayL + sw + stock, from, between.z0, between.z1, 'L1', carcass, depthSlope);
-      const partGrain = uprightGrain(carcass);
       const partBox = { x0: standing.x0, x1: standing.x1, y0: from, y1: through ?? standing.y1, z0: between.z0, z1: between.z1 };
-      out.push(through === undefined ? standing : board('Partition', 'carcass', 'partition', partBox, 'L1', partGrain, uprightFrontBand(partGrain, 'L1', carcass)));
+      out.push(through === undefined ? standing : throughPartition(board, partBox, carcass, depthSlope));
     }
     const lay = geometry.computeLayout(i), items = design.secs[i] ?? [];
     if (overlay) {

@@ -42,10 +42,14 @@ export function backBoards(boards: readonly MountedBoard[], design: EditorDesign
     if (thinAxis(b) !== 'z') {
       if (Math.abs(cut.width - old) < 1e-9) cut.width = depth; else cut.length = depth;
     }
-    if (b.sideOutline && depthSlope.kind === 'planar' && thinAxis(b) === 'x') {
-      const yRear = depthSlope.underAt(z0), yFront = depthSlope.underAt(b.z1), y1 = Math.max(yRear, yFront);
+    if (b.sideOutline?.length === 4 && thinAxis(b) === 'x') {
+      // Its sloped edge carried on to the new rear (under the roof board, or up through it: board-grain.ts).
+      const front = b.sideOutline[2]!, rear = b.sideOutline[3]!, along = (front.y - rear.y) / (front.x - rear.x);
+      const yRear = rear.y + along * (z0 - rear.x), yFront = front.y, y1 = Math.max(yRear, yFront);
       const sideOutline = [{ x: z0, y: b.y0 }, { x: b.z1, y: b.y0 }, { x: b.z1, y: yFront }, { x: z0, y: yRear }];
-      return { ...b, z0, y1, cut: { ...cut, length: Math.abs(cut.length - (b.y1 - b.y0)) < 1e-9 ? y1 - b.y0 : cut.length }, sideOutline };
+      // Its height is its cut length with the grain up, its cut width with the grain along the depth (board-grain.ts).
+      const height = b.y1 - b.y0, tall = Math.abs(cut.length - height) < 1e-9 ? 'length' : Math.abs(cut.width - height) < 1e-9 ? 'width' : null;
+      return { ...b, z0, y1, cut: tall ? { ...cut, [tall]: y1 - b.y0 } : cut, sideOutline };
     }
     return { ...b, z0, cut };
   });

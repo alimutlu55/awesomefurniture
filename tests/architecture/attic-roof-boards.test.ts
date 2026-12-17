@@ -15,6 +15,10 @@ import { wallLine } from '../../src/domain/studio/studio';
 import { addCeiling } from '../../src/domain/studio/studio-ceiling';
 import { depthSlopedCeilingFit } from '../../src/domain/studio/studio-fit';
 import { ceilingClearance } from '../../src/domain/studio/studio-clearance';
+import { getDecor } from '../../src/domain/materials/decor-catalog';
+import { defaultMaterials } from '../../src/domain/materials/configured-materials';
+import { installedItems, whileAnswering } from '../../src/domain/catalog/installed-items';
+import type { BoardDecorSKU } from '../../src/domain/materials/decor-types';
 
 const asInput = (design: EditorDesign, name = 'Attic Wardrobe'): DrawingInput => ({
   pieces: [{ id: 1, name, x: 0, y: 0, z: 0, angle: 0, design }],
@@ -139,4 +143,69 @@ test('room eaves fit · depthSlopedCeilingFit populates shape.back under an atti
   };
   assert.deepEqual(verifyPiece(makePiece(asInput(fittedDesign), 1)!), [], 'eaves-fitted wardrobe passes geometric verification');
   assert.equal(validateForManufacture(asInput(fittedDesign)).ready, true, 'eaves-fitted wardrobe is ready for manufacture');
+});
+
+/** The outline's highest point straight up from depth `z` (the outline in (z, y)). */
+function topAt(outline: readonly { x: number; y: number }[], z: number): number {
+  const ys: number[] = [];
+  outline.forEach((p, i) => {
+    const q = outline[(i + 1) % outline.length]!;
+    if ((p.x - z) * (q.x - z) > 0 || Math.abs(q.x - p.x) < 1e-9) return;
+    ys.push(p.y + (q.y - p.y) * (z - p.x) / (q.x - p.x));
+  });
+  return Math.max(...ys);
+}
+
+for (const [frontY, rearY] of [[220, 160], [160, 220]] as const) {
+  test(`attic depth slope · wide wardrobe (front ${frontY}, rear ${rearY}): the partition a split top meets stays under the roof and holds both halves`, () => {
+    const design = atticDesign({
+      w: 320, n: 4, wt: [1, 1, 1, 1], h: Math.max(frontY, rearY),
+      shape: { template: 'attic', top: [{ x: 0, y: frontY }, { x: 320, y: frontY }], back: [rearY, rearY] },
+      secs: [[{ k: 'shelf', h: 35 }], [{ k: 'shelf', h: 35 }], [{ k: 'shelf', h: 35 }], [{ k: 'shelf', h: 35 }]],
+    });
+    const slope = depthSlopeOf(design.shape!, design.d, 1.8);
+    assert.equal(slope.kind, 'planar');
+    if (slope.kind !== 'planar') return;
+    const mp = makePiece(asInput(design), 1)!;
+    const tops = mp.boards.map((b, i) => [b, i] as const).filter(([b]) => b.name === 'Top');
+    assert.equal(tops.length, 2, 'the top is split over a partition');
+    const seam = (tops[0]![0].x1 + tops[1]![0].x0) / 2;
+    const throughIdx = mp.boards.findIndex(b => b.name === 'Partition' && b.x0 < seam && b.x1 > seam);
+    const through = mp.boards[throughIdx]!;
+    assert.ok(through.sideOutline, 'the partition the top stops at is cut to the slope');
+    for (const z of [through.z0, (through.z0 + through.z1) / 2, through.z1])
+      approx(topAt(through.sideOutline!, z), slope.overAt(z), 1e-6, `it reaches the roof's outer face at z ${z}, no higher`);
+    for (const b of mp.boards.filter(q => q.sideOutline && q.name !== 'Top'))
+      for (const z of [b.z0, b.z1]) assert.ok(topAt(b.sideOutline!, z) <= slope.overAt(z) + 1e-6, `${b.name} stays under the roof`);
+    for (const [, t] of tops)
+      assert.ok(mp.fittings.some(f => f.boards.includes(t) && f.boards.includes(throughIdx)), 'each half of the top is screwed to it');
+    assert.deepEqual(verifyPiece(mp), [], 'Make finds nothing');
+  });
+}
+
+test('attic depth slope · a grooved back with horizontal grain keeps each sloped upright\'s cut height', () => {
+  const horizontal: BoardDecorSKU = { ...getDecor('egger-h3309-st28'), id: 'b:test:horizontal-oak', grainDirection: 'horizontal' };
+  const base = installedItems(), entry = { item: horizontal, retired: false, origin: 'own' as const };
+  const items = {
+    business: base.business,
+    has: (col: string, id: string) => (col === 'materials' && id === horizontal.id) || base.has(col, id),
+    get: (col: string, id: string) => (col === 'materials' && id === horizontal.id ? entry : base.get(col, id)),
+    all: (col: string) => (col === 'materials' ? [...base.all('materials'), entry] : base.all(col)),
+    offered: (col: string) => (col === 'materials' ? [...base.offered('materials'), entry] : base.offered(col)),
+  };
+  whileAnswering(items as unknown as typeof base, () => {
+    const design = atticDesign({
+      shape: { template: 'attic', top: [{ x: 0, y: 160 }, { x: 120, y: 160 }], back: [220, 220] }, h: 220,
+      construction: { joints: 'confirmat', back: 'grooved' },
+      materials: { ...defaultMaterials('White'), carcassDecorId: horizontal.id },
+    });
+    const mp = makePiece(asInput(design), 1)!;
+    const sloped = mp.boards.filter(q => q.sideOutline && q.name !== 'Top');
+    assert.ok(sloped.some(b => b.name === 'Partition' && b.edges === 'W1'), 'a horizontal-grain partition is cut along the depth');
+    for (const b of sloped) {
+      const sizes = [b.cut.length, b.cut.width].sort((p, q) => p - q), box = [b.z1 - b.z0, b.y1 - b.y0].sort((p, q) => p - q);
+      approx(sizes[0]!, box[0]!, 1e-6, `${b.name} cut depth`);
+      approx(sizes[1]!, box[1]!, 1e-6, `${b.name} cut height`);
+    }
+  });
 });

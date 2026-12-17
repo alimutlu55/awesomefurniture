@@ -1,7 +1,7 @@
 import type { Board } from '../drawings/cabinet-boards';
 import type { Front } from '../drawings/fronts';
 import { clampedFront, frontKg } from '../make/front-weight';
-import { thinAxis } from '../make/make-measures';
+import { thinAxis, uprightTopAt } from '../make/make-measures';
 import { hingeEdge } from './door-layout';
 import type { EditorDesign } from './editor-design';
 import { hingeReaches, hingesCarrying, resolveHinge, staggerHingeStations, type HingeDef, type SideRoom } from './hinges';
@@ -102,11 +102,12 @@ export function solveDoorHinges(
   const near = hinge === 'left' ? left : right;
   const nearFace = near ? (hinge === 'left' ? near.b.x1 : near.b.x0) : 0;
   const post = near && hingeReaches(edgeX, nearFace, near.b.x1 - near.b.x0) ? near : undefined;
-  const edgeTop = Math.min(door.y1, post?.b.y1 ?? door.y1, edge.y1);
-
   const clamped = options.clamped ?? clampedFront(design, front as Front, door);
   const kind = resolveHinge({ ...front, x0: door.x0, x1: door.x1 }, design, clamped, options.sides);
   const pitchCm = kind.plate.pitch / 10;
+  // How high the upright stands on the plate's line: lower than its box under a roof sloping to the back or front.
+  const postTop = post ? uprightTopAt(post.b, post.b.z1 - kind.plate.line / 10) : door.y1;
+  const edgeTop = Math.min(door.y1, postTop, edge.y1);
   const faceX = post ? (hinge === 'left' ? post.b.x1 : post.b.x0) : 0;
   const sign: 1 | -1 = hinge === 'left' ? -1 : 1;
 
@@ -119,7 +120,7 @@ export function solveDoorHinges(
   const margin = options.endMarginCm ?? 3;
   const defaultClear = (y: number) =>
     y >= door.y0 + margin && y <= edgeTop - margin
-    && (!post || (y - pitchCm / 2 >= post.b.y0 + 2 && y + pitchCm / 2 <= post.b.y1 - 2));
+    && (!post || (y - pitchCm / 2 >= post.b.y0 + 2 && y + pitchCm / 2 <= postTop - 2));
   const clear = (y: number) =>
     defaultClear(y) && (options.isClear ? options.isClear(y, post, pitchCm, kind) : true);
 

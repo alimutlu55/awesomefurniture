@@ -242,6 +242,8 @@ function slopeFittings(boards: readonly Board[], holes: Hole[], fittings: Fittin
     boards.forEach((up, u) => {
       if (!isPanel(up) || thin(up) !== 0 || up.stock === 'plinth') return;
       const x = (up.x0 + up.x1) / 2, r0 = Math.max(top.z0, up.z0), r1 = Math.min(top.z1, up.z1);
+      const end = !depthSloped ? 0 : Math.abs(up.x0 - top.x1) < EPS ? 1 : Math.abs(up.x1 - top.x0) < EPS ? -1 : 0;
+      if (end && r1 - r0 >= .5) { endScrews(boards, holes, fittings, t, u, end, r0, r1); return; }
       if (x < top.x0 || x > top.x1 || r1 - r0 < .5) return;
       if (!depthSloped) {
         const [under, over] = across(top.outline!, x), end = up.outline ? across(up.outline, x)[1] : up.y1;
@@ -279,6 +281,31 @@ function slopeFittings(boards: readonly Board[], holes: Hole[], fittings: Fittin
       }
     });
   });
+}
+
+/**
+ * A top sloped front to back and split over a partition stops either side of it, the partition running up through to
+ * the roof's outer face (board-grain.ts): each half is screwed through the partition's face into its end, square to
+ * that end, in the middle of the top's thickness. A partition that does not reach the top's face there takes none.
+ */
+function endScrews(boards: readonly Board[], holes: Hole[], fittings: Fitting[], t: number, u: number, end: 1 | -1, r0: number, r1: number) {
+  const top = boards[t]!, up = boards[u]!, plane = end > 0 ? top.x1 : top.x0, outer = end > 0 ? up.x1 : up.x0, sign = -end as 1 | -1;
+  const middle = (z: number): number | null => {
+    const [under, over] = across(top.sideOutline!, z), reach = up.sideOutline ? across(up.sideOutline, z)[1] : up.y1;
+    return reach < over - .3 ? null : (under + over) / 2;
+  };
+  const pair = (z: number, y: number): Hole[] => [
+    { board: u, kind: 'connector', at: [outer, y, z], axis: 0, sign, d: CONFIRMAT_FACE.dMm, depth: CONFIRMAT_FACE.depthMm, of: fittings.length },
+    { board: t, kind: 'pilot', at: [plane, y, z], axis: 0, sign, d: CONFIRMAT_EDGE.dMm, depth: CONFIRMAT_EDGE.depthMm, of: fittings.length }];
+  for (const station of connectorStations(r1 - r0)) {
+    // Clear of the other half's screws through the same partition, a System 32 step at a time.
+    const tries = STEPS_ASIDE.map(step => r0 + station + step).filter(z => z >= r0 + CONNECTOR_END_CM && z <= r1 - CONNECTOR_END_CM);
+    const z = tries.find(q => { const y = middle(q); return y !== null && pair(q, y).every(h => boreIsClear(boards, holes, h)); }) ?? r0 + station;
+    const y = middle(z);
+    if (y === null) continue;
+    holes.push(...pair(z, y));
+    fittings.push({ kind: 'confirmat', at: [plane, y, z], axis: 0, boards: [u, t], size: CONFIRMAT_ENTRY.display.listLine.defaultSpec });
+  }
 }
 
 /** The back: nailed into the boards around it every 15 cm, or slid into a groove cut in each of them. */

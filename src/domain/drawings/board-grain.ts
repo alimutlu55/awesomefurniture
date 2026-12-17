@@ -17,7 +17,8 @@ export const uprightFrontBand = (grain: 'y' | 'z', edges: string, decorId?: stri
     ? { banding: { u1: { thicknessMm: 0, preMillMm: 0, ...(decorId ? { decorId } : {}), role: 'exposed' } } }
     : {};
 
-/** Trapezoidal side or partition board under a planar front-to-back eaves slope. */
+/** Trapezoidal side or partition board under a planar front-to-back eaves slope: up to the roof board's underside, or
+ * (`to = 'over'`) up through it to its outer face, as a partition a split roof board stops either side of. */
 export function depthSlopedUpright(
   makeBoard: BoardMaker,
   name: string,
@@ -27,9 +28,10 @@ export function depthSlopedUpright(
   edges: string,
   decorId: string | undefined,
   slope: Extract<DepthSlope, { kind: 'planar' }>,
+  to: 'under' | 'over' = 'under',
 ): MountedBoard {
-  const grain = uprightGrain(decorId);
-  const yRear = slope.underAt(box.z0), yFront = slope.underAt(box.z1), y1 = Math.max(yRear, yFront);
+  const grain = uprightGrain(decorId), heightAt = to === 'over' ? slope.overAt : slope.underAt;
+  const yRear = heightAt(box.z0), yFront = heightAt(box.z1), y1 = Math.max(yRear, yFront);
   const sideOutline: P[] = [
     { x: box.z0, y: box.y0 }, { x: box.z1, y: box.y0 },
     { x: box.z1, y: yFront }, { x: box.z0, y: yRear },
@@ -37,8 +39,21 @@ export function depthSlopedUpright(
   return makeBoard(name, stock, role, { ...box, y1 }, edges, grain, {
     ...uprightFrontBand(grain, edges, decorId),
     sideOutline,
-    note: 'cut to the depth slope, see Side',
+    note: 'cut to the depth slope, see Section A–A',
   });
+}
+
+/** A partition a split top stops at, running up through it: to the top's face, or under a depth slope to the roof
+ * board's outer face, cut to the slope. */
+export function throughPartition(
+  makeBoard: BoardMaker,
+  box: { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number },
+  decorId: string | undefined,
+  slope: DepthSlope,
+): MountedBoard {
+  if (slope.kind === 'planar') return depthSlopedUpright(makeBoard, 'Partition', 'carcass', 'partition', box, 'L1', decorId, slope, 'over');
+  const grain = uprightGrain(decorId);
+  return makeBoard('Partition', 'carcass', 'partition', box, 'L1', grain, uprightFrontBand(grain, 'L1', decorId));
 }
 
 /** Roof board sloped front-to-back across depth `d`, split across partitions if wider than a stock sheet. */
