@@ -21,6 +21,7 @@ export const ROOMS = [
   { key: 'bathroom', label: 'Bathroom' },
   { key: 'garage', label: 'Garage' },
   { key: 'under-stairs', label: 'Under the stairs' },
+  { key: 'gym', label: 'Home gym' },
 ] as const;
 export type RoomKey = typeof ROOMS[number]['key'];
 
@@ -41,13 +42,13 @@ export const FURNITURE_CATEGORIES = [
   { id: 'sideboards', label: 'Sideboards and TV units', parent: 'cabinets-storage', rooms: ['living', 'dining'],
     google: 'Furniture > Cabinets & Storage > Buffets & Sideboards' },
   { id: 'display-cabinets', label: 'Display and drinks cabinets', parent: 'cabinets-storage', rooms: ['living', 'dining'] },
-  { id: 'bookcases', label: 'Bookcases and shelving', parent: 'furniture', rooms: ['living', 'office', 'kids', 'dining'],
+  { id: 'bookcases', label: 'Bookcases and shelving', parent: 'furniture', rooms: ['living', 'office', 'kids', 'dining', 'gym', 'garage'],
     google: 'Furniture > Shelving > Bookcases & Standing Shelves' },
-  { id: 'desks', label: 'Desks', parent: 'furniture', rooms: ['office', 'kids', 'bedroom'], google: 'Furniture > Office Furniture > Desks' },
-  { id: 'benches', label: 'Benches and window seats', parent: 'furniture', rooms: ['hallway', 'bedroom', 'kids', 'living', 'dining'],
+  { id: 'desks', label: 'Desks', parent: 'furniture', rooms: ['office', 'kids', 'bedroom', 'under-stairs'], google: 'Furniture > Office Furniture > Desks' },
+  { id: 'benches', label: 'Benches and window seats', parent: 'furniture', rooms: ['hallway', 'bedroom', 'kids', 'living', 'dining', 'gym', 'garage'],
     google: 'Furniture > Benches > Storage & Entryway Benches' },
   { id: 'shoe-cabinets', label: 'Shoe cabinets', parent: 'cabinets-storage', rooms: ['hallway', 'under-stairs'] },
-  { id: 'cupboards', label: 'Cupboards and lockers', parent: 'cabinets-storage', rooms: ['hallway', 'garage', 'laundry', 'under-stairs'],
+  { id: 'cupboards', label: 'Cupboards and lockers', parent: 'cabinets-storage', rooms: ['hallway', 'garage', 'laundry', 'under-stairs', 'gym'],
     google: 'Furniture > Cabinets & Storage > Storage Cabinets & Lockers' },
   { id: 'kids-storage', label: 'Kids\' storage', parent: 'cabinets-storage', rooms: ['kids'] },
   { id: 'bathroom-cabinets', label: 'Bathroom cabinets', parent: 'cabinets-storage', rooms: ['bathroom'] },

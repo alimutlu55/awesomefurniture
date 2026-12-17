@@ -94,6 +94,9 @@ export interface FixtureKind {
   readonly finishes: readonly FinishGroup[];
   /** Offers a tap on the basin or on the wall. */
   readonly tap?: boolean;
+  /** Hangs on the wall clear of the floor (a mirror, coat hooks): it may hang over another fixture, so only its own solid
+   * is kept clear, not the floor under it. */
+  readonly hangs?: boolean;
 }
 
 const TOILET_LIMITS = { width: [33, 45], depth: [45, 72], height: [38, 50] } as const;
@@ -136,6 +139,32 @@ export const FIXTURES = [
     ],
     height: { label: 'Rim height', hint: 'Top of the basin' },
     use: 70, side: 20, finishes: ['ceramic', 'metal', 'front'], tap: true,
+  },
+  {
+    key: 'mirror', name: 'Mirror', description: 'A mirror hung on the wall: over a basin, full length, or a wide wall mirror',
+    icon: 'M6 3h12v18H6zM9 8l3-3M9 13l6-6',
+    types: [
+      { id: 'basin', name: 'Over a basin', note: '60 × 80, top at 190 cm', size: { width: 60, depth: 3, height: 190 },
+        limits: { width: [30, 200], depth: [1, 6], height: [150, 240] }, extent: s => ({ bottom: s.height - 80, top: s.height }), hardware: ['bracket'] },
+      { id: 'full-length', name: 'Full length', note: '50 × 160, top at 190 cm', size: { width: 50, depth: 3, height: 190 },
+        limits: { width: [30, 120], depth: [1, 6], height: [170, 240] }, extent: s => ({ bottom: s.height - 160, top: s.height }), hardware: ['bracket'] },
+      { id: 'wall', name: 'Wall mirror', note: '200 × 180, top at 210 cm', size: { width: 200, depth: 1, height: 210 },
+        limits: { width: [60, 400], depth: [1, 6], height: [190, 250] }, extent: s => ({ bottom: s.height - 180, top: s.height }), hardware: ['bracket'] },
+    ],
+    height: { label: 'Top edge', hint: 'Top of the mirror above the floor' },
+    use: 0, side: 0, finishes: ['metal'], hangs: true,
+  },
+  {
+    key: 'coat-hooks', name: 'Coat hooks', description: 'A row of hooks on a board, for coats and bags',
+    icon: 'M3 7h18M7 7v4a2 2 0 0 0 4 0M15 7v4a2 2 0 0 0 4 0',
+    types: [
+      { id: 'rail', name: 'Hook rail', note: 'Top at 172 cm', size: { width: 90, depth: 8, height: 172 },
+        limits: { width: [30, 300], depth: [5, 15], height: [100, 200] }, extent: s => ({ bottom: s.height - 12, top: s.height }), hardware: ['bracket'] },
+      { id: 'low', name: 'Children\'s rail', note: 'Top at 122 cm', size: { width: 90, depth: 8, height: 122 },
+        limits: { width: [30, 300], depth: [5, 15], height: [100, 200] }, extent: s => ({ bottom: s.height - 12, top: s.height }), hardware: ['bracket'] },
+    ],
+    height: { label: 'Top edge', hint: 'Top of the hook board above the floor' },
+    use: 40, side: 0, finishes: ['front', 'metal'], hangs: true,
   },
 ] as const satisfies readonly FixtureKind[];
 

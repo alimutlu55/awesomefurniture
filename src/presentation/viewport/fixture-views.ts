@@ -8,9 +8,10 @@ import type { OakMaps } from './wood-textures';
 import { basinParts } from './fixture-basin';
 import { flushPlate, toiletParts } from './fixture-toilet';
 import type { FixtureMaterials, Part } from './fixture-toilet';
+import { coatHookParts, mirrorParts } from './fixture-wall-items';
 
 /** Each kind's model, by its registry key: a new kind in fixture-kinds.ts does not compile until it has one. */
-const MODELS: { readonly [K in FixtureKey]: (f: StudioFixture, m: FixtureMaterials) => Part[] } = { toilet: toiletParts, basin: basinParts };
+const MODELS: { readonly [K in FixtureKey]: (f: StudioFixture, m: FixtureMaterials) => Part[] } = { toilet: toiletParts, basin: basinParts, mirror: mirrorParts, 'coat-hooks': coatHookParts };
 export const modelOf = (kind: string) => (MODELS as Record<string, ((f: StudioFixture, m: FixtureMaterials) => Part[]) | undefined>)[kind];
 
 const linear = (hex: string) => new THREE.Color(hex).convertSRGBToLinear();
@@ -56,7 +57,7 @@ export function createFixtureViews(root: THREE.Object3D, select: THREE.LineBasic
   function build(studio: Studio, f: StudioFixture) {
     const place = fixturePlace(studio, f), model = modelOf(f.kind);
     if (!place || !model) return;
-    const m: FixtureMaterials = { ceramic: material('ceramic', f.ceramic), metal: material('metal', f.metal), front: material('front', f.front) };
+    const m: FixtureMaterials = { ceramic: material('ceramic', f.ceramic), metal: material('metal', f.metal), front: material('front', f.front), mirror: material('metal', 'chrome') };
     const holder = new THREE.Group();
     holder.rotation.y = place.line.angle * Math.PI / 180;
     const at = place.at(f.offset, place.back);

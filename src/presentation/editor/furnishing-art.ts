@@ -29,6 +29,14 @@ const desk = () => [[38, 1], [5, 1], [38, 11], [5, 11]].map(([x, z]) => box(x!, 
   + box(16, 8, 9, 11, 2, 10, C.fabric, C.fabricDark, C.fabricDark) + box(16, 10, 17, 11, 12, 2, C.fabric, C.fabricDark, C.fabricDark);
 const armchair = () => box(34, 0, 4, 4, 16, 22, C.fabric, C.fabricDark, C.fabricDark) + box(18, 9, 4, 16, 16, 5, C.fabric, C.fabricDark, C.fabricDark)
   + box(18, 0, 4, 16, 9, 22, C.linen, C.fabric, C.fabricDark) + box(14, 0, 4, 4, 16, 22, C.fabric, C.fabricDark, C.fabricDark);
+const sofa = () => box(2, 0, 4, 4, 13, 18, C.fabric, C.fabricDark, C.fabricDark) + box(6, 9, 4, 40, 13, 5, C.fabric, C.fabricDark, C.fabricDark)
+  + box(6, 0, 4, 40, 9, 18, C.linen, C.fabric, C.fabricDark) + box(6, 9, 9, 20, 2.4, 13, C.linen, C.fabric, C.fabricDark) + box(26, 9, 9, 20, 2.4, 13, C.linen, C.fabric, C.fabricDark)
+  + box(46, 0, 4, 4, 13, 18, C.fabric, C.fabricDark, C.fabricDark);
+const seat = (x: number, z: number, h = 7) => box(x, 0, z, .8, h, .8, C.woodDark, C.woodDark, C.woodDark) + box(x + 5, 0, z, .8, h, .8, C.woodDark, C.woodDark, C.woodDark)
+  + box(x, h, z, 6, 1.4, 6, C.fabric, C.fabricDark, C.fabricDark);
+const diningTable = () => seat(12, 10) + seat(30, 10) + [[42, 15], [6, 15], [42, 29], [6, 29]].map(([x, z]) => box(x!, 0, z!, 1.4, 12, 1.4, C.woodDark, C.woodDark, C.woodDark)).join('')
+  + box(5, 12, 14, 39, 1.8, 17, C.woodTop, C.wood, C.woodDark) + seat(12, 33) + seat(30, 33);
+const stools = () => [10, 24, 38].map(x => seat(x, 18, 14)).join('');
 const rug = (w: number, d: number, x = 26 - w / 2, z = 23 - d / 2) => poly(C.rugEdge, [x, .2, z], [x + w, .2, z], [x + w, .2, z + d], [x, .2, z + d])
   + poly(C.rug, [x + 2, .4, z + 2], [x + w - 2, .4, z + 2], [x + w - 2, .4, z + d - 2], [x + 2, .4, z + d - 2]);
 
@@ -38,6 +46,9 @@ const CARDS: { readonly [K in FurnishingKey]: string } = {
   bedside: ROOM + bedside(32) + bedside(12),
   desk: ROOM + desk(),
   armchair: ROOM + armchair(),
+  sofa: ROOM + sofa(),
+  'dining-table': ROOM + rug(48, 40) + diningTable(),
+  stools: ROOM + stools(),
   rug: ROOM + rug(42, 30),
 };
 

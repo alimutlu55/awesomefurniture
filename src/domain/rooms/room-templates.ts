@@ -5,7 +5,9 @@ import { KITCHEN_ROOMS } from './kitchen-rooms';
 import { LIVING_ROOMS } from './living-rooms';
 import { OFFICE_KIDS_ROOMS } from './office-kids-rooms';
 import { WALK_IN_ROOMS } from './walk-in-rooms';
-import { OTHER_ROOMS } from './other-rooms';
+import { UTILITY_ROOMS } from './utility-rooms';
+import { DINING_ROOMS } from './dining-rooms';
+import { BATH_GYM_ROOMS } from './bath-gym-rooms';
 
 export type { RoomTemplate } from './room-template';
 
@@ -20,7 +22,9 @@ export const ROOM_TEMPLATES = [
   ...LIVING_ROOMS,
   ...HALLWAY_ROOMS,
   ...OFFICE_KIDS_ROOMS,
-  ...OTHER_ROOMS,
+  ...UTILITY_ROOMS,
+  ...DINING_ROOMS,
+  ...BATH_GYM_ROOMS,
 ] as const satisfies readonly RoomTemplate[];
 
 export type RoomTemplateId = typeof ROOM_TEMPLATES[number]['id'];

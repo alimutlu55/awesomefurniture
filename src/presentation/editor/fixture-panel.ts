@@ -5,7 +5,7 @@ import { currentSetup } from '../../domain/studio/fixtures/fixture-setup';
 import { fixturePiece } from '../../domain/pieces/pieces';
 import { setFixtureLook } from '../../domain/studio/fixtures/fixture-edit';
 import type { RoomSelection } from '../viewport/studio-renderer';
-import { basinArt, setupArt } from './fixture-art';
+import { basinArt, fixtureTypeArt, setupArt } from './fixture-art';
 import { esc } from './editor-format.js';
 
 interface FixturePanelPorts {
@@ -42,7 +42,7 @@ export function createFixturePanel({ document, getStudio, getSelection, sceneCom
     }
     const tap = f.tap ?? 'deck';
     return '<div class="fixture-choices" role="group" aria-label="Type">'
-      + fixturePiece(f).types().map(t => card(`data-fixture-type="${t.id}"`, t.id === f.type, basinArt(t.id, tap, t.name), t.name, t.note)).join('') + '</div>'
+      + fixturePiece(f).types().map(t => card(`data-fixture-type="${t.id}"`, t.id === f.type, fixtureTypeArt(f.kind, t.id, tap, t.name), t.name, t.note)).join('') + '</div>'
       + (k.tap ? '<b class="fixture-label">Tap</b><div class="fixture-choices two" role="group" aria-label="Tap">'
         + TAPS.map(t => card(`data-fixture-tap="${t.id}"`, t.id === tap, basinArt(f.type, t.id, t.name), t.name, t.note)).join('') + '</div>' : '');
   }

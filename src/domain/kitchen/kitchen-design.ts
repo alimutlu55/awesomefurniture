@@ -34,6 +34,8 @@ export const KITCHEN_PRESETS = [
   { key: 'hob-top', unit: 'hob-top', name: 'Hob', parts: [] },
   { key: 'dishwasher', unit: 'base', name: 'Dishwasher', parts: [['dishwasher', 1]] },
   { key: 'fridge-under', unit: 'base', name: 'Under-counter fridge', parts: [['fridge', 1]] },
+  { key: 'wine-cooler', unit: 'base', name: 'Wine cooler', parts: [['wine', 1]], size: { w: 30 } },
+  { key: 'bar-counter', unit: 'base', name: 'Bar-height cabinet', parts: [], size: { h: 100 } },
   { key: 'upper', unit: 'upper', name: 'Wall cabinet', parts: [] },
   { key: 'shelf', unit: 'shelf', name: 'Wall shelf', parts: [] },
   { key: 'lift', unit: 'upper', name: 'Lift-up wall cabinet', parts: [['flap', 1]], size: { w: 80, h: 40 } },

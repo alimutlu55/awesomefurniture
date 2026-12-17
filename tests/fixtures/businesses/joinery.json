@@ -2347,6 +2347,20 @@
       "defaults": {
         "wardrobe": 900
       }
+    },
+    "wineCoolerPresetWidth": {
+      "min": 150,
+      "max": 1500,
+      "defaults": {
+        "kitchen": 300
+      }
+    },
+    "barCounterPresetHeight": {
+      "min": 700,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 1000
+      }
     }
   },
   "collections": {
@@ -3116,6 +3130,7 @@
         "hob",
         "oven",
         "fridge",
+        "wine",
         "microwave",
         "dishwasher",
         "washer",
@@ -3152,6 +3167,8 @@
         "hob-top",
         "dishwasher",
         "fridge-under",
+        "wine-cooler",
+        "bar-counter",
         "upper",
         "shelf",
         "lift",
@@ -3272,7 +3289,8 @@
         "dining",
         "bathroom",
         "garage",
-        "under-stairs"
+        "under-stairs",
+        "gym"
       ],
       "declined": [],
       "labels": {
@@ -3572,15 +3590,37 @@
         "kids-study",
         "nursery",
         "laundry-wall",
-        "coffee-station",
-        "home-bar",
-        "garage-workbench",
-        "garage-lockers",
         "laundry-side",
+        "laundry-l",
+        "laundry-cupboard",
+        "laundry-mudroom",
         "linen-cupboards",
+        "garage-workbench",
+        "garage-tall",
+        "garage-high",
+        "garage-lockers",
+        "garage-drop",
+        "garage-sports",
+        "home-bar",
+        "coffee-station",
         "dining-drinks",
+        "sideboard-hutch",
+        "bar-alcove",
+        "bar-corner",
+        "drinks-wall",
         "bathroom-storage",
-        "under-stairs"
+        "bathroom-towers",
+        "bathroom-over-toilet",
+        "under-stairs",
+        "under-stairs-drawers",
+        "under-stairs-shoes",
+        "under-stairs-coats",
+        "under-stairs-desk",
+        "gym-mirror-wall",
+        "gym-low",
+        "gym-corner",
+        "gym-hidden",
+        "gym-lockers"
       ],
       "declined": []
     },
@@ -3633,10 +3673,37 @@
         "kids-toy-room",
         "kids-corner-room",
         "laundry-room",
+        "laundry-side-room",
+        "laundry-l-room",
+        "laundry-cupboard-room",
+        "laundry-mudroom-room",
+        "garage",
+        "garage-tall-room",
+        "garage-high-room",
+        "garage-drop-room",
+        "garage-sports-room",
         "dining-bar",
+        "dining-sideboard",
+        "dining-alcove-bar",
+        "dining-coffee",
+        "dining-drinks-wall",
+        "dining-corner-bar",
         "bathroom",
+        "bathroom-floating",
+        "bathroom-double",
+        "bathroom-side",
+        "bathroom-slim",
+        "bathroom-laundry",
         "under-stairs-room",
-        "garage"
+        "under-stairs-drawers-room",
+        "under-stairs-shoes-room",
+        "under-stairs-coats-room",
+        "under-stairs-desk-room",
+        "gym-mirror-room",
+        "gym-low-room",
+        "gym-corner-room",
+        "gym-hidden-room",
+        "gym-lockers-room"
       ],
       "declined": []
     }

@@ -6,12 +6,13 @@ import { LIVING_SETS } from './living-sets';
 import { OFFICE_KIDS_SETS } from './office-kids-sets';
 import { WALK_IN_SETS } from './walk-in-sets';
 import { UTILITY_SETS } from './utility-sets';
+import { DINING_SETS } from './dining-sets';
 import { ROOM_STORAGE_SETS } from './room-storage-sets';
 
 /**
  * The platform's furniture sets, kept in files by room (kitchen-sets.ts, bedroom-sets.ts, walk-in-sets.ts, living-sets.ts, hallway-sets.ts, office-kids-sets.ts,
  * utility-sets.ts,
- * room-storage-sets.ts). To add one,
+ * dining-sets.ts, room-storage-sets.ts). To add one,
  * append an entry to the file for its room, then state it in every profile
  * (`npm run profile -- adopt|decline furniture-sets.<id>`, B91). Each piece is a catalog item a business already offers
  * or declines, so a set shows only where every piece of it is offered (furniture-offer.ts). Widths left out are the
@@ -25,6 +26,7 @@ export const FURNITURE_SETS = [
   ...HALLWAY_SETS,
   ...OFFICE_KIDS_SETS,
   ...UTILITY_SETS,
+  ...DINING_SETS,
   ...ROOM_STORAGE_SETS,
 ] as const satisfies readonly FurnitureSet[];
 

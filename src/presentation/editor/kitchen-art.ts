@@ -1,6 +1,6 @@
 import { KITCHEN_PRESETS } from '../../domain/kitchen/kitchen-design';
 import { kitchenUnit, WORKTOP } from '../../domain/kitchen/kitchen-units';
-import { ownsFront, fitting } from '../../domain/wardrobe/fittings';
+import { ownsFront, fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
 import { DEFAULT_PLINTH_CM } from '../../domain/wardrobe/carcass';
 
@@ -103,10 +103,13 @@ export function kitchenFittingArt(kind: string): string {
     front(y, h, '#b9bdc2');
     out.push(`<rect x="${x + 4}" y="${y + 4}" width="${w * .62}" height="${h - 8}" rx="1" fill="#1b1e22"/><rect x="${x + w * .62 + 8}" y="${y + 6}" width="${w * .38 - 14}" height="${h - 12}" rx="1" fill="#2a2e33"/>`);
     bar(x + w * .62 + 5, y + 8, 0, h - 16);
-  } else if (kind === 'fridge') {
-    const split = y + h * .62;
-    front(y, split - y); front(split, y + h - split);
-    bar(x + w - 6, split - 18, 0, 12); bar(x + w - 6, split + 6, 0, 12);
+  } else if (hasTrait(kind, 'appliance') && hasTrait(kind, 'sideHandle')) {
+    // An appliance behind a door that matches the fronts (a fridge, a wine cooler): two doors where it splits over a freezer.
+    if (hasTrait(kind, 'splitDoor')) {
+      const split = y + h * .62;
+      front(y, split - y); front(split, y + h - split);
+      bar(x + w - 6, split - 18, 0, 12); bar(x + w - 6, split + 6, 0, 12);
+    } else { front(y, h); bar(x + w - 6, y + 6, 0, Math.min(18, h / 3)); }
   } else if (kind === 'corner') {
     front(y, h);
     out.push(`<rect x="${x + w / 2}" y="${y + 1}" width="${w / 2 - 1}" height="${h - 2}" fill="#e9e2d6" stroke="#8d7d65" stroke-width=".8"/>`);

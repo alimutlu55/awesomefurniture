@@ -257,6 +257,11 @@ export const FITTINGS = [
   { key: 'fridge', nature: 'assembly', name: 'Integrated fridge', code: 'G', height: 178, min: 70, max: 220, weightKg: 55, weightByHeight: true, fits: { minWidth: 55, maxWidth: 57, minDepth: 55, ownFront: true }, price: 450,
     purpose: 'food', purposes: ['food'], menu: { order: 19, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Fridge' },
     icon: 'M6 3h12v18H6zM6 10h12M9 6v2M9 13v3', opens: 'side', traits: ['front', 'sideHandle', 'appliance', 'seated', 'splitDoor'], kitchen: { score: 40, why: 'Fridge behind a matching door', whole: ['base'] } },
+  // An integrated wine cooler under the worktop: the appliance behind a door that matches the fronts, as the fridge is;
+  // 30 or 60 cm wide, about 82 cm tall, net weight as a usual 46-bottle model's.
+  { key: 'wine', nature: 'assembly', name: 'Wine cooler', code: 'Q', height: 82, min: 70, max: 89, weightKg: 38, fits: { minWidth: 26, maxWidth: 57, minDepth: 55, ownFront: true }, price: 520,
+    purpose: 'food', purposes: ['food'], menu: { order: 19.5, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Wine' },
+    icon: 'M6 3h12v18H6zM9 7h6M9 11h6M9 15h6', opens: 'side', traits: ['front', 'sideHandle', 'appliance', 'seated'], kitchen: { score: 30, why: 'Wine cooler under the worktop, behind a matching door', whole: ['base'] } },
   { key: 'microwave', nature: 'assembly', name: 'Built-in microwave', code: 'W', height: 38, min: 36, max: 46, weightKg: 18, fits: { minWidth: 55, maxWidth: 57, minDepth: 30, ownFront: true }, price: 240, purpose: 'appliance',
     purposes: ['appliance'], menu: { order: 21, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Microwave' },
     icon: 'M3 6h18v12H3zM15 6v12M6 9.5h6v5H6zM17.5 9h.01M17.5 12h.01', opens: 'fixed', ownFront: true, traits: ['front', 'appliance', 'seated'],
