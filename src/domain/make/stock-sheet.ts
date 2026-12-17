@@ -1,4 +1,4 @@
-import { findDecor, getDecor } from '../materials/decor-catalog';
+import { getDecor } from '../materials/decor-catalog';
 
 /**
  * The stock sheet boards are cut from (decision D9): 2800 × 2070 mm, trimmed 10 mm all round, with a 4 mm saw kerf
@@ -31,15 +31,14 @@ export function stockSheetOf(design: StockSheetDesign): StockSheetSize {
   };
 }
 
-/** The stock sheet for a specific material SKU on `design`: explicit per-decor override, else the SKU's own `sheetMm`,
- *  else the piece's stock sheet (`stockSheetOf`). Saw kerf and edge trim always follow the piece's machine settings. */
+/** The stock sheet a material is cut from in one job: the size the job gives for that material (a board bought in
+ *  another format), else the piece's sheet (`stockSheetOf`, which a business sets). Kerf and trim are always the piece's. */
 export function stockSheetForDecor(
   design: StockSheetDesign,
   decorId: string,
   overrides?: Readonly<Record<string, SheetDimensions>>,
 ): StockSheetSize {
-  const base = stockSheetOf(design);
-  const custom = overrides?.[decorId] ?? findDecor(decorId)?.sheetMm;
+  const base = stockSheetOf(design), custom = overrides?.[decorId];
   return custom ? { ...base, length: custom.length, width: custom.width } : base;
 }
 

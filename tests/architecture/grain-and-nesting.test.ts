@@ -10,7 +10,7 @@ import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
 import { compileFactoryJob } from '../../src/domain/factory/compile-factory-job';
 import { getDecor } from '../../src/domain/materials/decor-catalog';
 import { installedItems, whileAnswering } from '../../src/domain/catalog/installed-items';
-import { stockSheetForDecor } from '../../src/domain/make/stock-sheet';
+import { stockSheetForDecor, stockSheetOf } from '../../src/domain/make/stock-sheet';
 import type { BoardDecorSKU } from '../../src/domain/materials/decor-types';
 
 const asInput = (design: EditorDesign, name = 'Wardrobe'): DrawingInput => ({
@@ -45,7 +45,6 @@ test('grain orientation · horizontal-grain decor orients door, drawer front, an
     id: 'b:test:horiz-oak',
     name: 'Horizontal Oak',
     grainDirection: 'horizontal',
-    sheetMm: { length: 2800, width: 2070 },
   };
 
   withExtraDecor(horizOak, () => {
@@ -135,6 +134,7 @@ test('nesting · per-SKU stock sheets, non-overlap invariants, right-hand strip 
   const resolvedFenix = stockSheetForDecor(design, 'fenix-0724-ntm', sheetByDecor);
   assert.equal(resolvedFenix.length, 3050);
   assert.equal(resolvedFenix.width, 1300);
+  assert.deepEqual(stockSheetForDecor(design, 'fenix-0724-ntm'), stockSheetOf(design), 'with no size for the job, the sheet the business sets');
 
   const job = compileFactoryJob(asInput(design), { sheetByDecor });
   const fenixSheets = job.nesting.sheets.filter(s => s.decorId === 'fenix-0724-ntm');
