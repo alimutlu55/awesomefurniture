@@ -41,7 +41,7 @@ function fieldObject(fields: readonly FieldDescriptor[], missingIsChecked = fals
     // A required field stated as none (B91: an accent of null): checkField says which values it takes.
     if (field.nullable) return [field.key, optional ? z.string().nullable().optional() : z.string().nullable()];
     // A layout's shape is checkField's (sketchNodeShapeProblems), reported through superRefine: no rule restated here.
-    if (field.kind === 'sketch') return [field.key, optional ? z.unknown().optional() : z.unknown()];
+    if (field.kind === 'sketch' || field.kind === 'set-legs') return [field.key, optional ? z.unknown().optional() : z.unknown()];
     if (field.kind === 'choice' && field.multiple) {
       return [field.key, optional ? z.array(z.string()).optional() : z.array(z.string())];
     }

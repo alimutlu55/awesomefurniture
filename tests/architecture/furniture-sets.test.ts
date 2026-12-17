@@ -10,6 +10,8 @@ import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { makeReport } from '../../src/application/spec/make-report';
 import { describeScene } from '../../src/application/spec/describe-scene';
 import { FURNITURE_SETS } from '../../src/domain/sets/furniture-sets';
+import { ROOM_TEMPLATES } from '../../src/domain/rooms/room-templates';
+import { roomIsPlanned, setIsPlanned } from '../../src/domain/sets/set-requirements';
 import { layoutSet, legRange } from '../../src/domain/sets/set-layout';
 import { isPieceSlot, type FurnitureSet } from '../../src/domain/sets/furniture-set';
 import { buildModel } from '../../src/domain/engine/build-model';
@@ -29,7 +31,23 @@ const findings = (scene: EditorScene) => evaluate(buildModel({ studio: scene.stu
 /** A room large enough for any set, its first leg against wall 1. */
 const ROOM = { width: 520, depth: 420 };
 
-for (const set of FURNITURE_SETS as readonly FurnitureSet[]) {
+/**
+ * Every set is laid out here, and the sets and rooms the full check builds (Make, the Design check) are one of each kind:
+ * the first set of each category and outline, of each wardrobe shape a set uses, and the first room of each room type. A
+ * full build takes seconds (Auto design plans each wardrobe), so the whole library is built only by
+ * `npm run check:ready-made` (READY_MADE=all): run it when a set or a room is added or changed. Every set a studio offers
+ * is built under it in ready-made-studios.test.ts.
+ */
+const ALL = process.env['READY_MADE'] === 'all';
+const SETS = FURNITURE_SETS as readonly FurnitureSet[];
+const firstOf = <T>(items: readonly T[], key: (item: T) => string | undefined) => {
+  const seen = new Set<string>();
+  return items.filter(item => { const k = key(item); if (k === undefined || seen.has(k)) return false; seen.add(k); return true; });
+};
+const wardrobeShape = (set: FurnitureSet) => set.legs.flatMap(leg => leg.floor).flatMap(slot => isPieceSlot(slot) && 'wardrobe' in slot.piece && slot.piece.wardrobe.shape ? [slot.piece.wardrobe.shape] : [])[0];
+const BUILT = new Set(ALL ? SETS.map(set => set.id) : [...firstOf(SETS, set => set.category + '/' + set.shape), ...firstOf(SETS, wardrobeShape)].map(set => set.id));
+
+for (const set of SETS) {
   test(`${set.id}: laid out with no two pieces of a row overlapping`, () => {
     const layout = layoutSet(set, setSizes(PLATFORM_OFFER));
     assert.ok(layout.ok, JSON.stringify(!layout.ok && layout.problems));
@@ -46,8 +64,8 @@ for (const set of FURNITURE_SETS as readonly FurnitureSet[]) {
     }
   });
 
-  test(`${set.id}: built against a wall and on the open floor, every piece buildable`, () => {
-    for (const where of [{ room: ROOM, sets: [{ set: set.id, against: 1, from: 0 }] }, { sets: [{ set: set.id }] }]) {
+  if (BUILT.has(set.id)) test(`${set.id}: built against a wall${ALL ? ' and on the open floor' : ''}, every piece buildable`, () => {
+    for (const where of [{ room: ROOM, sets: [{ set: set.id, against: 1, from: 0 }] }, ...(ALL ? [{ sets: [{ set: set.id }] }] : [])]) {
       const built = build(where);
       assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
       const scene = projectToScene(built.project)!;
@@ -81,15 +99,32 @@ test('a set against a wall fills it, and a set at a place stands there', () => {
   assert.match(refused.problems[0]!.path, /^sets\[0\]\.legs\[0\]/);
 });
 
+test('a set stands on the open floor where no wall is given', () => {
+  const built = build({ sets: [{ set: 'kitchen-l' }] });
+  assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
+  assert.ok(!projectToScene(built.project)!.studio, 'no room');
+});
+
 test('every room template builds: its room, and every set in it standing where it says, every piece buildable', async () => {
-  const { ROOM_TEMPLATES } = await import('../../src/domain/rooms/room-templates');
-  for (const template of ROOM_TEMPLATES) {
+  for (const template of ALL ? ROOM_TEMPLATES : firstOf(ROOM_TEMPLATES, template => template.room)) {
     const built = buildFromSpec(parseDesignSpec(template.spec, platformKnownItems()), 'p', { offer: PLATFORM_OFFER });
     assert.ok(built.ok, `${template.id}: ${JSON.stringify(!built.ok && built.problems)}`);
     const scene = projectToScene(built.project)!, made = makeReport(scene);
     for (const piece of made.pieces) assert.ok(piece.buildable, `${template.id} ${piece.name}: ${JSON.stringify(piece.defects)}`);
     assert.deepEqual(findings(scene), [], `${template.id}: the Design check finds nothing`);
   }
+});
+
+test('the rooms of one type differ by layout, and every room and set has a name and a description', () => {
+  const byType = new Map<string, Set<string>>();
+  for (const room of ROOM_TEMPLATES) {
+    assert.ok(room.layout.trim() && room.name.trim() && room.description.trim(), room.id);
+    assert.ok(!('name' in room.spec), `${room.id}: its name is the template's own, not written again in its spec`);
+    const layouts = byType.get(room.room) ?? new Set<string>();
+    assert.ok(!layouts.has(room.layout), `${room.id}: another ${room.room} is laid out "${room.layout}" too`);
+    byType.set(room.room, layouts.add(room.layout));
+  }
+  for (const set of SETS) assert.ok(set.name.trim() && set.description.trim(), set.id);
 });
 
 test('a set or a room opens from a starter link only where it is offered and its feature is on', async () => {
@@ -103,7 +138,13 @@ test('a set or a room opens from a starter link only where it is offered and its
   assert.equal(starterDesignFromUrl(url('starter=set&set=nothing'), offer), null, 'a set not offered');
   assert.equal(starterDesignFromUrl(url('starter=set&set=kitchen-l'), offer, () => false), null, 'the feature off');
   assert.equal(starterDesignFromUrl(url('starter=room&room=kitchen-corner'), offer, key => key === 'set'), null, 'rooms off, sets on');
-  for (const set of FURNITURE_SETS) {
+  // Auto design off: a set or room it would plan (a wardrobe written with what it holds) is refused, a kitchen is not.
+  const planned = SETS.find(setIsPlanned)!, plannedRoom = ROOM_TEMPLATES.find(room => roomIsPlanned(room.spec, id => SETS.find(set => set.id === id)))!;
+  assert.ok(planned && plannedRoom && !setIsPlanned(SETS.find(set => set.id === 'kitchen-l')!));
+  assert.equal(starterDesignFromUrl(url('starter=set&set=' + planned.id), offer, () => true, false), null, 'a planned set with Auto design off');
+  assert.equal(starterDesignFromUrl(url('starter=room&room=' + plannedRoom.id), offer, () => true, false), null, 'a planned room with Auto design off');
+  assert.deepEqual(starterDesignFromUrl(url('starter=set&set=kitchen-l'), offer, () => true, false), { kind: 'set', set: 'kitchen-l' });
+  for (const set of firstOf(SETS, set => set.shape)) {
     const project = buildStarterDesign({ kind: 'set', set: set.id }, 'p', PLATFORM_OFFER);
     assert.ok(project, `${set.id} opens`);
     assert.ok(project.studio, `${set.id} opens in a room`);
@@ -112,3 +153,33 @@ test('a set or a room opens from a starter link only where it is offered and its
   const room = buildStarterDesign({ kind: 'room', room: 'kitchen-corner' }, 'p', PLATFORM_OFFER);
   assert.ok(room && room.wardrobes.length > 5 && room.studio, 'the corner kitchen opens furnished');
 });
+
+test('a set built the other way round hangs each door it hangs on one side on the other, away from the same neighbour', async () => {
+  const { mirroredLayout } = await import('../../src/domain/sets/set-layout');
+  const set = SETS.find(s => setPiecesOf(s).some(piece => sideOf(piece) !== undefined))!;
+  const layout = layoutSet(set, setSizes(PLATFORM_OFFER));
+  assert.ok(layout.ok);
+  const mirrored = mirroredLayout(layout.pieces, layout.lengths[0]);
+  const flipped = { left: 'right', right: 'left' } as const;
+  let hung = 0;
+  layout.pieces.forEach((laid, k) => {
+    const side = sideOf(laid.piece);
+    if (side === undefined) return;
+    hung++;
+    assert.equal(sideOf(mirrored[k]!.piece), flipped[side], laid.path);
+  });
+  assert.ok(hung > 0);
+  // Built mirrored, it still builds and the Design check finds nothing.
+  const built = build({ room: ROOM, sets: [{ set: set.id, against: 1, from: 0, mirrored: true }] });
+  assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
+  assert.deepEqual(findings(projectToScene(built.project)!), []);
+});
+
+function setPiecesOf(set: FurnitureSet) {
+  return set.legs.flatMap(leg => [...leg.floor.filter(isPieceSlot).map(slot => slot.piece), ...(leg.wall ?? []).map(slot => slot.piece)]);
+}
+function sideOf(piece: import('../../src/domain/sets/furniture-set').SetPiece): 'left' | 'right' | undefined {
+  const spec = 'kitchen' in piece ? piece.kitchen : 'storage' in piece ? piece.storage : piece.wardrobe;
+  const step = spec.steps?.find(s => s.do === 'door-hang');
+  return step?.['side'] === 'left' || step?.['side'] === 'right' ? step['side'] : undefined;
+}

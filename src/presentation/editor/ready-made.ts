@@ -6,6 +6,8 @@ import type { ProjectDocument } from '../../domain/project/project';
 import type { FeaturesPort } from '../../domain/features/feature-on';
 import type { ReadyMadeCards } from './furniture-catalog';
 import { readyPlanArt } from './ready-made-art';
+import { roomIsPlanned, setIsPlanned } from '../../domain/sets/set-requirements';
+import { buildInBackground } from '../experience/spec-worker-client';
 
 interface ReadyMadePorts {
   readonly offer: SpecOffer;
@@ -15,7 +17,7 @@ interface ReadyMadePorts {
   readonly replace: (project: ProjectDocument) => void;
   readonly toast: (message: string) => void;
   /** Runs `fn` after the toast has painted: a set with wardrobes is planned by Auto design, which takes a moment. */
-  readonly later: (fn: () => void) => void;
+  readonly later: (fn: () => void | Promise<void>) => void;
 }
 
 /**
@@ -25,7 +27,10 @@ interface ReadyMadePorts {
  */
 export function createReadyMade({ offer, features, scene, replace, toast, later }: ReadyMadePorts): ReadyMadeCards | undefined {
   if (!features.on('furniture-sets')) return undefined;
-  const rooms = features.on('room-templates') ? offer.roomTemplates : [];
+  // Where Auto design is off, a set or room it would plan is not offered (`setIsPlanned`).
+  const autoDesign = features.on('auto-design'), setOf = (id: string) => offer.furnitureSets.find(entry => entry.id === id)?.item;
+  const sets = offer.furnitureSets.filter(({ item }) => autoDesign || !setIsPlanned(item));
+  const rooms = features.on('room-templates') ? offer.roomTemplates.filter(({ item }) => autoDesign || !roomIsPlanned(item.spec, setOf)) : [];
   const pictures = new Map<string, string>();
   const art = (kind: 'set' | 'room', id: string) => {
     const key = kind + ':' + id;
@@ -36,14 +41,15 @@ export function createReadyMade({ offer, features, scene, replace, toast, later 
     return pictures.get(key)!;
   };
   return {
-    sets: offer.furnitureSets.map(({ id, label, item }) => ({ id, label, description: item.description, category: item.category, rooms: item.rooms })),
+    sets: sets.map(({ id, label, item }) => ({ id, label, description: item.description, category: item.category, rooms: item.rooms })),
     rooms: rooms.map(({ id, label, item }) => ({ id, label, description: item.description, room: item.room })),
     art,
     addSet(id) {
-      const label = offer.furnitureSets.find(entry => entry.id === id)?.label ?? 'The furniture';
+      const label = sets.find(entry => entry.id === id)?.label ?? 'The furniture';
       toast(`Setting out ${label.toLowerCase()}…`);
-      later(() => {
-        const added = addFurnitureSet(scene(), id, offer);
+      later(async () => {
+        // Built in the worker: Auto design planning the set's wardrobes never holds the page.
+        const added = await addFurnitureSet(scene(), id, offer, (spec, onto) => buildInBackground(spec, offer, onto, 'ready-made'));
         if (!added.ok) { toast(added.message); return; }
         replace(added.project);
         const covering = added.covers ? ` It covers the ${added.covers} there: every wall it fits on has one.` : '';

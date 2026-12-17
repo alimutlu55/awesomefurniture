@@ -76,7 +76,11 @@ export interface SetLeg {
 }
 
 /** The set's outline, for its card and Add furniture's filters only: nothing reads it to build. */
-export type SetShape = 'straight' | 'l' | 'u' | 'galley' | 'island' | 'group';
+export const SET_SHAPES = [
+  { key: 'straight', label: 'Straight' }, { key: 'l', label: 'L-shaped' }, { key: 'u', label: 'U-shaped' },
+  { key: 'galley', label: 'Galley' }, { key: 'island', label: 'With an island' }, { key: 'group', label: 'A group' },
+] as const;
+export type SetShape = typeof SET_SHAPES[number]['key'];
 
 export interface FurnitureSet {
   readonly id: string;

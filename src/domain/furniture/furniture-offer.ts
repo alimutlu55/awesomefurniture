@@ -11,7 +11,8 @@ import { fittingLimitOf, offeredFittings } from '../wardrobe/fitting-offer';
 import { FURNITURE, furnitureKind, type FurnitureKind, type FurnitureModule } from './furniture';
 import { categoryAncestors, furnitureCategory, type FurnitureCategory, type ROOMS } from './furniture-taxonomy';
 import type { PiecePreset } from './piece-presets';
-import { setPieceItem, setPieces, type FurnitureSet } from '../sets/furniture-set';
+import type { FurnitureSet } from '../sets/furniture-set';
+import { setRefusals, type SetOffers } from '../sets/set-requirements';
 import type { RoomTemplate } from '../rooms/room-templates';
 import { WARDROBE_MODULE } from '../wardrobe/wardrobe-module';
 
@@ -55,6 +56,8 @@ export interface FurnitureOffer {
   /** Kitchen presets a person can add: allowed, their unit offered, and every fitting in their parts offered; then a card
    * for each offered own unit type whose base unit and that unit's plain preset are offered (B73). */
   readonly kitchenPresets: readonly CollectionEntry<CabinetPreset>[];
+  /** Whether a kitchen preset is one of `kitchenPresets` and kitchens are offered: one answer for the Cabinets panel, the
+   * spec and the sets. */
   offersKitchenPreset(key: string): boolean;
   /** Whether the business offers a ready-made sketch (`sketch-templates`); which of them Sketch shows is
    * `offeredSketchTemplates` (sketch-catalog-offer.ts), which also asks for its kind, preset and fittings. */
@@ -115,11 +118,11 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): Fu
   const labels = new Map(port.known('furniture-categories').map(entry => [entry.id, entry.label] as const));
   const categoryLabel = (id: string) => labels.get(id) ?? furnitureCategory(id)?.label ?? id;
   const firstModule = kinds[0]?.item ?? FURNITURE[0]!, categoryIds = idsOf(categories);
-  // A set or a room is offered only where everything in it is: nothing in it is built as a fallback (B91).
+  // A set or a room is offered only where everything in it is: nothing in it is built as a fallback (B91). What each piece
+  // needs is one list, read by the build too (set-requirements.ts). A kitchen preset needs kitchens offered as well.
   const offersKitchenPreset = (key: string) => offersKind(KITCHEN_MODULE.key) && kitchenPresetIds.has(key);
-  const pieceOffered = (item: ReturnType<typeof setPieceItem>) => 'wardrobe' in item ? offersKind(WARDROBE_MODULE.key)
-    : item.collection === 'kitchen-presets' ? offersKitchenPreset(item.id) : offersPreset(item.id);
-  const furnitureSets = Object.freeze(port.offered('furniture-sets').filter(entry => setPieces(entry.item).every(({ piece }) => pieceOffered(setPieceItem(piece)))));
+  const setOffers: SetOffers = { offersKind, offersKitchenPreset, offersPreset, offersShape: (id: string) => shapeIds.has(id), offersFitting };
+  const furnitureSets = Object.freeze(port.offered('furniture-sets').filter(entry => !setRefusals(entry.item, setOffers).length));
   const setIds = idsOf(furnitureSets), roomIds = idsOf(rooms);
   const roomTemplates = Object.freeze(port.offered('room-templates').filter(({ item }) => roomIds.has(item.room)
     && (item.spec.sets ?? []).every(placed => setIds.has(placed.set))
@@ -132,10 +135,10 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): Fu
     kinds, categories, rooms, shapes, tiles,
     firstKind: firstModule.key, firstPreset,
     offersKind,
-    offersShape: (id: string) => shapeIds.has(id),
+    offersShape: setOffers.offersShape,
     offersPreset, storagePresets,
     fittings, offersFitting, fittingLimit, kitchenPresets,
-    offersKitchenPreset: (key: string) => kitchenPresetIds.has(key),
+    offersKitchenPreset,
     offersSketchTemplate: (id: string) => sketchIds.has(id),
     furnitureSets, offersSet: (id: string) => setIds.has(id),
     roomTemplates, offersRoomTemplate: (id: string) => roomTemplateIds.has(id),

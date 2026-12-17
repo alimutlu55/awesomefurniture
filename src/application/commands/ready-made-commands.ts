@@ -1,6 +1,8 @@
-import { buildFromSpec, buildRoom, type SpecOffer } from '../spec/build-from-spec';
+import { buildFromSpec, buildRoom, type SpecBuild, type SpecOffer } from '../spec/build-from-spec';
 import { setFootprints, type SetFootprint } from '../spec/build-spec-sets';
-import { DESIGN_SPEC_VERSION, type SpecSet } from '../../domain/spec/design-spec';
+import { DESIGN_SPEC_VERSION, type DesignSpec, type SpecSet } from '../../domain/spec/design-spec';
+import { boundedRoomPolygons, insideFloor } from '../../domain/studio/room-polygons';
+import { unitAxes } from '../../domain/kitchen/kitchen-runs';
 import type { ProjectDocument } from '../../domain/project/project';
 import type { EditorScene } from '../projects/editor-scene';
 import { projectToScene } from '../projects/editor-mapper';
@@ -33,21 +35,47 @@ function covers(before: EditorScene, built: ProjectDocument): string {
   return kinds.join(' and ');
 }
 
-/** The design shown with `set` added at the first place it fits (`setPlacements`) and leaves every door and window clear;
- * where every place it fits covers one, the first of them, saying what it covers; or why it fits nowhere. */
-export function addFurnitureSet(scene: EditorScene, set: string, offer: SpecOffer): ReadyMade {
+/** Builds a spec onto the design shown: in place by default; the editor passes one that builds in a worker, so Auto
+ * design planning a set's wardrobes never holds the page (spec-worker-client.ts). */
+export type SetBuilder = (spec: DesignSpec, onto: EditorScene) => SpecBuild | null | Promise<SpecBuild | null>;
+
+/** The places of `setPlacements` where the set stands inside the room, read from its layout alone (nothing is built):
+ * every piece's footprint on the room's floor. With no room, the open floor. */
+export function setCandidates(scene: EditorScene, set: string, offer: SpecOffer): readonly SpecSet[] {
+  const floors = scene.studio ? boundedRoomPolygons(scene.studio) : [];
+  return setPlacements(scene, set).filter(placement => {
+    const footprints = setFootprints(scene, placement, offer);
+    if (!footprints) return false;
+    return !floors.length || footprints.every(piece => {
+      const { u, v } = unitAxes(piece.turn), inset = .5;
+      const corners = [-1, 1].flatMap(s => [-1, 1].map(t => ({
+        x: piece.x + u.x * s * (piece.w / 2 - inset) + v.x * t * (piece.d / 2 - inset), z: piece.z + u.z * s * (piece.w / 2 - inset) + v.z * t * (piece.d / 2 - inset),
+      })));
+      return floors.some(floor => corners.every(c => insideFloor(floor, c.x, c.z)));
+    });
+  });
+}
+
+/** The design shown with `set` added at the first place it fits (`setCandidates`, then built there) and leaves every door
+ * and window clear; where every place it fits covers one, the first of them, saying what it covers; or why it fits
+ * nowhere. Only the places its layout fits are built, one at a time, until one is clear. */
+export async function addFurnitureSet(scene: EditorScene, set: string, offer: SpecOffer,
+  build: SetBuilder = (spec, onto) => buildFromSpec(spec, 'ready-made', { offer, onto })): Promise<ReadyMade> {
   const entry = offer.furnitureSets.find(candidate => candidate.id === set);
   if (!entry) return { ok: false, message: 'This ready-made furniture is not offered here.' };
   let last = '', covering: Extract<ReadyMade, { ok: true }> | undefined;
-  for (const placement of setPlacements(scene, set)) {
-    const built = buildFromSpec({ specVersion: DESIGN_SPEC_VERSION, sets: [placement] }, 'ready-made', { offer, onto: scene });
+  const candidates = setCandidates(scene, set, offer);
+  for (const placement of candidates) {
+    const built = await build({ specVersion: DESIGN_SPEC_VERSION, sets: [placement] }, scene);
+    if (!built) { last = 'it could not be set out'; continue; }
     if (!built.ok) { last = built.problems[0]?.message ?? last; continue; }
     const covered = scene.studio ? covers(scene, built.project) : '';
     if (!covered) return { ok: true, project: built.project, wall: placement.against };
     covering ??= { ok: true, project: built.project, wall: placement.against, covers: covered };
   }
   if (covering) return covering;
-  return { ok: false, message: `${entry.label} does not fit ${scene.studio ? 'along any wall of this room' : 'here'}${last ? ': ' + last : '.'}` };
+  const where = scene.studio ? 'along any wall of this room' : 'here';
+  return { ok: false, message: `${entry.label} does not fit ${where}${last ? ': ' + last : candidates.length ? '.' : ': no wall is long enough for it.'}` };
 }
 
 /** A ready-made set or room seen from above: the room's corners (none for a set alone) and each piece's footprint. */

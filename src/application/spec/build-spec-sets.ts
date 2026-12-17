@@ -1,10 +1,10 @@
 import type { DesignSpec, SpecKitchenUnit, SpecSet, SpecStorage, SpecWardrobe } from '../../domain/spec/design-spec';
-import type { FurnitureSet, SetPiece } from '../../domain/sets/furniture-set';
+import { setPieceItem, type FurnitureSet, type SetPiece } from '../../domain/sets/furniture-set';
+import { setRefusals } from '../../domain/sets/set-requirements';
 import { layoutSet, mirroredLayout, type LaidPiece, type SetRow, type SetSizes } from '../../domain/sets/set-layout';
 import { flushAgainst } from '../../domain/studio/studio-placement';
 import { wallFace } from '../../domain/studio/studio';
 import { unitAxes } from '../../domain/kitchen/kitchen-runs';
-import { cornerStripWidth } from '../../domain/kitchen/corner-widths';
 import { createKitchenDesign } from '../../domain/kitchen/kitchen-design';
 import { kitchenUnitStart, stampNewPiece } from '../../domain/catalog/stamp';
 import { furnitureModule } from '../../domain/furniture/furniture';
@@ -33,9 +33,9 @@ export function setSizes(offer: SpecOffer): SetSizes {
   const known = sizesOf.get(offer);
   if (known) return known;
   const read = readSetSizes(offer), each = new Map<string, ReturnType<SetSizes['size']>>();
-  // A piece's starting size, by what it is (a preset is built to read it): once each.
+  // A piece's starting size, by the item it is (a preset is built to read it), whatever its steps: once each.
   const sizes: SetSizes = { cornerGap: read.cornerGap, size(piece) {
-    const key = JSON.stringify(piece);
+    const item = setPieceItem(piece), key = 'wardrobe' in item ? 'wardrobe' : `${item.collection}:${item.id}`;
     if (!each.has(key)) each.set(key, read.size(piece));
     return each.get(key)!;
   } };
@@ -45,13 +45,13 @@ export function setSizes(offer: SpecOffer): SetSizes {
 
 function readSetSizes(offer: SpecOffer): SetSizes {
   const port = offer.port;
-  const base = offer.kitchenPresets.find(entry => entry.item.unit === 'base')?.item;
   const kitchenStart = (key: string) => {
     const preset = offer.kitchenPresets.find(entry => entry.id === key)?.item;
     if (!preset || !offer.offersKitchenPreset(key)) return undefined;
     return stampNewPiece(createKitchenDesign(preset.unit, preset.key), port.stamp, kitchenUnitStart(preset, port.stamp).own).design;
   };
-  const cornerGap = cornerStripWidth(base ? kitchenStart(base.key) ?? {} : {});
+  // The business's corner allowance for kitchens, as a new unit is stamped with it (CORNER_STRIP): every profile states it.
+  const cornerGap = port.stamp.parameters.get('cornerStrip').defaultFor('kitchen');
   const sized = (design: FurnitureDesign & { readonly d: number }) => {
     const { w } = furnitureModule(design).sizes(design);
     return { w: design.w, d: design.d, wRange: [w[0]!, w[1]!] as const };
@@ -145,12 +145,16 @@ export function setEntries(scene: EditorScene, spec: Pick<DesignSpec, 'sets'>, o
   const sizes = setSizes(offer);
   spec.sets?.forEach((placement, i) => {
     const path = `sets[${i}]`;
-    const set: FurnitureSet | undefined = offer.furnitureSets.find(entry => entry.id === placement.set)?.item;
+    // Among the sets the business offers, so a set it offers but cannot build here is refused with what it lacks.
+    const set = offer.port.offered('furniture-sets').find(entry => entry.id === placement.set)?.item as FurnitureSet | undefined;
     if (!set) return problems.push({ path: path + '.set', message: `There is no furniture set "${placement.set}": use ${offer.furnitureSets.map(entry => `"${entry.id}" (${entry.label})`).join(', ')}.` });
     if (placement.place && (placement.against !== undefined || placement.from !== undefined || placement.fill)) {
       return problems.push({ path: path + '.place', message: 'A set stands either against a wall or at a place: give one.' });
     }
     if (placement.fill && placement.against === undefined) return problems.push({ path: path + '.fill', message: '"fill" runs along a wall: give "against" with it.' });
+    // What each piece needs offered, as the offer reads it (set-requirements.ts): an own set may need what is not.
+    const refused = setRefusals(set, offer);
+    if (refused.length) return problems.push(...refused.map(p => ({ path: `${path}.${p.path}`, message: p.message })));
     const frame = frameOf(scene, placement, path);
     if ('problem' in frame) return problems.push(frame.problem);
     const lengths = (placement.lengths ?? []).map(n => n ?? undefined);

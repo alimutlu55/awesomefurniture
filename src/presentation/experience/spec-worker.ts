@@ -2,10 +2,12 @@ import { installCatalog, type CatalogSource } from '../../domain/catalog/active-
 import { buildFromSpec, specOffer } from '../../application/spec/build-from-spec';
 import type { Catalog } from '../../domain/catalog/resolve-catalog';
 import type { DesignSpec } from '../../domain/spec/design-spec';
+import type { EditorScene } from '../../application/projects/editor-scene';
 
 /** Builds a design from its spec off the page's thread: Auto design plans each wardrobe here, so the welcome's
- * build never freezes the page. The same builder an agent's spec uses, with the catalog this worker installed. */
-const scope = globalThis as unknown as { onmessage: ((e: MessageEvent<{ catalog: CatalogSource } | { id: number; spec: DesignSpec }>) => void) | null; postMessage(message: unknown): void };
+ * build, and a ready-made set added to the design shown (`onto`), never freeze the page. The same builder an agent's
+ * spec uses, with the catalog this worker installed. */
+const scope = globalThis as unknown as { onmessage: ((e: MessageEvent<{ catalog: CatalogSource } | { id: number; spec: DesignSpec; onto?: EditorScene; source?: string }>) => void) | null; postMessage(message: unknown): void };
 let catalog: Catalog | undefined;
 scope.onmessage = e => {
   if ('catalog' in e.data) {
@@ -16,9 +18,9 @@ scope.onmessage = e => {
     scope.postMessage({ id: e.data.id, result: null });
     return;
   }
-  const { id, spec } = e.data;
+  const { id, spec, onto, source } = e.data;
   try {
-    scope.postMessage({ id, result: buildFromSpec(spec, 'welcome', { offer: specOffer(catalog) }) });
+    scope.postMessage({ id, result: buildFromSpec(spec, source ?? 'welcome', { offer: specOffer(catalog), ...(onto ? { onto } : {}) }) });
   } catch {
     scope.postMessage({ id, result: null });
   }

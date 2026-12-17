@@ -2,10 +2,12 @@ import '../helpers/install-platform';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
-import { addFurnitureSet, roomPlan, setPlacements, setPlan } from '../../src/application/commands/ready-made-commands';
+import { addFurnitureSet, roomPlan, setCandidates, setPlacements, setPlan } from '../../src/application/commands/ready-made-commands';
 import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
+import { buildFromSpec, buildRoom } from '../../src/application/spec/build-from-spec';
+import { DESIGN_SPEC_VERSION } from '../../src/domain/spec/design-spec';
 import { coveredOpenings } from '../../src/domain/studio/opening-cover';
 
 /** Ready-made furniture and rooms in Add furniture: a set goes along the first wall it fits, each card has a plan. */
@@ -31,9 +33,9 @@ test('a set is tried against each wall of the room in turn, or on the open floor
   assert.deepEqual(setPlacements(scene, 'wardrobe-wall').map(p => p.against), Array.from({ length: walls }, (_, k) => k + 1));
 });
 
-test('a set added to a design keeps what was there and adds its pieces', () => {
+test('a set added to a design keeps what was there and adds its pieces', async () => {
   const before = roomScene('entrance-hall');
-  const result = addFurnitureSet(before, 'office-desk-wall', PLATFORM_OFFER);
+  const result = await addFurnitureSet(before, 'office-desk-wall', PLATFORM_OFFER);
   assert.ok(result.ok, !result.ok ? result.message : '');
   const after = sceneOf(result.project);
   assert.ok(after.wardrobes.length > before.wardrobes.length);
@@ -41,10 +43,33 @@ test('a set added to a design keeps what was there and adds its pieces', () => {
   assert.equal(after.studio?.walls.length, before.studio?.walls.length, 'the room is the same');
 });
 
-test('a set that is not offered is refused with a reason', () => {
-  const result = addFurnitureSet(EMPTY, 'no-such-set', PLATFORM_OFFER);
+test('a set that is not offered is refused with a reason', async () => {
+  const result = await addFurnitureSet(EMPTY, 'no-such-set', PLATFORM_OFFER);
   assert.ok(!result.ok);
   assert.match(result.message, /not offered/);
+});
+
+test('only the walls a set\'s layout fits on are built, and a room with none is told so without building', async () => {
+  const scene = roomScene('kitchen-corner');
+  const bare = { ...scene, wardrobes: [], activeWardrobe: 0 };
+  const fits = setCandidates(bare, 'kitchen-l', PLATFORM_OFFER);
+  assert.ok(fits.length > 0 && fits.length <= setPlacements(bare, 'kitchen-l').length);
+  const tried: number[] = [];
+  const added = await addFurnitureSet(bare, 'kitchen-l', PLATFORM_OFFER, (spec, onto) => {
+    tried.push(spec.sets![0]!.against!);
+    return buildFromSpec(spec, 'ready-made', { offer: PLATFORM_OFFER, onto });
+  });
+  assert.ok(added.ok);
+  for (const wall of tried) assert.ok(fits.some(p => p.against === wall), `wall ${wall} was built though the layout does not fit it`);
+  // A room too small for an L kitchen on any wall: nothing is built.
+  const small = buildRoom({ specVersion: DESIGN_SPEC_VERSION, room: { width: 120, depth: 100 } }, []);
+  assert.ok(small);
+  const cramped: EditorScene = { ...EMPTY, studio: small };
+  assert.deepEqual(setCandidates(cramped, 'kitchen-l', PLATFORM_OFFER), []);
+  let built = 0;
+  const none = await addFurnitureSet(cramped, 'kitchen-l', PLATFORM_OFFER, (spec, onto) => { built++; return buildFromSpec(spec, 'ready-made', { offer: PLATFORM_OFFER, onto }); });
+  assert.equal(built, 0);
+  assert.ok(!none.ok && /no wall is long enough/.test(none.message), !none.ok ? none.message : '');
 });
 
 test('every set and room card has a plan with pieces, a room with its outline', () => {
@@ -59,10 +84,10 @@ test('every set and room card has a plan with pieces, a room with its outline', 
   }
 });
 
-test('a set goes along the first wall where it leaves the doors and windows clear', () => {
+test('a set goes along the first wall where it leaves the doors and windows clear', async () => {
   const kitchen = roomScene('kitchen-corner');
   const bare = { ...kitchen, wardrobes: [], activeWardrobe: 0 };
-  const result = addFurnitureSet(bare, 'kitchen-l', PLATFORM_OFFER);
+  const result = await addFurnitureSet(bare, 'kitchen-l', PLATFORM_OFFER);
   assert.ok(result.ok, !result.ok ? result.message : '');
   const after = sceneOf(result.project);
   const added = after.wardrobes.map(({ x, y, z, angle, state }) => ({ x, y, z, angle, w: state.w, h: state.h, d: state.d }));

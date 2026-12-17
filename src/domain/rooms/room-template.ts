@@ -19,6 +19,8 @@ export interface RoomTemplate {
   /** How it is laid out, as its card names it beside the others of its room (One wall, L-shaped, Galley...): the rooms
    * of one type differ by layout, never by colour or finish alone. */
   readonly layout: string;
-  readonly spec: DesignSpec;
+  /** The room and what stands in it. Its name is the template's own (`name`, or the business's for it), given where it
+   * is built, never written twice. */
+  readonly spec: Omit<DesignSpec, 'name'>;
 }
 

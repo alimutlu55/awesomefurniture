@@ -56,7 +56,7 @@ export function createDesignWorkspace({
   // A starter the business does not offer opens the session as if there were none (B24).
   const offer = furnitureOffer(specOffer.port);
   const starterLink = (key: 'set' | 'room') => features.link(key);
-  const initialStarterUrl = starterDesignFromUrl(new URL(location.href), offer, starterLink) ? location.href : null;
+  const initialStarterUrl = starterDesignFromUrl(new URL(location.href), offer, starterLink, features.on('auto-design')) ? location.href : null;
   let firstWork = false;
   const previewCache = new Map<string, string>();
   const credits = features.panel('credits') ? createCreditPlatform(platform, {
@@ -81,7 +81,7 @@ export function createDesignWorkspace({
   }
   function route(kind: 'designs' | 'editor', replace = false) {
     const url = new URL(location.href);
-    if (kind === 'editor' && !currentId && starterDesignFromUrl(url, offer, starterLink)) return;
+    if (kind === 'editor' && !currentId && starterDesignFromUrl(url, offer, starterLink, features.on('auto-design'))) return;
     url.search = ''; url.hash = '';
     if (kind === 'designs') url.searchParams.set('view', 'designs');
     else if (currentId) url.searchParams.set('session', currentId);

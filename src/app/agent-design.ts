@@ -16,6 +16,7 @@ import type { KnownItems } from '../domain/catalog/known-items';
 import type { Catalog } from '../domain/catalog/resolve-catalog';
 import type { ProjectDocument } from '../domain/project/project';
 import type { DesignSpec, SpecProblem } from '../domain/spec/design-spec';
+import type { RoomTemplate } from '../domain/rooms/room-template';
 import { parseDesignSpec } from '../infrastructure/serialization/design-spec-codec';
 import { STUDIO_TEMPLATES } from '../domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../domain/studio/studio-ceiling';
@@ -104,11 +105,14 @@ ${FURNISHINGS.map(f => `  - \`${f.key}\` (${f.name}): types ${ids(f.types)}; fin
 
 /** Ready-made furniture (\`sets[]\`) and ready-made rooms, as the business offers them with their features on (the
  * \`furniture-sets\` and \`room-templates\` collections). A room is written out as the spec it is, to start from and change. */
+/** A room template's spec as an agent writes it: its name (the business's for it) beside its version. */
+const roomSpec = ({ specVersion, ...rest }: RoomTemplate['spec'], name: string) => ({ specVersion, name, ...rest });
+
 function readyGuide(known: KnownItems, sets: boolean, rooms: boolean): string {
   const offeredSets = sets ? known.offered('furniture-sets') : [], offeredRooms = sets && rooms ? known.offered('room-templates') : [];
   if (!offeredSets.length) return '';
   const setLines = offeredSets.map(entry => `  - \`${entry.id}\` (${entry.label}): ${entry.item.description}`).join('\n');
-  const roomLines = offeredRooms.map(entry => `- \`${entry.id}\` (${entry.label}): ${entry.item.description}. \`${JSON.stringify(entry.item.spec)}\``).join('\n');
+  const roomLines = offeredRooms.map(entry => `- \`${entry.id}\` (${entry.label}): ${entry.item.description}. \`${JSON.stringify(roomSpec(entry.item.spec, entry.label))}\``).join('\n');
   return `\n\n## Ready-made furniture (\`sets[]\`)
 \`{ "set": "kitchen-l", "against": 1, "from": 0 }\`: a set of pieces laid out together (a kitchen run, a wardrobe wall, a desk
 between bookcases), each piece built by the same commands as one written out. Its first row stands along the wall

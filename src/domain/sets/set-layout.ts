@@ -1,5 +1,6 @@
 import { shareMillimetres } from '../geometry/millimetres';
 import { isPieceSlot, type FurnitureSet, type SetLeg, type SetPiece, type SetSlot } from './furniture-set';
+import type { SpecStep } from '../spec/design-spec';
 
 /**
  * A set laid out in its own frame, before it stands anywhere: one footprint per piece. The frame's origin is the back
@@ -14,8 +15,9 @@ export interface SetPieceSize { readonly w: number; readonly d: number; readonly
 export interface SetSizes {
   /** The size a piece starts at, or why it cannot be had (not offered, unknown). */
   size(piece: SetPiece): SetPieceSize | string;
-  /** The clear gap a return leg keeps from the front of the units it turns from (the corner strip). */
-  readonly cornerGap: number;
+  /** The clear gap a return leg keeps from the front of the units it turns from at a blind corner: the business's corner
+   * allowance (`cornerStrip`). Undefined where it states none: a set with a blind corner is then refused, never given one. */
+  readonly cornerGap: number | undefined;
 }
 
 export type SetRow = 'floor' | 'top' | 'wall';
@@ -109,9 +111,11 @@ export function layoutSet(set: FurnitureSet, sizes: SetSizes, lengths: readonly 
   if (problems.length) return { ok: false, problems };
 
   const first = { depths: depths[0]!, clear: set.legs[0]!.clear ?? [0, 0] }, length0 = totals[0]!;
+  const blind = set.legs.findIndex(leg => (leg.turn === 'left' && first.clear[0] <= 0) || (leg.turn === 'right' && first.clear[1] <= 0));
+  if (blind >= 0 && sizes.cornerGap === undefined) return { ok: false, problems: [{ path: `legs[${blind}]`, message: 'No corner allowance is set here, so a corner cannot be laid out.' }] };
   // A turned leg at an open end of the first starts in line with its front; at a blind end, the corner gap beyond the end
   // piece's front, so its side meets that front as the corner rules ask.
-  const corner = (end: number, depth: number | undefined) => end > 0 ? Math.max(0, ...first.depths) : (depth ?? 0) + sizes.cornerGap;
+  const corner = (end: number, depth: number | undefined) => end > 0 ? Math.max(0, ...first.depths) : (depth ?? 0) + sizes.cornerGap!;
   const frames: LegFrame[] = set.legs.map((leg, l): LegFrame => {
     switch (leg.turn) {
       case 'left': return { px: 0, pz: corner(first.clear[0], first.depths[0]), rx: 0, rz: 1, turn: 90 };
@@ -204,9 +208,21 @@ export function setFootprint(pieces: readonly LaidPiece[]): { readonly width: nu
 
 /** A laid-out set built the other way round (its other hand): every piece reflected across the set's middle, so a row
  * turned at the left end turns at the right one; the set keeps its plan, from its back left corner. A corner unit's blind
- * side and a door's hinges follow from where the pieces then stand, as they do for any piece. `length`: the first leg's,
- * open floor at its ends included. */
+ * side follows from where the pieces then stand, as it does for any piece; a door the set hangs on one side (`door-hang`,
+ * away from a tall neighbour or a wall) hangs on the other, as the reflected piece's neighbour is now on that side.
+ * `length`: the first leg's, open floor at its ends included. */
 export function mirroredLayout(pieces: readonly LaidPiece[], length = 0): LaidPiece[] {
   const width = Math.max(length, setFootprint(pieces.filter(p => p.row === 'floor').length ? pieces.filter(p => p.row === 'floor') : pieces).width);
-  return pieces.map(p => ({ ...p, x: round(width - p.x), turn: ((360 - p.turn) % 360 + 360) % 360 }));
+  return pieces.map(p => ({ ...p, piece: mirroredPiece(p.piece), x: round(width - p.x), turn: ((360 - p.turn) % 360 + 360) % 360 }));
+}
+
+const OTHER_SIDE: Readonly<Record<string, string>> = { left: 'right', right: 'left' };
+
+/** A piece as its reflection is built: each `door-hang` step on the other side. */
+function mirroredPiece(piece: SetPiece): SetPiece {
+  const flip = <T extends { readonly steps?: readonly SpecStep[] | undefined }>(spec: T): T => !spec.steps?.some(step => step.do === 'door-hang') ? spec
+    : { ...spec, steps: spec.steps.map(step => step.do === 'door-hang' && typeof step['side'] === 'string' && step['side'] in OTHER_SIDE ? { ...step, side: OTHER_SIDE[step['side']]! } : step) };
+  if ('kitchen' in piece) return { kitchen: flip(piece.kitchen) };
+  if ('storage' in piece) return { storage: flip(piece.storage) };
+  return { wardrobe: flip(piece.wardrobe) };
 }

@@ -3622,7 +3622,48 @@
         "gym-hidden",
         "gym-lockers"
       ],
-      "declined": []
+      "declined": [],
+      "own": [
+        {
+          "id": "oak-chest-wall",
+          "name": "Oak chest wall",
+          "description": "Two oak chests either side of a bookcase",
+          "basedOn": "bookcase-wall",
+          "category": "chests",
+          "rooms": [
+            "living",
+            "bedroom"
+          ],
+          "legs": [
+            {
+              "floor": [
+                {
+                  "piece": {
+                    "storage": {
+                      "piece": "b:joinery:oak-chest"
+                    }
+                  }
+                },
+                {
+                  "piece": {
+                    "storage": {
+                      "piece": "bookcase"
+                    }
+                  },
+                  "flex": true
+                },
+                {
+                  "piece": {
+                    "storage": {
+                      "piece": "b:joinery:oak-chest"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     "room-templates": {
       "allow": [
@@ -3705,7 +3746,23 @@
         "gym-hidden-room",
         "gym-lockers-room"
       ],
-      "declined": []
+      "declined": [],
+      "own": [
+        {
+          "id": "oak-living",
+          "name": "Living room with oak chests",
+          "basedOn": "living-bookcases",
+          "layout": "Oak chest wall",
+          "sets": [
+            {
+              "set": "b:joinery:oak-chest-wall",
+              "against": "1",
+              "from": 0,
+              "fill": "wall"
+            }
+          ]
+        }
+      ]
     }
   },
   "features": {
