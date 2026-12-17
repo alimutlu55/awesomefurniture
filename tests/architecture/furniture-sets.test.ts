@@ -79,3 +79,22 @@ test('every room template builds: its room, and every set in it standing where i
     for (const piece of made.pieces) assert.ok(piece.buildable, `${template.id} ${piece.name}: ${JSON.stringify(piece.defects)}`);
   }
 });
+
+test('a set or a room opens from a starter link only where it is offered and its feature is on', async () => {
+  const { starterDesignFromUrl } = await import('../../src/domain/project/starter-design');
+  const { buildStarterDesign } = await import('../../src/application/projects/build-starter-design');
+  const url = (query: string) => new URL('https://furnidraw.com/editor/?' + query);
+  assert.deepEqual(starterDesignFromUrl(url('starter=set&set=kitchen-l'), PLATFORM_OFFER), { kind: 'set', set: 'kitchen-l' });
+  assert.deepEqual(starterDesignFromUrl(url('starter=room&room=kitchen-corner'), PLATFORM_OFFER), { kind: 'room', room: 'kitchen-corner' });
+  assert.equal(starterDesignFromUrl(url('starter=set&set=nothing'), PLATFORM_OFFER), null, 'a set not offered');
+  assert.equal(starterDesignFromUrl(url('starter=set&set=kitchen-l'), PLATFORM_OFFER, () => false), null, 'the feature off');
+  assert.equal(starterDesignFromUrl(url('starter=room&room=kitchen-corner'), PLATFORM_OFFER, key => key === 'set'), null, 'rooms off, sets on');
+  for (const set of FURNITURE_SETS) {
+    const project = buildStarterDesign({ kind: 'set', set: set.id }, 'p', PLATFORM_OFFER);
+    assert.ok(project, `${set.id} opens`);
+    assert.ok(project.studio, `${set.id} opens in a room`);
+    assert.equal(project.name, set.name);
+  }
+  const room = buildStarterDesign({ kind: 'room', room: 'kitchen-corner' }, 'p', PLATFORM_OFFER);
+  assert.ok(room && room.wardrobes.length > 5 && room.studio, 'the corner kitchen opens furnished');
+});

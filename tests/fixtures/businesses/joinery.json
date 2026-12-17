@@ -2585,6 +2585,14 @@
     "analytics": {
       "clients": true,
       "staff": true
+    },
+    "furniture-sets": {
+      "clients": true,
+      "staff": true
+    },
+    "room-templates": {
+      "clients": true,
+      "staff": true
     }
   },
   "methods": {

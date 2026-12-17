@@ -180,3 +180,15 @@ function withWidth(piece: SetPiece, w: number, own: number | undefined): SetPiec
   if ('storage' in piece) return { storage: { ...piece.storage, width: w } };
   return { wardrobe: { ...piece.wardrobe, width: w } };
 }
+
+/** The plan a laid-out set takes in its own frame (x along its first leg, z out from its back): from its back left corner
+ * to the far side and the far end of everything on the floor. */
+export function setFootprint(pieces: readonly LaidPiece[]): { readonly width: number; readonly depth: number } {
+  let width = 0, depth = 0;
+  for (const p of pieces) {
+    const across = p.turn % 180 === 0 ? p.w : p.d, deep = p.turn % 180 === 0 ? p.d : p.w;
+    width = Math.max(width, p.x + across / 2);
+    depth = Math.max(depth, p.z + deep / 2);
+  }
+  return { width, depth };
+}

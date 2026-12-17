@@ -114,7 +114,7 @@ export function setEntries(scene: EditorScene, spec: Pick<DesignSpec, 'sets'>, o
     const lengths = (placement.lengths ?? []).map(n => n ?? undefined);
     if (placement.fill) lengths[0] = fillLength(scene, placement);
     const layout = layoutSet(set, sizes, lengths);
-    if (!layout.ok) return problems.push(...layout.problems.map(p => ({ path: `${path}.${p.path}`, message: p.message })));
+    if ('problems' in layout) return problems.push(...layout.problems.map(p => ({ path: `${path}.${p.path}`, message: p.message })));
     for (const laid of layout.pieces) {
       const entry = entryOf(laid, frame), at = `${path}.${laid.path}`;
       if ('kitchen' in entry) out.kitchen.push({ u: entry.kitchen, path: at });
