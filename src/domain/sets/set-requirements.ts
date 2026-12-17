@@ -97,3 +97,15 @@ export function roomIsPlanned(spec: Pick<DesignSpec, 'wardrobes' | 'sets'>, setO
   return (spec.wardrobes ?? []).some(w => Object.values(w.for ?? {}).some(count => (count ?? 0) > 0))
     || (spec.sets ?? []).some(placement => { const set = setOf(placement.set); return !!set && setIsPlanned(set); });
 }
+
+/** Whether the editor refuses a set or room link because Auto design would plan it and is off (`starterDesignFromUrl`). */
+export function plannedRefused(offer: { readonly furnitureSets: readonly { readonly id: string; readonly item: FurnitureSet }[];
+  readonly roomTemplates: readonly { readonly id: string; readonly item: { readonly spec: Pick<DesignSpec, 'wardrobes' | 'sets'> } }[] }, autoDesign: boolean) {
+  const setOf = (id: string) => offer.furnitureSets.find(entry => entry.id === id)?.item;
+  return (kind: 'set' | 'room', id: string): boolean => {
+    if (autoDesign) return false;
+    if (kind === 'set') { const set = setOf(id); return !!set && setIsPlanned(set); }
+    const room = offer.roomTemplates.find(entry => entry.id === id)?.item;
+    return !!room && roomIsPlanned(room.spec, setOf);
+  };
+}

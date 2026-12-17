@@ -11,7 +11,7 @@ import { makeReport } from '../../src/application/spec/make-report';
 import { describeScene } from '../../src/application/spec/describe-scene';
 import { FURNITURE_SETS } from '../../src/domain/sets/furniture-sets';
 import { ROOM_TEMPLATES } from '../../src/domain/rooms/room-templates';
-import { roomIsPlanned, setIsPlanned } from '../../src/domain/sets/set-requirements';
+import { plannedRefused, roomIsPlanned, setIsPlanned } from '../../src/domain/sets/set-requirements';
 import { layoutSet, legRange } from '../../src/domain/sets/set-layout';
 import { isPieceSlot, type FurnitureSet } from '../../src/domain/sets/furniture-set';
 import { buildModel } from '../../src/domain/engine/build-model';
@@ -141,9 +141,9 @@ test('a set or a room opens from a starter link only where it is offered and its
   // Auto design off: a set or room it would plan (a wardrobe written with what it holds) is refused, a kitchen is not.
   const planned = SETS.find(setIsPlanned)!, plannedRoom = ROOM_TEMPLATES.find(room => roomIsPlanned(room.spec, id => SETS.find(set => set.id === id)))!;
   assert.ok(planned && plannedRoom && !setIsPlanned(SETS.find(set => set.id === 'kitchen-l')!));
-  assert.equal(starterDesignFromUrl(url('starter=set&set=' + planned.id), offer, () => true, false), null, 'a planned set with Auto design off');
-  assert.equal(starterDesignFromUrl(url('starter=room&room=' + plannedRoom.id), offer, () => true, false), null, 'a planned room with Auto design off');
-  assert.deepEqual(starterDesignFromUrl(url('starter=set&set=kitchen-l'), offer, () => true, false), { kind: 'set', set: 'kitchen-l' });
+  assert.equal(starterDesignFromUrl(url('starter=set&set=' + planned.id), offer, () => true, plannedRefused(offer, false)), null, 'a planned set with Auto design off');
+  assert.equal(starterDesignFromUrl(url('starter=room&room=' + plannedRoom.id), offer, () => true, plannedRefused(offer, false)), null, 'a planned room with Auto design off');
+  assert.deepEqual(starterDesignFromUrl(url('starter=set&set=kitchen-l'), offer, () => true, plannedRefused(offer, false)), { kind: 'set', set: 'kitchen-l' });
   for (const set of firstOf(SETS, set => set.shape)) {
     const project = buildStarterDesign({ kind: 'set', set: set.id }, 'p', PLATFORM_OFFER);
     assert.ok(project, `${set.id} opens`);

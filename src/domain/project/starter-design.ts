@@ -1,5 +1,4 @@
 import type { FurnitureOffer } from '../furniture/furniture-offer';
-import { roomIsPlanned, setIsPlanned } from '../sets/set-requirements';
 
 export const STARTER_WARDROBE_WIDTH = { min: 140, max: 320, step: 5, initial: 240 } as const;
 export const STARTER_WARDROBE_SHAPES = ['regular', 'alcove', 'under-stairs'] as const;
@@ -16,24 +15,18 @@ export type StarterDesign =
 
 /** The starter a link asks for, or null. A kind, shape, storage preset (its own ones included, B63), furniture set or room
  * the business does not offer (B24) is refused, and the session opens as if the link had no starter. `link`: whether the
- * feature that owns a link (`set`, `room`) is on; a set or room link is refused when it is off. `autoDesign`: whether the
- * business has Auto design on; where it is off, a set or room it would plan is refused (`setIsPlanned`). */
+ * feature that owns a link (`set`, `room`) is on; a set or room link is refused when it is off. `refused`: a set or room the
+ * editor will not open (one Auto design would plan where it is off: `plannedRefused`, set-requirements.ts); passed in, so
+ * a page that only reads links (the marketing site) loads no registry for it. */
 export function starterDesignFromUrl(
-  url: URL, offer: Pick<FurnitureOffer, 'offersKind' | 'offersShape' | 'offersPreset' | 'offersSet' | 'offersRoomTemplate' | 'furnitureSets' | 'roomTemplates'>,
-  link: (key: 'set' | 'room') => boolean = () => true, autoDesign = true,
+  url: URL, offer: Pick<FurnitureOffer, 'offersKind' | 'offersShape' | 'offersPreset' | 'offersSet' | 'offersRoomTemplate'>,
+  link: (key: 'set' | 'room') => boolean = () => true, refused: (kind: 'set' | 'room', id: string) => boolean = () => false,
 ): StarterDesign | null {
   const starter = requestedStarter(url);
   if (!starter) return starter;
   if (starter.kind === 'piece') return offer.offersPreset(starter.preset) ? starter : null;
-  const setOf = (id: string) => offer.furnitureSets.find(entry => entry.id === id)?.item;
-  if (starter.kind === 'set') {
-    const set = setOf(starter.set);
-    return link('set') && offer.offersSet(starter.set) && set && (autoDesign || !setIsPlanned(set)) ? starter : null;
-  }
-  if (starter.kind === 'room') {
-    const room = offer.roomTemplates.find(entry => entry.id === starter.room)?.item;
-    return link('room') && offer.offersRoomTemplate(starter.room) && room && (autoDesign || !roomIsPlanned(room.spec, setOf)) ? starter : null;
-  }
+  if (starter.kind === 'set') return link('set') && offer.offersSet(starter.set) && !refused('set', starter.set) ? starter : null;
+  if (starter.kind === 'room') return link('room') && offer.offersRoomTemplate(starter.room) && !refused('room', starter.room) ? starter : null;
   if (!offer.offersKind(starter.kind)) return null;
   return starter.kind === 'wardrobe' && !offer.offersShape(starter.shape) ? null : starter;
 }
