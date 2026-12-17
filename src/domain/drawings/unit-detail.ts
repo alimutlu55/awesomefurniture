@@ -172,9 +172,15 @@ function insideView(p: PlacedPiece, boards: readonly Board[], pieces: readonly P
 function sectionView(p: PlacedPiece, boards: readonly Board[], pieces: readonly PlacedPiece[]): Item[] {
   const d = p.design, out: Item[] = [], stock = wardrobePanelThickness(d), cx = stock + createWardrobeGeometry(() => ({ ...d, sel: 0, item: -1, divider: -1, space: null })).widths()[0]! / 2;
   const top = Math.max(...resolveShape(d).top.map(q => q.y)), side = boards.find(b => b.name === 'Side');
-  if (side) out.push(rect(mm(side.z0), mm(side.y0), mm(side.z1), mm(heightsAt(side, side.x1)[1]), 'thin'));
+  // A board cut to a front-to-back slope is drawn as its side profile (board-grain.ts), the rest as their boxes.
+  const profile = (b: Board, stroke: 'thin' | 'cut', fill?: 'hatch'): Item => ({ kind: 'line', stroke, closed: true, ...(fill ? { fill } : {}),
+    points: b.sideOutline!.map(q => at(q.x, q.y)) });
+  if (side) out.push(side.sideOutline ? profile(side, 'thin') : rect(mm(side.z0), mm(side.y0), mm(side.z1), mm(heightsAt(side, side.x1)[1]), 'thin'));
   const cutThrough = boards.filter(b => b.x0 <= cx + .01 && b.x1 >= cx - .01);
-  for (const b of cutThrough) { const [y0, y1] = heightsAt(b, cx); out.push(rect(mm(b.z0), mm(y0), mm(b.z1), mm(y1), 'cut', 'hatch')); }
+  for (const b of cutThrough) {
+    if (b.sideOutline) { out.push(profile(b, 'cut', 'hatch')); continue; }
+    const [y0, y1] = heightsAt(b, cx); out.push(rect(mm(b.z0), mm(y0), mm(b.z1), mm(y1), 'cut', 'hatch'));
+  }
   const { inside, cornerPullouts } = piecefronts(d, cornerFaceWidths(p, pieces)), sectionCorners = cornerPullouts.filter(c => c.bayIndex === 0);
   for (const r of inside.filter(q => q.kind === 'rail' && q.x0 <= cx && q.x1 >= cx)) {
     const z = (fittingDepthOf(d).z0 + fittingDepthOf(d).z1) / 2;

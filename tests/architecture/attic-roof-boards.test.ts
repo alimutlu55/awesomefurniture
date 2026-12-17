@@ -183,6 +183,40 @@ for (const [frontY, rearY] of [[220, 160], [160, 220]] as const) {
   });
 }
 
+test('attic depth slope · the CNC program, Make and Section A–A cut the sides and top to the slope', async () => {
+  const { unitDetailViews } = await import('../../src/domain/drawings/unit-detail');
+  const { partOperations } = await import('../../src/domain/make/part-operations');
+  const design = atticDesign();
+  const input = asInput(design);
+  const job = compileFactoryJob(input);
+  const side = job.programs.find(p => p.name === 'Side')!;
+  assert.ok(side, 'has a side program');
+  const vs = side.outlineFinishedMm.map(p => p.u).sort((a, b) => a - b);
+  assert.equal(side.outlineFinishedMm.length, 4);
+  assert.ok(vs.some(u => Math.abs(u - (160 - 1.8 * Math.SQRT2) * 10) < 0.2), `the side's rear edge stops at the roof (${JSON.stringify(side.outlineFinishedMm)})`);
+  // The banded front edge comes back by its tape; the sloped edge carries straight on to meet it (45°: as far again).
+  assert.equal(Math.max(...side.outlineCutMm.map(p => p.v)), side.cutMm.width, 'the cut outline is as wide as the cut part');
+  const tape = side.finishedMm.width - side.cutMm.width;
+  approx(Math.max(...side.outlineCutMm.map(p => p.u)), side.cutMm.length - tape, 0.11, 'the slope meets the banded edge on its line');
+  assert.equal(side.route, 'cnc', 'a side cut to the slope goes to the CNC');
+  const top = job.programs.find(p => p.name === 'Top')!;
+  approx(Math.max(...top.outlineFinishedMm.map(p => p.v)), Math.hypot(60, 60) * 10, 0.1, 'the top is set out at its developed width');
+
+  const mp = makePiece(input, 1)!;
+  const sidePart = mp.parts.find(p => p.name === 'Side')!;
+  const ops = partOperations(mp, sidePart);
+  assert.ok(ops.sideOutline && ops.sideOutline.length === 4, 'the operation record carries the side profile');
+
+  const section = unitDetailViews(input.pieces[0]! as never).find(v => v.title === 'Section A–A')!;
+  const near = (p: { x: number; y: number }, x: number, y: number) => Math.abs(p.x - x) < 1 && Math.abs(p.y - y) < 1;
+  const shapes = section.items.flatMap(i => (i.kind === 'line' && 'points' in i ? [i.points] : []));
+  const under = (160 - 1.8 * Math.SQRT2) * 10;
+  assert.ok(shapes.some(ps => ps.some(p => near(p, 0, under)) && ps.some(p => near(p, 600, under + 600))),
+    'Section A–A draws the side beyond with its edge along the slope');
+  assert.ok(shapes.some(ps => ps.some(p => near(p, 0, 1600)) && ps.some(p => near(p, 600, 2200)) && ps.some(p => near(p, 0, under))),
+    'Section A–A cuts the top through along the slope');
+});
+
 test('attic depth slope · a grooved back with horizontal grain keeps each sloped upright\'s cut height', () => {
   const horizontal: BoardDecorSKU = { ...getDecor('egger-h3309-st28'), id: 'b:test:horizontal-oak', grainDirection: 'horizontal' };
   const base = installedItems(), entry = { item: horizontal, retired: false, origin: 'own' as const };

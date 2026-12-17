@@ -14,7 +14,9 @@ import {
   resolveBanding,
   type EdgeBandMap,
   type EdgeBandPolicy,
+  type EdgeDeductionsMm,
 } from './part-edges';
+import { offsetEdges } from '../geometry/polygon-offset';
 
 /**
  * Unified 6-sided manufacturing operation IR (`PartProgram`) in part-local millimetres.
@@ -178,6 +180,23 @@ function mapFrontFaceOp(op: FrontFaceOp, b: Board, offset: { u: number; v: numbe
   };
 }
 
+/** Whether a flat outline is a rectangle square to its axes (four corners, each on two of its sides). */
+function isAxisRectangle(outline: readonly { u: number; v: number }[]): boolean {
+  if (outline.length !== 4) return false;
+  const us = outline.map(p => p.u), vs = outline.map(p => p.v), lo = [Math.min(...us), Math.min(...vs)], hi = [Math.max(...us), Math.max(...vs)];
+  return outline.every(p => (p.u === lo[0] || p.u === hi[0]) && (p.v === lo[1] || p.v === hi[1]));
+}
+
+/** A shaped part's outline as cut: each straight side on the part's edge at u0, u1, v0 or v1 brought in by that edge's
+ * banding deduction (`edgeDeductionsMm`), a sloped side left where it is, from the raw part's corner. Millimetres. */
+function shapedCutOutline(outline: readonly { u: number; v: number }[], d: EdgeDeductionsMm): { u: number; v: number }[] {
+  const us = outline.map(p => p.u), vs = outline.map(p => p.v);
+  const u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs), on = (a: number, b: number, at: number) => Math.abs(a - at) < .05 && Math.abs(b - at) < .05;
+  const moved = offsetEdges(outline.map(p => ({ x: p.u, y: p.v })), (_, a, b) =>
+    on(a.x, b.x, u0) ? d.u0 : on(a.x, b.x, u1) ? d.u1 : on(a.y, b.y, v0) ? d.v0 : on(a.y, b.y, v1) ? d.v1 : 0);
+  return moved.map(p => ({ u: round1(p.x - u0 - d.u0), v: round1(p.y - v0 - d.v0) }));
+}
+
 function contourInLocalUv(b: Board, banding: EdgeBandMap, datum: ProgramDatum): ContourCorner[] {
   if (!b.contour?.corners.length) return [];
   const { along, thin } = boardAxes(b);
@@ -287,15 +306,14 @@ export function compilePartProgram(
   }
 
   const rawOutline = flatOutline(b).map(p => ({ u: round1(mm(p.x)), v: round1(mm(p.y)) }));
-  const isRect = rawOutline.length === 4 && !b.outline;
+  // A side cut to a front-to-back slope (`sideOutline`) lies flat as a trapezoid, not a rectangle.
+  const isRect = !b.outline && isAxisRectangle(rawOutline);
   const outlineFinishedMm = isRect ? rectOutline(finishedMm.length, finishedMm.width) : rawOutline;
-  const outlineCutMm = isRect
-    ? rectOutline(cutMm.length, cutMm.width)
-    : rawOutline.map(p => ({ u: round1(p.u - offset.u), v: round1(p.v - offset.v) }));
+  const outlineCutMm = isRect ? rectOutline(cutMm.length, cutMm.width) : shapedCutOutline(rawOutline, deductions);
   const contourCornersMm = contourInLocalUv(b, banding, datum);
 
   const hasCncFeature = contourCornersMm.length > 0
-    || !!b.outline
+    || !isRect
     || operations.some(op => op.kind === 'pocket' || op.kind === 'slot');
   const route: MachineRoute = b.form
     ? 'formed'

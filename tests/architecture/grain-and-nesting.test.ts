@@ -8,6 +8,8 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
 import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
 import { compileFactoryJob } from '../../src/domain/factory/compile-factory-job';
+import { makePiece } from '../../src/domain/make/make-parts';
+import { assemblyPlan } from '../../src/domain/make/assembly-plan';
 import { getDecor } from '../../src/domain/materials/decor-catalog';
 import { installedItems, whileAnswering } from '../../src/domain/catalog/installed-items';
 import { stockSheetForDecor, stockSheetOf } from '../../src/domain/make/stock-sheet';
@@ -78,6 +80,9 @@ test('grain orientation · horizontal-grain decor orients door, drawer front, an
     approx(side.cut.width, side.y1 - side.y0, 1e-6, 'horizontal-grain side cut.width follows height (y)');
     assert.ok(side.banding?.u1 && !side.banding.v1 && !side.banding.v0 && !side.banding.u0,
       'horizontal-grain side bands physical front edge u1 (z1), not top edge v1 (y1)');
+    assert.equal(side.edges, 'W1', 'the cutting list names its banded edge as a short one');
+    const carcass = assemblyPlan(makePiece(asInput(design), 1)!).steps.find(st => st.stage === 'carcass')!;
+    assert.match(carcass.places[0]!.text, /Side: .*banded edge to the front\.$/, 'the plan still turns its banded edge to the front');
   });
 });
 
