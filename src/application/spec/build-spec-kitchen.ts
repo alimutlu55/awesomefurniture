@@ -1,5 +1,5 @@
 import type { EditorCabinet } from '../projects/editor-scene';
-import type { SpecKitchenUnit } from '../../domain/spec/design-spec';
+import type { SpecKitchenUnit, SpecPlace } from '../../domain/spec/design-spec';
 import { flushAgainst } from '../../domain/studio/studio-placement';
 import { pieceOf } from '../../domain/pieces/pieces';
 import { KITCHEN_MODULE } from '../../domain/kitchen/kitchen-module';
@@ -16,10 +16,10 @@ export type KitchenOffer = StepOffer & Pick<FurnitureOffer, 'offersKind' | 'kitc
 
 const AXES = [['width', 'w'], ['height', 'h'], ['depth', 'd']] as const;
 
-export function buildKitchen(build: RoomBuild, units: readonly SpecKitchenUnit[] | undefined, offer: KitchenOffer): void {
+export function buildKitchen(build: RoomBuild, units: readonly SpecKitchenUnit[] | undefined, offer: KitchenOffer, paths?: readonly string[]): void {
   const { scene, commands, problems } = build;
   units?.forEach((u, k) => {
-    const path = `kitchen[${k}]`, preset = offer.kitchenPresets.find(entry => entry.id === u.unit);
+    const path = paths?.[k] ?? `kitchen[${k}]`, preset = offer.kitchenPresets.find(entry => entry.id === u.unit);
     if (!offer.offersKind(KITCHEN_MODULE.key)) return problems.push({ path, message: 'Kitchens are not offered here.' });
     if (!preset || !offer.offersKitchenPreset(u.unit)) {
       return problems.push({ path: path + '.unit', message: `There is no kitchen unit "${u.unit}": use ${offer.kitchenPresets.filter(e => offer.offersKitchenPreset(e.id)).map(e => `"${e.id}" (${e.label})`).join(', ')}.` });
@@ -31,7 +31,8 @@ export function buildKitchen(build: RoomBuild, units: readonly SpecKitchenUnit[]
     if (u.from !== undefined && !wall) return problems.push({ path: path + '.from', message: '"from" is measured along a wall: give "against" with it.' });
     build.listen();
     // With a wall it starts on its own and is moved there; without one it joins the unit before it (its run).
-    const cabinet: EditorCabinet | null = commands.addKitchenUnit(u.unit, { ...(wall || !k ? { beside: false } : {}), ...(u.empty ? { empty: true } : {}) });
+    if (u.place && (wall || u.from !== undefined)) return problems.push({ path: path + '.place', message: 'A unit stands either against a wall or at a place: give one.' });
+    const cabinet: EditorCabinet | null = commands.addKitchenUnit(u.unit, { ...(wall || u.place || !k ? { beside: false } : {}), ...(u.empty ? { empty: true } : {}) });
     if (!cabinet) return problems.push({ path, message: build.heard() ?? `There is no room for the ${preset.label.toLowerCase()}.` });
     for (const [name, key] of AXES) {
       const value = u[name];
@@ -44,7 +45,8 @@ export function buildKitchen(build: RoomBuild, units: readonly SpecKitchenUnit[]
         return problems.push({ path: `${path}.${name}`, message: outside ? `A ${preset.label.toLowerCase()}'s ${name} is ${range[0]}–${range[1]} cm.` : build.heard() ?? `It cannot be ${value} cm in ${name} there.` });
       }
     }
-    const refused = wall ? standOnWall(build, cabinet, wall.id, u.from) : null;
+    const refused = wall ? standOnWall(build, cabinet, wall.id, u.from) : u.place ? standAt(build, cabinet, placePose(u.place)) : null;
+    if (refused && u.place) return problems.push({ path: path + '.place', message: `The ${preset.label.toLowerCase()} does not fit there: ${refused}` });
     if (refused) return problems.push({ path: u.from !== undefined ? path + '.from' : path + '.against', message: `The ${preset.label.toLowerCase()} does not fit there on wall ${u.against}: ${refused}` });
     scene.activeWardrobe = cabinet.id;
     if (u.steps?.length) problems.push(...runSpecSteps(cabinet.state, u.steps, offer, path + '.steps'));
@@ -53,13 +55,23 @@ export function buildKitchen(build: RoomBuild, units: readonly SpecKitchenUnit[]
 
 const CLASH = 'it would run into a wall, a door, a fixture or another piece.';
 
+/** A spec's floor place as a piece's pose. */
+export const placePose = (place: SpecPlace) => ({ x: place.x, z: place.z, angle: place.turn ?? 0 });
+
 /** Stands a piece against a wall as a person does: turned to face out of it and moved flush, its left side `from` cm
  * from the wall's left end inside (left out, the wall's free stretch). Null when it stands there, else why it does not. */
-export function standOnWall({ scene, commands, listen, heard }: RoomBuild, cabinet: EditorCabinet, wall: string, from: number | undefined): string | null {
+export function standOnWall(build: RoomBuild, cabinet: EditorCabinet, wall: string, from: number | undefined): string | null {
+  const { scene, commands, listen, heard } = build;
   const size = { w: cabinet.state.w, d: cabinet.state.d };
   listen();
   const pose = from !== undefined ? flushAgainst(scene.studio!, wall, from, size) : commands.fillWall(cabinet, wall, size.w)?.pose;
   if (!pose) return heard() ?? CLASH;
+  return standAt(build, cabinet, pose);
+}
+
+/** Stands a piece at a pose on the floor as a person turns and moves it there (its height kept). Null when it stands
+ * there, else why it does not: a wall, a door, a fixture or another piece in the way. */
+export function standAt({ commands }: RoomBuild, cabinet: EditorCabinet, pose: { readonly x: number; readonly z: number; readonly angle: number }): string | null {
   const turn = (a: number) => ((a % 360) + 360) % 360, near = (a: number, b: number) => Math.abs(a - b) < .5;
   const there = () => near(cabinet.x, pose.x) && near(cabinet.z, pose.z) && turn(cabinet.angle) === turn(pose.angle);
   const before = { x: cabinet.x, y: cabinet.y, z: cabinet.z, angle: cabinet.angle };

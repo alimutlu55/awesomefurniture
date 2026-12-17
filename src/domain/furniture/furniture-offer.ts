@@ -11,6 +11,9 @@ import { fittingLimitOf, offeredFittings } from '../wardrobe/fitting-offer';
 import { FURNITURE, furnitureKind, type FurnitureKind, type FurnitureModule } from './furniture';
 import { categoryAncestors, furnitureCategory, type FurnitureCategory, type ROOMS } from './furniture-taxonomy';
 import type { PiecePreset } from './piece-presets';
+import { setPieceItem, setPieces, type FurnitureSet } from '../sets/furniture-set';
+import type { RoomTemplate } from '../rooms/room-templates';
+import { WARDROBE_MODULE } from '../wardrobe/wardrobe-module';
 
 /**
  * What a business offers for making a new piece (B24): its furniture kinds, the categories and rooms the Add sheet files
@@ -56,6 +59,14 @@ export interface FurnitureOffer {
   /** Whether the business offers a ready-made sketch (`sketch-templates`); which of them Sketch shows is
    * `offeredSketchTemplates` (sketch-catalog-offer.ts), which also asks for its kind, preset and fittings. */
   offersSketchTemplate(id: string): boolean;
+  /** The furniture sets a person can add: offered (`furniture-sets`), and every piece in them offered (its kitchen preset,
+   * storage preset or the wardrobe kind), in collection order with the business's names. */
+  readonly furnitureSets: readonly CollectionEntry<FurnitureSet>[];
+  offersSet(id: string): boolean;
+  /** The ready-made rooms a person can open: offered (`room-templates`), their room type offered (`rooms`), and every set
+   * and piece in them offered. */
+  readonly roomTemplates: readonly CollectionEntry<RoomTemplate>[];
+  offersRoomTemplate(id: string): boolean;
   /** The tiles shown under a room filter: every tile for `all`, else those filed in that room. */
   tilesIn(room: string): readonly CollectionEntry<FurnitureCategory>[];
   /** The label a category is shown with, offered or not: the business's name, else the registry's. */
@@ -104,6 +115,18 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): Fu
   const labels = new Map(port.known('furniture-categories').map(entry => [entry.id, entry.label] as const));
   const categoryLabel = (id: string) => labels.get(id) ?? furnitureCategory(id)?.label ?? id;
   const firstModule = kinds[0]?.item ?? FURNITURE[0]!, categoryIds = idsOf(categories);
+  // A set or a room is offered only where everything in it is: nothing in it is built as a fallback (B91).
+  const offersKitchenPreset = (key: string) => offersKind(KITCHEN_MODULE.key) && kitchenPresetIds.has(key);
+  const pieceOffered = (item: ReturnType<typeof setPieceItem>) => 'wardrobe' in item ? offersKind(WARDROBE_MODULE.key)
+    : item.collection === 'kitchen-presets' ? offersKitchenPreset(item.id) : offersPreset(item.id);
+  const furnitureSets = Object.freeze(port.offered('furniture-sets').filter(entry => setPieces(entry.item).every(({ piece }) => pieceOffered(setPieceItem(piece)))));
+  const setIds = idsOf(furnitureSets), roomIds = idsOf(rooms);
+  const roomTemplates = Object.freeze(port.offered('room-templates').filter(({ item }) => roomIds.has(item.room)
+    && (item.spec.sets ?? []).every(placed => setIds.has(placed.set))
+    && (item.spec.kitchen ?? []).every(u => offersKitchenPreset(u.unit))
+    && (item.spec.storage ?? []).every(p => offersPreset(p.piece))
+    && (!item.spec.wardrobes?.length || offersKind(WARDROBE_MODULE.key))));
+  const roomTemplateIds = idsOf(roomTemplates);
   const firstPreset = categoryIds.has(firstModule.category) ? undefined : storagePresets.find(preset => presetKind(preset) === firstModule.key);
   return Object.freeze({
     kinds, categories, rooms, shapes, tiles,
@@ -114,6 +137,8 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): Fu
     fittings, offersFitting, fittingLimit, kitchenPresets,
     offersKitchenPreset: (key: string) => kitchenPresetIds.has(key),
     offersSketchTemplate: (id: string) => sketchIds.has(id),
+    furnitureSets, offersSet: (id: string) => setIds.has(id),
+    roomTemplates, offersRoomTemplate: (id: string) => roomTemplateIds.has(id),
     tilesIn: (room: string) => room === 'all' ? tiles : tiles.filter(entry => (entry.item.rooms as readonly string[]).includes(room)),
     categoryLabel,
     categoryPath: (id: string) => categoryAncestors(id).map(categoryLabel),

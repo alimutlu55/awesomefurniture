@@ -95,6 +95,15 @@ export interface SpecCeiling {
  * `do` names the step, the other fields are that step's own. Run in order, each by the editor's own command. */
 export interface SpecStep { readonly do: string; readonly [field: string]: string | number | undefined }
 
+/** Where a piece stands on the floor instead of against a wall: the middle of its footprint (x along wall 1, z out
+ * from wall 1's room face, as the built-in rooms lay out) and the way it faces (0: out from wall 1, into the room). */
+export interface SpecPlace {
+  readonly x: number;
+  readonly z: number;
+  /** Degrees, turned as a piece turns in the editor. */
+  readonly turn?: number | undefined;
+}
+
 export interface SpecWardrobe {
   /** The wall it stands against; without a room (or a wall) it stands on the open floor beside the others. */
   readonly against?: number | undefined;
@@ -102,6 +111,8 @@ export interface SpecWardrobe {
   readonly fill?: boolean | undefined;
   /** From the wall's left end inside to the wardrobe's left side. */
   readonly from?: number | undefined;
+  /** Stands here instead of against a wall (an island, a set's piece); given with neither `against` nor `fill`. */
+  readonly place?: SpecPlace | undefined;
   readonly width?: number | undefined;
   readonly height?: number | undefined;
   readonly depth?: number | undefined;
@@ -131,7 +142,7 @@ export interface SpecWardrobe {
 
 /** A storage piece that is not a wardrobe (PIECE_PRESETS: a chest of drawers, a sideboard, a TV unit...), built as its
  * preset builds it at the size asked; its fronts, handles and steps as a wardrobe's. */
-export interface SpecStorage extends Pick<SpecWardrobe, 'against' | 'from' | 'width' | 'height' | 'depth' | 'doors' | 'fronts' | 'handle' | 'steps'> {
+export interface SpecStorage extends Pick<SpecWardrobe, 'against' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'doors' | 'fronts' | 'handle' | 'steps'> {
   /** The preset by id. */
   readonly piece: string;
   /** Its empty carcass, not the piece as the preset builds it. */
@@ -140,7 +151,7 @@ export interface SpecStorage extends Pick<SpecWardrobe, 'against' | 'from' | 'wi
 
 /** A kitchen unit from a preset (base, wall and tall cabinets, sink and hob units, appliances housed, end panels). With a
  * wall it stands against it; without one it joins the run of the unit before it, as Add cabinet does. */
-export interface SpecKitchenUnit extends Pick<SpecWardrobe, 'against' | 'from' | 'width' | 'height' | 'depth' | 'steps'> {
+export interface SpecKitchenUnit extends Pick<SpecWardrobe, 'against' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'steps'> {
   /** The kitchen preset by id. */
   readonly unit: string;
   /** Empty: without the fittings its preset comes with. */
@@ -154,6 +165,23 @@ export interface SpecEdit extends Pick<SpecWardrobe, 'against' | 'from' | 'width
   readonly remove?: boolean | undefined;
 }
 
+/**
+ * A furniture set (domain/sets) placed whole: its first leg against a wall at `from` (`fill` makes that leg as long as
+ * the wall's free stretch), or its back left corner at `place`, or, with neither, on the open floor beside what is there.
+ * Its pieces are then built as the spec's own pieces are, each where the set's layout puts it.
+ */
+export interface SpecSet {
+  /** The set by id (the `furniture-sets` collection). */
+  readonly set: string;
+  readonly against?: number | undefined;
+  readonly from?: number | undefined;
+  /** Its first leg runs the wall's free stretch from `from` to the wall's right end. */
+  readonly fill?: boolean | undefined;
+  readonly place?: SpecPlace | undefined;
+  /** How long each leg's floor row is, in order; a leg left out keeps its pieces' own widths. */
+  readonly lengths?: readonly (number | null)[] | undefined;
+}
+
 export interface DesignSpec {
   readonly specVersion: typeof DESIGN_SPEC_VERSION;
   readonly name?: string | undefined;
@@ -163,6 +191,8 @@ export interface DesignSpec {
   readonly storage?: readonly SpecStorage[] | undefined;
   /** Kitchen units, in order along their runs. */
   readonly kitchen?: readonly SpecKitchenUnit[] | undefined;
+  /** Furniture sets, each placed whole; built after the spec's own pieces. */
+  readonly sets?: readonly SpecSet[] | undefined;
   /** Changes to pieces already there: those of the design a person has open (the page's `change`), before the spec's
    * own pieces are added. */
   readonly edit?: readonly SpecEdit[] | undefined;

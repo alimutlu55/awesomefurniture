@@ -2256,6 +2256,21 @@
           "kitchen": "flap-stay"
         }
       }
+    },
+    "furniture-sets": {
+      "allow": [
+        "kitchen-straight",
+        "kitchen-l",
+        "laundry-wall",
+        "wardrobe-wall"
+      ],
+      "declined": []
+    },
+    "room-templates": {
+      "allow": [
+        "kitchen-corner"
+      ],
+      "declined": []
     }
   },
   "features": {

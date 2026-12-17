@@ -1,0 +1,182 @@
+import { shareMillimetres } from '../geometry/millimetres';
+import type { FurnitureSet, SetLeg, SetPiece } from './furniture-set';
+
+/**
+ * A set laid out in its own frame, before it stands anywhere: one footprint per piece. The frame's origin is the back
+ * left corner of the first leg; x runs along that leg to the right, z out from its back towards its front, and a turn
+ * is the angle a piece has in the scene (0: facing +z), as `unitAxes` reads it. Pure: the sizes a piece starts at and
+ * the gap a corner needs come from the caller (the business's starting values and corner rules).
+ */
+
+/** What the caller knows of a piece: the size it starts at under the business, and the widths it may take. */
+export interface SetPieceSize { readonly w: number; readonly d: number; readonly wRange: readonly [number, number] }
+
+export interface SetSizes {
+  /** The size a piece starts at, or why it cannot be had (not offered, unknown). */
+  size(piece: SetPiece): SetPieceSize | string;
+  /** The clear gap a return leg keeps from the front of the units it turns from (the corner strip). */
+  readonly cornerGap: number;
+}
+
+export type SetRow = 'floor' | 'top' | 'wall';
+
+/** One piece where the set puts it: its centre, its turn and the width it takes. */
+export interface LaidPiece {
+  /** Where it is in the set: `legs[1].floor[2]`. */
+  readonly path: string;
+  readonly piece: SetPiece;
+  readonly row: SetRow;
+  readonly leg: number;
+  readonly x: number;
+  readonly z: number;
+  readonly turn: number;
+  readonly w: number;
+  readonly d: number;
+}
+
+export interface SetProblem { readonly path: string; readonly message: string }
+
+export type SetLayout = { readonly ok: true; readonly pieces: readonly LaidPiece[]; readonly lengths: readonly number[] }
+  | { readonly ok: false; readonly problems: readonly SetProblem[] };
+
+/** The aisle a facing leg keeps when its set does not say: the clear floor two people pass in. */
+export const DEFAULT_AISLE = 120;
+
+const round = (n: number) => Math.round(n * 10) / 10;
+const widthOf = (piece: SetPiece): number | undefined => 'kitchen' in piece ? piece.kitchen.width : 'storage' in piece ? piece.storage.width : piece.wardrobe.width;
+const depthOf = (piece: SetPiece): number | undefined => 'kitchen' in piece ? piece.kitchen.depth : 'storage' in piece ? piece.storage.depth : piece.wardrobe.depth;
+
+/** Where a leg starts, the way it runs and the way it faces, in the set's frame. */
+interface LegFrame { readonly px: number; readonly pz: number; readonly rx: number; readonly rz: number; readonly turn: number }
+
+/** The shortest and longest a leg's floor row can be: its fixed pieces at their width, its flex pieces within theirs. */
+export function legRange(leg: SetLeg, sizes: SetSizes): [number, number] | string {
+  let lo = 0, hi = 0;
+  for (const slot of leg.floor) {
+    const size = sizes.size(slot.piece);
+    if (typeof size === 'string') return size;
+    const w = widthOf(slot.piece) ?? size.w;
+    lo += slot.flex ? size.wRange[0] : w;
+    hi += slot.flex ? size.wRange[1] : w;
+  }
+  return [round(lo), round(hi)];
+}
+
+/**
+ * Lays a set out. `lengths[i]`, where given, is how long leg i's floor row is: its flex pieces share what the fixed ones
+ * leave, in whole millimetres, each within its own widths; a length the leg cannot make is refused with its range.
+ * A leg turned at a corner starts the corner gap beyond the front of the first leg's end piece, so its side meets that
+ * front as the corner rules ask (corner-widths.ts); a facing leg stands across its aisle.
+ */
+export function layoutSet(set: FurnitureSet, sizes: SetSizes, lengths: readonly (number | undefined)[] = []): SetLayout {
+  const problems: SetProblem[] = [];
+  if (!set.legs.length) return { ok: false, problems: [{ path: 'legs', message: 'A set has at least one leg.' }] };
+  if (set.legs[0]!.turn) problems.push({ path: 'legs[0].turn', message: 'The first leg stands on the set\'s back line: it has no turn.' });
+  if (set.legs.slice(1).some(leg => !leg.turn)) problems.push({ path: 'legs', message: 'Every leg after the first says how it turns.' });
+  if (problems.length) return { ok: false, problems };
+
+  // Each floor piece's width and depth: a fixed piece's own (the set's, else its starting size), flex ones shared out.
+  const widths: number[][] = [], depths: number[][] = [], totals: number[] = [];
+  set.legs.forEach((leg, l) => {
+    const known = leg.floor.map(slot => sizes.size(slot.piece));
+    known.forEach((size, k) => { if (typeof size === 'string') problems.push({ path: `legs[${l}].floor[${k}]`, message: size }); });
+    if (problems.length) return;
+    const own = known as SetPieceSize[];
+    const fixed = leg.floor.map((slot, k) => widthOf(slot.piece) ?? own[k]!.w);
+    const asked = lengths[l];
+    let row = fixed;
+    if (asked !== undefined) {
+      const range = legRange(leg, sizes) as [number, number];
+      if (asked < range[0] - .05 || asked > range[1] + .05) {
+        problems.push({ path: `legs[${l}]`, message: range[0] === range[1] ? `This leg is ${range[0]} cm long.` : `This leg is ${range[0]}–${range[1]} cm long.` });
+        return;
+      }
+      const flex = leg.floor.map((slot, k) => slot.flex ? k : -1).filter(k => k >= 0);
+      const fixedSum = leg.floor.reduce((sum, slot, k) => sum + (slot.flex ? 0 : fixed[k]!), 0);
+      row = shareFlex(asked - fixedSum, flex.map(k => own[k]!), fixed, flex);
+    }
+    widths.push(row);
+    depths.push(leg.floor.map((slot, k) => depthOf(slot.piece) ?? own[k]!.d));
+    totals.push(round(row.reduce((a, b) => a + b, 0)));
+  });
+  if (problems.length) return { ok: false, problems };
+
+  const first = { depths: depths[0]! }, length0 = totals[0]!;
+  const frames: LegFrame[] = set.legs.map((leg, l): LegFrame => {
+    const gap = sizes.cornerGap;
+    switch (leg.turn) {
+      case 'left': return { px: 0, pz: (first.depths[0] ?? 0) + gap, rx: 0, rz: 1, turn: 90 };
+      case 'right': return { px: length0, pz: (first.depths.at(-1) ?? 0) + gap, rx: 0, rz: 1, turn: -90 };
+      case 'facing': {
+        const back = Math.max(0, ...first.depths) + (leg.aisle ?? DEFAULT_AISLE) + Math.max(0, ...depths[l]!);
+        return { px: 0, pz: back, rx: 1, rz: 0, turn: 180 };
+      }
+      default: return { px: 0, pz: 0, rx: 1, rz: 0, turn: 0 };
+    }
+  });
+
+  const pieces: LaidPiece[] = [];
+  set.legs.forEach((leg, l) => {
+    const frame = frames[l]!, a = frame.turn * Math.PI / 180;
+    // The piece's front direction at its turn (unitAxes' v).
+    const vx = Math.sin(a), vz = Math.cos(a);
+    const at = (s: number, w: number, d: number) => ({ x: round(frame.px + frame.rx * (s + w / 2) + vx * d / 2), z: round(frame.pz + frame.rz * (s + w / 2) + vz * d / 2) });
+    // A turned leg runs out of the corner; a facing leg runs left to right as its pieces face it, so from the far end.
+    const starts: number[] = [];
+    let s = 0;
+    leg.floor.forEach((slot, k) => {
+      const w = widths[l]![k]!, d = depths[l]![k]!;
+      const along = leg.turn === 'facing' ? totals[l]! - s - w : s;
+      starts.push(along);
+      pieces.push({ path: `legs[${l}].floor[${k}]`, piece: withWidth(slot.piece, w, widthOf(slot.piece)), row: 'floor', leg: l, ...at(along, w, d), turn: frame.turn, w, d });
+      s += w;
+    });
+    (leg.tops ?? []).forEach((top, k) => {
+      const path = `legs[${l}].tops[${k}]`, host = pieces.find(p => p.path === `legs[${l}].floor[${top.on}]`);
+      const size = sizes.size(top.piece);
+      if (!host) return problems.push({ path: path + '.on', message: `There is no floor piece ${top.on} on this leg.` });
+      if (typeof size === 'string') return problems.push({ path, message: size });
+      const w = top.piece.kitchen.width ?? size.w, d = top.piece.kitchen.depth ?? size.d;
+      const along = starts[top.on]! + (widths[l]![top.on]! - w) / 2;
+      pieces.push({ path, piece: top.piece, row: 'top', leg: l, ...at(along, w, d), turn: frame.turn, w, d });
+    });
+    (leg.wall ?? []).forEach((slot, k) => {
+      const path = `legs[${l}].wall[${k}]`, size = sizes.size(slot.piece);
+      if (typeof size === 'string') return problems.push({ path, message: size });
+      if (slot.over !== undefined && !leg.floor[slot.over]) return problems.push({ path: path + '.over', message: `There is no floor piece ${slot.over} on this leg.` });
+      const hostWidth = slot.over !== undefined ? widths[l]![slot.over]! : undefined;
+      const w = widthOf(slot.piece) ?? hostWidth ?? size.w, d = depthOf(slot.piece) ?? size.d;
+      const from = slot.over !== undefined ? (leg.turn === 'facing' ? starts[slot.over]! + hostWidth! - w : starts[slot.over]!) : slot.at ?? 0;
+      pieces.push({ path, piece: withWidth(slot.piece, w, widthOf(slot.piece)), row: 'wall', leg: l, ...at(from, w, d), turn: frame.turn, w, d });
+    });
+  });
+  if (problems.length) return { ok: false, problems };
+  return { ok: true, pieces, lengths: totals };
+}
+
+/** Flex widths: the leg's spare length shared in whole millimetres in proportion to each piece's starting width, then
+ * moved off any piece past its own limits onto the others. */
+function shareFlex(spare: number, flexSizes: readonly SetPieceSize[], fixed: readonly number[], flex: readonly number[]): number[] {
+  const row = [...fixed];
+  if (!flex.length) return row;
+  let open = flex.map((k, i) => ({ k, size: flexSizes[i]! })), left = spare;
+  for (let pass = 0; pass < flex.length && open.length; pass++) {
+    const parts = shareMillimetres(Math.round(left * 10), open.map(o => o.size.w)).map(mm => mm / 10);
+    const over = open.filter((o, i) => parts[i]! < o.size.wRange[0] || parts[i]! > o.size.wRange[1]);
+    if (!over.length) { open.forEach((o, i) => { row[o.k] = parts[i]!; }); return row; }
+    for (const o of over) {
+      const i = open.indexOf(o), w = Math.min(o.size.wRange[1], Math.max(o.size.wRange[0], parts[i]!));
+      row[o.k] = w; left -= w;
+    }
+    open = open.filter(o => !over.includes(o));
+  }
+  return row;
+}
+
+/** A piece with the width the layout gave it, written only where it differs from what the piece asks. */
+function withWidth(piece: SetPiece, w: number, own: number | undefined): SetPiece {
+  if (own === w) return piece;
+  if ('kitchen' in piece) return { kitchen: { ...piece.kitchen, width: w } };
+  if ('storage' in piece) return { storage: { ...piece.storage, width: w } };
+  return { wardrobe: { ...piece.wardrobe, width: w } };
+}

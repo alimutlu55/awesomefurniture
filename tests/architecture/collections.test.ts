@@ -30,6 +30,8 @@ import { HARDWARE } from '../../src/domain/hardware/hardware-registry';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { completeCollection } from '../helpers/complete-profile';
+import { FURNITURE_SETS } from '../../src/domain/sets/furniture-sets';
+import { ROOM_TEMPLATES } from '../../src/domain/rooms/room-templates';
 const platformPort = catalogPort(platformCatalog());
 
 /**
@@ -61,6 +63,8 @@ const REGISTRIES: Record<string, { items: readonly object[]; id: string }> = {
   'panel-layouts': { items: PANEL_LAYOUTS, id: 'key' },
   // B48: one generated collection per hardware entry that declares one, reading the entry's own variants.
   ...Object.fromEntries(HARDWARE.filter(entry => entry.collection).map(entry => [entry.collection!.key, { items: entry.variants!, id: 'key' }])),
+  'furniture-sets': { items: FURNITURE_SETS, id: 'id' },
+  'room-templates': { items: ROOM_TEMPLATES, id: 'id' },
 };
 const COLLECTIONS: readonly AnyCollection[] = REAL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -387,8 +391,8 @@ test('rename: every failure names its path', () => {
   assert.deepEqual(problemsOf({ labels: { 'egger-a': '<b>A</b>' } }, named as never), ['labels.egger-a: must be plain text: no < or >']);
 });
 
-test('rename: only categories, rooms and wardrobe shapes are renamable', () => {
-  assert.deepEqual(COLLECTIONS.filter(c => c.renamable).map(c => c.key), ['furniture-categories', 'rooms', 'wardrobe-shapes']);
+test('rename: only categories, rooms, wardrobe shapes, furniture sets and room templates are renamable', () => {
+  assert.deepEqual(COLLECTIONS.filter(c => c.renamable).map(c => c.key), ['furniture-categories', 'rooms', 'wardrobe-shapes', 'furniture-sets', 'room-templates']);
   assert.ok(!resolved(collection('wardrobe-shapes')).known.some(e => e.id === 'room'), 'room is the code\'s own shape, never a template');
 });
 

@@ -1183,6 +1183,32 @@
           "kitchen": "flap-stay"
         }
       }
+    },
+    "furniture-sets": {
+      "known": [
+        "kitchen-straight | One-wall kitchen | platform",
+        "kitchen-l | L-shaped kitchen | platform",
+        "laundry-wall | Laundry wall | platform",
+        "wardrobe-wall | Wardrobe wall | platform"
+      ],
+      "offered": [
+        "kitchen-straight",
+        "kitchen-l",
+        "laundry-wall",
+        "wardrobe-wall"
+      ],
+      "retired": [],
+      "defaults": {}
+    },
+    "room-templates": {
+      "known": [
+        "kitchen-corner | Corner kitchen | platform"
+      ],
+      "offered": [
+        "kitchen-corner"
+      ],
+      "retired": [],
+      "defaults": {}
     }
   },
   "parameters": {
