@@ -47,7 +47,7 @@ export const KITCHEN_PRESETS = [
   { key: 'cargo-tall', unit: 'tall', name: 'Tall cargo', parts: [['cargo', 160], ['', 43.4]], size: { w: 40 } },
   { key: 'fridge', unit: 'tall', name: 'Fridge housing', parts: [['fridge', 1]] },
   { key: 'fridge-tall', unit: 'tall', name: 'Tall fridge-freezer', parts: [['fridge', 1]], size: { h: 190 } },
-  { key: 'oven-tower', unit: 'tall', name: 'Oven tower', parts: [['drawer', 28, 'cookware'], ['drawer', 26, 'cookware'], ['drawer', 26.4, 'cookware'], ['oven', 60], ['microwave', 38], ['', 25]] },
+  { key: 'oven-tower', unit: 'tall', name: 'Oven tower', parts: [['drawer', 28, 'cookware'], ['drawer', 30, 'cookware'], ['oven', 60], ['microwave', 38], ['', 47.4]] },
   { key: 'larder', unit: 'tall', name: 'Pantry', parts: [['pantry', 160], ['', 43.4]] },
   // B80: the laundry, filed under its own category. A pair side by side is two units: a preset fills one bay.
   { key: 'laundry-washer', unit: 'base', name: 'Washer under the worktop', parts: [['washer', 1]], category: 'laundry' },

@@ -357,13 +357,13 @@ test('starting sizes · a height the contents do not fit in is refused, and the 
 });
 
 // The room a preset leaves empty is shared with its fittings: the oven tower's microwave would stand above a 150 cm inside.
-test('starting sizes · the oven tower at 150 cm is refused, its microwave would stand above the inside', () => {
-  assert.equal(startAt(createKitchenDesign('tall', 'oven-tower'), { h: 150 }), null);
+test('starting sizes · the oven tower at 150 cm stands on shallower pan drawers; at 230 cm they and the microwave\'s space grow', () => {
+  // The tower stands its oven on two pan drawers (designer review), so a shorter tower shares its height among them and
+  // keeps the oven and the microwave in; before, the room under the oven was fixed and a 150 cm tower was refused.
+  const short = startAt(createKitchenDesign('tall', 'oven-tower'), { h: 150 })!;
+  assert.deepEqual(short.secs[0]!.map(it => [it.k, it.y ?? 0, it.h]), [['drawer', 0, 19.05], ['drawer', 0, 20.41], ['oven', 0, 58], ['microwave', 0, 36]]);
   const tall = startAt(createKitchenDesign('tall', 'oven-tower'), { h: 230 })!;
-  // The tower stands its oven on three pan drawers (designer review), so the room it grows by is shared among them and the
-  // microwave's space, the oven keeping its own.
-  assert.deepEqual(tall.secs[0]!.map(it => [it.k, it.y ?? 0, it.h]), [['drawer', 0, 30.06], ['drawer', 0, 27.92], ['drawer', 0, 28.35],
-    ['oven', 0, 60], ['microwave', 0, 40.8]], 'stacked, in proportion');
+  assert.deepEqual(tall.secs[0]!.map(it => [it.k, it.y ?? 0, it.h]), [['drawer', 0, 30.06], ['drawer', 0, 32.21], ['oven', 0, 60], ['microwave', 0, 40.8]], 'stacked, in proportion');
 });
 
 test('starting sizes · every preset at its unit\'s lowest and highest height lays out validly, or is refused', () => {
@@ -376,7 +376,7 @@ test('starting sizes · every preset at its unit\'s lowest and highest height la
   assert.deepEqual(table.filter(row => row.result === 'broken'), []);
   assert.deepEqual(table.filter(row => row.result === 'refused').map(row => `${row.preset} ${row.h}`),
     // The wine cooler, like the dishwasher, is an appliance of a usual height that does not fit the lowest base unit.
-    ['oven-under 70', 'dishwasher 70', 'fridge-under 70', 'wine-cooler 70', 'microwave 35', 'oven-tower 150',
+    ['oven-under 70', 'dishwasher 70', 'fridge-under 70', 'wine-cooler 70', 'microwave 35',
       // B80: a washer or dryer under the worktop, and the tower's two machines, do not fit their unit's lowest inside.
       'laundry-washer 70', 'laundry-dryer 70', 'laundry-tower 150']);
 });

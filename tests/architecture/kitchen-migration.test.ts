@@ -72,7 +72,7 @@ test('an appliance keeps its own front: an oven tower saved before doors is give
   assert.ok(isLegacyKitchenUnit(tower));
   assert.equal(migrateKitchenDoors(tower), tower, 'nothing to close');
   assert.equal(cabinetDoors(tower, sectionWidths(tower)).filter(d => d.of > 0).length, 0, 'no door');
-  assert.deepEqual(piecefronts(tower).fronts.flatMap(f => f.item ? [tower.secs[f.item[0]]![f.item[1]]!.k] : []), ['drawer', 'drawer', 'drawer', 'oven', 'microwave'], 'the pan drawers, the oven and the microwave keep their own fronts');
+  assert.deepEqual(piecefronts(tower).fronts.flatMap(f => f.item ? [tower.secs[f.item[0]]![f.item[1]]!.k] : []), ['drawer', 'drawer', 'oven', 'microwave'], 'the pan drawers, the oven and the microwave keep their own fronts');
 });
 
 // C2: the migration runs where a saved project is read (project-codec.ts parseProject, project-migrations.ts). A kitchen
