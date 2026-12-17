@@ -102,9 +102,10 @@ export function edgeCodeFromBanding(banding: EdgeBandMap): string {
 }
 
 /** Resolve the authoritative edge-band map for a board, hydrating catalog tape thickness from `decorId` when a spec's
- *  thickness is unset (`0`), or applying an explicit flat override (`number`) or role-based `EdgeBandPolicy`. */
+ *  thickness is unset (`0`), or applying an explicit flat override (`number`) or role-based `EdgeBandPolicy`. A board
+ *  with rounded corners (`contour`) takes no pre-milling on any edge. */
 export function resolveBanding(
-  board: Pick<Board, 'edges' | 'banding' | 'decorId'> & { readonly stock?: Board['stock'] | undefined },
+  board: Pick<Board, 'edges' | 'banding' | 'decorId'> & { readonly stock?: Board['stock'] | undefined; readonly contour?: Board['contour'] },
   decorId?: string,
   overrideOrPolicy?: number | EdgeBandPolicy,
 ): EdgeBandMap {
@@ -126,7 +127,9 @@ export function resolveBanding(
       : policyMm !== undefined
         ? policyMm
         : (spec.thicknessMm > 0 ? spec.thicknessMm : catalogMm);
-    const preMillMm = policy?.preMillMm !== undefined ? policy.preMillMm : spec.preMillMm;
+    // A part with rounded corners is banded on a contour edgebander, which does not pre-mill: its straight edges are cut
+    // back by the whole tape, as its curves are (part-program.ts), so the two meet without a step.
+    const preMillMm = board.contour?.corners.length ? 0 : policy?.preMillMm !== undefined ? policy.preMillMm : spec.preMillMm;
     out[side] = {
       ...spec,
       thicknessMm,

@@ -154,6 +154,11 @@ test('edge banding · rounded-corner CNC contour radius deducts tape thickness r
   const progFin = compilePartProgram(mp, door, { datum: 'finished', edgePolicy: policy });
   assert.ok(progPre.contourCornersMm.length > 0 && progFin.contourCornersMm.length > 0);
   approx(progFin.contourCornersMm[0]!.r - progPre.contourCornersMm[0]!.r, 2.0, 0.1, 'contour radius shrinks by full tape thickness');
+  // A contour edgebander does not pre-mill: the straight edges are cut back by the whole tape too, so each curve stays
+  // tangent to the edges beside it (its centre where the finished one is) instead of standing a pre-mill proud.
+  approx(progPre.finishedMm.length - progPre.cutMm.length, 4.0, 1e-6, 'length cut back by the whole tape at both ends');
+  approx(progPre.finishedMm.width - progPre.cutMm.width, 4.0, 1e-6, 'width cut back by the whole tape at both sides');
+  approx(progPre.datumOffsetMm.u + progPre.contourCornersMm[0]!.r, progFin.contourCornersMm[0]!.r, 0.1, 'curve centre where the finished one is');
 });
 
 test('edge banding · resolveBanding distinguishes seal and exposed edge roles', () => {
