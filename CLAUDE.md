@@ -5,6 +5,24 @@ design plan storage for what someone owns) and kitchen cabinets (modular base, w
 sharing a worktop and plinth). Vite + Three.js r128, one frontend package, Supabase Auth and Postgres
 for saved design sessions. See docs/supabase-architecture.md and docs/furniture.md.
 
+## Translate the request first
+
+The owner describes things in everyday words and does not know the woodworking or 3D terms. Before working on any request
+about the furniture, the 3D view or the editor, restate it in the right terms. Never ask for the terms, and never
+correct the wording.
+
+1. **Look the terms up.** Use the trade word and the name the app shows, read from the registries and the table below, not
+   from memory. Where the two differ, give both. For the 3D view, name what is meant: the shape (geometry), its surface
+   (material, texture, grain direction), light and shadow, the camera, or how a part moves (pivot, travel).
+2. **Say it back in proportion.** A small change or a fix: one line, "In woodworking terms: ...", then do it. A new feature
+   or a change to how something is built: a short brief with the request in trade terms, how workshops usually do it, what
+   FurniDraw does today (checked in the code), the choices that are the owner's with a recommendation, and what they will
+   see when it is done, as checks by eye.
+3. **Explain each trade word** in a few plain words the first time it is used, so the owner learns it.
+4. **Ask only when the meaning is open.** If the words fit two things that would be built differently, describe both by what
+   they look like and ask which one. Otherwise carry on without waiting.
+5. **Do not hide a guess behind a term.** Where practice differs between workshops or is not certain, say "ask a workshop".
+
 ## Commands
 
 | Command | What it does |
