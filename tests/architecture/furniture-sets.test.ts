@@ -11,7 +11,7 @@ import { makeReport } from '../../src/application/spec/make-report';
 import { describeScene } from '../../src/application/spec/describe-scene';
 import { FURNITURE_SETS } from '../../src/domain/sets/furniture-sets';
 import { layoutSet, legRange } from '../../src/domain/sets/set-layout';
-import type { FurnitureSet } from '../../src/domain/sets/furniture-set';
+import { isPieceSlot, type FurnitureSet } from '../../src/domain/sets/furniture-set';
 import { buildModel } from '../../src/domain/engine/build-model';
 import { evaluate, RULE_PACKS } from '../../src/domain/engine/rules/rule-packs';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
@@ -19,9 +19,13 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 /** Furniture sets: laid out in their own frame, placed whole with the editor's own commands, every piece built. */
 
 const build = (spec: object) => buildFromSpec(parseDesignSpec({ specVersion: 1, ...spec }, platformKnownItems()), 'p', { offer: PLATFORM_OFFER });
-/** What the Design check blocks in a scene, every piece standing where it does (a shelf spanning too far, a clash). */
-const blocking = (scene: EditorScene) => evaluate(buildModel({ pieces: scene.wardrobes.map(w => ({ id: w.id, name: w.name, x: w.x, y: w.y, z: w.z, angle: w.angle, design: w.state })) } as never), RULE_PACKS)
-  .findings.filter(f => f.severity === 'blocking').map(f => f.id + ': ' + f.title);
+/** What the Design check finds in a scene that a ready-made design must not have, the room included: anything that
+ * blocks (a shelf spanning too far, a clash), a load over its limit (a drawer, a rail), a bed or chair in front of a front.
+ * A door swung past square into the wall beside it is left to the swing warning: it still opens, and a filler is the
+ * installer's call on site. */
+const findings = (scene: EditorScene) => evaluate(buildModel({ studio: scene.studio,
+  pieces: scene.wardrobes.map(w => ({ id: w.id, name: w.name, x: w.x, y: w.y, z: w.z, angle: w.angle, design: w.state })) } as never), RULE_PACKS)
+  .findings.filter(f => f.severity === 'blocking' || (f.severity === 'warning' && (f.pack === 'engineering' || f.pack === 'clearance'))).map(f => f.id + ': ' + f.title);
 /** A room large enough for any set, its first leg against wall 1. */
 const ROOM = { width: 520, depth: 420 };
 
@@ -47,11 +51,11 @@ for (const set of FURNITURE_SETS as readonly FurnitureSet[]) {
       const built = build(where);
       assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
       const scene = projectToScene(built.project)!;
-      const expected = set.legs.reduce((n, leg) => n + leg.floor.length + (leg.tops?.length ?? 0) + (leg.wall?.length ?? 0), 0);
+      const expected = set.legs.reduce((n, leg) => n + leg.floor.filter(isPieceSlot).length + (leg.tops?.length ?? 0) + (leg.wall?.length ?? 0), 0);
       assert.equal(describeScene(scene).wardrobes.length, expected, 'every piece stands');
       const made = makeReport(scene);
       for (const piece of made.pieces) assert.ok(piece.buildable, `${piece.name}: ${JSON.stringify(piece.defects)}`);
-      assert.deepEqual(blocking(scene), [], `${set.id}: the Design check blocks nothing`);
+      assert.deepEqual(findings(scene), [], `${set.id}: the Design check finds nothing`);
     }
   });
 }
@@ -84,7 +88,7 @@ test('every room template builds: its room, and every set in it standing where i
     assert.ok(built.ok, `${template.id}: ${JSON.stringify(!built.ok && built.problems)}`);
     const scene = projectToScene(built.project)!, made = makeReport(scene);
     for (const piece of made.pieces) assert.ok(piece.buildable, `${template.id} ${piece.name}: ${JSON.stringify(piece.defects)}`);
-    assert.deepEqual(blocking(scene), [], `${template.id}: the Design check blocks nothing`);
+    assert.deepEqual(findings(scene), [], `${template.id}: the Design check finds nothing`);
   }
 });
 

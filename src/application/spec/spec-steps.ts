@@ -68,7 +68,7 @@ export interface SpecStepDef {
 const kinds = (design: EditorState, offer: StepOffer, bay: number) => FITTINGS.filter(f => f.key !== 'void' && offer.offersFitting(f.key) && fittingFit(design, f.key, bay).ok).map(f => f.key);
 const decors = (zone: (design: EditorState) => readonly string[]) => (design: EditorState, offer: StepOffer) =>
   offer.known.offered('materials').filter(entry => zone(design).some(z => (entry.item.allowedZones as readonly string[]).includes(z))).map(entry => entry.id);
-const SHELF_HOLDS = ['pins', 'fixed'] as const, SIDES = ['left', 'right'] as const;
+const SHELF_HOLDS = ['pins', 'fixed'] as const, SIDES = ['left', 'right'] as const, DOOR_HANGS = ['left', 'right', 'auto'] as const;
 const widths = (design: EditorState) => createWardrobeGeometry(() => design).widths();
 
 export const SPEC_STEPS: readonly SpecStepDef[] = [
@@ -132,6 +132,9 @@ export const SPEC_STEPS: readonly SpecStepDef[] = [
   { key: 'doors', does: 'Lays out the whole piece\'s doors one way, as Doors & handles offers.',
     fields: { layout: { is: 'choice', what: 'The layout', of: design => doorLayouts(design, widths(design)).map(layout => layout.id) } }, tools: ['piece:handles'],
     run: ({ commands, value }) => { commands.layOutDoors(value.layout as never); } },
+  { key: 'door-hang', does: 'Sets the side every door of the piece hangs on: \'left\' (its handle on the right), \'right\', or \'auto\' (each on the side nearer the piece\'s end), as Doors & handles offers.',
+    fields: { side: { is: 'choice', what: 'The side its doors hang on', of: () => DOOR_HANGS, names: DOOR_HANGS } }, tools: ['piece:handles'],
+    run: ({ commands, value }) => { commands.setDoorHang(value.side === 'auto' ? null : value.side as 'left' | 'right'); } },
   { key: 'door-on', does: 'Puts a door on an open space.',
     fields: { door: { is: 'door' } }, tools: ['piece:handles'],
     run: ({ commands, at }) => { commands.putDoorOn(at.door); } },

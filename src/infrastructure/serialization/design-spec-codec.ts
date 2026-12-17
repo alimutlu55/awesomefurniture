@@ -179,6 +179,7 @@ export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
       fill: z.boolean().describe("Its first leg runs the wall's free stretch from \"from\" to the wall's right end").optional(),
       place: place.describe('Where its back left corner stands, and the way its first leg faces, instead of a wall').optional(),
       lengths: z.array(cm('How long that leg is').positive().nullable()).max(4).describe("How long each leg is, in order; null keeps that leg's own").optional(),
+      mirrored: z.boolean().describe('Built the other way round: a row it turns at its left end turns at its right end (an L or a corner the other hand)').optional(),
     })).max(12).describe('Ready-made furniture sets placed whole (a kitchen, a laundry wall, a wardrobe wall), built after the other pieces').optional(),
   }).describe('A furniture design described by its result: the room and what is in it, the wardrobes, storage pieces and kitchen units') as unknown as z.ZodType<DesignSpec>;
   cache.set(known, schema);

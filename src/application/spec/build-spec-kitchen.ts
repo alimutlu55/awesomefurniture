@@ -82,7 +82,7 @@ export function standAt({ commands }: RoomBuild, cabinet: EditorCabinet, pose: {
   const before = { x: cabinet.x, y: cabinet.y, z: cabinet.z, angle: cabinet.angle };
   if (turn(cabinet.angle) !== turn(pose.angle)) commands.commitCabinetTurn(cabinet, turn(pose.angle));
   if (!(near(cabinet.x, pose.x) && near(cabinet.z, pose.z))) commands.commitCabinetMove(cabinet, { ...pose, y: cabinet.y });
-  if (there()) return null;
+  if (there()) return settle(commands, cabinet, pose);
   // Where it stood left it no room to turn on the spot (in a corner, beside another piece): it is lifted to its new
   // place, and stays only if the piece itself finds nothing in its way there.
   commands.restorePose(cabinet.id, { x: pose.x, z: pose.z, angle: turn(pose.angle) });
@@ -90,4 +90,15 @@ export function standAt({ commands }: RoomBuild, cabinet: EditorCabinet, pose: {
   if (!clash) return null;
   commands.restorePose(cabinet.id, before);
   return clash;
+}
+
+/** A move slides a piece until it touches what is in its way, so it can stop a hair short of the place asked (59.99996
+ * for 60): the next piece stood flush beside it would then overlap it by that hair and be refused. It is set exactly where
+ * it was asked to stand, unless that is in the way of something. */
+function settle(commands: RoomBuild['commands'], cabinet: EditorCabinet, pose: { readonly x: number; readonly z: number; readonly angle: number }): null {
+  if (cabinet.x === pose.x && cabinet.z === pose.z) return null;
+  const moved = { x: cabinet.x, z: cabinet.z, angle: cabinet.angle };
+  commands.restorePose(cabinet.id, { x: pose.x, z: pose.z, angle: cabinet.angle });
+  if (commands.pieceProblem({ family: 'cabinet', id: String(cabinet.id) })) commands.restorePose(cabinet.id, moved);
+  return null;
 }

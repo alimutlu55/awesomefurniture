@@ -14,7 +14,7 @@ import type { SlidingFronts } from '../../wardrobe/front-styles';
 export type Severity = 'blocking' | 'warning' | 'advice';
 export const SEVERITIES: readonly Severity[] = ['blocking', 'warning', 'advice'];
 
-export type RulePackKey = 'manufacturing' | 'drilling' | 'buildability' | 'engineering';
+export type RulePackKey = 'manufacturing' | 'drilling' | 'buildability' | 'engineering' | 'clearance';
 
 /** A change the editor can make for a finding. */
 export type FixAction =

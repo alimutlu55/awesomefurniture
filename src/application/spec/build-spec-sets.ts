@@ -1,6 +1,6 @@
 import type { DesignSpec, SpecKitchenUnit, SpecSet, SpecStorage, SpecWardrobe } from '../../domain/spec/design-spec';
 import type { FurnitureSet, SetPiece } from '../../domain/sets/furniture-set';
-import { layoutSet, type LaidPiece, type SetRow, type SetSizes } from '../../domain/sets/set-layout';
+import { layoutSet, mirroredLayout, type LaidPiece, type SetRow, type SetSizes } from '../../domain/sets/set-layout';
 import { flushAgainst } from '../../domain/studio/studio-placement';
 import { wallFace } from '../../domain/studio/studio';
 import { unitAxes } from '../../domain/kitchen/kitchen-runs';
@@ -98,6 +98,10 @@ function fillLength(scene: EditorScene, placement: SpecSet): number | undefined 
   return face ? Math.floor((face.length - (placement.from ?? 0)) * 10) / 10 : undefined;
 }
 
+/** The set's pieces as the placement builds them: the other way round where it says `mirrored`. */
+const handed = (layout: { readonly pieces: readonly LaidPiece[]; readonly lengths: readonly number[] }, placement: SpecSet) =>
+  placement.mirrored ? mirroredLayout(layout.pieces, layout.lengths[0]) : layout.pieces;
+
 /** Where a laid piece stands in the scene: its centre and turn, the frame's turn added to its own. */
 function placeOf(laid: LaidPiece, frame: Frame) {
   const { u, v } = unitAxes(frame.turn);
@@ -118,7 +122,7 @@ export function setFootprints(scene: EditorScene, placement: SpecSet, offer: Spe
   if (placement.fill) lengths[0] = fillLength(scene, placement);
   const layout = layoutSet(set, setSizes(offer), lengths);
   if ('problems' in layout) return null;
-  return layout.pieces.map(laid => ({ ...placeOf(laid, frame), w: laid.w, d: laid.d, row: laid.row }));
+  return handed(layout, placement).map(laid => ({ ...placeOf(laid, frame), w: laid.w, d: laid.d, row: laid.row }));
 }
 
 /** A laid piece as the spec's own entry, standing where the frame puts it. */
@@ -153,7 +157,7 @@ export function setEntries(scene: EditorScene, spec: Pick<DesignSpec, 'sets'>, o
     if (placement.fill) lengths[0] = fillLength(scene, placement);
     const layout = layoutSet(set, sizes, lengths);
     if ('problems' in layout) return problems.push(...layout.problems.map(p => ({ path: `${path}.${p.path}`, message: p.message })));
-    for (const laid of layout.pieces) {
+    for (const laid of handed(layout, placement)) {
       const entry = entryOf(laid, frame), at = `${path}.${laid.path}`;
       if ('kitchen' in entry) out.kitchen.push({ u: entry.kitchen, path: at });
       else if ('storage' in entry) out.storage.push({ w: entry.storage, path: at });

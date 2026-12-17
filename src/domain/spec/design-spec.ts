@@ -180,6 +180,8 @@ export interface SpecSet {
   readonly place?: SpecPlace | undefined;
   /** How long each leg's floor row is, in order; a leg left out keeps its pieces' own widths. */
   readonly lengths?: readonly (number | null)[] | undefined;
+  /** Built the other way round: a row the set turns at its left end turns at its right end, and so on (its other hand). */
+  readonly mirrored?: boolean | undefined;
 }
 
 export interface DesignSpec {

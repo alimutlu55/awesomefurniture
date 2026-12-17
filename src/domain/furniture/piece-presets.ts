@@ -73,7 +73,10 @@ function dressings() {
     {
       id: 'dressing-hanging', category: 'dressings', name: 'Hanging unit', description: 'Long hanging under a top shelf',
       size: size(DRESSING_WIDTH), holds: { long: 16 }, fittings: ['long', 'short', 'shelf'], doors: 'none', sketched: false,
-      layout: { axis: 'h', at: 181.25, thicknessMm: SPANNING_SHELF_MM, a: { fill: 'rail', front: 'open' }, b: { fill: 'empty', front: 'open' } },
+      // Two rails either side of an upright: one rail across the whole unit bows under coats (the engineering pack's span).
+      layout: { axis: 'h', at: 181.25, thicknessMm: SPANNING_SHELF_MM,
+        a: { axis: 'v', at: uprightAt(DRESSING_WIDTH, 2, 1), a: { fill: 'rail', front: 'open' }, b: { fill: 'rail', front: 'open' } },
+        b: { fill: 'empty', front: 'open' } },
     },
     {
       id: 'dressing-double', category: 'dressings', name: 'Double hanging unit', description: 'Two rails of shirts and jackets',

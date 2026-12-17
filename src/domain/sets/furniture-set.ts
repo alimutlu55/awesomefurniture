@@ -17,12 +17,26 @@ export type SetPiece =
   | { readonly storage: Omit<SpecStorage, 'against' | 'from' | 'place'> }
   | { readonly wardrobe: Omit<SpecWardrobe, 'against' | 'from' | 'fill' | 'place'> };
 
-/** One piece standing on the floor (or a tall unit) along a leg, in order from the leg's start. */
-export interface SetSlot {
+/** What stands along a leg, in order from the leg's start: a piece, or open floor between two (where a bed, a window or a
+ * dressing table goes). */
+export type SetSlot = SetPieceSlot | SetOpenSlot;
+
+/** One piece standing on the floor (or a tall unit) along a leg. */
+export interface SetPieceSlot {
   readonly piece: SetPiece;
   /** Takes a share of the room the leg is given beyond its pieces' own widths, within the piece's limits. */
   readonly flex?: true | undefined;
 }
+
+/** Floor left open along a leg, between pieces: `open[0]` cm wide, or with `flex` a share of the leg within `open`. Wall
+ * pieces may hang over it (a bridge of cupboards over a bed); nothing stands on it. */
+export interface SetOpenSlot {
+  readonly open: readonly [number, number];
+  readonly flex?: true | undefined;
+}
+
+/** Whether a floor slot is a piece (not open floor). */
+export const isPieceSlot = (slot: SetSlot): slot is SetPieceSlot => 'piece' in slot;
 
 /** A piece standing on a floor slot's worktop (a sink, a hob), centred on it. */
 export interface SetTop {
@@ -79,7 +93,7 @@ export interface FurnitureSet {
 /** The pieces of a set, each once, with where it is in the set (`legs[0].floor[2]`). */
 export function setPieces(set: FurnitureSet): { readonly path: string; readonly piece: SetPiece }[] {
   return set.legs.flatMap((leg, l) => [
-    ...leg.floor.map((slot, k) => ({ path: `legs[${l}].floor[${k}]`, piece: slot.piece })),
+    ...leg.floor.flatMap((slot, k) => isPieceSlot(slot) ? [{ path: `legs[${l}].floor[${k}]`, piece: slot.piece }] : []),
     ...(leg.tops ?? []).map((top, k) => ({ path: `legs[${l}].tops[${k}]`, piece: top.piece as SetPiece })),
     ...(leg.wall ?? []).map((slot, k) => ({ path: `legs[${l}].wall[${k}]`, piece: slot.piece })),
   ]);

@@ -113,7 +113,8 @@ function readyGuide(known: KnownItems, sets: boolean, rooms: boolean): string {
 \`{ "set": "kitchen-l", "against": 1, "from": 0 }\`: a set of pieces laid out together (a kitchen run, a wardrobe wall, a desk
 between bookcases), each piece built by the same commands as one written out. Its first row stands along the wall
 (\`against\`, \`from\` its left end), a row turned at an end runs along the next wall; \`"fill": true\` stretches the first
-row to the wall's free length; \`lengths\` sets each row's length in order (its pieces' widths share it); without a wall,
+row to the wall's free length; \`lengths\` sets each row's length in order (its pieces' widths share it); \`"mirrored": true\`
+builds it the other way round (an L turning at the right end instead of the left); without a wall,
 \`place\` (\`x\`, \`z\`, \`turn\`) stands it on the open floor. The report lists each piece it built, to change with \`edit\`.
 - \`set\`:
 ${setLines}${roomLines ? `
