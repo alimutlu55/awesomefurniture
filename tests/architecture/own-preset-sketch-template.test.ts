@@ -22,6 +22,9 @@ const installedPort = () => catalogPort(activeCatalog());
  * starts at, and builds that preset. A test profile: joinery with its Oak chest swapped for an Oak sideboard 150 cm wide
  * and no layout (own file: it installs a catalog for the whole process). */
 const profile = JSON.parse(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
+// Its own set and room use the Oak chest: not this test's subject, left out with it.
+delete profile.collections['furniture-sets'].own;
+delete profile.collections['room-templates'].own;
 profile.collections['piece-presets'].own = [{ id: 'oak-sideboard', name: 'Oak sideboard', basedOn: 'sideboard', category: 'sideboards', widthCm: 150 }];
 installCatalog({ business: 'joinery', profile: deserializeBusinessProfile(JSON.stringify(profile)), assets: '/businesses/joinery/' });
 

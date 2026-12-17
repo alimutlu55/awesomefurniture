@@ -1359,7 +1359,8 @@
         "gym-low | Gym low storage | platform",
         "gym-corner | Gym corner shelves | platform",
         "gym-hidden | Gym hidden in cupboards | platform",
-        "gym-lockers | Gym lockers and bench | platform"
+        "gym-lockers | Gym lockers and bench | platform",
+        "b:joinery:oak-chest-wall | Oak chest wall | own"
       ],
       "offered": [
         "kitchen-straight",
@@ -1441,7 +1442,8 @@
         "gym-low",
         "gym-corner",
         "gym-hidden",
-        "gym-lockers"
+        "gym-lockers",
+        "b:joinery:oak-chest-wall"
       ],
       "retired": [],
       "defaults": {}
@@ -1525,7 +1527,8 @@
         "gym-low-room | Home gym with low storage | platform",
         "gym-corner-room | Home gym with corner shelves | platform",
         "gym-hidden-room | Home gym hidden in cupboards | platform",
-        "gym-lockers-room | Home gym with lockers | platform"
+        "gym-lockers-room | Home gym with lockers | platform",
+        "b:joinery:oak-living | Living room with oak chests | own"
       ],
       "offered": [
         "kitchen-one-wall",
@@ -1605,7 +1608,8 @@
         "gym-low-room",
         "gym-corner-room",
         "gym-hidden-room",
-        "gym-lockers-room"
+        "gym-lockers-room",
+        "b:joinery:oak-living"
       ],
       "retired": [],
       "defaults": {}
