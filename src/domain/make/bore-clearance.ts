@@ -6,7 +6,7 @@ import type { Groove, Hole } from './make-joints';
  * axis, as deep as it is drilled (right through for depth 0). Two of them clash when less than MIN_WALL of board is
  * left between them anywhere, whichever faces or edges they are drilled from: side by side in one face, crossing at a
  * right angle inside the board (a screw through a face meeting the pilot hole run in from an end), or end to end from
- * opposite faces.
+ * opposite faces. A slot (a loose tenon's mortise, a biscuit's groove) is taken as the box it cuts.
  *
  * One rule, used twice: where connectors and hardware are set out (they step along System 32 until they are clear) and
  * where the finished drilling is checked (`drillingChecks`), so what is set out clear is never reported, and whatever
@@ -34,6 +34,27 @@ function bore(board: Board, h: Hole): Bore {
 
 export interface BoreClash { readonly kind: 'clash' | 'meet'; readonly gap: number }
 
+/** The box a hole cuts, millimetres: its cylinder's, drawn out along a slot's length. */
+function boreBox(b: Bore, h: Hole): { lo: number[]; hi: number[] } {
+  const half = (k: number) => h.slot && h.slot.along === k ? Math.max(b.r, h.slot.length / 2) : b.r;
+  return {
+    lo: [0, 1, 2].map(k => k === b.axis ? b.from : b.at[k]! - half(k)),
+    hi: [0, 1, 2].map(k => k === b.axis ? b.to : b.at[k]! + half(k)),
+  };
+}
+
+/** Two bores of which one at least is a slot, as boxes: the board left between them, or ends that meet. */
+function boxesClash(a: Bore, p: Hole, b: Bore, q: Hole, wall: number): BoreClash | null {
+  const A = boreBox(a, p), B = boreBox(b, q), apart = [0, 1, 2].map(k => Math.max(B.lo[k]! - A.hi[k]!, A.lo[k]! - B.hi[k]!));
+  const gap = round(Math.max(...apart));
+  if (gap >= wall) return null;
+  // From opposite faces along one axis, overlapping across it: end to end.
+  if (a.axis === b.axis && p.sign !== q.sign && apart.every((v, k) => k === a.axis || v < 0)) {
+    return apart[a.axis]! < MIN_BETWEEN_ENDS ? { kind: 'meet', gap: round(apart[a.axis]!) } : null;
+  }
+  return { kind: 'clash', gap };
+}
+
 /**
  * How two bores in `board` are in each other's way, or null when they are clear: `clash` with the board left between
  * them (negative: they run into each other), `meet` for two blind holes from opposite faces with less than
@@ -42,6 +63,7 @@ export interface BoreClash { readonly kind: 'clash' | 'meet'; readonly gap: numb
  */
 export function boresClash(board: Board, p: Hole, q: Hole, wall = MIN_WALL, shared = true): BoreClash | null {
   const a = bore(board, p), b = bore(board, q);
+  if (p.slot || q.slot) return boxesClash(a, p, b, q, wall);
   if (a.axis === b.axis) {
     const [u, v] = ([0, 1, 2] as Axis[]).filter(k => k !== a.axis) as [Axis, Axis];
     const apart = Math.hypot(a.at[u] - b.at[u], a.at[v] - b.at[v]), gap = round(apart - a.r - b.r), overlap = Math.min(a.to, b.to) - Math.max(a.from, b.from);
@@ -73,7 +95,7 @@ export const meantToMeet = (a: Hole, b: Hole) => a.of !== undefined && a.of === 
  * negative when it runs into it; null when at least `wall` is left. The bore is taken as the box round its cylinder. */
 export function boreMeetsGroove(board: Board, h: Hole, g: Groove, wall = MIN_WALL): number | null {
   if (g.board !== h.board) return null;
-  const b = bore(board, h), lo = [0, 1, 2].map(k => k === b.axis ? b.from : b.at[k]! - b.r), hi = [0, 1, 2].map(k => k === b.axis ? b.to : b.at[k]! + b.r);
+  const { lo, hi } = boreBox(bore(board, h), h);
   const gap = round(Math.max(...[0, 1, 2].map(k => Math.max(g.lo[k]! * 10 - hi[k]!, lo[k]! - g.hi[k]! * 10))));
   return gap < wall ? gap : null;
 }

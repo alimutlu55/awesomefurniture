@@ -74,6 +74,13 @@ export function partProgramToDxf(program: PartProgram, filePrefix?: string): Dxf
         points: rect(op.u0Mm, op.v0Mm, op.u1Mm, op.v1Mm),
         closed: true,
       });
+    } else if (op.kind === 'slot' && op.purpose === 'joint') {
+      const into = op.face === 'u0' ? { x: 1, y: 0 } : op.face === 'u1' ? { x: -1, y: 0 } : op.face === 'v0' ? { x: 0, y: 1 } : op.face === 'v1' ? { x: 0, y: -1 } : undefined;
+      entities.push({
+        kind: 'line', layer: (op.face === 'bottom' ? 'BOT_' : '') + DXF_LAYERS.jointSlot(op.widthMm, op.depthMm),
+        a: { x: op.u0Mm, y: op.v0Mm },
+        b: into ? { x: op.u0Mm + into.x * op.depthMm, y: op.v0Mm + into.y * op.depthMm } : { x: op.u1Mm, y: op.v1Mm },
+      });
     } else if (op.kind === 'slot') {
       const layer = op.purpose === 'kerf'
         ? DXF_LAYERS.slot(op.widthMm, op.depthMm)

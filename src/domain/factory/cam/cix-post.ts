@@ -48,6 +48,8 @@ export function partProgramToCix(program: PartProgram, filePrefix?: string): Cam
 
   let opId = 100;
   for (const op of program.operations) {
+    // A joint's slot is cut with the joiner at the bench (the part's note), not on the machine.
+    if (op.kind === 'slot' && op.purpose === 'joint') continue;
     opId++;
     if (op.kind === 'drill') {
       const side = CIX_SIDE[op.face] ?? 0;

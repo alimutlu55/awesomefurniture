@@ -48,6 +48,7 @@ export function partOperations(piece: MakePiece, part: MakePart) {
     holes: piece.holes.filter(h => h.board === boardIdx).map(h => ({
       kind: h.kind, at: h.at.map((v, i) => mm(v - origin[i]!)),
       axis: h.axis, sign: h.sign, diameter: h.d, depth: h.depth,
+      ...(h.slot ? { slot: { length: h.slot.length, along: h.slot.along } } : {}),
     })),
     machining,
   };

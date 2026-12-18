@@ -99,7 +99,12 @@ function drillingSvg(d: SheetDrilling, X: (x: number) => number, Y: (y: number) 
   const us = new Set<number>(), vs = new Set<number>();
   for (const h of d.holes) {
     const r = Math.max(1.6, h.d / 20 * s), x = X(h.u / 10), y = Y(h.v / 10);
-    if (h.face === '+' || h.face === '-') {
+    if ((h.face === '+' || h.face === '-') && h.slot && h.slot.dir !== 't') {
+      // A joint's slot: its mouth, rounded at its ends.
+      const run = h.slot.length / 20 * s, w = h.slot.dir === 'u' ? run : r, hgt = h.slot.dir === 'v' ? run : r;
+      g += `<rect class="mk-ps-hole${h.face === '-' ? ' under' : ''}" x="${n2(x - w)}" y="${n2(y - hgt)}" width="${n2(2 * w)}" height="${n2(2 * hgt)}" rx="${n2(r)}"/>`;
+      us.add(h.u); vs.add(h.v);
+    } else if (h.face === '+' || h.face === '-') {
       const cls = h.face === '-' ? 'mk-ps-hole under' : h.depth === 0 ? 'mk-ps-hole through' : 'mk-ps-hole';
       g += `<circle class="${cls}" cx="${n2(x)}" cy="${n2(y)}" r="${n2(r)}"/>`;
       if (h.face === '+' && h.depth > 0 && r > 2.5) g += `<circle class="mk-ps-hole-c" cx="${n2(x)}" cy="${n2(y)}" r=".9"/>`;
@@ -127,12 +132,21 @@ function drillingSvg(d: SheetDrilling, X: (x: number) => number, Y: (y: number) 
 }
 const mmText = (v: number) => String(Math.round(v * 10) / 10);
 
-/** Holes counted by size: diameter, depth (⟂ right through) and how many, for the line under a part's drawing. */
-export function drillingSummary(d: SheetDrilling): { d: number; depth: number; qty: number }[] {
-  const lines = new Map<string, { d: number; depth: number; qty: number }>();
-  for (const h of d.holes) { const key = h.d + '|' + h.depth, line = lines.get(key) ?? { d: h.d, depth: h.depth, qty: 0 }; line.qty++; lines.set(key, line); }
-  return [...lines.values()].sort((a, b) => b.d - a.d || b.depth - a.depth);
+/** Holes counted by size: diameter (a slot's width, with its length), depth (⟂ right through) and how many, for the line
+ * under a part's drawing. */
+export function drillingSummary(d: SheetDrilling): { d: number; depth: number; qty: number; slot?: number }[] {
+  const lines = new Map<string, { d: number; depth: number; qty: number; slot?: number }>();
+  for (const h of d.holes) {
+    const key = h.d + '|' + h.depth + '|' + (h.slot?.length ?? ''), line = lines.get(key) ?? { d: h.d, depth: h.depth, qty: 0, ...(h.slot ? { slot: h.slot.length } : {}) };
+    line.qty++; lines.set(key, line);
+  }
+  return [...lines.values()].sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0) || b.d - a.d || b.depth - a.depth);
 }
+
+/** A line of the summary as written: `Ø8 · 12` for a hole, `slot 4 × 65.7 · 12.3` for a joint's slot; `through` follows
+ * a hole drilled right through. */
+export const holeSize = (h: { d: number; depth: number; slot?: number }, depthSep = ' · ', through = '') =>
+  (h.slot ? `slot ${h.d} × ${Math.round(h.slot * 10) / 10}` : `Ø${h.d}`) + (h.depth ? depthSep + h.depth : through);
 
 /** A part as a small flat shape for the parts strip: to scale, with its banded edges. */
 export function partTileSvg(part: MakePart, height = 34) {

@@ -22,7 +22,7 @@ import { backMaking } from '../construction/back-methods';
 
 export type Axis = 0 | 1 | 2;
 /** What is drilled. */
-export type HoleKind = 'connector' | 'pilot' | 'dowel' | 'cam' | 'bolt' | 'screw' | 'cup' | 'plate' | 'runner' | 'pin' | 'handle';
+export type HoleKind = 'connector' | 'pilot' | 'dowel' | 'cam' | 'bolt' | 'screw' | 'cup' | 'plate' | 'runner' | 'pin' | 'handle' | 'slot';
 /** One hole: in which board, where its mouth is, which way the drill goes in, how wide and deep (0: right through). */
 export interface Hole {
   readonly board: number;
@@ -34,6 +34,9 @@ export interface Hole {
   readonly depth: number;
   /** The fitting it is drilled for, by its place in the fitting list it was made with. */
   readonly of?: number | undefined;
+  /** A slot a joiner cuts rather than a round hole (a loose tenon's mortise, a biscuit's groove): its mouth runs
+   * `length` millimetres along the piece's axis `along`, centred on `at`, `d` wide and `depth` deep. */
+  readonly slot?: { readonly length: number; readonly along: Axis } | undefined;
 }
 /** Bought hardware, where it goes and the boards it joins or sits on. */
 export type FittingKind = 'confirmat' | 'dowel' | 'cam' | 'bolt' | 'screw' | 'nail' | 'pin' | 'hinge' | 'plate' | 'runner' | 'handle' | 'rail' | 'support' | 'leg' | 'plinthClip' | 'hanger'

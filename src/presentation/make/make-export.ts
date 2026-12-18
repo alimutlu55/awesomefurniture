@@ -14,7 +14,7 @@ import { duration, stepLines } from './assembly-plan-text';
 import { hardwareDisplay } from './make-panel-tabs';
 import { stepPages } from './make-steps-pdf';
 import type { StepPicture } from './make-pictures';
-import { drillingSummary, partDrilling } from './make-sheet';
+import { drillingSummary, holeSize, partDrilling } from './make-sheet';
 
 /**
  * What Make saves: the piece's drawings as an A3 PDF (every part lying flat with its holes measured, the stock sheets
@@ -97,6 +97,13 @@ function partCell(piece: MakePiece, part: MakePart, info: ExportInfo, x0: number
   const us = new Set<number>(), vs = new Set<number>();
   for (const h of drill.holes) {
     if (h.face !== '+' && h.face !== '-') continue;
+    if (h.slot && h.slot.dir !== 't') {
+      const half = h.slot.length / 20 * s, r = Math.max(.5, h.d / 20 * s), c = P(X(h.u / 10), Y(h.v / 10));
+      const w = h.slot.dir === 'u' ? half : r, hgt = h.slot.dir === 'v' ? half : r;
+      out.push(box(c.x - w, c.y - hgt, c.x + w, c.y + hgt, h.face === '-' ? 'hidden' : 'ring'));
+      us.add(h.u); vs.add(h.v);
+      continue;
+    }
     out.push({ kind: 'circle', c: P(X(h.u / 10), Y(h.v / 10)), r: Math.max(.5, h.d / 20 * s), pen: h.face === '-' ? 'hidden' : 'ring', fill: h.depth === 0 && h.face === '+' ? 'black' : 'white' });
     us.add(h.u); vs.add(h.v);
   }
@@ -107,7 +114,7 @@ function partCell(piece: MakePiece, part: MakePart, info: ExportInfo, x0: number
   // Overall sizes: length under, width to the right.
   out.push(line(P(X(0), fy + 4), P(X(L), fy + 4), 'dim'), words(P((X(0) + X(L)) / 2, fy + 3), mm(L), 'figure', 'middle'),
     line(P(X(L) + 4, Y(W)), P(X(L) + 4, Y(0)), 'dim'), words(P(X(L) + 3, (Y(W) + Y(0)) / 2), mm(W), 'figure', 'middle', -90));
-  const summary = drillingSummary(drill).map(h => `Ø${h.d}${h.depth ? '×' + h.depth : ' through'} ×${h.qty}`).join('   ');
+  const summary = drillingSummary(drill).map(h => `${holeSize(h, '×', ' through')} ×${h.qty}`).join('   ');
   if (summary) out.push(words(P(x0, fy + 10), summary, 'small'));
   return out;
 }

@@ -9,7 +9,7 @@ import type { MakePlayer } from './make-player';
 import { stockSheetOf } from '../../domain/make/stock-sheet';
 import { cuttingTab, hardwareDisplay, hardwareTab, fittingIcon, type OfferedMethods, type PanelTab, tabsHtml } from './make-panel-tabs';
 import { paxKitPicker } from './pax-assembly-studio';
-import { drillingSummary, partDrilling, partSheetSvg, partTileSvg } from './make-sheet';
+import { drillingSummary, holeSize, partDrilling, partSheetSvg, partTileSvg } from './make-sheet';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const BANDS = ['catalog', 0, .4, 1, 2] as const;
@@ -106,7 +106,7 @@ export function partDetail({ piece, selected, band, length, material, assembly =
     + `<p class="make-sub">${part.boards.length > 1 ? `×${part.boards.length} · ` : ''}${esc(decor)}${banded && deducted ? ` · cut ${length(cut.length)} × ${length(cut.width)}` : ''}</p>`
     + partSheetSvg(part, length, decor, band, true, drilling)
     + (holes.length ? `<div class="make-chips" translate="no">${holes.map(h => `<span class="make-chip"><svg class="make-ico" viewBox="0 0 24 24" aria-hidden="true">`
-      + `<circle cx="12" cy="12" r="6"${h.depth ? '' : ' class="through"'}/></svg><span>Ø${h.d}${h.depth ? ' · ' + h.depth : ''} ×${h.qty}</span></span>`).join('')}</div>` : '')
+      + (h.slot ? '<rect x="3" y="9" width="18" height="6" rx="3"/>' : `<circle cx="12" cy="12" r="6"${h.depth ? '' : ' class="through"'}/>`) + `</svg><span>${holeSize(h)} ×${h.qty}</span></span>`).join('')}</div>` : '')
     + (banded ? `<div class="make-line"><span>Edge banding</span><span class="unit-seg" role="group" aria-label="Edge banding taken off the cut size">`
       + BANDS.map(v => `<button type="button" data-band="${v}" aria-pressed="${band === v}">${v === 'catalog' ? 'Auto' : v}</button>`).join('') + '</span></div>' : '')
     + '<div class="make-line make-steps"><button type="button" data-step="-1">Previous</button><button type="button" data-step="1">Next</button></div>';

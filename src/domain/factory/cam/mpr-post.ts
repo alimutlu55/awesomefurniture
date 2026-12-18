@@ -72,6 +72,8 @@ export function partProgramToMpr(program: PartProgram, filePrefix?: string): Cam
   ];
 
   for (const op of program.operations) {
+    // A joint's slot is cut with the joiner at the bench (the part's note), not on the machine.
+    if (op.kind === 'slot' && op.purpose === 'joint') continue;
     if (op.kind === 'drill') {
       if (op.face === 'top' || op.face === 'bottom') {
         const ti = op.through ? f(T + 2) : f(op.depthMm);

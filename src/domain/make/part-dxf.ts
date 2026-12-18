@@ -25,6 +25,9 @@ export const DXF_LAYERS = {
   edgeDrill: (dMm: number, depthMm: number) => `EDGE_DRILL_D${num(dMm)}_Z${num(depthMm)}`,
   pocket: (kind: string, depthMm: number) => `${kind.toUpperCase()}_Z${num(depthMm)}`,
   slot: (widthMm: number, depthMm: number) => `KERF_SLOT_W${num(widthMm)}_Z${num(depthMm)}`,
+  /** A joint's slot (a loose tenon's mortise, a biscuit's groove), cut with the joiner: its mouth in the face, or a line
+   * into an end or an edge as deep as it goes. */
+  jointSlot: (widthMm: number, depthMm: number) => `JOINER_SLOT_W${num(widthMm)}_Z${num(depthMm)}`,
   template: 'TEMPLATE_1TO1',
   text: 'MARK',
 } as const;
@@ -84,7 +87,14 @@ export function contourPartDxf(piece: MakePiece, part: MakePart, name: string, t
   const axes = { x: 0, y: 1, z: 2 } as const, ia = axes[a], ic = axes[c], it = axes[thin];
   for (const h of piece.holes.filter(h => h.board === part.ids[0])) {
     const p = local({ x: h.at[ia], y: h.at[ic] });
-    if (h.axis === it) entities.push({ kind: 'circle', layer: DXF_LAYERS.drill(h.d, h.depth), x: p.x, y: p.y, r: h.d / 2 });
+    if (h.slot && h.axis === it) {
+      const half = h.slot.length / 2, run = h.slot.along === ia ? { x: half, y: 0 } : { x: 0, y: half };
+      entities.push({ kind: 'line', layer: DXF_LAYERS.jointSlot(h.d, h.depth), a: { x: p.x - run.x, y: p.y - run.y }, b: { x: p.x + run.x, y: p.y + run.y } });
+    } else if (h.axis === it) entities.push({ kind: 'circle', layer: DXF_LAYERS.drill(h.d, h.depth), x: p.x, y: p.y, r: h.d / 2 });
+    else if (h.slot) {
+      const along = h.axis === ia ? { x: h.sign * h.depth, y: 0 } : { x: 0, y: h.sign * h.depth };
+      entities.push({ kind: 'line', layer: DXF_LAYERS.jointSlot(h.d, h.depth), a: p, b: { x: p.x + along.x, y: p.y + along.y } });
+    }
     else {
       const along = h.axis === ia ? { x: h.sign * h.depth, y: 0 } : { x: 0, y: h.sign * h.depth };
       entities.push({ kind: 'line', layer: DXF_LAYERS.edgeDrill(h.d, h.depth), a: p, b: { x: p.x + along.x, y: p.y + along.y } });

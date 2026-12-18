@@ -79,7 +79,8 @@ export type HardwareHoleKind =
   | 'bolt'
   | 'cam'
   | 'pilot'
-  | 'screw';
+  | 'screw'
+  | 'slot';
 
 export interface HolePatternSpec {
   readonly reference: HoleReference;
@@ -94,6 +95,8 @@ export interface HolePatternSpec {
   readonly through?: boolean;
   /** Station offsets along the reference line in mm. */
   readonly stationsMm?: readonly number[];
+  /** A slot's mouth length in mm (a loose tenon's mortise, a biscuit's groove), `dMm` its width. */
+  readonly lengthMm?: number;
 }
 
 export interface FixingSpec {

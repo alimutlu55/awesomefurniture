@@ -7,10 +7,7 @@ import { drawerRunnerMeshes } from './drawer-runner-3d';
 import { hardware, PLINTH_CLIP_ENTRY } from '../../domain/hardware/hardware-registry';
 import { cargoPulloutGeometry, cargoTierCount, isTallCargo, onPulloutFrame } from '../../domain/kitchen/cargo-pullout';
 import { hardwareStagingLayout, stagingLayout } from '../../domain/make/make-staging';
-import {
-  cabinetLegMesh, cargoFrontBracketMesh, makeFittingHandleMesh,
-  railEndSupportMesh, railTubeMesh, wallBracketOrHangerMesh,
-} from '../viewport/hardware';
+import { cabinetLegMesh, cargoFrontBracketMesh, makeFittingHandleMesh, railEndSupportMesh, railTubeMesh, wallBracketOrHangerMesh } from '../viewport/hardware';
 import { buildMakeHinges, syncMakeHingeVisibility, type MakeHingeBinding } from '../viewport/hinge-3d';
 import { buildEntryPrimitivesGroup } from '../viewport/hardware-models';
 
@@ -91,6 +88,8 @@ export function createMakeFittings(layer: number): FittingsLayer {
   function holeMesh(piece: MakePiece, h: Hole) {
     // A ring as wide as the hole and 1.5 mm into the board from its mouth, so it reads on the face from any side.
     const r = h.d / 20, axis = AXES[h.axis]!.clone().multiplyScalar(h.sign), at = frame(piece, h.at).addScaledVector(axis, .07);
+    // A joint's slot: its mouth, as long as it is cut and as wide as the cutter.
+    if (h.slot) return solid(bar, holeMaterial, at, new THREE.Vector3(...[0, 1, 2].map(k => k === h.axis ? .15 : k === h.slot!.along ? h.slot!.length / 10 : h.d / 10)));
     return solid(r > .6 ? ring : disc, holeMaterial, at, new THREE.Vector3(r, .15, r), axis);
   }
   function fittingMesh(piece: MakePiece, f: Fitting): THREE.Object3D | null {

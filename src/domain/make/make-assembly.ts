@@ -9,7 +9,12 @@ import { type BuildSequence, STAGES, type Stage } from './make-sequence';
 
 /** A hole as it is marked on its board lying flat: millimetres along the board's length (u) and across it (v) from its
  * corner, on the face shown (+), the face under it (−), or in an edge (u0, u1: the ends; v0, v1: the long edges). */
-export interface FlatHole { readonly kind: HoleKind; readonly u: number; readonly v: number; readonly d: number; readonly depth: number; readonly face: '+' | '-' | 'u0' | 'u1' | 'v0' | 'v1' }
+export interface FlatHole {
+  readonly kind: HoleKind; readonly u: number; readonly v: number; readonly d: number; readonly depth: number; readonly face: '+' | '-' | 'u0' | 'u1' | 'v0' | 'v1';
+  /** A slot's mouth: its length in millimetres and the way it runs as the part lies flat (along its length `u`, across it
+   * `v`, or through its thickness `t` on an end or edge). */
+  readonly slot?: { readonly length: number; readonly dir: 'u' | 'v' | 't' } | undefined;
+}
 
 const AX = { x: 0, y: 1, z: 2 } as const;
 /** How a board lies flat: its length runs along `along` (with the grain), its width along `across`, its thickness `thin`. */
@@ -50,7 +55,8 @@ export function flatHoles(b: Board, holes: readonly Hole[]): FlatHole[] {
     const settle = (v: number) => Number(v.toPrecision(12));
     const u = settle((h.at[along] - lo(b)[along]) * slopeU * 10), v = settle((h.at[across] - lo(b)[across]) * slopeV * 10);
     const face = h.axis === thin ? (h.sign < 0 ? '+' : '-') : h.axis === along ? (h.sign > 0 ? 'u0' : 'u1') : (h.sign > 0 ? 'v0' : 'v1');
-    return { kind: h.kind, u, v, d: h.d, depth: h.depth, face };
+    const slot = h.slot && { length: h.slot.length, dir: h.slot.along === along ? 'u' as const : h.slot.along === across ? 'v' as const : 't' as const };
+    return { kind: h.kind, u, v, d: h.d, depth: h.depth, face, ...(slot ? { slot } : {}) };
   });
 }
 /**
@@ -70,7 +76,7 @@ export function drillingSignature(b: Board, holes: readonly Hole[]): string {
     if (flipU && (face === 'u0' || face === 'u1')) face = swap[face];
     if (flipV && (face === 'v0' || face === 'v1')) face = swap[face];
     const u = Number((flipU ? L - h.u : h.u).toPrecision(12)), v = Number((flipV ? W - h.v : h.v).toPrecision(12));
-    return `${h.kind}${h.depth === 0 && (face === '+' || face === '-') ? '±' : face}${h.d}/${h.depth}@${u},${v}`;
+    return `${h.kind}${h.depth === 0 && (face === '+' || face === '-') ? '±' : face}${h.d}/${h.depth}${h.slot ? `~${h.slot.length}${h.slot.dir}` : ''}@${u},${v}`;
   }).sort().join(' ');
   return turns.filter(([u, v]) => keep(u, v)).map(([u, v, over]) => sign(u, v, over)).sort()[0]!;
 }

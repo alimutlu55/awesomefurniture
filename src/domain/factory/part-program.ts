@@ -76,14 +76,19 @@ export interface PocketOp {
 
 export interface SlotOp {
   readonly kind: 'slot';
-  readonly face: 'top' | 'bottom';
+  /** A kerf or a decorative groove is cut in a face; a joint's slot also in an end or an edge. */
+  readonly face: MachineFace;
   readonly u0Mm: number;
   readonly v0Mm: number;
   readonly u1Mm: number;
   readonly v1Mm: number;
+  /** Distance from the board's bottom face into the thickness for a slot in an end or an edge. */
+  readonly zMm?: number | undefined;
   readonly widthMm: number;
   readonly depthMm: number;
-  readonly purpose: 'kerf' | 'decorative';
+  /** `joint`: a loose tenon's mortise or a biscuit's groove, from its mouth's one end to the other, cut with the joiner
+   * at the bench: the machine programs leave it out and the part's note names it. */
+  readonly purpose: 'kerf' | 'decorative' | 'joint';
   readonly shape?: string | undefined;
 }
 
@@ -243,10 +248,23 @@ export function compilePartProgram(
   const ownHoles = piece.holes.filter(h => h.board === boardIdx);
   const flat = flatHoles(b, ownHoles);
   const { thin } = flatFrame(b), lo = [b.x0, b.y0, b.z0];
+  let joinerSlots = 0;
   flat.forEach((h, idx) => {
     const raw = ownHoles[idx]!;
     const face = mapFlatFace(h.face);
     const edgeBore = face !== 'top' && face !== 'bottom';
+    if (h.slot) {
+      const half = h.slot.length / 2, u = round1(h.u - offset.u), v = round1(h.v - offset.v);
+      joinerSlots++;
+      operations.push({
+        kind: 'slot', face,
+        u0Mm: h.slot.dir === 'u' ? round1(u - half) : u, v0Mm: h.slot.dir === 'v' ? round1(v - half) : v,
+        u1Mm: h.slot.dir === 'u' ? round1(u + half) : u, v1Mm: h.slot.dir === 'v' ? round1(v + half) : v,
+        ...(edgeBore ? { zMm: round1(mm(raw.at[thin]! - lo[thin]!)) } : {}),
+        widthMm: h.d, depthMm: h.depth, purpose: 'joint',
+      });
+      return;
+    }
     operations.push({
       kind: 'drill',
       face,
@@ -316,7 +334,7 @@ export function compilePartProgram(
 
   const hasCncFeature = contourCornersMm.length > 0
     || !isRect
-    || operations.some(op => op.kind === 'pocket' || op.kind === 'slot');
+    || operations.some(op => op.kind === 'pocket' || op.kind === 'slot' && op.purpose !== 'joint');
   const route: MachineRoute = b.form
     ? 'formed'
     : hasCncFeature
@@ -343,6 +361,6 @@ export function compilePartProgram(
     outlineCutMm,
     contourCornersMm,
     operations,
-    ...(part.note ? { note: part.note } : {}),
+    ...(part.note || joinerSlots ? { note: [part.note, joinerSlots ? `${joinerSlots} joint slots cut with the joiner at the bench` : undefined].filter(Boolean).join('; ') } : {}),
   };
 }
