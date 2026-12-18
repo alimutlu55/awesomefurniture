@@ -230,10 +230,10 @@ The table above says where the entry goes. These hold for every new thing, whate
   undermount runners to choose and no soft-close (docs/drawer-assembly.md). A door whose drawers leave no room to spread
   its hinges is a critical finding rather than solved (the drawers must move).
 - Attic roofs (a top sloping front to back, `depthSlopeOf`): the top's front and back edges are bevelled by a note, not a
-  machined edge; only the DXF carries a shaped part's outline (the WoodWOP `.mpr` and CIX programs cut every shaped part,
-  sloped sides, sloped tops and rounded corners alike, as its rectangular blank); a roof twisted across both width and
-  depth stays blocked (`compound-roof`). Fit to ceiling still sets a flat top at an eaves' lowest point:
-  `depthSlopedCeilingFit`, which follows the slope, is not wired in.
+  machined edge, and the WoodWOP and CIX contour routing (`cam/cut-contour.ts`) is unchecked on a real machine; a roof
+  twisted across both width and depth stays blocked (`compound-roof`). A wardrobe placed under eaves starts under their
+  low side; raising its height grows the front up the slope, the back staying (`ceiling-commands.ts`, held by
+  `room-drag-render.test.cjs`). `depthSlopedCeilingFit` (the whole top on the slope at once) is not wired in.
 - Engine: Auto design does not read the engineering pack (a test holds its proposals to it: nothing over a limit); loads
   are one density per purpose (no racking, no calculation of the wall fixing itself; tip-over is simple statics for
   wardrobes and storage pieces, kitchen units are not checked); appliance weights are a usual model's, empty; the creep
