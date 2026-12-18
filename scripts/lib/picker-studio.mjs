@@ -1,3 +1,5 @@
+import { bookRun } from '../../src/presentation/viewport/book-run';
+import { shelfPossession } from '../../src/domain/wardrobe/possessions';
 // Small products and architectural cutaways for the Add sheet, in the furniture studio.
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -5,6 +7,7 @@ import { productStudio } from '../../src/presentation/viewport/product-studio';
 import { oakMaps, preloadOakTextures } from '../../src/presentation/viewport/wood-textures';
 import { furnishingModelOf, veneerUv } from '../../src/presentation/viewport/furnishing-views';
 import { modelOf } from '../../src/presentation/viewport/fixture-views';
+import { FIXTURES } from '../../src/domain/studio/fixtures/fixture-kinds';
 import { FURNISHINGS } from '../../src/domain/studio/furnishings/furnishing-kinds';
 import { STUDIO_TEMPLATES, createStudio } from '../../src/domain/studio/studio-templates';
 import { wallLine } from '../../src/domain/studio/studio';
@@ -24,6 +27,16 @@ const mat = (hex, options = {}) => new T.MeshStandardMaterial({ color: new T.Col
 const wood = mat('#e6c690', {...oakMaps(document,'veneer'),normalScale:new T.Vector2(.4,.4)});
 const white = mat('#f4f1ed'), stone = mat('#b8aca0'), dark = mat('#433a34');
 const metal = mat('#95887a',{metalness:.28,roughness:.36}), fabric = mat('#84918a');
+// Soft window reflection for the glass in the static product studio.
+const reflection = document.createElement('canvas');
+reflection.width = reflection.height = 256;
+const ctx = reflection.getContext('2d');
+const gradient = ctx.createLinearGradient(0,0,256,256);
+for (const [stop,colour] of [[0,'#a4b2b9'],[.32,'#d7e1e4'],[.33,'#f6fafb'],[.46,'#e7edef'],[.47,'#c7d2d7'],[.8,'#abb8c0'],[1,'#e6e2dc']])
+  gradient.addColorStop(stop,colour);
+ctx.fillStyle = gradient;
+ctx.fillRect(0,0,256,256);
+const glass = new T.MeshStandardMaterial({map:new T.CanvasTexture(reflection),roughness:.18});
 const group = new T.Group();
 function add(mesh,x,y,z) {
   mesh.position.set(x,y,z);
@@ -41,6 +54,42 @@ function rod(material,r,length,x,y,z,axis='x') {
 }
 const pair = [-1,1];
 function fitting(k) {
+  if(k==='wine') {
+    // Integrated under-counter cooler shown open so the shallow bottle racks read at card size.
+    const lining=mat('#373837'), glass=mat('#36433a',{roughness:.22}), foil=mat('#944c3d');
+    box(lining,56,80,48,0,42,-2);
+    for(const side of pair) box(white,2,82,55,side*29,41,0);
+    box(white,56,2,55,0,81,0);
+    box(dark,56,7,5,0,3.5,24);
+    for(let i=0;i<4;i++) box(metal,50,.28,.5,0,1.5+i*1.25,26.6);
+    box(metal,55,5,3,0,77,25);
+    for(const x of [-4,0,4]) box(lining,2,1.5,.4,x,77,26.6);
+    for(let row=0;row<5;row++) {
+      const y=9+row*13;
+      box(wood,54,1.7,6,0,y,24);
+      for(let j=0;j<6;j++) {
+        const x=(j-2.5)*8.6;
+        rod(glass,3.6,18,x,y+4.6,16,'z');
+        rod((j+row)%3===0?foil:dark,1.65,4,x,y+4.6,27,'z');
+      }
+    }
+    const panel=box(white,59,80,2,-29,41,29);
+    const pivot=add(new T.Group(),-29,41,29);
+    pivot.add(panel);
+    panel.position.set(29.5,0,0);
+    const pull=rod(dark,.8,25,0,0,0,'y');
+    pivot.add(pull);
+    pull.position.set(54,20,3);
+    pivot.rotation.y=-1.52;
+    return;
+  }
+  if(k==='books') {
+    const {unit,pitch}=shelfPossession(k).holder;
+    box(wood,66,3,33,0,1.5,0);
+    for(let i=0;i<3;i++) bookRun(unit.width,unit.height,unit.depth,i,(colour,w,h,d,x,y,z)=>
+      box(mat(colour),w,h,d,x+(i-1)*pitch,y+3,z+2,.13));
+    return;
+  }
   if (k==='divider') return box(wood,2,72,48,0,36,0);
   if (k==='cover') return box(wood,18,80,2,0,40,0);
   if (k==='flap') {
@@ -111,19 +160,21 @@ function fitting(k) {
   }
 }
 
-const fittings='drawer sdrawer shelf divider folded seasonal basket shoe shoepull handbags short long lift pants cover flap'.split(' ');
-const parts='wall door window archway water gas radiator duct socket switch stairs landing slope box boxing stepped pillar toilet basin'.split(' ');
-export const keys=[...fittings,...parts,...FURNISHINGS.map(f=>f.key),'plan-none',...STUDIO_TEMPLATES.map(t=>'plan-'+t.id)];
+const fittings='drawer sdrawer shelf divider folded seasonal basket shoe shoepull handbags books wine short long lift pants cover flap'.split(' ');
+const parts='wall door window archway water gas radiator duct socket switch stairs landing slope box boxing stepped pillar'.split(' ');
+export const keys=[...fittings,...parts,...FIXTURES.map(f=>f.key),...FURNISHINGS.map(f=>f.key),'plan-none',...STUDIO_TEMPLATES.map(t=>'plan-'+t.id)];
 export function render(k) {
   group.clear();
+  const fixture=FIXTURES.find(f=>f.key===k);
   const furnishing=FURNISHINGS.find(f=>f.key===k);
   if(fittings.includes(k)) fitting(k);
   else if(furnishing) {
     const size=furnishing.types.find(t=>t.id==='double')?.size ?? furnishing.types[0].size;
     for(const p of furnishingModelOf(k)(size,{wood,linen:white,metal,fabric})) box(p.material,...p.size,...p.at,p.round);
-  } else if(k==='basin'||k==='toilet') {
-    const f=k==='basin'?{type:'vanity',width:70,height:85,depth:48}:{type:'close-coupled',width:38,height:43,depth:67};
-    for(const p of modelOf(k)(f,{ceramic:white,metal,front:wood})) add(new T.Mesh(p.geometry,p.material),...p.at??[0,0,0]);
+  } else if(fixture) {
+    const first=fixture.types[0];
+    const f=k==='basin'?{type:'vanity',width:70,height:85,depth:48}:k==='toilet'?{type:'close-coupled',width:38,height:43,depth:67}:{type:first.id,...first.size};
+    for(const p of modelOf(k)({...f,kind:k},{ceramic:white,metal,front:wood,mirror:glass})) add(new T.Mesh(p.geometry,p.material),...p.at??[0,0,0]);
   } else if(k.startsWith('plan-')) plan(k.slice(5));
   else architecture(k);
   // The studio accepts single materials. Use the base fabric for tiny garment trim.
@@ -132,8 +183,8 @@ export function render(k) {
     if(o.material===wood) veneerUv(o.geometry);
   });
   const bounds=new T.Box3().setFromObject(group);
-  for(const child of group.children) child.position.y-=bounds.min.y;
-  const angle=k==='plan-none'?.38:k.startsWith('plan-')?1.06:['shelf','drawer','sdrawer','basket','shoepull','rug'].includes(k)?.55:.22;
+  for(const child of group.children) child.position.y+=(k==='coat-hooks'||k==='mirror'?50:0)-bounds.min.y;
+  const angle=k==='plan-none'?.38:k.startsWith('plan-')?1.06:['dining-table','shelf','drawer','sdrawer','basket','shoepull','rug'].includes(k)?.55:.22;
   const studio=productStudio(renderer,null,group,canvas,angle);
   studio.setView('angle');
   for(let i=0;i<12;i++) studio.sample();

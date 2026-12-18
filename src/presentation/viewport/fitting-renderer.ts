@@ -5,6 +5,7 @@ import { defaultMaterials, resolveMaterials } from '../../domain/materials/confi
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { createDecorMaterial } from './cabinet-materials';
 import { packStorageBoxes,storageBoxSize } from '../../domain/planner/storage-boxes';
+import { bookRun } from './book-run';
 import { shelfPossession, unitsOnShelf } from '../../domain/wardrobe/possessions';
 import * as THREE from 'three';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
@@ -79,8 +80,8 @@ const GARMENT_SPREAD = 1.45;
 export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h, box, d, mh, ma = mh, group, getRenderDesign, garment, handbag, trouserPullOut, faceWidths = [], boards }: FittingRendererPorts) {
     /** Woven cloth for folded clothes, or a plain material where no cloth is provided (renderer tests). */
     const cloth = (color: string) => resources.fabric ? resources.fabric(color) : resources.M(color);
-    /** Leather by colour, made once per build: a shoe shelf holds many shoes. */
-    const leathers = new Map<string, THREE.Material>(), leather = (color: string) => leathers.get(color) ?? leathers.set(color, resources.M(color, { roughness: .6 })).get(color)!;
+    /** Reuse the same matte colours across shoes and book bindings. */
+    const colours = new Map<string, THREE.Material>(), matte = (color: string) => colours.get(color) ?? colours.set(color, resources.M(color, { roughness: .6 })).get(color)!;
     // A front style's aluminium frame and its infill (glass, mirror, cane), made once per build and owned by the group.
     const owned = (m: THREE.Material) => { ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(m); return m; };
     const infills = new Map<string, THREE.Material>();
@@ -216,7 +217,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             const stock = wardrobePanelThickness(design), up = innerFront(d, base, trayFrontHeight(), fit, inside, stock);
             drawShoeTray({ box, slide: travelling(group, drawerTravel(drawerExtension(d, backFaceOf(design)))), it, cx: coreX, width: coreW, floor: base,
                 frontZ0: up.z0 - d / 2, frontZ1: up.z1 - d / 2, rearZ: backFaceOf(design) - d / 2 + 1, room: coreH - riseAt(), wall: drawerBoxWallThickness(design),
-                materials: { panel: P, box: D, metal: mh, leather }, pairs: Math.max(1, WardrobePlanner.geo.shoePairs(coreW)), pitch: WardrobePlanner.geo.shoeW() });
+                materials: { panel: P, box: D, metal: mh, leather: matte }, pairs: Math.max(1, WardrobePlanner.geo.shoePairs(coreW)), pitch: WardrobePlanner.geo.shoeW() });
         }
         else if (['shelf', 'folded', 'seasonal', 'shoe', 'basket'].includes(k)) {
             if (k === 'shoe') {
@@ -225,7 +226,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
                     for (let q = 0; q < 2; q++) {
                         const px = cx - (pairs - 1) * WardrobePlanner.geo.shoeW() / 2 + j * WardrobePlanner.geo.shoeW() + (q ? 5 : -5);
                         if (!clears(px - 4, px + 4, base + sh)) continue;
-                        const pair = shoe(7.6, sh, Math.min(27, d - 5), leather(SHOE_COLOURS[j % 6]!), leather('#2b2724'));
+                        const pair = shoe(7.6, sh, Math.min(27, d - 5), matte(SHOE_COLOURS[j % 6]!), matte('#2b2724'));
                         pair.position.set(px, base, 1);
                         group.add(pair);
                     }
@@ -241,6 +242,9 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
                     if (!clears(bx - unit.width / 2, bx + unit.width / 2, base + unit.height)) continue;
                     if (held.key === 'handbags' && handbag) {
                         handbag(group, bx, base, 0, unit.width, unit.height, unitD, HANDBAG_COLOURS[j % HANDBAG_COLOURS.length]!);
+                    } else if (held.key === 'books') {
+                        bookRun(unit.width, unit.height, unitD, j, (colour, w, h, depth, x, y, z) =>
+                            box(w, h, depth, bx + x, base + y, z, matte(colour)));
                     } else {
                         box(unit.width, unit.height, unitD, bx, base + unit.height / 2, 0, resources.M(COL[(j * 2) % 8]!));
                         if (unit.handle) box(unit.width * .45, 1, 1.2, bx, base + unit.height + .5, 0, mh);
