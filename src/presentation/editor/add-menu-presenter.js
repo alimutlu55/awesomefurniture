@@ -32,9 +32,10 @@ const SCENE_CATEGORIES = ['room', 'wall', 'utilities', 'openings', 'ceilings', '
  *   allowAutoDesign?: (piece: import('../../domain/features/feature-registry').FeaturePiece) => boolean;
  *   allowSketch?: boolean;
  *   allowStudio?: boolean;
+ *   readyMade?: import('./furniture-catalog').ReadyMadeCards;
  *   open?: () => boolean }} ports */
 export function createAddMenuPresenter({ $, model, selectionState, geometry, addCabinet, roomProducts = () => '', kitchenProducts = () => '', offer, startOf,
-    allowAutoDesign = piece => furnitureModule(piece).autoDesign, allowSketch = true, allowStudio = true, open = () => false }) {
+    allowAutoDesign = piece => furnitureModule(piece).autoDesign, allowSketch = true, allowStudio = true, readyMade, open = () => false }) {
     /** Add furniture's place: the room filter kept while the editor is open, the category picked each time it opens. */
     const catalog = { room: /** @type {import('./furniture-catalog').CatalogState['room']} */ ('all'), category: null };
     const addMenu = createAddSuggestions(() => model.activeCabinet().state, geometry, offer.offersFitting, open);
@@ -126,7 +127,7 @@ export function createAddMenuPresenter({ $, model, selectionState, geometry, add
             const host = categories.ownerDocument.createElement('div');
             host.className = 'furniture-catalog';
             categories.after(host);
-            reopenCatalog = renderFurnitureCatalog(host, /** @type {HTMLElement} */ (products), show, catalog, offer, allowSketch);
+            reopenCatalog = renderFurnitureCatalog(host, /** @type {HTMLElement} */ (products), show, catalog, offer, allowSketch, readyMade);
         }
         if (context === 'wall') categories.querySelectorAll('[data-wall-tab]').forEach(t => t.removeAttribute('hidden'));
         if (context === 'studio') categories.querySelectorAll('[data-studio-tab]').forEach(t => t.removeAttribute('hidden'));

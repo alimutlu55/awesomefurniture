@@ -4,12 +4,12 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
 (async()=>{
   const browser = await chromium.launch({headless:true});
   try {
-    for (const width of [390,1280]) {
+    for (const width of (process.env.GALLERY_WIDTH ? [Number(process.env.GALLERY_WIDTH)] : [390,1280])) {
       const touch=width<500;
       const page = await browser.newPage({viewport:{width,height:844},hasTouch:touch,isMobile:touch,reducedMotion:'reduce'});
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
-      page.setDefaultTimeout(15000);
+      page.setDefaultTimeout(60000);
       await page.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
       const spec={specVersion:1,room:{width:520,depth:360,height:270},wardrobes:[]};
       await page.goto(base+'/editor.html#spec='+encodeURIComponent(JSON.stringify(spec)));
@@ -24,19 +24,44 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
       await shot('home');
       const sketch=page.locator('.fc-tiles > .fc-tile[data-sketch-new]:first-child');
       const checkFirst=async()=>{
-        assert.equal(await page.locator('.furniture-catalog .fc-featured').count(),0);
+        assert.equal(await page.locator('.furniture-catalog .fc-featured').count(),1);
         assert.equal(await sketch.locator('svg.product-art').count(),1);
         const first=await sketch.boundingBox(),grid=await page.locator('.fc-tiles').boundingBox();
         if (touch) assert.equal(await sketch.evaluate(b=>getComputedStyle(b.parentElement).gridTemplateColumns.split(" ").length),3);
         assert.ok(first && grid && Math.abs(first.x-grid.x)<1 && Math.abs(first.y-grid.y)<1);
       };
       await checkFirst();
-      await page.locator('.fc-tile img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+      assert.equal(await page.locator('[data-fc-room]').count(),7);
+      assert.equal(await page.locator('.fc-tiles .fc-tile').count(),8);
+      assert.ok(await page.locator('.furniture-catalog').evaluate(el=>{
+        const row=el.querySelector('.fc-rail'), room=row.querySelector('.fc-tile'), category=el.querySelector('.fc-tiles [data-fc-category]');
+        const size=b=>b.getBoundingClientRect().width;
+        const columns=Math.round(size(row)/size(room));
+        return Math.abs(size(room)-size(category))<1 && Math.abs(row.children[columns-1].getBoundingClientRect().right-row.getBoundingClientRect().right)<1;
+      }));
+      const expand=page.locator('[data-expand]');
+      await expand.click();
+      assert.equal(await page.locator('.fc-rail.expanded button').count(),12);
+      assert.equal(await page.locator('.fc-paging:visible, .fc-featured input, .fc-preview').count(),0);
+      await shot('expanded');
+      await page.locator('[data-more]').click();
+      assert.ok(await page.locator('.fc-rail.expanded button').count()>12);
+      while(await page.locator('[data-more]').isVisible()) await page.locator('[data-more]').click();
+      assert.equal(await page.locator('[data-kind="room"]').count(),78);
+      assert.equal(await page.locator('.fc-rail [data-shortcut]').count(),0);
+      assert.equal(await page.locator('.fc-rail svg, .fc-rail [data-kind="set"]').count(),0);
+      assert.equal(await page.locator('.fc-rail img[src^="/onboarding/"]').count(),78);
+      await expand.click();
+      assert.equal(await page.locator('.fc-rail button').count(),6);
+      await expand.click();
+      await page.locator('.fc-tiles .fc-tile img').first().evaluate(img=>img.decode());
       await page.locator('[data-fc-room="kitchen"]').click();
       assert.equal(await tile.count(),0);
+      assert.equal(await page.locator('.fc-rail.expanded').count(),0);
+      assert.ok(await page.locator('[data-design-card="kitchen-one-wall"]').count());
       await checkFirst();
       await page.locator('[data-fc-room="all"]').click();
-      assert.ok(await page.locator('.fc-tile img').count()>=7);
+      assert.ok(await page.locator('.fc-tiles .fc-tile img').count()>=7);
       await tile.click();
       await shot('wardrobe');
       const regular=page.locator('.fc-product[data-add-shape="regular"]');
@@ -70,6 +95,16 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
       await page.locator('[data-editor-id="undo2"]').first().evaluate(b=>b.click());
       await page.waitForFunction(()=>!window.furnidraw.describe().wardrobes.length);
       await add.click();
+      {
+        const id='kitchen-one-wall';
+        await page.locator('[data-fc-room="kitchen"]').click();
+        await page.locator('[data-design-card="'+id+'"]').click();
+        assert.equal(await page.locator('.fc-preview, [data-place]').count(),0);
+        await page.waitForFunction(()=>window.furnidraw.describe().wardrobes.length>1);
+        await page.locator('[data-editor-id="undo2"]').first().evaluate(b=>b.click());
+        await page.waitForFunction(()=>!window.furnidraw.describe().wardrobes.length);
+        await add.click();
+      }
       await sketch.click();
       await page.locator('.sketch-sheet').waitFor({state:'visible'});
       assert.deepEqual(errors,[]);

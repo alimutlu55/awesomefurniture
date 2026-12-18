@@ -1,3 +1,4 @@
+import { createReadyMade } from './ready-made-placement';
 import { catalogPlacement } from './catalog-drag';
 import { Vector3 } from 'three';
 import { reconcileInstallation } from '../../application/projects/installation-reconciliation';
@@ -112,22 +113,16 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const plannerService = createPlannerService();
         // Each explicit controller port is connected exactly once before events can run.
         const picking = createScenePicking({ dom, interactionState, renderState, resources, model });
-        /** @type {import('./module-port').ModulePort<ReturnType<typeof createCameraController>>} */
         const cameraPort = createModulePort<ReturnType<typeof createCameraController>>();
         const camera = cameraPort.api;
-        /** @type {import('./module-port').ModulePort<ReturnType<typeof createCabinetRenderer>>} */
         const renderingPort = createModulePort<ReturnType<typeof createCabinetRenderer>>();
         const rendering = renderingPort.api;
-        /** @type {import('./module-port').ModulePort<ReturnType<typeof createEditorGestures>>} */
         const interactionsPort = createModulePort<ReturnType<typeof createEditorGestures>>();
         const interactions = interactionsPort.api;
-        /** @type {import('./module-port').ModulePort<ReturnType<typeof createInspectorPresenter>>} */
         const inspectorPort = createModulePort<ReturnType<typeof createInspectorPresenter>>();
         const inspector = inspectorPort.api;
-        /** @type {import('./module-port').ModulePort<ReturnType<typeof createPlannerPresenter>>} */
         const plannerPort = createModulePort<ReturnType<typeof createPlannerPresenter>>();
         const planner = plannerPort.api;
-        /** @type {import('./module-port').ModulePort<ReturnType<typeof createEditorShell>>} */
         const shellPort = createModulePort<ReturnType<typeof createEditorShell>>();
         const shell = shellPort.api;
         const historyActions = { checkpoint() {
@@ -231,7 +226,9 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             // A room part's fields and, for a wall or ceiling, its Size drawing: both follow undo and redo.
             ...(studioPanel ? { studioPanel } : {}), kitchenPanel,
             ...(room ? { roomFields: { render() { room.fields.render(); if (room.shape.active() && !room.shape.dragging()) room.shape.render(); } } } : {}),
-            offer, startOf, catalog, allowAutoDesign: piece => features.on('auto-design', piece), allowSketch: sketchOn, allowStudio: studioOn }));
+            offer, startOf, catalog, allowAutoDesign: piece => features.on('auto-design', piece), allowSketch: sketchOn, allowStudio: studioOn,
+            readyMade: createReadyMade({ offer: specOffered, features, track, snapshot: model.snapshot,
+                replace: replaceDesign, active: () => !lifetime.disposed, toast: message => shell.toast(message) }) }));
         plannerPort.connect(createPlannerPresenter({ dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track, allowAutoDesign: piece => features.on('auto-design', piece) }));
         shellPort.connect(createEditorShell({ dom, shellState, geometry, model, lifetime, elements }));
         // Make: the selected piece taken down to its parts, in the editor's own view, toolbar and panel. Its full drawing set

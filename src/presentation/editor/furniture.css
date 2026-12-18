@@ -59,7 +59,8 @@ svg.kitchen-art{filter:none}
 .fc-rooms{display:flex;flex-wrap:wrap;gap:6px}
 #app .fc-rooms button{height:30px;padding:0 12px;border:0;border-radius:15px;background:var(--seg);color:inherit;font:inherit;font-size:12px;cursor:pointer}
 #app .fc-rooms button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
-.fc-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.furniture-catalog{--card-columns:2;--card-gap:8px}
+.fc-tiles,.fc-rail.expanded{display:grid;grid-template-columns:repeat(var(--card-columns),minmax(0,1fr));gap:var(--card-gap)}
 #app .fc-tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 8px 10px;border:0;border-radius:14px;background:var(--seg);color:inherit;font:inherit;text-align:center;cursor:pointer}
 #app .fc-tile:hover,#app .fc-tile:focus-visible{background:color-mix(in srgb,var(--seg) 70%,var(--ink) 8%)}
 .fc-tile .product-art{width:100%;max-width:120px;height:72px}
@@ -184,7 +185,7 @@ svg.kitchen-art{filter:none}
 #app #pop2[data-add-context="furniture"] :is(.fc-tile,.fc-product)[hidden]{display:none}
 #app #pop2[data-add-context="furniture"] :is(.fc-tile,.fc-product):is(:hover,:focus-visible){box-shadow:inset 0 0 0 2px var(--ink)}
 #app #pop2[data-add-context="furniture"] .fc-product{cursor:grab;touch-action:pan-x pinch-zoom}
-#app #pop2[data-add-context="furniture"] .fc-rail .fc-product{flex:0 0 44%;scroll-snap-align:start}
+.fc-rail>.fc-tile{flex:0 0 calc((100% + var(--card-gap)) / var(--card-columns) - var(--card-gap));scroll-snap-align:start}
 #app #pop2[data-add-context="furniture"] :is(.fc-tile,.fc-product) :is(span,b){
  font-size:12px;line-height:1.28;font-weight:600;white-space:normal;padding:0 10px;overflow-wrap:anywhere;letter-spacing:-.01em
 }
@@ -200,7 +201,7 @@ svg.kitchen-art{filter:none}
  #pop2[data-add-context="furniture"] .mobile-add-products{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:900px){
- #pop2[data-add-context="furniture"] .fc-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ #pop2[data-add-context="furniture"] .furniture-catalog{--card-columns:3}
  #app.adding #pop2[data-add-context="furniture"] .mobile-add-products{gap:10px;scroll-snap-type:x proximity;padding-bottom:12px}
  #app.adding #pop2[data-add-context="furniture"] .mobile-add-products .fc-product{flex:0 0 min(29%,140px);scroll-snap-align:start}
 }
@@ -211,9 +212,6 @@ svg.kitchen-art{filter:none}
  .fc-paging{display:flex;gap:4px}
  #app .fc-paging button{display:grid;place-items:center;background:var(--seg);color:inherit;min-height:28px;width:28px;padding:0;border:0;border-radius:50%;font:18px/1 system-ui}
  #app #pop2[data-add-context="furniture"] .fc-rooms{flex-wrap:wrap}
-}
-@media(max-width:900px){
- #app #pop2[data-add-context="furniture"] .fc-rail .fc-product{flex-basis:min(29%,140px)}
 }
 #app #pop2 img.picker-preview{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;padding:0;filter:none;border-radius:9px;pointer-events:none}
 #app #pop2 .mobile-add-products button:has(.picker-preview){
@@ -269,3 +267,21 @@ svg.kitchen-art{filter:none}
 }
 
 #app #pop2[data-add-context="furniture"] .ph #px{width:44px;height:44px;flex:none;border-radius:50%;padding:0}
+/* The same cards expand in place, leaving the room filters and categories intact. */
+.fc-featured{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.fc-tools{display:flex;align-items:center;gap:12px}
+.fc-featured .fc-paging[hidden]{display:none!important}
+.fc-featured .fc-rail,.fc-featured>[data-more]{grid-column:1/-1}
+.fc-rail.expanded{overflow:visible}
+#app #pop2[data-add-context="furniture"] .expanded .fc-product{touch-action:pan-y pinch-zoom}
+#app .fc-featured :is([data-expand],[data-more]){
+ background:transparent;color:inherit;font:600 13px system-ui;border:none;padding:0 4px;min-height:34px;cursor:pointer
+}
+
+#app #pop2[data-add-context="furniture"]{background:var(--panel)!important}
+.fc-featured .fc-rail{padding:0;gap:var(--card-gap);scrollbar-width:none;scroll-snap-type:x mandatory}
+.fc-featured .fc-rail.expanded{scroll-snap-type:none}
+@media(max-width:900px){
+ #app.adding #pop2[data-add-context="furniture"] .mobile-add-categories{position:sticky;top:0;z-index:3;background:var(--panel);box-shadow:0 -22px var(--panel);touch-action:pan-y}
+ #app.adding #pop2[data-add-context="furniture"] .mobile-add-browser{scroll-padding-top:42px}
+}

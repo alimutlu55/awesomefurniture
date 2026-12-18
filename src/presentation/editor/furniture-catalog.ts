@@ -1,5 +1,7 @@
+import { readyMadeSection, designCards } from './ready-made-section';
+export type ReadyMadeCards = ReturnType<typeof import('./ready-made-placement').createReadyMade>;
 import { sketchIcon } from '../sketch/sketch-icon';
-import { prepareCards } from './catalog-cards';
+import { catalogCard, prepareCards } from './catalog-cards';
 import type { FurnitureOffer } from '../../domain/furniture/furniture-offer';
 import type { RoomKey } from '../../domain/furniture/furniture-taxonomy';
 import { esc } from './editor-format.js';
@@ -7,8 +9,8 @@ import { esc } from './editor-format.js';
 export interface CatalogState { room: RoomKey | 'all'; category: string | null }
 
 /** A piece drawn from the front instead of picked (presentation/sketch). Its click is the sketch's own. */
-const DRAW_YOUR_OWN = '<button type="button" class="fc-tile fc-sketch" data-sketch-new title="Draw your own piece from the front">'
-  + sketchIcon() + '<b>Draw your own</b></button>';
+const DRAW_YOUR_OWN = catalogCard({ kind: 'sketch', id: 'sketch', name: 'Draw your own',
+  title: 'Draw your own piece from the front', art: sketchIcon() });
 
 /**
  * Add furniture as furniture shops lay it out: first a tile per category, filtered by room, then the pieces of the one
@@ -18,7 +20,7 @@ const DRAW_YOUR_OWN = '<button type="button" class="fc-tile fc-sketch" data-sket
  * entry and an item pointing at it; nothing here changes.
  */
 export function renderFurnitureCatalog(host: HTMLElement, products: HTMLElement, show: (category: string) => void, state: CatalogState,
-  offer: FurnitureOffer, allowSketch = true) {
+  offer: FurnitureOffer, allowSketch = true, ready?: ReadyMadeCards) {
   const gallery = prepareCards(host,products);
   const cards = (id: string) => Array.from(products.querySelectorAll<HTMLElement>(`[data-product-category="${id}"]`));
   function draw() {
@@ -31,9 +33,11 @@ export function renderFurnitureCatalog(host: HTMLElement, products: HTMLElement,
     if (sheet) sheet.scrollTop = 0;
     if (open) {
       host.innerHTML = '<button type="button" class="fc-back" data-fc-back>‹ All furniture</button>'
-        + (open.id === 'wardrobe' ? gallery.templates(offer.tilesIn(state.room).map(t=>t.id)) : '')
         + '<b class="fc-title">'+(open.id === 'wardrobe' ? 'Start with an empty shape' : esc(open.label))+'</b>'
         + '<small class="fc-path">Tap to add or drag into the room</small>';
+      const shortcuts = open.id === 'wardrobe' && offer.tilesIn(state.room).some(t => t.id === 'dressings') ? gallery.shortcuts(['dressings']) : [];
+      readyMadeSection(host, open.id === 'wardrobe' ? 'Ready-made wardrobes' : 'Ready-made',
+        shortcuts, ready);
       show(open.id);
       return;
     }
@@ -48,15 +52,19 @@ export function renderFurnitureCatalog(host: HTMLElement, products: HTMLElement,
         const items = cards(c.id);
         const featured = items.find(item=>['kitchen-drawers','kitchen-laundry-tower','piece-dressing-double'].includes(item.dataset.catalogKey!));
         const art = gallery.art(featured ?? items[0]);
-        return `<button type="button" class="fc-tile" data-fc-category="${c.id}" title="${esc(c.label)}">${art}<b>${esc(c.label)}</b></button>`;
+        return catalogCard({ kind: 'category', id: c.id, name: c.label, art });
       }).join('') + '</div>';
+    readyMadeSection(host, 'Ready-made', designCards(ready, state.room), ready);
   }
   host.onclick = event => {
     const target = event.target as HTMLElement;
     const step = target.closest<HTMLElement>('[data-step]')?.dataset.step;
     if (step) {
       const rail = host.querySelector<HTMLElement>('.fc-rail');
-      if (rail) rail.scrollBy({left:Number(step)*rail.clientWidth*.9,behavior:'smooth'});
+      if (rail) {
+        const gap = parseFloat(getComputedStyle(rail).columnGap);
+        rail.scrollBy({ left: Number(step) * (rail.clientWidth + gap), behavior: 'smooth' });
+      }
       return;
     }
     const shortcut = target.closest<HTMLElement>('[data-shortcut]')?.dataset.shortcut;

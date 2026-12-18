@@ -83,6 +83,7 @@ export interface AnalyticsEventMap {
   scene_mood_changed: { setting: 'look' | 'time' | 'lamp' | 'lens' | 'sound'; value: string };
   // Designing
   design_first_work_committed: { time_to_first_work_ms: number; piece_count: number };
+  ready_made_design: { design_id: string; action: 'impression' | 'selected' | 'placed' | 'blocked' };
   furniture_piece_added: { product: Product; preset_id: string | null; placement: 'wall' | 'beside' | 'duplicate'; total_pieces_in_scene: number };
   kitchen_array_committed: { copies_added: number };
   /** The sketch sheet opened: a new piece drawn from the front, or the selected one redrawn (domain/sketch). */
@@ -170,6 +171,7 @@ export const ANALYTICS_EVENTS = {
   welcome_opened: { pillar: 'activation' }, welcome_space_selected: { pillar: 'activation' }, welcome_built: { pillar: 'activation' },
   welcome_skipped: { pillar: 'activation' }, fit_reveal_shown: { pillar: 'activation' }, fit_reveal_action_clicked: { pillar: 'activation' },
   scene_mood_changed: { pillar: 'engagement' }, design_first_work_committed: { pillar: 'activation' },
+  ready_made_design: { pillar: 'engagement' },
   furniture_piece_added: { pillar: 'engagement' }, kitchen_array_committed: { pillar: 'engagement' },
   sketch_opened: { pillar: 'engagement' }, sketch_built: { pillar: 'activation' },
   wardrobe_shape_changed: { pillar: 'engagement' }, studio_room_edited: { pillar: 'engagement' },

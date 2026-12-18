@@ -20,6 +20,7 @@ export function bindCatalogDrag(container: HTMLElement) {
   if (!canvas || !app) return;
   container.onpointerdown = event => {
     const card = (event.target as Element).closest<HTMLButtonElement>('.fc-product');
+    if (card?.hasAttribute('data-design-card') || (event.pointerType === 'touch' && card?.closest('.expanded'))) return;
     if (!card || !event.isPrimary || event.button !== 0 || !card.closest('[data-add-context="furniture"]')) return;
     const {pointerId,clientX,clientY} = event;
     let ghost: HTMLElement | undefined;

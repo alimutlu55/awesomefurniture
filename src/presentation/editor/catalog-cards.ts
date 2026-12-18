@@ -1,6 +1,28 @@
 import { esc } from './editor-format.js';
 import { bindCatalogDrag } from './catalog-drag';
 
+export interface CatalogCard {
+  kind: 'category' | 'room' | 'shortcut' | 'sketch';
+  id: string;
+  name: string;
+  title?: string;
+  /** Trusted artwork supplied by the editor's renderer. */
+  art: string;
+}
+
+/** One tile for the category grid, ready-made rail and expanded grid. Only its action varies. */
+export function catalogCard({ kind, id, name, title = name, art }: CatalogCard): string {
+  const key = esc(id);
+  const action = {
+    category: `data-fc-category="${key}"`,
+    room: `data-design-card="${key}" data-kind="room"`,
+    shortcut: `data-shortcut="${key}"`,
+    sketch: 'data-sketch-new',
+  }[kind];
+  const extra = kind === 'sketch' ? ' fc-sketch' : kind === 'shortcut' ? ' fc-product' : '';
+  return `<button type="button" class="fc-tile${extra}" ${action} title="${esc(title)}">${art}<b>${esc(name)}</b></button>`;
+}
+
 // Studio stills from scripts/render-furniture-catalog.cjs. A studio's own products retain their generated board art.
 const photos = new Set([
   ...'regular sloped stepped under-stairs alcove attic window custom'.split(' ').map(id=>'shape-'+id),
@@ -30,19 +52,10 @@ export function prepareCards(host: HTMLElement, products: HTMLElement) {
   }
   bindCatalogDrag(host); bindCatalogDrag(products);
   const art = (card?: HTMLElement) => card?.querySelector('img,svg')?.outerHTML ?? '';
-  function rail(title: string, keys: string[], allowed: readonly string[]) {
-    const cards = keys.flatMap(key=>{
-      const card = sources.get(key);
-      if (!card || !allowed.includes(card.dataset.productCategory!)) return [];
-      return ['<button type="button" class="fc-product" data-shortcut="'+key+'">'+art(card)+'<span>'+esc(card.querySelector('span')?.textContent ?? '')+'</span></button>'];
-    });
-    if (!cards.length) return '';
-    const controls = cards.length > 2 ? '<div class="fc-paging"><button type="button" data-step="-1" aria-label="Previous designs">‹</button><button type="button" data-step="1" aria-label="Next designs">›</button></div>' : '';
-    return '<section class="fc-featured"><b>'+title+'</b>'+controls+'<div class="fc-rail">'+cards.join('')+'</div></section>';
+  function shortcuts(categories: string[]): CatalogCard[] {
+    return [...sources].filter(([key, card]) => categories.includes(card.dataset.productCategory!)
+      && !key.startsWith('shape-') && !key.endsWith('-empty') && !['kitchen-filler','kitchen-end-panel'].includes(key))
+      .map(([key,card]) => ({ kind: 'shortcut', id: key, name: card.querySelector('span')?.textContent ?? '', art: art(card) }));
   }
-  return {
-    art,
-    add: (key:string)=>sources.get(key)?.click(),
-    templates: (allowed: string[])=>rail('Ready-made wardrobes',['piece-dressing-hanging','piece-dressing-double','piece-dressing-drawers','piece-dressing-shoes'],allowed),
-  };
+  return { art, shortcuts, add: (key:string)=>sources.get(key)?.click() };
 }
