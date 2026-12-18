@@ -1,4 +1,5 @@
 import type { MethodRegistry } from '../construction/method-registry';
+import type { Parameter } from '../construction/parameter-registry';
 import { withEachMethod } from '../construction/piece-methods';
 import type { FurnitureModule } from '../furniture/furniture-module';
 import type { EditorDesign } from '../wardrobe/editor-design';
@@ -9,7 +10,13 @@ import type { EditorDesign } from '../wardrobe/editor-design';
  * pieces are frozen, so nothing that reads them can change what the next reader sees.
  */
 
-interface Made { one?: EditorDesign; all?: readonly EditorDesign[]; built?: Map<MethodRegistry, readonly EditorDesign[]> }
+interface Made {
+  one?: EditorDesign;
+  all?: readonly EditorDesign[];
+  built?: Map<MethodRegistry, readonly EditorDesign[]>;
+  /** For each registry and parameter, the first of those pieces it applies to (null: none). */
+  first?: Map<MethodRegistry, Map<Parameter, EditorDesign | null>>;
+}
 let made: Map<FurnitureModule, Made> | undefined;
 
 function deepFreeze<V>(value: V): V {
@@ -60,4 +67,17 @@ export function newDesignsWithMethodsOf(module: FurnitureModule, methods: Method
   entry.built ??= new Map();
   if (!entry.built.has(methods)) entry.built.set(methods, deepFreeze(make()));
   return entry.built.get(methods)!;
+}
+
+/** The first way a kind's new piece could be built (`newDesignsWithMethodsOf`) that `parameter` applies to, undefined when
+ * it applies to none: asked once per run and registry, however many checks ask it. */
+export function firstNewDesignFor(parameter: Parameter, module: FurnitureModule, methods: MethodRegistry): EditorDesign | undefined {
+  const find = () => newDesignsWithMethodsOf(module, methods).find(design => parameter.appliesTo(design)) ?? null;
+  const entry = memo(module);
+  if (!entry) return find() ?? undefined;
+  entry.first ??= new Map();
+  const byParameter = entry.first.get(methods) ?? new Map<Parameter, EditorDesign | null>();
+  entry.first.set(methods, byParameter);
+  if (!byParameter.has(parameter)) byParameter.set(parameter, find());
+  return byParameter.get(parameter) ?? undefined;
 }

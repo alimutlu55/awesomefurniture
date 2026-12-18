@@ -5,7 +5,7 @@ import { businessParameters, CURRENT_PROFILE_VERSION, UNSAVED, type BusinessProf
 import { platformEntries, type AnyCollection } from './collection-registry';
 import type { CollectionChoice } from './resolve-collection';
 import { profileRegistries, type ProfileRegistries } from './profile-sections';
-import { newDesignOf, newDesignsWithMethodsOf } from './new-designs';
+import { firstNewDesignFor, newDesignOf } from './new-designs';
 import { registryItems, withRegistryItems } from './registry-items';
 
 /**
@@ -24,7 +24,7 @@ export const hasOffer = (collection: Pick<AnyCollection, 'offer'>) => collection
 /** The value a new piece of `module` reads for `parameter` when nothing is stated: the first of its new pieces (with any of
  * its methods) the parameter applies to; undefined when it applies to none. */
 export function registryStart(parameter: Parameter, module: FurnitureModule, registries: Required<ProfileRegistries>): number | undefined {
-  const piece = newDesignsWithMethodsOf(module, registries.methods).find(design => parameter.appliesTo(design));
+  const piece = firstNewDesignFor(parameter, module, registries.methods);
   return piece === undefined ? undefined : parameter.saved(piece) ?? parameter.fallback(piece);
 }
 

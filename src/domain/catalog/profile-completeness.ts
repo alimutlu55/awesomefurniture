@@ -5,7 +5,7 @@ import type { FurnitureModule } from '../furniture/furniture';
 import { businessParameters } from './business-profile';
 import { platformEntries, type AnyCollection } from './collection-registry';
 import type { KnownItems } from './known-items';
-import { newDesignOf, newDesignsWithMethodsOf } from './new-designs';
+import { firstNewDesignFor, newDesignOf } from './new-designs';
 import { NOT_STATED, prefixProblems, isProfileRecord } from './profile-shape';
 import { profileRegistries, type ProfileRegistries } from './profile-sections';
 import { registryItems, withRegistryItems } from './registry-items';
@@ -35,7 +35,7 @@ const stringsOf = (value: unknown): readonly unknown[] => Array.isArray(value) ?
 
 /** Whether `parameter` applies to some new piece of `module`, with any of its methods. */
 export function appliesToKind(parameter: Parameter, module: FurnitureModule, methods: MethodRegistry): boolean {
-  return newDesignsWithMethodsOf(module, methods).some(design => parameter.appliesTo(design));
+  return firstNewDesignFor(parameter, module, methods) !== undefined;
 }
 
 export function parameterGaps(choices: unknown, registries: Registries): FieldProblem[] {

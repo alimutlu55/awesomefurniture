@@ -11,7 +11,7 @@ import { checkOwnItem, LABEL_FIELD, type CollectionChoice } from './resolve-coll
 
 import type { ProfileChoices } from './profile-sections';
 import { STUDIO_TEMPLATES, type BuiltInStudioId } from '../studio/studio-templates';
-import { newDesignsOf, newDesignsWithMethodsOf } from './new-designs';
+import { firstNewDesignFor, newDesignsOf } from './new-designs';
 
 export const CURRENT_PROFILE_VERSION = 1;
 
@@ -125,7 +125,7 @@ export function checkParameterChoice(
     const module = kinds.find(module => module.key === kind);
     if (!module) problems.push({ path, message: 'is not a kind of furniture' });
     // A method's own parameter applies to a kind when a new piece of it applies with one of the kind's methods (B26).
-    else if (!newDesignsWithMethodsOf(module, methods).some(piece => parameter.appliesTo(piece))) {
+    else if (firstNewDesignFor(parameter, module, methods) === undefined) {
       problems.push({ path, message: 'this parameter does not apply to this kind' });
     }
     if (value === UNSAVED) {
