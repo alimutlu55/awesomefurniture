@@ -335,6 +335,12 @@
     "kind": {
       "platform": "The room geometry supports door, window and archway opening shapes."
     },
+    "left": {
+      "platform": "The true sentinel distinguishes the unit's own end panel (the workshop's thickness) from a thickness in centimetres."
+    },
+    "right": {
+      "platform": "The true sentinel distinguishes the unit's own end panel (the workshop's thickness) from a thickness in centimetres."
+    },
     "shape": {
       "platform": "Ceiling profile generators in the room geometry."
     },

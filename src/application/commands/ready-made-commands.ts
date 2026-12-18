@@ -40,19 +40,26 @@ function covers(before: EditorScene, built: ProjectDocument): string {
 export type SetBuilder = (spec: DesignSpec, onto: EditorScene) => SpecBuild | null | Promise<SpecBuild | null>;
 
 /** The places of `setPlacements` where the set stands inside the room, read from its layout alone (nothing is built):
- * every piece's footprint on the room's floor. With no room, the open floor. */
+ * every piece's footprint, its end panels included, on the room's floor. A set longer than a wall at its starting sizes
+ * is fitted to the wall (`fill`) where its pieces can narrow that far. With no room, the open floor. */
 export function setCandidates(scene: EditorScene, set: string, offer: SpecOffer): readonly SpecSet[] {
   const floors = scene.studio ? boundedRoomPolygons(scene.studio) : [];
-  return setPlacements(scene, set).filter(placement => {
+  const inside = (placement: SpecSet) => {
     const footprints = setFootprints(scene, placement, offer);
     if (!footprints) return false;
     return !floors.length || footprints.every(piece => {
-      const { u, v } = unitAxes(piece.turn), inset = .5;
-      const corners = [-1, 1].flatMap(s => [-1, 1].map(t => ({
-        x: piece.x + u.x * s * (piece.w / 2 - inset) + v.x * t * (piece.d / 2 - inset), z: piece.z + u.z * s * (piece.w / 2 - inset) + v.z * t * (piece.d / 2 - inset),
-      })));
+      const { u, v } = unitAxes(piece.turn), inset = .5, [left, right] = piece.ends ?? [0, 0];
+      const corners = [-1, 1].flatMap(s => [-1, 1].map(t => {
+        const across = s * (piece.w / 2 + (s < 0 ? left : right) - inset), deep = t * (piece.d / 2 - inset);
+        return { x: piece.x + u.x * across + v.x * deep, z: piece.z + u.z * across + v.z * deep };
+      }));
       return floors.some(floor => corners.every(c => insideFloor(floor, c.x, c.z)));
     });
+  };
+  return setPlacements(scene, set).flatMap(placement => {
+    if (inside(placement)) return [placement];
+    const fitted = { ...placement, fill: true };
+    return placement.against !== undefined && inside(fitted) ? [fitted] : [];
   });
 }
 

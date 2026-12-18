@@ -111,7 +111,11 @@ function placeOf(laid: LaidPiece, frame: Frame) {
 }
 
 /** One piece of a set seen from above where it would stand: its centre, turn, width and depth, and its row. */
-export interface SetFootprint { readonly x: number; readonly z: number; readonly turn: number; readonly w: number; readonly d: number; readonly row: SetRow }
+export interface SetFootprint {
+  readonly x: number; readonly z: number; readonly turn: number; readonly w: number; readonly d: number; readonly row: SetRow
+  /** Its end panels on its own left and right, outside `w`. */
+  readonly ends?: readonly [number, number] | undefined;
+}
 
 /** A set's pieces seen from above as `placement` would stand them in `scene`, without building any (a card's picture);
  * null where the set is not offered or does not lay out there. */
@@ -123,7 +127,7 @@ export function setFootprints(scene: EditorScene, placement: SpecSet, offer: Spe
   if (placement.fill) lengths[0] = fillLength(scene, placement);
   const layout = layoutSet(set, setSizes(offer), lengths);
   if ('problems' in layout) return null;
-  return handed(layout, placement).map(laid => ({ ...placeOf(laid, frame), w: laid.w, d: laid.d, row: laid.row }));
+  return handed(layout, placement).map(laid => ({ ...placeOf(laid, frame), w: laid.w, d: laid.d, row: laid.row, ...(laid.ends ? { ends: laid.ends } : {}) }));
 }
 
 /** A laid piece as the spec's own entry, standing where the frame puts it. */

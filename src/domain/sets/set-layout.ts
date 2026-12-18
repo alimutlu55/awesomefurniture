@@ -35,6 +35,8 @@ export interface LaidPiece {
   readonly turn: number;
   readonly w: number;
   readonly d: number;
+  /** A kitchen unit's end panels on its own left and right, in cm, standing outside `w`. */
+  readonly ends?: readonly [number, number] | undefined;
 }
 
 export interface SetProblem { readonly path: string; readonly message: string }
@@ -59,11 +61,12 @@ const slotWidth = (slot: SetSlot): number | undefined => isPieceSlot(slot) ? wid
 const clearOf = (leg: SetLeg) => (leg.clear?.[0] ?? 0) + (leg.clear?.[1] ?? 0);
 /** The end panels a kitchen unit has on its own left and right (Size's Left panel, Right panel), in cm: they stand outside
  * its width, so the slot is that much longer. */
-function panelsOf(slot: SetSlot, size: SetPieceSize | string): readonly [number, number] {
-  if (!isPieceSlot(slot) || !('kitchen' in slot.piece) || typeof size === 'string') return [0, 0];
+function panelsOf(slot: SetSlot | { readonly piece: SetPiece }, size: SetPieceSize | string): readonly [number, number] {
+  if (!('piece' in slot) || !('kitchen' in slot.piece) || typeof size === 'string') return [0, 0];
   const own = (side: number | true | undefined) => side === true ? size.panel ?? 0 : side ?? 0;
   return [own(slot.piece.kitchen.panels?.left), own(slot.piece.kitchen.panels?.right)];
 }
+const endsOf = (ends: readonly [number, number]) => ends[0] || ends[1] ? { ends } : {};
 const panelWidth = (slot: SetSlot, size: SetPieceSize | string) => panelsOf(slot, size).reduce((a, b) => a + b, 0);
 
 /** Where a leg starts, the way it runs and the way it faces, in the set's frame. */
@@ -156,7 +159,7 @@ export function layoutSet(set: FurnitureSet, sizes: SetSizes, lengths: readonly 
       const w = widths[l]![k]!, d = depths[l]![k]!, [left, right] = panels[l]![k]!, slotLength = left + w + right;
       const along = (leg.turn === 'facing' ? totals[l]! - s - slotLength : s) + (leftFirst ? left : right);
       starts.push(along);
-      if (isPieceSlot(slot)) pieces.push({ path: `legs[${l}].floor[${k}]`, piece: withWidth(slot.piece, w, widthOf(slot.piece)), row: 'floor', leg: l, ...at(along, w, d), turn: frame.turn, w, d });
+      if (isPieceSlot(slot)) pieces.push({ path: `legs[${l}].floor[${k}]`, piece: withWidth(slot.piece, w, widthOf(slot.piece)), row: 'floor', leg: l, ...at(along, w, d), turn: frame.turn, w, d, ...endsOf([left, right]) });
       s += slotLength;
     });
     (leg.tops ?? []).forEach((top, k) => {
@@ -175,7 +178,7 @@ export function layoutSet(set: FurnitureSet, sizes: SetSizes, lengths: readonly 
       const hostWidth = slot.over !== undefined ? widths[l]![slot.over]! : undefined;
       const w = widthOf(slot.piece) ?? hostWidth ?? size.w, d = depthOf(slot.piece) ?? size.d;
       const from = slot.over !== undefined ? (leg.turn === 'facing' ? starts[slot.over]! + hostWidth! - w : starts[slot.over]!) : slot.at ?? 0;
-      pieces.push({ path, piece: withWidth(slot.piece, w, widthOf(slot.piece)), row: 'wall', leg: l, ...at(from, w, d), turn: frame.turn, w, d });
+      pieces.push({ path, piece: withWidth(slot.piece, w, widthOf(slot.piece)), row: 'wall', leg: l, ...at(from, w, d), turn: frame.turn, w, d, ...endsOf(panelsOf(slot, size)) });
     });
   });
   if (problems.length) return { ok: false, problems };
@@ -228,7 +231,8 @@ export function setFootprint(pieces: readonly LaidPiece[]): { readonly width: nu
  * `length`: the first leg's, open floor at its ends included. */
 export function mirroredLayout(pieces: readonly LaidPiece[], length = 0): LaidPiece[] {
   const width = Math.max(length, setFootprint(pieces.filter(p => p.row === 'floor').length ? pieces.filter(p => p.row === 'floor') : pieces).width);
-  return pieces.map(p => ({ ...p, piece: mirroredPiece(p.piece), x: centre(width - p.x), turn: ((360 - p.turn) % 360 + 360) % 360 }));
+  return pieces.map(p => ({ ...p, piece: mirroredPiece(p.piece), x: centre(width - p.x), turn: ((360 - p.turn) % 360 + 360) % 360,
+    ...(p.ends ? { ends: [p.ends[1], p.ends[0]] as const } : {}) }));
 }
 
 const OTHER_SIDE: Readonly<Record<string, string>> = { left: 'right', right: 'left' };
