@@ -39,6 +39,8 @@ export function entryOf(piece: MakePiece, item: number): Entry | null {
     case 'cam': return through(mine.find(h => h.kind === 'cam'));
     case 'bolt': return through(mine.find(h => h.kind === 'bolt'));
     case 'dowel': return through(mine.find(h => h.depth === DOWEL_EDGE_DEPTH) ?? mine[0], f.at);
+    // A loose tenon or a biscuit goes into the slot in the edge board's end first.
+    case 'domino': case 'biscuit': return through(mine[1] ?? mine[0], f.at);
     case 'pin': return through(mine[2] ?? mine[0], f.at);
     case 'nail': return { at: f.at, dir: unit(f.axis, 1), board: back() };
     case 'hinge': return { at: f.at, dir: [0, 0, 1], board: first };

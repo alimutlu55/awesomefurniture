@@ -7,7 +7,8 @@ import { cornerFittings } from './corner-joints';
 import type { Construction, JointSystem } from './make-construction';
 import { depthTiltOf, heightsAt, thinAxis, tiltOf, type Vec3 } from './make-measures';
 import { backMaking } from '../construction/back-methods';
-import { CONNECTORS } from './make-connectors';
+import { jointMaking } from '../construction/joint-methods';
+import { connectorOf } from './make-connectors';
 
 /**
  * How the boards of a piece hold together: every place one board's edge meets another board's face, and what joins
@@ -33,7 +34,7 @@ export interface Hole {
   readonly slot?: { readonly length: number; readonly along: Axis } | undefined;
 }
 /** Bought hardware, where it goes and the boards it joins or sits on. */
-export type FittingKind = 'confirmat' | 'dowel' | 'cam' | 'bolt' | 'screw' | 'nail' | 'pin' | 'hinge' | 'plate' | 'runner' | 'handle' | 'rail' | 'support' | 'leg' | 'plinthClip' | 'hanger'
+export type FittingKind = 'confirmat' | 'dowel' | 'domino' | 'biscuit' | 'cam' | 'bolt' | 'screw' | 'nail' | 'pin' | 'hinge' | 'plate' | 'runner' | 'handle' | 'rail' | 'support' | 'leg' | 'plinthClip' | 'hanger'
   | 'bracket' | 'drawerLock'
   /** Sets bought whole and mounted by their maker's template: each is its hardware registry entry's key. */
   | 'pullDownRail' | 'trouserRack' | 'basket' | 'liftFitting' | 'cornerMechanism' | 'applianceKit' | 'shelfBracket'
@@ -133,29 +134,35 @@ const FINE_STEPS = Array.from({ length: 30 }, (_, k) => [(k + 1) * .4, -(k + 1) 
 /**
  * The connectors at every joint and the holes they need. Carcass joints follow the piece's joint system: a confirmat
  * through the face board into the edge board's end; a cam in the edge board's face with its bolt in the face board; or
- * dowels glued into both (make-connectors.ts). Plinth frames are screwed. The edge board's end takes a pilot hole on the screw's line.
+ * dowels, loose tenons or biscuits glued into both (make-connectors.ts). Plinth frames are screwed. The edge board's end
+ * takes a pilot hole on the screw's line.
  *
  * No connector is drilled into another: one whose holes would come within 2 mm of a hole already set out, in either
  * board and in any direction (bore-clearance.ts), or within 2 mm of a sliding track's groove (`grooves`), steps along
  * its joint a System 32 pitch at a time until it is clear, then in 4 mm steps when no whole pitch is.
  * So shelves level either side of a partition, a divider standing near the end of a shelf and a plinth rail screwed
- * from its face and into its end all keep their connectors apart. `system` chooses another connector for one joint.
+ * from its face and into its end all keep their connectors apart. `system` chooses another connector for one joint;
+ * `hardware` is where the hardware goes when nothing is in its way, which a slot keeps clear of. A connector with no
+ * clear place takes what its method takes instead there.
  */
 export function jointFittings(boards: readonly Board[], joints: readonly Joint[], construction: Construction,
-  system: (joint: Joint) => JointSystem | undefined = () => undefined, grooves: readonly Groove[] = []) {
+  system: (joint: Joint) => JointSystem | undefined = () => undefined, grooves: readonly Groove[] = [], hardware: () => readonly Hole[] = () => []) {
   const holes: Hole[] = [], fittings: Fitting[] = [];
   for (const j of joints) {
     const A = boards[j.face]!, B = boards[j.edge]!, tb = thin(B), run = ([0, 1, 2] as Axis[]).find(k => k !== j.axis && k !== tb)!;
     const r0 = Math.max(lo(A)[run], lo(B)[run]), r1 = Math.min(hi(A)[run], hi(B)[run]), across = (Math.max(lo(A)[tb], lo(B)[tb]) + Math.min(hi(A)[tb], hi(B)[tb])) / 2;
-    const plinth = A.stock === 'plinth' || B.stock === 'plinth', chosen = plinth ? 'screw' : system(j) ?? construction.joints;
+    const plinth = A.stock === 'plinth' || B.stock === 'plinth', asked = plinth ? 'screw' : system(j) ?? construction.joints;
+    // A connector that cannot join these boards (a mortise with no board behind it, a biscuit on a short joint): the
+    // joint takes what its method takes instead.
+    const fits = connectorOf(asked).fits?.(A, B, r1 - r0, j.axis) ?? true, chosen = fits ? asked : jointMaking(asked).instead;
     for (const station of connectorStations(r1 - r0)) {
-      // The connector at `at` along the joint: its holes and fittings, numbered from `first`.
-      const build = (at: number, first: number): { holes: Hole[]; fittings: Fitting[] } => {
+      // The connector `key` at `at` along the joint: its holes and fittings, numbered from `first`.
+      const build = (key: string, at: number, first: number): { holes: Hole[]; fittings: Fitting[] } => {
         const p = [0, 0, 0] as [number, number, number];
         p[j.axis] = j.plane; p[tb] = across; p[run] = at;
         const outer = [...p] as [number, number, number];
         outer[j.axis] = j.side > 0 ? lo(A)[j.axis] : hi(A)[j.axis];
-        let system: string = chosen, shortDowel = false;
+        let system = key, shortDowel = false;
         // A shelf just under a rising roof may meet the inner face above the outer face.
         // Use a short blind dowel from inside, with its axis lower in the shelf; never drill through air.
         if (j.axis === 0 && tb === 1 && A.outline && outer[1] + .35 > heightsAt(A, outer[0])[1]) {
@@ -165,24 +172,30 @@ export function jointFittings(boards: readonly Board[], joints: readonly Joint[]
           const keep = (SHORT_DOWEL_EDGE.dMm / 2 + MIN_WALL) / 10;
           p[1] = Math.max(lo(B)[1] + keep, Math.min(across, roof - .4));
         }
-        const connector = Object.hasOwn(CONNECTORS, system) ? CONNECTORS[system]! : undefined;
-        if (!connector) throw new Error(`No connector sets out the ${system} joint`);
-        return connector({ joint: j, at: p, outer, across: tb, edge: B, first, short: shortDowel });
+        return connectorOf(system).build({ joint: j, at: p, outer, across: tb, run, face: A, edge: B, first, short: shortDowel });
       };
+      // A slot keeps clear of the hardware's own places too (a runner's bracket screws): they are fixed by the hardware,
+      // and a round hole is small enough for them to step round, a slot is not.
       const clear = (made: { holes: Hole[] }) => made.holes.every(h => boreIsClear(boards, holes, h, o => meantToMeet(o, h))
-        && grooves.every(g => boreMeetsGroove(boards[h.board]!, h, g) === null));
-      const inJoint = (at: number) => at >= r0 + Math.min(CONNECTOR_END_CM, (r1 - r0) / 2) - 1e-9 && at <= r1 - Math.min(CONNECTOR_END_CM, (r1 - r0) / 2) + 1e-9;
-      // A connector that would run into a track's groove (at the front, by the plinth) steps back into the carcass first.
-      const onTrack = run === 2 && grooves.length > 0 && build(r0 + station, 0).holes.some(h => grooves.some(g => boreMeetsGroove(boards[h.board]!, h, g) !== null));
-      let made: { holes: Hole[]; fittings: Fitting[] } | undefined;
-      for (const step of [...(onTrack ? BACK_FIRST : STEPS_ASIDE), ...FINE_STEPS]) {
-        const at = r0 + station + step;
-        if (!inJoint(at)) continue;
-        const tried = build(at, fittings.length);
-        if (clear(tried)) { made = tried; break; }
-      }
-      // Its own place when no step is clear: the drilling check then names the two holes, and nothing is issued.
-      made ??= build(r0 + station, fittings.length);
+        && grooves.every(g => boreMeetsGroove(boards[h.board]!, h, g) === null) && (!h.slot || boreIsClear(boards, hardware(), h)));
+      // The first clear step aside for the connector `key`.
+      const placed = (key: string) => {
+        const end = Math.min(Math.max(CONNECTOR_END_CM, connectorOf(key).reach ?? 0), (r1 - r0) / 2);
+        const inJoint = (at: number) => at >= r0 + end - 1e-9 && at <= r1 - end + 1e-9;
+        // A connector that would run into a track's groove (at the front, by the plinth) steps back into the carcass first.
+        const onTrack = run === 2 && grooves.length > 0 && build(key, r0 + station, 0).holes.some(h => grooves.some(g => boreMeetsGroove(boards[h.board]!, h, g) !== null));
+        for (const step of [...(onTrack ? BACK_FIRST : STEPS_ASIDE), ...FINE_STEPS]) {
+          const at = r0 + station + step;
+          if (!inJoint(at)) continue;
+          const tried = build(key, at, fittings.length);
+          if (clear(tried)) return tried;
+        }
+        return undefined;
+      };
+      // Where the connector finds no clear place (a biscuit's groove between a runner's screws), what its method takes
+      // instead; its own place when neither does: the drilling check then names the two holes, and nothing is issued.
+      const instead = plinth ? chosen : jointMaking(chosen).instead;
+      const made = placed(chosen) ?? (instead !== chosen ? placed(instead) : undefined) ?? build(chosen, r0 + station, fittings.length);
       holes.push(...made.holes); fittings.push(...made.fittings);
     }
   }

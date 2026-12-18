@@ -3893,7 +3893,9 @@
       "allow": [
         "confirmat",
         "cam",
-        "dowel"
+        "dowel",
+        "domino",
+        "biscuit"
       ],
       "declined": [],
       "defaults": {

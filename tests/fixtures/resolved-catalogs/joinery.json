@@ -5494,7 +5494,9 @@
       "offered": [
         "confirmat",
         "cam",
-        "dowel"
+        "dowel",
+        "domino",
+        "biscuit"
       ],
       "defaults": {
         "wardrobe": "confirmat",

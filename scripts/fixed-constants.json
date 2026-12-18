@@ -33,6 +33,36 @@
       "note": "The door handle's height from the floor when the piece saves none: the handleHeight parameter's fallback (front-values.ts handleHeightOf), and a kitchen unit's always."
     }
   },
+  "src/domain/hardware/joiner-hardware.ts": {
+    "BISCUIT_DEPTH_MM": {
+      "reason": "platform-proven-limit",
+      "note": "The groove depth for a size 20 biscuit, the biscuit joiner's size 20 setting (Lamello's System brochure, catalogue 26/27 and Zeta P2 instructions). A maker's figure, not a business choice."
+    },
+    "BISCUIT_LEAST_WIDTH_MM": {
+      "reason": "platform-proven-limit",
+      "note": "The narrowest workpiece a size 20 biscuit goes in (Lamello's System brochure, catalogue 26/27 and Zeta P2 instructions): a shorter joint takes a confirmat."
+    },
+    "BISCUIT_SIZE": {
+      "reason": "platform-proven-limit",
+      "note": "A size 20 biscuit, 56 × 23 × 4 mm (Lamello's System brochure, catalogue 26/27 and Zeta P2 instructions)."
+    },
+    "BISCUIT_WIDTH_MM": {
+      "reason": "platform-proven-limit",
+      "note": "The 4 mm groove a biscuit's cutter saws (Lamello's System brochure, catalogue 26/27 and Zeta P2 instructions)."
+    },
+    "DOMINO_DEPTH_STOPS_MM": {
+      "reason": "platform-proven-limit",
+      "note": "The depths the DF 500's lever stops at, 12, 15, 20, 25 and 28 mm (Festool's DOMINO DF 500 manual and catalogue): a mortise is cut at one of them."
+    },
+    "DOMINO_LEAST_BACKING_MM": {
+      "reason": "platform-proven-limit",
+      "note": "The board left behind a mortise in a face: the joining depth is at least 3 mm less than the board (Festool's DOMINO DF 500 manual and catalogue)."
+    },
+    "DOMINO_TENON": {
+      "reason": "platform-proven-limit",
+      "note": "The DF 500's 5 × 19 × 30 mm beech tenon (Festool's DOMINO DF 500 manual and catalogue)."
+    }
+  },
   "src/domain/kitchen/cargo-pullout.ts": {
     "CARGO_MOVIX_SPECS": {
       "reason": "platform-proven-limit",

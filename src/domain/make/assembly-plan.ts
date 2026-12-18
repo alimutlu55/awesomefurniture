@@ -10,6 +10,7 @@ import { isStructural, type JointChoice, type Stage } from './make-sequence';
 import { standUpHeight } from './stand-up';
 import { backMaking } from '../construction/back-methods';
 import { jointMaking } from '../construction/joint-methods';
+import { METHODS } from '../construction/methods';
 
 /**
  * The assembly plan: a piece's steps written out the way someone at a bench needs them, worked out from the piece and
@@ -105,7 +106,7 @@ const WALK = 80;
 const NOTES: Readonly<Record<NonNullable<JointChoice['instead']>, string>> = {
   covered: 'Dowels here, glued: a screw\'s head would be behind a part already in place. Push the part onto them as it goes in.',
   underneath: 'Dowels here, glued: a screw would have to be driven from under the piece. Lower the part onto them.',
-  captured: 'Screwed here: between parts already in place this one cannot travel onto dowels or cam bolts.',
+  captured: 'Screwed here: between parts already in place this one cannot travel onto dowels, loose tenons, biscuits or cam bolts.',
 };
 
 function partsOf(mp: MakePiece, step: Step): PlanPart[] {
@@ -202,10 +203,15 @@ function setOut(mp: MakePiece, group: readonly Fitting[], boards: readonly numbe
 /** The stages that close the carcass: once the last of them a piece has is done, its box is shut. */
 const CLOSING: readonly Stage[] = ['carcass', 'partitions', 'top', 'back'];
 
-/** Whether glue holds the piece's carcass joints (its joint method's `making`, and dowels that join carcass boards), so the
- * closed box is held square in a case clamp while the glue sets. */
+/** What is glued in: each glued joint method's connector, which Make names by the method's key (make-connectors.ts
+ * `CONNECTORS`). */
+const GLUED: ReadonlySet<string> = new Set(METHODS.methodsOf('joints').filter(method => jointMaking(method.key).glued).map(method => method.key));
+const gluedIn = (f: Fitting) => GLUED.has(f.kind) && !f.purpose;
+
+/** Whether glue holds the piece's carcass joints (its joint method's `making`, and glued connectors joining carcass
+ * boards), so the closed box is held square in a case clamp while the glue sets. */
 const clamped = (mp: MakePiece) => jointMaking(mp.construction.joints).glued
-  && mp.fittings.some(f => f.kind === 'dowel' && !f.purpose && f.boards.every(b => isStructural(mp.boards[b]!)));
+  && mp.fittings.some(f => gluedIn(f) && f.boards.every(b => isStructural(mp.boards[b]!)));
 
 /** The step that shuts a glued carcass, where it goes into the case clamp: the back when it is fixed over the closed box,
  * the top when the back was slid into its grooves first. */
@@ -277,15 +283,17 @@ function method(mp: MakePiece, options: PlanOptions): PlanMethod {
 
 /** What the piece's own hardware and holes call for, and what every piece needs. */
 function tools(mp: MakePiece): string[] {
-  const has = (test: (f: Fitting) => boolean) => mp.fittings.some(test), bits = [...new Set(mp.holes.map(h => h.d))].sort((p, q) => p - q);
-  const category = (f: Fitting) => hardware(f.kind)?.category;
+  const has = (test: (f: Fitting) => boolean) => mp.fittings.some(test), bits = [...new Set(mp.holes.filter(h => !h.slot).map(h => h.d))].sort((p, q) => p - q);
+  const category = (f: Fitting) => hardware(f.kind)?.category, kinds = [...new Set(mp.fittings.map(f => f.kind))];
+  const cutters = kinds.flatMap(kind => hardware(kind)?.assembly.cutWith ?? []), glued = kinds.filter(kind => has(f => f.kind === kind && gluedIn(f)));
   return [
     'Tape measure, pencil and a square',
     ...(bits.length ? ['Drill with bits Ø ' + bits.join(', ') + ' mm, and a depth stop for the blind holes'] : []),
+    ...cutters,
     ...(has(f => f.kind === 'confirmat') ? ['4 mm hex key or bit for the connector screws'] : []),
     ...(has(f => f.kind === 'screw' || category(f) === 'hinge' || f.kind === 'cam') ? ['Cross-head (PZ2) screwdriver or driver bit'] : []),
     ...(has(f => f.kind === 'nail' || f.kind === 'dowel') ? ['Hammer'] : []),
-    ...(has(f => f.kind === 'dowel' && !f.purpose) ? ['Wood glue for the dowels'] : []),
+    ...(glued.length ? ['Wood glue for the ' + glued.map(kind => (hardware(kind)?.display.listLine.label ?? kind).toLowerCase() + 's').join(' and ')] : []),
     ...(clamped(mp) ? ['A case clamp or long bar clamps, to hold the carcass square while the glue sets'] : []),
     ...(mp.size.h >= TALL || has(f => category(f) === 'bracket') ? ['Spirit level'] : []),
     'A blanket or cardboard to work on',

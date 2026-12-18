@@ -1,4 +1,5 @@
 import { type AssemblyPlan, assemblyPlan } from '../../domain/make/assembly-plan';
+import { METHODS } from '../../domain/construction/methods';
 import { partOperations } from '../../domain/make/part-operations';
 import { partRoute } from '../../domain/make/contour-parts';
 import { formedProduction } from '../../domain/make/formed-parts';
@@ -185,7 +186,8 @@ export function makePdf(piece: MakePiece, info: ExportInfo): Uint8Array {
   const marks: Mark[] = [words(P(M + 4, M + 10), 'Hardware', 'heading')];
   piece.buy.forEach((b, i) => { const d = hardwareDisplay(b); marks.push(words(P(M + 4, M + 18 + i * 5.5), d.name + (d.size ? '  ' + d.size : ''), 'list'),
     words(P(M + 150, M + 18 + i * 5.5), '×' + b.qty, 'listMark', 'end')); });
-  marks.push(words(P(M + 4, PH - M - TITLE - 6), `Joints: ${piece.construction.joints} · back: ${piece.construction.back} · holes in mm from the part's lower left corner, face up; dashed: from the face under it.`, 'small'));
+  const joints = METHODS.method('joints', piece.construction.joints).label, back = METHODS.method('back', piece.construction.back).label.toLowerCase();
+  marks.push(words(P(M + 4, PH - M - TITLE - 6), `Joints: ${joints} · back: ${back} · holes in mm from the part's lower left corner, face up; dashed: from the face under it.`, 'small'));
   pages.push({ heading: 'Hardware', marks });
   // The steps, as the manual prints them: a drawing and the words for each.
   pages.push(...stepPages(piece, { x: M + 2, y: M + 2, w: PW - 2 * M - 4, h: PH - 2 * M - TITLE - 4 }, info.pictures));

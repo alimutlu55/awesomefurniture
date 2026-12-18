@@ -3585,7 +3585,10 @@
         "cam",
         "dowel"
       ],
-      "declined": [],
+      "declined": [
+        "domino",
+        "biscuit"
+      ],
       "defaults": {
         "wardrobe": "confirmat",
         "kitchen": "confirmat"

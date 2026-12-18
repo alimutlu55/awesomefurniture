@@ -9,6 +9,7 @@ import { lyingDir, lyingFlat, lyingPoint, stagingLayout } from '../../src/domain
 import { doorGaps, entryOf } from '../../src/domain/make/make-fixing';
 import { tiltOf } from '../../src/domain/make/make-measures';
 import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
+import { jointMaking } from '../../src/domain/construction/joint-methods';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 
 // The assembly film: a pure function of time, so playing, scrubbing and replaying all show the same thing.
@@ -125,6 +126,9 @@ test('the carcass goes together from the left: the left side, the base against i
   shelves.slice(1).forEach((x, k) => { if (Math.abs(x.b.x0 - shelves[k]!.b.x0) < .01) assert.ok(mp.sequence.rank[x.i]! > mp.sequence.rank[shelves[k]!.i]!, 'lower shelves of a bay first'); });
 });
 
+/** A glued connector goes into the end of the board lying on the floor first (joint-methods.ts `making`). */
+const intoEnd = (kind: string) => (JOINT_SYSTEMS as readonly string[]).includes(kind) && jointMaking(kind).glued;
+
 test('each joint is fixed in its own time, its fittings going in one after another, through a board that is there', () => {
   for (const joints of JOINT_SYSTEMS) for (const [name, design] of Object.entries(designs)) {
     const mp = make({ ...design, construction: { joints, back: 'nailed' } }), tl = assemblyTimeline(mp), staged = stagingLayout(mp);
@@ -144,9 +148,10 @@ test('each joint is fixed in its own time, its fittings going in one after anoth
           if (e.board === null) continue;
           const there = arrivalAt(tl, playhead(tl, go), e.board);
           assert.equal(there, fix.lying ? 0 : 1, `${name}: the ${mp.fittings[i]!.kind} goes in through a board ${fix.lying ? 'lying where it waits' : 'in place'}`);
-          // Into a board on the floor from above (a bolt, a hinge cup) or into its end (a dowel), never from under the floor.
+          // Into a board on the floor from above (a bolt, a hinge cup) or into its end (a glued connector: a dowel, a loose
+          // tenon, a biscuit), never from under the floor.
           if (fix.lying) assert.ok(lyingDir(staged[e.board]!, e.dir)[1] < 1e-9, `${name}: a ${mp.fittings[i]!.kind} goes into its board lying from above or its end`);
-          if (fix.lying && mp.fittings[i]!.kind !== 'dowel') assert.ok(lyingDir(staged[e.board]!, e.dir)[1] < -.99, `${name}: a ${mp.fittings[i]!.kind} from above`);
+          if (fix.lying && !intoEnd(mp.fittings[i]!.kind)) assert.ok(lyingDir(staged[e.board]!, e.dir)[1] < -.99, `${name}: a ${mp.fittings[i]!.kind} from above`);
         }
       });
     });

@@ -1,10 +1,11 @@
 import { defineMethodFamily, methodsWithMaking } from './method-registry';
 import { BOLT_ENTRY, CAM_ENTRY, CONFIRMAT_ENTRY, DOWEL_ENTRY } from '../hardware/connectors-hardware';
+import { BISCUIT_ENTRY, DOMINO_ENTRY } from '../hardware/joiner-hardware';
 
 /**
  * How the carcass's boards are joined where one board's edge meets another's face: one-piece connectors screwed through
  * the face (confirmat), a cam in the edge board's face gripping a bolt in the face board (no dowels beside it), or glued
- * dowels, the box closed square in a case clamp while the glue sets. Every kind's default is the confirmat. A piece saved
+ * into both boards (dowels, loose tenons, biscuits), the box closed square in a case clamp while the glue sets. Every kind's default is the confirmat. A piece saved
  * its choice before method families existed, in `construction.joints`, and keeps it there (`savedAs`), so no saved piece
  * changes. Keys are permanent.
  *
@@ -35,6 +36,10 @@ const JOINT_ENTRIES = methodsWithMaking<'joints', JointMaking>([
   { family: 'joints', key: 'cam', label: 'Cam fittings', short: 'Cams', model3d: 'joint-connectors', hardware: [CAM_ENTRY.key, CONFIRMAT_ENTRY.key, BOLT_ENTRY.key],
     making: { blind: true, instead: 'confirmat', glued: false } },
   { family: 'joints', key: 'dowel', label: 'Glued dowels', short: 'Dowels', model3d: 'joint-connectors', hardware: [DOWEL_ENTRY.key, CONFIRMAT_ENTRY.key],
+    making: { blind: true, instead: 'confirmat', glued: true } },
+  { family: 'joints', key: 'domino', label: 'Loose tenons (Domino)', short: 'Domino', model3d: 'joint-connectors', hardware: [DOMINO_ENTRY.key, CONFIRMAT_ENTRY.key],
+    making: { blind: true, instead: 'confirmat', glued: true } },
+  { family: 'joints', key: 'biscuit', label: 'Biscuits', short: 'Biscuits', model3d: 'joint-connectors', hardware: [BISCUIT_ENTRY.key, CONFIRMAT_ENTRY.key],
     making: { blind: true, instead: 'confirmat', glued: true } },
 ]);
 

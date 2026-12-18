@@ -174,6 +174,8 @@ export interface AssemblyStepSpec {
   readonly approachFrom: readonly [number, number, number];
   /** The tools it goes in with (tools.ts). */
   readonly tools?: readonly ToolKey[];
+  /** The machine its slots are cut with, where a drill does not cut them (a loose tenon's joiner, a biscuit joiner). */
+  readonly cutWith?: string;
   /** How it goes in, in a few words, written beside it while it does ("Turn ½ turn clockwise"). */
   readonly cue?: string;
   readonly instructions: {

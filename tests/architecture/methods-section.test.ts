@@ -85,7 +85,7 @@ test('methods section · the platform catalog has the section and the platform\'
   assert.deepEqual(methods.offered('base').map(method => method.key), ['plinth', 'legs']);
   // The platform supports every method; a business offers those its profile selects.
   assert.deepEqual(methods.offered('carcass').map(method => method.key), ['top-over-sides', 'rail-top', 'sides-through']);
-  assert.deepEqual(methods.offered('joints').map(method => method.key), ['confirmat', 'cam', 'dowel']);
+  assert.deepEqual(methods.offered('joints').map(method => method.key), ['confirmat', 'cam', 'dowel', 'domino', 'biscuit']);
   assert.deepEqual(methods.offered('back').map(method => method.key), ['nailed', 'grooved']);
   assert.throws(() => methods.offered('test-base'), /Unknown method family/);
 });

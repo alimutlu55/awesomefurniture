@@ -140,7 +140,10 @@ function makeOf(piece: PlacedPiece, pieces: readonly PlacedPiece[]): MakePiece |
   const chosen = new Map(choices.map(c => [c.joint, c.system]));
   // A sliding front's tracks are let into grooves in the top and base: the connectors there keep clear of them.
   const tracks = slidingTrackGrooves(piece, boards);
-  const joints = jointFittings(boards, carcass, construction, j => chosen.get(j), tracks);
+  // Where the hardware goes with no joint in its way, worked out only when a slot asks.
+  let free: readonly Hole[] | undefined;
+  const hardwarePlaces = () => free ??= frontHardware(piece, pieces, boards, box.holes).holes;
+  const joints = jointFittings(boards, carcass, construction, j => chosen.get(j), tracks, hardwarePlaces);
   const back = backFixing(boards, construction);
   // The fittings in one list: the carcass joints, the back's, the drawer boxes', then the hardware; holes name them by place.
   const before = joints.fittings.length + back.fittings.length, shift = before + box.fittings.length;

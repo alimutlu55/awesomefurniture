@@ -1,5 +1,6 @@
 import { FRONT_TYPES } from '../wardrobe/front-types';
 import { makePlacedPiece } from '../make/make-parts';
+import { BISCUIT_ENTRY, DOMINO_ENTRY } from '../hardware/joiner-hardware';
 import {
   APPLIANCE_KIT_ENTRY,
   BOLT_ENTRY,
@@ -111,6 +112,8 @@ export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
       cam: CAM_ENTRY.display.listLine.label,
       bolt: BOLT_ENTRY.display.listLine.label,
       dowel: DOWEL_ENTRY.display.listLine.label,
+      domino: DOMINO_ENTRY.display.listLine.label,
+      biscuit: BISCUIT_ENTRY.display.listLine.label,
       screw: SCREW_ENTRY.display.listLine.label,
       nail: NAIL_ENTRY.display.listLine.label,
       pin: SHELF_PIN_ENTRY.display.listLine.label,

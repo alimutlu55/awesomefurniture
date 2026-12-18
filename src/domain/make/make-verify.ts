@@ -8,6 +8,7 @@ import { isStructural } from './make-sequence';
 import type { FrontMotionKind } from '../wardrobe/front-types';
 import { workingMotions } from './front-mechanism';
 import { backMaking } from '../construction/back-methods';
+import { SLOTTED_CONNECTORS } from '../hardware/joiner-hardware';
 
 /**
  * Whether a piece can be built as Make sets it out, proved on the piece itself every time, not assumed from tests.
@@ -217,6 +218,9 @@ const RULE = {
   dowelRoom: 'The two holes of a dowel are together at least as deep as it is long.',
   camHoles: 'A cam sits in a housing that its bolt reaches through a channel from the board\'s end.',
   camReach: 'A cam sits where its bolt\'s head arrives.',
+  slotHoles: 'A loose tenon or a biscuit sits in a slot in each board.',
+  slotLine: 'The two slots of a loose tenon or a biscuit face each other across the joint.',
+  slotRoom: 'The two slots of a loose tenon or a biscuit are together at least as deep as it reaches across the joint, and each as long as it is wide.',
   edgeWall: 'A hole in an edge keeps at least ' + MIN_WALL + ' mm of board either side.',
 } as const;
 
@@ -245,6 +249,13 @@ function connectors(mp: MakePiece, report: Report) {
       if (!inLine(a, b)) bad(b.board, 'The dowel holes in ' + name(a.board) + ' and ' + name(b.board) + ' are not in line', RULE.dowelLine);
       const room = (h: Hole) => h.depth > 0 ? h.depth : mm(B[h.board]!.cut.thickness), both = tidy(room(a) + room(b));
       if (length !== null && both < length - 1e-9) bad(b.board, 'A ' + f.size + ' dowel has only ' + both + ' mm of hole', RULE.dowelRoom, both, length);
+    } else if (Object.hasOwn(SLOTTED_CONNECTORS, f.kind)) {
+      const need = SLOTTED_CONNECTORS[f.kind]!, [a, b] = hs.filter(h => h.slot), label = (hardware(f.kind)?.display.listLine.label ?? f.kind).toLowerCase();
+      if (!a || !b) { bad(f.boards[0]!, 'A ' + label + ' joining ' + between() + ' has no slots set out for it', RULE.slotHoles); return; }
+      if (!inLine(a, b)) bad(b.board, 'The slots in ' + name(a.board) + ' and ' + name(b.board) + ' do not face each other', RULE.slotLine);
+      const both = tidy(a.depth + b.depth), mouth = Math.min(a.slot!.length, b.slot!.length);
+      if (both < need.across - 1e-9) bad(b.board, 'A ' + label + ' has only ' + both + ' mm of slot across the joint', RULE.slotRoom, both, need.across);
+      if (mouth < need.along - 1e-9) bad(b.board, 'A ' + label + '\'s slot is ' + mouth + ' mm long', RULE.slotRoom, mouth, need.along);
     } else if (f.kind === 'cam') {
       const housing = hs.find(h => h.kind === 'cam'), channel = hs.find(h => h.kind === 'pilot');
       if (!housing || !channel) { bad(f.boards[1] ?? f.boards[0]!, 'A cam has no housing or bolt channel set out for it', RULE.camHoles); return; }
