@@ -135,6 +135,12 @@
       },
       "note": "The saved format's ranges for rounded corners' own mm values (the contourLeastRadius, kerfWidth, kerfSkin, kerfLeastRadius, laminateLayer and laminateLeastRadius parameters' platform ranges)."
     },
+    "EDGE_CONSTRUCTION_MM": {
+      "reason": {
+        "parameter": "edgePreMill"
+      },
+      "note": "The saved format's range for the edgebander's pre-milling (the edgePreMill parameter's platform range)."
+    },
     "FRONT_CONSTRUCTION_MM": {
       "reason": {
         "parameter": "innerFrontGap"

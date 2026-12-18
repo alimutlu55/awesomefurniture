@@ -1,7 +1,7 @@
 import { defineParameter } from '../construction/parameter-registry';
 import { hasSheetParts } from '../kitchen/kitchen-units';
 import { saveField, savedField } from './construction-fields';
-import { STOCK_CONSTRUCTION_MM } from './make-construction';
+import { EDGE_CONSTRUCTION_MM, STOCK_CONSTRUCTION_MM } from './make-construction';
 import { PLATFORM_SHEET, type StockSheetSize } from './stock-sheet';
 
 /**
@@ -27,4 +27,17 @@ const stockParameter = <const Key extends typeof STOCK_FIELDS[number][0]>(
   appliesTo: hasSheetParts,
 });
 
-export const STOCK_PARAMETERS = STOCK_FIELDS.map(([key, field, axis, label, help]) => stockParameter(key, field, axis, label, help));
+/** What the edgebander mills off each straight edge before it glues the tape on (pre-milling): the saw cuts each banded
+ * edge that much over, so the finished part keeps its size (`edgeDeductionsMm`, factory/part-edges.ts). Saved under
+ * `design.construction.edgePreMillMm`; a piece saving none takes none. A part with rounded corners takes none whatever it
+ * is set to: it goes on a contour edgebander. */
+const EDGE_PRE_MILL = defineParameter({
+  key: 'edgePreMill', unit: 'mm', platform: EDGE_CONSTRUCTION_MM.edgePreMillMm, levels: ['business', 'piece'], group: 'stockSheet',
+  label: 'Edgebander pre-mill', help: 'How much the edgebander mills off each banded edge before it glues the tape on.', field: false,
+  saved: savedField('edgePreMillMm', hasSheetParts),
+  fallback: () => 0,
+  assign: saveField('edgePreMillMm', hasSheetParts),
+  appliesTo: hasSheetParts,
+});
+
+export const STOCK_PARAMETERS = [...STOCK_FIELDS.map(([key, field, axis, label, help]) => stockParameter(key, field, axis, label, help)), EDGE_PRE_MILL];

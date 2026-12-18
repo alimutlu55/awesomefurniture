@@ -3,7 +3,7 @@ import { MIN_WALL } from './bore-clearance';
 import { fixingMisfit, screwLength } from './make-fixings';
 import { type Fitting, type Hole, isTilted } from './make-joints';
 import type { MakePiece } from './make-parts';
-import { thinAxis } from './make-measures';
+import { depthTiltOf, profileAt, thinAxis } from './make-measures';
 import { isStructural } from './make-sequence';
 import type { FrontMotionKind } from '../wardrobe/front-types';
 import { workingMotions } from './front-mechanism';
@@ -88,7 +88,10 @@ function cutSizes(mp: MakePiece, report: Report) {
       return;
     }
     if (b.outline) return;
-    const extent = [b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0].sort((p, q) => p - q), sorted = [...cut].sort((p, q) => p - q);
+    // A top sloped front to back is cut to the length of its slope and its true thickness, square to its faces.
+    const o = b.sideOutline, tilt = depthTiltOf(b);
+    const stands = o && tilt ? [b.x1 - b.x0, Math.hypot(o[1]!.x - o[0]!.x, o[1]!.y - o[0]!.y), (o[3]!.y - o[0]!.y) * Math.cos(tilt)] : [b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0];
+    const extent = stands.sort((p, q) => p - q), sorted = [...cut].sort((p, q) => p - q);
     const off = Math.max(...sorted.map((v, k) => Math.abs(v - extent[k]!)));
     if (off <= 1e-7) return;
     report({ kind: 'cut-size', board: i, measured: mm(off), limit: 0, why: 'A board is cut to exactly the size it takes up in the piece.',
@@ -252,6 +255,13 @@ function connectors(mp: MakePiece, report: Report) {
   // A hole run into a board's edge keeps board either side of it.
   for (const h of mp.holes) {
     const b = B[h.board]!, t = AX[thinAxis(b)];
+    const tilt = depthTiltOf(b);
+    if (b.sideOutline && tilt && h.axis !== 1) {
+      // Into the end or the edge of a top sloped front to back: board above and below it, square to its faces.
+      const [under, over] = profileAt(b, h.at[2]), wall = tidy(mm(Math.min(over - h.at[1], h.at[1] - under) * Math.cos(tilt)) - h.d / 2);
+      if (wall < MIN_WALL - 1e-9) bad(h.board, 'A ' + h.d + ' mm hole in the edge of ' + b.name + ' leaves ' + wall + ' mm of board beside it', RULE.edgeWall, wall, MIN_WALL);
+      continue;
+    }
     if (h.axis === t || b.outline || isTilted(b)) continue;
     const lo = [b.x0, b.y0, b.z0][t]!, hi = [b.x1, b.y1, b.z1][t]!, wall = tidy(mm(Math.min(h.at[t] - lo, hi - h.at[t])) - h.d / 2);
     if (wall >= MIN_WALL - 1e-9) continue;

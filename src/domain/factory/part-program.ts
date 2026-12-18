@@ -4,17 +4,20 @@ import { flatFrame, flatHoles, flatOutline, type FlatHole } from '../make/make-a
 import { formedProduction } from '../make/formed-parts';
 import type { Groove, HoleKind } from '../make/make-joints';
 import type { MakePart, MakePiece } from '../make/make-parts';
-import { hasGrain } from '../make/stock-sheet';
+import { edgePreMillOf, hasGrain } from '../make/stock-sheet';
 import { frontManufacturingSpec, type FrontFaceOp } from '../wardrobe/made-fronts';
 import {
   boardAxes,
   cutSizeFromBanding,
   edgeDeductionsMm,
   edgeMapTag,
+  pieceBanding,
   resolveBanding,
   type EdgeBandMap,
+  type EdgeBandPolicy,
   type EdgeDeductionsMm,
 } from './part-edges';
+import { offsetEdges } from '../geometry/polygon-offset';
 
 /**
  * Unified 6-sided manufacturing operation IR (`PartProgram`) in part-local millimetres.
@@ -111,8 +114,11 @@ export interface PartProgram {
 export interface CompileProgramOptions {
   readonly partCode?: string | undefined;
   readonly datum?: ProgramDatum | undefined;
-  /** Override all banded edges with one thickness (mm), or leave undefined to use resolved catalog banding. */
+  /** Override all banded edges with one thickness (mm), or leave undefined to use `edgePolicy` / catalog banding. */
   readonly bandOverrideMm?: number | undefined;
+  /** Role-based tape thicknesses and pre-milling (tape ignored when `bandOverrideMm` is set); pre-milling left unset is
+   *  the piece's own (`edgePreMillOf`). */
+  readonly edgePolicy?: EdgeBandPolicy | undefined;
 }
 
 /** The file a part's CNC program is saved as: one name for the post-processors, the job cut list and the part labels. */
@@ -176,7 +182,24 @@ function mapFrontFaceOp(op: FrontFaceOp, b: Board, offset: { u: number; v: numbe
   };
 }
 
-function contourInLocalUv(b: Board, d: EdgeDeductionsMm, datum: ProgramDatum): ContourCorner[] {
+/** Whether a flat outline is a rectangle square to its axes (four corners, each on two of its sides). */
+function isAxisRectangle(outline: readonly { u: number; v: number }[]): boolean {
+  if (outline.length !== 4) return false;
+  const us = outline.map(p => p.u), vs = outline.map(p => p.v), lo = [Math.min(...us), Math.min(...vs)], hi = [Math.max(...us), Math.max(...vs)];
+  return outline.every(p => (p.u === lo[0] || p.u === hi[0]) && (p.v === lo[1] || p.v === hi[1]));
+}
+
+/** A shaped part's outline as cut: each straight side on the part's edge at u0, u1, v0 or v1 brought in by that edge's
+ * banding deduction (`edgeDeductionsMm`), a sloped side left where it is, from the raw part's corner. Millimetres. */
+function shapedCutOutline(outline: readonly { u: number; v: number }[], d: EdgeDeductionsMm): { u: number; v: number }[] {
+  const us = outline.map(p => p.u), vs = outline.map(p => p.v);
+  const u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs), on = (a: number, b: number, at: number) => Math.abs(a - at) < .05 && Math.abs(b - at) < .05;
+  const moved = offsetEdges(outline.map(p => ({ x: p.u, y: p.v })), (_, a, b) =>
+    on(a.x, b.x, u0) ? d.u0 : on(a.x, b.x, u1) ? d.u1 : on(a.y, b.y, v0) ? d.v0 : on(a.y, b.y, v1) ? d.v1 : 0);
+  return moved.map(p => ({ u: round1(p.x - u0 - d.u0), v: round1(p.y - v0 - d.v0) }));
+}
+
+function contourInLocalUv(b: Board, banding: EdgeBandMap, datum: ProgramDatum): ContourCorner[] {
   if (!b.contour?.corners.length) return [];
   const { along, thin } = boardAxes(b);
   const axes = faceOutline({ ...b, contour: undefined }, (['x', 'y', 'z'] as const)[thin]!).axes;
@@ -185,10 +208,12 @@ function contourInLocalUv(b: Board, d: EdgeDeductionsMm, datum: ProgramDatum): C
     if (alongIsA) return at;
     return (`${at[1]}${at[0]}`) as FaceCorner;
   };
+  const tape = (side: 'u0' | 'u1' | 'v0' | 'v1') => banding[side]?.thicknessMm ?? 0;
   return b.contour.corners.map(k => {
     const at = mapCorner(k.at);
-    const taped = (at[0] === '0' && d.u0 > 0) || (at[0] === '1' && d.u1 > 0) || (at[1] === '0' && d.v0 > 0) || (at[1] === '1' && d.v1 > 0);
-    const shrink = datum === 'pre-edge' && taped ? Math.max(d.u0, d.u1, d.v0, d.v1) : 0;
+    // Contour edgebanders do not straight-line pre-mill curved CNC contours: the CNC cuts the curve inset by full tape thickness.
+    const meeting = [at[0] === '0' ? tape('u0') : tape('u1'), at[1] === '0' ? tape('v0') : tape('v1')];
+    const shrink = datum === 'pre-edge' ? Math.max(...meeting) : 0;
     return { at, curve: k.curve, r: round1(Math.max(0, mm(k.r) - shrink)) };
   });
 }
@@ -205,7 +230,7 @@ export function compilePartProgram(
 ): PartProgram {
   const b = part.boards[0]!, boardIdx = part.ids[0]!;
   const datum: ProgramDatum = options.datum ?? 'pre-edge';
-  const banding = resolveBanding(b, part.decorId, options.bandOverrideMm);
+  const banding = resolveBanding(b, part.decorId, pieceBanding(edgePreMillOf(piece.piece.design), options));
   const deductions = edgeDeductionsMm(banding);
   const offset = datum === 'pre-edge' ? { u: deductions.u0, v: deductions.v0 } : { u: 0, v: 0 };
   const finishedMm = { length: round1(mm(part.cut.length)), width: round1(mm(part.cut.width)), thickness: round1(mm(part.cut.thickness)) };
@@ -283,15 +308,14 @@ export function compilePartProgram(
   }
 
   const rawOutline = flatOutline(b).map(p => ({ u: round1(mm(p.x)), v: round1(mm(p.y)) }));
-  const isRect = rawOutline.length === 4 && !b.outline;
+  // A side cut to a front-to-back slope (`sideOutline`) lies flat as a trapezoid, not a rectangle.
+  const isRect = !b.outline && isAxisRectangle(rawOutline);
   const outlineFinishedMm = isRect ? rectOutline(finishedMm.length, finishedMm.width) : rawOutline;
-  const outlineCutMm = isRect
-    ? rectOutline(cutMm.length, cutMm.width)
-    : rawOutline.map(p => ({ u: round1(p.u - offset.u), v: round1(p.v - offset.v) }));
-  const contourCornersMm = contourInLocalUv(b, deductions, datum);
+  const outlineCutMm = isRect ? rectOutline(cutMm.length, cutMm.width) : shapedCutOutline(rawOutline, deductions);
+  const contourCornersMm = contourInLocalUv(b, banding, datum);
 
   const hasCncFeature = contourCornersMm.length > 0
-    || !!b.outline
+    || !isRect
     || operations.some(op => op.kind === 'pocket' || op.kind === 'slot');
   const route: MachineRoute = b.form
     ? 'formed'

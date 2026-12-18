@@ -4,7 +4,7 @@ import type { DrawerBox } from './drawer-box';
 import type { Board } from '../drawings/cabinet-boards';
 import { hardware } from '../hardware/hardware-registry';
 import { type Axis, type Fitting, type FittingKind, type Groove, type Hole, type HoleKind, hi, lo } from './make-joints';
-import { thinAxis, tiltOf } from './make-measures';
+import { depthTiltOf, thinAxis, tiltOf } from './make-measures';
 import { type BuildSequence, STAGES, type Stage } from './make-sequence';
 
 /** A hole as it is marked on its board lying flat: millimetres along the board's length (u) and across it (v) from its
@@ -30,16 +30,25 @@ export function flatOutline(b: Board): { x: number; y: number }[] {
       return { x: at[along]! - origin[along], y: at[across]! - origin[across] };
     });
   }
+  if (b.sideOutline && thinAxis(b) === 'x') {
+    const { along, across } = flatFrame(b), origin = lo(b);
+    return b.sideOutline.map(p => {
+      const at = [b.x0, p.y, p.x];
+      return { x: at[along]! - origin[along], y: at[across]! - origin[across] };
+    });
+  }
   return [{ x: 0, y: 0 }, { x: b.cut.length, y: 0 }, { x: b.cut.length, y: b.cut.width }, { x: 0, y: b.cut.width }];
 }
 
 /** A board's holes as marked on it lying flat. */
 export function flatHoles(b: Board, holes: readonly Hole[]): FlatHole[] {
-  const { along, across, thin } = flatFrame(b), tilt = tiltOf(b), slope = tilt ? b.cut.length / (hi(b)[along] - lo(b)[along]) : 1;
+  const { along, across, thin } = flatFrame(b), tilt = tiltOf(b), depthTilt = depthTiltOf(b);
+  const slopeU = tilt ? b.cut.length / (hi(b)[along] - lo(b)[along]) : 1;
+  const slopeV = depthTilt ? b.cut.width / (hi(b)[across] - lo(b)[across]) : 1;
   return holes.map(h => {
-    // On a sloped top a hole's place along the board is measured along the slope.
+    // On a sloped top a hole's place along the sloped axis is measured along the slope.
     const settle = (v: number) => Number(v.toPrecision(12));
-    const u = settle((h.at[along] - lo(b)[along]) * slope * 10), v = settle((h.at[across] - lo(b)[across]) * 10);
+    const u = settle((h.at[along] - lo(b)[along]) * slopeU * 10), v = settle((h.at[across] - lo(b)[across]) * slopeV * 10);
     const face = h.axis === thin ? (h.sign < 0 ? '+' : '-') : h.axis === along ? (h.sign > 0 ? 'u0' : 'u1') : (h.sign > 0 ? 'v0' : 'v1');
     return { kind: h.kind, u, v, d: h.d, depth: h.depth, face };
   });

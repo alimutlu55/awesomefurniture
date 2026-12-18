@@ -14,6 +14,7 @@ import {
   jobPartLabels,
   optimizeJobNesting,
   type JobNesting,
+  type JobNestingOptions,
   type PartLabel,
 } from './job-nesting';
 import { edgeDeductionsMm, edgeMapTag } from './part-edges';
@@ -34,7 +35,7 @@ import { buildProductTree, type FactoryJobTree, type FactoryPart, type ProductTr
  *   → Job-Level Nesting & Offcuts → Unified Purchasing/Kitting Hardware BOM → Shop Labels & CAM Export.
  */
 
-export interface FactoryCompileOptions extends BuildOptions, ProductTreeOptions {
+export interface FactoryCompileOptions extends BuildOptions, ProductTreeOptions, JobNestingOptions {
   /** Human/ERP job identifier embedded in barcodes and CAM headers (default derived from model revision). */
   readonly jobId?: string | undefined;
   /** Coordinate datum for CNC programs: `'pre-edge'` (deducting tape before CNC) or `'finished'`. */
@@ -115,6 +116,7 @@ export function compileFactoryJob(input: DrawingInput, options: FactoryCompileOp
             partCode: part.code,
             datum,
             ...(options.bandOverrideMm !== undefined ? { bandOverrideMm: options.bandOverrideMm } : {}),
+            ...(options.edgePolicy !== undefined ? { edgePolicy: options.edgePolicy } : {}),
           })
         : standaloneProgram(part, datum);
       if (mp && !matchesMakePart) exploded.add(part.code);
@@ -141,7 +143,7 @@ export function compileFactoryJob(input: DrawingInput, options: FactoryCompileOp
       }
     }
 
-    const nesting = optimizeJobNesting(model, tree);
+    const nesting = optimizeJobNesting(model, tree, options);
     const hardware = compileJobHardware(model, tree);
     const labels = jobPartLabels(jobId, tree.allParts, programByCode);
 

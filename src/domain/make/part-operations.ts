@@ -3,6 +3,7 @@ import { boardPolygon } from './back-construction';
 
 /** Local XYZ millimetres from the board's minimum XYZ corner, preserving the assembled axes.
  * This is an operation interchange record, not a CNC toolpath. Depth zero means through.
+ * A board cut to a front-to-back slope also carries `sideOutline`, its (z, y) profile, cut through `x`.
  * Machining includes back rebates/grooves as well as drawer-bottom and sliding-track grooves
  * (`piece.grooves`), deduplicated into exact removed XY polygons extruded between two Z coordinates.
  */
@@ -38,9 +39,12 @@ export function partOperations(piece: MakePiece, part: MakePart) {
     ];
     pushMachining(g.kind === 'rebate' ? 'rebate' : 'groove', polygon(pts), [mm(g.lo[2] - b.z0), mm(g.hi[2] - b.z0)]);
   }
+  // A side cut to a front-to-back slope: its profile in (z, y) from the same corner, cut through its thickness in x.
+  const side = b.sideOutline ? b.sideOutline.map(p => [mm(p.x - b.z0), mm(p.y - b.y0)]) : undefined;
   return {
     outline: polygon(boardPolygon(b)),
     z: [0, mm(b.z1 - b.z0)],
+    ...(side ? { sideOutline: side, x: [0, mm(b.x1 - b.x0)] } : {}),
     holes: piece.holes.filter(h => h.board === boardIdx).map(h => ({
       kind: h.kind, at: h.at.map((v, i) => mm(v - origin[i]!)),
       axis: h.axis, sign: h.sign, diameter: h.d, depth: h.depth,

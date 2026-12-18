@@ -2,7 +2,8 @@ import type { BuildModel, BuiltRunPart } from '../engine/build-model';
 import { installationKind } from '../kitchen/kitchen-units';
 import { RUN_TOLERANCE, unitAxes } from '../kitchen/kitchen-runs';
 import { plainWorktop, runPartEdges } from '../drawings/run-parts';
-import { bandingFromCode, cutSizeFromBanding, edgeMapTag, resolveBanding } from './part-edges';
+import { bandingFromCode, cutSizeFromBanding, edgeMapTag, pieceBanding, resolveBanding } from './part-edges';
+import { edgePreMillOf } from '../make/stock-sheet';
 import type { FactoryPart, ProductTreeOptions, WorktopCutout } from './product-tree';
 
 /**
@@ -67,9 +68,9 @@ export function buildRunTree(model: BuildModel, options: ProductTreeOptions): Fa
     // A worktop with no decor chosen is no board of the carcass decor: it keeps the cutting list's name and takes no tape.
     const decorId = run.decorId ?? '';
     const banding = resolveBanding(
-      { edges: edgeCode, banding: bandingFromCode(edgeCode), decorId },
+      { edges: edgeCode, banding: bandingFromCode(edgeCode), decorId, stock: run.kind === 'plinth' ? 'plinth' : 'carcass' },
       decorId,
-      run.decorId ? options.bandOverrideMm : undefined,
+      run.decorId ? pieceBanding(edgePreMillOf(run.design), options) : undefined,
     );
     const { u, v } = unitAxes(run.span.angle);
 

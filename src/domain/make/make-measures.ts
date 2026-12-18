@@ -37,11 +37,32 @@ export function tiltOf(b: Board): number {
   // Its outline's first side runs along the slope, from one end of its underside to the other.
   return Math.atan2(o[1]!.y - o[0]!.y, o[1]!.x - o[0]!.x);
 }
+/** How far a board is turned from level front-to-back about the width (radians; 0 for square): an attic top sloped along `z`. */
+export function depthTiltOf(b: Board): number {
+  const e = extent(b), o = b.sideOutline;
+  if (b.form || !o || o.length < 2 || Math.min(e.x, e.y, e.z) <= b.cut.thickness + .05) return 0;
+  return Math.atan2(o[1]!.y - o[0]!.y, o[1]!.x - o[0]!.x);
+}
+/** The lowest and highest point of a board's side profile (z, y) straight up from depth `z`, or its box's when it has
+ * none (board-grain.ts). Centimetres. */
+export function profileAt(b: Pick<Board, 'y0' | 'y1' | 'sideOutline'>, z: number): [number, number] {
+  const o = b.sideOutline;
+  if (!o?.length) return [b.y0, b.y1];
+  const ys = o.flatMap((p, i) => {
+    const q = o[(i + 1) % o.length]!;
+    if ((p.x - z) * (q.x - z) > 0) return [];
+    return Math.abs(q.x - p.x) < 1e-9 ? [p.y, q.y] : [p.y + (q.y - p.y) * (z - p.x) / (q.x - p.x)];
+  });
+  return ys.length ? [Math.min(...ys), Math.max(...ys)] : [b.y0, b.y1];
+}
+/** How high an upright stands at depth `z`: the top of its side profile there when it is cut to a front-to-back slope,
+ * else the top of its box. Centimetres. */
+export const uprightTopAt = (b: Pick<Board, 'y0' | 'y1' | 'sideOutline'>, z: number) => profileAt(b, z)[1];
 /** The axis a board is thinnest along: x for a side or partition, y for a shelf, top or base (a sloped top too), z for a
  * back or a front. */
 export function thinAxis(b: Board): 'x' | 'y' | 'z' {
   // A formed board (a rounded carcass corner) goes with the top or the base it carries on round.
-  if (b.form) return 'y';
+  if (b.form || depthTiltOf(b)) return 'y';
   const e = extent(b), tilt = tiltOf(b);
   if (tilt) return Math.abs(Math.cos(tilt)) >= Math.abs(Math.sin(tilt)) ? 'y' : 'x';
   return e.x <= e.y && e.x <= e.z ? 'x' : e.y <= e.z ? 'y' : 'z';

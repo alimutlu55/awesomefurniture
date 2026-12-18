@@ -17,7 +17,8 @@ import { type DrawerBox, drawerBoxes, drawerBoxJoints } from './drawer-box';
 import { fixingScrews } from './make-fixings';
 import { backFixing, findJoints, type Fitting, type Groove, type Hole, jointFittings } from './make-joints';
 import { type BuildSequence, buildSequence, chooseConnectors, type JointChoice } from './make-sequence';
-import { cutSizeFromBanding, resolveBanding, type EdgeBandMap } from '../factory/part-edges';
+import { cutSizeFromBanding, pieceBanding, resolveBanding, type EdgeBandMap } from '../factory/part-edges';
+import { edgePreMillOf } from './stock-sheet';
 
 /**
  * Make: one piece of furniture taken down to the boards it is cut from. Every board comes from `cabinetBoards` (through
@@ -102,11 +103,13 @@ export function makeParts(boards: readonly Board[], design: EditorDesign, holes:
     const decor = decorOf(b, design), key = sameness(b, decor, drillingSignature(b, holes.filter(h => h.board === i))), group = groups.get(key);
     if (group) { group.boards.push(b); group.ids.push(i); } else groups.set(key, { decor, boards: [b], ids: [i] });
   });
+  // The piece's edgebander pre-mills each banded edge (stock-parameters.ts): Make's cut sizes take it, as the job's do.
+  const preMill = pieceBanding(edgePreMillOf(design), {});
   return [...groups.values()].map((g, i) => {
     const b = g.boards[0]!;
     return {
       n: i + 1, name: b.styleLabel ? `${b.name}, ${b.styleLabel}` : b.name, stock: b.stock, cut: b.cut, edges: b.edges,
-      banding: resolveBanding(b, g.decor), decorId: g.decor, note: b.note, boards: g.boards, ids: g.ids,
+      banding: resolveBanding(b, g.decor, preMill), decorId: g.decor, note: b.note, boards: g.boards, ids: g.ids,
     };
   });
 }

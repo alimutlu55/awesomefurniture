@@ -1,4 +1,10 @@
-import { hasGrain, PLATFORM_SHEET, stockSheetOf, type StockSheetSize } from '../make/stock-sheet';
+import {
+  hasGrain,
+  PLATFORM_SHEET,
+  stockSheetForDecor,
+  type SheetDimensions,
+  type StockSheetSize,
+} from '../make/stock-sheet';
 import type { BuildModel } from '../engine/build-model';
 import { programFileName, type PartProgram } from './part-program';
 import type { FactoryJobTree, FactoryPart } from './product-tree';
@@ -30,6 +36,21 @@ export interface ReusableOffcut {
   readonly areaM2: number;
 }
 
+export interface OffcutStock {
+  readonly id: string;
+  readonly decorId: string;
+  readonly thicknessMm: number;
+  readonly lengthMm: number;
+  readonly widthMm: number;
+}
+
+export interface JobNestingOptions {
+  /** Optional per-decor sheet size overrides (length along grain × width across grain, mm). */
+  readonly sheetByDecor?: Readonly<Record<string, SheetDimensions>> | undefined;
+  /** Optional reusable shop offcuts to consume before opening new full stock sheets. */
+  readonly availableOffcuts?: readonly OffcutStock[] | undefined;
+}
+
 export interface JobSheet {
   readonly index: number;
   readonly decorId: string;
@@ -37,6 +58,8 @@ export interface JobSheet {
   readonly stock: StockSheetSize;
   readonly parts: readonly JobPlacedPart[];
   readonly used: number;
+  /** Present when this sheet came from shop offcut inventory rather than a new full sheet. */
+  readonly offcutId?: string | undefined;
 }
 
 export interface EdgeBandOrderLine {
@@ -76,82 +99,152 @@ const MIN_OFFCUT_MM = 300;
 const BAND_TRIM_MM = 40;
 
 interface Strip { y: number; h: number; x: number }
-interface OpenSheet { decorId: string; thicknessMm: number; stock: StockSheetSize; strips: Strip[]; parts: JobPlacedPart[]; y: number }
+interface OpenSheet {
+  decorId: string; thicknessMm: number; stock: StockSheetSize;
+  strips: Strip[]; parts: JobPlacedPart[]; y: number; offcutId?: string | undefined;
+}
+interface SubPlacement { partCode: string; unitMark: string; name: string; dx: number; dy: number; l: number; w: number }
+interface PackUnit {
+  partCodes: string[]; l: number; w: number; grain: boolean; turned: boolean;
+  members: SubPlacement[];
+}
 
-/** Batch-optimize ALL cuttable flat parts of a job across shared stock sheets. */
-export function optimizeJobNesting(model: BuildModel, tree: FactoryJobTree): JobNesting {
-  const sheetForUnit = new Map<string, StockSheetSize>();
-  for (const built of model.pieces) sheetForUnit.set(built.piece.mark, stockSheetOf(built.piece.design));
-  const defaultSheet = model.pieces[0] ? stockSheetOf(model.pieces[0].piece.design) : PLATFORM_SHEET;
+function buildPackUnits(items: readonly FactoryPart[], kerf: number, grain: boolean, maxL: number, maxW: number): PackUnit[] {
+  const units: PackUnit[] = [];
+  const grouped = new Map<string, FactoryPart[]>();
+  for (const p of items) {
+    if (p.grainGroup && p.qty === 1 && grain) {
+      const list = grouped.get(p.grainGroup.id) ?? [];
+      list.push(p);
+      grouped.set(p.grainGroup.id, list);
+      continue;
+    }
+    for (let k = 0; k < p.qty; k++) {
+      const l = p.cutMm.length, w = p.cutMm.width;
+      const turn = !grain && w > l;
+      const pl = turn ? w : l, pw = turn ? l : w;
+      units.push({
+        partCodes: [p.code], l: pl, w: pw, grain, turned: turn,
+        members: [{ partCode: p.code, unitMark: p.unitMark, name: p.name, dx: 0, dy: 0, l: pl, w: pw }],
+      });
+    }
+  }
+  for (const list of grouped.values()) {
+    list.sort((a, b) => a.grainGroup!.order - b.grainGroup!.order);
+    const axis = list[0]!.grainGroup!.axis;
+    let chunk: FactoryPart[] = [], curL = 0, curW = 0;
+    const flush = () => {
+      if (!chunk.length) return;
+      const members: SubPlacement[] = [];
+      let offset = 0;
+      for (const p of chunk) {
+        const l = p.cutMm.length, w = p.cutMm.width;
+        members.push({
+          partCode: p.code, unitMark: p.unitMark, name: p.name,
+          dx: axis === 'along' ? offset : 0, dy: axis === 'across' ? offset : 0, l, w,
+        });
+        offset += (axis === 'along' ? l : w) + kerf;
+      }
+      units.push({ partCodes: chunk.map(p => p.code), l: curL, w: curW, grain: true, turned: false, members });
+      chunk = []; curL = 0; curW = 0;
+    };
+    for (const p of list) {
+      const l = p.cutMm.length, w = p.cutMm.width;
+      const nextL = axis === 'along' ? (chunk.length ? curL + kerf + l : l) : Math.max(curL, l);
+      const nextW = axis === 'across' ? (chunk.length ? curW + kerf + w : w) : Math.max(curW, w);
+      if (chunk.length && (nextL > maxL || nextW > maxW)) flush();
+      const fl = axis === 'along' ? (chunk.length ? curL + kerf + l : l) : Math.max(curL, l);
+      const fw = axis === 'across' ? (chunk.length ? curW + kerf + w : w) : Math.max(curW, w);
+      chunk.push(p); curL = fl; curW = fw;
+    }
+    flush();
+  }
+  return units.sort((a, b) => b.w - a.w || b.l - a.l);
+}
 
-  type GroupItem = { partCode: string; unitMark: string; name: string; l: number; w: number; grain: boolean };
-  const groups = new Map<string, { decorId: string; thicknessMm: number; stock: StockSheetSize; items: GroupItem[] }>();
+function tryPlaceUnit(sheet: OpenSheet, unit: PackUnit): boolean {
+  const L = sheet.stock.length - 2 * sheet.stock.trim, W = sheet.stock.width - 2 * sheet.stock.trim, kerf = sheet.stock.kerf;
+  const fit = unit.l <= L && unit.w <= W
+    ? unit
+    : !unit.grain && unit.members.length === 1 && unit.w <= L && unit.l <= W
+      ? {
+          ...unit, l: unit.w, w: unit.l, turned: !unit.turned,
+          members: [{ ...unit.members[0]!, l: unit.w, w: unit.l }],
+        }
+      : null;
+  if (!fit) return false;
+  const emit = (strip: Strip) => {
+    for (const m of fit.members) {
+      sheet.parts.push({
+        partCode: m.partCode, unitMark: m.unitMark, name: m.name,
+        xMm: Math.round((strip.x + m.dx + sheet.stock.trim) * 10) / 10,
+        yMm: Math.round((strip.y + m.dy + sheet.stock.trim) * 10) / 10,
+        lengthMm: m.l, widthMm: m.w, turned: fit.turned,
+      });
+    }
+    strip.x += fit.l + kerf;
+  };
+  const existing = sheet.strips.find(s => fit.w <= s.h && s.x + fit.l <= L);
+  if (existing) { emit(existing); return true; }
+  if (sheet.y + fit.w <= W) {
+    const s: Strip = { y: sheet.y, h: fit.w, x: 0 };
+    sheet.strips.push(s);
+    sheet.y += fit.w + kerf;
+    emit(s);
+    return true;
+  }
+  return false;
+}
 
-  // Worktop slabs are bought to linear length; board parts (units + run plinths/backsplashes) nest on sheets.
+/** Batch-optimize ALL cuttable flat parts of a job across shared per-SKU stock sheets and available shop offcuts. */
+export function optimizeJobNesting(model: BuildModel, tree: FactoryJobTree, options: JobNestingOptions = {}): JobNesting {
+  const designByUnit = new Map(model.pieces.map(built => [built.piece.mark, built.piece.design]));
+  const fallbackDesign = model.pieces[0]?.piece.design;
+  const groups = new Map<string, { decorId: string; thicknessMm: number; stock: StockSheetSize; items: FactoryPart[] }>();
   const sheetParts = tree.allParts.filter(p => !(p.assemblyKind === 'run' && p.name === 'Worktop slab'));
 
   for (const p of sheetParts) {
-    const stock = sheetForUnit.get(p.unitMark) ?? defaultSheet;
+    const design = designByUnit.get(p.unitMark) ?? fallbackDesign;
+    const stock = design ? stockSheetForDecor(design, p.decorId, options.sheetByDecor) : PLATFORM_SHEET;
     const key = `${p.decorId}|${p.cutMm.thickness}|${stock.length}x${stock.width}x${stock.kerf}x${stock.trim}`;
     const g = groups.get(key) ?? { decorId: p.decorId, thicknessMm: p.cutMm.thickness, stock, items: [] };
-    const grain = hasGrain(p.decorId);
-    for (let k = 0; k < p.qty; k++) {
-      g.items.push({ partCode: p.code, unitMark: p.unitMark, name: p.name, l: p.cutMm.length, w: p.cutMm.width, grain });
-    }
+    g.items.push(p);
     groups.set(key, g);
   }
 
   const openSheets: OpenSheet[] = [];
   const oversize: string[] = [];
+  const usedOffcutIds = new Set<string>();
 
   for (const g of groups.values()) {
     const L = g.stock.length - 2 * g.stock.trim, W = g.stock.width - 2 * g.stock.trim, kerf = g.stock.kerf;
-    const sorted = g.items
-      .map(it => (!it.grain && it.w > it.l ? { ...it, l: it.w, w: it.l, turned: true } : { ...it, turned: false }))
-      .sort((a, b) => b.w - a.w || b.l - a.l);
+    const units = buildPackUnits(g.items, kerf, hasGrain(g.decorId), L, W);
+    const matchingOffcuts: OpenSheet[] = (options.availableOffcuts ?? [])
+      .filter(o => !usedOffcutIds.has(o.id) && o.decorId === g.decorId && Math.abs(o.thicknessMm - g.thicknessMm) < 0.2)
+      .map(o => ({
+        decorId: g.decorId, thicknessMm: g.thicknessMm, offcutId: o.id,
+        stock: { length: o.lengthMm, width: o.widthMm, kerf, trim: 0 },
+        strips: [], parts: [], y: 0,
+      }));
+    const fullSheets: OpenSheet[] = [];
 
-    const mine: OpenSheet[] = [];
-    for (const item of sorted) {
-      const fit = item.l <= L && item.w <= W
-        ? item
-        : !item.grain && item.w <= L && item.l <= W
-          ? { ...item, l: item.w, w: item.l, turned: !item.turned }
-          : null;
-      if (!fit) { oversize.push(item.partCode); continue; }
-
-      const place = (sheet: OpenSheet, strip: Strip) => {
-        sheet.parts.push({
-          partCode: fit.partCode, unitMark: fit.unitMark, name: fit.name,
-          xMm: Math.round((strip.x + g.stock.trim) * 10) / 10,
-          yMm: Math.round((strip.y + g.stock.trim) * 10) / 10,
-          lengthMm: fit.l, widthMm: fit.w, turned: fit.turned,
-        });
-        strip.x += fit.l + kerf;
-      };
-
+    for (const unit of units) {
       let placed = false;
-      for (const sheet of mine) {
-        const strip = sheet.strips.find(s => fit.w <= s.h && s.x + fit.l <= L);
-        if (strip) { place(sheet, strip); placed = true; break; }
-        if (sheet.y + fit.w <= W) {
-          const s: Strip = { y: sheet.y, h: fit.w, x: 0 };
-          sheet.strips.push(s);
-          sheet.y += fit.w + kerf;
-          place(sheet, s);
-          placed = true;
-          break;
+      for (const sheet of matchingOffcuts) {
+        if (tryPlaceUnit(sheet, unit)) { usedOffcutIds.add(sheet.offcutId!); placed = true; break; }
+      }
+      if (!placed) {
+        for (const sheet of fullSheets) {
+          if (tryPlaceUnit(sheet, unit)) { placed = true; break; }
         }
       }
       if (!placed) {
-        const sheet: OpenSheet = { decorId: g.decorId, thicknessMm: g.thicknessMm, stock: g.stock, strips: [], parts: [], y: 0 };
-        const s: Strip = { y: 0, h: fit.w, x: 0 };
-        sheet.strips.push(s);
-        sheet.y = fit.w + kerf;
-        place(sheet, s);
-        mine.push(sheet);
+        const fresh: OpenSheet = { decorId: g.decorId, thicknessMm: g.thicknessMm, stock: g.stock, strips: [], parts: [], y: 0 };
+        if (tryPlaceUnit(fresh, unit)) fullSheets.push(fresh);
+        else oversize.push(...unit.partCodes);
       }
     }
-    openSheets.push(...mine);
+    openSheets.push(...matchingOffcuts.filter(s => s.parts.length > 0), ...fullSheets);
   }
 
   const offcuts: ReusableOffcut[] = [];
@@ -166,10 +259,21 @@ export function optimizeJobNesting(model: BuildModel, tree: FactoryJobTree): Job
         areaM2: Math.round((L * remW) / 1e4) / 100,
       });
     }
+    for (const st of s.strips) {
+      const remL = L - st.x;
+      if (remL >= MIN_OFFCUT_MM && st.h >= MIN_OFFCUT_MM) {
+        offcuts.push({
+          sheetIndex: idx + 1, decorId: s.decorId, thicknessMm: s.thicknessMm,
+          lengthMm: Math.round(remL), widthMm: Math.round(st.h),
+          areaM2: Math.round((remL * st.h) / 1e4) / 100,
+        });
+      }
+    }
     return {
       index: idx + 1, decorId: s.decorId, thicknessMm: s.thicknessMm,
       stock: s.stock, parts: s.parts,
       used: usedArea / (s.stock.length * s.stock.width),
+      ...(s.offcutId ? { offcutId: s.offcutId } : {}),
     };
   });
 

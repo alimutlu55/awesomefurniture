@@ -4,7 +4,9 @@ import { installationKind } from '../kitchen/kitchen-units';
 import { resolveMaterials } from '../materials/configured-materials';
 import { decorOf, type MakePart } from '../make/make-parts';
 import { frontManufacturingSpec, type FrontStyleHardware } from '../wardrobe/made-fronts';
-import { cutSizeFromBanding, edgeMapTag, resolveBanding, type EdgeBandMap } from './part-edges';
+import { cutSizeFromBanding, edgeMapTag, pieceBanding, resolveBanding, type EdgeBandMap, type EdgeBandPolicy } from './part-edges';
+import { edgePreMillOf } from '../make/stock-sheet';
+import { assignFacadeGrainGroups } from './facade-grain';
 import { buildRunTree, findInterCabinetJoints, type FactoryRun, type InterCabinetJoint } from './run-tree';
 
 export type { FactoryRun, InterCabinetJoint } from './run-tree';
@@ -29,6 +31,12 @@ export interface WorktopCutout {
   readonly lengthMm: number;
   readonly widthMm: number;
   readonly status: 'nominal-confirm-template';
+}
+
+export interface GrainMatchGroup {
+  readonly id: string;
+  readonly order: number;
+  readonly axis: 'along' | 'across';
 }
 
 export interface FactoryPart {
@@ -56,6 +64,8 @@ export interface FactoryPart {
   readonly scribeAllowanceMm?: number | undefined;
   /** Optional worktop cutouts routed into this slab. */
   readonly cutouts?: readonly WorktopCutout[] | undefined;
+  /** Optional continuous-grain facade matching group (stacked drawers or paired doors). */
+  readonly grainGroup?: GrainMatchGroup | undefined;
   readonly note?: string | undefined;
 }
 
@@ -87,10 +97,15 @@ export interface FactoryJobTree {
 export interface ProductTreeOptions {
   /** Maximum length of one continuous worktop/backsplash/plinth slab before adding a seam joint, mm (default 4100). */
   readonly maxWorktopSlabMm?: number | undefined;
-  /** Override all edgeband thicknesses (mm); leave undefined to use each material's catalog edgeband thickness. */
+  /** Override all edgeband thicknesses (mm); leave undefined to use `edgePolicy` or catalog edgeband thickness. */
   readonly bandOverrideMm?: number | undefined;
+  /** Role-based tape thicknesses and pre-milling for this job (tape ignored when `bandOverrideMm` is set); pre-milling
+   *  left unset is each piece's own (`edgePreMillOf`). */
+  readonly edgePolicy?: EdgeBandPolicy | undefined;
   /** Wall-scribe oversize allowance on installation filler strips, mm (default 0 = exact installed size). */
   readonly fillerScribeMm?: number | undefined;
+  /** Keep stacked drawer fronts & adjacent doors grouped for continuous-grain sheet nesting. */
+  readonly matchFacadeGrain?: boolean | undefined;
 }
 
 const mm = (cm: number) => Math.round(cm * 100) / 10;
@@ -115,10 +130,10 @@ function makeFactoryPart(
   assemblyCode: string,
   assemblyKind: AssemblyKind,
   part: MakePart,
-  bandOverrideMm?: number,
+  bandingOpt?: number | EdgeBandPolicy,
   extra?: Partial<Pick<FactoryPart, 'scribeAllowanceMm' | 'note'>>,
 ): FactoryPart {
-  const banding = resolveBanding(part.boards[0]!, part.decorId, bandOverrideMm);
+  const banding = resolveBanding(part.boards[0]!, part.decorId, bandingOpt);
   const cut = cutSizeFromBanding(part.cut, banding);
   const scribe = extra?.scribeAllowanceMm ?? 0;
   return {
@@ -144,12 +159,13 @@ function explodeUnit(built: BuiltPiece, options: ProductTreeOptions): FactoryUni
   const usedBoards = new Set<number>();
 
   // 1. Standalone installation parts (fillers, end panels, wall shelves).
+  const bandingOpt = pieceBanding(edgePreMillOf(design), options);
   if (installationKind(design) || piece.fixture === 'shelf') {
     const isFiller = installationKind(design) === 'filler';
     const scribe = isFiller ? (options.fillerScribeMm ?? 0) : 0;
     const asmCode = `${mark}-INST`;
     const parts = make.parts.map((p, idx) =>
-      makeFactoryPart(`${asmCode}-${shortCode(p.name)}${idx + 1}`, mark, asmCode, 'installation', p, options.bandOverrideMm,
+      makeFactoryPart(`${asmCode}-${shortCode(p.name)}${idx + 1}`, mark, asmCode, 'installation', p, bandingOpt,
         scribe > 0 ? { scribeAllowanceMm: scribe, note: `includes +${scribe} mm wall scribe allowance` } : undefined));
     assemblies.push({ code: asmCode, kind: 'installation', label: 'Installation component', parts, styleHardware: [] });
     return {
@@ -171,7 +187,7 @@ function explodeUnit(built: BuiltPiece, options: ProductTreeOptions): FactoryUni
       const b = make.boards[bi]!;
       const mp = make.parts.find(p => p.ids.includes(bi))!;
       const decorId = decorOf(b, design);
-      const banding = resolveBanding(b, decorId, options.bandOverrideMm);
+      const banding = resolveBanding(b, decorId, bandingOpt);
       const cut = cutSizeFromBanding(b.cut, banding);
       const tag = shortCode(b.name);
       const seq = (seen.get(tag) ?? 0) + 1;
@@ -215,7 +231,7 @@ function explodeUnit(built: BuiltPiece, options: ProductTreeOptions): FactoryUni
     if (spec.buildMode === 'assembled' && spec.subParts.length > 0) {
       const parts: FactoryPart[] = spec.subParts.map((sp, spIdx) => {
         const subDecor = sp.usesInfillDecor ? infillDecor : decorId;
-        const banding = resolveBanding({ edges: sp.edges, decorId: subDecor }, subDecor, options.bandOverrideMm);
+        const banding = resolveBanding({ edges: sp.edges, decorId: subDecor, stock: b.stock }, subDecor, bandingOpt);
         const cutCm = cutSizeFromBanding({ length: sp.lengthMm / 10, width: sp.widthMm / 10, thickness: sp.thicknessMm / 10 }, banding);
         return {
           code: `${asmCode}-${sp.role.slice(0, 2).toUpperCase()}${spIdx + 1}`,
@@ -235,7 +251,7 @@ function explodeUnit(built: BuiltPiece, options: ProductTreeOptions): FactoryUni
         parts, styleHardware: spec.hardware,
       });
     } else {
-      const banding = resolveBanding(b, decorId, options.bandOverrideMm);
+      const banding = resolveBanding(b, decorId, bandingOpt);
       const cut = cutSizeFromBanding(b.cut, banding);
       const part: FactoryPart = {
         code: `${asmCode}-${shortCode(b.name)}`,
@@ -275,18 +291,19 @@ function explodeUnit(built: BuiltPiece, options: ProductTreeOptions): FactoryUni
       const seq = (seen.get(tag) ?? 0) + 1;
       seen.set(tag, seq);
       const sub: MakePart = { ...mp, ids, boards: ids.map(i => make.boards[i]!) };
-      bucketParts.push(makeFactoryPart(`${asmCode}-${tag}${seq}`, mark, asmCode, bucket.kind, sub, options.bandOverrideMm));
+      bucketParts.push(makeFactoryPart(`${asmCode}-${tag}${seq}`, mark, asmCode, bucket.kind, sub, bandingOpt));
     }
     if (bucketParts.length) {
       assemblies.push({ code: asmCode, kind: bucket.kind, label: bucket.label, parts: bucketParts, styleHardware: [] });
     }
   }
 
-  const totalBoards = assemblies.reduce((s, a) => s + a.parts.reduce((q, p) => q + p.qty, 0), 0);
+  const finalAssemblies = options.matchFacadeGrain ? assignFacadeGrainGroups(mark, assemblies, make.boards) : assemblies;
+  const totalBoards = finalAssemblies.reduce((s, a) => s + a.parts.reduce((q, p) => q + p.qty, 0), 0);
   return {
     id: piece.id, mark, name: piece.name,
     sizeMm: { w: mm(design.w), h: mm(design.h), d: mm(design.d) },
-    assemblies, totalBoards,
+    assemblies: finalAssemblies, totalBoards,
   };
 }
 

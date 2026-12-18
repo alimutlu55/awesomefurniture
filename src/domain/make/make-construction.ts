@@ -78,6 +78,9 @@ export interface Construction {
   readonly sawKerfMm?: number | undefined;
   /** How much is trimmed off each edge of the sheet before parts are cut, in whole millimetres. */
   readonly stockTrimMm?: number | undefined;
+  /** What the edgebander mills off each straight edge before it glues the tape on (pre-milling), in millimetres on a
+   * 0.1 mm step: the saw cuts that much over on each banded edge (stock-parameters.ts). None saved: none. */
+  readonly edgePreMillMm?: number | undefined;
   /** The least radius the piece's contour edgebander tapes with 1 mm tape, in whole millimetres (corner-parameters.ts). */
   readonly contourLeastRadiusMm?: number | undefined;
   /** A kerfed corner's slot width (the blade) and the skin left behind its slots, in millimetres on a 0.1 mm step, and
@@ -164,6 +167,11 @@ export const STOCK_CONSTRUCTION_MM = {
   sawKerfMm: { min: 1, max: 10, step: 0.1 },
   stockTrimMm: { min: 0, max: 50, step: 1 },
 } as const;
+/** What the saved format accepts for the edgebander's pre-milling, in millimetres on a 0.1 mm step: none, up to the
+ * 3 mm a diamond pre-mill unit takes off at most (stock-parameters.ts). */
+export const EDGE_CONSTRUCTION_MM = {
+  edgePreMillMm: { min: 0, max: 3, step: 0.1 },
+} as const;
 /** What the saved format accepts for rounded parts, in millimetres: the platform ranges of the parameters that set them
  * (corner-parameters.ts). A contour edgebander's least radius for 1 mm tape; a kerfed corner's blade, the skin it leaves
  * and the least radius it is bent to; a laminated corner's layer and the least radius it is pressed to. */
@@ -179,7 +187,7 @@ export const CORNER_CONSTRUCTION_MM = {
 const grilleSizesMm = VENT_GRILLE_ENTRY.sizesMm ?? [];
 export const VENT_GRILLE_WIDTH_MM = { min: Math.min(...grilleSizesMm), max: Math.max(...grilleSizesMm), step: 1 } as const;
 const MM_RANGES = { ...BACK_CONSTRUCTION_MM, ...FRONT_CONSTRUCTION_MM, ...INTERIOR_CONSTRUCTION_MM, ...KITCHEN_CONSTRUCTION_MM,
-  ventGrilleWidthMm: VENT_GRILLE_WIDTH_MM, ...STOCK_CONSTRUCTION_MM, ...CORNER_CONSTRUCTION_MM } as const;
+  ventGrilleWidthMm: VENT_GRILLE_WIDTH_MM, ...STOCK_CONSTRUCTION_MM, ...EDGE_CONSTRUCTION_MM, ...CORNER_CONSTRUCTION_MM } as const;
 export type MmConstructionField = keyof typeof MM_RANGES;
 const MM_FIELDS = Object.keys(MM_RANGES) as MmConstructionField[];
 const validMmField = (field: MmConstructionField, mm: unknown): mm is number => {
