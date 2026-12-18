@@ -132,21 +132,26 @@ function drillingSvg(d: SheetDrilling, X: (x: number) => number, Y: (y: number) 
 }
 const mmText = (v: number) => String(Math.round(v * 10) / 10);
 
+/** A line of the drilling summary: a hole's diameter (a slot's width, with its length; a pocket's bores, with how many),
+ * its depth and how many. */
+interface SummaryLine { d: number; depth: number; qty: number; slot?: number; bores?: number }
+
 /** Holes counted by size: diameter (a slot's width, with its length), depth (⟂ right through) and how many, for the line
  * under a part's drawing. */
-export function drillingSummary(d: SheetDrilling): { d: number; depth: number; qty: number; slot?: number }[] {
-  const lines = new Map<string, { d: number; depth: number; qty: number; slot?: number }>();
+export function drillingSummary(d: SheetDrilling): SummaryLine[] {
+  const lines = new Map<string, SummaryLine>();
   for (const h of d.holes) {
-    const key = h.d + '|' + h.depth + '|' + (h.slot?.length ?? ''), line = lines.get(key) ?? { d: h.d, depth: h.depth, qty: 0, ...(h.slot ? { slot: h.slot.length } : {}) };
+    const key = h.d + '|' + h.depth + '|' + (h.slot?.length ?? '') + '|' + (h.slot?.bores?.length ?? '');
+    const line = lines.get(key) ?? { d: h.d, depth: h.depth, qty: 0, ...(h.slot ? { slot: h.slot.length } : {}), ...(h.slot?.bores ? { bores: h.slot.bores.length } : {}) };
     line.qty++; lines.set(key, line);
   }
   return [...lines.values()].sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0) || b.d - a.d || b.depth - a.depth);
 }
 
-/** A line of the summary as written: `Ø8 · 12` for a hole, `slot 4 × 65.7 · 12.3` for a joint's slot; `through` follows
- * a hole drilled right through. */
-export const holeSize = (h: { d: number; depth: number; slot?: number }, depthSep = ' · ', through = '') =>
-  (h.slot ? `slot ${h.d} × ${Math.round(h.slot * 10) / 10}` : `Ø${h.d}`) + (h.depth ? depthSep + h.depth : through);
+/** A line of the summary as written: `Ø8 · 12` for a hole, `slot 4 × 65.7 · 12.3` for a joint's slot, `pocket 3 × Ø15 · 11`
+ * for a pocket drilled as overlapping bores; `through` follows a hole drilled right through. */
+export const holeSize = (h: { d: number; depth: number; slot?: number; bores?: number }, depthSep = ' · ', through = '') =>
+  (h.bores ? `pocket ${h.bores} × Ø${h.d}` : h.slot ? `slot ${h.d} × ${Math.round(h.slot * 10) / 10}` : `Ø${h.d}`) + (h.depth ? depthSep + h.depth : through);
 
 /** A part as a small flat shape for the parts strip: to scale, with its banded edges. */
 export function partTileSvg(part: MakePart, height = 34) {
