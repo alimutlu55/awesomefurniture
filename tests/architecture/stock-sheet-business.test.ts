@@ -198,3 +198,14 @@ test('stock sheet · a whole-millimetre step stays exact: a value off the whole 
   assert.ok(!parameterSchema(parameter('sawKerf')).safeParse(3.25).success);
   assert.equal(constructionOf({ construction: { sawKerfMm: 3.2 } }).sawKerfMm, 3.2);
 });
+
+test('edgebander pre-mill · a piece with one saves and opens with it; one with none saves none; off the step is refused', () => {
+  const milled = { ...createInitialDesign(), construction: { joints: 'confirmat', back: 'nailed', edgePreMillMm: 0.5 } } as EditorDesign;
+  const text = serializeProject(documentOf(milled), platformKnownItems());
+  assert.equal(parseProject(JSON.parse(text), platformKnownItems()).wardrobes[0]!.construction?.edgePreMillMm, 0.5);
+  assert.equal(serializeProject(deserializeProject(text, platformKnownItems()), platformKnownItems()), text);
+  assert.doesNotMatch(serializeProject(documentOf(publicWardrobe({ w: 120, h: 200, d: 60 })), platformKnownItems()), /edgePreMillMm/);
+  const doc = JSON.parse(text);
+  doc.wardrobes[0].construction.edgePreMillMm = 0.55;
+  assert.throws(() => parseProject(doc, platformKnownItems()), /Use a multiple of 0\.1 mm from 0 mm\./);
+});

@@ -20,6 +20,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "wardrobe-drawers": {
@@ -43,6 +44,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "unit:base": {
@@ -72,6 +74,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "unit:upper": {
@@ -97,6 +100,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "unit:tall": {
@@ -124,6 +128,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "unit:filler": {
@@ -137,6 +142,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "unit:end-panel": {
@@ -147,6 +153,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "unit:sink-top": {
@@ -160,6 +167,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:filler": {
@@ -173,6 +181,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:end-panel": {
@@ -183,6 +192,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:base": {
@@ -212,6 +222,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:drawers": {
@@ -241,6 +252,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:oven-under": {
@@ -270,6 +282,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:sink-top": {
@@ -305,6 +318,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:fridge-under": {
@@ -337,6 +351,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:upper": {
@@ -362,6 +377,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:shelf": {
@@ -369,6 +385,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:lift": {
@@ -394,6 +411,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:microwave": {
@@ -419,6 +437,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:hood": {
@@ -444,6 +463,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:cargo": {
@@ -473,6 +493,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:corner": {
@@ -502,6 +523,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:tall": {
@@ -529,6 +551,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:cargo-tall": {
@@ -556,6 +579,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:fridge": {
@@ -586,6 +610,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:fridge-tall": {
@@ -616,6 +641,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:oven-tower": {
@@ -643,6 +669,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:larder": {
@@ -670,6 +697,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:laundry-washer": {
@@ -699,6 +727,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:laundry-dryer": {
@@ -728,6 +757,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:laundry-tower": {
@@ -755,6 +785,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:laundry-cleaning": {
@@ -782,6 +813,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:laundry-baskets": {
@@ -811,6 +843,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:laundry-sink": {
@@ -839,6 +872,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "piece-preset:chest": {
@@ -862,6 +896,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "piece-preset:sideboard": {
@@ -885,6 +920,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "piece-preset:tv-unit": {
@@ -908,6 +944,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "piece-preset:shoe-cabinet": {
@@ -931,6 +968,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "piece-preset:dressing-hanging": {
@@ -954,6 +992,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "piece-preset:dressing-double": {
@@ -977,6 +1016,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "piece-preset:dressing-drawers": {
@@ -1000,6 +1040,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "piece-preset:dressing-shoes": {
@@ -1023,6 +1064,7 @@
     "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
     "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
     "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
+    "edgePreMill": {"before":{"min":0,"max":3},"after":{"min":0,"max":3}},
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   }
 }

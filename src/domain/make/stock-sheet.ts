@@ -15,8 +15,13 @@ export interface StockSheetDesign {
     readonly stockWidthMm?: number | undefined;
     readonly sawKerfMm?: number | undefined;
     readonly stockTrimMm?: number | undefined;
+    readonly edgePreMillMm?: number | undefined;
   } | undefined;
 }
+
+/** What the edgebander mills off each banded edge before taping on this piece (stock-parameters.ts), millimetres: what
+ * the piece saves, else none. */
+export const edgePreMillOf = (design: StockSheetDesign): number => design.construction?.edgePreMillMm ?? 0;
 
 /** The sheet a piece's boards are cut from (B16): each of the four the piece saves, else the platform sheet's. A piece
  * saving only a kerf keeps the platform's size. The only reader of the piece's sheet; a leaf (the server Worker reaches

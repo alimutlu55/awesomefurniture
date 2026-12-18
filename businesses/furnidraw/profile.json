@@ -233,6 +233,14 @@
         "kitchen": 10
       }
     },
+    "edgePreMill": {
+      "min": 0,
+      "max": 3,
+      "defaults": {
+        "wardrobe": 0,
+        "kitchen": 0
+      }
+    },
     "contourLeastRadius": {
       "min": 1,
       "max": 100,

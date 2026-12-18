@@ -176,3 +176,19 @@ test('edge banding · resolveBanding distinguishes seal and exposed edge roles',
   approx(resolved.v1!.preMillMm, 0.5, 1e-9);
   approx(resolved.v0!.preMillMm, 0.5, 1e-9);
 });
+
+test('edge banding · the pre-mill a business sets for its edgebander reaches the job and Make', () => {
+  const plain: EditorDesign = { ...createInitialDesign(), w: 100, h: 200, d: 60, n: 2, wt: [1, 1], secs: [[{ k: 'shelf', h: 35 }], [{ k: 'long', h: 160 }]] };
+  const milled: EditorDesign = { ...plain, construction: { ...plain.construction!, edgePreMillMm: 1 } };
+  const sideOf = (design: EditorDesign) => compileFactoryJob(asInput(design)).tree.allParts.find(p => p.name === 'Side')!;
+  const before = sideOf(plain), after = sideOf(milled);
+  assert.equal(before.banding.v1!.preMillMm, 0, 'no pre-mill set: none');
+  assert.equal(after.banding.v1!.preMillMm, 1, 'the piece\'s pre-mill on its banded edge');
+  approx(after.cutMm.width - before.cutMm.width, 1, 1e-6, 'the saw cuts the banded edge 1 mm over');
+  approx(after.cutMm.length, before.cutMm.length, 1e-6, 'an unbanded edge is cut as before');
+  const makeSide = makePiece(asInput(milled), 1)!.parts.find(p => p.name === 'Side')!;
+  assert.equal(makeSide.banding?.v1?.preMillMm, 1, 'Make\'s cut list takes it too');
+  // A job's own policy overrides it; a job's flat tape keeps it.
+  assert.equal(compileFactoryJob(asInput(milled), { edgePolicy: { preMillMm: 0.5 } }).tree.allParts.find(p => p.name === 'Side')!.banding.v1!.preMillMm, 0.5);
+  assert.equal(compileFactoryJob(asInput(milled), { bandOverrideMm: 2 }).tree.allParts.find(p => p.name === 'Side')!.banding.v1!.preMillMm, 1);
+});

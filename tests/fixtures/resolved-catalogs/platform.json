@@ -1970,6 +1970,18 @@
         "kitchen": 10
       }
     },
+    "edgePreMill": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 3,
+        "step": 0.1
+      },
+      "starts": {
+        "wardrobe": 0,
+        "kitchen": 0
+      }
+    },
     "contourLeastRadius": {
       "limit": {
         "kind": "range",

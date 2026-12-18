@@ -33,6 +33,19 @@ export interface EdgeBandPolicy {
   readonly preMillMm?: number | undefined;
 }
 
+/** What one piece's parts are banded with in a job: a flat tape for every edge (`bandOverrideMm`) or the job's role
+ *  policy, under either the job's pre-milling, else the piece's own (`edgePreMillOf`, set by a business). None of them:
+ *  each material's own tape and no pre-mill (undefined). */
+export function pieceBanding(
+  piecePreMillMm: number,
+  job: { readonly bandOverrideMm?: number | undefined; readonly edgePolicy?: EdgeBandPolicy | undefined },
+): number | EdgeBandPolicy | undefined {
+  const flat = job.bandOverrideMm, policy = job.edgePolicy, preMillMm = policy?.preMillMm ?? piecePreMillMm;
+  if (flat !== undefined) return preMillMm ? { frontMm: flat, carcassMm: flat, sealMm: flat, preMillMm } : flat;
+  if (policy) return { ...policy, preMillMm };
+  return preMillMm ? { preMillMm } : undefined;
+}
+
 export interface EdgeBandSpec {
   /** Edgeband tape thickness, millimetres (e.g. 0.4, 0.8, 1, 2). */
   readonly thicknessMm: number;

@@ -4,7 +4,8 @@ import { installationKind } from '../kitchen/kitchen-units';
 import { resolveMaterials } from '../materials/configured-materials';
 import { decorOf, type MakePart } from '../make/make-parts';
 import { frontManufacturingSpec, type FrontStyleHardware } from '../wardrobe/made-fronts';
-import { cutSizeFromBanding, edgeMapTag, resolveBanding, type EdgeBandMap, type EdgeBandPolicy } from './part-edges';
+import { cutSizeFromBanding, edgeMapTag, pieceBanding, resolveBanding, type EdgeBandMap, type EdgeBandPolicy } from './part-edges';
+import { edgePreMillOf } from '../make/stock-sheet';
 import { assignFacadeGrainGroups } from './facade-grain';
 import { buildRunTree, findInterCabinetJoints, type FactoryRun, type InterCabinetJoint } from './run-tree';
 
@@ -98,7 +99,8 @@ export interface ProductTreeOptions {
   readonly maxWorktopSlabMm?: number | undefined;
   /** Override all edgeband thicknesses (mm); leave undefined to use `edgePolicy` or catalog edgeband thickness. */
   readonly bandOverrideMm?: number | undefined;
-  /** Role-based edgebanding & pre-milling policy (ignored when `bandOverrideMm` is set). */
+  /** Role-based tape thicknesses and pre-milling for this job (tape ignored when `bandOverrideMm` is set); pre-milling
+   *  left unset is each piece's own (`edgePreMillOf`). */
   readonly edgePolicy?: EdgeBandPolicy | undefined;
   /** Wall-scribe oversize allowance on installation filler strips, mm (default 0 = exact installed size). */
   readonly fillerScribeMm?: number | undefined;
@@ -157,7 +159,7 @@ function explodeUnit(built: BuiltPiece, options: ProductTreeOptions): FactoryUni
   const usedBoards = new Set<number>();
 
   // 1. Standalone installation parts (fillers, end panels, wall shelves).
-  const bandingOpt = options.bandOverrideMm ?? options.edgePolicy;
+  const bandingOpt = pieceBanding(edgePreMillOf(design), options);
   if (installationKind(design) || piece.fixture === 'shelf') {
     const isFiller = installationKind(design) === 'filler';
     const scribe = isFiller ? (options.fillerScribeMm ?? 0) : 0;

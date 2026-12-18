@@ -4,13 +4,14 @@ import { flatFrame, flatHoles, flatOutline, type FlatHole } from '../make/make-a
 import { formedProduction } from '../make/formed-parts';
 import type { Groove, HoleKind } from '../make/make-joints';
 import type { MakePart, MakePiece } from '../make/make-parts';
-import { hasGrain } from '../make/stock-sheet';
+import { edgePreMillOf, hasGrain } from '../make/stock-sheet';
 import { frontManufacturingSpec, type FrontFaceOp } from '../wardrobe/made-fronts';
 import {
   boardAxes,
   cutSizeFromBanding,
   edgeDeductionsMm,
   edgeMapTag,
+  pieceBanding,
   resolveBanding,
   type EdgeBandMap,
   type EdgeBandPolicy,
@@ -115,7 +116,8 @@ export interface CompileProgramOptions {
   readonly datum?: ProgramDatum | undefined;
   /** Override all banded edges with one thickness (mm), or leave undefined to use `edgePolicy` / catalog banding. */
   readonly bandOverrideMm?: number | undefined;
-  /** Role-based edgebanding & pre-milling policy (ignored when `bandOverrideMm` is set). */
+  /** Role-based tape thicknesses and pre-milling (tape ignored when `bandOverrideMm` is set); pre-milling left unset is
+   *  the piece's own (`edgePreMillOf`). */
   readonly edgePolicy?: EdgeBandPolicy | undefined;
 }
 
@@ -228,7 +230,7 @@ export function compilePartProgram(
 ): PartProgram {
   const b = part.boards[0]!, boardIdx = part.ids[0]!;
   const datum: ProgramDatum = options.datum ?? 'pre-edge';
-  const banding = resolveBanding(b, part.decorId, options.bandOverrideMm ?? options.edgePolicy);
+  const banding = resolveBanding(b, part.decorId, pieceBanding(edgePreMillOf(piece.piece.design), options));
   const deductions = edgeDeductionsMm(banding);
   const offset = datum === 'pre-edge' ? { u: deductions.u0, v: deductions.v0 } : { u: 0, v: 0 };
   const finishedMm = { length: round1(mm(part.cut.length)), width: round1(mm(part.cut.width)), thickness: round1(mm(part.cut.thickness)) };
