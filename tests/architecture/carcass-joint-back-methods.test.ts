@@ -13,7 +13,7 @@ import { parameter, parameterRange } from '../../src/domain/construction/paramet
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
-import { CONNECTORS } from '../../src/domain/make/make-joints';
+import { CONNECTORS } from '../../src/domain/make/make-connectors';
 import { makePiece, type MakePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';

@@ -8,7 +8,7 @@ import { BOLT_ENTRY, CAM_ENTRY, CONFIRMAT_ENTRY, DOWEL_ENTRY } from '../hardware
  * its choice before method families existed, in `construction.joints`, and keeps it there (`savedAs`), so no saved piece
  * changes. Keys are permanent.
  *
- * Make sets out each joint through the method's connector (make-joints.ts `CONNECTORS`) and decides from what the method
+ * Make sets out each joint through the method's connector (make-connectors.ts `CONNECTORS`) and decides from what the method
  * is (its `making`, read by `jointMaking`) how each joint is closed as the piece goes together (make-sequence.ts) and
  * whether the plan clamps it (assembly-plan.ts), never from its key.
  */
