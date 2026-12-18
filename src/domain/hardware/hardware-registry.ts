@@ -35,6 +35,7 @@ import {
 } from './legs-brackets-hardware';
 import { RAIL_ENTRY, RAIL_SUPPORT_ENTRY, SHELF_PIN_ENTRY } from './rails-supports-hardware';
 import { BISCUIT_ENTRY, DOMINO_ENTRY } from './joiner-hardware';
+import { CABINEO_ENTRY, CLAMEX_ENTRY } from './knockdown-hardware';
 import { PULL_DOWN_RAIL_ENTRY, TROUSER_RACK_ENTRY, WIRE_BASKET_ENTRY } from './pullout-hardware';
 
 export {
@@ -285,6 +286,8 @@ export const HARDWARE: readonly HardwareEntry[] = [
   DOWEL_ENTRY,
   DOMINO_ENTRY,
   BISCUIT_ENTRY,
+  CABINEO_ENTRY,
+  CLAMEX_ENTRY,
   SCREW_ENTRY,
   NAIL_ENTRY,
   LEG_ENTRY,

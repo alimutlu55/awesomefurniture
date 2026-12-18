@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { Fitting } from '../../domain/make/make-joints';
 import { fittingTools, hardware } from '../../domain/hardware/hardware-registry';
+import { METHODS } from '../../domain/construction/methods';
+import { jointMaking } from '../../domain/construction/joint-methods';
 import { entryOf, WAIT } from '../../domain/make/make-fixing';
 import type { MakePiece } from '../../domain/make/make-parts';
 import {
@@ -122,11 +124,13 @@ export function createMakePlay(layer: number) {
     // An expanding dowel is the plastic one with a mushroom head, hammered through a drawer back; a wooden one is tapped in.
     if (f.kind === 'dowel') return { ...make(f.size?.includes('expanding') ? expandingDowelMesh(rod, plastic) : dowelMesh(rod, beech, box, cone)), hammered: hammered(f) };
     if (f.kind === 'nail') return { ...make(screwFastenerMesh('nail', f.size, rod, cone, steel)), hammered: hammered(f) };
-    // A loose tenon or a biscuit, centred on the joint: into both boards, its width along its slots' mouths.
-    if (f.kind === 'domino' || f.kind === 'biscuit') {
-      const [wide, deep, thick] = (hardware(f.kind)?.display.model3d.primitives[0]?.sizeMm ?? [10, 10, 4]).map(v => v / 10) as [number, number, number];
-      const run = AXES[piece.holes.find(h => h.of === item && h.slot)?.slot?.along ?? 0]!.clone(), body = new THREE.Group();
-      body.add(solid(box, beech, new THREE.Vector3(), new THREE.Vector3(wide, deep, thick)));
+    // Set in a slot of its own (a loose tenon, a biscuit, a Cabineo's housing, a Clamex): its entry's box, along the slot,
+    // into the board and across, where the entry puts it; wood where it is glued in.
+    const slot = piece.holes.find(h => h.of === item && h.slot)?.slot, prim = hardware(f.kind)?.display.model3d.primitives[0];
+    if (slot && prim?.shape === 'box') {
+      const [wide, deep, thick] = prim.sizeMm.map(v => v / 10) as [number, number, number], [ox, oy, oz] = (prim.offsetMm ?? [0, 0, 0]).map(v => v / 10);
+      const run = AXES[slot.along]!.clone(), body = new THREE.Group(), glued = METHODS.isMethod('joints', f.kind) && jointMaking(f.kind).glued;
+      body.add(solid(box, glued ? beech : plastic, new THREE.Vector3(ox, oy, oz), new THREE.Vector3(wide, deep, thick)));
       const placed = make(body);
       body.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(run, dir, run.clone().cross(dir)));
       return placed;

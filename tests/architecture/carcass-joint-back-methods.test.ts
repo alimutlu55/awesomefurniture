@@ -193,14 +193,14 @@ test('joints and back · every method says what it is to Make, and every joint m
   }
   for (const method of METHODS.methodsOf('back')) assert.ok(Object.hasOwn(BACK_MAKING, method.key), `${method.key} has a BACK_MAKING entry`);
   assert.deepEqual(METHODS.methodsOf('joints').filter(method => jointMaking(method.key).glued).map(method => method.key), ['dowel', 'domino', 'biscuit'],
-    'glued dowels, loose tenons and biscuits are clamped; confirmats and cams are not');
+    'glued dowels, loose tenons and biscuits are clamped; confirmats, cams, Cabineos and Clamexes are not');
   assert.deepEqual(Object.keys(JOINT_MAKING), METHODS.methodsOf('joints').map(method => method.key), 'no entry for a method that is not registered');
   assert.deepEqual(Object.keys(BACK_MAKING), METHODS.methodsOf('back').map(method => method.key));
 });
 
 test('joints and back · certified and walked on the buildability designs', () => {
   const all = designs();
-  assert.deepEqual(certifyFamily(METHODS, 'joints', all), { confirmat: [], cam: [], dowel: [], domino: [], biscuit: [] });
+  assert.deepEqual(certifyFamily(METHODS, 'joints', all), { confirmat: [], cam: [], dowel: [], domino: [], biscuit: [], cabineo: [], clamex: [] });
   assert.deepEqual(certifyFamily(METHODS, 'back', all), { nailed: [], grooved: [] });
   walkMethodFamily(METHODS, 'joints', METHOD_MODELS, { designs: all });
   walkMethodFamily(METHODS, 'back', METHOD_MODELS, { designs: all });
@@ -223,8 +223,8 @@ test('profiles · a business offers the methods its profile selects, several in 
   const joinery = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
   const port = portOf(joinery, 'joinery');
   assert.deepEqual(port.offeredMethods('carcass').map(method => method.key), ['top-over-sides', 'rail-top', 'sides-through']);
-  // Loose tenons and biscuits are offered where a profile selects them: the joinery studio, not furnidraw.
-  assert.deepEqual(port.offeredMethods('joints').map(method => method.key), ['confirmat', 'cam', 'dowel', 'domino', 'biscuit']);
+  // Loose tenons, biscuits, Cabineos and Clamexes are offered where a profile selects them: the joinery studio, not furnidraw.
+  assert.deepEqual(port.offeredMethods('joints').map(method => method.key), ['confirmat', 'cam', 'dowel', 'domino', 'biscuit', 'cabineo', 'clamex']);
   assert.deepEqual(portOf(furnidraw(), 'furnidraw').offeredMethods('joints').map(method => method.key), ['confirmat', 'cam', 'dowel'], 'furnidraw: the joints it always offered');
   for (const [name, profile] of [['furnidraw', furnidraw()], ['joinery', joinery]] as const) {
     const offered = portOf(profile, name);

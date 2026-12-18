@@ -127,7 +127,9 @@ export type JointAccess =
   /** A screw driven up through the base from underneath: with the carcass lying down, before it is stood up. */
   | 'driven-below'
   /** A dowel or cam the later board travels onto. */
-  | 'closed';
+  | 'closed'
+  /** A connector tightened from inside once the boards meet (a Cabineo's screw, a Clamex's lever). */
+  | 'inside';
 export interface JointChoice {
   readonly joint: Joint;
   readonly system: JointSystem;
@@ -163,20 +165,22 @@ export function chooseConnectors(boards: readonly Board[], joints: readonly Join
     const way = (j: Joint) => { const sign = board === j.edge ? -j.side : j.side; return `${j.axis}:${sign}`; };
     const free = (j: Joint) => travelsFree(boards, placed, board, j.axis, (board === j.edge ? -j.side : j.side) as 1 | -1);
     const ways = [...new Set(mine.filter(free).map(way))];
-    const own = jointMaking(construction.joints), blindPreferred = own.blind, other = own.instead as JointSystem;
+    const own = jointMaking(construction.joints), travels = own.closes === 'travel', other = own.instead as JointSystem;
+    // Tightened from inside once the boards meet: every joint of the board closes as it is, whichever way it comes in.
+    if (own.closes === 'inside') { out.push(...mine.map(j => ({ joint: j, system: construction.joints, access: 'inside' as const }))); continue; }
     // A screw from underneath is a last resort: it needs the carcass lying down, and is avoided where a dowel will do.
-    const easy = (j: Joint) => reach.get(j) === 'driven', wants = (j: Joint) => blindPreferred || !easy(j);
+    const easy = (j: Joint) => reach.get(j) === 'driven', wants = (j: Joint) => travels || !easy(j);
     // One way in for the board: the one that leaves no joint unmade, then the fewest screws from underneath, then the
     // most joints closed that want closing; every other joint is screwed.
     const chosen = ways.map(w => {
       const rest = mine.filter(j => way(j) !== w);
       return { w, n: mine.filter(j => way(j) === w && wants(j)).length, stuck: rest.filter(j => reach.get(j) === null).length, below: rest.filter(j => reach.get(j) === 'driven-below').length };
-    }).sort((a, b) => a.stuck - b.stuck || (blindPreferred ? 0 : a.below - b.below) || b.n - a.n || a.below - b.below)[0];
+    }).sort((a, b) => a.stuck - b.stuck || (travels ? 0 : a.below - b.below) || b.n - a.n || a.below - b.below)[0];
     for (const j of mine) {
       const access = reach.get(j) ?? null, closes = !!chosen && chosen.n > 0 && way(j) === chosen.w && wants(j);
-      if (closes) out.push({ joint: j, system: blindPreferred ? construction.joints : other, access: 'closed', ...(blindPreferred ? {} : { instead: access ? 'underneath' as const : 'covered' as const }) });
-      else if (access) out.push({ joint: j, system: 'confirmat', access, ...(blindPreferred ? { instead: 'captured' as const } : {}) });
-      else out.push({ joint: j, system: construction.joints, access: blindPreferred ? 'closed' : 'driven', stuck: true });
+      if (closes) out.push({ joint: j, system: travels ? construction.joints : other, access: 'closed', ...(travels ? {} : { instead: access ? 'underneath' as const : 'covered' as const }) });
+      else if (access) out.push({ joint: j, system: 'confirmat', access, ...(travels ? { instead: 'captured' as const } : {}) });
+      else out.push({ joint: j, system: construction.joints, access: travels ? 'closed' : 'driven', stuck: true });
     }
   }
   return out;

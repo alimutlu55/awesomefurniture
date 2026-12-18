@@ -88,8 +88,10 @@ export function boreIsClear(boards: readonly Board[], drilled: readonly Hole[], 
   return !drilled.some(h => h.board === hole.board && !own(h) && boresClash(board, h, hole, MIN_WALL, shared));
 }
 
-/** A cam housing and the channel its own bolt comes in by are meant to meet. */
-export const meantToMeet = (a: Hole, b: Hole) => a.of !== undefined && a.of === b.of && (a.kind === 'cam' && b.kind === 'pilot' || a.kind === 'pilot' && b.kind === 'cam');
+/** A cam housing and the channel its own bolt comes in by are meant to meet, and so are a lever's access hole and the
+ * groove its connector sits in (a Clamex's). */
+export const meantToMeet = (a: Hole, b: Hole) => a.of !== undefined && a.of === b.of && (a.kind === 'cam' && b.kind === 'pilot' || a.kind === 'pilot' && b.kind === 'cam'
+  || a.kind === 'access' && !!b.slot || !!a.slot && b.kind === 'access');
 
 /** How much board a bore leaves between it and a groove routed in the same board (a sliding track's), millimetres,
  * negative when it runs into it; null when at least `wall` is left. The bore is taken as the box round its cylinder. */

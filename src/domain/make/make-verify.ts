@@ -1,5 +1,5 @@
 import { hardware } from '../hardware/hardware-registry';
-import { MIN_WALL } from './bore-clearance';
+import { MIN_WALL, boresClash } from './bore-clearance';
 import { fixingMisfit, screwLength } from './make-fixings';
 import { type Fitting, type Hole, isTilted } from './make-joints';
 import type { MakePiece } from './make-parts';
@@ -8,7 +8,6 @@ import { isStructural } from './make-sequence';
 import type { FrontMotionKind } from '../wardrobe/front-types';
 import { workingMotions } from './front-mechanism';
 import { backMaking } from '../construction/back-methods';
-import { SLOTTED_CONNECTORS } from '../hardware/joiner-hardware';
 
 /**
  * Whether a piece can be built as Make sets it out, proved on the piece itself every time, not assumed from tests.
@@ -218,11 +217,17 @@ const RULE = {
   dowelRoom: 'The two holes of a dowel are together at least as deep as it is long.',
   camHoles: 'A cam sits in a housing that its bolt reaches through a channel from the board\'s end.',
   camReach: 'A cam sits where its bolt\'s head arrives.',
-  slotHoles: 'A loose tenon or a biscuit sits in a slot in each board.',
-  slotLine: 'The two slots of a loose tenon or a biscuit face each other across the joint.',
-  slotRoom: 'The two slots of a loose tenon or a biscuit are together at least as deep as it reaches across the joint, and each as long as it is wide.',
+  slotHoles: 'A connector set in slots (a loose tenon, a biscuit, a Clamex) sits in a slot in each board.',
+  slotLine: 'Its two slots face each other across the joint.',
+  slotRoom: 'Its two slots are together at least as deep as it reaches across the joint, and each as long as it is wide.',
+  accessReach: 'A lever is closed through a hole that reaches the groove its connector sits in.',
+  pocketHole: 'A connector housed in a pocket screws into a hole in the other board.',
+  pocketLine: 'That hole lies on the screw\'s line, which runs out of the pocket through the board\'s end.',
   edgeWall: 'A hole in an edge keeps at least ' + MIN_WALL + ' mm of board either side.',
 } as const;
+
+/** A connector as the check names it: its list label, in lower case. */
+const connectorLabel = (kind: string) => (hardware(kind)?.display.listLine.label ?? kind).toLowerCase();
 
 function connectors(mp: MakePiece, report: Report) {
   const B = mp.boards, of = new Map<number, Hole[]>(), name = (i: number) => B[i]!.name;
@@ -249,13 +254,25 @@ function connectors(mp: MakePiece, report: Report) {
       if (!inLine(a, b)) bad(b.board, 'The dowel holes in ' + name(a.board) + ' and ' + name(b.board) + ' are not in line', RULE.dowelLine);
       const room = (h: Hole) => h.depth > 0 ? h.depth : mm(B[h.board]!.cut.thickness), both = tidy(room(a) + room(b));
       if (length !== null && both < length - 1e-9) bad(b.board, 'A ' + f.size + ' dowel has only ' + both + ' mm of hole', RULE.dowelRoom, both, length);
-    } else if (Object.hasOwn(SLOTTED_CONNECTORS, f.kind)) {
-      const need = SLOTTED_CONNECTORS[f.kind]!, [a, b] = hs.filter(h => h.slot), label = (hardware(f.kind)?.display.listLine.label ?? f.kind).toLowerCase();
+    } else if (hardware(f.kind)?.rules.slotted) {
+      const need = hardware(f.kind)!.rules.slotted!, [a, b] = hs.filter(h => h.slot), label = connectorLabel(f.kind);
       if (!a || !b) { bad(f.boards[0]!, 'A ' + label + ' joining ' + between() + ' has no slots set out for it', RULE.slotHoles); return; }
       if (!inLine(a, b)) bad(b.board, 'The slots in ' + name(a.board) + ' and ' + name(b.board) + ' do not face each other', RULE.slotLine);
       const both = tidy(a.depth + b.depth), mouth = Math.min(a.slot!.length, b.slot!.length);
-      if (both < need.across - 1e-9) bad(b.board, 'A ' + label + ' has only ' + both + ' mm of slot across the joint', RULE.slotRoom, both, need.across);
-      if (mouth < need.along - 1e-9) bad(b.board, 'A ' + label + '\'s slot is ' + mouth + ' mm long', RULE.slotRoom, mouth, need.along);
+      if (both < need.acrossMm - 1e-9) bad(b.board, 'A ' + label + ' has only ' + both + ' mm of slot across the joint', RULE.slotRoom, both, need.acrossMm);
+      if (mouth < need.alongMm - 1e-9) bad(b.board, 'A ' + label + '\'s slot is ' + mouth + ' mm long', RULE.slotRoom, mouth, need.alongMm);
+      // A lever closed through an access hole: the hole reaches the groove its half sits in.
+      const access = hs.find(h => h.kind === 'access');
+      if (access && !hs.some(h => h.slot && h.board === access.board && boresClash(B[h.board]!, h, access, 0))) {
+        bad(access.board, 'The access hole in ' + name(access.board) + ' does not reach its ' + label, RULE.accessReach);
+      }
+    } else if (hs.some(h => h.kind === 'pocket')) {
+      // A housing in a pocket, its screw driven into the other board on the pocket's line.
+      const pocket = hs.find(h => h.kind === 'pocket')!, screw = hs.find(h => h.board !== pocket.board), label = connectorLabel(f.kind);
+      if (!screw) { bad(pocket.board, 'A ' + label + ' in ' + name(pocket.board) + ' has no hole to screw into', RULE.pocketHole); return; }
+      const across = ([0, 1, 2] as const).find(k => k !== pocket.axis && k !== pocket.slot?.along)!;
+      const under = mm(Math.abs(screw.at[pocket.axis] - pocket.at[pocket.axis])), aside = mm(Math.abs(screw.at[across] - pocket.at[across]));
+      if (under >= pocket.depth || aside > pocket.d / 2) bad(screw.board, 'The hole for a ' + label + ' in ' + name(screw.board) + ' is off its screw\'s line', RULE.pocketLine);
     } else if (f.kind === 'cam') {
       const housing = hs.find(h => h.kind === 'cam'), channel = hs.find(h => h.kind === 'pilot');
       if (!housing || !channel) { bad(f.boards[1] ?? f.boards[0]!, 'A cam has no housing or bolt channel set out for it', RULE.camHoles); return; }

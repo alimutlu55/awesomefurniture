@@ -63,6 +63,40 @@
       "note": "The DF 500's 5 × 19 × 30 mm beech tenon (Festool's DOMINO DF 500 manual and catalogue)."
     }
   },
+  "src/domain/hardware/knockdown-hardware.ts": {
+    "CABINEO_LEAST_MM": {
+      "reason": "platform-proven-limit",
+      "note": "The least boards a Cabineo is made for: 13 mm at a corner (Cabineo 12), 16 mm for a centre panel (Cabineo 8), 12 mm for the pocket's board (Lamello catalogue 26/27, Cabineo operating instructions)."
+    },
+    "CABINEO_POCKET": {
+      "reason": "platform-proven-limit",
+      "note": "A Cabineo's pocket for a housing resting on the face: three Ø15 mm bores 11.2 mm apart, the first 3.6 mm from the joint, 11 mm deep (Lamello Cabineo operating instructions)."
+    },
+    "CABINEO_SCREW_HOLE_MM": {
+      "reason": "platform-proven-limit",
+      "note": "The Ø5 mm hole a Cabineo's screw is driven into (Lamello catalogue 26/27, Cabineo operating instructions)."
+    },
+    "CABINEO_SCREW_LINE_MM": {
+      "reason": "platform-proven-limit",
+      "note": "A Cabineo's screw runs 5 mm under the face its pocket is in (Lamello Cabineo operating instructions)."
+    },
+    "CLAMEX_ACCESS": {
+      "reason": "platform-proven-limit",
+      "note": "A Clamex P-14's Ø6 mm access hole, 7.5 mm from the joint (Lamello Clamex P-14 operating instructions)."
+    },
+    "CLAMEX_GROOVE": {
+      "reason": "platform-proven-limit",
+      "note": "The P-System groove: the Zeta P2's Ø100.4 × 7 mm cutter, 14 mm deep (Lamello P-System brochure, Zeta P2 instructions)."
+    },
+    "CLAMEX_LEAST_BUTT_MM": {
+      "reason": "platform-proven-limit",
+      "note": "Clamex P-14 in a butt joint from 15 mm boards (Lamello catalogue 26/27)."
+    },
+    "CLAMEX_SIZE": {
+      "reason": "platform-proven-limit",
+      "note": "A Clamex P-14 pair, 64 mm long and 27 mm across the joint (Lamello catalogue 26/27)."
+    }
+  },
   "src/domain/kitchen/cargo-pullout.ts": {
     "CARGO_MOVIX_SPECS": {
       "reason": "platform-proven-limit",

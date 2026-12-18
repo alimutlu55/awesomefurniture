@@ -87,7 +87,13 @@ export function contourPartDxf(piece: MakePiece, part: MakePart, name: string, t
   const axes = { x: 0, y: 1, z: 2 } as const, ia = axes[a], ic = axes[c], it = axes[thin];
   for (const h of piece.holes.filter(h => h.board === part.ids[0])) {
     const p = local({ x: h.at[ia], y: h.at[ic] });
-    if (h.slot && h.axis === it) {
+    if (h.slot?.bores && h.axis === it) {
+      // A pocket drilled as overlapping bores: each bore, as the machine drills it.
+      for (const at of h.slot.bores) {
+        const c = h.slot.along === ia ? { x: p.x + at, y: p.y } : { x: p.x, y: p.y + at };
+        entities.push({ kind: 'circle', layer: DXF_LAYERS.drill(h.d, h.depth), x: c.x, y: c.y, r: h.d / 2 });
+      }
+    } else if (h.slot && h.axis === it) {
       const half = h.slot.length / 2, run = h.slot.along === ia ? { x: half, y: 0 } : { x: 0, y: half };
       entities.push({ kind: 'line', layer: DXF_LAYERS.jointSlot(h.d, h.depth), a: { x: p.x - run.x, y: p.y - run.y }, b: { x: p.x + run.x, y: p.y + run.y } });
     } else if (h.axis === it) entities.push({ kind: 'circle', layer: DXF_LAYERS.drill(h.d, h.depth), x: p.x, y: p.y, r: h.d / 2 });

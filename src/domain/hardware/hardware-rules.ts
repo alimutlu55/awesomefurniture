@@ -23,6 +23,13 @@ export interface CargoFrameRules {
   readonly bracketHeightsMm: readonly number[];
 }
 
+/** What a connector set in a slot in each board needs of the two (a loose tenon, a biscuit, a Clamex): how far it reaches
+ * across the joint into both together, and how long it is along it. Millimetres. */
+export interface SlottedRules {
+  readonly acrossMm: number;
+  readonly alongMm: number;
+}
+
 export interface HardwareRulesSpec {
   readonly clearanceMm: {
     readonly side?: number;
@@ -87,6 +94,8 @@ export interface HardwareRulesSpec {
     readonly rim: { readonly min: number; readonly max: number };
     readonly behind: number;
   };
+  /** A connector set in a slot in each board: what it needs of them. */
+  readonly slotted?: SlottedRules;
 }
 
 /** An aluminium sliding door frame: the profiles round an infill (board, mirror or glass), millimetres. */

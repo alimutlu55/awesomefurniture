@@ -173,6 +173,7 @@ function fixes(mp: MakePiece, step: Step, partOf: (i: number) => number): PlanFi
     mp.fittings.forEach(f => { if ((f.purpose === 'fixing' || f.purpose === 'wall-fixing') && f.of !== undefined && items.includes(f.of) && f.size) held.set(f.size, (held.get(f.size) ?? 0) + 1); });
     const choice = boards.length === 2 ? mp.joints.find(c => c.joint.face === boards[0] && c.joint.edge === boards[1]) : undefined;
     const note = choice?.instead ? NOTES[choice.instead] : choice?.access === 'closed' ? 'Push the part onto them as it goes in.'
+      : choice?.access === 'inside' ? 'Bring the parts together first, then tighten each from inside.'
       : first.kind === 'nail' ? 'Into every board behind the back: the sides, the base, the top, the partitions and the fixed shelves.' : undefined;
     const after = first.boards.filter(b => step.boards.includes(b)).sort((p, q) => mp.sequence.rank[q]! - mp.sequence.rank[p]!)[0];
     return {
@@ -283,13 +284,14 @@ function method(mp: MakePiece, options: PlanOptions): PlanMethod {
 
 /** What the piece's own hardware and holes call for, and what every piece needs. */
 function tools(mp: MakePiece): string[] {
-  const has = (test: (f: Fitting) => boolean) => mp.fittings.some(test), bits = [...new Set(mp.holes.filter(h => !h.slot).map(h => h.d))].sort((p, q) => p - q);
+  const has = (test: (f: Fitting) => boolean) => mp.fittings.some(test), bits = [...new Set(mp.holes.filter(h => !h.slot || h.slot.bores).map(h => h.d))].sort((p, q) => p - q);
   const category = (f: Fitting) => hardware(f.kind)?.category, kinds = [...new Set(mp.fittings.map(f => f.kind))];
   const cutters = kinds.flatMap(kind => hardware(kind)?.assembly.cutWith ?? []), glued = kinds.filter(kind => has(f => f.kind === kind && gluedIn(f)));
   return [
     'Tape measure, pencil and a square',
     ...(bits.length ? ['Drill with bits Ø ' + bits.join(', ') + ' mm, and a depth stop for the blind holes'] : []),
     ...cutters,
+    ...kinds.flatMap(kind => hardware(kind)?.assembly.tightenWith ?? []),
     ...(has(f => f.kind === 'confirmat') ? ['4 mm hex key or bit for the connector screws'] : []),
     ...(has(f => f.kind === 'screw' || category(f) === 'hinge' || f.kind === 'cam') ? ['Cross-head (PZ2) screwdriver or driver bit'] : []),
     ...(has(f => f.kind === 'nail' || f.kind === 'dowel') ? ['Hammer'] : []),

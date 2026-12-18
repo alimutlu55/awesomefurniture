@@ -68,7 +68,7 @@ test('loose tenons and biscuits · every joint in the carcass has its two slots,
 test('loose tenons and biscuits · a joint they cannot make takes a confirmat: too thin a face board, too short a joint', () => {
   // A face board 1.8 cm thick (along x) and the joint's length in centimetres.
   const board = (t: number) => ({ x0: 0, x1: t, y0: 0, y1: 50, z0: 0, z1: 60 }) as never;
-  const fits = (key: string, t: number, length: number) => CONNECTORS[key]!.fits!(board(t), board(1.8), length, 0);
+  const fits = (key: string, t: number, length: number) => CONNECTORS[key]!.fits!({ joint: { face: 0, edge: 1, axis: 0, plane: t, side: 1 }, across: 1, run: 2, face: board(t), edge: board(1.8), twoSided: false }, length);
   assert.equal(fits('biscuit', 1.8, 7.1), true, 'a size 20 biscuit in a joint as wide as its 71 mm workpiece');
   assert.equal(fits('biscuit', 1.8, 7), false, 'not in a narrower one');
   assert.equal(fits('biscuit', 1.2, 30), false, 'nor in the face of a board under 13 mm');

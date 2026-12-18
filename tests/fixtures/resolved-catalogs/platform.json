@@ -5872,7 +5872,9 @@
         "cam",
         "dowel",
         "domino",
-        "biscuit"
+        "biscuit",
+        "cabineo",
+        "clamex"
       ],
       "defaults": {
         "wardrobe": "confirmat",

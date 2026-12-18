@@ -1,5 +1,6 @@
 import { CARGO_MECHANISM_ENTRY, hardware } from '../../domain/hardware/hardware-registry';
 import { BISCUIT_ENTRY, DOMINO_ENTRY } from '../../domain/hardware/joiner-hardware';
+import { CABINEO_ENTRY, CLAMEX_ENTRY } from '../../domain/hardware/knockdown-hardware';
 import type { FittingKind } from '../../domain/make/make-joints';
 import type { CutLayout } from '../../domain/make/make-cut-layout';
 import type { StockSheetSize } from '../../domain/make/stock-sheet';
@@ -18,7 +19,8 @@ const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 /** Hardware by what it is called and drawn as: a small line icon (24 × 24) beside its name. */
 export const FITTING_NAMES: Record<FittingKind, string> = {
   confirmat: 'Connector screw', cam: 'Cam connector', bolt: 'Cam bolt', dowel: 'Dowel',
-  domino: DOMINO_ENTRY.display.listLine.label, biscuit: BISCUIT_ENTRY.display.listLine.label, screw: 'Screw', nail: 'Nail', pin: 'Shelf pin', hinge: 'Hinge',
+  domino: DOMINO_ENTRY.display.listLine.label, biscuit: BISCUIT_ENTRY.display.listLine.label,
+  cabineo: CABINEO_ENTRY.display.listLine.label, clamex: CLAMEX_ENTRY.display.listLine.label, screw: 'Screw', nail: 'Nail', pin: 'Shelf pin', hinge: 'Hinge',
   plate: 'Hinge plate', runner: 'Runners, pair', handle: 'Handle', rail: 'Hanging rail', support: 'Rail support', leg: 'Leg', plinthClip: 'Plinth clip',
   hanger: 'Hangers, pair', bracket: 'Wall bracket', drawerLock: 'Drawer lock',
   pullDownRail: 'Pull-down rail', trouserRack: 'Trouser rack', basket: 'Pull-out basket', liftFitting: 'Flap lift, set', cornerMechanism: 'Corner mechanism',
@@ -28,7 +30,8 @@ export const FITTING_NAMES: Record<FittingKind, string> = {
 const ICONS: Record<FittingKind, string> = {
   confirmat: 'M8 4h8M12 4v14l-2 2M12 7l3 1-6 2 6 2-6 2 6 2', screw: 'M8 4h8M12 4v14l-2 2M12 7l3 1-6 2 6 2-6 2 6 2',
   cam: 'M12 4a8 8 0 1 0 .01 0zM8 12h8', bolt: 'M9 3h6M12 3v18M10 8l4 1M10 11l4 1M10 14l4 1M10 17l4 1', dowel: 'M5 10h14v4H5zM8 10v4M11 10v4M14 10v4',
-  domino: 'M4 9h16v6H4zM7 9v6M17 9v6', biscuit: 'M4 12a8 4 0 1 0 16 0a8 4 0 1 0-16 0', nail: 'M8 4h8M12 4v16', pin: 'M9 6h6v5H9zM12 11v8',
+  domino: 'M4 9h16v6H4zM7 9v6M17 9v6', biscuit: 'M4 12a8 4 0 1 0 16 0a8 4 0 1 0-16 0',
+  cabineo: 'M5 8h14v8H5zM8 12h11M17 10v4', clamex: 'M3 9h8v6H3zM13 9h8v6h-8zM11 12h2M7 12a1 1 0 1 0 0.1 0', nail: 'M8 4h8M12 4v16', pin: 'M9 6h6v5H9zM12 11v8',
   hinge: 'M7 12a4 4 0 1 0 .01 0zM11 12h9M16 9v6', plate: 'M5 8h14v8H5zM9 12h.01M15 12h.01', runner: 'M3 9h18v6H3zM3 12h18',
   handle: 'M5 9h14M7 9v6M17 9v6', rail: 'M3 10h18v4H3z', support: 'M8 6v8a4 4 0 0 0 8 0V6', leg: 'M9 4h6v13H9zM8 20h8', plinthClip: 'M6 8h12v8H6zM10 8V5h4v3',
   hanger: 'M5 6h14v5H5zM9 11l3 6 3-6', bracket: 'M7 4v16h10', drawerLock: 'M4 10h16v3H4zM12 13v4M9 17h7',

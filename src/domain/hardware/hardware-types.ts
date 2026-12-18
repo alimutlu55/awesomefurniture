@@ -80,7 +80,9 @@ export type HardwareHoleKind =
   | 'cam'
   | 'pilot'
   | 'screw'
-  | 'slot';
+  | 'slot'
+  | 'pocket'
+  | 'access';
 
 export interface HolePatternSpec {
   readonly reference: HoleReference;
@@ -176,6 +178,8 @@ export interface AssemblyStepSpec {
   readonly tools?: readonly ToolKey[];
   /** The machine its slots are cut with, where a drill does not cut them (a loose tenon's joiner, a biscuit joiner). */
   readonly cutWith?: string;
+  /** The tool it is tightened with, as the plan lists it, where no other line names it (a Cabineo's bit, a Clamex's key). */
+  readonly tightenWith?: string;
   /** How it goes in, in a few words, written beside it while it does ("Turn ½ turn clockwise"). */
   readonly cue?: string;
   readonly instructions: {

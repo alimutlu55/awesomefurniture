@@ -34,6 +34,7 @@ export const DOMINO_ENTRY: HardwareEntry = {
     boardThicknessMm: { min: 15, max: 25, standard: [16, 18, 19] },
     edgeInsetMm: 50,
     maxSpacingMm: 300,
+    slotted: { acrossMm: DOMINO_TENON.length, alongMm: DOMINO_TENON.width },
   },
   drilling: [
     { reference: 'joint-line', lineMm: 0, face: 'inside', kind: 'slot', dMm: 5, depthMm: 15, lengthMm: 19 },
@@ -82,13 +83,6 @@ export const BISCUIT_LEAST_WIDTH_MM = 71;
 /** A size 20 biscuit, length × width × thickness. */
 export const BISCUIT_SIZE = { length: 56, width: 23, thickness: 4 } as const;
 
-/** What a connector set in slots needs of them, millimetres, by fitting kind: how far it reaches across the joint into both
- * boards together, and how long it is along the joint. */
-export const SLOTTED_CONNECTORS: Readonly<Record<string, { readonly across: number; readonly along: number }>> = Object.freeze({
-  domino: { across: DOMINO_TENON.length, along: DOMINO_TENON.width },
-  biscuit: { across: BISCUIT_SIZE.width, along: BISCUIT_SIZE.length },
-});
-
 /**
  * Lamello Original wood biscuit, size 20: 56 × 23 × 4 mm beech, glued into a 4 mm groove sawn 12.3 mm deep in both boards.
  * A groove in a board's face needs that board at least 13 mm thick.
@@ -108,6 +102,7 @@ export const BISCUIT_ENTRY: HardwareEntry = {
     boardThicknessMm: { min: 13, max: 25, standard: [16, 18, 19] },
     edgeInsetMm: 50,
     maxSpacingMm: 300,
+    slotted: { acrossMm: BISCUIT_SIZE.width, alongMm: BISCUIT_SIZE.length },
   },
   drilling: [
     { reference: 'joint-line', lineMm: 0, face: 'inside', kind: 'slot', dMm: 4, depthMm: BISCUIT_DEPTH_MM, lengthMm: BISCUIT_MOUTH_MM },

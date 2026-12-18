@@ -253,6 +253,15 @@ export function compilePartProgram(
     const raw = ownHoles[idx]!;
     const face = mapFlatFace(h.face);
     const edgeBore = face !== 'top' && face !== 'bottom';
+    // A pocket drilled as a row of overlapping bores (a Cabineo's) is drilled bore by bore on the machine.
+    if (h.slot?.bores && h.slot.dir !== 't') {
+      for (const at of h.slot.bores) operations.push({
+        kind: 'drill', face,
+        uMm: round1(h.u - offset.u + (h.slot.dir === 'u' ? at : 0)), vMm: round1(h.v - offset.v + (h.slot.dir === 'v' ? at : 0)),
+        diameterMm: h.d, depthMm: h.depth, through: false, purpose: h.kind,
+      });
+      return;
+    }
     if (h.slot) {
       const half = h.slot.length / 2, u = round1(h.u - offset.u), v = round1(h.v - offset.v);
       joinerSlots++;

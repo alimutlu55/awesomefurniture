@@ -3587,7 +3587,9 @@
       ],
       "declined": [
         "domino",
-        "biscuit"
+        "biscuit",
+        "cabineo",
+        "clamex"
       ],
       "defaults": {
         "wardrobe": "confirmat",

@@ -17,7 +17,10 @@ import { connectorOf } from './make-connectors';
 
 export type Axis = 0 | 1 | 2;
 /** What is drilled. */
-export type HoleKind = 'connector' | 'pilot' | 'dowel' | 'cam' | 'bolt' | 'screw' | 'cup' | 'plate' | 'runner' | 'pin' | 'handle' | 'slot';
+export type HoleKind = 'connector' | 'pilot' | 'dowel' | 'cam' | 'bolt' | 'screw' | 'cup' | 'plate' | 'runner' | 'pin' | 'handle' | 'slot'
+  /** A connector's housing let into a board's face (a Cabineo's), and the hole a tool reaches a connector through (a
+   * Clamex's lever). */
+  | 'pocket' | 'access';
 /** One hole: in which board, where its mouth is, which way the drill goes in, how wide and deep (0: right through). */
 export interface Hole {
   readonly board: number;
@@ -30,11 +33,13 @@ export interface Hole {
   /** The fitting it is drilled for, by its place in the fitting list it was made with. */
   readonly of?: number | undefined;
   /** A slot a joiner cuts rather than a round hole (a loose tenon's mortise, a biscuit's groove): its mouth runs
-   * `length` millimetres along the piece's axis `along`, centred on `at`, `d` wide and `depth` deep. */
-  readonly slot?: { readonly length: number; readonly along: Axis } | undefined;
+   * `length` millimetres along the piece's axis `along`, centred on `at`, `d` wide and `depth` deep. A slot drilled as a row
+   * of overlapping bores of its width (a Cabineo's pocket) names their centres, millimetres from `at` along it: it is
+   * drilled on the machine, not cut at the bench. */
+  readonly slot?: { readonly length: number; readonly along: Axis; readonly bores?: readonly number[] | undefined } | undefined;
 }
 /** Bought hardware, where it goes and the boards it joins or sits on. */
-export type FittingKind = 'confirmat' | 'dowel' | 'domino' | 'biscuit' | 'cam' | 'bolt' | 'screw' | 'nail' | 'pin' | 'hinge' | 'plate' | 'runner' | 'handle' | 'rail' | 'support' | 'leg' | 'plinthClip' | 'hanger'
+export type FittingKind = 'confirmat' | 'dowel' | 'domino' | 'biscuit' | 'cabineo' | 'clamex' | 'cam' | 'bolt' | 'screw' | 'nail' | 'pin' | 'hinge' | 'plate' | 'runner' | 'handle' | 'rail' | 'support' | 'leg' | 'plinthClip' | 'hanger'
   | 'bracket' | 'drawerLock'
   /** Sets bought whole and mounted by their maker's template: each is its hardware registry entry's key. */
   | 'pullDownRail' | 'trouserRack' | 'basket' | 'liftFitting' | 'cornerMechanism' | 'applianceKit' | 'shelfBracket'
@@ -148,13 +153,17 @@ const FINE_STEPS = Array.from({ length: 30 }, (_, k) => [(k + 1) * .4, -(k + 1) 
 export function jointFittings(boards: readonly Board[], joints: readonly Joint[], construction: Construction,
   system: (joint: Joint) => JointSystem | undefined = () => undefined, grooves: readonly Groove[] = [], hardware: () => readonly Hole[] = () => []) {
   const holes: Hole[] = [], fittings: Fitting[] = [];
+  // The faces of each board other boards are joined to: a board joined on both is a centre panel.
+  const faced = new Map<number, Set<number>>();
+  for (const j of joints) faced.set(j.face, new Set([...(faced.get(j.face) ?? []), j.side]));
   for (const j of joints) {
     const A = boards[j.face]!, B = boards[j.edge]!, tb = thin(B), run = ([0, 1, 2] as Axis[]).find(k => k !== j.axis && k !== tb)!;
     const r0 = Math.max(lo(A)[run], lo(B)[run]), r1 = Math.min(hi(A)[run], hi(B)[run]), across = (Math.max(lo(A)[tb], lo(B)[tb]) + Math.min(hi(A)[tb], hi(B)[tb])) / 2;
     const plinth = A.stock === 'plinth' || B.stock === 'plinth', asked = plinth ? 'screw' : system(j) ?? construction.joints;
     // A connector that cannot join these boards (a mortise with no board behind it, a biscuit on a short joint): the
     // joint takes what its method takes instead.
-    const fits = connectorOf(asked).fits?.(A, B, r1 - r0, j.axis) ?? true, chosen = fits ? asked : jointMaking(asked).instead;
+    const meeting = { joint: j, across: tb, run, face: A, edge: B, twoSided: (faced.get(j.face)?.size ?? 0) > 1 };
+    const fits = connectorOf(asked).fits?.(meeting, r1 - r0) ?? true, chosen = fits ? asked : jointMaking(asked).instead;
     for (const station of connectorStations(r1 - r0)) {
       // The connector `key` at `at` along the joint: its holes and fittings, numbered from `first`.
       const build = (key: string, at: number, first: number): { holes: Hole[]; fittings: Fitting[] } => {
@@ -172,7 +181,7 @@ export function jointFittings(boards: readonly Board[], joints: readonly Joint[]
           const keep = (SHORT_DOWEL_EDGE.dMm / 2 + MIN_WALL) / 10;
           p[1] = Math.max(lo(B)[1] + keep, Math.min(across, roof - .4));
         }
-        return connectorOf(system).build({ joint: j, at: p, outer, across: tb, run, face: A, edge: B, first, short: shortDowel });
+        return connectorOf(system).build({ ...meeting, at: p, outer, first, short: shortDowel });
       };
       // A slot keeps clear of the hardware's own places too (a runner's bracket screws): they are fixed by the hardware,
       // and a round hole is small enough for them to step round, a slot is not.
@@ -180,7 +189,7 @@ export function jointFittings(boards: readonly Board[], joints: readonly Joint[]
         && grooves.every(g => boreMeetsGroove(boards[h.board]!, h, g) === null) && (!h.slot || boreIsClear(boards, hardware(), h)));
       // The first clear step aside for the connector `key`.
       const placed = (key: string) => {
-        const end = Math.min(Math.max(CONNECTOR_END_CM, connectorOf(key).reach ?? 0), (r1 - r0) / 2);
+        const end = Math.min(Math.max(CONNECTOR_END_CM, connectorOf(key).fromEnd ?? 0), (r1 - r0) / 2);
         const inJoint = (at: number) => at >= r0 + end - 1e-9 && at <= r1 - end + 1e-9;
         // A connector that would run into a track's groove (at the front, by the plinth) steps back into the carcass first.
         const onTrack = run === 2 && grooves.length > 0 && build(key, r0 + station, 0).holes.some(h => grooves.some(g => boreMeetsGroove(boards[h.board]!, h, g) !== null));
