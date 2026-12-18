@@ -1,4 +1,5 @@
 import { programFileName, type PartProgram } from '../part-program';
+import { cutContour, type CutContour } from './cut-contour';
 
 /**
  * HOMAG WoodWOP (.mpr) CAM post-processor.
@@ -10,6 +11,8 @@ import { programFileName, type PartProgram } from '../part-program';
  * - `<103 \BohrHoriz\` horizontal edge drilling (all 4 edges)
  * - `<109 \Nuten\` grooves & rebates
  * - `<112 \Tasche\` rectangular pockets & cutouts
+ * - `]1` contour and `<105 \Konturfraesen\` routing through the blank, for a shaped part (a side cut to a slope, a top
+ *   cut to the angle, rounded corners): its cut outline (`cut-contour.ts`), the tool outside it
  */
 
 export interface CamProgramFile {
@@ -20,11 +23,24 @@ export interface CamProgramFile {
 
 const f = (n: number) => String(Math.round(n * 100) / 100);
 
+/** A contour as WoodWOP's `]1` section: its start point, then each span a line (`KL`) or an arc (`KA`, `DS=1` anticlockwise,
+ * with its centre). */
+function contourLines(contour: CutContour | null): string[] {
+  if (!contour) return [];
+  const out = [']1', '$E0', 'KP', `X=${f(contour.start.x)}`, `Y=${f(contour.start.y)}`, 'Z=0', 'KO=00', ''];
+  contour.spans.forEach((s, i) => {
+    out.push(`$E${i + 1}`, s.kind === 'line' ? 'KL' : 'KA', `X=${f(s.x)}`, `Y=${f(s.y)}`, 'Z=0');
+    if (s.kind === 'arc') out.push(`DS=${s.anticlockwise ? 1 : 0}`, `I=${f(s.cx)}`, `J=${f(s.cy)}`);
+    out.push('');
+  });
+  return out;
+}
+
 /** Translate one `PartProgram` into HOMAG WoodWOP `.mpr` text. */
 export function partProgramToMpr(program: PartProgram, filePrefix?: string): CamProgramFile {
   const L = program.datum === 'pre-edge' ? program.cutMm.length : program.finishedMm.length;
   const W = program.datum === 'pre-edge' ? program.cutMm.width : program.finishedMm.width;
-  const T = program.finishedMm.thickness;
+  const T = program.finishedMm.thickness, contour = cutContour(program);
   const lines: string[] = [
     '[H',
     'VERSION="4.0 Alpha"',
@@ -42,6 +58,7 @@ export function partProgramToMpr(program: PartProgram, filePrefix?: string): Cam
     `DI="${f(T)}"`,
     'KM="Thickness"',
     '',
+    ...contourLines(contour),
     '<100 \\WerkStck\\',
     'LA="LA"',
     'BR="BR"',
@@ -130,6 +147,9 @@ export function partProgramToMpr(program: PartProgram, filePrefix?: string): Cam
     }
   }
 
+  // The shaped part routed out of its blank last, after every hole and groove, through its thickness: the outline runs
+  // anticlockwise, so the tool keeps to its right (outside the part).
+  if (contour) lines.push('<105 \\Konturfraesen\\', 'EA="1:0"', `EE="1:${contour.spans.length}"`, 'RK="WRKR"', `TI="${f(T + 2)}"`, 'KM="cut outline"', '');
   lines.push('!', '');
   return {
     format: 'mpr',

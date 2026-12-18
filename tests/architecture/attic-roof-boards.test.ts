@@ -243,3 +243,33 @@ test('attic depth slope · a grooved back with horizontal grain keeps each slope
     }
   });
 });
+
+test('attic depth slope · the WoodWOP and CIX programs route a sloped side and a rounded front out of the blank; a square part is left to the saw', async () => {
+  const { partProgramToMpr } = await import('../../src/domain/factory/cam/mpr-post');
+  const { partProgramToCix } = await import('../../src/domain/factory/cam/cix-post');
+  const job = compileFactoryJob(asInput(atticDesign()));
+  const side = job.programs.find(p => p.name === 'Side')!, shelf = job.programs.find(p => p.name === 'Shelf')!;
+  const slopeU = Math.max(...side.outlineCutMm.filter(p => p.v === 0).map(p => p.u));
+  const mpr = partProgramToMpr(side).content, cix = partProgramToCix(side).content;
+  assert.match(mpr, /<105 \\Konturfraesen\\/, 'WoodWOP routes the outline');
+  assert.match(mpr, /\]1\r\n\$E0\r\nKP\r\n/, 'from a contour section');
+  assert.equal((mpr.match(/^KL$/gm) ?? []).length, 4, 'four straight spans');
+  assert.ok(mpr.includes(`X=${slopeU}`), 'one of them ends where the slope meets the floor edge');
+  assert.ok(mpr.indexOf(']1') < mpr.indexOf('<100 \\WerkStck\\'), 'the contour is declared before the workpiece');
+  assert.match(cix, /NAME=ROUT[\s\S]*NAME=GID,VALUE="G1"/, 'CIX routes the same path');
+  assert.equal((cix.match(/NAME=LINE_EP/g) ?? []).length, 4);
+  assert.ok(cix.includes(`NAME=XE,VALUE=${slopeU}`));
+  assert.doesNotMatch(partProgramToMpr(shelf).content, /Konturfraesen/, 'a square shelf is not routed');
+  assert.doesNotMatch(partProgramToCix(shelf).content, /NAME=ROUT/);
+
+  const rounded: EditorDesign = { ...createInitialDesign(), w: 100, h: 200, d: 60, n: 2, wt: [1, 1], doors: 'hinged', fronts: { style: 'rounded' },
+    secs: [[{ k: 'shelf', h: 35 }], [{ k: 'long', h: 160 }]] };
+  const door = compileFactoryJob(asInput(rounded)).programs.find(p => p.contourCornersMm.length > 0)!;
+  assert.ok(door, 'a front with rounded corners');
+  const doorMpr = partProgramToMpr(door).content, doorCix = partProgramToCix(door).content;
+  assert.ok((doorMpr.match(/^KA$/gm) ?? []).length + (doorMpr.match(/^KL$/gm) ?? []).length > 4, 'its corners are routed round');
+  // The rounded style's corners are circular arcs: each is one anticlockwise arc about its centre, r in from both edges.
+  const r = door.contourCornersMm[0]!.r;
+  assert.ok(doorMpr.includes(`$E1\r\nKA\r\nX=${r}\r\nY=0\r\nZ=0\r\nDS=1\r\nI=${r}\r\nJ=${r}`), 'a round corner is one anticlockwise arc with its centre');
+  assert.match(doorCix, /NAME=ARC_EPCE[\s\S]*NAME=DIR,VALUE=dirCCW/);
+});

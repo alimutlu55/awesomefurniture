@@ -1,5 +1,6 @@
 import { programFileName, type PartProgram } from '../part-program';
 import type { CamProgramFile } from './mpr-post';
+import { cutContour } from './cut-contour';
 
 /**
  * BiesseWorks / bSolid (.cix) CAM post-processor.
@@ -9,6 +10,8 @@ import type { CamProgramFile } from './mpr-post';
  * - `BG` vertical & horizontal boring macros (`SIDE=0` top, `5` bottom, `1..4` perimeter edges)
  * - `CUT_G` grooving/saw-slot macros
  * - `POCK` rectangular pocket/cutout macros
+ * - `GEO` path (`START_POINT`, `LINE_EP`, `ARC_EPCE`, `ENDPATH`) and `ROUT` through the blank, for a shaped part (a side
+ *   cut to a slope, a top cut to the angle, rounded corners): its cut outline (`cut-contour.ts`), the tool outside it
  */
 
 const f = (n: number) => String(Math.round(n * 100) / 100);
@@ -106,6 +109,23 @@ export function partProgramToCix(program: PartProgram, filePrefix?: string): Cam
         '',
       );
     }
+  }
+
+  // The shaped part routed out of its blank last, through its thickness: the path runs anticlockwise, so the tool keeps to
+  // its right (outside the part).
+  const contour = cutContour(program);
+  if (contour) {
+    const macro = (name: string, params: readonly (readonly [string, string | number])[]) =>
+      ['BEGIN MACRO', `  NAME=${name}`, ...params.map(([k, v]) => `  PARAM,NAME=${k},VALUE=${typeof v === 'number' ? f(v) : v}`), 'END MACRO', ''];
+    lines.push(
+      ...macro('GEO', [['ID', '"G1"'], ['SIDE', 0], ['CRN', '"1"'], ['DP', 0]]),
+      ...macro('START_POINT', [['X', contour.start.x], ['Y', contour.start.y]]),
+      ...contour.spans.flatMap(s => s.kind === 'line'
+        ? macro('LINE_EP', [['XE', s.x], ['YE', s.y]])
+        : macro('ARC_EPCE', [['XE', s.x], ['YE', s.y], ['XC', s.cx], ['YC', s.cy], ['DIR', s.anticlockwise ? 'dirCCW' : 'dirCW']])),
+      ...macro('ENDPATH', []),
+      ...macro('ROUT', [['ID', `"P${++opId}"`], ['GID', '"G1"'], ['SIDE', 0], ['CRN', '"1"'], ['DP', T + 2], ['THR', 1], ['CRC', 2]]),
+    );
   }
 
   return {
