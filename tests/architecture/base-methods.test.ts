@@ -38,13 +38,17 @@ const blocking = (input: DrawingInput) => inspect(input, { profiles: [] }).evalu
 
 test('base · the public app: wardrobes and storage pieces on a plinth frame, kitchen units on legs', () => {
   // Wardrobes and storage pieces also read the corner family's default, square (rounded-corners.md); kitchen units have none.
-  assert.deepEqual(pieceMethods(createInitialDesign()), { base: 'plinth', corner: 'butt' });
-  for (const preset of PIECE_PRESETS) assert.deepEqual(pieceMethods(createPresetDesign(preset.id)!), { base: 'plinth', corner: 'butt' }, preset.id);
-  for (const unit of KITCHEN_UNIT_KEYS) assert.deepEqual(pieceMethods(createKitchenDesign(unit)), { base: 'legs' }, unit);
-  assert.deepEqual(methodHardware(createKitchenDesign('base')), ['leg', 'plinthClip']);
-  assert.deepEqual(methodHardware(plinth(createKitchenDesign('base'), 0)), [], 'a kitchen unit at 0 cm builds no base');
-  assert.deepEqual(methodHardware(createKitchenDesign('upper')), [], 'a wall unit builds no base');
-  assert.deepEqual(methodHardware(createInitialDesign()), [], 'a frame fits no hardware of its own');
+  // Every kind reads the carcass, joints and back families' defaults: the top over the sides, confirmats, a nailed back.
+  const everyKind = { carcass: 'top-over-sides', joints: 'confirmat', back: 'nailed' };
+  assert.deepEqual(pieceMethods(createInitialDesign()), { base: 'plinth', corner: 'butt', ...everyKind });
+  for (const preset of PIECE_PRESETS) assert.deepEqual(pieceMethods(createPresetDesign(preset.id)!), { base: 'plinth', corner: 'butt', ...everyKind }, preset.id);
+  for (const unit of KITCHEN_UNIT_KEYS) assert.deepEqual(pieceMethods(createKitchenDesign(unit)), { base: 'legs', ...everyKind }, unit);
+  // After the base's own: the confirmats with the dowels Make switches to, and the back's nails (joints and back families).
+  const joined = ['confirmat', 'dowel', 'nail'];
+  assert.deepEqual(methodHardware(createKitchenDesign('base')), ['leg', 'plinthClip', ...joined]);
+  assert.deepEqual(methodHardware(plinth(createKitchenDesign('base'), 0)), joined, 'a kitchen unit at 0 cm builds no base');
+  assert.deepEqual(methodHardware(createKitchenDesign('upper')), joined, 'a wall unit builds no base');
+  assert.deepEqual(methodHardware(createInitialDesign()), joined, 'a frame fits no hardware of its own');
 });
 
 test('base · the frame\'s lowest height: 0 and 5 cm or more on a wardrobe; legs carry no limit', () => {

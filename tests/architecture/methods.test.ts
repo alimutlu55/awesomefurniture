@@ -156,13 +156,15 @@ test('a test-only family · certification fails closed on a method that empties 
 });
 
 test('the public app · the base family: each kind reads its default, nothing is stamped or saved', () => {
-  assert.deepEqual(METHODS.families.map(family => family.key), ['base', 'corner']);
+  assert.deepEqual(METHODS.families.map(family => family.key), ['base', 'corner', 'carcass', 'joints', 'back']);
   const port = catalogPort(platformCatalog());
   for (const [fresh, base] of [[createInitialDesign(), 'plinth'], [createKitchenDesign('base'), 'legs']] as const) {
     const { design } = stampNewPiece(fresh, port.stamp);
     assert.equal(design.construction?.methods, undefined, 'nothing stamped');
     // The corner family applies to wardrobes and storage pieces only; its default is read, never stamped.
-    assert.deepEqual(pieceMethods(design), base === 'plinth' ? { base, corner: 'butt' } : { base });
+    // The carcass, joints and back families apply to every kind; their defaults are read, never stamped.
+    const everyKind = { carcass: 'top-over-sides', joints: 'confirmat', back: 'nailed' };
+    assert.deepEqual(pieceMethods(design), base === 'plinth' ? { base, corner: 'butt', ...everyKind } : { base, ...everyKind });
     assert.deepEqual(pieceConstruction(withMethod(design, 'test-base', 'raised')), pieceConstruction(design),
       'a saved method the platform does not know changes no parameter');
   }

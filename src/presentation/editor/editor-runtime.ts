@@ -222,7 +222,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         renderingPort.connect(createCabinetRenderer({ dom, camera, interactions, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, resources, model, commands, settings, lifetime, shapeInspector, ...(room ? { studioEditor: room.editor } : {}), kitchenArray }));
         interactionsPort.connect(createEditorGestures({ dom, camera, rendering, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, geometry, cabinetGeometry, resources, model, commands, sceneCommands, history, ...(room ? { room: room.room } : {}) }));
         const makeCommands = createMakeCommands(() => model.scene, { checkpoint: historyActions.checkpoint, limits: catalog.limits, report: message => shell.toast(message),
-            materials: catalog.offered('materials').map(entry => entry.item) });
+            materials: catalog.offered('materials').map(entry => entry.item), methods: catalog });
         // A chosen board's own size (a divider's height, a shelf's width) slides as every size does.
         const boardSize = mountBoardSizeFields({ dom, lifetime, model, history, geometry, commands, refresh: () => inspector.update(true) });
         inspectorPort.connect(createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState,
@@ -240,6 +240,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const pieceQuotes = createPieceQuotes(), priceEstimatesOn = features.on('price-estimates');
         const make = makeOn ? createMakeView({ dom, lifetime, resources, camera, scene: () => model.scene,
             ...(drawingsOn ? { openDrawings: () => drawings?.open() } : {}), toast: message => shell.toast(message),
+            offeredMethods: family => catalog.offeredMethods(family), setMethod: (id, family, method) => { const changed = makeCommands.setMethod(id, family, method); if (changed) rendering.build(); return changed; },
             setConstruction: (id, change) => { const changed = makeCommands.setConstruction(id, change); if (changed) rendering.build(); return changed; },
             note: createMakeUsage({ track, product: () => furnitureKind(model.activeCabinet().state) }).note,
             ...(priceEstimatesOn ? { estimate: (id: number) => pieceQuotes(model.scene, id, currency), openPrice: () => { make?.act('make-done'); insight?.open('price'); } } : {}),

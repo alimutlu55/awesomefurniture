@@ -28,6 +28,7 @@ import type { ParameterLimits } from '../domain/catalog/parameter-limits-port';
 import { FURNITURE } from '../domain/furniture/furniture';
 import { HINGE_SOURCE } from '../domain/wardrobe/hinges';
 import { DOOR_LIMITS } from '../domain/wardrobe/door-layout';
+import { METHODS } from '../domain/construction/methods';
 
 /**
  * What an agent designs with, for a catalog it is given: the guide, a spec checked and built, its design check and its
@@ -128,6 +129,9 @@ Each is a spec: start from it and change what the person wants (the room's sizes
 A person opens one as it is at \`/editor/?starter=room&room=<id>\`.
 ${roomLines}` : ''}`;
 }
+
+const methodsGuide = () => METHODS.families.filter(family => family.inMake).map(family =>
+  `- \`${family.key}\` (${family.label}): ${METHODS.methodsOf(family.key).map(m => `\`${m.key}\` (${m.label})`).join(', ')}.`).join('\n');
 
 const list = (items: readonly { id: string; description: string }[]) => items.map(t => `- \`${t.id}\`: ${t.description}`).join('\n');
 
@@ -286,6 +290,11 @@ ${fronts.hinges}
 - \`handle\`: \`kind\` (${fronts.handles}), \`size\` (centre-to-centre mm, or
   \`"full"\`) and \`finish\` (${fronts.finishes}). Left out: a 128 mm bar.
 - Hardware values follow ${HINGE_SOURCE}.
+
+## How a piece is built (\`methods\` on a wardrobe, a storage piece or a kitchen unit)
+Left out, each piece is built the business's usual way. A method the business does not offer, or one the piece cannot
+be built with, is refused at its path (\`wardrobes[0].methods.carcass\`) with the reason.
+${methodsGuide()}
 
 ## Example
 \`\`\`json

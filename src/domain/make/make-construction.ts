@@ -3,15 +3,18 @@ import { HEIGHT_SET_KINDS, fittingHeightPlatformMm, type FittingKind } from '../
 import { VENT_GRILLE_ENTRY } from '../hardware/kitchen-hardware';
 import { onStep } from '../construction/step-grid';
 import type { TargetZone } from '../materials/decor-types';
+import { JOINT_METHODS } from '../construction/joint-methods';
+import { BACK_METHODS } from '../construction/back-methods';
 
 /**
  * How a piece is put together, chosen per piece in Make and saved with the design. Outside size stays fixed;
  * back joinery changes the back position, internal board depths and machining.
  */
-export const JOINT_SYSTEMS = ['confirmat', 'cam', 'dowel'] as const;
-export type JointSystem = typeof JOINT_SYSTEMS[number];
-export const BACK_FIXINGS = ['nailed', 'grooved'] as const;
-export type BackFixing = typeof BACK_FIXINGS[number];
+/** The joint and back methods' keys (construction/joint-methods.ts, back-methods.ts): what `joints` and `back` save. */
+export type JointSystem = typeof JOINT_METHODS[number]['key'];
+export const JOINT_SYSTEMS = JOINT_METHODS.map(method => method.key) as unknown as readonly [JointSystem, ...JointSystem[]];
+export type BackFixing = typeof BACK_METHODS[number]['key'];
+export const BACK_FIXINGS = BACK_METHODS.map(method => method.key) as unknown as readonly [BackFixing, ...BackFixing[]];
 export const BOARD_STOCK_ROLES = ['carcass', 'shelf', 'drawer', 'back', 'front'] as const;
 export type BoardStockRole = typeof BOARD_STOCK_ROLES[number];
 /** The material zone each stock role is cut from: the zone `resolveBoardStock` is asked for (a shelf is cut from the
@@ -91,6 +94,8 @@ export interface Construction {
   /** A laminated corner's layer thickness, on a 0.5 mm step, and the least radius its inner face is pressed to, whole mm. */
   readonly laminateLayerMm?: number | undefined;
   readonly laminateLeastRadiusMm?: number | undefined;
+  /** How deep each of a rail top's two rails is, front to back, in whole millimetres (carcass-parameters.ts). */
+  readonly topRailDepthMm?: number | undefined;
   /** The lowest and highest height a piece takes for each fitting kind with height settings (B50), in whole millimetres. */
   readonly fittingHeightsMm?: FittingHeightsMm | undefined;
   /** The narrowest and widest outer sizes a piece of one size kind may take (B15), in whole millimetres. */
@@ -183,11 +188,17 @@ export const CORNER_CONSTRUCTION_MM = {
   laminateLayerMm: { min: 1.5, max: 12, step: 0.5 },
   laminateLeastRadiusMm: { min: 10, max: 2000, step: 1 },
 } as const;
+/** What the saved format accepts for the carcass methods' own numbers, in whole millimetres: the platform ranges of the
+ * parameters that set them (carcass-parameters.ts). A top rail from a narrow 50 mm strip to a 200 mm one. */
+export const CARCASS_CONSTRUCTION_MM = {
+  topRailDepthMm: { min: 50, max: 200, step: 1 },
+} as const;
 /** A vent grille's width when it is switched on, in whole millimetres: the grille entry's sizes (D5), read from the entry. */
 const grilleSizesMm = VENT_GRILLE_ENTRY.sizesMm ?? [];
 export const VENT_GRILLE_WIDTH_MM = { min: Math.min(...grilleSizesMm), max: Math.max(...grilleSizesMm), step: 1 } as const;
 const MM_RANGES = { ...BACK_CONSTRUCTION_MM, ...FRONT_CONSTRUCTION_MM, ...INTERIOR_CONSTRUCTION_MM, ...KITCHEN_CONSTRUCTION_MM,
-  ventGrilleWidthMm: VENT_GRILLE_WIDTH_MM, ...STOCK_CONSTRUCTION_MM, ...EDGE_CONSTRUCTION_MM, ...CORNER_CONSTRUCTION_MM } as const;
+  ventGrilleWidthMm: VENT_GRILLE_WIDTH_MM, ...STOCK_CONSTRUCTION_MM, ...EDGE_CONSTRUCTION_MM, ...CORNER_CONSTRUCTION_MM,
+  ...CARCASS_CONSTRUCTION_MM } as const;
 export type MmConstructionField = keyof typeof MM_RANGES;
 const MM_FIELDS = Object.keys(MM_RANGES) as MmConstructionField[];
 const validMmField = (field: MmConstructionField, mm: unknown): mm is number => {

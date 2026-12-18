@@ -107,7 +107,7 @@ export function stampMethods<Design extends MethodDesign>(design: Design, method
   let stamped = design;
   for (const family of methods.registry.families) {
     const method = methods.defaultFor(family.key, kind);
-    if (method !== undefined && pieceMethods(stamped, methods.registry)[family.key] !== method) stamped = withMethod(stamped, family.key, method);
+    if (method !== undefined && pieceMethods(stamped, methods.registry)[family.key] !== method) stamped = withMethod(stamped, family.key, method, methods.registry);
   }
   return stamped;
 }

@@ -169,7 +169,7 @@ function buildWardrobeSchema(known: KnownItems, methods: MethodRegistry) {
       ventGrilleWidthMm: construction('ventGrilleWidth'), ventGrilleHeightMm: construction('ventGrilleHeight'),
       stockLengthMm: construction('stockLength'), stockWidthMm: construction('stockWidth'),
       sawKerfMm: construction('sawKerf'), stockTrimMm: construction('stockTrim'), edgePreMillMm: construction('edgePreMill'), ...cornerConstructionSchema,
-      fittingHeightsMm: fittingHeightsMm.optional(),
+      topRailDepthMm: construction('topRailDepth'), fittingHeightsMm: fittingHeightsMm.optional(),
       sizeLimitsMm: sizeLimitsMm.optional(),
       stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional(),
       methods: methodsSchema(methods).optional(), hardware: hardwareSchema(known).optional() }).transform(withoutDroppedMethods).optional(),

@@ -76,8 +76,8 @@ const findingLink=()=>execFileSync(process.execPath,['--import','tsx','--input-t
   await panel.locator('[data-tab="cutting"]').click();
   assert.ok(await panel.locator('.make-stock').count()>=1,'The parts are laid out on stock sheets');
   await panel.locator('[data-tab="hardware"]').click();
-  await panel.locator('[data-joints="cam"]').click();
-  assert.equal(await panel.locator('[data-joints="cam"]').getAttribute('aria-pressed'),'true');
+  await panel.locator('[data-family="joints"][data-method="cam"]').click();
+  assert.equal(await panel.locator('[data-family="joints"][data-method="cam"]').getAttribute('aria-pressed'),'true');
   await panel.locator('[data-tab="parts"]').click();
   await panel.locator('.make-row').nth(1).click();
   assert.ok(await panel.locator('.mk-ps-hole').count()>0,'A part shows its holes');
@@ -91,7 +91,7 @@ const findingLink=()=>execFileSync(process.execPath,['--import','tsx','--input-t
   await page.locator('[data-action="make"]:visible').click();
   await toolbar.locator('[data-action="make-parts"]').click();
   await panel.locator('[data-tab="hardware"]').click();
-  assert.equal(await panel.locator('[data-joints="confirmat"]').getAttribute('aria-pressed'),'true','Undo puts the joints back');
+  assert.equal(await panel.locator('[data-family="joints"][data-method="confirmat"]').getAttribute('aria-pressed'),'true','Undo puts the joints back');
   // The panel's × closes it (on a phone its sheet covers the toolbar), then Done.
   await panel.locator('.make-close').click();
   await page.waitForTimeout(350);

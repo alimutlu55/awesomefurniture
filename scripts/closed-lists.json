@@ -349,6 +349,9 @@
     },
     "template": {
       "platform": "The built-in Studio room layout templates supply the room geometry."
+    },
+    "methods": {
+      "platform": "Each method family a person chooses (METHODS, inMake) and its methods, read from the method registry; what a business offers is checked by chooseMethod when the piece is built."
     }
   },
   "src/infrastructure/serialization/fixture-schema.ts": {

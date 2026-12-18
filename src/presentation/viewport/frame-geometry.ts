@@ -51,7 +51,8 @@ export function renderCabinetFrame(design: EditorDesign, box: BoxBuilder, prism:
     if (!shape.back) {
         // A rounded corner's formed board is drawn from its band and bent (formed-board-3d.ts).
         // A hinge post (hinge-posts.ts) is an upright of the frame: the door beside it hangs on it.
-        const frame = boards.filter(b => ['Top','Top riser','Side','Base','Back','Hinge post'].includes(b.name) || b.form);
+        // A rail top's rails stand in for the top (carcass-methods.ts).
+        const frame = boards.filter(b => ['Top','Top rail','Top riser','Side','Base','Back','Hinge post'].includes(b.name) || b.form);
         for (const b of frame) {
             const material = b.stock === 'back' ? materials.back : materials.panel;
             if (b.outline) {

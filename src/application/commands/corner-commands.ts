@@ -2,9 +2,7 @@ import type { EditorCabinet } from '../projects/editor-scene';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { CORNER_MAKING } from '../../domain/construction/corner-methods';
 import { pieceMethods, withMethod } from '../../domain/construction/piece-methods';
-import { METHODS } from '../../domain/construction/methods';
-import { allows } from '../../domain/construction/parameter-limit';
-import type { ParameterKey } from '../../domain/construction/parameters';
+import { withMethodDefaults } from './method-commands';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { constructionOf } from '../../domain/make/make-construction';
 import { cornerBlocked, cornerProblem } from '../../domain/geometry/wardrobe-rules/corner-fit';
@@ -49,7 +47,7 @@ export function cornerChange(design: EditorDesign, change: CornerChange, catalog
   if (!offered.length) return { refusal: `Your workshop does not make ${cornerCurve(curve).label.toLowerCase()} corners.` };
   const own = pieceMethods(design)['corner'], method = own && offered.includes(own) ? own : offered[0]!;
   const corners: PieceCorners = { r: merged.r ?? startingLeg(catalog, design), curve, ...Object.fromEntries(flags.map(at => [at, true])) };
-  const next = withMethodDefaults(withMethod({ ...design, corners }, 'corner', method), method, catalog);
+  const next = withMethodDefaults(withMethod({ ...design, corners }, 'corner', method), 'corner', method, catalog, ['cornerRadius']);
   const refused = catalog.limits.refusal('cornerRadius', next, corners.r!);
   if (refused) return { refusal: refused.message };
   const problem = cornerProblem(next, corners);
@@ -63,17 +61,6 @@ function startingLeg(catalog: CornerOptions['catalog'], design: EditorDesign): n
 }
 /** The method's own parameters at the business's defaults, as a new piece built that way would be stamped (stamp-defaults.ts):
  * a corner rounded later still takes the workshop's blade, skin and least bends. A value the piece saves is kept. */
-function withMethodDefaults(design: EditorDesign, method: string, catalog: CornerOptions['catalog']): EditorDesign {
-  const kind = furnitureModule(design).key;
-  let next = design;
-  for (const key of METHODS.method('corner', method).parameters ?? []) {
-    const setting = catalog.stamp.parameters.get(key as ParameterKey), entry = setting.parameter, value = setting.defaultFor(kind);
-    if (key === 'cornerRadius' || value === undefined || !entry.assign || entry.saved(next) !== undefined) continue;
-    if (value === entry.fallback(next) || !allows(setting.limitFor(next), value)) continue;
-    next = entry.assign(next, value) ?? next;
-  }
-  return next;
-}
 
 /** What a business lets a piece's corners be (D11, D13): the curves it makes (none: nothing about corners shows), why each
  * corner cannot be rounded where it cannot, and what the size field offers for a curve (its limits on this piece). */

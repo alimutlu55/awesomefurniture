@@ -44,6 +44,7 @@ import { type RoomBuild, buildPaint, buildRoomPieces, buildRoomSteps } from './b
 import { buildKitchen, placePose, standAt } from './build-spec-kitchen';
 import { setEntries } from './build-spec-sets';
 import { buildEdits } from './build-spec-edit';
+import { runSpecMethods } from './spec-methods';
 
 /** What a business offers that a spec is held to (B23), and the items it knows (B67): its own hinges, styles and decors
  * pass the fronts checks, and their texts name what it offers. Made by `specOffer`, from one catalog. */
@@ -252,6 +253,8 @@ export function buildFromSpec(
       if (construction) cabinet.state.construction = construction;
     }
     // What is done to it afterwards, one action each, by the editor's own commands (spec-steps.ts).
+    // How it is built (its carcass, joints, back), as Make's switches set it.
+    problems.push(...runSpecMethods(cabinet.state, w.methods, offer.port, path));
     if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps'));
     if (w.openingStops?.length) problems.push(...fitOpeningStops(cabinet.state, w.openingStops, path));
   });

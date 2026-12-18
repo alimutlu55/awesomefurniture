@@ -6,13 +6,16 @@ import { KITCHEN_MODULE } from '../../domain/kitchen/kitchen-module';
 import type { FurnitureOffer } from '../../domain/furniture/furniture-offer';
 import type { RoomBuild } from './build-spec-room';
 import { fitOpeningStops, runSpecSteps, type StepOffer } from './spec-steps';
+import { runSpecMethods } from './spec-methods';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
 
 /**
  * A spec's kitchen units, built by the editor's own commands: each from its preset (Add cabinet), at the size asked
  * (Size), stood against its wall (as a person moves it there) or, with no wall, beside the unit before it in its run.
  * Then its steps, as on any piece. Refused where the editor refuses, with its reason at the unit's path.
  */
-export type KitchenOffer = StepOffer & Pick<FurnitureOffer, 'offersKind' | 'kitchenPresets' | 'offersKitchenPreset'>;
+export type KitchenOffer = StepOffer & Pick<FurnitureOffer, 'offersKind' | 'kitchenPresets' | 'offersKitchenPreset'>
+  & { readonly port: Pick<CatalogPort, 'offeredMethods' | 'stamp'> };
 
 const AXES = [['width', 'w'], ['height', 'h'], ['depth', 'd']] as const;
 
@@ -54,6 +57,8 @@ export function buildKitchen(build: RoomBuild, units: readonly SpecKitchenUnit[]
     if (refused && u.place) return problems.push({ path: path + '.place', message: `The ${preset.label.toLowerCase()} does not fit there: ${refused}` });
     if (refused) return problems.push({ path: u.from !== undefined ? path + '.from' : path + '.against', message: `The ${preset.label.toLowerCase()} does not fit there on wall ${u.against}: ${refused}` });
     scene.activeWardrobe = cabinet.id;
+    // How it is built (its carcass, joints, back), before what is done to it.
+    problems.push(...runSpecMethods(cabinet.state, u.methods, offer.port, path));
     if (u.steps?.length) problems.push(...runSpecSteps(cabinet.state, u.steps, offer, path + '.steps'));
     if (u.openingStops?.length) problems.push(...fitOpeningStops(cabinet.state, u.openingStops, path));
   });

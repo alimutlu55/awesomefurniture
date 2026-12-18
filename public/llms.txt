@@ -382,6 +382,13 @@ with a `kind` is added; `ceilings` adds one. Then `save()` keeps it in the perso
   `"full"`) and `finish` (`matte_black`, `brushed_brass`, `anodized_champagne`, `handleless_tip_on`). Left out: a 128 mm bar.
 - Hardware values follow common practice; check the maker's template.
 
+## How a piece is built (`methods` on a wardrobe, a storage piece or a kitchen unit)
+Left out, each piece is built the business's usual way. A method the business does not offer, or one the piece cannot
+be built with, is refused at its path (`wardrobes[0].methods.carcass`) with the reason.
+- `carcass` (Carcass): `top-over-sides` (Top over the sides), `rail-top` (Rails under the worktop), `sides-through` (Sides through, top between).
+- `joints` (Joints): `confirmat` (Confirmat screws), `cam` (Cam fittings), `dowel` (Glued dowels).
+- `back` (Back): `nailed` (Nailed into a rebate), `grooved` (Slid into a groove).
+
 ## Example
 ```json
 {

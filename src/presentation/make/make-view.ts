@@ -140,7 +140,7 @@ export function createMakeView(ports: MakeViewPorts) {
     if (gated) { panel.querySelector('.make-body')!.innerHTML = gate.markup(st.piece, allowDesignCheck); filming(); return; }
     const piece = st.piece, shown = { piece, selected: st.selected, band, length, material, tab: st.tab, player,
       cut: () => st.cut ??= pieceCutLayout(piece, band), estimate: () => ports.estimate?.(st.id) ?? [],
-      assembly: allowAssembly, drawings: allowDrawings, designCheck: allowDesignCheck };
+      assembly: allowAssembly, drawings: allowDrawings, designCheck: allowDesignCheck, ...(ports.offeredMethods ? { methods: ports.offeredMethods } : {}) };
     panel.querySelector('.make-body')!.innerHTML = showPart ? partDetail(shown) : pieceTabs(shown);
     filming();
   }
@@ -370,11 +370,10 @@ export function createMakeView(ports: MakeViewPorts) {
       void gate.save(saveKind, view.ownerDocument, band, material, () => st.cut ??= pieceCutLayout(piece, band), shots);
     }
   });
-  function construct(change: Parameters<MakeViewPorts['setConstruction']>[1]) {
-    if (!st.piece || !ports.setConstruction(st.id, change)) return false;
-    if (gate.shut) gate.passes(gate.shut.wanted);
-    rebuild(); return true;
-  }
+  /** After a construction change or a method chosen: the piece taken apart again. */
+  const changed = (done: boolean) => { if (!done) return false; if (gate.shut) gate.passes(gate.shut.wanted); rebuild(); return true; };
+  const construct = (change: Parameters<MakeViewPorts['setConstruction']>[1]) => !!st.piece && changed(ports.setConstruction(st.id, change));
+  const chooseMethod = (family: string, method: string) => !!st.piece && changed(!!ports.setMethod?.(st.id, family, method));
   /** Takes the piece apart again from the design as it is now, keeping the view, the tab and the part picked. */
   function rebuild() {
     const { piece, input } = pieceOf(st.id);
@@ -389,7 +388,7 @@ export function createMakeView(ports: MakeViewPorts) {
   }
   lifetime.observe(new MutationObserver(() => { if (st.panel !== 'closed' && !panel.classList.contains('show')) { st.panel = 'closed'; filming(); pressed(); } }),
     panel, { attributes: true, attributeFilter: ['class'] });
-  bindMakeInput({ dom, lifetime, resources, app, panel, st, player, studio, showFilm, studioAction, select, step, leaveStudio, close, historyChanged, construct,
+  bindMakeInput({ dom, lifetime, resources, app, panel, st, player, studio, showFilm, studioAction, select, step, leaveStudio, close, historyChanged, construct, chooseMethod,
     note: n => ports.note?.(n), film: filmFacts });
   listen(dom.$('#view-modes'), 'click', () => close('view_mode'), true); // Changing between Studio and Furniture leaves Make.
   lifetime.cleanup(onLengthUnitChange(() => { st.marks = ''; renderPanel(); }));

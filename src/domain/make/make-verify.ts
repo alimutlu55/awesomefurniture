@@ -7,6 +7,7 @@ import { depthTiltOf, profileAt, thinAxis } from './make-measures';
 import { isStructural } from './make-sequence';
 import type { FrontMotionKind } from '../wardrobe/front-types';
 import { workingMotions } from './front-mechanism';
+import { backMaking } from '../construction/back-methods';
 
 /**
  * Whether a piece can be built as Make sets it out, proved on the piece itself every time, not assumed from tests.
@@ -160,7 +161,7 @@ function held(mp: MakePiece, report: Report) {
     }
     if (b.note === 'drawer box') { unheld(i, b.name + ' belongs to no drawer', 'A drawer is a front, two sides, a back and a bottom.'); return; }
     if (b.stock === 'back') {
-      const grooved = mp.construction.back === 'grooved', nails = naming(i, f => f.kind === 'nail');
+      const grooved = backMaking(mp.construction.back).grooved, nails = naming(i, f => f.kind === 'nail');
       const round = mp.grooves.filter(g => ([0, 1, 2] as const).every(k => g.lo[k] < hi[k]! + .01 && g.hi[k] > lo[k]! - .01));
       const why = grooved ? 'A back slides into a groove in at least three of the boards round it.' : 'A back is nailed into the boards round it.';
       if (grooved ? new Set(round.map(g => g.board)).size < 3 : nails < 4) unheld(i, 'The back is not fixed', why);

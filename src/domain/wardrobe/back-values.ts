@@ -1,6 +1,7 @@
 import { isKitchen } from '../furniture/furniture-module';
 import { hasLegacyWholePieceStock, type PanelStockDesign } from '../make/board-values';
 import { constructionOf } from '../make/make-construction';
+import { backMaking } from '../construction/back-methods';
 
 /**
  * The back of a carcass and how far boards stop behind the front: one source for the carcass, the parameters, drawings,
@@ -30,7 +31,7 @@ export const wardrobeBackThickness = (d: BackDesign) => (savedBackThicknessMm(d)
 /** How far a grooved back stands in from the rear edge of the boards around it. Centimetres. */
 export const backLipOf = (d: BackDesign) => (constructionOf(d).backLipMm ?? DEFAULT_BACK_LIP_MM) / 10;
 /** Whether the back slides into grooves, standing the lip in from the rear. */
-export const isGroovedBack = (d: BackDesign) => constructionOf(d).back === 'grooved';
+export const isGroovedBack = (d: BackDesign) => backMaking(constructionOf(d).back).grooved;
 /** Where the back's front face is, measured from the rear (z = 0): the back, plus the lip when grooved. Centimetres. */
 export const backFaceOf = (d: BackDesign) => wardrobeBackThickness(d) + (isGroovedBack(d) ? backLipOf(d) : 0);
 /** Where the base and partitions start, measured from the rear: 0 when they are grooved for the back (they run on

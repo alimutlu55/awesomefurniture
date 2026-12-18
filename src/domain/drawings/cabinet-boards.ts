@@ -33,7 +33,7 @@ import { FRONT_TYPES } from '../wardrobe/front-types';
 import { frontsBehindDoors } from '../wardrobe/door-contents';
 import { drawerFrontForm, overlayDrawerFront } from '../wardrobe/drawer-fronts';
 import { infillCm, infillRects } from '../wardrobe/sliding-doors';
-import { pieceMethodBoards, pieceSidesFrom } from '../make/method-parts';
+import { pieceMethodBoards, pieceMethodCarcass, pieceSidesFrom } from '../make/method-parts';
 import { baseSpan, bottomCornerBands, outerBottomPolyline, sideFrom } from '../wardrobe/shape/bottom-profile';
 import type { P } from './drawing';
 import { withContour, type BoardContour, type BoardForm } from './board-shape';
@@ -241,6 +241,10 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
   // spans between them; with none, the sides start where the methods start them and the base spans between the sides.
   out.push(upright('Side', 'carcass', 'side', design, 0, stock, sideFrom(design, sidesFrom, 'left'), 0, d, 'L1', carcass, depthSlope),
     upright('Side', 'carcass', 'side', design, w - stock, w, sideFrom(design, sidesFrom, 'right'), 0, d, 'L1', carcass, depthSlope));
+  const methods = { design, stock, inside, board, across: (x0: number, x1: number, make: (x0: number, x1: number) => MountedBoard) => overPartitions(x0, x1, lines, carcass, sheet, make) };
+  // The carcass the piece's methods build (method-parts.ts): its top and sides as they stand (rails under a worktop, the
+  // sides through), the top over the sides where none reshapes them.
+  out.splice(0, out.length, ...pieceMethodCarcass(out, methods));
   const baseRun = baseSpan(design, sidesFrom);
   const bases = overPartitions(baseRun.x0, baseRun.x1, lines, carcass, sheet, (x0, x1) => board('Base', 'carcass', 'base', { x0, x1, y0: lift, y1: lift + stock, z0: part.z0, z1: part.z1 }, 'L1', 'x'), stock / 2);
   const baseSeams = seamsOf(bases);
@@ -249,8 +253,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     out.push(formedCorner(band, 'bottom', stock, d, board('Corner', 'carcass', 'base', { ...bandBox(band.points), z0: 0, z1: d }, 'L1', 'x'), neutralInset(design, stock)));
   out.push(...overPartitions(stock, w - stock, lines, materials.backingDecorId ?? carcass, sheet, (x0, x1) => backUpright(design, x0, x1, sidesFrom, back, depthSlope)));
   // The base the piece's methods build (method-parts.ts): a plinth frame's rails and bearers, legs' own plinth board.
-  out.push(...pieceMethodBoards({ design, stock, inside, board,
-    across: (x0, x1, make) => overPartitions(x0, x1, lines, carcass, sheet, make) }));
+  out.push(...pieceMethodBoards(methods));
   let bayL = stock;
   widths.forEach((sw, i) => {
     if (i < widths.length - 1) {

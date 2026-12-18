@@ -34,7 +34,7 @@ export function certifyMethod(
 ): readonly BuildDefect[] {
   const chosen = registry.method(family, method);
   return designs.filter(design => registry.applies(chosen, furnitureModule(design))).flatMap(design => {
-    const made = make(withMethod(design, family, chosen.key));
+    const made = make(withMethod(design, family, chosen.key, registry));
     if (made) return verifyPiece(made);
     return make(design) ? [EMPTY_PIECE] : [];
   });

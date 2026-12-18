@@ -73,7 +73,7 @@ test('joinery · an 18 mm carcass is refused on a wardrobe (joinery makes 19–2
   const { scene } = room();
   const wardrobe = createSceneCommands(() => scene, { catalog }).addCabinet()!;
   const said: string[] = [];
-  const make = createMakeCommands(() => scene, { materials: installedPort().offered('materials').map(entry => entry.item), checkpoint: () => {}, limits: catalog.limits, report: message => { said.push(message); } });
+  const make = createMakeCommands(() => scene, { materials: installedPort().offered('materials').map(entry => entry.item), checkpoint: () => {}, limits: catalog.limits, methods: catalog, report: message => { said.push(message); } });
   const before = wardrobePanelThickness(wardrobe.state);
   assert.equal(make.setPanelThickness(wardrobe.id, { kind: 'wardrobe' }, 18), false);
   assert.deepEqual(said, ['Atelier du Bois: Panel thickness is 19–22 mm here.']);

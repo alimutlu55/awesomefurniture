@@ -5,6 +5,8 @@ import type { DrawerBox } from './drawer-box';
 import type { Construction, JointSystem } from './make-construction';
 import { type Axis, connectorStations, type Joint, hi, isTilted, lo } from './make-joints';
 import { thinAxis, type Vec3 } from './make-measures';
+import { backMaking } from '../construction/back-methods';
+import { jointMaking } from '../construction/joint-methods';
 
 /**
  * The order a piece is built in, worked out from its boards and joints rather than written per product, and the
@@ -36,7 +38,7 @@ export const isStructural = (b: Board) => b.stock === 'carcass' && b.note !== 'd
 
 /** The stages of a piece in the order they are done: a back slid into grooves goes in before the top closes them. */
 export function stageOrder(construction: Construction): Stage[] {
-  if (construction.back !== 'grooved') return [...STAGES];
+  if (!backMaking(construction.back).grooved) return [...STAGES];
   const rest = STAGES.filter(s => s !== 'back'), top = rest.indexOf('top');
   return [...rest.slice(0, top), 'back', ...rest.slice(top)];
 }
@@ -144,7 +146,6 @@ const TOOL = { length: 15, radius: 1.5 } as const;
 const TRAVEL = 3.5;
 /** A screw driven upward from this near the floor is driven from underneath the piece. */
 const UNDERNEATH = 25;
-const BLIND: ReadonlySet<JointSystem> = new Set(['cam', 'dowel']);
 
 /**
  * The connector for each structural joint, decided when the later of its two boards goes in (`rank`). Screwed where the
@@ -162,7 +163,7 @@ export function chooseConnectors(boards: readonly Board[], joints: readonly Join
     const way = (j: Joint) => { const sign = board === j.edge ? -j.side : j.side; return `${j.axis}:${sign}`; };
     const free = (j: Joint) => travelsFree(boards, placed, board, j.axis, (board === j.edge ? -j.side : j.side) as 1 | -1);
     const ways = [...new Set(mine.filter(free).map(way))];
-    const blindPreferred = BLIND.has(construction.joints), other: JointSystem = blindPreferred ? 'confirmat' : 'dowel';
+    const own = jointMaking(construction.joints), blindPreferred = own.blind, other = own.instead as JointSystem;
     // A screw from underneath is a last resort: it needs the carcass lying down, and is avoided where a dowel will do.
     const easy = (j: Joint) => reach.get(j) === 'driven', wants = (j: Joint) => blindPreferred || !easy(j);
     // One way in for the board: the one that leaves no joint unmade, then the fewest screws from underneath, then the

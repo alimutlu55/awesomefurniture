@@ -8,6 +8,7 @@ import type { MakePiece } from './make-parts';
 import { thinAxis } from './make-measures';
 import { isStructural, type JointChoice, type Stage } from './make-sequence';
 import { standUpHeight } from './stand-up';
+import { backMaking } from '../construction/back-methods';
 
 /**
  * The assembly plan: a piece's steps written out the way someone at a bench needs them, worked out from the piece and
@@ -129,7 +130,7 @@ function place(mp: MakePiece, board: number, stage: Stage, partOf: (i: number) =
   if (b.stock === 'door') return say(`Hang ${label}: hold it in front of its opening, slide each hinge arm onto its plate and press until it clicks.`);
   if (b.stock === 'front') return say(`Offer up ${label} to its place and hold it there while it is fixed.`);
   if (b.stock === 'back') {
-    return say(mp.construction.back === 'grooved' ? `Slide ${label} down its grooves from the top, good face to the inside, until it sits in the base.`
+    return say(backMaking(mp.construction.back).grooved ? `Slide ${label} down its grooves from the top, good face to the inside, until it sits in the base.`
       : `Lay ${label} on the rear of the carcass, good face down, its edges in the rebates.`);
   }
   // The parts already in place that it meets: the ones it stands on, and the ones it stands against or under.
@@ -218,7 +219,7 @@ function checks(mp: MakePiece, step: Step): PlanCheck[] {
     if (flat) out.push({ text: 'Before the back is fixed the carcass is square: corner to corner, both diagonals measure the same. Push the longer one in until they do',
       value: mm(Math.hypot(size.w, size.h)), tolerance: 1 });
     else out.push({ text: 'Before the back is fixed every upright is plumb: check each with a level, front and side' });
-    if (mp.construction.back === 'nailed') out.push({ text: 'Nails no more than 150 mm apart, driven square, none through the face of a board' });
+    if (backMaking(mp.construction.back).nailed) out.push({ text: 'Nails no more than 150 mm apart, driven square, none through the face of a board' });
   }
   if (step.stage === 'inside') {
     const rails = step.items.map(i => mp.fittings[i]!).filter(f => f.kind === 'rail' && !f.size?.includes('cargo') && Number(f.size) > 0);

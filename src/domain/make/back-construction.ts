@@ -8,6 +8,7 @@ import { thinAxis } from './make-measures';
 import { floorPolyline } from '../wardrobe/shape/bottom-profile';
 import { pieceSidesFrom } from './method-parts';
 import { CORNER_STEPS } from '../wardrobe/shape/corners';
+import { backMaking } from '../construction/back-methods';
 
 /** Nominal joinery, cm: 6 mm engagement into the boards around the back. A captured groove's rear lip is the piece's
  * own (backLipOf, back-values.ts). The engagement is the groove's depth; B58 makes it the grooved method's parameter. */
@@ -15,7 +16,7 @@ const BACK_JOINERY = { engagement: .6 } as const;
 
 /** Stock envelopes. Their intentional overlap with the back is removed by backMachining. */
 export function backBoards(boards: readonly MountedBoard[], design: EditorDesign): MountedBoard[] {
-  const lip = constructionOf(design).back === 'grooved' ? backLipOf(design) : 0, e = BACK_JOINERY.engagement;
+  const lip = backMaking(constructionOf(design).back).grooved ? backLipOf(design) : 0, e = BACK_JOINERY.engagement;
   const thickness = wardrobePanelThickness(design), back = wardrobeBackThickness(design);
   const resolved = resolveShape(design);
   const depthSlope = depthSlopeOf(resolved, design.d, thickness);

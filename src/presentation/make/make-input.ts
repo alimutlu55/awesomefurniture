@@ -2,7 +2,6 @@ import type { AssemblyExit, MakeExit } from '../../domain/analytics/analytics-ev
 import type { FilmFacts, MakeNote } from '../../application/analytics/make-usage';
 import type { MakePlayer } from './make-player';
 import type { MakeViewPorts } from './make-view.ports';
-import { BACK_FIXINGS, JOINT_SYSTEMS } from '../../domain/make/make-construction';
 
 type Target = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
 interface Host {
@@ -22,6 +21,8 @@ interface Host {
   close(exit?: MakeExit): void;
   historyChanged(e: Event): void;
   construct(change: Parameters<MakeViewPorts['setConstruction']>[1]): boolean;
+  /** Builds the piece with a method of a family a person chooses; false when nothing changed. */
+  chooseMethod(family: string, method: string): boolean;
   /** Product analytics: a note of what was done, and where the assembly film stands. */
   note(note: MakeNote): void;
   film(): FilmFacts;
@@ -47,10 +48,9 @@ export function bindMakeInput(host: Host) {
   for (const type of ['click', 'pointercancel']) listen(app, type, e => { const b = held(e); if (b) lifetime.frame(() => b.classList.remove('on')); }, true);
   listen(dom.window, 'popstate', host.historyChanged, true);
   listen(panel, 'click', e => {
-    const choice = (e.target as Element).closest<HTMLElement>('[data-joints],[data-back]')?.dataset;
-    const joints = JOINT_SYSTEMS.find(v => v === choice?.joints), back = BACK_FIXINGS.find(v => v === choice?.back);
-    if (joints && host.construct({ joints })) host.note({ kind: 'construction', setting: 'joints', value: joints });
-    if (back && host.construct({ back })) host.note({ kind: 'construction', setting: 'back', value: back });
+    const choice = (e.target as Element).closest<HTMLElement>('[data-family][data-method]')?.dataset;
+    const family = choice?.family, method = choice?.method;
+    if (family && method && host.chooseMethod(family, method)) host.note({ kind: 'construction', setting: family, value: method });
   });
   // The page hidden or shown while Make is open: a visit is summed up before the page may close. On the window, while
   // capturing, so it is queued before the analytics client sends its queue for the same event.

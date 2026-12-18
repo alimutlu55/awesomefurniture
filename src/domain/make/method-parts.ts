@@ -9,6 +9,7 @@ import { plinthOf } from '../wardrobe/plinth-values';
 import { slides } from '../wardrobe/sliding-doors';
 import type { Fitting } from './make-joints';
 import { flatBottom } from '../wardrobe/shape/bottom-profile';
+import { topRailDepthCm } from './carcass-values';
 
 /**
  * What a construction method builds into a piece (B28), the domain twin of `METHOD_MODELS`: a method names its builder
@@ -42,7 +43,48 @@ export interface MethodParts {
   boards(context: BaseBoardContext): MountedBoard[];
   /** Fittings set out by Make (`make-hardware.ts`): legs and their clips. */
   fittings(context: BaseFittingContext): Fitting[];
+  /** The carcass's top and sides reshaped (a carcass method): given them as the top over the sides sets them out, the
+   * boards that stand in their place. Absent: they stay as they are. */
+  carcass?(boards: readonly MountedBoard[], context: BaseBoardContext): MountedBoard[];
 }
+
+/** A board with one extent moved: its box and its cutting size along that axis (the cut side that was its extent). */
+function stretched(b: MountedBoard, axis: 'x' | 'y' | 'z', lo: number, hi: number): MountedBoard {
+  const was = b[`${axis}1`] - b[`${axis}0`], now = hi - lo, cut = { ...b.cut };
+  if (Math.abs(cut.length - was) < 1e-9) cut.length = now;
+  else if (Math.abs(cut.width - was) < 1e-9) cut.width = now;
+  return { ...b, [`${axis}0`]: lo, [`${axis}1`]: hi, cut };
+}
+/** The top's level (its upper face) over the carcass, from the top boards set out. */
+const topLevel = (boards: readonly MountedBoard[]) => Math.max(...boards.filter(b => b.role === 'top').map(b => b.y1));
+/** The sides run up to the top's upper face; a top board stops at their inner faces. */
+function sidesThrough(boards: readonly MountedBoard[], { design, stock }: BaseBoardContext): MountedBoard[] {
+  const level = topLevel(boards), inner = { x0: stock, x1: design.w - stock };
+  return boards.map(b => {
+    if (b.role === 'side') return stretched(b, 'y', b.y0, level);
+    if (b.role !== 'top') return b;
+    const x0 = Math.max(b.x0, inner.x0), x1 = Math.min(b.x1, inner.x1);
+    return x0 === b.x0 && x1 === b.x1 ? b : stretched(b, 'x', x0, x1);
+  });
+}
+
+/** Sides through, the top between them: the top's ends are joined to the sides' faces. */
+const SIDES_THROUGH: MethodParts = { sidesFrom: () => 0, boards: () => [], fittings: () => [], carcass: sidesThrough };
+
+/** Rails under a worktop: the sides run up to the worktop, and each top board between them is a front and a rear rail,
+ * as deep as the piece's top rail (`topRailDepth`), the open top between them covered by the worktop. */
+const RAIL_TOP: MethodParts = {
+  sidesFrom: () => 0, boards: () => [], fittings: () => [],
+  carcass(boards, context) {
+    const { design, board } = context, depth = topRailDepthCm(design);
+    return sidesThrough(boards, context).flatMap(b => {
+      if (b.role !== 'top') return [b];
+      const box = { x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1 };
+      return [board('Top rail', 'carcass', 'top', { ...box, z0: design.d - depth, z1: design.d }, 'L1', 'x'),
+        board('Top rail', 'carcass', 'top', { ...box, z0: b.z0, z1: b.z0 + depth }, '—', 'x')];
+    });
+  },
+};
 
 /** A plinth frame: a front and a rear rail with a bearer between them at each end, and one under each rail end where
  * rails are split to fit the sheet. Joined by the piece's own joints: no fittings of its own. */
@@ -123,7 +165,10 @@ const LEGS: MethodParts = {
 /** A formed corner (corner-methods.ts): its board is the top profile's (corner-boards.ts) and its joint Make's own
  * (corner-joints.ts), so the method adds no board or fitting here. What it gives the workshop is formed-parts.ts. */
 const FORMED_CORNER: MethodParts = { sidesFrom: () => 0, boards: () => [], fittings: () => [] };
-export const METHOD_PARTS: Readonly<Record<string, MethodParts>> = Object.freeze({ 'plinth-frame': PLINTH_FRAME, legs: LEGS, kerfed: FORMED_CORNER, laminated: FORMED_CORNER });
+export const METHOD_PARTS: Readonly<Record<string, MethodParts>> = Object.freeze({
+  'plinth-frame': PLINTH_FRAME, legs: LEGS, kerfed: FORMED_CORNER, laminated: FORMED_CORNER,
+  'rail-top': RAIL_TOP, 'sides-through': SIDES_THROUGH,
+});
 
 /** The builders of the piece's methods in the families whose part it builds (`builtMethods`), in family order. */
 function pieceParts(design: EditorDesign): readonly MethodParts[] {
@@ -138,6 +183,11 @@ export function pieceSidesFrom(design: EditorDesign): number {
 /** The boards the piece's methods add, in family order. */
 export function pieceMethodBoards(context: BaseBoardContext): MountedBoard[] {
   return pieceParts(context.design).flatMap(parts => parts.boards(context));
+}
+
+/** The carcass's top and sides as the piece's methods reshape them, in family order (as they are where none does). */
+export function pieceMethodCarcass(boards: readonly MountedBoard[], context: BaseBoardContext): MountedBoard[] {
+  return pieceParts(context.design).reduce<MountedBoard[]>((out, parts) => parts.carcass ? parts.carcass(out, context) : out, [...boards]);
 }
 
 /** The Make fittings the piece's methods set out, in family order. */

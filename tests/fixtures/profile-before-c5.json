@@ -291,6 +291,13 @@
         "wardrobe": 150
       }
     },
+    "topRailDepth": {
+      "min": 50,
+      "max": 200,
+      "defaults": {
+        "kitchen": 100
+      }
+    },
     "drawerMinHeight": {
       "min": 100,
       "max": 400,
@@ -3557,6 +3564,42 @@
       "declined": [],
       "defaults": {
         "wardrobe": "butt"
+      }
+    },
+    "carcass": {
+      "allow": [
+        "top-over-sides"
+      ],
+      "declined": [
+        "rail-top",
+        "sides-through"
+      ],
+      "defaults": {
+        "wardrobe": "top-over-sides",
+        "kitchen": "top-over-sides"
+      }
+    },
+    "joints": {
+      "allow": [
+        "confirmat",
+        "cam",
+        "dowel"
+      ],
+      "declined": [],
+      "defaults": {
+        "wardrobe": "confirmat",
+        "kitchen": "confirmat"
+      }
+    },
+    "back": {
+      "allow": [
+        "nailed",
+        "grooved"
+      ],
+      "declined": [],
+      "defaults": {
+        "wardrobe": "nailed",
+        "kitchen": "nailed"
       }
     }
   }

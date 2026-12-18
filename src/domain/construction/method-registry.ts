@@ -20,7 +20,16 @@ export interface MethodFamilyDefinition<Key extends string = string> {
   readonly builds?: ((design: EditorDesign) => boolean) | undefined;
   /** The method a piece gets when no business chose one: one key for every kind, or one per kind. */
   readonly default: string | Readonly<Record<string, string>>;
+  /** The construction field a piece saves its method in when the family's choice was saved before method families
+   * existed (the joints, the back): read and written there, never in `construction.methods`, so no saved piece changes. */
+  readonly savedAs?: SavedMethodField | undefined;
+  /** A person chooses the piece's method in Make (and an agent in a spec's `methods`), among those the business offers.
+   * Absent: the business's default decides, or a tool of its own (rounded corners in Sketch). */
+  readonly inMake?: boolean | undefined;
 }
+
+/** The construction fields a family may keep its choice in (`MethodFamilyDefinition.savedAs`). */
+export type SavedMethodField = 'joints' | 'back';
 
 export type MethodFamily<Key extends string = string> = Readonly<MethodFamilyDefinition<Key>>;
 
@@ -28,6 +37,8 @@ export interface MethodDefinition<Family extends string = string, Key extends st
   readonly family: Family;
   readonly key: Key;
   readonly label: string;
+  /** A one-word name for a narrow switch (Make's Joints and Back), when the label is longer. */
+  readonly short?: string | undefined;
   /** An asset path for the method's card, when it has one. */
   readonly picture?: string | undefined;
   /** The kinds the method can build, asked of the furniture module. Default: every kind its family applies to. A saved
@@ -48,14 +59,23 @@ export interface MethodDefinition<Family extends string = string, Key extends st
    * is the piece's, the piece's variant of that hardware limits the parameter to its `heightMm` (in the
    * parameter's unit), named by the variant; a variant with no height limits nothing. */
   readonly hardwareLimits?: Readonly<Record<string, string>> | undefined;
+  /** Why the method cannot build this piece, or nothing when it can (a rail top needs a worktop over it; sides through
+   * need a flat top). Where it cannot, the piece is built by its family's default and keeps its saved choice, so the
+   * method comes back when the piece changes back (`builtMethods`). A family's default never declares it. */
+  readonly cannotBuild?: ((design: EditorDesign) => string | undefined) | undefined;
+  /** The methods of other families it is built with, by family key (a mitred corner is held only by a connector made for
+   * a mitre). Where the piece's method in that family is another, the method is not built (`methodRefusal`). A family's
+   * default never declares it. */
+  readonly needs?: Readonly<Record<string, readonly string[]>> | undefined;
 }
 
 export type Method<Family extends string = string, Key extends string = string> = Readonly<Omit<MethodDefinition<Family, Key>,
-  'parameters' | 'hardware' | 'limits' | 'hardwareLimits'>> & {
+  'parameters' | 'hardware' | 'limits' | 'hardwareLimits' | 'needs'>> & {
   readonly parameters: readonly string[];
   readonly hardware: readonly string[];
   readonly limits: Readonly<Record<string, ParameterLimit>>;
   readonly hardwareLimits: Readonly<Record<string, string>>;
+  readonly needs: Readonly<Record<string, readonly string[]>>;
 };
 
 const KEY_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
@@ -85,12 +105,18 @@ export function defineMethod<const Family extends string, const Key extends stri
   for (const [parameter, key] of Object.entries(hardwareLimits)) {
     if (!hardware.includes(key)) throw new Error(`${name}: ${parameter} is limited by ${key}, which is not one of its hardware`);
   }
+  const needs = Object.fromEntries(Object.entries(definition.needs ?? {}).map(([other, keys]) => {
+    if (other === family) throw new Error(`${name}: it needs a method of its own family`);
+    if (!keys.length) throw new Error(`${name}: it needs at least one method of ${other}`);
+    return [other, Object.freeze([...keys])];
+  }));
   return Object.freeze({
     ...definition,
     parameters: Object.freeze(parameters),
     hardware: Object.freeze(hardware),
     limits: Object.freeze({ ...(definition.limits ?? {}) }),
     hardwareLimits: Object.freeze(hardwareLimits),
+    needs: Object.freeze(needs),
   });
 }
 
@@ -127,12 +153,28 @@ export function methodRegistry(families: readonly MethodFamily[], methods: reado
     const own = byFamily.get(family.key)!;
     const defaults = typeof family.default === 'string' ? [family.default] : Object.values(family.default);
     for (const key of defaults) {
-      if (!own.some(method => method.key === key)) throw new Error(`Method family ${family.key}: its default ${key} is not one of its methods`);
+      const method = own.find(entry => entry.key === key);
+      if (!method) throw new Error(`Method family ${family.key}: its default ${key} is not one of its methods`);
+      // What a piece falls back to when its own method cannot build it: the default builds every piece it applies to.
+      if (method.cannotBuild || Object.keys(method.needs).length) {
+        throw new Error(`Method family ${family.key}: its default ${key} must build every piece (no cannotBuild, no needs)`);
+      }
     }
     for (const module of kinds.filter(kind => family.appliesTo(kind))) {
       const key = familyDefault(family, module.key), method = own.find(entry => entry.key === key);
       if (method && !methodApplies(family, method, module)) {
         throw new Error(`Method family ${family.key}: its default ${key} for ${module.key} does not apply to ${module.key}`);
+      }
+    }
+  }
+  const fields = families.flatMap(family => family.savedAs ? [family.savedAs] : []);
+  if (new Set(fields).size !== fields.length) throw new Error('Two method families are saved in the same field');
+  for (const method of methods) {
+    for (const [other, keys] of Object.entries(method.needs)) {
+      const list = byFamily.get(other);
+      if (!list) throw new Error(`Method ${method.family}/${method.key}: it needs unknown family ${other}`);
+      for (const key of keys) {
+        if (!list.some(entry => entry.key === key)) throw new Error(`Method ${method.family}/${method.key}: it needs unknown method ${other}/${key}`);
       }
     }
   }

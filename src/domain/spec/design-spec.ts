@@ -130,6 +130,9 @@ export interface SpecWardrobe {
   /** Its rounded corners: a leg in cm, a curve (CORNER_CURVES) and which corners. Built only where
    * the business makes a rounded corner of that curve, refused with the reason otherwise. */
   readonly corners?: import('../wardrobe/shape/piece-corners').PieceCorners | undefined;
+  /** How it is built, by method family a person chooses (construction/method-registry.ts `inMake`: the carcass, the
+   * joints, the back): a method the business offers that can build it, as Make's switches set it. */
+  readonly methods?: Readonly<Record<string, string>> | undefined;
   /** Its doors: none (open, the default), hinged, or glass. */
   readonly doors?: 'none' | 'hinged' | 'glass' | undefined;
   /** Its fronts: style, overlay, reveal and per-opening settings (FRONT_STYLES, FRONT_OVERLAYS, the frontReveal parameter's range). */
@@ -144,7 +147,7 @@ export interface SpecWardrobe {
 
 /** A storage piece that is not a wardrobe (PIECE_PRESETS: a chest of drawers, a sideboard, a TV unit...), built as its
  * preset builds it at the size asked; its fronts, handles and steps as a wardrobe's. */
-export interface SpecStorage extends Pick<SpecWardrobe, 'against' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'doors' | 'fronts' | 'handle' | 'steps'> {
+export interface SpecStorage extends Pick<SpecWardrobe, 'against' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'doors' | 'fronts' | 'handle' | 'methods' | 'steps'> {
   /** The preset by id. */
   readonly piece: string;
   /** Its empty carcass, not the piece as the preset builds it. */
@@ -153,7 +156,7 @@ export interface SpecStorage extends Pick<SpecWardrobe, 'against' | 'from' | 'pl
 
 /** A kitchen unit from a preset (base, wall and tall cabinets, sink and hob units, appliances housed, end panels). With a
  * wall it stands against it; without one it joins the run of the unit before it, as Add cabinet does. */
-export interface SpecKitchenUnit extends Pick<SpecWardrobe, 'openingStops' | 'against' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'steps'> {
+export interface SpecKitchenUnit extends Pick<SpecWardrobe, 'openingStops' | 'against' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'methods' | 'steps'> {
   /** The kitchen preset by id. */
   readonly unit: string;
   /** Empty: without the fittings its preset comes with. */

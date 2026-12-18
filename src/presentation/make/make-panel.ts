@@ -7,7 +7,7 @@ import { cutWithBand, type MakePiece } from '../../domain/make/make-parts';
 import type { LengthText } from './make-marks';
 import type { MakePlayer } from './make-player';
 import { stockSheetOf } from '../../domain/make/stock-sheet';
-import { cuttingTab, hardwareDisplay, hardwareTab, fittingIcon, type PanelTab, tabsHtml } from './make-panel-tabs';
+import { cuttingTab, hardwareDisplay, hardwareTab, fittingIcon, type OfferedMethods, type PanelTab, tabsHtml } from './make-panel-tabs';
 import { paxKitPicker } from './pax-assembly-studio';
 import { drillingSummary, partDrilling, partSheetSvg, partTileSvg } from './make-sheet';
 
@@ -31,6 +31,8 @@ export interface PanelView {
   readonly assembly?: boolean;
   readonly drawings?: boolean;
   readonly designCheck?: boolean;
+  /** The methods the business offers in each family (Joints, Back); every method when absent. */
+  readonly methods?: OfferedMethods | undefined;
 }
 
 /** The piece as a whole, by tab: its parts, its hardware, how it goes together, how it is cut. */
@@ -38,7 +40,7 @@ export function pieceTabs(view: PanelView) {
   const allowAssembly = view.assembly !== false, allowDrawings = view.drawings !== false;
   const hasMachining = view.piece.holes.length > 0 || view.piece.grooves.length > 0
     || view.piece.parts.some(p => partRoute(p.boards[0]!) === 'cnc' || !!p.boards[0]!.form);
-  const body = view.tab === 'hardware' ? hardwareTab(view.piece, allowAssembly)
+  const body = view.tab === 'hardware' ? hardwareTab(view.piece, allowAssembly, view.methods)
     : view.tab === 'cutting' ? cuttingTab(view.cut(), stockSheetOf(view.piece.piece.design), view.material, allowDrawings, hasMachining) : partsList(view);
   const studioShortcut = allowAssembly
     ? '<button type="button" class="make-studio-shortcut" data-assembly><span class="make-studio-symbol">▷</span>'

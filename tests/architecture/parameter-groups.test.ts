@@ -41,7 +41,8 @@ test('parameter groups · the generated parameters take their generator\'s group
 test('parameter groups · the membership as built', () => {
   const byGroup = Object.fromEntries(PARAMETER_GROUPS.map(g => [g.key, PARAMETERS.filter(p => p.group === g.key).length]));
   assert.deepEqual(byGroup, {
-    carcass: 3, backs: 4, base: 2, fronts: 6, interior: 5, kitchenUnits: 10, worktop: 2, stockSheet: 5, corners: 7,
+    // The rail top's rail depth joined the carcass boards: 4.
+    carcass: 4, backs: 4, base: 2, fronts: 6, interior: 5, kitchenUnits: 10, worktop: 2, stockSheet: 5, corners: 7,
     fittingHeights: FITTING_HEIGHT_PARAMETERS.length, startingSizes: STARTING_PARAMETERS.length, sizeLimits: SIZE_LIMIT_PARAMETERS.length,
   });
   assert.equal(Object.values(byGroup).reduce((a, b) => a + b, 0), PARAMETERS.length);

@@ -1,7 +1,6 @@
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { FITTINGS, KITCHEN_MENU_KINDS, MENU_KINDS, fitting, hasTrait, suits, type FittingDef, type FittingKind } from '../wardrobe/fittings';
-import { kitchenUnit } from '../kitchen/kitchen-units';
-import { hangsOnWall } from './piece-stand';
+import { carriesWorktop, hangsOnWall } from './piece-stand';
 import { piecePreset } from './piece-presets';
 import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 import { furnitureModule } from './furniture';
@@ -21,8 +20,7 @@ const cm = (n: number) => `${Math.round(n * 10) / 10} cm`;
 
 /** How the piece stands, as a fitting's `fits.stands` asks: under a worktop it carries, hung on a wall. */
 function standing(design: Pick<FitDesign, 'unit' | 'stands'>) {
-  const unit = design.unit === undefined ? undefined : kitchenUnit(design.unit);
-  return { worktop: !!unit?.worktop, hung: hangsOnWall(design) };
+  return { worktop: carriesWorktop(design), hung: hangsOnWall(design) };
 }
 
 /** Why fitting `kind` cannot go in bay `bay` of the piece (its whole width; `width` when a narrower opening is meant), or

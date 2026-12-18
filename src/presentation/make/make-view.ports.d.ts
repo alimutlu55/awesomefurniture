@@ -24,6 +24,9 @@ export interface MakeViewPorts {
   toast(message: string): void;
   /** Saves how a piece goes together with the design, as one undo step; false when nothing changed. */
   setConstruction(id: number, change: Partial<import('../../domain/make/make-construction').Construction>): boolean;
+  /** Builds the piece with a method of a family a person chooses (the carcass, the joints, the back), as one undo step;
+   * false when nothing changed or it was refused. */
+  setMethod?(id: number, family: string, method: string): boolean;
   /** Pays for saving the piece's drawings or cut list (the drawing set's price and pass); false when not paid. */
   pay(): Promise<boolean>;
   /** The gate into assembly for a piece, from the engine's check of the design as it is now (assembly-gate.ts). */
@@ -36,6 +39,8 @@ export interface MakeViewPorts {
   openPrice?(): void;
   /** What the person does in Make and Assembly Studio, one note at a time (product analytics: application/analytics/make-usage.ts). */
   note?(note: import('../../application/analytics/make-usage').MakeNote): void;
+  /** The methods the business offers in a family (Joints, Back): what Make's switches show. */
+  offeredMethods?(family: string): readonly import('../../domain/construction/method-registry').Method[];
   /** PDF Producer metadata (studio name). */
   readonly producer: string;
 }

@@ -10,6 +10,10 @@ import type { BoardDecorSKU } from '../../domain/materials/decor-types';
 import { supportsNailedBack } from '../../domain/wardrobe/carcass';
 import type { EditorScene, EditorState } from '../projects/editor-scene';
 import { fitPanelThickness, type ThicknessTarget } from '../../domain/make/panel-thickness';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import { METHODS } from '../../domain/construction/methods';
+import { backMaking } from '../../domain/construction/back-methods';
+import { chooseMethod } from './method-commands';
 
 interface MakeCommandOptions {
   checkpoint(): void;
@@ -18,10 +22,12 @@ interface MakeCommandOptions {
   report(message: string): void;
   /** The materials the business offers, which a board's stock is chosen among (B78). */
   materials: readonly BoardDecorSKU[];
+  /** The methods the business offers in each family: a joint or a back it does not offer is refused. */
+  methods: Pick<CatalogPort, 'offeredMethods' | 'stamp'>;
 }
 
 /** Save a piece's construction in one undo step. Defaults need no saved override. */
-export function createMakeCommands(getScene: () => EditorScene, { checkpoint, limits, report, materials }: MakeCommandOptions) {
+export function createMakeCommands(getScene: () => EditorScene, { checkpoint, limits, report, materials, methods }: MakeCommandOptions) {
   const save = (state: EditorState, candidate: EditorDesign | null) => {
     if (!candidate) return false;
     checkpoint();
@@ -70,10 +76,26 @@ export function createMakeCommands(getScene: () => EditorScene, { checkpoint, li
       else delete part.decorId;
       return save(state, fitPanelThickness(state, candidate));
     },
+    /** The piece built with `method` in `family` (a family a person chooses: the carcass, the joints, the back), one undo
+     * step; refused with the reason where the business does not offer it or it cannot build the piece. */
+    setMethod(id: number, family: string, method: string): boolean {
+      const cabinet = getScene().wardrobes.find(c => c.id === id);
+      if (!cabinet) return false;
+      const change = chooseMethod(cabinet.state, family, method, methods);
+      if ('refusal' in change) { report(change.refusal); return false; }
+      return change.design !== cabinet.state && save(cabinet.state, change.design);
+    },
     setConstruction(id: number, change: Partial<Construction>): boolean {
       const cabinet = getScene().wardrobes.find(c => c.id === id);
       if (!cabinet || change.shelfThicknessMm !== undefined && !validShelfThickness(change.shelfThicknessMm)) return false;
-      if (change.back === 'nailed' && !supportsNailedBack(cabinet.state)) return false;
+      if (change.back !== undefined && backMaking(change.back).nailed && !supportsNailedBack(cabinet.state)) return false;
+      // A method saved in a construction field of its own (the joints, the back) is one the business offers.
+      for (const family of METHODS.families) {
+        const key = family.savedAs ? change[family.savedAs] : undefined;
+        if (key === undefined || methods.offeredMethods(family.key).some(method => method.key === key)) continue;
+        report(`${METHODS.isMethod(family.key, key) ? METHODS.method(family.key, key).label : key} is not offered here`);
+        return false;
+      }
       const now = constructionOf(cabinet.state), next = constructionOf({ construction: { ...now, ...change } });
       const resize = next.shelfThicknessMm !== now.shelfThicknessMm;
       const drawerChange = next.drawerThicknessMm !== now.drawerThicknessMm;

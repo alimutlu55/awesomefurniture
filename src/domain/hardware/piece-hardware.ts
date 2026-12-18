@@ -8,6 +8,7 @@ import { getDecor } from '../materials/decor-catalog';
 import { isPane } from '../materials/substrate';
 import { hasPlinth } from '../wardrobe/carcass';
 import { methodHardware } from '../construction/piece-methods';
+import { METHODS } from '../construction/methods';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { fitting, FITTING_HARDWARE_KEYS } from '../wardrobe/fittings';
 import { resolveHandle } from '../wardrobe/handles';
@@ -16,8 +17,8 @@ import { hingesByThickness, type HingeDef, type HingeLeaf, type SideRoom } from 
 import { slidingSetup } from '../wardrobe/sliding-doors';
 import {
   APPLIANCE_KIT_ENTRY, BOLT_ENTRY, CABINET_HANGER_ENTRY, CAM_ENTRY, CARGO_MECHANISM_ENTRY,
-  CONFIRMAT_ENTRY, DOWEL_ENTRY, DRAWER_LOCK_ENTRY, HANDLE_ENTRY, HINGE_ENTRY,
-  NAIL_ENTRY, PLATE_ENTRY, RAIL_ENTRY, RAIL_SUPPORT_ENTRY, RUNNER_ENTRY,
+  DOWEL_ENTRY, DRAWER_LOCK_ENTRY, HANDLE_ENTRY, HINGE_ENTRY,
+  PLATE_ENTRY, RAIL_ENTRY, RAIL_SUPPORT_ENTRY, RUNNER_ENTRY,
   SCREW_ENTRY, SHELF_BRACKET_ENTRY, SHELF_PIN_ENTRY, SLIDING_DAMPER_ENTRY, SLIDING_PROFILE_ENTRY,
   SLIDING_TRACK_ENTRY, VENT_GRILLE_ENTRY, WALL_BRACKET_ENTRY, requireHardware,
 } from './hardware-registry';
@@ -46,12 +47,10 @@ export function pieceHardware(design: EditorDesign, layout?: PiecefrontsResult):
   if (unit?.fixture) return unit.fixture === 'shelf' ? [SHELF_BRACKET_ENTRY, SCREW_ENTRY] : [];
   if (installationKind(design)) return [SCREW_ENTRY];
 
+  // The joints' connector first, with what Make switches to where it cannot be made (the joint method's hardware), then
+  // the back's fixings.
   const { joints, back } = constructionOf(design);
-  const entries = new Set([requireHardware(joints)]);
-  // Make can switch connectors for access and uses bolts with cams.
-  entries.add(joints === CONFIRMAT_ENTRY.key ? DOWEL_ENTRY : CONFIRMAT_ENTRY);
-  if (joints === CAM_ENTRY.key) entries.add(BOLT_ENTRY);
-  if (back === 'nailed') entries.add(NAIL_ENTRY);
+  const entries = new Set([...METHODS.method('joints', joints).hardware, ...METHODS.method('back', back).hardware].map(requireHardware));
 
   const items = design.secs.flat();
   for (const item of items) {

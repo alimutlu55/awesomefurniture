@@ -81,6 +81,13 @@ export const METHOD_MODELS: Readonly<Record<string, MethodModel>> = Object.freez
   /** A formed corner (kerfed or laminated): the frame draws the formed board from its outline (cabinet-frame.ts), so the
    * method adds nothing; its slots and layers are the workshop's, in Make and its files. */
   'formed-corner': () => null,
+  /** A carcass method (the top over the sides, rails under a worktop, the sides through): the frame draws its top, rails
+   * and sides from the boards as the method sets them out (`cabinetBoards`), so the method adds nothing. */
+  'carcass-boards': () => null,
+  /** A joint method: its connectors are inside the joints, drawn by Make's own 3D (presentation/make), not the editor's. */
+  'joint-connectors': () => null,
+  /** A back method: the frame draws the back where the method stands it (`backFaceOf`, back-values.ts). */
+  'back-board': () => null,
 });
 
 /** Draws each of the piece's methods through its model key into `group`, leaving out a family whose part the piece does

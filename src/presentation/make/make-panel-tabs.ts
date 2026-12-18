@@ -2,10 +2,12 @@ import { CARGO_MECHANISM_ENTRY, hardware } from '../../domain/hardware/hardware-
 import type { FittingKind } from '../../domain/make/make-joints';
 import type { CutLayout } from '../../domain/make/make-cut-layout';
 import type { StockSheetSize } from '../../domain/make/stock-sheet';
-import { JOINT_SYSTEMS, BACK_FIXINGS } from '../../domain/make/make-construction';
+import { METHODS } from '../../domain/construction/methods';
+import type { Method } from '../../domain/construction/method-registry';
+import { choiceRefusal } from '../../domain/construction/method-choice';
+import { pieceMethods } from '../../domain/construction/piece-methods';
 import type { MakePiece } from '../../domain/make/make-parts';
 import type { Stage } from '../../domain/make/make-assembly';
-import { supportsNailedBack } from '../../domain/wardrobe/carcass';
 import { findHandleKind, handleDisplayName } from '../../domain/wardrobe/handles';
 import { findHinge, hingeDisplayName } from '../../domain/wardrobe/hinges';
 import { hardwareVariantName, ownHardwareItem } from '../../domain/hardware/piece-variants';
@@ -77,24 +79,37 @@ export type PanelTab = typeof TABS[number][0];
 export const tabsHtml = (tab: PanelTab) => `<div class="unit-seg make-tabs" role="group" aria-label="Show">${TABS
   .map(([key, label]) => `<button type="button" data-tab="${key}" aria-pressed="${tab === key}">${label}</button>`).join('')}</div>`;
 
-const JOINT_LABELS: Record<typeof JOINT_SYSTEMS[number], string> = { confirmat: 'Screws', cam: 'Cams', dowel: 'Dowels' };
-const BACK_LABELS: Record<typeof BACK_FIXINGS[number], string> = { nailed: 'Nailed', grooved: 'Grooved' };
+/** The methods a business offers in a family, as Make's switches show them (the catalog's `offeredMethods`). */
+export type OfferedMethods = (family: string) => readonly Pick<Method, 'key' | 'label' | 'short'>[];
+/** Every method of the family, when no business narrows them (a test, a page with no catalog). */
+const EVERY_METHOD: OfferedMethods = family => METHODS.methodsOf(family);
 /** What is wrong with the drilling, as a short label. */
 const FINDINGS = { clash: 'Holes overlap', edge: 'Near the edge', breakout: 'Through the face', meet: 'Holes meet', groove: 'Into a track groove' } as const;
 
 /** How it goes together (joints, back), whether the drilling checks out, and everything to buy, counted. */
-export function hardwareTab(piece: MakePiece, allowAssembly = true) {
-  const seg = (label: string, key: string, values: readonly string[], labels: Record<string, string>, now: string) =>
-    `<div class="make-line"><span>${label}</span><span class="unit-seg" role="group" aria-label="${label}">${values
-      .map(v => `<button type="button" data-${key}="${v}" aria-pressed="${now === v}">${labels[v]}</button>`).join('')}</span></div>`;
+export function hardwareTab(piece: MakePiece, allowAssembly = true, offered: OfferedMethods = EVERY_METHOD) {
+  // The business's methods in the family the piece saves in a field of its own, its own one kept when not offered.
+  // A switch for every family a person chooses (`inMake`) on the piece, where it has a choice: the business's methods,
+  // and the piece's own when the business does not offer it. One its method cannot build here is shown, not offered.
+  const design = piece.piece.design, chosen = pieceMethods(design);
+  const switches = METHODS.families.filter(family => family.inMake && chosen[family.key] !== undefined).map(family => {
+    const now = chosen[family.key]!, methods = [...offered(family.key)];
+    if (!methods.some(method => method.key === now)) methods.push(METHODS.method(family.key, now));
+    if (methods.length < 2) return '';
+    return `<div class="make-line"><span>${family.label}</span><span class="unit-seg" role="group" aria-label="${family.label}">${methods.map(m => {
+      const why = m.key === now ? undefined : choiceRefusal(design, family.key, m.key);
+      return `<button type="button" data-family="${family.key}" data-method="${m.key}" aria-pressed="${now === m.key}"${why ? ' disabled' : ''}`
+        + ` title="${esc(why ? `${m.label}: ${why}` : m.label)}">${esc(m.short ?? m.label)}</button>`;
+    }).join('')}</span></div>`;
+  }).join('');
   const partOf = (board: number) => piece.parts.find(p => p.ids.includes(board))!;
   const checks = piece.findings.length
     ? piece.findings.slice(0, 6).map((f, k) => { const p = partOf(f.board); return `<button type="button" class="make-row make-check bad" data-n="${p.n}" data-finding="${k}">`
       + `<span class="make-mark" aria-hidden="true">!</span><span class="make-n">${p.n}</span><span class="make-name" translate="no">${esc(p.name)}</span>`
       + `<b><span>${FINDINGS[f.kind]}</span> · ${Math.abs(f.gap)} mm</b></button>`; }).join('')
     : '<div class="make-row make-check ok"><span class="make-mark" aria-hidden="true">✓</span><span></span><span class="make-name">Drilling checked</span><b></b></div>';
-  return seg('Joints', 'joints', JOINT_SYSTEMS, JOINT_LABELS, piece.construction.joints)
-    + seg('Back', 'back', supportsNailedBack(piece.piece.design) ? BACK_FIXINGS : ['grooved'], BACK_LABELS, piece.construction.back)
+  // A back over the thickness a nail holds is not nailed.
+  return switches
     + `<div class="make-rows">${checks}</div>`
     + `<div class="make-rows">${piece.buy.map(b => {
       const disp = hardwareDisplay(b);

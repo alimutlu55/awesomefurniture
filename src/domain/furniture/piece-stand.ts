@@ -28,3 +28,5 @@ export const kindStand = (design: StandDesign): PieceStand => design.unit === un
 export const standOf = (design: StandDesign): PieceStand => design.stands ?? kindStand(design);
 /** Whether the piece hangs on a wall. */
 export const hangsOnWall = (design: StandDesign): boolean => standOf(design) === 'wall';
+/** Whether the piece stands under a worktop it carries (a kitchen base unit along its run). */
+export const carriesWorktop = (design: StandDesign): boolean => design.unit !== undefined && kitchenUnit(design.unit).worktop;

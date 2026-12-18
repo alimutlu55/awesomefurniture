@@ -1,4 +1,5 @@
 import { cornersSchema } from './corner-schema';
+import { METHODS } from '../../domain/construction/methods';
 import { CORNER_CURVES } from '../../domain/wardrobe/shape/corners';
 import { z } from 'zod';
 import type { KnownItems } from '../../domain/catalog/known-items';
@@ -124,6 +125,11 @@ export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
     if (w.handle?.size !== undefined && !handleSizeFits(def, w.handle.size)) context.addIssue({ code: 'custom', path: ['handle', 'size'],
       message: sizes.length ? `A ${def.name.toLowerCase()} comes in ${sizes.map(s => s === 'full' ? 'full height' : s + ' mm').join(', ')}.` : `A ${def.name.toLowerCase()} has no size.` });
   };
+  // How a piece is built, by each method family a person chooses (`inMake`); the business's offer is checked when it is built.
+  const methods = z.strictObject(Object.fromEntries(METHODS.families.filter(family => family.inMake).map(family => {
+    const keys = METHODS.methodsOf(family.key).map(method => method.key) as [string, ...string[]];
+    return [family.key, z.enum(keys).describe(`${family.label}: ${METHODS.methodsOf(family.key).map(m => `"${m.key}" (${m.label})`).join(', ')}`).optional()];
+  }))).describe('How it is built, where the workshop offers a choice; refused with the reason where it cannot be built so').optional();
   const storage = z.strictObject({
     piece: collectionId(known, 'piece-presets').describe('The storage piece: ' + known.offered('piece-presets').map(p => `"${p.id}" (${p.label})`).join(', ')),
     empty: z.boolean().describe('Its empty carcass, not the piece as its preset builds it').optional(),
@@ -131,7 +137,7 @@ export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
     from: cm("From the wall's left end inside to its left side").min(0).optional(),
     place: place.optional(),
     width: cm('Width').optional(), height: cm('Height').optional(), depth: cm('Depth').optional(),
-    doors, fronts: frontsSchemaFor(known).optional(), handle, steps: stepsOf,
+    doors, fronts: frontsSchemaFor(known).optional(), handle, methods, steps: stepsOf,
   }).superRefine(dressed);
   const kitchenUnit = z.strictObject({
     unit: collectionId(known, 'kitchen-presets').describe('The kitchen unit: ' + known.offered('kitchen-presets').map(p => `"${p.id}" (${p.label})`).join(', ')),
@@ -140,7 +146,7 @@ export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
     from: cm("From the wall's left end inside to its left side").min(0).optional(),
     place: place.optional(),
     width: cm('Width').optional(), height: cm('Height').optional(), depth: cm('Depth').optional(),
-    openingStops, steps: stepsOf,
+    openingStops, methods, steps: stepsOf,
   });
   const wardrobe = z.strictObject({
     openingStops,
@@ -157,7 +163,7 @@ export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
     layout: sketchNodeSchema.describe('Its front as drawn: the boards inside it and what each space holds and how it closes, instead of Auto design. Its doors follow the spaces').optional(),
     corners: cornersSchema.describe(`Its rounded corners: "r" the leg in cm, "curve" (${CORNER_CURVES.map(c => `"${c.key}" (${c.label})`).join(', ')}) `
       + 'and which corners are rounded ("topLeft", "topRight", "bottomLeft", "bottomRight": true). Only where the workshop makes them').optional(),
-    doors, fronts: frontsSchemaFor(known).optional(), handle, steps: stepsOf,
+    doors, fronts: frontsSchemaFor(known).optional(), handle, methods, steps: stepsOf,
   }).superRefine(dressed);
   const schema = z.strictObject({
     specVersion: z.literal(DESIGN_SPEC_VERSION),

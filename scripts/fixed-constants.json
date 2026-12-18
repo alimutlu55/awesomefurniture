@@ -164,6 +164,12 @@
         "parameter": "stockLength"
       },
       "note": "The saved format's ranges for the stock sheet a piece's boards are cut from (the stockLength, stockWidth, sawKerf and stockTrim parameters' platform ranges)."
+    },
+    "CARCASS_CONSTRUCTION_MM": {
+      "reason": {
+        "parameter": "topRailDepth"
+      },
+      "note": "The saved format's range for the carcass methods' own mm values (the topRailDepth parameter's platform range)."
     }
   },
   "src/domain/make/make-fixing.ts": {
@@ -338,6 +344,14 @@
       "reason": {
         "parameter": "plinthSetback"
       }
+    }
+  },
+  "src/domain/make/carcass-values.ts": {
+    "TOP_RAIL_DEPTH_MM": {
+      "reason": {
+        "parameter": "topRailDepth"
+      },
+      "note": "The topRailDepth parameter's platform default: a common 100 mm kitchen carcass rail, read by the board code where no parameter registry is loaded."
     }
   }
 }

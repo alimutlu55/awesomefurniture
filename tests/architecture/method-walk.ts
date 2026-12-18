@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type { Parameter } from '../../src/domain/construction/parameter-registry';
 import { PARAMETERS } from '../../src/domain/construction/parameters';
 import { familyDefault, type MethodRegistry } from '../../src/domain/construction/method-registry';
-import { pieceMethods, withMethod } from '../../src/domain/construction/piece-methods';
+import { pieceMethods, savedMethod, withMethod } from '../../src/domain/construction/piece-methods';
 import { certifyMethod } from '../../src/domain/construction/method-certify';
 import { FURNITURE, furnitureModule } from '../../src/domain/furniture/furniture';
 import { HARDWARE } from '../../src/domain/hardware/hardware-registry';
@@ -73,7 +73,9 @@ export function walkMethodFamily(
         const { design } = stampNewPiece(module.newDesign(), port.stamp);
         assert.equal(pieceMethods(design, registry)[family], method.key, `${where}: 2. the stamp writes it (${module.key})`);
         const read = familyDefault(registry.family(family), module.key) === method.key ? undefined : method.key;
-        assert.equal(design.construction?.methods?.[family], read, `${where}: 2. the stamp writes it only where it differs (${module.key})`);
+        // A family saved in a field of its own (`savedAs`) keeps every piece's method there; any other writes it only where it differs.
+        if (!registry.family(family).savedAs) assert.equal(design.construction?.methods?.[family], read, `${where}: 2. the stamp writes it only where it differs (${module.key})`);
+        else assert.equal(design.construction?.methods?.[family], undefined, `${where}: 2. the stamp keeps it in its own field (${module.key})`);
         return design;
       });
 
@@ -82,7 +84,7 @@ export function walkMethodFamily(
       stamped.forEach((state, i) => scene.wardrobes.push({ id: i + 1, name: `Piece ${i + 1}`, x: i * 300, y: 0, z: 0, angle: 0, state: state as EditorState }));
       const read = deserializeProject(serializeProject(sceneToProject(createProject('walk', 'Walk'), scene), known, registry), known, registry);
       read.wardrobes.forEach((wardrobe, i) => {
-        assert.equal(wardrobe.construction?.methods?.[family], stamped[i]!.construction?.methods?.[family], `${where}: 3. the codec saves and reads it`);
+        assert.equal(savedMethod(wardrobe, registry.family(family)), savedMethod(stamped[i]!, registry.family(family)), `${where}: 3. the codec saves and reads it`);
       });
 
       // 4. pieceMethods reads it.
@@ -92,7 +94,7 @@ export function walkMethodFamily(
     }
 
     // 5. Its parameters exist and apply only with it.
-    const pieces = own.map(module => withMethod(module.newDesign(), family, method.key));
+    const pieces = own.map(module => withMethod(module.newDesign(), family, method.key, registry));
     for (const key of method.parameters) {
       const parameter = parameters.find(entry => entry.key === key);
       assert.ok(parameter, `${at}: 5. its parameter ${key} exists in the parameter registry`);
@@ -101,7 +103,7 @@ export function walkMethodFamily(
         if (other.key === method.key || other.parameters.includes(key)) continue;
         // Only on the kinds the other method builds: elsewhere a piece saved with it reads the default.
         const either = pieces.filter(piece => registry.applies(other, furnitureModule(piece)));
-        assert.ok(!either.some(piece => parameter.appliesTo(withMethod(piece, family, other.key))),
+        assert.ok(!either.some(piece => parameter.appliesTo(withMethod(piece, family, other.key, registry))),
           `${at}: 5. its parameter ${key} does not apply with ${other.key}`);
       }
     }

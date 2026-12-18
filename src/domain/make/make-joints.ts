@@ -13,6 +13,7 @@ import { MIN_WALL, boreIsClear, boreMeetsGroove, meantToMeet } from './bore-clea
 import { cornerFittings } from './corner-joints';
 import type { Construction, JointSystem } from './make-construction';
 import { depthTiltOf, heightsAt, thinAxis, tiltOf, type Vec3 } from './make-measures';
+import { backMaking } from '../construction/back-methods';
 
 /**
  * How the boards of a piece hold together: every place one board's edge meets another board's face, and what joins
@@ -352,9 +353,9 @@ export function backFixing(boards: readonly Board[], construction: Construction)
         const x0=Math.min(...polygon.map(p=>p.x)),x1=Math.max(...polygon.map(p=>p.x));
         const y0=Math.min(...polygon.map(p=>p.y)),y1=Math.max(...polygon.map(p=>p.y));
         const z0=Math.max(back.z0,b.z0),z1=Math.min(back.z1,b.z1);
-        if (z1-z0>1e-9) grooves.push({board:i,lo:[x0,y0,z0],hi:[x1,y1,z1],outline:polygon,kind:construction.back==='grooved'?'groove':'rebate'});
+        if (z1-z0>1e-9) grooves.push({board:i,lo:[x0,y0,z0],hi:[x1,y1,z1],outline:polygon,kind:backMaking(construction.back).grooved?'groove':'rebate'});
         // A shelf made shorter is held at its open end by the back, nailed into its edge, whichever way the back is fixed.
-        if (construction.back === 'grooved' && !b.openEnds?.length || Math.abs(b.z0-back.z1)>1e-9 && z1-z0<=0 || b.z1-back.z1<NAIL_MIN_REACH_CM) return;
+        if (backMaking(construction.back).grooved && !b.openEnds?.length || Math.abs(b.z0-back.z1)>1e-9 && z1-z0<=0 || b.z1-back.z1<NAIL_MIN_REACH_CM) return;
         const run = x1-x0 > y1-y0 ? 'x' : 'y', other=run==='x'?'y':'x', low=run==='x'?x0:y0, high=run==='x'?x1:y1;
         const count=Math.max(1,Math.ceil((high-low)/NAIL_SPACING_CM));
         for(let n=0;n<count;n++) {
@@ -378,7 +379,7 @@ export function backFixing(boards: readonly Board[], construction: Construction)
       if (!touching) return;
       const pick = (f: (p: number, q: number) => number, a: Axis) => f(f === Math.max ? lo(back)[a] : hi(back)[a], f === Math.max ? lo(b)[a] : hi(b)[a]);
       const glo: Vec3 = [pick(Math.max, 0), pick(Math.max, 1), pick(Math.max, 2)], ghi: Vec3 = [pick(Math.min, 0), pick(Math.min, 1), pick(Math.min, 2)];
-      if (construction.back === 'grooved' && back.note !== 'drawer box') { grooves.push({ board: i, lo: glo, hi: ghi }); return; }
+      if (backMaking(construction.back).grooved && back.note !== 'drawer box') { grooves.push({ board: i, lo: glo, hi: ghi }); return; }
       const axis: Axis = back.note === 'drawer box' ? 1 : 2;
       const run = ([0, 1, 2] as Axis[]).filter(a => a !== axis).reduce((m, a) => ghi[a] - glo[a] > ghi[m] - glo[m] ? a : m, 0 as Axis);
       const length = ghi[run] - glo[run];
