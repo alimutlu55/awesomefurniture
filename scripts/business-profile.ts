@@ -4,10 +4,11 @@
  *
  *   npm run profile -- gaps                                          every profile's gaps (exit 1 when there are any)
  *   npm run profile -- decline <collection> <id> (--into <business> | --all)
+ *   npm run profile -- decline methods.<family>.<method> (--into <business> | --all)
  *   npm run profile -- adopt <setting> (--into <business> | --all)
  *   npm run profile -- new <id> --name <name> --agreement <key,key,...> [--out <file>]
  *
- * `decline` writes a new platform item into a profile's `declined`; `adopt` offers it (`collections.<key>.<id>`,
+ * `decline` writes a new platform item or method into a profile's `declined`; `adopt` offers it (`collections.<key>.<id>`,
  * `methods.<family>.<method>`) or writes any other setting from the registries' own profile (`parameters.<key>`,
  * `parameters.<key>.defaults.<kind>`, `features.<key>`, `collections.<key>.defaults.<slot>.<kind>`...). This is how a
  * developer lands a new item: it is stated in each profile, never taken by omission. `new` copies furnidraw's profile
@@ -65,6 +66,19 @@ export function declineIn(profile: Json, collectionKey: string, id: string, regi
   const collections = isRecord(profile['collections']) ? profile['collections'] : {};
   const choice = isRecord(collections[collectionKey]) ? collections[collectionKey] : {};
   return { ...profile, collections: { ...collections, [collectionKey]: listIn(choice, id, 'declined', ids) } };
+}
+
+/** `profile` with a method of a family declined: it states the method, and nothing is offered differently. A method the
+ * profile builds a kind with by default is refused: the profile chooses another default first. */
+export function declineMethodIn(profile: Json, familyKey: string, key: string, registries: ProfileRegistries = {}): Json {
+  const { methods } = profileRegistries(registries);
+  if (!methods.isFamily(familyKey)) throw new Error(`No method family ${familyKey}`);
+  if (!methods.isMethod(familyKey, key)) throw new Error(`"${key}" is not a method of ${familyKey}`);
+  const choice = at(profile, ['methods', familyKey]), family = isRecord(choice) ? choice : {};
+  const defaults = isRecord(family['defaults']) ? family['defaults'] : {};
+  const kinds = Object.keys(defaults).filter(kind => defaults[kind] === key);
+  if (kinds.length) throw new Error(`${familyKey}/${key} is the profile's default for ${kinds.join(', ')}: choose another default first`);
+  return setAt(profile, ['methods', familyKey], listIn(family, key, 'declined', methods.methodsOf(familyKey).map(method => method.key)));
 }
 
 /** The value at `path` in `value`, or undefined. */
@@ -133,6 +147,7 @@ export function repoGaps(root = process.cwd(), registries?: ProfileRegistries): 
 const USAGE = [
   'Usage: npm run profile -- gaps',
   '       npm run profile -- decline <collection> <id> (--into <business> | --all)',
+  '       npm run profile -- decline methods.<family>.<method> (--into <business> | --all)',
   '       npm run profile -- adopt <setting> (--into <business> | --all)',
   '       npm run profile -- new <id> --name <name> --agreement <key,key,...> [--out <file>]',
 ].join('\n');
@@ -167,6 +182,12 @@ function main([mode, ...args]: readonly string[]) {
     }
     console.log(count ? `${count} gaps` : 'Every profile states every setting.');
     if (count) process.exitCode = 1;
+    return;
+  }
+  if (mode === 'decline' && args[0]?.startsWith('methods.')) {
+    const [, family, method, ...rest] = args[0].split('.');
+    if (!family || !method || rest.length) throw new Error(USAGE);
+    for (const file of targets(args)) rewrite(file, profile => declineMethodIn(profile, family, method));
     return;
   }
   if (mode === 'decline') {

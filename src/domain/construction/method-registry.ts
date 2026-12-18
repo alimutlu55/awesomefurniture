@@ -120,6 +120,19 @@ export function defineMethod<const Family extends string, const Key extends stri
   });
 }
 
+/**
+ * A family's methods, each written once with what the family's own readers need of it (`making`: how a joint closes,
+ * how a back is fixed): `methods` for the registry and `making` by method key, so a new method is one entry and never a
+ * second list beside it.
+ */
+export function methodsWithMaking<const Family extends string, Making extends object>(
+  entries: readonly (MethodDefinition<Family> & { readonly making: Making })[],
+): { readonly methods: readonly Method<Family>[]; readonly making: Readonly<Record<string, Readonly<Making>>> } {
+  const methods = entries.map(({ making, ...definition }) => (void making, defineMethod(definition)));
+  const making = Object.freeze(Object.fromEntries(entries.map(entry => [entry.key, Object.freeze({ ...entry.making })])));
+  return { methods: Object.freeze(methods), making };
+}
+
 /** The method a piece of `kind` gets from the family when no business chose one, if the family names one for it. */
 export function familyDefault(family: MethodFamily, kind: string): string | undefined {
   return typeof family.default === 'string' ? family.default : Object.hasOwn(family.default, kind) ? family.default[kind] : undefined;

@@ -1,11 +1,11 @@
-import { defineMethod, defineMethodFamily } from './method-registry';
+import { defineMethodFamily, methodsWithMaking } from './method-registry';
 
 /**
  * How the back is held in the carcass: nailed into a rebate behind the boards around it (every kind's default), or slid
  * into a groove cut in them a lip in from their rear edge. A piece saved its choice before method families existed, in
  * `construction.back`, and keeps it there (`savedAs`), so no saved piece changes. Keys are permanent.
  *
- * Every reader asks what the method is (`BACK_MAKING`, `backMaking`), never its key.
+ * Every reader asks what the method is (its `making`, read by `backMaking`), never its key.
  */
 export const BACK = defineMethodFamily({
   key: 'back', label: 'Back',
@@ -21,19 +21,19 @@ export interface BackMaking {
   readonly nailed: boolean;
 }
 
-export const BACK_METHODS = [
-  defineMethod({ family: 'back', key: 'nailed', label: 'Nailed into a rebate', short: 'Nailed', model3d: 'back-board', hardware: ['nail'] }),
-  defineMethod({ family: 'back', key: 'grooved', label: 'Slid into a groove', short: 'Grooved', model3d: 'back-board' }),
-];
+const BACK_ENTRIES = methodsWithMaking<'back', BackMaking>([
+  { family: 'back', key: 'nailed', label: 'Nailed into a rebate', short: 'Nailed', model3d: 'back-board', hardware: ['nail'],
+    making: { grooved: false, nailed: true } },
+  { family: 'back', key: 'grooved', label: 'Slid into a groove', short: 'Grooved', model3d: 'back-board',
+    making: { grooved: true, nailed: false } },
+]);
 
-export const BACK_MAKING: Readonly<Record<string, BackMaking>> = Object.freeze({
-  nailed: { grooved: false, nailed: true },
-  grooved: { grooved: true, nailed: false },
-});
+export const BACK_METHODS = BACK_ENTRIES.methods;
+export const BACK_MAKING = BACK_ENTRIES.making;
 
 /** What the back method `key` is. */
 export function backMaking(key: string): BackMaking {
   const making = Object.hasOwn(BACK_MAKING, key) ? BACK_MAKING[key] : undefined;
-  if (!making) throw new Error(`Back method ${key} has no BACK_MAKING entry`);
+  if (!making) throw new Error(`Unknown back method ${key}`);
   return making;
 }

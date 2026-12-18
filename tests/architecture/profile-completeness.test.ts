@@ -18,7 +18,9 @@ import { HINGES_COLLECTION } from '../../src/domain/wardrobe/front-collections';
 import { HINGES } from '../../src/domain/wardrobe/hinges';
 import { parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { buildBusinessDirectory } from '../../scripts/business-directory';
-import { adoptIn, declineIn, newProfile, profileFiles, repoGaps } from '../../scripts/business-profile';
+import { adoptIn, declineIn, declineMethodIn, newProfile, profileFiles, repoGaps } from '../../scripts/business-profile';
+import { METHODS } from '../../src/domain/construction/methods';
+import { defineMethod, methodRegistry } from '../../src/domain/construction/method-registry';
 import { businessCodeIssues, publicBusinessId } from '../../scripts/architecture/business-code.mjs';
 import { savedFieldIssues } from '../../scripts/architecture/saved-fields.mjs';
 import { parseSource, sourceFiles } from '../../scripts/architecture/source.mjs';
@@ -163,6 +165,24 @@ test('a new platform item fails every profile, named, until each declines or ado
   for (const { businesses, profile } of profiles().filter(entry => !entry.businesses.includes('furnidraw'))) {
     assert.ok(!offeredBy(declineIn(profile, 'hinges', 'test-hinge', withTestHinge), businesses[0]!)['hinges']!.includes('test-hinge'));
   }
+});
+
+test('a new method fails every profile, named, until each declines or adopts it', () => {
+  const pins = defineMethod({ family: 'joints', key: 'test-pins', label: 'Test pins', model3d: 'joint-connectors' });
+  const registries = { methods: methodRegistry(METHODS.families, [...METHODS.methods, pins]) };
+  for (const { businesses, profile } of profiles()) {
+    assert.ok(profileGaps(profile, registries).some(gap => gap.path === 'methods.joints' && /test-pins/.test(gap.message)), businesses.join(', '));
+    const declined = declineMethodIn(profile, 'joints', 'test-pins', registries);
+    assert.deepEqual(profileGaps(declined, registries), [], businesses.join(', '));
+    assert.deepEqual((declined['methods'] as Json)['joints'], { ...(profile['methods'] as Json)['joints'] as Json,
+      declined: [...((profile['methods'] as Record<string, Json>)['joints']!['declined'] as string[]), 'test-pins'] }, 'only the new method is stated');
+  }
+  const adopted = adoptIn(furnidraw(), 'methods.joints.test-pins', registries);
+  assert.deepEqual(profileGaps(adopted, registries), []);
+  assert.ok(((adopted['methods'] as Record<string, Json>)['joints']!['allow'] as string[]).includes('test-pins'));
+  // A method the profile builds a kind with by default is not declined: the profile chooses another default first.
+  assert.throws(() => declineMethodIn(furnidraw(), 'joints', 'confirmat'), /joints\/confirmat is the profile's default for wardrobe, kitchen: choose another default first/);
+  assert.throws(() => declineMethodIn(furnidraw(), 'joints', 'glue-air'), /"glue-air" is not a method of joints/);
 });
 
 test('a new parameter fails every profile, named, until each adopts it from the registries', () => {

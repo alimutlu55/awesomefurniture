@@ -192,6 +192,7 @@ test('joints and back · every method says what it is to Make, and every joint m
     assert.notEqual(jointMaking(method.key).instead, method.key);
   }
   for (const method of METHODS.methodsOf('back')) assert.ok(Object.hasOwn(BACK_MAKING, method.key), `${method.key} has a BACK_MAKING entry`);
+  assert.deepEqual(METHODS.methodsOf('joints').filter(method => jointMaking(method.key).glued).map(method => method.key), ['dowel'], 'only glued dowels are clamped');
   assert.deepEqual(Object.keys(JOINT_MAKING), METHODS.methodsOf('joints').map(method => method.key), 'no entry for a method that is not registered');
   assert.deepEqual(Object.keys(BACK_MAKING), METHODS.methodsOf('back').map(method => method.key));
 });
