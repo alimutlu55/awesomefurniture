@@ -111,6 +111,7 @@ export const hinge = (key: string | undefined, known?: KnownItems): HingeDef => 
   if (!def) throw new Error(`Unknown hinge: ${key}`);
   return def;
 };
+export const STOP_90 = '90° opening stop';
 export const hingeDisplayName = (def: HingeDef): string => def.code ? `${def.name} · ${def.code}` : def.name;
 
 /** Whether a door whose hinge edge stands at `edgeX` can hang from an upright `thick` centimetres thick with its face at
@@ -125,6 +126,8 @@ export interface SideRoom { readonly left: number; readonly right: number }
 export const TIGHT_SIDE = (HINGE_ENTRY.rules.clearanceMm.side ?? 100) / 10;
 
 export interface HingeLeaf {
+  /** Drawing fronts use the complete leaf key. A bare leaf index has no opening context. */
+  readonly leaf?: string | number | undefined;
   readonly hingeKind?: string | undefined;
   /** The leaf's own front decor, when it has one: its thickness is the leaf's. */
   readonly decorId?: string | undefined;
@@ -238,12 +241,11 @@ export function resolveHinge(
   glass: boolean,
   room?: SideRoom,
 ): HingeDef {
-  if (leaf.hingeKind) {
-    const explicit = findHinge(leaf.hingeKind);
-    if (explicit) return explicit;
-  }
   const role = hingeFor(leaf, design, glass, room);
-  return hinge(design.fronts?.hinges?.[role] ?? role);
+  const base = findHinge(leaf.hingeKind) ?? hinge(design.fronts?.hinges?.[role] ?? role);
+  // Keep the original cup, plate, load and cranking. Only the installed travel changes.
+  if (typeof leaf.leaf !== 'string' || !design.fronts?.leaves?.[leaf.leaf]?.stop90 || base.angle <= 90) return base;
+  return { ...base, angle: 90, name: base.name + ' + ' + STOP_90, size: base.size + ' + ' + STOP_90 };
 }
 
 /**

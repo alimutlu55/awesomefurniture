@@ -1,3 +1,4 @@
+import { starterLayouts } from './starter-layouts';
 import { createProject } from '../../domain/project/project';
 import type { StarterDesign } from '../../domain/project/starter-design';
 import { DESIGN_SPEC_VERSION } from '../../domain/spec/design-spec';
@@ -16,9 +17,9 @@ import { setSizes } from '../spec/build-spec-sets';
 
 /** `offer`: what the business offers (B23), which the wardrobe's spec is held to. `startingRoom`: the business's (B81), which
  * a storage piece's and a kitchen's starter is made in. */
-export function buildStarterDesign(starter: StarterDesign, id: string, offer: SpecOffer, startingRoom?: BuiltInStudioId) {
+export function buildStarterDesign(starter: StarterDesign, id: string, offer: SpecOffer, startingRoom?: BuiltInStudioId, autoDesign = true) {
   if (starter.kind === 'room') {
-    const template = offer.roomTemplates.find(entry => entry.id === starter.room);
+    const template = starterLayouts(offer, autoDesign).find(entry => entry.id === starter.room);
     const result = template && buildFromSpec({ ...template.item.spec, name: template.label }, id, { offer });
     return result && result.ok ? result.project : null;
   }

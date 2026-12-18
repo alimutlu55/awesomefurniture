@@ -22,10 +22,10 @@ import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { updateFittingOptions } from './fitting-options-presenter';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./inspector-presenter.ports').CreateInspectorPresenterPorts} ports */
-export function createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState, renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history, shapeInspector, studioPanel, kitchenPanel, roomFields, offer, startOf, catalog, allowAutoDesign, allowSketch, allowStudio, readyMade }) {
+export function createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState, renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history, shapeInspector, studioPanel, kitchenPanel, roomFields, offer, startOf, catalog, allowAutoDesign, allowSketch, allowStudio }) {
     const { $, document } = dom;
     const syncCabinetSize = createCabinetSizeSync(dom, model, catalog);
-    const { renderAddChoices } = createAddMenuPresenter({ $, model, selectionState, geometry, addCabinet: (copy, template, wall, size) => addCabinet(copy, template, wall, size), roomProducts: () => studioPanel?.products() ?? '', kitchenProducts: () => kitchenPanel?.products() ?? '', offer, startOf, allowAutoDesign, allowSketch, allowStudio, readyMade, open: () => !!model.scene?.wardrobes?.length && !renderState.frontMotion.hasShutFronts(model.scene.activeWardrobe) });
+    const { renderAddChoices } = createAddMenuPresenter({ $, model, selectionState, geometry, addCabinet: (copy, template, wall, size) => addCabinet(copy, template, wall, size), roomProducts: () => studioPanel?.products() ?? '', kitchenProducts: () => kitchenPanel?.products() ?? '', offer, startOf, allowAutoDesign, allowSketch, allowStudio, open: () => !!model.scene?.wardrobes?.length && !renderState.frontMotion.hasShutFronts(model.scene.activeWardrobe) });
     const { editableItemClearance, editableDividerClearance, dividerUI } = createMeasurementInspector({ dom, geometry, shell, commands, rendering, model, history, callbacks: { get histUI() {
                 return histUI;
             }, get hidePop() {

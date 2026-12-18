@@ -7,7 +7,7 @@ import { cabinetDoorLeaves, doorFit, doorTop, leafThickness } from '../../src/do
 import { doorHandleHeight, frontRevealOf, handleHeightOf, HANDLE_REACH_CM } from '../../src/domain/wardrobe/front-values';
 import { kitchenFrontThickness } from '../../src/domain/kitchen/installation-parts';
 import { kitchenItemFrontRect } from '../../src/domain/kitchen/owned-fronts';
-import { handlePlacement, resolveLeafHandle } from '../../src/domain/wardrobe/handles';
+import { handleKind, handlePlacement, resolveLeafHandle } from '../../src/domain/wardrobe/handles';
 import { resolveMaterials } from '../../src/domain/materials/configured-materials';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
@@ -48,4 +48,14 @@ test("a plain 60 × 72 base unit's door is the front a fitting filling the unit 
   const t = leafThickness(empty, leaf);
   close(t, kitchenFrontThickness(filled), 'thickness');
   close(doorFit(empty).standoff, t / 2, 'standoff');
+});
+
+test('both fixings of a 160 mm pull stay inside upper and lower doors', () => {
+  const handle = { kind: handleKind('bar'), size: 160 as const };
+  for (const y0 of [0, 194]) {
+    const y1 = y0 + 48;
+    const at = handlePlacement({ x0: 0, x1: 48, y0, y1, door: true, hinge: 'left' }, handle, 100);
+    assert.equal(at.screws.length, 2);
+    for (const [, y] of at.screws) assert.ok(y >= y0 + 1 && y <= y1 - 1);
+  }
 });

@@ -11,6 +11,14 @@ const CHECK_MS = 4_000;
  */
 export function watchKeepWorkOffer({ dom, lifetime, offer, working, pieces, busy, keepSafe, track = () => {}, now = Date.now }: KeepWorkOfferPorts) {
   const app = dom.$('#app');
+  let install: (Event & {prompt(): Promise<unknown>}) | undefined;
+  const view = app.ownerDocument.defaultView;
+  if (view) lifetime.listen(view, 'beforeinstallprompt', (event: Event) => {
+    if (!shown && 'prompt' in event) {
+      event.preventDefault();
+      install = event as typeof install;
+    }
+  });
   let workingSince: number | null = null, lastInput = now(), shown = false, card: HTMLElement | null = null;
   lifetime.listen(app, 'pointerdown', () => { lastInput = now(); }, { capture: true });
   lifetime.listen(app, 'keydown', () => { lastInput = now(); }, { capture: true });
@@ -28,6 +36,13 @@ export function watchKeepWorkOffer({ dom, lifetime, offer, working, pieces, busy
       + 'A free account keeps your designs safe and opens them on any device.');
     made.classList.add('rc-keep-work');
     made.append(close, el('p', 'rc-kicker', 'Your design'), el('p', 'rc-lead rc-keep-lead', 'Keep it for your next visit?'), safe);
+    if (install) {
+      const add = el('button', 'rc-install', 'Add icon');
+      const row = el('div', 'rc-safe rc-safe-actions');
+      row.append(el('span', '', 'Or add the app to your home screen'), add);
+      made.append(row);
+      lifetime.listen(add, 'click', () => { void install?.prompt(); row.remove(); });
+    }
     card = made;
     const worked = Math.round((at - (workingSince ?? at)) / 1000);
     track('keep_work_offer_shown', { worked_s: worked, pieces: pieces() });

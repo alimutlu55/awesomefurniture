@@ -10,7 +10,7 @@ async function translatedToolbar(browser,lang) {
  const page = await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
  try {
   await offline(page);
-  await page.goto(base+'/editor/?welcome=1&lang='+lang);
+  await page.goto(base+'/editor/?welcome=owned&lang='+lang);
   const title = page.locator('.xp-welcome .xp-title');
   await title.waitFor();
   assert.equal(await title.innerText(),dict['Space & size']);
@@ -42,7 +42,7 @@ async function translatedToolbar(browser,lang) {
    const el = s=>page.locator(s).first();
    const tap = async s=>{if(touch)await el(s).tap();else await el(s).click()};
    const shot = async name=>{await page.waitForTimeout(600);await page.screenshot({path:shots+'/ux-'+name+'-'+width+'.png'})};
-   await page.goto(base+'/editor/?welcome=1');
+   await page.goto(base+'/editor/?welcome=owned');
    await el('.xp-next').waitFor();
    await page.waitForTimeout(1400);
    await el('.mobile-feedback:visible').waitFor({state:'hidden',timeout:16000});
@@ -63,7 +63,7 @@ async function translatedToolbar(browser,lang) {
    await el('[data-editor-id="menu"]').waitFor();
    assert.ok(!await el('.studio-format-seg').isVisible());
    await tap('[data-editor-id="menu-btn"]');
-   await page.goto(base+'/editor/?welcome=1');
+   await page.goto(base+'/editor/?welcome=owned');
    await el('.xp-next').waitFor();
    await el('.xp-size input[data-axis=width]').fill('180');
    await tap('[data-space="alcove"]');
@@ -100,7 +100,7 @@ async function translatedToolbar(browser,lang) {
    await page.locator('.layout-tools button').last().click();
    assert.ok(await page.locator('.idea:visible').count()>3);
    await tap('[data-editor-id=close-wizard]');
-   await page.goto(base+'/editor/?welcome=1');
+   await page.goto(base+'/editor/?welcome=owned');
    await el('.xp-next').waitFor();
    await tap('.xp-next');
    await tap('.xp-next');

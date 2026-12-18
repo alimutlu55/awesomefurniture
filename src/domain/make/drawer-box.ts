@@ -10,7 +10,7 @@ import { BOTTOM_THICKNESS } from './drawer-bottom';
 import { RUNNER_CLEARANCE, RUNNER_REAR_GAP, runnerForSpace } from '../wardrobe/drawer-runners';
 import { centre, frontOf, uprightsAround } from './make-hardware';
 import type { Fitting, Groove, Hole } from './make-joints';
-import { thinAxis, type Vec3 } from './make-measures';
+import { heightsAt, thinAxis, type Vec3 } from './make-measures';
 import { isTrayFront } from '../wardrobe/shoe-tray';
 import { bandingFromCode } from '../factory/part-edges';
 
@@ -103,7 +103,14 @@ export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Mount
     if (length === undefined) continue;
     const across = boards.filter(b => b.stock === 'carcass' && thinAxis(b) === 'y' && b.x0 < x1 && b.x1 > x0);
     const floor = Math.max(f.y0, left.b.y0, ...across.filter(b => b.y1 <= cy).map(b => b.y1));
-    const ceiling = Math.min(f.y1, left.b.y1, ...across.filter(b => b.y0 >= cy).map(b => b.y0));
+    // A sloping top's low end may be several bays away. Use the lowest
+    // underside over the actual box, including bends within its width.
+    const undersides = across.map(b => {
+      if (!b.outline) return b.y0;
+      const lo = Math.max(x0, b.x0), hi = Math.min(x1, b.x1);
+      return Math.min(heightsAt(b, lo)[0], heightsAt(b, hi)[0], ...b.outline.filter(p => p.x > lo && p.x < hi).map(p => p.y));
+    });
+    const ceiling = Math.min(f.y1, left.b.y1, ...undersides.filter(y => y >= cy));
     // Measured from the front: how far up it the box stands, on its runners clear of any board under it, and the room
     // over that up to the board over it.
     const lift = floor - f.y0 + bottomGap, room = ceiling - f.y0;

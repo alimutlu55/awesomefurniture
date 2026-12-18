@@ -31,6 +31,4 @@ readonly catalog: import('../../domain/catalog/catalog-port').CatalogPort;
 readonly allowAutoDesign?: (piece: import('../../domain/features/feature-registry').FeaturePiece) => boolean;
 readonly allowSketch?: boolean;
 readonly allowStudio?: boolean;
-/** Ready-made furniture and rooms in Add furniture; absent where both features are off. */
-readonly readyMade?: import('./furniture-catalog').ReadyMadeCards | undefined;
 }

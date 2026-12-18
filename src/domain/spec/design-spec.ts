@@ -105,6 +105,8 @@ export interface SpecPlace {
 }
 
 export interface SpecWardrobe {
+  /** Concealed 90° stops by bay.row.leaf, after the layout and steps are built. */
+  readonly openingStops?: readonly string[] | undefined;
   /** The wall it stands against; without a room (or a wall) it stands on the open floor beside the others. */
   readonly against?: number | undefined;
   /** Fill the wall's free stretch, as wide as it allows. The default when no width is given. */
@@ -151,7 +153,7 @@ export interface SpecStorage extends Pick<SpecWardrobe, 'against' | 'from' | 'pl
 
 /** A kitchen unit from a preset (base, wall and tall cabinets, sink and hob units, appliances housed, end panels). With a
  * wall it stands against it; without one it joins the run of the unit before it, as Add cabinet does. */
-export interface SpecKitchenUnit extends Pick<SpecWardrobe, 'against' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'steps'> {
+export interface SpecKitchenUnit extends Pick<SpecWardrobe, 'openingStops' | 'against' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'steps'> {
   /** The kitchen preset by id. */
   readonly unit: string;
   /** Empty: without the fittings its preset comes with. */

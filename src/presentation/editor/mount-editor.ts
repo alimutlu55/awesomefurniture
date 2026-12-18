@@ -32,6 +32,8 @@ import accountStylesheet from '../account/account.css?raw';
 import type { AccountPlatform } from '../account/account.ports';
 import { noopAnalytics, type AnalyticsPort } from '../../application/analytics/analytics-port';
 import experienceStylesheet from '../experience/experience.css?raw';
+import firstVisitStyles from '../experience/first-visit.css?raw';
+import wardrobeStepsStyles from '../experience/wardrobe-steps.css?raw';
 import welcomeStylesheet from '../experience/welcome.css?raw';
 import loadingStylesheet from '../components/loading-state.css?raw';
 import studio2DStylesheet from './studio-2d.css?raw';
@@ -47,6 +49,7 @@ import type { SpecOffer } from '../../application/spec/build-from-spec';
 import type { FeaturesPort } from '../../domain/features/feature-on';
 export interface MountEditorOptions {
     root: HTMLElement;
+    designId?: string | undefined;
     initialScene?: EditorScene | undefined;
     /** Makes a link that opens a design; given, the menu offers Share design. */
     shareLink?: ((scene: EditorScene) => Promise<string>) | undefined;
@@ -80,7 +83,7 @@ const mounted = new WeakSet<HTMLElement>();
 /** Each editor owns a separate DOM tree, controls, focus, working scene and lifetime. */
 export function mountEditor({
     root, initialScene, shareLink, onBack, credits, account, analytics = noopAnalytics,
-    onDesignEdit, returnVisit, keepWork, cameraPerspective, backdrop = 'paper', features, specOffer, studio,
+    designId, onDesignEdit, returnVisit, keepWork, cameraPerspective, backdrop = 'paper', features, specOffer, studio,
 }: MountEditorOptions) {
     if (mounted.has(root))
         throw new Error('This container already contains a mounted editor.');
@@ -94,7 +97,7 @@ export function mountEditor({
     const styles = scopeEditorStyles([stylesheet, mobileStylesheet, mobileSheetStylesheet,
         shapeStylesheet, studioStylesheet, studio2DStylesheet, fixturesStylesheet, surfaceShapeStylesheet, toolbarLayoutStylesheet, furnitureStylesheet, focusedEditingStylesheet, tactileStylesheet,
         measurementStylesheet, smartGuideStylesheet, drawingsStylesheet, designImageStylesheet, designImageLoadingStylesheet,
-        creditsStylesheet, accountStylesheet, decorStylesheet, experienceStylesheet, welcomeStylesheet, loadingStylesheet, languageStylesheet,
+        creditsStylesheet, accountStylesheet, decorStylesheet, experienceStylesheet, welcomeStylesheet, firstVisitStyles, wardrobeStepsStyles, loadingStylesheet, languageStylesheet,
         makeStylesheet, sketchStylesheet, introCardStylesheet, backdropStylesheet, insightStylesheet, returnCardStylesheet].join('\n'), controlIds);
     style.textContent = ':host{display:block;position:relative;container-type:size;overflow:hidden;height:100%;width:100%}\n' + styles;
     shadow.innerHTML = markup;
@@ -112,7 +115,7 @@ export function mountEditor({
     });
     let editor:ReturnType<typeof startEditor>|undefined;
     try {
-        editor = startEditor(initialScene, dom, shareLink, credits, account, cameraPerspective, analytics.track, onDesignEdit, returnVisit, keepWork, features, studio, specOffer);
+        editor = startEditor(initialScene, dom, shareLink, credits, account, cameraPerspective, analytics.track, onDesignEdit, returnVisit, keepWork, features, studio, specOffer, designId);
         if (onBack) {
             dom.$('#view-modes').setAttribute('aria-label', 'Design navigation and editing mode');
             const back = dom.$('#designs-back');

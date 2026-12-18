@@ -5,7 +5,7 @@ import { pieceOf } from '../../domain/pieces/pieces';
 import { KITCHEN_MODULE } from '../../domain/kitchen/kitchen-module';
 import type { FurnitureOffer } from '../../domain/furniture/furniture-offer';
 import type { RoomBuild } from './build-spec-room';
-import { runSpecSteps, type StepOffer } from './spec-steps';
+import { fitOpeningStops, runSpecSteps, type StepOffer } from './spec-steps';
 
 /**
  * A spec's kitchen units, built by the editor's own commands: each from its preset (Add cabinet), at the size asked
@@ -55,6 +55,7 @@ export function buildKitchen(build: RoomBuild, units: readonly SpecKitchenUnit[]
     if (refused) return problems.push({ path: u.from !== undefined ? path + '.from' : path + '.against', message: `The ${preset.label.toLowerCase()} does not fit there on wall ${u.against}: ${refused}` });
     scene.activeWardrobe = cabinet.id;
     if (u.steps?.length) problems.push(...runSpecSteps(cabinet.state, u.steps, offer, path + '.steps'));
+    if (u.openingStops?.length) problems.push(...fitOpeningStops(cabinet.state, u.openingStops, path));
   });
 }
 

@@ -134,6 +134,8 @@ export interface LeafHandleOverride {
 /** What a person set on one door opening (`bay.row`) or on one leaf of it (`bay.row.leaf`). Absent fields follow the
  * cabinet: leaves split automatically and hinge on the side nearer the wardrobe's end. */
 export interface LeafSettings {
+  /** A concealed travel stop on each hinge of this leaf, opening to square. */
+  readonly stop90?: boolean | undefined;
   /** How many leaves the opening is split into (only on an opening's key); 0 leaves it open, with no door. */
   readonly leaves?: number | undefined;
   readonly hinge?: 'left' | 'right' | undefined;
@@ -255,8 +257,10 @@ export function frontsProblems(fronts: DesignFronts, bays: number | undefined, k
     if (leaf.hingeKind !== undefined && !known.has('hinges', leaf.hingeKind)) problems.push(`"${key}": unknown hinge "${leaf.hingeKind}": use ${offeredIds(known, 'hinges')}.`);
     if (leaf.decor !== undefined) {
       const decor = lookupDecor(leaf.decor);
+      const leafStyle = leaf.style === undefined ? style : known.get('front-styles', leaf.style)?.item;
+      if (leaf.style && !leafStyle) problems.push(`"${key}": unknown front style "${leaf.style}".`);
       if (!decor || !decor.allowedZones.includes('fronts')) problems.push(`"${key}": "${leaf.decor}" is not a front decor.`);
-      else if (style && !madeIn(style, decor)) problems.push(`"${key}": a ${style.name.toLowerCase()} front cannot be made in ${decor.name}.`);
+      else if (leafStyle && !madeIn(leafStyle, decor)) problems.push(`"${key}": a ${leafStyle.name.toLowerCase()} front cannot be made in ${decor.name}.`);
     }
   }
   const validRoles = new Set<string>(HINGE_RULES.map(r => r.role));

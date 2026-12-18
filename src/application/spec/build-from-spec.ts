@@ -19,7 +19,7 @@ import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { newWallClash } from '../../domain/studio/wall-solids';
 import { generateDesignedLayouts } from '../../domain/planner/wardrobe-composer';
 import { POSSESSION_KEYS } from '../../domain/wardrobe/possessions';
-import { frontsProblems, offeredIds, savedFronts, type DesignFronts, type SlidingFronts } from '../../domain/wardrobe/front-styles';
+import { DEFAULT_FRONT, frontsProblems, madeIn, offeredIds, savedFronts, type DesignFronts, type SlidingFronts } from '../../domain/wardrobe/front-styles';
 import { SLIDING_START_CARRIAGE, slidingStart, slidingSystem } from '../../domain/wardrobe/sliding-doors';
 import { offeredItem } from '../../domain/catalog/offered-item';
 import type { CollectionKey } from '../../domain/catalog/collections-section';
@@ -39,7 +39,7 @@ import { furnitureOffer, type FurnitureOffer } from '../../domain/furniture/furn
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { fitting } from '../../domain/wardrobe/fittings';
 import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
-import { runSpecSteps } from './spec-steps';
+import { fitOpeningStops, runSpecSteps } from './spec-steps';
 import { type RoomBuild, buildPaint, buildRoomPieces, buildRoomSteps } from './build-spec-room';
 import { buildKitchen, placePose, standAt } from './build-spec-kitchen';
 import { setEntries } from './build-spec-sets';
@@ -229,7 +229,18 @@ export function buildFromSpec(
     if (w.fronts) {
       if (wrongFronts.length) return problems.push({ path: path + '.fronts', message: wrongFronts[0]! });
       const given = w.fronts.sliding ? { ...w.fronts, sliding: { ...start, ...w.fronts.sliding } } : w.fronts;
-      const fronts = savedFronts(w.layout ? { ...given, leaves: cabinet.state.fronts?.leaves } : given, cabinet.state);
+      const leaves = { ...cabinet.state.fronts?.leaves };
+      // A profile applied after sketching belongs to the surrounding wood. Save the
+      // flat style already used by Make for panes that cannot take that profile.
+      if (w.layout && given.style && given.style !== DEFAULT_FRONT.style) {
+        const profile = offer.known.get('front-styles', given.style)?.item;
+        for (const [key, leaf] of Object.entries(leaves)) {
+          const decor = leaf.decor && offer.known.get('materials', leaf.decor)?.item;
+          if (profile && decor && decor.category === 'glass_mirror' && !leaf.style && !madeIn(profile, decor))
+            leaves[key] = { ...leaf, style: DEFAULT_FRONT.style };
+        }
+      }
+      const fronts = savedFronts(w.layout ? { ...given, leaves } : given, cabinet.state);
       if (fronts) cabinet.state.fronts = fronts;
     }
     // Rounded corners, last: what they leave a door's hinges is read on the piece as built (corner-commands.ts).
@@ -242,6 +253,7 @@ export function buildFromSpec(
     }
     // What is done to it afterwards, one action each, by the editor's own commands (spec-steps.ts).
     if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps'));
+    if (w.openingStops?.length) problems.push(...fitOpeningStops(cabinet.state, w.openingStops, path));
   });
   if (!problems.length) buildKitchen(build, spec.kitchen, offer);
   if (!problems.length) buildKitchen(build, fromSets.kitchen.map(entry => entry.u), offer, fromSets.kitchen.map(entry => entry.path));

@@ -27,7 +27,7 @@ import {
   VENT_GRILLE_ENTRY,
   WALL_BRACKET_ENTRY,
 } from '../hardware/hardware-registry';
-import { HINGES, hinge, hingeDisplayName } from '../wardrobe/hinges';
+import { HINGES, hinge, hingeDisplayName, STOP_90 } from '../wardrobe/hinges';
 import { hardwareVariantName, ownHardwareItem } from '../hardware/piece-variants';
 import type { FittingKind } from '../make/make-joints';
 import { ventilationGrille } from '../kitchen/ventilation';
@@ -164,6 +164,7 @@ export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
         itemSize = v.sizeLabel;
       }
       add(p, name, itemSize, line.qty);
+      if (def && line.size?.endsWith(STOP_90)) add(p, STOP_90, hingeDisplayName(def), line.qty);
     }
   }
   const body = lines.map(l => [l.item, l.size, String(l.qty), l.marks.join(', ')]);

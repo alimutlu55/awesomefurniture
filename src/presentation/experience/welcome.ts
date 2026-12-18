@@ -1,3 +1,9 @@
+import { wardrobeSteps } from './wardrobe-steps';
+import type { SceneReport } from '../../application/spec/describe-scene';
+export interface WardrobeJourney {
+  brand: string;
+  back(): void;
+}
 import { welcomeSize } from './welcome-size';
 import { POSSESSIONS, possessionIcon } from '../../domain/wardrobe/possessions';
 import { PERSONAS, SPACES, countBelongings, personaBelongings, space as spaceById, type Belongings, type Space } from './spaces';
@@ -20,14 +26,16 @@ export interface WelcomePorts {
   /** Shows the space in 3D beside the welcome, its wardrobes still empty. */
   preview(space: Space): { error: string } | { sizes: readonly import('../../application/spec/describe-scene').WardrobeReport[] };
   manual(space: Space): void;
+  turn(angle: number): void;
+  review(space: Space, belongings: Belongings): Promise<{ ok: true; report: SceneReport; accept(): void } | { ok: false; message: string }>;
   /** Starts building ahead, so Build answers at once. */
   prepare(space: Space, belongings: Belongings): void;
   /** Builds the design and shows it going together; answers why not when it cannot be built. */
-  build(space: Space, belongings: Belongings): Promise<{ ok: true } | { ok: false; message: string }>;
+  build(space: Space, belongings: Belongings): Promise<{ ok: true; report?: never; accept?: never } | { ok: false; message: string }>;
   /** The person closes it: back to the design as it was. */
   skip(): void;
   /** Where the welcome is drawn changed: the editor keeps the room in view beside or above it. */
-  layout(rect: DOMRect | null): void;
+  layout(rect: DOMRect | null, instant?: boolean): void;
   /** Product analytics: where people stop in the welcome, and what they build. */
   readonly track?: TrackEvent | undefined;
 }
@@ -35,7 +43,7 @@ export interface WelcomePorts {
 const icon = (path: string) => '<svg class="xp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>';
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const BUSY = ['Measuring the space…', 'Planning layouts…', 'Fitting shelves…', 'Checking the layout…'];
-const TITLES = { space: 'Space & size', things: 'What goes inside?', building: 'Building your wardrobe' } as const;
+const TITLES = { review: 'Your wardrobe', space: 'Space & size', things: 'What goes inside?', building: 'Building your wardrobe' } as const;
 
 /**
  * The welcome, one of the editor's panels (a sheet on phones, beside the view on desktop): where the wardrobe
@@ -45,6 +53,9 @@ const TITLES = { space: 'Space & size', things: 'What goes inside?', building: '
 export function createWelcome(ports: WelcomePorts) {
   const { document: doc, lifetime } = ports, listen = lifetime.listen;
   let step: keyof typeof TITLES = 'space', chosen: Space = SPACES[0]!, persona = 'everyday', belongings = personaBelongings(persona);
+  let journey: WardrobeJourney | undefined;
+  let guided: ReturnType<typeof wardrobeSteps> | undefined;
+  let accept: (() => void) | undefined;
   let open = false, prepareTimer: unknown = null, openedAt = 0, previewed = new Set<string>();
   const track: TrackEvent = ports.track ?? (() => {});
   /** Closed without building: back to the design as it was. */
@@ -130,17 +141,19 @@ export function createWelcome(ports: WelcomePorts) {
     }
     const total = countBelongings(belongings);
     $('.xp-total').textContent = step === 'things' ? `${total} ${total === 1 ? 'item' : 'items'}` : '';
-    $('.xp-manual').hidden = step !== 'space';
-    $('.xp-back').hidden = step !== 'things';
+    $('.xp-back').hidden = step !== 'things' && !guided;
+    $('.xp-manual').hidden = step !== 'space' || !!guided;
     $('.xp-next').textContent = step === 'space' ? 'Plan storage' : 'Build';
     $('.xp-foot').hidden = step === 'building';
     root.dataset.step = step;
+    guided?.render(step);
   }
   function go(next: typeof step) {
     step = next;
     $('.xp-problem').hidden = true;
     render();
     root.scrollTop = 0;
+    guided?.reset();
     if (next === 'things') warm(0);
     queueLayout();
   }
@@ -167,10 +180,19 @@ export function createWelcome(ports: WelcomePorts) {
     tick();
     try {
       await paintLoading(root);
-      const result = await ports.build(chosen, belongings);
+      const active = guided;
+      const result = await (active ? ports.review(chosen, belongings) : ports.build(chosen, belongings));
+      if (!open || guided !== active) return;
       track('welcome_built', { space_id: chosen.id, persona_id: persona || 'custom', total_belongings: countBelongings(belongings), build_ok: result.ok,
         duration_ms: Date.now() - openedAt });
-      if (result.ok) { close(); return; }
+      if (result.ok) {
+        if (guided && result.accept) {
+          accept = result.accept;
+          guided.summary(result.report);
+          go('review');
+        } else close();
+        return;
+      }
       go('things'); problem(result.message);
     } catch {
       go('things'); problem('Your wardrobe could not be built. Please try again.');
@@ -191,10 +213,17 @@ export function createWelcome(ports: WelcomePorts) {
     if (chip) { persona = chip.dataset.persona!; belongings = persona === 'custom' && custom ? custom : personaBelongings(persona); render(); warm(); return; }
     if (target.closest('.xp-next')) {
       if (step === 'space') { if (!measure()) return; track('welcome_space_selected', { space_id: chosen.id, previewed_spaces_count: previewed.size }); go('things'); }
-      else void build();
+      else if (step === 'review' && accept && journey) {
+        accept(); close();
+      } else void build();
       return;
     }
-    if (target.closest('.xp-back')) { go('space'); return; }
+    if (target.closest('.xp-back')) {
+      if (step === 'space' && journey) { const { back } = journey; dismiss(); back(); }
+      else if (step === 'review') { accept = undefined; ports.preview(chosen); go('things'); }
+      else go('space');
+      return;
+    }
     if (target.closest('.xp-manual') && measure()) {
       track('welcome_skipped', { abandoned_at_step: 'space', space_id: chosen.id, time_spent_ms: Date.now() - openedAt, manual: true });
       close(); ports.manual(chosen);
@@ -217,6 +246,15 @@ export function createWelcome(ports: WelcomePorts) {
   listen(root, 'keydown', e => {
     const k = e as KeyboardEvent, b = (k.target as HTMLElement).closest?.<HTMLElement>('[data-step-by]');
     if (b && (k.key === 'Enter' || k.key === ' ')) { k.preventDefault(); const key = b.closest<HTMLElement>('.xp-thing')!.dataset.thing!; setCount(key, (belongings[key] ?? 0) + Number(b.dataset.stepBy)); }
+    if (guided) {
+      k.stopPropagation();
+      if (k.key === 'Tab') {
+        const controls = [...root.querySelectorAll<HTMLElement>('button:enabled,input,summary')].filter(b => b.offsetWidth);
+        const first = controls[0], last = controls.at(-1);
+        if (k.shiftKey && (k.target === first || k.target === root)) { k.preventDefault(); last?.focus(); }
+        if (!k.shiftKey && k.target === last) { k.preventDefault(); first?.focus(); }
+      }
+    }
     if (k.key === 'Escape' && step !== 'building') { dismiss(); }
   });
   listen(root, 'input', e => {
@@ -229,17 +267,26 @@ export function createWelcome(ports: WelcomePorts) {
   let layoutFrame: unknown = null;
   function queueLayout() {
     lifetime.cancelFrame(layoutFrame);
+    if (guided) {
+      ports.layout(open ? guided.panel.getBoundingClientRect() : null, true);
+      return;
+    }
     layoutFrame = lifetime.frame(() => ports.layout(open ? root.getBoundingClientRect() : null));
   }
   const Observer = ports.view?.ResizeObserver;
-  if (Observer) lifetime.observe(new Observer(queueLayout), root);
+  const layoutObserver = Observer ? lifetime.observe(new Observer(queueLayout), root) : undefined;
   // Panels replace one another: another panel opening closes the welcome, as closing it would.
   const Mutations = ports.view?.MutationObserver;
   if (Mutations) lifetime.observe(new Mutations(() => { if (open && !root.classList.contains('show') && step !== 'building') { dismiss(); } }), root,
     { attributes: true, attributeFilter: ['class'] });
 
-  function show(trigger: 'initial_empty_design' | 'menu_plan_from_owned' = 'initial_empty_design') {
+  function show(trigger: 'initial_empty_design' | 'menu_plan_from_owned' = 'initial_empty_design', flow?: WardrobeJourney) {
     if (open) return;
+    journey = flow;
+    if (flow) {
+      guided = wardrobeSteps(root, flow.brand, ports.turn);
+      layoutObserver?.observe(guided.panel);
+    }
     open = true; openedAt = Date.now(); previewed = new Set([chosen.id]);
     track('welcome_opened', { trigger });
     step = 'space';
@@ -257,7 +304,10 @@ export function createWelcome(ports: WelcomePorts) {
     release();
     lifetime.cancelTimeout(prepareTimer);
     step = 'space';
-    animateMobileSheetClose(root);
+    if (guided) {
+      layoutObserver?.unobserve(guided.panel);
+      guided.dispose(); guided = undefined; journey = undefined; accept = undefined;
+    } else animateMobileSheetClose(root);
     root.classList.remove('show');
     ports.container.classList.remove('xp-welcoming');
     ports.layout(null);

@@ -88,7 +88,10 @@ export function buildSequence(boards: readonly Board[], joints: readonly Joint[]
   }
   const h = Math.max(...boards.map(b => b.y1)), ids = boards.map((_, i) => i), structural = ids.filter(i => isStructural(boards[i]!) && !box.has(i));
   const horizontals = structural.filter(i => thin(boards[i]!) === 1), base = horizontals.length ? Math.min(...horizontals.map(i => boards[i]!.y0)) : -1;
-  const isTop = (i: number) => thin(boards[i]!) === 1 && boards[i]!.y1 >= h - .05;
+  // A segmented top captured between uprights must slide in with its bay,
+  // before the next upright closes it. Only caps above the uprights wait.
+  const captured = new Set(joints.filter(j => j.axis === 0 && isStructural(boards[j.face]!)).map(j => j.edge));
+  const isTop = (i: number) => thin(boards[i]!) === 1 && boards[i]!.y1 >= h - .05 && !captured.has(i);
   const order = structuralOrder(boards, joints, structural, new Set(structural.filter(isTop)));
   // The carcass stage stands the first upright and the first base board; the bays follow, to the right side.
   const lower = order.filter(i => !isTop(i)), firstBase = lower.findIndex(i => thin(boards[i]!) === 1 && Math.abs(boards[i]!.y0 - base) < .05);

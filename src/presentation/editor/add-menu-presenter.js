@@ -32,10 +32,9 @@ const SCENE_CATEGORIES = ['room', 'wall', 'utilities', 'openings', 'ceilings', '
  *   allowAutoDesign?: (piece: import('../../domain/features/feature-registry').FeaturePiece) => boolean;
  *   allowSketch?: boolean;
  *   allowStudio?: boolean;
- *   readyMade?: import('./furniture-catalog').ReadyMadeCards;
  *   open?: () => boolean }} ports */
 export function createAddMenuPresenter({ $, model, selectionState, geometry, addCabinet, roomProducts = () => '', kitchenProducts = () => '', offer, startOf,
-    allowAutoDesign = piece => furnitureModule(piece).autoDesign, allowSketch = true, allowStudio = true, readyMade, open = () => false }) {
+    allowAutoDesign = piece => furnitureModule(piece).autoDesign, allowSketch = true, allowStudio = true, open = () => false }) {
     /** Add furniture's place: the room filter kept while the editor is open, the category picked each time it opens. */
     const catalog = { room: /** @type {import('./furniture-catalog').CatalogState['room']} */ ('all'), category: null };
     const addMenu = createAddSuggestions(() => model.activeCabinet().state, geometry, offer.offersFitting, open);
@@ -89,7 +88,8 @@ export function createAddMenuPresenter({ $, model, selectionState, geometry, add
         const wardrobeArt = '<svg class="product-art" viewBox="0 0 146 110" aria-hidden="true"><path d="M42 17 92 10 112 24 62 32Z" fill="#e0c49b"/><path d="M42 17v80l20 10V32Z" fill="#b59261"/><path d="M62 32 112 24v72l-50 11Z" fill="#cfad79"/><path d="m87 28 0 74m-5-43v10m10-12v10" stroke="#8d734f" stroke-width="1.5"/></svg>';
         products.innerHTML = (wardrobes ? '<button type="button" data-product-category="wardrobe" data-add-wardrobe>'+wardrobeArt+'<span>Wardrobe</span></button>' : '')
             + shapes.map(t => shapeButton(t, ' data-product-category="wardrobe" hidden')).join('')
-            + piecePresetButtons(offer.storagePresets, startOf) + fittings + (furniture ? '' : roomProducts())
+            + piecePresetButtons(offer.storagePresets.filter(p => !furniture ||
+                ['wardrobe','chests','sideboards','shoe-cabinets','dressings','laundry','kitchen'].includes(p.category)), startOf) + fittings + (furniture ? '' : roomProducts())
             + (offer.offersKind('kitchen') ? kitchenProducts() : '');
         const wardrobeCard = /** @type {HTMLButtonElement | null} */ (browser.querySelector('[data-add-wardrobe]'));
         if (wardrobeCard) wardrobeCard.onclick = () => addCabinet();
@@ -126,7 +126,7 @@ export function createAddMenuPresenter({ $, model, selectionState, geometry, add
             const host = categories.ownerDocument.createElement('div');
             host.className = 'furniture-catalog';
             categories.after(host);
-            reopenCatalog = renderFurnitureCatalog(host, /** @type {HTMLElement} */ (products), show, catalog, offer, allowSketch, readyMade);
+            reopenCatalog = renderFurnitureCatalog(host, /** @type {HTMLElement} */ (products), show, catalog, offer, allowSketch);
         }
         if (context === 'wall') categories.querySelectorAll('[data-wall-tab]').forEach(t => t.removeAttribute('hidden'));
         if (context === 'studio') categories.querySelectorAll('[data-studio-tab]').forEach(t => t.removeAttribute('hidden'));

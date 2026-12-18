@@ -47,7 +47,7 @@ async function doorsPressed(page, el) {
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       const el = id => page.locator(`[data-editor-id="${id}"]`);
       // The welcome builds the Bedroom wall wardrobe.
-      await page.goto(BASE + '/editor.html?welcome=1');
+      await page.goto(BASE + '/editor.html?welcome=owned');
       const welcome = page.locator('.xp-welcome');
       await welcome.waitFor({ state: 'visible' });
       await welcome.locator('[data-space="bedroom"]').click();

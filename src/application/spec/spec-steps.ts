@@ -10,6 +10,7 @@ import { doorLayouts } from '../../domain/wardrobe/door-plans';
 import { DOOR_SIDES } from '../../domain/wardrobe/door-groups';
 import { FITTINGS, fitting, type FittingKind } from '../../domain/wardrobe/fittings';
 import { fittingFit } from '../../domain/furniture/fitting-fit';
+import { piecefronts } from '../../domain/drawings/fronts';
 import { leafKey, parseLeafKey } from '../../domain/wardrobe/front-styles';
 import { HUNG_FRONT_TYPES } from '../../domain/wardrobe/front-type-fit';
 import { ALL_PURPOSES, purposeDef } from '../../domain/wardrobe/purposes';
@@ -69,6 +70,18 @@ const kinds = (design: EditorState, offer: StepOffer, bay: number) => FITTINGS.f
 const decors = (zone: (design: EditorState) => readonly string[]) => (design: EditorState, offer: StepOffer) =>
   offer.known.offered('materials').filter(entry => zone(design).some(z => (entry.item.allowedZones as readonly string[]).includes(z))).map(entry => entry.id);
 const SHELF_HOLDS = ['pins', 'fixed'] as const, SIDES = ['left', 'right'] as const, DOOR_HANGS = ['left', 'right', 'auto'] as const;
+/** Apply the stops last so a sketch or a door split cannot overwrite their leaf settings. */
+export function fitOpeningStops(design: EditorState, keys: readonly string[], path: string): SpecProblem[] {
+  const hung = piecefronts(design).fronts.filter(f => f.opens === 'side' && !f.label && !f.own);
+  const leaves = { ...design.fronts?.leaves };
+  for (const key of keys) {
+    if (!hung.some(f => f.leaf === key)) return [{ path: path + '.openingStops', message: `No hinged leaf at ${key}.` }];
+    leaves[key] = { ...leaves[key], stop90: true };
+  }
+  design.fronts = { ...design.fronts, leaves };
+  return [];
+}
+
 const widths = (design: EditorState) => createWardrobeGeometry(() => design).widths();
 
 export const SPEC_STEPS: readonly SpecStepDef[] = [

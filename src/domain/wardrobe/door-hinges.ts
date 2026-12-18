@@ -91,7 +91,7 @@ export function solveDoorHinges(
   design: EditorDesign,
   boards: readonly Board[],
   door: Board,
-  front: Pick<Front, 'hinge' | 'hingeKind' | 'corner' | 'glass'>,
+  front: Pick<Front, 'leaf' | 'hinge' | 'hingeKind' | 'corner' | 'glass'>,
   options: SolveDoorHingesOptions = {},
 ): SolvedDoorHinges {
   const hinge = front.hinge ?? 'left';

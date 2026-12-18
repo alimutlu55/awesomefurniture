@@ -62,6 +62,7 @@ import { createPlannerState } from './planner-state.js';
 import { createShellState } from './shell-state.js';
 import { createShapeInspector } from './shape-inspector';
 import { createWardrobeSizeEditor } from './wardrobe-size-editor';
+import { mountOnboarding } from './onboarding';
 import { mountExperience } from '../experience/experience';
 import { createMakeView } from '../make/make-view';
 import { createSketchWiring } from '../sketch/sketch-wiring';
@@ -82,12 +83,11 @@ import type { StudioSettings } from '../../domain/catalog/business-profile';
 import type { SpecOffer } from '../../application/spec/build-from-spec';
 import { storagePieceSize } from '../../domain/catalog/stamp';
 import type { FeaturesPort } from '../../domain/features/feature-on';
-import { createReadyMade } from './ready-made';
 /** Composition root: construct services, connect explicit ports, then mount the UI. */
 export function startEditor(initialScene: EditorScene | undefined, dom: ReturnType<typeof createEditorDom>, shareLink: ((scene: EditorScene) => Promise<string>) | undefined,
     creditsPlatform: CreditsPlatform | undefined, accountPlatform: AccountPlatform | undefined, cameraPerspective: 'front' | 'scene' | undefined, track: TrackEvent = () => {},
     onDesignEdit: ((pieceCount: number) => void) | undefined, returnVisit: ReturnVisit | undefined, keepWork: KeepWorkOffer | undefined, features: FeaturesPort,
-    studio: StudioSettings, specOffered: SpecOffer) {
+    studio: StudioSettings, specOffered: SpecOffer, designId?: string) {
     // The editor's catalog is its spec offer's port (B79): the lists and the welcome read one catalog.
     const catalog = specOffered.port;
     const studioOn = features.on('studio'), makeOn = features.on('make'), drawingsOn = features.on('drawings'),
@@ -231,9 +231,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             // A room part's fields and, for a wall or ceiling, its Size drawing: both follow undo and redo.
             ...(studioPanel ? { studioPanel } : {}), kitchenPanel,
             ...(room ? { roomFields: { render() { room.fields.render(); if (room.shape.active() && !room.shape.dragging()) room.shape.render(); } } } : {}),
-            offer, startOf, catalog, allowAutoDesign: piece => features.on('auto-design', piece), allowSketch: sketchOn, allowStudio: studioOn,
-            readyMade: createReadyMade({ offer: specOffered, features, scene: () => model.scene, replace: project => replaceDesign(project),
-                toast: message => shell.toast(message), later: fn => lifetime.timeout(fn, 60) }) }));
+            offer, startOf, catalog, allowAutoDesign: piece => features.on('auto-design', piece), allowSketch: sketchOn, allowStudio: studioOn }));
         plannerPort.connect(createPlannerPresenter({ dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track, allowAutoDesign: piece => features.on('auto-design', piece) }));
         shellPort.connect(createEditorShell({ dom, shellState, geometry, model, lifetime, elements }));
         // Make: the selected piece taken down to its parts, in the editor's own view, toolbar and panel. Its full drawing set
@@ -279,7 +277,8 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
                 splitSelectedBay: () => commands.splitBay(), setConstruction: (id, change) => makeCommands.setConstruction(id, change),
                 setBayWidths: widths => commands.setBayWidths(widths), setSliding: change => commands.setSlidingDoors(change), raiseItem: (bay, item, by) => commands.raiseItem(bay, item, by),
                 resize: (axis, value) => sceneCommands.setCabinetSize(axis, value, true) }) }) : null;
-        if (features.on('ai-images')) bindDesignImageViewer({ dom, lifetime, credits, analytics: { track, summary: () => sceneSummary(model.scene) }, addFurniture: () => dom.$('#add-furniture-btn').click(), capture: () => experience.neutral(() => {
+        if (features.on('ai-images')) bindDesignImageViewer({ dom, lifetime, credits,
+            analytics: { track, summary: () => sceneSummary(model.scene) }, addFurniture: () => dom.$('#add-furniture-btn').click(), capture: () => experience.neutral(() => {
             const design = structuredClone(model.scene);
             if (!design.wardrobes.length) throw new DesignImageUserError('EMPTY_DESIGN');
             const specification = imageDesignSpecification(design);
@@ -290,20 +289,20 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             });
             return { specification, references };
         }) });
-        // The welcome, the wardrobe assembling itself, and the moods of the scene: drawn over the editor.
-        // The welcome builds wardrobes, so it runs only where the business offers them (B24).
         function editWardrobe(size = false) {
             if (!model.scene.wardrobes.length) return;
             inspector.selectCabinet(model.scene.activeWardrobe);
             framing.frame();
             if (size) dom.$('#toolbar').querySelector<HTMLButtonElement>('[data-action="resize"]')?.click();
         }
-        const experience = mountExperience({ dom, lifetime, resources, renderState, cameraState, camera, scene: () => model.scene,
+        const onboarding = mountOnboarding({ dom, lifetime, offer, features, room, account, designId,
+            spec: specOffered, studio, snapshot: model.snapshot, sketch: sketch?.openNew,
+            replace: project => showDesign(project, history.checkpoint), toast: message => shell.toast(message) });
+        const experience = mountExperience({ firstVisit: onboarding?.open, dom, lifetime, resources, renderState, cameraState, camera, scene: () => model.scene,
             editWardrobe, design: { preview: project => showDesign(project), replace: project => showDesign(project, history.checkpoint), snapshot: model.snapshot, restore: snapshot => showScene(snapshot, true) },
             ...(drawingsOn ? { drawings: () => drawings?.open() } : {}),
             ...(autoDesignOn ? { autoDesign: (cabinetId?: number) => { if (cabinetId !== undefined && model.select(cabinetId)) inspector.update(false); planner.openWizard(); } } : {}),
             welcome: features.on('welcome') && offer.offersKind('wardrobe'), moods: features.on('moods'), autoDesignOn, drawingsOn, closeMenu: () => shell.closeDD(), track, offer: specOffered, startingRoom, start: untouched });
-        // Coming back: the design they left, the one step that moves it on, and for a guest an account to keep it in.
         const startStep = (step: NextStep) => {
             if (step === 'add-furniture') dom.$('#add-furniture-btn').click();
             else if (step === 'fix-findings') insight?.open();
@@ -318,11 +317,10 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         if (returnVisit) lifetime.frame(() => lifetime.frame(() => mountReturnCard({ dom, lifetime, scene: () => model.scene, track, start: startStep, allowedSteps,
             visit: account ? returnVisit : { ...returnVisit, keepSafe: false }, keepSafe: () => account?.open({ reason: 'keep-work', view: 'sign-up' }),
             blocking: () => { engine.refresh(model.scene); return engine.current()?.evaluation.counts.blocking ?? 0; } })));
-        // A guest's first visit with real work: offered an account once, at a pause, before a cleared browser can lose it.
         const busyClasses = ['props-open', 'adding', 'make-on', 'assembly-studio-on'];
         if (keepWork && account) watchKeepWorkOffer({ dom, lifetime, offer: keepWork, track, keepSafe: () => account.open({ reason: 'keep-work', view: 'sign-up' }),
             working: () => reportedEdit() && model.scene.wardrobes.length > 0, pieces: () => model.scene.wardrobes.length,
-            busy: () => busyClasses.some(name => elements.app.classList.contains(name)) || !!elements.app.querySelector('.pop.show, .cr-overlay:not([hidden]), .rc-card, dialog[open]') });
+            busy: () => busyClasses.some(name => elements.app.classList.contains(name)) || !!elements.app.querySelector('.pop.show, .cr-overlay:not([hidden]), .rc-card, .fv-gallery, .ai-overlay:not([hidden]), dialog[open]') });
         shapeInspector.bind((target, type, handler) => lifetime.listen(target, type, handler));
         studioPanel?.bind((target, type, handler) => lifetime.listen(target, type, handler));
         kitchenPanel.bind((target, type, handler) => lifetime.listen(target, type, handler));
@@ -343,6 +341,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
          * seen from the front: in a room, straight at its furniture wall near eye level; on a phone, where the whole
          * room leaves the furniture small, straight at the piece with the walls beside it. */
         function replaceDesign(project: ProjectDocument, edit = false) {
+            onboarding?.close();
             showDesign(project, sceneHistory.checkpoint);
             if (edit && model.scene.wardrobes.length === 1) { editWardrobe(); return; }
             if (!model.scene.studio || !model.scene.wardrobes.length || cameraPerspective === 'front') return;

@@ -22,9 +22,10 @@ export function createStageFraming({ resources, cameraState, applyView }: {
   resources: { readonly cv: HTMLCanvasElement }; cameraState: { readonly vs: number; readonly vz: number }; applyView(): void;
 }) {
   let goal: Shift = { x: 0, y: 0, zoom: 1 }, now: Shift = { ...goal }, active = false;
-  function around(rect: DOMRect | null) {
+  function around(rect: DOMRect | null, instant = false) {
     const view = resources.cv.getBoundingClientRect();
     goal = stageShift(view, rect && { left: rect.left - view.left, right: rect.right - view.left, top: rect.top - view.top, height: rect.height });
+    if (instant) now = { ...goal };
   }
   function frame(camera: THREE.PerspectiveCamera, dt: number) {
     const k = 1 - Math.exp(-dt * 5);

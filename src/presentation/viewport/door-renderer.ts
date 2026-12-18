@@ -291,7 +291,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             ? [uprightKeyOf(area.bay, true, area.x0), uprightKeyOf(area.bay, false, bayBounds[area.bay]?.x1 ?? area.x1)]
             : [uprightKeyOf(area.bay, left, edgeXFromLeft)];
         const taken = keys.flatMap(k => usedPlates.get(k) ?? []);
-        const solved = solveDoorHinges(design, boards, leafBoard, area, {
+        const solved = solveDoorHinges(design, boards, leafBoard, { ...area, leaf: area.key }, {
             sides, clamped: leafClamped(design, area),
             extraSpans: (extraBlockedByBay.get(area.bay) ?? []).map(([y0, y1]): [number, number] => [y0 - leafBoard.y0, y1 - leafBoard.y0]),
             isClear: (y, _post, pitch) => y >= hingeRun.y0 + 7 && y <= Math.min(edgeTop, hingeRun.y1) - 7 && taken.every(u => Math.abs(u - y) >= pitch - .1),

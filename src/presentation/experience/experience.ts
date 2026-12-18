@@ -17,7 +17,7 @@ import { createSceneLooks, type SceneLook } from '../viewport/scene-looks';
 import { clockTime, createWardrobeLamps, timeAt, timeOfDay } from '../viewport/daylight';
 import { createAssemblyMotion, type AssemblyPhase } from '../viewport/assembly-motion';
 import { createWorkshopLens } from '../viewport/workshop-lens';
-import { createWelcome } from './welcome';
+import { createWelcome, type WardrobeJourney } from './welcome';
 import { createReveal, fitSummary } from './reveal';
 import { createMoodControl, type Mood } from './mood-control';
 import { createWoodSounds } from './wood-sounds';
@@ -44,6 +44,7 @@ export interface ExperiencePorts {
   };
   readonly cameraState: CameraState;
   readonly camera: {
+    frameWardrobe(options: { instant: boolean }): void;
     applyView(): void; cameraTransition(goal: CameraPose, duration: number): void; frameScene(): void;
     sceneBox(): { x: number; z: number; w: number; d: number; h: number };
     fittedCamera(az: number, el: number, padding: number, bounds: { x: number; z: number; w: number; d: number; h: number; y?: number }): CameraPose;
@@ -58,6 +59,7 @@ export interface ExperiencePorts {
   /** Product analytics: the welcome, the reveal and changes of mood. */
   track?: TrackEvent | undefined;
   welcome?: boolean;
+  firstVisit?: ((plan: (flow: WardrobeJourney) => void, force: boolean) => void) | undefined;
   moods?: boolean;
   autoDesignOn?: boolean;
   drawingsOn?: boolean;
@@ -204,6 +206,25 @@ export function mountExperience(ports: ExperiencePorts) {
       shown = ports.scene();
       return { sizes: built.report.wardrobes };
     },
+    turn(angle) {
+      cameraState.camGoal = null;
+      cameraState.az += angle;
+      ports.camera.applyView();
+    },
+    async review(space, belongings) {
+      const expected = shown;
+      const result = await buildInBackground(spaceSpec(space, belongings), ports.offer);
+      if (!expected || expected !== ports.scene() || shown !== expected || !result) {
+        return { ok: false, message: 'Your design could not be previewed. Please try again.' };
+      }
+      if (!result.ok) return { ok: false, message: friendly(result.problems.map(p => p.message)) };
+      ports.design.preview(result.project);
+      shown = ports.scene();
+      if (shown.wardrobes.length === 1) ports.camera.frameWardrobe({ instant: true });
+      const fit = fitSummary(result.report);
+      track('fit_reveal_shown', { everything_fits: fit.all, placed_count: fit.placed, missing_count: fit.asked - fit.placed });
+      return { ok: true, report: result.report, accept: () => commit(result.project) };
+    },
     manual(space) {
       const built = buildFromSpec(spaceSpec(space), 'manual', { offer: ports.offer });
       if (built.ok) { commit(built.project); ports.editWardrobe(false); }
@@ -235,7 +256,7 @@ export function mountExperience(ports: ExperiencePorts) {
       if (before !== null) ports.design.restore(before);
       before = shown = null;
     },
-    layout: rect => framing.around(rect),
+    layout: (rect, instant) => framing.around(rect, instant),
   }) : null;
   lifetime.cleanup(() => welcome?.dispose());
   const friendly = (messages: string[]) => messages.some(m => /no layout|ask for less/i.test(m))
@@ -325,7 +346,12 @@ export function mountExperience(ports: ExperiencePorts) {
     // Automated browsers (scripted checks, assistants) drive the editor directly unless they ask for the welcome.
     const linked = /(^|[#&])(design|spec)=/.test(hash), opening = ports.scene();
     // A design link wins: it opens the design it carries, a moment after the editor starts.
-    if (!linked && (asked === '1' || (asked !== '0' && !automated && fresh()))) lifetime.frame(() => { if (ports.scene() === opening) welcome.open(); });
+    if (!linked && (asked === '1' || asked === 'owned' || (asked !== '0' && !automated && fresh()))) {
+      // Mount the start card before the first studio paint. Only the legacy planner
+      // needs to wait for the viewport before it can preview a replacement scene.
+      if (ports.firstVisit && asked !== 'owned') ports.firstVisit(flow => welcome.open('initial_empty_design', flow), asked === '1');
+      else lifetime.frame(() => { if (ports.scene() === opening) welcome.open(); });
+    }
   }
 
   /** Draws the scene as it is (no look, wardrobes together) while `fn` runs: captures for images and previews. */

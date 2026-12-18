@@ -71,7 +71,7 @@ try {
     const manual = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: width < 600, reducedMotion: 'reduce' });
     await manual.route('https://*.supabase.co/**', route => route.fulfill({ status: 400, json: {} }));
     const manualPage = await manual.newPage();
-    await manualPage.goto(base + '/editor/?welcome=1');
+    await manualPage.goto(base + '/editor/?welcome=owned');
     await manualPage.getByRole('button', { name: 'Design it myself', exact: true }).click();
     assert.equal(await manualPage.locator('.xp-welcome').isVisible(), false);
     await manualPage.getByRole('button', { name: 'Add furniture', exact: true }).click();
@@ -81,7 +81,7 @@ try {
     await manual.close();
 
     for (const fits of [true, false]) {
-      await page.goto(base + '/editor/?welcome=1');
+      await page.goto(base + '/editor/?welcome=owned');
       await welcome.locator(`[data-space="${fits ? 'free' : 'alcove'}"]`).click();
       await welcome.getByRole('button', { name: 'Next', exact: true }).click();
       await welcome.locator(`[data-persona="${fits ? 'light' : 'two'}"]`).click();

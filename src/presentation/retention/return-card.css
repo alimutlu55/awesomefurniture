@@ -26,3 +26,9 @@
 @media (max-width:600px){.rc-card{left:12px;right:12px;width:auto;padding:14px 14px 12px}}
 @keyframes rc-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .rc-keep-work .rc-keep-lead{margin:4px 36px 0 0!important;font-size:16px;font-weight:600}
+.rc-card{border-radius:24px;padding:22px;box-shadow:0 16px 60px #45392324}
+.rc-card .rc-name,.rc-card .rc-keep-lead{font-size:22px;letter-spacing:-.02em}
+.rc-card .rc-go,.rc-card .rc-safe-actions button{border-radius:28px}
+.rc-install{padding:0 12px;white-space:nowrap;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.rc-safe-actions:has(.rc-install){align-items:center;font-size:13px}
+.rc-keep-work .rc-keep{color:var(--panel)!important;background:var(--ink)!important}

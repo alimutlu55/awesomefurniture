@@ -59,7 +59,7 @@ export function createKitchenPanel({ dom, add, offer }: KitchenPanelPorts) {
     }).join('');
   }
   /** The phone catalogue's cards, each tagged with its preset's category: Cabinets, and Laundry for a laundry preset (B80). */
-  const products = () => ordered().map(p => card(p, ` data-product-category="${esc(kitchenPresetCategory(p))}" hidden`)).join('')
+  const products = () => ordered().filter(p => !['wine-cooler', 'bar-counter', 'oven-tower'].includes(p.key)).map(p => card(p, ` data-product-category="${esc(kitchenPresetCategory(p))}" hidden`)).join('')
     + [...new Map(SECTIONS.flatMap(section => emptyOf(section) ?? []).map(e => [e.category + e.preset.key, e])).values()]
       .map(e => emptyCard(e.preset, ` data-product-category="${esc(e.category)}" hidden`)).join('');
   function bind(listen: (target: EventTarget, type: string, handler: (e: Event) => void) => void) {

@@ -1,3 +1,4 @@
+import { graphicsFallback } from '../presentation/experience/graphics-fallback';
 import { plannedRefused } from '../domain/sets/set-requirements';
 import { activeCatalog } from '../domain/catalog/active-catalog';
 import { knownItems } from '../domain/catalog/known-items';
@@ -67,7 +68,7 @@ async function main(): Promise<void> {
  const offer = furnitureOffer(appCatalog());
  const requestedStarter = starterDesignFromUrl(url, offer, key => appFeatures(null).link(key), plannedRefused(offer, appFeatures(null).on('auto-design')));
  // The starter is built under the same catalog's offer and items (B67).
- const starter = requestedStarter && buildStarterDesign(requestedStarter, crypto.randomUUID(), appSpecOffer(), studio.startingRoom);
+ const starter = requestedStarter && buildStarterDesign(requestedStarter, crypto.randomUUID(), appSpecOffer(), studio.startingRoom, appFeatures(null).on('auto-design'));
  const initialFeatures = appFeatures(null);
  platform=await prepareSession(url, starter, initialFeatures.link('design'), appAgrees('account'));
  const session=platform;
@@ -124,6 +125,11 @@ void main().finally(() => { stopStartupTranslation(); startup.remove(); }).catch
  errorRoot.append(style);
  const say=(tag:string,content:string)=>{const el=document.createElement(tag);el.textContent=content;errorRoot.append(el);return el;};
  if(/webgl/i.test(text)) {
+  const params = new URLSearchParams(location.search);
+  const features = appFeatures(platform);
+  if (platform?.deferCreation && !location.hash && !params.has('project') && !params.has('session') &&
+      (!params.has('starter') || params.get('starter') === 'room') && features.on('welcome') && features.link('room') &&
+      graphicsFallback(errorRoot, furnitureOffer(appCatalog()), features.on('auto-design'), appStudio().name, params.get('room') ?? undefined)) return;
   say('h1','This browser cannot show the 3D editor').role='alert';
   say('p','The browser could not start 3D graphics. Enable graphics acceleration in your browser settings, restart the browser, then try again.');
   say('p','If it still fails, update your browser and graphics driver, or open this design in another browser or device.');

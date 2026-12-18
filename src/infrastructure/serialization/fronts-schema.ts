@@ -43,6 +43,7 @@ export function frontsSchemaFor(known: KnownItems): z.ZodType<DesignFronts> {
   const leaf = z.strictObject({
     leaves: z.number().int().min(0).describe('How many leaves this opening is split into; 0 leaves it open, with no door').optional(),
     hinge: z.enum(['left', 'right']).describe('The side the leaf hinges on').optional(),
+    stop90: z.boolean().describe('Fit a 90° opening stop on each hinge of this leaf').optional(),
     hingeKind: collectionId(known, 'hinges', { message: oneOfMessage('hinge', ids('hinges')) })
       .describe('The hinge it hangs on: ' + hinges.map(h => `"${h.id}" (${h.label}${h.item.use ? ': ' + h.item.use.toLowerCase() : ''})`).join(', ')).optional(),
     decor: z.string().describe('Its own front decor id (a glass or mirror leaf among wood ones); left out, the cabinet\'s front decor').optional(),

@@ -196,7 +196,11 @@ export function handlePlacement(front: { readonly x0: number; readonly x1: numbe
   const along = handleCentres(handle.kind, handle.size, door ? y1 - y0 : x1 - x0);
   if (door) {
     const right = front.hinge === 'right', inset = onEdge ? EDGE_LIP_INSET : FROM_EDGE, x = right ? x0 + inset : x1 - inset;
-    const y = handle.size === 'full' ? (y0 + y1) / 2 : y0 >= heightCm + 20 ? y0 + 8 : y1 <= heightCm ? y1 - 8 : Math.min(y1 - 10, Math.max(y0 + 10, heightCm));
+    const preferred = handle.size === 'full' ? (y0 + y1) / 2 : y0 >= heightCm + 20 ? y0 + 8 : y1 <= heightCm ? y1 - 8 : Math.min(y1 - 10, Math.max(y0 + 10, heightCm));
+    // Keep both mounting points on this leaf, with 10 mm of end setback.
+    // Preserve the usual grip line whenever the chosen fixing span allows it.
+    const insetY = Math.min((y1 - y0) / 2, 1 + Math.max(0, ...along.map(Math.abs)));
+    const y = Math.max(y0 + insetY, Math.min(preferred, y1 - insetY));
     const sx = back ? (right ? x0 + 1 : x1 - 1) : x;
     return { x, y, vertical: true, back, screws: along.map(t => [sx, y + t] as const) };
   }

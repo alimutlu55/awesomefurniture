@@ -102,6 +102,8 @@ const cache = new WeakMap<KnownItems, z.ZodType<DesignSpec>>();
 export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
   const existing = cache.get(known);
   if (existing) return existing;
+  const openingStops = z.array(z.string().regex(/^\d+\.\d+\.\d+$/)).max(256)
+    .describe('Leaves fitted with 90° hinge stops, keyed bay.row.leaf from zero').optional();
   const stepsOf = z.array(step).max(MAX_SPEC_STEPS).describe('What is done to it after the rest is built, one action each, in order, as a person does it in the editor. '
     + 'Each has "do" and that step\'s own fields: ' + SPEC_STEPS.map(s => `"${s.key}" (${Object.keys(s.fields).join(', ')})`).join(', ')
     + '. A bay and a fitting are given by number from 1, as the report lists them; a door by its opening, "bay.row" from 0').optional();
@@ -138,9 +140,10 @@ export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
     from: cm("From the wall's left end inside to its left side").min(0).optional(),
     place: place.optional(),
     width: cm('Width').optional(), height: cm('Height').optional(), depth: cm('Depth').optional(),
-    steps: stepsOf,
+    openingStops, steps: stepsOf,
   });
   const wardrobe = z.strictObject({
+    openingStops,
     against: wall.describe('The wall it stands against; without it, it stands on the open floor beside the others').optional(),
     fill: z.boolean().describe("Fill the wall's free stretch, as wide as it allows (the default when no width is given)").optional(),
     from: cm("From the wall's left end inside to the wardrobe's left side").min(0).optional(),
