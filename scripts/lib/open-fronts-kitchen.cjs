@@ -18,6 +18,7 @@ const UNITS = [
   ['Dishwasher', 'base', 'dishwasher'],
   ['Drawer unit', 'base', 'drawers'],
   ['Cargo pull-out', 'base', 'cargo'],
+  ['Laundry baskets', 'base', 'laundry-baskets'],
 ];
 /** A unit with nothing that opens: an oven alone (its own face does not move). */
 const STILL = ['Oven alone', 'base', 'base', "design.secs[0][0].k = 'oven'; design.secs[0][0].h = 72; design.doors = 'none';"];

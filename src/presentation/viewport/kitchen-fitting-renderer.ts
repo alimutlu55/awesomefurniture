@@ -11,6 +11,7 @@ import { seatHeight } from '../../domain/kitchen/kitchen-seats';
 import { kitchenFrontMotion } from '../../domain/drawings/fronts';
 import { tiltAngle } from '../../domain/make/front-motions';
 import { applianceKit } from './front-mechanism-3d';
+import { laundryBasket } from './laundry-basket-3d';
 import { cargoPullout3d } from './cargo-pullout-3d';
 import { tiltedFront } from './front-swing';
 import { hasTrait, ownsFront } from '../../domain/wardrobe/fittings';
@@ -228,10 +229,11 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
         pull(x1 - x0, frontCentre, y1 - 5, false, slide, panel(x0, x1, y0, y1, undefined, slide));
         break;
       }
-      case 'basket':
-        // A laundry basket's front pulls out on its own runners (B80): its pull across it, as a drawer's, as Make drills it.
-        pull(x1 - x0, frontCentre, mid, false, undefined, panel(x0, x1, y0, y1));
+      case 'basket': {
+        const slide = laundryBasket(group, box, steel, cx, y, sw, hh, d, rearFace);
+        pull(x1 - x0, frontCentre, mid, false, slide, panel(x0, x1, y0, y1, undefined, slide));
         break;
+      }
       case 'pantry': {
         // A larder pull-out: its front on a tall frame of baskets, on runners on the base and under the top, as Make sets it
         // out (a cargo frame, cargo-pullout.ts).
