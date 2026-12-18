@@ -110,6 +110,26 @@ test('what to check comes with the number to read off the tape', () => {
   assert.ok(check('doors').some(c => c.value !== undefined && c.value > 0 && c.value < 10), 'the door gap in millimetres');
 });
 
+test('a carcass held by glued dowels is closed square in a case clamp, on the step that shuts it', () => {
+  const clamp = (mp: MakePiece) => assemblyPlan(mp).steps.flatMap(s => s.checks.filter(c => /case clamp/.test(c.text)).map(c => ({ stage: s.stage, ...c })));
+  // A nailed back is fixed over the closed box while the clamp holds it.
+  const nailed = make({ ...wardrobe, construction: { joints: 'dowel', back: 'nailed' } });
+  assert.deepEqual(clamp(nailed).map(c => c.stage), ['back']);
+  assert.match(clamp(nailed)[0]!.text, /before the back is fixed.*Fix the back while it is held.*clamping time/);
+  // A grooved back is slid in before the top, so the top shuts the box: squared on its diagonals in the clamp.
+  const grooved = make({ ...wardrobe, construction: { joints: 'dowel', back: 'grooved' } });
+  const [top] = clamp(grooved);
+  assert.equal(top?.stage, 'top');
+  assert.equal(top.value, Math.round(Math.hypot(1600, 2200) * 10) / 10);
+  for (const mp of [nailed, grooved]) assert.ok(assemblyPlan(mp).tools.some(t => /case clamp/.test(t)), 'the clamp is among the tools');
+  // Screws and cams pull the joint shut themselves: no clamp, even where a few glued dowels stand in for a screw.
+  for (const joints of ['confirmat', 'cam'] as const) {
+    const mp = make({ ...wardrobe, construction: { joints, back: 'nailed' } });
+    assert.deepEqual(clamp(mp), [], joints);
+    assert.ok(!assemblyPlan(mp).tools.some(t => /case clamp/.test(t)), joints);
+  }
+});
+
 test('how it is built follows the room: lying down and stood up where the ceiling allows, standing where not, a bench for a low piece', () => {
   const mp = make(wardrobe), needs = Math.round(standUpHeight(220, 60) * 100) / 10;
   const open = assemblyPlan(mp).method, high = assemblyPlan(mp, { ceiling: 260 }).method, low = assemblyPlan(mp, { ceiling: 225 }).method;

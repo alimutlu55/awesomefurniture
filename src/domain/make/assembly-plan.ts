@@ -9,6 +9,7 @@ import { thinAxis } from './make-measures';
 import { isStructural, type JointChoice, type Stage } from './make-sequence';
 import { standUpHeight } from './stand-up';
 import { backMaking } from '../construction/back-methods';
+import { jointMaking } from '../construction/joint-methods';
 
 /**
  * The assembly plan: a piece's steps written out the way someone at a bench needs them, worked out from the piece and
@@ -198,11 +199,32 @@ function setOut(mp: MakePiece, group: readonly Fitting[], boards: readonly numbe
   return { on: partOf(on), from, mm: at, line: line && line.mm > .05 && line.mm < reach - .05 ? line : undefined };
 }
 
+/** The stages that close the carcass: once the last of them a piece has is done, its box is shut. */
+const CLOSING: readonly Stage[] = ['carcass', 'partitions', 'top', 'back'];
+
+/** Whether glue holds the piece's carcass joints (its joint method's `making`, and dowels that join carcass boards), so the
+ * closed box is held square in a case clamp while the glue sets. */
+const clamped = (mp: MakePiece) => jointMaking(mp.construction.joints).glued
+  && mp.fittings.some(f => f.kind === 'dowel' && !f.purpose && f.boards.every(b => isStructural(mp.boards[b]!)));
+
+/** The step that shuts a glued carcass, where it goes into the case clamp: the back when it is fixed over the closed box,
+ * the top when the back was slid into its grooves first. */
+const clampStep = (mp: MakePiece) => clamped(mp) ? mp.steps.filter(s => CLOSING.includes(s.stage)).at(-1) : undefined;
+
 /** What to measure before going on, with the number to read. */
 function checks(mp: MakePiece, step: Step): PlanCheck[] {
   const B = mp.boards, out: PlanCheck[] = [], carcass = B.filter(b => isStructural(b) || isTilted(b));
   const box = (boards: readonly Board[]) => ({ w: Math.max(...boards.map(b => b.x1)) - Math.min(...boards.map(b => b.x0)), h: Math.max(...boards.map(b => b.y1)) - Math.min(...boards.map(b => b.y0)),
     d: Math.max(...boards.map(b => b.z1)) - Math.min(...boards.map(b => b.z0)) });
+  if (clampStep(mp) === step) {
+    const size = box(carcass), held = 'leave it clamped until the glue holds (the glue maker\'s clamping time)';
+    const flat = !B.some(isTilted) && carcass.some(b => thinAxis(b) === 'y' && b.y1 > mp.size.h - .05);
+    out.push(step.stage === 'back'
+      ? { text: `Close the carcass in a case clamp (or with long bar clamps) before the back is fixed, every glued joint shut and square in the clamp. Fix the back while it is held, and ${held}` }
+      : flat ? { text: `Close the carcass in a case clamp (or with long bar clamps), every glued joint shut, and ${held}. In the clamp it is square: corner to corner, both diagonals measure the same`,
+        value: mm(Math.hypot(size.w, size.h)), tolerance: 1 }
+      : { text: `Close the carcass in a case clamp (or with long bar clamps), every glued joint shut, every upright plumb: check each with a level, front and side. Then ${held}` });
+  }
   // A frame is squared on its diagonals; a plinth board clipped onto legs (B28) has none.
   if (step.stage === 'plinth' && step.boards.some(i => !B[i]!.clipped)) {
     const frame = box(step.boards.map(i => B[i]!));
@@ -216,7 +238,8 @@ function checks(mp: MakePiece, step: Step): PlanCheck[] {
   }
   if (step.stage === 'back' && carcass.length > 1) {
     const size = box(carcass), flat = !B.some(isTilted) && carcass.filter(b => thinAxis(b) === 'y' && b.y1 > mp.size.h - .05).length > 0;
-    if (flat) out.push({ text: 'Before the back is fixed the carcass is square: corner to corner, both diagonals measure the same. Push the longer one in until they do',
+    const squaring = clampStep(mp) === step ? 'Set the clamp until they do' : 'Push the longer one in until they do';
+    if (flat) out.push({ text: `Before the back is fixed the carcass is square: corner to corner, both diagonals measure the same. ${squaring}`,
       value: mm(Math.hypot(size.w, size.h)), tolerance: 1 });
     else out.push({ text: 'Before the back is fixed every upright is plumb: check each with a level, front and side' });
     if (backMaking(mp.construction.back).nailed) out.push({ text: 'Nails no more than 150 mm apart, driven square, none through the face of a board' });
@@ -263,6 +286,7 @@ function tools(mp: MakePiece): string[] {
     ...(has(f => f.kind === 'screw' || category(f) === 'hinge' || f.kind === 'cam') ? ['Cross-head (PZ2) screwdriver or driver bit'] : []),
     ...(has(f => f.kind === 'nail' || f.kind === 'dowel') ? ['Hammer'] : []),
     ...(has(f => f.kind === 'dowel' && !f.purpose) ? ['Wood glue for the dowels'] : []),
+    ...(clamped(mp) ? ['A case clamp or long bar clamps, to hold the carcass square while the glue sets'] : []),
     ...(mp.size.h >= TALL || has(f => category(f) === 'bracket') ? ['Spirit level'] : []),
     'A blanket or cardboard to work on',
   ];
