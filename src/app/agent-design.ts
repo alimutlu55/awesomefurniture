@@ -87,6 +87,10 @@ the unit before it, as Add cabinet does: a base unit beside it, a wall unit abov
 \`width\`, \`height\`, \`depth\` within the unit's own limits. \`"empty": true\` leaves its fittings out. A unit starts without
 doors: hang them with the \`doors\` or \`door-on\` step; fit an oven, a dishwasher or drawers with \`add-fitting\`; set the
 worktop, backsplash and fronts with \`finish\`. The worktop and plinth run along units that stand side by side.
+\`panels\`: \`{ "left": 1.8, "right": 1.8 }\`, its end panels in cm (Size's Left panel and Right panel): a board on a side at
+the end of a run (against a wall, in the open, or where a tall unit meets the worktop). It stands outside the unit's width, so
+start a unit with a left panel against a wall that far from it; units beside it stand past it. Never an installation strip
+or an End/Separator pane for this.
 - \`unit\`: ${named(kitchen)}.` : '',
     `## The room's own (\`room\`, \`ceilings\`)
 - \`room.steps\`, before anything stands in it: ${ROOM_STEPS.map(step => `\`${step.key}\` (${step.fields.join(', ')}): ${step.does}`).join(' ')}

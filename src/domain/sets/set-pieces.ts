@@ -13,6 +13,10 @@ export const closed = (key: string, more: KitchenUnit = {}) => unit(key, { ...mo
  * opens clear of it (and its handle is not caught against it). */
 export const hung = (key: string, side: 'left' | 'right', more: KitchenUnit = {}) =>
   closed(key, { ...more, steps: [{ do: 'door-hang', side }, ...(more.steps ?? [])] });
+/** A kitchen unit's own end panels on `sides` (Size's Left panel, Right panel at the workshop's thickness): where a run
+ * ends, against a wall or in the open, and where a tall unit meets the worktop. The set leaves room for them. */
+export const ends = (...sides: readonly ('left' | 'right')[]): Pick<KitchenUnit, 'panels'> =>
+  ({ panels: Object.fromEntries(sides.map(side => [side, true])) });
 /** A floor slot, optionally taking a share of the leg's length. */
 export const slot = (piece: SetPiece, flex = false): SetSlot => (flex ? { piece, flex: true } : { piece });
 /** A sink or a hob on the worktop of floor slot `on`. */

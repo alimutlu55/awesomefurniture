@@ -8,6 +8,7 @@ import type { RoomBuild } from './build-spec-room';
 import { fitOpeningStops, runSpecSteps, type StepOffer } from './spec-steps';
 import { runSpecMethods } from './spec-methods';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import { endPanelWidthOf, sidePanelThickness } from '../../domain/kitchen/panel-values';
 
 /**
  * A spec's kitchen units, built by the editor's own commands: each from its preset (Add cabinet), at the size asked
@@ -18,6 +19,7 @@ export type KitchenOffer = StepOffer & Pick<FurnitureOffer, 'offersKind' | 'kitc
   & { readonly port: Pick<CatalogPort, 'offeredMethods' | 'stamp'> };
 
 const AXES = [['width', 'w'], ['height', 'h'], ['depth', 'd']] as const;
+const PANELS = [['left', 'leftPanelThickness'], ['right', 'rightPanelThickness']] as const;
 
 export function buildKitchen(build: RoomBuild, units: readonly SpecKitchenUnit[] | undefined, offer: KitchenOffer, paths?: readonly string[]): void {
   const { scene, commands, problems } = build;
@@ -57,6 +59,16 @@ export function buildKitchen(build: RoomBuild, units: readonly SpecKitchenUnit[]
     if (refused && u.place) return problems.push({ path: path + '.place', message: `The ${preset.label.toLowerCase()} does not fit there: ${refused}` });
     if (refused) return problems.push({ path: u.from !== undefined ? path + '.from' : path + '.against', message: `The ${preset.label.toLowerCase()} does not fit there on wall ${u.against}: ${refused}` });
     scene.activeWardrobe = cabinet.id;
+    // Its end panels, as Size sets them, once it stands where they go.
+    for (const [side, key] of PANELS) {
+      const asked = u.panels?.[side];
+      if (asked === undefined) continue;
+      const value = asked === true ? endPanelWidthOf(cabinet.state) : asked;
+      build.listen();
+      if (!commands.setKitchenConstruction(key, value) && sidePanelThickness(cabinet.state, side === 'left' ? -1 : 1) !== value) {
+        return problems.push({ path: `${path}.panels.${side}`, message: build.heard() ?? `The ${side} panel cannot be ${value} cm there.` });
+      }
+    }
     // How it is built (its carcass, joints, back), before what is done to it.
     problems.push(...runSpecMethods(cabinet.state, u.methods, offer.port, path));
     if (u.steps?.length) problems.push(...runSpecSteps(cabinet.state, u.steps, offer, path + '.steps'));

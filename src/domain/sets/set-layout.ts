@@ -9,8 +9,9 @@ import type { SpecStep } from '../spec/design-spec';
  * the gap a corner needs come from the caller (the business's starting values and corner rules).
  */
 
-/** What the caller knows of a piece: the size it starts at under the business, and the widths it may take. */
-export interface SetPieceSize { readonly w: number; readonly d: number; readonly wRange: readonly [number, number] }
+/** What the caller knows of a piece: the size it starts at under the business, and the widths it may take; `panel`: how
+ * thick its own end panel is (a kitchen unit's, `endPanelWidthOf`), for a side the set gives one with `true`. */
+export interface SetPieceSize { readonly w: number; readonly d: number; readonly wRange: readonly [number, number]; readonly panel?: number | undefined }
 
 export interface SetSizes {
   /** The size a piece starts at, or why it cannot be had (not offered, unknown). */
@@ -45,6 +46,8 @@ export type SetLayout = { readonly ok: true; readonly pieces: readonly LaidPiece
 export const DEFAULT_AISLE = 120;
 
 const round = (n: number) => Math.round(n * 10) / 10;
+/** A centre: half a millimetre where a piece is an odd number of millimetres wide, so its edges stay on whole ones. */
+const centre = (n: number) => Math.round(n * 100) / 100;
 const widthOf = (piece: SetPiece): number | undefined => 'kitchen' in piece ? piece.kitchen.width : 'storage' in piece ? piece.storage.width : piece.wardrobe.width;
 const depthOf = (piece: SetPiece): number | undefined => 'kitchen' in piece ? piece.kitchen.depth : 'storage' in piece ? piece.storage.depth : piece.wardrobe.depth;
 /** A floor slot's size: a piece's starting size, or open floor's (no depth, its own widths). */
@@ -54,6 +57,14 @@ const slotSize = (slot: SetSlot, sizes: SetSizes): SetPieceSize | string =>
 const slotWidth = (slot: SetSlot): number | undefined => isPieceSlot(slot) ? widthOf(slot.piece) : undefined;
 /** The open floor a leg keeps at its ends (an open corner). */
 const clearOf = (leg: SetLeg) => (leg.clear?.[0] ?? 0) + (leg.clear?.[1] ?? 0);
+/** The end panels a kitchen unit has on its own left and right (Size's Left panel, Right panel), in cm: they stand outside
+ * its width, so the slot is that much longer. */
+function panelsOf(slot: SetSlot, size: SetPieceSize | string): readonly [number, number] {
+  if (!isPieceSlot(slot) || !('kitchen' in slot.piece) || typeof size === 'string') return [0, 0];
+  const own = (side: number | true | undefined) => side === true ? size.panel ?? 0 : side ?? 0;
+  return [own(slot.piece.kitchen.panels?.left), own(slot.piece.kitchen.panels?.right)];
+}
+const panelWidth = (slot: SetSlot, size: SetPieceSize | string) => panelsOf(slot, size).reduce((a, b) => a + b, 0);
 
 /** Where a leg starts, the way it runs and the way it faces, in the set's frame. */
 interface LegFrame { readonly px: number; readonly pz: number; readonly rx: number; readonly rz: number; readonly turn: number }
@@ -64,9 +75,9 @@ export function legRange(leg: SetLeg, sizes: SetSizes): [number, number] | strin
   for (const slot of leg.floor) {
     const size = slotSize(slot, sizes);
     if (typeof size === 'string') return size;
-    const w = slotWidth(slot) ?? size.w;
-    lo += slot.flex ? size.wRange[0] : w;
-    hi += slot.flex ? size.wRange[1] : w;
+    const w = slotWidth(slot) ?? size.w, panels = panelWidth(slot, size);
+    lo += panels + (slot.flex ? size.wRange[0] : w);
+    hi += panels + (slot.flex ? size.wRange[1] : w);
   }
   return [round(lo), round(hi)];
 }
@@ -85,13 +96,15 @@ export function layoutSet(set: FurnitureSet, sizes: SetSizes, lengths: readonly 
   if (problems.length) return { ok: false, problems };
 
   // Each floor piece's width and depth: a fixed piece's own (the set's, else its starting size), flex ones shared out.
-  const widths: number[][] = [], depths: number[][] = [], totals: number[] = [];
+  const widths: number[][] = [], depths: number[][] = [], totals: number[] = [], panels: (readonly [number, number])[][] = [];
   set.legs.forEach((leg, l) => {
     const known = leg.floor.map(slot => slotSize(slot, sizes));
     known.forEach((size, k) => { if (typeof size === 'string') problems.push({ path: `legs[${l}].floor[${k}]`, message: size }); });
     if (problems.length) return;
     const own = known as SetPieceSize[];
     const fixed = leg.floor.map((slot, k) => slotWidth(slot) ?? own[k]!.w);
+    const ends = leg.floor.map((slot, k) => panelsOf(slot, own[k]!)), endsSum = ends.reduce((sum, [a, b]) => sum + a + b, 0);
+    panels.push(ends);
     const asked = lengths[l];
     let row = fixed;
     if (asked !== undefined) {
@@ -101,12 +114,12 @@ export function layoutSet(set: FurnitureSet, sizes: SetSizes, lengths: readonly 
         return;
       }
       const flex = leg.floor.map((slot, k) => slot.flex ? k : -1).filter(k => k >= 0);
-      const fixedSum = clearOf(leg) + leg.floor.reduce((sum, slot, k) => sum + (slot.flex ? 0 : fixed[k]!), 0);
+      const fixedSum = clearOf(leg) + endsSum + leg.floor.reduce((sum, slot, k) => sum + (slot.flex ? 0 : fixed[k]!), 0);
       row = shareFlex(asked - fixedSum, flex.map(k => own[k]!), fixed, flex);
     }
     widths.push(row);
     depths.push(leg.floor.map((slot, k) => (isPieceSlot(slot) ? depthOf(slot.piece) : undefined) ?? own[k]!.d));
-    totals.push(round(clearOf(leg) + row.reduce((a, b) => a + b, 0)));
+    totals.push(round(clearOf(leg) + endsSum + row.reduce((a, b) => a + b, 0)));
   });
   if (problems.length) return { ok: false, problems };
 
@@ -133,16 +146,18 @@ export function layoutSet(set: FurnitureSet, sizes: SetSizes, lengths: readonly 
     const frame = frames[l]!, a = frame.turn * Math.PI / 180;
     // The piece's front direction at its turn (unitAxes' v).
     const vx = Math.sin(a), vz = Math.cos(a);
-    const at = (s: number, w: number, d: number) => ({ x: round(frame.px + frame.rx * (s + w / 2) + vx * d / 2), z: round(frame.pz + frame.rz * (s + w / 2) + vz * d / 2) });
+    const at = (s: number, w: number, d: number) => ({ x: centre(frame.px + frame.rx * (s + w / 2) + vx * d / 2), z: centre(frame.pz + frame.rz * (s + w / 2) + vz * d / 2) });
     // A turned leg runs out of the corner; a facing leg runs left to right as its pieces face it, so from the far end.
     const starts: number[] = [];
+    // A piece's own left is at the leg's start where its right-hand axis (unitAxes' u) runs the way the leg does.
+    const leftFirst = Math.cos(a) * frame.rx - Math.sin(a) * frame.rz > 0;
     let s = leg.clear?.[0] ?? 0;
     leg.floor.forEach((slot, k) => {
-      const w = widths[l]![k]!, d = depths[l]![k]!;
-      const along = leg.turn === 'facing' ? totals[l]! - s - w : s;
+      const w = widths[l]![k]!, d = depths[l]![k]!, [left, right] = panels[l]![k]!, slotLength = left + w + right;
+      const along = (leg.turn === 'facing' ? totals[l]! - s - slotLength : s) + (leftFirst ? left : right);
       starts.push(along);
       if (isPieceSlot(slot)) pieces.push({ path: `legs[${l}].floor[${k}]`, piece: withWidth(slot.piece, w, widthOf(slot.piece)), row: 'floor', leg: l, ...at(along, w, d), turn: frame.turn, w, d });
-      s += w;
+      s += slotLength;
     });
     (leg.tops ?? []).forEach((top, k) => {
       const path = `legs[${l}].tops[${k}]`, host = pieces.find(p => p.path === `legs[${l}].floor[${top.on}]`);
@@ -213,16 +228,19 @@ export function setFootprint(pieces: readonly LaidPiece[]): { readonly width: nu
  * `length`: the first leg's, open floor at its ends included. */
 export function mirroredLayout(pieces: readonly LaidPiece[], length = 0): LaidPiece[] {
   const width = Math.max(length, setFootprint(pieces.filter(p => p.row === 'floor').length ? pieces.filter(p => p.row === 'floor') : pieces).width);
-  return pieces.map(p => ({ ...p, piece: mirroredPiece(p.piece), x: round(width - p.x), turn: ((360 - p.turn) % 360 + 360) % 360 }));
+  return pieces.map(p => ({ ...p, piece: mirroredPiece(p.piece), x: centre(width - p.x), turn: ((360 - p.turn) % 360 + 360) % 360 }));
 }
 
 const OTHER_SIDE: Readonly<Record<string, string>> = { left: 'right', right: 'left' };
 
-/** A piece as its reflection is built: each `door-hang` step on the other side. */
+/** A piece as its reflection is built: each `door-hang` step on the other side, and a kitchen unit's end panels. */
 function mirroredPiece(piece: SetPiece): SetPiece {
   const flip = <T extends { readonly steps?: readonly SpecStep[] | undefined }>(spec: T): T => !spec.steps?.some(step => step.do === 'door-hang') ? spec
     : { ...spec, steps: spec.steps.map(step => step.do === 'door-hang' && typeof step['side'] === 'string' && step['side'] in OTHER_SIDE ? { ...step, side: OTHER_SIDE[step['side']]! } : step) };
-  if ('kitchen' in piece) return { kitchen: flip(piece.kitchen) };
+  if ('kitchen' in piece) {
+    const { panels, ...unit } = flip(piece.kitchen);
+    return { kitchen: panels ? { ...unit, panels: { left: panels.right, right: panels.left } } : unit };
+  }
   if ('storage' in piece) return { storage: flip(piece.storage) };
   return { wardrobe: flip(piece.wardrobe) };
 }

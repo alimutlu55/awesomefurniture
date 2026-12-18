@@ -1,5 +1,5 @@
 import type { FurnitureSet } from './furniture-set';
-import { closed, hung, over, slot, storage, top, unit } from './set-pieces';
+import { closed, ends, hung, over, slot, storage, top, unit } from './set-pieces';
 
 /**
  * The platform's dining and bar storage, one for each way it is fitted: a bar wall, a coffee station, a sideboard
@@ -12,16 +12,16 @@ export const DINING_SETS = [
     id: 'home-bar', name: 'Home bar', description: 'A bar sink, a wine cooler and drawers, an open shelf and cupboards above',
     category: 'kitchen', rooms: ['dining', 'living'], shape: 'straight',
     legs: [{
-      floor: [slot(unit('drawers'), true), slot(unit('wine-cooler', { width: 60 })), slot(closed('base', { width: 80 }))],
+      floor: [slot(unit('drawers', ends('left')), true), slot(unit('wine-cooler', { width: 60 })), slot(closed('base', { width: 80, ...ends('right') }))],
       tops: [top('sink-top', 2, 60)],
-      wall: [over(unit('shelf'), 0), over(closed('upper'), 1), over(closed('upper', { width: 80 }), 2)],
+      wall: [over(unit('shelf'), 0), over(closed('upper'), 1), over(closed('upper', { width: 80, ...ends('right') }), 2)],
     }],
   },
   {
     id: 'coffee-station', name: 'Coffee station', description: 'A pantry, a drawer unit and a cupboard under a wall cupboard and an open shelf',
     category: 'kitchen', rooms: ['kitchen', 'dining'], shape: 'straight',
     legs: [{
-      floor: [slot(closed('larder')), slot(unit('drawers')), slot(closed('base'), true)],
+      floor: [slot(closed('larder', ends('left', 'right'))), slot(unit('drawers')), slot(closed('base', ends('right')), true)],
       wall: [over(hung('upper', 'right'), 1), over(unit('shelf'), 2)],
     }],
   },
@@ -39,7 +39,7 @@ export const DINING_SETS = [
     id: 'bar-alcove', name: 'Bar for an alcove', description: 'A wine cooler and a drawer unit under a worktop, open shelves for glasses over them',
     category: 'kitchen', rooms: ['dining', 'living'], shape: 'straight',
     legs: [{
-      floor: [slot(unit('wine-cooler', { width: 60 })), slot(unit('drawers'))],
+      floor: [slot(unit('wine-cooler', { width: 60, ...ends('left') })), slot(unit('drawers', ends('right')), true)],
       wall: [over(unit('shelf'), 0), over(unit('shelf'), 1)],
     }],
   },
@@ -48,11 +48,11 @@ export const DINING_SETS = [
     category: 'kitchen', rooms: ['dining', 'living'], shape: 'l',
     legs: [
       {
-        floor: [slot(unit('wine-cooler', { width: 60 })), slot(closed('base', { width: 80 }), true), slot(unit('drawers'))],
+        floor: [slot(unit('wine-cooler', { width: 60, ...ends('left') })), slot(closed('base', { width: 80 }), true), slot(unit('drawers', ends('right')))],
         tops: [top('sink-top', 1, 60)],
         wall: [over(unit('shelf'), 0), over(unit('shelf'), 1)],
       },
-      { turn: 'left', clear: [60, 0], floor: [slot(closed('bar-counter', { width: 120 }), true)] },
+      { turn: 'left', clear: [60, 0], floor: [slot(closed('bar-counter', { width: 120, ...ends('left', 'right') }), true)] },
     ],
   },
   {

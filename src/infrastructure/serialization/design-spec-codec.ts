@@ -146,6 +146,11 @@ export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
     from: cm("From the wall's left end inside to its left side").min(0).optional(),
     place: place.optional(),
     width: cm('Width').optional(), height: cm('Height').optional(), depth: cm('Depth').optional(),
+    panels: z.strictObject({
+      left: z.union([cm("The left end panel's thickness, 0 none").min(0), z.literal(true).describe("The unit's own end panel")]).optional(),
+      right: z.union([cm("The right end panel's thickness, 0 none").min(0), z.literal(true).describe("The unit's own end panel")]).optional(),
+    }).describe('Its end panels, as Size sets them, in cm or true for the workshop\'s own: a board on an open side, standing outside the unit\'s width, so a unit with a left '
+      + 'panel against a wall starts that far from it. Beside another unit a side has none; beside a base unit a tall unit\'s panel stands on the worktop').optional(),
     openingStops, methods, steps: stepsOf,
   });
   const wardrobe = z.strictObject({

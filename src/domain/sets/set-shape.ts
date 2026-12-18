@@ -33,7 +33,7 @@ const isCm = (value: unknown, least = 0) => typeof value === 'number' && Number.
 /** What each kind of piece may say about itself, beside its item: sizes, empty, steps, and a wardrobe's shape and what it
  * holds. The item's own field (`unit`, `piece`) and the collection it is looked up in. */
 const PIECES = {
-  kitchen: { item: ['unit', 'kitchen-presets'], keys: ['unit', 'empty', 'width', 'height', 'depth', 'steps'] },
+  kitchen: { item: ['unit', 'kitchen-presets'], keys: ['unit', 'empty', 'width', 'height', 'depth', 'panels', 'steps'] },
   storage: { item: ['piece', 'piece-presets'], keys: ['piece', 'empty', 'width', 'height', 'depth', 'doors', 'steps'] },
   wardrobe: { item: undefined, keys: ['width', 'height', 'depth', 'shape', 'for', 'autoDesign', 'doors', 'steps'] },
 } as const satisfies Record<string, { item: readonly [string, typeof SET_PIECE_COLLECTIONS[number]] | undefined; keys: readonly string[] }>;
@@ -55,6 +55,14 @@ function pieceProblems(value: unknown, path: string, lookup: CollectionLookup, k
   }
   for (const size of ['width', 'height', 'depth']) {
     if (piece[size] !== undefined && !isCm(piece[size], 1)) out.push({ path: `${at}.${size}`, message: `must be a size in centimetres up to ${LARGEST_CM}` });
+  }
+  const panels = piece['panels'];
+  if (panels !== undefined) {
+    if (!isRecord(panels)) out.push({ path: `${at}.panels`, message: 'must be its end panels: { left, right }' });
+    else for (const [side, thickness] of Object.entries(panels)) {
+      if (side !== 'left' && side !== 'right') out.push({ path: `${at}.panels.${side}`, message: 'is not a side: left or right' });
+      else if (thickness !== true && !isCm(thickness)) out.push({ path: `${at}.panels.${side}`, message: 'must be a thickness in centimetres, or true for the unit\'s own' });
+    }
   }
   if (piece['doors'] !== undefined && !(DOORS as readonly unknown[]).includes(piece['doors'])) out.push({ path: `${at}.doors`, message: `must be one of: ${DOORS.join(', ')}` });
   for (const flag of ['empty', 'autoDesign']) if (piece[flag] !== undefined && typeof piece[flag] !== 'boolean') out.push({ path: `${at}.${flag}`, message: 'must be true or false' });

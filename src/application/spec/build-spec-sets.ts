@@ -6,6 +6,7 @@ import { flushAgainst } from '../../domain/studio/studio-placement';
 import { wallFace } from '../../domain/studio/studio';
 import { unitAxes } from '../../domain/kitchen/kitchen-runs';
 import { createKitchenDesign } from '../../domain/kitchen/kitchen-design';
+import { endPanelWidthOf } from '../../domain/kitchen/panel-values';
 import { kitchenUnitStart, stampNewPiece } from '../../domain/catalog/stamp';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import type { FurnitureDesign } from '../../domain/furniture/furniture-module';
@@ -61,7 +62,7 @@ function readSetSizes(offer: SpecOffer): SetSizes {
     size(piece: SetPiece) {
       if ('kitchen' in piece) {
         const design = kitchenStart(piece.kitchen.unit);
-        return design ? sized(design) : `There is no kitchen unit "${piece.kitchen.unit}" here.`;
+        return design ? { ...sized(design), panel: endPanelWidthOf(design) } : `There is no kitchen unit "${piece.kitchen.unit}" here.`;
       }
       if ('storage' in piece) {
         return offer.offersPreset(piece.storage.piece) ? sized(createEditorState(port, piece.storage.piece)) : `There is no storage piece "${piece.storage.piece}" here.`;
@@ -105,7 +106,7 @@ const handed = (layout: { readonly pieces: readonly LaidPiece[]; readonly length
 /** Where a laid piece stands in the scene: its centre and turn, the frame's turn added to its own. */
 function placeOf(laid: LaidPiece, frame: Frame) {
   const { u, v } = unitAxes(frame.turn);
-  return { x: Math.round((frame.x + u.x * laid.x + v.x * laid.z) * 10) / 10, z: Math.round((frame.z + u.z * laid.x + v.z * laid.z) * 10) / 10,
+  return { x: Math.round((frame.x + u.x * laid.x + v.x * laid.z) * 100) / 100, z: Math.round((frame.z + u.z * laid.x + v.z * laid.z) * 100) / 100,
     turn: (((frame.turn + laid.turn) % 360) + 360) % 360 };
 }
 

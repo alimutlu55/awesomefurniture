@@ -154,6 +154,9 @@ export interface SpecStorage extends Pick<SpecWardrobe, 'against' | 'from' | 'pl
   readonly empty?: boolean | undefined;
 }
 
+/** An end panel's thickness in cm, or `true`: the unit's own. */
+export type SpecPanel = number | true;
+
 /** A kitchen unit from a preset (base, wall and tall cabinets, sink and hob units, appliances housed, end panels). With a
  * wall it stands against it; without one it joins the run of the unit before it, as Add cabinet does. */
 export interface SpecKitchenUnit extends Pick<SpecWardrobe, 'openingStops' | 'against' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'methods' | 'steps'> {
@@ -161,6 +164,10 @@ export interface SpecKitchenUnit extends Pick<SpecWardrobe, 'openingStops' | 'ag
   readonly unit: string;
   /** Empty: without the fittings its preset comes with. */
   readonly empty?: boolean | undefined;
+  /** Its end panels, as Size sets them (Left panel, Right panel): each side's thickness in cm, 0 none, or `true` for the
+   * unit's own (`endPanelWidthOf`: the workshop's end panel, else its carcass board). A panel stands outside the unit's
+   * width, so a unit with a left panel against a wall starts that far from it. */
+  readonly panels?: { readonly left?: SpecPanel | undefined; readonly right?: SpecPanel | undefined } | undefined;
 }
 
 /** A change to a piece the design already has, by its number in the report. */

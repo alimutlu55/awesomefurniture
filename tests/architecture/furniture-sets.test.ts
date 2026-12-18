@@ -9,6 +9,7 @@ import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { makeReport } from '../../src/application/spec/make-report';
 import { describeScene } from '../../src/application/spec/describe-scene';
+import { sidePanelThickness } from '../../src/domain/kitchen/panel-values';
 import { FURNITURE_SETS } from '../../src/domain/sets/furniture-sets';
 import { ROOM_TEMPLATES } from '../../src/domain/rooms/room-templates';
 import { plannedRefused, roomIsPlanned, setIsPlanned } from '../../src/domain/sets/set-requirements';
@@ -92,8 +93,12 @@ test('a leg takes a length within its pieces\' widths, flex pieces sharing it, a
 test('a set against a wall fills it, and a set at a place stands there', () => {
   const filled = build({ room: { width: 400, depth: 300 }, sets: [{ set: 'kitchen-straight', against: 1, from: 0, fill: true }] });
   assert.ok(filled.ok, JSON.stringify(!filled.ok && filled.problems));
-  const run = describeScene(projectToScene(filled.project)!).wardrobes.filter(w => w.kind === 'kitchen:base' || w.kind === 'kitchen:tall');
-  assert.equal(Math.round(run.reduce((n, w) => n + w.width, 0)), 400);
+  const scene = projectToScene(filled.project)!, units = scene.wardrobes.filter(p => p.state.unit === 'base' || p.state.unit === 'tall');
+  const run = describeScene(scene).wardrobes.filter(w => w.kind === 'kitchen:base' || w.kind === 'kitchen:tall');
+  // The units and the end panels that close the run (at the wall, and where the fridge housing meets the worktop) fill it.
+  const panels = units.reduce((n, p) => n + sidePanelThickness(p.state, -1) + sidePanelThickness(p.state, 1), 0);
+  assert.equal(panels, 3 * 1.8);
+  assert.equal(Math.round(run.reduce((n, w) => n + w.width, 0) + panels), 400);
   const refused = build({ room: { width: 200, depth: 300 }, sets: [{ set: 'kitchen-straight', against: 1, from: 0 }] });
   assert.ok(!refused.ok);
   assert.match(refused.problems[0]!.path, /^sets\[0\]\.legs\[0\]/);

@@ -208,6 +208,19 @@ test('kitchen units stand on their wall, join the run before them, take sizes, f
   assert.match(problemsOf({ kitchen: [{ unit: 'filler', steps: [{ do: 'add-fitting', bay: 1, kind: 'drawer' }] }] })[0]!.message, /Drawer: /);
 });
 
+test('a kitchen unit takes its end panels as Size sets them, outside its width, and the next unit stands past them', () => {
+  const { report, project } = made({ room: ROOM, kitchen: [
+    { unit: 'tall', against: 1, from: 1.8, panels: { left: 1.8, right: 1.8 } }, { unit: 'base' },
+  ] });
+  const [tall, base] = projectToScene(project)!.wardrobes;
+  assert.deepEqual([tall!.state.leftPanelThickness, tall!.state.rightPanelThickness], [1.8, 1.8]);
+  assert.equal(base!.state.leftPanelThickness ?? 0, 0);
+  assert.deepEqual(report.wardrobes.map(w => [w.from, w.width]), [[1.8, 60], [63.6, 60]], 'the base unit stands past the tall unit\'s panel');
+  // A panel against a wall has no room there: refused with the Size field's reason, at the panel.
+  assert.deepEqual(problemsOf({ room: ROOM, kitchen: [{ unit: 'base', against: 1, from: 0, panels: { left: 1.8 } }] }).map(p => p.path), ['kitchen[0].panels.left']);
+  assert.throws(() => design({ room: ROOM, kitchen: [{ unit: 'base', panels: { left: -1 } }] }), /panels/);
+});
+
 test('the room is painted, its walls split and taken out, its ceiling flipped, by the room\'s own edits', () => {
   const { report } = made({ room: { ...ROOM, steps: [{ do: 'split-wall', wall: 1, at: 150 }, { do: 'remove-wall', wall: 3 }],
     paint: [{ color: '#637380' }, { wall: 2, color: '#ffffff', finish: 'satin' }] } });

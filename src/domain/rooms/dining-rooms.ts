@@ -33,7 +33,8 @@ export const DINING_ROOMS = [
       room: { width: 280, depth: 380, openings: [{ wall: 3, kind: 'door', from: 200 }, { wall: 2, kind: 'window', width: 120 }], paint: [{ color: '#e4ddd2' }],
         furnishings: [TABLE] },
       ceilings: [{ wall: 1, shape: 'pillar' }],
-      sets: [{ set: 'bar-alcove', against: 1, from: 0 }],
+      // The alcove is 120 cm: the drawers take what the end panels at both walls leave.
+      sets: [{ set: 'bar-alcove', against: 1, from: 0, lengths: [120] }],
     },
   },
   {
