@@ -785,6 +785,335 @@
         "wardrobe": 600
       }
     },
+    "bookcasePieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 800
+      }
+    },
+    "bookcasePieceDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 2000
+      }
+    },
+    "bookcasePieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 350
+      }
+    },
+    "bookcaseCupboardPieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 800
+      }
+    },
+    "bookcaseCupboardPieceDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 2000
+      }
+    },
+    "bookcaseCupboardPieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 350
+      }
+    },
+    "wallShelvesPieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 800
+      }
+    },
+    "wallShelvesPieceDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "wallShelvesPieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 250
+      }
+    },
+    "wallCupboardPieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 800
+      }
+    },
+    "wallCupboardPieceDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "wallCupboardPieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 350
+      }
+    },
+    "displayCabinetPieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 800
+      }
+    },
+    "displayCabinetPieceDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 1900
+      }
+    },
+    "displayCabinetPieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 400
+      }
+    },
+    "drinksCabinetPieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 1000
+      }
+    },
+    "drinksCabinetPieceDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 1200
+      }
+    },
+    "drinksCabinetPieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 450
+      }
+    },
+    "deskPieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 1400
+      }
+    },
+    "deskPieceDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 750
+      }
+    },
+    "deskPieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "storageBenchPieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 1200
+      }
+    },
+    "storageBenchPieceDefaultHeight": {
+      "min": 450,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 450
+      }
+    },
+    "storageBenchPieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 400
+      }
+    },
+    "windowSeatPieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 1600
+      }
+    },
+    "windowSeatPieceDefaultHeight": {
+      "min": 480,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 480
+      }
+    },
+    "windowSeatPieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 500
+      }
+    },
+    "lockersPieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 1200
+      }
+    },
+    "lockersPieceDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 1900
+      }
+    },
+    "lockersPieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 500
+      }
+    },
+    "tallCupboardPieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "tallCupboardPieceDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 2000
+      }
+    },
+    "tallCupboardPieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 450
+      }
+    },
+    "toyStoragePieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 1200
+      }
+    },
+    "toyStoragePieceDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 800
+      }
+    },
+    "toyStoragePieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 400
+      }
+    },
+    "changingUnitPieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 800
+      }
+    },
+    "changingUnitPieceDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 920
+      }
+    },
+    "changingUnitPieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 500
+      }
+    },
+    "bathroomTallPieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 400
+      }
+    },
+    "bathroomTallPieceDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 1700
+      }
+    },
+    "bathroomTallPieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 350
+      }
+    },
+    "mirrorCabinetPieceDefaultWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "mirrorCabinetPieceDefaultHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 700
+      }
+    },
+    "mirrorCabinetPieceDefaultDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "wineCoolerPresetWidth": {
+      "min": 150,
+      "max": 1500,
+      "defaults": {
+        "kitchen": 300
+      }
+    },
+    "barCounterPresetHeight": {
+      "min": 700,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 1000
+      }
+    },
     "liftPresetWidth": {
       "min": 300,
       "max": 1500,
@@ -874,6 +1203,34 @@
       "max": 1100,
       "defaults": {
         "wardrobe": 300
+      }
+    },
+    "wallShelvesPieceHangHeight": {
+      "min": 100,
+      "max": 2200,
+      "defaults": {
+        "wardrobe": 1400
+      }
+    },
+    "wallCupboardPieceHangHeight": {
+      "min": 100,
+      "max": 2200,
+      "defaults": {
+        "wardrobe": 1400
+      }
+    },
+    "bathroomTallPieceHangHeight": {
+      "min": 100,
+      "max": 1100,
+      "defaults": {
+        "wardrobe": 300
+      }
+    },
+    "mirrorCabinetPieceHangHeight": {
+      "min": 100,
+      "max": 2200,
+      "defaults": {
+        "wardrobe": 1200
       }
     },
     "wardrobeMinWidth": {
@@ -1374,6 +1731,636 @@
       }
     },
     "dressingShoesPieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "bookcasePieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "bookcasePieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "bookcasePieceMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 1800
+      }
+    },
+    "bookcasePieceMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "bookcasePieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "bookcasePieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "bookcaseCupboardPieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "bookcaseCupboardPieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "bookcaseCupboardPieceMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 1800
+      }
+    },
+    "bookcaseCupboardPieceMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "bookcaseCupboardPieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "bookcaseCupboardPieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "wallShelvesPieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "wallShelvesPieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "wallShelvesPieceMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "wallShelvesPieceMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "wallShelvesPieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "wallShelvesPieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "wallCupboardPieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "wallCupboardPieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "wallCupboardPieceMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "wallCupboardPieceMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "wallCupboardPieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "wallCupboardPieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "displayCabinetPieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "displayCabinetPieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "displayCabinetPieceMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 1800
+      }
+    },
+    "displayCabinetPieceMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "displayCabinetPieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "displayCabinetPieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "drinksCabinetPieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "drinksCabinetPieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "drinksCabinetPieceMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "drinksCabinetPieceMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "drinksCabinetPieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "drinksCabinetPieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "deskPieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "deskPieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "deskPieceMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "deskPieceMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "deskPieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "deskPieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "storageBenchPieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "storageBenchPieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "storageBenchPieceMinHeight": {
+      "min": 450,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 450
+      }
+    },
+    "storageBenchPieceMaxHeight": {
+      "min": 450,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "storageBenchPieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "storageBenchPieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "windowSeatPieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "windowSeatPieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "windowSeatPieceMinHeight": {
+      "min": 480,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 480
+      }
+    },
+    "windowSeatPieceMaxHeight": {
+      "min": 480,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "windowSeatPieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "windowSeatPieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "lockersPieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "lockersPieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "lockersPieceMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 1800
+      }
+    },
+    "lockersPieceMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "lockersPieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "lockersPieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "tallCupboardPieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "tallCupboardPieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "tallCupboardPieceMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 1800
+      }
+    },
+    "tallCupboardPieceMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "tallCupboardPieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "tallCupboardPieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "toyStoragePieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "toyStoragePieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "toyStoragePieceMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "toyStoragePieceMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "toyStoragePieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "toyStoragePieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "changingUnitPieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "changingUnitPieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "changingUnitPieceMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "changingUnitPieceMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "changingUnitPieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "changingUnitPieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "bathroomTallPieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "bathroomTallPieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "bathroomTallPieceMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "bathroomTallPieceMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "bathroomTallPieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "bathroomTallPieceMaxDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 900
+      }
+    },
+    "mirrorCabinetPieceMinWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 200
+      }
+    },
+    "mirrorCabinetPieceMaxWidth": {
+      "min": 200,
+      "max": 6000,
+      "defaults": {
+        "wardrobe": 6000
+      }
+    },
+    "mirrorCabinetPieceMinHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 600
+      }
+    },
+    "mirrorCabinetPieceMaxHeight": {
+      "min": 600,
+      "max": 3000,
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "mirrorCabinetPieceMinDepth": {
+      "min": 150,
+      "max": 900,
+      "defaults": {
+        "wardrobe": 150
+      }
+    },
+    "mirrorCabinetPieceMaxDepth": {
       "min": 150,
       "max": 900,
       "defaults": {
@@ -1976,6 +2963,7 @@
         "hob",
         "oven",
         "fridge",
+        "wine",
         "microwave",
         "dishwasher",
         "washer",
@@ -2032,7 +3020,10 @@
         "laundry-sink",
         "laundry-wall"
       ],
-      "declined": [],
+      "declined": [
+        "wine-cooler",
+        "bar-counter"
+      ],
       "defaults": {
         "starting": {
           "kitchen": "base"
@@ -2050,7 +3041,22 @@
         "chest",
         "sideboard",
         "tv-unit",
-        "shoe-cabinet"
+        "shoe-cabinet",
+        "bookcase",
+        "bookcase-cupboard",
+        "wall-shelves",
+        "wall-cupboard",
+        "display-cabinet",
+        "drinks-cabinet",
+        "desk",
+        "storage-bench",
+        "window-seat",
+        "lockers",
+        "tall-cupboard",
+        "toy-storage",
+        "changing-unit",
+        "bathroom-tall",
+        "mirror-cabinet"
       ]
     },
     "furniture-kinds": {
@@ -2071,7 +3077,14 @@
         "wardrobe",
         "chests",
         "sideboards",
+        "display-cabinets",
+        "bookcases",
+        "desks",
+        "benches",
         "shoe-cabinets",
+        "cupboards",
+        "kids-storage",
+        "bathroom-cabinets",
         "kitchen",
         "laundry"
       ]
@@ -2085,7 +3098,14 @@
         "living",
         "hallway",
         "kitchen",
-        "laundry"
+        "laundry",
+        "office",
+        "kids",
+        "dining",
+        "bathroom",
+        "garage",
+        "under-stairs",
+        "gym"
       ]
     },
     "wardrobe-shapes": {
@@ -2117,7 +3137,22 @@
         "two-rails",
         "sideboard",
         "tv-unit",
-        "shoe-cabinet"
+        "shoe-cabinet",
+        "bookcase",
+        "bookcase-cupboard",
+        "wall-shelves",
+        "wall-cupboard",
+        "display-cabinet",
+        "drinks-cabinet",
+        "desk",
+        "storage-bench",
+        "window-seat",
+        "lockers",
+        "tall-cupboard",
+        "toy-storage",
+        "changing-unit",
+        "bathroom-tall",
+        "mirror-cabinet"
       ]
     },
     "sliding-leaf-builds": {
@@ -2280,6 +3315,174 @@
           "kitchen": "flap-stay"
         }
       }
+    },
+    "furniture-sets": {
+      "allow": [
+        "kitchen-straight",
+        "kitchen-straight-tall",
+        "kitchen-compact",
+        "kitchen-l",
+        "kitchen-l-tall",
+        "kitchen-u",
+        "kitchen-galley",
+        "pantry-wall",
+        "kitchen-island",
+        "kitchen-peninsula",
+        "wardrobe-wall",
+        "wardrobe-corner",
+        "wardrobes-bed",
+        "wardrobes-alcoves",
+        "wardrobes-window",
+        "wardrobes-dressing",
+        "wardrobe-chest",
+        "walk-in-wall",
+        "walk-in-l",
+        "walk-in-u",
+        "walk-in-galley",
+        "walk-in-dressing",
+        "walk-in-open-wardrobes",
+        "tv-unit-shelves",
+        "media-wall",
+        "alcove-units",
+        "window-seat-bookcases",
+        "bookcase-wall",
+        "sideboard-display",
+        "tv-sideboard",
+        "hallway-coats-shoes",
+        "hallway-slim",
+        "hallway-bench",
+        "hallway-lockers",
+        "hallway-drop",
+        "hallway-bench-cupboard",
+        "office-desk-wall",
+        "office-window-desk",
+        "office-two-desks",
+        "office-desk-cupboards",
+        "office-desk-sideboard",
+        "kids-wardrobe-toys",
+        "kids-wardrobe-desk",
+        "kids-shared",
+        "kids-toy-wall",
+        "kids-corner",
+        "kids-study",
+        "nursery",
+        "laundry-wall",
+        "laundry-side",
+        "laundry-l",
+        "laundry-cupboard",
+        "laundry-mudroom",
+        "linen-cupboards",
+        "garage-workbench",
+        "garage-tall",
+        "garage-high",
+        "garage-lockers",
+        "garage-drop",
+        "garage-sports",
+        "home-bar",
+        "coffee-station",
+        "dining-drinks",
+        "sideboard-hutch",
+        "bar-alcove",
+        "bar-corner",
+        "drinks-wall",
+        "bathroom-storage",
+        "bathroom-towers",
+        "bathroom-over-toilet",
+        "under-stairs",
+        "under-stairs-drawers",
+        "under-stairs-shoes",
+        "under-stairs-coats",
+        "under-stairs-desk",
+        "gym-mirror-wall",
+        "gym-low",
+        "gym-corner",
+        "gym-hidden",
+        "gym-lockers"
+      ],
+      "declined": []
+    },
+    "room-templates": {
+      "allow": [
+        "kitchen-one-wall",
+        "kitchen-tall-units",
+        "kitchen-compact-room",
+        "kitchen-corner",
+        "kitchen-corner-tall",
+        "kitchen-u-room",
+        "kitchen-galley-room",
+        "kitchen-tall-wall",
+        "kitchen-island-room",
+        "kitchen-peninsula-room",
+        "bedroom-wardrobes",
+        "bedroom-corner",
+        "bedroom-bed-wall",
+        "bedroom-alcoves",
+        "bedroom-slope",
+        "bedroom-dressing",
+        "bedroom-window",
+        "walk-in-one-wall",
+        "walk-in-l-room",
+        "walk-in-u",
+        "walk-in-galley-room",
+        "walk-in-dressing-room",
+        "walk-in-slope-room",
+        "living-media-wall",
+        "living-tv-unit",
+        "living-alcoves",
+        "living-bookcases",
+        "living-display",
+        "living-tv-sideboard",
+        "living-window-seat",
+        "entrance-hall",
+        "entrance-coats-shoes",
+        "entrance-slim",
+        "entrance-lockers",
+        "entrance-drop-zone",
+        "entrance-bench-cupboard",
+        "home-office",
+        "office-window",
+        "office-for-two",
+        "office-storage",
+        "office-sideboard",
+        "kids-room",
+        "kids-desk-wall",
+        "kids-shared-room",
+        "kids-toy-room",
+        "kids-corner-room",
+        "laundry-room",
+        "laundry-side-room",
+        "laundry-l-room",
+        "laundry-cupboard-room",
+        "laundry-mudroom-room",
+        "garage",
+        "garage-tall-room",
+        "garage-high-room",
+        "garage-drop-room",
+        "garage-sports-room",
+        "dining-bar",
+        "dining-sideboard",
+        "dining-alcove-bar",
+        "dining-coffee",
+        "dining-drinks-wall",
+        "dining-corner-bar",
+        "bathroom",
+        "bathroom-floating",
+        "bathroom-double",
+        "bathroom-side",
+        "bathroom-slim",
+        "bathroom-laundry",
+        "under-stairs-room",
+        "under-stairs-drawers-room",
+        "under-stairs-shoes-room",
+        "under-stairs-coats-room",
+        "under-stairs-desk-room",
+        "gym-mirror-room",
+        "gym-low-room",
+        "gym-corner-room",
+        "gym-hidden-room",
+        "gym-lockers-room"
+      ],
+      "declined": []
     }
   },
   "features": {
@@ -2312,6 +3515,14 @@
       "staff": false
     },
     "studio": {
+      "clients": true,
+      "staff": true
+    },
+    "furniture-sets": {
+      "clients": true,
+      "staff": true
+    },
+    "room-templates": {
       "clients": true,
       "staff": true
     },

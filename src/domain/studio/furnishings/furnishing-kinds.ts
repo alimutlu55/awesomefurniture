@@ -102,6 +102,39 @@ export const FURNISHINGS = [
     use: { front: 50, sides: 0 }, finishes: ['fabric', 'wood'], placing: 'wall',
   },
   {
+    key: 'sofa', name: 'Sofa', description: 'An upholstered sofa for two or three, its back to a wall or to the room',
+    icon: 'M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3M3 11h3v4h12v-4h3v6H3zM5 17v2M19 17v2',
+    types: [
+      { id: 'two', name: 'Two seats', note: '170 wide', size: { width: 170, depth: 90, height: 82 }, limits: { width: [120, 320], depth: [75, 110], height: [65, 100] } },
+      { id: 'three', name: 'Three seats', note: '220 wide', size: { width: 220, depth: 92, height: 82 }, limits: { width: [120, 320], depth: [75, 110], height: [65, 100] } },
+    ],
+    start: 'three',
+    labels: { width: 'Width', depth: 'Depth', height: 'Height' },
+    use: { front: 60, sides: 0 }, finishes: ['fabric', 'wood'], placing: 'wall',
+  },
+  {
+    key: 'dining-table', name: 'Dining table', description: 'A dining table with its chairs tucked in: they need room to be pulled out on both sides',
+    icon: 'M4 10h16M6 10v9M18 10v9M8 6v4M16 6v4M8 14v5M16 14v5',
+    types: [
+      { id: 'four', name: 'Four seats', note: 'Table 140 × 80', size: { width: 140, depth: 130, height: 75 }, limits: { width: [80, 300], depth: [100, 160], height: [70, 78] } },
+      { id: 'six', name: 'Six seats', note: 'Table 190 × 90', size: { width: 190, depth: 140, height: 75 }, limits: { width: [80, 300], depth: [100, 160], height: [70, 78] } },
+    ],
+    start: 'four',
+    labels: { width: 'Length', depth: 'Width with chairs', height: 'Height' },
+    use: { front: 60, sides: 60 }, finishes: ['wood', 'fabric'], placing: 'floor',
+  },
+  {
+    key: 'stools', name: 'Bar stools', description: 'A row of stools at a counter or a bar: counter height (65 cm seat) or bar height (75 cm seat)',
+    icon: 'M6 5h4M14 5h4M8 5v14M16 5v14M6 12h4M14 12h4',
+    types: [
+      { id: 'counter', name: 'Counter stools', note: 'Two, 65 cm seats', size: { width: 100, depth: 40, height: 65 }, limits: { width: [40, 300], depth: [35, 55], height: [45, 82] } },
+      { id: 'bar', name: 'Bar stools', note: 'Three, 75 cm seats', size: { width: 150, depth: 40, height: 75 }, limits: { width: [40, 300], depth: [35, 55], height: [45, 82] } },
+    ],
+    start: 'counter',
+    labels: { width: 'Row length', depth: 'Depth', height: 'Seat height' },
+    use: { front: 40, sides: 0 }, finishes: ['wood', 'fabric'], placing: 'wall',
+  },
+  {
     key: 'rug', name: 'Rug', description: 'A rug on the floor: furniture stands on it',
     icon: 'M4 6h16v12H4zM7 9h10v6H7z',
     types: [

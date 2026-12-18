@@ -1,5 +1,5 @@
 import { checkFormerKeys } from '../construction/former-keys';
-import type { FieldDescriptor, FieldProblem } from '../construction/field-descriptors';
+import { fieldCollections, type FieldDescriptor, type FieldProblem } from '../construction/field-descriptors';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import type { KnownItems } from './known-items';
 import type { FurnitureKind } from '../furniture/furniture-module';
@@ -178,8 +178,7 @@ export function platformEntries<T>(collection: Collection<T>): readonly Collecti
 
 /** The collections an own item's choice fields (a list's rows included) choose from: those its build may read (`item`). */
 export function chosenCollections(definition: Pick<OwnItemDefinition<unknown>, 'fields'>): ReadonlySet<string> {
-  const fields = definition.fields.flatMap(field => field.kind === 'list' ? field.fields : [field]);
-  return new Set(fields.flatMap(field => field.kind === 'choice' && 'collection' in field.from ? [field.from.collection] : []));
+  return new Set(definition.fields.flatMap(fieldCollections));
 }
 
 /** A slot that exists for every kind of furniture. */

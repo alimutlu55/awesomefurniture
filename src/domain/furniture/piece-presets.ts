@@ -44,6 +44,9 @@ export interface PiecePreset extends CabinetPresetForm {
   readonly handle?: string;
   /** How a new one stands, then the other ways it may (piece-stand.ts); absent: on its plinth or on the floor. */
   readonly stands?: readonly PieceStand[];
+  /** Where one hangs when hung, to its underside (cm), where that is not a floating sideboard's 30 cm: a wall cupboard over
+   * a desk, a mirror cabinet over a basin. The business's own is its `<kind>HangHeight` (starting-size-parameters.ts). */
+  readonly hangsAt?: number;
   /** Not a ready-made sketch (Sketch's catalogue, sketch-catalog.ts): the walk-in dressing units. */
   readonly sketched?: false;
 }
@@ -70,7 +73,10 @@ function dressings() {
     {
       id: 'dressing-hanging', category: 'dressings', name: 'Hanging unit', description: 'Long hanging under a top shelf',
       size: size(DRESSING_WIDTH), holds: { long: 16 }, fittings: ['long', 'short', 'shelf'], doors: 'none', sketched: false,
-      layout: { axis: 'h', at: 181.25, thicknessMm: SPANNING_SHELF_MM, a: { fill: 'rail', front: 'open' }, b: { fill: 'empty', front: 'open' } },
+      // Two rails either side of an upright: one rail across the whole unit bows under coats (the engineering pack's span).
+      layout: { axis: 'h', at: 181.25, thicknessMm: SPANNING_SHELF_MM,
+        a: { axis: 'v', at: uprightAt(DRESSING_WIDTH, 2, 1), a: { fill: 'rail', front: 'open' }, b: { fill: 'rail', front: 'open' } },
+        b: { fill: 'empty', front: 'open' } },
     },
     {
       id: 'dressing-double', category: 'dressings', name: 'Double hanging unit', description: 'Two rails of shirts and jackets',
@@ -88,6 +94,123 @@ function dressings() {
       layout: { axis: 'h', at: 144.9,
         a: { fill: 'fittings', front: 'open', items: [0, 24, 48, 72, 96, 120].map(y => ({ k: 'shoe', h: 24, y })) },
         b: { fill: 'shelves', count: 3, front: 'open' } },
+    },
+  ] as const satisfies readonly PiecePreset[];
+}
+
+/** The centre line of the board after bay `i` (1-based) of `bays` equal bays across a piece `w` wide, from the inside
+ * face of its left side: the way a sketch places an upright (sketch.ts). */
+function uprightAt(w: number, bays: number, i: number): number {
+  const board = DEFAULT_BOARD_MM / 10, bay = (w - 2 * board - (bays - 1) * board) / bays;
+  return Math.round((i * bay + (i - 1) * board + board / 2) * 10) / 10;
+}
+
+/** Equal bays across a piece `w` wide, each with its own space: the uprights between them, left to right. */
+function bays(w: number, spaces: readonly SketchNode[]): SketchNode {
+  const split = (from: number): SketchNode => from === spaces.length - 1 ? spaces[from]!
+    : { axis: 'v', at: uprightAt(w, spaces.length, from + 1), a: spaces[from]!, b: split(from + 1) };
+  return split(0);
+}
+
+/**
+ * The storage pieces of the ready-made rooms (furniture sets, domain/sets): a bookcase, a display cabinet, a desk, benches
+ * and window seats, lockers and cupboards, kids' storage and bathroom cabinets, each a carcass with its boards, fills and
+ * fronts as a workshop delivers it. Sizes are common retail sizes; a business sets its own starting size and limits.
+ */
+function roomPieces() {
+  return [
+    {
+      id: 'bookcase', category: 'bookcases', name: 'Bookcase', description: 'Open shelves for books, floor to head height',
+      size: { w: 80, h: 200, d: 35 }, holds: { books: 20 },
+      fittings: ['shelf', 'drawer'], doors: 'none', stands: ['plinth', 'floor'],
+      layout: { fill: 'shelves', count: 5, front: 'open' },
+    },
+    {
+      id: 'bookcase-cupboard', category: 'bookcases', name: 'Bookcase with cupboard', description: 'Shelves above, a cupboard with doors below',
+      size: { w: 80, h: 200, d: 35 }, holds: { books: 12 },
+      fittings: ['shelf', 'drawer'], doors: 'none', stands: ['plinth', 'floor'],
+      layout: { axis: 'h', at: 75, a: { fill: 'shelves', count: 1, front: 'pair' }, b: { fill: 'shelves', count: 3, front: 'open' } },
+    },
+    {
+      id: 'wall-shelves', category: 'bookcases', name: 'Wall shelves', description: 'An open shelf unit hung on the wall',
+      size: { w: 80, h: 60, d: 25 }, holds: { books: 4 },
+      fittings: ['shelf'], doors: 'none', stands: ['wall', 'floor'], hangsAt: 140,
+      layout: { fill: 'shelves', count: 1, front: 'open' },
+    },
+    {
+      id: 'wall-cupboard', category: 'bookcases', name: 'Wall cupboard', description: 'A cupboard with doors hung on the wall',
+      size: { w: 80, h: 60, d: 35 }, holds: { books: 4 },
+      fittings: ['shelf'], doors: 'none', stands: ['wall', 'floor'], hangsAt: 140,
+      layout: { fill: 'shelves', count: 1, front: 'pair' },
+    },
+    {
+      id: 'display-cabinet', category: 'display-cabinets', name: 'Display cabinet', description: 'Glass doors over shelves',
+      size: { w: 80, h: 190, d: 40 }, holds: { books: 12 },
+      fittings: ['shelf', 'drawer'], doors: 'none', stands: ['plinth', 'floor'],
+      layout: { fill: 'shelves', count: 4, front: 'pair', glass: 'glass' },
+    },
+    {
+      id: 'drinks-cabinet', category: 'display-cabinets', name: 'Drinks cabinet', description: 'Glass doors over bottles and glasses, drawers below',
+      size: { w: 100, h: 120, d: 45 }, holds: { small: 20 }, smallItemsLabel: 'Bottles and glasses',
+      fittings: ['shelf', 'drawer', 'sdrawer'], doors: 'none', drawerFronts: 'overlay', stands: ['plinth', 'floor'],
+      // Two bays, each a glass door over two drawers: an 18 mm shelf spans 80 cm at most (D2), so the piece takes a partition.
+      layout: bays(100, (['left', 'right'] as const).map(hinge => ({ axis: 'h', at: 36, a: { fill: 'drawers', count: 2, front: 'open' },
+        b: { fill: 'shelves', count: 2, front: 'door', hinge, glass: 'glass' } }) as const)),
+    },
+    {
+      id: 'desk', category: 'desks', name: 'Desk with drawers', description: 'Drawers either side of the knee space',
+      size: { w: 140, h: 75, d: 60 }, holds: { small: 20 }, smallItemsLabel: 'Papers and small things',
+      fittings: ['drawer', 'sdrawer', 'shelf'], doors: 'none', drawerFronts: 'overlay', stands: ['floor', 'plinth'],
+      layout: { axis: 'v', at: 40.9, a: { fill: 'drawers', count: 3, front: 'open' },
+        b: { axis: 'v', at: 99.1, a: { fill: 'empty', front: 'open' }, b: { fill: 'drawers', count: 3, front: 'open' } } },
+    },
+    {
+      id: 'storage-bench', category: 'benches', name: 'Storage bench', description: 'A seat with drawers under it',
+      size: { w: 120, h: 45, d: 40 }, holds: { shoes: 6, small: 10 },
+      fittings: ['drawer', 'shoe', 'shelf'], doors: 'none', drawerFronts: 'overlay', stands: ['plinth', 'floor'],
+      layout: bays(120, [{ fill: 'drawers', count: 2, front: 'open' }, { fill: 'drawers', count: 2, front: 'open' }]),
+    },
+    {
+      id: 'window-seat', category: 'benches', name: 'Window seat', description: 'A deep seat under a window, drawers below',
+      size: { w: 160, h: 48, d: 50 }, holds: { folded: 16 },
+      fittings: ['drawer', 'folded', 'shelf'], doors: 'none', drawerFronts: 'overlay', stands: ['plinth', 'floor'],
+      layout: bays(160, [0, 1, 2].map(() => ({ fill: 'drawers', count: 2, front: 'open' }) as const)),
+    },
+    {
+      id: 'lockers', category: 'cupboards', name: 'Lockers', description: 'Three tall lockers, a coat rail and a shelf in each',
+      size: { w: 120, h: 190, d: 50 }, holds: { long: 6, shoes: 6 },
+      fittings: ['long', 'short', 'shelf', 'shoe'], doors: 'none', stands: ['plinth', 'floor'],
+      layout: bays(120, [0, 1, 2].map(() => ({ fill: 'shelves', count: 2, front: 'door' }) as const)),
+    },
+    {
+      id: 'tall-cupboard', category: 'cupboards', name: 'Tall cupboard', description: 'Shelves behind one door: linen, cleaning or tools',
+      size: { w: 60, h: 200, d: 45 }, holds: { folded: 20 },
+      fittings: ['shelf', 'folded', 'drawer'], doors: 'none', stands: ['plinth', 'floor'],
+      layout: { fill: 'shelves', count: 5, front: 'door' },
+    },
+    {
+      id: 'toy-storage', category: 'kids-storage', name: 'Toy storage', description: 'Low open cubbies for toys and books, at a child\'s reach',
+      size: { w: 120, h: 80, d: 40 }, holds: { books: 9 },
+      fittings: ['shelf', 'drawer'], doors: 'none', stands: ['plinth', 'floor'],
+      layout: bays(120, [0, 1, 2].map(() => ({ fill: 'shelves', count: 1, front: 'open' }) as const)),
+    },
+    {
+      id: 'changing-unit', category: 'kids-storage', name: 'Changing unit', description: 'Drawers at changing height, deep enough for a mat',
+      size: { w: 80, h: 92, d: 50 }, holds: { folded: 20, small: 30 },
+      fittings: ['drawer', 'sdrawer', 'shelf'], doors: 'none', drawerFronts: 'overlay', stands: ['plinth', 'floor'],
+      layout: { fill: 'drawers', count: 4, front: 'open' },
+    },
+    {
+      id: 'bathroom-tall', category: 'bathroom-cabinets', name: 'Tall bathroom cabinet', description: 'A narrow cabinet of shelves behind a door',
+      size: { w: 40, h: 170, d: 35 }, holds: { folded: 12 },
+      fittings: ['shelf', 'folded', 'drawer'], doors: 'none', stands: ['wall', 'floor'],
+      layout: { fill: 'shelves', count: 4, front: 'door' },
+    },
+    {
+      id: 'mirror-cabinet', category: 'bathroom-cabinets', name: 'Mirror cabinet', description: 'Mirrored doors over a basin, shelves behind',
+      size: { w: 60, h: 70, d: 20 }, holds: { small: 12 }, smallItemsLabel: 'Toiletries',
+      fittings: ['shelf'], doors: 'none', stands: ['wall'], hangsAt: 120,
+      layout: { fill: 'shelves', count: 2, front: 'pair', glass: 'mirror' },
     },
   ] as const satisfies readonly PiecePreset[];
 }
@@ -120,6 +243,7 @@ export const PIECE_PRESETS = [
     layout: { fill: 'fittings', front: 'pair', items: [0, 27, 54, 81].map(y => ({ k: 'shoe', h: 27, y })) },
   },
   ...dressings(),
+  ...roomPieces(),
 ] as const satisfies readonly PiecePreset[];
 
 export type PiecePresetId = typeof PIECE_PRESETS[number]['id'];
@@ -127,9 +251,11 @@ export const PIECE_PRESET_IDS = PIECE_PRESETS.map(p => p.id);
 
 /** A platform preset (the registry), else a business's own one from `known` or the installed catalog's known items,
  * retired ones included, so a saved design of an own preset keeps opening after the business retires it (D3). */
+const PRESET_BY_ID: ReadonlyMap<string, PiecePreset> = new Map(PIECE_PRESETS.map(preset => [preset.id, preset as PiecePreset]));
+
 export function piecePreset(id: string | undefined, known?: KnownItems): PiecePreset | undefined {
   if (id === undefined) return undefined;
-  return PIECE_PRESETS.find(p => p.id === id) ?? (known ?? installedItems()).get('piece-presets', id)?.item;
+  return PRESET_BY_ID.get(id) ?? (known ?? installedItems()).get('piece-presets', id)?.item;
 }
 
 /** The platform preset a preset is, or is based on: whose size kind sizes it. */

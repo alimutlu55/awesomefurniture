@@ -15,6 +15,16 @@ function symbol(f: StudioFurnishing): string {
   }
   if (f.kind === 'desk') return body + `<rect x="-22" y="${d / 2 - 33}" width="44" height="42" rx="8"/>` + line(-21, d / 2 + 6, 21, d / 2 + 6);
   if (f.kind === 'armchair') return body + line(x0, y0 + 18, -x0, y0 + 18) + line(x0 + 13, y0 + 18, x0 + 13, d / 2) + line(-x0 - 13, y0 + 18, -x0 - 13, d / 2);
+  if (f.kind === 'sofa') return body + line(x0, y0 + 20, -x0, y0 + 20) + line(x0 + 16, y0 + 20, x0 + 16, d / 2) + line(-x0 - 16, y0 + 20, -x0 - 16, d / 2);
+  if (f.kind === 'dining-table') {
+    const table = d - 50, each = Math.max(1, Math.min(4, Math.floor((w - 20) / 60)));
+    const chairs = Array.from({ length: each }, (_, i) => x0 + w * (i + .5) / each).flatMap(cx => [-1, 1].map(s => `<rect x="${cx - 22}" y="${s < 0 ? y0 : d / 2 - 44}" width="44" height="44" rx="6"/>`));
+    return chairs.join('') + `<rect x="${x0}" y="${-table / 2}" width="${w}" height="${table}" rx="2"/>`;
+  }
+  if (f.kind === 'stools') {
+    const n = Math.max(1, Math.round(w / 50));
+    return Array.from({ length: n }, (_, i) => `<circle cx="${x0 + w * (i + .5) / n}" cy="0" r="${Math.min(19, d / 2)}"/>`).join('');
+  }
   return body + `<circle cx="0" cy="0" r="${Math.min(w, d) / 4}"/>`;
 }
 

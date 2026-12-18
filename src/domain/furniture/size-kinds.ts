@@ -64,7 +64,10 @@ export const SIZE_KINDS: readonly SizeKind[] = [
 export const sizeKind = (key: string): SizeKind | undefined => SIZE_KINDS.find(kind => kind.key === key);
 
 /** The size kind of a platform storage preset (B53); an own preset is sized through its base's (`basePresetOf`, B63). */
-export const storageKindOf = (preset: PiecePresetId): SizeKind | undefined => SIZE_KINDS.find(kind => kind.preset === preset);
+/** The kinds by preset and by kitchen unit: every parameter asks for its piece's kind, over every new piece (B91's checks). */
+const BY_PRESET = new Map(SIZE_KINDS.filter(kind => kind.preset).map(kind => [kind.preset, kind] as const));
+const BY_UNIT = new Map(SIZE_KINDS.filter(kind => kind.unit).map(kind => [kind.unit, kind] as const));
+export const storageKindOf = (preset: PiecePresetId): SizeKind | undefined => BY_PRESET.get(preset);
 
 /** What any storage piece can be on the platform (cm): the widest of the storage kinds' ranges, for the fields of a
  * business's own preset; its base's kind then holds it to that kind's own range (furniture-collections.ts). */
@@ -85,7 +88,7 @@ export interface SizeKindDesign {
 /** A piece's size kind: a kitchen design's cabinet unit, a storage piece's preset (a business's own preset: the one it
  * is based on, B63), a wardrobe; else none (an unknown preset). */
 export function sizeKindOf(design: SizeKindDesign): SizeKind | undefined {
-  if (design.product === 'kitchen') return SIZE_KINDS.find(kind => kind.unit === kitchenUnit(design.unit).key);
+  if (design.product === 'kitchen') return BY_UNIT.get(kitchenUnit(design.unit).key);
   if (design.product !== undefined && design.product !== 'wardrobe') return undefined;
   if (!design.piecePreset) return WARDROBE_KIND;
   const preset = piecePreset(design.piecePreset);

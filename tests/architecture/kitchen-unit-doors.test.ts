@@ -22,14 +22,15 @@ test('a base cabinet hangs one door at 60 cm and a pair at 100 cm; a tall cabine
   assert.equal(doors[0]!.of, 1);
 });
 
-test('a drawer unit has no door and its drawers keep their handles; an oven tower has two doors; a sink unit an ordinary door', () => {
+test('a drawer unit has no door and its drawers keep their handles; an oven tower has one door; a sink unit an ordinary door', () => {
   const drawers = closedKitchen('base', 'drawers');
   assert.equal(leaves(drawers).length, 0, 'no door');
   const piece = make(drawers), fronts = piece.boards.flatMap((b, i) => b.stock === 'front' ? [i] : []);
   assert.equal(fronts.length, 3);
   for (const i of fronts) assert.ok(piece.fittings.some(f => f.kind === 'handle' && f.boards[0] === i), 'each drawer keeps its handle');
   const tower = closedKitchen('tall', 'oven-tower');
-  assert.equal(cabinetDoors(tower, sectionWidths(tower)).filter(d => d.of > 0).length, 2, 'two doors over the room left empty under the oven and over the microwave');
+  assert.equal(cabinetDoors(tower, sectionWidths(tower)).filter(d => d.of > 0).length, 1,
+    'one door, over the microwave: under the oven are two pan drawers, not a cupboard at knee height (the designer review)');
   const sink = { ...closedKitchen('base'), secs: [[{ k: 'sink' as const, h: 74.4, purpose: 'cleaning' as const }], [], [], [], [], []] };
   assert.equal(leaves(sink).length, 1);
   const made = make(sink), door = made.boards.findIndex(b => (b as { role?: string }).role === 'door');

@@ -9,7 +9,7 @@ import {
 } from '../hardware/hardware-registry';
 import { boardPolygon, clipPolygon, type Point } from './back-construction';
 import type { Board } from '../drawings/cabinet-boards';
-import { boreIsClear, boreMeetsGroove, meantToMeet } from './bore-clearance';
+import { MIN_WALL, boreIsClear, boreMeetsGroove, meantToMeet } from './bore-clearance';
 import { cornerFittings } from './corner-joints';
 import type { Construction, JointSystem } from './make-construction';
 import { depthTiltOf, heightsAt, thinAxis, tiltOf, type Vec3 } from './make-measures';
@@ -169,7 +169,9 @@ export function jointFittings(boards: readonly Board[], joints: readonly Joint[]
         if (j.axis === 0 && tb === 1 && A.outline && outer[1] + .35 > heightsAt(A, outer[0])[1]) {
           system = 'dowel'; shortDowel = true;
           const endX = j.plane - j.side, roof = Math.min(heightsAt(A,j.plane)[1],heightsAt(A,endX)[1]);
-          p[1] = Math.min(across, roof - .4);
+          // Never so low that the hole in the shelf's edge comes closer to its underside than a bore keeps (MIN_WALL).
+          const keep = (SHORT_DOWEL_EDGE.dMm / 2 + MIN_WALL) / 10;
+          p[1] = Math.max(lo(B)[1] + keep, Math.min(across, roof - .4));
         }
         if (system === 'confirmat' || system === 'screw') {
           const faceHole = system === 'screw' ? SCREW_FACE : CONFIRMAT_FACE;

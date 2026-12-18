@@ -261,6 +261,19 @@ export const {
     },
   }),
   defineFeature({
+    key: 'furniture-sets', label: 'Ready-made furniture',
+    help: 'Offers furniture sets (a whole kitchen, a laundry wall, a wardrobe wall...) in Add furniture and by ?starter=set links, placed whole and changed piece by piece.',
+    defaultFor: { clients: true, staff: true },
+    surfaces: { panels: ['furniture-sets'], links: ['set'] },
+  }),
+  defineFeature({
+    key: 'room-templates', label: 'Ready-made rooms',
+    help: 'Offers furnished rooms (the room with its furniture sets placed in it) in the Room panel and by ?starter=room links.',
+    requires: ['furniture-sets', 'studio'],
+    defaultFor: { clients: true, staff: true },
+    surfaces: { panels: ['room-templates'], links: ['room'] },
+  }),
+  defineFeature({
     key: 'design-check', label: 'Design check',
     help: 'Opens the Design check panel (findings, passport and changes) and the agent inspect tool.',
     defaultFor: { clients: true, staff: true },

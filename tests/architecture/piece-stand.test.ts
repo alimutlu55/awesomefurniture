@@ -16,6 +16,7 @@ import { registryProfile } from '../../src/domain/catalog/registry-profile';
 import { PARAMETERS } from '../../src/domain/construction/parameters';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { standOf } from '../../src/domain/furniture/piece-stand';
+import { SHELF_POSSESSIONS } from '../../src/domain/wardrobe/possessions';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
 import { pieceOf, roomOf } from '../../src/domain/pieces/pieces';
 import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
@@ -80,23 +81,28 @@ for (const stand of ['wall', 'floor'] as const) for (const id of ['sideboard', '
 
 /** What a piece is when built, its place aside: the round trip's measure. */
 const shapeOf = (scene: EditorScene, id: number) => { const { y: _y, ...rest } = built(scene, id); return rest; };
+/** A design as saved, its keys in one order (a stand set back where it was may come back later in the object). */
+const sorted = (value: unknown): unknown => Array.isArray(value) ? value.map(sorted)
+  : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(k => [k, sorted((value as Record<string, unknown>)[k])])) : value;
 for (const preset of PIECE_PRESETS) test(`piece stand · a ${preset.name} stood another way and back is the same piece, at its starting, lowest and highest heights`, () => {
   const probe = room(), first = probe.commands.addCabinet(false, 'regular', undefined, presetChoice(preset.id))!;
   const stands = furnitureModule(first.state).stands(first.state), [low, high] = furnitureModule(first.state).sizes(first.state).h;
-  for (const height of [first.state.h, low, high]) for (const stand of stands.filter(s => s !== 'plinth')) {
+  // How a new one stands (on its plinth, or as its preset says first: wall shelves on the wall, a desk on the floor).
+  const home = standOf(first.state);
+  for (const height of [first.state.h, low, high]) for (const stand of stands.filter(s => s !== home)) {
     // In no room, so the kind's highest height is not held under a ceiling.
     const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, said: string[] = [];
     const commands = createSceneCommands(() => scene, { catalog: platform, report: m => said.push(m) });
     const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(preset.id))!;
     // A height its fittings and boards do not let it take (a dressing unit's fixed shelf under 180 cm) is not one it stands at.
     if (height !== piece.state.h && !commands.setCabinetSize('h', height)) { assert.notEqual(height, first.state.h); continue; }
-    const before = { shape: shapeOf(scene, piece.id), y: piece.y || 0, state: JSON.stringify({ ...piece.state, sel: 0, item: -1, space: null }) };
-    const at = `${preset.id} at ${piece.state.h} cm, plinth → ${stand} → plinth`;
+    const before = { shape: shapeOf(scene, piece.id), y: piece.y || 0, state: JSON.stringify(sorted({ ...piece.state, sel: 0, item: -1, space: null })) };
+    const at = `${preset.id} at ${piece.state.h} cm, ${home} → ${stand} → ${home}`;
     if (!commands.setPieceStand(stand)) { assert.match(said.at(-1) ?? '', /\S/, `${at}: refused with the reason`); continue; }
-    assert.ok(commands.setPieceStand('plinth'), `${at}: ${said.join('; ')}`);
+    assert.ok(commands.setPieceStand(home), `${at}: ${said.join('; ')}`);
     assert.deepEqual(shapeOf(scene, piece.id), before.shape, `${at}: the same boards, fittings and fronts`);
     assert.equal(piece.y || 0, before.y, `${at}: where it stood`);
-    assert.equal(JSON.stringify({ ...piece.state, sel: 0, item: -1, space: null }), before.state, `${at}: the same design`);
+    assert.equal(JSON.stringify(sorted({ ...piece.state, sel: 0, item: -1, space: null })), before.state, `${at}: the same design`);
   }
 });
 
@@ -134,7 +140,10 @@ test('piece stand · designs saved before C5 (an empty chest, a kitchen wall uni
   assert.deepEqual(scene.wardrobes.map(w => built(scene, w.id)), fixture.built);
   for (const w of scene.wardrobes) assert.equal(w.state.stands, undefined), assert.equal(w.state.drawerFronts, undefined);
   const again = deserializeProject(serializeProject(sceneToProject(project, scene), known), known);
-  assert.deepEqual(again.wardrobes, project.wardrobes, 'saved again unchanged');
+  // Something that stands on a shelf added since (books) is read as none of it, and saved as none.
+  const none = Object.fromEntries(SHELF_POSSESSIONS.map(p => [p.key, 0]));
+  const asSaved = project.wardrobes.map(w => ({ ...w, preferences: { ...w.preferences, needs: { ...none, ...w.preferences.needs } } }));
+  assert.deepEqual(again.wardrobes, asSaved, 'saved again unchanged');
 });
 
 test('piece stand · how it stands and its drawer fronts are saved and opened again', () => {

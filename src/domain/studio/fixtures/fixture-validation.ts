@@ -57,9 +57,12 @@ export function fixtureClashes(studio: Studio, walls: readonly Obstacle[], shape
     const me = shrink(solid);
     if (walls.some(o => geometry.cabinetOverlaps(me, o))) out.push(`The ${noun(f)} runs into a wall. Move it along its wall.`);
     else if (shapes.some(o => geometry.cabinetOverlaps(me, o))) out.push(`The ${noun(f)} runs into a pillar or boxing. Move it along its wall.`);
-    // Two fixtures never share floor, whatever their heights: a basin hung over a toilet is not usable.
+    // Two fixtures never share floor, whatever their heights: a basin hung over a toilet is not usable. What hangs on the
+    // wall clear of the floor (a mirror over a basin) keeps only its own solid clear.
     const plan = (o: Obstacle): Obstacle => ({ ...o, y: 0, state: { ...o.state, h: 1 } });
-    const other = placed.slice(0, i).find(p => geometry.cabinetOverlaps(plan(me), plan(shrink(p.solid))));
+    const hangs = (x: StudioFixture) => fixtureKind(x.kind)?.hangs === true;
+    const other = placed.slice(0, i).find(p => hangs(f) || hangs(p.f) ? geometry.cabinetOverlaps(me, shrink(p.solid))
+      : geometry.cabinetOverlaps(plan(me), plan(shrink(p.solid))));
     if (other) out.push(`The ${noun(f)} and the ${noun(other.f)} overlap. Move one of them along the wall.`);
   });
   return out;

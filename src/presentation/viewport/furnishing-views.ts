@@ -60,13 +60,51 @@ function armchair(f: StudioFurnishing, m: FurnishingMaterials): Part[] {
     part([w - 2 * arm, 22, d - 18], [0, base + 11, 9], m.fabric, 5),
   ];
 }
+function sofa(f: StudioFurnishing, m: FurnishingMaterials): Part[] {
+  const { width: w, depth: d, height: h } = f, foot = 12, arm = 16, seatTop = 44, back = 20, seats = w >= 190 ? 3 : 2;
+  const inner = w - 2 * arm, cushion = inner / seats;
+  return [
+    ...legs(w - 4, d - 4, foot, 4, 3, m.wood),
+    part([w, 14, d], [0, foot + 7, 0], m.fabric, 3),
+    part([w, h - foot, back], [0, foot + (h - foot) / 2, -d / 2 + back / 2], m.fabric, 5),
+    ...[-1, 1].map(s => part([arm, 62 - foot, d], [s * (w / 2 - arm / 2), foot + (62 - foot) / 2, 0], m.fabric, 5)),
+    // The seat cushions side by side, and the back cushions leaning on the back.
+    ...Array.from({ length: seats }, (_, i) => part([cushion - 1, seatTop - foot - 14, d - back - 2], [-inner / 2 + cushion * (i + .5), foot + 14 + (seatTop - foot - 14) / 2, back / 2 + 1], m.fabric, 4)),
+    ...Array.from({ length: seats }, (_, i) => part([cushion - 2, h - seatTop - 4, 14], [-inner / 2 + cushion * (i + .5), seatTop + (h - seatTop - 4) / 2, -d / 2 + back + 6], m.fabric, 5)),
+  ];
+}
+/** A chair facing +z at `x`, `z` (its seat's middle), its back behind it. */
+function chair(x: number, z: number, facing: 1 | -1, m: FurnishingMaterials): Part[] {
+  const seat = 46, s = 44;
+  return [
+    part([s, 5, s], [x, seat - 2.5, z], m.fabric, 2), ...legs(s - 2, s - 2, seat - 5, 3, 1, m.wood, z).map(p => ({ ...p, at: [p.at[0] + x, p.at[1], p.at[2]] as const })),
+    part([s, 40, 3], [x, seat + 20, z - facing * (s / 2 - 1.5)], m.wood, 1),
+  ];
+}
+function diningTable(f: StudioFurnishing, m: FurnishingMaterials): Part[] {
+  const { width: w, depth: d, height: h } = f, tucked = 25, table = d - 2 * tucked, each = Math.max(1, Math.min(4, Math.floor((w - 20) / 60)));
+  const xs = Array.from({ length: each }, (_, i) => -w / 2 + w * (i + .5) / each);
+  return [
+    part([w, 3.5, table], [0, h - 1.75, 0], m.wood, .6), ...legs(w, table, h - 3.5, 6, 4, m.wood),
+    // Chairs tucked half under each long side, facing the table.
+    ...xs.flatMap(x => [...chair(x, -table / 2 + 3, 1, m), ...chair(x, table / 2 - 3, -1, m)]),
+  ];
+}
+function stools(f: StudioFurnishing, m: FurnishingMaterials): Part[] {
+  const { width: w, depth: d, height: h } = f, n = Math.max(1, Math.round(w / 50)), seat = Math.min(38, d);
+  return Array.from({ length: n }, (_, i) => -w / 2 + w * (i + .5) / n).flatMap(x => [
+    part([seat, 5, seat], [x, h - 2.5, 0], m.fabric, 2),
+    ...legs(seat - 4, seat - 4, h - 5, 2.5, 1, m.metal).map(p => ({ ...p, at: [p.at[0] + x, p.at[1], p.at[2]] as const })),
+    part([seat - 6, 1.6, 1.6], [x, 28, seat / 2 - 3], m.metal, .3),
+  ]);
+}
 function rug(f: StudioFurnishing, m: FurnishingMaterials): Part[] {
   const { width: w, depth: d, height: h } = f;
   return [part([w, h, d], [0, h / 2, 0], m.fabric, Math.min(.4, h / 2 - .01)), part([w - 16, .15, d - 16], [0, h + .05, 0], m.linen, .05)];
 }
 
 /** Each kind's model, by its registry key: a new kind in furnishing-kinds.ts does not compile until it has one. */
-const MODELS: { readonly [K in FurnishingKey]: (f: StudioFurnishing, m: FurnishingMaterials) => Part[] } = { bed, bedside, desk, armchair, rug };
+const MODELS: { readonly [K in FurnishingKey]: (f: StudioFurnishing, m: FurnishingMaterials) => Part[] } = { bed, bedside, desk, armchair, sofa, 'dining-table': diningTable, stools, rug };
 export const furnishingModelOf = (kind: string) => (MODELS as Record<string, ((f: StudioFurnishing, m: FurnishingMaterials) => Part[]) | undefined>)[kind];
 
 const linear = (hex: string) => new THREE.Color(hex).convertSRGBToLinear();

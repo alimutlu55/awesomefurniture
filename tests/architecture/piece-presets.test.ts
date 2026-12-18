@@ -14,9 +14,11 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { createPresetDesign } from '../../src/domain/wardrobe/default-design';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
+import { SELECTION_RULES } from '../../src/domain/planner/selection-config';
+import { noPlanExplanation } from '../../src/domain/planner/selection-planner';
 import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
-import { POSSESSION_KEYS } from '../../src/domain/wardrobe/possessions';
+import { POSSESSION_KEYS, SHELF_POSSESSIONS } from '../../src/domain/wardrobe/possessions';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
@@ -28,6 +30,7 @@ import { drawerFronts } from '../../src/domain/drawings/drawer-fronts';
 import { pieceHardware } from '../../src/domain/hardware/piece-hardware';
 import { HANDLE_ENTRY } from '../../src/domain/hardware/handles-hardware';
 import { fittingFit } from '../../src/domain/furniture/fitting-fit';
+import { fittingMinHeightOf } from '../../src/domain/wardrobe/fitting-size-values';
 const platformPort = catalogPort(platformCatalog());
 
 /** Whether a layout hangs a door anywhere: a sketch front of one leaf or a pair. */
@@ -58,9 +61,12 @@ for (const preset of PIECE_PRESETS) for (const empty of [false, true]) test(`pie
     assert.ok(piece.state.secs.every(items => items.length === 0));
     assert.deepEqual(piece.state.dividers, []);
     const suggestions = createAddSuggestions(() => piece.state, geometry, PLATFORM_OFFER.offersFitting).addSuggestions().list;
-    assert.deepEqual(suggestions.filter(item => item.k !== 'divider').map(item => item.k).sort(), [...preset.fittings].sort());
-    // A rail goes in by its fit (D4): a 60 cm deep dressing unit takes one, a 45 cm chest does not.
-    const fits = fittingFit(piece.state, 'short').ok;
+    // Its fittings, and a card for each thing it holds that stands on a shelf (books on a bookcase).
+    const onShelves = SHELF_POSSESSIONS.filter(p => p.key in preset.holds).map(p => p.key);
+    assert.deepEqual(suggestions.filter(item => item.k !== 'divider').map(item => item.k).sort(), [...preset.fittings, ...onShelves].sort());
+    // A rail goes in by its fit (D4) where a rail's least height stands: a 60 cm deep dressing unit takes one, a 45 cm chest
+    // does not, and nor does a 75 cm desk, deep enough but too low for a hanging rail.
+    const fits = fittingFit(piece.state, 'short').ok && piece.state.h > fittingMinHeightOf(piece.state, 'short');
     designCommands.addMod('short');
     assert.equal(piece.state.secs.some(items => items.length > 0), fits, fits ? 'a hanging rail fits' : 'a hanging rail is rejected');
   }
@@ -71,6 +77,13 @@ for (const preset of PIECE_PRESETS) for (const empty of [false, true]) test(`pie
   }
   if (!empty) return;
   const ideas = generateDesignedLayouts(geometry.plannerConfig());
+  // Auto design plans pieces at least as deep as its rules allow (drawers and folded clothes, SELECTION_RULES.minDepth): a
+  // shallower piece (wall shelves, a mirror cabinet) is filled with Add item, and Auto design says why.
+  if (piece.state.d * 10 < SELECTION_RULES.minDepth) {
+    assert.equal(ideas.length, 0);
+    assert.match(noPlanExplanation(geometry.plannerConfig()), /cm deep/);
+    return;
+  }
   assert.ok(ideas.length, 'Auto design is available on request');
   assert.ok(ideas.every(idea => idea.sections.every(section => section.items.every(item => allowsPresetFitting(preset, item.k)))));
   designCommands.applyProposal(ideas[0]!);

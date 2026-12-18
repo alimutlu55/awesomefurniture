@@ -331,6 +331,16 @@
      "why": "Bags stand upright on a shelf",
      "hint": "Needs 25 cm height",
      "warn": false
+    },
+    {
+     "k": "books",
+     "possession": "books",
+     "o": 14,
+     "fit": false,
+     "s": 15,
+     "why": "Books stand in a row on a shelf",
+     "hint": "Needs 28 cm height",
+     "warn": false
     }
    ],
    "intent": "<b>High space</b>, above your 185 cm reach. Best for seasonal boxes and occasional storage."
@@ -462,6 +472,16 @@
      "s": 27,
      "why": "Bags stand upright on a shelf",
      "hint": "Needs 25 cm height",
+     "warn": false
+    },
+    {
+     "k": "books",
+     "possession": "books",
+     "o": 14,
+     "fit": false,
+     "s": 15,
+     "why": "Books stand in a row on a shelf",
+     "hint": "Needs 28 cm height",
      "warn": false
     }
    ],

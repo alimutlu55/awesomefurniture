@@ -11,6 +11,8 @@ import {
 import { WARDROBE_SHAPES_COLLECTION } from '../wardrobe/shape/shape-collections';
 import { SKETCH_TEMPLATES_COLLECTION } from '../sketch/sketch-collections';
 import { HARDWARE_COLLECTIONS } from '../hardware/hardware-collections';
+import { FURNITURE_SETS_COLLECTION } from '../sets/set-collections';
+import { ROOM_TEMPLATES_COLLECTION } from '../rooms/room-collections';
 
 /**
  * Every library a business could narrow or extend, in a stable order. The entries live next to the registries they
@@ -25,4 +27,5 @@ export const { COLLECTIONS, collection } = collectionRegistry([
   MATERIAL_FAMILIES_COLLECTION,
   SLIDING_LEAF_BUILDS_COLLECTION, PANEL_LAYOUTS_COLLECTION,
   ...HARDWARE_COLLECTIONS,
+  FURNITURE_SETS_COLLECTION, ROOM_TEMPLATES_COLLECTION,
 ] as const);

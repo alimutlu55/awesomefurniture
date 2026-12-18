@@ -88,8 +88,9 @@ test('every kitchen preset: what stands on a board has one under it, and nothing
 test('the oven tower: a fixed shelf under the oven and the microwave, over room left empty, cut, made and drawn alike', () => {
   const state = unit('tall', 'oven-tower');
   const at = (y0: number): Box => ({ x0: 1.8, x1: 58.2, y0, y1: r(y0 + 1.8), z0: .6, z1: 57.5 });
-  // The room over the pan drawer and over the microwave is left empty: no fixed shelf there.
-  const shelves = [at(90.2), at(150.2)];
+  // The oven stands on its two pan drawers and the microwave on the oven, each on a fixed shelf; the room over the
+  // microwave is left empty. Designer review: the microwave lowered, its top at about 1.8 m (it was 2 m), the oven at hip height.
+  const shelves = [at(67.8), at(127.8)];
   assert.deepEqual(fixedShelves(state), shelves, 'the drawings');
   assert.deepEqual(makePiece(alone(state), 1)!.boards.filter(b => b.note === 'fixed').map(rounded), shelves, 'Make');
   assert.deepEqual(drawnBoards(state), shelves, 'the 3D view');
@@ -100,7 +101,7 @@ test('the oven tower: a fixed shelf under the oven and the microwave, over room 
 test('an appliance\'s space starts on its shelf: the oven tower\'s oven has 582 mm, its microwave 362 mm', () => {
   const state = unit('tall', 'oven-tower'), placed = placePieces(alone(state));
   const spaces = applianceAllocations(placed[0]!).map(a => ({ name: a.name, y: r(a.y), height: r(a.height) }));
-  assert.deepEqual(spaces, [{ name: 'Oven', y: 92, height: 58.2 }, { name: 'Microwave', y: 152, height: 36.2 }]);
+  assert.deepEqual(spaces, [{ name: 'Oven', y: 69.6, height: 58.2 }, { name: 'Microwave', y: 129.6, height: 36.2 }]);
   // At the bottom of a unit it stands on the base: the whole space is the appliance's.
   const under = placePieces(alone(unit('base', 'dishwasher')));
   assert.deepEqual(applianceAllocations(under[0]!).map(a => [r(a.y), r(a.height)]), [[9.8, 74.4]]);

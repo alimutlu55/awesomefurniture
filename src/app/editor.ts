@@ -1,3 +1,4 @@
+import { plannedRefused } from '../domain/sets/set-requirements';
 import { activeCatalog } from '../domain/catalog/active-catalog';
 import { knownItems } from '../domain/catalog/known-items';
 import { initializeLanguage, setDocumentTitle } from '../presentation/i18n/language';
@@ -64,7 +65,7 @@ async function main(): Promise<void> {
  preloadOakTextures(document);
  // A starter the business does not offer is refused: the session opens as if there were none (B24).
  const offer = furnitureOffer(appCatalog());
- const requestedStarter = starterDesignFromUrl(url, offer);
+ const requestedStarter = starterDesignFromUrl(url, offer, key => appFeatures(null).link(key), plannedRefused(offer, appFeatures(null).on('auto-design')));
  // The starter is built under the same catalog's offer and items (B67).
  const starter = requestedStarter && buildStarterDesign(requestedStarter, crypto.randomUUID(), appSpecOffer(), studio.startingRoom);
  const initialFeatures = appFeatures(null);

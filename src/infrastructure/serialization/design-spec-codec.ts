@@ -32,6 +32,11 @@ const names = <T extends { id: string; name: string; description: string }>(list
 const described = (list: readonly { id: string; name: string; description: string }[]) => list.map(t => `"${t.id}" (${t.description})`).join(', ');
 const cm = (what: string) => z.number().finite().describe(what + ', in centimetres');
 const wall = z.number().int().min(1).describe('A wall by number: 1 is the back (the wardrobe wall), then 2 right, 3 front, 4 left');
+const place = z.strictObject({
+  x: cm('Along wall 1, from the middle of the room (left is negative)'),
+  z: cm("Out from wall 1's room face"),
+  turn: z.number().finite().describe('The way it faces, degrees: 0 out from wall 1, 90 out from wall 4 (the left), 180 towards wall 1, -90 out from wall 2').optional(),
+}).describe('Where it stands on the floor instead of against a wall: the middle of its footprint, and the way it faces (an island, a piece in the open)');
 
 const opening = z.strictObject({
   wall,
@@ -122,6 +127,7 @@ export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
     empty: z.boolean().describe('Its empty carcass, not the piece as its preset builds it').optional(),
     against: wall.describe('The wall it stands against; without it, it stands on the open floor beside the others').optional(),
     from: cm("From the wall's left end inside to its left side").min(0).optional(),
+    place: place.optional(),
     width: cm('Width').optional(), height: cm('Height').optional(), depth: cm('Depth').optional(),
     doors, fronts: frontsSchemaFor(known).optional(), handle, steps: stepsOf,
   }).superRefine(dressed);
@@ -130,6 +136,7 @@ export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
     empty: z.boolean().describe('Without the fittings its preset comes with').optional(),
     against: wall.describe('The wall it stands against; without it, it joins the run of the unit before it').optional(),
     from: cm("From the wall's left end inside to its left side").min(0).optional(),
+    place: place.optional(),
     width: cm('Width').optional(), height: cm('Height').optional(), depth: cm('Depth').optional(),
     steps: stepsOf,
   });
@@ -137,6 +144,7 @@ export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
     against: wall.describe('The wall it stands against; without it, it stands on the open floor beside the others').optional(),
     fill: z.boolean().describe("Fill the wall's free stretch, as wide as it allows (the default when no width is given)").optional(),
     from: cm("From the wall's left end inside to the wardrobe's left side").min(0).optional(),
+    place: place.optional(),
     width: cm('Width').optional(),
     height: cm('Height').optional(),
     depth: cm('Depth').optional(),
@@ -164,6 +172,15 @@ export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
       steps: stepsOf,
     })).max(40).describe('Changes to pieces the design already has (the design shown, with change_design), before this spec\'s own pieces are added').optional(),
     kitchen: z.array(kitchenUnit).max(40).describe('Kitchen units, in order along their runs: the first of a run against its wall, the next ones beside it').optional(),
+    sets: z.array(z.strictObject({
+      set: collectionId(known, 'furniture-sets').describe('The furniture set: ' + known.offered('furniture-sets').map(s => `"${s.id}" (${s.label})`).join(', ')),
+      against: wall.describe("The wall its first leg stands against, its other legs turning round the room's corners").optional(),
+      from: cm("From the wall's left end inside to the set's left side").min(0).optional(),
+      fill: z.boolean().describe("Its first leg runs the wall's free stretch from \"from\" to the wall's right end").optional(),
+      place: place.describe('Where its back left corner stands, and the way its first leg faces, instead of a wall').optional(),
+      lengths: z.array(cm('How long that leg is').positive().nullable()).max(4).describe("How long each leg is, in order; null keeps that leg's own").optional(),
+      mirrored: z.boolean().describe('Built the other way round: a row it turns at its left end turns at its right end (an L or a corner the other hand)').optional(),
+    })).max(12).describe('Ready-made furniture sets placed whole (a kitchen, a laundry wall, a wardrobe wall), built after the other pieces').optional(),
   }).describe('A furniture design described by its result: the room and what is in it, the wardrobes, storage pieces and kitchen units') as unknown as z.ZodType<DesignSpec>;
   cache.set(known, schema);
   return schema;

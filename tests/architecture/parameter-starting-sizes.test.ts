@@ -39,9 +39,11 @@ const shape = (p: typeof STARTING_PARAMETERS[number]) => ({
   read: p.readAtCreation ?? false,
 });
 
-test('starting sizes · forty-nine parameters: thirty-six starting sizes, ten preset sizes, one wall unit height, two hanging heights', () => {
-  // B81's four dressing presets brought three starting sizes each: 35 became 47; C5's hung sideboard and TV unit two more.
-  assert.equal(STARTING_PARAMETERS.length, 49);
+test('starting sizes · a hundred parameters: eighty-one starting sizes, twelve preset sizes, one wall unit height, six hanging heights', () => {
+  // B81's four dressing presets brought three starting sizes each: 35 became 47; C5's hung sideboard and TV unit two more;
+  // the ready-made rooms' fifteen storage pieces three each and four hanging heights (wall shelves, wall cupboard, tall
+  // bathroom cabinet, mirror cabinet): 98; the wine cooler's width and the bar-height cabinet's height: 100.
+  assert.equal(STARTING_PARAMETERS.length, 100);
   const wardrobe = createInitialDesign();
   // Starting sizes: from each size kind, its platform, today's new wardrobe, the unit's registry size or the storage
   // preset's size (B53).
@@ -58,10 +60,15 @@ test('starting sizes · forty-nine parameters: thirty-six starting sizes, ten pr
     'dressingHangingPieceDefaultWidth', 'dressingHangingPieceDefaultHeight', 'dressingHangingPieceDefaultDepth',
     'dressingDoublePieceDefaultWidth', 'dressingDoublePieceDefaultHeight', 'dressingDoublePieceDefaultDepth',
     'dressingDrawersPieceDefaultWidth', 'dressingDrawersPieceDefaultHeight', 'dressingDrawersPieceDefaultDepth',
-    'dressingShoesPieceDefaultWidth', 'dressingShoesPieceDefaultHeight', 'dressingShoesPieceDefaultDepth']);
+    'dressingShoesPieceDefaultWidth', 'dressingShoesPieceDefaultHeight', 'dressingShoesPieceDefaultDepth',
+    ...['bookcase', 'bookcaseCupboard', 'wallShelves', 'wallCupboard', 'displayCabinet', 'drinksCabinet', 'desk', 'storageBench', 'windowSeat',
+      'lockers', 'tallCupboard', 'toyStorage', 'changingUnit', 'bathroomTall', 'mirrorCabinet']
+      .flatMap(piece => ['Width', 'Height', 'Depth'].map(axis => `${piece}PieceDefault${axis}`))]);
   assert.deepEqual(STARTING_SIZE_PARAMETERS.map(p => p.fallback(wardrobe)),
     [2000, 2300, 600, 600, 860, 580, 600, 700, 350, 600, 2150, 580, 800, 900, 450, 1800, 750, 450, 2000, 500, 400, 800, 1200, 350,
-      1000, 2510, 600, 1000, 2510, 600, 600, 2510, 600, 600, 2510, 600]);
+      1000, 2510, 600, 1000, 2510, 600, 600, 2510, 600, 600, 2510, 600,
+      800, 2000, 350, 800, 2000, 350, 800, 600, 250, 800, 600, 350, 800, 1900, 400, 1000, 1200, 450, 1400, 750, 600, 1200, 450, 400,
+      1600, 480, 500, 1200, 1900, 500, 600, 2000, 450, 1200, 800, 400, 800, 920, 500, 400, 1700, 350, 600, 700, 200]);
   // Preset sizes: each axis a preset declares, on its unit's platform, its own size as the fallback.
   const sized = KITCHEN_PRESETS.flatMap(preset => 'size' in preset ? (['w', 'h'] as const).filter(axis => axis in preset.size).map(axis => {
     const kind = SIZE_KINDS.find(kind => kind.unit === preset.unit)!, own = (preset.size as { w?: number; h?: number })[axis]!;
@@ -70,7 +77,7 @@ test('starting sizes · forty-nine parameters: thirty-six starting sizes, ten pr
       fallback: own * 10, read: true };
   }) : []);
   assert.deepEqual(PRESET_SIZE_PARAMETERS.map(shape), sized);
-  assert.deepEqual(PRESET_SIZE_PARAMETERS.map(p => `${p.key} ${p.fallback(wardrobe)}`), ['liftPresetWidth 800', 'liftPresetHeight 400',
+  assert.deepEqual(PRESET_SIZE_PARAMETERS.map(p => `${p.key} ${p.fallback(wardrobe)}`), ['wineCoolerPresetWidth 300', 'barCounterPresetHeight 1000', 'liftPresetWidth 800', 'liftPresetHeight 400',
     'microwavePresetWidth 600', 'microwavePresetHeight 480', 'hoodPresetWidth 600', 'hoodPresetHeight 400', 'cargoPresetWidth 300',
     'cornerPresetWidth 1000', 'cargoTallPresetWidth 400', 'fridgeTallPresetHeight 1900']);
   // The wall unit's height: 1000–2000 mm, today's 142 cm.
@@ -80,6 +87,11 @@ test('starting sizes · forty-nine parameters: thirty-six starting sizes, ten pr
   assert.deepEqual(HANG_HEIGHT_PARAMETERS.map(shape), [
     { key: 'sideboardPieceHangHeight', label: 'Sideboard: hanging height', min: 100, max: 1100, fallback: 300, read: true },
     { key: 'tvUnitPieceHangHeight', label: 'TV unit: hanging height', min: 100, max: 1100, fallback: 300, read: true },
+    // A piece that hangs first (wall shelves, a wall cupboard, a mirror cabinet) hangs at its own height, up to 2200 mm.
+    { key: 'wallShelvesPieceHangHeight', label: 'Wall shelves: hanging height', min: 100, max: 2200, fallback: 1400, read: true },
+    { key: 'wallCupboardPieceHangHeight', label: 'Wall cupboard: hanging height', min: 100, max: 2200, fallback: 1400, read: true },
+    { key: 'bathroomTallPieceHangHeight', label: 'Tall bathroom cabinet: hanging height', min: 100, max: 1100, fallback: 300, read: true },
+    { key: 'mirrorCabinetPieceHangHeight', label: 'Mirror cabinet: hanging height', min: 100, max: 2200, fallback: 1200, read: true },
   ]);
   for (const p of STARTING_PARAMETERS) {
     assert.equal(p.unit, 'mm', p.key);
@@ -93,8 +105,8 @@ test('starting sizes · forty-nine parameters: thirty-six starting sizes, ten pr
   // Registered after the fitting heights and before the size limits, which stay last.
   const keys = PARAMETERS.map(p => p.key), first = keys.indexOf(STARTING_PARAMETERS[0]!.key);
   assert.equal(keys[first - 1], FITTING_HEIGHT_PARAMETERS.at(-1)!.key);
-  assert.deepEqual(keys.slice(first, first + 49), STARTING_PARAMETERS.map(p => p.key));
-  assert.deepEqual(keys.slice(-72), SIZE_LIMIT_PARAMETERS.map(p => p.key));
+  assert.deepEqual(keys.slice(first, first + STARTING_PARAMETERS.length), STARTING_PARAMETERS.map(p => p.key));
+  assert.deepEqual(keys.slice(-SIZE_LIMIT_PARAMETERS.length), SIZE_LIMIT_PARAMETERS.map(p => p.key));
   // Keys are literal types.
   assert.equal(parameter('liftPresetWidth').label, 'Lift-up wall cabinet: width');
   assert.equal(parameter('cargoTallPresetWidth').label, 'Tall cargo: width');
@@ -345,10 +357,13 @@ test('starting sizes · a height the contents do not fit in is refused, and the 
 });
 
 // The room a preset leaves empty is shared with its fittings: the oven tower's microwave would stand above a 150 cm inside.
-test('starting sizes · the oven tower at 150 cm is refused, its microwave would stand above the inside', () => {
-  assert.equal(startAt(createKitchenDesign('tall', 'oven-tower'), { h: 150 }), null);
+test('starting sizes · the oven tower at 150 cm stands on shallower pan drawers; at 230 cm they and the microwave\'s space grow', () => {
+  // The tower stands its oven on two pan drawers (designer review), so a shorter tower shares its height among them and
+  // keeps the oven and the microwave in; before, the room under the oven was fixed and a 150 cm tower was refused.
+  const short = startAt(createKitchenDesign('tall', 'oven-tower'), { h: 150 })!;
+  assert.deepEqual(short.secs[0]!.map(it => [it.k, it.y ?? 0, it.h]), [['drawer', 0, 19.05], ['drawer', 0, 20.41], ['oven', 0, 58], ['microwave', 0, 36]]);
   const tall = startAt(createKitchenDesign('tall', 'oven-tower'), { h: 230 })!;
-  assert.deepEqual(tall.secs[0]!.map(it => [it.k, it.y ?? 0]), [['drawer', 0], ['oven', 86.32], ['microwave', 146.32]], 'over the room left empty, in proportion');
+  assert.deepEqual(tall.secs[0]!.map(it => [it.k, it.y ?? 0, it.h]), [['drawer', 0, 30.06], ['drawer', 0, 32.21], ['oven', 0, 60], ['microwave', 0, 40.8]], 'stacked, in proportion');
 });
 
 test('starting sizes · every preset at its unit\'s lowest and highest height lays out validly, or is refused', () => {
@@ -360,7 +375,8 @@ test('starting sizes · every preset at its unit\'s lowest and highest height la
     }));
   assert.deepEqual(table.filter(row => row.result === 'broken'), []);
   assert.deepEqual(table.filter(row => row.result === 'refused').map(row => `${row.preset} ${row.h}`),
-    ['oven-under 70', 'dishwasher 70', 'fridge-under 70', 'microwave 35', 'oven-tower 150',
+    // The wine cooler, like the dishwasher, is an appliance of a usual height that does not fit the lowest base unit.
+    ['oven-under 70', 'dishwasher 70', 'fridge-under 70', 'wine-cooler 70', 'microwave 35',
       // B80: a washer or dryer under the worktop, and the tower's two machines, do not fit their unit's lowest inside.
       'laundry-washer 70', 'laundry-dryer 70', 'laundry-tower 150']);
 });

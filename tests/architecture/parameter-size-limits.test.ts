@@ -42,16 +42,21 @@ const cabinetUnits = (KITCHEN_UNITS as readonly KitchenUnitDef[]).filter(unit =>
 const AXES = [['w', 'Width', 'narrowest width', 'widest width'], ['h', 'Height', 'lowest height', 'tallest height'],
   ['d', 'Depth', 'shallowest depth', 'deepest depth']] as const;
 
-test('size limits · seventy-two parameters, six per size kind, in kind, axis, side order', () => {
+test('size limits · a hundred and sixty-two parameters, six per size kind, in kind, axis, side order', () => {
   const camel = (id: string) => id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
   assert.deepEqual(SIZE_KINDS.map(kind => kind.key),
     ['wardrobe', ...cabinetUnits.map(unit => `${unit.key}Unit`), ...PIECE_PRESETS.map(preset => `${camel(preset.id)}Piece`)]);
   assert.deepEqual(SIZE_KINDS.map(kind => kind.key),
     ['wardrobe', 'baseUnit', 'upperUnit', 'tallUnit', 'chestPiece', 'sideboardPiece', 'tvUnitPiece', 'shoeCabinetPiece',
-      'dressingHangingPiece', 'dressingDoublePiece', 'dressingDrawersPiece', 'dressingShoesPiece']);
+      'dressingHangingPiece', 'dressingDoublePiece', 'dressingDrawersPiece', 'dressingShoesPiece',
+      'bookcasePiece', 'bookcaseCupboardPiece', 'wallShelvesPiece', 'wallCupboardPiece', 'displayCabinetPiece', 'drinksCabinetPiece',
+      'deskPiece', 'storageBenchPiece', 'windowSeatPiece', 'lockersPiece', 'tallCupboardPiece', 'toyStoragePiece', 'changingUnitPiece',
+      'bathroomTallPiece', 'mirrorCabinetPiece']);
   assert.deepEqual(SIZE_KINDS.map(kind => kind.name),
     ['Wardrobe', 'Base cabinet', 'Wall cabinet', 'Tall cabinet', 'Chest of drawers', 'Sideboard', 'TV unit', 'Shoe cabinet',
-      'Hanging unit', 'Double hanging unit', 'Drawers and shelves', 'Shoe unit']);
+      'Hanging unit', 'Double hanging unit', 'Drawers and shelves', 'Shoe unit',
+      'Bookcase', 'Bookcase with cupboard', 'Wall shelves', 'Wall cupboard', 'Display cabinet', 'Drinks cabinet', 'Desk with drawers',
+      'Storage bench', 'Window seat', 'Lockers', 'Tall cupboard', 'Toy storage', 'Changing unit', 'Tall bathroom cabinet', 'Mirror cabinet']);
   // Platforms come from the registries: the wardrobe's constants (60: the lowest a resize allows) and each unit's sizes.
   assert.deepEqual(SIZE_KINDS[0]!.platform,
     { w: [MIN_WARDROBE_WIDTH, MAX_WARDROBE_WIDTH], h: [60, MAX_OUTER_HEIGHT], d: [MIN_CABINET_DEPTH, MAX_CABINET_DEPTH] });
@@ -60,8 +65,8 @@ test('size limits · seventy-two parameters, six per size kind, in kind, axis, s
   for (const preset of PIECE_PRESETS) assert.deepEqual(SIZE_KINDS.find(kind => kind.preset === preset.id)!.platform,
     { ...SIZE_KINDS[0]!.platform, h: [Math.min(60, preset.size.h), MAX_OUTER_HEIGHT] }, preset.id);
 
-  // B81's four dressing kinds brought six each: 48 became 72.
-  assert.equal(SIZE_LIMIT_PARAMETERS.length, 72);
+  // B81's four dressing kinds brought six each: 48 became 72; the ready-made rooms' fifteen storage pieces six each: 162.
+  assert.equal(SIZE_LIMIT_PARAMETERS.length, 162);
   const expected = SIZE_KINDS.flatMap(kind => AXES.flatMap(([axis, word, low, high]) => [
     { key: `${kind.key}Min${word}`, label: `${kind.name}: ${low}`, min: kind.platform[axis][0] * 10, max: kind.platform[axis][1] * 10, atMost: `${kind.key}Max${word}` },
     { key: `${kind.key}Max${word}`, label: `${kind.name}: ${high}`, min: kind.platform[axis][0] * 10, max: kind.platform[axis][1] * 10, atMost: undefined },
@@ -77,7 +82,7 @@ test('size limits · seventy-two parameters, six per size kind, in kind, axis, s
   assert.equal(parameter('wardrobeMaxWidth').label, 'Wardrobe: widest width');
   assert.equal(parameter('baseUnitMinWidth').label, 'Base cabinet: narrowest width');
   // Registered last, after B50's fitting heights.
-  assert.deepEqual(PARAMETERS.slice(-72).map(p => p.key), SIZE_LIMIT_PARAMETERS.map(p => p.key));
+  assert.deepEqual(PARAMETERS.slice(-SIZE_LIMIT_PARAMETERS.length).map(p => p.key), SIZE_LIMIT_PARAMETERS.map(p => p.key));
   // Keys are literal types: a size kind's key type-checks, a fixture's does not.
   const keys = sizeLimitKeys('baseUnit');
   const literal: 'baseUnitMinWidth' = keys.w.min;

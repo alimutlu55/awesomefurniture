@@ -91,8 +91,10 @@ test('kitchen presets · contents fit their unit, within each fitting limit, and
   // A cleaning cupboard's basket keeps laundry; the room above it is left empty for shelves; the laundry wall cupboard is empty.
   assert.deepEqual(createKitchenDesign('tall', 'laundry-cleaning').secs[0]!.map(it => [it.k, it.purpose, it.y]), [['basket', 'laundry', undefined]]);
   assert.deepEqual(createKitchenDesign('upper', 'laundry-wall').secs[0], []);
-  // The oven tower keeps its appliances where they stood, with the room under and over them empty.
-  assert.deepEqual(createKitchenDesign('tall', 'oven-tower').secs[0]!.map(it => [it.k, it.y]), [['drawer', undefined], ['oven', 80.4], ['microwave', 140.4]]);
+  // The oven tower stands its oven on two pan drawers (designer review: no cupboard at knee height, the microwave lower),
+  // the room over the microwave left empty.
+  assert.deepEqual(createKitchenDesign('tall', 'oven-tower').secs[0]!.map(it => [it.k, it.y]), [['drawer', undefined], ['drawer', undefined],
+    ['oven', undefined], ['microwave', undefined]]);
 });
 
 test('kitchen module · each unit offers what goes inside a kitchen unit, and nothing under More', () => {

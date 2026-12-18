@@ -4,7 +4,7 @@ import type { StudioFixture } from '../../domain/studio/studio';
 import { cylinder, inset, loft, plan } from './fixture-geometry';
 import type { Ring } from './fixture-geometry';
 
-export interface FixtureMaterials { readonly ceramic: THREE.Material; readonly metal: THREE.Material; readonly front: THREE.Material }
+export interface FixtureMaterials { readonly ceramic: THREE.Material; readonly metal: THREE.Material; readonly front: THREE.Material; readonly mirror?: THREE.Material }
 /** A part of a fixture: its geometry, its material, and where it goes in the fixture's frame (x across its middle,
  * y up from the floor, z out from its back). */
 export type Part = { geometry: THREE.BufferGeometry; material: THREE.Material; at?: readonly [number, number, number]; turn?: number };

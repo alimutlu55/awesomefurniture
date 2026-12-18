@@ -175,7 +175,8 @@ const withinRanges = (design: EditorDesign, what: string) => {
 test('laundry · the platform\'s Add sheet has a Laundry tile in the Laundry room, holding the laundry presets', () => {
   const offer = furnitureOffer(platformPort);
   assert.ok(laundryPresets.length >= 7);
-  assert.deepEqual(offer.tilesIn('laundry').map(tile => tile.id), [LAUNDRY_CATEGORY.id]);
+  // Tall cupboards (a broom or linen cupboard) are filed in the laundry too, ahead of it as the categories stand.
+  assert.deepEqual(offer.tilesIn('laundry').map(tile => tile.id), ['cupboards', LAUNDRY_CATEGORY.id]);
   assert.ok(offer.rooms.some(room => room.id === 'laundry'), 'the Laundry room is in the room filter');
   assert.equal(offer.tiles.find(tile => tile.id === LAUNDRY_CATEGORY.id)?.label, 'Laundry');
   const { phone, sections, order } = panel(offer);
@@ -257,7 +258,7 @@ test('laundry · a kitchen preset filed under another category gets that categor
   };
   const offer = furnitureOffer(port);
   assert.ok(offer.offersKitchenPreset(testPreset.key));
-  assert.deepEqual(offer.tilesIn('laundry').map(tile => tile.id), [LAUNDRY_CATEGORY.id, testCategory.id], 'its tile, in its room');
+  assert.deepEqual(offer.tilesIn('laundry').map(tile => tile.id), ['cupboards', LAUNDRY_CATEGORY.id, testCategory.id], 'its tile, in its room');
   const { sections, phone, order } = panel(offer);
   assert.deepEqual(sections['Test utility'], [testPreset.key]);
   assert.deepEqual(order.slice(order.indexOf('Tall cabinets') + 1), ['Laundry', 'Test utility', 'Installation parts']);

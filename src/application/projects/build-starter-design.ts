@@ -4,15 +4,25 @@ import { DESIGN_SPEC_VERSION } from '../../domain/spec/design-spec';
 import { createSceneCommands } from '../commands/scene-commands';
 import { buildFromSpec, type SpecOffer } from '../spec/build-from-spec';
 import { projectToScene, sceneToProject, startingScene } from './editor-mapper';
+import { DEFAULT_STARTING_ROOM } from '../../domain/studio/studio-templates';
 import { piecePreset, presetChoice } from '../../domain/furniture/piece-presets';
 import type { EditorScene } from './editor-scene';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { startingKitchenPreset } from '../../domain/kitchen/kitchen-collections';
 import type { BuiltInStudioId } from '../../domain/studio/studio-templates';
+import type { DesignSpec } from '../../domain/spec/design-spec';
+import { layoutSet, setFootprint } from '../../domain/sets/set-layout';
+import { setSizes } from '../spec/build-spec-sets';
 
 /** `offer`: what the business offers (B23), which the wardrobe's spec is held to. `startingRoom`: the business's (B81), which
  * a storage piece's and a kitchen's starter is made in. */
 export function buildStarterDesign(starter: StarterDesign, id: string, offer: SpecOffer, startingRoom?: BuiltInStudioId) {
+  if (starter.kind === 'room') {
+    const template = offer.roomTemplates.find(entry => entry.id === starter.room);
+    const result = template && buildFromSpec({ ...template.item.spec, name: template.label }, id, { offer });
+    return result && result.ok ? result.project : null;
+  }
+  if (starter.kind === 'set') return setStarter(starter.set, id, offer, startingRoom);
   if (starter.kind === 'wardrobe') {
     const result = buildFromSpec({
       specVersion: DESIGN_SPEC_VERSION, name: 'My wardrobe',
@@ -39,4 +49,19 @@ export function kitchenStartingScene(catalog: CatalogPort, startingRoom?: BuiltI
   const scene = startingScene(startingRoom);
   const preset = startingKitchenPreset(catalog);
   return preset !== undefined && createSceneCommands(() => scene, { catalog }).addKitchenUnit(preset) ? scene : null;
+}
+
+/** A furniture set opened on its own: against the back wall of the starting room (the business's, B81) from its left
+ * corner, or, where it does not fit there, in a plain room just large enough for it, with room to walk in front. */
+function setStarter(setId: string, id: string, offer: SpecOffer, startingRoom?: BuiltInStudioId) {
+  const entry = offer.furnitureSets.find(item => item.id === setId);
+  if (!entry) return null;
+  const spec = (room: DesignSpec['room']): DesignSpec => ({ specVersion: DESIGN_SPEC_VERSION, name: entry.label, room, sets: [{ set: setId, against: 1, from: 0 }] });
+  const inRoom = buildFromSpec(spec({ template: startingRoom ?? DEFAULT_STARTING_ROOM }), id, { offer });
+  if (inRoom.ok) return inRoom.project;
+  const layout = layoutSet(entry.item, setSizes(offer));
+  if ('problems' in layout) return null;
+  const { width, depth } = setFootprint(layout.pieces), up = (n: number) => Math.ceil(n / 10) * 10;
+  const sized = buildFromSpec(spec({ width: Math.max(300, up(width + 60)), depth: Math.max(300, up(depth + 150)) }), id, { offer });
+  return sized.ok ? sized.project : null;
 }

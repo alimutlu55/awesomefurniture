@@ -40,7 +40,7 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
       name: 'design_guide', title: 'Design guide',
       description: 'How to design a room and its furniture here (wardrobes, storage pieces, kitchen units, fixtures and furnishings): the design spec, its conventions, every allowed name and an example. Read it first.',
       inputSchema: { type: 'object', additionalProperties: false },
-      run: () => answering(() => ({ value: agentGuide({ priceEstimates: prices, known, limits: parameterLimits(catalog) }) })),
+      run: () => answering(() => ({ value: agentGuide({ priceEstimates: prices, readySets: features.on('furniture-sets'), readyRooms: features.on('room-templates'), known, limits: parameterLimits(catalog) }) })),
     },
     {
       name: 'check_design', title: 'Check a design',

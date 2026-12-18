@@ -21,6 +21,7 @@
    "shoes": 6,
    "small": 36,
    "handbags": 0,
+   "books": 0,
    "seasonalBoxes": 0,
    "seasonalLitres": 0,
    "drawerFolded": 36
@@ -151,6 +152,7 @@
    "shoes": 10,
    "small": 36,
    "handbags": 0,
+   "books": 0,
    "seasonalBoxes": 0,
    "seasonalLitres": 0,
    "drawerFolded": 12

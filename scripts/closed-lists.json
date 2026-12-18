@@ -15,6 +15,33 @@
     },
     "rooms@2": {
       "platform": "The rooms a platform category is filed in (the Dressings, B81). A business narrows and renames rooms and categories through rooms and furniture-categories (B24)."
+    },
+    "rooms@3": {
+      "platform": "The rooms a platform category is filed in (the ready-made rooms' pieces). A business narrows and renames rooms and categories through rooms and furniture-categories (B24)."
+    },
+    "rooms@4": {
+      "platform": "The rooms a platform category is filed in (the ready-made rooms' pieces). A business narrows and renames rooms and categories through rooms and furniture-categories (B24)."
+    },
+    "rooms@5": {
+      "platform": "The rooms a platform category is filed in (the ready-made rooms' pieces). A business narrows and renames rooms and categories through rooms and furniture-categories (B24)."
+    },
+    "rooms@6": {
+      "platform": "The rooms a platform category is filed in (the ready-made rooms' pieces). A business narrows and renames rooms and categories through rooms and furniture-categories (B24)."
+    },
+    "rooms@7": {
+      "platform": "The rooms a platform category is filed in (the ready-made rooms' pieces). A business narrows and renames rooms and categories through rooms and furniture-categories (B24)."
+    },
+    "rooms@8": {
+      "platform": "The rooms a platform category is filed in (the ready-made rooms' pieces). A business narrows and renames rooms and categories through rooms and furniture-categories (B24)."
+    },
+    "rooms@9": {
+      "platform": "The rooms a platform category is filed in (the ready-made rooms' pieces). A business narrows and renames rooms and categories through rooms and furniture-categories (B24)."
+    },
+    "rooms@10": {
+      "platform": "The rooms a platform category is filed in (the ready-made rooms' pieces). A business narrows and renames rooms and categories through rooms and furniture-categories (B24)."
+    },
+    "rooms@11": {
+      "platform": "The rooms a platform category is filed in (the ready-made rooms' pieces). A business narrows and renames rooms and categories through rooms and furniture-categories (B24)."
     }
   },
   "src/domain/furniture/piece-presets.ts": {
@@ -41,6 +68,42 @@
     },
     "fittings@8": {
       "platform": "What each platform preset takes (the dressings, B81, come first in the file). A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
+    },
+    "fittings@9": {
+      "platform": "What each platform preset takes (the ready-made rooms' pieces). A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
+    },
+    "fittings@10": {
+      "platform": "What each platform preset takes (the ready-made rooms' pieces). A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
+    },
+    "fittings@11": {
+      "platform": "What each platform preset takes (the ready-made rooms' pieces). A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
+    },
+    "fittings@12": {
+      "platform": "What each platform preset takes (the ready-made rooms' pieces). A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
+    },
+    "fittings@13": {
+      "platform": "What each platform preset takes (the ready-made rooms' pieces). A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
+    },
+    "fittings@14": {
+      "platform": "What each platform preset takes (the ready-made rooms' pieces). A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
+    },
+    "fittings@15": {
+      "platform": "What each platform preset takes (the ready-made rooms' pieces). A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
+    },
+    "fittings@16": {
+      "platform": "What each platform preset takes (the ready-made rooms' pieces). A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
+    },
+    "fittings@17": {
+      "platform": "What each platform preset takes (the ready-made rooms' pieces). A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
+    },
+    "fittings@18": {
+      "platform": "What each platform preset takes (the ready-made rooms' pieces). A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
+    },
+    "fittings@19": {
+      "platform": "What each platform preset takes (the ready-made rooms' pieces). A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
+    },
+    "fittings@20": {
+      "platform": "What each platform preset takes (the ready-made rooms' pieces). A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
     }
   },
   "src/domain/geometry/wardrobe-rules/boxes.js": {
@@ -468,6 +531,103 @@
     },
     "tray": {
       "platform": "How a shoe pull-out's tray lies, flat or angled (shoe-tray.ts): geometry the platform draws and Make builds, not a business choice."
+    }
+  },
+  "src/domain/sets/bedroom-sets.ts": {
+    "rooms": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    }
+  },
+  "src/domain/sets/dining-sets.ts": {
+    "rooms": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    },
+    "rooms@2": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    },
+    "rooms@3": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    },
+    "rooms@4": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    },
+    "rooms@5": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    },
+    "rooms@6": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    }
+  },
+  "src/domain/sets/living-sets.ts": {
+    "rooms": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    },
+    "rooms@2": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    },
+    "rooms@3": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    },
+    "rooms@4": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    },
+    "rooms@5": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    }
+  },
+  "src/domain/sets/office-kids-sets.ts": {
+    "rooms": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    },
+    "rooms@2": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    },
+    "rooms@3": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    }
+  },
+  "src/domain/sets/room-storage-sets.ts": {
+    "rooms": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    },
+    "rooms@2": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    }
+  },
+  "src/domain/sets/set-pieces.ts": {
+    "top": {
+      "platform": "The two kitchen presets a set stands on another unit's worktop (a sink, a hob): a shorthand's parameter type, not a list of what is offered; a business narrows them through kitchen-presets and a set shows only where every piece in it is offered."
+    }
+  },
+  "src/domain/sets/utility-sets.ts": {
+    "rooms": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    },
+    "rooms@2": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    },
+    "rooms@3": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    },
+    "rooms@4": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    },
+    "rooms@5": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    },
+    "rooms@6": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    }
+  },
+  "src/domain/sets/walk-in-sets.ts": {
+    "rooms": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    },
+    "rooms@2": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
+    },
+    "rooms@3": {
+      "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
     }
   }
 }

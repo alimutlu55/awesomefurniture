@@ -41,12 +41,13 @@ import { fitting } from '../../domain/wardrobe/fittings';
 import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
 import { runSpecSteps } from './spec-steps';
 import { type RoomBuild, buildPaint, buildRoomPieces, buildRoomSteps } from './build-spec-room';
-import { buildKitchen } from './build-spec-kitchen';
+import { buildKitchen, placePose, standAt } from './build-spec-kitchen';
+import { setEntries } from './build-spec-sets';
 import { buildEdits } from './build-spec-edit';
 
 /** What a business offers that a spec is held to (B23), and the items it knows (B67): its own hinges, styles and decors
  * pass the fronts checks, and their texts name what it offers. Made by `specOffer`, from one catalog. */
-export type SpecOffer = Pick<FurnitureOffer, 'offersKind' | 'offersShape' | 'offersFitting' | 'fittingLimit' | 'offersPreset' | 'storagePresets' | 'kitchenPresets' | 'offersKitchenPreset'> & {
+export type SpecOffer = Pick<FurnitureOffer, 'offersKind' | 'offersShape' | 'offersFitting' | 'fittingLimit' | 'offersPreset' | 'storagePresets' | 'kitchenPresets' | 'offersKitchenPreset' | 'furnitureSets' | 'roomTemplates'> & {
   readonly known: KnownItems;
   /** What the business allows each setting to be (B69): a spec's reveal keeps to it, as the editor's commands do. */
   readonly limits: ParameterLimits;
@@ -135,6 +136,9 @@ export function buildFromSpec(
   if (!problems.length) buildEdits(build, spec.edit, offer);
   if (!problems.length) buildRoomPieces(build, 'fixture', spec.room?.fixtures);
   if (problems.length) return { ok: false, problems };
+  // The furniture sets, laid out and turned into pieces with places, built below with the spec's own (build-spec-sets.ts).
+  const fromSets = setEntries(scene, spec, offer);
+  if ('problems' in fromSets) return { ok: false, problems: fromSets.problems };
 
   // The wardrobes, one by one, each against its wall or beside the others, inside the sizes a new one may take: the
   // platform's, narrowed by the size limits it is stamped with (B15).
@@ -144,7 +148,8 @@ export function buildFromSpec(
   const wardrobeModule = furnitureModule(createEditorState(offer.port));
   // A storage piece (`storage`) goes the same way from its preset: built as the preset builds it, at its own sizes.
   type Entry = SpecWardrobe & Partial<Pick<SpecStorage, 'piece' | 'empty'>>;
-  const entries: { w: Entry; path: string }[] = [...(spec.wardrobes ?? []).map((w, k) => ({ w, path: `wardrobes[${k}]` })), ...(spec.storage ?? []).map((w, k) => ({ w, path: `storage[${k}]` }))];
+  const entries: { w: Entry; path: string }[] = [...(spec.wardrobes ?? []).map((w, k) => ({ w, path: `wardrobes[${k}]` })), ...(spec.storage ?? []).map((w, k) => ({ w, path: `storage[${k}]` })),
+    ...fromSets.wardrobes, ...fromSets.storage];
   entries.forEach(({ w, path }) => {
     const preset = w.piece === undefined ? undefined : offer.storagePresets.find(p => p.id === w.piece);
     if (w.piece !== undefined && (!preset || !offer.offersPreset(w.piece))) {
@@ -165,15 +170,18 @@ export function buildFromSpec(
     if (w.against !== undefined && !scene.studio?.walls.some(x => x.id === wallId(w.against!))) {
       problems.push({ path: path + '.against', message: scene.studio ? `The room has no wall ${w.against}; its walls are 1 to ${scene.studio.walls.length}.` : 'A wardrobe against a wall needs a room: add one under "room".' });
     }
+    if (w.place && (w.against !== undefined || w.from !== undefined || w.fill)) problems.push({ path: path + '.place', message: 'A piece stands either against a wall or at a place: give one.' });
     if (problems.some(p => p.path.startsWith(path))) return;
     said = [];
-    const fill = !preset && (w.fill ?? w.width === undefined);
+    const fill = !preset && !w.place && (w.fill ?? w.width === undefined);
     const cabinet = commands.addCabinet(false, w.shape as ShapeTemplateId | undefined, w.against !== undefined ? wallId(w.against) : undefined,
       { ...(w.width !== undefined && !fill ? { w: w.width } : {}), ...(w.height !== undefined ? { h: w.height } : {}), ...(w.depth !== undefined ? { d: w.depth } : {}), ...(w.from !== undefined ? { from: w.from } : {}),
         ...(preset ? { preset: preset.id, ...(w.empty ? { empty: true } : {}) } : {}) });
     const refused = said.find(m => /does not fit|no free stretch|too low/.test(m));
     if (!cabinet) return problems.push({ path, message: refused ?? said.at(-1) ?? 'The wardrobe does not fit in this studio.' });
     if (refused) return problems.push({ path, message: refused.replace(' It went where there is room.', '') });
+    const misplaced = w.place ? standAt(build, cabinet, placePose(w.place)) : null;
+    if (misplaced) return problems.push({ path: path + '.place', message: `The ${noun} does not fit there: ${misplaced}` });
     const collides = createCabinetGeometry(() => scene.wardrobes, () => studioObstacles(scene.studio)).cabinetCollides(cabinet);
     if (collides) return problems.push({ path, message: 'It would run into a wall or another wardrobe. Give it a place on a wall with room for it.' });
     // What it should hold, then Auto design plans for exactly that.
@@ -236,6 +244,7 @@ export function buildFromSpec(
     if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps'));
   });
   if (!problems.length) buildKitchen(build, spec.kitchen, offer);
+  if (!problems.length) buildKitchen(build, fromSets.kitchen.map(entry => entry.u), offer, fromSets.kitchen.map(entry => entry.path));
   if (!problems.length) buildRoomPieces(build, 'furnishing', spec.room?.furnishings);
   if (problems.length) return { ok: false, problems };
 
@@ -285,7 +294,7 @@ function notOffered(known: KnownItems, path: string, collection: CollectionKey, 
 }
 
 /** The room from its spec: a built-in one or a rectangle, its wall height and thickness, then its openings. */
-function buildRoom(spec: DesignSpec, problems: SpecProblem[]): Studio | null {
+export function buildRoom(spec: DesignSpec, problems: SpecProblem[]): Studio | null {
   const r = spec.room!;
   let room: Studio;
   if (r.template !== undefined) {

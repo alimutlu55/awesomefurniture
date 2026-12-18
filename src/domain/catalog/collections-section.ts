@@ -1,4 +1,4 @@
-import type { CollectionLookup, FieldProblem } from '../construction/field-descriptors';
+import { fieldCollections, type CollectionLookup, type FieldProblem } from '../construction/field-descriptors';
 import { checkCollectionShape } from './business-profile';
 import { platformEntries, type AnyCollection, type Collection, type CollectionEntry } from './collection-registry';
 import type { COLLECTIONS } from './collections';
@@ -114,9 +114,7 @@ function resolutionOrder(collections: readonly AnyCollection[]): AnyCollection[]
     const collection = byKey.get(key);
     if (!collection) throw new Error(`Unknown collection dependency: ${[...visiting, key].join(' -> ')}`);
     visiting.add(key);
-    for (const field of (collection.ownItem?.fields ?? []).flatMap(field => field.kind === 'list' ? field.fields : [field])) {
-      if (field.kind === 'choice' && 'collection' in field.from) visit(field.from.collection);
-    }
+    for (const field of collection.ownItem?.fields ?? []) fieldCollections(field).forEach(visit);
     visiting.delete(key);
     visited.add(key);
     order.push(collection);

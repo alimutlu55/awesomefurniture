@@ -314,8 +314,10 @@ test('designs keep switched-off feature data (room, sketch, stored revision) byt
   const original = serializeProject(built.project, platformKnownItems());
 
   const minimalProfile = parseBusinessProfile(JSON.parse(readFileSync('tests/fixtures/businesses/minimal.json', 'utf8')));
-  // minimal turned the room on in B81 (its sessions start in the walk-in): here it is switched off again, as a business may.
-  const roomOff = { ...minimalProfile, features: { ...minimalProfile.features, studio: { clients: false, staff: false } } };
+  // minimal turned the room on in B81 (its sessions start in the walk-in): here it is switched off again, as a business may,
+  // with the ready-made rooms that need it.
+  const off = { clients: false, staff: false };
+  const roomOff = { ...minimalProfile, features: { ...minimalProfile.features, studio: off, 'room-templates': off } };
   const resolved = resolveCatalog(roomOff, { business: 'minimal' });
   assert.ok(resolved.ok);
   const port = featuresPort(resolved.catalog, 'clients');

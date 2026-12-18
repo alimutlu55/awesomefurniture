@@ -25,6 +25,8 @@ export interface CornerReturnJoint {
 const EPS = 1e-5;
 // The editor recognises quarter-turn alignment within half a degree. Keep actual angles for intersections.
 const QUARTER_TURN = Math.sin(.5 * Math.PI / 180);
+/** Less than a hundredth of a millimetre: round-off, never a real gap at a carcass end (centimetres). */
+const SLIVER = 1e-3;
 // Remove trigonometric round-off before display rounding (e.g. 611.4999999999999 mm at a half-mm stop).
 const stable = (cm: number) => Math.round(cm * 1e9) / 1e9;
 const cabinet = (p: Cabinet) => p.state.product === 'kitchen' && !isFixture(p.state) && !installationKind(p.state);
@@ -79,6 +81,12 @@ function coveredWidths(box: Cabinet, others: readonly Cabinet[]): FaceWidth[] {
     const last = merged[merged.length - 1];
     if (last && span[0] <= last[1] + EPS) last[1] = Math.max(last[1], span[1]);
     else merged.push([...span]);
+  }
+  // A return placed to the tenth of a millimetre leaves round-off slivers at the carcass ends (a right-hand return's turn
+  // is computed through sines): a cover that stops within SLIVER of an end reaches it.
+  for (const span of merged) {
+    if (span[0] < SLIVER) span[0] = 0;
+    if (w - span[1] < SLIVER) span[1] = w;
   }
   const out: FaceWidth[] = [];
   let from = 0;

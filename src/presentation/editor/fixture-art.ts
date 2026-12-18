@@ -57,10 +57,27 @@ const CARDS: { readonly [K in FixtureKey]: string } = {
   toilet: `<path d="M64 41 108 35v39l-44 6Z" fill="${C.box}"/><path d="M64 41 108 35 112 37.5 68 43.5Z" fill="#f5f1ea"/><path d="M108 35v39l4 2.5V37.5Z" fill="#d9cfbf"/>`
     + `<path d="M80 52.5 92 50.8v7.6l-12 1.7Z" fill="${C.metal}"/><path d="M86 51.7v7.6" stroke="#b9ab95" stroke-width=".8"/>`
     + `<path d="M75 74q-1 12 13 16 13 3 18-6 2-5 0-9Z" fill="#fbfaf7" stroke="#b9ab95"/><ellipse cx="90" cy="74" rx="16" ry="6.5" transform="rotate(-8 90 74)" fill="#fff" stroke="#b9ab95"/>`,
+  mirror: `<path d="M70 42 100 38v44l-30 4Z" fill="${C.metal}"/><path d="M72 44 98 40.5v39.5l-26 3.5Z" fill="#dfe7ea"/><path d="M76 52 88 44M76 62 94 50" stroke="#fff" stroke-width="1.6"/>`,
+  'coat-hooks': `<path d="M62 52 114 45v6l-52 7Z" fill="${C.wood}"/>` + [70, 84, 98, 110].map((x, i) => `<path d="M${x} ${55.5 - i * 1.9}v4q0 3 3 3" fill="none" stroke="${C.metal}" stroke-width="1.8" stroke-linecap="round"/>`).join(''),
   basin: `<path d="M66 70 114 63 122 68 74 75Z" fill="#fff" stroke="#b9ab95"/><path d="M74 75 122 68v5l-48 7Z" fill="#f1eee8" stroke="#b9ab95"/>`
     + `<ellipse cx="94" cy="69.5" rx="15" ry="3.6" transform="rotate(-8 94 69.5)" fill="#ece8e1"/><path d="M91 64v-6l7-1" fill="none" stroke="${C.metal}" stroke-width="2.2" stroke-linecap="round"/>`
     + `<path d="M75 80 121 73v9l-46 7Z" fill="${C.wood}"/><path d="M75 89v-9" stroke="#b08a5c"/>`,
 };
+/** A wall item's type in elevation against its wall: a mirror at its size and height, or a hook rail at its height. */
+function wallItemArt(kind: string, type: string, label: string): string {
+  if (kind === 'coat-hooks') {
+    const y = type === 'low' ? 44 : 26;
+    return svg(wall() + FLOOR + `<rect x="16" y="${y}" width="5" height="6" fill="${C.wood}"/><path d="M21 ${y + 3}h7q2 0 2 3" fill="none" stroke="${C.metal}" stroke-width="1.6"/>`
+      + `<path d="M30 ${y + 6}q6 20 2 ${74 - y - 26}" fill="none" stroke="${C.line}" stroke-width=".8" stroke-dasharray="2 1.6"/>`, label);
+  }
+  const [y, h] = type === 'wall' ? [10, 56] : type === 'full-length' ? [18, 52] : [18, 26];
+  return svg(wall() + FLOOR + `<rect x="16" y="${y}" width="2.4" height="${h}" fill="${C.metal}"/><path d="M20 ${y + 4}l10 6M20 ${y + 12}l14 8" stroke="#cfd8dc" stroke-width="1"/>`
+    + (type === 'basin' ? basinBowl(52).replace('M16 52', 'M16 56') : ''), label);
+}
+/** A fixture type's drawing for the Type panel: a basin by its type and tap, a wall item in elevation. */
+export function fixtureTypeArt(kind: string, type: string, tap: 'deck' | 'wall', label: string): string {
+  return kind === 'basin' ? basinArt(type, tap, label) : wallItemArt(kind, type, label);
+}
 export function fixtureCardArt(kind: string): string {
   return `<svg class="product-art" viewBox="0 0 146 110" aria-hidden="true">${WALL}${(CARDS as Record<string, string>)[kind] ?? ''}</svg>`;
 }

@@ -16,6 +16,7 @@ import type { KnownItems } from '../domain/catalog/known-items';
 import type { Catalog } from '../domain/catalog/resolve-catalog';
 import type { ProjectDocument } from '../domain/project/project';
 import type { DesignSpec, SpecProblem } from '../domain/spec/design-spec';
+import type { RoomTemplate } from '../domain/rooms/room-template';
 import { parseDesignSpec } from '../infrastructure/serialization/design-spec-codec';
 import { STUDIO_TEMPLATES } from '../domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../domain/studio/studio-ceiling';
@@ -102,6 +103,32 @@ ${FURNISHINGS.map(f => `  - \`${f.key}\` (${f.name}): types ${ids(f.types)}; fin
   ].filter(Boolean).join('\n\n');
 }
 
+/** Ready-made furniture (\`sets[]\`) and ready-made rooms, as the business offers them with their features on (the
+ * \`furniture-sets\` and \`room-templates\` collections). A room is written out as the spec it is, to start from and change. */
+/** A room template's spec as an agent writes it: its name (the business's for it) beside its version. */
+const roomSpec = ({ specVersion, ...rest }: RoomTemplate['spec'], name: string) => ({ specVersion, name, ...rest });
+
+function readyGuide(known: KnownItems, sets: boolean, rooms: boolean): string {
+  const offeredSets = sets ? known.offered('furniture-sets') : [], offeredRooms = sets && rooms ? known.offered('room-templates') : [];
+  if (!offeredSets.length) return '';
+  const setLines = offeredSets.map(entry => `  - \`${entry.id}\` (${entry.label}): ${entry.item.description}`).join('\n');
+  const roomLines = offeredRooms.map(entry => `- \`${entry.id}\` (${entry.label}): ${entry.item.description}. \`${JSON.stringify(roomSpec(entry.item.spec, entry.label))}\``).join('\n');
+  return `\n\n## Ready-made furniture (\`sets[]\`)
+\`{ "set": "kitchen-l", "against": 1, "from": 0 }\`: a set of pieces laid out together (a kitchen run, a wardrobe wall, a desk
+between bookcases), each piece built by the same commands as one written out. Its first row stands along the wall
+(\`against\`, \`from\` its left end), a row turned at an end runs along the next wall; \`"fill": true\` stretches the first
+row to the wall's free length; \`lengths\` sets each row's length in order (its pieces' widths share it); \`"mirrored": true\`
+builds it the other way round (an L turning at the right end instead of the left); without a wall,
+\`place\` (\`x\`, \`z\`, \`turn\`) stands it on the open floor. The report lists each piece it built, to change with \`edit\`.
+- \`set\`:
+${setLines}${roomLines ? `
+
+## Ready-made rooms
+Each is a spec: start from it and change what the person wants (the room's sizes, a set's \`lengths\`, a finish, a piece).
+A person opens one as it is at \`/editor/?starter=room&room=<id>\`.
+${roomLines}` : ''}`;
+}
+
 const list = (items: readonly { id: string; description: string }[]) => items.map(t => `- \`${t.id}\`: ${t.description}`).join('\n');
 
 /** The guide lists the business's front decors by name only when it offers this many or fewer (the platform's
@@ -125,8 +152,9 @@ function frontNames(known: KnownItems) {
 
 /** The guide, with every allowed name read from the registries, every front item from what `known` (the business's
  * catalog) offers, and the reveals from what `limits` (the same catalog) allows a new wardrobe (B69). */
-export function agentGuide({ priceEstimates = true, known, limits }: {
-  readonly priceEstimates?: boolean; readonly known: KnownItems; readonly limits: Pick<ParameterLimits, 'limitFor'>;
+export function agentGuide({ priceEstimates = true, readySets = true, readyRooms = true, known, limits }: {
+  readonly priceEstimates?: boolean; readonly readySets?: boolean; readonly readyRooms?: boolean;
+  readonly known: KnownItems; readonly limits: Pick<ParameterLimits, 'limitFor'>;
 }): string {
   const fronts = frontNames(known);
   const reveals = limitValues(limits.limitFor('frontReveal', FURNITURE[0]!.newDesign()));
@@ -221,7 +249,7 @@ top of the base board); \`a\` is left of it or below, \`b\` right or above. A sp
 "drawers" | "rail", "count": n, "front": "open" | "door" | "pair", "hinge": "left" | "right" }\`. Full-height uprights from
 the top make the bays (at most 6). Each space's door follows its \`front\`; \`fronts\` keeps the style, overlay and reveal.
 
-${piecesGuide(known)}
+${piecesGuide(known)}${readyGuide(known, readySets, readyRooms)}
 
 ## One change at a time (\`steps\` on a wardrobe, a storage piece, a kitchen unit or an \`edit\`): what a person does in the editor
 After a piece is set out (a wardrobe by \`for\`, a \`layout\`, or empty; a storage piece or kitchen unit by its preset), \`steps\` are run on it in order, each by the editor's own

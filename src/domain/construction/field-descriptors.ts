@@ -2,6 +2,7 @@ import { rangeForParameter, type LimitedParameterRange } from './parameter-limit
 import type { Parameter, ParameterDesign, ParameterMeasure, ParameterUnit } from './parameter-registry';
 import { onStep } from './step-grid';
 import { sketchNodeShapeProblems } from '../sketch/sketch-shape';
+import { SET_PIECE_COLLECTIONS, setLegsShapeProblems } from '../sets/set-shape';
 
 /** Units a number field can carry: parameter lengths (`cm` | `mm`) plus hardware datasheet units (`deg` | `kg`). */
 export type FieldUnit = ParameterUnit | 'deg' | 'kg' | '%';
@@ -79,6 +80,9 @@ export interface AssetFieldDescriptor extends FieldBase { readonly kind: 'asset'
 /** A piece's boards, fills and fronts as a sketch's tree (`SketchNode`), in the design spec's `layout` form (B74). Its
  * shape is `sketchNodeShapeProblems`, the spec's own rule; whether it fits a piece is the item's own check. */
 export interface SketchFieldDescriptor extends FieldBase { readonly kind: 'sketch' }
+/** A furniture set's legs and the pieces along them (`SetLeg[]`, furniture-set.ts), as a business writes an own set. Its
+ * shape, and that each piece's item is one the business has, is `setLegsShapeProblems`; how it lays out is `layoutSet`'s. */
+export interface SetLegsFieldDescriptor extends FieldBase { readonly kind: 'set-legs' }
 
 /** Any field a row of a list may hold: every kind but a list (rows do not nest). */
 export type RowFieldDescriptor = NumberFieldDescriptor | TextFieldDescriptor | CodeFieldDescriptor | ChoiceFieldDescriptor
@@ -95,7 +99,15 @@ export interface ListFieldDescriptor extends FieldBase {
   readonly unique?: string | undefined;
 }
 
-export type FieldDescriptor = RowFieldDescriptor | ListFieldDescriptor;
+export type FieldDescriptor = RowFieldDescriptor | ListFieldDescriptor | SetLegsFieldDescriptor;
+
+/** The collections a field names items of, which are resolved before the collection whose own items have it (and are the
+ * ones its build may read): a choice's, a list's rows', a set's pieces'. */
+export function fieldCollections(field: FieldDescriptor): readonly string[] {
+  if (field.kind === 'list') return field.fields.flatMap(fieldCollections);
+  if (field.kind === 'choice') return 'collection' in field.from ? [field.from.collection] : [];
+  return field.kind === 'set-legs' ? SET_PIECE_COLLECTIONS : [];
+}
 
 /** Something wrong with a value, and where: a path such as `own[0].colour`. */
 export interface FieldProblem { readonly path: string; readonly message: string }
@@ -143,6 +155,8 @@ export function checkField(descriptor: FieldDescriptor, value: unknown, lookup: 
       return ASSET_PATTERN.test(value) && !value.includes('..') ? [] : problem('must be asset: and a relative path of a-z, 0-9, / _ . -');
     case 'sketch':
       return sketchNodeShapeProblems(value, path);
+    case 'set-legs':
+      return setLegsShapeProblems(value, path, lookup);
     case 'list':
       return checkRows(descriptor, value, lookup, path);
     case 'choice': {

@@ -51,6 +51,10 @@ export function presetLayoutAt(form: CabinetPresetForm & Partial<LayoutPreset>, 
  */
 export function buildPreset(form: CabinetPresetForm & Partial<LayoutPreset>, base: EditorDesign, takes: PresetTakes = EVERYTHING): { design: EditorDesign; problems: FieldProblem[] } {
   let design = base, problems: FieldProblem[] = [];
+  // It stands as it will first (a desk on the floor, wall shelves on the wall) before anything is laid out in it, so its
+  // layout fills the inside it will have.
+  const stand = form.stands?.[0];
+  if (stand && stand !== kindStand(design)) design = { ...design, stands: stand };
   if (form.parts) {
     const inside = kitchenInside(design.h, (design.unit ?? 'base') as KitchenUnitKey);
     // A new unit starts open, as every piece does: doors are put on with Doors & handles, never on their own.
@@ -59,8 +63,6 @@ export function buildPreset(form: CabinetPresetForm & Partial<LayoutPreset>, bas
   const layout = presetLayoutAt(form, design);
   if (layout && form.fittings) ({ design, problems } = presetLayoutDesign({ name: form.name, fittings: form.fittings, ...(form.basedOn ? { basedOn: form.basedOn } : {}) }, layout, design, takes.offersFitting, takes.materials));
   if (form.drawerFronts) design = { ...design, drawerFronts: form.drawerFronts };
-  const stand = form.stands?.[0];
-  if (stand && stand !== kindStand(design)) design = { ...design, stands: stand };
   return { design, problems };
 }
 

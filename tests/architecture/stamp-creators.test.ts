@@ -27,6 +27,11 @@ const sites: Record<string, Creation> = {
   'application/spec/build-from-spec.ts:const wardrobeModule = furnitureModule(createEditorState(offer.port));': 'check only',
   // A storage piece's own size limits, read from the piece its preset starts as; the piece itself is made by addCabinet.
   'application/spec/build-from-spec.ts:const fresh = preset ? createEditorState(offer.port, preset.id) : undefined, own = fresh && furnitureModule(fresh).sizes(fresh);': 'check only',
+  // A furniture set's pieces measured as each would start (stamped as the add command stamps it), to lay the set out
+  // before anything is built; the pieces themselves are made by addCabinet and addKitchenUnit.
+  'application/spec/build-spec-sets.ts:return stampNewPiece(createKitchenDesign(preset.unit, preset.key), port.stamp, kitchenUnitStart(preset, port.stamp).own).design;': 'check only',
+  'application/spec/build-spec-sets.ts:return offer.offersPreset(piece.storage.piece) ? sized(createEditorState(port, piece.storage.piece)) : `There is no storage piece "${piece.storage.piece}" here.`;': 'check only',
+  "application/spec/build-spec-sets.ts:return offer.offersKind('wardrobe') ? sized(createEditorState(port)) : 'Wardrobes are not offered here.';": 'check only',
   "app/agent-design.ts:const reveals = limitValues(limits.limitFor('frontReveal', FURNITURE[0]!.newDesign()));": 'check only',
   'application/commands/sketch-commands.ts:if (preset !== undefined) return createEditorState(catalog, preset);': 'check only',
   'application/commands/sketch-commands.ts:return stampNewPiece(createInitialDesign(), catalog.stamp).design;': 'check only',

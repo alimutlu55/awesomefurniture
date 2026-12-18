@@ -73,7 +73,7 @@ export function frontCapabilities(design: EditorDesign, key: string): FrontCapab
   const over = (door?.openings.length ?? 0) > 1;
   // Type: a door of the piece takes any hung type its opening fits; a front a fitting hangs keeps its fitting's.
   const types = type.family === 'hung' && type.opens !== 'slide' ? Object.fromEntries(HUNG_FRONT_TYPES.map(k => {
-    const refusal = k === front.type ? null : carried && carried !== true ? carried.blocked : frontTypeRefusal(k, { ...(door ?? front), y1: Math.min((door ?? front).y1, design.h) }, design.d);
+    const refusal = k === front.type ? null : carried && carried !== true ? carried.blocked : frontTypeRefusal(k, { ...(door ?? front), y1: Math.min((door ?? front).y1, design.h) }, design.d, !!front.glass);
     return ['type-' + k, refusal ? blocked(refusal) : true];
   })) : undefined;
   return {

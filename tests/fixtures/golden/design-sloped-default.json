@@ -370,6 +370,16 @@
      "why": "Bags stand upright on a shelf",
      "hint": "",
      "warn": false
+    },
+    {
+     "k": "books",
+     "possession": "books",
+     "o": 14,
+     "fit": true,
+     "s": 30,
+     "why": "Books stand in a row on a shelf",
+     "hint": "",
+     "warn": false
     }
    ],
    "intent": "<b>Upper shelf zone.</b> Good for folded clothes and light storage."
@@ -502,6 +512,16 @@
      "why": "Bags stand upright on a shelf",
      "hint": "",
      "warn": false
+    },
+    {
+     "k": "books",
+     "possession": "books",
+     "o": 14,
+     "fit": true,
+     "s": 30,
+     "why": "Books stand in a row on a shelf",
+     "hint": "",
+     "warn": false
     }
    ],
    "intent": "<b>Upper shelf zone.</b> Good for folded clothes and light storage."
@@ -632,6 +652,16 @@
      "fit": true,
      "s": 27,
      "why": "Bags stand upright on a shelf",
+     "hint": "",
+     "warn": false
+    },
+    {
+     "k": "books",
+     "possession": "books",
+     "o": 14,
+     "fit": true,
+     "s": 15,
+     "why": "Books stand in a row on a shelf",
      "hint": "",
      "warn": false
     }
