@@ -1,12 +1,13 @@
 /**
- * The fit proof over everything the app can build (scripts/lib/fit-cases.ts). `npm run build` runs it: one piece that
- * cannot stand shut, open or close again fails the build, so it cannot be deployed.
+ * The fit proof over everything the app can build (scripts/lib/fit-cases.ts). CI runs it on every push, in parts beside
+ * the build (the `fit` job), and `npm run check` runs it whole: one piece that cannot stand shut, open or close again fails
+ * the check. It is not in `npm run build`: a deploy's build took nine minutes with it, two without.
  *
  *   npm run check:fit                        everything
  *   npm run check:fit -- --only=rooms,sets   some groups
  *   npm run check:fit -- --step=5            widths walked every 5 cm instead of every millimetre
  *   npm run check:fit -- --all               every defect, not the first of each kind
- *   npm run check:fit -- --part=1/8          one part in eight of the cases: CI runs the eight side by side
+ *   npm run check:fit -- --part=1/8          one part in eight of the cases: CI runs its parts side by side
  */
 import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';

@@ -1,7 +1,7 @@
 /**
  * The tests of `npm test`, one part of several, the parts made equally long: CI runs them side by side.
  *
- *   node scripts/test-shard.mjs 3/8        the third of eight parts
+ *   node scripts/test-shard.mjs 3/8        the third of eight parts (CI runs twelve)
  *   node scripts/test-shard.mjs 3/8 --list the files of that part, with the seconds each is expected to take
  *   node scripts/test-shard.mjs --record   every file timed, written to tests/fixtures/test-timings.json
  *

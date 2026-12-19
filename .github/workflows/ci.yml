@@ -1,6 +1,6 @@
 name: Verify
 # The same checks as `npm run check`, split so they run side by side: the static checks and the build in
-# one job, the fit proof in eight parts, the tests in eight parts made equally long (scripts/test-shard.mjs).
+# one job, the fit proof in six parts, the tests in twelve parts made equally long (scripts/test-shard.mjs).
 # The `check` job at the end is the one result to read.
 #
 # Runs once per commit: on every push. A pull request from this repository is already checked by the
@@ -28,19 +28,18 @@ jobs:
       - run: npm run check:boundaries
       - run: npm run check:architecture
       - run: npm run typecheck:editor
-      # The build without the fit proof, which the `fit` job runs in parts beside this one.
-      - run: npm run build:app
+      - run: npm run build
       - run: npm run check:seo
       - run: node --import tsx scripts/check-business-build.mjs
 
   fit:
-    name: fit proof ${{ matrix.part }}/8
+    name: fit proof ${{ matrix.part }}/6
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8]
+        part: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,17 +47,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # The same cases as `npm run check:fit` (which `npm run build` runs whole), an eighth of them per part.
-      - run: npm run check:fit -- --part=${{ matrix.part }}/8
+      # The same cases as `npm run check:fit` (which `npm run check` runs whole), a sixth of them per part.
+      - run: npm run check:fit -- --part=${{ matrix.part }}/6
 
   test:
-    name: tests ${{ matrix.shard }}/8
+    name: tests ${{ matrix.shard }}/12
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -66,8 +65,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # The same files as `npm test`, an eighth of them per part, the parts equally long by the recorded seconds.
-      - run: node scripts/test-shard.mjs ${{ matrix.shard }}/8
+      # The same files as `npm test`, a twelfth of them per part, the parts equally long by the recorded seconds.
+      - run: node scripts/test-shard.mjs ${{ matrix.shard }}/12
 
   check:
     needs: [static, fit, test]
