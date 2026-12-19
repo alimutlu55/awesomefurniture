@@ -24,13 +24,13 @@ function fixture(width=375) {
  const state = createEditorState(platform), selectionState = {popMin:true,addKey:null};
  const model = {activeCabinet:()=>({state})};
  const geometry = createWardrobeGeometry(()=>state);
- const renders=[],frames=[],releases=[];
+ const renders=[],frames=[],releases=[],opened=[];
  const cameraState={vz:1.4,vzT:1.4};
  const panels=createInspectorPanels({dom:{width,$,document:{querySelector:$}},geometry,model,resources:{},cameraState,
   camera:{frameBox:()=>frames.push('box'),frameScene:()=>frames.push('scene'),frameWardrobe:()=>frames.push('wardrobe'),camRelease:()=>releases.push(true)},selectionState,
   callbacks:{hidePop:()=>['#pop2','#pop3','#pop4'].forEach(id=>$(id).classList.remove('show')),
-   renderAddChoices:()=>{selectionState.addKey=state.sel;renders.push($('#pop2').dataset.addContext);},itemUI(){},dividerUI(){}}});
- return {$,selectionState,renders,panels,frames,releases,cameraState};
+   renderAddChoices:()=>{selectionState.addKey=state.sel;renders.push($('#pop2').dataset.addContext);},itemUI(){},dividerUI(){},openDoors:still=>opened.push(still)}});
+ return {$,selectionState,opened,renders,panels,frames,releases,cameraState};
 }
 
 for(const width of [375,844,1440])for(const id of ['#pop3','#pop4'])test(`${width}px: opening ${id} Resize preserves zoom and releases automatic framing`,()=>{
@@ -76,4 +76,16 @@ test('returning from item editing opens fittings instead of a stale scene catalo
  assert.equal(f.selectionState.popMin,false);
  assert.equal(f.$('#ptitle').textContent,'Add fitting');
  assert.deepEqual(f.renders,[undefined]);
+});
+
+test('Add fitting opens the doors of the piece; adding to the scene and item panels leave them',()=>{
+ const f=fixture();
+ for(const context of ['furniture','room','fixtures'])f.panels.showPop(null,'#pop2',context);
+ f.panels.showPop(null,'#pop3','resize');
+ assert.equal(f.opened.length,0);
+ f.panels.showPop(null,'#pop2');
+ assert.equal(f.opened.length,1);
+ assert.equal(f.opened[0](),true,'kept open while the fittings are shown');
+ f.panels.showPop(null,'#pop2','furniture');
+ assert.equal(f.opened[0](),false);
 });

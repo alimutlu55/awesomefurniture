@@ -6,7 +6,7 @@ import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { measureNumber, esc, unitSuffix } from './editor-format.js';
 /** Add sheets that add to the scene (the room's parts, fixtures, new furniture) rather than into the selected space. */
 const SCENE_ADD = ['ceilings', 'fixtures', 'furnishings', 'room', 'studio', 'wall', 'wardrobe', 'kitchen', 'furniture'];
-/** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'dom' | 'geometry' | 'model' | 'resources' | 'cameraState' | 'camera' | 'selectionState'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'hidePop' | 'renderAddChoices' | 'itemUI' | 'dividerUI'> }} ports */
+/** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'dom' | 'geometry' | 'model' | 'resources' | 'cameraState' | 'camera' | 'selectionState'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'hidePop' | 'renderAddChoices' | 'itemUI' | 'dividerUI'> & { openDoors: (still: () => boolean) => void } }} ports */
 export function createInspectorPanels({ dom, geometry, model, resources, cameraState, camera, selectionState, callbacks }) {
     const { $ } = dom;
     function sideFor() {
@@ -63,7 +63,11 @@ export function createInspectorPanels({ dom, geometry, model, resources, cameraS
             selectionState.popMin = false;
             // Add item adds to the selected furniture; Walls, Wall items, Wardrobe and Cabinets add to the scene.
             if (SCENE_ADD.includes(mode)) p.dataset.addContext = mode;
-            else delete p.dataset.addContext;
+            else {
+                delete p.dataset.addContext;
+                // What is added goes behind the piece's doors: they open, and stay open while this is shown.
+                callbacks.openDoors(() => p.classList.contains('show') && !p.dataset.addContext);
+            }
             callbacks.renderAddChoices();
         }
         p.classList.add('show');

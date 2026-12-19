@@ -46,7 +46,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
                 return itemUI;
             }, get dividerUI() {
                 return dividerUI;
-            } } });
+            }, openDoors: still => { if (model.scene.wardrobes.length) renderState.frontMotion.openDoors(model.scene.activeWardrobe, still); } } });
     const divWord = i => model.activeCabinet().state.dividers?.[i]?.orientation === 'horizontal' ? 'shelf' : 'divider';
     const bar = (id, p) => $(id).style.width = Math.max(0, Math.min(100, p)) + '%';
     const hidePop = () => {
@@ -292,6 +292,8 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             selectionState.focusOn = true;
         }
         commands.normalizeSelection(!!chosenShelf());
+        // The doors Add fitting opened close once their piece is no longer the chosen one.
+        renderState.frontMotion.leaveDoors(selectionState.focusOn ? model.scene.activeWardrobe : null);
         rendering.build();
         shell.check();
         ui();

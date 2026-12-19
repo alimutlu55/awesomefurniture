@@ -107,3 +107,51 @@ test('a piece with nothing that opens (an oven alone) shows Open / close blocked
   assert.deepEqual((partCapabilitiesFor('kitchen', { selectionState: { leaf: null } as never, model }) as { open: unknown }).open, { blocked: 'Nothing on it opens' });
   assert.equal(openAction('open-fronts', { model, frontMotion }), false);
 });
+
+test('Add fitting opens the doors of its own piece only: drawers stay, doors already open stay open', () => {
+  const frontMotion = createFrontMotionState(), drawer = frontMotion.itemKey(1, { k: 'drawer', h: 22 });
+  let shown = true;
+  const left = doorFrontKey(1, '0.0.0'), slide = doorFrontKey(1, 'sliding:0'), other = doorFrontKey(12, '0.0.0');
+  assert.equal(frontMotion.openDoors(1, () => shown), false, 'a piece without doors: nothing to open');
+  frontMotion.bind(new Map([left, slide, drawer, other].map(key => [key, { geometry: key }])));
+  frontMotion.update(left, 1);
+  assert.ok(frontMotion.openDoors(1, () => shown));
+  assert.deepEqual([...frontMotion.request()!], [[left, 1], [slide, 1]]);
+  for (const key of [left, slide]) frontMotion.update(key, 1);
+  const hang = (geometry: string, keys = [left, slide, drawer]) => frontMotion.bind(new Map(keys.map(key => [key, { geometry }])));
+  const added = doorFrontKey(1, '1.0.0');
+  hang('a fitting added', [left, slide, drawer, added]);
+  assert.deepEqual([left, slide, added].map(frontMotion.travel), [1, 1, 0], 'doors hung anew stay open');
+  assert.equal(frontMotion.request()!.get(added), 1, 'a door the edit brings opens too');
+  assert.ok(frontMotion.closeCabinet(1));
+  for (const key of [left, slide]) frontMotion.update(key, 0);
+  hang('closed by hand, then edited');
+  assert.equal(frontMotion.request(), null, 'closed by hand, they stay closed');
+  frontMotion.openDoors(1, () => shown);
+  for (const key of [left, slide]) frontMotion.update(key, 1);
+  shown = false;
+  hang('edited with the panel gone');
+  assert.deepEqual([frontMotion.travel(left), frontMotion.request()], [0, null], 'an edit shuts them, as before');
+});
+
+test('leaving the piece closes the doors Add fitting opened, not one opened by hand', () => {
+  const frontMotion = createFrontMotionState(), still = () => true;
+  const hand = doorFrontKey(1, '0.0.0'), lent = doorFrontKey(1, '0.0.1'), next = doorFrontKey(2, '0.0.0');
+  const settle = () => { for (const [key, to] of frontMotion.request() ?? []) frontMotion.update(key, to); if (frontMotion.request()) frontMotion.finish(frontMotion.request()!); };
+  frontMotion.bind(new Map([hand, lent, next].map(key => [key, { geometry: key }])));
+  frontMotion.start([hand], 1); settle();
+  frontMotion.openDoors(1, still); settle();
+  frontMotion.leaveDoors(1);
+  assert.equal(frontMotion.request(), null, 'still the chosen piece: nothing moves');
+  frontMotion.leaveDoors(2);
+  frontMotion.openDoors(2, still);
+  assert.deepEqual([...frontMotion.request()!], [[lent, 0], [next, 1]], 'the next piece opens while the one left still closes');
+  settle();
+  assert.equal(frontMotion.travel(hand), 1);
+  frontMotion.leaveDoors(null); settle();
+  assert.deepEqual([lent, next].map(frontMotion.travel), [0, 0]);
+  frontMotion.openDoors(2, still); settle();
+  frontMotion.start([next], 0); settle(); frontMotion.start([next], 1); settle();
+  frontMotion.leaveDoors(null);
+  assert.equal(frontMotion.request(), null, 'opened again by hand: it stays open');
+});
