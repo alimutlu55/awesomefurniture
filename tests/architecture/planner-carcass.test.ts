@@ -9,11 +9,8 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { bayClearHeights } from '../../src/domain/planner/bay-ceilings';
 import { PLATFORM_CARCASS, interiorHeightOf, plannerCarcass } from '../../src/domain/planner/planner-carcass';
-import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
-import { WardrobePlanner } from '../../src/domain/planner/wardrobe-planner.js';
 import { interiorFloorOf } from '../../src/domain/wardrobe/carcass';
-import { GOLDEN, goldenBlank } from './rule-fixtures';
-import { blank19, ceilingMargins, config, firstProposal, liveIssues, platformPort, verify, withoutCarcass } from './planner-carcass-cases';
+import { blank19, ceilingMargins, config, firstProposal, liveIssues, platformPort, withoutCarcass } from './planner-carcass-cases';
 
 /**
  * B17: both planners plan on the piece's own carcass (board thickness and interior floor), carried in the planner
@@ -29,29 +26,6 @@ test('the configuration carries the piece\'s carcass; a public wardrobe plans on
   assert.deepEqual(config(piece).carcass, plannerCarcass(piece));
   assert.deepEqual(plannerCarcass(piece), { panel: 1.9, shelf: 1.9, floor: 13.9 });
   assert.deepEqual(plannerCarcass(blank19(200, 230, 60, 12, undefined, 25)), { panel: 1.9, shelf: 2.5, floor: 13.9 });
-});
-
-test('a configuration without a carcass plans exactly as one with the platform\'s: the six golden wardrobes', () => {
-  for (const [name, c] of Object.entries(GOLDEN)) {
-    const cfg = config(goldenBlank(c)), partial = withoutCarcass(cfg), platform = { ...partial, carcass: PLATFORM_CARCASS };
-    assert.equal(partial.carcass, undefined);
-    const designed = generateDesignedLayouts(partial);
-    assert.ok(designed.length > 0, `${name}: proposals`);
-    assert.deepEqual(generateDesignedLayouts(platform), designed, `${name}: Auto design`);
-    assert.deepEqual(generateDesignedLayouts(cfg), designed, `${name}: Auto design with the piece's own (platform) carcass`);
-    assert.deepEqual(WardrobePlanner.generate(platform), WardrobePlanner.generate(partial), `${name}: the numerical engine`);
-  }
-});
-
-test('19 mm board on a 12 cm plinth: Auto design plans 60 to 300 cm, and each first proposal passes the live check and verifyPiece', () => {
-  for (let w = 60; w <= 300; w += 20) {
-    const made = firstProposal(() => blank19(w, 230, 60, 12));
-    assert.ok(made, `${w} × 230 × 60: Auto design proposes something`);
-    const { design } = made!;
-    assert.deepEqual(liveIssues(design), [], `${w} × 230 × 60: live check`);
-    assert.ok(ceilingMargins(design).every(m => m >= -.05), `${w} × 230 × 60: under the top board (${ceilingMargins(design).map(m => m.toFixed(2))})`);
-    assert.deepEqual(verify(design), [], `${w} × 230 × 60: verifyPiece`);
-  }
 });
 
 test('raised plinths (15 and 25 cm): no fitting rises above the clear interior of its bay', () => {

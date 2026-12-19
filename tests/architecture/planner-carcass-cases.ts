@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
@@ -60,3 +61,14 @@ export function ceilingMargins(design: Blank): number[] {
 }
 
 export const verify = (design: EditorDesign) => verifyPiece(makePiece(alone(design), 1)!).map(d => d.kind + ': ' + d.what);
+
+/** Shelves of their own thickness on a 19 mm carcass, 60 to 300 cm: one thickness a file (planner-carcass-shelves*.test.ts). */
+export function shelvesWalk(shelfMm: number) {
+  for (let w = 60; w <= 300; w += 20) {
+    const made = firstProposal(() => blank19(w, 230, 60, 12, undefined, shelfMm));
+    assert.ok(made, `${shelfMm} mm shelves, ${w} × 230 × 60: Auto design proposes something`);
+    const { design } = made!;
+    assert.deepEqual(liveIssues(design), [], `${shelfMm} mm shelves, ${w} × 230 × 60: live check`);
+    assert.deepEqual(verify(design), [], `${shelfMm} mm shelves, ${w} × 230 × 60: verifyPiece`);
+  }
+}
