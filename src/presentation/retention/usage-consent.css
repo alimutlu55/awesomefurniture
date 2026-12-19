@@ -1,0 +1,16 @@
+/* The usage data banner (usage-consent.ts): bottom right, above the toolbar until the screen is wide enough for both side by
+   side. Accept and Reject are one style, so neither is pushed. */
+.usage-banner{position:absolute;z-index:200;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(112px + var(--safe-bottom,0px));box-sizing:border-box;
+ width:min(372px,calc(100% - 24px));padding:16px 18px;border:1px solid #d9cfbd;border-radius:14px;background:#fff;color:#2b2a27;box-shadow:0 8px 32px rgba(10,20,35,.14);outline:0}
+.usage-banner p{margin:0;font-size:14px;line-height:1.45}
+.usage-banner a{color:inherit;text-underline-offset:2px}
+.usage-actions{display:flex;gap:8px;margin-top:12px}
+.usage-actions button{flex:1;min-height:44px;padding:0 16px;border:1px solid #2b2a27;border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.usage-banner :is(a,button):focus-visible{outline:2px solid #2b2a27;outline-offset:2px}
+:host([data-theme="dark"]) .usage-banner{background:#262521;color:#f3efe7;border-color:#4a463d}
+:host([data-theme="dark"]) .usage-actions button{border-color:#f3efe7}
+@media (min-width:1360px){.usage-banner{bottom:24px}}
+@media (max-width:900px){.usage-banner{right:12px;bottom:calc(84px + var(--safe-bottom,0px))}
+ /* A phone's panels open where the banner stands: it waits behind them and is back when they close. */
+ #app:has(.pop.show,.dd:not([hidden]),.cr-overlay:not([hidden]),.ai-overlay:not([hidden]),dialog[open]) ~ .usage-banner{visibility:hidden}
+ #app:has(~ .usage-banner) .rc-card{bottom:calc(240px + var(--safe-bottom,0px))}}

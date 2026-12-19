@@ -772,5 +772,10 @@
   "Privacy and terms": "Privacidade e termos",
   "By creating an account you accept the terms.": "Ao criar uma conta, aceita os termos.",
   "Terms of Service": "Termos de serviço",
-  "Privacy Policy": "Política de privacidade"
+  "Privacy Policy": "Política de privacidade",
+  "Usage data": "Dados de utilização",
+  "Accept": "Aceitar",
+  "Usage data is off.": "Os dados de utilização estão desativados.",
+  "We use cookies and similar technologies to analyse usage and improve this site.": "Utilizamos cookies e tecnologias semelhantes para analisar a utilização e melhorar este site.",
+  "Reject": "Recusar"
 }

@@ -178,7 +178,7 @@ export const CORE_PANELS: Readonly<Record<string, string>> = Object.freeze({
   'plan-panel': 'Storage & fit summary and piece dimensions readout (#plan-panel)',
   menu: 'Main editor dropdown menu (#menu)',
   'help-panel': 'Keyboard shortcuts and help dialog (#help-panel)',
-  'return-card': 'Welcome back summary card and unsaved-work pause reminder',
+  'return-card': 'Welcome back summary card, unsaved-work pause reminder and the usage data question',
 });
 
 export const {

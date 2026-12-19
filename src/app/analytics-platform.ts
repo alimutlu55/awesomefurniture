@@ -59,13 +59,14 @@ function forgetVisitorIds() {
 }
 
 /** The editor's analytics, sending to this site's own Worker (src/infrastructure/analytics/analytics-http.ts): counts of
- * what is used, with no id of the visitor, so there is nothing to ask permission to keep in the browser. `enabled` is
+ * what is used, with no id of the visitor. `sessionId` (the editor's only) joins one visit's events once the person has
+ * agreed (usage-consent.ts). `enabled` is
  * read each time an event is tracked or sent (the editor passes whether the installed catalog agrees `analytics`). */
-export function createAnalyticsPlatform(url: URL, page: Document, enabled: () => boolean) {
+export function createAnalyticsPlatform(url: URL, page: Document, enabled: () => boolean, sessionId?: () => string | null) {
   forgetVisitorIds();
   const allowed = analyticsAllowed(url, navigator as Navigator);
   return createAnalyticsClient({
-    enabled: () => allowed && enabled(),
+    enabled: () => allowed && enabled(), sessionId,
     fetch: (input, init) => fetch(input, init),
     context: () => ({ locale: currentLanguage(), viewport: viewportClass(window.innerWidth) }),
     entry: entryOf(url, page.referrer), page,

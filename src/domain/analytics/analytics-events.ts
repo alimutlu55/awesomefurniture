@@ -139,6 +139,11 @@ export interface AnalyticsEventMap {
   /** A guest's first offer to keep their work in an account, in the visit they made it. */
   keep_work_offer_shown: { worked_s: number; pieces: number };
   keep_work_offer_action: { action: 'keep_safe' | 'not_now' | 'dismissed' | 'replaced'; elapsed_ms: number };
+  /** May a visit's steps be kept together? (src/presentation/retention/usage-consent.ts): the question shown, and each
+   * answer with where it was given, whether the person had changed the design by then, and the wording it answers. A yes is the first event of its session and the record of
+   * the consent; a no carries no session. Shown without an answer is neither. */
+  usage_consent_shown: Record<string, never>;
+  usage_consent_changed: { choice: 'yes' | 'no'; from: 'banner' | 'menu'; worked: boolean; text_version: number };
 }
 export type AnalyticsEventName = keyof AnalyticsEventMap;
 export type AnalyticsProperties<K extends AnalyticsEventName = AnalyticsEventName> = AnalyticsEventMap[K];
@@ -184,6 +189,7 @@ export const ANALYTICS_EVENTS = {
   design_library_action: { pillar: 'retention' }, design_shared: { pillar: 'realization', realizes: true },
   return_card_shown: { pillar: 'retention' }, return_card_action: { pillar: 'retention' },
   keep_work_offer_shown: { pillar: 'retention' }, keep_work_offer_action: { pillar: 'retention' },
+  usage_consent_shown: { pillar: 'engagement' }, usage_consent_changed: { pillar: 'engagement' },
 } as const satisfies Record<AnalyticsEventName, EventDefinition>;
 
 export const isAnalyticsEvent = (name: unknown): name is AnalyticsEventName =>
@@ -196,12 +202,15 @@ export type AnalyticsViewport = 'phone' | 'tablet' | 'desktop';
 export type AnalyticsEntrySource = 'direct' | 'marketing_page' | 'shared_session' | 'design_link' | 'spec_link' | 'external';
 
 /**
- * What a browser sends: what happened, never who did it. No visitor, tab, account or design is named, so events can be
- * counted and never joined into one person's visit. The country comes from the Worker.
+ * What a browser sends: what happened, never who did it. No visitor, account or design is named, so events can only be
+ * counted. Where the person agreed (src/application/analytics/usage-consent.ts), the events of one visit share a random
+ * session id, which says nothing about them and is not used again. The country comes from the Worker.
  */
 export interface AnalyticsEnvelope<K extends AnalyticsEventName = AnalyticsEventName> {
   /** New for every event: it only keeps a batch sent twice from being counted twice. */
   readonly eventId: string;
+  /** Present only with the person's consent. */
+  readonly sessionId?: string | undefined;
   readonly event: K;
   readonly occurredAt: string;
   readonly context: { readonly locale: string; readonly viewport: AnalyticsViewport; readonly entrySource: AnalyticsEntrySource;

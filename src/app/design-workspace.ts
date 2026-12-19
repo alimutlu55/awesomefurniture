@@ -16,6 +16,7 @@ import type { AnalyticsEventMap } from '../domain/analytics/analytics-events';
 import { starterDesignFromUrl } from '../domain/project/starter-design';
 import { furnitureOffer } from '../domain/furniture/furniture-offer';
 import type { KeepWorkOffer, ReturnVisit } from '../presentation/retention/return-card.ports';
+import type { UsageConsentPort } from '../presentation/retention/usage-consent.ports';
 import type { StudioSettings } from '../domain/catalog/business-profile';
 import type { FeaturesPort } from '../domain/features/feature-on';
 import type { SpecOffer } from '../application/spec/build-from-spec';
@@ -32,6 +33,8 @@ export interface WorkspaceOptions {
   returnVisit?: Omit<ReturnVisit, 'designName'> | null;
   /** A guest who may be offered an account once, in the first design this visit opens. */
   keepWork?: KeepWorkOffer | null;
+  /** Asks whether a visit's steps may be kept together, and the menu's switch for it (src/app/usage-consent.ts). */
+  usageConsent?: UsageConsentPort | null;
   features: FeaturesPort;
   studio: StudioSettings;
   /** Whether this address serves the terms and the privacy policy: the menu, sign-up and checkout link to them. */
@@ -43,7 +46,7 @@ export interface WorkspaceOptions {
 /** The app owns document navigation. A fresh editor mount owns each design's Undo. */
 export function createDesignWorkspace({
   root, platform, changed, initialLink, checkout = null, analytics = noopAnalytics,
-  returnVisit = null, keepWork = null, features, specOffer, studio, legalPages = false,
+  returnVisit = null, keepWork = null, usageConsent = null, features, specOffer, studio, legalPages = false,
 }: WorkspaceOptions) {
   const collection = createDesignCollection(platform.repository, platform.drafts, () => crypto.randomUUID());
   let mounted: ReturnType<typeof mountEditor> | null = null;
@@ -141,6 +144,7 @@ export function createDesignWorkspace({
     };
     const greeting = initialize && returnVisit ? { ...returnVisit, designName: design.draft.document.name } : undefined;
     const editor = mountEditor({ designId: design.draft.document.id, returnVisit: greeting, keepWork: initialize ? keepWork ?? undefined : undefined,
+      usageConsent: usageConsent ?? undefined,
       root, initialScene:projectToScene(design.draft.document, studio.startingRoom), credits, account, analytics, features, specOffer, studio, legalPages,
       onDesignEdit: pieceCount => {
         if (firstWork) return;

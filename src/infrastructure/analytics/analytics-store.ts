@@ -26,7 +26,7 @@ export interface AnalyticsRuntime {
 }
 
 /** The table's person columns came before events stopped naming anyone: the one it requires gets the same word on every
- * row, and the others stay empty. */
+ * row, and the others stay empty, but for the session of a visit whose person agreed to it. */
 const NO_ONE = 'not-recorded';
 
 /** A server event has no page: its locale, viewport and entry are left empty rather than guessed. */
@@ -39,6 +39,7 @@ const row = (e: StoredAnalyticsEvent) => {
     referrer_path: page?.referrerPath ?? null, source: e.source, properties: e.properties,
     // Left out when unknown, so the column's default applies (each server event is written on its own).
     ...(e.businessId === undefined ? {} : { business_id: e.businessId }),
+    ...(e.sessionId === undefined ? {} : { client_session_id: e.sessionId }),
   };
 };
 

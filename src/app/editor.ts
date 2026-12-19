@@ -16,6 +16,8 @@ import { createDesignWorkspace } from './design-workspace';
 import { takeCheckoutReturn } from './credit-platform';
 import { createLoadingPlaceholder } from '../presentation/components/loading-state';
 import { createAnalyticsPlatform, sessionStart } from './analytics-platform';
+import { usageConsentFor } from './usage-consent';
+import { openUsageConsentStore } from '../infrastructure/analytics/usage-consent-store';
 import { openVisitHistory } from '../infrastructure/analytics/visit-history';
 import { keepWorkFor, returnVisitFor } from './return-visit';
 import type { SessionPlatform } from './session-bootstrap';
@@ -41,9 +43,11 @@ let shareOpenDesign:()=>Promise<string>=()=>Promise.reject(new Error('Your desig
 let platform:SessionPlatform|null=null;
 // First-party product analytics: off in automated browsers and with Do Not Track, and sent only once
 // an installed catalog agrees `analytics` (B88).
+const storage=(kind:'localStorage'|'sessionStorage')=>{try{return window[kind];}catch{return null;}};
 // This browser's visits, for the Welcome back card: how long the person was away. Never sent.
-const visits=openVisitHistory((()=>{try{return localStorage;}catch{return null;}})());
-const analytics=createAnalyticsPlatform(new URL(location.href),document,()=>appAgrees('analytics'));
+const visits=openVisitHistory(storage('localStorage'));
+const usageStore=openUsageConsentStore({local:storage('localStorage'),session:storage('sessionStorage')});
+const analytics=createAnalyticsPlatform(new URL(location.href),document,()=>appAgrees('analytics'),usageStore.sessionId);
 const leaving=()=>{analytics.flush();visits.touch();};
 const onPageHidden=()=>{if(document.visibilityState==='hidden')leaving();};
 document.addEventListener('visibilitychange',onPageHidden);
@@ -93,7 +97,9 @@ async function main(): Promise<void> {
  analytics.track('editor_session_started', sessionStart(url, session, starter && requestedStarter && (requestedStarter.kind === 'kitchen' ? 'kitchen' : 'wardrobe'), document.referrer));
  const returnVisit=returnVisitFor(url,session,visits,!!starter,!!navigator.webdriver,features.link('design'));
  const keepWork=keepWorkFor(url,session,visits,returnVisit);
- const workspace=createDesignWorkspace({root:root!,platform:session,analytics,returnVisit,keepWork,features,specOffer:appSpecOffer(),studio,
+ // Asked only where the privacy policy it points to is served.
+ const usageConsent=usageConsentFor(url,usageStore,analytics.track,appAgrees('analytics')&&appAgrees('marketing-site'));
+ const workspace=createDesignWorkspace({root:root!,platform:session,analytics,returnVisit,keepWork,usageConsent,features,specOffer:appSpecOffer(),studio,
   legalPages:appAgrees('marketing-site'),
   changed:value=>{editor=value;(window as unknown as {__furnidrawEditor?: typeof value}).__furnidrawEditor=value;},initialLink:openLink,checkout});
  saveOpenDesign=()=>workspace.save();

@@ -772,5 +772,10 @@
   "Privacy and terms": "Confidentialité et conditions",
   "By creating an account you accept the terms.": "En créant un compte, vous acceptez les conditions d’utilisation.",
   "Terms of Service": "Conditions d’utilisation",
-  "Privacy Policy": "Politique de confidentialité"
+  "Privacy Policy": "Politique de confidentialité",
+  "Usage data": "Données d’utilisation",
+  "Accept": "Accepter",
+  "Usage data is off.": "Les données d’utilisation sont désactivées.",
+  "We use cookies and similar technologies to analyse usage and improve this site.": "Nous utilisons des cookies et des technologies similaires pour analyser l’utilisation et améliorer ce site.",
+  "Reject": "Refuser"
 }

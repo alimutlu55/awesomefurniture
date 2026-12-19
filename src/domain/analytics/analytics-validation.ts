@@ -54,7 +54,8 @@ const iso = (value: unknown, now: number) => {
 };
 
 /** One event from a browser, checked; null when it is not one this app sends. Server-only events are refused, and a
- * visitor, tab or design id (an older page still sends them) is left behind. */
+ * visitor, tab or design id (an older page still sends them, kept without asking) is left behind: only `sessionId`, which
+ * a page sends with the person's consent, is read. */
 export function parseEnvelope(input: unknown, now = Date.now()): AnalyticsEnvelope | null {
   if (!input || typeof input !== 'object') return null;
   const e = input as Record<string, unknown>, c = (e.context ?? {}) as Record<string, unknown>;
@@ -64,6 +65,7 @@ export function parseEnvelope(input: unknown, now = Date.now()): AnalyticsEnvelo
   if (!occurredAt) return null;
   return {
     eventId: e.eventId, event: e.event, occurredAt,
+    ...(typeof e.sessionId === 'string' && ID.test(e.sessionId) ? { sessionId: e.sessionId } : {}),
     context: {
       locale: typeof c.locale === 'string' && /^[a-z]{2}(?:-[A-Za-z]{2})?$/.test(c.locale) ? c.locale : 'en',
       viewport: VIEWPORTS.includes(c.viewport as AnalyticsViewport) ? c.viewport as AnalyticsViewport : 'desktop',

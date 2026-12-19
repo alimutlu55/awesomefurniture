@@ -7,6 +7,8 @@ export interface AnalyticsClientOptions {
    * Control, a catalog that does not agree `analytics` or none installed yet): see src/app/analytics-platform.ts. */
   enabled(): boolean;
   fetch: typeof fetch;
+  /** The session this visit's events share, only while the person agrees to it (usage-consent-store.ts); else null. */
+  sessionId?: (() => string | null) | undefined;
   context(): { locale: string; viewport: AnalyticsViewport };
   entry: { source: AnalyticsEntrySource; referrerPath: string | null };
   /** Page events that send the queue at once: `pagehide`, and `visibilitychange` when hidden. */
@@ -22,7 +24,8 @@ const QUEUE_LIMIT = 200, BATCH_SIZE = 20;
 /**
  * Batches events in memory and sends them first-party to `POST /api/analytics`: every 5 seconds, at 20 events, and when
  * the page is hidden (a `keepalive` request, which outlives the page). Failures are swallowed: analytics never
- * interrupts designing. Nothing is read from or kept in the browser, and no event says who sent it. A batch that cannot be sent is tried once more with the next one.
+ * interrupts designing. Nothing is read from or kept in the browser here, and no event says who sent it. A batch that
+ * cannot be sent is tried once more with the next one.
  */
 export function createAnalyticsClient(options: AnalyticsClientOptions): AnalyticsPort & { dispose(): void } {
   const randomId = options.randomId ?? (() => crypto.randomUUID()), now = options.now ?? Date.now;
@@ -48,6 +51,8 @@ export function createAnalyticsClient(options: AnalyticsClientOptions): Analytic
   function flush(keepalive = false) {
     if (!queue.length) return;
     if (!options.enabled()) { queue = []; return; }
+    // Turned off since an event was queued: it is counted, no longer as part of a visit.
+    if (!options.sessionId?.()) queue = queue.map(({ tries, envelope: { sessionId: _left, ...envelope } }) => ({ tries, envelope }));
     const batch = queue.splice(0, Math.min(queue.length, ANALYTICS_LIMITS.batchEvents));
     void send(batch, keepalive);
   }
@@ -69,9 +74,9 @@ export function createAnalyticsClient(options: AnalyticsClientOptions): Analytic
       try {
         if (!options.enabled()) return;
         start();
-        const context = options.context();
+        const context = options.context(), sessionId = options.sessionId?.();
         queue.push({ tries: 0, envelope: {
-          eventId: randomId(), event, occurredAt: new Date(now()).toISOString(),
+          eventId: randomId(), ...(sessionId ? { sessionId } : {}), event, occurredAt: new Date(now()).toISOString(),
           context: { ...context, entrySource: options.entry.source, referrerPath: options.entry.referrerPath },
           properties: cleanProperties(properties) as AnalyticsEnvelope['properties'],
         } });

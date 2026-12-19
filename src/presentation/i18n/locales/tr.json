@@ -772,5 +772,10 @@
   "Privacy and terms": "Gizlilik ve şartlar",
   "By creating an account you accept the terms.": "Hesap oluşturarak şartları kabul edersiniz.",
   "Terms of Service": "Hizmet Şartları",
-  "Privacy Policy": "Gizlilik Politikası"
+  "Privacy Policy": "Gizlilik Politikası",
+  "Usage data": "Kullanım verisi",
+  "Accept": "Kabul et",
+  "Usage data is off.": "Kullanım verisi kapalı.",
+  "We use cookies and similar technologies to analyse usage and improve this site.": "Kullanımı analiz etmek ve bu siteyi geliştirmek için çerezler ve benzer teknolojiler kullanıyoruz.",
+  "Reject": "Reddet"
 }

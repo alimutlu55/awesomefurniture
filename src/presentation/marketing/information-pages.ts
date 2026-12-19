@@ -159,14 +159,24 @@ export const informationPages: readonly Guide[] = [
         title: 'Usage counts, without knowing who you are.',
         body: 'We count what is used in FurniDraw: for example how often the studio is opened or a design is shared, with the '
           + 'country, language, screen type and the site a visit came from. A count carries no visitor ID, account or '
-          + 'design, and we keep nothing in your browser for it, so we cannot tell which counts are yours. We use them to improve '
+          + 'design, so we cannot tell which counts are yours. We use them to improve '
           + 'FurniDraw, not for advertising, and delete them after 13 months. Counting is off if your browser sends Do Not Track '
           + 'or Global Privacy Control. We also count visits by AI assistants and crawlers.',
       },
       {
+        title: 'Usage data, only if you accept.',
+        body: 'The studio asks whether you accept cookies and similar technologies for usage data (we use browser storage). If you accept, we record the steps you take, such as drawing or opening Make: the '
+          + 'steps of one visit share a random session ID, so we can see where people stop and what to improve. A new visit '
+          + 'gets a new ID: it ends when you close the tab or after half an hour without use. We never add your name, account or '
+          + 'designs to it, and it does not let us recognise you when you come back. If you reject or do not answer, no '
+          + 'session ID is made. Your answer holds for six months. You can change it at any time under Usage data in the '
+          + 'studio menu. Steps are deleted after 13 months.',
+      },
+      {
         title: 'What is kept in your browser.',
         body: 'We use browser storage, not advertising cookies: your sign-in, a copy of your designs, your language, units and '
-          + 'display settings, and when you last visited (for the welcome back card).',
+          + 'display settings, when you last visited (for the welcome back card), your answer about usage data and, only if it '
+          + 'is yes, the session ID of your visit.',
       },
       {
         title: 'Who receives data.',
