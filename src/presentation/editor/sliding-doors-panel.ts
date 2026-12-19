@@ -1,5 +1,5 @@
 import { takesSlidingDoors } from '../../domain/furniture/furniture';
-import { SLIDING_CARRIAGES, slides, slidingLeafCounts, slidingLeafWidth, slidingLeaves, slidingProblem, slidingPull, slidingSetup, slidingSpan,
+import { SLIDING_CARRIAGES, slides, slidingLeafCounts, slidingLeafWidth, slidingLeaves, slidingPull, slidingSetup, slidingSpan,
   type SlidingLeaf } from '../../domain/wardrobe/sliding-doors';
 import { pulloutNotice, slidingAccess, slidingRemedies, type PulloutAccess } from '../../domain/geometry/wardrobe-rules/sliding-access';
 import { getDecor } from '../../domain/materials/decor-catalog';
@@ -10,7 +10,7 @@ import { remedyButton } from '../../application/commands/sliding-commands';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { createDesignCommands } from '../../application/commands/design-commands';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
-import { slidingChoices, type SlidingChoice } from './sliding-doors-choices';
+import { canStartSliding, slidingChoices, type SlidingChoice } from './sliding-doors-choices';
 
 export type SlidingPanelCommands = Pick<ReturnType<typeof createDesignCommands>,
   'setSlidingDoors' | 'setSlidingLeafDecor' | 'setSlidingPanels' | 'setSlidingPanelDecor' | 'applyRemedy'>;
@@ -155,9 +155,7 @@ export function syncSlidingDoors(root: HTMLElement, design: EditorDesign) {
   const card = slidingCard(root, commands);
   if (card) {
     mark(card, on);
-    // Not offered on a piece without sliding doors when the business offers none (slidingStart).
-    card.hidden = !takesSlidingDoors(design) || (!on && !slidingChoices(design, mine.catalog).offered);
-    card.title = on ? '' : slidingProblem({ ...design, doors: design.doors === 'none' ? 'hinged' : design.doors, fronts: { ...design.fronts, sliding: {} } }) ?? '';
+    card.hidden = !takesSlidingDoors(design) || (!on && !canStartSliding(design, mine.catalog));
   }
   section.hidden = !on;
   if (!on) { mine.pick = null; return; }

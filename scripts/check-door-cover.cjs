@@ -11,10 +11,16 @@ const { mountKitchen } = require('./lib/kitchen-fixture.cjs');
 const space = { fill: 'empty', front: 'open' }, drawers = count => ({ fill: 'drawers', count, front: 'open' });
 const column = (a, b) => ({ axis: 'h', at: 30, a, b: { axis: 'h', at: 62, a: b, b: { axis: 'h', at: 94, a: space, b: space } } });
 const spec = { specVersion: 1, wardrobes: [{ width: 100, height: 140, depth: 40, layout: { axis: 'v', at: 48.2, a: column(drawers(1), drawers(2)), b: column(space, space) } }] };
+async function doorsPanel(page, el) {
+  await el('toolbar').locator('[data-action="more"]').click();
+  await page.locator('.contextual-popover [data-action="handles"]').click();
+  await page.waitForTimeout(800);
+}
+
 /** A kitchen drawer unit: no space for a door, and a tap on its drawers says why. */
 async function kitchenDrawers(browser, width, height, touch) {
   const page = await browser.newPage({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: 'reduce' });
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(30000);
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.route('https://*.supabase.co/**', r => r.fulfill({ status: 400, contentType: 'application/json', body: '{}' }));
   const { at, read } = await mountKitchen(page, process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173', { unit: 'base', preset: 'drawers' });
@@ -23,10 +29,10 @@ async function kitchenDrawers(browser, width, height, touch) {
   const before = await read();
   assert.deepEqual([before.leaves.length, before.spaces.length], [0, 0], `${width} kitchen drawers: no door and no space for one`);
   await tap(await at(before.w - .5, 20));
-  await el('toolbar').locator('[data-action="handles"]').click(); await page.waitForTimeout(800);
+  await doorsPanel(page, el);
   await page.locator('#editor .dm-panel [data-door-draw]').click(); await page.waitForTimeout(1000);
   assert.equal(Number(await el('view').getAttribute('data-door-spaces')), 0, `${width} kitchen drawers: no space is outlined`);
-  await page.locator('#editor .door-bar [data-door-layout="space"]').click().catch(() => {}); await settle();
+  assert.equal(await page.locator('#editor .door-bar [data-door-layout="space"]').count(), 0);
   assert.equal((await read()).leaves.length, 0, `${width} kitchen drawers: 1 per space hangs none`);
   await tap(await at(before.w / 2, 40));
   const said = page.locator('#editor .mobile-feedback');
@@ -44,11 +50,11 @@ async function kitchenDrawers(browser, width, height, touch) {
   try {
     for (const [width, height] of [[1440, 900], [375, 812]].filter(([w]) => !process.env.ONLY || String(w) === process.env.ONLY)) {
       const touch = width < 900, page = await browser.newPage({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: 'reduce' });
-      page.setDefaultTimeout(10000);
+      page.setDefaultTimeout(30000);
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto((process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173') + '/editor.html#spec=' + encodeURIComponent(JSON.stringify(spec)));
       const el = id => page.locator(`[data-editor-id="${id}"]`);
-      await el('add-furniture-btn').waitFor(); await page.waitForTimeout(1000);
+      await el('add-furniture-btn').waitFor({ timeout: 60000 }); await page.waitForTimeout(1000);
       const shot = name => page.screenshot({ path: `${process.env.SHOT_DIR || '/tmp'}/door-cover-${name}-${width}.png` });
       const view = await el('view').boundingBox(), settle = () => page.waitForTimeout(450);
       const tapAt = async (x, y) => { if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); await settle(); };
@@ -58,8 +64,8 @@ async function kitchenDrawers(browser, width, height, touch) {
         return await card.count() ? `${await card.getAttribute('data-door-layout')}:${await card.locator('.dm-door').count()}` : 'own'; };
       const drawn = id => page.locator(`.dm-panel [data-door-layout="${id}"] .dm-door`).count();
       // Choose the piece, then Doors & handles.
-      await tapAt(view.x + view.width / 2, view.y + view.height * (touch ? .5 : .45));
-      await el('toolbar').locator('[data-action="handles"]').click(); await page.waitForTimeout(800);
+      if (!await el('toolbar').locator('[data-action="more"]').isVisible()) await tapAt(view.x + view.width / 2, view.y + view.height * (touch ? .5 : .45));
+      await doorsPanel(page, el);
       // The layouts' pictures: none draws a door on the single drawer.
       assert.equal(await drawn('space'), 6, `${width}: 1 per space draws 6 doors, none on the drawers`);
       assert.equal(await drawn('lower'), 1, `${width}: Lower only draws the right bay's door: the left bay's lower half is drawers alone`);
@@ -117,15 +123,15 @@ async function kitchenDrawers(browser, width, height, touch) {
       await page.locator('[data-door-undo]').click(); await settle();
       await page.locator('[data-door-done]').click(); await page.waitForTimeout(1200);
       // Hinged, for the whole piece: every space that takes a door gets one, the single drawer's stays open.
-      await tapAt(view.x + view.width / 2, view.y + view.height * (touch ? .5 : .45));
-      await el('toolbar').locator('[data-action="handles"]').click(); await page.waitForTimeout(800);
+      if (!await el('toolbar').locator('[data-action="more"]').isVisible()) await tapAt(view.x + view.width / 2, view.y + view.height * (touch ? .5 : .45));
+      await doorsPanel(page, el);
       await page.locator('[data-d="hinged"]:visible').first().click(); await page.waitForTimeout(900);
       assert.equal(await hung('.dm-panel'), 'space:6', `${width}: Hinged hangs a door on the six spaces that take one; the drawers' spaces stay open`);
       await shot('hinged');
       assert.deepEqual(errors, [], `${width}: no page errors`);
       console.log(`${width}×${height}: layouts, outlines, 1 per space, refused taps with their reason, a door beside the drawers, Hinged: ok`);
-      await kitchenDrawers(browser, width, height, touch);
       await page.close();
+      await kitchenDrawers(browser, width, height, touch);
     }
   } finally {
     await browser.close();

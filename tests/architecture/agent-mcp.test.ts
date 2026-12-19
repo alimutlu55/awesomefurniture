@@ -146,7 +146,7 @@ test('steps run on the server as in the editor: a fitting, a board and a door by
 test('share_design is Share design: the design is saved and shared as a session, and the answer is its short link', async () => {
   const shared: Shared[] = [];
   const share: ShareAgentDesign = async (business, document) => { shared.push({ business, document }); };
-  const spec = { specVersion: 1, name: 'Hall wardrobe', room: { template: 'bedroom' }, wardrobes: [{ against: 1, width: 200, steps: [{ do: 'doors', layout: 'bay' }] }] };
+  const spec = { specVersion: 1, name: 'Hall wardrobe', room: { template: 'bedroom' }, wardrobes: [{ against: 1, width: 200, steps: [{ do: 'bays', count: 2 }, { do: 'doors', layout: 'bay' }] }] };
   const answer = await call('share_design', { spec }, { share });
   assert.equal(answer.body!.result!.isError, false);
   const { link, note } = answer.body!.result!.structuredContent;

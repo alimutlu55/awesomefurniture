@@ -6,7 +6,7 @@ import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { glassDecors } from '../../src/domain/materials/decor-library';
 import { slidingStart } from '../../src/domain/wardrobe/sliding-doors';
-import { slidingChoices } from '../../src/presentation/editor/sliding-doors-choices';
+import { canStartSliding, slidingChoices } from '../../src/presentation/editor/sliding-doors-choices';
 
 /** B83 on the public app: the sliding panel offers what it offered before the choices became collections. */
 const port = catalogPort(platformCatalog());
@@ -33,4 +33,11 @@ test('platform · the panel shows the same cards, in the same order, with the sa
   assert.deepEqual(choices.glasses.map(c => c.name), glassDecors.map(g => g.name.replace(/ Glass$/, '')));
   assert.ok([...choices.builds, ...choices.carriages, ...choices.glasses].every(c => !c.kept));
   assert.equal(choices.threeTracks, true, 'a 240 cm front takes three leaves, and the bottom-running gear comes in three tracks');
+});
+
+test('Sliding is offered only when the starting gear fits and the drawers can pass', () => {
+  const open = { ...piece(), w: 110, h: 210, n: 1, wt: [1], fronts: {}, secs: [[]] };
+  assert.ok(canStartSliding(open, port));
+  assert.equal(canStartSliding({ ...open, w: 55 }, port), false);
+  assert.equal(canStartSliding({ ...open, secs: [[{ k: 'drawer', h: 22 }]] }, port), false);
 });

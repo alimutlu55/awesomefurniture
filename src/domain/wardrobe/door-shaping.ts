@@ -74,7 +74,7 @@ export const sizeProblem = (design: Design, areas: readonly DoorArea[]): string 
 /** Why these spaces take no door at all, whatever is hung elsewhere: a drawer's own front closes them already
  * (door-contents.ts), or a door there would be too short for its hinges. Nothing when they take one. */
 export const noDoorProblem = (design: Design, widths: readonly number[], spaces: readonly DoorOpening[], built?: readonly InteriorBay[]): string | undefined =>
-    coverProblem(design, widths, spaces, built) ?? shortProblem(design, spaces);
+    coverProblem(design, widths, spaces, built) ?? sizeProblem(design, spaces);
 
 /** The sides `key`'s door can be joined on now. */
 export const joinableSides = (design: Design, widths: readonly number[], key: string): DoorSide[] => {

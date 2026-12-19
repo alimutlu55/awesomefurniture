@@ -91,7 +91,7 @@ test('no layout hangs a door over a single drawer, and a layout that then matche
   const design = chest(), offered = doorLayouts(design, ws(design));
   for (const option of offered) {
     const made = applied(design, layDoors(design, ws(design), option.id));
-    assert.ok(!hung(made).includes('0.0'), `${option.id}: ${hung(made)}`);
+    assert.ok(!hung(made).some(group => group.split('+').includes('0.0')), `${option.id}: ${hung(made)}`);
     assert.deepEqual(findings(made, 'door-cover'), [], option.id);
   }
   const each = applied(design, layDoors(design, ws(design), 'space'));

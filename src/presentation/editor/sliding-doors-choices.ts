@@ -1,6 +1,7 @@
+import { doorBuildProblem } from '../../domain/wardrobe/door-build';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { findDecor } from '../../domain/materials/decor-catalog';
-import { SLIDING_CARRIAGES, offeredSlidingGear, panelLayoutOf, slides, slidingLeafCounts, slidingSetup, slidingStart } from '../../domain/wardrobe/sliding-doors';
+import { SLIDING_CARRIAGES, offeredSlidingGear, panelLayoutOf, slides, slidingLeafCounts, slidingSetup, slidingProblem, slidingStart } from '../../domain/wardrobe/sliding-doors';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { keptFirst } from './kept-choice';
 
@@ -52,4 +53,14 @@ export function slidingChoices(design: EditorDesign, catalog: Pick<CatalogPort, 
     threeTracks: slidingLeafCounts(design).includes(3) && gear.tracks(setup.system.carriage).includes(3),
     glasses: [...keptGlass, ...glass],
   };
+}
+
+/** Check the same starting gear and saved settings the Sliding button will apply. */
+export function canStartSliding(design: EditorDesign, catalog: Pick<CatalogPort, 'offered'>): boolean {
+  const systems = catalog.offered('sliding-systems').map(e => e.item);
+  const start = slidingStart(catalog.offered('sliding-leaf-builds').map(e => e.id), systems);
+  if (!start) return false;
+  const sliding = { ...design.fronts?.sliding, ...start };
+  const candidate: EditorDesign = { ...design, doors: design.doors === 'none' ? 'hinged' : design.doors, fronts: { ...design.fronts, sliding } };
+  return systems.some(s => s.key === slidingSetup(candidate).system.key) && !slidingProblem(candidate) && !doorBuildProblem(candidate);
 }

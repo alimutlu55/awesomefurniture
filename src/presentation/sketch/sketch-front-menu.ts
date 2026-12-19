@@ -33,7 +33,7 @@ const ICON = {
 /** A space picked: in front of it (open, a door either way, two doors; board, glass or mirror) and inside it: filled evenly
  * at once (`fills`: the quick fills the business offers here, sketch-fittings.ts `quickFills`), and what it keeps, each to
  * take out. `behind`: how many spaces its one door closes. */
-export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect, problem: string | undefined, fills: QuickFills, behind: number): string {
+export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect, problem: string | undefined, fills: QuickFills, behind: number, fits: (patch: Partial<SketchCell>, apart?: boolean) => boolean = () => true): string {
   const on = (v: boolean) => ` aria-pressed="${v}"`, door = cell.front !== 'open';
   const tile = (attrs: string, icon: string, label: string, pressed: boolean) =>
     `<button type="button" class="skp-tile" ${attrs}${on(pressed)}>${icon}<span>${esc(label)}</span></button>`;
@@ -48,12 +48,12 @@ export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect, problem: str
     + (problem ? `<p class="skp-problem" role="alert">${esc(problem)}</p>` : '')
     + `<p class="skp-label">In front</p><div class="skp-tiles">`
     + tile('data-front="open"', ICON.open, 'Open', cell.front === 'open')
-    + tile('data-front="door" data-hinge="left"', ICON.left, 'Door', cell.front === 'door' && (cell.hinge ?? 'left') === 'left')
-    + tile('data-front="door" data-hinge="right"', ICON.right, 'Door', cell.front === 'door' && cell.hinge === 'right')
-    + tile('data-front="pair"', ICON.pair, 'Two doors', cell.front === 'pair') + '</div>'
-    + (door ? `<div class="skp-chips">${(['', 'glass', 'mirror'] as const).map(g =>
+    + (fits({ front: 'door', hinge: 'left' }) ? tile('data-front="door" data-hinge="left"', ICON.left, 'Door', cell.front === 'door' && (cell.hinge ?? 'left') === 'left') : '')
+    + (fits({ front: 'door', hinge: 'right' }) ? tile('data-front="door" data-hinge="right"', ICON.right, 'Door', cell.front === 'door' && cell.hinge === 'right') : '')
+    + (fits({ front: 'pair' }) ? tile('data-front="pair"', ICON.pair, 'Two doors', cell.front === 'pair') : '') + '</div>'
+    + (door ? `<div class="skp-chips">${(['', 'glass', 'mirror'] as const).filter(g => fits({ glass: g || undefined })).map(g =>
       `<button type="button" data-glass="${g}"${on((cell.glass ?? '') === g)}>${g ? (g === 'glass' ? 'Glass' : 'Mirror') : 'Board'}</button>`).join('')}</div>` : '')
-    + (door && behind > 1 ? `<p class="skp-note">One door over ${behind} spaces. <button type="button" class="skp-link" data-apart>A door each</button></p>` : '')
+    + (door && behind > 1 && fits({}, true) ? `<p class="skp-note">One door over ${behind} spaces. <button type="button" class="skp-link" data-apart>A door each</button></p>` : '')
     + `<p class="skp-label">Fill it evenly</p><div class="skp-tiles">`
     + tile('data-fill="empty"', ICON.empty, 'Empty', cell.fill === 'empty') + fill('shelves', ICON.shelves, 'Shelves')
     + fill('rail', ICON.rail, 'Hanging') + fill('drawers', ICON.drawers, 'Drawers')

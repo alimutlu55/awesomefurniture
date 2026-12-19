@@ -1,3 +1,4 @@
+import { doorBuildProblem } from '../../domain/wardrobe/door-build';
 import { newSketch, type Sketch, type SketchItem, type SketchRect } from '../../domain/sketch/sketch';
 import { boardOf, emptyDrawing, plinthOfDrawing, type SketchDrawing } from '../../domain/sketch/sketch-panels';
 import { INK_START } from '../../domain/sketch/ink/ink-read';
@@ -164,7 +165,8 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     for (const p of read(kept).problems.filter(isLeafProblem)) {
       const { seen } = read(kept), c = seen.cells.find(x => x.cell.front === 'door' && (x.path === p.path || x.parent === p.path));
       const two = c && setDoor(kept, seen, c.path, { front: 'pair', hinge: undefined });
-      if (two && !read(two).problems.some(x => isLeafProblem(x) && x.path === p.path)) { kept = two; paired = true; }
+      const candidate = two && read(two);
+      if (two && candidate?.design && !candidate.problems.some(x => x.path === p.path) && !doorBuildProblem(candidate.design)) { kept = two; paired = true; }
     }
     // On a phone the panel takes the tools' place: what was just put or moved is lit, and a tap on it opens its panel.
     laid = narrow() && !picked.cell && JSON.stringify(pick) !== JSON.stringify(picked); picked = pick;

@@ -61,7 +61,7 @@ test('one per bay on a tall piece splits where a door would sag', () => {
     const top = Number.isFinite(d.y1) ? d.y1 : tall.h;
     assert.ok(top - d.y0 <= 240, `${d.bay}.${d.row} is ${top - d.y0} cm tall`);
   }
-  assert.ok(doors(tall).length > 2);
+  assert.deepEqual(cabinetDoors(tall, w).map(d => d.openings.length), [2, 2, 2, 2], 'balance both halves at the middle shelf');
 });
 
 test('a drag over spaces makes one door; doors it crosses give those spaces up', () => {
@@ -94,5 +94,13 @@ test('every layout is buildable in every joint system', () => {
       const mp = makePiece(alone({ ...d, construction: { joints, back: joints === 'cam' ? 'grooved' : 'nailed' } }), 1)!;
       assert.deepEqual(verifyPiece(mp).map(f => f.kind + ': ' + f.what), [], `${id} in ${joints}`);
     }
+  }
+});
+
+test('suggestions leave an undivided opening open when even a pair is too wide or the hinge edge too tall', () => {
+  for (const [w, h] of [[150, 210], [60, 270]] as const) {
+    const s = { ...grid(), w, h, n: 1, wt: [1], secs: [[]], dividers: [] };
+    assert.deepEqual(doorLayouts(s, widths(s)).map(o => o.id), ['none']);
+    assert.ok('reason' in layDoors(s, widths(s), 'bay'));
   }
 });

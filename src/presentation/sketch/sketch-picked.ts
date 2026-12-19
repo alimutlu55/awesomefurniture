@@ -1,3 +1,4 @@
+import { doorBuildProblem } from '../../domain/wardrobe/door-build';
 import type { SketchCell, SketchItem, SketchPath, SketchRect } from '../../domain/sketch/sketch';
 import { boardOf, markSpace, movePanel, panelGaps, removePanel } from '../../domain/sketch/sketch-panels';
 import { defaultCount, fillRange } from '../../domain/sketch/sketch-rules';
@@ -29,10 +30,24 @@ export function createSketchPicked({ desk, offers }: { desk: SketchDesk; offers:
   }
   const refused = (next: ReturnType<SketchDesk['drawing']>) => newProblem(desk, next);
 
+  // Test exactly the drawing a tap would commit, including shared doors.
+  // Readings are immutable, so panning the sheet needn't rebuild the hardware.
+  const trials = new WeakMap<ReturnType<SketchDesk['read']>, Map<string, boolean>>();
+  function fitsDoor(path: SketchPath, patch: Partial<SketchCell>, apart = false) {
+    const current = desk.read(), key = JSON.stringify([path, patch, apart]);
+    let cache = trials.get(current);
+    if (!cache) { cache = new Map(); trials.set(current, cache); }
+    if (!cache.has(key)) {
+      const after = desk.read(setDoor(desk.drawing(), current.seen, path, patch, apart));
+      cache.set(key, !!after.design && !after.problems.length && !doorBuildProblem(after.design));
+    }
+    return cache.get(key)!;
+  }
+
   function markup(): string | null {
     const { seen, problems, design, piece } = desk.read(), space = cell(), o = thing();
     if (space) return spaceMenuMarkup(space.cell, space.rect, problems.find(p => p.path === space.path || space.parent !== undefined && p.path === space.parent)?.message,
-      design ? quickFills(design, space.room, offers) : NO_FILLS, behindDoor(seen, space.path).length);
+      design ? quickFills(design, space.room, offers) : NO_FILLS, behindDoor(seen, space.path).length, (patch, apart) => fitsDoor(space.path, patch, apart));
     if (o?.item && piece) return fittingMenuMarkup(itemName(o.item), o.item.h, clearAround(piece, cellOfPath(piece, o.cell)!, o.rect));
     const b = board(), id = b?.id ?? desk.picked().panel, drawing = b?.piece.drawing ?? desk.drawing(), panel = drawing.panels.find(p => p.id === id);
     return panel ? boardMenuMarkup(panel.axis, (b?.piece.seen ?? seen).roles.get(panel.id), panelGaps(drawing, panel.id)) : null;
@@ -48,7 +63,10 @@ export function createSketchPicked({ desk, offers }: { desk: SketchDesk; offers:
   function setCell(path: SketchPath, patch: Partial<SketchCell>, freely = false) {
     const { seen } = desk.read(), c = seen.cells.find(x => x.path === path), drawing = desk.drawing();
     if (!c) return;
-    if (patch.front !== undefined || patch.hinge !== undefined || 'glass' in patch) { desk.commit(setDoor(drawing, seen, path, patch), desk.picked()); return; }
+    if (patch.front !== undefined || patch.hinge !== undefined || 'glass' in patch) {
+      if (patch.front === 'open' || fitsDoor(path, patch)) desk.commit(setDoor(drawing, seen, path, patch), desk.picked());
+      return;
+    }
     const t = boardOf(drawing), h = c.room.y1 - c.room.y0, next = { ...c.cell, ...patch }, range = fillRange(next.fill, h, t);
     if (next.fill === 'shelves' || next.fill === 'drawers') {
       if (!range) { desk.say(`This space is too low for ${next.fill}.`); return; }
@@ -118,7 +136,7 @@ export function createSketchPicked({ desk, offers }: { desk: SketchDesk; offers:
       else if (choice.kind === 'remove') remove();
       else if (choice.kind === 'copy') duplicate();
       else if (choice.kind === 'space') desk.pick({ cell: desk.picked().item?.cell });
-      else if (choice.kind === 'apart') { if (space) desk.commit(setDoor(desk.drawing(), desk.read().seen, space.path, {}, true), desk.picked()); }
+      else if (choice.kind === 'apart') { if (space && fitsDoor(space.path, {}, true)) desk.commit(setDoor(desk.drawing(), desk.read().seen, space.path, {}, true), desk.picked()); }
       else if (space) setCell(space.path, choice.cell, !!target.closest('[data-take-out]'));
     },
     /** A size typed in the panel: true when it was the panel's. */

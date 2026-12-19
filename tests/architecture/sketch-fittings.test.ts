@@ -1,4 +1,6 @@
 import '../helpers/install-platform';
+import { createSketchPicked } from '../../src/presentation/sketch/sketch-picked';
+import type { SketchDesk } from '../../src/presentation/sketch/sketch-desk';
 import test from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
@@ -165,4 +167,23 @@ test('Sketch builds a Hanging space with an offered rail, and reads a rail it wo
   const read = designToSketch(saved, noLong);
   assert.ok(read.ok && 'fill' in read.sketch.root && read.sketch.root.fill === 'fittings', JSON.stringify(read));
   assert.deepEqual(sketchToDesign(read.sketch, noLong, saved, platformPort.offered('materials').map(entry => entry.item)).design.secs[0]!.map(it => it.k), ['long']);
+});
+
+test('Sketch offers only door choices that build on the selected space', () => {
+  const offers = PLATFORM_OFFER.offersFitting, materials = platformPort.offered('materials').map(entry => entry.item);
+  function options(w: number, h: number, root: SketchCell = { fill: 'empty', front: 'open' }) {
+    const drawing = drawingFromSketch({ ...newSketch(w, h, 60), root });
+    const read: SketchDesk['read'] = (next = drawing) => {
+      const seen = recognize(next), { design, leaves } = sketchToDesign(seen.sketch!, offers, undefined, materials);
+      return { seen, design, problems: sketchProblems(seen.sketch!, design, offers, leaves), piece: null };
+    };
+    const desk = { drawing: () => drawing, read, picked: () => ({ cell: read().seen.cells[0]!.path }) } as SketchDesk;
+    const html = createSketchPicked({ desk, offers }).markup()!;
+    return Array.from(html.matchAll(/data-front="(\w+)"/g), match => match[1]);
+  }
+  assert.deepEqual(options(55, 180), ['open', 'door', 'door', 'pair']);
+  assert.deepEqual(options(95, 180), ['open', 'pair']);
+  assert.deepEqual(options(150, 180), ['open']);
+  assert.deepEqual(options(55, 270), ['open']);
+  assert.deepEqual(options(55, 80, { fill: 'drawers', count: 3, front: 'open' }), ['open']);
 });

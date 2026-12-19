@@ -1,7 +1,7 @@
 import type { DoorModePorts } from './door-mode.ports';
 import type { EditorState } from '../../application/projects/editor-scene';
 import { doorSpaces, cabinetDoors, type DoorArea } from '../../domain/wardrobe/door-layout';
-import { doorLayouts, type DoorLayoutOption } from '../../domain/wardrobe/door-plans';
+import { canHangDoors, doorLayouts, type DoorLayoutOption } from '../../domain/wardrobe/door-plans';
 import { openDoorSpaces, ownedFrontProblem } from '../../domain/wardrobe/door-shaping';
 import { leafKey } from '../../domain/wardrobe/front-styles';
 import { slides } from '../../domain/wardrobe/sliding-doors';
@@ -56,7 +56,12 @@ export function createDoorMode(ports: DoorModePorts) {
         const piece = ports.piece();
         // Sliding doors run across the whole front: no door is laid out or drawn space by space.
         shelf.hidden = !piece || slides(piece);
-        if (!piece || shelf.hidden) return;
+        if (!piece) return;
+        for (const button of slot?.querySelectorAll<HTMLButtonElement>('[data-d]') ?? []) {
+            const kind = button.dataset.d;
+            if (kind === 'hinged' || kind === 'glass') button.disabled = !canHangDoors(piece, ports.widths(), kind);
+        }
+        if (shelf.hidden) return;
         const widths = ports.widths(), spaces = doorSpaces(piece, widths), options = doorLayouts(piece, widths);
         for (const box of [cards, shelfCards]) box.replaceChildren(...options.map(option => {
             const card = doc.createElement('button');
@@ -74,7 +79,7 @@ export function createDoorMode(ports: DoorModePorts) {
         if (active() || shelf.offsetParent) {
             // What a door closes decides the layouts too (door-contents.ts): the fittings, by kind, height and place.
             const held = piece?.secs.map(bay => bay.map(it => [it.k, it.h, it.y ?? '', it.x ?? '', it.w ?? ''].join(':')).join()).join('|');
-            const now = [piece, piece?.fronts, piece?.doors, piece?.dividers, piece?.w, piece?.h, piece?.n, held, active()];
+            const now = [piece, piece?.fronts, piece?.doors, piece?.dividers, piece?.w, piece?.h, piece?.d, piece?.n, piece?.wt?.join(), piece?.construction, piece?.materials, piece?.doorHang, piece?.corners, held, active()];
             if (now.some((v, i) => v !== seen[i])) { seen = now; render(); }
         }
         frame = win?.requestAnimationFrame(watch) ?? 0;
