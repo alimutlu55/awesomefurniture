@@ -25,16 +25,17 @@ export function createEditorShell({ dom, shellState, geometry, model, lifetime, 
         ['speed', 'Speed Builder', '3 quests in under 2 minutes', 150, s => Object.keys(shellState.G.done).length >= 3 && Date.now() - shellState.t0 < 12e4]];
     let feedback = null, feedbackTimer = null;
     /** Shared feedback stays readable above the editing surface on every screen. */
-    function toast(message, _action, hold = 4000) {
+    /** A short message. `always` says it at every screen size and over an open Size panel: an edit that was not kept. */
+    function toast(message, _action, hold = 4000, always = false) {
         if (!Number.isFinite(dom.width)) return;
         if (!feedback) {
             feedback = document.createElement('div');
-            feedback.className = 'mobile-feedback';
             feedback.setAttribute('role', 'status');
             feedback.setAttribute('aria-live', 'polite');
             elements.app.append(feedback);
         }
         lifetime.cancelTimeout(feedbackTimer);
+        feedback.className = always ? 'edit-notice' : 'mobile-feedback';
         feedback.textContent = message;
         feedback.hidden = false;
         feedbackTimer = lifetime.timeout(() => { feedback.hidden = true; }, hold);

@@ -1,6 +1,7 @@
 import '../helpers/install-platform';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
@@ -88,4 +89,12 @@ test('an agent\'s design with a piece that cannot work is refused with the reaso
   assert.equal(wrong.ok, false);
   assert.match((wrong as { problems: { message: string }[] }).problems[0]!.message, /would not work that way: .*hinge/);
   assert.equal(build(110).ok, true);
+});
+
+test('what was not kept is said at every screen size, over an open Size panel too', () => {
+  const css = (file: string) => readFileSync('src/presentation/editor/' + file, 'utf8'), shell = css('editor-shell.js'), runtime = css('editor-runtime.ts');
+  assert.match(shell, /className = always \? 'edit-notice' : 'mobile-feedback'/);
+  assert.match(css('mobile.css').split('@media')[0]!, /\.edit-notice\{position:absolute/, 'styled outside the phone rules');
+  assert.doesNotMatch(css('focused-editing.css'), /edit-notice/, 'and not hidden while a size is set');
+  for (const said of ['editRefused(misfit)', 'notice']) assert.ok(new RegExp('shell\\.toast\\(' + said.replace(/[()]/g, '\\$&') + ', undefined, \\d+, true\\)').test(runtime), said);
 });

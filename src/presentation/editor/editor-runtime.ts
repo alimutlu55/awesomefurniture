@@ -105,7 +105,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const { sceneHistory, history, reportedEdit, opened } = createReportingHistory(model, onDesignEdit, misfit => {
             selectionState.pendingStudioAction = null;
             inspector.update(true); inspector.histUI();
-            shell.toast(editRefused(misfit), undefined, 8000);
+            shell.toast(editRefused(misfit), undefined, 8000, true);
         });
         // Auto design keeps to the fittings the business offers (B23); the platform's configuration is unchanged.
         const fittings = { fittings: offer.fittingLimit };
@@ -359,7 +359,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         }
         function checkInstallation() {
             const notice = openedNotice(model.scene);
-            if (notice) shell.toast(notice, undefined, 12000);
+            if (notice) shell.toast(notice, undefined, 12000, true);
         }
         function showScene(snapshot: string, keepPanel = false) {
             model.restore(snapshot);
