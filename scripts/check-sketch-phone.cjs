@@ -104,6 +104,23 @@ const assert = require('node:assert/strict');
       await page.touchscreen.tap(room.x, lit.y + lit.height / 2); await pop.waitFor({ state: 'visible' }); await page.waitForTimeout(600);
       assert.match(await pop.textContent(), /Shelf/); await clear('shelf');
       if (width >= 375) assert.ok(await sweep(pop) <= 0, `${width}: all a shelf offers fits across (${await sweep(pop)}px over)`);
+      const inLine = async what => {
+        const boxes = await pop.locator('input, button').evaluateAll(bs => bs.map(b => b.getBoundingClientRect()).map(b => [Math.round(b.top), Math.round(b.bottom)].join('-')));
+        assert.equal(new Set(boxes).size, 1, `${width}: the boxes and buttons of a ${what} stand on one line, at one height (${boxes})`);
+      };
+      await inLine('shelf');
+      await pop.locator('[data-remove]').tap(); await page.waitForTimeout(200);
+
+      // A drawer has the most to set: in line, down to Remove in view (its space's own way in is swept to).
+      await tool('Fittings').tap(); await cards.locator('[data-kit]', { hasText: /^Drawer$/ }).tap();
+      const bay = await cell(); await page.touchscreen.tap(bay.x, bay.y + bay.h * .8); await page.waitForTimeout(700);
+      const drawer = await sheet.locator('.skc-picked').first().boundingBox();
+      await page.touchscreen.tap(drawer.x + drawer.width / 2, drawer.y + drawer.height / 2); await pop.waitFor({ state: 'visible' }); await page.waitForTimeout(600);
+      assert.match(await pop.textContent(), /Drawer/); await clear('drawer'); await inLine('drawer');
+      const cut = await pop.locator('input').evaluateAll(is => is.filter(i => i.scrollWidth > i.clientWidth).map(i => i.value));
+      assert.deepEqual(cut, [], `${width}: every size shows whole`);
+      const out = await pop.locator('[data-remove]').boundingBox();
+      if (width >= 375) assert.ok(out.x + out.width <= width, `${width}: a drawer's sizes, Duplicate and Remove are in view without sweeping (${out.x + out.width})`);
       await pop.locator('[data-remove]').tap(); await page.waitForTimeout(200);
       assert.ok(await tool('Draw').isVisible(), `${width}: taken out, the tools are back`);
 

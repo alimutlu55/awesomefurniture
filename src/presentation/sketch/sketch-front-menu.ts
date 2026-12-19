@@ -72,19 +72,22 @@ function keptMarkup(cell: SketchCell): string {
 }
 
 const head = (name: string) => `<header class="skp-head"><b>${esc(name)}</b><button type="button" class="skp-x" data-close aria-label="Close">×</button></header>`;
-const field = (attrs: string, label: string, v: number | null) => v === null ? ''
-  : `<label class="skp-field">${label}<input type="number" inputmode="decimal" step="0.1" min="0" ${attrs} value="${v}"></label>`;
+/** A size to type. `short`: its name in a phone's bar, where the row has little room; it is read out in full. */
+const field = (attrs: string, label: string, v: number | null, short = label) => v === null ? ''
+  : `<label class="skp-field"><span class="sk-long">${label}</span><span class="sk-short" aria-hidden="true">${short}</span><input aria-label="${label}" type="number" inputmode="decimal" step="0.1" min="0" ${attrs} value="${v}"></label>`;
+/** The clear space on one side of a thing. */
+const gap = (attrs: string, side: string, v: number | null) => field(attrs, `Space ${side.toLowerCase()}`, v, side);
 const buttons = (copy: boolean) => `<div class="skp-chips">${copy ? '<button type="button" data-copy>Duplicate</button>' : ''}<button type="button" class="skp-remove" data-remove>Remove</button></div>`;
 
 /** A board picked: the clear gap on each side, typed to move it, Duplicate (for one inside the piece) and Remove. */
 export function boardMenuMarkup(axis: 'v' | 'h', role: string | undefined, gaps: { before: number | null; after: number | null }): string {
-  const [before, after] = axis === 'v' ? ['Space left', 'Space right'] : ['Space below', 'Space above'];
+  const [before, after] = axis === 'v' ? ['Left', 'Right'] : ['Below', 'Above'];
   const name = role === 'side' ? 'Side' : role === 'top' ? 'Top' : role === 'base' ? 'Base' : axis === 'v' ? 'Upright' : 'Shelf';
-  return head(name) + `<div class="skp-fields">${field('data-gap="before"', before, gaps.before)}${field('data-gap="after"', after, gaps.after)}</div>` + buttons(role === 'inner');
+  return head(name) + `<div class="skp-fields">${gap('data-gap="before"', before!, gaps.before)}${gap('data-gap="after"', after!, gaps.after)}</div>` + buttons(role === 'inner');
 }
 /** A fitting picked: its height, and the clear space under and over it, each typed; Duplicate, Remove, and its space. */
 export function fittingMenuMarkup(name: string, height: number, gaps: { below: number; above: number }): string {
-  return head(name) + `<div class="skp-fields">${field('data-fit="height"', 'Height', height)}${field('data-fit="below"', 'Space below', gaps.below)}${field('data-fit="above"', 'Space above', gaps.above)}</div>`
+  return head(name) + `<div class="skp-fields">${field('data-fit="height"', 'Height', height)}${gap('data-fit="below"', 'Below', gaps.below)}${gap('data-fit="above"', 'Above', gaps.above)}</div>`
     + buttons(true) + '<button type="button" class="skp-link" data-space>Doors and the whole space</button>';
 }
 

@@ -20,22 +20,26 @@
   .sk-add,.sk-narrow{display:grid}
   .sketch-sheet:not([data-bar="fittings"]) .sk-kit,.sketch-sheet:not([data-bar="more"]) .sk-more,.sketch-sheet:not([data-bar="size"]) .sk-sizes{display:none}
   .sk-pop>*,.sk-sizes>*{flex:none}
+  /* Every box and button of a picked thing and of Size stands on one line, at one height, a box's name over it. */
+  .sk-pop,.sk-sizes{--control:44px;align-items:flex-end}
+  .sk-pop :is(.skp-tiles,.skp-label,.skp-items,.skp-note,.skp-problem,.skp-curved){align-self:center}
   /* Its name over a way back to the tools, kept at the left as the rest goes by. */
-  .sk-shut,.skp-x{display:block;width:40px;height:40px;flex:none;font-size:20px}
+  .sk-shut,.skp-x{display:block;width:40px;height:44px;flex:none;min-height:0;font-size:20px}
   .sk-more .sk-shut,.sk-sizes .sk-shut,.sk-kit .sk-shut,.sk-pop .skp-head{position:sticky;left:0;z-index:1;box-shadow:0 0 0 8px var(--panel)}
-  .sk-pop .skp-head{flex-direction:column;justify-content:center;gap:1px;height:100%;padding-right:4px;background:var(--panel)}
+  .sk-pop .skp-head{flex-direction:column;justify-content:flex-end;gap:2px;height:100%;background:var(--panel)}
   .skp-head b{font-size:10.5px;white-space:nowrap}
   .sketch-sheet .sk-rail-btn[data-bar-show="more"] .sk-ic{stroke-width:3}
   .sk-kit .skp-label{display:none}
   .sk-pop .skp-label{width:min-content;margin:0;padding-left:8px;border-left:1px solid var(--line);font-size:10px;text-transform:none;letter-spacing:0;line-height:1.2}
   .skp-fields,.sk-size,.sk-sizes label,.skp-field,.skp-tiles,.skp-items,.sk-cards{display:flex;gap:6px;margin:0}
-  .skp-field{width:74px}
+  .skp-field{width:56px}
   .sk-sizes label,.skp-field{flex-direction:column;align-items:flex-start;gap:2px;font-size:10.5px}
   .sk-sizes .sk-long{display:inline}.sk-sizes .sk-short{display:none}
-  .sketch-sheet .skp-field input,.sketch-sheet .sk-sizes input{width:100%;height:38px;box-sizing:border-box;padding:4px 8px;font-size:16px}
+  .sketch-sheet .skp-field input,.sketch-sheet .sk-sizes input{width:100%;height:var(--control);box-sizing:border-box;padding:4px 8px;font-size:16px}
+  .sketch-sheet .skp-field input{padding:4px}
   .sk-sizes label{flex:1 1 0;min-width:0;max-width:110px}
   .sk-sizes .sk-size{flex:2 1 6px;min-width:0}
-  .skp-chips button,.skp-count button,.skp-link{flex:none;min-height:42px;padding:4px 9px;font-size:12px}
+  .sk-pop :is(.skp-chips button,.skp-count button,.skp-link){flex:none;height:var(--control);min-height:0;padding:4px 6px;font-size:12px}
   .skp-count button{width:40px}
   .skp-tile{width:54px;min-height:52px;align-content:center;font-size:10px}
   .skp-items li{height:42px;box-sizing:border-box}
