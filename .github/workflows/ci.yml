@@ -1,6 +1,6 @@
 name: Verify
 # The same checks as `npm run check`, split so they run side by side: the static checks and the build in
-# one job, the fit proof in six parts, the tests in twelve parts made equally long (scripts/test-shard.mjs).
+# one job, the fit proof in another, the tests in twelve parts made equally long (scripts/test-shard.mjs).
 # The `check` job at the end is the one result to read.
 #
 # Runs once per commit: on every push. A pull request from this repository is already checked by the
@@ -33,13 +33,9 @@ jobs:
       - run: node --import tsx scripts/check-business-build.mjs
 
   fit:
-    name: fit proof ${{ matrix.part }}/6
+    name: fit proof
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,8 +43,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # The same cases as `npm run check:fit` (which `npm run check` runs whole), a sixth of them per part.
-      - run: npm run check:fit -- --part=${{ matrix.part }}/6
+      - run: npm run check:fit
 
   test:
     name: tests ${{ matrix.shard }}/12

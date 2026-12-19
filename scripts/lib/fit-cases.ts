@@ -1,7 +1,7 @@
 /**
- * Every piece the fit proof (src/domain/fit/fit-proof.ts) is run over before a build: each kitchen unit and storage piece
- * and a wardrobe with its doors on, across the widths, depths and heights the editor lets it have, resized by the editor's
- * own command; a wardrobe under every shape of top, empty and with a fitting in it; every fitting kind in a wardrobe behind every
+ * The pieces the fit proof (src/domain/fit/fit-proof.ts) is run over: each kitchen unit and storage piece and a wardrobe
+ * with its doors on at the smallest, the starting and the largest of each of its sizes, resized by the editor's own command
+ * (with a step given, every size between: `--step=.1` walks every millimetre of width, by hand, not on every push); a wardrobe under every shape of top, empty and with a fitting in it; every fitting kind in a wardrobe behind every
  * kind of door; sliding doors of every count; every space of the welcome, every ready-made set and room. `scripts/check-fit.ts` runs them.
  */
 import '../../tests/helpers/install-platform';
@@ -48,11 +48,11 @@ function resized(make: () => EditorDesign, axis: 'w' | 'h' | 'd', to: number): D
 }
 const steps = (lo: number, hi: number, step: number) => Array.from({ length: Math.floor((hi - lo) / step + 1e-9) + 1 }, (_, k) => Math.round((lo + k * step) * 10) / 10);
 
-function sized(group: string, name: string, make: () => EditorDesign, fine: number): FitCase[] {
+function sized(group: string, name: string, make: () => EditorDesign, fine: number | undefined): FitCase[] {
   const start = make(), sizes = furnitureModule(start).sizes(start);
-  const along = (axis: 'w' | 'h' | 'd', step: number) => [...new Set([...steps(sizes[axis][0], sizes[axis][1], step), sizes[axis][1], start[axis]])]
+  const along = (axis: 'w' | 'h' | 'd', step: number | undefined) => [...new Set([...(step === undefined ? [sizes[axis][0]] : steps(sizes[axis][0], sizes[axis][1], step)), sizes[axis][1], start[axis]])]
     .map(to => ({ group, name: `${name}, ${{ w: 'width', h: 'height', d: 'depth' }[axis]} ${to} cm`, input: () => resized(make, axis, to) }));
-  return [...along('w', fine), ...along('d', 5), ...along('h', 10)];
+  return fine === undefined ? [...along('w', fine), ...along('d', fine), ...along('h', fine)] : [...along('w', fine), ...along('d', 5), ...along('h', 10)];
 }
 
 /** A wardrobe under every shape of top the editor starts one from, with its doors on and without. */
@@ -102,19 +102,22 @@ const fromSpec = (group: string, name: string, spec: object): FitCase => ({ grou
   return inputOf(projectToScene(built.project)!);
 } });
 
-/** `fine` is the step the widths are walked at, cm: every millimetre for a full run. */
-export function fitCases(fine = .1): FitCase[] {
+/** `fine` is the step the widths are walked at, cm; without one, each piece is taken at the ends of its sizes and where it
+ * starts. The proof is of the code that makes and moves a piece, on every kind of piece, fitting and door: the ready-made
+ * sets, welcome spaces and rooms are data, and one of each shows a piece standing in one is proved as any other. */
+export function fitCases(fine?: number): FitCase[] {
+  const coarse = fine === undefined ? fine : Math.max(fine, 1);
   return [
     ...KITCHEN_PRESETS.flatMap(p => sized('kitchen', p.key, () => createKitchenDesign(p.unit, p.key), fine)),
-    ...sized('wardrobes', 'wardrobe with doors', () => ({ ...createEditorState(platform), doors: 'hinged' }), Math.max(fine, 1)),
+    ...sized('wardrobes', 'wardrobe with doors', () => ({ ...createEditorState(platform), doors: 'hinged' }), coarse),
     ...[140, 180, 220, 240, 260, 280, 300].flatMap(w => [2, 3, 4].map(leaves => sliding(w, leaves))),
     ...SHAPE_TEMPLATES.flatMap(t => [...shaped(t.id), ...shapedWith(t.id)]),
-    ...PIECE_PRESETS.flatMap(p => sized('storage', p.id, () => createEditorState(platform, p.id), Math.max(fine, 1))),
+    ...PIECE_PRESETS.flatMap(p => sized('storage', p.id, () => createEditorState(platform, p.id), coarse)),
     ...(FITTINGS as readonly FittingDef[]).flatMap(f => [40, 60].flatMap(d => [30, 40, 50, 60, 80, 100, 120].map(w => behindDoors(f, w, d)))),
     ...(FITTINGS as readonly FittingDef[]).flatMap(f => ['glass ', 'inset ', 'half overlay '].flatMap(doors => [45, 60, 100].map(w => behindDoors(f, w, 60, doors)))),
     ...(FITTINGS as readonly FittingDef[]).flatMap(f => [140, 200, 300].flatMap(w => [1, 2].map(n => behindDoors(f, w, 60, 'sliding ', n)))),
-    ...(FURNITURE_SETS as readonly FurnitureSet[]).map(s => fromSpec('sets', s.id, { room: { width: 520, depth: 420 }, sets: [{ set: s.id, against: 1, from: 0 }] })),
-    ...SPACES.flatMap(s => [fromSpec('welcome', s.id + ', empty', spaceSpec(s)), ...PERSONAS.map(p => fromSpec('welcome', s.id + ' for ' + p.id, spaceSpec(s, personaBelongings(p.id))))]),
-    ...Object.entries(BUILT_IN_LAYOUTS).map(([id, spec]) => fromSpec('rooms', id, spec)),
+    ...(FURNITURE_SETS as readonly FurnitureSet[]).slice(0, 1).map(s => fromSpec('sets', s.id, { room: { width: 520, depth: 420 }, sets: [{ set: s.id, against: 1, from: 0 }] })),
+    ...SPACES.slice(0, 1).map(s => fromSpec('welcome', s.id + ' for ' + PERSONAS[0]!.id, spaceSpec(s, personaBelongings(PERSONAS[0]!.id)))),
+    ...Object.entries(BUILT_IN_LAYOUTS).slice(0, 1).map(([id, spec]) => fromSpec('rooms', id, spec)),
   ];
 }

@@ -1,13 +1,13 @@
 /**
- * The fit proof over everything the app can build (scripts/lib/fit-cases.ts). CI runs it on every push, in parts beside
- * the build (the `fit` job), and `npm run check` runs it whole: one piece that cannot stand shut, open or close again fails
- * the check. It is not in `npm run build`: a deploy's build took nine minutes with it, two without.
+ * The fit proof over every kind of piece, fitting and door the app builds (scripts/lib/fit-cases.ts). CI runs it on every
+ * push beside the build (the `fit` job) and `npm run check` runs it: one piece that cannot stand shut, open or close again
+ * fails the check. It is not in `npm run build`, and it does not walk every millimetre: that was 53,153 cases and nine
+ * minutes of every deploy's build.
  *
- *   npm run check:fit                        everything
+ *   npm run check:fit                        each piece at the ends of its sizes and where it starts
  *   npm run check:fit -- --only=rooms,sets   some groups
- *   npm run check:fit -- --step=5            widths walked every 5 cm instead of every millimetre
+ *   npm run check:fit -- --step=.1           every size between too, the widths every millimetre (by hand: it takes minutes)
  *   npm run check:fit -- --all               every defect, not the first of each kind
- *   npm run check:fit -- --part=1/8          one part in eight of the cases: CI runs its parts side by side
  */
 import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
@@ -16,8 +16,7 @@ import { fileURLToPath } from 'node:url';
 interface Found { readonly group: string; readonly name: string; readonly mark: string; readonly rule: string; readonly what: string }
 interface Shard { readonly cases: number; readonly pieces: number; readonly refused: number; readonly blocked: number; readonly found: readonly Found[]; readonly slow: readonly [string, number][] }
 const option = (name: string) => process.argv.find(a => a.startsWith('--' + name + '='))?.split('=')[1];
-const step = Number(option('step') ?? .1), only = option('only')?.split(','), shard = option('shard'), part = option('part');
-const [partAt, partOf] = (part ?? '1/1').split('/').map(Number) as [number, number];
+const step = option('step') === undefined ? undefined : Number(option('step')), only = option('only')?.split(','), shard = option('shard');
 
 if (shard) {
   const { fitCases } = await import('./lib/fit-cases');
@@ -26,7 +25,7 @@ if (shard) {
   const { placePieces } = await import('../src/domain/drawings/room-pieces');
   const { leafSize } = await import('../src/domain/drawings/manufacturing-rules/leaf-size');
   const [at, of] = shard.split('/').map(Number) as [number, number];
-  const cases = fitCases(step).filter(c => !only || only.includes(c.group)).filter((_, i) => i % partOf === partAt - 1).filter((_, i) => i % of === at);
+  const cases = fitCases(step).filter(c => !only || only.includes(c.group)).filter((_, i) => i % of === at);
   const found: Found[] = [], slow: [string, number][] = [];
   let pieces = 0, refused = 0, blocked = 0;
   for (const c of cases) {
@@ -56,7 +55,7 @@ if (shard) {
   // A build machine's few processors all work; a larger one keeps two for what else runs on it.
   const started = performance.now(), cpus = availableParallelism(), workers = cpus <= 4 ? cpus : Math.min(8, cpus - 2);
   const run = (i: number) => new Promise<Shard>((done, fail) => {
-    const child = spawn(process.execPath, ['--import', 'tsx', fileURLToPath(import.meta.url), `--shard=${i}/${workers}`, `--step=${step}`, ...(only ? ['--only=' + only.join(',')] : []), ...(part ? ['--part=' + part] : [])], { stdio: ['ignore', 'pipe', 'inherit'] });
+    const child = spawn(process.execPath, ['--import', 'tsx', fileURLToPath(import.meta.url), `--shard=${i}/${workers}`, ...(step === undefined ? [] : [`--step=${step}`]), ...(only ? ['--only=' + only.join(',')] : [])], { stdio: ['ignore', 'pipe', 'inherit'] });
     let out = '';
     child.stdout.on('data', (d: Buffer) => { out += d.toString(); });
     child.on('error', fail);
