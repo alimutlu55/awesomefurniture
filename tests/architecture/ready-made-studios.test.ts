@@ -14,7 +14,8 @@ import { setLegsShapeProblems } from '../../src/domain/sets/set-shape';
 /** Every set a studio offers builds under it, against a wall of a room large enough for it: the offer shows a set only
  * where nothing in it is refused (set-requirements.ts), so the build finds nothing missing either. The test studios each
  * time; furnidraw, which offers every set (as the platform, at its own sizes), with `npm run check:ready-made`. */
-const STUDIOS = [...(process.env['READY_MADE'] === 'all' ? ['businesses/furnidraw/profile.json'] : []),
+const ALL = process.env['READY_MADE'] === 'all';
+const STUDIOS = [...(ALL ? ['businesses/furnidraw/profile.json'] : []),
   ...['joinery', 'kitchen-studio', 'minimal'].map(b => `tests/fixtures/businesses/${b}.json`)];
 const ROOM = { width: 520, depth: 420 };
 
@@ -26,7 +27,8 @@ for (const file of STUDIOS) {
     const offer = specOffer(resolved.catalog);
     // The studio's own items answer every lookup the build reaches (its decors, its presets), as in its editor (B87).
     whileAnswering(offer.known, () => {
-      for (const { id } of offer.furnitureSets) {
+      // One set per studio proves the offer and the build agree; every set is `npm run check:ready-made`.
+      for (const { id } of ALL ? offer.furnitureSets : offer.furnitureSets.slice(0, 1)) {
         const built = buildFromSpec({ specVersion: 1, room: ROOM, sets: [{ set: id, against: 1, from: 0 }] } as never, 'p', { offer });
         assert.ok(built.ok, `${id}: ${JSON.stringify(!built.ok && built.problems)}`);
       }

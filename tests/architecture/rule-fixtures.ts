@@ -1,3 +1,4 @@
+import { builtOnce } from '../helpers/built-once';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { PLATFORM_OFFER } from './platform-offer';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
@@ -47,7 +48,9 @@ export function goldenBlank(c: GoldenCase) {
   return state;
 }
 
-export function goldenWardrobes(): [string, EditorDesign][] {
+/** Planned once and shared (built-once.ts): golden.test.ts runs Auto design on the same six itself, every time. */
+export const goldenWardrobes = (): [string, EditorDesign][] => builtOnce('golden-wardrobes', planGoldenWardrobes);
+function planGoldenWardrobes(): [string, EditorDesign][] {
   return Object.entries(GOLDEN).map(([name, c]) => {
     const state = goldenBlank(c);
     const commands = createDesignCommands(() => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }), best = generateDesignedLayouts(createWardrobeGeometry(() => state).plannerConfig())[0];
@@ -56,7 +59,9 @@ export function goldenWardrobes(): [string, EditorDesign][] {
   });
 }
 
-export function welcomeSpaces(): [string, DrawingInput][] {
+/** Built once and shared (built-once.ts). */
+export const welcomeSpaces = (): [string, DrawingInput][] => builtOnce('welcome-spaces', buildWelcomeSpaces);
+function buildWelcomeSpaces(): [string, DrawingInput][] {
   return SPACES.map(s => {
     const built = buildFromSpec(spaceSpec(s, personaBelongings('everyday')), 'welcome-' + s.id, { offer: PLATFORM_OFFER });
     if (!built.ok) throw new Error(s.id + ': ' + JSON.stringify(built.problems));

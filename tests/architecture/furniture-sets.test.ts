@@ -33,11 +33,10 @@ const findings = (scene: EditorScene) => evaluate(buildModel({ studio: scene.stu
 const ROOM = { width: 520, depth: 420 };
 
 /**
- * Every set is laid out here, and the sets and rooms the full check builds (Make, the Design check) are one of each kind:
- * the first set of each category and outline, of each wardrobe shape a set uses, and the first room of each room type. A
- * full build takes seconds (Auto design plans each wardrobe), so the whole library is built only by
- * `npm run check:ready-made` (READY_MADE=all): run it when a set or a room is added or changed. Every set a studio offers
- * is built under it in ready-made-studios.test.ts.
+ * `npm test` proves the code on one set and one room: laid out, built against a wall, every piece buildable (Make, the
+ * Design check). The library itself, every set and every room one by one, is built only by `npm run check:ready-made`
+ * (READY_MADE=all): run it when a set or a room is added or changed. Every set a studio offers is built under it in
+ * ready-made-studios.test.ts.
  */
 const ALL = process.env['READY_MADE'] === 'all';
 const SETS = FURNITURE_SETS as readonly FurnitureSet[];
@@ -45,10 +44,10 @@ const firstOf = <T>(items: readonly T[], key: (item: T) => string | undefined) =
   const seen = new Set<string>();
   return items.filter(item => { const k = key(item); if (k === undefined || seen.has(k)) return false; seen.add(k); return true; });
 };
-const wardrobeShape = (set: FurnitureSet) => set.legs.flatMap(leg => leg.floor).flatMap(slot => isPieceSlot(slot) && 'wardrobe' in slot.piece && slot.piece.wardrobe.shape ? [slot.piece.wardrobe.shape] : [])[0];
-const BUILT = new Set(ALL ? SETS.map(set => set.id) : [...firstOf(SETS, set => set.category + '/' + set.shape), ...firstOf(SETS, wardrobeShape)].map(set => set.id));
+// `npm test` proves the code on one set and one room; the library itself, set by set, is `npm run check:ready-made`.
+const BUILT = new Set(ALL ? SETS.map(set => set.id) : SETS.slice(0, 1).map(set => set.id));
 
-for (const set of SETS) {
+for (const set of ALL ? SETS : SETS.slice(0, 1)) {
   test(`${set.id}: laid out with no two pieces of a row overlapping`, () => {
     const layout = layoutSet(set, setSizes(PLATFORM_OFFER));
     assert.ok(layout.ok, JSON.stringify(!layout.ok && layout.problems));
@@ -111,7 +110,7 @@ test('a set stands on the open floor where no wall is given', () => {
 });
 
 test('every room template builds: its room, and every set in it standing where it says, every piece buildable', async () => {
-  for (const template of ALL ? ROOM_TEMPLATES : firstOf(ROOM_TEMPLATES, template => template.room)) {
+  for (const template of ALL ? ROOM_TEMPLATES : ROOM_TEMPLATES.slice(0, 1)) {
     const built = buildFromSpec(parseDesignSpec(template.spec, platformKnownItems()), 'p', { offer: PLATFORM_OFFER });
     assert.ok(built.ok, `${template.id}: ${JSON.stringify(!built.ok && built.problems)}`);
     const scene = projectToScene(built.project)!, made = makeReport(scene);

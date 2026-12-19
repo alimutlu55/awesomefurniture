@@ -1,4 +1,5 @@
 import '../helpers/install-platform';
+import { builtOnce } from '../helpers/built-once';
 import { constructionCases } from './construction-cases';
 import { goldenWardrobes, welcomeSpaces } from './rule-fixtures';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -25,5 +26,5 @@ function* build(): Generator<[string, EditorDesign]> {
   }
 }
 let all: [string, EditorDesign][] | undefined;
-/** Built once: Auto design takes a while. */
-export const everyDesign = (): [string, EditorDesign][] => all ??= [...build()];
+/** Built once, for every test file of the run (built-once.ts): Auto design takes a while. */
+export const everyDesign = (): [string, EditorDesign][] => all ??= builtOnce('every-design', () => [...build()]);

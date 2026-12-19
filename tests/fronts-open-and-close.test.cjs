@@ -27,7 +27,8 @@ const { kitchenUnit } = require('../src/domain/kitchen/kitchen-units.ts');
  * the way back. The fit proof (domain/fit/fit-proof.ts, run over every size by `npm run check:fit`) checks the piece as it
  * is made; this checks the 3D scene itself, with the handles on it, the pieces beside it and the room round it.
  *
- * `npm test` runs every kitchen unit and storage piece and one room in six; FRONTS=all (npm run check:ready-made) every room.
+ * `npm test` opens each kitchen unit and storage piece once, at the size it starts at, and one room: every kind of front
+ * is reached. FRONTS=all (npm run check:ready-made) walks every width and every room.
  */
 const ALL = process.env.FRONTS === 'all', [AT, OF] = (process.env.SHARD ?? '0/1').split('/').map(Number);
 const port = catalogPort(platformCatalog());
@@ -36,14 +37,14 @@ const single = state => ({ wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0,
 const kitchen = () => KITCHEN_PRESETS.flatMap(p => {
   const at = createKitchenDesign(p.unit, p.key), [lo, hi] = kitchenUnit(p.unit).sizes.w;
   const most = Math.min(hi, widestKitchenWidth(at, createWardrobeGeometry(() => ({ ...at, sel: 0, item: -1, divider: -1, space: null })).widths()));
-  return [...new Set([lo, 17, 18.2, 19, 20, 24, 30, 37.3, 45, 60, 75, 90, 120, hi])].filter(w => w >= lo && w <= most)
+  return [...new Set(ALL ? [lo, 17, 18.2, 19, 20, 24, 30, 37.3, 45, 60, 75, 90, 120, hi] : [at.w])].filter(w => w >= lo && w <= most)
     .map(w => [`${p.key} ${w} cm`, () => single({ ...structuredClone(createEditorState(port)), ...structuredClone(at), w })]);
 });
-const storage = () => PIECE_PRESETS.flatMap(p => [.8, 1, 1.25].map(k => {
+const storage = () => PIECE_PRESETS.flatMap(p => (ALL ? [.8, 1, 1.25] : [1]).map(k => {
   const at = createEditorState(port, p.id);
   return [`${p.id} ${Math.round(at.w * k)} cm`, () => single({ ...structuredClone(at), w: Math.round(at.w * k) })];
 }));
-const rooms = () => Object.entries(BUILT_IN_LAYOUTS).filter((_, i) => ALL || i % 6 === 0).map(([id, spec]) => [id, () => {
+const rooms = () => Object.entries(BUILT_IN_LAYOUTS).filter((_, i) => ALL || i === 0).map(([id, spec]) => [id, () => {
   const built = buildFromSpec(spec, id, { offer: PLATFORM_OFFER });
   assert.ok(built.ok, id);
   return projectToScene(built.project);
