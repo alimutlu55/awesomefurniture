@@ -1,0 +1,54 @@
+import '../helpers/install-platform';
+import assert from 'node:assert/strict';
+import { alone } from './rule-fixtures';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import { createDesignCommands } from '../../src/application/commands/design-commands';
+import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
+import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
+import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';
+import { maxHeight } from '../../src/domain/wardrobe/shape/wardrobe-shape';
+import { type MakePiece, makePiece } from '../../src/domain/make/make-parts';
+import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
+import { verifyPiece } from '../../src/domain/make/make-verify';
+import { buildModel } from '../../src/domain/engine/build-model';
+import { evaluate } from '../../src/domain/engine/rules/rule-packs';
+import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
+
+/** What the buildability tests share (buildability*.test.ts): a piece made, what verifyPiece says of it, Auto design's proposals. */
+
+export const make = (design: EditorDesign) => makePiece(alone(design), 1);
+export const say = (mp: MakePiece) => verifyPiece(mp).map(d => d.kind + ': ' + d.what);
+
+/** Auto design's proposals for a wardrobe of this size and shape, applied as the editor applies them. */
+export function proposals(w: number, h: number, d: number, template: 'regular' | 'sloped' | 'stepped', doors: 'none' | 'hinged'): EditorDesign[] {
+  const blank = () => {
+    const s = createEditorState(platform);
+    Object.assign(s, { w, h, d, doors });
+    if (template !== 'regular') { const start = createFromTemplate(template, { w, h, maxN: 6 }); Object.assign(s, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) }); }
+    return s;
+  };
+  return generateDesignedLayouts(createWardrobeGeometry(() => blank()).plannerConfig()).slice(0, 2).map(p => { const s = blank(); createDesignCommands(() => s, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p as never); return s; });
+}
+
+/** Auto design from 60 to 300 cm under one shape of top, with and without doors: every proposal buildable in every joint
+ * system. One shape a file (buildability-auto-design*.test.ts), so the three run side by side. */
+export function autoDesignSweep(template: 'regular' | 'sloped' | 'stepped') {
+  let pieces = 0;
+  for (const [w, h, d] of [[60, 200, 45], [110, 210, 55], [150, 240, 60], [200, 230, 60], [260, 245, 65], [300, 250, 60]] as const)
+    for (const doors of ['none', 'hinged'] as const)
+      proposals(w, h, d, template, doors).forEach((design, k) => {
+        // What Auto design proposes carries what it plans: the engine's load checks find nothing over a limit in it
+        // (advice near a limit is allowed). The planner does not read the engine; this holds it to it.
+        const over = evaluate(buildModel(alone(design))).findings.filter(f => f.pack === 'engineering' && f.severity !== 'advice');
+        assert.deepEqual(over.map(f => f.title), [], `${w} × ${h} × ${d} ${template}, doors ${doors}, proposal ${k}: loads`);
+        for (const joints of JOINT_SYSTEMS) {
+          const mp = make({ ...design, construction: { joints, back: joints === 'dowel' ? 'grooved' : 'nailed' } })!;
+          assert.deepEqual(say(mp), [], `${w} × ${h} × ${d} ${template}, doors ${doors}, proposal ${k}, ${joints}`);
+          pieces++;
+        }
+      });
+  assert.ok(pieces >= 50, `${pieces} pieces checked`);
+}

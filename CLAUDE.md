@@ -172,7 +172,7 @@ The table above says where the entry goes. These hold for every new thing, whate
   in the same commit and say why.
 - **Credit margin** (`tests/architecture/credits.test.ts`) fails when a paid feature keeps less than 65% usually or 40%
   at worst on any pack, after 23% VAT, Stripe's fee, refunds, chargebacks and the Gemini token cost, for every pack in every currency (zloty, euro, dollars) (`domain/credits/unit-economics.ts`). The ledger itself is checked by `supabase/tests/credits_ledger.sql`.
-- **Buildability** (`tests/architecture/buildability.test.ts`, `assembly-plan.test.ts`) runs `verifyPiece` and the plan's closures over
+- **Buildability** (`tests/architecture/buildability*.test.ts`, `assembly-plan.test.ts`) runs `verifyPiece` and the plan's closures over
   every kitchen unit and preset, every shape, the golden and welcome designs and Auto design from 60 to 300 cm, in all joint systems.
   A new defect there is a real one: fix what Make sets out, never the check.
 - **Fit** (`npm run check:fit`, `tests/architecture/fit-proof.test.ts`, `fit-gate.test.ts`, `tests/fronts-open-and-close.test.cjs`) proves that every piece

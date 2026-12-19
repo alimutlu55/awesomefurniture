@@ -2,20 +2,14 @@ import '../helpers/install-platform';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { constructionCases } from './construction-cases';
-import { alone, goldenWardrobes, welcomeSpaces } from './rule-fixtures';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
-import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';
-import { maxHeight } from '../../src/domain/wardrobe/shape/wardrobe-shape';
+import { alone, goldenWardrobes } from './rule-fixtures';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createStudio } from '../../src/domain/studio/studio-templates';
 import { roomHeight } from '../../src/domain/studio/studio';
 import { HARDWARE } from '../../src/domain/hardware/hardware-registry';
-import { placePieces, type DrawingInput } from '../../src/domain/drawings/room-pieces';
-import { type MakePiece, makePiece } from '../../src/domain/make/make-parts';
+import { type DrawingInput } from '../../src/domain/drawings/room-pieces';
+import { type MakePiece } from '../../src/domain/make/make-parts';
 import { BACK_FIXINGS, JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
 import { boresClash, MIN_WALL } from '../../src/domain/make/bore-clearance';
 import { fixingMisfit, screwLength, throughScrew } from '../../src/domain/make/make-fixings';
@@ -26,13 +20,8 @@ import { standUpHeight, tallestToStandUp } from '../../src/domain/make/stand-up'
 import { thinAxis } from '../../src/domain/make/make-measures';
 import { assemblyGate } from '../../src/domain/engine/assembly-gate';
 import { inspect } from '../../src/domain/engine/inspect';
-import { buildModel } from '../../src/domain/engine/build-model';
-import { evaluate } from '../../src/domain/engine/rules/rule-packs';
 import type { Board } from '../../src/domain/drawings/cabinet-boards';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platform = catalogPort(platformCatalog());
 
 /**
  * Buildability, proved on real pieces. `verifyPiece` is the same check the engine runs on every design in the editor;
@@ -41,19 +30,7 @@ const platform = catalogPort(platformCatalog());
  * manufacturing grid: sizes close to arithmetic noise, bores to the 2 mm of board the drilling rule keeps.
  */
 
-const make = (design: EditorDesign) => makePiece(alone(design), 1);
-const say = (mp: MakePiece) => verifyPiece(mp).map(d => d.kind + ': ' + d.what);
-
-/** Auto design's proposals for a wardrobe of this size and shape, applied as the editor applies them. */
-function proposals(w: number, h: number, d: number, template: 'regular' | 'sloped' | 'stepped', doors: 'none' | 'hinged'): EditorDesign[] {
-  const blank = () => {
-    const s = createEditorState(platform);
-    Object.assign(s, { w, h, d, doors });
-    if (template !== 'regular') { const start = createFromTemplate(template, { w, h, maxN: 6 }); Object.assign(s, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) }); }
-    return s;
-  };
-  return generateDesignedLayouts(createWardrobeGeometry(() => blank()).plannerConfig()).slice(0, 2).map(p => { const s = blank(); createDesignCommands(() => s, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p as never); return s; });
-}
+import { make, say } from './buildability-cases';
 
 for (const [name, design] of constructionCases) test(`buildable as set out: ${name}`, () => {
   for (const joints of JOINT_SYSTEMS) for (const back of BACK_FIXINGS) {
@@ -61,52 +38,6 @@ for (const [name, design] of constructionCases) test(`buildable as set out: ${na
     if (!mp) continue;
     assert.deepEqual(say(mp), [], `${joints}, ${back}`);
   }
-});
-
-test('buildable as set out: the golden wardrobes and every welcome space, in every joint system', () => {
-  for (const [name, design] of goldenWardrobes()) for (const joints of JOINT_SYSTEMS) for (const doors of ['none', 'hinged'] as const) {
-    assert.deepEqual(say(make({ ...design, doors, construction: { joints, back: joints === 'cam' ? 'grooved' : 'nailed' } })!), [], `${name}, ${joints}, doors ${doors}`);
-  }
-  for (const [name, input] of welcomeSpaces()) for (const p of placePieces(input)) {
-    const mp = makePiece(input, p.id);
-    if (mp) assert.deepEqual(say(mp), [], `${name} ${p.mark}`);
-  }
-});
-
-test('buildable as set out: Auto design from 60 to 300 cm, regular, sloped and stepped, with and without doors', () => {
-  let pieces = 0;
-  for (const [w, h, d] of [[60, 200, 45], [110, 210, 55], [150, 240, 60], [200, 230, 60], [260, 245, 65], [300, 250, 60]] as const)
-    for (const template of ['regular', 'sloped', 'stepped'] as const) for (const doors of ['none', 'hinged'] as const)
-      proposals(w, h, d, template, doors).forEach((design, k) => {
-        // What Auto design proposes carries what it plans: the engine's load checks find nothing over a limit in it
-        // (advice near a limit is allowed). The planner does not read the engine; this holds it to it.
-        const over = evaluate(buildModel(alone(design))).findings.filter(f => f.pack === 'engineering' && f.severity !== 'advice');
-        assert.deepEqual(over.map(f => f.title), [], `${w} × ${h} × ${d} ${template}, doors ${doors}, proposal ${k}: loads`);
-        for (const joints of JOINT_SYSTEMS) {
-          const mp = make({ ...design, construction: { joints, back: joints === 'dowel' ? 'grooved' : 'nailed' } })!;
-          assert.deepEqual(say(mp), [], `${w} × ${h} × ${d} ${template}, doors ${doors}, proposal ${k}, ${joints}`);
-          pieces++;
-        }
-      });
-  assert.ok(pieces >= 150, `${pieces} pieces checked`);
-});
-
-test('buildable as set out: Auto design for low pieces (chests, sideboards, TV units), with and without doors', () => {
-  // Real sizes people planned and got nothing for (analytics, November 2026), and the low pieces around them.
-  let pieces = 0;
-  for (const [w, h, d] of [[60, 75, 40], [200, 62.2, 60], [120, 90, 45], [150, 80, 35], [180, 50, 40], [100, 110, 50]] as const)
-    for (const doors of ['none', 'hinged'] as const) {
-      const designs = proposals(w, h, d, 'regular', doors);
-      assert.ok(designs.length > 0, `${w} × ${h} × ${d}, doors ${doors}: Auto design proposes something`);
-      designs.forEach((design, k) => {
-        for (const joints of JOINT_SYSTEMS) {
-          const mp = make({ ...design, construction: { joints, back: joints === 'dowel' ? 'grooved' : 'nailed' } })!;
-          assert.deepEqual(say(mp), [], `${w} × ${h} × ${d}, doors ${doors}, proposal ${k}, ${joints}`);
-          pieces++;
-        }
-      });
-    }
-  assert.ok(pieces >= 60, `${pieces} pieces checked`);
 });
 
 // ── Drilling in three dimensions ────────────────────────────────────────────────────────────────────────────────────

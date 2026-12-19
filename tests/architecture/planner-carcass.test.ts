@@ -5,73 +5,20 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import baseline from '../../scripts/architecture-baseline.json';
 import fixedConstants from '../../scripts/fixed-constants.json';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { constructionOf } from '../../src/domain/make/make-construction';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
 import { bayClearHeights } from '../../src/domain/planner/bay-ceilings';
 import { PLATFORM_CARCASS, interiorHeightOf, plannerCarcass } from '../../src/domain/planner/planner-carcass';
 import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
-import { WardrobePlanner, type PlannerConfig } from '../../src/domain/planner/wardrobe-planner.js';
-import { interiorFloorOf, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';
-import { maxHeight } from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import { alone, GOLDEN, goldenBlank } from './rule-fixtures';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
+import { WardrobePlanner } from '../../src/domain/planner/wardrobe-planner.js';
+import { interiorFloorOf } from '../../src/domain/wardrobe/carcass';
+import { GOLDEN, goldenBlank } from './rule-fixtures';
+import { blank19, ceilingMargins, config, firstProposal, liveIssues, platformPort, verify, withoutCarcass } from './planner-carcass-cases';
 
 /**
  * B17: both planners plan on the piece's own carcass (board thickness and interior floor), carried in the planner
  * configuration (planner-carcass.ts). No catalog is installed: the pieces carry saved construction values.
  */
-
-type Blank = ReturnType<typeof createEditorState>;
-const config = (s: Blank) => createWardrobeGeometry(() => s).plannerConfig() as PlannerConfig;
-const withoutCarcass = ({ carcass: _carcass, ...rest }: PlannerConfig): PlannerConfig => rest;
-
-/** A wardrobe on a 19 mm carcass board standing on a plinth of `plinth` cm; its shelves follow the carcass board unless
- * `shelfMm` saves their own thickness. */
-function blank19(w: number, h: number, d: number, plinth: number, template?: 'sloped', shelfMm?: number): Blank {
-  const s = createEditorState(platformPort);
-  Object.assign(s, { w, h, d, plinthHeight: plinth,
-    construction: { ...constructionOf({}), panelThicknessMm: 19, ...(shelfMm === undefined ? {} : { shelfThicknessMm: shelfMm }) } });
-  if (template) {
-    const start = createFromTemplate(template, { w, h, maxN: 6 });
-    Object.assign(s, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
-  }
-  return s;
-}
-
-/** Auto design's first proposal, applied as buildability.test.ts applies it. */
-function firstProposal(make: () => Blank): { design: Blank; count: number } | undefined {
-  const proposals = generateDesignedLayouts(config(make()));
-  if (!proposals.length) return undefined;
-  const design = make();
-  createDesignCommands(() => design, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }).applyProposal(proposals[0] as never);
-  return { design, count: proposals.length };
-}
-
-/** The live check: every bay valid (sectionLayoutValid) and nothing overflowing its top (overflow). */
-function liveIssues(design: Blank): string[] {
-  const g = createWardrobeGeometry(() => design), out: string[] = [];
-  for (let i = 0; i < design.n; i++) {
-    if (!g.sectionLayoutValid(i)) out.push(`bay ${i + 1}: sectionLayoutValid is false`);
-    if (g.overflow(i) > .05) out.push(`bay ${i + 1}: overflows its top by ${g.overflow(i).toFixed(2)} cm`);
-  }
-  return out;
-}
-
-/** Clear room left above the tallest fitting of each bay, in the editor's coordinates: (h − top board) − its top. */
-function ceilingMargins(design: Blank): number[] {
-  const g = createWardrobeGeometry(() => design), floor = interiorFloorOf(design), ceiling = design.h - wardrobePanelThickness(design);
-  return Array.from({ length: design.n }, (_, i) => ceiling - Math.max(floor, ...g.computeLayout(i).map(q => q.y1)));
-}
-
-const verify = (design: EditorDesign) => verifyPiece(makePiece(alone(design), 1)!).map(d => d.kind + ': ' + d.what);
 
 test('the configuration carries the piece\'s carcass; a public wardrobe plans on 1.8 cm and 9.8 cm', () => {
   const cfg = config(createEditorState(platformPort));
@@ -104,16 +51,6 @@ test('19 mm board on a 12 cm plinth: Auto design plans 60 to 300 cm, and each fi
     assert.deepEqual(liveIssues(design), [], `${w} × 230 × 60: live check`);
     assert.ok(ceilingMargins(design).every(m => m >= -.05), `${w} × 230 × 60: under the top board (${ceilingMargins(design).map(m => m.toFixed(2))})`);
     assert.deepEqual(verify(design), [], `${w} × 230 × 60: verifyPiece`);
-  }
-});
-
-test('shelves of their own thickness (16, 25 and 30 mm) on a 19 mm carcass: 60 to 300 cm pass the live check and verifyPiece', () => {
-  for (const shelfMm of [16, 25, 30]) for (let w = 60; w <= 300; w += 20) {
-    const made = firstProposal(() => blank19(w, 230, 60, 12, undefined, shelfMm));
-    assert.ok(made, `${shelfMm} mm shelves, ${w} × 230 × 60: Auto design proposes something`);
-    const { design } = made!;
-    assert.deepEqual(liveIssues(design), [], `${shelfMm} mm shelves, ${w} × 230 × 60: live check`);
-    assert.deepEqual(verify(design), [], `${shelfMm} mm shelves, ${w} × 230 × 60: verifyPiece`);
   }
 });
 
