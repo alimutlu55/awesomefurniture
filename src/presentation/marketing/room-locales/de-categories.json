@@ -1,0 +1,103 @@
+{
+  "compare": "Grundrisse vergleichen",
+  "all": "Alle Raumideen",
+  "size": "Raummaße",
+  "area": "Grundfläche",
+  "smallest": "Welcher Entwurf braucht am wenigsten Fläche?",
+  "example": "Ein Beispiel mit der kleinsten Fläche ist „{title}“ mit {size} ({area}). Prüfe auch die Wandlängen und Öffnungen.",
+  "measurements": "Sind das die Maße der Möbel?",
+  "answer": "Die Maße gelten für den Raum von Wand zu Wand. Öffne den Entwurf in 3D, um einzelne Elemente zu prüfen und anzupassen.",
+  "categories": {
+    "kitchen": {
+      "slug": "kueche",
+      "heading": "Küchengrundrisse und Küchenplanung",
+      "intro": "Vergleiche Küchenzeilen, L- und U-Küchen mit Inseln, Halbinseln und parallelen Zeilen. Entdecke die Positionen von Spüle, Herd und Kühlschrank.",
+      "question": "Kochinsel oder Halbinsel?",
+      "answer": "Eine Insel braucht rundum Platz. Versperrt sie den Weg zum Kühlschrank, probiere eine an die Küchenzeile angeschlossene Halbinsel."
+    },
+    "bedroom": {
+      "slug": "schlafzimmer",
+      "heading": "Schlafzimmer mit Einbauschränken",
+      "intro": "Plane Kleiderschränke am Bett, neben dem Fenster oder unter der Dachschräge. Vergleiche den Platz für Nachttische bei verschiedenen Grundrissen.",
+      "question": "Wo messe ich den Platz für Schranktüren?",
+      "answer": "Miss von der Schrankfront zur nächsten Bettecke und zum Nachttisch. Prüfe den Schwenkbereich der Tür und die Länge der ausgezogenen Schubladen."
+    },
+    "dressing": {
+      "slug": "ankleide",
+      "heading": "Begehbare Kleiderschränke planen",
+      "intro": "Vergleiche einzeilige, gegenüberliegende und über Eck angeordnete Schränke. Sieh dir die Aufteilung für lange Kleidung, Schuhe und Schubladen an.",
+      "question": "Passen zwei Schrankreihen in den Raum?",
+      "answer": "Ziehe beide Schranktiefen von der Raumbreite ab. Prüfe, ob du im verbleibenden Gang vor einer offenen Schublade stehen kannst."
+    },
+    "living": {
+      "slug": "wohnzimmer",
+      "heading": "Wohnzimmer mit Stauraum",
+      "intro": "Vergleiche TV-Wände, niedrige Sideboards, Fensterbänke zum Sitzen und Bücherregale. Entdecke offene und geschlossene Fächer für Nischen.",
+      "question": "Wie breit sollte die TV-Nische sein?",
+      "answer": "Miss den Bildschirm samt Rahmen und ergänze den vom Hersteller angegebenen Lüftungsabstand. Halte Steckdosen und Kabel zugänglich."
+    },
+    "hallway": {
+      "slug": "flur",
+      "heading": "Garderoben und Stauraum im Flur",
+      "intro": "Vergleiche flache Schuhschränke, Garderoben und Sitzbänke für schmale und breite Flure. Plane einen freien Weg ab der Haustür.",
+      "question": "Wie prüfe ich einen engen Eingang?",
+      "answer": "Markiere die Schranktiefe am Boden und öffne die Haustür. Plane vor der Bank Platz zum Sitzen und Schuheanziehen ein."
+    },
+    "office": {
+      "slug": "arbeitszimmer",
+      "heading": "Grundrisse fürs Homeoffice",
+      "intro": "Vergleiche Fensterplätze, Doppelarbeitsplätze und eingebaute Regale. Prüfe, wie sich Schreibtisch und Aktenablage die Wand teilen.",
+      "question": "Wie plane ich zwei Arbeitsplätze?",
+      "answer": "Markiere beide zurückgezogenen Stühle. Gemeinsame Schubladen sollten sich öffnen lassen, ohne den anderen Stuhl zu verschieben."
+    },
+    "kids": {
+      "slug": "kinderzimmer",
+      "heading": "Kinderzimmer einrichten",
+      "intro": "Vergleiche Geschwisterzimmer, Lernecken und niedrige Spielzeugregale. Entdecke Grundrisse mit einem oder zwei Betten, Schreibtisch und Schrank.",
+      "question": "Wie bleibt die Spielfläche frei?",
+      "answer": "Zeichne den Weg von der Tür zu jedem Bett ein. Bündele die Schränke an einer Wand und lagere Spielzeug außerhalb der Laufwege in niedrigen Regalen."
+    },
+    "laundry": {
+      "slug": "waschkueche",
+      "heading": "Waschküche und Waschschrank planen",
+      "intro": "Vergleiche Waschtürme, Geräte nebeneinander und kompakte Waschschränke. Finde Platz für ein Becken oder eine Fläche zum Wäschefalten.",
+      "question": "Wie tief sollte die Arbeitsplatte sein?",
+      "answer": "Miss die Geräte und rechne Platz für Schläuche und Stecker hinzu. Prüfe die Herstellerangaben und den Schwenkbereich der Türen."
+    },
+    "garage": {
+      "slug": "garage",
+      "heading": "Garagenschränke und Werkbänke",
+      "intro": "Vergleiche Hochschränke, Hängeschränke und Werkbänke. Entdecke Platz für Werkzeug und Sportgeräte an Rückwand und Seitenwänden.",
+      "question": "Wie viel Platz braucht das Auto?",
+      "answer": "Markiere den Umriss des Autos mit Spiegeln und öffne Türen und Heckklappe. Prüfe, wo Schranktüren und Auszüge noch Platz haben."
+    },
+    "dining": {
+      "slug": "esszimmer",
+      "heading": "Esszimmer mit Sideboard und Hausbar",
+      "intro": "Vergleiche Anrichten, Vitrinen, Hausbars und Kaffeestationen. Plane eine Servierfläche zwischen Hochschränken oder in einer Nische.",
+      "question": "Wohin passt das Sideboard?",
+      "answer": "Ziehe die Esszimmerstühle zurück. Wähle eine Wand, an der noch jemand vorbeigehen und die Schubladen öffnen kann."
+    },
+    "bathroom": {
+      "slug": "bad",
+      "heading": "Badplanung mit Waschtisch und Stauraum",
+      "intro": "Vergleiche Waschtischbreiten, Hochschränke und ein Bad mit Waschturm. Entdecke Wandwaschbecken und schmale Seitenschränke.",
+      "question": "Was muss ich vor der Wahl des Waschtischs messen?",
+      "answer": "Markiere Zu- und Ablauf und miss bis zur nächsten Wand und zum WC. Prüfe, ob die Schubladen an Leitungen und Sanitärobjekten vorbeikommen."
+    },
+    "under-stairs": {
+      "slug": "unter-der-treppe",
+      "heading": "Stauraum unter der Treppe",
+      "intro": "Vergleiche geschlossene Schränke, offene Schuhregale und einen Schreibtisch unter dem Podest. Sieh, wie sich die Höhe entlang der Treppe ändert.",
+      "question": "Wie messe ich die Schräge?",
+      "answer": "Miss an beiden Enden und bei jedem Neigungswechsel vom Boden bis zur Treppenunterseite. Notiere jeweils den Abstand zur selben Wand."
+    },
+    "gym": {
+      "slug": "fitnessraum",
+      "heading": "Stauraum im Fitnessraum",
+      "intro": "Vergleiche niedrige Bänke, Eckregale und geschlossene Schränke für Sportgeräte. Halte die Raummitte fürs Training frei.",
+      "question": "An welche Wand gehören die Geräte?",
+      "answer": "Lege deine Matte aus und markiere den Bewegungsbereich. Wähle eine Wand, an der Türen und Schubladen außerhalb dieser Fläche öffnen."
+    }
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "compare": "Compare layouts",
+  "all": "All room designs",
+  "size": "Room size",
+  "area": "Floor area",
+  "smallest": "Which layout uses the least floor space?",
+  "example": "The smallest example measures {size} ({area}). See “{title}”. Check the wall lengths and openings as well as the area.",
+  "measurements": "Do these measurements include the furniture?",
+  "answer": "The dimensions describe the room from wall to wall. Open a design in 3D to inspect individual units and adapt the layout.",
+  "categories": {
+    "kitchen": {
+      "slug": "kitchen",
+      "heading": "Kitchen layouts and cabinet plans",
+      "intro": "Compare single-wall, L-shaped and U-shaped kitchens with islands, peninsulas and parallel runs. See where the sink, hob and fridge sit in each plan.",
+      "question": "Should I choose an island or a peninsula?",
+      "answer": "An island needs circulation space on every side. A peninsula joins the main run at one end, so try it if a freestanding island would block access to the fridge."
+    },
+    "bedroom": {
+      "slug": "bedroom",
+      "heading": "Bedroom layouts with fitted wardrobes",
+      "intro": "Explore wardrobes around a bed, beside a window or under a sloping roof. Compare how much wall space each arrangement leaves for bedside tables.",
+      "question": "Where should I measure for wardrobe doors?",
+      "answer": "Measure from the cabinet front to the closest bed corner and bedside table. Check the swing of the nearest door and the full travel of any drawers."
+    },
+    "dressing": {
+      "slug": "walk-in-wardrobes",
+      "heading": "Walk-in wardrobe layouts",
+      "intro": "Compare single runs, facing wardrobes and corner layouts. See how long hanging space, shoe shelves and drawers fit into different dressing rooms.",
+      "question": "Will two rows of wardrobes fit?",
+      "answer": "Subtract the depth of both runs from the room width. Check the remaining aisle with a drawer extended and someone standing in front of it."
+    },
+    "living": {
+      "slug": "living-room",
+      "heading": "Living room storage ideas",
+      "intro": "Compare media walls, low TV units, window seats and bookcases. See how open shelves and closed storage work around windows and chimney breasts.",
+      "question": "How wide should the TV opening be?",
+      "answer": "Use the screen’s actual width, including its frame, and the ventilation space specified by the manufacturer. Leave access to the sockets and cables."
+    },
+    "hallway": {
+      "slug": "hallway",
+      "heading": "Hallway storage and entryway ideas",
+      "intro": "Compare shallow shoe cabinets, coat cupboards and storage benches. Find an arrangement that keeps the route from the front door clear.",
+      "question": "How do I check a narrow entrance?",
+      "answer": "Mark the cabinet depth on the floor, then swing the front door open. If you plan a bench, allow space for someone to sit down and put on shoes."
+    },
+    "office": {
+      "slug": "home-office",
+      "heading": "Home office layouts",
+      "intro": "Explore window desks, shared workstations and built-in shelving. Compare how each layout divides the wall between desk space and files.",
+      "question": "How do I plan two workstations?",
+      "answer": "Mark both chairs in their pulled-out positions. Put shared drawers where either person can open them without moving the other chair."
+    },
+    "kids": {
+      "slug": "kids-room",
+      "heading": "Children’s bedroom layouts",
+      "intro": "Compare shared bedrooms, study corners and low toy storage. See where a single bed or two beds fit alongside desks and wardrobes.",
+      "question": "How can I keep the play area clear?",
+      "answer": "Trace the route from the door to each bed. Group storage along one wall and place everyday toys on low shelves outside that route."
+    },
+    "laundry": {
+      "slug": "laundry",
+      "heading": "Laundry room layouts",
+      "intro": "Compare stacked machines, side-by-side appliances and compact laundry cupboards. See which layouts leave space for folding or a laundry sink.",
+      "question": "How deep should the laundry worktop be?",
+      "answer": "Measure the appliance body and allow for hoses and plugs behind it. Check the manufacturer’s clearances and the door swing before setting the worktop depth."
+    },
+    "garage": {
+      "slug": "garage",
+      "heading": "Garage storage plans",
+      "intro": "Compare tall cupboards, overhead cabinets and workbenches. Explore storage for tools and sports equipment along the back and side walls.",
+      "question": "How do I leave enough space for the car?",
+      "answer": "Mark the parked car’s footprint including mirrors, then open the doors and boot. Check cabinet doors and drawers against that outline."
+    },
+    "dining": {
+      "slug": "dining-room",
+      "heading": "Dining room cabinets and home bars",
+      "intro": "Compare sideboards, glass cabinets, home bars and coffee stations. See how a serving surface can fit between tall units or into a recess.",
+      "question": "Where should a sideboard go?",
+      "answer": "Pull the dining chairs out as if people were seated. Choose a wall where someone can still walk past and open the sideboard drawers."
+    },
+    "bathroom": {
+      "slug": "bathroom",
+      "heading": "Bathroom layouts and vanity storage",
+      "intro": "Compare vanity widths, tall storage and a bathroom with laundry. Explore layouts with wall-hung basins and compact side cabinets.",
+      "question": "What should I measure before choosing a vanity?",
+      "answer": "Mark the water feeds and drain, then measure to the nearest wall and toilet. Check that the drawer path clears the plumbing and other fixtures."
+    },
+    "under-stairs": {
+      "slug": "under-stairs",
+      "heading": "Under-stairs storage ideas",
+      "intro": "Compare closed cupboards, open shoe shelves and a desk under the landing. See how storage heights change along the staircase.",
+      "question": "How do I measure the slope?",
+      "answer": "Measure from the floor to the underside of the stairs at both ends and every change of slope. Record each point’s distance from the same wall."
+    },
+    "gym": {
+      "slug": "home-gym",
+      "heading": "Home gym storage ideas",
+      "intro": "Compare low benches, corner shelves and enclosed equipment storage. See how each design keeps the centre of the room available for exercise.",
+      "question": "Which wall should hold the equipment?",
+      "answer": "Lay out your mat and mark the space you reach during exercise. Choose a wall where drawers and doors open outside that area."
+    }
+  }
+}

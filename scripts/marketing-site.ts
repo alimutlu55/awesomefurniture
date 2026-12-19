@@ -7,6 +7,7 @@ import { guides } from '../src/presentation/marketing/guides';
 import { informationPages } from '../src/presentation/marketing/information-pages';
 import { translatedPages, pageVersions } from '../src/presentation/marketing/translated-pages';
 import { guideBody } from '../src/presentation/marketing/page';
+import { roomPages, roomPageBody } from '../src/presentation/marketing/room-pages';
 import { homeBody } from '../src/presentation/marketing/home-page';
 import { homeCopy } from '../src/presentation/marketing/home-copy';
 import { seoHead, escapeHtml } from '../src/presentation/marketing/seo';
@@ -28,17 +29,23 @@ const siteOffer = specOffer(siteCatalog);
 installCatalog(siteSource);
 
 const contentPages = [...guides, ...informationPages, ...translatedPages];
-export const publicPaths = () => [...languages.map(c => homePath(c.lang)), ...contentPages.map(g => `/${g.slug}/`)];
+const collections = new Map(roomPages(siteOffer).map(page => [page.path, page]));
+export const publicPaths = () => [...languages.map(c => homePath(c.lang)), ...contentPages.map(g => `/${g.slug}/`), ...collections.keys()];
 export const isIndexableBuild = (branch = process.env.WORKERS_CI_BRANCH) => !branch || branch === 'main';
 export function renderMarketing(template: string, path: string, indexable = true): string {
   const guide = contentPages.find(g => `/${g.slug}/` === path);
+  const collection = collections.get(path);
+  const lang = collection?.lang ?? guide?.lang;
   // A translated page is in its own language; the home pages by their address; every other page is English.
-  const copy = languages.find(c => guide?.lang ? c.lang === guide.lang : homePath(c.lang) === path) ?? english;
+  const copy = languages.find(c => lang ? c.lang === lang : homePath(c.lang) === path) ?? english;
+  const versions = collection?.versions ?? (guide ? pageVersions(guide) : []);
+  const videos = collection || guide ? [] : homeCopy(copy.lang).features;
+  const body = collection ? roomPageBody(copy, collection) : guide ? guideBody(copy, guide) : homeBody(copy, siteOffer);
   return template.replace(/<html lang="[^"]+"/, `<html lang="${copy.lang}"`)
     .replace(/<!--fd:head:start-->[\s\S]*?<!--fd:head:end-->/,
-      `<!--fd:head:start-->${seoHead(siteOrigin, copy, guide, indexable, guide ? pageVersions(guide) : [], guide ? [] : homeCopy(copy.lang).features)}<!--fd:head:end-->`)
+      `<!--fd:head:start-->${seoHead(siteOrigin, copy, collection ?? guide, indexable, versions, videos)}<!--fd:head:end-->`)
     .replace(/<!--fd:body:start-->[\s\S]*?<!--fd:body:end-->/,
-      `<!--fd:body:start-->${guide ? guideBody(copy, guide) : homeBody(copy, siteOffer)}<!--fd:body:end-->`);
+      `<!--fd:body:start-->${body}<!--fd:body:end-->`);
 }
 
 export function sitemap(): string {
@@ -46,7 +53,7 @@ export function sitemap(): string {
     const home = languages.some(c => homePath(c.lang) === path);
     const page = contentPages.find(g => `/${g.slug}/` === path);
     // The home pages, and a page written in several languages (pageVersions), list every version, English the default.
-    const versions = home ? languages.map(c => ({ lang: c.lang, path: homePath(c.lang) })) : page ? pageVersions(page) : [];
+    const versions = home ? languages.map(c => ({ lang: c.lang, path: homePath(c.lang) })) : page ? pageVersions(page) : collections.get(path)?.versions ?? [];
     const alternates = versions.length ? [...versions.map(v =>
       `<xhtml:link rel="alternate" hreflang="${v.lang}" href="${siteOrigin + v.path}"/>`),
     `<xhtml:link rel="alternate" hreflang="x-default" href="${siteOrigin + versions[0]!.path}"/>`].join('') : '';

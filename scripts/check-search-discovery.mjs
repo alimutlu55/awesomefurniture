@@ -34,7 +34,7 @@ for (const [path, html] of pages) {
   const h1 = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)];
   check(h1.length === 1 && h1[0][1].replace(/<[^>]+>/g, '').trim(), 'one descriptive H1 required');
   check(html.includes('<main ') && /<html lang="[a-z-]+"/.test(html), 'missing main landmark or document language');
-  check(/class="fitting-room" data-nosnippet/.test(html), 'illustrative measurements must not enter search snippets');
+  if (!path.includes('/designs/') || html.includes('class="fitting-room"')) check(/class="fitting-room" data-nosnippet/.test(html), 'illustrative measurements must not enter search snippets');
   for (const image of tags(html, 'img')) {
     check(typeof image.alt === 'string' && image.alt.trim(), 'image missing descriptive alt text');
     check(image.width && image.height, 'image dimensions required to reserve layout space');

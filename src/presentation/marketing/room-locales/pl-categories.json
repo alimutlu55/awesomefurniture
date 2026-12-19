@@ -1,0 +1,103 @@
+{
+  "compare": "Porównaj układy",
+  "all": "Wszystkie projekty",
+  "size": "Wymiary pomieszczenia",
+  "area": "Powierzchnia",
+  "smallest": "Który układ zajmuje najmniej miejsca?",
+  "example": "Jeden z najmniejszych przykładów to „{title}” o wymiarach {size} ({area}). Sprawdź też długości ścian i położenie otworów.",
+  "measurements": "Czy podane wymiary dotyczą mebli?",
+  "answer": "Wymiary dotyczą odległości między ścianami. Otwórz projekt w 3D, by sprawdzić poszczególne moduły i dostosować układ.",
+  "categories": {
+    "kitchen": {
+      "slug": "kuchnia",
+      "heading": "Projekty kuchni i układy szafek",
+      "intro": "Porównaj kuchnie jednorzędowe, w kształcie L i U, z wyspą, półwyspem lub dwoma rzędami szafek. Sprawdź rozmieszczenie zlewu, płyty i lodówki.",
+      "question": "Wyspa czy półwysep?",
+      "answer": "Wyspa wymaga przejścia z każdej strony. Jeśli blokuje dostęp do lodówki, wypróbuj półwysep połączony z blatem na jednym końcu."
+    },
+    "bedroom": {
+      "slug": "sypialnia",
+      "heading": "Projekty sypialni z szafą w zabudowie",
+      "intro": "Zobacz szafy wokół łóżka, obok okna i pod skosem. Porównaj, ile miejsca zostaje na stoliki nocne w różnych układach.",
+      "question": "Jak zmierzyć miejsce na otwieranie drzwi szafy?",
+      "answer": "Zmierz odległość od frontu do rogu łóżka i stolika nocnego. Sprawdź zasięg otwieranych drzwi oraz całkowicie wysuniętych szuflad."
+    },
+    "dressing": {
+      "slug": "garderoba",
+      "heading": "Projekty garderoby",
+      "intro": "Porównaj garderoby jednorzędowe, dwurzędowe i narożne. Zobacz, jak rozmieścić drążki na długie ubrania, półki na buty i szuflady.",
+      "question": "Czy zmieszczą się dwa rzędy szaf?",
+      "answer": "Od szerokości pokoju odejmij głębokość obu rzędów. Sprawdź przejście przy otwartej szufladzie i stojącej przed nią osobie."
+    },
+    "living": {
+      "slug": "salon",
+      "heading": "Zabudowa salonu i szafki RTV",
+      "intro": "Porównaj ściany telewizyjne, niskie szafki, siedziska pod oknem i biblioteczki. Zobacz połączenia półek i szafek we wnękach.",
+      "question": "Jak szeroka powinna być wnęka na telewizor?",
+      "answer": "Zmierz ekran wraz z ramką i dodaj odstęp wentylacyjny podany przez producenta. Zachowaj dostęp do gniazd i kabli."
+    },
+    "hallway": {
+      "slug": "przedpokoj",
+      "heading": "Szafy i siedziska do przedpokoju",
+      "intro": "Porównaj płytkie szafki na buty, szafy na płaszcze i ławki ze schowkiem. Wybierz układ z wolnym przejściem od drzwi wejściowych.",
+      "question": "Jak sprawdzić wąski przedpokój?",
+      "answer": "Zaznacz głębokość szafy na podłodze i otwórz drzwi wejściowe. Przed ławką zostaw miejsce na siedzenie i zakładanie butów."
+    },
+    "office": {
+      "slug": "gabinet",
+      "heading": "Projekty domowego biura",
+      "intro": "Zobacz biurka pod oknem, wspólne stanowiska i wbudowane regały. Porównaj miejsce na pracę i przechowywanie dokumentów.",
+      "question": "Jak zaplanować dwa stanowiska?",
+      "answer": "Zaznacz oba odsunięte krzesła. Ustaw wspólne szuflady tak, by można je było otworzyć bez przesuwania drugiego krzesła."
+    },
+    "kids": {
+      "slug": "pokoj-dzieciecy",
+      "heading": "Projekty pokoju dziecięcego",
+      "intro": "Porównaj pokoje rodzeństwa, kąciki do nauki i niskie półki na zabawki. Zobacz, jak połączyć jedno lub dwa łóżka z biurkiem i szafą.",
+      "question": "Jak zostawić miejsce do zabawy?",
+      "answer": "Wyznacz drogę od drzwi do każdego łóżka. Ustaw szafy przy jednej ścianie i umieść zabawki na niskich półkach poza przejściem."
+    },
+    "laundry": {
+      "slug": "pralnia",
+      "heading": "Projekty pralni i szaf gospodarczych",
+      "intro": "Porównaj sprzęty w słupku, obok siebie i w szafie. Sprawdź, gdzie zostaje miejsce na składanie prania lub zlew.",
+      "question": "Jak głęboki powinien być blat?",
+      "answer": "Zmierz urządzenia i dolicz miejsce na węże i wtyczki. Sprawdź odstępy zalecane przez producenta oraz zasięg drzwiczek."
+    },
+    "garage": {
+      "slug": "garaz",
+      "heading": "Szafy i stoły robocze do garażu",
+      "intro": "Porównaj wysokie szafy, wiszące szafki i stoły robocze. Zobacz miejsce na narzędzia i sprzęt sportowy przy tylnej i bocznej ścianie.",
+      "question": "Jak zostawić miejsce na samochód?",
+      "answer": "Zaznacz obrys auta z lusterkami, otwórz drzwi i bagażnik. Sprawdź, gdzie można otworzyć fronty i wysunąć szuflady."
+    },
+    "dining": {
+      "slug": "jadalnia",
+      "heading": "Kredensy i barki do jadalni",
+      "intro": "Porównaj komody, witryny, barki i kąciki kawowe. Znajdź miejsce do serwowania między szafami lub we wnęce.",
+      "question": "Gdzie ustawić kredens?",
+      "answer": "Odsuń krzesła tak, jak podczas posiłku. Wybierz ścianę, przy której zostaje miejsce na przejście i wysunięcie szuflad."
+    },
+    "bathroom": {
+      "slug": "lazienka",
+      "heading": "Projekty łazienek i szafki umywalkowe",
+      "intro": "Porównaj szerokości umywalek, wysokie słupki i łazienkę z pralnią. Zobacz wiszące umywalki i wąskie szafki boczne.",
+      "question": "Co zmierzyć przed wyborem szafki?",
+      "answer": "Zaznacz przyłącza wody i odpływ, a następnie zmierz odległość do ściany i toalety. Sprawdź, czy szuflady omijają rury i ceramikę."
+    },
+    "under-stairs": {
+      "slug": "pod-schodami",
+      "heading": "Zabudowa pod schodami",
+      "intro": "Porównaj zamknięte szafy, otwarte półki na buty i biurko pod spocznikiem. Zobacz, jak zmienia się wysokość pod stopniami.",
+      "question": "Jak zmierzyć skos?",
+      "answer": "Zmierz odległość od podłogi do spodu schodów na obu końcach i przy każdej zmianie nachylenia. Zapisz odległość punktów od tej samej ściany."
+    },
+    "gym": {
+      "slug": "silownia",
+      "heading": "Przechowywanie w domowej siłowni",
+      "intro": "Porównaj niskie ławki, narożne regały i szafy na sprzęt. Wybierz układ z wolnym miejscem do ćwiczeń na środku pokoju.",
+      "question": "Przy której ścianie trzymać sprzęt?",
+      "answer": "Rozłóż matę i zaznacz zasięg ruchów podczas ćwiczeń. Wybierz ścianę, przy której drzwi i szuflady otwierają się poza tym obszarem."
+    }
+  }
+}

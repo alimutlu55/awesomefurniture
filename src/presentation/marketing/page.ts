@@ -9,7 +9,7 @@ import { stageSvg } from './stage-art';
 import { homeCopy } from './home-copy';
 import { languageMenu } from './language-menu';
 import { wardrobeHero, wardrobeStartHref } from './wardrobe-hero';
-import { pageVersions, pagesInLanguage } from './translated-pages';
+import { pageVersions, pagesInLanguage, type PageVersion } from './translated-pages';
 
 const arrow = '<span aria-hidden="true">↗</span>';
 
@@ -137,11 +137,11 @@ function kitchenStudy(c: MarketingCopy): string {
     + `</div>`;
 }
 
-export function footerHtml(c: MarketingCopy): string {
+export function footerHtml(c: MarketingCopy, versions: readonly PageVersion[] = []): string {
   const h = homeCopy(c.lang);
   const guideLinks = `<a href="/guides/">${e(h.guidesLabel)}</a>`;
   const langLinks = languages.map(l =>
-    `<a href="${homePath(l.lang)}" lang="${l.lang}" hreflang="${l.lang}">${e(l.name)}</a>`).join(' ');
+    `<a href="${versions.find(v => v.lang === l.lang)?.path ?? homePath(l.lang)}" lang="${l.lang}" hreflang="${l.lang}">${e(l.name)}</a>`).join(' ');
   return `<footer><div class="wrap"><span>© 2026 FurniDraw</span>`
     + `<span class="footer-links">${guideLinks}<a href="/about/" hreflang="en">${e(h.aboutLabel)}</a>`
     + `<a href="/pricing/" hreflang="en">${e(h.pricingLabel)}</a><a href="/contact/" hreflang="en">${e(h.contactLabel)}</a>`

@@ -17,15 +17,20 @@ export const escapeHtml = (value: string) => value.replaceAll('&', '&amp;').repl
   .replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll("'", '&#39;');
 export const jsonLd = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c');
 
+type PageMetadata = Pick<Guide, 'title' | 'slug' | 'description' | 'label' | 'translationOf' | 'published' | 'updated' | 'faqs'> & {
+  items?: readonly { id: string; name: string; image: string }[];
+};
+
 /** The marketing page's head. `siteOrigin` is the marketing-site entry's (`https://` and its first host, B89), passed
  * in by the build. */
 /** `versions`: a page's language versions (`pageVersions`), given by the build, so this module, which the browser's
  * drawing also reads, never brings the translated pages with it. */
-export function seoHead(siteOrigin: string, copy: MarketingCopy, guide?: Guide, indexable = true,
+export function seoHead(siteOrigin: string, copy: MarketingCopy, guide?: PageMetadata, indexable = true,
   versions: readonly PageVersion[] = [],
   homeVideos: readonly { readonly t: string; readonly p: string }[] = []): string {
   const path = guide ? `/${guide.slug}/` : homePath(copy.lang), url = siteOrigin + path;
   const title = guide?.title ?? copy.title, description = guide?.description ?? copy.description;
+  const preview = guide?.items?.[0]?.image;
   const graph: object[] = [
     {
       '@type': 'Organization',
@@ -57,6 +62,7 @@ export function seoHead(siteOrigin: string, copy: MarketingCopy, guide?: Guide, 
       description,
       inLanguage: copy.lang,
       isPartOf: { '@id': `${siteOrigin}/#website` },
+      ...(preview ? { primaryImageOfPage: siteOrigin + preview, mainEntity: { '@id': url + '#layouts' } } : {}),
       about: { '@id': `${siteOrigin}/#app` },
       ...(guide ? { breadcrumb: { '@id': url + '#breadcrumb' } } : {}),
     },
@@ -93,6 +99,16 @@ export function seoHead(siteOrigin: string, copy: MarketingCopy, guide?: Guide, 
       publisher: { '@id': `${siteOrigin}/#organization` },
     },
   ];
+
+  if (guide?.items) {
+    graph.push({
+      '@type': 'ItemList', '@id': url + '#layouts', name: guide.label, numberOfItems: guide.items.length,
+      itemListElement: guide.items.map((item, index) => ({
+        '@type': 'ListItem', position: index + 1, name: item.name, image: siteOrigin + item.image,
+        url: url + '#design-' + item.id,
+      })),
+    });
+  }
 
   if (guide) {
     const isGuideArticle = guide.slug.startsWith('guides/');
@@ -167,7 +183,7 @@ export function seoHead(siteOrigin: string, copy: MarketingCopy, guide?: Guide, 
 
   const base = guide?.translationOf ?? guide?.slug;
   const isKitchen = base === 'kitchen-cabinet-design-software' || base === 'guides/kitchen-layout-planning';
-  const socialImage = isKitchen ? `${siteOrigin}/assets/kitchen/render.jpg` : `${siteOrigin}/assets/furnidraw-design-social.png`;
+  const socialImage = preview ? siteOrigin + preview : isKitchen ? `${siteOrigin}/assets/kitchen/render.jpg` : `${siteOrigin}/assets/furnidraw-design-social.png`;
 
   return `<title>${escapeHtml(title)}</title>
     <meta name="description" content="${escapeHtml(description)}">
@@ -183,8 +199,8 @@ export function seoHead(siteOrigin: string, copy: MarketingCopy, guide?: Guide, 
     ${alternateVersions.filter(v => v.lang !== copy.lang).map(v =>
       `<meta property="og:locale:alternate" content="${socialLocales[v.lang]}">`).join('\n')}
     <meta property="og:image" content="${socialImage}">
-    <meta property="og:image:type" content="${isKitchen ? 'image/jpeg' : 'image/png'}">
-    <meta property="og:image:width" content="${isKitchen ? '1600' : '1200'}"><meta property="og:image:height" content="${isKitchen ? '1000' : '630'}">
+    <meta property="og:image:type" content="${preview || isKitchen ? 'image/jpeg' : 'image/png'}">
+    <meta property="og:image:width" content="${preview ? '800' : isKitchen ? '1600' : '1200'}"><meta property="og:image:height" content="${preview ? '500' : isKitchen ? '1000' : '630'}">
     <meta property="og:image:alt" content="${escapeHtml(title)}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="${escapeHtml(title)}">

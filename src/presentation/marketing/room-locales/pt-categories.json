@@ -1,0 +1,103 @@
+{
+  "compare": "Comparar projetos",
+  "all": "Todos os ambientes",
+  "size": "Medidas do ambiente",
+  "area": "Área",
+  "smallest": "Qual projeto ocupa menos espaço?",
+  "example": "Um dos menores exemplos é “{title}”, com {size} ({area}). Confira também o comprimento das paredes e as aberturas.",
+  "measurements": "As medidas são dos móveis?",
+  "answer": "As medidas vão de parede a parede. Abra o projeto em 3D para conferir cada módulo e adaptar a distribuição.",
+  "categories": {
+    "kitchen": {
+      "slug": "cozinha",
+      "heading": "Projetos de cozinhas planejadas",
+      "intro": "Compare cozinhas lineares, em L e em U com ilhas, penínsulas e bancadas paralelas. Veja onde ficam a pia, o cooktop e a geladeira.",
+      "question": "Ilha ou península?",
+      "answer": "Uma ilha precisa de circulação em todos os lados. Se ela bloquear o acesso à geladeira, experimente uma península ligada à bancada por uma ponta."
+    },
+    "bedroom": {
+      "slug": "quarto",
+      "heading": "Quartos com guarda-roupa planejado",
+      "intro": "Explore armários ao redor da cama, ao lado da janela ou sob o teto inclinado. Compare o espaço que sobra para as mesas de cabeceira.",
+      "question": "Como medir o espaço para abrir as portas?",
+      "answer": "Meça da frente do armário até o canto da cama e a mesa de cabeceira. Confira o giro da porta e o alcance das gavetas abertas."
+    },
+    "dressing": {
+      "slug": "closet",
+      "heading": "Projetos de closets",
+      "intro": "Compare closets lineares, paralelos e de canto. Veja como distribuir cabideiros para peças longas, sapateiras e gavetas.",
+      "question": "Cabem duas fileiras de armários?",
+      "answer": "Desconte da largura do ambiente a profundidade das duas fileiras. Confira a passagem com uma gaveta aberta e uma pessoa à frente."
+    },
+    "living": {
+      "slug": "sala-de-estar",
+      "heading": "Móveis planejados para sala de estar",
+      "intro": "Compare painéis de TV, racks, bancos sob a janela e estantes. Veja como combinar nichos abertos e armários nos recuos das paredes.",
+      "question": "Qual a largura ideal para o vão da TV?",
+      "answer": "Meça a tela com a moldura e acrescente a ventilação indicada pelo fabricante. Deixe acesso às tomadas e aos cabos."
+    },
+    "hallway": {
+      "slug": "hall-de-entrada",
+      "heading": "Armários e sapateiras para o hall",
+      "intro": "Compare sapateiras rasas, armários para casacos e bancos com baú. Escolha um projeto que mantenha a passagem livre desde a porta.",
+      "question": "Como conferir um hall estreito?",
+      "answer": "Marque a profundidade do armário no piso e abra a porta de entrada. Se houver banco, reserve espaço para sentar e calçar os sapatos."
+    },
+    "office": {
+      "slug": "escritorio",
+      "heading": "Projetos de escritório em casa",
+      "intro": "Explore mesas sob a janela, postos compartilhados e estantes planejadas. Compare o espaço para trabalhar e arquivar documentos.",
+      "question": "Como planejar duas estações de trabalho?",
+      "answer": "Marque as duas cadeiras afastadas da mesa. Posicione o gaveteiro compartilhado onde ele abra sem mover a outra cadeira."
+    },
+    "kids": {
+      "slug": "quarto-infantil",
+      "heading": "Projetos de quartos infantis",
+      "intro": "Compare quartos compartilhados, cantos de estudo e nichos baixos para brinquedos. Combine uma ou duas camas com mesas e armários.",
+      "question": "Como deixar a área de brincar livre?",
+      "answer": "Trace o caminho da porta até cada cama. Concentre os armários em uma parede e coloque os brinquedos em prateleiras baixas fora da passagem."
+    },
+    "laundry": {
+      "slug": "lavanderia",
+      "heading": "Projetos de lavanderias planejadas",
+      "intro": "Compare máquinas em torre, lado a lado e dentro de armários compactos. Veja onde cabe uma bancada para dobrar roupa ou um tanque.",
+      "question": "Qual deve ser a profundidade da bancada?",
+      "answer": "Meça as máquinas e acrescente espaço para mangueiras e tomadas. Confira as folgas indicadas pelo fabricante e a abertura das portas."
+    },
+    "garage": {
+      "slug": "garagem",
+      "heading": "Armários e bancadas para garagem",
+      "intro": "Compare armários altos, aéreos e bancadas de trabalho. Aproveite o fundo e as laterais para ferramentas e equipamentos esportivos.",
+      "question": "Como reservar espaço para o carro?",
+      "answer": "Marque o contorno do carro com os retrovisores e abra as portas e o porta-malas. Confira onde as portas dos armários e as gavetas podem abrir."
+    },
+    "dining": {
+      "slug": "sala-de-jantar",
+      "heading": "Bufês e bares para sala de jantar",
+      "intro": "Compare aparadores, cristaleiras, bares e cantinhos do café. Veja como criar uma superfície de apoio entre torres ou em um nicho.",
+      "question": "Onde colocar o aparador?",
+      "answer": "Afaste as cadeiras da mesa como se estivessem ocupadas. Escolha uma parede onde ainda seja possível passar e abrir as gavetas."
+    },
+    "bathroom": {
+      "slug": "banheiro",
+      "heading": "Projetos de banheiros e gabinetes",
+      "intro": "Compare larguras de bancadas, armários altos e um banheiro com lavanderia. Explore lavatórios suspensos e armários laterais estreitos.",
+      "question": "O que medir antes de escolher o gabinete?",
+      "answer": "Marque as entradas de água e o esgoto e meça até a parede e o vaso sanitário. Confira se as gavetas passam pelos tubos e pelas louças."
+    },
+    "under-stairs": {
+      "slug": "sob-a-escada",
+      "heading": "Armários sob a escada",
+      "intro": "Compare armários fechados, sapateiras abertas e uma mesa sob o patamar. Veja como a altura disponível varia ao longo dos degraus.",
+      "question": "Como medir a inclinação?",
+      "answer": "Meça do piso até a parte inferior da escada nas pontas e em cada mudança de inclinação. Anote a distância de cada ponto até a mesma parede."
+    },
+    "gym": {
+      "slug": "academia",
+      "heading": "Organização de academia em casa",
+      "intro": "Compare bancos baixos, prateleiras de canto e armários para equipamentos. Mantenha o centro do ambiente livre para treinar.",
+      "question": "Em qual parede colocar os equipamentos?",
+      "answer": "Estenda o colchonete e marque o espaço que você alcança durante os exercícios. Escolha uma parede onde portas e gavetas abram fora dessa área."
+    }
+  }
+}

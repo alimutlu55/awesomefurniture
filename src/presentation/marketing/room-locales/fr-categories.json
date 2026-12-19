@@ -1,0 +1,103 @@
+{
+  "compare": "Comparer les plans",
+  "all": "Tous les aménagements",
+  "size": "Dimensions de la pièce",
+  "area": "Surface",
+  "smallest": "Quel plan occupe le moins de surface ?",
+  "example": "« {title} » fait partie des plus petits exemples avec {size} ({area}). Vérifiez aussi la longueur des murs et les ouvertures.",
+  "measurements": "Ces mesures sont-elles celles des meubles ?",
+  "answer": "Les dimensions vont d’un mur à l’autre. Ouvrez le plan en 3D pour examiner chaque module et adapter son implantation.",
+  "categories": {
+    "kitchen": {
+      "slug": "cuisine",
+      "heading": "Plans de cuisine et agencements",
+      "intro": "Comparez les cuisines linéaires, en L ou en U avec les îlots, péninsules et rangées parallèles. Repérez l’évier, la plaque et le réfrigérateur.",
+      "question": "Îlot ou péninsule ?",
+      "answer": "Un îlot demande un passage de chaque côté. S’il gêne l’accès au réfrigérateur, essayez une péninsule reliée au plan de travail par une extrémité."
+    },
+    "bedroom": {
+      "slug": "chambre",
+      "heading": "Chambres avec placards intégrés",
+      "intro": "Explorez les rangements autour du lit, près de la fenêtre ou sous pente. Comparez la place disponible pour les tables de chevet.",
+      "question": "Où mesurer le dégagement des portes ?",
+      "answer": "Mesurez de la façade du placard au coin du lit et à la table de chevet. Vérifiez le débattement des portes et la sortie complète des tiroirs."
+    },
+    "dressing": {
+      "slug": "dressing",
+      "heading": "Plans de dressing",
+      "intro": "Comparez les dressings linéaires, en parallèle et en angle. Découvrez la place réservée aux vêtements longs, aux chaussures et aux tiroirs.",
+      "question": "Peut-on installer deux rangées de placards ?",
+      "answer": "Soustrayez les deux profondeurs de la largeur de la pièce. Vérifiez le passage avec un tiroir ouvert et une personne devant."
+    },
+    "living": {
+      "slug": "salon",
+      "heading": "Idées de rangement pour le salon",
+      "intro": "Comparez murs TV, meubles bas, banquettes sous fenêtre et bibliothèques. Découvrez comment aménager les alcôves avec des étagères et placards.",
+      "question": "Quelle largeur prévoir pour le téléviseur ?",
+      "answer": "Mesurez l’écran avec son cadre et ajoutez l’espace de ventilation indiqué par le fabricant. Gardez les prises et câbles accessibles."
+    },
+    "hallway": {
+      "slug": "entree",
+      "heading": "Rangements et bancs pour l’entrée",
+      "intro": "Comparez meubles à chaussures peu profonds, penderies et bancs coffres. Préservez le passage depuis la porte d’entrée.",
+      "question": "Comment vérifier le passage dans une entrée étroite ?",
+      "answer": "Marquez la profondeur du placard au sol et ouvrez la porte. Devant un banc, prévoyez la place pour s’asseoir et se chausser."
+    },
+    "office": {
+      "slug": "bureau",
+      "heading": "Plans de bureau à domicile",
+      "intro": "Explorez les postes sous fenêtre, les bureaux partagés et les étagères intégrées. Comparez l’espace dédié au travail et aux dossiers.",
+      "question": "Comment aménager deux postes ?",
+      "answer": "Marquez la position des deux chaises reculées. Installez les tiroirs communs là où ils s’ouvrent sans déplacer la chaise voisine."
+    },
+    "kids": {
+      "slug": "chambre-enfant",
+      "heading": "Plans de chambre d’enfant",
+      "intro": "Comparez chambres partagées, coins devoirs et rangements bas pour jouets. Placez un ou deux lits avec un bureau et des placards.",
+      "question": "Comment préserver l’espace de jeu ?",
+      "answer": "Tracez le trajet de la porte à chaque lit. Regroupez les placards sur un mur et rangez les jouets sur des étagères basses hors du passage."
+    },
+    "laundry": {
+      "slug": "buanderie",
+      "heading": "Plans de buanderie et placards à linge",
+      "intro": "Comparez les machines en colonne, côte à côte ou dans un placard. Repérez la place disponible pour plier le linge ou poser un évier.",
+      "question": "Quelle profondeur prévoir pour le plan de travail ?",
+      "answer": "Mesurez les appareils et ajoutez la place pour les tuyaux et les prises. Vérifiez les dégagements du fabricant et l’ouverture des portes."
+    },
+    "garage": {
+      "slug": "garage",
+      "heading": "Placards et établis de garage",
+      "intro": "Comparez armoires hautes, placards suspendus et établis. Exploitez le fond et les côtés du garage pour les outils et le matériel de sport.",
+      "question": "Comment réserver la place de la voiture ?",
+      "answer": "Tracez son contour avec les rétroviseurs et ouvrez les portières et le coffre. Vérifiez où les portes de placard et les tiroirs peuvent s’ouvrir."
+    },
+    "dining": {
+      "slug": "salle-a-manger",
+      "heading": "Buffets et bars de salle à manger",
+      "intro": "Comparez buffets, vitrines, bars et coins café. Aménagez une surface de service entre deux colonnes ou dans une alcôve.",
+      "question": "Où installer le buffet ?",
+      "answer": "Reculez les chaises comme si les convives étaient assis. Choisissez un mur où il reste assez de place pour passer et ouvrir les tiroirs."
+    },
+    "bathroom": {
+      "slug": "salle-de-bains",
+      "heading": "Plans de salle de bains et meubles vasques",
+      "intro": "Comparez les largeurs de vasque, les colonnes et un plan avec buanderie. Explorez les lavabos suspendus et les meubles latéraux étroits.",
+      "question": "Que mesurer avant de choisir le meuble vasque ?",
+      "answer": "Repérez les arrivées d’eau et l’évacuation, puis mesurez jusqu’au mur et aux toilettes. Vérifiez la course des tiroirs près des tuyaux et sanitaires."
+    },
+    "under-stairs": {
+      "slug": "sous-escalier",
+      "heading": "Rangements sous l’escalier",
+      "intro": "Comparez placards fermés, étagères à chaussures et bureau sous le palier. Observez la hauteur disponible au fil des marches.",
+      "question": "Comment relever la pente ?",
+      "answer": "Mesurez du sol au dessous de l’escalier aux deux extrémités et à chaque changement de pente. Notez la distance de chaque point au même mur."
+    },
+    "gym": {
+      "slug": "salle-de-sport",
+      "heading": "Rangements pour salle de sport à domicile",
+      "intro": "Comparez bancs bas, étagères d’angle et placards fermés pour le matériel. Gardez le centre de la pièce libre pour les exercices.",
+      "question": "Quel mur choisir pour le matériel ?",
+      "answer": "Déroulez votre tapis et marquez l’espace occupé par vos mouvements. Choisissez un mur où les portes et tiroirs s’ouvrent hors de cette zone."
+    }
+  }
+}

@@ -501,3 +501,28 @@ header [data-wardrobe-open] { white-space: nowrap; }
   .hero { --part: 0 !important; }
 }
 .hero-caption span { display: block; } .hero-caption span + span { margin-top: 4px; color: var(--ink-2); text-transform: none; letter-spacing: 0; font: 400 14px/1.5 var(--sans); }
+
+/* Ready-made room comparisons */
+.compare-room { display: inline-block; margin-bottom: 18px; }
+.room-intro { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 5vw, 72px); align-items: center; margin: 32px 0 56px; }
+.room-intro .lede { margin: 20px 0; }
+.room-intro figure { margin: 0; }
+.room-intro img { display: block; width: 100%; height: auto; }
+.room-intro figcaption { margin-top: 10px; }
+.room-comparison { border-collapse: collapse; width: 100%; margin: 24px 0 44px; }
+.room-comparison th, .room-comparison td { text-align: right; padding: 12px 0 12px 14px; border-bottom: 1px solid var(--rule); }
+.room-comparison th:first-child { text-align: left; padding-left: 0; }
+.room-comparison th { font-weight: 500; }
+.room-comparison thead { color: var(--muted); font-size: 14px; }
+.room-comparison td { font: 400 14px var(--mono); white-space: nowrap; }
+.room-comparison a { text-decoration-color: var(--pigment); text-underline-offset: 4px; }
+.room-comparison a:hover { color: var(--pigment); }
+.room-collection .room-card:target { outline: 1px solid var(--pigment); outline-offset: 8px; }
+.room-collection .room-card .label { margin: 2px 0 10px; text-transform: none; }
+.room-collection { overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .room-intro { grid-template-columns: 1fr; margin-bottom: 36px; }
+  .room-comparison { font-size: 14px; line-height: 1.4; margin-bottom: 84px; }
+  .room-comparison th, .room-comparison td { padding-left: 6px; }
+  .room-comparison td { font-size: 12px; }
+}

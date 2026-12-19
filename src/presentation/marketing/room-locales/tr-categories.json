@@ -1,0 +1,103 @@
+{
+  "compare": "Planları karşılaştır",
+  "all": "Tüm oda tasarımları",
+  "size": "Oda ölçüleri",
+  "area": "Taban alanı",
+  "smallest": "En az alanı hangi plan kaplıyor?",
+  "example": "En küçük örneklerden biri “{title}”. Oda ölçüleri {size}, taban alanı {area}. Duvar uzunluklarını, kapı ve pencereleri de kontrol et.",
+  "measurements": "Ölçüler mobilyaya mı ait?",
+  "answer": "Ölçüler odanın duvardan duvara boyutlarını gösteriyor. Modülleri tek tek incelemek ve planı uyarlamak için tasarımı 3B düzenleyicide aç.",
+  "categories": {
+    "kitchen": {
+      "slug": "mutfak",
+      "heading": "Mutfak tasarımları ve dolap planları",
+      "intro": "Tek duvar, L ve U mutfakları adalı, yarımadalı ve paralel planlarla karşılaştır. Evye, ocak ve buzdolabının her planda nasıl konumlandığını incele.",
+      "question": "Ada mı, yarımada mı seçmeliyim?",
+      "answer": "Adanın her yanında geçiş alanı gerekir. Ada buzdolabına ulaşmayı zorlaştırıyorsa bir ucu ana tezgâha bağlı yarımadayı dene."
+    },
+    "bedroom": {
+      "slug": "yatak-odasi",
+      "heading": "Gömme dolaplı yatak odası tasarımları",
+      "intro": "Yatak çevresinde, pencere yanında ve eğimli tavan altında gardırop çözümlerini incele. Komodinlere ne kadar yer kaldığını karşılaştır.",
+      "question": "Gardırop kapağı için nereden ölçü almalıyım?",
+      "answer": "Dolap önünden en yakın yatak köşesine ve komodine kadar ölç. Kapağın açılma yönünü ve çekmecenin tam açıldığında kapladığı alanı kontrol et."
+    },
+    "dressing": {
+      "slug": "giyinme-odasi",
+      "heading": "Giyinme odası planları",
+      "intro": "Tek duvar, karşılıklı ve köşe gardırop düzenlerini karşılaştır. Uzun giysiler, ayakkabı rafları ve çekmeceler için ayrılan alanları incele.",
+      "question": "Karşılıklı iki dolap sığar mı?",
+      "answer": "Oda genişliğinden iki dolabın derinliğini çıkar. Kalan geçişi bir çekmece açıkken ve önünde biri dururken değerlendir."
+    },
+    "living": {
+      "slug": "salon",
+      "heading": "Salon dolabı ve TV ünitesi tasarımları",
+      "intro": "TV duvarlarını, alçak üniteleri, pencere önü sedirlerini ve kitaplıkları karşılaştır. Nişlerde açık raflarla kapalı dolapların nasıl birleştiğini gör.",
+      "question": "Televizyon için ne kadar boşluk bırakmalıyım?",
+      "answer": "Ekranın çerçeve dahil gerçek genişliğini ölç. Üreticinin belirttiği havalandırma payını ekle ve prizlerle kablolara erişim bırak."
+    },
+    "hallway": {
+      "slug": "antre",
+      "heading": "Antre ve portmanto tasarımları",
+      "intro": "Dar ayakkabılıkları, portmantoları ve sandıklı bankları karşılaştır. Giriş kapısından odaya uzanan geçişi açık tutan düzeni seç.",
+      "question": "Dar bir antrede geçişi nasıl kontrol ederim?",
+      "answer": "Dolap derinliğini zeminde işaretle ve giriş kapısını aç. Bank kullanacaksan oturup ayakkabı giyecek biri için de yer bırak."
+    },
+    "office": {
+      "slug": "calisma-odasi",
+      "heading": "Ev ofisi ve çalışma odası planları",
+      "intro": "Pencere önü masalarını, iki kişilik çalışma alanlarını ve gömme kitaplıkları incele. Masa ve dosya dolapları için ayrılan alanları karşılaştır.",
+      "question": "İki çalışma masasını nasıl yerleştirmeliyim?",
+      "answer": "İki sandalyeyi de geriye çekilmiş konumda işaretle. Ortak çekmeceleri diğer sandalyeyi oynatmadan açılabilecek bir yere koy."
+    },
+    "kids": {
+      "slug": "cocuk-odasi",
+      "heading": "Çocuk odası tasarımları",
+      "intro": "Kardeş odalarını, ders köşelerini ve alçak oyuncak dolaplarını karşılaştır. Bir veya iki yatağın masa ve gardıropla nasıl yerleştiğini gör.",
+      "question": "Oyun alanını nasıl boş bırakırım?",
+      "answer": "Kapıdan her yatağa giden yolu belirle. Dolapları bir duvarda topla ve sık kullanılan oyuncakları geçişin dışındaki alçak raflara yerleştir."
+    },
+    "laundry": {
+      "slug": "camasir-odasi",
+      "heading": "Çamaşır odası ve makine dolabı planları",
+      "intro": "Üst üste ve yan yana makineleri kompakt çamaşır dolaplarıyla karşılaştır. Hangi planda katlama tezgâhı veya evye için yer kaldığını gör.",
+      "question": "Tezgâh derinliğini nasıl belirlerim?",
+      "answer": "Makine gövdesini ölçüp arkadaki hortum ve fişlere pay bırak. Tezgâhı seçmeden önce üreticinin montaj boşluklarını ve kapağın açılmasını kontrol et."
+    },
+    "garage": {
+      "slug": "garaj",
+      "heading": "Garaj dolabı ve atölye planları",
+      "intro": "Boy dolapları, asma dolapları ve çalışma tezgâhlarını karşılaştır. Arka ve yan duvarlarda aletler ve spor malzemeleri için yer bul.",
+      "question": "Araç için yeterli alanı nasıl ayırırım?",
+      "answer": "Park halindeki aracın kapladığı alanı aynalar dahil işaretle. Kapıları ve bagajı açıp dolap kapaklarıyla çekmecelerin yolunu kontrol et."
+    },
+    "dining": {
+      "slug": "yemek-odasi",
+      "heading": "Yemek odası konsolları ve ev barları",
+      "intro": "Konsolları, cam vitrinleri, ev barlarını ve kahve köşelerini karşılaştır. Boy dolapların arasında veya bir nişte servis alanı oluşturmanın yollarını incele.",
+      "question": "Konsolu hangi duvara koymalıyım?",
+      "answer": "Sandalyeleri masada biri oturuyormuş gibi geri çek. Arkadan geçmeye ve konsol çekmecelerini açmaya yer kalan duvarı seç."
+    },
+    "bathroom": {
+      "slug": "banyo",
+      "heading": "Banyo planları ve lavabo dolapları",
+      "intro": "Farklı genişlikte lavabo dolaplarını, boy dolapları ve çamaşır alanlı banyoyu karşılaştır. Asma lavaboları ve dar yan dolapları incele.",
+      "question": "Lavabo dolabı seçmeden önce neyi ölçmeliyim?",
+      "answer": "Su girişleriyle gideri işaretle, en yakın duvara ve klozete mesafeyi ölç. Çekmecelerin tesisata veya diğer donanımlara takılmadan açıldığını kontrol et."
+    },
+    "under-stairs": {
+      "slug": "merdiven-alti",
+      "heading": "Merdiven altı dolap tasarımları",
+      "intro": "Kapaklı dolapları, açık ayakkabı raflarını ve sahanlık altı çalışma masasını karşılaştır. Basamaklar boyunca depolama yüksekliğinin nasıl değiştiğini gör.",
+      "question": "Merdiven eğimini nasıl ölçerim?",
+      "answer": "İki uçta ve eğimin değiştiği her noktada zeminden merdivenin altına kadar ölç. Her noktanın aynı duvara olan uzaklığını kaydet."
+    },
+    "gym": {
+      "slug": "spor-odasi",
+      "heading": "Evde spor odası tasarımları",
+      "intro": "Alçak bankları, köşe raflarını ve kapalı ekipman dolaplarını karşılaştır. Egzersiz için odanın ortasını açık bırakan yerleşimleri incele.",
+      "question": "Spor malzemelerini hangi duvara yerleştirmeliyim?",
+      "answer": "Matı ser ve hareket sırasında uzandığın alanı işaretle. Çekmece ve kapakların bu alanın dışında açılacağı bir duvar seç."
+    }
+  }
+}

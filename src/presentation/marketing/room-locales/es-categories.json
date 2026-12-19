@@ -1,0 +1,103 @@
+{
+  "compare": "Comparar distribuciones",
+  "all": "Todos los diseños",
+  "size": "Medidas de la estancia",
+  "area": "Superficie",
+  "smallest": "¿Qué diseño ocupa menos superficie?",
+  "example": "Uno de los ejemplos más pequeños es «{title}», de {size} ({area}). Comprueba también las paredes y los huecos.",
+  "measurements": "¿Son las medidas de los muebles?",
+  "answer": "Las medidas van de pared a pared. Abre el diseño en 3D para consultar cada módulo y adaptar la distribución.",
+  "categories": {
+    "kitchen": {
+      "slug": "cocina",
+      "heading": "Distribuciones y planos de cocinas",
+      "intro": "Compara cocinas lineales, en L y en U con islas, penínsulas y frentes paralelos. Observa dónde quedan el fregadero, la placa y el frigorífico.",
+      "question": "¿Es mejor una isla o una península?",
+      "answer": "Una isla necesita paso por todos los lados. Si bloquea el acceso al frigorífico, prueba una península unida a la encimera por un extremo."
+    },
+    "bedroom": {
+      "slug": "dormitorio",
+      "heading": "Dormitorios con armarios empotrados",
+      "intro": "Explora armarios alrededor de la cama, junto a la ventana o bajo un techo inclinado. Compara el espacio que queda para las mesillas.",
+      "question": "¿Dónde mido el espacio para abrir las puertas?",
+      "answer": "Mide desde el frente del armario hasta la esquina de la cama y la mesilla más cercana. Comprueba el giro de la puerta y la extensión de los cajones."
+    },
+    "dressing": {
+      "slug": "vestidores",
+      "heading": "Distribuciones de vestidores",
+      "intro": "Compara vestidores lineales, en paralelo y en esquina. Descubre cómo distribuir barras para prendas largas, zapateros y cajones.",
+      "question": "¿Caben dos filas de armarios?",
+      "answer": "Resta al ancho de la estancia el fondo de ambas filas. Comprueba el paso con un cajón abierto y una persona delante."
+    },
+    "living": {
+      "slug": "salon",
+      "heading": "Muebles y almacenaje para el salón",
+      "intro": "Compara frentes de TV, muebles bajos, bancos bajo la ventana y librerías. Combina baldas y armarios en los huecos junto a la chimenea.",
+      "question": "¿Qué ancho necesita el televisor?",
+      "answer": "Mide la pantalla con el marco y añade la ventilación indicada por el fabricante. Deja acceso a los enchufes y cables."
+    },
+    "hallway": {
+      "slug": "recibidor",
+      "heading": "Ideas de almacenaje para recibidores",
+      "intro": "Compara zapateros de poco fondo, armarios y bancos con almacenaje. Busca una distribución que deje libre el paso desde la entrada.",
+      "question": "¿Cómo compruebo un recibidor estrecho?",
+      "answer": "Marca el fondo del armario en el suelo y abre la puerta de entrada. Si colocas un banco, deja espacio para sentarse y ponerse los zapatos."
+    },
+    "office": {
+      "slug": "despacho",
+      "heading": "Planos de despachos en casa",
+      "intro": "Explora escritorios bajo la ventana, puestos compartidos y estantes integrados. Compara el espacio para trabajar y guardar documentos.",
+      "question": "¿Cómo distribuyo dos puestos de trabajo?",
+      "answer": "Marca las dos sillas retiradas de la mesa. Coloca los cajones compartidos donde puedan abrirse sin mover la otra silla."
+    },
+    "kids": {
+      "slug": "dormitorio-infantil",
+      "heading": "Distribuciones de dormitorios infantiles",
+      "intro": "Compara habitaciones compartidas, zonas de estudio y muebles bajos para juguetes. Combina una o dos camas con escritorios y armarios.",
+      "question": "¿Cómo dejo libre la zona de juegos?",
+      "answer": "Traza el recorrido de la puerta a cada cama. Agrupa los armarios en una pared y guarda los juguetes en baldas bajas fuera del paso."
+    },
+    "laundry": {
+      "slug": "lavadero",
+      "heading": "Planos de lavaderos y armarios de lavado",
+      "intro": "Compara máquinas en torre, en paralelo y dentro de un armario. Busca espacio para doblar la ropa o instalar un fregadero.",
+      "question": "¿Qué fondo necesita la encimera?",
+      "answer": "Mide los aparatos y añade espacio para mangueras y enchufes. Comprueba las holguras del fabricante y el giro de las puertas."
+    },
+    "garage": {
+      "slug": "garaje",
+      "heading": "Armarios y bancos de trabajo para garajes",
+      "intro": "Compara columnas, armarios suspendidos y bancos de trabajo. Aprovecha el fondo y los laterales para herramientas y material deportivo.",
+      "question": "¿Cómo reservo espacio para el coche?",
+      "answer": "Marca el contorno del coche con los retrovisores y abre las puertas y el maletero. Comprueba dónde pueden abrirse los armarios y cajones."
+    },
+    "dining": {
+      "slug": "comedor",
+      "heading": "Aparadores y bares para el comedor",
+      "intro": "Compara aparadores, vitrinas, bares y rincones de café. Aprovecha un hueco entre columnas o una hornacina para servir.",
+      "question": "¿Dónde coloco el aparador?",
+      "answer": "Separa las sillas de la mesa como si hubiera comensales. Elige una pared donde aún puedas pasar y abrir los cajones."
+    },
+    "bathroom": {
+      "slug": "bano",
+      "heading": "Planos de baños y muebles de lavabo",
+      "intro": "Compara anchos de lavabo, columnas de almacenaje y un baño con lavadero. Explora lavabos suspendidos y muebles laterales estrechos.",
+      "question": "¿Qué mido antes de elegir el lavabo?",
+      "answer": "Marca las tomas de agua y el desagüe y mide hasta la pared y el inodoro. Revisa que los cajones no choquen con tuberías ni sanitarios."
+    },
+    "under-stairs": {
+      "slug": "bajo-la-escalera",
+      "heading": "Armarios y estantes bajo la escalera",
+      "intro": "Compara armarios cerrados, zapateros abiertos y un escritorio bajo el descansillo. Observa cómo cambia la altura disponible bajo los peldaños.",
+      "question": "¿Cómo mido la pendiente?",
+      "answer": "Mide del suelo a la cara inferior de la escalera en ambos extremos y en cada cambio de pendiente. Anota la distancia de cada punto a la misma pared."
+    },
+    "gym": {
+      "slug": "gimnasio",
+      "heading": "Almacenaje para gimnasios en casa",
+      "intro": "Compara bancos bajos, estantes en esquina y armarios para el equipo. Busca una distribución que deje libre el centro para entrenar.",
+      "question": "¿Qué pared conviene para el equipo?",
+      "answer": "Extiende la esterilla y marca el espacio que alcanzas al hacer ejercicio. Elige una pared donde los cajones y puertas se abran fuera de esa zona."
+    }
+  }
+}
