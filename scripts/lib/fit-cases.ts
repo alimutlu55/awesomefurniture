@@ -1,8 +1,8 @@
 /**
  * Every piece the fit proof (src/domain/fit/fit-proof.ts) is run over before a build: each kitchen unit and storage piece
  * and a wardrobe with its doors on, across the widths, depths and heights the editor lets it have, resized by the editor's
- * own command; a wardrobe under every shape of top; every fitting kind in a wardrobe behind doors; every space of the
- * welcome, every ready-made set and room. `scripts/check-fit.ts` runs them.
+ * own command; a wardrobe under every shape of top, empty and with a fitting in it; every fitting kind in a wardrobe behind every
+ * kind of door; sliding doors of every count; every space of the welcome, every ready-made set and room. `scripts/check-fit.ts` runs them.
  */
 import '../../tests/helpers/install-platform';
 import { PLATFORM_OFFER } from '../../tests/architecture/platform-offer';
@@ -27,6 +27,8 @@ import { createFromTemplate, SHAPE_TEMPLATES } from '../../src/domain/wardrobe/s
 import { maxHeight, type ShapeTemplateId } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { PERSONAS, personaBelongings, SPACES, spaceSpec } from '../../src/presentation/experience/spaces';
 import { FITTINGS, startingPurpose, type FittingDef } from '../../src/domain/wardrobe/fittings';
+import { withFrontOverlay } from '../../src/domain/wardrobe/front-styles';
+import { slidingProblem } from '../../src/domain/wardrobe/sliding-doors';
 import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
 
 const platform = catalogPort(platformCatalog());
@@ -61,14 +63,37 @@ function shaped(id: ShapeTemplateId): FitCase[] {
   } }))));
 }
 
-/** One fitting on its own behind a wardrobe's doors, at every width it goes in. */
-function behindDoors(f: FittingDef, w: number, d: number): FitCase {
-  return { group: 'fittings', name: `${f.name} behind doors, wardrobe ${w} × ${d} cm`, input: () => {
-    const state = { ...createEditorState(platform), w, d, n: 1, doors: 'hinged' as const, secs: [[], [], [], [], [], []] } as unknown as EditorDesign;
-    if (!fittingFit(state, f.key).ok) return null;
-    return inputOf(sceneOf({ ...state, secs: [[{ k: f.key, h: f.height, purpose: startingPurpose(f.key, false) }], [], [], [], [], []] } as never));
+/** A wardrobe under a shape of top with one fitting added to a bay by the editor's own command: the boards that come with it
+ * meet the slope. Not under a window, in its middle bay: the door there keeps an 8 mm strip up beside the riser, which no hinge
+ * can be set out on (door-layout.ts), and Make says so whatever is behind it. */
+const shapedWith = (id: ShapeTemplateId): FitCase[] => [100, 160, 220, 300].flatMap(width => [220, 240].flatMap(height => (id === 'window' ? [1] : [1, 2]).flatMap(bay => ['long', 'drawer', 'pants'].map(kind => ({
+  group: 'shapes', name: `${id} top, wardrobe ${width} × ${height} cm, ${kind} in bay ${bay}`, input: () => {
+    const built = buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ width, height, shape: id, doors: 'hinged', steps: [{ do: 'add-fitting', bay, kind }] }] }, platformKnownItems()), 'fit', { offer: PLATFORM_OFFER, opening: true });
+    return built.ok ? inputOf(projectToScene(built.project)!) : null;
+  } })))));
+
+/** The doors a wardrobe can have: how each is set on it. */
+const DOORS: Record<string, (state: EditorDesign) => EditorDesign> = {
+  '': state => state,
+  'glass ': state => ({ ...state, doors: 'glass' }),
+  'inset ': state => withFrontOverlay(state, 'inset'),
+  'half overlay ': state => withFrontOverlay(state, 'half'),
+  'sliding ': state => ({ ...state, fronts: { ...state.fronts, sliding: {} } }),
+};
+/** One fitting in every bay behind a wardrobe's doors, at every width it goes in. */
+function behindDoors(f: FittingDef, w: number, d: number, doors: keyof typeof DOORS = '', n = 1): FitCase {
+  return { group: 'fittings', name: `${f.name} behind ${doors}doors, wardrobe ${w} × ${d} cm${n > 1 ? `, ${n} bays` : ''}`, input: () => {
+    const state = DOORS[doors]!({ ...createEditorState(platform), w, d, n, doors: 'hinged' as const, secs: [[], [], [], [], [], []] } as unknown as EditorDesign);
+    if (!fittingFit(state, f.key).ok || state.fronts?.sliding && slidingProblem(state)) return null;
+    const bay = () => [{ k: f.key, h: f.height, purpose: startingPurpose(f.key, false) }];
+    return inputOf(sceneOf({ ...state, secs: Array.from({ length: 6 }, (_, i) => i < n ? bay() : []) } as never));
   } };
 }
+/** Sliding doors on an empty wardrobe, by how many leaves. */
+const sliding = (w: number, leaves: number): FitCase => ({ group: 'wardrobes', name: `wardrobe ${w} cm with ${leaves} sliding doors`, input: () => {
+  const state = { ...createEditorState(platform), w, doors: 'hinged', fronts: { sliding: { leaves } } } as EditorDesign;
+  return slidingProblem(state) ? null : inputOf(sceneOf(state));
+} });
 
 const fromSpec = (group: string, name: string, spec: object): FitCase => ({ group, name, input: () => {
   const built = buildFromSpec(parseDesignSpec({ specVersion: 1, ...spec }, platformKnownItems()), 'fit', { offer: PLATFORM_OFFER });
@@ -83,9 +108,12 @@ export function fitCases(fine = .1): FitCase[] {
   return [
     ...KITCHEN_PRESETS.flatMap(p => sized('kitchen', p.key, () => createKitchenDesign(p.unit, p.key), fine)),
     ...sized('wardrobes', 'wardrobe with doors', () => ({ ...createEditorState(platform), doors: 'hinged' }), Math.max(fine, 1)),
-    ...SHAPE_TEMPLATES.flatMap(t => shaped(t.id)),
+    ...[140, 180, 220, 240, 260, 280, 300].flatMap(w => [2, 3, 4].map(leaves => sliding(w, leaves))),
+    ...SHAPE_TEMPLATES.flatMap(t => [...shaped(t.id), ...shapedWith(t.id)]),
     ...PIECE_PRESETS.flatMap(p => sized('storage', p.id, () => createEditorState(platform, p.id), Math.max(fine, 1))),
     ...(FITTINGS as readonly FittingDef[]).flatMap(f => [40, 60].flatMap(d => [30, 40, 50, 60, 80, 100, 120].map(w => behindDoors(f, w, d)))),
+    ...(FITTINGS as readonly FittingDef[]).flatMap(f => ['glass ', 'inset ', 'half overlay '].flatMap(doors => [45, 60, 100].map(w => behindDoors(f, w, 60, doors)))),
+    ...(FITTINGS as readonly FittingDef[]).flatMap(f => [140, 200, 300].flatMap(w => [1, 2].map(n => behindDoors(f, w, 60, 'sliding ', n)))),
     ...(FURNITURE_SETS as readonly FurnitureSet[]).map(s => fromSpec('sets', s.id, { room: { width: 520, depth: 420 }, sets: [{ set: s.id, against: 1, from: 0 }] })),
     ...SPACES.flatMap(s => [fromSpec('welcome', s.id + ', empty', spaceSpec(s)), ...PERSONAS.map(p => fromSpec('welcome', s.id + ' for ' + p.id, spaceSpec(s, personaBelongings(p.id))))]),
     ...Object.entries(BUILT_IN_LAYOUTS).map(([id, spec]) => fromSpec('rooms', id, spec)),
