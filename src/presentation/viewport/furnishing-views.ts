@@ -217,7 +217,9 @@ export function createFurnishingViews(root: THREE.Object3D, select: THREE.LineBa
   return {
     sync,
     select(id: string | null) { if (id !== selected) { selected = id; drawSelection(); } },
-    pickables: () => hits,
+    /** Furnishings that step aside for the view (view-cutaway.ts) are not drawn and take no taps. */
+    hide(hidden: (id: string) => boolean) { for (const holder of group.children) holder.visible = !hidden(holder.userData.furnishing); },
+    pickables: () => hits.filter(o => group.children.find(c => c.userData.furnishing === o.userData.studioFurnishing)?.visible !== false),
     /** Which kinds have a model, for the registry tests. */
     kinds: () => FURNISHINGS.filter(k => furnishingModelOf(k.key)).map(k => k.key),
     dispose() {

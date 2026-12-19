@@ -5,7 +5,9 @@ import { loftGeometry } from './loft-geometry';
 import { createStudioRenderer } from './studio-renderer';
 import { studioBounds } from '../../domain/studio/studio';
 import { createStudioOverlay } from './studio-overlay';
-import { createWardrobeOcclusion, syncFurnitureTransparency } from './wardrobe-occlusion';
+import { syncFurnitureTransparency } from './wardrobe-occlusion';
+import { createViewCutaway } from './view-cutaway';
+import { roomPieceKey } from '../../domain/pieces/pieces';
 import { createWardrobeAssist, SIZE_SIDES } from './assist-overlay';
 import { createSmartGuideOverlay } from './smart-guide-overlay';
 import * as THREE from "three";
@@ -47,12 +49,15 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
     const kitchenRuns = resources?.scene ? createKitchenRunRenderer(resources.scene, resources) : null;
     if (kitchenRuns) lifetime.cleanup(() => kitchenRuns.dispose());
     if (kitchenRuns) renderState.sharedGroups = [kitchenRuns.group];
-    // Another wardrobe between the camera and the selected one steps aside, leaving an outline.
-    const occlusion = resources?.scene ? createWardrobeOcclusion(resources.scene) : null;
-    if (occlusion) lifetime.cleanup(() => occlusion.dispose());
+    // The view cut open towards the camera: walls lower, and what is in the way of the piece or room in view steps aside.
+    const cutaway = resources?.scene ? createViewCutaway({ scene: resources.scene, studio, runs: kitchenRuns, groups: () => renderState.wardrobeGroups,
+        room: () => ({ studio: model.scene.studio, cabinets: model.scene.wardrobes }), mark: ids => { const view = $('#view'); if (view) view.dataset.hiddenWardrobes = ids; },
+        aim: () => ({ focus: cameraState.tgt, subject: roomPieceKey(studioEditor?.valid() ?? selectionState.room)
+            ?? (selectionState.focusOn && model.scene.wardrobes.length ? { family: 'cabinet', id: String(model.scene.activeWardrobe) } : null) }) }) : null;
+    if (cutaway) lifetime.cleanup(() => cutaway.dispose());
     /** What the sun's shadows depend on; they are redrawn only when it changes, not as the camera moves. */
     const shadowKey = () => {
-        let k = renderState.buildStamp + '|' + renderState.settling.length + '|' + (studio?.shadowKey() ?? '');
+        let k = renderState.buildStamp + '|' + renderState.settling.length + '|' + (studio?.shadowKey() ?? '') + '|' + (cutaway?.hiddenKeys().join() ?? '');
         for (const g of renderState.wardrobeGroups) k += '|' + g.visible + g.position.x.toFixed(1) + ',' + g.position.y.toFixed(1) + ',' + g.position.z.toFixed(1) + ',' + g.rotation.y.toFixed(3);
         for (const p of renderState.pivots) k += '|' + p.userData.frontMotion.travel.toFixed(3);
         return k;
@@ -64,12 +69,8 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
         syncFurnitureTransparency(renderState.wardrobeGroups, seeThrough, resources?.scene);
     };
     const sceneFrame = { shadowKey, frame: (cam, dt) => {
-        studio?.frame(cam, dt); kitchenRuns?.sync(model.scene.wardrobes); syncWallGhosting();
-        smartGuides?.draw();
-        occlusion?.frame(cam, model.scene.wardrobes, renderState.wardrobeGroups, selectionState.focusOn ? model.scene.activeWardrobe : null, dt);
-        // Which wardrobes stepped aside, for assistive tools and checks (no visible label shows it).
-        const hidden = occlusion?.hiddenIds().join(' ') ?? '', view = $('#view');
-        if (view && view.dataset.hiddenWardrobes !== hidden) view.dataset.hiddenWardrobes = hidden;
+        kitchenRuns?.sync(model.scene.wardrobes); syncWallGhosting(); smartGuides?.draw();
+        if (cutaway) cutaway.frame(cam, dt); else studio?.frame(cam, dt);
     } };
     // Room editing: handles, rulers and guides for the selected wall or opening.
     const overlay = studio && studioEditor ? createStudioOverlay({ document, labels: () => $('#labels'), scene: resources.scene, camera: resources.cam, canvas: resources.cv, renderState,

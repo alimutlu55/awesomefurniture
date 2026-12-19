@@ -7,7 +7,7 @@ import type { RoomSelection } from '../viewport/studio-renderer';
 import type { Guide } from './studio-drag';
 import type { RoomHandle, RoomMeasure } from './studio-editor.ports';
 import { TURN_KEY_STEP, bearing, sweptAngle, type TurnStart } from './turn-gesture';
-import { turnButtonAt } from '../viewport/turn-ring';
+import { turnHandleIn } from '../../domain/pieces/turn-handle';
 import { fixtureMeasures } from './fixture-measures';
 import { measureNumber, unitSuffix } from './editor-format.js';
 
@@ -155,8 +155,8 @@ export function createRoomPieceEditor({ model, sceneCommands, history, picking, 
   function handles(): RoomHandle[] {
     const studio = room(), piece = selected(studio);
     if (!studio || !piece?.capabilities.turnable) return [];
-    const b = piece.body(studio), at = turnButtonAt(Math.hypot(b.width, b.depth) / 2 + 16), p = piecePoint(b, at.x, at.z);
-    return [{ key: 'turn:' + piece.key.id, kind: 'turn', id: piece.key.id, x: p.x, y: .8, z: p.z, label: 'Turn the ' + piece.noun, angle: b.angle }];
+    const b = piece.body(studio), p = turnHandleIn(b);
+    return [{ key: 'turn:' + piece.key.id, kind: 'turn', id: piece.key.id, x: p.x, y: p.y, z: p.z, label: 'Turn the ' + piece.noun, angle: b.angle }];
   }
   /** Arrow keys on its turn handle turn it 15° (Shift: 1°), as on a wardrobe's. */
   function turnBy(key: string, shift: boolean) {

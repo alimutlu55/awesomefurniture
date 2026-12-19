@@ -115,7 +115,9 @@ export function createFixtureViews(root: THREE.Object3D, select: THREE.LineBasic
   return {
     sync,
     select(id: string | null) { if (id !== selected) { selected = id; drawSelection(); } },
-    pickables: () => hits,
+    /** Fixtures that step aside for the view (view-cutaway.ts) are not drawn and take no taps. */
+    hide(hidden: (id: string) => boolean) { for (const holder of group.children) holder.visible = !hidden(holder.userData.fixture); },
+    pickables: () => hits.filter(o => group.children.find(c => c.userData.fixture === o.userData.studioFixture)?.visible !== false),
     /** Which kinds have a model, for the registry tests. */
     kinds: () => FIXTURES.filter(k => modelOf(k.key)).map(k => k.key),
     dispose() {

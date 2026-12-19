@@ -1,7 +1,9 @@
 import * as THREE from "three";
 import { createActionBar } from '../editor/action-bar.js';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
-import { turnButtonAt, turnRing } from './turn-ring';
+import { turnRing } from './turn-ring';
+import { handleScaleAt, showHandleScale } from './canvas-handle-sizing';
+import { TURN_BUTTON_LIFT, turnButtonAt } from '../../domain/pieces/turn-handle';
 import { TURN_KEY_STEP, TURN_MARKUP, TURN_TITLE } from '../editor/turn-gesture';
 import { chosenBoard } from '../editor/board-focus';
 /** The least distance, in pixels, between the centres of a fitting's opposite resize handles (44 px targets). */
@@ -9,9 +11,10 @@ const HANDLE_GAP = 52;
 /** @param {Pick<import('./cabinet-renderer.ports').CreateCabinetRendererPorts, 'dom' | 'model' | 'renderState' | 'interactionState' | 'interactions' | 'shell' | 'inspector' | 'resources' | 'selectionState'> & { getRenderDesign(): import('../../domain/wardrobe/editor-design').EditorDesign & { sel: number; item: number; divider: number; space?: any } } & { callbacks: Pick<ReturnType<typeof import('./cabinet-renderer.js').createCabinetRenderer>, 'dimensionStroke' | 'drawSnapGuides'> } & { geometry: ReturnType<typeof createWardrobeGeometry> }} ports */
 export function createViewportHandles({ dom, geometry, callbacks, model, renderState, interactionState, interactions, shell, inspector, resources, selectionState, getRenderDesign }) {
     const { $, document } = dom;
-    /** The turn handle every turnable piece has (turn-ring.ts, turn-gesture.ts), here on the selected cabinet. */
+    /** The turn handle every turnable piece has (turn-ring.ts, turn-gesture.ts), here on the selected cabinet: at the
+     * cabinet's own level (its group stands at its underside), so it is right under a unit that hangs. */
     function addRotationIndicator() {
-        const { ring, radius } = turnRing(getRenderDesign().w, getRenderDesign().d, .5 - (model.activeCabinet().y || 0)), at = turnButtonAt(radius);
+        const { ring } = turnRing(getRenderDesign().w, getRenderDesign().d), at = turnButtonAt(getRenderDesign().w, getRenderDesign().d);
         renderState.Gr.add(ring);
         const handle = document.createElement('button');
         handle.className = 'lbl ground-rotate';
@@ -21,7 +24,9 @@ export function createViewportHandles({ dom, geometry, callbacks, model, renderS
         handle.title = TURN_TITLE;
         handle.innerHTML = TURN_MARKUP;
         $('#labels').appendChild(handle);
-        renderState.labs.push({ p: new THREE.Vector3(at.x, .8 - (model.activeCabinet().y || 0), at.z), el: handle, owner: renderState.Gr });
+        // `standOff`: the nearest point of the cabinet's front, which the button never covers (label-layout.js).
+        const half = getRenderDesign().w / 2, edge = new THREE.Vector3(Math.max(-half, Math.min(half, at.x)), 0, getRenderDesign().d / 2);
+        renderState.labs.push({ p: new THREE.Vector3(at.x, TURN_BUTTON_LIFT, at.z), el: handle, owner: renderState.Gr, standOff: edge });
         handle.onpointerdown = e => {
             if (e.button !== 0) {
                 return;
@@ -123,9 +128,11 @@ export function createViewportHandles({ dom, geometry, callbacks, model, renderS
             if (handle.hidden) {
                 return;
             }
-            const edge = handle.dataset.edge, x = edge === 'left' ? g.x0 : edge === 'right' ? g.x1 : (g.x0 + g.x1) / 2, y = edge === 'top' ? g.y1 : edge === 'bottom' ? g.y0 : (g.y0 + g.y1) / 2, q = renderState.Gr.localToWorld(new THREE.Vector3(x - getRenderDesign().w / 2, y, getRenderDesign().d / 2 + 1)).project(resources.cam);
+            const edge = handle.dataset.edge, x = edge === 'left' ? g.x0 : edge === 'right' ? g.x1 : (g.x0 + g.x1) / 2, y = edge === 'top' ? g.y1 : edge === 'bottom' ? g.y0 : (g.y0 + g.y1) / 2;
+            const q = renderState.Gr.localToWorld(new THREE.Vector3(x - getRenderDesign().w / 2, y, getRenderDesign().d / 2 + 1)), scale = handleScaleAt(q, handle, resources.cam, r);
+            q.project(resources.cam);
             handle.hidden = q.z >= 1;
-            at[edge] = { handle, x: (q.x * .5 + .5) * r.width, y: (-q.y * .5 + .5) * r.height };
+            at[edge] = { handle, scale, x: (q.x * .5 + .5) * r.width, y: (-q.y * .5 + .5) * r.height };
         });
         // On a short or narrow fitting the opposite handles move apart around its middle, so a finger can take either
         // one without the camera having to come closer.
@@ -135,7 +142,7 @@ export function createViewportHandles({ dom, geometry, callbacks, model, renderS
             a[key] = mid - HANDLE_GAP / 2; b[key] = mid + HANDLE_GAP / 2;
         };
         apart(at.top, at.bottom, 'y'); apart(at.left, at.right, 'x');
-        for (const p of Object.values(at)) p.handle.style.transform = `translate(-50%,-50%) translate(${p.x}px,${p.y}px)`;
+        for (const p of Object.values(at)) { showHandleScale(p.handle, p.scale); p.handle.style.transform = `translate(-50%,-50%) translate(${p.x}px,${p.y}px) scale(${p.scale})`; }
     }
     return { addRotationIndicator, addWardrobeActions, updateMoveIcons, addWardrobeMoveHandles, updateItemResizeHandles };
 }

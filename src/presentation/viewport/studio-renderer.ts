@@ -1,7 +1,7 @@
 import { pieceWall, selectedPiece } from '../../domain/pieces/pieces';
 import * as THREE from 'three';
 import { twoViewGeometry } from './two-view-geometry';
-import { cornerDegree, isInsideCorner, studioBounds, wallExtent, wallFace, wallLine } from '../../domain/studio/studio';
+import { isInsideCorner, studioBounds, wallExtent, wallFace, wallLine } from '../../domain/studio/studio';
 import type { Studio, StudioOpening, StudioWall } from '../../domain/studio/studio';
 import { contactShade, disposeMaps, roomOutline, planks } from './studio-surfaces';
 import { createCeilingViews } from './studio-ceilings';
@@ -13,6 +13,7 @@ import { createFurnishingViews } from './furnishing-views';
 import { createLightShell } from './room-light-shell';
 import { wallFaceShape, type FacePoint } from '../../domain/studio/wall-face';
 import { CASING_WIDTH } from '../../domain/studio/opening-fit';
+import { viewCutaway } from '../../domain/studio/view-cutaway';
 
 /** Colours of the room (sRGB). Plain, light finishes so the wardrobe stays the subject. */
 const LOOK = Object.freeze({
@@ -33,7 +34,7 @@ export interface Footprint { x: number; z: number; angle: number; w: number; d: 
 
 /** What is selected in the room: drawn with its outline at full height, even while its wall is lowered. */
 export type RoomSelection = { readonly kind: 'wall' | 'opening' | 'ceiling' | 'fixture' | 'furnishing'; readonly id: string } | null;
-interface WallView { id: string; group: THREE.Group; body: THREE.Group; details: THREE.Group; cap: THREE.Mesh; normal: THREE.Vector3; mid: THREE.Vector3; height: number; lift: number; free: boolean }
+interface WallView { id: string; group: THREE.Group; body: THREE.Group; details: THREE.Group; cap: THREE.Mesh; height: number; lift: number }
 
 /** Draws the studio around the wardrobes. Walls between the camera and the room lower to a short cut
  * stub, so nothing ghosts over the wardrobes; the ceiling shows only from inside the room. `sync`
@@ -133,14 +134,15 @@ export function createStudioRenderer(scene: THREE.Scene) {
       root.updateMatrixWorld(true);
     };
   };
-  /** Lowers the walls whose room side faces away from the camera, smoothly so orbiting never flickers. */
-  function frame(camera: THREE.Camera, dt: number) {
-    const k = 1 - Math.exp(-dt * 12), to = new THREE.Vector3(), stub = stubFor(-camera.getWorldDirection(new THREE.Vector3()).y);
-    const activeWall = selection?.kind === 'wall' ? selection.id : selection?.kind === 'opening' ? room?.openings.find(o => o.id === selection!.id)?.wall
-      : pieceWall(selectedPiece(room, selection), room) ?? undefined;
+  /** The wall that stands whatever the view: the selected wall, or the wall of the selected opening or wall piece. */
+  const keptWall = () => selection?.kind === 'wall' ? selection.id : selection?.kind === 'opening' ? room?.openings.find(o => o.id === selection!.id)?.wall
+    : pieceWall(selectedPiece(room, selection), room) ?? undefined;
+  /** Lowers the walls the view cuts away (domain/studio/view-cutaway.ts: by itself, those the camera stands behind),
+   * smoothly so orbiting never flickers. */
+  function frame(camera: THREE.Camera, dt: number, lowered: readonly string[] = viewCutaway(room, [], { eye: camera.position, keep: keptWall() }).walls) {
+    const k = 1 - Math.exp(-dt * 12), stub = stubFor(-camera.getWorldDirection(new THREE.Vector3()).y);
     for (const view of walls) {
-      to.copy(camera.position).sub(view.mid);
-      const target = view.id !== activeWall && !view.free && to.dot(view.normal) < -1 ? Math.min(1, stub / view.height) : 1;
+      const target = lowered.includes(view.id) ? Math.min(1, stub / view.height) : 1;
       if (view.lift !== target) setLift(view, Math.abs(view.lift - target) < .003 ? target : view.lift + (target - view.lift) * k);
     }
     // The ceiling closes the room whenever you look from below it, as in a photograph of the room.
@@ -245,10 +247,7 @@ export function createStudioRenderer(scene: THREE.Scene) {
     }
     group.rotation.y = line.angle * Math.PI / 180;
     group.position.set(line.a.x, 0, line.a.z);
-    const mid = new THREE.Vector3(line.a.x + line.ux * line.length / 2, w.height / 2, line.a.z + line.uz * line.length / 2);
-    // A wall with no room on either side (a free-standing wall) has nothing to reveal, so it never lowers.
-    const free = cornerDegree(studio, w.a) < 2 && cornerDegree(studio, w.b) < 2;
-    return { id: w.id, group, body, details, cap, normal: new THREE.Vector3(line.nx, 0, line.nz), mid, height: w.height, lift: 1, free };
+    return { id: w.id, group, body, details, cap, height: w.height, lift: 1 };
   }
 
   /** The selected wall or opening keeps a full-height outline, so it reads even while its wall is low. */
@@ -331,7 +330,9 @@ export function createStudioRenderer(scene: THREE.Scene) {
   }
 
   return {
-    sync, frame, select, guide,
+    sync, frame, select, guide, keptWall,
+    /** The room's own pieces that step aside for the view: not drawn, and they take no taps. */
+    hide: (hidden: (family: 'fixture' | 'furnishing', id: string) => boolean) => { fixtures.hide(id => hidden('fixture', id)); furnishings.hide(id => hidden('furnishing', id)); },
     /** Changes whenever the room's shadows would: a rebuild, or a wall lowering or rising. */
     shadowKey: () => builds + ':' + walls.map(v => v.lift.toFixed(3)).join(',') + ':' + ceilings.shadowKey(),
     /** Walls, openings and the ceilings on show, for picking with a ray. */

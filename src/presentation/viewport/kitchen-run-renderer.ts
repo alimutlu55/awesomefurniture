@@ -95,7 +95,16 @@ export function createKitchenRunRenderer(scene: THREE.Scene, resources: RunResou
           for (const o of frame.children.slice(start)) o.userData.fittingOf = { piece: unit.id, i, j };
         });
       });
+      frame.userData.onUnit = unit.id;
       if (frame.children.length) group.add(frame);
+    }
+  }
+  /** A shared part steps aside with the units it belongs to (view-cutaway.ts): a worktop or plinth when every unit under
+   * it has, an end panel or what sits in the worktop with its own unit. */
+  function hide(hidden: (unit: number) => boolean) {
+    for (const part of group.children) {
+      const units: readonly number[] = part.userData.finishUnits ?? [part.userData.ownerId ?? part.userData.onUnit];
+      part.visible = !units.every(hidden);
     }
   }
   /** Brings the shared parts up to date with the units; cheap when nothing a run depends on changed. */
@@ -118,5 +127,5 @@ export function createKitchenRunRenderer(scene: THREE.Scene, resources: RunResou
     scene.remove(group);
     for (const m of [stone, steel, basin, glass, ring, ...plinths.values()]) m.dispose();
   }
-  return { sync, dispose, group };
+  return { sync, hide, dispose, group };
 }

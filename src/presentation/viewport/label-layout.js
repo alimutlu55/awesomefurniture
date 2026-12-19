@@ -1,4 +1,5 @@
 import { sizeCanvasAdd } from './canvas-add-sizing';
+import { sizeCanvasHandle } from './canvas-handle-sizing';
 import { scrubberBottom } from './dimension-scrubber-label';
 import { shapeHandleVisible } from './shape-handle-visibility';
 import { deconflictLabels } from './label-deconflict';
@@ -17,7 +18,7 @@ export function createLabelLayout({
         const r = getCvRect();
         const owners = new Set(renderState.labs.map(l => l.owner).filter(Boolean));
         owners.forEach(owner => owner.updateWorldMatrix(true, false));
-        renderState.labs.forEach(l => sizeCanvasAdd(l, resources.cam, r));
+        renderState.labs.forEach(l => { sizeCanvasAdd(l, resources.cam, r); sizeCanvasHandle(l, resources.cam, r); });
         updateItemResizeHandles();
         updateMoveIcons();
         const handles = renderState.itemEdgeHandles?.length ? renderState.itemEdgeHandles : [...document.querySelectorAll('.item-resize-handle')];
@@ -97,6 +98,15 @@ export function createLabelLayout({
                 const spot = options.map(([dx, dy]) => [x + dx, y + dy]).find(([cx, cy]) => clear(cx, cy) && cx - ew / 2 >= leftLimit && cx + ew / 2 <= rightLimit && cy - eh / 2 >= 6 && cy + eh / 2 <= r.height - 56);
                 if (spot) { x = spot[0]; y = spot[1]; }
                 shapePlaced.push({ x, y, w: ew, h: eh });
+            }
+            if (l.standOff) {
+                // A handle stands clear of the piece it belongs to, however small the piece is drawn: at least its own
+                // half and a little from the nearest point of the piece (`standOff`), on the side it already is.
+                renderState.pv2.copy(l.standOff);
+                if (l.owner) l.owner.localToWorld(renderState.pv2);
+                renderState.pv2.project(resources.cam);
+                const ax = (renderState.pv2.x * .5 + .5) * r.width, ay = (-renderState.pv2.y * .5 + .5) * r.height, len = Math.hypot(x - ax, y - ay), clear = Math.max(ew, eh) / 2 + 6;
+                if (len < clear) { const dx = len < 1 ? 0 : (x - ax) / len, dy = len < 1 ? 1 : (y - ay) / len; x = ax + dx * clear; y = ay + dy * clear; }
             }
             if (l.rulerLayout) { l.rulerLayout.x = x; l.rulerLayout.y = y; }
             const nextTf = `translate(-50%,-50%) translate(${x}px,${y}px)` + (l.canvasScale === undefined ? '' : ` scale(${l.canvasScale})`);
