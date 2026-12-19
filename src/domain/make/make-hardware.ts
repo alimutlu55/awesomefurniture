@@ -333,7 +333,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
   // A wall shelf stands on its brackets (below); only a cabinet hangs on hangers.
   // A pair of hangers over each bay, the weight of what it holds shared between them, as a maker hangs a wide piece (one
   // bay: one pair, in the middle).
-  if (piece.raised && piece.fixture !== 'shelf') {
+  if (piece.hung && piece.fixture !== 'shelf') {
     let left = stock;
     for (const sw of geometry.widths() as number[]) {
       fittings.push({ kind: 'hanger', at: [left + sw / 2, design.h - hangerDrop, 0], axis: 2, boards: [], size: CABINET_HANGER_ENTRY.display.listLine.defaultSpec });

@@ -8,6 +8,7 @@ import { continuousStudio } from '../studio/continuous-studio';
 import { gapsAround, wallAgainst } from '../studio/scene-gaps';
 import { furnitureModule, isKitchen } from '../furniture/furniture';
 import { kitchenUnit } from '../kitchen/kitchen-units';
+import { hangsOnWall } from '../furniture/piece-stand';
 import { unitTypeName, unitTypeOf } from '../kitchen/kitchen-unit-types';
 
 /** A piece of furniture where it stands: centre on the floor, height of its base, turn (degrees). Centimetres. */
@@ -30,6 +31,9 @@ export interface PlacedPiece extends DrawingPiece {
   readonly off: number;
   /** It is off the floor, by its saved height (a wall unit or shelf, a panel beside one): above the cut of a plan, drawn dashed there. */
   readonly raised: boolean;
+  /** It hangs on its wall hangers: how the piece stands (piece-stand.ts), never how high it is saved. Make's hangers, the hanger
+   * load, the assembly plan and the stand-up check read this; a wardrobe saved a few centimetres up still stands on its plinth. */
+  readonly hung: boolean;
   /** A sink or hob standing on a worktop, or a shelf: not a cabinet. */
   readonly fixture: 'sink' | 'hob' | 'shelf' | undefined;
   /** Room beside its left and right sides (as you face it) to the nearest wall or other piece; Infinity: none near. */
@@ -54,9 +58,9 @@ export function placePieces({ studio, pieces }: DrawingInput): PlacedPiece[] {
   const placed = all.map(p => {
     const against = wallAgainst({ x: p.x, z: p.z, angle: p.angle, d: p.design.d }, studio);
     const fixture = isKitchen(p.design) ? kitchenUnit(p.design.unit).fixture : undefined;
-    const raised = p.y > .5 && fixture !== 'sink' && fixture !== 'hob';
+    const raised = p.y > .5 && fixture !== 'sink' && fixture !== 'hob', hung = hangsOnWall(p.design) && fixture !== 'sink' && fixture !== 'hob';
     return { ...p, wall: against?.id ?? null, lo: (against?.t ?? 0) - p.design.w / 2, hi: (against?.t ?? 0) + p.design.w / 2,
-      off: Math.max(0, against?.dist ?? 0), raised, fixture, mark: '', sides: { left: Infinity, right: Infinity } };
+      off: Math.max(0, against?.dist ?? 0), raised, hung, fixture, mark: '', sides: { left: Infinity, right: Infinity } };
   });
   // An attached pane uses its owner's wall datum even when it extends beyond the wall end.
   // Keeping that real negative/overrun coordinate makes a missing installation allowance visible.

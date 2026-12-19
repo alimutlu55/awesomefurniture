@@ -267,7 +267,7 @@ function checks(mp: MakePiece, step: Step): PlanCheck[] {
 
 function method(mp: MakePiece, options: PlanOptions): PlanMethod {
   const { w, h, d } = mp.size, needs = mm(standUpHeight(h, d)), ceiling = options.ceiling === undefined ? undefined : mm(options.ceiling);
-  const floor = [mm(w + 2 * WALK), mm(h + 2 * WALK)] as const, hung = mp.piece.raised;
+  const floor = [mm(w + 2 * WALK), mm(h + 2 * WALK)] as const, hung = mp.piece.hung;
   if (h < TALL || hung) {
     return { posture: 'bench', standUp: needs, ceiling, floor, text: 'Build it on a bench or a clean floor covered with a blanket or cardboard, in the order of the steps.'
       + (hung ? ' It is hung on the wall last, with a second person to lift it.' : '') };

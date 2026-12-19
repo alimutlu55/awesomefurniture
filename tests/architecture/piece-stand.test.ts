@@ -210,3 +210,33 @@ for (const [name, add] of Object.entries(hungPieces)) test(`piece stand · a ${n
   assert.equal(piece.y, y);
   assert.equal(pieceOf(piece).dragsOn(r.scene.studio), 'floor', 'on no wall it crosses the room');
 });
+
+// A piece is hung by how it stands, never by how high it is saved: a wardrobe saved a few centimetres off the floor
+// still stands on its plinth, so it has no wall hangers and no hanger-load finding (it is raised, not hung).
+import { placePieces } from '../../src/domain/drawings/room-pieces';
+import { inspect } from '../../src/domain/engine/inspect';
+import { alone, wardrobe } from './rule-fixtures';
+import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { createEditorState } from '../../src/application/projects/editor-state';
+test('a wardrobe saved a few centimetres up stands on its plinth: no hangers, no hanger load; only the wall hangs', () => {
+  for (const y of [0, 3.5, 17]) {
+    const base = alone(wardrobe({ w: 240, h: 240, n: 1 })), input = { ...base, pieces: base.pieces.map(p => ({ ...p, y })) };
+    const [placed] = placePieces(input);
+    assert.equal(placed!.hung, false, `y ${y}: not hung`);
+    assert.equal(placed!.raised, y > 0.5, `y ${y}: raised only as the drawings read it`);
+    assert.equal(makePiece(input, 1)!.fittings.some(f => f.kind === 'hanger'), false, `y ${y}: no hangers`);
+    assert.deepEqual(inspect(input, { profiles: [] }).evaluation.findings.filter(f => f.id.includes('hanger-load')), [], `y ${y}: no hanger load`);
+  }
+});
+test('a wall cabinet is hung wherever it is saved, and a panel beside it is raised without hangers', () => {
+  const upper = { ...createEditorState(platform), ...createKitchenDesign('upper', 'upper') }, panel = { ...createEditorState(platform), ...createKitchenDesign('end-panel', 'end-panel') };
+  for (const y of [0, 142]) {
+    const input = { pieces: [{ id: 1, name: 'Wall', x: 0, y, z: 0, angle: 0, design: upper }, { id: 2, name: 'End', x: 80, y: 150, z: 0, angle: 0, design: panel }] };
+    const [wall, end] = placePieces(input);
+    assert.equal(wall!.hung, true, `wall cabinet at ${y}: hung`);
+    assert.equal(end!.hung, false, 'an end panel is not hung on hangers');
+    assert.equal(end!.raised, true, 'but it is raised: the drawings still draw it off the floor');
+    assert.ok(makePiece(input, 1)!.fittings.some(f => f.kind === 'hanger'), `wall cabinet at ${y}: hangers`);
+    assert.equal(makePiece(input, 2)!.fittings.some(f => f.kind === 'hanger'), false, 'no hangers on the panel');
+  }
+});
