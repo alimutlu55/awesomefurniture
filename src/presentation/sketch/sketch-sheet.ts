@@ -25,7 +25,7 @@ import type { SketchSheetPorts } from './sketch-sheet.ports';
 
 const TOOL_KEYS: Readonly<Record<string, SketchTool>> = { v: 'move', p: 'draw', e: 'erase' };
 const HINTS: Readonly<Record<SketchTool, string>> = {
-  draw: 'Draw a line for a shelf or an upright. Drag drawers, rails and the rest in, and tap anything to change it.',
+  draw: 'Draw a line for a shelf or an upright. Add drawers, rails and the rest, and tap anything to change it.',
   move: 'Drag anything to move it. Drag the paper to look around.',
   erase: 'Tap what should go, or rub over it.',
 };
@@ -92,7 +92,8 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   const hands = createSketchHands({ svg, lifetime, desk, view, corners, ink, inked, foresee, inHand: () => kit.inHand, putBack: () => kit.putBack(), looked: () => { framing = false; } });
   hands.onErasedDoor(path => commit(setDoor(drawing, read().seen, path, { front: 'open', hinge: undefined, glass: undefined })));
   const kit = createSketchKit({ root, lifetime, hold: hands.holdOver, drop: hands.dropOver, cancel: () => desk.show(null),
-    armed: thing => { if (thing) { picked = {}; corners.unpick(); } svg.style.cursor = ''; desk.show(null); render(); } });
+    armed: thing => { if (thing) { picked = {}; corners.unpick(); } svg.style.cursor = ''; desk.show(null); render(); },
+    opened: () => { picked = {}; corners.unpick(); ink.hush(); catalog = { ...catalog, open: false }; renderCatalog(); render(); } });
 
   function updateRulers() {
     const h = hands.held, span = h?.kind === 'ink' ? pathSpan(h.path) : h?.kind === 'board' ? panelSpan(h.last.drawing.panels.find(p => p.id === h.id)) : undefined;
@@ -113,14 +114,15 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     for (const b of root.querySelectorAll<HTMLElement>('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
     q<HTMLButtonElement>('[data-act="undo"]').disabled = !past.length;
     q<HTMLButtonElement>('[data-act="redo"]').disabled = !future.length;
-    q<HTMLButtonElement>('[data-act="fronts"]').setAttribute('aria-pressed', String(hideFronts));
+    for (const b of root.querySelectorAll('[data-act="fronts"]')) b.setAttribute('aria-pressed', String(hideFronts));
+    root.classList.toggle('has-doors', seen.cells.some(c => c.cell.front !== 'open'));
     q<HTMLElement>('.sk-size').hidden = !seen.sketch;
     field('w', seen.sketch?.w); field('h', seen.sketch?.h); field('d', drawing.d);
     kit.render(read().design ?? (empty ??= check(newSketch(100, 200, drawing.d)).design), !piece, offersFitting);
     const now = read(), first = now.seen.problems[0]?.message ?? now.problems[0]?.message, status = q<HTMLElement>('.sk-status');
     // Before there is a piece nothing is wrong: the lines drawn so far are on their way to one.
     const wrong = now.seen.sketch ? first : undefined, said = note ?? notice;
-    status.textContent = said?.message || wrong || (kit.inHand ? 'Tap where it goes.' : now.seen.sketch ? HINTS[tool] : drawing.panels.length ? 'Keep going: two sides and a top make the piece.' : INK_START);
+    status.textContent = said?.message || wrong || (kit.inHand ? `${kit.inHandName}: tap where it goes.` : now.seen.sketch ? HINTS[tool] : drawing.panels.length ? 'Keep going: two sides and a top make the piece.' : INK_START);
     status.classList.toggle('is-bad', said?.message ? said.bad : !!wrong);
     const build = q<HTMLButtonElement>('[data-act="build"]');
     build.lastChild!.textContent = label; build.disabled = !now.seen.sketch || !!first;
@@ -264,7 +266,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     const ev = e as KeyboardEvent, at = ev.composedPath()[0] as HTMLElement | undefined;
     if (root.hidden || q('.intro-card:not([hidden])')) return;
     const typing = !!at && ['INPUT', 'SELECT', 'TEXTAREA'].includes(at.tagName), key = ev.key.toLowerCase(), command = ev.metaKey || ev.ctrlKey;
-    if (ev.key === 'Escape') { ev.stopPropagation(); if (typing) at!.blur(); if (!hands.giveUp()) { if (kit.inHand || kit.pulling) kit.putBack(); else { corners.unpick(); desk.pick({}); } } return; }
+    if (ev.key === 'Escape') { ev.stopPropagation(); if (typing) at!.blur(); if (kit.shut()) return; if (!hands.giveUp()) { if (kit.inHand || kit.pulling) kit.putBack(); else { corners.unpick(); desk.pick({}); } } return; }
     if (typing) return;
     const done = () => { ev.preventDefault(); ev.stopPropagation(); }, step = ev.shiftKey ? 10 : 1;
     const arrow = ({ arrowup: [0, step], arrowdown: [0, -step], arrowleft: [-step, 0], arrowright: [step, 0] } as const)[key as 'arrowup'];

@@ -8,12 +8,13 @@ const ICONS = {
   undo: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
   redo: 'm15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
   inside: 'M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+  add: 'M12 5v14M5 12h14',
   whole: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01',
 } as const;
 const icon = (d: string) => `<svg class="sk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const rail = (attrs: string, d: string, label: string, key = '') =>
-  `<button type="button" class="sk-rail-btn" ${attrs} title="${label}${key ? ' (' + key + ')' : ''}" aria-label="${label}">${icon(d)}<span>${label}</span></button>`;
+const rail = (attrs: string, d: string, label: string, key = '', own = '') =>
+  `<button type="button" class="sk-rail-btn${own && ' ' + own}" ${attrs} title="${label}${key ? ' (' + key + ')' : ''}" aria-label="${label}">${icon(d)}<span>${label}</span></button>`;
 const size = (key: string, label: string, short: string) =>
   `<label><span class="sk-long">${label}</span><span class="sk-short" aria-hidden="true">${short}</span><input type="number" inputmode="decimal" step="0.1" data-frame="${key}"></label>`;
 
@@ -24,16 +25,19 @@ export const SHEET_MARKUP = `<header class="sk-head"><b class="sk-title">Sketch<
   + rail('data-tool="move" aria-pressed="false"', ICONS.move, 'Move', 'V') + rail('data-tool="draw" aria-pressed="true"', ICONS.draw, 'Draw', 'P')
   + rail('data-tool="erase" aria-pressed="false"', ICONS.erase, 'Erase', 'E') + '<hr class="sk-rail-line">'
   + rail('data-act="undo"', ICONS.undo, 'Undo') + rail('data-act="redo"', ICONS.redo, 'Redo')
-  + rail('data-act="fronts" aria-pressed="false"', ICONS.inside, 'See inside') + rail('data-act="fit"', ICONS.whole, 'Whole piece')
+  // On a phone Fittings opens what goes inside, and See inside stands on the drawing while there are doors to see behind.
+  + rail('data-act="fronts" aria-pressed="false"', ICONS.inside, 'See inside', '', 'sk-wide') + rail('data-kit-toggle aria-expanded="false"', ICONS.add, 'Fittings', '', 'sk-add')
+  + rail('data-act="fit"', ICONS.whole, 'Whole piece')
   + rail('data-intro-open', ICONS.help, 'How to') + `</nav>`
   + `<div class="sk-stage">`
   + `<svg class="sk-svg" role="application" tabindex="0" aria-label="The piece seen from the front. Draw it as on paper: what you draw is tidied when you lift the pen. Tap anything to change it."></svg>`
   // A hand drawing a piece's outline in one go, a corner curved, again and again until the first stroke.
   + `<div class="sk-empty"><svg class="sk-ghost" viewBox="0 0 120 150" aria-hidden="true"><path pathLength="1" d="M22 140V40Q22 14 48 14H98V140"/></svg>`
-  + `<b>Draw it as on paper</b><span>The outline in one go, then lines inside for shelves and uprights. Drag drawers and rails in. Or start from a piece.</span></div>`
+  + `<b>Draw it as on paper</b><span>The outline in one go, then lines inside for shelves and uprights. Add drawers and rails. Or start from a piece.</span></div>`
+  + `<button type="button" class="sk-inside" data-act="fronts" aria-pressed="false">${icon(ICONS.inside)}<span>See inside</span></button>`
   + `<aside class="sk-pop" aria-label="What is picked" hidden></aside>`
   + `<aside class="sk-catalog" aria-label="Start from a piece" hidden></aside></div>`
-  + `<aside class="sk-kit" aria-label="Drag into the piece"><p class="skp-label">Drag in</p><div class="sk-cards"></div></aside>`
+  + `<aside class="sk-kit" aria-label="Fittings"><p class="skp-label">Drag in</p><div class="sk-cards"></div></aside>`
   + `<div class="sk-held" aria-hidden="true" hidden></div>`
   + `<footer class="sk-foot"><p class="sk-status" role="status"></p>`
   + `<button type="button" class="sk-start" data-catalog-toggle aria-expanded="false">Start from…</button>`
