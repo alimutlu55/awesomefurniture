@@ -64,9 +64,8 @@ function shaped(id: ShapeTemplateId): FitCase[] {
 }
 
 /** A wardrobe under a shape of top with one fitting added to a bay by the editor's own command: the boards that come with it
- * meet the slope. Not under a window, in its middle bay: the door there keeps an 8 mm strip up beside the riser, which no hinge
- * can be set out on (door-layout.ts), and Make says so whatever is behind it. */
-const shapedWith = (id: ShapeTemplateId): FitCase[] => [100, 160, 220, 300].flatMap(width => [220, 240].flatMap(height => (id === 'window' ? [1] : [1, 2]).flatMap(bay => ['long', 'drawer', 'pants'].map(kind => ({
+ * meet the slope, and its doors stop at the step beside them. */
+const shapedWith = (id: ShapeTemplateId): FitCase[] => [100, 160, 220, 300].flatMap(width => [220, 240].flatMap(height => [1, 2].flatMap(bay => ['long', 'drawer', 'pants'].map(kind => ({
   group: 'shapes', name: `${id} top, wardrobe ${width} × ${height} cm, ${kind} in bay ${bay}`, input: () => {
     const built = buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ width, height, shape: id, doors: 'hinged', steps: [{ do: 'add-fitting', bay, kind }] }] }, platformKnownItems()), 'fit', { offer: PLATFORM_OFFER, opening: true });
     return built.ok ? inputOf(projectToScene(built.project)!) : null;

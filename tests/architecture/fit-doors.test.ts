@@ -51,3 +51,13 @@ test('a rail put under a sloped top brings a shelf that stays clear of the slope
     assert.deepEqual(wrong(projectToScene(built.project)!.wardrobes[0]!.state), [], `${shape} ${width} cm wide`);
   }
 });
+
+test('a door beside a step in the top ends at the low side of it, with room there for its hinges', () => {
+  for (const [shape, width, height, kind] of [['window', 300, 240, 'pants'], ['window', 320, 220, 'pants'], ['window', 340, 240, 'drawer'], ['stepped', 220, 230, 'drawer'], ['alcove', 220, 230, 'drawer']] as const) {
+    const built = buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ width, height, shape, doors: 'hinged', steps: [{ do: 'add-fitting', bay: 2, kind }] }] }, platformKnownItems()), 'x', { offer: PLATFORM_OFFER });
+    assert.ok(built.ok, `${shape} ${width} × ${height}: ${JSON.stringify(built)}`);
+    const mp = make(projectToScene(built.project)!.wardrobes[0]!.state), at = `${shape} ${width} × ${height} cm, ${kind}`;
+    assert.deepEqual(verifyPiece(mp).map(d => d.what), [], at);
+    for (const door of mp.boards.filter(b => b.stock === 'door')) assert.equal(door.outline, undefined, `${at}: every door is square, none keeps a strip up beside the riser`);
+  }
+});

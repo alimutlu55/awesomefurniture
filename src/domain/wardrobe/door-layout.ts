@@ -106,13 +106,24 @@ export const partitionInside = (design: Pick<EditorDesign, 'materials' | 'doors'
 export const fittingDepthOf = (design: Pick<EditorDesign, 'd' | 'materials' | 'doors' | 'fronts' | 'product' | 'construction'> & { w?: number | undefined }) =>
   fittingDepth(design.d, frontInside(design), backFaceOf(design), fittingSetbackOf(design));
 
+/** A leaf's top edge without what runs up over a riser beside its opening: a step in the top stands on the upright two bays
+ * share, and the leaf laps half of that board's edge. Those few millimetres are no part of a door: it stops at the low side. */
+function besideRisers(line: readonly { x: number; y: number }[], stock: number): { x: number; y: number }[] {
+    const cutLeft = (q: readonly { x: number; y: number }[], away: (x: number) => number) => {
+        const k = q.findIndex((p, i) => i > 0 && away(p.x) <= stock + 1e-6 && Math.abs(p.x - q[i - 1]!.x) < 1e-9 && q[i - 1]!.y > p.y + 1e-6);
+        return k < 0 ? [...q] : [{ x: q[0]!.x, y: q[k]!.y }, ...q.slice(k + 1)];
+    };
+    const x0 = line[0]!.x, x1 = line[line.length - 1]!.x;
+    return cutLeft(cutLeft(line, x => x - x0).reverse(), x => x1 - x).reverse();
+}
+
 /** A door leaf's top edge between x0 and x1 (from the left outer face), left to right: one reveal under the outer top
  * plus any board an overlay leaves showing, or for an inset leaf one reveal under the top boards' underside. It follows a
  * sloped or stepped top. */
 export function doorTop(design: EditorDesign, x0: number, x1: number): { x: number; y: number }[] {
-    const fit = doorFit(design), shape = resolveShape(design);
-    return fit.inset ? ceilingPolyline(ceilingPieces(shape, wardrobePanelThickness(design)), x0, x1).map(p => ({ x: p.x, y: p.y - fit.reveal }))
-        : outerPolyline(shape, x0, x1, wardrobePanelThickness(design)).map(p => ({ x: p.x, y: p.y - fit.showing - fit.ends }));
+    const fit = doorFit(design), shape = resolveShape(design), stock = wardrobePanelThickness(design);
+    return fit.inset ? ceilingPolyline(ceilingPieces(shape, stock), x0, x1).map(p => ({ x: p.x, y: p.y - fit.reveal }))
+        : besideRisers(outerPolyline(shape, x0, x1, stock), stock).map(p => ({ x: p.x, y: p.y - fit.showing - fit.ends }));
 }
 
 /** A door leaf's lower edge between its sides, left to right: flat at its foot, or, on a door at the piece's foot, the
