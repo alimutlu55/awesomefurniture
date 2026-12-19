@@ -17,7 +17,7 @@ export function gallery(root: HTMLElement, rooms: readonly Layout[], labels: Fur
     <div class="fv-layouts" role="group" aria-label="Layout"></div><section></section></main>`;
   bindStarts(root, actions);
   const nav = root.querySelector('nav')!;
-  nav.innerHTML = groups.map(id => `<button>${esc(label(id))} ${rooms.filter(r => r.item.room === id).length}</button>`).join('');
+  nav.innerHTML = groups.map(id => `<button>${esc(label(id))}</button>`).join('');
   const layouts = root.querySelector<HTMLElement>('.fv-layouts')!;
   function draw() {
     root.querySelector('p')!.textContent = 'Pick a layout for your ' + label(room).toLowerCase() + ' to open it in the studio.';
