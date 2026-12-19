@@ -2,7 +2,7 @@ import { contextualActions, furnitureMoreFor, moreActionsFor, roomPieceMoreActio
     makeViewActionsFor, leafCountActionsFor, blockedReason, overflowActions, hasOwnMore } from '../../domain/wardrobe/contextual-actions.js';
 import { currentLanguage, onLanguageChange } from '../i18n/language';
 import { icon, ibIcon } from './editor-format.js';
-import { createDrawerHandle, createDrawerGestures, drawerColumns, DRAWER_GAP } from './toolbar-drawer';
+import { createDrawerHandle, createDrawerGestures, drawerColumns, raiseDrawer, lowerDrawer } from './toolbar-drawer';
 const mounted = new WeakMap();
 /** The room a label keeps clear inside its button on a phone bar (px), so neighbouring labels never touch. */
 const LABEL_ROOM = 4;
@@ -38,12 +38,15 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     let current = {};
     let menuTrigger;
     let borrowed = [];
+    /** How many of the drawer's tiles stand side by side now. */
+    let across = 1;
     /** Whether what is open is the drawer (toolbar-drawer.ts), not a tool's own menu or fields. */
     const drawerOpen = () => !menu.hidden && menu.classList.contains('contextual-drawer');
     const close = () => {
         for (const [node, placeholder] of borrowed) placeholder.replaceWith(node);
         borrowed = [];
         menu.hidden = true;
+        lowerDrawer(root);
         root.querySelectorAll('[aria-haspopup="menu"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
     };
     const icons = {new:icon('plus'),auto:icon('spark'),'add-item':icon('plus'),fronts:icon('material'),handles:icon('doors'),resize:icon('sliders'),
@@ -78,14 +81,24 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         menuTrigger = trigger;
         const bounds = app.getBoundingClientRect(), anchor = trigger.getBoundingClientRect();
         const center = anchor.x + anchor.width / 2 - bounds.x;
-        const edge = drawerOpen() ? 6 : 12;
-        const left = Math.max(edge, Math.min(center - menu.offsetWidth / 2, bounds.width - menu.offsetWidth - edge));
-        // What the handle opens stands on the bar; a tool's own menu keeps its place above the bar.
-        const top = root.getBoundingClientRect().top;
-        menu.style.bottom = trigger.dataset.action === 'more' ? bounds.bottom - top + (drawerOpen() ? DRAWER_GAP : DRAWER_GAP + 8) + 'px' : '';
+        trigger.setAttribute('aria-expanded', 'true');
+        if (drawerOpen()) { standTiles(); raiseDrawer(app, root, menu); return; }
+        menu.style.width = '';
+        const left = Math.max(12, Math.min(center - menu.offsetWidth / 2, bounds.width - menu.offsetWidth - 12));
+        // A menu opened from the drawer stands above the bar the drawer went back into.
+        menu.style.bottom = trigger.dataset.action === 'more' ? bounds.bottom - root.getBoundingClientRect().top + 14 + 'px' : '';
         menu.style.left = left + 'px';
         menu.style.setProperty('--popover-pointer', Math.max(24, Math.min(center - left, menu.offsetWidth - 24)) + 'px');
-        trigger.setAttribute('aria-expanded', 'true');
+    }
+    /** Sets how many of the drawer's tiles stand side by side: above the bar's tools while every label fits there, on two
+     * lines at most. */
+    function standTiles() {
+        menu.style.width = root.offsetWidth + 'px';
+        const tiles = [...menu.querySelectorAll('button')], set = n => menu.style.setProperty('--drawer-columns', String(across = n));
+        set(drawerColumns(tiles.length, [...root.querySelectorAll('.tb')].filter(b => b.offsetWidth).length, n => {
+            set(n);
+            return tiles.every(b => { const text = b.querySelector('span'); return text.scrollWidth <= text.clientWidth && text.offsetHeight <= 30; });
+        }));
     }
     function showControls(key, label, trigger) {
         close();
@@ -140,10 +153,11 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
                 : opensMenu(key) ? showMenu(menuOf(key, current.selection, current.capabilities, current.parts), trigger, { force: true }) : (close(), execute(key, trigger));
             return b;
         }));
-        items.style.setProperty('--drawer-columns', String(drawerColumns(items.childElementCount, app.clientWidth)));
         menu.replaceChildren(items);
         menu.hidden = false;
         positionMenu(trigger);
+        // Translated labels arrive before the next frame: the tiles are fitted to them then.
+        if (drawer && currentLanguage() !== 'en') lifetime.frame(() => { if (!lifetime.disposed && drawerOpen()) positionMenu(menuTrigger); });
         if (focus) menu.querySelector('button')?.focus({preventScroll:true});
     }
     const gestures = createDrawerGestures({ bar: root, drawer: menu, isOpen: drawerOpen, isBusy: () => !menu.hidden, close, lifetime });
@@ -222,6 +236,8 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         undo.hidden = !actions.some(([key]) => key === 'undo');
         redo.hidden = !actions.some(([key]) => key === 'redo');
         close();
+        // Another selection, another bar: the old one's drawer is gone at once instead of gliding into it.
+        menu.classList.remove('contextual-drawer');
         root.dataset.context = selection;
         root.style.setProperty('--contextual-action-count', String(actions.filter(([key]) => key !== 'more').length));
         root.setAttribute('aria-label', selection === 'none' ? 'Furniture' : selection + ' editing actions');
@@ -243,7 +259,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         }));
         refresh();
     };
-    lifetime.listen(app, 'pointerdown', e => { if (!menu.contains(e.target) && !row.contains(e.target)) close(); });
+    lifetime.listen(app, 'pointerdown', e => { if (!menu.contains(e.target) && !row.contains(e.target) && e.target !== root) close(); });
     lifetime.listen(app, 'keydown', e => {
         if (e.key !== 'Escape' || menu.hidden) return;
         e.preventDefault(); e.stopPropagation();
@@ -257,8 +273,8 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         if (menu.getAttribute('role') !== 'menu') return;
         const buttons = [...menu.querySelectorAll('button')];
         // The drawer's tiles stand in rows: up and down go to the tile above or below, left and right to the one beside.
-        const across = drawerOpen() ? drawerColumns(buttons.length, app.clientWidth) : 0;
-        const step = { ArrowDown: across || 1, ArrowUp: -(across || 1), ...(across ? { ArrowRight: 1, ArrowLeft: -1 } : {}) }[e.key];
+        const tiles = drawerOpen(), row = tiles ? across : 1;
+        const step = { ArrowDown: row, ArrowUp: -row, ...(tiles ? { ArrowRight: 1, ArrowLeft: -1 } : {}) }[e.key];
         if (!step && e.key !== 'Home' && e.key !== 'End') return;
         e.preventDefault();
         const index = buttons.indexOf(root.getRootNode().activeElement);
@@ -270,7 +286,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     const Resize = root.ownerDocument.defaultView?.ResizeObserver;
     // The bar fits its tools again when the editor is resized and when it is shown again: while hidden (a panel took its
     // place) it cannot measure its labels, so it unfolds them, and only its own resize says it is back.
-    if (Resize) { const resized = new Resize(() => fit()); lifetime.observe(resized, app); lifetime.observe(resized, root); }
+    if (Resize) { const resized = new Resize(() => { fit(); if (drawerOpen()) positionMenu(menuTrigger); }); lifetime.observe(resized, app); lifetime.observe(resized, root); }
     root.ownerDocument.fonts?.ready.then(() => { if (!lifetime.disposed) fit(); });
     mounted.set(root, render);
     lifetime.cleanup(() => { close(); mounted.delete(root); menu.remove(); });
