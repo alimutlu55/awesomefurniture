@@ -75,10 +75,14 @@ function frontKey(pivot: Object3D, fronts: FrontMotionState) {
   return fronts.itemKey(wardrobe, item, part);
 }
 
+/** Eases in and out: a door starts from rest and settles, with no leap in its first frames. */
+const eased = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
+
+/** `advance` in each frame: the share of a whole opening or closing that its time is (1: there at once). */
 export function createFrontAnimation(fronts: FrontMotionState) {
   let scene: FrontScene | null = null, pivots: readonly Object3D[] = [], keys: string[] = [];
   let active: ReturnType<FrontMotionState['request']> = null;
-  let resetVersion = fronts.resetVersion(), progress = 1;
+  let resetVersion = fronts.resetVersion(), elapsed = 1;
   let path: (t: number) => readonly number[] = () => [];
   return (next: readonly Object3D[], input: FrontScene | null, advance: number) => {
     const rebuilt = pivots !== next;
@@ -98,7 +102,7 @@ export function createFrontAnimation(fronts: FrontMotionState) {
     const request = fronts.request();
     if (!request || !input) { active = null; return; }
     if (rebuilt || scene !== input || active !== request) {
-      scene = input; active = request; progress = 0;
+      scene = input; active = request; elapsed = 0;
       const from = keys.map(key => fronts.travel(key));
       const desired = keys.map((key, i) => request.get(key) ?? from[i]!);
       if (desired.every((target, i) => target === from[i])) {
@@ -126,14 +130,14 @@ export function createFrontAnimation(fronts: FrontMotionState) {
       });
       path = solveFrontTravel(parts, [...fixed, ...hingeSolids], obstacles(input.studio, placed), desired, from);
     }
-    progress += (1 - progress) * advance;
-    if (progress > .999) progress = 1;
-    const values = path(progress);
+    elapsed = Math.min(1, elapsed + advance);
+    if (elapsed > .999) elapsed = 1;
+    const values = path(eased(elapsed));
     pivots.forEach((pivot, i) => {
       if (!request.has(keys[i]!)) return;
       moveFront(pivot, values[i]!);
       fronts.update(keys[i]!, values[i]!);
     });
-    if (progress === 1) fronts.finish(request);
+    if (elapsed === 1) fronts.finish(request);
   };
 }

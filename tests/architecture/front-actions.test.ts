@@ -1,6 +1,8 @@
 import '../helpers/install-platform';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { Group } from 'three';
+import { createFrontAnimation, registerFront } from '../../src/presentation/viewport/front-animation';
 import { leafAction, leafToolState, openAction, partCapabilitiesFor } from '../../src/presentation/editor/front-actions';
 import { createFrontCommands } from '../../src/application/commands/front-commands';
 import { createFrontMotionState, doorFrontKey } from '../../src/presentation/viewport/front-motion-state';
@@ -154,4 +156,21 @@ test('leaving the piece closes the doors Add fitting opened, not one opened by h
   frontMotion.start([next], 0); settle(); frontMotion.start([next], 1); settle();
   frontMotion.leaveDoors(null);
   assert.equal(frontMotion.request(), null, 'opened again by hand: it stays open');
+});
+
+test('a door opens smoothly: from rest, with no leap in any frame, and settles open', () => {
+  const pivot = new Group(), cabinet = new Group();
+  cabinet.add(pivot);
+  Object.assign(pivot.userData, { wardrobe: 1, leaf: '0.0.0' });
+  const design = { ...createEditorState(platform), w: 60, h: 100, d: 60, n: 1, doors: 'none' as const };
+  registerFront(pivot, cabinet, { kind: 'glide', by: 30 }, []);
+  const frontMotion = createFrontMotionState(), animate = createFrontAnimation(frontMotion), key = doorFrontKey(1, '0.0.0');
+  const scene = { poseKey: '', pieces: [{ id: 1, x: 0, z: 0, angle: 0, design }] } as never, pivots = [pivot], at: number[] = [0];
+  animate(pivots, scene, 0);
+  frontMotion.openDoors(1, () => true);
+  for (let frame = 0; frame < 50 && frontMotion.request(); frame++) { animate(pivots, scene, 1 / 50); at.push(frontMotion.travel(key)); }
+  const steps = at.slice(1).map((t, i) => t - at[i]!);
+  assert.equal(at.at(-1), 1);
+  assert.ok(steps.every(step => step >= 0 && step < .04), 'no frame moves it more than twice the even pace');
+  assert.ok(steps[0]! < .005 && steps.at(-1)! < .005, 'it starts and ends slowly');
 });

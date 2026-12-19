@@ -9,6 +9,7 @@ export function createCameraState({reducedMotion={matches:false}}: {reducedMotio
         tgtY: 115,
         vs: 0,
         vsT: 0,
+        vy: 0,
         vz: 1,
         vzT: 1,
         fitDist: 420,

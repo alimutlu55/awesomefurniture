@@ -2,7 +2,7 @@ import { framedExtent } from './framed-extent';
 import * as THREE from "three";
 import { studioBounds } from '../../domain/studio/studio';
 import { zoomOutTarget } from './zoom-out';
-import { selectionFocusBox as calculateFocusBox, cameraAnchoredTarget, cameraFitDistance, modelHalfWidthPx as calculateModelHalfWidth, measurePanelRight, PANEL_GAP } from './camera-focus';
+import { selectionFocusBox as calculateFocusBox, cameraAnchoredTarget, aimCamera, cameraFitDistance, modelHalfWidthPx as calculateModelHalfWidth, measurePanelRight, PANEL_GAP } from './camera-focus';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./camera-controller.ports').CreateCameraControllerPorts} ports */
 export function createCameraController({ dom, clock = performance, inspector, picking, cameraState, interactionState, renderState, geometry, cabinetGeometry, resources, model, viewport }) {
@@ -43,8 +43,8 @@ export function createCameraController({ dom, clock = performance, inspector, pi
         const r = size ?? resources.cv.getBoundingClientRect();
         resources.cam.aspect = r.width / r.height;
         resources.cam.zoom = cameraState.vz;
-        if (Math.abs(cameraState.vs) > .5) {
-            resources.cam.setViewOffset(r.width, r.height, -cameraState.vs, 0, r.width, r.height);
+        if (Math.abs(cameraState.vs) > .5 || cameraState.vy) {
+            resources.cam.setViewOffset(r.width, r.height, -cameraState.vs, -cameraState.vy, r.width, r.height);
         }
         else {
             resources.cam.clearViewOffset();
@@ -292,14 +292,20 @@ export function createCameraController({ dom, clock = performance, inspector, pi
         const changed = Math.abs(r.width - lastViewWidth) > 1 || Math.abs(r.height - lastViewHeight) > 1, before = lastViewHeight;
         lastViewWidth = r.width;
         lastViewHeight = r.height;
-        viewport.resize(r.width, r.height);
         // A panel or a phone's sheet opening gives the canvas less room: the view stays as the user left it. Only the editor
         // itself changing size (a phone turned) fits again what was framed whole.
         const win = dom.width + 'x' + dom.height, turned = win !== lastWindow && !document.documentElement?.hasAttribute?.('data-keyboard-open');
         lastWindow = win;
         const again = changed && turned && r.width > 0 && r.height > 0 && (zoomFraming || frontFraming || wardrobeFraming || boxFraming);
         // The user's zoom is what they see: as a sheet or the window changes the view's height, the furniture keeps its size on screen.
-        if (!(zoomFraming && again) && changed && r.height > 0 && before > 0 && Math.abs(r.height - before) > 1) keepScreenSize(r.height / before);
+        if (!(zoomFraming && again) && changed && r.height > 0 && before > 0 && Math.abs(r.height - before) > 1) {
+            keepScreenSize(r.height / before);
+            // Its middle moved by half the change: what is in view stays where it was on the page and glides from there.
+            cameraState.vy = cameraState.reducedCameraMotion.matches ? 0 : cameraState.vy + (before - r.height) / 2;
+        }
+        // The resized surface is drawn at once: from the distance it has now, never a frame at the old one.
+        if (resources.cam) aimCamera(resources.cam, cameraState);
+        viewport.resize(r.width, r.height);
         if (!again) return;
         if (frontFraming) frameFront({ resizing: true });
         else if (wardrobeFraming) frameWardrobe({ resizing: true });

@@ -39,6 +39,12 @@ export function selectionFocusBox(ports: {
   return { w, angle, box };
 }
 
+/** Stands the camera where its state says: round its target at its angles and distance, looking at it. */
+export function aimCamera(cam: import('three').Camera, { tgt, dist, az, el }: Pick<import('./camera-types').CameraState, 'tgt' | 'dist' | 'az' | 'el'>) {
+  cam.position.set(tgt.x + dist * Math.cos(el) * Math.sin(az), tgt.y + dist * Math.sin(el), tgt.z + dist * Math.cos(el) * Math.cos(az));
+  cam.lookAt(tgt);
+}
+
 export function cameraAnchoredTarget(target: { x: number; y: number; z: number }, anchor: { x: number; y: number; z: number } | null, ratio: number) {
   if (!anchor) return { x: target.x, y: target.y, z: target.z };
   return { x: anchor.x + (target.x - anchor.x) * ratio, y: anchor.y + (target.y - anchor.y) * ratio, z: anchor.z + (target.z - anchor.z) * ratio };

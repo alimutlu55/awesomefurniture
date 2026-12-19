@@ -4,7 +4,7 @@ readonly dom: ReturnType<typeof import('../editor/editor-dom.js').createEditorDo
 readonly clock?: Pick<Pick<Performance, "now">, 'now'>;
 readonly inspector: Readonly<Pick<ReturnType<typeof import('../editor/inspector-presenter.js').createInspectorPresenter>, 'inside'>>;
 readonly picking: Readonly<Pick<ReturnType<typeof import('../editor/scene-picking.js').createScenePicking>, 'cast'>>;
-readonly cameraState: Pick<ReturnType<typeof import('./camera-state.js').createCameraState>, 'az' | 'camGoal' | 'dist' | 'el' | 'fitDist' | 'reducedCameraMotion' | 'tgt' | 'tgtY' | 'vs' | 'vsT' | 'vz' | 'vzT' | 'zoomAnchor' | 'zoomFocus' | 'zoomTarget'>;
+readonly cameraState: Pick<ReturnType<typeof import('./camera-state.js').createCameraState>, 'az' | 'camGoal' | 'dist' | 'el' | 'fitDist' | 'reducedCameraMotion' | 'tgt' | 'tgtY' | 'vs' | 'vsT' | 'vy' | 'vz' | 'vzT' | 'zoomAnchor' | 'zoomFocus' | 'zoomTarget'>;
 readonly interactionState: Pick<ReturnType<typeof import('../editor/interaction-state.js').createInteractionState>, 'ray'>;
 readonly renderState: Pick<ReturnType<typeof import('./render-state.js').createRenderState>, 'allHits' | 'allItemHits'>;
 readonly geometry: Readonly<Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'interiorFloor' | 'dividerRect' | 'itemGeom' | 'sectionSpaceMeasurements' | 'widths'>>;

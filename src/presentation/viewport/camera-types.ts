@@ -4,7 +4,8 @@ export interface CameraPose extends Point3 { az: number; el: number; dist: numbe
 export interface CameraTransition extends CameraPose { from: CameraPose; start: number; duration: number }
 export interface CameraState {
   az: number; el: number; dist: number; tgt: CameraTarget; tgtY: number;
-  vs: number; vsT: number; vz: number; vzT: number; fitDist: number;
+  /** The view's shift on screen: `vs` sideways, towards `vsT`; `vy` down, settling to nothing after a resize. */
+  vs: number; vsT: number; vy: number; vz: number; vzT: number; fitDist: number;
   camGoal: CameraTransition | null;
   zoomTarget: number | null; zoomAnchor: import('three').Vector3 | null; zoomFocus: import('three').Vector3 | null;
   reducedCameraMotion: { readonly matches: boolean };

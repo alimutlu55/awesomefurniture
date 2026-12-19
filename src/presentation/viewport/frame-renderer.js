@@ -1,6 +1,9 @@
 import { createFrontAnimation } from './front-animation';
 import { stepGarmentSway } from './garment-renderer';
 import { tickLoadingShimmer } from './loading-shimmer';
+import { aimCamera } from './camera-focus';
+/** Seconds a piece's fronts take to open or close. */
+const FRONT_SECONDS = .9;
 /** @param {Pick<import('./cabinet-renderer.ports').CreateCabinetRendererPorts, 'dom' | 'lifetime' | 'renderState' | 'camera' | 'resources' | 'cameraState' | 'interactionState' | 'picking' | 'interactions' | 'shellState'> & { callbacks: Pick<ReturnType<typeof import('./cabinet-renderer.js').createCabinetRenderer>, 'positionLabels'> } & { clock?: Pick<Performance, 'now'>; studio?: Pick<ReturnType<typeof import('./studio-renderer').createStudioRenderer>, 'frame' | 'shadowKey'> }} ports */
 export function createFrameRenderer({ dom, clock = performance, lifetime, renderState, camera, resources, cameraState, interactionState, picking, interactions, shellState, studio, callbacks }) {
     const { $, matchMedia } = dom;
@@ -21,8 +24,7 @@ export function createFrameRenderer({ dom, clock = performance, lifetime, render
             a.group.position.set(a.dx * k, a.dy * k, z);
             return t < 1;
         });
-        resources.cam.position.set(cameraState.tgt.x + cameraState.dist * Math.cos(cameraState.el) * Math.sin(cameraState.az), cameraState.tgt.y + cameraState.dist * Math.sin(cameraState.el), cameraState.tgt.z + cameraState.dist * Math.cos(cameraState.el) * Math.cos(cameraState.az));
-        resources.cam.lookAt(cameraState.tgt);
+        aimCamera(resources.cam, cameraState);
         studio?.frame(resources.cam, dt);
         resources.frameHooks?.forEach(hook => hook(resources.cam, dt));
         resources.stage?.frame?.();
@@ -41,6 +43,11 @@ export function createFrameRenderer({ dom, clock = performance, lifetime, render
             cameraState.vz = cameraState.vzT;
             camera.applyView();
         }
+        // What a sheet's opening or closing moved in the view glides to its place (camera-controller.js resize).
+        if (cameraState.vy) {
+            cameraState.vy = Math.abs(cameraState.vy) > .5 ? cameraState.vy * (1 - kk(8)) : 0;
+            camera.applyView();
+        }
         // While the view settles, re-grab the dragged item under the pointer so it never jumps. The grab offset stays inside the item.
         if (interactionState.drag && interactionState.drag.started && interactionState.drag.settling && interactionState.lastMoveEvent) {
             resources.cam.updateMatrixWorld(true);
@@ -54,7 +61,7 @@ export function createFrameRenderer({ dom, clock = performance, lifetime, render
                 interactionState.drag.settling = false;
             }
         }
-        animateFronts(renderState.pivots, renderState.frontScene, kk(5));
+        animateFronts(renderState.pivots, renderState.frontScene, matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 1 : dt / FRONT_SECONDS);
         stepGarmentSway(renderState.garments, dt, _n / 1000, matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false);
         // Surfaces still loading sweep their light; with reduced motion it stands still.
         if (!matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) tickLoadingShimmer(_n);
