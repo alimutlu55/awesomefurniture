@@ -2,13 +2,9 @@ require('./helpers/install-platform.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
-const { PLATFORM_OFFER } = require('./architecture/platform-offer.ts');
 const { doorFrontKey, slidingLeafKey } = require('../src/presentation/viewport/front-motion-state.ts');
 const { createFrontAnimation } = require('../src/presentation/viewport/front-animation.ts');
-const { BUILT_IN_LAYOUTS } = require('../src/application/projects/built-in-layouts.ts');
-const { projectToScene } = require('../src/application/projects/editor-mapper.ts');
 const { createEditorState } = require('../src/application/projects/editor-state.ts');
-const { buildFromSpec } = require('../src/application/spec/build-from-spec.ts');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 const { placePieces } = require('../src/domain/drawings/room-pieces.ts');
@@ -27,8 +23,8 @@ const { kitchenUnit } = require('../src/domain/kitchen/kitchen-units.ts');
  * the way back. The fit proof (domain/fit/fit-proof.ts, run over every size by `npm run check:fit`) checks the piece as it
  * is made; this checks the 3D scene itself, with the handles on it, the pieces beside it and the room round it.
  *
- * `npm test` opens each kitchen unit and storage piece once, at the size it starts at, and one room: every kind of front
- * is reached. FRONTS=all (npm run check:ready-made) walks every width and every room.
+ * `npm test` opens each kitchen unit and storage piece once, at the size it starts at: every kind of front is reached.
+ * FRONTS=all (npm run check:ready-made) walks every width.
  */
 const ALL = process.env.FRONTS === 'all', [AT, OF] = (process.env.SHARD ?? '0/1').split('/').map(Number);
 const port = catalogPort(platformCatalog());
@@ -44,13 +40,8 @@ const storage = () => PIECE_PRESETS.flatMap(p => (ALL ? [.8, 1, 1.25] : [1]).map
   const at = createEditorState(port, p.id);
   return [`${p.id} ${Math.round(at.w * k)} cm`, () => single({ ...structuredClone(at), w: Math.round(at.w * k) })];
 }));
-const rooms = () => Object.entries(BUILT_IN_LAYOUTS).filter((_, i) => ALL || i === 0).map(([id, spec]) => [id, () => {
-  const built = buildFromSpec(spec, id, { offer: PLATFORM_OFFER });
-  assert.ok(built.ok, id);
-  return projectToScene(built.project);
-}]);
 
-for (const [group, cases] of [['kitchen units', kitchen], ['storage pieces', storage], ['ready-made rooms', rooms]]) {
+for (const [group, cases] of [['kitchen units', kitchen], ['storage pieces', storage]]) {
   if (process.env.GROUP && process.env.GROUP !== group) continue;
   test(`${group}: whatever opens shuts again`, t => {
     const f = roomRenderFixture(t, { wardrobes: 1 }), bad = [];

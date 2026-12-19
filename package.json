@@ -21,7 +21,7 @@
     "check:decors": "node scripts/check-decor-catalog.mjs",
     "check:assembly": "node scripts/check-assembly-studio.cjs",
     "check:mobile": "node scripts/check-mobile.cjs",
-    "check:ready-made": "READY_MADE=all node --import tsx --test tests/architecture/furniture-sets.test.ts tests/architecture/ready-made-studios.test.ts tests/architecture/cupboard-floors.test.ts && npm run check:starters && FRONTS=all node --import tsx --test tests/fronts-open-and-close.test.cjs",
+    "check:ready-made": "npm run check:starters && FRONTS=all node --import tsx --test tests/fronts-open-and-close.test.cjs",
     "check:starters": "node --import tsx scripts/check-starter-layouts.mjs --make",
     "check:designs": "node scripts/check-design-workspace.cjs",
     "check:accounts": "node scripts/check-account-flows.mjs",

@@ -31,7 +31,7 @@ correct the wording.
 | `npm run check` | **What CI runs.** Boundaries, architecture rules, typechecks, all tests, build. Slow: run it only when a change is broad (see How we work). |
 | `npm test` | All tests (`tests/*.test.cjs`, `tests/architecture/*.test.ts`) |
 | `node --import tsx --test tests/architecture/<name>.test.ts` | One test file. A test that builds, draws or looks up items imports `../helpers/install-platform` first (a `.test.cjs`: `require('./helpers/install-platform.cjs')`): nothing falls back to the platform when no catalog is installed (B87) |
-| `npm run check:ready-made` | Builds every furniture set and ready-made room (Make, Design check) and every set each studio offers. Run it when a set or room is added or changed; `npm test` builds one of each kind |
+| `npm run check:ready-made` | Builds every starter layout (Make) and opens every kitchen unit and storage piece at every width. `npm test` proves the ready-made code on one set and one room, never the library one by one; every furniture set and built-in layout is built and fit-proved by `check:fit` in `npm run build` |
 | `npm run check:fit` | The fit proof over everything the app offers: every kitchen unit at every millimetre of its width, storage pieces, every fitting, set and ready-made room. **`npm run build` runs it**: one piece that cannot stand shut, open or shut again and nothing is built or deployed. `-- --only=kitchen,rooms`, `-- --step=10` (cm) for a quick look |
 | `UPDATE_GOLDEN=1 npm test` | Re-record golden fixtures, only for an intended behaviour change |
 | `npm run check:architecture` | File/line size limits, no hand-written kind or possession lists, no HTML in domain |

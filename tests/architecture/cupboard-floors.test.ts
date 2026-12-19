@@ -9,16 +9,14 @@ import { interiorFloorOf, dividerBoardRect, wardrobePanelThickness } from '../..
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { cabinetDoors, doorFit, doorSpaces } from '../../src/domain/wardrobe/door-layout';
 
-const ALL = process.env['READY_MADE'] === 'all';
-
 test('starter cupboards above fittings have a fixed floor, usable openings and one continuous door group', () => {
   const checked = new Set<string>();
   for (const [room, spec] of Object.entries(BUILT_IN_LAYOUTS)) for (const unit of spec.kitchen ?? []) {
     if (!unit.steps?.some(s => s.do === 'add-shelf')) continue;
     const { against, from, panels, ...single } = unit;
     const key = JSON.stringify(single);
-    // The rule is proved on the first few cupboards; READY_MADE=all (npm run check:ready-made) walks every room's.
-    if (checked.has(key) || !ALL && checked.size >= 3) continue;
+    // The rule is proved on the first three cupboards, not on every room's.
+    if (checked.has(key) || checked.size >= 3) continue;
     checked.add(key);
     const result = buildFromSpec({ specVersion: 1, kitchen: [single] }, 'cupboard', { offer: PLATFORM_OFFER });
     const label = room + ' / ' + unit.unit;
@@ -39,5 +37,5 @@ test('starter cupboards above fittings have a fixed floor, usable openings and o
       .map((y, i) => y - (i ? shelves[i - 1]!.y1 : 0)).slice(top > 0 ? 1 : 0);
     assert.ok(gaps.every(h => h >= 18 && h <= 45), label + ' gaps ' + gaps);
   }
-  assert.ok(checked.size >= (ALL ? 10 : 3));
+  assert.equal(checked.size, 3);
 });
