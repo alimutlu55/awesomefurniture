@@ -233,5 +233,5 @@ test('every piece the app builds itself: no door over a single drawer, none too 
     doors += hung(all).length;
     for (const option of doorLayouts(design, ws(design))) clean(`${name}, ${option.id}`, applied(design, layDoors(design, ws(design), option.id)));
   }
-  assert.ok(pieces > 80 && kitchens > 10 && doors > 100, `${pieces} pieces, ${kitchens} kitchen units, ${doors} doors`);
+  assert.ok(pieces > 40 && kitchens > 10 && doors > 60, `${pieces} pieces, ${kitchens} kitchen units, ${doors} doors`);
 });

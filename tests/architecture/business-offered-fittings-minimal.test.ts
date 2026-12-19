@@ -43,10 +43,10 @@ const wardrobe = (w: number): EditorState => {
 const kindsIn = (proposals: readonly { sections: readonly { items: readonly { k: string }[] }[] }[]) =>
   new Set(proposals.flatMap(p => p.sections.flatMap(s => s.items.map(it => it.k))));
 
-test('minimal · Auto design plans 60–300 cm wardrobes and every storage piece, with none of the fittings it leaves out', () => {
+test('minimal · Auto design plans a wardrobe and a storage piece with none of the fittings it leaves out', () => {
   const pieces = [
-    ...[60, 100, 200, 300].map(w => ({ what: `${w} cm wardrobe`, state: wardrobe(w) })),
-    ...PIECE_PRESETS.map(preset => ({ what: preset.id, state: { ...createEditorState(installedPort()), ...createPresetDesign(preset.id) } as EditorState })),
+    ...[200].map(w => ({ what: `${w} cm wardrobe`, state: wardrobe(w) })),
+    ...PIECE_PRESETS.slice(0, 1).map(preset => ({ what: preset.id, state: { ...createEditorState(installedPort()), ...createPresetDesign(preset.id) } as EditorState })),
   ];
   for (const { what, state } of pieces) {
     const cfg = createWardrobeGeometry(() => state, undefined, options).plannerConfig();

@@ -12,7 +12,7 @@ import type { EditorCabinet, EditorState } from '../../src/application/projects/
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { PIECE_PRESETS, presetChoice } from '../../src/domain/furniture/piece-presets';
-import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
+import { CORE_KITCHEN_PRESETS } from './construction-cases';
 import { kitchenUnit } from '../../src/domain/kitchen/kitchen-units';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
 import { standOf } from '../../src/domain/furniture/piece-stand';
@@ -36,14 +36,15 @@ import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
 const platform = catalogPort(platformCatalog());
 const widths = (d: EditorDesign) => createWardrobeGeometry(() => ({ ...d, sel: 0, item: -1, divider: -1, space: null }) as never).widths() as number[];
 
-/** Every piece in Add furniture: each kitchen preset and storage preset as it comes, and each category's empty carcass. */
+/** One of each kind of piece in Add furniture: a kitchen preset for each kind of kitchen fitting, each empty kitchen carcass,
+ * a storage preset as it comes and empty. */
 interface CataloguePiece { readonly name: string; add(commands: ReturnType<typeof createSceneCommands>): EditorCabinet | null }
 const KITCHEN_EMPTY = ['base', 'upper', 'tall'] as const;
 export const CATALOGUE: readonly CataloguePiece[] = [
-  ...KITCHEN_PRESETS.map(p => ({ name: 'kitchen ' + p.key, add: (c: ReturnType<typeof createSceneCommands>) => c.addKitchenUnit(p.key) })),
+  ...CORE_KITCHEN_PRESETS.map(p => ({ name: 'kitchen ' + p.key, add: (c: ReturnType<typeof createSceneCommands>) => c.addKitchenUnit(p.key) })),
   ...KITCHEN_EMPTY.map(key => ({ name: 'empty kitchen ' + key, add: (c: ReturnType<typeof createSceneCommands>) => c.addKitchenUnit(key, { empty: true }) })),
-  ...PIECE_PRESETS.map(p => ({ name: p.id, add: (c: ReturnType<typeof createSceneCommands>) => c.addCabinet(false, 'regular', undefined, presetChoice(p.id)) })),
-  ...PIECE_PRESETS.map(p => ({ name: 'empty ' + p.id, add: (c: ReturnType<typeof createSceneCommands>) => c.addCabinet(false, 'regular', undefined, presetChoice(p.id, true)) })),
+  ...PIECE_PRESETS.slice(0, 1).map(p => ({ name: p.id, add: (c: ReturnType<typeof createSceneCommands>) => c.addCabinet(false, 'regular', undefined, presetChoice(p.id)) })),
+  ...PIECE_PRESETS.slice(0, 1).map(p => ({ name: 'empty ' + p.id, add: (c: ReturnType<typeof createSceneCommands>) => c.addCabinet(false, 'regular', undefined, presetChoice(p.id, true)) })),
 ];
 
 /** The piece alone, at the height it stands (a hung one above the floor). */

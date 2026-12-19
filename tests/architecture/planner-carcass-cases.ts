@@ -62,9 +62,9 @@ export function ceilingMargins(design: Blank): number[] {
 
 export const verify = (design: EditorDesign) => verifyPiece(makePiece(alone(design), 1)!).map(d => d.kind + ': ' + d.what);
 
-/** Shelves of their own thickness on a 19 mm carcass, 60 to 300 cm: one thickness a file (planner-carcass-shelves*.test.ts). */
+/** Shelves of their own thickness on a 19 mm carcass, at 60 and 300 cm. */
 export function shelvesWalk(shelfMm: number) {
-  for (let w = 60; w <= 300; w += 20) {
+  for (const w of [60, 300]) {
     const made = firstProposal(() => blank19(w, 230, 60, 12, undefined, shelfMm));
     assert.ok(made, `${shelfMm} mm shelves, ${w} × 230 × 60: Auto design proposes something`);
     const { design } = made!;

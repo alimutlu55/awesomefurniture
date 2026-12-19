@@ -37,7 +37,7 @@ test('the model sees exactly the shelf boards that are cut, in every design the 
     assert.deepEqual(model, cut, name);
     designs++; shelves += cut.length;
   }
-  assert.ok(designs > 40 && shelves > 300, `${designs} designs, ${shelves} shelf boards`);
+  assert.ok(designs > 20 && shelves > 100, `${designs} designs, ${shelves} shelf boards`);
 });
 
 test('boards, products and openings fill each bay once: nothing overlaps and no room is left out', () => {

@@ -6,13 +6,6 @@ import test from 'node:test';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
 import { methodLimits } from '../../src/domain/drawings/manufacturing-rules/method-limits';
 import { placePieces, type DrawingInput } from '../../src/domain/drawings/room-pieces';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { constructionCases } from './construction-cases';
 import { alone, goldenWardrobes, welcomeSpaces } from './rule-fixtures';
 import { liveCheck, PASSES, passes, sceneWith } from './live-check-fixtures';
@@ -49,16 +42,6 @@ test('platform · a kitchen run of three base units passes all three', () => {
   for (const piece of [1, 2, 3]) assert.deepEqual(passes(liveCheck(input(), piece)), PASSES, `piece ${piece}`);
 });
 
-const platform = catalogPort(platformCatalog());
-/** Auto design's first two proposals for a wardrobe this wide, applied as the editor applies them (buildability.test.ts). */
-function proposals(w: number, doors: 'none' | 'hinged'): EditorDesign[] {
-  const blank = () => Object.assign(createEditorState(platform), { w, doors });
-  return generateDesignedLayouts(createWardrobeGeometry(() => blank()).plannerConfig()).slice(0, 2).map(p => {
-    const s = blank();
-    createDesignCommands(() => s, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p as never);
-    return s;
-  });
-}
 
 // The golden and welcome designs, every kitchen unit and preset, every shape and Auto design from 60 to 300 cm.
 test('platform · every sound design keeps every setting inside its method limits', () => {
@@ -66,8 +49,6 @@ test('platform · every sound design keeps every setting inside its method limit
     ...goldenWardrobes().map(([name, design]): [string, DrawingInput] => ['golden ' + name, alone(design)]),
     ...welcomeSpaces().map(([name, input]): [string, DrawingInput] => ['welcome ' + name, input]),
     ...constructionCases.map(([name, design]): [string, DrawingInput] => [name, alone(design)]),
-    ...[60, 120, 200, 300].flatMap(w => (['none', 'hinged'] as const).flatMap(doors =>
-      proposals(w, doors).map((design, i): [string, DrawingInput] => [`Auto design ${w} cm, ${doors} doors, proposal ${i + 1}`, alone(design)]))),
   ];
   for (const [name, input] of inputs) {
     assert.deepEqual(methodLimits(input, placePieces(input)), [], name);

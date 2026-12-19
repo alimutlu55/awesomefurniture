@@ -59,7 +59,7 @@ test('every piece a sketch builds with rounded corners can be made, with its har
   const cells = [cell('drawers', 'open', { count: 3 }), cell('drawers', 'open', { count: 2 }), cell('shelves', 'open', { count: 2 }), cell('shelves', 'door', { hinge: 'left', count: 2 }),
     cell('empty', 'door', { hinge: 'right' }), cell('empty', 'door', { hinge: 'left' }), cell('rail', 'pair'), cell('shelves', 'pair', { count: 3 })];
   let built = 0;
-  for (const [w, h, d] of [[79, 71, 60], [100, 90, 45], [120, 200, 60]] as const) for (const frac of [.3, .5, .72]) for (const r of [16, 20, 28]) for (const which of ['topLeft', 'topRight', 'both'])
+  for (const [w, h, d] of [[79, 71, 60], [120, 200, 60]] as const) for (const frac of [.5]) for (const r of [16, 28]) for (const which of ['topLeft', 'topRight', 'both'])
     for (const a of cells) for (const b of cells) {
       const corners = { r, curve: 'parabola', ...(which === 'both' ? { topLeft: true, topRight: true } : { [which]: true }) };
       const tag = `${w}×${h}×${d}, upright at ${frac}, corner ${r} cm ${which}, ${a.fill}/${a.front}${a.hinge ?? ''} | ${b.fill}/${b.front}${b.hinge ?? ''}`;

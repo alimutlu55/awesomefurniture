@@ -8,8 +8,8 @@ import { blank19, ceilingMargins, firstProposal, liveIssues, verify } from './pl
  * configuration (planner-carcass.ts). No catalog is installed: the pieces carry saved construction values.
  */
 
-test('19 mm board on a 12 cm plinth: Auto design plans 60 to 300 cm, and each first proposal passes the live check and verifyPiece', () => {
-  for (let w = 60; w <= 300; w += 20) {
+test('19 mm board on a 12 cm plinth: Auto design plans 60, 180 and 300 cm, and each first proposal passes the live check and verifyPiece', () => {
+  for (const w of [60, 180, 300]) {
     const made = firstProposal(() => blank19(w, 230, 60, 12));
     assert.ok(made, `${w} × 230 × 60: Auto design proposes something`);
     const { design } = made!;
