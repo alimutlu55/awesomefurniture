@@ -7,7 +7,9 @@ import { CARGO_MECHANISM_ENTRY } from '../../src/domain/hardware/hardware-regist
 import { cargoPulloutGeometry } from '../../src/domain/kitchen/cargo-pullout';
 import { cargoBracketCount, cargoTierCount, cargoTierOptions, cargoTierRange, isTallCargo } from '../../src/domain/kitchen/cargo-sizes';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { pulloutRoomOf } from '../../src/domain/kitchen/kitchen-seats';
 import { makePiece } from '../../src/domain/make/make-parts';
+import { interiorFloorOf } from '../../src/domain/wardrobe/carcass';
 import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
 import { updateCargoUI } from '../../src/presentation/editor/cargo-presenter';
 import { createKitchenFittingRenderer } from '../../src/presentation/viewport/kitchen-fitting-renderer';
@@ -27,10 +29,10 @@ function cargoUnit(h: number): EditorDesign {
 }
 
 /** The count the item settings picker marks for this item. */
-function markedTiers(item: EditorItem): number[] {
+function markedTiers(item: EditorItem, room = item.h): number[] {
   const container = { innerHTML: '' };
   const icargo = { hidden: true, querySelector: () => container, querySelectorAll: () => [] };
-  updateCargoUI({ querySelector: () => icargo } as unknown as HTMLElement, item);
+  updateCargoUI({ querySelector: () => icargo } as unknown as HTMLElement, item, room);
   return [...container.innerHTML.matchAll(/data-tiers="(\d+)" class="on"/g)].map(m => Number(m[1]));
 }
 
@@ -73,6 +75,17 @@ test('bug 3 · with no saved tiers the picker marks the count that is built, and
     const make = makePiece({ pieces: [{ id: 1, name: 'C', x: 0, y: 0, z: 0, angle: 0, design }] }, 1)!;
     assert.equal(make.fittings.filter(f => f.size?.startsWith('cargo basket')).length, built, `${h} cm: Make`);
     assert.equal(drawnBaskets(design), built, `${h} cm: the 3D view`);
+  }
+});
+
+test('cargo · under open room the frame gives a board of its height to its guide: the picker marks what is left room for', () => {
+  for (const h of [133, 134, 135, 171, 172, 173]) {
+    const design = cargoUnit(h), room = pulloutRoomOf(design, 0, 0, [{ y0: interiorFloorOf(design), off: 0, w: design.w }]);
+    const built = piecefronts(design).cargoPullouts.map(c => c.tiers);
+    assert.ok(room.y1 - room.y0 < h, `${h} cm: its guide's board comes out of its height`);
+    assert.deepEqual(markedTiers(design.secs[0]![0]!, room.y1 - room.y0), built, `${h} cm`);
+    const make = makePiece({ pieces: [{ id: 1, name: 'C', x: 0, y: 0, z: 0, angle: 0, design }] }, 1)!;
+    assert.equal(make.fittings.filter(f => f.size?.startsWith('cargo basket')).length, built[0], `${h} cm: Make`);
   }
 });
 

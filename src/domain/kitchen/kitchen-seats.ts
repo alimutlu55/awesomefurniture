@@ -1,5 +1,6 @@
 import { fitting, hasTrait } from '../wardrobe/fittings';
-import type { EditorItem } from '../wardrobe/editor-design';
+import { interiorFloorOf, wardrobePanelThickness } from '../wardrobe/carcass';
+import type { EditorDesign, EditorItem } from '../wardrobe/editor-design';
 import { cargoMount, isTallCargo } from './cargo-sizes';
 
 /**
@@ -31,6 +32,11 @@ export function pulloutRoomIn(items: readonly Pick<EditorItem, 'k' | 'h' | 'carg
   faces: { readonly floor: number; readonly ceiling: number; readonly stock: number }): PulloutRoom {
   const it = items[j]!, at = lay[j]!, over = lay.findIndex((q, k) => k !== j && Math.abs(q.y0 - at.y0 - it.h) < .01 && q.off < at.off + at.w - .01 && q.off + q.w > at.off + .01);
   return pulloutRoom(it, at, over < 0 ? undefined : { k: items[over]!.k, y0: lay[over]!.y0 }, faces);
+}
+/** The same room in a design, from its bay `i` as laid out: what the frame is built to, and how many baskets it takes. */
+export function pulloutRoomOf(design: EditorDesign, i: number, j: number, lay: Parameters<typeof pulloutRoomIn>[1]): PulloutRoom {
+  const stock = wardrobePanelThickness(design);
+  return pulloutRoomIn(design.secs[i]!, lay, j, { floor: interiorFloorOf(design), ceiling: design.h - stock, stock });
 }
 /**
  * The room a pull-out frame stands in. Its runners are screwed to a board: a wide frame's to the one under it, a tall

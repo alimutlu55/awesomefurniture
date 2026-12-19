@@ -421,7 +421,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
                 b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
             });
         }
-        updateFittingOptions(p, it);
+        updateFittingOptions(p, model.activeCabinet().state, geometry.computeLayout);
         $('#itype').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === it.k));
         $('#ifin').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.f || null) === (it.f || null)));
         syncResizeFields(p);

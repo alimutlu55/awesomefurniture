@@ -1,8 +1,9 @@
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
-import { cargoTierCount, cargoTierOptions } from '../../domain/kitchen/cargo-sizes';
+import { cargoTierCount, cargoTierOptions, isTallCargo } from '../../domain/kitchen/cargo-sizes';
 
-/** Updates the cargo customization controls in the item settings popover. */
-export function updateCargoUI(popover: HTMLElement, item: EditorItem): void {
+/** Updates the cargo customization controls in the item settings popover. `room`: how high the frame is built, cm (less
+ * than the fitting where the frame brings a board of its own: pulloutRoomOf). */
+export function updateCargoUI(popover: HTMLElement, item: EditorItem, room: number): void {
   const icargo = popover.querySelector<HTMLElement>('#icargo');
   if (!icargo) return;
   const isCargo = item.k === 'cargo';
@@ -12,7 +13,7 @@ export function updateCargoUI(popover: HTMLElement, item: EditorItem): void {
   // Only the counts a frame this high is made with; a count saved before the pull-out was resized is not offered. The
   // count marked is the one built (cargoTierCount): the saved count when the frame is made with it, else the standard.
   const tierOptions = cargoTierOptions(item.h);
-  const activeTiers = cargoTierCount(item.h, item.tiers);
+  const activeTiers = cargoTierCount(room, item.tiers, isTallCargo(item.h));
   const tiersContainer = icargo.querySelector('#icargo-tiers-btns');
   if (tiersContainer) {
     tiersContainer.innerHTML = tierOptions.map(t =>
