@@ -55,12 +55,14 @@ export function createSketchView(svg: SVGSVGElement, frame: (fn: () => void) => 
       x = (r.x0 + r.x1) / 2 + right / 2 / s;
       y = r.y0 + (b.h / 2 - bottom) / s;
     },
+    /** The view as it is now, to go back to. */
+    keep() { const was = { x, y, s }; return () => { ({ x, y, s } = was); }; },
     later: frame,
   };
 }
 
 /** A panel put beside the piece, level with what is picked (`r`): never over the drawing, so the next space stays free to
- * tap. On a phone the panel is a sheet at the bottom and keeps its own place. */
+ * tap. On a phone it is in the bar under the drawing. */
 export function placeBeside(pop: HTMLElement, stage: HTMLElement, view: Pick<ReturnType<typeof createSketchView>, 'toScreen'>, piece: SketchRect, r: SketchRect) {
   const box = stage.getBoundingClientRect(), w = pop.offsetWidth || 260, h = pop.offsetHeight || 200;
   const right = view.toScreen(piece.x1, r.y1), left = view.toScreen(piece.x0, r.y1);

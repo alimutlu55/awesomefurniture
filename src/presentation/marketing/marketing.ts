@@ -1,5 +1,6 @@
 import './marketing.css';
 import '../sketch/sketch.css';
+import '../sketch/sketch-phone.css';
 import { editorEntry } from './entry-route';
 import { mountThemeToggle } from './theme-toggle';
 import { mountLanguagePicker } from './language-picker';

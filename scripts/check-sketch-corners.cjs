@@ -39,8 +39,9 @@ const assert = require('node:assert/strict');
       await page.locator('[data-sketch-new]').first().click();
       const sheet = page.locator('.sketch-sheet'), said = sheet.locator('.sk-said'), pop = sheet.locator('.sk-pop');
       await sheet.waitFor({ state: 'visible' });
-      await sheet.locator('[data-catalog-toggle]').first().click();
-      await sheet.locator('[data-sketch-template]').first().click();
+      // A phone shows no Start from…: the piece is put on all the same.
+      await sheet.locator('.sk-start').evaluate(b => b.click());
+      await sheet.locator('[data-sketch-template]').first().evaluate(b => b.click());
       await page.waitForTimeout(300);
       // The frame on screen (its boards), and centimetres to screen pixels.
       const frame = await sheet.locator('.sk-svg .skc-panel').evaluateAll(panels => {
@@ -64,9 +65,11 @@ const assert = require('node:assert/strict');
         for (const p of first.slice(1)) await page.mouse.move(p.x, p.y);
         assert.equal(await sheet.locator('.sk-ink .sk-ink-line').count(), 1, `${width}: the line drawn shows as ink`);
         await page.screenshot({ path: `${dir}/sketch-corners-drawing-${width}.png` });
-        await page.mouse.up(); await page.waitForTimeout(600);
+        await page.mouse.up();
       } else await draw(first);
-      assert.equal(await sheet.locator('.sk-ink .sk-ink-line').count(), 0, `${width}: the ink goes once the corner is made`);
+      // Waited for, not timed: a browser without a graphics card draws slowly.
+      await sheet.locator('.sk-ink .sk-ink-line').first().waitFor({ state: 'detached', timeout: 8000 }).catch(() => assert.fail(`${width}: the ink goes once the corner is made`));
+      await page.waitForTimeout(200);
       assert.equal(await corners.count(), 1, `${width}: a curve drawn across the top left corner curves it`);
       assert.match(await corners.first().getAttribute('d'), /A/, `${width}: a drawn corner is a circle's, an arc`);
       assert.match(await pop.textContent(), /How curved/, `${width}: picked, How curved at hand: its panel says what it became`);
@@ -122,7 +125,7 @@ const assert = require('node:assert/strict');
         const last = await box();
         assert.ok(['left', 'right', 'top'].some(edge => Math.abs(last.boards[edge] - was.boards[edge]) > 2), `${width}: ${name} moved`);
         await step('touchEnd'); await page.waitForTimeout(600);
-        await sheet.locator('[data-act="undo"]').click(); await page.waitForTimeout(400);
+        await sheet.locator('[data-act="undo"]:visible').first().click(); await page.waitForTimeout(400);
       };
       const middle = (frame.left + frame.right) / 2;
       await along({ x: middle, y: frame.top + 2 }, { x: middle, y: frame.top - 24 }, 'the top up');

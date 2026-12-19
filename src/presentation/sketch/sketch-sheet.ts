@@ -13,10 +13,12 @@ import { sketchCanvasMarkup, type SketchScene } from './sketch-canvas';
 import { createSketchCorners } from './sketch-corners';
 import { createSketchInk, frameLimits, readStroke } from './sketch-ink';
 import { createSketchHands } from './sketch-hands';
+import { createSketchBar } from './sketch-bar';
 import { createSketchKit } from './sketch-kit';
 import { createSketchPicked } from './sketch-picked';
 import { isLeafProblem, newProblem, type Picked, type SketchDesk, type SketchReading, type SketchTool } from './sketch-desk';
 import { catalogMarkup } from './sketch-catalog-bar';
+import { aboveKeyboard } from './sketch-keyboard';
 import { createSketchView, placeBeside } from './sketch-view';
 import { createSketchRulers, panelSpan, pathSpan } from './sketch-rulers';
 import { onLengthUnitChange } from '../editor/length-unit-state';
@@ -91,9 +93,10 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   const ink = createSketchInk({ stage, lifetime }), rulers = createSketchRulers({ stage }), chosen = createSketchPicked({ desk, offers: offersFitting });
   const hands = createSketchHands({ svg, lifetime, desk, view, corners, ink, inked, foresee, inHand: () => kit.inHand, putBack: () => kit.putBack(), looked: () => { framing = false; } });
   hands.onErasedDoor(path => commit(setDoor(drawing, read().seen, path, { front: 'open', hinge: undefined, glass: undefined })));
+  const bar = createSketchBar({ root, lifetime, opening: () => { picked = {}; corners.unpick(); ink.hush(); } });
   const kit = createSketchKit({ root, lifetime, hold: hands.holdOver, drop: hands.dropOver, cancel: () => desk.show(null),
     armed: thing => { if (thing) { picked = {}; corners.unpick(); } svg.style.cursor = ''; desk.show(null); render(); },
-    opened: () => { picked = {}; corners.unpick(); ink.hush(); catalog = { ...catalog, open: false }; renderCatalog(); render(); } });
+    taken: () => { bar.shut(); } });
 
   function updateRulers() {
     const h = hands.held, span = h?.kind === 'ink' ? pathSpan(h.path) : h?.kind === 'board' ? panelSpan(h.last.drawing.panels.find(p => p.id === h.id)) : undefined;
@@ -112,9 +115,9 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
       thing: thing && { rect: thing.rect, edges: !!thing.item } }) + corners.render({ drawing: over, seen, design }, view.px());
     updateRulers();
     for (const b of root.querySelectorAll<HTMLElement>('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
-    q<HTMLButtonElement>('[data-act="undo"]').disabled = !past.length;
-    q<HTMLButtonElement>('[data-act="redo"]').disabled = !future.length;
-    for (const b of root.querySelectorAll('[data-act="fronts"]')) b.setAttribute('aria-pressed', String(hideFronts));
+    for (const b of root.querySelectorAll<HTMLButtonElement>('.sk-rail-btn[data-act="undo"]')) b.disabled = !past.length;
+    for (const b of root.querySelectorAll<HTMLButtonElement>('.sk-rail-btn[data-act="redo"]')) b.disabled = !future.length;
+    q('[data-act="fronts"]').setAttribute('aria-pressed', String(hideFronts));
     root.classList.toggle('has-doors', seen.cells.some(c => c.cell.front !== 'open'));
     q<HTMLElement>('.sk-size').hidden = !seen.sketch;
     field('w', seen.sketch?.w); field('h', seen.sketch?.h); field('d', drawing.d);
@@ -123,6 +126,8 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     // Before there is a piece nothing is wrong: the lines drawn so far are on their way to one.
     const wrong = now.seen.sketch ? first : undefined, said = note ?? notice;
     status.textContent = said?.message || wrong || (kit.inHand ? `${kit.inHandName}: tap where it goes.` : now.seen.sketch ? HINTS[tool] : drawing.panels.length ? 'Keep going: two sides and a top make the piece.' : INK_START);
+    // A hint is the desk's alone: on a phone only what has to be said shows.
+    status.classList.toggle('is-hint', !said?.message && !wrong && !kit.inHand);
     status.classList.toggle('is-bad', said?.message ? said.bad : !!wrong);
     const build = q<HTMLButtonElement>('[data-act="build"]');
     build.lastChild!.textContent = label; build.disabled = !now.seen.sketch || !!first;
@@ -130,12 +135,13 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   }
   function field(key: 'w' | 'h' | 'd', value: number | undefined) { const input = q<HTMLInputElement>(`[data-frame="${key}"]`); if (value !== undefined && input !== focused()) input.value = String(value); }
   function renderCatalog() { shelf.hidden = !catalog.open; q<HTMLElement>('.sk-start').setAttribute('aria-expanded', String(catalog.open)); if (catalog.open) shelf.innerHTML = catalogMarkup(catalog.group, templates()); }
-  /** The panel for what is picked, beside it (a sheet at the bottom on a phone), and nothing when nothing is, or while
+  /** The panel for what is picked, beside it (in the bar on a phone), and nothing when nothing is, or while
    * something is held. */
   function renderPop() {
     const markup = hands.busy || kit.pulling ? null : corners.panel() ?? (laid ? null : chosen.markup());
     pop.hidden = markup === null;
     if (markup === null) { popMarkup = ''; return; }
+    bar.shut();
     // Rewritten only when it changes, so a button pressed is still there when its click lands, and a field being typed in
     // keeps its text.
     if (markup !== popMarkup && !(pop.contains(focused()) && focused()?.tagName === 'INPUT')) { pop.innerHTML = markup; popMarkup = markup; }
@@ -146,9 +152,8 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
 
   /** Room round a framed piece: its sizes below and to the left, clear of the pieces to start from when they are open. */
   function room() {
-    const box = stage.getBoundingClientRect(), panel = [shelf, ...(narrow() ? [pop] : [])].find(p => !p.hidden)?.getBoundingClientRect();
-    const beside = panel && panel.height > box.height * .6 ? panel.width + 12 : 0, below = panel && !beside ? panel.height : 0;
-    return { top: 24, bottom: below ? below + 24 : 82, right: beside };
+    const box = stage.getBoundingClientRect(), beside = !shelf.hidden && shelf.offsetHeight > box.height * .6;
+    return { top: 24, bottom: 82, right: beside ? shelf.offsetWidth + 12 : 0 };
   }
   function say(message: string, bad = true) { notice = message ? { message, bad } : null; render(); }
   /** A drawing kept, as one undo step: its frame tidied, and a door too wide for one leaf made two. The view stays as the
@@ -161,7 +166,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
       const two = c && setDoor(kept, seen, c.path, { front: 'pair', hinge: undefined });
       if (two && !read(two).problems.some(x => isLeafProblem(x) && x.path === p.path)) { kept = two; paired = true; }
     }
-    // On a phone the panel covers the drawing: what was just put or moved is lit, and a tap on it opens its panel.
+    // On a phone the panel takes the tools' place: what was just put or moved is lit, and a tap on it opens its panel.
     laid = narrow() && !picked.cell && JSON.stringify(pick) !== JSON.stringify(picked); picked = pick;
     notice = null; ink.hush();
     if (JSON.stringify(kept) !== JSON.stringify(drawing)) { past.push(drawing); if (past.length > 200) past.shift(); future = []; drawing = kept; }
@@ -215,17 +220,25 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   lifetime.listen(svg, 'wheel', (e: Event) => { const ev = e as WheelEvent; ev.preventDefault(); framing = false; view.zoomAt(ev.clientX, ev.clientY, Math.exp(-ev.deltaY * .0015)); render(); }, { passive: false });
   const ResizeWatch = root.ownerDocument.defaultView?.ResizeObserver;
   if (ResizeWatch) lifetime.observe(new ResizeWatch(() => { if (framing) view.fit(drawing, room()); render(); }), stage);
+  aboveKeyboard({ root, lifetime, narrow, typing });
+  /** Framed whole while a size is typed; then as it was, or whole again where the piece is no longer the same. */
+  function typing() {
+    const back = view.keep(), before = drawing;
+    view.fit(drawing, room()); render();
+    return () => { if (drawing === before) back(); else view.fit(drawing, room()); render(); };
+  }
   lifetime.cleanup(onLengthUnitChange(() => render()));
   lifetime.listen(pop, 'pointerdown', () => hands.untapped());
   lifetime.listen(root, 'click', (e: Event) => click(e.target as HTMLElement, (e as MouseEvent).detail));
   function click(target: HTMLElement, detail: number) {
+    if (bar.click(target)) { render(); return; }
     const act = target.closest<HTMLElement>('[data-act]')?.dataset.act, use = target.closest<HTMLElement>('[data-tool]')?.dataset.tool as SketchTool | undefined;
     if (act) return action(act);
     if (use) return take(use);
     if (kit.click(target)) return;
     if (pop.contains(target)) {
       if (detail && hands.justTapped()) return;
-      if (corners.click(target)) render(); else chosen.click(target, narrow());
+      if (corners.click(target)) render(); else chosen.click(target);
       return;
     }
     const group = target.closest<HTMLElement>('[data-catalog-group]')?.dataset.catalogGroup as SketchCatalogGroup | undefined;
@@ -266,7 +279,14 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     const ev = e as KeyboardEvent, at = ev.composedPath()[0] as HTMLElement | undefined;
     if (root.hidden || q('.intro-card:not([hidden])')) return;
     const typing = !!at && ['INPUT', 'SELECT', 'TEXTAREA'].includes(at.tagName), key = ev.key.toLowerCase(), command = ev.metaKey || ev.ctrlKey;
-    if (ev.key === 'Escape') { ev.stopPropagation(); if (typing) at!.blur(); if (kit.shut()) return; if (!hands.giveUp()) { if (kit.inHand || kit.pulling) kit.putBack(); else { corners.unpick(); desk.pick({}); } } return; }
+    if (ev.key === 'Escape') {
+      ev.stopPropagation();
+      if (typing) at!.blur();
+      if (bar.shut()) return;
+      if (hands.giveUp()) return;
+      if (kit.inHand || kit.pulling) kit.putBack(); else { corners.unpick(); desk.pick({}); }
+      return;
+    }
     if (typing) return;
     const done = () => { ev.preventDefault(); ev.stopPropagation(); }, step = ev.shiftKey ? 10 : 1;
     const arrow = ({ arrowup: [0, step], arrowdown: [0, -step], arrowleft: [-step, 0], arrowright: [step, 0] } as const)[key as 'arrowup'];
@@ -283,7 +303,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   function open(start: SketchDrawing, buildLabel: string) {
     if (!root.isConnected) dom.$('#app').append(root);
     readings = new WeakMap(); hands.reset(); live = null; preview = undefined; note = undefined; tool = 'draw';
-    drawing = start; past = []; future = []; picked = {}; notice = null; label = buildLabel; hideFronts = false; framing = true; limits = undefined; ink.fresh();
+    drawing = start; past = []; future = []; picked = {}; notice = null; label = buildLabel; hideFronts = false; bar.shut(); framing = true; limits = undefined; ink.fresh();
     root.hidden = false; shown?.(true); catalog = { ...catalog, open: false }; renderCatalog();
     view.later(() => { view.fit(drawing, room()); render(); svg.focus({ preventScroll: true }); });
   }

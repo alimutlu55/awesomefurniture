@@ -110,8 +110,8 @@ export function createSketchPicked({ desk, offers }: { desk: SketchDesk; offers:
 
   return {
     markup, rect, remove, duplicate, setCell,
-    /** A click in the panel. `close`: the panel is done with (on a phone, once a choice is made). */
-    click(target: HTMLElement, narrow: boolean) {
+    /** A click in the panel. */
+    click(target: HTMLElement) {
       const space = cell(), choice = spaceChoice(target, space?.cell);
       if (!choice) return;
       if (choice.kind === 'close') desk.pick({});
@@ -119,11 +119,7 @@ export function createSketchPicked({ desk, offers }: { desk: SketchDesk; offers:
       else if (choice.kind === 'copy') duplicate();
       else if (choice.kind === 'space') desk.pick({ cell: desk.picked().item?.cell });
       else if (choice.kind === 'apart') { if (space) desk.commit(setDoor(desk.drawing(), desk.read().seen, space.path, {}, true), desk.picked()); }
-      else if (space) {
-        const takeOut = !!target.closest('[data-take-out]');
-        setCell(space.path, choice.cell, takeOut);
-        if (narrow && !takeOut && (choice.cell.front !== undefined || choice.cell.fill !== undefined)) desk.pick({});
-      }
+      else if (space) setCell(space.path, choice.cell, !!target.closest('[data-take-out]'));
     },
     /** A size typed in the panel: true when it was the panel's. */
     change(input: HTMLInputElement, value: number): boolean {

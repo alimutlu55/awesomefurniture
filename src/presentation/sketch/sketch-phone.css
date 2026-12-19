@@ -1,0 +1,56 @@
+/* Sketch on a phone (its desk is sketch.css, which this follows): the drawing is never covered. Done, Undo, Redo and Build over it; under it one bar, of tools, that what is picked,
+ * the fittings, the sizes and More each take the place of, in one row swept across. */
+@media (max-width:640px){
+  .sketch-sheet{--bar:68px;grid-template-columns:minmax(0,1fr);grid-template-rows:50px minmax(0,1fr) var(--bar);grid-template-areas:"head" "stage" "bar"}
+  .sketch-sheet::before{content:"";grid-area:head;background:var(--panel);border-bottom:1px solid var(--line)}
+  .sk-head,.sk-foot{display:contents}
+  .sk-title,.sk-wide,.sk-clear,.sk-start,.sk-catalog,.sk-rail-line,.sk-long,.sk-status.is-hint,.sketch-sheet:not(.has-doors) .sk-inside{display:none}
+  .sk-short{display:inline}
+  .sk-done,.sk-steps,.sk-build{grid-area:head;align-self:center;justify-self:start}
+  .sk-done{width:40px;height:40px;margin-left:6px;padding:0;font-size:22px;font-weight:400;line-height:1;background:transparent;color:var(--ink)}
+  .sk-steps{display:flex;margin-left:52px}
+  .sk-steps .sk-rail-btn{width:44px;height:42px;padding:0;align-content:center}
+  .sk-steps span{display:none}
+  .sk-build{justify-self:end;margin-right:10px;padding:9px 16px}
+  .sk-status{grid-area:stage;place-self:end center;z-index:2;margin:0 10px 30px;padding:7px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);color:var(--ink);text-align:center;pointer-events:none}
+  .sk-rail,.sk-kit,.sk-more,.sk-sizes,.sk-pop{grid-area:bar;position:static;z-index:1;display:flex;flex-direction:row;align-items:center;gap:8px;width:auto;min-width:0;height:var(--bar);
+    box-sizing:border-box;padding:4px 8px;background:var(--panel);border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;overflow:auto hidden;scrollbar-width:none;overscroll-behavior-x:contain}
+  .sk-rail{z-index:0;gap:2px;padding:4px 6px}
+  .sk-rail-btn{flex:1;min-width:44px;min-height:54px;align-content:center;padding:4px 2px;font-size:10.5px}
+  .sk-add,.sk-narrow{display:grid}
+  .sketch-sheet:not([data-bar="fittings"]) .sk-kit,.sketch-sheet:not([data-bar="more"]) .sk-more,.sketch-sheet:not([data-bar="size"]) .sk-sizes{display:none}
+  .sk-pop>*,.sk-sizes>*{flex:none}
+  /* Its name over a way back to the tools, kept at the left as the rest goes by. */
+  .sk-shut,.skp-x{display:block;width:40px;height:40px;flex:none;font-size:20px}
+  .sk-more .sk-shut,.sk-sizes .sk-shut,.sk-kit .sk-shut,.sk-pop .skp-head{position:sticky;left:0;z-index:1;box-shadow:0 0 0 8px var(--panel)}
+  .sk-pop .skp-head{flex-direction:column;justify-content:center;gap:1px;height:100%;padding-right:4px;background:var(--panel)}
+  .skp-head b{font-size:10.5px;white-space:nowrap}
+  .sketch-sheet .sk-rail-btn[data-bar-show="more"] .sk-ic{stroke-width:3}
+  .sk-kit .skp-label{display:none}
+  .sk-pop .skp-label{width:min-content;margin:0;padding-left:8px;border-left:1px solid var(--line);font-size:10px;text-transform:none;letter-spacing:0;line-height:1.2}
+  .skp-fields,.sk-size,.sk-sizes label,.skp-field,.skp-tiles,.skp-items,.sk-cards{display:flex;gap:6px;margin:0}
+  .skp-field{width:74px}
+  .sk-sizes label,.skp-field{flex-direction:column;align-items:flex-start;gap:2px;font-size:10.5px}
+  .sk-sizes .sk-long{display:inline}.sk-sizes .sk-short{display:none}
+  .sketch-sheet .skp-field input,.sketch-sheet .sk-sizes input{width:100%;height:38px;box-sizing:border-box;padding:4px 8px;font-size:16px}
+  .sk-sizes label{flex:1 1 0;min-width:0;max-width:110px}
+  .sk-sizes .sk-size{flex:2 1 6px;min-width:0}
+  .skp-chips button,.skp-count button,.skp-link{flex:none;min-height:42px;padding:4px 9px;font-size:12px}
+  .skp-count button{width:40px}
+  .skp-tile{width:54px;min-height:52px;align-content:center;font-size:10px}
+  .skp-items li{height:42px;box-sizing:border-box}
+  .skp-items button{width:34px;height:34px}
+  .skp-note,.skp-problem{width:150px;max-height:100%;overflow:auto;box-sizing:border-box;font-size:11px}
+  .skp-link{max-width:96px;line-height:1.2;text-align:left}
+  .skp-curved{width:170px;gap:2px}
+  .sk-card{flex:none;width:auto;min-width:68px;height:58px;box-sizing:border-box;gap:2px;padding:3px 5px;font-size:10.5px;white-space:nowrap;touch-action:pan-x}
+  .sk-card .product-art{width:52px;height:38px}
+  /* Typing: the bar sits on the keyboard, the piece over it. */
+  .sketch-sheet.is-typing{grid-template-rows:0 minmax(0,1fr) var(--bar)}
+  .is-typing .sk-done,.is-typing .sk-steps,.is-typing .sk-build,.sketch-sheet.is-typing::before{display:none}
+}
+/* A finger leaves its hover on the tool it tapped: every tool keeps its own look, chosen or not. */
+@media (hover:none){
+  .sketch-sheet .sk-rail-btn:hover:not(:disabled):not(.on){background:transparent}
+  .sketch-sheet .sk-rail-btn:is([aria-pressed="true"],[aria-expanded="true"]):hover:not(:disabled):not(.on){background:color-mix(in srgb,var(--acc) 14%,var(--panel))}
+}

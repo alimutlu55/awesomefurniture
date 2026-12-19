@@ -21,9 +21,11 @@ const assert = require('node:assert/strict');
       await page.locator('[data-sketch-new]').first().click();
       const sheet = page.locator('.sketch-sheet'), status = sheet.locator('.sk-status');
       await sheet.waitFor({ state: 'visible' });
-      await sheet.locator('[data-catalog-toggle]').first().click();
-      await sheet.locator('[data-sketch-template]').first().click();
+      // A phone shows no Start from…: the piece is put on all the same.
+      await sheet.locator('.sk-start').evaluate(b => b.click());
+      await sheet.locator('[data-sketch-template]').first().evaluate(b => b.click());
       const tall = sheet.locator('[data-frame="h"]');
+      if (touch) await sheet.locator('.sk-rail [data-bar-show="size"]').click();
       await tall.fill('280'); await tall.dispatchEvent('change'); await page.waitForTimeout(200);
       assert.equal(await tall.inputValue(), '280', `${width}: the sketch is 280 tall`);
       const build = sheet.locator('[data-act="build"]');

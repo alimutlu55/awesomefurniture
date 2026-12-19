@@ -51,7 +51,7 @@ function turn(x, y, r, from, to, n = 10) {
         }
         await page.waitForTimeout(350);
       };
-      await page.goto((process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173') + '/#spec=' + encodeURIComponent(JSON.stringify({ specVersion: 1, room: { width: 500, depth: 400, height: 260 } })));
+      await page.goto((process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173') + '/#spec=' + encodeURIComponent(JSON.stringify({ specVersion: 1, room: { width: 500, depth: 400, height: 300 } })));
       const el = id => page.locator(`[data-editor-id="${id}"]`);
       await el('add-furniture-btn').waitFor(); await page.waitForTimeout(800);
       await el('add-furniture-btn').click();
@@ -102,7 +102,6 @@ function turn(x, y, r, from, to, n = 10) {
       await draw(hand(Array.from({ length: 9 }, (_, k) => ({ x: sx + (k % 2 ? 26 : -26), y: shelf + (k % 3 - 1) * 3 })), .8));
       assert.match(await said.textContent(), /Shelf taken out/, `${width}: a scratch-out takes the shelf away`);
       assert.equal(await boards(), withShelf - 1, `${width}: one board fewer`);
-      await page.screenshot({ path: `${dir}/sketch-ink-said-${width}.png` });
       await said.locator('[data-act="undo"]').click();
       assert.equal(await boards(), withShelf, `${width}: Undo brings it back`);
 
@@ -110,6 +109,8 @@ function turn(x, y, r, from, to, n = 10) {
       await draw(Array.from({ length: 40 }, (_, k) => ({ x: x0 + W * .3 + 12 * Math.cos(k / 3), y: y1 + H * .25 + 12 * Math.sin(k / 3) })));
       assert.match(await said.textContent(), /Draw a line across a space/, `${width}: a squiggle says what can be drawn`);
       assert.equal(await boards(), withShelf, `${width}: and changes nothing`);
+      // Pictured last: a picture can take longer than the note stays.
+      await page.screenshot({ path: `${dir}/sketch-ink-said-${width}.png` });
 
       const pieces = () => page.evaluate(() => window.furnidraw.describe().wardrobes?.length ?? 0), before3d = await pieces();
       await sheet.locator('[data-act="build"]').click();

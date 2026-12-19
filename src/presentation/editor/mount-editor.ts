@@ -39,6 +39,7 @@ import loadingStylesheet from '../components/loading-state.css?raw';
 import studio2DStylesheet from './studio-2d.css?raw';
 import makeStylesheet from '../make/make.css?raw';
 import sketchStylesheet from '../sketch/sketch.css?raw';
+import sketchPhoneStylesheet from '../sketch/sketch-phone.css?raw';
 import introCardStylesheet from '../components/intro-card.css?raw';
 import insightStylesheet from '../insight/insight.css?raw';
 import backdropStylesheet from './studio-backdrop.css?raw';
@@ -100,7 +101,7 @@ export function mountEditor({
         shapeStylesheet, studioStylesheet, studio2DStylesheet, fixturesStylesheet, surfaceShapeStylesheet, toolbarLayoutStylesheet, furnitureStylesheet, focusedEditingStylesheet, tactileStylesheet,
         measurementStylesheet, smartGuideStylesheet, drawingsStylesheet, designImageStylesheet, designImageLoadingStylesheet,
         creditsStylesheet, accountStylesheet, decorStylesheet, experienceStylesheet, welcomeStylesheet, firstVisitStyles, wardrobeStepsStyles, loadingStylesheet, languageStylesheet,
-        makeStylesheet, sketchStylesheet, introCardStylesheet, backdropStylesheet, insightStylesheet, returnCardStylesheet].join('\n'), controlIds);
+        makeStylesheet, sketchStylesheet, sketchPhoneStylesheet, introCardStylesheet, backdropStylesheet, insightStylesheet, returnCardStylesheet].join('\n'), controlIds);
     style.textContent = ':host{display:block;position:relative;container-type:size;overflow:hidden;height:100%;width:100%}\n' + styles;
     shadow.innerHTML = markup;
     shadow.prepend(style);
