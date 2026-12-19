@@ -1,0 +1,331 @@
+{
+  "groups": {
+    "kitchen": "Cuisine",
+    "bedroom": "Chambre",
+    "dressing": "Dressing",
+    "living": "Salon",
+    "hallway": "Entrée",
+    "office": "Bureau",
+    "kids": "Chambre d’enfant",
+    "laundry": "Buanderie",
+    "garage": "Garage",
+    "dining": "Salle à manger",
+    "bathroom": "Salle de bains",
+    "under-stairs": "Sous l’escalier",
+    "gym": "Salle de sport"
+  },
+  "rooms": {
+    "kitchen-one-wall": {
+      "title": "Cuisine linéaire",
+      "description": "Sur 3,6 m, le réfrigérateur, l’évier et la plaque s’alignent sous les rangements hauts."
+    },
+    "kitchen-tall-units": {
+      "title": "Cuisine avec colonnes",
+      "description": "Le réfrigérateur et la colonne du four terminent le plan de travail qui accueille l’évier et la plaque."
+    },
+    "kitchen-compact-room": {
+      "title": "Kitchenette pour studio",
+      "description": "Le réfrigérateur sous le plan libère assez de place pour un évier, un four et une plaque sur 2,55 m."
+    },
+    "kitchen-corner": {
+      "title": "Cuisine en L",
+      "description": "L’évier profite de la fenêtre. La plaque et le réfrigérateur se trouvent sur le retour."
+    },
+    "kitchen-corner-tall": {
+      "title": "Cuisine d’angle avec garde-manger",
+      "description": "La plaque longe les colonnes, l’évier et le lave-vaisselle occupent le retour."
+    },
+    "kitchen-u-room": {
+      "title": "Cuisine en U",
+      "description": "Le plan suit trois murs avec l’évier sous la fenêtre, entre la plaque et le réfrigérateur."
+    },
+    "kitchen-galley-room": {
+      "title": "Cuisine en parallèle",
+      "description": "L’évier fait face à la plaque de l’autre côté du passage central."
+    },
+    "kitchen-tall-wall": {
+      "title": "Mur de colonnes avec coin café",
+      "description": "Une niche près du four et du garde-manger accueille la machine à café."
+    },
+    "kitchen-island-room": {
+      "title": "Cuisine avec îlot",
+      "description": "L’évier sur l’îlot dégage le plan de préparation près de la plaque au fond de la cuisine."
+    },
+    "kitchen-peninsula-room": {
+      "title": "Cuisine avec péninsule",
+      "description": "La plaque et l’évier partagent un linéaire de 4,01 m prolongé par une péninsule."
+    },
+    "bedroom-wardrobes": {
+      "title": "Placard sur tout un mur",
+      "description": "Les placards occupent les 4 m du mur du fond et le lit double longe le mur latéral."
+    },
+    "bedroom-corner": {
+      "title": "Chambre avec placards en L",
+      "description": "Les placards sur deux murs laissent l’angle libre. Le lit occupe le troisième mur."
+    },
+    "bedroom-bed-wall": {
+      "title": "Rangements autour du lit",
+      "description": "Deux armoires encadrent le lit avec des niches ouvertes côté oreillers."
+    },
+    "bedroom-alcoves": {
+      "title": "Placards en alcôve",
+      "description": "Les renfoncements de chaque côté du conduit de cheminée accueillent deux penderies."
+    },
+    "bedroom-slope": {
+      "title": "Placards sous pente",
+      "description": "La hauteur des modules suit la pente du toit jusqu’au mur latéral."
+    },
+    "bedroom-dressing": {
+      "title": "Chambre avec coiffeuse",
+      "description": "Face au lit, une coiffeuse à tiroirs se glisse entre deux armoires."
+    },
+    "bedroom-window": {
+      "title": "Placards autour de la fenêtre",
+      "description": "Les armoires exploitent les deux côtés de la fenêtre en préservant la lumière naturelle."
+    },
+    "walk-in-one-wall": {
+      "title": "Dressing linéaire",
+      "description": "Sur 3,5 m se côtoient penderie longue, tringles doubles, tiroirs et rangement à chaussures."
+    },
+    "walk-in-l-room": {
+      "title": "Dressing en L",
+      "description": "L’angle libre donne accès aux deux rangées de modules ouverts."
+    },
+    "walk-in-u": {
+      "title": "Dressing en U",
+      "description": "Dans 3,2 × 2,9 m, les penderies, tiroirs et étagères à chaussures occupent trois murs."
+    },
+    "walk-in-galley-room": {
+      "title": "Dressing en parallèle",
+      "description": "Un meuble bas de 2,7 m fait face à la penderie ouverte."
+    },
+    "walk-in-dressing-room": {
+      "title": "Dressing avec coiffeuse",
+      "description": "Une coiffeuse sur le côté prolonge les rangements ouverts du mur du fond."
+    },
+    "walk-in-slope-room": {
+      "title": "Dressing sous les combles",
+      "description": "Tringles et étagères ouvertes suivent la pente du toit."
+    },
+    "living-media-wall": {
+      "title": "Mur TV avec bibliothèques",
+      "description": "Deux bibliothèques avec placards bas encadrent le meuble TV."
+    },
+    "living-tv-unit": {
+      "title": "Meuble TV bas",
+      "description": "Le meuble de 3,4 m associe niches et tiroirs en laissant le mur libre pour l’écran."
+    },
+    "living-alcoves": {
+      "title": "Rangements près de la cheminée",
+      "description": "Chaque alcôve associe placards fermés en bas et étagères ouvertes en haut."
+    },
+    "living-bookcases": {
+      "title": "Bibliothèque de salon",
+      "description": "Trois bibliothèques et des fauteuils composent un coin lecture avec des placards au centre."
+    },
+    "living-display": {
+      "title": "Salon avec vitrines",
+      "description": "Deux vitrines exposent les collections de chaque côté du buffet."
+    },
+    "living-tv-sideboard": {
+      "title": "Meuble TV et buffet",
+      "description": "Un buffet plus haut prolonge le meuble TV bas et augmente le rangement."
+    },
+    "living-window-seat": {
+      "title": "Banquette sous la fenêtre",
+      "description": "Entre deux bibliothèques, les tiroirs de la banquette accueillent les plaids."
+    },
+    "entrance-hall": {
+      "title": "Entrée avec banc",
+      "description": "Près de la porte, un banc à tiroirs se niche entre deux armoires."
+    },
+    "entrance-coats-shoes": {
+      "title": "Penderie et meuble à chaussures",
+      "description": "Deux meubles voisins séparent les manteaux des chaussures."
+    },
+    "entrance-slim": {
+      "title": "Entrée étroite",
+      "description": "L’armoire et le meuble à chaussures de 35 cm de profondeur laissent un large passage."
+    },
+    "entrance-lockers": {
+      "title": "Vestiaire familial",
+      "description": "Chaque personne dispose d’un casier pour son manteau et son sac près du meuble à chaussures."
+    },
+    "entrance-drop-zone": {
+      "title": "Console vide-poches",
+      "description": "Des étagères et une armoire complètent la console pour les clés et le courrier."
+    },
+    "entrance-bench-cupboard": {
+      "title": "Banc à chaussures",
+      "description": "Des étagères basses près du banc regroupent les chaussures à côté de la penderie."
+    },
+    "home-office": {
+      "title": "Bureau entre bibliothèques",
+      "description": "Les étagères au-dessus du bureau et les bibliothèques latérales gardent les livres à portée de main."
+    },
+    "office-window": {
+      "title": "Bureau sous la fenêtre",
+      "description": "Le plan de travail entre deux bibliothèques reçoit la lumière du jour."
+    },
+    "office-for-two": {
+      "title": "Bureau pour deux",
+      "description": "Un caisson à tiroirs sépare les deux postes, chacun surmonté d’étagères."
+    },
+    "office-storage": {
+      "title": "Bureau avec placards",
+      "description": "Deux colonnes et un placard suspendu entourent le bureau de rangements fermés."
+    },
+    "office-sideboard": {
+      "title": "Bureau avec buffet bas",
+      "description": "Un long meuble à dossiers avec vitrine occupe le mur voisin du bureau."
+    },
+    "kids-room": {
+      "title": "Chambre avec coin devoirs",
+      "description": "Le lit simple, l’armoire et les casiers à jouets laissent un espace pour étudier."
+    },
+    "kids-desk-wall": {
+      "title": "Mur de rangement avec bureau",
+      "description": "Armoire, bureau et bibliothèque se partagent un mur et le lit occupe le côté."
+    },
+    "kids-shared-room": {
+      "title": "Chambre partagée",
+      "description": "Face aux deux lits, les casiers à jouets communs séparent les armoires des enfants."
+    },
+    "kids-toy-room": {
+      "title": "Coin jeux sous la fenêtre",
+      "description": "Le rangement bas pour jouets préserve la lumière de la fenêtre."
+    },
+    "kids-corner-room": {
+      "title": "Chambre d’enfant en angle",
+      "description": "L’armoire et la bibliothèque se rejoignent dans l’angle, le lit simple reste sur le côté."
+    },
+    "laundry-room": {
+      "title": "Buanderie en colonne",
+      "description": "Le sèche-linge sur le lave-linge libère de la place pour l’évier, les paniers et le placard à balais."
+    },
+    "laundry-side-room": {
+      "title": "Machines côte à côte",
+      "description": "Un plan continu au-dessus des machines sert à plier le linge."
+    },
+    "laundry-l-room": {
+      "title": "Buanderie en L",
+      "description": "L’évier se place sous la fenêtre et les machines sur le retour."
+    },
+    "laundry-cupboard-room": {
+      "title": "Buanderie en placard",
+      "description": "Dans le couloir, 1,28 m suffisent pour deux machines superposées et un placard à balais."
+    },
+    "laundry-mudroom-room": {
+      "title": "Buanderie près de l’entrée",
+      "description": "Une penderie haute borde le lave-linge et le sèche-linge."
+    },
+    "garage": {
+      "title": "Atelier dans le garage",
+      "description": "Entre deux colonnes, l’établi associe tiroirs à outils et placards suspendus."
+    },
+    "garage-tall-room": {
+      "title": "Garage avec mur de placards",
+      "description": "Quatre grandes armoires couvrent le mur du fond du garage simple."
+    },
+    "garage-high-room": {
+      "title": "Placards suspendus au garage",
+      "description": "Les placards au-dessus du capot laissent le sol libre."
+    },
+    "garage-drop-room": {
+      "title": "Vestiaire côté maison",
+      "description": "Banc, casiers et armoire se trouvent près de la porte qui mène à la maison."
+    },
+    "garage-sports-room": {
+      "title": "Étagères pour matériel sportif",
+      "description": "Entre deux armoires, des étagères ouvertes accueillent ballons, boîtes et bottes."
+    },
+    "dining-bar": {
+      "title": "Salle à manger avec bar",
+      "description": "Des vitrines et des placards hauts encadrent une niche de service."
+    },
+    "dining-sideboard": {
+      "title": "Buffet de salle à manger",
+      "description": "Un buffet de trois mètres associe étagères ouvertes et placards pour la vaisselle."
+    },
+    "dining-alcove-bar": {
+      "title": "Bar en alcôve",
+      "description": "Les deux alcôves près de la cheminée accueillent une niche de service et des étagères."
+    },
+    "dining-coffee": {
+      "title": "Coin café",
+      "description": "Les tiroirs et l’étagère à tasses regroupent les accessoires près du garde-manger."
+    },
+    "dining-drinks-wall": {
+      "title": "Meuble bar entre vitrines",
+      "description": "Entre deux vitrines, un meuble bas offre un plan pour servir les boissons."
+    },
+    "dining-corner-bar": {
+      "title": "Bar d’angle",
+      "description": "Près de l’évier et de la cave à vin, un comptoir haut en retour permet de prendre un verre debout."
+    },
+    "bathroom": {
+      "title": "Vasque avec colonne",
+      "description": "Une colonne de 60 cm près de la vasque associe niches et placards."
+    },
+    "bathroom-floating": {
+      "title": "Lavabo suspendu",
+      "description": "Un meuble bas près du lavabo suspendu accueille les produits de soin."
+    },
+    "bathroom-double": {
+      "title": "Meuble vasque large",
+      "description": "Deux colonnes de 52 cm avec niches à serviettes encadrent un meuble vasque de 140 cm."
+    },
+    "bathroom-side": {
+      "title": "Vasque à poser",
+      "description": "Face au meuble vasque de 85 cm se trouvent une colonne et un WC suspendu."
+    },
+    "bathroom-slim": {
+      "title": "Salle de bains étroite",
+      "description": "Une colonne de 35 cm de profondeur borde la vasque, les toilettes occupent le mur latéral."
+    },
+    "bathroom-laundry": {
+      "title": "Salle de bains avec buanderie",
+      "description": "Les machines superposées occupent le mur entre la vasque et les toilettes."
+    },
+    "under-stairs-room": {
+      "title": "Placard sous l’escalier",
+      "description": "Les portes suivent les marches et cachent manteaux, chaussures et vêtements pliés."
+    },
+    "under-stairs-drawers-room": {
+      "title": "Tiroirs sous l’escalier",
+      "description": "Tiroirs et étagères rendent les petits objets accessibles sous les marches basses."
+    },
+    "under-stairs-shoes-room": {
+      "title": "Chaussures sous l’escalier",
+      "description": "Les étagères ouvertes pour chaussures montent au rythme des marches."
+    },
+    "under-stairs-coats-room": {
+      "title": "Penderie sous l’escalier",
+      "description": "Les manteaux occupent la partie haute et les chaussures les premières marches du rangement."
+    },
+    "under-stairs-desk-room": {
+      "title": "Bureau sous le palier",
+      "description": "Le bureau à tiroirs laisse la porte libre et les étagères occupent la partie basse."
+    },
+    "gym-mirror-room": {
+      "title": "Mur de rangement sportif",
+      "description": "Les colonnes et les placards hauts dégagent un espace central pour les exercices."
+    },
+    "gym-low-room": {
+      "title": "Banc avec coffre",
+      "description": "Un meuble bas de 3,2 m garde les haltères accessibles et libère le mur."
+    },
+    "gym-corner-room": {
+      "title": "Étagères d’angle pour le sport",
+      "description": "Les rangements en angle libèrent le centre de la pièce pour les exercices."
+    },
+    "gym-hidden-room": {
+      "title": "Salle de sport dissimulée",
+      "description": "Après la séance, le matériel disparaît derrière les portes des placards muraux."
+    },
+    "gym-lockers-room": {
+      "title": "Salle de sport avec casiers",
+      "description": "Casiers, banc et commode à serviettes forment un vestiaire au fond de la pièce."
+    }
+  }
+}

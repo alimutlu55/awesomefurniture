@@ -1,0 +1,331 @@
+{
+  "groups": {
+    "kitchen": "Cozinha",
+    "bedroom": "Quarto",
+    "dressing": "Closet",
+    "living": "Sala de estar",
+    "hallway": "Hall de entrada",
+    "office": "Escritório",
+    "kids": "Quarto infantil",
+    "laundry": "Lavanderia",
+    "garage": "Garagem",
+    "dining": "Sala de jantar",
+    "bathroom": "Banheiro",
+    "under-stairs": "Sob a escada",
+    "gym": "Academia em casa"
+  },
+  "rooms": {
+    "kitchen-one-wall": {
+      "title": "Cozinha linear",
+      "description": "Em 3,6 m cabem geladeira, pia e cooktop, com armários aéreos sobre a bancada."
+    },
+    "kitchen-tall-units": {
+      "title": "Cozinha com torre quente",
+      "description": "A geladeira e a torre do forno ficam na ponta da bancada que reúne a pia e o cooktop."
+    },
+    "kitchen-compact-room": {
+      "title": "Cozinha para estúdio",
+      "description": "A geladeira sob a bancada deixa espaço para pia, forno e cooktop em 2,55 m."
+    },
+    "kitchen-corner": {
+      "title": "Cozinha em L",
+      "description": "A pia recebe luz da janela. O cooktop e a geladeira ficam na parede ao lado."
+    },
+    "kitchen-corner-tall": {
+      "title": "Cozinha de canto com despensa",
+      "description": "O cooktop fica junto às torres e a pia e a lava-louças ocupam o outro lado."
+    },
+    "kitchen-u-room": {
+      "title": "Cozinha em U",
+      "description": "A bancada percorre três paredes com a pia sob a janela, entre o cooktop e a geladeira."
+    },
+    "kitchen-galley-room": {
+      "title": "Cozinha paralela",
+      "description": "A pia fica de frente para o cooktop do outro lado do corredor central."
+    },
+    "kitchen-tall-wall": {
+      "title": "Armários com cantinho do café",
+      "description": "Um nicho ao lado da despensa e do forno acomoda a cafeteira."
+    },
+    "kitchen-island-room": {
+      "title": "Cozinha com ilha",
+      "description": "A pia na ilha libera espaço de preparo junto ao cooktop na parede do fundo."
+    },
+    "kitchen-peninsula-room": {
+      "title": "Cozinha com península",
+      "description": "Pia e cooktop dividem uma parede de 4,01 m e a península amplia a bancada."
+    },
+    "bedroom-wardrobes": {
+      "title": "Guarda-roupa de parede a parede",
+      "description": "O armário ocupa os 4 m da parede do fundo e a cama de casal fica na lateral."
+    },
+    "bedroom-corner": {
+      "title": "Quarto com armários em L",
+      "description": "Os armários deixam livre o canto entre duas paredes. A cama ocupa a terceira."
+    },
+    "bedroom-bed-wall": {
+      "title": "Armários ao redor da cama",
+      "description": "Dois armários com nichos abertos junto à cabeceira emolduram a cama."
+    },
+    "bedroom-alcoves": {
+      "title": "Armários embutidos em nichos",
+      "description": "Os recuos dos dois lados da chaminé acomodam os guarda-roupas."
+    },
+    "bedroom-slope": {
+      "title": "Guarda-roupa sob teto inclinado",
+      "description": "A altura dos módulos acompanha a queda do telhado até a parede lateral."
+    },
+    "bedroom-dressing": {
+      "title": "Quarto com penteadeira",
+      "description": "De frente para a cama, uma penteadeira com gavetas fica entre dois armários."
+    },
+    "bedroom-window": {
+      "title": "Armários ao redor da janela",
+      "description": "Os guarda-roupas aproveitam as laterais da janela sem bloquear a luz natural."
+    },
+    "walk-in-one-wall": {
+      "title": "Closet linear",
+      "description": "Em 3,5 m há espaço para vestidos longos, cabideiros duplos, gavetas e sapatos."
+    },
+    "walk-in-l-room": {
+      "title": "Closet em L",
+      "description": "O canto livre facilita o acesso às duas fileiras de módulos abertos."
+    },
+    "walk-in-u": {
+      "title": "Closet em U",
+      "description": "Em um ambiente de 3,2 × 2,9 m, cabideiros, gavetas e sapateiras ocupam três paredes."
+    },
+    "walk-in-galley-room": {
+      "title": "Closet paralelo",
+      "description": "Um armário baixo de 2,7 m fica de frente para o guarda-roupa aberto."
+    },
+    "walk-in-dressing-room": {
+      "title": "Closet com penteadeira",
+      "description": "Uma penteadeira na lateral complementa os armários abertos do fundo."
+    },
+    "walk-in-slope-room": {
+      "title": "Closet no sótão",
+      "description": "Cabideiros e prateleiras abertas acompanham a inclinação do teto."
+    },
+    "living-media-wall": {
+      "title": "Estante para TV e livros",
+      "description": "Duas estantes com armários na base ladeiam o móvel da TV."
+    },
+    "living-tv-unit": {
+      "title": "Rack baixo para TV",
+      "description": "O rack de 3,4 m combina nichos e gavetas e deixa a parede livre para a tela."
+    },
+    "living-alcoves": {
+      "title": "Armários junto à lareira",
+      "description": "Os nichos laterais combinam armários fechados embaixo e prateleiras abertas em cima."
+    },
+    "living-bookcases": {
+      "title": "Biblioteca na sala",
+      "description": "Três estantes e poltronas formam um canto de leitura com armários no módulo central."
+    },
+    "living-display": {
+      "title": "Sala com cristaleiras",
+      "description": "Duas cristaleiras expõem coleções nas laterais do aparador."
+    },
+    "living-tv-sideboard": {
+      "title": "Rack com aparador",
+      "description": "Um aparador mais alto amplia o espaço de armazenamento ao lado do rack baixo."
+    },
+    "living-window-seat": {
+      "title": "Banco sob a janela",
+      "description": "Entre duas estantes, as gavetas do banco de leitura guardam mantas."
+    },
+    "entrance-hall": {
+      "title": "Entrada com banco",
+      "description": "Um banco com gavetas fica entre dois armários altos perto da entrada."
+    },
+    "entrance-coats-shoes": {
+      "title": "Armário e sapateira",
+      "description": "Dois móveis lado a lado separam casacos e calçados."
+    },
+    "entrance-slim": {
+      "title": "Hall estreito",
+      "description": "Com apenas 35 cm de profundidade, o armário e a sapateira deixam a passagem livre."
+    },
+    "entrance-lockers": {
+      "title": "Entrada para a família",
+      "description": "Ao lado da sapateira, cada pessoa tem um nicho para casaco e mochila."
+    },
+    "entrance-drop-zone": {
+      "title": "Aparador para chaves",
+      "description": "Prateleiras e um armário alto completam o aparador para chaves e correspondência."
+    },
+    "entrance-bench-cupboard": {
+      "title": "Banco com sapateira",
+      "description": "Prateleiras baixas ao lado do banco deixam os sapatos perto do armário."
+    },
+    "home-office": {
+      "title": "Mesa entre estantes",
+      "description": "As estantes laterais e as prateleiras sobre a mesa mantêm os livros à mão."
+    },
+    "office-window": {
+      "title": "Mesa sob a janela",
+      "description": "A bancada entre duas estantes recebe luz natural direta."
+    },
+    "office-for-two": {
+      "title": "Escritório para dois",
+      "description": "Um gaveteiro compartilhado separa as mesas, cada uma com suas prateleiras."
+    },
+    "office-storage": {
+      "title": "Escritório com armários",
+      "description": "Duas torres e um armário aéreo criam um arquivo fechado ao redor da mesa."
+    },
+    "office-sideboard": {
+      "title": "Escritório com aparador",
+      "description": "Um arquivo comprido com vitrine ocupa a parede ao lado da mesa."
+    },
+    "kids-room": {
+      "title": "Quarto com canto de estudos",
+      "description": "Cama, guarda-roupa e nichos para brinquedos deixam um espaço próprio para estudar."
+    },
+    "kids-desk-wall": {
+      "title": "Parede com escrivaninha",
+      "description": "Guarda-roupa, mesa e estante ocupam uma parede e a cama fica na lateral."
+    },
+    "kids-shared-room": {
+      "title": "Quarto compartilhado",
+      "description": "Em frente às duas camas, os brinquedos de uso comum separam os armários individuais."
+    },
+    "kids-toy-room": {
+      "title": "Canto de brincar na janela",
+      "description": "O armário baixo para brinquedos deixa entrar a luz da janela."
+    },
+    "kids-corner-room": {
+      "title": "Quarto infantil em L",
+      "description": "O guarda-roupa e a estante se encontram no canto e a cama de solteiro fica na lateral."
+    },
+    "laundry-room": {
+      "title": "Lavanderia em torre",
+      "description": "A secadora sobre a lavadora libera espaço para tanque, cestos e armário de limpeza."
+    },
+    "laundry-side-room": {
+      "title": "Máquinas lado a lado",
+      "description": "Uma bancada contínua sobre a lavadora e a secadora serve para dobrar roupas."
+    },
+    "laundry-l-room": {
+      "title": "Lavanderia em L",
+      "description": "O tanque fica sob a janela e as máquinas na parede ao lado."
+    },
+    "laundry-cupboard-room": {
+      "title": "Lavanderia no armário",
+      "description": "Em 1,28 m de corredor cabem as máquinas empilhadas e um armário de limpeza."
+    },
+    "laundry-mudroom-room": {
+      "title": "Lavanderia na entrada de serviço",
+      "description": "Um armário alto para casacos fica junto à lavadora e à secadora."
+    },
+    "garage": {
+      "title": "Oficina na garagem",
+      "description": "A bancada entre torres combina gavetas para ferramentas e armários aéreos."
+    },
+    "garage-tall-room": {
+      "title": "Garagem com armários altos",
+      "description": "Quatro armários cobrem a parede do fundo da garagem de uma vaga."
+    },
+    "garage-high-room": {
+      "title": "Armários suspensos na garagem",
+      "description": "Os armários acima do capô deixam o piso livre."
+    },
+    "garage-drop-room": {
+      "title": "Banco na entrada da casa",
+      "description": "Banco, nichos e armário alto ficam junto à porta que liga a garagem à casa."
+    },
+    "garage-sports-room": {
+      "title": "Prateleiras para equipamentos esportivos",
+      "description": "Entre dois armários, as prateleiras abertas acomodam bolas, caixas e botas."
+    },
+    "dining-bar": {
+      "title": "Sala de jantar com bar",
+      "description": "Cristaleiras e armários aéreos emolduram um nicho para servir bebidas."
+    },
+    "dining-sideboard": {
+      "title": "Bufê para sala de jantar",
+      "description": "O bufê de três metros combina nichos abertos e armários para louças."
+    },
+    "dining-alcove-bar": {
+      "title": "Bar no nicho",
+      "description": "Os dois recuos junto à chaminé acomodam uma área de serviço de bebidas e prateleiras."
+    },
+    "dining-coffee": {
+      "title": "Cantinho do café",
+      "description": "Gavetas e uma prateleira para xícaras reúnem os acessórios junto à despensa."
+    },
+    "dining-drinks-wall": {
+      "title": "Sala de jantar com armário bar",
+      "description": "Duas cristaleiras ladeiam um móvel baixo com espaço para servir bebidas."
+    },
+    "dining-corner-bar": {
+      "title": "Bar de canto",
+      "description": "Ao lado da pia e da adega, o balcão alto vira a esquina e permite servir bebidas em pé."
+    },
+    "bathroom": {
+      "title": "Gabinete com armário alto",
+      "description": "Uma torre de 60 cm ao lado da pia combina nichos e armários."
+    },
+    "bathroom-floating": {
+      "title": "Lavatório suspenso",
+      "description": "Um armário baixo ao lado do lavatório suspenso guarda produtos de higiene."
+    },
+    "bathroom-double": {
+      "title": "Bancada ampla",
+      "description": "Duas torres de 52 cm com nichos para toalhas ladeiam a bancada de 140 cm."
+    },
+    "bathroom-side": {
+      "title": "Cuba de apoio",
+      "description": "Em frente à bancada de 85 cm ficam o armário alto e o vaso suspenso."
+    },
+    "bathroom-slim": {
+      "title": "Banheiro estreito",
+      "description": "Um armário de 35 cm de profundidade fica junto à pia e o vaso na parede lateral."
+    },
+    "bathroom-laundry": {
+      "title": "Banheiro com lavanderia",
+      "description": "As máquinas empilhadas ficam entre a pia e o vaso suspenso."
+    },
+    "under-stairs-room": {
+      "title": "Armário sob a escada",
+      "description": "As portas acompanham os degraus e escondem casacos, sapatos e roupas dobradas."
+    },
+    "under-stairs-drawers-room": {
+      "title": "Gavetas sob a escada",
+      "description": "Gavetas e prateleiras facilitam o acesso a objetos pequenos sob os degraus baixos."
+    },
+    "under-stairs-shoes-room": {
+      "title": "Sapateira sob a escada",
+      "description": "As prateleiras abertas para calçados sobem junto com os degraus."
+    },
+    "under-stairs-coats-room": {
+      "title": "Cabideiro sob a escada",
+      "description": "Os casacos ficam pendurados na parte alta e os sapatos sob os primeiros degraus."
+    },
+    "under-stairs-desk-room": {
+      "title": "Escrivaninha sob o patamar",
+      "description": "A mesa com gavetas deixa a porta livre e as prateleiras ocupam a parte baixa."
+    },
+    "gym-mirror-room": {
+      "title": "Parede de armários na academia",
+      "description": "Torres e armários aéreos deixam uma área central para exercícios."
+    },
+    "gym-low-room": {
+      "title": "Banco com baú",
+      "description": "O móvel baixo de 3,2 m deixa os pesos à mão e a parede livre."
+    },
+    "gym-corner-room": {
+      "title": "Academia com prateleiras em L",
+      "description": "Os armários em L deixam o centro do ambiente livre para exercícios."
+    },
+    "gym-hidden-room": {
+      "title": "Academia escondida",
+      "description": "Depois do treino, os equipamentos ficam atrás das portas dos armários que cobrem a parede."
+    },
+    "gym-lockers-room": {
+      "title": "Academia com vestiário",
+      "description": "Armários individuais, banco e gaveteiro para toalhas formam um vestiário no fundo."
+    }
+  }
+}

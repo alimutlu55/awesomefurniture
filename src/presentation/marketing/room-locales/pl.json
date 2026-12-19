@@ -1,0 +1,331 @@
+{
+  "groups": {
+    "kitchen": "Kuchnia",
+    "bedroom": "Sypialnia",
+    "dressing": "Garderoba",
+    "living": "Salon",
+    "hallway": "Przedpokój",
+    "office": "Gabinet",
+    "kids": "Pokój dziecięcy",
+    "laundry": "Pralnia",
+    "garage": "Garaż",
+    "dining": "Jadalnia",
+    "bathroom": "Łazienka",
+    "under-stairs": "Pod schodami",
+    "gym": "Domowa siłownia"
+  },
+  "rooms": {
+    "kitchen-one-wall": {
+      "title": "Kuchnia jednorzędowa",
+      "description": "Na ścianie o długości 3,6 m mieszczą się lodówka, zlew i płyta grzewcza, a nad nimi wiszą szafki."
+    },
+    "kitchen-tall-units": {
+      "title": "Kuchnia z wysoką zabudową",
+      "description": "Lodówka i słupek z piekarnikiem zamykają ciąg szafek z blatem, zlewem i płytą."
+    },
+    "kitchen-compact-room": {
+      "title": "Aneks do kawalerki",
+      "description": "Dzięki lodówce podblatowej na 2,55 m mieszczą się też zlew, piekarnik i płyta."
+    },
+    "kitchen-corner": {
+      "title": "Kuchnia w kształcie L",
+      "description": "Zlew znajduje się pod oknem, a płyta i lodówka tuż za rogiem."
+    },
+    "kitchen-corner-tall": {
+      "title": "Kuchnia narożna ze spiżarką",
+      "description": "Płyta sąsiaduje z wysoką zabudową, a zlew i zmywarka zajmują drugie ramię."
+    },
+    "kitchen-u-room": {
+      "title": "Kuchnia w kształcie U",
+      "description": "Blat biegnie wzdłuż trzech ścian. Zlew pod oknem dzieli płytę od lodówki."
+    },
+    "kitchen-galley-room": {
+      "title": "Kuchnia dwurzędowa",
+      "description": "Zlew i płyta leżą naprzeciw siebie po dwóch stronach przejścia."
+    },
+    "kitchen-tall-wall": {
+      "title": "Zabudowa z wnęką śniadaniową",
+      "description": "Obok spiżarki i piekarnika otwarta wnęka mieści ekspres do kawy."
+    },
+    "kitchen-island-room": {
+      "title": "Kuchnia z wyspą",
+      "description": "Zlew na wyspie zwalnia miejsce do przygotowywania potraw przy płycie na tylnej ścianie."
+    },
+    "kitchen-peninsula-room": {
+      "title": "Kuchnia z półwyspem",
+      "description": "Zlew i płyta zajmują ścianę o długości 4,01 m. Półwysep wydłuża blat roboczy."
+    },
+    "bedroom-wardrobes": {
+      "title": "Szafa na całą ścianę",
+      "description": "Zabudowa zajmuje tylną ścianę o szerokości 4 m, a podwójne łóżko stoi z boku."
+    },
+    "bedroom-corner": {
+      "title": "Sypialnia z szafami w rogu",
+      "description": "Szafy przy dwóch ścianach zostawiają wolny narożnik. Łóżko stoi przy trzeciej ścianie."
+    },
+    "bedroom-bed-wall": {
+      "title": "Szafy po bokach łóżka",
+      "description": "Dwie szafy z otwartymi wnękami przy wezgłowiu otaczają łóżko."
+    },
+    "bedroom-alcoves": {
+      "title": "Szafy wnękowe",
+      "description": "Wnęki po obu stronach komina mieszczą ubrania, a łóżko stoi przy bocznej ścianie."
+    },
+    "bedroom-slope": {
+      "title": "Szafa pod skosem",
+      "description": "Wysokość szaf maleje wraz ze spadkiem dachu w stronę bocznej ściany."
+    },
+    "bedroom-dressing": {
+      "title": "Sypialnia z toaletką",
+      "description": "Naprzeciw łóżka między dwiema szafami stoi toaletka z szufladami."
+    },
+    "bedroom-window": {
+      "title": "Szafy wokół okna",
+      "description": "Zabudowa po obu stronach okna pozostawia dostęp do światła dziennego."
+    },
+    "walk-in-one-wall": {
+      "title": "Garderoba na jednej ścianie",
+      "description": "Na długości 3,5 m mieszczą się długie sukienki, podwójne drążki, szuflady i buty."
+    },
+    "walk-in-l-room": {
+      "title": "Garderoba w kształcie L",
+      "description": "Wolny narożnik ułatwia dostęp do obu rzędów otwartych szaf."
+    },
+    "walk-in-u": {
+      "title": "Garderoba w kształcie U",
+      "description": "W pomieszczeniu 3,2 × 2,9 m drążki, szuflady i półki na buty zajmują trzy ściany."
+    },
+    "walk-in-galley-room": {
+      "title": "Garderoba dwurzędowa",
+      "description": "Naprzeciw otwartej szafy stoi niska zabudowa o długości 2,7 m."
+    },
+    "walk-in-dressing-room": {
+      "title": "Garderoba z toaletką",
+      "description": "Do otwartych szaf na tylnej ścianie przylega kącik do makijażu przy bocznej ścianie."
+    },
+    "walk-in-slope-room": {
+      "title": "Garderoba na poddaszu",
+      "description": "Otwarte półki i drążki wykorzystują miejsce pod skosem."
+    },
+    "living-media-wall": {
+      "title": "Ściana telewizyjna z regałami",
+      "description": "Regały z zamykanymi dolnymi szafkami otaczają szafkę RTV."
+    },
+    "living-tv-unit": {
+      "title": "Niska szafka RTV",
+      "description": "Szafka o długości 3,4 m łączy otwarte półki i szuflady, zostawiając ścianę na ekran."
+    },
+    "living-alcoves": {
+      "title": "Zabudowa wnęk w salonie",
+      "description": "Po obu stronach komina nad zamykanymi szafkami są otwarte półki."
+    },
+    "living-bookcases": {
+      "title": "Biblioteczka w salonie",
+      "description": "Trzy regały i fotele tworzą kącik do czytania. Środkowy regał ma też szafki."
+    },
+    "living-display": {
+      "title": "Salon z witrynami",
+      "description": "Przeszklone witryny po bokach komody eksponują kolekcje."
+    },
+    "living-tv-sideboard": {
+      "title": "Szafka RTV z komodą",
+      "description": "Wyższa komoda obok niskiej szafki RTV daje dodatkowe miejsce do przechowywania."
+    },
+    "living-window-seat": {
+      "title": "Siedzisko pod oknem",
+      "description": "Między regałami na książki stoi ławka z szufladami na koce."
+    },
+    "entrance-hall": {
+      "title": "Przedpokój z ławką",
+      "description": "Przy wejściu między szafami znajduje się siedzisko z szufladami."
+    },
+    "entrance-coats-shoes": {
+      "title": "Szafa i szafka na buty",
+      "description": "Kurtki i obuwie trafiają do osobnych szafek ustawionych obok siebie."
+    },
+    "entrance-slim": {
+      "title": "Wąski przedpokój",
+      "description": "Szafa i szafka na buty mają tylko 35 cm głębokości, więc przejście pozostaje szerokie."
+    },
+    "entrance-lockers": {
+      "title": "Przedpokój dla rodziny",
+      "description": "Obok szafki na buty każdy ma własną przegródkę na kurtkę i torbę."
+    },
+    "entrance-drop-zone": {
+      "title": "Komoda na klucze",
+      "description": "Półki i wysoka szafa uzupełniają komodę na pocztę i klucze."
+    },
+    "entrance-bench-cupboard": {
+      "title": "Ławka z półkami na buty",
+      "description": "Niskie półki obok ławki mieszczą obuwie tuż przy szafie na płaszcze."
+    },
+    "home-office": {
+      "title": "Biurko między regałami",
+      "description": "Półki nad blatem i regały po bokach zapewniają łatwy dostęp do książek."
+    },
+    "office-window": {
+      "title": "Biurko pod oknem",
+      "description": "Stanowisko między regałami korzysta z naturalnego światła."
+    },
+    "office-for-two": {
+      "title": "Gabinet dla dwóch osób",
+      "description": "Wspólna komoda oddziela biurka, a nad każdym wiszą półki."
+    },
+    "office-storage": {
+      "title": "Gabinet z zabudową",
+      "description": "Dwie wysokie szafy i wisząca szafka tworzą zamknięte archiwum wokół biurka."
+    },
+    "office-sideboard": {
+      "title": "Biuro z komodą",
+      "description": "Przy sąsiedniej ścianie stoi długa szafka na dokumenty z witryną."
+    },
+    "kids-room": {
+      "title": "Pokój z kącikiem do nauki",
+      "description": "Obok łóżka, szafy i półek na zabawki jest osobne miejsce do odrabiania lekcji."
+    },
+    "kids-desk-wall": {
+      "title": "Zabudowa z biurkiem",
+      "description": "Szafa, biurko i regał zajmują jedną ścianę. Przy bocznej stoi łóżko."
+    },
+    "kids-shared-room": {
+      "title": "Pokój rodzeństwa",
+      "description": "Naprzeciw dwóch łóżek wspólne półki na zabawki oddzielają szafy dzieci."
+    },
+    "kids-toy-room": {
+      "title": "Kącik zabaw pod oknem",
+      "description": "Niski regał na zabawki pod oknem nie zasłania światła."
+    },
+    "kids-corner-room": {
+      "title": "Pokój z zabudową narożną",
+      "description": "Szafa i regał na książki stoją przy sąsiednich ścianach, a łóżko z boku."
+    },
+    "laundry-room": {
+      "title": "Pralnia ze słupkiem",
+      "description": "Suszarka nad pralką zostawia miejsce na zlew, kosze i szafę na środki czystości."
+    },
+    "laundry-side-room": {
+      "title": "Pralka i suszarka obok siebie",
+      "description": "Wspólny blat nad urządzeniami służy do składania prania."
+    },
+    "laundry-l-room": {
+      "title": "Pralnia w kształcie L",
+      "description": "Zlew jest pod oknem, a pralka i suszarka za rogiem."
+    },
+    "laundry-cupboard-room": {
+      "title": "Pralnia w szafie",
+      "description": "W zabudowie o szerokości 1,28 m mieszczą się słupek z pralką i suszarką oraz szafa gospodarcza."
+    },
+    "laundry-mudroom-room": {
+      "title": "Pralnia przy wejściu",
+      "description": "Obok pralki i suszarki stoi wysoka szafa na kurtki."
+    },
+    "garage": {
+      "title": "Warsztat w garażu",
+      "description": "Między szafami jest blat z szufladami na narzędzia i wiszącymi szafkami."
+    },
+    "garage-tall-room": {
+      "title": "Garaż z wysokimi szafami",
+      "description": "Cztery szafy tworzą zamknięty schowek wzdłuż tylnej ściany garażu jednostanowiskowego."
+    },
+    "garage-high-room": {
+      "title": "Wiszące szafki garażowe",
+      "description": "Szafki nad maską samochodu nie zajmują miejsca na podłodze."
+    },
+    "garage-drop-room": {
+      "title": "Szatnia przy wejściu do domu",
+      "description": "Ławka, skrytki i szafa stoją tuż przy drzwiach łączących garaż z domem."
+    },
+    "garage-sports-room": {
+      "title": "Regał na sprzęt sportowy",
+      "description": "Otwarte półki między szafami mieszczą piłki, pudła i buty."
+    },
+    "dining-bar": {
+      "title": "Jadalnia z barem",
+      "description": "Witryny i górne szafki otaczają wnękę do serwowania napojów."
+    },
+    "dining-sideboard": {
+      "title": "Kredens do jadalni",
+      "description": "Trzymetrowy kredens łączy otwarte półki z zamykanymi szafkami na naczynia."
+    },
+    "dining-alcove-bar": {
+      "title": "Bar we wnęce",
+      "description": "Wnęki po bokach komina mieszczą miejsce do serwowania i półki na szkło."
+    },
+    "dining-coffee": {
+      "title": "Kącik kawowy",
+      "description": "Szuflady i półka na filiżanki przy spiżarce porządkują akcesoria do kawy."
+    },
+    "dining-drinks-wall": {
+      "title": "Jadalnia z barkiem",
+      "description": "Między witrynami stoi niska komoda z blatem do serwowania napojów."
+    },
+    "dining-corner-bar": {
+      "title": "Bar narożny",
+      "description": "Wysoki blat skręca za róg obok zlewu i chłodziarki do wina."
+    },
+    "bathroom": {
+      "title": "Umywalka ze słupkiem",
+      "description": "Słupek o szerokości 60 cm przy umywalce łączy półki i zamknięte szafki."
+    },
+    "bathroom-floating": {
+      "title": "Umywalka wisząca",
+      "description": "Niska szafka obok wiszącej umywalki mieści kosmetyki."
+    },
+    "bathroom-double": {
+      "title": "Szeroka szafka umywalkowa",
+      "description": "Dwa słupki po 52 cm z półkami na ręczniki otaczają szafkę o szerokości 140 cm."
+    },
+    "bathroom-side": {
+      "title": "Umywalka nablatowa",
+      "description": "Naprzeciw szafki umywalkowej o szerokości 85 cm stoją słupek i podwieszana toaleta."
+    },
+    "bathroom-slim": {
+      "title": "Wąska łazienka",
+      "description": "Przy umywalce mieści się szafka o głębokości 35 cm, a toaleta jest na bocznej ścianie."
+    },
+    "bathroom-laundry": {
+      "title": "Łazienka z pralnią",
+      "description": "Między umywalką a podwieszaną toaletą stoją pralka i suszarka w słupku."
+    },
+    "under-stairs-room": {
+      "title": "Szafa pod schodami",
+      "description": "Drzwi dopasowane do biegu schodów kryją płaszcze, buty i złożone ubrania."
+    },
+    "under-stairs-drawers-room": {
+      "title": "Szuflady pod schodami",
+      "description": "Półki i szuflady ułatwiają dostęp do drobiazgów pod niskimi stopniami."
+    },
+    "under-stairs-shoes-room": {
+      "title": "Półki na buty pod schodami",
+      "description": "Otwarte półki na obuwie wznoszą się wraz ze stopniami."
+    },
+    "under-stairs-coats-room": {
+      "title": "Garderoba pod schodami",
+      "description": "Płaszcze wiszą w wysokiej części, a buty stoją pod dolnymi stopniami."
+    },
+    "under-stairs-desk-room": {
+      "title": "Biurko pod spocznikiem",
+      "description": "Biurko z szufladami nie blokuje drzwi. Półki wykorzystują niższą część schodów."
+    },
+    "gym-mirror-room": {
+      "title": "Zabudowa domowej siłowni",
+      "description": "Wysokie szafy i górne szafki zostawiają pośrodku miejsce na ćwiczenia."
+    },
+    "gym-low-room": {
+      "title": "Ławka ze schowkiem",
+      "description": "Niska zabudowa o długości 3,2 m mieści ciężarki i zostawia wolną ścianę."
+    },
+    "gym-corner-room": {
+      "title": "Siłownia z regałem narożnym",
+      "description": "Zabudowa wzdłuż dwóch ścian zostawia środek pokoju na ćwiczenia."
+    },
+    "gym-hidden-room": {
+      "title": "Ukryta siłownia",
+      "description": "Po treningu sprzęt znika za drzwiami szaf zajmujących całą ścianę."
+    },
+    "gym-lockers-room": {
+      "title": "Siłownia z szatnią",
+      "description": "Szafki, ławka i komoda na ręczniki tworzą miejsce do przebierania przy tylnej ścianie."
+    }
+  }
+}

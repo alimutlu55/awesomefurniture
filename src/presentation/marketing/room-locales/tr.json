@@ -1,0 +1,331 @@
+{
+  "groups": {
+    "kitchen": "Mutfak",
+    "bedroom": "Yatak odası",
+    "dressing": "Giyinme odası",
+    "living": "Salon",
+    "hallway": "Antre",
+    "office": "Çalışma odası",
+    "kids": "Çocuk odası",
+    "laundry": "Çamaşır odası",
+    "garage": "Garaj",
+    "dining": "Yemek odası",
+    "bathroom": "Banyo",
+    "under-stairs": "Merdiven altı",
+    "gym": "Spor odası"
+  },
+  "rooms": {
+    "kitchen-one-wall": {
+      "title": "Tek duvar mutfak",
+      "description": "3,6 metrelik duvarda buzdolabı, evye ve ocak yan yana sıralanıyor. Üst dolaplar tezgâhı boş bırakıyor."
+    },
+    "kitchen-tall-units": {
+      "title": "Boy dolaplı mutfak",
+      "description": "Buzdolabı ve ankastre fırın bir uçta toplanınca evye ile ocak aynı tezgâhı paylaşıyor."
+    },
+    "kitchen-compact-room": {
+      "title": "Stüdyo daire mutfağı",
+      "description": "Tezgâh altı buzdolabıyla 2,55 metrelik duvara evye, fırın ve ocak da sığıyor."
+    },
+    "kitchen-corner": {
+      "title": "L mutfak",
+      "description": "Evye pencere önünde gün ışığı alıyor. Ocak ve buzdolabı köşenin diğer tarafında kalıyor."
+    },
+    "kitchen-corner-tall": {
+      "title": "Kiler dolaplı L mutfak",
+      "description": "Ocak boy dolaplarla aynı duvarda, evye ve bulaşık makinesi diğer kolda yer alıyor."
+    },
+    "kitchen-u-room": {
+      "title": "U mutfak",
+      "description": "Üç duvarı dolaşan tezgâhta pencere önündeki evye, ocakla buzdolabının ortasında kalıyor."
+    },
+    "kitchen-galley-room": {
+      "title": "Paralel mutfak",
+      "description": "Karşılıklı tezgâhlarda evye ve ocak ayrı duruyor, ortada geçiş alanı kalıyor."
+    },
+    "kitchen-tall-wall": {
+      "title": "Kahvaltı köşeli mutfak",
+      "description": "Kiler ve fırın dolabının yanındaki niş, kahve makinesi için ayrı bir alan açıyor."
+    },
+    "kitchen-island-room": {
+      "title": "Adalı mutfak",
+      "description": "Evye adaya taşınınca arka duvardaki tezgâh ocak çevresinde yemek hazırlamaya ayrılıyor."
+    },
+    "kitchen-peninsula-room": {
+      "title": "Yarımadalı mutfak",
+      "description": "Evye ve ocak 4,01 metrelik duvarı paylaşıyor. Köşeden uzanan yarımada ek çalışma alanı sağlıyor."
+    },
+    "bedroom-wardrobes": {
+      "title": "Duvardan duvara gardırop",
+      "description": "4 metrelik arka duvar boyunca uzanan gömme dolapların yanında çift kişilik yatak yan duvara yaslanıyor."
+    },
+    "bedroom-corner": {
+      "title": "Köşe gardıroplu yatak odası",
+      "description": "İki duvar boyunca uzanan dolapların birleştiği köşe açık kalıyor. Yatak üçüncü duvarda."
+    },
+    "bedroom-bed-wall": {
+      "title": "Yatak çevresinde gardırop",
+      "description": "Çift kişilik yatağın iki yanındaki gardıroplarda başucuna bakan açık nişler var."
+    },
+    "bedroom-alcoves": {
+      "title": "Niş içinde gömme dolap",
+      "description": "Baca çıkıntısının iki yanındaki boşluklar gardıroba dönüşüyor. Yatak yan duvarda kalıyor."
+    },
+    "bedroom-slope": {
+      "title": "Eğimli tavan için gardırop",
+      "description": "Çatı katında dolap yükseklikleri, tavanın yan duvara doğru alçalan eğimini izliyor."
+    },
+    "bedroom-dressing": {
+      "title": "Makyaj masalı yatak odası",
+      "description": "Yatağın karşısındaki iki gardırop arasında çekmeceli bir makyaj masası yer alıyor."
+    },
+    "bedroom-window": {
+      "title": "Pencere çevresinde gardırop",
+      "description": "İki dolap pencerenin yanlarındaki duvarı değerlendirirken gün ışığının önü açık kalıyor."
+    },
+    "walk-in-one-wall": {
+      "title": "Tek duvar giyinme odası",
+      "description": "Uzun giysiler, çift katlı askılar, çekmeceler ve ayakkabılar 3,5 metrelik duvara sığıyor."
+    },
+    "walk-in-l-room": {
+      "title": "L tipi giyinme odası",
+      "description": "İki duvardaki açık dolapların uçlarına rahatça ulaşmak için köşe boş bırakılıyor."
+    },
+    "walk-in-u": {
+      "title": "U tipi giyinme odası",
+      "description": "3,2 × 2,9 metrelik odada askılar, çekmeceler ve ayakkabı rafları üç duvarı kaplıyor."
+    },
+    "walk-in-galley-room": {
+      "title": "Karşılıklı açık gardıroplar",
+      "description": "Boydan boya açık gardırobun karşısında 2,7 metrelik alçak bir dolap uzanıyor."
+    },
+    "walk-in-dressing-room": {
+      "title": "Makyaj köşeli giyinme odası",
+      "description": "Arka duvardaki açık gardıroplar yan duvarda yerini makyaj masasına bırakıyor."
+    },
+    "walk-in-slope-room": {
+      "title": "Çatı katında giyinme odası",
+      "description": "Çatı eğimini izleyen açık raflar ve askılar alçak bölümü değerlendiriyor."
+    },
+    "living-media-wall": {
+      "title": "Kitaplıklı TV duvarı",
+      "description": "Altı kapalı iki kitaplık TV ünitesini çevreliyor. Kitaplar görünürken küçük eşyalar kapak arkasında kalıyor."
+    },
+    "living-tv-unit": {
+      "title": "Alçak TV ünitesi",
+      "description": "3,4 metrelik alçak ünite açık raflarla çekmeceleri birleştiriyor. Üst duvar ekrana ayrılıyor."
+    },
+    "living-alcoves": {
+      "title": "Salon nişlerinde dolap",
+      "description": "Bacanın iki yanındaki nişlerde kapaklı alt dolapların üzerinde açık raflar var."
+    },
+    "living-bookcases": {
+      "title": "Boydan boya kitaplık",
+      "description": "Üç kitaplık ve okuma koltukları bir duvarı ev kütüphanesine dönüştürüyor."
+    },
+    "living-display": {
+      "title": "Cam vitrinli salon",
+      "description": "Konsolun iki yanındaki cam vitrinlerde koleksiyonlar sergileniyor."
+    },
+    "living-tv-sideboard": {
+      "title": "Konsollu TV ünitesi",
+      "description": "Alçak TV sehpası ile daha yüksek konsol aynı duvarda kademeli bir düzen oluşturuyor."
+    },
+    "living-window-seat": {
+      "title": "Pencere önü okuma köşesi",
+      "description": "İki kitaplık arasındaki sedirin altında battaniyeler için çekmeceler var."
+    },
+    "entrance-hall": {
+      "title": "Oturma banklı antre",
+      "description": "Girişin yanındaki iki boy dolap arasında çekmeceli bir oturma nişi var."
+    },
+    "entrance-coats-shoes": {
+      "title": "Portmanto ve ayakkabılık",
+      "description": "Montlar ve ayakkabılar yan yana iki ayrı dolapta toplanıyor."
+    },
+    "entrance-slim": {
+      "title": "Dar antre için ayakkabılık",
+      "description": "Sadece 35 cm derinliğindeki boy dolap ve alçak ayakkabılık geçişi daraltmadan depolama sağlıyor."
+    },
+    "entrance-lockers": {
+      "title": "Bölmeli aile portmantosu",
+      "description": "Ayakkabılığın yanında çantalar ve montlar için ayrı gözler bulunuyor."
+    },
+    "entrance-drop-zone": {
+      "title": "Anahtarlıklı antre konsolu",
+      "description": "Anahtar ve postalar için ayrılan konsolu üst raflar ve bir boy dolap tamamlıyor."
+    },
+    "entrance-bench-cupboard": {
+      "title": "Ayakkabı raflı antre bankı",
+      "description": "Bankın yanındaki alçak raflar ayakkabıları portmantonun yakınında tutuyor."
+    },
+    "home-office": {
+      "title": "Kitaplık arası çalışma masası",
+      "description": "Masayı çevreleyen kitaplıklar ve üst raflar kaynak kitapları el altında tutuyor."
+    },
+    "office-window": {
+      "title": "Pencere önü çalışma masası",
+      "description": "İki kitaplık arasındaki masa doğrudan pencereden ışık alıyor."
+    },
+    "office-for-two": {
+      "title": "İki kişilik çalışma odası",
+      "description": "Ortak çekmece ünitesi yan yana iki masayı ayırıyor. Her masanın üzerinde raf var."
+    },
+    "office-storage": {
+      "title": "Dolaplı çalışma alanı",
+      "description": "İki boy dolap ve üst dolap, masanın çevresinde kapalı arşiv alanı oluşturuyor."
+    },
+    "office-sideboard": {
+      "title": "Dosya dolaplı ev ofisi",
+      "description": "Masanın yan duvarında cam vitrinli uzun bir dosya dolabı yer alıyor."
+    },
+    "kids-room": {
+      "title": "Ders köşeli çocuk odası",
+      "description": "Tek kişilik yatak, gardırop ve oyuncak gözleriyle birlikte ayrı bir ders alanı yer alıyor."
+    },
+    "kids-desk-wall": {
+      "title": "Tek duvarda çocuk mobilyaları",
+      "description": "Gardırop, masa ve kitaplık aynı duvarda toplanınca yan duvar yatağa kalıyor."
+    },
+    "kids-shared-room": {
+      "title": "İki kardeş için çocuk odası",
+      "description": "İki yatağın karşısında her çocuğun kendi dolabı, ortada ortak oyuncak alanı var."
+    },
+    "kids-toy-room": {
+      "title": "Pencere önü oyun köşesi",
+      "description": "Pencere altındaki alçak oyuncak dolabı gün ışığının önünü açık bırakıyor."
+    },
+    "kids-corner-room": {
+      "title": "Köşe düzenli çocuk odası",
+      "description": "Gardırop ve kitaplık bitişik duvarlarda buluşuyor. Tek kişilik yatak yan tarafta kalıyor."
+    },
+    "laundry-room": {
+      "title": "Üst üste makineli çamaşır odası",
+      "description": "Çamaşır ve kurutma makineleri üst üste yerleşince evye, sepetler ve temizlik dolabına yer açılıyor."
+    },
+    "laundry-side-room": {
+      "title": "Tezgâh altı çamaşır makineleri",
+      "description": "Yan yana makinelerin üzerindeki kesintisiz tezgâhta çamaşır katlayabilirsiniz."
+    },
+    "laundry-l-room": {
+      "title": "L tipi çamaşır odası",
+      "description": "Pencere altındaki evye ile yan duvardaki makineler L şeklinde yerleşiyor."
+    },
+    "laundry-cupboard-room": {
+      "title": "Koridorda çamaşır dolabı",
+      "description": "1,28 metrelik dolapta üst üste iki makine ve temizlik malzemeleri yan yana sığıyor."
+    },
+    "laundry-mudroom-room": {
+      "title": "Arka girişte çamaşır odası",
+      "description": "Yan yana makinelerin hemen yanında dış giyim için boy dolap bulunuyor."
+    },
+    "garage": {
+      "title": "Atölyeli garaj",
+      "description": "Boy dolaplar arasındaki tezgâhın altında alet çekmeceleri, üstünde asma dolaplar var."
+    },
+    "garage-tall-room": {
+      "title": "Boy dolaplı garaj",
+      "description": "Dört yüksek dolap tek araçlık garajın arka duvarını kapalı depoya dönüştürüyor."
+    },
+    "garage-high-room": {
+      "title": "Garaj için asma dolap",
+      "description": "Kaputun üst hizasına asılan dolaplar zeminde yer kaplamıyor."
+    },
+    "garage-drop-room": {
+      "title": "Ev girişinde garaj bankı",
+      "description": "Eve açılan kapının yanındaki bank, bölmeli dolaplar ve boy dolap dış giyime ayrılıyor."
+    },
+    "garage-sports-room": {
+      "title": "Spor ekipmanları için garaj rafları",
+      "description": "İki boy dolap arasındaki açık raflarda toplar, kutular ve botlar kolayca bulunuyor."
+    },
+    "dining-bar": {
+      "title": "Barlı yemek odası",
+      "description": "Cam vitrinler ve üst dolaplar ortadaki servis nişini çevreliyor."
+    },
+    "dining-sideboard": {
+      "title": "Yemek odası konsolu",
+      "description": "Üç metrelik konsolda açık raflarla yemek takımlarına ayrılan kapaklı bölmeler yan yana."
+    },
+    "dining-alcove-bar": {
+      "title": "Niş içinde ev barı",
+      "description": "Baca çıkıntısının iki yanındaki nişlerde servis alanı ve vitrin rafları var."
+    },
+    "dining-coffee": {
+      "title": "Kahve köşeli yemek odası",
+      "description": "Kiler dolabının yanındaki çekmeceler ve fincan rafı kahve malzemelerini bir arada tutuyor."
+    },
+    "dining-drinks-wall": {
+      "title": "İçecek dolaplı yemek odası",
+      "description": "İki cam vitrin arasındaki alçak dolabın üstü içecek servisine ayrılıyor."
+    },
+    "dining-corner-bar": {
+      "title": "Köşe barlı yemek odası",
+      "description": "Evye ve şarap soğutucusunun yanından dönen yüksek tezgâh ayakta servis için alan açıyor."
+    },
+    "bathroom": {
+      "title": "Boy dolaplı banyo",
+      "description": "Lavabonun yanındaki 60 cm genişliğindeki boy dolapta açık raflar ve kapalı bölmeler var."
+    },
+    "bathroom-floating": {
+      "title": "Asma lavabolu banyo",
+      "description": "Asma lavabonun yanındaki alçak dolap bakım ürünleri için yer açıyor."
+    },
+    "bathroom-double": {
+      "title": "Geniş lavabo dolabı",
+      "description": "140 cm genişliğindeki lavabonun iki yanında havlu rafları olan 52 cm’lik dolaplar var."
+    },
+    "bathroom-side": {
+      "title": "Çanak lavabolu banyo",
+      "description": "85 cm genişliğindeki lavabo ünitesinin karşısında asma klozet ve boy dolap var."
+    },
+    "bathroom-slim": {
+      "title": "Dar banyo planı",
+      "description": "Lavabonun yanında 35 cm derinliğinde ince bir dolap, yan duvarda asma klozet var."
+    },
+    "bathroom-laundry": {
+      "title": "Çamaşır köşeli banyo",
+      "description": "Lavabo ile asma klozet arasındaki duvarda çamaşır ve kurutma makineleri üst üste duruyor."
+    },
+    "under-stairs-room": {
+      "title": "Merdiven altı kapaklı dolap",
+      "description": "Basamakların eğimine uyan kapaklar montları, ayakkabıları ve katlı giysileri gizliyor."
+    },
+    "under-stairs-drawers-room": {
+      "title": "Merdiven altı çekmeceler",
+      "description": "Kademeli raflar ve çekmeceler alçak bölümdeki küçük eşyaları erişilebilir tutuyor."
+    },
+    "under-stairs-shoes-room": {
+      "title": "Merdiven altı ayakkabılık",
+      "description": "Açık ayakkabı rafları basamaklarla birlikte yükseliyor."
+    },
+    "under-stairs-coats-room": {
+      "title": "Merdiven altı portmanto",
+      "description": "Yüksek bölümde montlar asılıyor. Alçak bölüm ayakkabılara ayrılıyor."
+    },
+    "under-stairs-desk-room": {
+      "title": "Merdiven altı çalışma masası",
+      "description": "Sahanlık altındaki çekmeceli masa kapının önünü açık bırakıyor. Alçak uçta raflar yer alıyor."
+    },
+    "gym-mirror-room": {
+      "title": "Spor odası dolap duvarı",
+      "description": "Boy dolaplar ve üst modüller ortada egzersiz için geniş bir alan bırakıyor."
+    },
+    "gym-low-room": {
+      "title": "Banklı ev spor salonu",
+      "description": "3,2 metrelik alçak ünite ağırlıkları el altında tutarken üst duvarı boş bırakıyor."
+    },
+    "gym-corner-room": {
+      "title": "Köşe raflı spor odası",
+      "description": "İki duvar boyunca uzanan dolaplar ortada egzersiz alanı bırakıyor."
+    },
+    "gym-hidden-room": {
+      "title": "Gizli spor alanı",
+      "description": "Duvar boyunca uzanan dolapların kapakları kapanınca ekipmanlar gözden kayboluyor."
+    },
+    "gym-lockers-room": {
+      "title": "Soyunma dolaplı spor odası",
+      "description": "Arka duvardaki bölmeli dolaplar, bank ve havlu çekmeceleri küçük bir soyunma alanı oluşturuyor."
+    }
+  }
+}

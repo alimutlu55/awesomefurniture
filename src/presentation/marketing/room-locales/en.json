@@ -1,0 +1,331 @@
+{
+  "groups": {
+    "kitchen": "Kitchen",
+    "bedroom": "Bedroom",
+    "dressing": "Walk-in wardrobe",
+    "living": "Living room",
+    "hallway": "Entrance hall",
+    "office": "Home office",
+    "kids": "Children’s room",
+    "laundry": "Laundry room",
+    "garage": "Garage",
+    "dining": "Dining room",
+    "bathroom": "Bathroom",
+    "under-stairs": "Under the stairs",
+    "gym": "Home gym"
+  },
+  "rooms": {
+    "kitchen-one-wall": {
+      "title": "One-wall kitchen",
+      "description": "A tall fridge, sink and hob share a 3.6 m run, with wall cupboards above the worktop."
+    },
+    "kitchen-tall-units": {
+      "title": "Kitchen with an oven tower",
+      "description": "The fridge and oven tower sit at one end, keeping the sink and hob on a single stretch of worktop."
+    },
+    "kitchen-compact-room": {
+      "title": "Studio kitchenette",
+      "description": "An under-counter fridge makes room for a sink, oven and hob along just 2.55 m of wall."
+    },
+    "kitchen-corner": {
+      "title": "L-shaped kitchen",
+      "description": "The sink gets daylight from the window, with the fridge and hob just around the corner."
+    },
+    "kitchen-corner-tall": {
+      "title": "Corner kitchen with pantry",
+      "description": "The hob shares a wall with the tall units. The sink and dishwasher sit on the return."
+    },
+    "kitchen-u-room": {
+      "title": "U-shaped kitchen",
+      "description": "The worktop follows three walls, with the sink under the window between the fridge and hob."
+    },
+    "kitchen-galley-room": {
+      "title": "Galley kitchen",
+      "description": "The sink faces the hob across a central aisle, separating washing up from cooking."
+    },
+    "kitchen-tall-wall": {
+      "title": "Breakfast nook in a tall cabinet wall",
+      "description": "A recess beside the pantry and oven tower gives the coffee machine a spot of its own."
+    },
+    "kitchen-island-room": {
+      "title": "Kitchen with an island",
+      "description": "Moving the sink to the island frees up prep space beside the hob on the back wall."
+    },
+    "kitchen-peninsula-room": {
+      "title": "Peninsula kitchen",
+      "description": "The sink and hob share a 4.01 m run, with extra worktop space on the peninsula."
+    },
+    "bedroom-wardrobes": {
+      "title": "Wall-to-wall fitted wardrobes",
+      "description": "Fitted wardrobes span the 4 m back wall, with a double bed against the side wall."
+    },
+    "bedroom-corner": {
+      "title": "Corner bedroom wardrobes",
+      "description": "Two runs of wardrobes leave the corner open, with the bed on a third wall."
+    },
+    "bedroom-bed-wall": {
+      "title": "Wardrobes around the bed",
+      "description": "Twin wardrobes frame the double bed with open niches facing the pillows."
+    },
+    "bedroom-alcoves": {
+      "title": "Alcove wardrobes",
+      "description": "Each recess beside the chimney breast becomes a fitted wardrobe, with the bed to one side."
+    },
+    "bedroom-slope": {
+      "title": "Wardrobes under a sloping ceiling",
+      "description": "The cabinet heights step down towards the side wall to follow the pitch of the roof."
+    },
+    "bedroom-dressing": {
+      "title": "Bedroom with a dressing table",
+      "description": "A dressing table with drawers sits between two wardrobes opposite the bed."
+    },
+    "bedroom-window": {
+      "title": "Wardrobes around a window",
+      "description": "Two wardrobes use the wall on either side of the window while keeping the daylight clear."
+    },
+    "walk-in-one-wall": {
+      "title": "Single-wall walk-in wardrobe",
+      "description": "A 3.5 m run combines space for long dresses with double rails, drawers and shoe storage."
+    },
+    "walk-in-l-room": {
+      "title": "L-shaped walk-in wardrobe",
+      "description": "An open corner keeps both runs of clothes within reach."
+    },
+    "walk-in-u": {
+      "title": "U-shaped walk-in wardrobe",
+      "description": "Rails, drawers and shoe shelves wrap around three walls of a 3.2 × 2.9 m room."
+    },
+    "walk-in-galley-room": {
+      "title": "Galley dressing room",
+      "description": "A low 2.7 m cabinet faces a full-height open wardrobe across the aisle."
+    },
+    "walk-in-dressing-room": {
+      "title": "Walk-in wardrobe with dressing table",
+      "description": "A dressing table on the side wall turns the corner from the open wardrobes."
+    },
+    "walk-in-slope-room": {
+      "title": "Attic dressing room",
+      "description": "Open rails and shelves fit beneath the descending roofline."
+    },
+    "living-media-wall": {
+      "title": "TV wall with bookcases",
+      "description": "Bookcases flank the TV unit, with closed cupboards below to tuck away accessories."
+    },
+    "living-tv-unit": {
+      "title": "Low TV console",
+      "description": "A 3.4 m console combines open media shelves with drawers and leaves the wall above clear."
+    },
+    "living-alcoves": {
+      "title": "Living room alcove storage",
+      "description": "The recesses beside the chimney breast pair closed base cupboards with open shelves."
+    },
+    "living-bookcases": {
+      "title": "Living room library",
+      "description": "Three bookcases and reading chairs form a library with concealed storage in the middle unit."
+    },
+    "living-display": {
+      "title": "Living room with glass cabinets",
+      "description": "Two glazed cabinets display collections on either side of a sideboard."
+    },
+    "living-tv-sideboard": {
+      "title": "TV unit with a sideboard",
+      "description": "A stepped arrangement pairs a low TV bench with a taller sideboard for extra storage."
+    },
+    "living-window-seat": {
+      "title": "Window reading seat",
+      "description": "A bench between bookcases has drawers underneath for spare blankets."
+    },
+    "entrance-hall": {
+      "title": "Entrance hall with seating",
+      "description": "A recessed bench with drawers sits between tall cupboards beside the entrance."
+    },
+    "entrance-coats-shoes": {
+      "title": "Coat and shoe cupboards",
+      "description": "Side-by-side cabinets keep outdoor coats separate from footwear."
+    },
+    "entrance-slim": {
+      "title": "Narrow hallway storage",
+      "description": "At just 35 cm deep, the tall unit and low shoe cabinet leave a wide path through the hall."
+    },
+    "entrance-lockers": {
+      "title": "Family hallway lockers",
+      "description": "Individual compartments for coats and bags sit beside a shared shoe cabinet."
+    },
+    "entrance-drop-zone": {
+      "title": "Hall console for keys and post",
+      "description": "Shelves and a tall cupboard add storage around a sideboard for everyday essentials."
+    },
+    "entrance-bench-cupboard": {
+      "title": "Hall bench with shoe shelves",
+      "description": "Low shelves beside the bench put shoes within reach of the coat cupboard."
+    },
+    "home-office": {
+      "title": "Desk between bookcases",
+      "description": "Side bookcases and shelves above the desk keep reference books within reach."
+    },
+    "office-window": {
+      "title": "Window desk",
+      "description": "The desk gets direct daylight between two bookcases under the window."
+    },
+    "office-for-two": {
+      "title": "Home office for two",
+      "description": "A shared chest of drawers divides two desks, each with shelving overhead."
+    },
+    "office-storage": {
+      "title": "Office with fitted cupboards",
+      "description": "Tall cabinets on both sides and a wall cupboard above the desk enclose files behind doors."
+    },
+    "office-sideboard": {
+      "title": "Office with a filing sideboard",
+      "description": "The desk turns the corner from a long filing cabinet with a glazed display section."
+    },
+    "kids-room": {
+      "title": "Bedroom with a study nook",
+      "description": "A single bed, wardrobe and toy cubbies leave a separate corner for homework."
+    },
+    "kids-desk-wall": {
+      "title": "Children’s desk wall",
+      "description": "The wardrobe, desk and bookcase share one wall, leaving the side wall for a single bed."
+    },
+    "kids-shared-room": {
+      "title": "Shared children’s bedroom",
+      "description": "Opposite the twin beds, shared toy storage separates each child’s wardrobe."
+    },
+    "kids-toy-room": {
+      "title": "Window play corner",
+      "description": "Low toy storage under the window keeps the upper wall clear for daylight."
+    },
+    "kids-corner-room": {
+      "title": "Children’s corner storage",
+      "description": "A wardrobe meets a bookcase around the corner, with a single bed to the side."
+    },
+    "laundry-room": {
+      "title": "Stacked laundry room",
+      "description": "Stacking the dryer over the washer makes space for a sink, baskets and a cleaning cupboard."
+    },
+    "laundry-side-room": {
+      "title": "Side-by-side laundry",
+      "description": "A continuous worktop above the washer and dryer provides a surface for folding clothes."
+    },
+    "laundry-l-room": {
+      "title": "L-shaped laundry room",
+      "description": "A sink under the window turns the corner from the washer and dryer."
+    },
+    "laundry-cupboard-room": {
+      "title": "Hallway laundry cupboard",
+      "description": "A stacked washer and dryer fit beside a cleaning cupboard in a 1.28 m recess."
+    },
+    "laundry-mudroom-room": {
+      "title": "Mudroom laundry",
+      "description": "A tall coat cupboard stands beside the washer and dryer for outdoor clothes."
+    },
+    "garage": {
+      "title": "Garage workshop",
+      "description": "A worktop between tall cabinets combines tool drawers below with cupboards overhead."
+    },
+    "garage-tall-room": {
+      "title": "Garage storage wall",
+      "description": "Four tall cupboards turn the back wall of a single garage into enclosed storage."
+    },
+    "garage-high-room": {
+      "title": "Overhead garage cabinets",
+      "description": "Cupboards above the car bonnet keep the garage floor clear."
+    },
+    "garage-drop-room": {
+      "title": "Garage entry bench",
+      "description": "Lockers, a bench and a tall cupboard sit by the door into the house."
+    },
+    "garage-sports-room": {
+      "title": "Sports equipment racks",
+      "description": "Open shelves between tall cupboards hold balls, storage boxes and boots."
+    },
+    "dining-bar": {
+      "title": "Dining room with a home bar",
+      "description": "Glazed cabinets and a row of overhead cupboards frame a serving niche."
+    },
+    "dining-sideboard": {
+      "title": "Dining room sideboard",
+      "description": "A three-metre sideboard pairs open shelves with closed storage for tableware."
+    },
+    "dining-alcove-bar": {
+      "title": "Alcove bar",
+      "description": "A serving niche and display shelves make use of both recesses beside the chimney breast."
+    },
+    "dining-coffee": {
+      "title": "Coffee station",
+      "description": "Drawers and a cup shelf keep coffee supplies together next to the pantry."
+    },
+    "dining-drinks-wall": {
+      "title": "Dining room drinks cabinet",
+      "description": "Glazed display towers flank a low cabinet with room to serve drinks on top."
+    },
+    "dining-corner-bar": {
+      "title": "Corner wet bar",
+      "description": "A standing-height counter turns the corner beside the sink and wine cooler."
+    },
+    "bathroom": {
+      "title": "Vanity with tall storage",
+      "description": "A 60 cm tower beside the vanity combines open shelves with closed storage."
+    },
+    "bathroom-floating": {
+      "title": "Wall-hung basin",
+      "description": "A freestanding low cabinet adds storage beside the floating basin."
+    },
+    "bathroom-double": {
+      "title": "Wide bathroom vanity",
+      "description": "Two 52 cm towers frame a 140 cm vanity, with open shelves for towels."
+    },
+    "bathroom-side": {
+      "title": "Countertop basin",
+      "description": "An 85 cm vanity faces a tall storage unit beside the wall-hung toilet."
+    },
+    "bathroom-slim": {
+      "title": "Narrow bathroom",
+      "description": "A slim 35 cm deep cabinet fits beside the vanity, with the toilet on the adjoining wall."
+    },
+    "bathroom-laundry": {
+      "title": "Bathroom with laundry",
+      "description": "A full-height laundry tower sits between the basin area and the wall-hung toilet."
+    },
+    "under-stairs-room": {
+      "title": "Under-stairs cupboards",
+      "description": "Doors follow the stair profile to conceal coats, shoes and folded clothes."
+    },
+    "under-stairs-drawers-room": {
+      "title": "Under-stairs drawers",
+      "description": "Stepped shelves and drawers keep small items accessible beneath the lower treads."
+    },
+    "under-stairs-shoes-room": {
+      "title": "Under-stairs shoe rack",
+      "description": "Open shoe shelves rise with the stairs to make use of the full slope."
+    },
+    "under-stairs-coats-room": {
+      "title": "Under-stairs coat storage",
+      "description": "Coats hang at the tall end while shoes fit beneath the lowest steps."
+    },
+    "under-stairs-desk-room": {
+      "title": "Desk under the landing",
+      "description": "A desk with drawers leaves the doorway clear, with shelves beneath the lower stairs."
+    },
+    "gym-mirror-room": {
+      "title": "Gym storage wall",
+      "description": "Tall cupboards and overhead storage frame a wide central opening for a workout area."
+    },
+    "gym-low-room": {
+      "title": "Gym storage bench",
+      "description": "A low 3.2 m unit keeps weights within reach and leaves the wall above clear."
+    },
+    "gym-corner-room": {
+      "title": "Corner gym shelves",
+      "description": "Two runs of storage meet in the corner, keeping the centre of the room free for exercise."
+    },
+    "gym-hidden-room": {
+      "title": "Concealed home gym",
+      "description": "Close the full wall of cupboards after training to put the equipment out of sight."
+    },
+    "gym-lockers-room": {
+      "title": "Home gym with lockers",
+      "description": "Lockers, a bench and towel drawers form a changing area along the back wall."
+    }
+  }
+}

@@ -1,0 +1,331 @@
+{
+  "groups": {
+    "kitchen": "Küche",
+    "bedroom": "Schlafzimmer",
+    "dressing": "Ankleide",
+    "living": "Wohnzimmer",
+    "hallway": "Flur",
+    "office": "Arbeitszimmer",
+    "kids": "Kinderzimmer",
+    "laundry": "Hauswirtschaftsraum",
+    "garage": "Garage",
+    "dining": "Esszimmer",
+    "bathroom": "Bad",
+    "under-stairs": "Unter der Treppe",
+    "gym": "Fitnessraum"
+  },
+  "rooms": {
+    "kitchen-one-wall": {
+      "title": "Einzeilige Küche",
+      "description": "Auf 3,6 m finden Kühlschrank, Spüle und Kochfeld Platz. Hängeschränke nutzen die Höhe."
+    },
+    "kitchen-tall-units": {
+      "title": "Küchenzeile mit Hochschränken",
+      "description": "Kühlschrank und Backofenschrank stehen am Ende der Zeile, Spüle und Kochfeld teilen sich die Arbeitsplatte."
+    },
+    "kitchen-compact-room": {
+      "title": "Miniküche fürs Apartment",
+      "description": "Ein Unterbaukühlschrank lässt auf 2,55 m Platz für Spüle, Backofen und Kochfeld."
+    },
+    "kitchen-corner": {
+      "title": "L-Küche",
+      "description": "Die Spüle liegt am Fenster, Kochfeld und Kühlschrank stehen gleich um die Ecke."
+    },
+    "kitchen-corner-tall": {
+      "title": "Eckküche mit Vorratsschrank",
+      "description": "Das Kochfeld liegt neben den Hochschränken, Spüle und Geschirrspüler stehen ums Eck."
+    },
+    "kitchen-u-room": {
+      "title": "U-Küche",
+      "description": "Die Arbeitsplatte läuft über drei Wände. Zwischen Herd und Kühlschrank liegt die Spüle am Fenster."
+    },
+    "kitchen-galley-room": {
+      "title": "Zweizeilige Küche",
+      "description": "Spüle und Kochfeld liegen sich am Mittelgang gegenüber."
+    },
+    "kitchen-tall-wall": {
+      "title": "Hochschrankwand mit Frühstücksnische",
+      "description": "Neben Vorratsschrank und Backofen bietet eine offene Nische Platz für die Kaffeemaschine."
+    },
+    "kitchen-island-room": {
+      "title": "Inselküche",
+      "description": "Die Spüle sitzt auf der Insel. So bleibt am Kochfeld an der Rückwand Platz zum Vorbereiten."
+    },
+    "kitchen-peninsula-room": {
+      "title": "Küche mit Halbinsel",
+      "description": "Spüle und Herd teilen sich die 4,01 m lange Zeile. Die Halbinsel verlängert die Arbeitsfläche."
+    },
+    "bedroom-wardrobes": {
+      "title": "Durchgehende Schrankwand",
+      "description": "Einbauschränke füllen die 4 m breite Rückwand, das Doppelbett steht seitlich."
+    },
+    "bedroom-corner": {
+      "title": "Schlafzimmer mit Ecklösung",
+      "description": "Die Schränke verteilen sich auf zwei Wände und lassen die Ecke frei. Das Bett steht an der dritten Wand."
+    },
+    "bedroom-bed-wall": {
+      "title": "Schränke am Kopfende",
+      "description": "Zwei Kleiderschränke rahmen das Bett mit offenen Nischen am Kopfende ein."
+    },
+    "bedroom-alcoves": {
+      "title": "Einbauschränke in Nischen",
+      "description": "Beide Nischen neben dem Kaminzug bieten Platz für Kleiderschränke."
+    },
+    "bedroom-slope": {
+      "title": "Schrank unter der Dachschräge",
+      "description": "Die Schrankhöhen folgen dem Gefälle des Dachs bis zur Seitenwand."
+    },
+    "bedroom-dressing": {
+      "title": "Schlafzimmer mit Schminktisch",
+      "description": "Gegenüber dem Bett steht ein Schminktisch mit Schubladen zwischen zwei Schränken."
+    },
+    "bedroom-window": {
+      "title": "Schränke am Fenster",
+      "description": "Zwei Kleiderschränke nutzen die Wand beiderseits des Fensters und lassen das Tageslicht herein."
+    },
+    "walk-in-one-wall": {
+      "title": "Einzeilige Ankleide",
+      "description": "Auf 3,5 m gibt es Platz für lange Kleider, doppelte Kleiderstangen, Schubladen und Schuhe."
+    },
+    "walk-in-l-room": {
+      "title": "Ankleide in L-Form",
+      "description": "Die freie Ecke erleichtert den Zugriff auf beide offenen Schrankreihen."
+    },
+    "walk-in-u": {
+      "title": "Ankleide in U-Form",
+      "description": "Auf 3,2 × 2,9 m verteilen sich Kleiderstangen, Schubladen und Schuhregale auf drei Wände."
+    },
+    "walk-in-galley-room": {
+      "title": "Zweizeilige Ankleide",
+      "description": "Ein 2,7 m langes Sideboard steht dem offenen Kleiderschrank gegenüber."
+    },
+    "walk-in-dressing-room": {
+      "title": "Ankleide mit Schminkplatz",
+      "description": "An die offene Schrankwand schließt sich seitlich ein Schminktisch an."
+    },
+    "walk-in-slope-room": {
+      "title": "Ankleide im Dachgeschoss",
+      "description": "Offene Regale und Kleiderstangen nutzen den Raum unter der Dachschräge."
+    },
+    "living-media-wall": {
+      "title": "TV-Wand mit Bücherregalen",
+      "description": "Regale mit geschlossenen Unterschränken flankieren das TV-Möbel."
+    },
+    "living-tv-unit": {
+      "title": "Niedriges TV-Board",
+      "description": "Das 3,4 m lange Lowboard vereint offene Fächer und Schubladen unter der freien Wandfläche."
+    },
+    "living-alcoves": {
+      "title": "Nischen neben dem Kamin",
+      "description": "Über den geschlossenen Schränken in beiden Nischen bieten offene Regale Platz für Bücher."
+    },
+    "living-bookcases": {
+      "title": "Bibliothek im Wohnzimmer",
+      "description": "Drei Bücherregale und Lesesessel bilden eine Leseecke. Im mittleren Regal gibt es geschlossene Fächer."
+    },
+    "living-display": {
+      "title": "Wohnzimmer mit Vitrinen",
+      "description": "Zwei Glasvitrinen zeigen Sammlerstücke zu beiden Seiten des Sideboards."
+    },
+    "living-tv-sideboard": {
+      "title": "TV-Möbel mit Sideboard",
+      "description": "Ein höheres Sideboard ergänzt die niedrige TV-Bank um Stauraum."
+    },
+    "living-window-seat": {
+      "title": "Lesebank am Fenster",
+      "description": "Zwischen zwei Bücherregalen steht eine Fensterbank mit Schubladen für Decken."
+    },
+    "entrance-hall": {
+      "title": "Diele mit Sitzbank",
+      "description": "Neben der Tür liegt eine Sitznische mit Schubladen zwischen Hochschränken."
+    },
+    "entrance-coats-shoes": {
+      "title": "Garderobe mit Schuhschrank",
+      "description": "Jacken und Schuhe kommen in getrennten Schränken nebeneinander unter."
+    },
+    "entrance-slim": {
+      "title": "Schmaler Flur",
+      "description": "Hochschrank und Schuhkommode sind nur 35 cm tief und lassen den Durchgang frei."
+    },
+    "entrance-lockers": {
+      "title": "Familiengarderobe",
+      "description": "Neben dem Schuhschrank hat jeder ein eigenes Fach für Jacke und Tasche."
+    },
+    "entrance-drop-zone": {
+      "title": "Flur mit Schlüsselablage",
+      "description": "Regale und ein Hochschrank ergänzen die Kommode für Post und Schlüssel."
+    },
+    "entrance-bench-cupboard": {
+      "title": "Sitzbank mit Schuhfächern",
+      "description": "Niedrige Fächer neben der Bank halten Schuhe am Mantelschrank griffbereit."
+    },
+    "home-office": {
+      "title": "Schreibtisch zwischen Regalen",
+      "description": "Bücherregale rechts, links und über dem Tisch halten Nachschlagewerke griffbereit."
+    },
+    "office-window": {
+      "title": "Schreibtisch am Fenster",
+      "description": "Zwischen zwei Bücherregalen erhält der Arbeitsplatz direktes Tageslicht."
+    },
+    "office-for-two": {
+      "title": "Arbeitszimmer für zwei",
+      "description": "Eine gemeinsame Kommode trennt die Schreibtische. Über beiden hängen Regale."
+    },
+    "office-storage": {
+      "title": "Büro mit Schrankwand",
+      "description": "Zwei Hochschränke und ein Hängeschrank schaffen geschlossenen Stauraum rund um den Schreibtisch."
+    },
+    "office-sideboard": {
+      "title": "Büro mit Aktenschrank",
+      "description": "An der Wand neben dem Schreibtisch steht ein langer Aktenschrank mit Vitrinenteil."
+    },
+    "kids-room": {
+      "title": "Kinderzimmer mit Lernecke",
+      "description": "Neben Bett, Schrank und Spielzeugfächern bleibt ein eigener Platz für Hausaufgaben."
+    },
+    "kids-desk-wall": {
+      "title": "Schreibtischwand im Kinderzimmer",
+      "description": "Schrank, Schreibtisch und Regal stehen in einer Reihe, das Bett an der Seitenwand."
+    },
+    "kids-shared-room": {
+      "title": "Geschwisterzimmer",
+      "description": "Gegenüber den beiden Betten trennen gemeinsame Spielzeugfächer die zwei Kleiderschränke."
+    },
+    "kids-toy-room": {
+      "title": "Spielecke am Fenster",
+      "description": "Niedrige Spielzeugfächer unter dem Fenster lassen das Tageslicht herein."
+    },
+    "kids-corner-room": {
+      "title": "Kinderzimmer mit Ecklösung",
+      "description": "Kleiderschrank und Bücherregal treffen sich über Eck. Das Einzelbett steht seitlich."
+    },
+    "laundry-room": {
+      "title": "Waschturm mit Spülbecken",
+      "description": "Gestapelte Geräte lassen Platz für Wäschekörbe, Becken und Putzschrank."
+    },
+    "laundry-side-room": {
+      "title": "Waschmaschine neben Trockner",
+      "description": "Die durchgehende Platte über beiden Geräten dient zum Wäschefalten."
+    },
+    "laundry-l-room": {
+      "title": "Waschküche in L-Form",
+      "description": "Das Becken liegt unter dem Fenster, Waschmaschine und Trockner stehen ums Eck."
+    },
+    "laundry-cupboard-room": {
+      "title": "Waschschrank im Flur",
+      "description": "Auf 1,28 m finden Waschturm und Putzschrank nebeneinander Platz."
+    },
+    "laundry-mudroom-room": {
+      "title": "Waschküche am Hintereingang",
+      "description": "Ein hoher Mantelschrank steht neben Waschmaschine und Trockner."
+    },
+    "garage": {
+      "title": "Werkstatt in der Garage",
+      "description": "Zwischen Hochschränken liegt eine Werkbank mit Werkzeugschubladen und Hängeschränken."
+    },
+    "garage-tall-room": {
+      "title": "Garage mit Schrankwand",
+      "description": "Vier Hochschränke nutzen die gesamte Rückwand der Einzelgarage."
+    },
+    "garage-high-room": {
+      "title": "Hängeschränke in der Garage",
+      "description": "Die Schränke über der Motorhaube halten den Boden frei."
+    },
+    "garage-drop-room": {
+      "title": "Garderobe am Hauszugang",
+      "description": "Bank, Spinde und Hochschrank stehen direkt an der Verbindungstür zum Haus."
+    },
+    "garage-sports-room": {
+      "title": "Regale für Sportgeräte",
+      "description": "Zwischen zwei Hochschränken liegen Bälle, Stiefel und Kisten in offenen Fächern."
+    },
+    "dining-bar": {
+      "title": "Esszimmer mit Hausbar",
+      "description": "Vitrinen und Hängeschränke rahmen eine offene Serviernische ein."
+    },
+    "dining-sideboard": {
+      "title": "Anrichte im Esszimmer",
+      "description": "Die drei Meter lange Anrichte verbindet offene Fächer mit geschlossenen Geschirrschränken."
+    },
+    "dining-alcove-bar": {
+      "title": "Bar in der Kaminnische",
+      "description": "Serviernische und Vitrinenfächer nutzen beide Seiten des Kaminzugs."
+    },
+    "dining-coffee": {
+      "title": "Kaffeestation",
+      "description": "Schubladen und ein Tassenregal neben dem Vorratsschrank bündeln das Kaffeezubehör."
+    },
+    "dining-drinks-wall": {
+      "title": "Esszimmer mit Getränkeschrank",
+      "description": "Zwischen zwei Vitrinen bietet ein niedriges Sideboard Platz zum Einschenken."
+    },
+    "dining-corner-bar": {
+      "title": "Eckbar mit Spüle",
+      "description": "Neben dem Weinkühlschrank führt eine hohe Theke ums Eck und bietet Stehplätze."
+    },
+    "bathroom": {
+      "title": "Waschtisch mit Hochschrank",
+      "description": "Ein 60 cm breiter Hochschrank am Waschtisch bietet offene und geschlossene Fächer."
+    },
+    "bathroom-floating": {
+      "title": "Bad mit Wandwaschbecken",
+      "description": "Ein niedriger Schrank neben dem Wandwaschbecken bietet Platz für Pflegeprodukte."
+    },
+    "bathroom-double": {
+      "title": "Breiter Waschtisch",
+      "description": "Zwei 52 cm breite Schränke mit Handtuchfächern flankieren den 140 cm breiten Waschtisch."
+    },
+    "bathroom-side": {
+      "title": "Aufsatzwaschbecken",
+      "description": "Dem 85 cm breiten Waschtisch gegenüber stehen Hochschrank und Wand-WC."
+    },
+    "bathroom-slim": {
+      "title": "Schmales Bad",
+      "description": "Neben den Waschtisch passt ein nur 35 cm tiefer Schrank, das WC hängt an der Seitenwand."
+    },
+    "bathroom-laundry": {
+      "title": "Bad mit Waschturm",
+      "description": "Zwischen Waschplatz und Wand-WC steht ein Waschturm."
+    },
+    "under-stairs-room": {
+      "title": "Treppenschrank mit Türen",
+      "description": "Abgestufte Türen verbergen Mäntel, Schuhe und gefaltete Kleidung."
+    },
+    "under-stairs-drawers-room": {
+      "title": "Schubladen unter der Treppe",
+      "description": "Regale und Auszüge machen Kleinteile auch unter den niedrigen Stufen erreichbar."
+    },
+    "under-stairs-shoes-room": {
+      "title": "Schuhregal unter der Treppe",
+      "description": "Offene Schuhfächer steigen mit den Stufen an."
+    },
+    "under-stairs-coats-room": {
+      "title": "Garderobe unter der Treppe",
+      "description": "Mäntel hängen im hohen Bereich, Schuhe stehen unter den ersten Stufen."
+    },
+    "under-stairs-desk-room": {
+      "title": "Schreibtisch unter dem Podest",
+      "description": "Der Arbeitsplatz lässt die Tür frei. Regale nutzen das niedrige Ende der Treppe."
+    },
+    "gym-mirror-room": {
+      "title": "Schrankwand im Fitnessraum",
+      "description": "Hochschränke und Hängeschränke lassen in der Mitte Platz zum Trainieren."
+    },
+    "gym-low-room": {
+      "title": "Trainingsbank mit Stauraum",
+      "description": "Das 3,2 m lange Lowboard hält Gewichte griffbereit und lässt die Wand darüber frei."
+    },
+    "gym-corner-room": {
+      "title": "Fitnessraum mit Eckregal",
+      "description": "Schränke über Eck halten die Raummitte zum Trainieren frei."
+    },
+    "gym-hidden-room": {
+      "title": "Verstecktes Heimstudio",
+      "description": "Hinter geschlossenen Schranktüren verschwindet die Ausrüstung nach dem Training."
+    },
+    "gym-lockers-room": {
+      "title": "Fitnessraum mit Spinden",
+      "description": "Spinde, Sitzbank und Handtuchkommode bilden an der Rückwand eine Umkleide."
+    }
+  }
+}

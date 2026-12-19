@@ -1,3 +1,4 @@
+import { roomGallery } from './room-gallery';
 import type { MarketingCopy } from './copy';
 import { guides } from './guides';
 import { escapeHtml as e } from './seo';
@@ -6,17 +7,14 @@ import { languageMenu } from './language-menu';
 import { FEATURES, footerHtml, stageHtml } from './page';
 import { pagesInLanguage } from './translated-pages';
 import { hookFields, hookSketch, wardrobeStartHref } from './wardrobe-hero';
-import { wardrobePlannerHref, wardrobeSketchSpec } from './wardrobe-planner-spec';
 import { DOOR_STUDY, doorSwing } from './door-swing';
 import { FIGURE_FACTS, doorSvg, elevationSvg, figureSize } from './home-figures';
 import type { SpecOffer } from '../../application/spec/build-from-spec';
-import { SKETCH_CATALOG, SKETCH_CATALOG_GROUPS } from '../../domain/sketch/sketch-catalog';
-import { catalogPicture } from '../sketch/sketch-catalog-bar';
 
 /**
  * The home page: the Sketch drawing as its one hook (type a size, draw, Build it in 3D), then what the studio does, set
  * out as an editorial studio sheet: a to-scale drawing, a door study computed as it turns, the studio's features, the
- * ready pieces to start from, guides and questions. Styles: marketing.css; motion: home-motion.ts.
+ * ready-made rooms to start from, guides and questions. Styles: marketing.css; motion: home-motion.ts.
  */
 type Studio = HomeCopy['studio'];
 const arrow = '<span aria-hidden="true">↗</span>';
@@ -92,23 +90,6 @@ function practiceSection(c: MarketingCopy, h: HomeCopy): string {
     ${rows}</div></section>`;
 }
 
-function workSection(c: MarketingCopy, s: Studio): string {
-  const group = (key: string) => SKETCH_CATALOG_GROUPS.find(g => g.key === key)?.label ?? key;
-  const rows = SKETCH_CATALOG.map(t => {
-    const href = wardrobePlannerHref(c.lang, wardrobeSketchSpec(t.sketch));
-    return `<tr data-reveal><td class="work-picture">${catalogPicture(t)}</td>`
-      + `<th scope="row"><a rel="nofollow" href="${e(href)}"${c.lang === 'en' ? '' : ' lang="en"'}>${e(t.name)}</a></th>`
-      + `<td data-label="${e(s.type)}"${c.lang === 'en' ? '' : ' lang="en"'}>${e(group(t.group))}</td>`
-      + `<td data-label="${e(s.size)}">${t.sketch.w} × ${t.sketch.h} × ${t.sketch.d}</td>`
-      + `<td class="work-open"><a rel="nofollow" href="${e(href)}" tabindex="-1" aria-hidden="true">${e(s.openLink)} ${arrow}</a></td></tr>`;
-  }).join('');
-  return `<section class="sheet work" id="work" aria-labelledby="work-title"><div class="wrap">
-    <header class="sheet-head">${label(s.workLabel)}${heading('h2', s.workTitle, s.workEm, 'work-title')}</header>
-    <table class="work-table"><thead><tr><th scope="col"><span class="sr-only">${e(s.piece)}</span></th><th scope="col">${e(s.piece)}</th>`
-    + `<th scope="col">${e(s.type)}</th><th scope="col">${e(s.size)}</th><th scope="col"><span class="sr-only">${e(s.openLink)}</span></th></tr></thead>
-    <tbody>${rows}</tbody></table></div></section>`;
-}
-
 function guidesSection(c: MarketingCopy, h: HomeCopy): string {
   return `<section class="sheet guides" id="guides" aria-labelledby="guides-title"><div class="wrap split">
     <div class="split-copy">${label(h.studio.guidesLabel)}<h2 id="guides-title" data-reveal>${e(h.guidesTitle)}</h2>
@@ -143,7 +124,7 @@ export function homeBody(c: MarketingCopy, offer: SpecOffer): string {
     + `<a class="l guides-nav" href="/guides/">${e(h.guidesLabel)}</a>${languageMenu(c)}`
     + `<a class="btn sm" rel="nofollow" href="/editor/?lang=${c.lang}">${e(c.start)} ↗</a></nav></div></header>`
     + `<main id="top" class="home">`
-    + hero(c, h) + drawingSection(h.studio, offer) + doorSection(c, h.studio) + practiceSection(c, h) + workSection(c, h.studio)
+    + hero(c, h) + drawingSection(h.studio, offer) + doorSection(c, h.studio) + practiceSection(c, h) + roomGallery(c.lang, h.studio, offer)
     + guidesSection(c, h) + faqSection(c, h) + closeSection(c, h)
     + `<div class="fitting-room" data-nosnippet hidden><span class="sr-only">${e(c.headline.join(' '))}</span></div>`
     + `</main>${footerHtml(c)}`;

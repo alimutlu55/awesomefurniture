@@ -46,3 +46,30 @@ test('localized routes render the Sketch hook, the studio sheets and all six fea
   }
   assert.equal(headings.size, languages.length);
 });
+
+test('every ready-made layout has a localized card, matching preview and editor link before JavaScript', async () => {
+  const { BUILT_IN_LAYOUTS } = await import('../../src/application/projects/built-in-layouts');
+  const ids = Object.keys(BUILT_IN_LAYOUTS).sort();
+  const byRoom = new Map<string, Set<string>>();
+  for (const { lang } of languages) {
+    const html = renderMarketing(template, homePath(lang));
+    const cards = [...html.matchAll(/<article class="room-card" id="design-([^"]+)">([\s\S]*?)<\/article>/g)];
+    assert.deepEqual(cards.map(m => m[1]!).sort(), ids, lang);
+    const descriptions = new Set<string>();
+    for (const [, id, body] of cards) {
+      assert.ok(id && body);
+      assert.ok(body.includes(`href="/editor/?lang=${lang}&amp;starter=room&amp;room=${id}"`), id);
+      assert.ok(body.includes(`src="/onboarding/${id}.jpg"`), id);
+      const title = body.match(/<h3>(.+?)<\/h3>/)?.[1];
+      assert.ok(title && body.includes(`alt="${title}"`), id);
+      const description = body.match(/<p>(.+?)<\/p>/)?.[1];
+      assert.ok(description, id);
+      descriptions.add(description);
+      const translations = byRoom.get(id) ?? new Set<string>();
+      translations.add(description);
+      byRoom.set(id, translations);
+    }
+    assert.equal(descriptions.size, ids.length, lang);
+  }
+  for (const [id, translations] of byRoom) assert.equal(translations.size, languages.length, id);
+});

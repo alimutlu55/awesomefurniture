@@ -1,0 +1,331 @@
+{
+  "groups": {
+    "kitchen": "Cocina",
+    "bedroom": "Dormitorio",
+    "dressing": "Vestidor",
+    "living": "Salón",
+    "hallway": "Recibidor",
+    "office": "Despacho",
+    "kids": "Dormitorio infantil",
+    "laundry": "Lavadero",
+    "garage": "Garaje",
+    "dining": "Comedor",
+    "bathroom": "Baño",
+    "under-stairs": "Bajo la escalera",
+    "gym": "Gimnasio"
+  },
+  "rooms": {
+    "kitchen-one-wall": {
+      "title": "Cocina lineal",
+      "description": "En 3,6 m caben el frigorífico, el fregadero y la placa, con armarios altos sobre la encimera."
+    },
+    "kitchen-tall-units": {
+      "title": "Cocina con columnas",
+      "description": "El frigorífico y la columna del horno rematan la encimera que comparten el fregadero y la placa."
+    },
+    "kitchen-compact-room": {
+      "title": "Cocina para un estudio",
+      "description": "El frigorífico bajo encimera deja sitio en 2,55 m para fregadero, horno y placa."
+    },
+    "kitchen-corner": {
+      "title": "Cocina en L",
+      "description": "El fregadero recibe luz bajo la ventana. La placa y el frigorífico quedan a la vuelta de la esquina."
+    },
+    "kitchen-corner-tall": {
+      "title": "Cocina en L con despensa",
+      "description": "La placa comparte pared con las columnas. El fregadero y el lavavajillas ocupan el otro tramo."
+    },
+    "kitchen-u-room": {
+      "title": "Cocina en U",
+      "description": "La encimera recorre tres paredes con el fregadero bajo la ventana, entre la placa y el frigorífico."
+    },
+    "kitchen-galley-room": {
+      "title": "Cocina en paralelo",
+      "description": "El fregadero y la placa quedan enfrentados a ambos lados del pasillo central."
+    },
+    "kitchen-tall-wall": {
+      "title": "Columnas con desayunador",
+      "description": "Un hueco junto a la despensa y el horno reserva espacio para la cafetera."
+    },
+    "kitchen-island-room": {
+      "title": "Cocina con isla",
+      "description": "El fregadero en la isla libera superficie de trabajo junto a la placa de la pared del fondo."
+    },
+    "kitchen-peninsula-room": {
+      "title": "Cocina con península",
+      "description": "La placa y el fregadero comparten un frente de 4,01 m. La península amplía la encimera."
+    },
+    "bedroom-wardrobes": {
+      "title": "Armario de pared a pared",
+      "description": "El armario empotrado cubre el frente de 4 m y la cama doble queda en un lateral."
+    },
+    "bedroom-corner": {
+      "title": "Dormitorio con armarios en L",
+      "description": "Los armarios dejan libre el rincón entre dos paredes. La cama ocupa la tercera."
+    },
+    "bedroom-bed-wall": {
+      "title": "Armarios a ambos lados de la cama",
+      "description": "Dos armarios con nichos abiertos junto al cabecero enmarcan la cama."
+    },
+    "bedroom-alcoves": {
+      "title": "Armarios empotrados en huecos",
+      "description": "Los dos huecos junto a la chimenea se aprovechan como armarios."
+    },
+    "bedroom-slope": {
+      "title": "Armario bajo techo inclinado",
+      "description": "La altura de los módulos disminuye siguiendo la pendiente del tejado."
+    },
+    "bedroom-dressing": {
+      "title": "Dormitorio con tocador",
+      "description": "Un tocador con cajones ocupa el espacio entre dos armarios frente a la cama."
+    },
+    "bedroom-window": {
+      "title": "Armarios alrededor de la ventana",
+      "description": "Dos armarios aprovechan los laterales de la ventana sin tapar la luz."
+    },
+    "walk-in-one-wall": {
+      "title": "Vestidor lineal",
+      "description": "En 3,5 m se combinan barras para vestidos largos, barras dobles, cajones y zapateros."
+    },
+    "walk-in-l-room": {
+      "title": "Vestidor en L",
+      "description": "El rincón libre facilita el acceso a los dos frentes abiertos."
+    },
+    "walk-in-u": {
+      "title": "Vestidor en U",
+      "description": "En 3,2 × 2,9 m se reparten barras, cajones y zapateros por tres paredes."
+    },
+    "walk-in-galley-room": {
+      "title": "Vestidor en paralelo",
+      "description": "Un mueble bajo de 2,7 m queda frente al armario abierto."
+    },
+    "walk-in-dressing-room": {
+      "title": "Vestidor con tocador",
+      "description": "Los módulos abiertos del fondo dan paso a un tocador en la pared lateral."
+    },
+    "walk-in-slope-room": {
+      "title": "Vestidor abuhardillado",
+      "description": "Barras y estantes abiertos aprovechan la pendiente del techo."
+    },
+    "living-media-wall": {
+      "title": "Mueble de TV con librerías",
+      "description": "Dos librerías con armarios bajos flanquean el televisor."
+    },
+    "living-tv-unit": {
+      "title": "Mueble bajo para TV",
+      "description": "Un mueble de 3,4 m combina baldas y cajones y deja la pared libre para la pantalla."
+    },
+    "living-alcoves": {
+      "title": "Muebles junto a la chimenea",
+      "description": "Los huecos laterales combinan armarios cerrados abajo y estantes abiertos arriba."
+    },
+    "living-bookcases": {
+      "title": "Biblioteca en el salón",
+      "description": "Tres librerías y varios sillones forman un rincón de lectura con armarios en el módulo central."
+    },
+    "living-display": {
+      "title": "Salón con vitrinas",
+      "description": "Dos vitrinas de cristal exponen colecciones a ambos lados del aparador."
+    },
+    "living-tv-sideboard": {
+      "title": "Mueble de TV con aparador",
+      "description": "Un aparador más alto añade espacio de almacenaje junto al mueble bajo de TV."
+    },
+    "living-window-seat": {
+      "title": "Banco bajo la ventana",
+      "description": "Entre dos librerías, el banco de lectura guarda mantas en sus cajones."
+    },
+    "entrance-hall": {
+      "title": "Recibidor con banco",
+      "description": "Un banco con cajones queda entre dos armarios altos junto a la entrada."
+    },
+    "entrance-coats-shoes": {
+      "title": "Armario y zapatero",
+      "description": "Dos muebles contiguos separan los abrigos del calzado."
+    },
+    "entrance-slim": {
+      "title": "Recibidor estrecho",
+      "description": "El armario y el zapatero de solo 35 cm de fondo dejan un paso amplio."
+    },
+    "entrance-lockers": {
+      "title": "Recibidor familiar",
+      "description": "Junto al zapatero hay compartimentos individuales para abrigos y mochilas."
+    },
+    "entrance-drop-zone": {
+      "title": "Consola para llaves",
+      "description": "Un armario alto y varios estantes completan la consola para llaves y correo."
+    },
+    "entrance-bench-cupboard": {
+      "title": "Banco con zapatero",
+      "description": "Las baldas bajas junto al banco dejan los zapatos cerca del armario."
+    },
+    "home-office": {
+      "title": "Escritorio entre librerías",
+      "description": "Los estantes sobre la mesa y las librerías laterales mantienen los libros a mano."
+    },
+    "office-window": {
+      "title": "Escritorio bajo la ventana",
+      "description": "La mesa entre dos librerías recibe luz natural directa."
+    },
+    "office-for-two": {
+      "title": "Despacho para dos",
+      "description": "Una cajonera compartida separa los escritorios, cada uno con sus estantes."
+    },
+    "office-storage": {
+      "title": "Despacho con armarios",
+      "description": "Dos columnas y un armario suspendido rodean el escritorio con espacio cerrado para archivos."
+    },
+    "office-sideboard": {
+      "title": "Despacho con aparador",
+      "description": "Un archivador largo con vitrina ocupa la pared contigua al escritorio."
+    },
+    "kids-room": {
+      "title": "Dormitorio con zona de estudio",
+      "description": "La cama, el armario y los cubos para juguetes dejan un rincón para los deberes."
+    },
+    "kids-desk-wall": {
+      "title": "Frente infantil con escritorio",
+      "description": "Armario, mesa y librería ocupan una pared y la cama queda en el lateral."
+    },
+    "kids-shared-room": {
+      "title": "Dormitorio compartido",
+      "description": "Frente a las dos camas, los juguetes compartidos separan los armarios individuales."
+    },
+    "kids-toy-room": {
+      "title": "Zona de juegos junto a la ventana",
+      "description": "El mueble bajo para juguetes deja pasar la luz de la ventana."
+    },
+    "kids-corner-room": {
+      "title": "Dormitorio infantil en L",
+      "description": "El armario y la librería se encuentran en la esquina y la cama queda a un lado."
+    },
+    "laundry-room": {
+      "title": "Lavadero en torre",
+      "description": "La secadora sobre la lavadora deja sitio para el fregadero, los cestos y el armario de limpieza."
+    },
+    "laundry-side-room": {
+      "title": "Lavadora y secadora en paralelo",
+      "description": "Una encimera continua sobre los dos aparatos permite doblar la ropa."
+    },
+    "laundry-l-room": {
+      "title": "Lavadero en L",
+      "description": "El fregadero queda bajo la ventana y las máquinas a la vuelta de la esquina."
+    },
+    "laundry-cupboard-room": {
+      "title": "Lavadero en un armario",
+      "description": "En 1,28 m de pasillo caben la torre de lavado y el armario de limpieza."
+    },
+    "laundry-mudroom-room": {
+      "title": "Lavadero junto a la entrada",
+      "description": "Un armario alto para abrigos queda junto a la lavadora y la secadora."
+    },
+    "garage": {
+      "title": "Taller en el garaje",
+      "description": "El banco entre columnas combina cajones para herramientas y armarios altos."
+    },
+    "garage-tall-room": {
+      "title": "Garaje con armarios altos",
+      "description": "Cuatro armarios cubren la pared del fondo del garaje de una plaza."
+    },
+    "garage-high-room": {
+      "title": "Armarios suspendidos",
+      "description": "Los muebles sobre el capó del coche dejan el suelo despejado."
+    },
+    "garage-drop-room": {
+      "title": "Banco junto al acceso a casa",
+      "description": "Las taquillas, el banco y el armario alto quedan junto a la puerta interior."
+    },
+    "garage-sports-room": {
+      "title": "Estantes para material deportivo",
+      "description": "Entre dos armarios, los estantes abiertos guardan balones, cajas y botas."
+    },
+    "dining-bar": {
+      "title": "Comedor con bar",
+      "description": "Vitrinas y armarios altos enmarcan un hueco para servir bebidas."
+    },
+    "dining-sideboard": {
+      "title": "Aparador de comedor",
+      "description": "Un aparador de tres metros combina baldas abiertas y armarios para la vajilla."
+    },
+    "dining-alcove-bar": {
+      "title": "Bar junto a la chimenea",
+      "description": "Los huecos junto a la chimenea se aprovechan como vitrina y zona de servicio."
+    },
+    "dining-coffee": {
+      "title": "Rincón de café",
+      "description": "Los cajones y el estante para tazas reúnen los accesorios junto a la despensa."
+    },
+    "dining-drinks-wall": {
+      "title": "Comedor con mueble bar",
+      "description": "Dos vitrinas enmarcan un mueble bajo con superficie para servir bebidas."
+    },
+    "dining-corner-bar": {
+      "title": "Bar en esquina",
+      "description": "La barra alta gira junto al fregadero y la vinoteca para servir bebidas de pie."
+    },
+    "bathroom": {
+      "title": "Lavabo con columna de almacenaje",
+      "description": "Una columna de 60 cm junto al lavabo combina estantes y armarios."
+    },
+    "bathroom-floating": {
+      "title": "Lavabo suspendido",
+      "description": "Un mueble bajo junto al lavabo suspendido guarda los productos de aseo."
+    },
+    "bathroom-double": {
+      "title": "Mueble de lavabo ancho",
+      "description": "Dos columnas de 52 cm con baldas para toallas flanquean el mueble de 140 cm."
+    },
+    "bathroom-side": {
+      "title": "Lavabo sobre encimera",
+      "description": "Frente al lavabo de 85 cm están el armario alto y el inodoro suspendido."
+    },
+    "bathroom-slim": {
+      "title": "Baño estrecho",
+      "description": "Un armario de 35 cm de fondo acompaña al lavabo y el inodoro queda en la pared lateral."
+    },
+    "bathroom-laundry": {
+      "title": "Baño con lavadero",
+      "description": "La torre de lavado queda entre el lavabo y el inodoro suspendido."
+    },
+    "under-stairs-room": {
+      "title": "Armario bajo la escalera",
+      "description": "Las puertas escalonadas ocultan abrigos, zapatos y ropa doblada."
+    },
+    "under-stairs-drawers-room": {
+      "title": "Cajones bajo la escalera",
+      "description": "Cajones y baldas facilitan el acceso a objetos pequeños bajo los peldaños bajos."
+    },
+    "under-stairs-shoes-room": {
+      "title": "Zapatero bajo la escalera",
+      "description": "Las baldas abiertas suben al ritmo de los escalones."
+    },
+    "under-stairs-coats-room": {
+      "title": "Perchero bajo la escalera",
+      "description": "Los abrigos cuelgan en la zona alta y los zapatos quedan bajo los primeros peldaños."
+    },
+    "under-stairs-desk-room": {
+      "title": "Escritorio bajo el descansillo",
+      "description": "La mesa con cajones deja libre la puerta y los estantes ocupan el extremo bajo."
+    },
+    "gym-mirror-room": {
+      "title": "Pared de almacenaje deportivo",
+      "description": "Las columnas y los armarios altos dejan espacio en el centro para entrenar."
+    },
+    "gym-low-room": {
+      "title": "Banco con almacenaje",
+      "description": "El mueble bajo de 3,2 m deja las pesas a mano y la pared libre."
+    },
+    "gym-corner-room": {
+      "title": "Gimnasio con estantes en L",
+      "description": "Los muebles en L dejan el centro de la sala libre para entrenar."
+    },
+    "gym-hidden-room": {
+      "title": "Gimnasio oculto",
+      "description": "Tras entrenar, el equipo desaparece detrás de las puertas de los armarios."
+    },
+    "gym-lockers-room": {
+      "title": "Gimnasio con taquillas",
+      "description": "Las taquillas, el banco y la cómoda para toallas forman un vestuario al fondo."
+    }
+  }
+}
