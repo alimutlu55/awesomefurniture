@@ -95,7 +95,7 @@ test('a separately added positive-id pane remains when another cabinet joins its
 
 test('dimension rows separate stacked levels and front depths instead of splitting a 600 mm width into 599 + 1', () => {
   const scene = stackedJoint(); assert.equal(reconcileInstallation(scene), true);
-  const rows = planLevelRows(placePieces(inputOf(scene)).filter(p => p.hung || p.id < 0));
+  const rows = planLevelRows(placePieces(inputOf(scene)).filter(p => p.raised || p.id < 0));
   const ids = rows.map(row => row.filter(p => p.id > 0).map(p => p.id));
   assert.deepEqual(ids, [[3], [4], [5]]);
   for (const row of rows) for (const p of row.filter(p => p.id > 0)) near((p.hi - p.lo) * 10, 600);

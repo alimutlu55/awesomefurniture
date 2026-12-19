@@ -28,8 +28,8 @@ export interface PlacedPiece extends DrawingPiece {
   readonly lo: number; readonly hi: number;
   /** Its back's distance off the wall face. */
   readonly off: number;
-  /** It hangs on the wall (a wall unit or shelf): above the cut of a plan, drawn dashed there. */
-  readonly hung: boolean;
+  /** It is off the floor, by its saved height (a wall unit or shelf, a panel beside one): above the cut of a plan, drawn dashed there. */
+  readonly raised: boolean;
   /** A sink or hob standing on a worktop, or a shelf: not a cabinet. */
   readonly fixture: 'sink' | 'hob' | 'shelf' | undefined;
   /** Room beside its left and right sides (as you face it) to the nearest wall or other piece; Infinity: none near. */
@@ -54,9 +54,9 @@ export function placePieces({ studio, pieces }: DrawingInput): PlacedPiece[] {
   const placed = all.map(p => {
     const against = wallAgainst({ x: p.x, z: p.z, angle: p.angle, d: p.design.d }, studio);
     const fixture = isKitchen(p.design) ? kitchenUnit(p.design.unit).fixture : undefined;
-    const hung = p.y > .5 && fixture !== 'sink' && fixture !== 'hob';
+    const raised = p.y > .5 && fixture !== 'sink' && fixture !== 'hob';
     return { ...p, wall: against?.id ?? null, lo: (against?.t ?? 0) - p.design.w / 2, hi: (against?.t ?? 0) + p.design.w / 2,
-      off: Math.max(0, against?.dist ?? 0), hung, fixture, mark: '', sides: { left: Infinity, right: Infinity } };
+      off: Math.max(0, against?.dist ?? 0), raised, fixture, mark: '', sides: { left: Infinity, right: Infinity } };
   });
   // An attached pane uses its owner's wall datum even when it extends beyond the wall end.
   // Keeping that real negative/overrun coordinate makes a missing installation allowance visible.
@@ -76,7 +76,7 @@ export function placePieces({ studio, pieces }: DrawingInput): PlacedPiece[] {
     p.sides = { left: gaps.find(g => g.side === 'left')?.distance ?? Infinity, right: gaps.find(g => g.side === 'right')?.distance ?? Infinity };
   }
   const order = (p: typeof placed[number]) => p.wall === null ? walls.length : walls.findIndex(w => w.id === p.wall);
-  placed.sort((a, b) => order(a) - order(b) || a.lo - b.lo || Number(a.hung) - Number(b.hung));
+  placed.sort((a, b) => order(a) - order(b) || a.lo - b.lo || Number(a.raised) - Number(b.raised));
   return placed.map(p => ({ ...p, mark: p.id < 0 ? (-p.id % 4 >= 2 ? 'S' : 'P') + Math.floor(-p.id / 4) + (-p.id % 2 ? 'R' : 'L') : furnitureModule(p.design).mark + p.id }));
 }
 

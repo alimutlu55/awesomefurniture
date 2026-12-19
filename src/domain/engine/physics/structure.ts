@@ -244,7 +244,7 @@ function standingChecks(make: MakePiece, contents: readonly Content[], weight: P
 function tipOverCheck(make: MakePiece, contents: readonly Content[]): LoadCheck[] {
   const { piece, boards, motions } = make, design = piece.design;
   const wallFixed = make.fittings.some(f => f.kind === WALL_BRACKET_ENTRY.key);
-  if (piece.hung || standsInRuns(design) || !motions.some(m => m?.kind === 'slide')) return [];
+  if (piece.raised || standsInRuns(design) || !motions.some(m => m?.kind === 'slide')) return [];
   // The front line it stands on: the front edge of what reaches the floor, or the front of its front legs.
   const foot = (LEG_ENTRY.rules.footprintMm ?? 0) / 20;
   const stands = [...boards.flatMap((b, i) => b.y0 <= .5 && !motions[i] ? [b.z1] : []), ...make.fittings.flatMap(f => f.kind === LEG_ENTRY.key ? [f.at[2] + foot] : [])];

@@ -93,7 +93,7 @@ export function planView(studio: Studio | undefined, pieces: readonly PlacedPiec
       ? footprint(solid.x, solid.z, solid.angle, solid.state.w, solid.state.d)
       : footprint(p.x, p.z, p.angle, p.design.w, p.design.d) });
     if (!shown) {
-      if (p.hung && !p.fixture) {
+      if (p.raised && !p.fixture) {
         const pts = footprint(p.x, p.z, p.angle, p.design.w, p.design.d);
         out.push(line(pts[0]!, pts[2]!, 'overhead'), line(pts[1]!, pts[3]!, 'overhead'));
       }
@@ -106,7 +106,7 @@ export function planView(studio: Studio | undefined, pieces: readonly PlacedPiec
       out.push(line(plan(p.x - f.x * reach, p.z - f.z * reach), plan(p.x + f.x * reach, p.z + f.z * reach), 'centre'));
     }
     // A wall unit's mark sits towards the wall only when floor and wall units share one combined plan.
-    const { v } = unitAxes(p.angle), back = options.upperPlan === false && p.hung ? -p.design.d / 4 : 0;
+    const { v } = unitAxes(p.angle), back = options.upperPlan === false && p.raised ? -p.design.d / 4 : 0;
     if (p.id > 0) (p.fixture ? fixtureTags : cabinetTags).push({ kind: 'tag', at: plan(p.x + v.x * back, p.z + v.z * back), text: p.mark });
     if (p.fixture === 'shelf') out.push(note(plan(p.x + v.x * (p.design.d / 2 + 15), p.z + v.z * (p.design.d / 2 + 15)), pieceName(p)));
     // Appliance setting-out callouts have their own detail sheets; keep the cabinet plan clear.

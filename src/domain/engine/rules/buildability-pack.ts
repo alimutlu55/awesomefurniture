@@ -29,7 +29,7 @@ function fromDefect(p: BuiltPiece, d: BuildDefect, k: number): EngineFinding {
 
 function standUp(model: BuildModel, p: BuiltPiece): EngineFinding[] {
   const studio = model.input.studio, { h, d } = p.piece.design;
-  if (!studio || p.piece.hung || p.piece.fixture) return [];
+  if (!studio || p.piece.raised || p.piece.fixture) return [];
   const wall = p.piece.wall ? studio.walls.find(w => w.id === p.piece.wall) : undefined, ceiling = wall?.height ?? roomHeight(studio), needs = standUpHeight(h, d);
   if (!Number.isFinite(ceiling) || needs <= ceiling) return [];
   return [{

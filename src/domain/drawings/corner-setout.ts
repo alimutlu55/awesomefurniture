@@ -18,7 +18,7 @@ function frontIntersection(j: InstalledCorner) {
  * Actual missing space is stated in the detail/check report, separately from installation labels. */
 export function cornerChainLabels(d: Dimensions, wallId: string | null, pieces: readonly PlacedPiece[], along: (x: number, z: number) => number): Dimensions {
   const labels: Record<number, string> = {};
-  for (const j of installedCorners(pieces).filter(j => j.blind && !j.owner.hung && j.owner.wall === wallId)) {
+  for (const j of installedCorners(pieces).filter(j => j.blind && !j.owner.raised && j.owner.wall === wallId)) {
     if (Math.abs(j.bodyGap - j.requiredGap) <= .05) continue;
     const p = frontIntersection(j), { u } = unitAxes(j.owner.angle);
     const body = mm(along(p.x, p.z));
@@ -32,7 +32,7 @@ export function cornerChainLabels(d: Dimensions, wallId: string | null, pieces: 
 
 function worktopCorners(pieces: readonly PlacedPiece[]) {
   const spans = kitchenSpans(pieces.map(p => ({ ...p, state: p.design })));
-  return installedCorners(pieces).filter(j => j.blind && !j.other.hung && kitchenUnit(j.other.design.unit).worktop).flatMap(j => {
+  return installedCorners(pieces).filter(j => j.blind && !j.other.raised && kitchenUnit(j.other.design.unit).worktop).flatMap(j => {
     const span = spans.find(s => s.kind === 'worktop' && s.units.includes(j.other.id));
     if (!span) return [];
     const { v } = unitAxes(j.other.angle), intersection = frontIntersection(j);

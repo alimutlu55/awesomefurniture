@@ -22,7 +22,7 @@ export function planDimensions(studio: Studio, visible: readonly PlacedPiece[], 
     const g = wallGeometry(studio, wall);
     if (!g) continue;
     const { line: l, face } = g, mine = visible.filter(p => p.wall === wall.id);
-    const floor = upper ? [] : mine.filter(p => !p.hung && !p.fixture);
+    const floor = upper ? [] : mine.filter(p => !p.raised && !p.fixture);
     const split = (p: PlacedPiece) => installationWidthStops(p, context).map(s => p.lo + s);
     const chain = (values: readonly number[], row: number, depth = 0, side: 1 | -1 = 1, from = face.start, to = face.end, quiet?: number[]): Dimensions => {
       const clamped = values.map(t => Math.max(from, Math.min(to, t)));
@@ -37,7 +37,7 @@ export function planDimensions(studio: Studio, visible: readonly PlacedPiece[], 
       const deepest = Math.max(...floor.map(p => p.off + p.design.d));
       const left = Math.min(...floor.flatMap(split)), right = Math.max(...floor.flatMap(split));
       // Project actual neighbouring footprints: start the front chain at a corner return face rather than cutting through the perpendicular cabinet.
-      const returns = context.filter(p => p.wall !== wall.id && !p.hung && !p.fixture).flatMap(p => {
+      const returns = context.filter(p => p.wall !== wall.id && !p.raised && !p.fixture).flatMap(p => {
         const { u, v } = unitAxes(p.angle);
         const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({
           x: p.x + u.x * a! * p.design.w / 2 + v.x * b! * p.design.d / 2,
@@ -81,7 +81,7 @@ export function planDimensions(studio: Studio, visible: readonly PlacedPiece[], 
         const nextWall = studio.walls.find(w => w.id !== wall.id && (w.a === cornerId || w.b === cornerId));
         const nextG = nextWall ? wallGeometry(studio, nextWall) : null;
         const collinear = nextG ? (Math.abs(l.ux * nextG.line.uz - l.uz * nextG.line.ux) < 0.05 && (l.nx * nextG.line.nx + l.nz * nextG.line.nz) > 0.9) : false;
-        const nextFloor = nextWall ? context.filter(q => q.wall === nextWall.id && !q.hung && !q.fixture) : [];
+        const nextFloor = nextWall ? context.filter(q => q.wall === nextWall.id && !q.raised && !q.fixture) : [];
         const continues = collinear && nextFloor.some(q => Math.hypot(q.x - endPiece.x, q.z - endPiece.z) <= (q.design.w + endPiece.design.w) / 2 + 30);
         if (!continues) {
           const t = (atRight ? right : left) - face.start;
@@ -92,17 +92,17 @@ export function planDimensions(studio: Studio, visible: readonly PlacedPiece[], 
         }
       }
     }
-    const hung = (upper ? visible : context).filter(p => p.wall === wall.id && (p.hung || installationKind(p.design))
+    const hung = (upper ? visible : context).filter(p => p.wall === wall.id && (p.raised || installationKind(p.design))
       && (!p.fixture || (upper && p.fixture === 'shelf'))
       && (upper || !floor.some(q => Math.abs(p.lo - q.lo) < .2 && Math.abs(p.hi - q.hi) < .2 && Math.abs(p.off + p.design.d - q.off - q.design.d) < .2)));
-    const rawRows = overview ? [] : planLevelRows(hung).filter(row => row.some(p => p.hung && !installationKind(p.design)));
+    const rawRows = overview ? [] : planLevelRows(hung).filter(row => row.some(p => p.raised && !installationKind(p.design)));
     // Combine non-overlapping upper rows into one chain and drop stacked rows whose bays are already dimensioned.
     const rows: PlacedPiece[][] = [];
     for (const row of rawRows) {
       const cabs = row.filter(p => !installationKind(p.design));
       const novel = cabs.filter(p => !rows.some(r => r.some(q => !installationKind(q.design) && Math.abs(p.lo - q.lo) < .2 && Math.abs(p.hi - q.hi) < .2)));
       if (!novel.length) continue;
-      const boards = row.filter(p => installationKind(p.design) && (upper || p.hung)
+      const boards = row.filter(p => installationKind(p.design) && (upper || p.raised)
         && novel.some(q => installationKind(p.design) === 'end-panel'
           || Math.abs(p.off + p.design.d - q.off - q.design.d) < .2));
       const target = rows.find(r => r.filter(q => !installationKind(q.design)).every(q => novel.every(p => Math.min(p.hi, q.hi) - Math.max(p.lo, q.lo) <= .2)));

@@ -19,7 +19,7 @@ export function local(p: Pick<PlacedPiece, 'x' | 'z' | 'angle'>, s: number, t: n
 export const box = (p: PlacedPiece): PlacedBox => ({ id: p.id, x: p.x, z: p.z, y: p.y, angle: p.angle, w: p.design.w, d: p.design.d, h: p.design.h });
 
 /** A kitchen unit standing floor to top with no worktop: a tall unit. */
-const tallUnit = (p: PlacedPiece) => isKitchen(p.design) && !p.hung && !p.fixture && !kitchenUnit(p.design.unit).worktop && kitchenUnit(p.design.unit).plinth;
+const tallUnit = (p: PlacedPiece) => isKitchen(p.design) && !p.raised && !p.fixture && !kitchenUnit(p.design.unit).worktop && kitchenUnit(p.design.unit).plinth;
 /** The kinds of fitting a piece holds. */
 const kinds = (p: PlacedPiece) => p.design.secs.flat().map(it => it.k);
 
@@ -33,12 +33,12 @@ export function pieceSymbols(p: PlacedPiece, pieces: readonly PlacedPiece[] = [p
   const corners = [at(-w / 2, -d / 2), at(w / 2, -d / 2), at(w / 2, d / 2), at(-w / 2, d / 2)] as const;
   const appliance = kinds(p).some(k => hasTrait(k, 'appliance') && !hasTrait(k, 'worktop'));
   if (tallUnit(p)) out.push(line(corners[0], corners[2], 'thin'), line(corners[1], corners[3], 'thin'));
-  else if (appliance && !p.hung) out.push(line(corners[0], corners[2], 'hidden'), line(corners[1], corners[3], 'hidden'));
+  else if (appliance && !p.raised) out.push(line(corners[0], corners[2], 'hidden'), line(corners[1], corners[3], 'hidden'));
   // A kitchen unit's fronts open as its fittings' kitchen fronts (a basket pulls out, B80); a wardrobe's as their entries say.
   const opening = fittingsShowFronts(p.design) ? kitchenFrontOpening : (k: string) => fitting(k)?.opens;
-  if (!p.hung && kinds(p).some(k => opening(k) === 'pull')) out.push({ kind: 'arrow', at: at(0, d / 2), dir: dirOf(at(0, 0), at(0, 1)) });
+  if (!p.raised && kinds(p).some(k => opening(k) === 'pull')) out.push({ kind: 'arrow', at: at(0, d / 2), dir: dirOf(at(0, 0), at(0, 1)) });
   const { cornerPullouts } = piecefronts(p.design, cornerFaceWidths(p, pieces));
-  if (!p.hung) {
+  if (!p.raised) {
     for (const c of cornerPullouts) {
       const splitS = (c.doorSide === 'right' ? c.blind.x1 : c.blind.x0) - w / 2, px = c.post.x - w / 2, r = c.post.size / 2;
       const s0 = c.cx - c.trayW / 2 - w / 2, s1 = c.cx + c.trayW / 2 - w / 2, t0 = -c.trayD / 2, t1 = c.trayD / 2;

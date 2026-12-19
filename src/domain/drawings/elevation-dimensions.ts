@@ -24,13 +24,13 @@ function referenceStack(pieces: readonly PlacedPiece[]): PlacedPiece[] {
 /** Room overview: one unit stack, key installation levels, then the uninterrupted room total.
  * Internal boards, drawer zones and small differences between separate units belong to shop sheets. */
 export function elevationDimensions(pieces: readonly PlacedPiece[], worktops: readonly number[], height: number, clear = 0): Item[] {
-  const stack = referenceStack(pieces), floor = stack.filter(p => !p.hung);
+  const stack = referenceStack(pieces), floor = stack.filter(p => !p.raised);
   const tops = floor.flatMap(p => {
     const top = Math.max(...pieceHeights(p));
     return worktops.filter(y => Math.abs(y - top - worktopThickness(p.design)) < .05);
   });
   const plinths = floor.flatMap(p => plinthOf(p.design) > 0 ? [p.y + plinthOf(p.design)] : []);
-  const undersides = stack.filter(p => p.hung).map(p => p.y);
+  const undersides = stack.filter(p => p.raised).map(p => p.y);
   const units = [0, height, ...stack.flatMap(pieceHeights), ...tops];
   const levels = [0, height, ...plinths, ...tops, ...undersides];
   const out: Item[] = [stops(units.map(mm)), stops(levels.map(mm)), [0, mm(height)]].map((values, row) => ({

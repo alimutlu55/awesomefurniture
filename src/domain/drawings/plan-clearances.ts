@@ -124,7 +124,7 @@ export function planClearances(studio: Studio | undefined, pieces: readonly Plac
   const rule = clearanceRule(profile), issues: DrawingIssue[] = [];
   const operations = new Map(pieces.map(p => [p.id, pieceOperations(p, pieces)]));
   const solids = obstacles(studio, pieces), items: Item[] = [], checks: string[] = [], runs = new Map<string, Clearance>();
-  for (const p of pieces.filter(p => !p.hung && !p.fixture)) {
+  for (const p of pieces.filter(p => !p.raised && !p.fixture)) {
     const gap = clearance(p, solids);
     if (!gap) continue;
     const key = [group(p), gap.target.group].sort().join('|'), prev = runs.get(key);
