@@ -14,7 +14,7 @@ import { cornerDoorSideAt, fittingFrontSpaces, hangsItsFront, spaceFrontType, sp
 import { clipToFaceWidths, kitchenItemFrontRect } from '../kitchen/owned-fronts';
 import { cargoPulloutGeometry, type CargoPullout } from '../kitchen/cargo-pullout';
 import { isTallCargo } from '../kitchen/cargo-sizes';
-import { onCargoFrame, pulloutRoomIn } from '../kitchen/kitchen-seats';
+import { onCargoFrame, pulloutRoomOf } from '../kitchen/kitchen-seats';
 import { furnitureModule } from '../furniture/furniture';
 import { FRONT_TYPES, fittingFrontType, type FrontMotionKind, type FrontTypeKey } from '../wardrobe/front-types';
 import { type FaceWidth } from '../kitchen/corner-widths';
@@ -163,7 +163,7 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
         }
         cornerPullouts.push({ ...mech, bayIndex: i, cx, y0: pos.y0, sw: pos.w, hh: it.h, doorSide, blind: { ...blind, y0: r.y0, y1: r.y1 }, door: { ...door, y0: r.y0, y1: r.y1 } });
       } else if (onCargoFrame(it.k)) {
-        const room = pulloutRoomIn(design.secs[i]!, geometry.computeLayout(i), j, { floor: interiorFloorOf(design), ceiling: design.h - stock, stock });
+        const room = pulloutRoomOf(design, i, j, geometry.computeLayout(i));
         const mech = cargoPulloutGeometry(cx, room.y0, pos.w, room.y1 - room.y0, design.d, {
           tiers: it.tiers,
           basketStyle: it.basketStyle,
@@ -279,6 +279,7 @@ export const opensAFront = (design: EditorDesign) => design.secs.some(sec => sec
 
 /** Whether a cut board is this front: the same rectangle on the face, to the millimetre or so. A drawer front behind a
  * door is not the door (it lies within it). A door that runs up to the top has no finite top here, so its top is not
- * compared; the board's own top is the real one. */
-export const isFrontBoard = (f: Box, b: Box) => Math.abs(f.x0 - b.x0) < .3 && Math.abs(f.x1 - b.x1) < .3 && Math.abs(f.y0 - b.y0) < .3
-  && (Math.abs(f.y1 - b.y1) < .3 || !Number.isFinite(f.y1));
+ * compared; the board's own top is the real one. What a fitting stands behind it (`kind`: a drawer's front, a shoe tray's)
+ * is never that door, though it starts at the same foot and is as wide where the door stands inside the carcass. */
+export const isFrontBoard = (f: Box, b: Box & { readonly kind?: string | undefined }) => Math.abs(f.x0 - b.x0) < .3 && Math.abs(f.x1 - b.x1) < .3 && Math.abs(f.y0 - b.y0) < .3
+  && (Math.abs(f.y1 - b.y1) < .3 || !Number.isFinite(f.y1) && b.kind === undefined);

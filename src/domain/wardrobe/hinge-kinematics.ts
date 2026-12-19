@@ -1,3 +1,5 @@
+import { doorStandsIn, hingeReach } from './hinge-room';
+
 /**
  * Real concealed-hinge planar kinematics (Blum CLIP top BLUMOTION reference geometry).
  *
@@ -220,7 +222,7 @@ export function hingePoseMm(theta: number, cfg: HingeKinematicsConfig): readonly
   // Standard 4-bar concealed hinge (110° standard, 95° thick / glass / corner):
   // Protrudes ~12 mm into clear opening at 90° (Blum 71B3550/3650); inset pulls forward out of carcass first.
   const pullOut = g < 0 ? (-g + 2) * Math.sin(Math.min(a, Math.PI / 2)) : 1.5 * Math.sin(Math.min(a, Math.PI / 2));
-  const targetP90 = Math.max(-FA + FD, cfg.spec.standardProtrusion90Mm + MD);
+  const targetP90 = doorStandsIn(FA, FD, MD, cfg.spec);
   const dx90 = (targetP90 - (-FA + FD)) * ss(u90);
   return [
     -FA + FD * s + dx90 - fBump,
@@ -348,10 +350,7 @@ export function hingeFixedBox(
   dir: 1 | -1,
   yCm: number,
 ): { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number; readonly z0: number; readonly z1: number } {
-  const plateHeight = cfg.spec.plateBaseThicknessMm + cfg.plateHeightMm;
-  const crankArm = cfg.cranking === 'half' ? cfg.spec.crankHalfArmMm : cfg.cranking === 'inset' ? cfg.spec.crankInsetArmMm : cfg.spec.crankFullArmMm;
-  const armReachCm = (plateHeight + crankArm + 5) / 10;
-  const a = cfg.uprightFaceX, b = a + dir * armReachCm;
+  const a = cfg.uprightFaceX, b = a + dir * hingeReach(cfg.cranking, cfg.plateHeightMm, cfg.spec);
   return {
     x0: Math.min(a, b),
     x1: Math.max(a, b),

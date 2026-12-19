@@ -14,8 +14,10 @@ import { frontGrips } from '../wardrobe/made-fronts';
  * frame profiles and pulls (the handle registry's, sliding-doors.ts slidingPull) they are bought and fitted with, and how their leaves run when the piece is shown open.
  */
 
+/** Whether a board is a sliding leaf, or a panel in one's frame. */
+export const isSlidingLeaf = (b: Pick<Board, 'name'> | undefined): boolean => !!b?.name.startsWith('Sliding door');
 /** The boards of one sliding leaf: the leaf board, or the infill panels its frame holds. */
-export const leafBoards = (boards: readonly Board[], leaf: SlidingLeaf) => boards.flatMap((b, i) => b.name.startsWith('Sliding door')
+export const leafBoards = (boards: readonly Board[], leaf: SlidingLeaf) => boards.flatMap((b, i) => isSlidingLeaf(b)
   && b.x0 >= leaf.x0 - .3 && b.x1 <= leaf.x1 + .3 && b.y0 >= leaf.y0 - .3 && b.y1 <= leaf.y1 + .3 && Math.abs((b.z0 + b.z1) / 2 - leaf.z) < .5 ? [i] : []);
 /**
  * Sliding doors (sliding-doors.ts): each track let into a groove routed under the top and in the base (trackGrooves),

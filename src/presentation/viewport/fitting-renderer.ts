@@ -44,7 +44,9 @@ import { drawerFronts } from '../../domain/drawings/drawer-fronts';
 import { type Board, cabinetBoards, type MountedBoard } from '../../domain/drawings/cabinet-boards';
 import { isShoeTray, trayFrontHeight } from '../../domain/wardrobe/shoe-tray';
 import { drawShoeTray } from './shoe-tray-3d';
-import { wireBasketBody } from '../../domain/fit/fitting-bodies';
+import { depthBehindDoors, wireBasketBody } from '../../domain/fit/fitting-bodies';
+/** A shelf over or under a fitting, across its width; `y1`, its top, where it lies lower than the fitting's (ceiling.js boardUnder). */
+interface FittingPanel { readonly x0: number; readonly x1: number; readonly y1?: number }
 interface FittingRendererPorts {
     faceWidths?: readonly FaceWidth[];
     boards?: readonly MountedBoard[];
@@ -133,7 +135,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
     /** `cut` is present when the fitting meets a sloped or stepped top: boards and
      * fronts go through `slab`, which cuts them to the angle; working parts use
      * the core rectangle; shelf contents that would touch the top are left out. */
-    function mod(it: EditorItem, cx: number, y: number, sw: number, _supported = true, _capped = false, topSpans = [{x0:0,x1:sw}], bottomSpans = [{x0:0,x1:sw}], support = [{x0:0,x1:sw,rise:y>interiorFloorOf(getRenderDesign())+.05?wardrobeShelfThickness(design,it):0}], ceiling = h - wardrobePanelThickness(design), cut?: FittingCut, sides: readonly {x0:number;x1:number}[] = [], frontSpan = {y0:y,y1:y+it.h}) {
+    function mod(it: EditorItem, cx: number, y: number, sw: number, _supported = true, _capped = false, topSpans: readonly FittingPanel[] = [{x0:0,x1:sw}], bottomSpans: readonly FittingPanel[] = [{x0:0,x1:sw}], support = [{x0:0,x1:sw,rise:y>interiorFloorOf(getRenderDesign())+.05?wardrobeShelfThickness(design,it):0}], ceiling = h - wardrobePanelThickness(design), cut?: FittingCut, sides: readonly {x0:number;x1:number}[] = [], frontSpan = {y0:y,y1:y+it.h}) {
         // One fittings list (D4): a kitchen unit draws the fittings that suit it with their fronts over its carcass; a rail, a
         // folded shelf or a trouser pull-out in it is drawn as in a wardrobe.
         if (kitchen && fitting(it.k)?.kitchen) {
@@ -168,10 +170,10 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             if (y + hh >= ceiling - .05) {
                 return;
             }
-            for (const span of topSpans) slab(span.x1-span.x0, shelf, board.depth, cx-sw/2+(span.x0+span.x1)/2, y + hh - shelf / 2, board.centre, P);
+            for (const span of topSpans) slab(span.x1-span.x0, shelf, board.depth, cx-sw/2+(span.x0+span.x1)/2, (span.y1 ?? y + hh) - shelf / 2, board.centre, P);
         };
         deck();
-        if(!hasTrait(k,'hanging')&&y>interiorFloorOf(getRenderDesign())+.05)for(const span of bottomSpans)slab(span.x1-span.x0,shelf,board.depth,cx-sw/2+(span.x0+span.x1)/2,y+shelf/2,board.centre,P);
+        if(!hasTrait(k,'hanging')&&y>interiorFloorOf(getRenderDesign())+.05)for(const span of bottomSpans)slab(span.x1-span.x0,shelf,board.depth,cx-sw/2+(span.x0+span.x1)/2,(span.y1??y+shelf)-shelf/2,board.centre,P);
         const riseAt=(x0=0,x1=sw)=>Math.max(0,...support.filter(span=>span.x1>x0+.01&&span.x0<x1-.01).map(span=>span.rise));
         const base=y+riseAt();
         if (k === 'drawer' || k === 'sdrawer') {
@@ -275,9 +277,9 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             }
             else if (k === 'basket') {
                 // The basket and its pull travel on their runners; the shelf over it stays.
-                const slide = travelling(group, drawerTravel(drawerExtension(d, backFaceOf(design))));
+                const depth = depthBehindDoors({ ...design, d }), slide = travelling(group, drawerTravel(drawerExtension(depth, backFaceOf(design))));
                 // As the fit proof checks it (domain/fit/fitting-bodies.ts): its cage, and the pull on its front edge.
-                for (const [n, b] of wireBasketBody({ x0: coreX - coreW / 2, x1: coreX + coreW / 2, y0: base, y1: y + coreH, depth: d }).entries())
+                for (const [n, b] of wireBasketBody({ x0: coreX - coreW / 2, x1: coreX + coreW / 2, y0: base, y1: y + coreH, depth }).entries())
                     box(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1 - d) / 2, n ? mh : resources.M('#8d99ae', { wireframe: true }), slide);
             }
         }
@@ -287,7 +289,8 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             const count = Math.max(1, WardrobePlanner.geo.pantsCount(coreW));
             if (trouserPullOut) {
                 const drop = Math.max(5, Math.min(60, coreH - riseAt() - 12));
-                trouserPullOut(travelling(group, drawerTravel(drawerExtension(d, backFaceOf(design)))), coreX, y + coreH - 7, 0, coreW, Math.min(d - 10, 44), drop, count, resolveMaterials(design).internalAccessoryFinish);
+                const depth = depthBehindDoors({ ...design, d });
+                trouserPullOut(travelling(group, drawerTravel(drawerExtension(depth, backFaceOf(design)))), coreX, y + coreH - 7, (depth - d) / 2, coreW, Math.min(depth - 10, 44), drop, count, resolveMaterials(design).internalAccessoryFinish);
             } else {
                 box(Math.max(4, coreW - 5), 1.5, d - 8, coreX, y + coreH - 7, -1, ma);
                 for (let j = 0; j < count; j++) {

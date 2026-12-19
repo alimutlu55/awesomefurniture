@@ -24,6 +24,8 @@ export interface PieceSolid extends Solid {
   readonly fixed?: true;
   /** The fitting it belongs to: its bay and place in it. */
   readonly item?: string;
+  /** A handle's: the front it is fitted to, by its place in the piece's board list. */
+  readonly on?: number;
 }
 
 /** The runner members of every drawer box: one screwed to the upright, in the gap beside the box. */
@@ -44,7 +46,7 @@ function handles(mp: MakePiece): PieceSolid[] {
     const upright = screws.length > 1 ? Math.max(...screws) - Math.min(...screws) > 1 : motion?.kind === 'swing' || b.stock === 'door' && motion?.kind !== 'tilt';
     const { along, across, proud } = handleExtent(handleOfFitting(f), upright ? b.y1 - b.y0 : b.x1 - b.x0), [x, y, z] = f.at;
     const w = (upright ? across : along) / 2, h = (upright ? along : across) / 2;
-    return [{ name: 'Handle', motion, item: 'handle of ' + host, x0: x - w, x1: x + w, y0: y - h, y1: y + h, z0: z, z1: z + proud }];
+    return [{ name: 'Handle', motion, item: 'handle of ' + host, on: host, x0: x - w, x1: x + w, y0: y - h, y1: y + h, z0: z, z1: z + proud }];
   });
 }
 

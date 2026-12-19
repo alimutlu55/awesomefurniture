@@ -2,6 +2,7 @@ import type { P } from '../drawings/drawing';
 import type { Motion } from '../make/front-motions';
 import { common, rectangle, signedArea } from '../geometry/outline-overlap';
 import type { MakePiece } from '../make/make-parts';
+import { isSlidingLeaf } from '../make/make-sliding';
 import { frontSolids, type MovingFront, solveFrontTravel } from '../wardrobe/front-travel';
 import { pieceSolids, type PieceSolid } from './piece-solids';
 import { boxDepth } from './solid';
@@ -88,22 +89,29 @@ function shut(mp: MakePiece, solids: readonly PieceSolid[]): { defects: FitDefec
 
 const POSE = { x: 0, y: 0, z: 0, angle: 0 } as const;
 
-/** Every front and pull-out opened by itself, with the doors in front of it open first, and shut again. */
-function travels(solids: readonly PieceSolid[], clashing: ReadonlySet<string>): FitDefect[] {
+/** A leaf of a sliding front, or what is fitted to one: the leaf on the back track has no movement of its own in Make. */
+const onSlidingLeaf = (mp: MakePiece, s: PieceSolid): boolean => s.motion?.kind === 'glide'
+  || isSlidingLeaf(s.cut) || isSlidingLeaf(s.on === undefined ? undefined : mp.boards[s.on]);
+
+/** Every front and pull-out opened by itself, with the doors in front of it open first, and shut again. The leaves of a
+ * sliding front open together, as they stand when it is open (sliding-doors.ts slidingOpenShift). What pulls out behind
+ * them is opened with them slid aside: how far each must slide for it, and whether it can, is sliding-access.ts's to say,
+ * with what to do about it (manufacturing-rules/sliding.ts). */
+function travels(mp: MakePiece, solids: readonly PieceSolid[], clashing: ReadonlySet<string>): FitDefect[] {
   const groups = new Map<NonNullable<PieceSolid['motion']>, number[]>(), out: FitDefect[] = [];
   solids.forEach((s, i) => { if (s.motion) groups.set(s.motion, [...groups.get(s.motion) ?? [], i]); });
   const parts = [...groups], groupOf = new Map(parts.map(([m], k) => [m, k])), part = (k: number): MovingFront => ({ boxes: parts[k]![1].map(i => solids[i]!), motion: parts[k]![0], pose: POSE, owner: 1 });
   const lead = (k: number) => parts[k]![1].map(i => solids[i]!).find(s => s.cut && (s.cut.stock === 'front' || s.cut.stock === 'door')) ?? solids[parts[k]![1][0]!]!;
-  const inFront = (k: number, j: number) => parts[j]![0].kind !== 'slide' && parts[j]![1].some(d => parts[k]![1].some(s => {
+  const inFront = (k: number, j: number) => parts[j]![0].kind !== 'slide' && parts[j]![0].kind !== 'glide' && parts[j]![1].some(d => parts[k]![1].some(s => {
     const a = solids[d]!, b = solids[s]!;
     return a.z0 >= b.z1 - 1 && a.x0 < b.x1 - TOUCH && a.x1 > b.x0 + TOUCH && a.y0 < b.y1 - TOUCH && a.y1 > b.y0 + TOUCH;
   }));
   parts.forEach(([motion, own], k) => {
-    const doors = motion.kind === 'slide' ? parts.flatMap((_, j) => j !== k && inFront(k, j) ? [j] : []) : [];
-    const moving = [k, ...doors], others = solids.flatMap((s, i) => {
+    const along = motion.kind === 'slide' ? (j: number) => inFront(k, j) : motion.kind === 'glide' ? (j: number) => parts[j]![0].kind === 'glide' : () => false;
+    const moving = [k, ...parts.flatMap((_, j) => j !== k && along(j) ? [j] : [])], others = solids.flatMap((s, i) => {
       const at = s.motion ? groupOf.get(s.motion)! : -1;
       // What already stands in it shut is reported as that, once.
-      return moving.includes(at) || own.some(o => clashing.has(Math.min(o, i) + ':' + Math.max(o, i))) ? [] : [s];
+      return moving.includes(at) || motion.kind === 'slide' && onSlidingLeaf(mp, s) || own.some(o => clashing.has(Math.min(o, i) + ':' + Math.max(o, i))) ? [] : [s];
     });
     const run = moving.map(part), fixed = frontSolids(others, POSE), self = lead(k), all = run.map(() => 1), none = run.map(() => 0);
     const travel = (to: readonly number[], from: readonly number[], step?: number) => solveFrontTravel(run, fixed, [], to, from, step)(1);
@@ -135,5 +143,5 @@ function unheld(solids: readonly PieceSolid[]): FitDefect[] {
 /** Everything that stops the piece standing shut, opening or shutting again; empty when it does all three. */
 export function fitDefects(mp: MakePiece): FitDefect[] {
   const solids = pieceSolids(mp), still = shut(mp, solids);
-  return [...still.defects, ...unheld(solids), ...travels(solids, still.pairs)];
+  return [...still.defects, ...unheld(solids), ...travels(mp, solids, still.pairs)];
 }

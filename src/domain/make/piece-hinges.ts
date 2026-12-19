@@ -2,7 +2,7 @@ import type { Board } from '../drawings/cabinet-boards';
 import { isFrontBoard, type Front } from '../drawings/fronts';
 import { HINGE_ENTRY, LIFT_FITTING_ENTRY } from '../hardware/hardware-registry';
 import { fittingSolids } from '../fit/fitting-solids';
-import { PAST_HINGES_CM, solveDoorHinges, type SolvedDoorHinges, uprightsAround } from '../wardrobe/door-hinges';
+import { solveDoorHinges, type SolvedDoorHinges, uprightsAround } from '../wardrobe/door-hinges';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { parseLeafKey } from '../wardrobe/front-styles';
 import { frontHangsOn } from '../wardrobe/front-types';
@@ -30,8 +30,8 @@ export function pieceHinges(design: EditorDesign, boards: readonly Board[], fron
   sides?: SideRoom, drilled: readonly Hole[] = []): ReadonlyMap<Board, SolvedDoorHinges> {
   let bodies: ReturnType<typeof fittingSolids> | undefined;
   // What a fitting slides out past a door's hinges beside its boards (an angled shoe tray's raised back, a rack's runners).
-  const passing = (door: Board): [number, number][] => (bodies ??= fittingSolids(design, boards)).flatMap(({ opening, body }) => body.moving.filter(s => s.z1 <= door.z0 + .01
-    && s.x1 > door.x0 && s.x0 < door.x1 && s.y1 > door.y0 && s.y0 < door.y1 && (s.x0 - opening.x0 < PAST_HINGES_CM || opening.x1 - s.x1 < PAST_HINGES_CM)).map((s): [number, number] => [s.y0 - door.y0, s.y1 - door.y0]));
+  const passing = (door: Board, past: number): [number, number][] => (bodies ??= fittingSolids(design, boards)).flatMap(({ opening, body }) => body.moving.filter(s => s.z1 <= door.z0 + .01
+    && s.x1 > door.x0 && s.x0 < door.x1 && s.y1 > door.y0 && s.y0 < door.y1 && (s.x0 - opening.x0 < past || opening.x1 - s.x1 < past)).map((s): [number, number] => [s.y0 - door.y0, s.y1 - door.y0]));
   const all = boards.flatMap(b => {
     const f = b.stock === 'door' || b.stock === 'front' ? fronts.find(q => isFrontBoard(q, b)) : undefined;
     return f ? [{ b, f }] : [];
@@ -42,7 +42,7 @@ export function pieceHinges(design: EditorDesign, boards: readonly Board[], fron
   const plates = (f: Front, post: { b: Board; i: number }, y: number, pitch: number, screw: { d: number; depth: number }, z: number) =>
     [-pitch / 2, pitch / 2].map((dy): Omit<Hole, 'of'> => ({ board: post.i, kind: 'plate', at: [f.hinge === 'right' ? post.b.x0 : post.b.x1, y + dy, z], axis: 0, sign: f.hinge === 'right' ? 1 : -1, ...screw }));
   const solve = ({ b, f }: Hung, pair?: SolvedDoorHinges) => solveDoorHinges(design, boards, b, f, {
-    sides, extraSpans: [...passing(b), ...(pair?.spans ?? []).map(([y0, y1]): [number, number] => [y0, y1])],
+    sides, extraSpans: past => [...passing(b, past), ...(pair?.spans ?? []).map(([y0, y1]): [number, number] => [y0, y1])],
     isClear: (y, post, pitch, kind, z) => (!post || plates(f, post, y, pitch, kind.plate.screw, z).every(h => boreIsClear(boards, holes, h))) && (!pair || pair.clear(y)),
   });
   const hang = ({ b, f }: Hung, s: SolvedDoorHinges) => {
