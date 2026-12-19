@@ -74,7 +74,6 @@
  }
  #app #toolbar[data-context] .tb{height:54px;min-height:54px;gap:5px;border-radius:17px}
  #app #toolbar[data-context] .tb .ic{width:21px;height:21px;stroke-width:1.75}
- #app #toolbar[data-context] .tb[data-action="more"] .ic{stroke-width:3.5}
  #app #toolbar[data-context] .contextual-actions .tb>span{
   white-space:nowrap!important;hyphens:none;font-size:clamp(10px,2.7vw,12px)!important;
   line-height:14px!important;font-weight:550;letter-spacing:-.02em
@@ -104,4 +103,61 @@
  #app .contextual-popover[role="menu"] button[data-action="duplicate"]::before{
   content:"";position:absolute;inset:-5px 12px auto;height:1px;background:var(--line)
  }
+}
+
+/* The toolbar's drawer (toolbar-drawer.ts): the handle, one short line lifted in the middle, along the bar's top edge, and
+   the tiles that glide out from behind the bar. `--drawer-hidden` is what of the drawer is not out yet while it is pulled. */
+#app #toolbar[data-context]:has(.toolbar-handle){padding-top:15px!important;border-radius:28px!important}
+#toolbar .toolbar-handle{
+ position:absolute;inset:-20px 0 auto;width:120px;height:36px;min-height:0;margin:0 auto;padding:0;border:0;z-index:1;
+ background:none!important;box-shadow:none!important;transform:none!important;touch-action:none;cursor:pointer;
+ -webkit-tap-highlight-color:transparent
+}
+/* The line keeps its weight while it bends: only its curve is scaled, through level to the other side. */
+#toolbar .toolbar-handle svg{
+ position:absolute;left:50%;top:24px;width:36px;height:10px;margin-left:-18px;overflow:visible;fill:none;stroke:var(--ink);
+ stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.26;transition:opacity 200ms ease
+}
+#toolbar .toolbar-handle path{vector-effect:non-scaling-stroke;transform-origin:18px 5px;transition:transform 420ms cubic-bezier(.32,1.25,.5,1)}
+#toolbar .toolbar-handle[aria-expanded="true"] path{transform:scaleY(-1)}
+#toolbar[data-drawer-pulling] .toolbar-handle path{transform:scaleY(.02)}
+#toolbar .toolbar-handle:is(:hover,:active,:focus-visible) svg{opacity:.5}
+#toolbar .toolbar-handle:focus-visible{outline:none}
+#toolbar .toolbar-handle:focus-visible svg{outline:2px solid var(--ink);outline-offset:3px;border-radius:5px}
+#app .contextual-popover.contextual-drawer[role="menu"]{
+ position:absolute;right:auto;width:max-content;min-width:0;max-width:calc(100% - 12px);padding:12px 6px 8px;border:0;border-radius:28px;z-index:39;
+ background:color-mix(in srgb,var(--panel) 92%,transparent);
+ -webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);
+ box-shadow:0 10px 36px #21170d1f,0 1px 3px #21170d0f;
+ transform:translateY(calc(100% + 6px));clip-path:inset(-40px -40px 100%);pointer-events:none;
+ transition:transform 340ms cubic-bezier(.32,.72,0,1),clip-path 340ms cubic-bezier(.32,.72,0,1),display 340ms allow-discrete
+}
+#app .contextual-popover.contextual-drawer[role="menu"]:not([hidden]){
+ transform:translateY(var(--drawer-hidden,0px));clip-path:inset(-40px -40px calc(var(--drawer-hidden,0px) - 6px));pointer-events:auto
+}
+@starting-style{
+ #app .contextual-popover.contextual-drawer[role="menu"]:not([hidden]){transform:translateY(calc(100% + 6px));clip-path:inset(-40px -40px 100%)}
+}
+#app .contextual-popover.contextual-drawer[data-drawer-pulling]{transition:none!important}
+#app .contextual-drawer[role="menu"]::after{display:none}
+#app .contextual-drawer .contextual-menu-items{
+ display:grid;grid-template-columns:repeat(var(--drawer-columns),minmax(0,96px));gap:6px 0;max-height:min(55vh,360px)
+}
+/* A tile: its icon in a soft well, as undo and redo have behind them, and its name under it. */
+#app .contextual-drawer[role="menu"] button[role="menuitem"]{
+ flex-direction:column;justify-content:flex-start;gap:6px;min-height:74px;padding:2px 4px 4px;border-radius:16px;background:none;
+ font-size:11.5px;line-height:14px;font-weight:500;letter-spacing:-.01em;text-align:center;outline-offset:-2px
+}
+#app .contextual-drawer[role="menu"] button[role="menuitem"]>span{max-width:100%;overflow-wrap:anywhere}
+#app .contextual-drawer[role="menu"] button .ic{
+ box-sizing:border-box;width:48px;height:48px;padding:13.5px;border-radius:16px;stroke-width:1.75;
+ background:color-mix(in srgb,currentColor 6%,transparent);transition:background 160ms ease,transform 260ms cubic-bezier(.32,1.4,.5,1)
+}
+#app .contextual-drawer[role="menu"] button:enabled:is(:active,:hover,:focus-visible){background:none;transform:none}
+#app .contextual-drawer[role="menu"] button:enabled:is(:hover,:focus-visible) .ic{background:color-mix(in srgb,currentColor 12%,transparent)}
+#app .contextual-drawer[role="menu"] button:enabled:active .ic{background:color-mix(in srgb,currentColor 16%,transparent);transform:scale(.94)}
+#app .contextual-drawer[role="menu"] button[data-action="duplicate"]{border:0;margin:0}
+#app .contextual-drawer[role="menu"] button[data-action="duplicate"]::before{display:none}
+@media(prefers-reduced-motion:reduce){
+ #app .contextual-popover.contextual-drawer[role="menu"],#toolbar .toolbar-handle :is(svg,path){transition:none!important}
 }

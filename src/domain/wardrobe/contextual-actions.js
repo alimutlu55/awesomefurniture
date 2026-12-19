@@ -156,8 +156,8 @@ export function contextualActions(selection, capabilities, compact = false, allo
     const { bar, overflow, more } = barOf(selection, capabilities, compact, allowed);
     return [...bar, ...(more || overflow.length ? [['more', 'More']] : []), ['undo', 'Undo'], ['redo', 'Redo']].filter(([key]) => allowed(key));
 }
-/** The most tools a selection's bar shows beside More, Undo and Redo. A selection lists its tools in priority order: the
- * first MAX_BAR_TOOLS show and the rest go into More in that order, ahead of More's own, so a bar stays this long however
+/** The most tools a selection's bar shows beside Undo and Redo; More is the drawer the bar's handle opens
+ * (toolbar-drawer.ts). A selection lists its tools in priority order: the first MAX_BAR_TOOLS show and the rest go into More in that order, ahead of More's own, so a bar stays this long however
  * many tools its selection gains. Make is a mode with a bar of its own, not a selection's tools. */
 export const MAX_BAR_TOOLS = 5;
 const OWN_BAR = ['make'];

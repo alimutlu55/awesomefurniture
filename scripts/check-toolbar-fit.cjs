@@ -78,9 +78,9 @@ const ROOM = 4;
         const { shown, folded } = await bar(page, 'leaf');
         if (touch && width === 320) assert.ok(folded.length, `${width}: the leaf's tools do not all fit, so some move into More`);
         if (folded.length) {
-          assert.ok(shown.includes('more'), `${width}: a More holds them`);
+          assert.ok(await el(page, 'toolbar').locator('.toolbar-handle').isVisible(), `${width}: the drawer's handle is there to reach them`);
           const items = await moreItems(page);
-          assert.deepEqual(await items.evaluateAll(es => es.map(e => e.dataset.action)), folded, `${width}: the added More lists only them`);
+          assert.deepEqual((await items.evaluateAll(es => es.map(e => e.dataset.action))).slice(0, folded.length), folded, `${width}: the drawer lists them first`);
           // A tool that opens fields (Details) or a menu (Doors) does so from More too.
           if (folded.includes('leaf-facts')) {
             await page.locator('.contextual-popover [data-action="leaf-facts"]').click();
@@ -89,6 +89,8 @@ const ROOM = 4;
             await page.keyboard.press('Escape');
           }
           if (folded.includes('leaf-leaves')) {
+            // The drawer is still open where Details was not among the moved tools: shut it, so the handle opens it.
+            await page.keyboard.press('Escape'); await page.waitForTimeout(450);
             await moreItems(page);
             await page.locator('.contextual-popover [data-action="leaf-leaves"]').click();
             await page.waitForTimeout(300);

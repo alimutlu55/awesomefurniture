@@ -13,9 +13,9 @@ const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:4173';
   await furniture.waitFor();
   await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
   const check=async(expected)=>{
-   // A tool whose label does not fit its share of a phone bar moves into More (check-toolbar-fit.cjs), and a More is
-   // added where the selection has none.
-   expected+=await toolbar.locator('.contextual-actions [data-overflow]').count()-await toolbar.locator('.contextual-actions [data-folded]').count();
+   // A tool whose label does not fit its share of a phone bar moves into the drawer (check-toolbar-fit.cjs), whose
+   // handle takes no slot of the bar.
+   expected-=await toolbar.locator('.contextual-actions [data-folded]').count();
    const b=await toolbar.locator('button.tb:visible').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height};}));
    assert.equal(b.length,expected);
    assert.ok(b.every(r=>r.x>=0 && r.x+r.w<=width+1));
@@ -46,14 +46,14 @@ const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:4173';
   // Studio: Add (walls, ceiling and fixtures, a tab each), Undo, Redo.
   await page.locator('[data-view-mode="studio"]').click();await page.waitForTimeout(350);await check(3);
   await page.locator('[data-view-mode="furniture"]').click();await page.waitForTimeout(350);await check(3);
-  // Five primary tools, More and history. Narrow bars move any excess into More.
-  const tools=8;
+  // Five primary tools and history. Narrow bars move any excess into the drawer.
+  const tools=7;
   await furniture.click();
   {const tile=page.locator('[data-fc-category="wardrobe"]:visible');if(await tile.count())await tile.first().click();}await page.getByRole('button',{name:'Empty rectangular wardrobe',exact:true}).click();await page.waitForTimeout(500);await check(tools);
   if(width<=900){
    const row=toolbar.locator('.contextual-actions');
    const keys=await row.locator('button').evaluateAll(bs=>bs.map(b=>b.dataset.action));
-   assert.deepEqual(keys,['add-item','resize','make','fronts','sketch','more']);
+   assert.deepEqual(keys,['sketch','add-item','resize','make','fronts','more']);
    assert.ok(await row.locator('[data-action="fronts"]').isVisible(),width+' shows Finish');
    if(process.env.SHOT_DIR) await page.screenshot({path:process.env.SHOT_DIR+'/bar-'+width+'.jpg',quality:92});
    await row.locator('[data-action="more"]').click();
