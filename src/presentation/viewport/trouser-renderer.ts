@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { accessoryFinishDef, type AccessoryFinish } from '../../domain/materials/configured-materials';
+import { trouserRackBody } from '../../domain/fit/fitting-bodies';
 import { createRenderAssetCache } from './render-asset-cache';
 import { createGarmentMaterials } from './garment-materials';
 import { GARMENT_COLOURS } from './fabric';
@@ -77,19 +78,23 @@ export function createTrouserRenderer(document?: Document) {
       rack.add(part); cache.meshes.add(part);
       return part;
     }
+    // Its runners and crossbars are the body the fit proof checks (domain/fit/fitting-bodies.ts), about the rack's middle.
+    const body = trouserRackBody({ x0: -width / 2, x1: width / 2, y1: 7, depth: depth + 10 }), middle = (depth + 10) / 2;
+    const runners = body.filter(b => b.name === 'Trouser rack runner'), bars = body.filter(b => b.name === 'Trouser rack').slice(0, 2);
     for (const side of [-1, 1]) {
-      const runner = mesh('slide-runner', cube, steel);
-      runner.scale.set(1.2, 2.2, depth);
-      runner.position.set(side * (width / 2 - 2), 0, 0);
+      const runner = mesh('slide-runner', cube, steel), r = runners[side < 0 ? 0 : 1]!;
+      runner.scale.set(r.x1 - r.x0, r.y1 - r.y0, r.z1 - r.z0);
+      runner.position.set((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, (r.z0 + r.z1) / 2 - middle);
       const slide = mesh('slide-track', cube, dark);
       slide.scale.set(.45, .65, depth * .82);
       slide.position.set(side * (width / 2 - 2.7), 0, 0);
     }
     for (const side of [-1, 1]) {
       const crossbar = mesh(side > 0 ? 'front-pull' : 'rear-crossbar', cylinder, steel);
-      crossbar.scale.y = width - 4;
+      const b = bars[side < 0 ? 0 : 1]!;
+      crossbar.scale.y = b.x1 - b.x0;
       crossbar.rotation.z = Math.PI / 2;
-      crossbar.position.set(0, -.3, side * depth / 2);
+      crossbar.position.set((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2 - middle);
     }
     const clothWidth = Math.min(28, depth - 4), turn = DRAPE.turn * Math.PI / 180;
     const shape = cache.geometry(JSON.stringify(['trousers', clothWidth, drop]), () => buildTrouserGeometry(clothWidth, drop));

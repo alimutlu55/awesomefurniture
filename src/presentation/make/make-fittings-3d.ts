@@ -5,7 +5,7 @@ import type { MakePiece } from '../../domain/make/make-parts';
 import { WAIT } from '../../domain/make/make-fixing';
 import { drawerRunnerMeshes } from './drawer-runner-3d';
 import { hardware, PLINTH_CLIP_ENTRY } from '../../domain/hardware/hardware-registry';
-import { cargoPulloutGeometry, cargoTierCount, isTallCargo, onPulloutFrame } from '../../domain/kitchen/cargo-pullout';
+import { onPulloutFrame } from '../../domain/kitchen/cargo-pullout';
 import { hardwareStagingLayout, stagingLayout } from '../../domain/make/make-staging';
 import { cabinetLegMesh, cargoFrontBracketMesh, makeFittingHandleMesh, railEndSupportMesh, railTubeMesh, wallBracketOrHangerMesh } from '../viewport/hardware';
 import { buildMakeHinges, syncMakeHingeVisibility, type MakeHingeBinding } from '../viewport/hinge-3d';
@@ -102,10 +102,8 @@ export function createMakeFittings(layer: number): FittingsLayer {
     if (f.kind === 'leg') return tag(cabinetLegMesh(at, size, rod, metal));
     if (f.kind === 'plinthClip') return tag(placed(buildEntryPrimitivesGroup(PLINTH_CLIP_ENTRY, 'make', bar, rod, rod, metal), at));
     if (f.kind === 'support' && (f.size?.includes('cargo frame') || f.size?.includes('cargo pull-out'))) {
-      const parts = f.size.split(':'), tiers = Number(parts[1]) || undefined, style = parts[2] === 'solid' ? 'solid' : 'wire';
-      const b = piece.boards[f.boards[0]!] ?? piece.boards.find(q => onPulloutFrame(q));
-      const w = b ? b.x1 - b.x0 : 30, h = b ? b.y1 - b.y0 : 74, d = piece.size.d;
-      const geo = f.cargo ?? cargoPulloutGeometry(f.at[0], b?.y0 ?? f.at[1] - h / 2, w, h, d, { tiers, basketStyle: style, isTall: isTallCargo(h) });
+      const geo = f.cargo;
+      if (!geo) return null;
       const cFrame = frame(piece, [
         f.at[0],
         (geo.frame.uprights[0]!.y0 + geo.frame.uprights[0]!.y1) / 2,
@@ -126,17 +124,14 @@ export function createMakeFittings(layer: number): FittingsLayer {
       return tag(g);
     }
     if (f.kind === 'rail' && f.size?.includes('cargo basket')) {
-      const parts = f.size.split(':'), style = parts[1] === 'solid' ? 'solid' : 'wire';
-      const b = piece.boards[f.boards[0]!] ?? piece.boards.find(q => onPulloutFrame(q));
-      const w = b ? b.x1 - b.x0 : 30, h = b ? b.y1 - b.y0 : 74, d = piece.size.d;
-      // The frame's basket count as Make set it out, else the count a frame this high is built with (cargoTierCount).
-      const tiers = cargoTierCount(h, Number(piece.fittings.find(q => q.kind === 'support' && q.size?.startsWith('cargo frame:'))?.size?.split(':')[1]) || undefined);
-      const geo = f.cargo ?? cargoPulloutGeometry(f.at[0], b?.y0 ?? f.at[1] - h / 2, w, h, d, { tiers, basketStyle: style, isTall: isTallCargo(h) });
+      const geo = f.cargo, style = geo?.basketStyle;
+      if (!geo) return null;
       const bkt = geo.baskets.find(bk => Math.abs(bk.base.y0 - f.at[1]) < 2) ?? geo.baskets[0];
       if (!bkt) return null;
       const bw = bkt.base.x1 - bkt.base.x0, bd = bkt.base.z1 - bkt.base.z0, bz = (bkt.base.z0 + bkt.base.z1) / 2;
       const rw = bkt.rail.x1 - bkt.rail.x0, rd = bkt.rail.z1 - bkt.rail.z0, ry = bkt.rail.y1, midRailY = bkt.base.y0 + (ry - bkt.base.y0) * .45;
-      const cBasket = frame(piece, [f.at[0], (bkt.base.y0 + ry) / 2, bz]);
+      const bx = (bkt.base.x0 + bkt.base.x1) / 2;
+      const cBasket = frame(piece, [bx, (bkt.base.y0 + ry) / 2, bz]);
       const g = new THREE.Group();
       g.position.copy(cBasket);
       if (style === 'solid') {
@@ -150,27 +145,27 @@ export function createMakeFittings(layer: number): FittingsLayer {
         }
         for (const wz of [bkt.base.z1 - 3.0, bkt.base.z1 - 4.6, bz, bkt.base.z1 - 23.8, bkt.base.z0 + 2.5]) {
           if (wz > bkt.base.z0 && wz < bkt.base.z1) {
-            g.add(solid(bar, metal, frame(piece, [f.at[0], bkt.base.y0 + .1, wz]).sub(cBasket), new THREE.Vector3(bw, .26, .26)));
+            g.add(solid(bar, metal, frame(piece, [bx, bkt.base.y0 + .1, wz]).sub(cBasket), new THREE.Vector3(bw, .26, .26)));
           }
         }
       }
       // Double perimeter safety gallery railing (upper + lower wire rings)
       for (const railY of [ry, midRailY]) {
-        g.add(solid(bar, metal, frame(piece, [f.at[0], railY, bz + bd / 2]).sub(cBasket), new THREE.Vector3(rw, .3, .3)));
-        g.add(solid(bar, metal, frame(piece, [f.at[0], railY, bz - bd / 2]).sub(cBasket), new THREE.Vector3(rw, .3, .3)));
-        g.add(solid(bar, metal, frame(piece, [f.at[0] - rw / 2, railY, bz]).sub(cBasket), new THREE.Vector3(.3, .3, rd)));
-        g.add(solid(bar, metal, frame(piece, [f.at[0] + rw / 2, railY, bz]).sub(cBasket), new THREE.Vector3(.3, .3, rd)));
+        g.add(solid(bar, metal, frame(piece, [bx, railY, bz + bd / 2]).sub(cBasket), new THREE.Vector3(rw, .3, .3)));
+        g.add(solid(bar, metal, frame(piece, [bx, railY, bz - bd / 2]).sub(cBasket), new THREE.Vector3(rw, .3, .3)));
+        g.add(solid(bar, metal, frame(piece, [bx - rw / 2, railY, bz]).sub(cBasket), new THREE.Vector3(.3, .3, rd)));
+        g.add(solid(bar, metal, frame(piece, [bx + rw / 2, railY, bz]).sub(cBasket), new THREE.Vector3(.3, .3, rd)));
       }
       // Clip-on transverse wire divider (6. Separatory, Manual Pages 1 & 7)
       const sep = bkt.separator, sepZ = (sep.z0 + sep.z1) / 2;
-      g.add(solid(bar, metal, frame(piece, [f.at[0], sep.y1 - .15, sepZ]).sub(cBasket), new THREE.Vector3(rw, .28, .28)));
-      g.add(solid(bar, metal, frame(piece, [f.at[0], sep.y0 + .6, sepZ]).sub(cBasket), new THREE.Vector3(rw - .6, .24, .24)));
+      g.add(solid(bar, metal, frame(piece, [bx, sep.y1 - .15, sepZ]).sub(cBasket), new THREE.Vector3(rw, .28, .28)));
+      g.add(solid(bar, metal, frame(piece, [bx, sep.y0 + .6, sepZ]).sub(cBasket), new THREE.Vector3(rw - .6, .24, .24)));
       for (const sx of [-rw / 2 + .15, rw / 2 - .15]) {
-        g.add(solid(bar, metal, frame(piece, [f.at[0] + sx, (sep.y0 + sep.y1) / 2, sepZ]).sub(cBasket), new THREE.Vector3(.28, sep.y1 - sep.y0, .45)));
+        g.add(solid(bar, metal, frame(piece, [bx + sx, (sep.y0 + sep.y1) / 2, sepZ]).sub(cBasket), new THREE.Vector3(.28, sep.y1 - sep.y0, .45)));
       }
       // Frame clip-on hooks
       for (const s of [-rw / 2 + .4, rw / 2 - .4]) {
-        g.add(solid(bar, metal, frame(piece, [f.at[0] + s, (bkt.base.y0 + ry) / 2, bz]).sub(cBasket), new THREE.Vector3(.4, ry - bkt.base.y0, .6)));
+        g.add(solid(bar, metal, frame(piece, [bx + s, (bkt.base.y0 + ry) / 2, bz]).sub(cBasket), new THREE.Vector3(.4, ry - bkt.base.y0, .6)));
       }
       return tag(g);
     }

@@ -309,7 +309,7 @@
   },
   "kitchen-corner": {
     "specVersion": 1,
-    "room": {"width": 360, "depth": 320, "height": 260, "openings": [{"wall": 1, "kind": "window", "width": 120, "height": 120, "sill": 100, "from": 105}]},
+    "room": {"width": 360, "depth": 321, "height": 260, "openings": [{"wall": 1, "kind": "window", "width": 120, "height": 120, "sill": 100, "from": 105}]},
     "kitchen": [
       {"unit": "corner", "against": 1, "from": 0, "steps": [{"do": "change-fitting", "bay": 1, "fitting": 1, "hinge": "right"}]},
       {"unit": "base", "steps": [{"do": "doors", "layout": "bay"}], "openingStops": ["0.0.0"]},
@@ -409,7 +409,7 @@
   },
   "kitchen-corner-tall": {
     "specVersion": 1,
-    "room": {"width": 416, "depth": 300, "height": 260, "openings": [{"wall": 4, "kind": "window", "width": 120, "height": 125, "sill": 95, "from": 100}]},
+    "room": {"width": 417, "depth": 300, "height": 260, "openings": [{"wall": 4, "kind": "window", "width": 120, "height": 125, "sill": 95, "from": 100}]},
     "kitchen": [
       {
         "unit": "tall",
@@ -525,13 +525,13 @@
   },
   "kitchen-u-room": {
     "specVersion": 1,
-    "room": {"width": 364, "depth": 290, "height": 260, "openings": [{"wall": 1, "kind": "window", "width": 120, "height": 120, "sill": 100, "from": 121}]},
+    "room": {"width": 366, "depth": 290, "height": 260, "openings": [{"wall": 1, "kind": "window", "width": 120, "height": 120, "sill": 100, "from": 122}]},
     "kitchen": [
-      {"unit": "base", "against": 1, "from": 62, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}], "openingStops": ["0.0.0"]},
+      {"unit": "base", "against": 1, "from": 63, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}], "openingStops": ["0.0.0"]},
       {"unit": "base", "steps": [{"do": "doors", "layout": "bay"}]},
       {"unit": "dishwasher"},
       {"unit": "drawers"},
-      {"unit": "sink-top", "against": 1, "from": 122, "width": 60},
+      {"unit": "sink-top", "against": 1, "from": 123, "width": 60},
       {
         "unit": "base",
         "against": 4,
@@ -1012,7 +1012,7 @@
   },
   "kitchen-peninsula-room": {
     "specVersion": 1,
-    "room": {"width": 401, "depth": 240, "height": 260, "openings": [{"wall": 1, "kind": "window", "width": 120, "height": 120, "sill": 100, "from": 222}]},
+    "room": {"width": 402, "depth": 240, "height": 260, "openings": [{"wall": 1, "kind": "window", "width": 120, "height": 120, "sill": 100, "from": 222}]},
     "kitchen": [
       {
         "unit": "tall",
@@ -1098,7 +1098,7 @@
   "bedroom-wardrobes": {
     "specVersion": 1,
     "room": {
-      "width": 400,
+      "width": 402,
       "depth": 360,
       "height": 260,
       "openings": [{"wall": 4, "kind": "window", "width": 120, "height": 140, "sill": 90, "from": 130}],
@@ -1107,7 +1107,7 @@
     "wardrobes": [
       {
         "against": 1,
-        "from": 0,
+        "from": 1,
         "width": 400,
         "height": 256,
         "depth": 60,
@@ -1286,15 +1286,15 @@
   "bedroom-bed-wall": {
     "specVersion": 1,
     "room": {
-      "width": 420,
+      "width": 427,
       "depth": 360,
       "height": 260,
-      "furnishings": [{"kind": "bed", "type": "double", "wall": 1, "at": 210}, {"kind": "rug", "type": "large"}]
+      "furnishings": [{"kind": "bed", "type": "double", "wall": 1, "at": 213.5}, {"kind": "rug", "type": "large"}]
     },
     "wardrobes": [
       {
         "against": 1,
-        "from": 0,
+        "from": 3.5,
         "width": 115,
         "height": 256,
         "depth": 60,
@@ -1338,7 +1338,7 @@
       },
       {
         "against": 1,
-        "from": 305,
+        "from": 308.5,
         "width": 115,
         "height": 256,
         "depth": 60,
@@ -1381,7 +1381,7 @@
   "bedroom-alcoves": {
     "specVersion": 1,
     "room": {
-      "width": 390,
+      "width": 397,
       "depth": 360,
       "height": 260,
       "openings": [{"wall": 4, "kind": "window", "width": 110, "height": 130, "sill": 90, "from": 130}],
@@ -1391,7 +1391,7 @@
     "wardrobes": [
       {
         "against": 1,
-        "from": 0,
+        "from": 3.5,
         "width": 145,
         "height": 256,
         "depth": 58,
@@ -1417,7 +1417,7 @@
       },
       {
         "against": 1,
-        "from": 245,
+        "from": 248.5,
         "width": 145,
         "height": 256,
         "depth": 58,
@@ -1597,16 +1597,16 @@
   "bedroom-window": {
     "specVersion": 1,
     "room": {
-      "width": 410,
+      "width": 417,
       "depth": 360,
       "height": 260,
-      "openings": [{"wall": 1, "kind": "window", "width": 120, "height": 135, "sill": 85, "from": 145}],
+      "openings": [{"wall": 1, "kind": "window", "width": 120, "height": 135, "sill": 85, "from": 148.5}],
       "furnishings": [{"kind": "bed", "type": "double", "wall": 2, "at": 225}, {"kind": "rug", "type": "medium"}]
     },
     "wardrobes": [
       {
         "against": 1,
-        "from": 0,
+        "from": 3.5,
         "width": 135,
         "height": 256,
         "depth": 60,
@@ -1627,7 +1627,7 @@
       },
       {
         "against": 1,
-        "from": 135,
+        "from": 138.5,
         "width": 140,
         "height": 46,
         "depth": 52,
@@ -1637,7 +1637,7 @@
       },
       {
         "against": 1,
-        "from": 275,
+        "from": 278.5,
         "width": 135,
         "height": 256,
         "depth": 60,
@@ -1787,7 +1787,7 @@
       },
       {
         "against": 4,
-        "from": 60,
+        "from": 2,
         "width": 210,
         "height": 256,
         "depth": 45,
@@ -2124,7 +2124,7 @@
       },
       {
         "against": 4,
-        "from": 60,
+        "from": 1,
         "width": 220,
         "height": 256,
         "depth": 56,
@@ -2818,7 +2818,7 @@
   "entrance-hall": {
     "specVersion": 1,
     "room": {
-      "width": 300,
+      "width": 302,
       "depth": 225,
       "height": 260,
       "openings": [{"wall": 4, "kind": "door", "width": 90, "from": 70}],
@@ -2827,7 +2827,7 @@
     "wardrobes": [
       {
         "against": 1,
-        "from": 0,
+        "from": 1,
         "width": 300,
         "height": 256,
         "depth": 56,
@@ -2955,11 +2955,11 @@
   },
   "entrance-slim": {
     "specVersion": 1,
-    "room": {"width": 260, "depth": 175, "height": 260, "openings": [{"wall": 4, "kind": "door", "width": 85, "from": 45}]},
+    "room": {"width": 262, "depth": 175, "height": 260, "openings": [{"wall": 4, "kind": "door", "width": 85, "from": 45}]},
     "wardrobes": [
       {
         "against": 1,
-        "from": 0,
+        "from": 1,
         "width": 60,
         "height": 256,
         "depth": 35,
@@ -2989,7 +2989,7 @@
       },
       {
         "against": 1,
-        "from": 60,
+        "from": 61,
         "width": 200,
         "height": 98,
         "depth": 35,
@@ -3102,11 +3102,11 @@
   },
   "entrance-drop-zone": {
     "specVersion": 1,
-    "room": {"width": 290, "depth": 225, "height": 260, "openings": [{"wall": 4, "kind": "door", "width": 90, "from": 70}]},
+    "room": {"width": 292, "depth": 225, "height": 260, "openings": [{"wall": 4, "kind": "door", "width": 90, "from": 70}]},
     "wardrobes": [
       {
         "against": 1,
-        "from": 0,
+        "from": 1,
         "width": 290,
         "height": 256,
         "depth": 56,
@@ -4194,7 +4194,7 @@
       },
       {
         "against": 4,
-        "from": 160,
+        "from": 98,
         "width": 180,
         "height": 190,
         "depth": 42,
@@ -4386,7 +4386,7 @@
   },
   "laundry-l-room": {
     "specVersion": 1,
-    "room": {"width": 300, "depth": 257, "height": 260, "openings": [{"wall": 1, "kind": "window", "width": 110, "height": 115, "sill": 105, "from": 135}]},
+    "room": {"width": 300, "depth": 258, "height": 260, "openings": [{"wall": 1, "kind": "window", "width": 110, "height": 115, "sill": 105, "from": 135}]},
     "kitchen": [
       {"unit": "corner", "against": 1, "from": 0, "steps": [{"do": "change-fitting", "bay": 1, "fitting": 1, "hinge": "right"}]},
       {"unit": "laundry-baskets"},
@@ -5036,11 +5036,11 @@
   },
   "garage-drop-room": {
     "specVersion": 1,
-    "room": {"width": 360, "depth": 340, "height": 260},
+    "room": {"width": 367, "depth": 340, "height": 260},
     "wardrobes": [
       {
         "against": 1,
-        "from": 0,
+        "from": 3.5,
         "width": 360,
         "height": 256,
         "depth": 56,
@@ -5153,11 +5153,11 @@
   },
   "garage-sports-room": {
     "specVersion": 1,
-    "room": {"width": 380, "depth": 340, "height": 260},
+    "room": {"width": 387, "depth": 340, "height": 260},
     "wardrobes": [
       {
         "against": 1,
-        "from": 0,
+        "from": 3.5,
         "width": 380,
         "height": 256,
         "depth": 56,
@@ -5863,7 +5863,7 @@
   },
   "dining-corner-bar": {
     "specVersion": 1,
-    "room": {"width": 350, "depth": 292, "height": 260, "furnishings": [{"kind": "rug", "type": "medium"}]},
+    "room": {"width": 350, "depth": 293, "height": 260, "furnishings": [{"kind": "rug", "type": "medium"}]},
     "kitchen": [
       {"unit": "corner", "against": 1, "from": 0, "steps": [{"do": "change-fitting", "bay": 1, "fitting": 1, "hinge": "right"}]},
       {"unit": "base", "steps": [{"do": "doors", "layout": "bay"}], "openingStops": ["0.0.0"]},
@@ -6128,18 +6128,18 @@
   "bathroom-slim": {
     "specVersion": 1,
     "room": {
-      "width": 225,
+      "width": 226,
       "depth": 205,
       "height": 260,
       "fixtures": [
-        {"kind": "basin", "type": "vanity", "wall": 1, "at": 135, "width": 70},
+        {"kind": "basin", "type": "vanity", "wall": 1, "at": 136, "width": 70},
         {"kind": "toilet", "type": "wall-hung", "setup": "wall-hung", "wall": 2, "at": 115}
       ]
     },
     "wardrobes": [
       {
         "against": 1,
-        "from": 0,
+        "from": 1,
         "width": 50,
         "height": 256,
         "depth": 35,
@@ -6514,7 +6514,7 @@
   "gym-hidden-room": {
     "specVersion": 1,
     "room": {
-      "width": 360,
+      "width": 362,
       "depth": 320,
       "height": 260,
       "openings": [{"wall": 4, "kind": "door", "width": 85, "from": 70}],
@@ -6523,7 +6523,7 @@
     "wardrobes": [
       {
         "against": 1,
-        "from": 0,
+        "from": 1,
         "width": 360,
         "height": 256,
         "depth": 58,

@@ -1,4 +1,5 @@
 import { CARGO_MECHANISM_ENTRY } from '../hardware/hardware-registry';
+import { cargoTierOptions, cargoFrame, cargoMount, isTallCargo, cargoTierCount, cargoBasketWidth, cargoBasketDepth, cargoRunnerLength, cargoBracketCount, type CargoMount } from './cargo-sizes';
 
 export interface Box3D {
   readonly x0: number;
@@ -12,7 +13,7 @@ export interface Box3D {
 const CARGO_BRACKET_PRIM = CARGO_MECHANISM_ENTRY.display.model3d.primitives[0]!;
 const CARGO_BRACKET_DRILL = CARGO_MECHANISM_ENTRY.drilling[1]!;
 
-/** Official GTV Cargo Movix 150 / 200 Side-Mount manual specifications (centimetres unless noted), derived from `CARGO_MECHANISM_ENTRY`. */
+/** GTV Cargo Movix 150 / 200 side-mount manual specifications (centimetres unless noted), from `CARGO_MECHANISM_ENTRY`. */
 export const CARGO_MOVIX_SPECS = {
   /** Vertical spacing between lower and upper slides: 374 mm (Manual Pages 2 & 3). */
   slideVerticalSpacing: (CARGO_MECHANISM_ENTRY.rules.pitchMm ?? 374) / 10,
@@ -69,7 +70,7 @@ export interface CargoBracket {
 export interface CargoPulloutOptions {
   readonly tiers?: number | undefined;
   readonly basketStyle?: 'wire' | 'solid' | undefined;
-  readonly mount?: 'left' | 'right' | 'bottom' | undefined;
+  readonly mount?: CargoMount | undefined;
   readonly isTall?: boolean | undefined;
 }
 
@@ -77,7 +78,7 @@ export interface CargoPullout {
   readonly isTall: boolean;
   readonly tiers: number;
   readonly basketStyle: 'wire' | 'solid';
-  readonly mount: 'left' | 'right' | 'bottom';
+  readonly mount: CargoMount;
   readonly basketW: number;
   readonly basketD: number;
   readonly maxLoadKg: number;
@@ -89,6 +90,9 @@ export interface CargoPullout {
     readonly bottom: Box3D;
     readonly top?: Box3D | undefined;
     readonly length: number;
+    /** The member of each runner screwed to the carcass, and the one that rides in it with the frame. */
+    readonly still: readonly Box3D[];
+    readonly moving: readonly Box3D[];
   };
   readonly slideBrackets: readonly CargoSlideBracket[];
   readonly baskets: readonly CargoBasketTier[];
@@ -96,64 +100,11 @@ export interface CargoPullout {
   readonly brackets: readonly CargoBracket[];
 }
 
-/** The cargo frame as its maker builds it: its baskets, the height a frame is tall from, its tier pitch and bracket
- * heights (CARGO_MECHANISM_ENTRY.rules.cargo, millimetres; D5, D7). */
-function cargoFrame() {
-  const rules = CARGO_MECHANISM_ENTRY.rules.cargo;
-  if (!rules) throw new Error('The cargo mechanism entry declares no cargo frame rules.');
-  return rules;
-}
-/** The baskets any cargo frame carries: the saved format's range for a pull-out's tiers. */
-export const cargoTierRange = (): { readonly min: number; readonly max: number } => cargoFrame().tiers;
-/** Whether a pull-out this high (cm) is a larder (tall) frame rather than a base frame. */
-export const isTallCargo = (hh: number): boolean => hh >= cargoFrame().tallHeightMm / 10;
-
-/** The tier counts a cargo frame this high (cm) is made with: a base frame up to its most, a tall frame from its fewest. */
-export function cargoTierOptions(hh: number): readonly number[] {
-  const frame = cargoFrame();
-  const [lo, hi] = isTallCargo(hh) ? [frame.tallMinTiers, frame.tiers.max] : [frame.tiers.min, frame.baseMaxTiers];
-  return Array.from({ length: hi - lo + 1 }, (_, k) => lo + k);
-}
-
 /** Why a fitting cannot take this many baskets, or null: only a cargo frame has them, and only the counts made for
  * its height (cm). */
 export function cargoTiersProblem(item: { k: string; h: number }, tiers: number): string | null {
   if (item.k !== 'cargo') return 'Only a cargo pull-out has baskets.';
   return cargoTierOptions(item.h).includes(tiers) ? null : 'A pull-out this high takes ' + cargoTierOptions(item.h).join(', ') + ' baskets.';
-}
-
-/** The baskets a frame this high (cm) is built with: the requested count when the frame is made with it, else the standard
- * count: a base frame its fewest (a 3-basket spice unit is chosen), a tall frame one per tier pitch of its height, within
- * its counts. A requested count the frame is not made with (6 baskets in a base unit) is not built: the standard count is. */
-export function cargoTierCount(hh: number, requested?: number): number {
-  if (requested !== undefined && cargoTierOptions(hh).includes(requested)) return requested;
-  const frame = cargoFrame();
-  if (!isTallCargo(hh)) return frame.tiers.min;
-  return Math.max(frame.tallMinTiers, Math.min(frame.tiers.max, Math.round(hh / (frame.tierPitchMm / 10))));
-}
-
-/** Basket width: 100mm (10.4cm Movix 150) for 150mm units, 150mm (15cm Movix 200) for 200mm units, or sw - 4cm for wider units. */
-export function cargoBasketWidth(sw: number): number {
-  if (sw <= 14) return 10;
-  if (sw <= 20) return 15;
-  return Math.max(10, Math.round((sw - 4) * 10) / 10);
-}
-
-/** Basket depth: typically 45cm to 50cm (464mm on GTV Movix), fitting comfortably inside depth d. */
-export function cargoBasketDepth(d: number): number {
-  return Math.max(20, Math.min(d - 6, 50));
-}
-
-/** Runner length matching depth (450mm standard GTV Movix PB-KO450BO / PK-L-H45-450, 500mm for deep carcasses). */
-export function cargoRunnerLength(d: number): number {
-  if (d >= 55) return 50;
-  return Math.max(30, Math.min(45, Math.floor((d - 5) / 5) * 5));
-}
-
-/** Front fixing bracket count: 2 for a base frame; a tall frame one more at each of the frame's bracket heights it
- * reaches (3 or 4 on the platform's). */
-export function cargoBracketCount(hh: number): number {
-  return 2 + cargoFrame().bracketHeightsMm.filter(mm => hh >= mm / 10).length;
 }
 
 /** High-precision geometry of a kitchen cargo pull-out system following GTV Cargo Movix 150/200 manual. Centimetres. */
@@ -166,10 +117,14 @@ export function cargoPulloutGeometry(
   options: CargoPulloutOptions = {}
 ): CargoPullout {
   const isTall = options.isTall ?? isTallCargo(hh);
-  const tiers = cargoTierCount(hh, options.tiers);
+  const tiers = cargoTierCount(hh, options.tiers, isTall);
   const basketStyle = options.basketStyle ?? 'wire';
-  const mount = options.mount ?? (sw <= 20 ? 'left' : 'bottom');
+  const mount = cargoMount(sw, options.mount);
+  // Into the opening from the side panel the slides are screwed to; 0 for a frame standing on the base.
+  const into = mount === 'left' ? 1 : mount === 'right' ? -1 : 0, slide = cargoFrame().slideMm / 10, face = cx - into * sw / 2;
   const basketW = cargoBasketWidth(sw);
+  // The frame and its baskets stand in the middle of the room the slide leaves; the front stays centred on the opening.
+  const bx = cx + into * slide / 2;
   const basketD = cargoBasketDepth(d);
   const length = cargoRunnerLength(d);
   const z1 = d - 3.5;
@@ -205,30 +160,30 @@ export function cargoPulloutGeometry(
   const crossbars: Box3D[] = [];
   const frameTop = y + hh - 4;
   const frameBottom = y + 2.5;
-  const postX = isTall ? cx : mount === 'left' ? cx - sw / 2 + 2.5 : mount === 'right' ? cx + sw / 2 - 2.5 : cx;
+  const postX = isTall || !into ? bx : face + into * (slide + 1.4);
 
   if (isTall) {
     // Tall larder pull-out: central rectangular steel ladder frame with longitudinal top/bottom guide rails
     const postW = 2.2;
     for (const side of [-1, 1]) {
-      const px = cx + side * 2.8;
+      const px = bx + side * 2.8;
       uprights.push(
         { x0: px - postW / 2, x1: px + postW / 2, y0: frameBottom, y1: frameTop, z0: z0 + 1, z1: z0 + 3.2 },
         { x0: px - postW / 2, x1: px + postW / 2, y0: frameBottom, y1: frameTop, z0: z1 - 3.2, z1: z1 - 1 }
       );
     }
     crossbars.push(
-      { x0: cx - 4, x1: cx + 4, y0: frameBottom, y1: frameBottom + 2.4, z0: z0 + 1, z1: z1 - 1 },
-      { x0: cx - 4, x1: cx + 4, y0: frameTop - 2.4, y1: frameTop, z0: z0 + 1, z1: z1 - 1 }
+      { x0: bx - 4, x1: bx + 4, y0: frameBottom, y1: frameBottom + 2.4, z0: z0 + 1, z1: z1 - 1 },
+      { x0: bx - 4, x1: bx + 4, y0: frameTop - 2.4, y1: frameTop, z0: z0 + 1, z1: z1 - 1 }
     );
     for (const cy_ of [frameBottom + 2, y + hh * 0.38, y + hh * 0.68, frameTop - 2]) {
       crossbars.push(
-        { x0: cx - 4, x1: cx + 4, y0: cy_ - 1, y1: cy_ + 1, z0: z0 + 1, z1: z0 + 3.2 }
+        { x0: bx - 4, x1: bx + 4, y0: cy_ - 1, y1: cy_ + 1, z0: z0 + 1, z1: z0 + 3.2 }
       );
     }
     for (const by of bracketHeights) {
       crossbars.push(
-        { x0: cx - 2.2, x1: cx + 2.2, y0: by - 1, y1: by + 1, z0: z1 - 3.2, z1: d - .5 }
+        { x0: Math.min(cx, bx) - 2.2, x1: Math.max(cx, bx) + 2.2, y0: by - 1, y1: by + 1, z0: z1 - 3.2, z1: d - .5 }
       );
     }
   } else {
@@ -237,14 +192,13 @@ export function cargoPulloutGeometry(
       { x0: postX - 1.2, x1: postX + 1.2, y0: frameBottom, y1: frameTop, z0: z0 + 1, z1: z0 + 3 },
       { x0: postX - 1.2, x1: postX + 1.2, y0: frameBottom, y1: frameTop, z0: z1 - 3.2, z1: z1 - 1.2 }
     );
-    // Longitudinal lower and upper structural slide carrier rails at exact 374 mm spacing
     crossbars.push(
       { x0: postX - 1.4, x1: postX + 1.4, y0: frameBottom, y1: frameBottom + 2.2, z0: z0 + 1, z1: z1 - 0.8 },
       { x0: postX - 1.2, x1: postX + 1.2, y0: upperSlideY - 1.1, y1: upperSlideY + 1.1, z0: z0 + 1, z1: z1 - 0.8 },
       { x0: postX - 1.2, x1: postX + 1.2, y0: frameTop - 2, y1: frameTop, z0: z0 + 1, z1: z1 - 0.8 },
       // Rear basket support crossbars
-      { x0: Math.min(postX, cx - basketW / 2), x1: Math.max(postX, cx + basketW / 2), y0: frameBottom + 1, y1: frameBottom + 2.8, z0: z0 + 1, z1: z0 + 3 },
-      { x0: Math.min(postX, cx - basketW / 2), x1: Math.max(postX, cx + basketW / 2), y0: frameTop - 2.8, y1: frameTop - 1, z0: z0 + 1, z1: z0 + 3 }
+      { x0: Math.min(postX, bx - basketW / 2), x1: Math.max(postX, bx + basketW / 2), y0: frameBottom + 1, y1: frameBottom + 2.8, z0: z0 + 1, z1: z0 + 3 },
+      { x0: Math.min(postX, bx - basketW / 2), x1: Math.max(postX, bx + basketW / 2), y0: frameTop - 2.8, y1: frameTop - 1, z0: z0 + 1, z1: z0 + 3 }
     );
     // Front horizontal connector arms extending from the chassis upright directly into the door brackets
     for (const by of bracketHeights) {
@@ -262,12 +216,13 @@ export function cargoPulloutGeometry(
   const slideBrackets: CargoSlideBracket[] = [];
   const frontBracketZ = z1 - CARGO_MOVIX_SPECS.slideFrontSetback;
   const rearBracketZ = frontBracketZ - CARGO_MOVIX_SPECS.slideBracketSpan;
-  const bracketX = mount === 'left' ? cx - basketW / 2 + 0.8 : mount === 'right' ? cx + basketW / 2 - 0.8 : cx;
+  // From the moving member of a side slide to the frame, or on the frame standing on the base.
+  const [grip0, grip1] = into ? [face + into * slide, (isTall ? bx - into * 1.7 : postX - into * .2)] : [cx - 1.2, cx + 1.2];
   for (const [level, sy] of [['bottom', lowerSlideY], ['top', upperSlideY]] as const) {
     for (const [position, wire, sz] of [['front', '2-3', frontBracketZ], ['rear', '16-17', rearBracketZ]] as const) {
       const box: Box3D = {
-        x0: bracketX - 1.2,
-        x1: bracketX + 1.2,
+        x0: Math.min(grip0, grip1),
+        x1: Math.max(grip0, grip1),
         y0: sy - 0.6,
         y1: sy + 0.6,
         z0: sz - 1.6,
@@ -278,38 +233,29 @@ export function cargoPulloutGeometry(
         position,
         wire,
         box,
-        screwAt: [bracketX, sy + 0.6, sz] as const,
+        screwAt: [(grip0 + grip1) / 2, sy + 0.6, sz] as const,
       });
       crossbars.push(box);
     }
   }
 
-  // Runners: Lower slide at *min 50 mm and Upper slide 374 mm above lower slide (Pages 2 & 3)
-  const bottomRunner: Box3D = {
-    x0: cx - (isTall ? 3.5 : basketW / 2),
-    x1: cx + (isTall ? 3.5 : basketW / 2),
-    y0: lowerSlideY - 1.5,
-    y1: lowerSlideY + 1.5,
-    z0: runnerZ0,
-    z1,
-  };
-  const topRunner: Box3D = isTall
-    ? {
-        x0: cx - 3,
-        x1: cx + 3,
-        y0: y + hh - 4,
-        y1: y + hh - 1.4,
-        z0: runnerZ0,
-        z1,
-      }
-    : {
-        x0: bottomRunner.x0,
-        x1: bottomRunner.x1,
-        y0: upperSlideY - 1.5,
-        y1: upperSlideY + 1.5,
-        z0: runnerZ0,
-        z1,
-      };
+  // Runners, each two members: on the side panel, the lower slide at *min 50 mm and the upper 374 mm above it (Pages 2 & 3);
+  // or under the frame on the base. A tall frame's upper guide hangs from the board over it.
+  const along = { z0: runnerZ0, z1 }, under = { x0: bx - 3.5, x1: bx + 3.5, ...along };
+  const side = (y_: number): Box3D => ({ x0: Math.min(face, face + into * slide), x1: Math.max(face, face + into * slide), y0: y_ - 1.5, y1: y_ + 1.5, ...along });
+  const bottomRunner: Box3D = into ? side(lowerSlideY) : { ...under, y0: y, y1: frameBottom };
+  const topRunner: Box3D | undefined = isTall ? { ...under, y0: frameTop, y1: y + hh } : into ? side(upperSlideY) : undefined;
+  const still: Box3D[] = [], moving: Box3D[] = [];
+  for (const r of topRunner ? [bottomRunner, topRunner] : [bottomRunner]) {
+    const mid = (r.y0 + r.y1) / 2, line = face + into * slide / 2, upper = r.y0 === frameTop;
+    if (into && !(isTall && upper)) {
+      still.push({ ...r, x0: Math.min(face, line), x1: Math.max(face, line) });
+      moving.push({ ...r, x0: Math.min(line, face + into * slide), x1: Math.max(line, face + into * slide), y0: mid - 1.2, y1: mid + 1.2 });
+    } else {
+      still.push(upper ? { ...r, y0: mid } : { ...r, y1: mid });
+      moving.push(upper ? { ...r, y1: mid } : { ...r, y0: mid });
+    }
+  }
 
   // Baskets / Tiers + Clip-on Transverse Wire Separators (6. Separatory, Manual Pages 1 & 7)
   const lowestY = y + 4;
@@ -323,8 +269,8 @@ export function cargoPulloutGeometry(
     const railHeight = k === 0 ? 8.5 : 6;
     const sepZ = (z0 + z1) / 2 + (k % 2 === 0 ? -3 : 3);
     const separator: Box3D = {
-      x0: cx - (basketW + 0.2) / 2,
-      x1: cx + (basketW + 0.2) / 2,
+      x0: bx - basketW / 2 + 0.15,
+      x1: bx + basketW / 2 - 0.15,
       y0: ty + 0.8,
       y1: ty + railHeight + 0.2,
       z0: sepZ - 0.25,
@@ -335,16 +281,16 @@ export function cargoPulloutGeometry(
       index: k,
       y: ty,
       base: {
-        x0: cx - basketW / 2,
-        x1: cx + basketW / 2,
+        x0: bx - basketW / 2,
+        x1: bx + basketW / 2,
         y0: ty,
         y1: ty + (basketStyle === 'solid' ? 1.2 : 0.6),
         z0,
         z1,
       },
       rail: {
-        x0: cx - (basketW + 0.4) / 2,
-        x1: cx + (basketW + 0.4) / 2,
+        x0: bx - basketW / 2 + 0.15,
+        x1: bx + basketW / 2 - 0.15,
         y0: ty + 0.6,
         y1: ty + railHeight,
         z0: z0 - 0.2,
@@ -357,7 +303,7 @@ export function cargoPulloutGeometry(
 
   // Each basket rests on front (2–3 pręt) and rear (16–17 pręt) tier bridges connected to the chassis posts.
   for (const basket of baskets) for (const z of [z0 + 2, z1 - 2]) {
-    crossbars.push({ x0: cx - basketW / 2, x1: cx + basketW / 2, y0: basket.base.y0 - .6, y1: basket.base.y0, z0: z - .6, z1: z + .6 });
+    crossbars.push({ x0: bx - basketW / 2, x1: bx + basketW / 2, y0: basket.base.y0 - .6, y1: basket.base.y0, z0: z - .6, z1: z + .6 });
   }
 
   // Front Fixing Brackets (2. Mocowania frontu: 103.5 × 36.5 mm, 78 mm screw spacing = ±3.9 cm, "GTV move" cover)
@@ -383,7 +329,7 @@ export function cargoPulloutGeometry(
     basketD,
     maxLoadKg: CARGO_MOVIX_SPECS.maxLoadKg,
     frame: { uprights, crossbars },
-    runners: { bottom: bottomRunner, top: topRunner, length },
+    runners: { bottom: bottomRunner, top: topRunner, length, still, moving },
     slideBrackets,
     baskets,
     separators,

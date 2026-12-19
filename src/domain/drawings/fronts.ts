@@ -12,7 +12,9 @@ import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, hingedLeaves, itemHingeSide } from '../kitchen/kitchen-fronts';
 import { cornerDoorSideAt, fittingFrontSpaces, hangsItsFront, spaceFrontType, spaceSettings, spacesOf } from '../kitchen/fitting-fronts';
 import { clipToFaceWidths, kitchenItemFrontRect } from '../kitchen/owned-fronts';
-import { cargoPulloutGeometry, isTallCargo, type CargoPullout } from '../kitchen/cargo-pullout';
+import { cargoPulloutGeometry, type CargoPullout } from '../kitchen/cargo-pullout';
+import { isTallCargo } from '../kitchen/cargo-sizes';
+import { onCargoFrame, pulloutRoomIn } from '../kitchen/kitchen-seats';
 import { furnitureModule } from '../furniture/furniture';
 import { FRONT_TYPES, fittingFrontType, type FrontMotionKind, type FrontTypeKey } from '../wardrobe/front-types';
 import { type FaceWidth } from '../kitchen/corner-widths';
@@ -160,8 +162,9 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
           inside.push({ kind: 'shelf', x0: t.base.x0, x1: t.base.x1, y0: t.base.y1, y1: t.base.y1 });
         }
         cornerPullouts.push({ ...mech, bayIndex: i, cx, y0: pos.y0, sw: pos.w, hh: it.h, doorSide, blind: { ...blind, y0: r.y0, y1: r.y1 }, door: { ...door, y0: r.y0, y1: r.y1 } });
-      } else if (hasTrait(it.k, 'cargoPullout')) {
-        const mech = cargoPulloutGeometry(cx, pos.y0, pos.w, it.h, design.d, {
+      } else if (onCargoFrame(it.k)) {
+        const room = pulloutRoomIn(design.secs[i]!, geometry.computeLayout(i), j, { floor: interiorFloorOf(design), ceiling: design.h - stock, stock });
+        const mech = cargoPulloutGeometry(cx, room.y0, pos.w, room.y1 - room.y0, design.d, {
           tiers: it.tiers,
           basketStyle: it.basketStyle,
           mount: it.cargoMount,

@@ -50,3 +50,10 @@ export function shoeTray(it: Pick<EditorItem, 'tray'>, h: number, depth: number)
   const most = Math.tan(ANGLE_DEG * Math.PI / 180) * depth, rise = Math.max(0, Math.min(most, h - SHOE_ROOM - 2));
   return { lip: LIP, angle: Math.atan2(rise, depth), rise };
 }
+
+/** How high a tray stands over the board under it, its raised back included: the room everything it slides past must leave
+ * it. `h` is the fitting's height, `length` the tray's, from its upstand to its back. */
+export function trayReach(it: Pick<EditorItem, 'tray'>, h: number, length: number): number {
+  const { lip, angle } = shoeTray(it, h, length);
+  return trayFrontHeight() - lip + lip * Math.cos(angle) + length * Math.sin(angle);
+}

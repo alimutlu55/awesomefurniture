@@ -58,9 +58,9 @@ export function renderSlidingDoors(design: EditorState, group: Object3D, box: Bo
             leaf.panels.slice(1).forEach(p => box(across, FRAME.transom, FRAME.depth * .8, 0, p.y0, 0, metal, pivot));
             // Each panel's infill in the opening it shows (the part in the channels is hidden by the frame); a mirror
             // panel is the hinged doors' mirror, reflecting the room.
-            for (const r of infillRects(leaf)) {
+            for (const r of infillRects(leaf, false)) {
                 const m = decor(r.decorId), glass = getDecor(r.decorId).category === 'glass_mirror', t = glass ? FRAME.infill.glass : FRAME.infill.board;
-                const outline = rect(at(r.x0 + FRAME.engage), at(r.x1 - FRAME.engage), r.y0 + FRAME.engage, r.y1 - FRAME.engage);
+                const outline = rect(at(r.x0), at(r.x1), r.y0, r.y1);
                 const face = build(outline, t, 0, m, pivot);
                 face.castShadow = face.receiveShadow = true;
                 if (isMirror(m)) addMirror(outline, t, 0, m, pivot);

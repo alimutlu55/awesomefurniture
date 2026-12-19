@@ -37,7 +37,7 @@ import { cleanStudio } from '../../domain/studio/studio-clean';
 import type { Studio } from '../../domain/studio/studio';
 import { OPENING_KINDS } from '../../domain/studio/wall-utilities';
 import { installationKind, KITCHEN_UNIT_KEYS, kitchenUnit, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
-import { cargoTierRange } from '../../domain/kitchen/cargo-pullout';
+import { cargoTierRange } from '../../domain/kitchen/cargo-sizes';
 import { cornerConstructionSchema, cornersSchema } from './corner-schema';
 import { SHAPE_TEMPLATE_IDS, maxHeight, resolveShape, shapeProblems } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { PAINT_ID } from '../../domain/studio/paints/paint-catalogue';

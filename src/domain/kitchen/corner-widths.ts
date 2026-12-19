@@ -2,6 +2,8 @@ import { kitchenFrontThickness } from './installation-parts';
 import { RUN_TOLERANCE, unitAxes } from './kitchen-runs';
 import { isFixture, installationKind, kitchenUnit } from './kitchen-units';
 import { worktopOverhangOf, type WorktopDesign } from './worktop-values';
+import { resolveMaterials } from '../materials/configured-materials';
+import { handleExtent, resolveHandle } from '../wardrobe/handles';
 import type { EditorDesign } from '../wardrobe/editor-design';
 
 export interface CornerCabinet {
@@ -30,9 +32,20 @@ const SLIVER = 1e-3;
 // Remove trigonometric round-off before display rounding (e.g. 611.4999999999999 mm at a half-mm stop).
 const stable = (cm: number) => Math.round(cm * 1e9) / 1e9;
 const cabinet = (p: Cabinet) => p.state.product === 'kitchen' && !isFixture(p.state) && !installationKind(p.state);
-/** Blind-corner gross allocation from the carcass face (not an extra width beyond the finished front).
- * On the blind cabinet this is the long strip; its return leg deducts the overlapping front thickness. */
-export const cornerStripWidth = (d: { cornerStrip?: number | undefined }) => d.cornerStrip && d.cornerStrip > 0 ? d.cornerStrip : 4;
+/** Room a drawer or a door keeps passing a handle at a corner, cm. */
+const PASSING = .2;
+/** The least a corner allows, cm, from the carcass face: the shut front beside it and the handle on that front, with room
+ * for the return's drawers and doors to pass. Less, and they open into the handle. */
+export function cornerLeast(d: Partial<Pick<EditorDesign, 'product' | 'materials' | 'fin' | 'frontThickness' | 'shape'>>): number {
+  if (d.product !== 'kitchen') return 0;
+  const front = kitchenFrontThickness({ ...d, fin: d.fin ?? 'White' }), handle = resolveHandle(resolveMaterials({ ...d, fin: d.fin ?? 'White' }));
+  return Math.ceil((front + (handle.none ? 0 : handleExtent(handle, 70).proud) + PASSING) * 10 - 1e-6) / 10;
+}
+/** Blind-corner gross allocation from the carcass face (not an extra width beyond the finished front): the piece's or its
+ * business's, never less than its fronts and handles need (cornerLeast). On the blind cabinet this is the long strip; its
+ * return leg deducts the overlapping front thickness. */
+export const cornerStripWidth = (d: { cornerStrip?: number | undefined } & Parameters<typeof cornerLeast>[0]) =>
+  Math.max(d.cornerStrip && d.cornerStrip > 0 ? d.cornerStrip : 4, cornerLeast(d));
 
 /** A hinged front intersecting the perpendicular return cannot operate there: it is a fixed cover in the
  * installed view. Front coordinates and width segments are measured from the same cabinet left edge. */

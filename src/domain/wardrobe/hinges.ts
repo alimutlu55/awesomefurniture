@@ -346,7 +346,8 @@ export const hingeClashes = (stations: readonly number[], blocked: readonly (rea
  * increments when `isClear(worldY)` fails, never stepping back into a drawer or shelf span and
  * keeping this door's own hinges at least `2 * pitch` apart. Each station takes its first clear step;
  * when that leaves a later one nowhere clear (a short door whose plates meet another door's on the
- * same upright), the earlier stations try their other steps too. Returns world-Y stations (cm).
+ * same upright), the earlier stations try their other steps too. A station with no whole step clear takes a quarter one.
+ * Returns world-Y stations (cm).
  */
 export function staggerHingeStations(
   base: number,
@@ -357,11 +358,14 @@ export function staggerHingeStations(
   count?: number,
 ): number[] {
   const steps = [0, pitch, -pitch, 2 * pitch, -2 * pitch, 3 * pitch, -3 * pitch];
+  // Between whole steps, for a hinge that has no whole one clear: a gap between two drawers is often shorter than a step.
+  const parts = [1, -1, 2, -2, 3, -3].map(k => k * pitch / 4);
   const stations = hingeStationsClear(edgeTop - base, blocked, count), seen = new Map<number, boolean>();
   const clear = (y: number) => { const k = Math.round(y * 1000); if (!seen.has(k)) seen.set(k, isClear(base + y)); return seen.get(k)!; };
   // Each station's steps that are clear, those off every drawer and shelf span first.
   const options = stations.map(s => {
-    const open = steps.filter(d => clear(s + d));
+    const off = (d: number) => clear(s + d) && !hingeClashes([s + d], blocked).length;
+    const open = steps.some(off) ? steps.filter(d => clear(s + d)) : [...parts.filter(off), ...steps.filter(d => clear(s + d))];
     return [...open.filter(d => !hingeClashes([s + d], blocked).length), ...open.filter(d => hingeClashes([s + d], blocked).length)].map(d => s + d);
   });
   const hung: number[] = [];
@@ -382,7 +386,7 @@ export function staggerHingeStations(
   const kept: number[] = [];
   return stations.map(s => {
     const ok = (dy: number) => clear(s + dy) && kept.every(q => Math.abs(q - (s + dy)) >= 2 * pitch);
-    const dy = steps.find(d => ok(d) && !hingeClashes([s + d], blocked).length) ?? steps.find(ok) ?? 0;
+    const dy = [...steps, ...parts].find(d => ok(d) && !hingeClashes([s + d], blocked).length) ?? steps.find(ok) ?? 0;
     kept.push(s + dy);
     return base + s + dy;
   });

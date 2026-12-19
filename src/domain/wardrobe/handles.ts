@@ -166,6 +166,25 @@ export const EDGE_LIP_CM = (HANDLE_ENTRY.rules.clearanceMm.edgeLip ?? 1.5) / 10;
 const EDGE_LIP_INSET = EDGE_LIP_CM / 2;
 /** How far below the top of a drawer front (>= 20 cm tall) a horizontal handle sits. Cm. */
 const DRAWER_TOP_DROP = (HANDLE_ENTRY.rules.clearanceMm.topDrop ?? 60) / 10;
+const [BAR, POST] = HANDLE_ENTRY.display.model3d.primitives;
+
+/**
+ * The room a handle takes on its front, cm: `along` the way it runs, `across` it, and how far it stands `proud` of the
+ * face. `run` is the length of the front along it. The one size its placement, the fit proof and the 3D view read.
+ */
+export function handleExtent(handle: { readonly kind: HandleDef; readonly size: HandleSize | undefined }, run: number): { readonly along: number; readonly across: number; readonly proud: number } {
+  const { kind, size } = handle, span = size === 'full' ? Math.max(4, run - FULL_END_SHORT_CM) : size === undefined ? 0 : size / 10;
+  if (kind.role === 'bar' || kind.role === 'full') return { along: span + 3.2, across: Math.max(BAR!.sizeMm[0], POST!.sizeMm[0]) / 10, proud: ((BAR!.offsetMm?.[2] ?? 24) + BAR!.sizeMm[0] / 2) / 10 };
+  if (kind.role === 'knob') return { along: 2.8, across: 2.8, proud: 3.38 };
+  if (kind.role === 'recessed') return { along: span + 2, across: 2.4, proud: .1 };
+  return { along: kind.role === 'profile' ? run : span + 2, across: EDGE_LIP_CM, proud: Math.max(.2, kind.projectionMm / 10) };
+}
+/** The handle a Make fitting is, read back from its kind and how it is listed (handleFittingSize). */
+export function handleOfFitting(f: { readonly item?: string | undefined; readonly size?: string | undefined }): { readonly kind: HandleDef; readonly size: HandleSize | undefined } {
+  const raw = f.size ?? '128', kind = f.item ? handleKind(f.item) : HANDLES.find(h => raw.startsWith(h.name)) ?? handleKind('bar'), end = /(\d+)$/.exec(raw);
+  return { kind, size: raw.includes('full height') ? 'full' : end ? Number(end[1]) : kind.sizes[0] };
+}
+
 /**
  * Where a front's handle is, and its screws: the one place the 3D view and Make read it from. A door's handle sits at
  * `heightCm` from the floor where the leaf spans it, so the handles of a piece line up: the piece's own handle height
@@ -197,9 +216,9 @@ export function handlePlacement(front: { readonly x0: number; readonly x1: numbe
   if (door) {
     const right = front.hinge === 'right', inset = onEdge ? EDGE_LIP_INSET : FROM_EDGE, x = right ? x0 + inset : x1 - inset;
     const preferred = handle.size === 'full' ? (y0 + y1) / 2 : y0 >= heightCm + 20 ? y0 + 8 : y1 <= heightCm ? y1 - 8 : Math.min(y1 - 10, Math.max(y0 + 10, heightCm));
-    // Keep both mounting points on this leaf, with 10 mm of end setback.
-    // Preserve the usual grip line whenever the chosen fixing span allows it.
-    const insetY = Math.min((y1 - y0) / 2, 1 + Math.max(0, ...along.map(Math.abs)));
+    // Keep the whole handle on this leaf, and both mounting points 10 mm in from its ends: one past the edge would stand in
+    // front of the door above or below and hold it shut. The usual grip line holds wherever the handle's length allows it.
+    const insetY = Math.min((y1 - y0) / 2, Math.max(1 + Math.max(0, ...along.map(Math.abs)), handleExtent(handle, y1 - y0).along / 2));
     const y = Math.max(y0 + insetY, Math.min(preferred, y1 - insetY));
     const sx = back ? (right ? x0 + 1 : x1 - 1) : x;
     return { x, y, vertical: true, back, screws: along.map(t => [sx, y + t] as const) };

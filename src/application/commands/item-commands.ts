@@ -1,3 +1,4 @@
+import { cargoTiersProblem } from '../../domain/kitchen/cargo-pullout';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import type { ItemKind } from '../../domain/wardrobe/wardrobe';
 import type { ItemEdit, ItemMovePlan, ItemResizeSession, ItemResizeTarget } from './command-types';
@@ -9,7 +10,6 @@ import { layShoeTray } from '../../domain/wardrobe/shoe-tray';
 import { settledItem } from '../../domain/interior/chosen-part';
 import { heightEdit, sectionAfterEdgeResize } from './item-edge-resize';
 import { kitchenFitHeight } from '../../domain/kitchen/kitchen-fit';
-import { cargoTiersProblem } from '../../domain/kitchen/cargo-pullout';
 import { resolveDrawerStockForFitting } from './board-finish-command';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import { fitRefusal, type FitShortfall } from './fit-refusal';

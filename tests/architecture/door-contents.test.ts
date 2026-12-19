@@ -55,12 +55,12 @@ const chest = (over: Partial<EditorDesign> = {}) => piece([{ k: 'drawer', h: 22 
 
 test('a space is read for what a door would close: a drawer\'s own front, other fittings, room to reach into', () => {
   const design = chest();
-  assert.deepEqual(doorContents(design, ws(design), [space(design, 0)]), { ownFronts: [[0, 0]], others: 0, room: false });
-  assert.deepEqual(doorContents(design, ws(design), [space(design, 1)]), { ownFronts: [], others: 0, room: true });
-  assert.deepEqual(doorContents(design, ws(design), [space(design, 0), space(design, 1)]), { ownFronts: [[0, 0]], others: 0, room: true });
+  assert.deepEqual(doorContents(design, ws(design), [space(design, 0)]), { ownFronts: [[0, 0]], others: 0, pullouts: [[0, 0]], room: false });
+  assert.deepEqual(doorContents(design, ws(design), [space(design, 1)]), { ownFronts: [], others: 0, pullouts: [], room: true });
+  assert.deepEqual(doorContents(design, ws(design), [space(design, 0), space(design, 1)]), { ownFronts: [[0, 0]], others: 0, pullouts: [[0, 0]], room: true });
   // A rail has a body and no front of its own: with a drawer it makes a compartment.
   const rail = piece([{ k: 'drawer', h: 22 }, { k: 'short', h: 100 }], [124]);
-  assert.deepEqual(doorContents(rail, ws(rail), [space(rail, 0)]), { ownFronts: [[0, 0]], others: 1, room: false });
+  assert.deepEqual(doorContents(rail, ws(rail), [space(rail, 0)]), { ownFronts: [[0, 0]], others: 1, pullouts: [[0, 0]], room: false });
 });
 
 test('a space of drawers alone, one or several, is closed by their own fronts; with room or a rail it is a compartment', () => {

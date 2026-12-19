@@ -11,10 +11,11 @@ import { findHandleFinish, handlePlacement, resolveLeafHandle } from '../../doma
 import { doorHandleHeight, frontRevealOf } from '../../domain/wardrobe/front-values';
 import { createDecorMaterial } from './cabinet-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
-import { cabinetDoorLeaves, doorBottom, doorFit, doorTop, hingeEdge, leafClamped, leafThickness } from '../../domain/wardrobe/door-layout';
+import { cabinetDoorLeaves, doorBottom, doorFit, doorTop, leafClamped, leafThickness } from '../../domain/wardrobe/door-layout';
 import { dividerBoardRect, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { type SideRoom } from '../../domain/wardrobe/hinges';
 import { solveDoorHinges } from '../../domain/wardrobe/door-hinges';
+import { pieceHinges } from '../../domain/make/piece-hinges';
 import { buildHingeConfig, hingeFixedBox } from '../../domain/wardrobe/hinge-kinematics';
 import { createHingeAssembly3D, type HingeAssembly3D } from './hinge-3d';
 import { hasTrait } from '../../domain/wardrobe/fittings';
@@ -122,29 +123,8 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         }
         return candidates.sort((p, q) => Math.abs(p - edgeXFromLeft) - Math.abs(q - edgeXFromLeft))[0]!;
     };
-    // Extra viewport-only obstructions (e.g. unmodeled test props or baskets without fronts) merged with `boards` in `solveDoorHinges`.
-    const extraBlockedByBay = new Map<number, [number, number][]>();
-    const addExtra = (bay: number, y0: number, y1: number) => {
-        if (bay < 0) return;
-        (extraBlockedByBay.get(bay) ?? (extraBlockedByBay.set(bay, []), extraBlockedByBay.get(bay)!)).push([y0, y1]);
-    };
-    for (const { group: fg } of items.filter(x => hasTrait(x.it.k, 'pullout'))) {
-        for (const box of meshBoundsIn(fg, group)) {
-            const cx = (box.x0 + box.x1) / 2 + design.w / 2;
-            const bay = bayBounds.findIndex(b => cx >= b.x0 - .1 && cx <= b.x1 + .1);
-            addExtra(bay, box.y0, box.y1 + stock);
-        }
-    }
-    for (const box of meshBoundsIn(group, group)) {
-        const bh = box.y1 - box.y0;
-        if (bh <= 0.1 || bh > 4.0 || box.z1 < design.d / 2 - 12 || box.y0 < 12 || box.y1 > design.h - 4) continue;
-        const x0 = box.x0 + design.w / 2, x1 = box.x1 + design.w / 2;
-        bayBounds.forEach((b, bay) => { if (x1 > b.x0 + 1 && x0 < b.x1 - 1) addExtra(bay, box.y0, box.y1); });
-    }
-    // Track plate heights per upright and per 2-door opening so pairs stay aligned and shared partitions stagger cleanly.
-    const usedPlates = new Map<string, number[]>(), openingStations = new Map<string, readonly number[]>();
-    const uprightKeyOf = (bay: number, left: boolean, edgeX: number) =>
-        String(Math.round((uprightFaces(bay, left, edgeX) - (left ? stock / 2 : -stock / 2)) * 10));
+    // Where every door hangs, as Make drills it (piece-hinges.ts): the 3D view has no hinge rule of its own.
+    const hangs = pieceHinges(design, boards, piecefronts(design, faceWidths).fronts, sides);
     const boardForLeaf = (area: HungLeaf, leafTop: number, t: number): MountedBoard => {
         const match = boards.find(b => (b.stock === 'door' || b.stock === 'front')
             && Math.abs(b.x0 - area.x0) < .2 && Math.abs(b.x1 - area.x1) < .2 && Math.abs(b.y0 - area.y0) < .2);
@@ -245,7 +225,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
 
         // Door outline in pivot space: x runs away from the hinge.
         // Its foot follows a rounded bottom corner (doorBottom), its hinges the straight stretch of its hinge edge (hingeEdge).
-        const foot = doorBottom(design, area).map(p => ({ x: p.x - ax, y: p.y })), hingeRun = hingeEdge(design, area);
+        const foot = doorBottom(design, area).map(p => ({ x: p.x - ax, y: p.y }));
         const outline = [...foot, ...top.slice().reverse()].map(p => ({ x: left ? p.x : p.x - w, y: p.y }));
         const t = leafThickness(design, area), face = leafMaterial(area.decorId);
         pivot.position.set(hingeX, 0, design.d / 2 + fit.standoff + t / 2);
@@ -283,19 +263,10 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             mounted.position.set(at.x - (left ? area.x0 : area.x1), at.y, 0);
             pivot.add(mounted);
         }
-        // Single shared domain hinge solver (door-hinges.ts): 3D viewport uses Make's exact upright, weight-aware hinge count & stations.
         const dir: 1 | -1 = left ? 1 : -1;
         const edgeXFromLeft = left ? area.x0 : area.x1;
         const leafBoard = boardForLeaf(area, Math.max(...top.map(p => p.y)), t);
-        const keys = area.of === 2
-            ? [uprightKeyOf(area.bay, true, area.x0), uprightKeyOf(area.bay, false, bayBounds[area.bay]?.x1 ?? area.x1)]
-            : [uprightKeyOf(area.bay, left, edgeXFromLeft)];
-        const taken = keys.flatMap(k => usedPlates.get(k) ?? []);
-        const solved = solveDoorHinges(design, boards, leafBoard, { ...area, leaf: area.key }, {
-            sides, clamped: leafClamped(design, area),
-            extraSpans: (extraBlockedByBay.get(area.bay) ?? []).map(([y0, y1]): [number, number] => [y0 - leafBoard.y0, y1 - leafBoard.y0]),
-            isClear: (y, _post, pitch) => y >= hingeRun.y0 + 7 && y <= Math.min(edgeTop, hingeRun.y1) - 7 && taken.every(u => Math.abs(u - y) >= pitch - .1),
-        });
+        const solved = hangs.get(leafBoard) ?? solveDoorHinges(design, boards, leafBoard, { ...area, leaf: area.key }, { sides, clamped: leafClamped(design, area) });
         const kind = solved.kind, angle = kind.angle * Math.PI / 180;
         const uprightFaceFromLeft = solved.post ? solved.faceX : uprightFaces(area.bay, left, edgeXFromLeft);
         const onHinges = area.hangsOn === HINGE_ENTRY.key, hasUpright = onHinges && (!!solved.post || hasHingeUpright(boards, edgeXFromLeft, area.hinge, area.y0, area.y1));
@@ -303,20 +274,12 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         const hingeCfg = hasUpright ? buildHingeConfig({
             kind: kind.role, doorThicknessCm: t, revealCm: fit.reveal,
             uprightFaceX: uprightFaceFromLeft - design.w / 2,
-            carcassFrontZ: design.d / 2,
+            carcassFrontZ: (solved.post?.b.z1 ?? design.d) - design.d / 2,
             hingeEdgeX: hingeX, doorBackZ: pivot.position.z - t, dir,
             cupFromEdgeMm: kind.cup?.fromEdge ?? null, cupDepthMm: kind.cup?.depth ?? null,
             plateSetbackMm: kind.plate.line, maxAngleRad: angle,
         }) : undefined;
-        let stations: readonly number[] = [];
-        if (hingeCfg) {
-            const cached = area.of === 2 ? openingStations.get(area.opening) : undefined;
-            stations = cached ?? solved.stations;
-            if (!cached) {
-                for (const k of keys) usedPlates.set(k, [...(usedPlates.get(k) ?? []), ...stations]);
-                if (area.of === 2) openingStations.set(area.opening, stations);
-            }
-        }
+        const stations = solved.stations;
         const hinges: HingeAssembly3D[] = hingeCfg ? stations.map(yCm => {
             const asm = createHingeAssembly3D(hingeCfg, dir, yCm, hingeSteel, hingePin);
             group.add(asm.group);

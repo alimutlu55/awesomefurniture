@@ -3,7 +3,8 @@ import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import type { KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
 import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
 import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, itemHingeSide, kitchenFrontRect } from '../../domain/kitchen/kitchen-fronts';
-import { cargoPulloutGeometry, isTallCargo } from '../../domain/kitchen/cargo-pullout';
+import { cargoPulloutGeometry } from '../../domain/kitchen/cargo-pullout';
+import { isTallCargo } from '../../domain/kitchen/cargo-sizes';
 import { createFrontParts } from './furniture-parts';
 import type { BoxBuilder } from './frame-geometry';
 import type { FaceWidth } from '../../domain/kitchen/corner-widths';
@@ -130,9 +131,17 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
     }
   }
 
+  /** A pull-out's frame in the room between the boards its runners are screwed to, which are drawn with it. */
+  function pulloutFrame(it: EditorItem, cx: number, y: number, sw: number, own: readonly { readonly y0: number; readonly y1: number }[]) {
+    for (const b of own) box(sw, b.y1 - b.y0, seatSpan.z1 - seatSpan.z0, cx, (b.y0 + b.y1) / 2, (seatSpan.z0 + seatSpan.z1) / 2 - d / 2, materials.inside);
+    const mid = y + it.h / 2, y0 = Math.max(y, ...own.filter(b => b.y1 < mid).map(b => b.y1)), y1 = Math.min(y + it.h, ...own.filter(b => b.y0 > mid).map(b => b.y0));
+    return cargoPulloutGeometry(cx, y0, sw, y1 - y0, d, { tiers: it.tiers, basketStyle: it.basketStyle, mount: it.cargoMount, isTall: isTallCargo(it.h) });
+  }
+
   /** Draws one kitchen fitting. `inside` is the bottom and top of the unit's inside, so the end fronts can cover the boards;
-   * `outer` is where the unit's left and right faces are, so the fronts at its edges can cover the side panels. */
-  function kitchenFitting(it: EditorItem, cx: number, y: number, sw: number, inside: { bottom: number; top: number }, outer?: { left: number; right: number }) {
+   * `outer` is where the unit's left and right faces are, so the fronts at its edges can cover the side panels; `own` the
+   * fixed boards cut in its space. */
+  function kitchenFitting(it: EditorItem, cx: number, y: number, sw: number, inside: { bottom: number; top: number }, outer?: { left: number; right: number }, own: readonly { readonly y0: number; readonly y1: number }[] = []) {
     const hh = it.h, seat = seatHeight(it.k, y, inside.bottom, panelThickness), { panel, drawerBox, pull } = partsFor(it);
     if (seat) box(sw, seat, seatSpan.z1 - seatSpan.z0, cx, y + seat / 2, (seatSpan.z0 + seatSpan.z1) / 2 - d / 2, materials.inside);
     // A fitting that is only an inside (shelves, a sink) shows no front: the unit's door closes it (door-renderer.ts).
@@ -224,8 +233,7 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
       case 'cargo': {
         // A slim pull-out on its frame and runners (cargo-pullout-3d.ts), opened from its top edge: a bar across the middle
         // of the front, near the top, on the frame that travels.
-        const geo = cargoPulloutGeometry(cx, y, sw, hh, d, { tiers: it.tiers, basketStyle: it.basketStyle, mount: it.cargoMount, isTall: isTallCargo(hh) });
-        const slide = cargoPullout3d(group, box, geo, { cx, sw, d, inside, back: face - frontThickness / 2 }, { steel, solid: materials.inside });
+        const slide = cargoPullout3d(group, box, pulloutFrame(it, cx, y, sw, own), { cx, sw, d, back: face - frontThickness / 2 }, { steel, solid: materials.inside });
         pull(x1 - x0, frontCentre, y1 - 5, false, slide, panel(x0, x1, y0, y1, undefined, slide));
         break;
       }
@@ -237,7 +245,7 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
       case 'pantry': {
         // A larder pull-out: its front on a tall frame of baskets, on runners on the base and under the top, as Make sets it
         // out (a cargo frame, cargo-pullout.ts).
-        const slide = cargoPullout3d(group, box, cargoPulloutGeometry(cx, y, sw, hh, d), { cx, sw, d, inside, back: face - frontThickness / 2 }, { steel, solid: materials.inside });
+        const slide = cargoPullout3d(group, box, pulloutFrame(it, cx, y, sw, own), { cx, sw, d, back: face - frontThickness / 2 }, { steel, solid: materials.inside });
         pull(Math.min(60, hh * .35), pullX, mid, true, slide, panel(x0, x1, y0, y1, undefined, slide));
         break;
       }

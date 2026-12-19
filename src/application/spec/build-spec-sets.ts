@@ -1,4 +1,5 @@
 import type { DesignSpec, SpecKitchenUnit, SpecSet, SpecStorage, SpecWardrobe } from '../../domain/spec/design-spec';
+import { cornerStripWidth } from '../../domain/kitchen/corner-widths';
 import { setPieceItem, type FurnitureSet, type SetPiece } from '../../domain/sets/furniture-set';
 import { setRefusals } from '../../domain/sets/set-requirements';
 import { layoutSet, mirroredLayout, type LaidPiece, type SetRow, type SetSizes } from '../../domain/sets/set-layout';
@@ -52,7 +53,9 @@ function readSetSizes(offer: SpecOffer): SetSizes {
     return stampNewPiece(createKitchenDesign(preset.unit, preset.key), port.stamp, kitchenUnitStart(preset, port.stamp).own).design;
   };
   // The business's corner allowance for kitchens, as a new unit is stamped with it (CORNER_STRIP): every profile states it.
-  const cornerGap = port.stamp.parameters.get('cornerStrip').defaultFor('kitchen');
+  // Where its fronts and handles need more to pass (cornerStripWidth), a corner is laid out with that.
+  const allowance = port.stamp.parameters.get('cornerStrip').defaultFor('kitchen'), unit = offer.kitchenPresets.map(entry => kitchenStart(entry.id)).find(design => design !== undefined);
+  const cornerGap = allowance === undefined || !unit ? allowance : cornerStripWidth({ ...unit, cornerStrip: allowance });
   const sized = (design: FurnitureDesign & { readonly d: number }) => {
     const { w } = furnitureModule(design).sizes(design);
     return { w: design.w, d: design.d, wRange: [w[0]!, w[1]!] as const };

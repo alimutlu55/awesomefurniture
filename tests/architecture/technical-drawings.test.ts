@@ -3,6 +3,7 @@ import { closedKitchen } from '../helpers/closed-kitchen';
 import { paginateDrawingSheets } from '../../src/presentation/drawings/table-marks';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { hingePostDepth } from '../../src/domain/drawings/hinge-posts';
 import { technicalDrawings as createDrawings } from '../../src/domain/drawings/technical-drawings';
 import type { Dimensions, Item, Sheet } from '../../src/domain/drawings/drawing';
 import type { DrawingInput, DrawingPiece } from '../../src/domain/drawings/room-pieces';
@@ -239,7 +240,9 @@ test('corner pull-out component is drawn with high precision across plan, elevat
   const insideHorizontalStops = dims(unitSheet!.views[1]!.items)[1]!.stops;
   assert.ok(insideHorizontalStops.includes(690), 'Inside view horizontal dimension string locates the pivot post axis (690 mm)');
   const sectionDepthStops = dims(unitSheet!.views[2]!.items)[0]!.stops;
-  assert.ok(sectionDepthStops.includes(60) && sectionDepthStops.includes(520), 'Section A–A dimensions the 60 mm back/front tray clearances');
+  // The trays stand clear of the hinge post their door hangs on, the same at the back.
+  const clear = Math.round((hingePostDepth() + .6) * 10);
+  assert.ok(sectionDepthStops.includes(clear) && sectionDepthStops.includes(580 - clear), 'Section A–A dimensions the back/front tray clearances');
 
   // 4. Construction details include D6 Blind corner and pull-out, and every dimension string is valid.
   assert.ok(detail2!.views.some(v => v.title.startsWith('D6 Corner mechanism')), 'includes D6 Blind corner and pull-out detail');

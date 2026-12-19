@@ -84,7 +84,8 @@ export const PLINTH_SETBACK = defineParameter({
 export const CORNER_STRIP = defineParameter({
   key: 'cornerStrip', unit: 'cm', levels: ['business', 'piece'], group: 'kitchenUnits', label: 'Corner allowance', belowMin: 'raise', zeroMeansUnset: true,
   help: 'The extra width left at a kitchen corner so the doors and drawers of both runs open past each other.',
-  /** The corner allowance: at least a millimetre of strip, at most a 30 cm blind corner. A saved 0 is "not set". */
+  /** The corner allowance: at least a millimetre of strip, at most a 30 cm blind corner. A saved 0 is "not set". A corner is
+   * never built narrower than its fronts and handles need, whatever is set (cornerLeast). */
   platform: { min: .1, max: 30, step: CM },
   assign: (design, cornerStrip) => ({ ...design, cornerStrip }),
   saved: d => d.cornerStrip && d.cornerStrip > 0 ? d.cornerStrip : undefined,

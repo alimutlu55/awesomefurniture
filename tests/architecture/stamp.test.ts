@@ -46,7 +46,7 @@ test('the installed public catalog leaves fresh pieces and neighbour-matched par
     };
     return {
       fresh: [createEditorState(port()), createEditorModel(port()).scene.wardrobes[0], ...add(), standalone('filler'), standalone('end-panel')],
-      inherited: [endPanel, extend(63), extend(59, 64.8, -90)],
+      inherited: [endPanel, extend(63), extend(59, 65.8, -90)],
     };
   }
   const platform = creations(() => catalogPort(platformCatalog()));

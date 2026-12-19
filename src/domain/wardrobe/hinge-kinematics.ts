@@ -78,7 +78,7 @@ export interface HingeKinematicsConfig {
   readonly cupDepthMm: number;
   /** Mounting plate spacer height MD (0, 3, 6 or 9 mm). */
   readonly plateHeightMm: number;
-  /** Mounting plate System 32 setback from carcass front edge, mm (typically 37 mm). */
+  /** How far the mounting plate stands back from the carcass front edge, mm (plateSetback). */
   readonly plateSetbackMm: number;
   /** Upright inner face X in the motion's cabinet-local cm frame. */
   readonly uprightFaceX: number;
@@ -136,6 +136,17 @@ export interface HingeConfigInput {
   readonly spec?: Partial<HingeGeometrySpec> | undefined;
 }
 
+/** How far behind the upright's front edge a hinge's plate is screwed, mm: on its System 32 `line` for a door over the
+ * carcass; as much further back as a door stands inside it (`standoffMm` negative), since the arm reaches the same way
+ * to the door's back. */
+export const plateSetback = (line: number, standoffMm: number) => line + Math.max(0, -standoffMm);
+
+/** How far behind the upright's front edge a hinge's plate reaches, cm, screwed at `setbackMm` (plateSetback). */
+export const hingeBehind = (setbackMm: number) => (setbackMm + 12) / 10;
+
+/** How high a hinge's plate and arm stand, about the height its cup is bored at. Centimetres. */
+export const hingeRise = (yCm: number) => ({ y0: yCm - 2.6, y1: yCm + 2.6 });
+
 /** Derive the full mounting configuration from the actual door and upright geometry. */
 export function buildHingeConfig(input: HingeConfigInput): HingeKinematicsConfig {
   const spec: HingeGeometrySpec = input.spec ? { ...DEFAULT_HINGE_SPEC, ...input.spec } : DEFAULT_HINGE_SPEC;
@@ -157,7 +168,7 @@ export function buildHingeConfig(input: HingeConfigInput): HingeKinematicsConfig
     cupDrillingDistanceMm,
     cupDepthMm: input.cupFromEdgeMm !== null ? Math.max(0, input.cupDepthMm ?? 0) : 0,
     plateHeightMm,
-    plateSetbackMm: input.plateSetbackMm,
+    plateSetbackMm: plateSetback(input.plateSetbackMm, standoffMm),
     uprightFaceX: input.uprightFaceX,
     carcassFrontZ: input.carcassFrontZ,
     hingeEdgeX: input.hingeEdgeX,
@@ -298,8 +309,10 @@ export function hingeLinkagePose(theta: number, cfg: HingeKinematicsConfig): Hin
   // Hinge arm projects forward from the mounting plate to the front knuckle near the carcass edge.
   const crankArm = cfg.cranking === 'half' ? cfg.spec.crankHalfArmMm : cfg.cranking === 'inset' ? cfg.spec.crankInsetArmMm : cfg.spec.crankFullArmMm;
   const armX = plateHeight + crankArm;
-  const armKnuckleMm: readonly [number, number] = [armX, -6];
-  const armInnerMm: readonly [number, number] = [armX + 2.5, -16];
+  // For a door inside the carcass it all stands that much further back, behind the door.
+  const behind = Math.min(0, cfg.standoffMm);
+  const armKnuckleMm: readonly [number, number] = [armX, behind - 6];
+  const armInnerMm: readonly [number, number] = [armX + 2.5, behind - 16];
 
   const cupU = isGlass ? cfg.spec.glassClampOffsetMm : cfg.cupFromEdgeMm;
   const cupCenterMm: readonly [number, number] = [xBH + cupU * c, zBH + cupU * s];
@@ -342,10 +355,9 @@ export function hingeFixedBox(
   return {
     x0: Math.min(a, b),
     x1: Math.max(a, b),
-    y0: yCm - 2.6,
-    y1: yCm + 2.6,
-    z0: cfg.carcassFrontZ - (cfg.plateSetbackMm + 12) / 10,
-    z1: cfg.carcassFrontZ - 0.2,
+    ...hingeRise(yCm),
+    z0: cfg.carcassFrontZ - hingeBehind(cfg.plateSetbackMm),
+    z1: cfg.carcassFrontZ + Math.min(0, cfg.standoffMm) / 10 - 0.2,
   };
 }
 

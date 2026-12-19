@@ -307,21 +307,19 @@ test('engine fixes: thick door preserves 3 mm gap, hinged partition is flush, hi
   }
 
   // 7. Fixed horizontal shelves never collide with hinges, and left/right doors of a 2-door pair keep symmetric hinge Y-heights.
-  const shelfMesh = new THREE.Mesh(new THREE.BoxGeometry(114, 1.8, 56), mat);
-  shelfMesh.position.set(60, 149.3, 0);
-  g.add(shelfMesh);
-  const gSym = new THREE.Group();
-  const sCopy = shelfMesh.clone();
-  gSym.add(sCopy);
-  const dCopy = dGroup.clone();
+  // The shelf is the piece's own, with one pair of doors hung across it: the 3D view hangs doors on what is cut (piece-hinges.ts).
+  const shelved = { ...staggeredDesign, fronts: { leaves: { '1.0': { join: ['up' as const] } } },
+    dividers: [{ i: 1, orientation: 'horizontal' as const, y: 148.4, x0: 0, x1: 116.4 }] };
+  const gSym = new THREE.Group(), dCopy = dGroup.clone();
   gSym.add(dCopy);
-  const pivotsSym = renderCabinetDoors(staggeredDesign, createWardrobeGeometry(() => staggeredDesign).widths(), gSym, bx as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat, undefined, [{ it: { k: 'drawer' }, group: dCopy }]);
+  const shelf = makePiece({ pieces: [{ id: 1, name: 'Shelved', x: 0, y: 0, z: 0, angle: 0, design: shelved }] }, 1)!.boards.find(b => b.y0 > 100 && b.y1 < 200 && b.y1 - b.y0 < 3 && b.x1 - b.x0 > 100)!;
+  const pivotsSym = renderCabinetDoors(shelved, createWardrobeGeometry(() => shelved).widths(), gSym, bx as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat, undefined, [{ it: { k: 'drawer' }, group: dCopy }]);
   const bay1Doors = pivotsSym.filter(p => p.userData.bay === 1 && p.userData.leaf);
   assert.equal(bay1Doors.length, 2, 'bay 1 has a 2-door pair');
   const leftYs = ((bay1Doors[0]!.userData.hingeBoxes ?? []) as { y0: number; y1: number }[]).map(b => Math.round((b.y0 + b.y1) * 5));
   const rightYs = ((bay1Doors[1]!.userData.hingeBoxes ?? []) as { y0: number; y1: number }[]).map(b => Math.round((b.y0 + b.y1) * 5));
   assert.deepEqual(leftYs, rightYs, 'left and right doors of a 2-door pair have symmetric, aligned hinge heights');
   for (const hb of [...(bay1Doors[0]!.userData.hingeBoxes ?? []), ...(bay1Doors[1]!.userData.hingeBoxes ?? [])] as { y0: number; y1: number }[]) {
-    assert.ok(hb.y1 <= 148.4 || hb.y0 >= 150.2, `hinge box [${hb.y0}, ${hb.y1}] must clear fixed shelf at [148.4, 150.2]`);
+    assert.ok(hb.y1 <= shelf.y0 + .01 || hb.y0 >= shelf.y1 - .01, `hinge box [${hb.y0}, ${hb.y1}] must clear fixed shelf at [${shelf.y0}, ${shelf.y1}]`);
   }
 });

@@ -143,7 +143,8 @@ test('a narrowed copy keeps the edited plinth', () => {
 });
 
 test('a solid filler and a corner cover match the edited unit they extend', () => {
-  for (const [x, z, angle] of [[63, 0, 0], [59, 64.8, -90]] as const) {
+  // The corner leaves 54 mm past the front: its knobs stand 34 mm out of it (cornerLeast).
+  for (const [x, z, angle] of [[63, 0, 0], [59, 66.2, -90]] as const) {
     const { scene, commands, owner } = editedRun();
     const neighbour = unit(scene.nextWardrobeId++, owner.x + x, owner.z + z, angle);
     neighbour.state = structuredClone(owner.state);

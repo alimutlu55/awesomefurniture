@@ -5,7 +5,8 @@ import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { assemblyTimeline, adjustingNow, doorNudge, playhead } from '../../src/domain/make/make-timeline';
 import { drawerBoardOffset } from '../../src/domain/make/drawer-installation';
-import { CARGO_MOVIX_SPECS, cargoPulloutGeometry, cargoTierCount, cargoBasketWidth } from '../../src/domain/kitchen/cargo-pullout';
+import { CARGO_MOVIX_SPECS, cargoPulloutGeometry } from '../../src/domain/kitchen/cargo-pullout';
+import { cargoTierCount, cargoBasketWidth } from '../../src/domain/kitchen/cargo-sizes';
 import { stagingLayout, hardwareStagingLayout } from '../../src/domain/make/make-staging';
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
@@ -48,9 +49,16 @@ test('cargo tiers and dimensions · standard defaults and narrow 150mm module', 
   assert.equal(baseGeo.maxLoadKg, 15, '15 kg rated load per GTV Movix manual Page 1');
   assert.equal(baseGeo.isTall, false);
   assert.equal(baseGeo.brackets.length, 2, 'base cargo has 2 front fixing brackets');
-  assert.ok(baseGeo.runners.top !== undefined, 'base cargo has upper slide 374 mm above lower slide');
-  const lowerSlideMidY = (baseGeo.runners.bottom.y0 + baseGeo.runners.bottom.y1) / 2;
-  const upperSlideMidY = (baseGeo.runners.top!.y0 + baseGeo.runners.top!.y1) / 2;
+  // A wide frame runs on the board under it alone: there is no side panel beside it to screw an upper slide to.
+  assert.equal(baseGeo.mount, 'bottom');
+  assert.equal(baseGeo.runners.top, undefined, 'a wide base frame has no upper slide hanging in the air');
+  assert.deepEqual([baseGeo.runners.still.length, baseGeo.runners.moving.length], [1, 1]);
+  // A slim one runs on two slides, one over the other, on the side panel.
+  const slimGeo = cargoPulloutGeometry(7.5, 9.8, 11.4, 74, 55);
+  assert.equal(slimGeo.mount, 'left');
+  assert.ok(slimGeo.runners.top !== undefined, 'slim cargo has upper slide 374 mm above lower slide');
+  const lowerSlideMidY = (slimGeo.runners.bottom.y0 + slimGeo.runners.bottom.y1) / 2;
+  const upperSlideMidY = (slimGeo.runners.top!.y0 + slimGeo.runners.top!.y1) / 2;
   assert.ok(Math.abs((upperSlideMidY - lowerSlideMidY) - CARGO_MOVIX_SPECS.slideVerticalSpacing) < 1e-6, 'slides are spaced 374 mm apart vertically');
   assert.ok(baseGeo.runners.length >= 45, 'runners match depth');
 

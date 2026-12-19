@@ -8,7 +8,7 @@ import {
 } from '../../domain/hardware/hardware-registry';
 import type { HardwareEntry } from '../../domain/hardware/hardware-types';
 import { railRadius } from '../../domain/wardrobe/interior-values';
-import { EDGE_LIP_CM, HANDLES, handleKind, type HandleSize, type resolveHandle } from '../../domain/wardrobe/handles';
+import { handleExtent, handleOfFitting, type resolveHandle } from '../../domain/wardrobe/handles';
 import type { Fitting } from '../../domain/make/make-joints';
 import type { MakePiece } from '../../domain/make/make-parts';
 import {
@@ -150,10 +150,7 @@ export function makeFittingHandleMesh(piece: MakePiece, f: Fitting, at: THREE.Ve
   const board = f.boards[0] !== undefined ? piece.boards[f.boards[0]] : undefined;
   const door = board ? board.stock === 'door' : piece.holes.some(h => h.kind === 'handle' && Math.abs(h.at[0] - f.at[0]) < .01 && Math.abs(h.at[1] - f.at[1]) > 1);
   const run = board ? (door ? board.y1 - board.y0 : board.x1 - board.x0) : 60;
-  const raw = f.size ?? '128';
-  const kind = f.item ? handleKind(f.item) : (HANDLES.find(h => raw.startsWith(h.name)) ?? handleKind('bar'));
-  const numMatch = /(\d+)$/.exec(raw);
-  const size: HandleSize | undefined = raw.includes('full height') ? 'full' : numMatch ? Number(numMatch[1]) : (kind.sizes[0] as HandleSize | undefined);
+  const { kind, size } = handleOfFitting(f);
   const mesh = handleMesh({ kind, size, finish: 'brushed_brass', none: false }, run, material, door) ?? new THREE.Group();
   mesh.position.copy(at);
   return mesh;
@@ -165,18 +162,17 @@ export function makeFittingHandleMesh(piece: MakePiece, f: Fitting, at: THREE.Ve
  * the front along the handle. Null when the front takes no handle (push-to-open). Centimetres. */
 export function handleMesh(handle: ReturnType<typeof resolveHandle>, run: number, material: THREE.Material, vertical: boolean): THREE.Group | null {
   if (handle.none) return null;
-  const { kind, size } = handle, span = size === 'full' ? Math.max(4, run - 10) : size === undefined ? 0 : size / 10;
+  const { kind } = handle, { along, across, proud } = handleExtent(handle, run);
   const box = (w: number, h: number, d: number, z: number) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material); m.position.z = z; return m; };
   let group: THREE.Group;
-  if (kind.role === 'bar' || kind.role === 'full') group = barPull(span + 3.2, material, true);
+  if (kind.role === 'bar' || kind.role === 'full') group = barPull(along, material, true);
   else {
     group = new THREE.Group();
     if (kind.role === 'knob') {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 2, 10), material), head = new THREE.Mesh(new THREE.SphereGeometry(1.4, 16, 10), material);
       post.rotation.x = Math.PI / 2; post.position.z = 1; head.position.z = 2.4; head.scale.z = .7;
       group.add(post, head);
-    } else if (kind.role === 'recessed') group.add(box(2.4, span + 2, .1, .05));
-    else { const proud = Math.max(.2, kind.projectionMm / 10); group.add(box(EDGE_LIP_CM, kind.role === 'profile' ? run : span + 2, proud, proud / 2)); }
+    } else group.add(box(across, along, proud, proud / 2));
   }
   if (!vertical) group.rotation.z = Math.PI / 2;
   group.traverse(o => { o.castShadow = true; });

@@ -1,4 +1,5 @@
 import { CORNER_MECHANISM_ENTRY } from '../hardware/hardware-registry';
+import { hingePostDepth } from '../drawings/hinge-posts';
 import { kitchenUnit, type KitchenUnitKey } from './kitchen-units';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { wardrobePanelThickness } from '../wardrobe/carcass';
@@ -72,7 +73,7 @@ export function cornerPulloutGeometry(cx: number, y: number, sw: number, hh: num
   const postSize = (CORNER_MECHANISM_ENTRY.display.model3d.primitives[0]?.sizeMm[0] ?? 22) / 10;
   const halfPost = postSize / 2;
   const postX = (blind.x0 + blind.x1) / 2 + (doorSide === 'right' ? postOffset : -postOffset), postH = Math.max(8, hh - topDrop);
-  const trayW = Math.max(16, sw * .68), trayD = Math.max(16, d - 12), z0 = (d - trayD) / 2, z1 = (d + trayD) / 2;
+  const trayW = Math.max(16, sw * .68), trayD = Math.max(16, d - 2 * (hingePostDepth() + .6)), z0 = (d - trayD) / 2, z1 = (d + trayD) / 2;
   const post = { x: postX, x0: postX - halfPost, x1: postX + halfPost, y0: y + (hh - postH) / 2, y1: y + (hh + postH) / 2, z0: d / 2 - halfPost, z1: d / 2 + halfPost, size: postSize, h: postH };
   const trays = [y + hh * .28, y + hh * .66].map(ty => ({
     y: ty,

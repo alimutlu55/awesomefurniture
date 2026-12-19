@@ -1,5 +1,5 @@
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
-import { cargoTierCount, cargoTierOptions } from '../../domain/kitchen/cargo-pullout';
+import { cargoTierCount, cargoTierOptions } from '../../domain/kitchen/cargo-sizes';
 
 /** Updates the cargo customization controls in the item settings popover. */
 export function updateCargoUI(popover: HTMLElement, item: EditorItem): void {

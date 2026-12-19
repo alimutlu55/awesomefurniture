@@ -21,6 +21,14 @@ export interface CargoFrameRules {
   readonly tierPitchMm: number;
   /** A tall frame takes one more front fixing bracket at each of these heights it reaches (a base frame has two). */
   readonly bracketHeightsMm: readonly number[];
+  /** The baskets made for a narrow frame, over their wires, narrowest first. */
+  readonly basketsMm: readonly number[];
+  /** The room a side-mounted slide takes beside the basket: its cabinet member and the one that rides in it. */
+  readonly slideMm: number;
+  /** A frame in an opening up to this wide hangs on one side panel; a wider one stands on the base, its basket this much
+   * narrower than the opening. */
+  readonly sideMountUpToMm: number;
+  readonly wideGapMm: number;
 }
 
 /** What a connector set in a slot in each board needs of the two (a loose tenon, a biscuit, a Clamex): how far it reaches
@@ -112,4 +120,7 @@ export interface FrameProfileGeometry {
   readonly infillMm: { readonly board: number; readonly glass: number };
   /** How far an infill runs into the profile's channel on each edge: it is cut this much larger than the opening. */
   readonly engageMm: number;
+  /** The wall between a transom's two channels. The infills either side of it meet there, so each runs into it no further
+   * than half of what is left of its face. */
+  readonly transomWebMm: number;
 }

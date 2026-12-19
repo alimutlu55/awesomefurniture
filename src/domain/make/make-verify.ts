@@ -1,3 +1,4 @@
+import { fitDefects } from '../fit/fit-proof';
 import { hardware } from '../hardware/hardware-registry';
 import { MIN_WALL, boresClash } from './bore-clearance';
 import { fixingMisfit, screwLength } from './make-fixings';
@@ -14,7 +15,8 @@ import { backMaking } from '../construction/back-methods';
  * Each check is a closure that must hold exactly: every board is cut to the size it occupies, belongs to one part and
  * one step, and is held by something; every connector's holes line up and it reaches far enough into the board behind;
  * every screw stays inside the board it is driven into; nothing is drilled into anything else; every joint can be made
- * in the order the steps give; everything fitted is on the buy list, once. A piece with any defect must not reach an
+ * in the order the steps give; everything fitted is on the buy list, once; it stands shut, every front opens and shuts
+ * again, and every runner lies against a board (fit/fit-proof.ts). A piece with any defect must not reach an
  * assembly bench: the engine turns each into a blocking finding (engine/rules/buildability-pack.ts).
  *
  * It works from the boards, fittings and holes alone, so a piece nobody has drawn before is checked like any other.
@@ -41,7 +43,9 @@ export type DefectKind =
   /** A joint that can be neither screwed nor closed in the build order. */
   | 'joint'
   /** Hardware fitted in a step before the board it goes on is there. */
-  | 'order';
+  | 'order'
+  /** Parts that stand in each other shut, or a front that does not open as it should or shut again (fit/fit-proof.ts). */
+  | 'fit';
 
 export interface BuildDefect {
   readonly kind: DefectKind;
@@ -357,9 +361,14 @@ function drilling(mp: MakePiece, report: Report) {
   }
 }
 
-/** Everything that stops `mp` being built as set out; empty when it can be. */
+/** That it stands shut, opens and shuts again: the fit proof's defects, with a measure where it is in millimetres. */
+function fits(mp: MakePiece, report: Report) {
+  for (const d of fitDefects(mp)) report({ kind: 'fit', board: d.board, what: d.what, why: d.why, ...(d.rule === 'shut' ? { measured: d.measured, limit: d.limit } : {}) });
+}
+
+/** Everything that stops `mp` being built as set out, or used once it is; empty when it can be. */
 export function verifyPiece(mp: MakePiece): BuildDefect[] {
   const out: BuildDefect[] = [], report: Report = defect => { out.push(defect); };
-  for (const check of [cutSizes, counts, held, connectors, fasteners, drilling, order]) check(mp, report);
+  for (const check of [cutSizes, counts, held, connectors, fasteners, drilling, order, fits]) check(mp, report);
   return out;
 }

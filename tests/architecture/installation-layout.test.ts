@@ -2,6 +2,7 @@ import '../helpers/install-platform';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { handleless } from '../helpers/handleless';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { planInstallationLayout } from '../../src/domain/kitchen/installation-layout';
 import { automaticInstallationParts } from '../../src/domain/kitchen/automatic-installation';
@@ -19,7 +20,7 @@ const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 const unit = (id: number, x: number, z = 0, angle = 0, preset = 'base') => ({ id, name: 'Unit ' + id, x, y: 0, z, angle,
-  state: { ...createEditorState(platform), ...createKitchenDesign('base', preset) } });
+  state: { ...createEditorState(platform), ...handleless(createKitchenDesign('base', preset)) } });
 // Repositioning is tested only as an explicitly requested domain planning operation.
 const reposition = (boxes: ReturnType<typeof unit>[], obstacles: Parameters<typeof planInstallationLayout>[1] = []) => planInstallationLayout(boxes, obstacles, true);
 const sceneOf = (wardrobes: ReturnType<typeof unit>[]): EditorScene => ({ wardrobes, activeWardrobe: 2, nextWardrobeId: 10 });

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { handleless } from '../helpers/handleless';
 import { cornerReturnJoints } from '../../src/domain/kitchen/corner-widths';
 import { cornerJointFindings } from '../../src/domain/drawings/corner-joints';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
@@ -16,9 +17,9 @@ const platform = catalogPort(platformCatalog());
 
 const layout = (z = 100): EditorCabinet[] => [
   { id: 1, name: 'Blind', x: 0, z: 0, y: 0, angle: 0,
-    state: { ...createEditorState(platform), ...createKitchenDesign('base', 'corner'), w: 102 } },
+    state: { ...createEditorState(platform), ...handleless(createKitchenDesign('base', 'corner')), w: 102 } },
   { id: 2, name: 'Return', x: 22, z, y: 0, angle: 270,
-    state: { ...createEditorState(platform), ...createKitchenDesign('base', 'cargo') } },
+    state: { ...createEditorState(platform), ...handleless(createKitchenDesign('base', 'cargo')) } },
 ];
 
 test('short and large pointer jumps stop at the same full corner allowance in either hand and at any room angle', () => {

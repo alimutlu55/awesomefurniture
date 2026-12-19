@@ -2,6 +2,7 @@ import '../helpers/install-platform';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { handleless } from '../helpers/handleless';
 import { cornerCabinetWidths } from '../../src/domain/kitchen/corner-widths';
 import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
 import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
@@ -18,9 +19,9 @@ import { hardwareList } from '../../src/domain/drawings/hardware-list';
 
 test('arbitrary corner sizes and rotations retain their own exact face, strip and return dimensions', () => {
   const corner = { id: 1, x: 0, z: 0, y: 0, angle: 0,
-    state: { ...createKitchenDesign('base', 'corner'), w: 113.7, d: 56.2, cornerStrip: 3.7 } };
+    state: { ...handleless(createKitchenDesign('base', 'corner')), w: 113.7, d: 56.2, cornerStrip: 3.7 } };
   const returning = { id: 2, x: 26.15, z: 58.1, y: 0, angle: 90,
-    state: { ...createKitchenDesign('base'), w: 60, d: 61.4 } };
+    state: { ...handleless(createKitchenDesign('base')), w: 60, d: 61.4 } };
   for (const angle of [0, 90, 180, 270, 33]) {
     const a = angle * Math.PI / 180;
     const boxes = [corner, returning].map(p => ({ ...p, angle: p.angle + angle,

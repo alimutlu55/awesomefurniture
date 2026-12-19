@@ -3,7 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { cargoPulloutGeometry, isTallCargo } from '../../src/domain/kitchen/cargo-pullout';
+import { cargoPulloutGeometry } from '../../src/domain/kitchen/cargo-pullout';
+import { isTallCargo } from '../../src/domain/kitchen/cargo-sizes';
+import { pulloutRoom } from '../../src/domain/kitchen/kitchen-seats';
 import { cargoTravel } from '../../src/domain/make/front-motions';
 import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
@@ -30,12 +32,14 @@ function drawn(design: EditorDesign) {
   };
   const renderer = createKitchenFittingRenderer({ box, group, d: design.d, rearFace: .6, unit: design.unit as never,
     materials: { front: M('#fff'), inside: M('#eee'), M } as never, reveal: .3, shelfSpan: (x0, x1) => kitchenShelfSpan(design, x0, x1) });
-  renderer.kitchenFitting(item, CX, FLOOR, sw, { bottom: FLOOR, top });
+  // The fixed boards a frame brings for its runners are cut in its space and drawn with it (kitchen-seats.ts).
+  const room = pulloutRoom(item, { y0: FLOOR, w: sw }, undefined, { floor: FLOOR, ceiling: top, stock: 1.8 });
+  renderer.kitchenFitting(item, CX, FLOOR, sw, { bottom: FLOOR, top }, undefined, room.boards);
   const slide = group.getObjectByName(DRAWER_SLIDE)!;
   const extent = (m: THREE.Object3D) => ({ x0: m.position.x - m.scale.x / 2, x1: m.position.x + m.scale.x / 2, y0: m.position.y - m.scale.y / 2, y1: m.position.y + m.scale.y / 2 });
   const fixed = group.children.filter(o => o !== slide).map(extent), moving = slide?.children.map(extent) ?? [];
-  const geo = cargoPulloutGeometry(CX, FLOOR, sw, item.h, design.d, { tiers: item.tiers, basketStyle: item.basketStyle, mount: item.cargoMount, isTall: isTallCargo(item.h) });
-  return { group, slide, fixed, moving, geo, sw, top };
+  const geo = cargoPulloutGeometry(CX, room.y0, sw, room.y1 - room.y0, design.d, { tiers: item.tiers, basketStyle: item.basketStyle, mount: item.cargoMount, isTall: isTallCargo(item.h) });
+  return { group, slide, fixed, moving, geo, sw, hung: room.boards[0]?.y0 ?? top };
 }
 
 for (const [name, design] of [
@@ -44,7 +48,7 @@ for (const [name, design] of [
   ['tall cargo', createKitchenDesign('tall', 'cargo-tall')],
   ['larder', createKitchenDesign('tall', 'larder')],
 ] as [string, EditorDesign][]) test(`${name}: opens on its runners, its cabinet members staying on the carcass`, () => {
-  const { group, slide, fixed, moving, geo, sw, top } = drawn(design);
+  const { group, slide, fixed, moving, geo, sw, hung } = drawn(design);
   assert.ok(slide, 'something travels');
   assert.equal(slidingPart(group, 0).part, slide, 'the editor slides the frame, not the whole fitting');
   assert.equal(slidingPart(group, 0).travel, cargoTravel(geo), 'as far as Make opens it');
@@ -55,6 +59,6 @@ for (const [name, design] of [
   else if (geo.mount === 'right') assert.ok(fixed.some(b => near(b.x1, CX + sw / 2)), 'on the right side panel\'s inner face');
   else {
     assert.ok(fixed.some(b => near(b.y0, FLOOR)), 'standing on the base');
-    if (geo.isTall) assert.ok(fixed.some(b => near(b.y1, top)), 'and hung under the top');
+    if (geo.isTall) assert.ok(fixed.some(b => near(b.y1, hung) && b.y1 - b.y0 < 5), 'and hung under the board over it');
   }
 });

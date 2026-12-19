@@ -1,7 +1,6 @@
 import { createReadyMade } from './ready-made-placement';
 import { catalogPlacement } from './catalog-drag';
 import { Vector3 } from 'three';
-import { reconcileInstallation } from '../../application/projects/installation-reconciliation';
 import { bindKitchenConstruction } from './kitchen-construction-fields';
 import { createClothingWarmup } from '../viewport/clothing-warmup';
 import { createStudioPanel } from './studio-panel';
@@ -37,6 +36,7 @@ import { DesignImageUserError } from '../ai/design-image-errors';
 import { createEditorLifetime } from '../viewport/editor-lifetime.js';
 import { createEditorModel, untouchedStart } from '../../application/projects/editor-model.js';
 import { createReportingHistory } from './reporting-history';
+import { editRefused, openedNotice } from './fit-notices';
 import { mountBoardSizeFields } from './board-size-fields';
 import { createDesignCommands } from '../../application/commands/design-commands.js';
 import { createEngineService } from '../../application/engine/engine-service';
@@ -102,7 +102,11 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
     try {
         const resources = createViewportResources($('#c'));
         lifetime.cleanup(() => resources.dispose());
-        const { sceneHistory, history, reportedEdit } = createReportingHistory(model, onDesignEdit);
+        const { sceneHistory, history, reportedEdit, opened } = createReportingHistory(model, onDesignEdit, misfit => {
+            selectionState.pendingStudioAction = null;
+            inspector.update(true); inspector.histUI();
+            shell.toast(editRefused(misfit), undefined, 8000);
+        });
         // Auto design keeps to the fittings the business offers (B23); the platform's configuration is unchanged.
         const fittings = { fittings: offer.fittingLimit };
         // The size a new storage piece starts at under this business (B53), for the Add sheet's cards and Sketch.
@@ -350,10 +354,12 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             const next = projectToScene(project, startingRoom) ?? createEditorModel(catalog, undefined, undefined, offer.firstKind, startingRoom).scene;
             checkpoint?.();
             showScene(JSON.stringify(next), !checkpoint);
+            opened();
             checkInstallation();
         }
         function checkInstallation() {
-            if (!reconcileInstallation(model.scene)) shell.toast('An installation strip or separator does not fit. Adjust the cabinets manually.', undefined, 12000);
+            const notice = openedNotice(model.scene);
+            if (notice) shell.toast(notice, undefined, 12000);
         }
         function showScene(snapshot: string, keepPanel = false) {
             model.restore(snapshot);

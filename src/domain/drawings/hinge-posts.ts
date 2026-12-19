@@ -20,7 +20,7 @@ type Carcass = Box & { readonly stock: string; readonly note?: string | undefine
 
 const PLATE = PLATE_ENTRY.display.model3d.primitives[0]?.sizeMm ?? [42, 6, 42];
 /** How deep a hinge post is: to the back of the hinge plate on its System 32 line. */
-const HINGE_POST_DEPTH = ((PLATE_ENTRY.rules.systemLineMm ?? 37) + PLATE[2]! / 2) / 10;
+export const hingePostDepth = () => ((PLATE_ENTRY.rules.systemLineMm ?? 37) + PLATE[2]! / 2) / 10;
 
 const thinX = (b: Box) => b.x1 - b.x0 < b.y1 - b.y0 && b.x1 - b.x0 < b.z1 - b.z0;
 const thinY = (b: Box) => b.y1 - b.y0 < b.x1 - b.x0 && b.y1 - b.y0 < b.z1 - b.z0;
@@ -45,7 +45,7 @@ export function hingePosts(fronts: readonly Front[], boards: readonly Carcass[],
     // A door that runs up to the top (y1 not finite) reaches as high as the carcass does.
     const hinge = f.hinge ?? 'left', edgeX = hinge === 'left' ? f.x0 : f.x1, y1 = Number.isFinite(f.y1) ? f.y1 : Math.max(f.y0 + 1, ...boards.map(b => b.y1));
     if (hasHingeUpright([...boards, ...out.map(b => ({ ...b, stock: 'carcass' }))], edgeX, hinge, f.y0, y1)) continue;
-    const z0 = d - HINGE_POST_DEPTH, mid = (f.y0 + y1) / 2;
+    const z0 = d - hingePostDepth(), mid = (f.y0 + y1) / 2;
     // Between the boards it is screwed to: the nearest across the front under the middle of the door and over it.
     const across = boards.filter(b => b.stock === 'carcass' && thinY(b) && b.x0 < edgeX && b.x1 > edgeX && b.z1 > z0 && b.z0 < d);
     const foot = Math.max(...across.filter(b => b.y1 <= mid).map(b => b.y1), f.y0);

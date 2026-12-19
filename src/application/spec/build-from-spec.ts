@@ -4,6 +4,7 @@ import type { EditorScene } from '../projects/editor-scene';
 import { createSceneCommands } from '../commands/scene-commands';
 import { createDesignCommands } from '../commands/design-commands';
 import { sceneToProject } from '../projects/editor-mapper';
+import { newMisfit } from '../projects/misfit';
 import { describeScene, type SceneReport } from './describe-scene';
 import { createProject, type ProjectDocument } from '../../domain/project/project';
 import type { DesignSpec, SpecProblem, SpecStorage, SpecWardrobe } from '../../domain/spec/design-spec';
@@ -262,6 +263,9 @@ export function buildFromSpec(
   if (!problems.length) buildKitchen(build, fromSets.kitchen.map(entry => entry.u), offer, fromSets.kitchen.map(entry => entry.path));
   if (!problems.length) buildRoomPieces(build, 'furnishing', spec.room?.furnishings);
   if (problems.length) return { ok: false, problems };
+  // Nothing an agent builds may be a piece that cannot stand shut, open or shut again: the editor keeps no such edit either.
+  const misfit = newMisfit(options.onto ?? null, scene);
+  if (misfit) return { ok: false, problems: [{ path: '', message: `${misfit.piece.name} would not work that way: ${misfit.what}. Change its size or what is in it.` }] };
 
   const project = sceneToProject(createProject(id, spec.name?.trim() || 'Design'), scene);
   return { ok: true, project, report: describeScene(scene) };

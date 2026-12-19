@@ -1,5 +1,6 @@
 import { decorCatalog } from '../src/domain/materials/decor-catalog.ts';
 import { createKitchenDesign, kitchenPreset } from '../src/domain/kitchen/kitchen-design.ts';
+import { PUSH_TO_OPEN } from '../src/domain/wardrobe/handles.ts';
 
 /** Reference dimension chains from the supplied 15 October 2026 plan, with explicit construction.
  * Appliance envelopes and example service plates are modeled allocations, not manufacturer cut-out templates. */
@@ -9,6 +10,8 @@ export function installationDrawingFixture() {
   const add = (preset, x, z, angle, w, extra = {}) => {
     const state = { ...createKitchenDesign(kitchenPreset(preset).unit, preset), w, plinthHeight: 10, frontThickness: preset === 'upper' ? 1.9 : 1.8, worktopThickness: 2,
       sel: 0, item: -1, divider: -1, space: null, open: false, ...extra };
+    // Its 40 mm corner is for fronts with nothing standing out of them: a bar handle there needs 50 (cornerLeast).
+    state.materials = { ...state.materials, handleFinish: PUSH_TO_OPEN };
     const cabinet = { id: next++, name: preset, x, y: 0, z, angle, state };
     cabinets.push(cabinet); return cabinet;
   };

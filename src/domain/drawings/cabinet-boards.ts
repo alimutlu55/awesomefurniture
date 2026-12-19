@@ -11,7 +11,7 @@ import { fitsStock, stockSheetOf, type StockSheetSize } from '../make/stock-shee
 import { depthSlopedTopBoards, depthSlopedUpright, frontGrain, throughPartition, uprightFrontBand, uprightGrain } from './board-grain';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import {
-  backFaceOf, baseDepthOf, besideInnerFrontDepth, boardDepth, innerFront, partitionSetbackFor, plinthOf, wardrobeBackThickness,
+  backFaceOf, baseDepthOf, behindInnerFronts, besideInnerFrontDepth, boardDepth, innerFront, partitionSetbackFor, plinthOf, wardrobeBackThickness,
   wardrobePanelThickness, wardrobeShelfThickness,
 } from '../wardrobe/carcass';
 import { type BoardPolygon, ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../wardrobe/shape/wardrobe-shape';
@@ -19,13 +19,13 @@ import { depthSlopeOf, type DepthSlope } from '../wardrobe/shape/depth-shape';
 import { neutralInset } from '../make/formed-method';
 import { CORNER_STEPS, cornerCurve, cornerInnerBend, cornerLength } from '../wardrobe/shape/corners';
 import { doorFit, doorBottom, doorTop, fittingDepthOf, frontInside, leafThickness, partitionInside } from '../wardrobe/door-layout';
-import { drawerHingeSpacers } from '../wardrobe/hinge-spacers';
+import { drawerSpacers, hingesInTheWay, type HingesInTheWay } from '../wardrobe/hinge-spacers';
 import { isShoeTray, TRAY_FRONT, trayFrontHeight } from '../wardrobe/shoe-tray';
-import { fitting, type FittingKind } from '../wardrobe/fittings';
+import type { FittingKind } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { fittingPanels, sectionDividerBoards, sectionUprights } from '../geometry/shared-board-spans';
 import { kitchenShelfSpan } from '../kitchen/kitchen-shelves';
-import { seatHeight } from '../kitchen/kitchen-seats';
+import { pulloutRoomIn, seatHeight } from '../kitchen/kitchen-seats';
 import { frontRevealOf, innerFrontFit, innerFrontThickness } from '../wardrobe/front-values';
 import { frontMotionKind, overlaysFronts, piecefronts } from './fronts';
 import { hingePosts } from './hinge-posts';
@@ -157,17 +157,17 @@ function partitionLines(widths: readonly number[], thickness: number): number[] 
 /**
  * A board across the piece from `x0` to `x1` (`make` builds it): one board, or, when that is larger than a stock sheet
  * (D9), split over the partition nearest the middle of the span, and again, until each piece fits. A span with no
- * partition left to split over stays whole (the manufacturing check refuses it). `sheet` is the piece's own
- * (`stockSheetOf`).
+ * partition left to split over, or only one at its end (under a step of the top), stays whole (the manufacturing check
+ * refuses it). `sheet` is the piece's own (`stockSheetOf`).
  *
  * `gap` is how far each piece stops short of the partition's centre line. The back and the plinth rails meet on it
  * (0): the back is nailed or grooved into the partition as into the sides, and each rail end has its own bearer. The
- * top and the base stop at the partition's faces (half a board): the partition runs through between them, so each
- * piece is joined into its face like a shelf, with connectors on the centre line of its own thickness. Two boards
- * sharing the 18 mm edge of one partition would leave 9 mm for each, and a connector 1 mm from a face.
+ * top and the base stop at the partition's faces (half a board): it runs through between them, so each piece is joined
+ * into its face like a shelf. Two boards sharing its 18 mm edge would leave 9 mm for each, and a connector 1 mm from a face.
  */
 function overPartitions(x0: number, x1: number, lines: readonly number[], decor: string, sheet: StockSheetSize, make: (x0: number, x1: number) => MountedBoard, gap = 0): MountedBoard[] {
-  const whole = make(x0, x1), inside = lines.filter(x => x > x0 + .5 && x < x1 - .5);
+  // No piece shorter than 5 cm is left at an end: any riser is thinner.
+  const whole = make(x0, x1), inside = lines.filter(x => x - gap > x0 + 5 && x + gap < x1 - 5);
   if (!inside.length || fitsStock(Math.round(whole.cut.length * 10), Math.round(whole.cut.width * 10), decor, sheet)) return [whole];
   const middle = (x0 + x1) / 2, at = inside.reduce((a, b) => Math.abs(b - middle) < Math.abs(a - middle) ? b : a);
   return [...overPartitions(x0, at - gap, lines, decor, sheet, make, gap), ...overPartitions(at + gap, x1, lines, decor, sheet, make, gap)];
@@ -188,9 +188,15 @@ export function legacyPartStock(carcassDecorId: string, thicknessMm: number): st
  * boards over the sides, the sides standing under them, the base board between the sides from the back board's face
  * to the partition setback, the back between the sides, the plinth as a frame, the partitions, the boards of the
  * fittings and the shelves, the fronts or doors, and a wardrobe drawer's own front. A kitchen run's worktop and plinth
- * belong to the run, not to a unit.
+ * belong to the run, not to a unit. Where a door's hinges stand in the way of what pulls out behind it, the piece is cut
+ * again with strips that hold it clear of them (hinge-spacers.ts).
  */
 export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWidth[] = []): MountedBoard[] {
+  const plain = cutBoards(design, faceWidths, []), doors = overlaysFronts(design) ? [] : hingesInTheWay(design, plain, piecefronts(design, faceWidths).fronts);
+  return doors.length ? cutBoards(design, faceWidths, doors) : plain;
+}
+
+function cutBoards(design: EditorDesign, faceWidths: readonly FaceWidth[], hingesMet: readonly HingesInTheWay[]): MountedBoard[] {
   const slab = singleBoardSpec(design);
   if (slab) return [slab];
   // A piece whose fittings show fronts over its carcass (a kitchen unit's) seats them and cuts their fronts (below); its
@@ -268,19 +274,16 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     const lay = geometry.computeLayout(i), items = design.secs[i] ?? [];
     if (overlay) {
       lay.forEach((pos, j) => {
-        const it = items[j]!, seat = seatHeight(it.k, pos.y0, iy, stock);
-        // A fitting over another fitting stands on a fixed shelf of its own (kitchen-seats.ts), joined
-        // between the sides as the base is.
-        if (seat) out.push(board('Shelf', 'carcass', 'shelf', { x0: bayL + pos.off, x1: bayL + pos.off + pos.w, y0: pos.y0, y1: pos.y0 + seat,
-          z0: backFaceOf(design), z1: part.z1 }, 'L1', 'x', { note: 'fixed' }));
+        const seat = seatHeight(items[j]!.k, pos.y0, iy, stock);
+        // A fitting over another fitting stands on a fixed shelf of its own, and a pull-out frame brings the boards its
+        // runners need (kitchen-seats.ts), joined between the sides as the base is.
+        for (const s of [...seat ? [{ y0: pos.y0, y1: pos.y0 + seat }] : [], ...pulloutRoomIn(items, lay, j, { floor: iy, ceiling: design.h - stock, stock }).boards])
+          out.push(board('Shelf', 'carcass', 'shelf', { x0: bayL + pos.off, x1: bayL + pos.off + pos.w, ...s, z0: backFaceOf(design), z1: part.z1 }, 'L1', 'x', { note: 'fixed' }));
       });
     } else {
       const rects = geometry.sectionDividers(i).map(q => ({ ...geometry.dividerRect(q), orientation: q.orientation })), shared = sectionDividerBoards(rects, iy);
       const panels = fittingPanels(lay.map((q, j) => ({ ...q, k: items[j]!.k, thickness: wardrobeShelfThickness(design, items[j]) })), iy,
         (x0, x1) => iy + geometry.ceilingTop(i, x0, x1), shared, sectionUprights(sw, rects, iy), shelfThickness);
-      const bayPulloutSpans: [number, number][] = panels.flatMap((p, j) =>
-        fitting(items[j]!.k)?.innerFront ? [[p.front.y0, p.front.y1] as [number, number]] : isShoeTray(items[j]!.k) ? [[p.front.y0, p.front.y0 + trayFrontHeight()] as [number, number]] : [],
-      );
       panels.forEach((p, j) => {
         const it = items[j]!, pos = lay[j]!;
         const frontStock = innerFrontThickness(design, it);
@@ -306,17 +309,19 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
         for (const s of [...p.top, ...p.bottom]) out.push(board('Shelf', 'carcass', 'shelf', { x0: bayL + s.x0, x1: bayL + s.x1, y0: s.y0, y1: s.y1, z0: deck.z0, z1: deck.z1 }, 'L1', 'x', shelfExtra));
         // The side a drawer stack's runners are screwed to where it has no upright (shared-board-spans.ts).
         for (const s of p.side) out.push(board('Divider', 'carcass', 'partition', { x0: bayL + s.x0, x1: bayL + s.x1, y0: s.y0, y1: s.y1, z0: deck.z0, z1: deck.z1 }, 'L1', 'y'));
+        // What pulls out stands clear of the hinges of the door over it, its runners on the strip beside it.
+        const clear = (y0: number, y1: number) => {
+          const sp = drawerSpacers(hingesMet, { x0: bayL + pos.off, x1: bayL + pos.off + pos.w, y0, y1 }, deck.z0, [...p.top, ...p.bottom]);
+          for (const s of sp.strips) out.push(board('Hinge spacer', 'carcass', 'partition', s, 'L1', 'y'));
+          return sp;
+        };
         if (tray) {
-          const sp = drawerHingeSpacers(design, widths, i, bayL + pos.off, bayL + pos.off + pos.w, tray.y0, tray.y1, bayPulloutSpans);
-          if (sp.left > 0) out.push(board('Hinge spacer', 'carcass', 'partition', { x0: bayL + pos.off, x1: bayL + pos.off + sp.left, y0: tray.y0, y1: tray.y1, z0: deck.z0, z1: tray.z0 }, 'L1', 'y'));
-          if (sp.right > 0) out.push(board('Hinge spacer', 'carcass', 'partition', { x0: bayL + pos.off + pos.w - sp.right, x1: bayL + pos.off + pos.w, y0: tray.y0, y1: tray.y1, z0: deck.z0, z1: tray.z0 }, 'L1', 'y'));
+          const sp = clear(tray.y0, tray.y1);
           out.push(board(TRAY_FRONT, 'carcass', 'drawer-box', { x0: bayL + pos.off + sp.left + innerFit.side, x1: bayL + pos.off + pos.w - sp.right - innerFit.side, y0: tray.y0, y1: tray.y1,
             z0: tray.z0, z1: tray.z1 }, 'L1', 'x', { kind: it.k, ...(it.tray === 'angled' ? { note: 'angled tray, on angled runner brackets' } : {}) }));
         }
         if (front) {
-          const sp = drawerHingeSpacers(design, widths, i, bayL + pos.off, bayL + pos.off + pos.w, front.y0, front.y1, bayPulloutSpans);
-          if (sp.left > 0) out.push(board('Hinge spacer', 'carcass', 'partition', { x0: bayL + pos.off, x1: bayL + pos.off + sp.left, y0: front.y0, y1: front.y1, z0: deck.z0, z1: front.z0 }, 'L1', 'y'));
-          if (sp.right > 0) out.push(board('Hinge spacer', 'carcass', 'partition', { x0: bayL + pos.off + pos.w - sp.right, x1: bayL + pos.off + pos.w, y0: front.y0, y1: front.y1, z0: deck.z0, z1: front.z0 }, 'L1', 'y'));
+          const sp = clear(front.y0, front.y1);
           const extent = { x0: bayL + pos.off + sp.left + innerFit.side, x1: bayL + pos.off + pos.w - sp.right - innerFit.side, y0: front.y0, y1: front.y1, z0: front.z0, z1: front.z1 };
           // Its decor as the 3D view draws its face: the drawer's own (the Finish panel's), else its legacy finish's front decor.
           const decorId = it.decor ?? (it.f ? defaultMaterials(it.f).frontDecorId : undefined), behind = behindDoors.has(i + '.' + j);
@@ -329,13 +334,12 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     }
     // A loose board in the bay, a kitchen unit's included: a divider is what a door between two spaces hinges on.
     for (const q of geometry.sectionDividers(i)) {
-      const r = geometry.visibleRect(q);
-      const shelf = q.orientation === 'horizontal';
+      const r = geometry.visibleRect(q), shelf = q.orientation === 'horizontal', z1 = behindInnerFronts({ x0: bayL + r.x0, x1: bayL + r.x1, y0: iy + r.y0, y1: iy + r.y1 }, fit.z1, out);
       const dividerDecor = partStockDecorId(q, shelf ? shelfDecor : undefined);
       // A loose shelf on pins rests between the boards beside it, clear of them and of the front as a kitchen shelf is.
       if (shelf && q.held === 'pins') {
         const span = kitchenShelfSpan(design, bayL + r.x0, bayL + r.x1);
-        out.push(board('Shelf', 'shelf', 'shelf', { x0: span.x0, x1: span.x1, y0: iy + r.y0, y1: iy + r.y1, z0: Math.max(fit.z0, span.z0), z1: Math.min(fit.z1, span.z1) }, 'L1', 'x',
+        out.push(board('Shelf', 'shelf', 'shelf', { x0: span.x0, x1: span.x1, y0: iy + r.y0, y1: iy + r.y1, z0: Math.max(fit.z0, span.z0), z1: Math.min(z1, span.z1) }, 'L1', 'x',
           { note: 'adjustable', ...(dividerDecor ? { decorId: dividerDecor } : {}) }));
         continue;
       }
@@ -343,7 +347,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
       const run = shelf ? geometry.boardRun(editing.dividers.indexOf(q)) : null, stored = geometry.dividerRect(q);
       const openEnds = run ? [...(stored.x0 > run.lo + .05 ? ['left' as const] : []), ...(stored.x1 < run.hi - .05 ? ['right' as const] : [])] : [];
       out.push(board(shelf ? 'Shelf' : 'Divider', 'carcass', shelf ? 'shelf' : 'partition',
-        { x0: bayL + r.x0, x1: bayL + r.x1, y0: iy + r.y0, y1: iy + r.y1, z0: fit.z0, z1: fit.z1 }, 'L1', shelf ? 'x' : 'y',
+        { x0: bayL + r.x0, x1: bayL + r.x1, y0: iy + r.y0, y1: iy + r.y1, z0: fit.z0, z1 }, 'L1', shelf ? 'x' : 'y',
         { ...(dividerDecor ? { decorId: dividerDecor } : {}), ...(openEnds.length ? { openEnds } : {}) }));
     }
     bayL += sw + stock;

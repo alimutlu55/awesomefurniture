@@ -4,9 +4,8 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { CARGO_MECHANISM_ENTRY } from '../../src/domain/hardware/hardware-registry';
-import {
-  cargoBracketCount, cargoPulloutGeometry, cargoTierCount, cargoTierOptions, cargoTierRange, isTallCargo,
-} from '../../src/domain/kitchen/cargo-pullout';
+import { cargoPulloutGeometry } from '../../src/domain/kitchen/cargo-pullout';
+import { cargoBracketCount, cargoTierCount, cargoTierOptions, cargoTierRange, isTallCargo } from '../../src/domain/kitchen/cargo-sizes';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { makePiece } from '../../src/domain/make/make-parts';
 import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
@@ -56,7 +55,8 @@ function drawnBaskets(design: EditorDesign): number {
 
 test('cargo · the frame\'s numbers are the mechanism entry\'s', () => {
   const frame = CARGO_MECHANISM_ENTRY.rules.cargo!;
-  assert.deepEqual(frame, { tiers: { min: 2, max: 6 }, tallHeightMm: 1000, baseMaxTiers: 3, tallMinTiers: 3, tierPitchMm: 380, bracketHeightsMm: [1000, 1800] });
+  assert.deepEqual(frame, { tiers: { min: 2, max: 6 }, tallHeightMm: 1000, baseMaxTiers: 3, tallMinTiers: 3, tierPitchMm: 380, bracketHeightsMm: [1000, 1800],
+    basketsMm: [100, 150], slideMm: 12.7, sideMountUpToMm: 200, wideGapMm: 40 });
   assert.deepEqual(cargoTierRange(), { min: 2, max: 6 });
   assert.deepEqual([isTallCargo(99.9), isTallCargo(100)], [false, true]);
   assert.deepEqual([cargoTierOptions(74), cargoTierOptions(100)], [[2, 3], [3, 4, 5, 6]]);

@@ -12,8 +12,7 @@ import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import type { EditorState } from '../../application/projects/editor-scene';
 import { drawerBoxWallThickness } from '../../domain/make/board-values';
 import { backFaceOf, baseDepthOf, besideInnerFrontDepth, innerFront, interiorFloorOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
-import { drawerHingeSpacers } from '../../domain/wardrobe/hinge-spacers';
-import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
+import type { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { drawerMechanism, drawerTravel } from '../../domain/wardrobe/drawer-mechanism';
 import { drawerExtension } from '../../domain/wardrobe/drawer-runners';
 import { drawerSlide, travelling } from './drawer-slide';
@@ -42,9 +41,10 @@ import { styleGrips } from '../../domain/wardrobe/front-styles';
 import { styledPanel } from './front-style-geometry';
 import { frameMetal } from './front-surface';
 import { drawerFronts } from '../../domain/drawings/drawer-fronts';
-import type { MountedBoard } from '../../domain/drawings/cabinet-boards';
+import { type Board, cabinetBoards, type MountedBoard } from '../../domain/drawings/cabinet-boards';
 import { isShoeTray, trayFrontHeight } from '../../domain/wardrobe/shoe-tray';
 import { drawShoeTray } from './shoe-tray-3d';
+import { wireBasketBody } from '../../domain/fit/fitting-bodies';
 interface FittingRendererPorts {
     faceWidths?: readonly FaceWidth[];
     boards?: readonly MountedBoard[];
@@ -89,15 +89,26 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
     const styleMaterials = { metal: () => metal ??= owned(frameMetal(mf)),
         infill: (id: string) => infills.get(id) ?? infills.set(id, owned(createDecorMaterial(resources, getDecor(id)))).get(id)! };
     // A drawer's front as Make cuts it, reused from compiled `boards` when supplied (zero redundant cabinetBoards pass).
-    let cutDrawerFronts: ReturnType<typeof drawerFronts> | undefined;
-    const resolveDrawerFronts = () => (cutDrawerFronts ??= boards
-        ? boards.filter(b => b.name === 'Drawer front' && b.kind).map(b => ({ ...b, behindDoor: !!b.behindDoor }))
-        : getRenderDesign().secs ? drawerFronts(getRenderDesign()) : []);
+    let cut: readonly Board[] | undefined, cutDrawerFronts: ReturnType<typeof drawerFronts> | undefined;
+    const cutBoards = () => cut ??= boards ?? (getRenderDesign().secs ? cabinetBoards(getRenderDesign()) : []);
+    const resolveDrawerFronts = () => cutDrawerFronts ??= drawerFronts(cutBoards());
     const drawerFrontAt = (x0: number, x1: number, y0: number) => resolveDrawerFronts()
         .find(b => b.x0 < x1 && b.x1 > x0 && Math.abs(b.y0 - y0) < .05);
     /** A drawer's overlay front as Make cuts it (drawer-fronts.ts), found by the drawer's span: its middle is in it. */
     const overlayFrontOver = (x0: number, x1: number, y0: number, y1: number) => resolveDrawerFronts()
         .find(b => b.overlay && b.x0 < x1 && b.x1 > x0 && (b.y0 + b.y1) / 2 > y0 && (b.y0 + b.y1) / 2 < y1);
+    /** The strips a drawer or shoe tray stands clear of a door's hinges by (hinge-spacers.ts), drawn from the boards Make cuts:
+     * how far each takes from its side. */
+    const hingeSpacers = (cx: number, sw: number, y0: number, y1: number, material: THREE.Material) => {
+        const { w } = getRenderDesign(), x0 = cx - sw / 2 + w / 2, x1 = x0 + sw, taken = { left: 0, right: 0 };
+        if (getRenderDesign().doors === 'none') return taken;
+        for (const b of cutBoards()) {
+            if (b.name !== 'Hinge spacer' || b.x0 < x0 - .05 || b.x1 > x1 + .05 || b.y0 >= y1 - .05 || b.y1 <= y0 + .05) continue;
+            taken[b.x0 < (x0 + x1) / 2 ? 'left' : 'right'] = b.x1 - b.x0;
+            box(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0, (b.x0 + b.x1 - w) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1 - d) / 2, material);
+        }
+        return taken;
+    };
     // A kitchen fitting's front in its own decor, cut at the unit's front thickness as the cutting list cuts it (cabinet-boards.ts):
     // one material per decor, made once per build.
     const ownFronts = new Map<string, THREE.Material | undefined>();
@@ -127,7 +138,9 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
         // folded shelf or a trouser pull-out in it is drawn as in a wardrobe.
         if (kitchen && fitting(it.k)?.kitchen) {
             const stock = wardrobePanelThickness(getRenderDesign());
-            kitchen.kitchenFitting(it, cx, y, sw, { bottom: interiorFloorOf(getRenderDesign()), top: ceiling }, { left: -getRenderDesign().w / 2 + stock, right: getRenderDesign().w / 2 - stock });
+            // The fixed boards cut in its space: its seat, and what a pull-out's runners are screwed to (kitchen-seats.ts).
+            const x = cx + getRenderDesign().w / 2, own = cutBoards().filter(b => b.name === 'Shelf' && b.note === 'fixed' && b.x0 < x && b.x1 > x && b.y0 > y - .01 && b.y1 < y + it.h + .01);
+            kitchen.kitchenFitting(it, cx, y, sw, { bottom: interiorFloorOf(getRenderDesign()), top: ceiling }, { left: -getRenderDesign().w / 2 + stock, right: getRenderDesign().w / 2 - stock }, own);
             return;
         }
         // A kitchen fitting in a wardrobe or storage piece (a cargo pull-out in a sideboard, an oven in a tall cupboard) stands
@@ -168,26 +181,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             const inL0 = Math.max(0, ...sides.filter(s => s.x0 < sw / 2).map(s => s.x1 - s.x0));
             const inR0 = Math.max(0, ...sides.filter(s => s.x0 >= sw / 2).map(s => s.x1 - s.x0));
             const rd = getRenderDesign();
-            let sp = { left: 0, right: 0 };
-            if (!overlay && rd.doors && rd.doors !== 'none' && !slides(rd) && Array.isArray(rd.wt)) {
-                const geo = createWardrobeGeometry(() => rd), ws = geo.widths(), stock = wardrobePanelThickness(rd);
-                const itemLeft = cx - sw / 2 + rd.w / 2, itemRight = cx + sw / 2 + rd.w / 2;
-                let bx = stock, bayIdx = 0;
-                for (let bi = 0; bi < ws.length; bi++) {
-                    if (itemLeft >= bx - .5 && itemLeft <= bx + ws[bi]! + .5) { bayIdx = bi; break; }
-                    bx += ws[bi]! + stock;
-                }
-                const bayLay = geo.computeLayout(bayIdx), bayItems = rd.secs[bayIdx] ?? [], iy = interiorFloorOf(rd);
-                const baySpans: [number, number][] = bayLay.flatMap((pos, idx) =>
-                    fitting(bayItems[idx]!.k)?.innerFront
-                        ? [[iy + pos.y0, iy + pos.y0 + bayItems[idx]!.h] as [number, number]]
-                        : isShoeTray(bayItems[idx]!.k) ? [[iy + pos.y0, iy + pos.y0 + trayFrontHeight()] as [number, number]] : [],
-                );
-                sp = drawerHingeSpacers(rd, ws, bayIdx, itemLeft, itemRight, front!.y0, front!.y1, baySpans);
-            }
-            const spacerD = front!.z0 - board.z0, spacerZ = (board.z0 + front!.z0) / 2 - d / 2;
-            if (sp.left > 0) box(sp.left, front!.y1 - front!.y0, spacerD, cx - sw / 2 + sp.left / 2, (front!.y0 + front!.y1) / 2, spacerZ, P);
-            if (sp.right > 0) box(sp.right, front!.y1 - front!.y0, spacerD, cx + sw / 2 - sp.right / 2, (front!.y0 + front!.y1) / 2, spacerZ, P);
+            const sp = overlay ? { left: 0, right: 0 } : hingeSpacers(cx, sw, front!.y0, front!.y1, P);
             const inL = inL0 + sp.left, inR = inR0 + sp.right;
             const capped = y + hh < ceiling - .05 && topSpans.length > 0, floor = base;
             const mechanism = drawerMechanism({ x0: coreX - coreW / 2 + inL, x1: coreX + coreW / 2 - inR, floor, ceiling: y + coreH - (capped ? shelf : 0),
@@ -215,7 +209,8 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
         else if (isShoeTray(k)) {
             // A shoe pull-out: its low tray box behind its board upstand, set where a drawer's inner front is (shoe-tray.ts).
             const stock = wardrobePanelThickness(design), up = innerFront(d, base, trayFrontHeight(), fit, inside, stock);
-            drawShoeTray({ box, slide: travelling(group, drawerTravel(drawerExtension(d, backFaceOf(design)))), it, cx: coreX, width: coreW, floor: base,
+            const sp = hingeSpacers(cx, sw, up.y0, up.y1, P);
+            drawShoeTray({ box, still: group, slide: travelling(group, drawerTravel(drawerExtension(d, backFaceOf(design)))), it, cx: coreX + (sp.left - sp.right) / 2, width: coreW - sp.left - sp.right, gap: fit.side, floor: base,
                 frontZ0: up.z0 - d / 2, frontZ1: up.z1 - d / 2, rearZ: backFaceOf(design) - d / 2 + 1, room: coreH - riseAt(), wall: drawerBoxWallThickness(design),
                 materials: { panel: P, box: D, metal: mh, leather: matte }, pairs: Math.max(1, WardrobePlanner.geo.shoePairs(coreW)), pitch: WardrobePlanner.geo.shoeW() });
         }
@@ -280,9 +275,10 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             }
             else if (k === 'basket') {
                 // The basket and its pull travel on their runners; the shelf over it stays.
-                const bh = Math.min(coreH - 5, 32), slide = travelling(group, drawerTravel(drawerExtension(d, backFaceOf(design))));
-                box(Math.max(4, coreW - 6), bh, d - 9, coreX, base + bh / 2, 0, resources.M('#8d99ae', { wireframe: true }), slide);
-                box(Math.max(4, coreW - 7), 2, 2, coreX, y + coreH - 7, d / 2 - 3, mh, slide);
+                const slide = travelling(group, drawerTravel(drawerExtension(d, backFaceOf(design))));
+                // As the fit proof checks it (domain/fit/fitting-bodies.ts): its cage, and the pull on its front edge.
+                for (const [n, b] of wireBasketBody({ x0: coreX - coreW / 2, x1: coreX + coreW / 2, y0: base, y1: y + coreH, depth: d }).entries())
+                    box(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1 - d) / 2, n ? mh : resources.M('#8d99ae', { wireframe: true }), slide);
             }
         }
         else if (k === 'void') {

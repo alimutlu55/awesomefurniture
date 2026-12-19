@@ -1,9 +1,11 @@
 import type { Board } from '../drawings/cabinet-boards';
 import type { Front } from '../drawings/fronts';
 import { clampedFront, frontKg } from '../make/front-weight';
-import { thinAxis, uprightTopAt } from '../make/make-measures';
+import { thinAxis, tiltOf, uprightTopAt } from '../make/make-measures';
 import { hingeEdge } from './door-layout';
 import type { EditorDesign } from './editor-design';
+import { common, rectangle } from '../geometry/outline-overlap';
+import { hingeRise, plateSetback } from './hinge-kinematics';
 import { hingeReaches, hingesCarrying, resolveHinge, staggerHingeStations, type HingeDef, type SideRoom } from './hinges';
 
 /**
@@ -16,15 +18,16 @@ import { hingeReaches, hingesCarrying, resolveHinge, staggerHingeStations, type 
  */
 
 /** How near an upright's face a pullout must come to slide past hinges mounted on it, cm. */
-const PAST_HINGES_CM = 2.5;
+export const PAST_HINGES_CM = 2.5;
 
 export interface UprightMatch {
   readonly b: Board;
   readonly i: number;
 }
 
+/** An upright of the carcass. A strip a drawer stands clear of hinges by is packing on one, however high (hinge-spacers.ts). */
 const isUpright = (b: Board, h: number) =>
-  b.stock === 'carcass' && thinAxis(b) === 'x' && b.note !== 'drawer box' && (b.y1 - b.y0 > h * .2 || b.name === 'Divider');
+  b.stock === 'carcass' && b.name !== 'Hinge spacer' && thinAxis(b) === 'x' && b.note !== 'drawer box' && (b.y1 - b.y0 > h * .2 || b.name === 'Divider');
 
 /** The uprights either side of a point `(x, y)` in piece coordinates, nearest first. */
 export function uprightsAround(boards: readonly Board[], x: number, y: number, h: number): {
@@ -59,6 +62,14 @@ export function shelfObstructionSpans(boards: readonly Board[], post: Board, sid
     .map(q => [q.y0 - door.y0, q.y1 - door.y0]);
 }
 
+/** The boards whose front edges a hinge's plate and arm could meet on `post`: shelves, the base and the top that end
+ * against its face, straight, sloped or cut to a shape. */
+function besidePlate(boards: readonly Board[], post: UprightMatch, side: 'left' | 'right', plateZ: number): Board[] {
+  const face = side === 'left' ? post.b.x1 : post.b.x0, reach = side === 'left' ? [face, face + PAST_HINGES_CM] : [face - PAST_HINGES_CM, face];
+  return boards.filter((q, i) => i !== post.i && (q.stock === 'carcass' || q.stock === 'shelf') && q.note !== 'drawer box' && !q.form && !q.sideOutline
+    && (thinAxis(q) !== 'x' || !!tiltOf(q)) && q.x0 < reach[1]! - .01 && q.x1 > reach[0]! + .01 && q.z1 > plateZ - 1.2 && q.z0 < plateZ + 3.5);
+}
+
 export interface SolvedDoorHinges {
   readonly hinge: 'left' | 'right';
   readonly edgeX: number;
@@ -67,22 +78,29 @@ export interface SolvedDoorHinges {
   readonly post: UprightMatch | undefined;
   readonly faceX: number;
   readonly sign: 1 | -1;
+  /** The depth its plates are screwed at, from the piece's back. */
+  readonly plateZ: number;
   readonly kind: HingeDef;
   readonly count: number;
   readonly stations: readonly number[];
   readonly cranking: 'full-overlay' | 'half-overlay' | 'inset';
   readonly plateHeight: '0 mm' | '9 mm';
+  /** What slides or stands past its hinges, cm above the door's foot, and whether one can be hung at a height. */
+  readonly spans: readonly (readonly [number, number])[];
+  /** Of those, what pulls out past them. */
+  readonly pullouts: readonly (readonly [number, number])[];
+  readonly clear: (y: number) => boolean;
 }
 
 export interface SolveDoorHingesOptions {
   readonly sides?: SideRoom | undefined;
   /** Optional bore-collision or shared-partition predicate (used by Make to keep screws clear of connectors/opposite plates). */
-  readonly isClear?: ((yCm: number, post: UprightMatch | undefined, pitchCm: number, kind: HingeDef) => boolean) | undefined;
+  readonly isClear?: ((yCm: number, post: UprightMatch | undefined, pitchCm: number, kind: HingeDef, plateZ: number) => boolean) | undefined;
   /** Minimum margin from door ends (cm); Make uses 3 cm (with upright 2 cm check), 3D defaults to matching 3 cm. */
   readonly endMarginCm?: number | undefined;
   /** Override clamped glass flag when the caller holds a wardrobe leaf without a `Front` record. */
   readonly clamped?: boolean | undefined;
-  /** Additional obstruction Y-spans (cm above `door.y0`) from viewport-only test props. */
+  /** What slides past the hinges besides the piece's boards: heights, cm above `door.y0` (piece-hinges.ts). */
   readonly extraSpans?: readonly [number, number][] | undefined;
 }
 
@@ -106,28 +124,31 @@ export function solveDoorHinges(
   const kind = resolveHinge({ ...front, x0: door.x0, x1: door.x1 }, design, clamped, options.sides);
   const pitchCm = kind.plate.pitch / 10;
   // How high the upright stands on the plate's line: lower than its box under a roof sloping to the back or front.
-  const postTop = post ? uprightTopAt(post.b, post.b.z1 - kind.plate.line / 10) : door.y1;
+  const plateZ = post ? post.b.z1 - plateSetback(kind.plate.line, (door.z0 - post.b.z1) * 10) / 10 : 0;
+  const postTop = post ? uprightTopAt(post.b, plateZ) : door.y1;
   const edgeTop = Math.min(door.y1, postTop, edge.y1);
   const faceX = post ? (hinge === 'left' ? post.b.x1 : post.b.x0) : 0;
   const sign: 1 | -1 = hinge === 'left' ? -1 : 1;
 
-  const spans: [number, number][] = [
-    ...(post ? [...pulloutSpans(boards, post.b, hinge, door), ...shelfObstructionSpans(boards, post.b, hinge, door)] : []),
-    ...(options.extraSpans ?? []),
-  ];
+  const pullouts = [...(post ? pulloutSpans(boards, post.b, hinge, door) : []), ...(options.extraSpans ?? [])];
+  const spans = [...pullouts, ...(post ? shelfObstructionSpans(boards, post.b, hinge, door) : [])];
 
   const count = hingesCarrying(Math.round((edgeTop - foot) * 10), frontKg(design, door), kind.loadKg);
   const margin = options.endMarginCm ?? 3;
+  // Its plate and arm stand clear of the boards that end on the upright, as well as its screws of the upright's ends.
+  const beside = post ? besidePlate(boards, post, hinge, plateZ) : [];
+  const body = (y: number) => rectangle({ x0: sign < 0 ? faceX : faceX - PAST_HINGES_CM, x1: sign < 0 ? faceX + PAST_HINGES_CM : faceX, ...hingeRise(y) });
   const defaultClear = (y: number) =>
     y >= door.y0 + margin && y <= edgeTop - margin
+    && beside.every(q => common(q.outline ?? rectangle(q), body(y)).length < 3 || hingeRise(y).y0 >= q.y1 - .01 || hingeRise(y).y1 <= q.y0 + .01)
     && (!post || (y - pitchCm / 2 >= post.b.y0 + 2 && y + pitchCm / 2 <= postTop - 2));
   const clear = (y: number) =>
-    defaultClear(y) && (options.isClear ? options.isClear(y, post, pitchCm, kind) : true);
+    defaultClear(y) && (options.isClear ? options.isClear(y, post, pitchCm, kind, plateZ) : true);
 
-  const stations = staggerHingeStations(foot, edgeTop, spans, pitchCm, clear, count);
+  const stations = staggerHingeStations(foot, edgeTop, spans.map(([a, b]): [number, number] => [a + door.y0 - foot, b + door.y0 - foot]), pitchCm, clear, count);
   const crank = post ? (hinge === 'left' ? post.b.x1 - edgeX : edgeX - post.b.x0) * 10 : 16;
   const cranking: SolvedDoorHinges['cranking'] = crank < -0.5 ? 'inset' : crank < 12 ? 'half-overlay' : 'full-overlay';
   const plateHeight: SolvedDoorHinges['plateHeight'] = crank < -0.5 && kind.key === 'zero' ? '9 mm' : '0 mm';
 
-  return { hinge, edgeX, foot, edgeTop, post, faceX, sign, kind, count, stations, cranking, plateHeight };
+  return { hinge, edgeX, foot, edgeTop, post, faceX, sign, plateZ, kind, count, stations, cranking, plateHeight, spans, pullouts, clear };
 }

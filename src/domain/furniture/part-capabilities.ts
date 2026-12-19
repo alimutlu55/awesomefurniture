@@ -7,6 +7,7 @@ import { fitting, hasTrait } from '../wardrobe/fittings';
 import { hangsItsFront } from '../kitchen/fitting-fronts';
 import { parseLeafKey } from '../wardrobe/front-styles';
 import { doorAt } from '../wardrobe/door-shaping';
+import { stayShutProblem } from '../wardrobe/door-contents';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { HUNG_FRONT_TYPES, frontTypeRefusal } from '../wardrobe/front-type-fit';
 import { pieceForm } from '../kitchen/kitchen-units';
@@ -69,11 +70,14 @@ export function frontCapabilities(design: EditorDesign, key: string): FrontCapab
   const type = FRONT_TYPES[front.type], tools = type.tools, item = front.item ? design.secs[front.item[0]]?.[front.item[1]] : undefined;
   const carried = item ? blocked(`It comes with its ${(fitting(item.k)?.zone.label ?? fitting(item.k)?.name ?? 'fitting').toLowerCase()}`) : undefined;
   const pair = inPair(front, key);
-  const door = item ? undefined : doorAt(design, createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths(), key);
+  const widths = item ? [] : createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths(), door = item ? undefined : doorAt(design, widths, key);
+  // A panel that does not open shuts in whatever pulls out behind it.
+  const shutIn = door ? stayShutProblem(design, widths, door.openings) : undefined;
   const over = (door?.openings.length ?? 0) > 1;
   // Type: a door of the piece takes any hung type its opening fits; a front a fitting hangs keeps its fitting's.
   const types = type.family === 'hung' && type.opens !== 'slide' ? Object.fromEntries(HUNG_FRONT_TYPES.map(k => {
-    const refusal = k === front.type ? null : carried && carried !== true ? carried.blocked : frontTypeRefusal(k, { ...(door ?? front), y1: Math.min((door ?? front).y1, design.h) }, design.d, !!front.glass);
+    const behind = shutIn && !FRONT_TYPES[k].motion ? `${FRONT_TYPES[k].name}: ${shutIn}` : null;
+    const refusal = k === front.type ? null : carried && carried !== true ? carried.blocked : behind ?? frontTypeRefusal(k, { ...(door ?? front), y1: Math.min((door ?? front).y1, design.h) }, design.d, !!front.glass);
     return ['type-' + k, refusal ? blocked(refusal) : true];
   })) : undefined;
   return {

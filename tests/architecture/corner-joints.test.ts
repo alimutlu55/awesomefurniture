@@ -2,6 +2,7 @@ import '../helpers/install-platform';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { handleless } from '../helpers/handleless';
 import { cornerReturnJoints, cornerCabinetWidths } from '../../src/domain/kitchen/corner-widths';
 import { automaticInstallationParts } from '../../src/domain/kitchen/automatic-installation';
 import { sidePanelClearance } from '../../src/domain/kitchen/panel-clearance';
@@ -25,8 +26,8 @@ const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 const layout = (frontThickness = 1.8, cornerStrip = 4, gap = cornerStrip): EditorCabinet[] => [
-  { id: 1, name: 'Blind', x: 0, z: 0, y: 0, angle: 0, state: { ...createEditorState(platform), ...createKitchenDesign('base', 'corner'), w: 102, frontThickness } },
-  { id: 2, name: 'Return', x: 22, z: 44 + gap, y: 0, angle: 270, state: { ...createEditorState(platform), ...createKitchenDesign('base', 'cargo'), cornerStrip } },
+  { id: 1, name: 'Blind', x: 0, z: 0, y: 0, angle: 0, state: { ...createEditorState(platform), ...handleless(createKitchenDesign('base', 'corner')), w: 102, frontThickness } },
+  { id: 2, name: 'Return', x: 22, z: 44 + gap, y: 0, angle: 270, state: { ...createEditorState(platform), ...handleless(createKitchenDesign('base', 'cargo')), cornerStrip } },
 ];
 const inputOf = (boxes: ReturnType<typeof layout>) => ({ pieces: boxes.map(p => ({ ...p, design: p.state })) });
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-7, `${a} != ${b}`);
@@ -47,6 +48,18 @@ test('blind corner allocation includes the overlap exactly once; parts touch wit
     near(stock.z - stock.state.w / 2, 29 + thickness);
     assert.deepEqual(cornerJointFindings(pieces), []);
     assert.deepEqual(boxes, before);
+  }
+});
+
+test('a corner allows for the handle its drawers and doors open past: 40 mm is short of a bar handle by 10', () => {
+  const withBar = (allowance: number, gap = allowance) => layout(1.8, allowance, gap).map(p => ({ ...p, state: { ...p.state, materials: createKitchenDesign('base').materials } }));
+  near(cornerReturnJoints(withBar(4)[1]!, withBar(4))[0]!.requiredGap, 5);
+  assert.match(cornerJointFindings(placePieces(inputOf(withBar(4))))[0]!.message, /10 mm is missing/);
+  assert.equal(validateForManufacture(inputOf(withBar(4))).ready, false);
+  // A 50 mm corner, or more where the piece says so, closes with the strip cut to it.
+  for (const gap of [5, 5.3]) {
+    assert.deepEqual(cornerJointFindings(placePieces(inputOf(withBar(gap)))), []);
+    near(automaticInstallationParts(withBar(gap)).find(p => p.state.unit === 'filler')!.state.w, gap - 1.8);
   }
 });
 

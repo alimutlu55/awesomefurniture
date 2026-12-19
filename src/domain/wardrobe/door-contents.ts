@@ -27,6 +27,8 @@ export interface DoorContents {
     readonly ownFronts: readonly (readonly [number, number])[];
     /** The fittings in it with a body and no front of their own (a rail, a basket, a trouser pull-out). */
     readonly others: number;
+    /** The fittings in it that come out past the door: a drawer, a basket, a trouser rack, a shoe tray. */
+    readonly pullouts: readonly (readonly [number, number])[];
     /** Whether it has room to reach into: a space put to a use, or free room a use would fit in. */
     readonly room: boolean;
 }
@@ -41,7 +43,7 @@ export const leastRoom = (design: Design): number =>
 
 /** What the spaces of one door hold, from the piece as built. `built` may be passed when several doors are read. */
 export function doorContents(design: Design, widths: readonly number[], spaces: readonly Space[], built: readonly InteriorBay[] = interiorOf(design)): DoorContents {
-    const stock = wardrobePanelThickness(design), least = leastRoom(design), ownFronts: [number, number][] = [];
+    const stock = wardrobePanelThickness(design), least = leastRoom(design), ownFronts: [number, number][] = [], pullouts: [number, number][] = [];
     let others = 0, room = false;
     for (const bay of new Set(spaces.map(s => s.bay))) {
         const inside = built[bay];
@@ -51,11 +53,12 @@ export function doorContents(design: Design, widths: readonly number[], spaces: 
         const within = (q: Rect) => { const x = left + (q.x0 + q.x1) / 2, y = (q.y0 + q.y1) / 2; return mine.some(s => x > s.x0 && x < s.x1 && y > s.y0 && y < s.y1); };
         for (const p of inside.products) {
             if (!within(p)) continue;
+            if (hasTrait(p.kind, 'pullout')) pullouts.push([bay, p.item]);
             if (fitting(p.kind)?.innerFront) ownFronts.push([bay, p.item]); else others++;
         }
         room ||= inside.openings.some(q => within(q) && (q.uses.some(u => keepsThings(u.kind)) || q.hMin >= least - .01));
     }
-    return { ownFronts, others, room };
+    return { ownFronts, others, pullouts, room };
 }
 
 /** Whether these spaces are closed already: drawers alone, by their own fronts, and nothing else to close. */
@@ -67,6 +70,13 @@ export function coverProblem(design: Design, widths: readonly number[], spaces: 
     if (!closedByOwnFront(contents) || !at) return undefined;
     const name = (fitting(design.secs[at[0]]?.[at[1]]?.k)?.name ?? 'Drawer').toLowerCase();
     return more ? 'Drawers alone take no door: their own fronts close the space.' : `A ${name} alone takes no door: its own front closes the space.`;
+}
+
+/** Why a front over these spaces has to open: something behind it comes out, which nothing but an open door lets by.
+ * Nothing when a panel that stays shut would do. */
+export function stayShutProblem(design: Design, widths: readonly number[], spaces: readonly Space[]): string | undefined {
+    const [at] = doorContents(design, widths, spaces).pullouts, name = at && fitting(design.secs[at[0]]?.[at[1]]?.k)?.name.toLowerCase();
+    return name && `the ${name} behind it could not come out`;
 }
 
 /**

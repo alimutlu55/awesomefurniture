@@ -18,6 +18,7 @@ import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { planLevelRows } from '../../src/domain/drawings/plan-levels';
 import { sceneGeometryFingerprint, wardrobeDesignFingerprint } from '../../src/presentation/viewport/cabinet-build-cache.js';
+import { handleless } from '../helpers/handleless';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -188,7 +189,8 @@ test('configured thinner separator stock governs over unconfigured default and s
 test('corner return suppresses retained end panels and alignment counts gross allowance once', () => {
   const blind = { ...cabinet(1, 0, 'base', { ...createKitchenDesign('base', 'corner'), w: 102 }), z: 0 };
   const returning = { ...cabinet(2, 22, 'base', { ...createKitchenDesign('base', 'cargo'), w: 30, leftPanelThickness: 1.8, rightPanelThickness: 1.8, endPanelSides: [-1, 1] }), z: 51, angle: 270 };
-  const model = createEditorModel(platform, sceneOf([blind, returning])); model.select(2);
+  // Push-to-open fronts: with handles standing out of them a corner needs more than its 40 mm (cornerLeast).
+  const model = createEditorModel(platform, sceneOf([blind, returning].map(p => ({ ...p, state: handleless(p.state) })))); model.select(2);
   const parts = automaticInstallationParts(model.scene.wardrobes).filter(p => p.ownerId === 2);
   assert.deepEqual(parts.map(p => [p.side, p.state.unit, p.state.w]), [[1, 'end-panel', 1.8], [-1, 'filler', 2.2]]);
   assert.equal(model.scene.wardrobes[1]!.state.leftPanelThickness, undefined);

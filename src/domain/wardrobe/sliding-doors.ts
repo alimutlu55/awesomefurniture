@@ -52,16 +52,17 @@ const FRAME_MM = SLIDING_PROFILE_ENTRY.rules.frameProfileMm!;
 export const FRAME = {
   stile: FRAME_MM.stileMm / 10, rail: FRAME_MM.railMm / 10, transom: FRAME_MM.transomMm / 10, depth: FRAME_MM.depthMm / 10,
   infill: { board: FRAME_MM.infillMm.board / 10, glass: FRAME_MM.infillMm.glass / 10 }, engage: FRAME_MM.engageMm / 10,
+  transomEngage: Math.min(FRAME_MM.engageMm, (FRAME_MM.transomMm - FRAME_MM.transomWebMm) / 2) / 10,
 } as const;
 
 /** The infill of each panel of an aluminium leaf as cut: the opening between its profiles and rails (or transoms), and
- * as far again as it runs into their channels on every edge. Centimetres, on the front. */
-export function infillRects(leaf: SlidingLeaf): { x0: number; x1: number; y0: number; y1: number; decorId: string }[] {
+ * as far again as it runs into their channels on every edge; with `inChannels` false, the opening alone, what is seen of
+ * it. Centimetres, on the front. */
+export function infillRects(leaf: SlidingLeaf, inChannels = true): { x0: number; x1: number; y0: number; y1: number; decorId: string }[] {
   if (leaf.build !== 'aluminium') return [];
-  const last = leaf.panels.length - 1;
+  const last = leaf.panels.length - 1, deep = inChannels ? FRAME.engage : 0, rail = FRAME.rail - deep, transom = FRAME.transom / 2 - (inChannels ? FRAME.transomEngage : 0);
   return leaf.panels.map((p, k) => ({
-    x0: leaf.x0 + FRAME.stile - FRAME.engage, x1: leaf.x1 - FRAME.stile + FRAME.engage,
-    y0: p.y0 + (k === 0 ? FRAME.rail : FRAME.transom / 2) - FRAME.engage, y1: p.y1 - (k === last ? FRAME.rail : FRAME.transom / 2) + FRAME.engage,
+    x0: leaf.x0 + FRAME.stile - deep, x1: leaf.x1 - FRAME.stile + deep, y0: p.y0 + (k === 0 ? rail : transom), y1: p.y1 - (k === last ? rail : transom),
     decorId: p.decorId,
   }));
 }

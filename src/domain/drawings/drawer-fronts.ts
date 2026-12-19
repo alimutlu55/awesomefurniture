@@ -7,6 +7,6 @@ import { cabinetBoards, type Board } from './cabinet-boards';
  * one rectangle the 3D view, Make, the hardware list and the piece's hardware decide a drawer front's style on
  * (made-fronts.ts). Centimetres, from the piece's left face and the floor.
  */
-export function drawerFronts(design: EditorDesign): readonly (Board & { readonly behindDoor: boolean })[] {
-  return cabinetBoards(design).filter(b => b.name === 'Drawer front' && b.kind).map(b => ({ ...b, behindDoor: !!b.behindDoor }));
+export function drawerFronts(of: EditorDesign | readonly Board[]): readonly (Board & { readonly behindDoor: boolean })[] {
+  return ('secs' in of ? cabinetBoards(of) : of).filter(b => b.name === 'Drawer front' && b.kind).map(b => ({ ...b, behindDoor: !!b.behindDoor }));
 }

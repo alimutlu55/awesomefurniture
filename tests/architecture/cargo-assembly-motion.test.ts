@@ -52,7 +52,13 @@ for(const [unit,preset] of [['base','cargo'],['tall','cargo-tall']] as const) te
  assert.ok(baskets.length>=2);
  for(const i of baskets)assert.ok(tl.itemStep[i]!<piece.steps.findIndex(s=>s.stage==='drawers'));
  const runner=piece.fittings.find(f=>f.runner)!;
- for(const id of runner.runner!.fixed)assert.ok(['Base','Top'].includes(piece.boards[id]!.name),'bottom mount and upper guide use horizontal stock');
+ const {still}=runner.cargo!.runners;
+ assert.equal(runner.runner!.fixed.length,still.length,'a board for each runner');
+ runner.runner!.fixed.forEach((id,k)=>{
+  const b=piece.boards[id]!,m=still[k]!;
+  assert.ok(b.stock==='carcass'&&b.y1-b.y0<3,'bottom mount and upper guide use horizontal stock');
+  assert.ok(Math.abs(k?b.y0-m.y1:b.y1-m.y0)<.1,'and lie against it');
+ });
  layer.dispose();
 });
 

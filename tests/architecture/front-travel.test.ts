@@ -96,3 +96,32 @@ test('a drawer carries its click target and highlight to its solved position', (
   assert.equal(hit.position.z, 0);
   assert.equal(highlight.position.z, 0);
 });
+
+test('whatever opens closes again, even where its parts overlap when shut', () => {
+  const pose = { x: 0, y: 0, z: 0, angle: 0 };
+  const side = { x0: 30, x1: 32, y0: 0, y1: 80, z0: -30, z1: 30 };
+  const basket: MovingFront = { motion: { kind: 'slide', by: 60 }, pose, owner: 1,
+    boxes: [{ x0: 10, x1: 30.45, y0: 10, y1: 60, z0: -25, z1: 31 }] };
+  const door: MovingFront = { motion: { kind: 'swing', dir: 1, angle: Math.PI / 2, pivot: [0, 0] }, pose, owner: 1,
+    boxes: [{ x0: 0, x1: 50, y0: 2, y1: 40, z0: 0, z1: 2 }] };
+  const plate = { x0: 1, x1: 4, y0: 10, y1: 20, z0: -4, z1: .6 };
+  for (const [part, board] of [[basket, side], [door, plate]] as const) {
+    const fixed = frontSolids([board], pose);
+    const opened = solveFrontTravel([part], fixed, [], [1])(1)[0]!;
+    assert.ok(opened > .02, part.motion.kind + ' opens: ' + opened);
+    assert.equal(solveFrontTravel([part], fixed, [], [0], [opened])(1)[0], 0, part.motion.kind + ' closes from ' + opened);
+  }
+  // Two fronts that overlap each other shut: opened together, they close together.
+  const other: MovingFront = { ...basket, boxes: [{ x0: 30.2, x1: 50, y0: 10, y1: 60, z0: -25, z1: 31 }] };
+  const both = solveFrontTravel([basket, other], [], [], [1, 1])(1);
+  assert.deepEqual([...solveFrontTravel([basket, other], [], [], [0, 0], both)(1)], [0, 0]);
+});
+
+test('closing still stops at something in the way that was not there when shut', () => {
+  const pose = { x: 0, y: 0, z: 0, angle: 0 };
+  const basket: MovingFront = { motion: { kind: 'slide', by: 40 }, pose, owner: 1,
+    boxes: [{ x0: 10, x1: 30, y0: 10, y1: 60, z0: -25, z1: 31 }] };
+  const [chair] = frontSolids([{ x0: 12, x1: 20, y0: 0, y1: 60, z0: 5, z1: 10 }], pose);
+  const closed = solveFrontTravel([{ ...basket, boxes: [{ x0: 10, x1: 30, y0: 10, y1: 60, z0: -25, z1: -24 }] }], [chair!], [], [0], [1])(1)[0]!;
+  assert.ok(closed > .7, 'stops at the obstruction instead of passing through it: ' + closed);
+});

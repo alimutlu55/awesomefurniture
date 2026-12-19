@@ -3,15 +3,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cornerCabinetWidths } from '../../src/domain/kitchen/corner-widths';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { handleless } from '../helpers/handleless';
 import { placePieces, type DrawingPiece } from '../../src/domain/drawings/room-pieces';
 import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
 import { unitDetailViews } from '../../src/domain/drawings/unit-detail';
 import { sheetPresentation } from '../../src/presentation/drawings/sheet-marks';
 import type { Dimensions, Item } from '../../src/domain/drawings/drawing';
 
-const box = { id: 1, x: 0, y: 0, z: 0, angle: 0, state: { ...createKitchenDesign('base', 'corner'), w: 117.9 } };
+const box = { id: 1, x: 0, y: 0, z: 0, angle: 0, state: { ...handleless(createKitchenDesign('base', 'corner')), w: 117.9 } };
 // Right return: its left-facing front is at x = 0.95, its side touches the selected front at z = 29.
-const right = { id: 2, x: 29.95, y: 0, z: 59, angle: 270, state: createKitchenDesign('base') };
+const right = { id: 2, x: 29.95, y: 0, z: 59, angle: 270, state: handleless(createKitchenDesign('base')) };
 const values = (b: Parameters<typeof cornerCabinetWidths>[0] = box, neighbours: Parameters<typeof cornerCabinetWidths>[1] = [right]) =>
   cornerCabinetWidths(b, [b, ...neighbours]).map(s => [Number(s.from.toFixed(8)), Number(s.to.toFixed(8)), s.covered]);
 const dims = (items: readonly Item[]) => items.filter((i): i is Dimensions => i.kind === 'dims');

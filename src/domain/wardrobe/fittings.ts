@@ -14,6 +14,7 @@
  *
  * Sizes are centimetres. Prices are the catalogue's relative price units.
  */
+import { cargoLeastWidth } from '../kitchen/cargo-sizes';
 import { ZONE_PRIORITY as Z } from './zone-style';
 import type { ZoneStyle } from './zone-style';
 import type { Purpose } from './purposes';
@@ -285,7 +286,7 @@ export const FITTINGS = [
     purposes: ['appliance'], menu: { order: 24, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Hood' },
     icon: 'M3 13h18l-3-6H6zM8 13v3M16 13v3M12 16v4', opens: 'fixed', ownFront: true, traits: ['front', 'appliance'],
     kitchen: { score: 34, why: 'Extractor over the hob' } },
-  { key: 'cargo', nature: 'assembly', name: 'Cargo pull-out', code: 'Z', height: 74, min: 50, max: 200, fits: { minWidth: 10, maxWidth: 47, minDepth: 40 }, price: 210, purpose: 'food',
+  { key: 'cargo', nature: 'assembly', name: 'Cargo pull-out', code: 'Z', height: 74, min: 50, max: 200, fits: { minWidth: cargoLeastWidth(), maxWidth: 47, minDepth: 40 }, price: 210, purpose: 'food',
     purposes: KITCHEN_PURPOSES, menu: { order: 22, group: 'storage' }, zone: { ...KITCHEN, label: 'Cargo' },
     icon: 'M8 3h8v18H8zM8 8h8M8 13h8M8 18h8M12 3v18', opens: 'pull', hardware: ['runners', 'cargoMechanism'], traits: ['pullout', 'front', 'cargoPullout'],
     kitchen: { score: 42, why: 'Slim pull-out for bottles, jars and tins', whole: ['base'] } },

@@ -1,6 +1,8 @@
 import '../helpers/install-platform';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { onCargoFrame } from '../../src/domain/kitchen/kitchen-seats';
+import { isTallCargo } from '../../src/domain/kitchen/cargo-sizes';
 import * as THREE from 'three';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorState } from '../../src/application/projects/editor-scene';
@@ -77,7 +79,11 @@ test('every kitchen preset: what stands on a board has one under it, and nothing
       assert.ok(boards.some(b => b.stock === 'carcass' && Math.abs(b.y1 - stands) < 1e-6 && b.x0 <= s.x0 + 1e-6 && b.x1 >= s.x1 - 1e-6), `${name}: the ${s.k} at ${s.y0} stands on a board`);
       if (over) seats++;
     }
-    assert.equal(fixedShelves(state).length, spaces(state).filter(s => hasTrait(s.k, 'seated') && s.y0 > floor + .01).length, `${name}: one fixed shelf for each`);
+    // A tall pull-out frame's guide is screwed to a board over it: the unit's top, the board the fitting over it stands on, or one it brings.
+    const guided = spaces(state).filter(s => onCargoFrame(s.k) && isTallCargo(s.y1 - s.y0));
+    for (const s of guided) assert.ok(boards.some(b => b.stock === 'carcass' && b.y0 <= s.y1 + .01 && b.y1 >= s.y1 - .01 && b.x0 <= s.x0 + 1e-6 && b.x1 >= s.x1 - 1e-6), `${name}: the ${s.k} has a board over it`);
+    const brought = guided.filter(s => s.y1 < state.h - stock - .01 && !spaces(state).some(q => Math.abs(q.y0 - s.y1) < .01 && hasTrait(q.k, 'seated')));
+    assert.equal(fixedShelves(state).length, spaces(state).filter(s => hasTrait(s.k, 'seated') && s.y0 > floor + .01).length + brought.length, `${name}: one fixed shelf for each`);
     const findings = validateForManufacture(alone(state)).findings.filter(f => f.id.startsWith('fitting-seat') || f.id.startsWith('appliance-space'));
     assert.deepEqual(findings.map(f => f.message), [], name);
   }

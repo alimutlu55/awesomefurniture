@@ -1,23 +1,30 @@
 /**
  * A shoe pull-out in 3D (shoe-tray.ts): the low tray box Make builds (its bottom, low sides and back, and the board
  * upstand at its front), the drawer member of each runner, and a row of shoes on it. The whole tray travels on its
- * runners; an angled tray turns about its front lower edge, so its back stands higher and the shoes show their toes.
+ * runners. An angled tray's box slopes down to its upstand, which stays upright as it is cut: its back stands higher and
+ * the shoes show their toes.
  * Cabinet-centred x and z (z towards the front), floor-relative y, centimetres.
  */
 import * as THREE from 'three';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import { shoeTray, trayFrontHeight } from '../../domain/wardrobe/shoe-tray';
+import { drawerMechanism } from '../../domain/wardrobe/drawer-mechanism';
+import { RUNNER_CLEARANCE } from '../../domain/wardrobe/drawer-runners';
 import type { BoxBuilder } from './frame-geometry';
 import { shoe, SHOE_COLOURS } from './fabric';
 
 export interface ShoeTrayPorts {
   readonly box: BoxBuilder;
+  /** What its runners' cabinet members stay on: the piece. */
+  readonly still: THREE.Object3D;
   /** The travelling part the tray is built in (drawer-slide.ts). */
   readonly slide: THREE.Object3D;
   readonly it: EditorItem;
-  /** The tray's middle, its width between the runners' clearances, and the floor the runners stand on. */
+  /** The tray's middle, its width between the runners' clearances, the gap its upstand keeps either side, and the floor the
+   * runners stand on. */
   readonly cx: number;
   readonly width: number;
+  readonly gap: number;
   readonly floor: number;
   /** The upstand's back and front faces, the tray's rear end, z. */
   readonly frontZ0: number;
@@ -32,22 +39,22 @@ export interface ShoeTrayPorts {
   readonly pitch: number;
 }
 
-/** Room either side of the tray for each runner, as drawer boxes leave it (drawer-runners.ts RUNNER_CLEARANCE). */
-const RUNNER = 1.25;
 const BOTTOM = .6;
 
 export function drawShoeTray(p: ShoeTrayPorts): void {
   const { box, slide, cx, floor, frontZ0, frontZ1, rearZ, wall, materials: m } = p;
   const length = frontZ0 - rearZ, front = trayFrontHeight(), standoff = front - shoeTray(p.it, p.room, length).lip;
-  const { angle, lip } = shoeTray(p.it, p.room, length), w = Math.max(4, p.width - 2 * RUNNER);
-  // The runners' drawer members stay level under the tray's sides.
-  for (const s of [-1, 1]) box(1.2, 1.2, length - 1, cx + s * (w / 2 + RUNNER / 2), floor + standoff - .6, rearZ + length / 2, m.metal, slide);
-  // The tray, turned about its front lower edge: its children are placed from that edge.
+  const { angle, lip } = shoeTray(p.it, p.room, length), w = Math.max(4, p.width - 2 * RUNNER_CLEARANCE);
+  // Its runners are a drawer's (drawer-mechanism.ts): one member on the upright, one level under the tray's side.
+  for (const r of drawerMechanism({ x0: cx - p.width / 2, x1: cx + p.width / 2, floor, ceiling: floor + p.room, frontY1: floor + front, frontBack: frontZ0, rear: rearZ - 1, thickness: wall }).runners)
+    box(r.w, r.h, r.d, r.x, r.y, r.z, m.metal, r.role === 'drawer' ? slide : p.still);
+  box(p.width - 2 * p.gap, front, frontZ1 - frontZ0, cx, floor + front / 2, (frontZ0 + frontZ1) / 2, m.panel, slide);
+  // The box behind it, turned about its front lower edge and as far back as its leaning sides need: its children are placed
+  // from that edge.
   const tray = new THREE.Group();
-  tray.position.set(0, floor + standoff, frontZ0);
+  tray.position.set(0, floor + standoff, frontZ0 - lip * Math.sin(angle));
   tray.rotation.x = angle;
   slide.add(tray);
-  box(w, front, frontZ1 - frontZ0, cx, front / 2 - standoff, (frontZ1 - frontZ0) / 2, m.panel, tray);
   for (const s of [-1, 1]) box(wall, lip, length - wall, cx + s * (w / 2 - wall / 2), lip / 2, -(length - wall) / 2, m.box, tray);
   box(w, lip, wall, cx, lip / 2, -length + wall / 2, m.box, tray);
   box(w - 2 * wall, BOTTOM, length - wall, cx, BOTTOM / 2 + .6, -(length - wall) / 2, m.box, tray);

@@ -256,8 +256,9 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
                     && q.want >= geometry.ceilingTop(i, 0, sw) - .5 && r.y1 >= geometry.ceilingIn(i, r.x0, r.x1) - .05));
                 const roof = roofFit ? roofDividerMesh(getRenderDesign(), x + w / 2 + r.x0, x + w / 2 + r.x1, iy + r.y0, mp) : null;
                 if (roof) renderState.Gr.add(roof);
-                const cutBoard = !roof && !boardCut && q.held === 'pins' && q.orientation === 'horizontal'
-                    ? boards.find(b => b.note === 'adjustable' && Math.abs(b.y0 - (iy + r.y0)) < .05 && b.x0 >= x + w / 2 + r.x0 - .5 && b.x1 <= x + w / 2 + r.x1 + .5)
+                // Drawn as it is cut: a loose shelf clear of the boards beside it, one between drawers behind their fronts.
+                const cutBoard = !roof && !boardCut && q.orientation === 'horizontal'
+                    ? boards.find(b => b.name === 'Shelf' && Math.abs(b.y0 - (iy + r.y0)) < .05 && b.x0 >= x + w / 2 + r.x0 - .5 && b.x1 <= x + w / 2 + r.x1 + .5)
                     : null;
                 const panel = roof ? null
                     : cutBoard ? box(cutBoard.x1 - cutBoard.x0, cutBoard.y1 - cutBoard.y0, cutBoard.z1 - cutBoard.z0,

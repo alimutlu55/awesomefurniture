@@ -2,28 +2,51 @@ import { createSceneHistory } from '../../application/history/scene-history.js';
 import { sceneDesignKey } from '../../application/projects/editor-mapper';
 import type { createEditorModel } from '../../application/projects/editor-model.js';
 import type { EditorScene } from '../../application/projects/editor-scene';
+import { type Misfit, newMisfit } from '../../application/projects/misfit';
 
 type Model = Pick<ReturnType<typeof createEditorModel>, 'snapshot' | 'restore' | 'scene'>;
 
 /**
- * The editor's undo history, reporting the first real design edit once (`onDesignEdit`). Commands checkpoint before a
- * mutation and gestures checkpoint on release. Compare after the synchronous edit so a no-op, rejected edit or selection
- * change cannot count.
+ * The editor's undo history, and the one place every edit passes: commands checkpoint before a mutation and gestures
+ * checkpoint on release. Once the synchronous edit is done, what it made is compared with what was there:
+ *   - an edit that leaves a piece whose fronts cannot open or shut, or whose parts stand in each other, is not kept: the
+ *     design goes back to how it was and `refused` says why (application/projects/misfit.ts);
+ *   - the first real design edit is reported once (`onDesignEdit`); a no-op, a rejected edit or a selection change is not one.
+ * A whole design being opened is not an edit: `opened()` keeps it whatever it holds.
  */
-export function createReportingHistory(model: Model, onDesignEdit?: (pieceCount: number) => void) {
+export function createReportingHistory(model: Model, onDesignEdit?: (pieceCount: number) => void, refused: (misfit: Misfit) => void = () => {}) {
     const sceneHistory = createSceneHistory(model.snapshot, model.restore);
     let reportedEdit = false;
+    /** The edit being made: the design before it, and the undo steps it took. */
+    let edit: { before: string; steps: number; opened: boolean } | null = null;
     const history = Object.create(sceneHistory) as typeof sceneHistory;
     history.checkpoint = (before = model.snapshot()) => {
         sceneHistory.checkpoint(before);
-        if (!onDesignEdit || reportedEdit) return;
-        queueMicrotask(() => {
-            if (reportedEdit || !sceneHistory.undoCount) return;
-            model.snapshot();
-            if (sceneDesignKey(JSON.parse(before) as EditorScene) === sceneDesignKey(model.scene)) return;
-            reportedEdit = true;
-            onDesignEdit(model.scene.wardrobes.length);
-        });
+        if (edit) { edit.steps++; return; }
+        edit = { before, steps: 1, opened: false };
+        queueMicrotask(settle);
     };
-    return { sceneHistory, history, reportedEdit: () => reportedEdit };
+    history.discardCheckpoint = () => {
+        sceneHistory.discardCheckpoint();
+        if (edit) edit.steps--;
+    };
+    function settle() {
+        const done = edit!;
+        edit = null;
+        if (done.steps < 1) return;
+        model.snapshot();
+        const before = JSON.parse(done.before) as EditorScene;
+        if (sceneDesignKey(before) === sceneDesignKey(model.scene)) return;
+        const misfit = done.opened ? null : newMisfit(before, model.scene);
+        if (misfit) {
+            for (let k = 0; k < done.steps; k++) sceneHistory.discardCheckpoint();
+            model.restore(done.before);
+            refused(misfit);
+            return;
+        }
+        if (!onDesignEdit || reportedEdit) return;
+        reportedEdit = true;
+        onDesignEdit(model.scene.wardrobes.length);
+    }
+    return { sceneHistory, history, reportedEdit: () => reportedEdit, opened: () => { if (edit) edit.opened = true; } };
 }

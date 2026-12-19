@@ -89,7 +89,8 @@ test('installed drawings and hardware reserve the strip and leave only the expos
   const before = piecefronts(design).fronts, after = piecefronts(design, widths).fronts;
   assert.equal(before.length, 2);
   // The doors are leaves of the unit (door-layout.ts): their widths are the leaves' own, the reveals between them taken.
-  assert.deepEqual(after.map(f => Math.round((f.x1 - f.x0) * 10)), [558, 578, 40]);
+  // The strip is the 50 mm its bar handles need to be passed (cornerLeast).
+  assert.deepEqual(after.map(f => Math.round((f.x1 - f.x0) * 10)), [548, 578, 50]);
   assert.deepEqual(after.map(f => f.opens), ['side', 'fixed', 'fixed']);
   const pieces = placePieces({ pieces: [subject, right].map(p => ({ ...p, name: 'Cabinet', design: p.state })) });
   const hardware = hardwareList(pieces).flatMap(t => t.rows);

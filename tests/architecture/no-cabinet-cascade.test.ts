@@ -8,6 +8,7 @@ import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createProject } from '../../src/domain/project/project';
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import { planInstallationLayout } from '../../src/domain/kitchen/installation-layout';
+import { handleless } from '../helpers/handleless';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -20,7 +21,8 @@ const sceneOf = (wardrobes: ReturnType<typeof unit>[], activeWardrobe = 1): Edit
 const poses = (scene: EditorScene) => scene.wardrobes.map(p => [p.id, p.x, p.y, p.z, p.angle]);
 const corner = () => {
   const blind = unit(1, 0, 0, 0, 'corner'); blind.state.w = 102;
-  return sceneOf([blind, unit(2, 22, 49.8, 270, 'cargo'), unit(3, 22, 94.8, 270)], 2);
+  // Push-to-open fronts: with handles standing out of them a corner needs more than its 40 mm (cornerLeast).
+  return sceneOf([blind, unit(2, 22, 49.8, 270, 'cargo'), unit(3, 22, 94.8, 270)].map(p => ({ ...p, state: handleless(p.state) })), 2);
 };
 
 test('construction size fields reject missing stock clearance instead of shifting another cabinet/run', () => {

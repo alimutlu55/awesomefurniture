@@ -98,6 +98,11 @@ export function innerFront(d: number, y0: number, h: number, fit: InnerFrontFit,
 /** The boards over and under a drawer, and a drawer stack's own side: they stop BEHIND_INNER_FRONT behind its front. */
 export const besideInnerFrontDepth = (d: number, inside: number, rearFace: number, fit: InnerFrontFit, thickness = DEFAULT_BOARD_MM / 10) =>
   boardDepth(d, fit.gap + thickness + BEHIND_INNER_FRONT + inside, rearFace);
+/** How far forward a board put in by hand comes: to `z1`, or behind the inner fronts that cover its edge, as a drawer's own
+ * boards do. */
+export const behindInnerFronts = (at: { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }, z1: number,
+  boards: readonly { readonly kind?: string | undefined; readonly overlay?: boolean | undefined; readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number; readonly z0: number }[]) =>
+  Math.min(z1, ...boards.filter(b => b.kind && !b.overlay && b.x0 < at.x1 && b.x1 > at.x0 && b.y0 < at.y1 && b.y1 > at.y0).map(b => b.z0 - BEHIND_INNER_FRONT));
 /** Partitions between bays and the base board. `inside`: depth partitions stop further back, where sliding doors run past
  * them (door-layout.ts partitionInside); the base runs on to the front under the tracks. */
 export const partitionDepthOf = (design: PanelStockDesign & { d: number; readonly doors?: string | undefined; readonly fronts?: { readonly style?: string | undefined } | undefined }, inside = 0) =>

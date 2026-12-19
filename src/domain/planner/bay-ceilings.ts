@@ -10,7 +10,7 @@ import { ceilingMin, ceilingPieces, type WardrobeShape } from '../wardrobe/shape
 export function bayClearHeights(cfg: PlannerConfig, widths: readonly number[]): number[] | undefined {
   const shape = cfg.shape as WardrobeShape | undefined;
   if (!shape) return undefined;
-  const { panel, floor } = carcassOf(cfg), pieces = ceilingPieces(shape);
+  const { panel, floor } = carcassOf(cfg), pieces = ceilingPieces(shape, panel);
   let x = panel;
   return widths.map(width => {
     const top = ceilingMin(pieces, x, x + width);

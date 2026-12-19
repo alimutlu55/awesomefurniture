@@ -6,6 +6,7 @@ import { automaticInstallationParts } from '../../src/domain/kitchen/automatic-i
 import { cornerCabinetWidths } from '../../src/domain/kitchen/corner-widths';
 import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { handleless } from '../helpers/handleless';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
@@ -23,9 +24,9 @@ const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 const unit = (id: number, x = 0, z = 0, angle = 0, preset = 'cargo') => ({ id, name: 'Cabinet', x, y: 0, z, angle,
-  state: { ...createEditorState(platform), ...createKitchenDesign('base', preset) } });
+  state: { ...createEditorState(platform), ...handleless(createKitchenDesign('base', preset)) } });
 const layout = (preset: string) => [
-  { ...unit(1, 0, 0, 0, 'corner'), state: { ...unit(1).state, ...createKitchenDesign('base', 'corner'), w: 102 } },
+  { ...unit(1, 0, 0, 0, 'corner'), state: { ...unit(1).state, ...handleless(createKitchenDesign('base', 'corner')), w: 102 } },
   unit(2, 22, 48, 270, preset),
 ];
 

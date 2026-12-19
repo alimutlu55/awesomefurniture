@@ -71,13 +71,17 @@ function sweptPoints(start: readonly P[], end: readonly P[]): P[] {
   return [...half(sorted), ...half(sorted.reverse())];
 }
 
-function boxesContact(a: Solid, b: Solid, startA: Solid, startB: Solid, sweepA: Solid, sweepB: Solid, padding: number) {
+/** How deep two solids stand in each other, mm. */
+const depthOf = (a: Solid, b: Solid) => Math.min(10 * (Math.min(a.top, b.top) - Math.max(a.bottom, b.bottom)), overlapDepth(a.points, b.points));
+
+/** Whether a step of two solids is stopped by their meeting. `shut` is how deep they already stand in each other shut. */
+function boxesContact(a: Solid, b: Solid, startA: Solid, startB: Solid, sweepA: Solid, sweepB: Solid, padding: number, shut: () => number) {
   const height = 10 * (Math.min(a.top, b.top) - Math.max(a.bottom, b.bottom));
   const tolerance = .01; // mm, for floating-point noise and common-face contact
   if (height <= tolerance || overlapDepth(sweepA.points, sweepB.points, padding) <= tolerance) return false;
-  const before = Math.min(height, overlapDepth(startA.points, startB.points));
-  // Older designs can start with board overlap. Let them move apart without increasing penetration.
-  return before <= tolerance || Math.min(height, overlapDepth(a.points, b.points)) > before + 1e-6;
+  // A pair that overlaps shut (fit-proof.ts reports it) moves apart and comes back to it, never deeper: what opens closes.
+  const allowed = Math.max(depthOf(startA, startB), shut());
+  return allowed <= tolerance || depthOf(a, b) > allowed + 1e-6;
 }
 
 function extent(points: readonly P[]) {
@@ -101,15 +105,17 @@ function speed(part: MovingFront): number {
 }
 
 /** Solve once per target change. Drawers retract before doors move and extend after doors stop. The same
- * path can be played backwards. Check intermediate poses even when the requested final pose is clear. */
+ * path can be played backwards. Check intermediate poses even when the requested final pose is clear.
+ * `stepMm`: how far a corner moves between two poses. The room swept between them is checked whole, so a longer step
+ * never misses a part; it only finds less exactly where a front stops. */
 export function solveFrontTravel(parts: readonly MovingFront[], fixed: readonly Solid[], room: readonly Obstacle[],
-  desired: readonly number[], from: readonly number[] = parts.map(() => 0)): (progress: number) => readonly number[] {
+  desired: readonly number[], from: readonly number[] = parts.map(() => 0), stepMm = .25): (progress: number) => readonly number[] {
   const current = [...from], samples: number[][] = [[...current]], phases = [0];
   const speeds = parts.map(speed), at = (i: number, t: number) => {
     const p = parts[i]!;
     return frontSolids(p.boxes, p.pose, p.motion, t);
   };
-  const poses = parts.map((_, i) => at(i, current[i]!));
+  const poses = parts.map((_, i) => at(i, current[i]!)), shut = parts.map((_, i) => at(i, 0));
   // Discard pairs which cannot meet at any pose in this run.
   const ranges = poses.map((boxes, i) => boxes.map(b => ({ ...extent(b.points), bottom: b.bottom, top: b.top,
     reach: speeds[i]! * Math.abs(desired[i]! - current[i]!) })));
@@ -132,8 +138,8 @@ export function solveFrontTravel(parts: readonly MovingFront[], fixed: readonly 
   ].map(group => group.filter(i => i >= 0));
   for (const group of groups) {
     if (!group.length) continue;
-    // At most a quarter millimetre of corner movement per sample, including the thick edge of a swinging leaf.
-    const steps = Math.max(1, Math.ceil(Math.max(...group.map(i => speeds[i]! * Math.abs(desired[i]! - current[i]!))) * 4));
+    // At most `stepMm` of corner movement per sample, including the thick edge of a swinging leaf.
+    const steps = Math.max(1, Math.ceil(Math.max(...group.map(i => speeds[i]! * Math.abs(desired[i]! - current[i]!))) / stepMm));
     const start = [...current], active = new Set(group);
     for (let step = 1; step <= steps && active.size; step++) {
       const next = new Map([...active].map(i => {
@@ -149,13 +155,13 @@ export function solveFrontTravel(parts: readonly MovingFront[], fixed: readonly 
         const a = moveI ? next.get(i) : undefined, b = moveJ ? next.get(j) : undefined;
         return poses[i]!.some((startA, k) => poses[j]!.some((startB, l) =>
           boxesContact(a?.boxes[k] ?? startA, b?.boxes[l] ?? startB, startA, startB,
-            a?.sweep[k] ?? startA, b?.sweep[l] ?? startB, (a?.padding ?? 0) + (b?.padding ?? 0))));
+            a?.sweep[k] ?? startA, b?.sweep[l] ?? startB, (a?.padding ?? 0) + (b?.padding ?? 0), () => depthOf(shut[i]![k]!, shut[j]![l]!))));
       };
       // Recheck after a stop: another part might have counted on the stopped part moving out of its way.
       let stopped: number[];
       do {
         stopped = [...next].filter(([i, { boxes, sweep, padding }]) =>
-          boxes.some((a, k) => blockers[i]!.some(b => boxesContact(a, b, poses[i]![k]!, b, sweep[k]!, b, padding)))
+          boxes.some((a, k) => blockers[i]!.some(b => boxesContact(a, b, poses[i]![k]!, b, sweep[k]!, b, padding, () => depthOf(shut[i]![k]!, b))))
           || neighbors[i]!.some(j => {
             if (!contact(i, j, true, true)) return false;
             // Keep the leaf that can move away when only the other leaf's advance causes contact.

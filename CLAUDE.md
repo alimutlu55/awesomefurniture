@@ -32,6 +32,7 @@ correct the wording.
 | `npm test` | All tests (`tests/*.test.cjs`, `tests/architecture/*.test.ts`) |
 | `node --import tsx --test tests/architecture/<name>.test.ts` | One test file. A test that builds, draws or looks up items imports `../helpers/install-platform` first (a `.test.cjs`: `require('./helpers/install-platform.cjs')`): nothing falls back to the platform when no catalog is installed (B87) |
 | `npm run check:ready-made` | Builds every furniture set and ready-made room (Make, Design check) and every set each studio offers. Run it when a set or room is added or changed; `npm test` builds one of each kind |
+| `npm run check:fit` | The fit proof over everything the app offers: every kitchen unit at every millimetre of its width, storage pieces, every fitting, set and ready-made room. **`npm run build` runs it**: one piece that cannot stand shut, open or shut again and nothing is built or deployed. `-- --only=kitchen,rooms`, `-- --step=10` (cm) for a quick look |
 | `UPDATE_GOLDEN=1 npm test` | Re-record golden fixtures, only for an intended behaviour change |
 | `npm run check:architecture` | File/line size limits, no hand-written kind or possession lists, no HTML in domain |
 | `npm run check:mobile` | Phone-layout checks (Playwright) |
@@ -97,6 +98,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | Sign in, sign up, moving a guest's designs and credits into it | `src/presentation/account/`, `src/app/account-platform.ts`, `infrastructure/account/` (`guest-handover.ts`, merge endpoint), `account_merge` in `supabase/migrations/`. See [docs/accounts.md](docs/accounts.md) |
 | Make: one piece taken down to its parts (parts, measurements, joints and drilling, hardware, drawer boxes, assembly steps, cut layout, saving) | `src/domain/make/` (data: `make-parts`, `make-joints`, `make-hardware`, `make-assembly`, `make-cut-layout`, `make-construction`) and `src/presentation/make/` (3D, marks, panel, PDF/CSV), opened by the `make` tool in `contextual-actions.js`; the joint choice is `application/commands/make-commands.ts`. Draws from `pieceBoards`, never from the 3D renderer. See [docs/make.md](docs/make.md) |
 | Whether a piece can be built, and how: build order, the connector each joint takes, bore clearances, the screws that hold hardware, the proof (`verifyPiece`), the gate into assembly, the written assembly plan | `src/domain/make/` (`make-sequence`, `bore-clearance`, `make-fixings`, `make-verify`, `assembly-plan`, `stand-up`), `domain/engine/assembly-gate.ts` and `rules/buildability-pack.ts`; in the editor `presentation/make/make-gate.ts`, `assembly-plan-text.ts`. Derived from the piece, never written per product. See [docs/buildability.md](docs/buildability.md) |
+| Whether a piece stands shut, opens and shuts again: what is solid in it, what moves, and what a new fitting takes up | `src/domain/fit/`: one proof, `fitDefects` (`fit-proof.ts`), from the piece's solids alone (`piece-solids.ts`), part of `verifyPiece`. Every fitting states its body in `FITTING_BODIES` (`fitting-bodies.ts`): a kind without one does not compile. The 3D view and Make draw that same body, never a size of their own; a door's hinges are `pieceHinges` (`make/piece-hinges.ts`) for both. A width limit is worked out from the parts (`cargoLeastWidth`), never typed. Three gates: the compiler, the build (`npm run check:fit`), and the editor (`newMisfit`, `application/projects/misfit.ts`, asked once per edit by `reporting-history.ts`, and for an agent's design by `build-from-spec.ts`). An old design with a fault opens and can be changed. Never a rule for one fitting, and never loosen the proof: fix the part |
 | The engine: what a design is when built (build model, load checks, rule packs, passport, prices, builder profiles, Design check panel) | `src/domain/engine/` and `application/engine/`; the panel is `presentation/insight/`. Read `buildModel`, never the 3D renderer. See [docs/engine.md](docs/engine.md) |
 | Bringing people back: the Welcome back card, its next step, the offer to keep a guest's work, visit history and the visit summary | `src/domain/project/next-step.ts`, `src/application/retention/`, `src/presentation/retention/`, `src/app/return-visit.ts`; views in `supabase/migrations/*_return_card_analytics.sql`. See [docs/retention.md](docs/retention.md) |
 | Product analytics: a new event, what the owner's views show, the ingest endpoint | One entry in `src/domain/analytics/analytics-events.ts`; `track(...)` from the module's ports where the action commits; views in `supabase/migrations/*_analytics.sql`. See [docs/analytics.md](docs/analytics.md) |
@@ -144,7 +146,8 @@ The table above says where the entry goes. These hold for every new thing, whate
    card size (about 100 px) and checked beside its neighbours; never the shelf every unknown kind falls back to.
 5. **An agent can reach it.** Its fields in the spec (`SPEC_STEPS`, `sketch-schema.ts`), saved by the project codec, any
    closed list classified in `scripts/closed-lists.json`, the guide regenerated (`npm run agents:guide`).
-6. **It is built.** Make sets out its parts, hardware and joints, `verifyPiece` finds nothing, it moves with Open / close,
+6. **It is built.** It states its body (`FITTING_BODIES`), Make sets out its parts, hardware and joints, `verifyPiece` finds nothing
+   at any size it is offered in (`npm run check:fit`), it moves with Open / close,
    the drawings and the hardware list carry it. Say plainly what it does not build yet.
 7. **Auto design reads it by purpose and trait,** never by kind name. A golden or recorded-hash change is re-recorded only
    when intended and explained in the commit; a count a test holds (parameters, kinds, a studio's fittings) is updated
@@ -172,6 +175,9 @@ The table above says where the entry goes. These hold for every new thing, whate
 - **Buildability** (`tests/architecture/buildability.test.ts`, `assembly-plan.test.ts`) runs `verifyPiece` and the plan's closures over
   every kitchen unit and preset, every shape, the golden and welcome designs and Auto design from 60 to 300 cm, in all joint systems.
   A new defect there is a real one: fix what Make sets out, never the check.
+- **Fit** (`npm run check:fit`, `tests/architecture/fit-proof.test.ts`, `fit-gate.test.ts`, `tests/fronts-open-and-close.test.cjs`) proves that every piece
+  offered stands shut, opens and shuts again; the last one does it on the 3D view's own shapes, with neighbours and walls. A
+  fault there is a real one: fix the part or the size it is offered in, never the proof.
 - **Configurability guards** fail on hardcoded business identities, catalog access in the wrong layer, growth
   in legacy construction-constant uses, unclassified numeric exports or closed lists, and unclassified contextual actions or panels (`scripts/architecture/features.mjs`). See
   [the configurability guards](docs/business-studios.md#guards) for the classification files.
