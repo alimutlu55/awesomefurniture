@@ -179,6 +179,10 @@ export function doorHingeSide(area: Pick<DoorArea, 'x0' | 'x1'> & { readonly bay
  * Clear bounds follow board faces; front bounds meet at board centre lines (partitions between bays included) and
  * stop half a reveal inside the outer faces. */
 export function cabinetOpenings(design: EditorDesign, widths: readonly number[]): DoorOpening[] {
+    return openingsAtBoards(design, widths, []);
+}
+
+function openingsAtBoards(design: EditorDesign, widths: readonly number[], owned: readonly DoorArea[]): DoorOpening[] {
     const stock = wardrobePanelThickness(design), floor = interiorFloorOf(design);
     const pieces = ceilingPieces(resolveShape(design), stock), result: DoorOpening[] = [], fit = doorFit(design);
     // Each edge of a door is the piece's outer side, base or top, or a board it meets (front-rect.ts): its leaf stands
@@ -206,7 +210,12 @@ export function cabinetOpenings(design: EditorDesign, widths: readonly number[])
                 visit({ ...clear, x1: r.x0 }, { ...front, right: at }, rest);
                 visit({ ...clear, x0: r.x1 }, { ...front, left: at }, rest);
             } else {
-                const at: FrontEdge = { board: floor + (r.y0 + r.y1) / 2, thickness: r.y1 - r.y0 };
+                // A fixed floor flush on a drawer or appliance belongs entirely
+                // behind the upper door. Splitting it at its centre would leave
+                // a half-board sliver between that door and the fitting front.
+                const seam = owned.find(f => Math.abs(f.y1 - (floor + r.y0)) < .01
+                    && f.x0 <= origin + clear.x0 + .01 && f.x1 >= origin + clear.x1 - .01);
+                const at: FrontEdge = seam ? { seam: seam.y1 } : { board: floor + (r.y0 + r.y1) / 2, thickness: r.y1 - r.y0 };
                 visit({ ...clear, y1: r.y0 }, { ...front, top: at }, rest);
                 visit({ ...clear, y0: r.y1 }, { ...front, bottom: at }, rest);
             }
@@ -237,8 +246,8 @@ export function doorSpaces(design: EditorDesign, widths: readonly number[]): Doo
     // An installation strip, an end panel and a sink, hob or wall shelf on its own have no inside to close.
     const unit = kitchenUnit(design.unit);
     if (unit.installation || unit.fixture) return [];
-    const areas = cabinetOpenings(design, widths);
     const owned = kitchenItemFrontRects(design).filter(r => ownsFront(design.secs[r.bay]?.[r.index]?.k));
+    const areas = openingsAtBoards(design, widths, owned);
     if (!owned.length) return areas;
     const half = doorFit(design).reveal / 2, eps = .01, result: DoorOpening[] = [];
     for (const bay of [...new Set(areas.map(a => a.bay))]) {

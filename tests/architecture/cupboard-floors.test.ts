@@ -1,0 +1,40 @@
+import '../helpers/install-platform';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
+import { BUILT_IN_LAYOUTS } from '../../src/application/projects/built-in-layouts';
+import { buildFromSpec } from '../../src/application/spec/build-from-spec';
+import { projectToScene } from '../../src/application/projects/editor-mapper';
+import { interiorFloorOf, dividerBoardRect, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
+import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
+import { cabinetDoors, doorFit, doorSpaces } from '../../src/domain/wardrobe/door-layout';
+
+test('starter cupboards above fittings have a fixed floor, usable openings and one continuous door group', () => {
+  const checked = new Set<string>();
+  for (const [room, spec] of Object.entries(BUILT_IN_LAYOUTS)) for (const unit of spec.kitchen ?? []) {
+    if (!unit.steps?.some(s => s.do === 'add-shelf')) continue;
+    const { against, from, panels, ...single } = unit;
+    const key = JSON.stringify(single);
+    if (checked.has(key)) continue;
+    checked.add(key);
+    const result = buildFromSpec({ specVersion: 1, kitchen: [single] }, 'cupboard', { offer: PLATFORM_OFFER });
+    const label = room + ' / ' + unit.unit;
+    assert.ok(result.ok, label + JSON.stringify(!result.ok && result.problems));
+    const d = projectToScene(result.project)!.wardrobes[0]!.state;
+    const geometry = createWardrobeGeometry(() => d), floor = interiorFloorOf(d);
+    const top = Math.max(floor, ...geometry.computeLayout(0).map(p => p.y1)) - floor;
+    const shelves = d.dividers.map(b => ({ ...dividerBoardRect(d, b), held: b.held })).sort((a,b) => a.y0 - b.y0);
+    if (top > 0) {
+      assert.ok(Math.abs(shelves[0]!.y0 - top) < .01, label + ' has no floor at ' + top);
+      assert.notEqual(shelves[0]!.held, 'pins', label);
+      const widths = geometry.widths(), doors = cabinetDoors(d, widths);
+      assert.equal(doors.length, 1, label);
+      assert.ok(doors[0]!.of > 0 && Math.abs(doors[0]!.y0 - floor - top - doorFit(d).reveal / 2) < .01, label);
+      assert.equal(doorSpaces(d, widths).length, shelves.length, label);
+    }
+    const gaps = [...shelves.map(b => b.y0), d.h - wardrobePanelThickness(d) - floor]
+      .map((y, i) => y - (i ? shelves[i - 1]!.y1 : 0)).slice(top > 0 ? 1 : 0);
+    assert.ok(gaps.every(h => h >= 18 && h <= 45), label + ' gaps ' + gaps);
+  }
+  assert.ok(checked.size >= 10);
+});

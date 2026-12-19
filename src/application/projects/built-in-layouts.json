@@ -9,7 +9,13 @@
         "from": 1.8,
         "height": 256,
         "panels": {"left": 1.8, "right": 1.8},
-        "steps": [{"do": "add-fitting", "bay": 1, "kind": "fridge"}, {"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}],
+        "steps": [
+          {"do": "add-fitting", "bay": 1, "kind": "fridge"},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 178.9},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "doors", "layout": "bay"}
+        ],
         "openingStops": ["0.0.0"]
       },
       {"unit": "dishwasher", "against": 1, "from": 63.6},
@@ -66,7 +72,12 @@
         "from": 263.6,
         "height": 114,
         "panels": {"left": 1.8},
-        "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]
+        "steps": [
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 60.9},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "doors", "layout": "bay"}
+        ]
       },
       {
         "unit": "upper",
@@ -103,13 +114,15 @@
           {"do": "add-fitting", "bay": 1, "kind": "drawer"},
           {"do": "add-fitting", "bay": 1, "kind": "drawer"},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 1, "to": 116},
+          {"do": "move-board", "board": 1, "to": 84.9},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 2, "to": 148},
+          {"do": "move-board", "board": 2, "to": 116.8},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 3, "to": 180},
+          {"do": "move-board", "board": 3, "to": 148.7},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 4, "to": 212},
+          {"do": "move-board", "board": 4, "to": 180.6},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 5, "to": 212.5},
           {"do": "doors", "layout": "bay"}
         ],
         "openingStops": ["0.0.0"]
@@ -119,7 +132,13 @@
         "against": 1,
         "from": 51.8,
         "height": 256,
-        "steps": [{"do": "add-fitting", "bay": 1, "kind": "fridge"}, {"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}],
+        "steps": [
+          {"do": "add-fitting", "bay": 1, "kind": "fridge"},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 178.9},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "doors", "layout": "bay"}
+        ],
         "openingStops": ["0.0.0"]
       },
       {
@@ -128,7 +147,14 @@
         "from": 111.8,
         "height": 256,
         "panels": {"right": 1.8},
-        "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]
+        "steps": [
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 156.9},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 2, "to": 186.1},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "doors", "layout": "bay"}
+        ]
       },
       {"unit": "dishwasher", "against": 1, "from": 173.6},
       {"unit": "base", "against": 1, "from": 233.6, "steps": [{"do": "doors", "layout": "bay"}]},
@@ -183,7 +209,7 @@
           {"do": "doors", "layout": "bay"}
         ]
       },
-      {"unit": "hood", "against": 1, "from": 353.6, "height": 114, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
+      {"unit": "hood", "against": 1, "from": 353.6, "height": 114, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "move-board", "board": 1, "to": 60.9}, {"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
       {
         "unit": "upper",
         "against": 1,
@@ -222,9 +248,10 @@
         "panels": {"left": 1.8},
         "steps": [
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 1, "to": 62},
+          {"do": "move-board", "board": 1, "to": 46.9},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 2, "to": 86},
+          {"do": "move-board", "board": 2, "to": 68.3},
+          {"do": "add-shelf", "bay": 1},
           {"do": "doors", "layout": "bay"}
         ],
         "openingStops": ["0.0.0"]
@@ -260,7 +287,7 @@
           {"do": "doors", "layout": "bay"}
         ]
       },
-      {"unit": "hood", "against": 1, "from": 151.8, "height": 114, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
+      {"unit": "hood", "against": 1, "from": 151.8, "height": 114, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "move-board", "board": 1, "to": 60.9}, {"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
       {
         "unit": "upper",
         "against": 1,
@@ -301,13 +328,15 @@
           {"do": "add-fitting", "bay": 1, "kind": "drawer"},
           {"do": "add-fitting", "bay": 1, "kind": "drawer"},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 1, "to": 116},
+          {"do": "move-board", "board": 1, "to": 84.9},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 2, "to": 148},
+          {"do": "move-board", "board": 2, "to": 116.8},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 3, "to": 180},
+          {"do": "move-board", "board": 3, "to": 148.7},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 4, "to": 212},
+          {"do": "move-board", "board": 4, "to": 180.6},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 5, "to": 212.5},
           {"do": "doors", "layout": "bay"}
         ]
       },
@@ -318,7 +347,13 @@
         "from": 41.2,
         "height": 256,
         "panels": {"left": 1.8, "right": 1.8},
-        "steps": [{"do": "add-fitting", "bay": 1, "kind": "fridge"}, {"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]
+        "steps": [
+          {"do": "add-fitting", "bay": 1, "kind": "fridge"},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 178.9},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "doors", "layout": "bay"}
+        ]
       },
       {"unit": "base", "against": 4, "from": 103, "width": 35, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
       {"unit": "oven-under", "against": 4, "from": 138},
@@ -346,7 +381,12 @@
         "against": 4,
         "from": 138,
         "height": 114,
-        "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}],
+        "steps": [
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 60.9},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "doors", "layout": "bay"}
+        ],
         "openingStops": ["0.0.0"]
       },
       {
@@ -383,13 +423,15 @@
           {"do": "add-fitting", "bay": 1, "kind": "drawer"},
           {"do": "add-fitting", "bay": 1, "kind": "drawer"},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 1, "to": 116},
+          {"do": "move-board", "board": 1, "to": 84.9},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 2, "to": 148},
+          {"do": "move-board", "board": 2, "to": 116.8},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 3, "to": 180},
+          {"do": "move-board", "board": 3, "to": 148.7},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 4, "to": 212},
+          {"do": "move-board", "board": 4, "to": 180.6},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 5, "to": 212.5},
           {"do": "doors", "layout": "bay"}
         ],
         "openingStops": ["0.0.0"]
@@ -399,7 +441,13 @@
         "against": 1,
         "from": 57.2,
         "height": 256,
-        "steps": [{"do": "add-fitting", "bay": 1, "kind": "fridge"}, {"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]
+        "steps": [
+          {"do": "add-fitting", "bay": 1, "kind": "fridge"},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 178.9},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "doors", "layout": "bay"}
+        ]
       },
       {
         "unit": "oven-tower",
@@ -407,7 +455,14 @@
         "from": 117.2,
         "height": 256,
         "panels": {"right": 1.8},
-        "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]
+        "steps": [
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 156.9},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 2, "to": 186.1},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "doors", "layout": "bay"}
+        ]
       },
       {"unit": "base", "against": 1, "from": 179, "width": 35, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
       {"unit": "base", "against": 1, "from": 214, "width": 80, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
@@ -441,7 +496,12 @@
         "from": 214,
         "width": 80,
         "height": 114,
-        "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}],
+        "steps": [
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 60.9},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "doors", "layout": "bay"}
+        ],
         "openingStops": ["0.0.0"]
       },
       {
@@ -492,7 +552,13 @@
         "from": 101.8,
         "height": 256,
         "panels": {"left": 1.8},
-        "steps": [{"do": "add-fitting", "bay": 1, "kind": "fridge"}, {"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]
+        "steps": [
+          {"do": "add-fitting", "bay": 1, "kind": "fridge"},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 178.9},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "doors", "layout": "bay"}
+        ]
       },
       {
         "unit": "tall",
@@ -534,7 +600,7 @@
         ],
         "openingStops": ["0.0.0"]
       },
-      {"unit": "hood", "against": 4, "from": 70, "height": 114, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
+      {"unit": "hood", "against": 4, "from": 70, "height": 114, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "move-board", "board": 1, "to": 60.9}, {"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
       {
         "unit": "upper",
         "against": 4,
@@ -563,7 +629,13 @@
         "from": 1.8,
         "height": 256,
         "panels": {"left": 1.8},
-        "steps": [{"do": "add-fitting", "bay": 1, "kind": "fridge"}, {"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}],
+        "steps": [
+          {"do": "add-fitting", "bay": 1, "kind": "fridge"},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 178.9},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "doors", "layout": "bay"}
+        ],
         "openingStops": ["0.0.0"]
       },
       {
@@ -572,7 +644,14 @@
         "from": 61.8,
         "height": 256,
         "panels": {"right": 1.8},
-        "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]
+        "steps": [
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 156.9},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 2, "to": 186.1},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "doors", "layout": "bay"}
+        ]
       },
       {"unit": "base", "against": 1, "from": 123.6, "width": 33.6, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
       {"unit": "base", "against": 1, "from": 157.2, "width": 80, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
@@ -607,7 +686,12 @@
         "from": 157.2,
         "width": 80,
         "height": 114,
-        "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}],
+        "steps": [
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 60.9},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "doors", "layout": "bay"}
+        ],
         "openingStops": ["0.0.0"]
       },
       {
@@ -671,7 +755,7 @@
           {"do": "move-board", "board": 6, "to": 212},
           {"do": "doors", "layout": "bay"}
         ],
-        "openingStops": ["0.0.0", "0.6.0"]
+        "openingStops": ["0.0.0", "0.3.0"]
       },
       {
         "unit": "tall",
@@ -679,7 +763,13 @@
         "from": 61.8,
         "height": 256,
         "panels": {"right": 1.8},
-        "steps": [{"do": "add-fitting", "bay": 1, "kind": "fridge"}, {"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]
+        "steps": [
+          {"do": "add-fitting", "bay": 1, "kind": "fridge"},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 178.9},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "doors", "layout": "bay"}
+        ]
       },
       {"unit": "drawers", "against": 1, "from": 123.6},
       {"unit": "drawers", "against": 1, "from": 183.6},
@@ -689,7 +779,14 @@
         "from": 245.4,
         "height": 256,
         "panels": {"left": 1.8},
-        "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]
+        "steps": [
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 156.9},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 2, "to": 186.1},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "doors", "layout": "bay"}
+        ]
       },
       {
         "unit": "tall",
@@ -713,7 +810,7 @@
           {"do": "move-board", "board": 6, "to": 212},
           {"do": "doors", "layout": "bay"}
         ],
-        "openingStops": ["0.0.1", "0.6.1"]
+        "openingStops": ["0.0.1", "0.3.1"]
       },
       {
         "unit": "upper",
@@ -782,7 +879,13 @@
         "from": 1.8,
         "height": 256,
         "panels": {"left": 1.8},
-        "steps": [{"do": "add-fitting", "bay": 1, "kind": "fridge"}, {"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}],
+        "steps": [
+          {"do": "add-fitting", "bay": 1, "kind": "fridge"},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 178.9},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "doors", "layout": "bay"}
+        ],
         "openingStops": ["0.0.0"]
       },
       {
@@ -797,13 +900,15 @@
           {"do": "add-fitting", "bay": 1, "kind": "drawer"},
           {"do": "add-fitting", "bay": 1, "kind": "drawer"},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 1, "to": 116},
+          {"do": "move-board", "board": 1, "to": 84.9},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 2, "to": 148},
+          {"do": "move-board", "board": 2, "to": 116.8},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 3, "to": 180},
+          {"do": "move-board", "board": 3, "to": 148.7},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 4, "to": 212},
+          {"do": "move-board", "board": 4, "to": 180.6},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 5, "to": 212.5},
           {"do": "doors", "layout": "bay"}
         ]
       },
@@ -816,7 +921,14 @@
         "from": 323.2,
         "height": 256,
         "panels": {"left": 1.8},
-        "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]
+        "steps": [
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 156.9},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 2, "to": 186.1},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "doors", "layout": "bay"}
+        ]
       },
       {
         "unit": "tall",
@@ -830,13 +942,15 @@
           {"do": "add-fitting", "bay": 1, "kind": "drawer"},
           {"do": "add-fitting", "bay": 1, "kind": "drawer"},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 1, "to": 116},
+          {"do": "move-board", "board": 1, "to": 84.9},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 2, "to": 148},
+          {"do": "move-board", "board": 2, "to": 116.8},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 3, "to": 180},
+          {"do": "move-board", "board": 3, "to": 148.7},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 4, "to": 212},
+          {"do": "move-board", "board": 4, "to": 180.6},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 5, "to": 212.5},
           {"do": "doors", "layout": "bay"}
         ]
       },
@@ -869,7 +983,12 @@
         "from": 180,
         "width": 80,
         "height": 114,
-        "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}],
+        "steps": [
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 60.9},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "doors", "layout": "bay"}
+        ],
         "openingStops": ["0.0.0", "0.0.1"]
       },
       {
@@ -901,7 +1020,13 @@
         "from": 1.8,
         "height": 256,
         "panels": {"left": 1.8, "right": 1.8},
-        "steps": [{"do": "add-fitting", "bay": 1, "kind": "fridge"}, {"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}],
+        "steps": [
+          {"do": "add-fitting", "bay": 1, "kind": "fridge"},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 178.9},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "doors", "layout": "bay"}
+        ],
         "openingStops": ["0.0.0"]
       },
       {"unit": "base", "against": 1, "from": 63.6, "width": 35.4, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
@@ -944,7 +1069,12 @@
         "against": 1,
         "from": 99,
         "height": 114,
-        "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}],
+        "steps": [
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 60.9},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "doors", "layout": "bay"}
+        ],
         "openingStops": ["0.0.0"]
       },
       {
@@ -4099,6 +4229,8 @@
           {"do": "add-fitting", "bay": 1, "kind": "washer"},
           {"do": "add-fitting", "bay": 1, "kind": "dryer"},
           {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 170.9},
+          {"do": "add-shelf", "bay": 1},
           {"do": "doors", "layout": "bay"}
         ],
         "openingStops": ["0.0.0"]
@@ -4114,11 +4246,17 @@
         "panels": {"left": 1.8, "right": 1.8},
         "steps": [
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 1, "to": 148},
+          {"do": "move-board", "board": 1, "to": 40.9},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 2, "to": 180},
+          {"do": "move-board", "board": 2, "to": 75},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 3, "to": 212},
+          {"do": "move-board", "board": 3, "to": 109},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 4, "to": 143},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 5, "to": 177},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 6, "to": 211},
           {"do": "doors", "layout": "bay"}
         ],
         "openingStops": ["0.0.0", "0.0.1"]
@@ -4172,11 +4310,17 @@
         "panels": {"left": 1.8, "right": 1.8},
         "steps": [
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 1, "to": 148},
+          {"do": "move-board", "board": 1, "to": 40.9},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 2, "to": 180},
+          {"do": "move-board", "board": 2, "to": 75},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 3, "to": 212},
+          {"do": "move-board", "board": 3, "to": 109},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 4, "to": 143},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 5, "to": 177},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 6, "to": 211},
           {"do": "doors", "layout": "bay"}
         ],
         "openingStops": ["0.0.0", "0.0.1"]
@@ -4259,11 +4403,17 @@
         "panels": {"left": 1.8, "right": 1.8},
         "steps": [
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 1, "to": 148},
+          {"do": "move-board", "board": 1, "to": 40.9},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 2, "to": 180},
+          {"do": "move-board", "board": 2, "to": 75},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 3, "to": 212},
+          {"do": "move-board", "board": 3, "to": 109},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 4, "to": 143},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 5, "to": 177},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 6, "to": 211},
           {"do": "doors", "layout": "bay"}
         ],
         "openingStops": ["0.0.0", "0.0.1"]
@@ -4316,6 +4466,8 @@
           {"do": "add-fitting", "bay": 1, "kind": "washer"},
           {"do": "add-fitting", "bay": 1, "kind": "dryer"},
           {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 170.9},
+          {"do": "add-shelf", "bay": 1},
           {"do": "doors", "layout": "bay"}
         ],
         "openingStops": ["0.0.0"]
@@ -4327,11 +4479,17 @@
         "panels": {"right": 1.8},
         "steps": [
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 1, "to": 148},
+          {"do": "move-board", "board": 1, "to": 40.9},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 2, "to": 180},
+          {"do": "move-board", "board": 2, "to": 75},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 3, "to": 212},
+          {"do": "move-board", "board": 3, "to": 109},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 4, "to": 143},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 5, "to": 177},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 6, "to": 211},
           {"do": "doors", "layout": "bay"}
         ],
         "openingStops": ["0.0.1"]
@@ -4425,22 +4583,22 @@
         "panels": {"left": 1.8, "right": 1.8},
         "steps": [
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 1, "to": 40},
+          {"do": "move-board", "board": 1, "to": 30},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 2, "to": 78},
+          {"do": "move-board", "board": 2, "to": 61},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 3, "to": 88},
+          {"do": "move-board", "board": 3, "to": 92},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 4, "to": 120},
+          {"do": "move-board", "board": 4, "to": 122},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 5, "to": 152},
+          {"do": "move-board", "board": 5, "to": 153},
           {"do": "add-shelf", "bay": 1},
           {"do": "move-board", "board": 6, "to": 184},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 7, "to": 216},
+          {"do": "move-board", "board": 7, "to": 215},
           {"do": "doors", "layout": "bay"}
         ],
-        "openingStops": ["0.0.0", "0.7.0"]
+        "openingStops": ["0.0.0", "0.4.0"]
       },
       {"unit": "drawers", "against": 1, "from": 63.6, "width": 60},
       {"unit": "cargo", "against": 1, "from": 123.6, "width": 30},
@@ -4455,19 +4613,19 @@
         "panels": {"left": 1.8, "right": 1.8},
         "steps": [
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 1, "to": 40},
+          {"do": "move-board", "board": 1, "to": 30},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 2, "to": 78},
+          {"do": "move-board", "board": 2, "to": 61},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 3, "to": 88},
+          {"do": "move-board", "board": 3, "to": 92},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 4, "to": 120},
+          {"do": "move-board", "board": 4, "to": 122},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 5, "to": 152},
+          {"do": "move-board", "board": 5, "to": 153},
           {"do": "add-shelf", "bay": 1},
           {"do": "move-board", "board": 6, "to": 184},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 7, "to": 216},
+          {"do": "move-board", "board": 7, "to": 215},
           {"do": "doors", "layout": "bay"}
         ],
         "openingStops": ["0.0.0"]
@@ -5733,7 +5891,7 @@
           {"do": "move-board", "board": 6, "to": 212},
           {"do": "doors", "layout": "bay"}
         ],
-        "openingStops": ["0.0.0", "0.0.1", "0.6.1"]
+        "openingStops": ["0.0.0", "0.0.1", "0.3.1"]
       },
       {"unit": "sink-top", "against": 1, "from": 100, "width": 60},
       {"unit": "drawers", "against": 4, "from": 110, "panels": {"left": 1.8}},
@@ -6024,6 +6182,8 @@
           {"do": "add-fitting", "bay": 1, "kind": "washer"},
           {"do": "add-fitting", "bay": 1, "kind": "dryer"},
           {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 1, "to": 170.9},
+          {"do": "add-shelf", "bay": 1},
           {"do": "doors", "layout": "bay"}
         ]
       },
@@ -6036,11 +6196,17 @@
         "panels": {"right": 1.8},
         "steps": [
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 1, "to": 148},
+          {"do": "move-board", "board": 1, "to": 40.9},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 2, "to": 180},
+          {"do": "move-board", "board": 2, "to": 75},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 3, "to": 212},
+          {"do": "move-board", "board": 3, "to": 109},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 4, "to": 143},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 5, "to": 177},
+          {"do": "add-shelf", "bay": 1},
+          {"do": "move-board", "board": 6, "to": 211},
           {"do": "doors", "layout": "bay"}
         ]
       }
