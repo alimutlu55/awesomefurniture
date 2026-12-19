@@ -3,9 +3,6 @@ import { viewportClass, type AnalyticsEntrySource, type AnalyticsEventMap } from
 import { cleanPath } from '../domain/analytics/analytics-validation';
 import { currentLanguage } from '../presentation/i18n/language';
 import type { SessionPlatform } from './session-bootstrap';
-import type { AnalyticsPort } from '../application/analytics/analytics-port';
-import { daysAway, type Visit } from '../application/retention/visits';
-import type { VisitTally } from '../application/analytics/visit-summary';
 
 type Navigator = Pick<globalThis.Navigator, 'webdriver'> & { doNotTrack?: string | null; globalPrivacyControl?: boolean };
 
@@ -45,38 +42,31 @@ export function referrerHost(url: URL, referrer: string): string | null {
 
 /** What `editor_session_started` says about this visit, read once at start-up. */
 export function sessionStart(url: URL, platform: Pick<SessionPlatform, 'client' | 'draft' | 'saved' | 'deferCreation'>, starter?: 'wardrobe' | 'kitchen' | null,
-  visit?: Visit, referrer = ''): AnalyticsEventMap['editor_session_started'] {
+  referrer = ''): AnalyticsEventMap['editor_session_started'] {
   const hash = new URLSearchParams(url.hash.slice(1)), utm = (name: string) => url.searchParams.get('utm_' + name)?.slice(0, 64) ?? null;
   const entry_type: AnalyticsEventMap['editor_session_started']['entry_type'] = hash.has('design') ? 'design_hash' : hash.has('spec') ? 'spec_hash'
     : url.searchParams.get('view') === 'designs' ? 'library'
       : url.searchParams.has('session') ? 'shared_session'
         : starter ? `${starter}_starter` : platform.saved ? 'restored_cloud' : platform.deferCreation ? 'new' : 'restored_draft';
-  const visits = visit ? { visit_number: visit.number, days_since_first_visit: visit.daysSinceFirst,
-    days_since_last_visit: visit.awayMs === null ? null : daysAway(visit.awayMs) } : {};
   return { entry_type, utm_source: utm('source'), utm_medium: utm('medium'), utm_campaign: utm('campaign'),
-    referrer_host: referrerHost(url, referrer), cloud_available: !!platform.client, ...visits };
+    referrer_host: referrerHost(url, referrer), cloud_available: !!platform.client };
 }
 
-/** Every event passes the visit's tally on its way out, so the visit can be summed up (`editor_session_summary`). */
-export function withVisitTally<T extends AnalyticsPort>(analytics: T, tally: Pick<VisitTally, 'note'>): T {
-  return { ...analytics, track(event, properties) { tally.note(event); analytics.track(event, properties); } };
+/** The visitor ids earlier versions kept in the browser, taken out of it on the next visit. */
+function forgetVisitorIds() {
+  try { localStorage.removeItem('furnidraw.analytics.id'); } catch { /* storage is blocked: nothing was kept */ }
+  try { sessionStorage.removeItem('furnidraw.analytics.tab'); } catch { /* storage is blocked: nothing was kept */ }
 }
 
-/** The editor's analytics, sending to this site's own Worker (src/infrastructure/analytics/analytics-http.ts). `enabled`
- * is read each time an event is tracked or sent (the editor passes whether the installed catalog agrees `analytics`). */
-export function createAnalyticsPlatform(
-  url: URL,
-  platform: () => Pick<SessionPlatform, 'client'> | null,
-  page: Document,
-  enabled: () => boolean,
-) {
-  const storage = (name: 'localStorage' | 'sessionStorage') => { try { return window[name]; } catch { return null; } };
+/** The editor's analytics, sending to this site's own Worker (src/infrastructure/analytics/analytics-http.ts): counts of
+ * what is used, with no id of the visitor, so there is nothing to ask permission to keep in the browser. `enabled` is
+ * read each time an event is tracked or sent (the editor passes whether the installed catalog agrees `analytics`). */
+export function createAnalyticsPlatform(url: URL, page: Document, enabled: () => boolean) {
+  forgetVisitorIds();
   const allowed = analyticsAllowed(url, navigator as Navigator);
   return createAnalyticsClient({
     enabled: () => allowed && enabled(),
     fetch: (input, init) => fetch(input, init),
-    accessToken: async () => (await platform()?.client?.auth.getSession())?.data.session?.access_token ?? null,
-    local: storage('localStorage'), session: storage('sessionStorage'),
     context: () => ({ locale: currentLanguage(), viewport: viewportClass(window.innerWidth) }),
     entry: entryOf(url, page.referrer), page,
   });

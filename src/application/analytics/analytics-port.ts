@@ -6,17 +6,16 @@ import type { AnalyticsEventName, AnalyticsProperties } from '../../domain/analy
  */
 export interface AnalyticsPort {
   track<K extends AnalyticsEventName>(event: K, properties: AnalyticsProperties<K>): void;
-  /** The design that later events are about (design_sessions.id), or null between designs. */
-  setDesign(id: string | null): void;
   /** Sends what is queued now (the page is being hidden or closed). */
   flush(): void;
 }
 export type TrackEvent = AnalyticsPort['track'];
 
 /** For editors mounted without analytics (tests, embedded previews, the examples). */
-export const noopAnalytics: AnalyticsPort = Object.freeze({ track() {}, setDesign() {}, flush() {} });
+export const noopAnalytics: AnalyticsPort = Object.freeze({ track() {}, flush() {} });
 
-/** Who a server-side event is about: a person the Worker verified, or nobody (a webhook for an order without one). */
+/** Whose request a server-side event comes from. The person is never stored with the event: orders and credits keep their
+ * own records (`payment_orders`, `credit_spends`). */
 export interface AnalyticsActor {
   readonly userId: string | null;
   readonly anonymous?: boolean | undefined;

@@ -1,3 +1,4 @@
+import { legalLinks } from '../components/legal-links';
 import { MIN_PASSWORD_LENGTH } from '../../application/account/password-policy';
 
 const CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg>';
@@ -9,7 +10,7 @@ const GOOGLE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335"
   + '<path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48Z"/></svg>';
 
 /** The sheet: the sign-in and create-account form, the code steps and the question about earlier work. */
-export function accountSheet() {
+export function accountSheet(legalPages = false) {
   const field = (name: string, label: string, attributes: string) =>
     `<label class="cr-field"><span>${label}</span><input name="${name}" ${attributes} required></label>`;
   const code = field('code', 'Code', 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" placeholder="12345678"');
@@ -34,7 +35,8 @@ export function accountSheet() {
     + '<button type="button" class="cr-primary ac-adopt-yes">Add to my account</button>'
     + '<button type="button" class="cr-quiet ac-adopt-no">Do not add</button></section>'
     + '<p class="cr-error" role="alert" hidden></p>'
-    + '<p class="ac-privacy">We keep only your email. Designs you made in this browser come with you.</p></div>';
+    + '<div class="ac-privacy"><p>We keep your email, your designs, and your credits and purchases.</p>'
+    + (legalPages ? `<p>By creating an account you accept the terms.</p>${legalLinks()}` : '') + '</div></div>';
 }
 
 const SIGN_OUT = '<svg class="ac-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg>';

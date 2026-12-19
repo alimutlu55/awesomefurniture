@@ -30,6 +30,7 @@ import { imageDesignSpecification } from '../../application/projects/image-desig
 import { bindDesignImageViewer } from '../ai/design-image-viewer';
 import { bindCreditWallet } from '../credits/credit-wallet';
 import type { CreditsPlatform } from '../credits/credits.ports';
+import { bindLegalMenu } from './legal-menu';
 import { bindAccount } from '../account/account-sheet';
 import type { AccountPlatform } from '../account/account.ports';
 import { DesignImageUserError } from '../ai/design-image-errors';
@@ -88,7 +89,7 @@ import type { FeaturesPort } from '../../domain/features/feature-on';
 export function startEditor(initialScene: EditorScene | undefined, dom: ReturnType<typeof createEditorDom>, shareLink: ((scene: EditorScene) => Promise<string>) | undefined,
     creditsPlatform: CreditsPlatform | undefined, accountPlatform: AccountPlatform | undefined, cameraPerspective: 'front' | 'scene' | undefined, track: TrackEvent = () => {},
     onDesignEdit: ((pieceCount: number) => void) | undefined, returnVisit: ReturnVisit | undefined, keepWork: KeepWorkOffer | undefined, features: FeaturesPort,
-    studio: StudioSettings, specOffered: SpecOffer, designId?: string) {
+    studio: StudioSettings, specOffered: SpecOffer, designId?: string, legalPages = false) {
     // The editor's catalog is its spec offer's port (B79): the lists and the welcome read one catalog.
     const catalog = specOffered.port;
     const studioOn = features.on('studio'), makeOn = features.on('make'), drawingsOn = features.on('drawings'),
@@ -260,11 +261,13 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         bindShareMenu({ dom, shell, model, lifetime, shareLink: features.on('sharing') ? shareLink : undefined, track });
         bindLengthUnits({ dom, lifetime, redraw: () => { rendering.build(); inspector.update(true); rendering.redrawStudio(); } });
         bindMaxReachMenu({ dom, lifetime, current: () => model.scene.maxReach, set: value => { if (sceneCommands.setMaxReach(value)) { rendering.build(); inspector.update(true); } } });
+        if (legalPages) bindLegalMenu({ dom, lifetime, closeMenu: () => shell.closeDD() });
         // Signing in, first in the menu; the coin balance and wallet, whose credits need an account.
-        const account = features.on('account') && accountPlatform ? bindAccount({ dom, lifetime, platform: accountPlatform, closeMenu: () => shell.closeDD(), toast: message => shell.toast(message), track }) : null;
+        const account = features.on('account') && accountPlatform ? bindAccount({ dom, lifetime, platform: accountPlatform, closeMenu: () => shell.closeDD(), toast: message => shell.toast(message), track,
+            legalPages }) : null;
         const credits = features.on('credits') && creditsPlatform ? bindCreditWallet({ dom, lifetime, platform: creditsPlatform,
             toast: message => shell.toast(message), closeMenu: () => shell.closeDD(),
-            signIn: () => account?.open({ reason: 'credits' }), track }) : null;
+            signIn: () => account?.open({ reason: 'credits' }), track, legalPages }) : null;
         const drawings = drawingsOn ? bindDrawingsViewer({ dom, lifetime, scene: () => model.scene, closeMenu: () => shell.closeDD(), credits, track, producer: studio.name }) : null;
         // Insight: the engine's design check, prices, passport and change history; fixes go through the editor's commands.
         let currency = currencyForLanguage(dom.host.ownerDocument.documentElement.lang || navigator.language);

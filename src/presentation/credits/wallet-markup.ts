@@ -1,3 +1,4 @@
+import { legalLinks } from '../components/legal-links';
 import type { CreditWallet } from '../../application/credits/credit-wallet';
 
 type Pack = CreditWallet['packs'][number];
@@ -25,7 +26,7 @@ const uses = (credits: number, f: Feature) => plural(Math.floor(credits / f.cost
 export const worth = (credits: number, features: readonly Feature[]) => features.map(f => uses(credits, f)).join(' or ');
 
 /** The sheet: hero balance, the shop, the email step, activity, and the confirming and celebration states. */
-export function walletShell() {
+export function walletShell(legalPages = false) {
   return '<div class="cr-sheet" role="dialog" aria-modal="true" aria-labelledby="cr-title" tabindex="-1" data-view="shop">'
     + `<button type="button" class="cr-close" aria-label="Close credits">${CLOSE}</button>`
     + '<header class="cr-hero"><div class="cr-hero-coin">' + coin('xl') + '<span class="cr-hero-glow"></span></div>'
@@ -37,7 +38,7 @@ export function walletShell() {
     + '<section class="cr-shop" role="tabpanel"><div class="cr-packs" role="radiogroup" aria-label="Credit packs"></div>'
     + '<div class="cr-uses"></div><p class="cr-error" role="alert" hidden></p>'
     + '<footer class="cr-checkout"><button type="button" class="cr-primary cr-buy"><span>Continue</span></button>'
-    + `<p class="cr-secure">${LOCK}<span>Secure checkout · Cards, Apple Pay and Google Pay. Credits never expire.</span></p></footer></section>`
+    + `<p class="cr-secure">${LOCK}<span>Secure checkout · Cards, Apple Pay and Google Pay. Credits never expire.</span></p>${legalPages ? legalLinks() : ''}</footer></section>`
     + '<section class="cr-activity" role="tabpanel" hidden></section>'
     + '<section class="cr-wait" hidden><h3>Confirming your payment</h3>'
     + '<p>This takes a few seconds. You can keep this open.</p></section>'
@@ -61,7 +62,7 @@ export function packCards(packs: readonly Pack[], features: readonly Feature[], 
     }
     const i = index - intros;
     return `<button type="button" ${open} class="cr-pack${p.featured ? ' cr-pack--featured' : ''}">`
-      + (p.featured ? '<span class="cr-ribbon">Most popular</span>' : '')
+      + (p.featured ? '<span class="cr-ribbon">Our suggestion</span>' : '')
       + `<span class="cr-stack" style="--n:${i + 1}">${Array.from({ length: i + 1 }, () => coin()).join('')}</span>`
       + `<span class="cr-pack-name">${escape(p.label)}</span>`
       + `<span class="cr-pack-credits"><b>${p.total}</b> credits</span>`

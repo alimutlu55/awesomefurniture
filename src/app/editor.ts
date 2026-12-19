@@ -15,9 +15,8 @@ import { prepareSession } from './session-bootstrap';
 import { createDesignWorkspace } from './design-workspace';
 import { takeCheckoutReturn } from './credit-platform';
 import { createLoadingPlaceholder } from '../presentation/components/loading-state';
-import { createAnalyticsPlatform, sessionStart, withVisitTally } from './analytics-platform';
+import { createAnalyticsPlatform, sessionStart } from './analytics-platform';
 import { openVisitHistory } from '../infrastructure/analytics/visit-history';
-import { createVisitTally } from '../application/analytics/visit-summary';
 import { keepWorkFor, returnVisitFor } from './return-visit';
 import type { SessionPlatform } from './session-bootstrap';
 import { starterDesignFromUrl } from '../domain/project/starter-design';
@@ -42,13 +41,11 @@ let shareOpenDesign:()=>Promise<string>=()=>Promise.reject(new Error('Your desig
 let platform:SessionPlatform|null=null;
 // First-party product analytics: off in automated browsers and with Do Not Track, and sent only once
 // an installed catalog agrees `analytics` (B88).
-// This browser's visits: how long the person was away, and the visit summed up when the page hides.
+// This browser's visits, for the Welcome back card: how long the person was away. Never sent.
 const visits=openVisitHistory((()=>{try{return localStorage;}catch{return null;}})());
-const tally=createVisitTally(visits.visit.number,Date.now());
-const analytics=withVisitTally(createAnalyticsPlatform(new URL(location.href),()=>platform,document,()=>appAgrees('analytics')),tally);
-let summarized=0;
-const summarize=()=>{if(Date.now()-summarized<2000)return;summarized=Date.now();analytics.track('editor_session_summary',tally.summary(editor?.scene()??null,Date.now()));analytics.flush();visits.touch();};
-const onPageHidden=()=>{if(document.visibilityState==='hidden')summarize();};
+const analytics=createAnalyticsPlatform(new URL(location.href),document,()=>appAgrees('analytics'));
+const leaving=()=>{analytics.flush();visits.touch();};
+const onPageHidden=()=>{if(document.visibilityState==='hidden')leaving();};
 document.addEventListener('visibilitychange',onPageHidden);
 async function main(): Promise<void> {
  // The page's entry is the only source (B86): furnidraw's on its own pages, a business's on its host. Without one this
@@ -93,10 +90,11 @@ async function main(): Promise<void> {
   if(built?.project) editor?.replaceDesign(built.project, url.searchParams.get('edit') === 'wardrobe');
   else editor?.notify('This design link could not be opened: '+(built && !built.result.ok ? built.result.problems.map(p=>p.message).join(' ') : 'it is not a design spec.'));
  };
- analytics.track('editor_session_started', sessionStart(url, session, starter && requestedStarter && (requestedStarter.kind === 'kitchen' ? 'kitchen' : 'wardrobe'), visits.visit, document.referrer));
+ analytics.track('editor_session_started', sessionStart(url, session, starter && requestedStarter && (requestedStarter.kind === 'kitchen' ? 'kitchen' : 'wardrobe'), document.referrer));
  const returnVisit=returnVisitFor(url,session,visits,!!starter,!!navigator.webdriver,features.link('design'));
  const keepWork=keepWorkFor(url,session,visits,returnVisit);
  const workspace=createDesignWorkspace({root:root!,platform:session,analytics,returnVisit,keepWork,features,specOffer:appSpecOffer(),studio,
+  legalPages:appAgrees('marketing-site'),
   changed:value=>{editor=value;(window as unknown as {__furnidrawEditor?: typeof value}).__furnidrawEditor=value;},initialLink:openLink,checkout});
  saveOpenDesign=()=>workspace.save();
  shareOpenDesign=()=>workspace.share();
@@ -109,7 +107,7 @@ async function main(): Promise<void> {
  window.addEventListener('hashchange',openLink);
  const dispose=()=>{window.removeEventListener('hashchange',openLink);document.removeEventListener('visibilitychange',onPageHidden);
   workspace.dispose();analytics.dispose();};
- window.addEventListener('pagehide',event=>{summarize();if(!event.persisted)dispose();},{once:true});
+ window.addEventListener('pagehide',event=>{leaving();if(!event.persisted)dispose();},{once:true});
  import.meta.hot?.dispose(dispose);
 }
 void main().finally(() => { stopStartupTranslation(); startup.remove(); }).catch(error=>{

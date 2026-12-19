@@ -3,14 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { openVisit, readVisitRecord, daysAway, VISIT_GAP_MS } from '../../src/application/retention/visits';
 import { nextStep, emptyPieceIndex, returnPrompt, keepWorkDue, RETURN_AFTER_MS, KEEP_SAFE_SNOOZE_MS, KEEP_WORK_AFTER_MS, KEEP_WORK_PAUSE_MS } from '../../src/domain/project/next-step';
-import { createVisitTally } from '../../src/application/analytics/visit-summary';
 import { openVisitHistory } from '../../src/infrastructure/analytics/visit-history';
 import { keepWorkFor, returnVisitFor } from '../../src/app/return-visit';
-import { sessionStart, withVisitTally } from '../../src/app/analytics-platform';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createProject } from '../../src/domain/project/project';
 import { ANALYTICS_EVENTS } from '../../src/domain/analytics/analytics-events';
-import { noopAnalytics } from '../../src/application/analytics/analytics-port';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { installCatalog } from '../../src/domain/catalog/active-catalog';
@@ -103,7 +100,7 @@ test('start-up asks for the card only for the person\'s own design with work in 
     handover: { status: 'none' } as never, sharedSession: null };
   const url = (path: string) => new URL('https://furnidraw.test/editor.html' + path);
   const own = returnVisitFor(url(''), session, visits, false, false);
-  assert.equal(own?.daysAway, 2); assert.equal(own?.visitNumber, 2); assert.equal(own?.keepSafe, true);
+  assert.equal(own?.daysAway, 2); assert.equal(own?.keepSafe, true);
   assert.equal(returnVisitFor(url(''), { ...session, user: { is_anonymous: false } as never }, visits, false, false)?.keepSafe, false);
   assert.equal(returnVisitFor(url('#design=abc'), session, visits, false, false), null);
   assert.equal(returnVisitFor(url('?view=designs'), session, visits, false, false), null);
@@ -119,45 +116,15 @@ test('start-up asks for the card only for the person\'s own design with work in 
   assert.equal(returnVisitFor(url(''), session, visits, false, false)?.keepSafe, false, '"Not now" holds the offer back');
 });
 
-test('a visit is summed up from the events the editor sends, with the furniture mix of the open design', () => {
-  const tally = createVisitTally(2, T0);
-  const events: string[] = [];
-  const analytics = withVisitTally({ ...noopAnalytics, track: (event: string) => { events.push(event); } } as typeof noopAnalytics, tally);
-  assert.equal(tally.summary(null, T0).stage, 'opened');
-  analytics.track('furniture_piece_added', { product: 'wardrobe' } as never);
-  assert.equal(tally.summary(null, T0).stage, 'edited');
-  analytics.track('make_opened', {} as never);
-  assert.equal(tally.summary(null, T0).stage, 'explored');
-  analytics.track('design_shared', { product_mix: 'wardrobe', piece_count: 1 });
-  const scene = { wardrobes: [piece([[]], undefined, 80), piece([[]], undefined, 150), piece([[]], undefined, 240, {}), piece([[]], 'kitchen', 72)] };
-  const summary = tally.summary(scene, T0 + 95_400);
-  assert.deepEqual(events, ['furniture_piece_added', 'make_opened', 'design_shared'], 'events still go out unchanged');
-  assert.equal(summary.stage, 'realized');
-  assert.equal(summary.duration_s, 95);
-  assert.equal(summary.visit_number, 2);
-  assert.equal(summary.pieces_added, 1);
-  assert.equal(summary.used_make, true); assert.equal(summary.used_share, true); assert.equal(summary.used_drawings, false);
-  assert.deepEqual([summary.low_pieces, summary.mid_pieces, summary.tall_pieces, summary.kitchen_units, summary.shaped_pieces], [1, 1, 1, 1, 1]);
-});
-
-test('editor_session_started carries the visit the retention views read', () => {
-  const start = sessionStart(new URL('https://furnidraw.test/editor/'), { client: null as never, draft: null as never, saved: false, deferCreation: true },
-    null, { number: 3, daysSinceFirst: 9, awayMs: 2 * DAY + HOUR });
-  assert.equal(start.visit_number, 3); assert.equal(start.days_since_first_visit, 9); assert.equal(start.days_since_last_visit, 2);
-});
-
-test('the summary has every column analytics.visits reads, and the new events are retention events', () => {
-  const sql = readFileSync('supabase/migrations/20261129115149_retention_analytics.sql', 'utf8');
-  const view = sql.slice(sql.indexOf('create view analytics.visits'), sql.indexOf('create view analytics.browser_return'));
-  const read = new Set([...view.matchAll(/properties->>?'([a-z_]+)'/g)].map(m => m[1]!));
-  const sent = new Set(Object.keys(createVisitTally(1, T0).summary(null, T0)));
-  for (const key of read) assert.ok(sent.has(key), `editor_session_summary is missing ${key}`);
-  for (const event of ['editor_session_summary', 'return_card_shown', 'return_card_action', 'keep_work_offer_shown', 'keep_work_offer_action'] as const) {
+test('the retention events are counted, and their views stay out of a browser\'s reach', () => {
+  for (const event of ['return_card_shown', 'return_card_action', 'keep_work_offer_shown', 'keep_work_offer_action'] as const) {
     assert.equal(ANALYTICS_EVENTS[event].pillar, 'retention');
   }
-  const card = readFileSync('supabase/migrations/20261129115216_return_card_analytics.sql', 'utf8');
-  assert.doesNotMatch(card, /grant [^;]* to (?:anon|authenticated)/);
-  assert.match(card, /security_invoker = true/);
+  for (const file of ['20261129115216_return_card_analytics.sql', '20261219120000_analytics_totals.sql']) {
+    const sql = readFileSync('supabase/migrations/' + file, 'utf8');
+    assert.doesNotMatch(sql, /grant [^;]* to (?:anon|authenticated)/);
+    assert.match(sql, /security_invoker = true/);
+  }
 });
 
 test('a guest is offered an account in the visit they work, after a while and only at a pause', () => {

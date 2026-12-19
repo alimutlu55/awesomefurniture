@@ -32,7 +32,7 @@ export function watchKeepWorkOffer({ dom, lifetime, offer, working, pieces, busy
   function show(at: number) {
     shown = true;
     const { el, card: made, close, offer: parts } = cardParts(app.ownerDocument, 'Keep your design');
-    const { safe, keep, later } = parts('Saved only in this browser, and some browsers clear it after a week away. '
+    const { safe, keep, later } = parts('Opens only from this browser, and some browsers forget it after a week away. '
       + 'A free account keeps your designs safe and opens them on any device.');
     made.classList.add('rc-keep-work');
     made.append(close, el('p', 'rc-kicker', 'Your design'), el('p', 'rc-lead rc-keep-lead', 'Keep it for your next visit?'), safe);

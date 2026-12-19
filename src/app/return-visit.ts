@@ -25,7 +25,7 @@ export function returnVisitFor(url: URL, session: Pick<SessionPlatform, 'draft' 
     // No identity (cloud saving unavailable) means no account can be made now: the card does not offer one.
     guest: !!session.user?.is_anonymous, keepSafeSnoozed: visits.keepSafeSnoozed() });
   if (!prompt) return null;
-  return { daysAway: daysAway(awayMs), visitNumber: visits.visit.number, keepSafe: prompt.keepSafe,
+  return { daysAway: daysAway(awayMs), keepSafe: prompt.keepSafe,
     snoozeKeepSafe: () => visits.snoozeKeepSafe(Date.now() + KEEP_SAFE_SNOOZE_MS) };
 }
 

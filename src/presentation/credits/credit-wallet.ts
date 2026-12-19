@@ -32,7 +32,7 @@ const ENDED: Partial<Record<OrderStatus, string>> = {
 };
 
 /** "Credits" with the balance in the editor menu, and the wallet sheet it opens: packs, the email step, checkout and activity. */
-export function bindCreditWallet({ dom, lifetime, platform, toast, closeMenu = () => {}, signIn, track = () => {} }: CreditWalletPorts) {
+export function bindCreditWallet({ dom, lifetime, platform, toast, closeMenu = () => {}, signIn, track = () => {}, legalPages = false }: CreditWalletPorts) {
   const client = createCreditsClient(platform), page = dom.host.ownerDocument, win = page.defaultView!;
   const still = () => win.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -45,7 +45,7 @@ export function bindCreditWallet({ dom, lifetime, platform, toast, closeMenu = (
   if (title) title.after(chip); else menu.prepend(chip);
 
   const overlay = page.createElement('div');
-  overlay.className = 'cr-overlay'; overlay.hidden = true; overlay.innerHTML = walletShell();
+  overlay.className = 'cr-overlay'; overlay.hidden = true; overlay.innerHTML = walletShell(legalPages);
   dom.$('#app').append(overlay);
   const $ = <T extends HTMLElement = HTMLElement>(selector: string) => overlay.querySelector<T>(selector)!;
   const sheet = $('.cr-sheet'), balanceEl = $('.cr-balance'), need = $('.cr-need'), packs = $('.cr-packs'), buy = $<HTMLButtonElement>('.cr-buy');

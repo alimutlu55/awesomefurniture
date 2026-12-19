@@ -17,7 +17,7 @@ try {
 // The marketing site's own analytics, first-party as the editor's: a page seen, and what is done on the wardrobe
 // designer's Sketch. The editor's visits carry the page they came from. Sent only while the page's entry agrees
 // `analytics`, as in the editor (B88).
-const analytics = createAnalyticsPlatform(new URL(location.href), () => null, document, () => agreement?.includes('analytics') ?? false);
+const analytics = createAnalyticsPlatform(new URL(location.href), document, () => agreement?.includes('analytics') ?? false);
 const loadCatalog = () => import('./marketing-catalog').then(({ loadMarketingCatalog }) => loadMarketingCatalog(document));
 
 // Someone who has used the editor goes back to their latest design from the Sketch's button, not to a new one.

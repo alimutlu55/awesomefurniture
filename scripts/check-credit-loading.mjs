@@ -44,7 +44,7 @@ try {
     assert.equal(await sheet.locator('.cr-hero-coin .cr-coin--xl').count(), 1, 'the balance keeps its gold coin artwork');
     assert.deepEqual(await page.locator('.cr-stack').evaluateAll(stacks => stacks.map(stack => stack.querySelectorAll('.cr-coin').length)),
       payload.packs.filter(pack => !pack.intro).map((_, index) => index + 1), 'each pack keeps its illustrated coin stack');
-    assert.equal(await page.locator('.cr-pack--featured .cr-ribbon').innerText(), 'Most popular');
+    assert.equal(await page.locator('.cr-pack--featured .cr-ribbon').innerText(), 'Our suggestion');
     assert.equal(await sheet.evaluate(el => el.scrollWidth <= el.clientWidth), true, 'wallet has no horizontal overflow');
     await shot('credits');
     await sheet.evaluate(el => { el.scrollTop = el.scrollHeight; });

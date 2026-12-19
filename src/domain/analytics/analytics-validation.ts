@@ -53,18 +53,17 @@ const iso = (value: unknown, now: number) => {
   return Number.isFinite(time) && Math.abs(time - now) < 86_400_000 ? new Date(time).toISOString() : new Date(now).toISOString();
 };
 
-/** One event from a browser, checked; null when it is not one this app sends. Server-only events are refused. */
+/** One event from a browser, checked; null when it is not one this app sends. Server-only events are refused, and a
+ * visitor, tab or design id (an older page still sends them) is left behind. */
 export function parseEnvelope(input: unknown, now = Date.now()): AnalyticsEnvelope | null {
   if (!input || typeof input !== 'object') return null;
   const e = input as Record<string, unknown>, c = (e.context ?? {}) as Record<string, unknown>;
   if (!isAnalyticsEvent(e.event) || isServerEvent(e.event)) return null;
-  if (typeof e.eventId !== 'string' || !ID.test(e.eventId) || typeof e.anonymousId !== 'string' || !ID.test(e.anonymousId)
-    || typeof e.clientSessionId !== 'string' || !ID.test(e.clientSessionId)) return null;
+  if (typeof e.eventId !== 'string' || !ID.test(e.eventId)) return null;
   const occurredAt = iso(e.occurredAt, now);
   if (!occurredAt) return null;
   return {
-    eventId: e.eventId, event: e.event, occurredAt, anonymousId: e.anonymousId, clientSessionId: e.clientSessionId,
-    designId: typeof e.designId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(e.designId) ? e.designId : null,
+    eventId: e.eventId, event: e.event, occurredAt,
     context: {
       locale: typeof c.locale === 'string' && /^[a-z]{2}(?:-[A-Za-z]{2})?$/.test(c.locale) ? c.locale : 'en',
       viewport: VIEWPORTS.includes(c.viewport as AnalyticsViewport) ? c.viewport as AnalyticsViewport : 'desktop',

@@ -19,4 +19,6 @@ export interface CreditWalletPorts {
   signIn(): void;
   /** Product analytics: the wallet opening, packs chosen, credit gates. */
   track?: TrackEvent | undefined;
+  /** Whether this address serves the terms and the privacy policy, to link to them at checkout. */
+  legalPages?: boolean;
 }

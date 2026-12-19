@@ -28,7 +28,7 @@ export function mountReturnCard({ dom, lifetime, visit, scene, blocking, start, 
   card.append(close, el('p', 'rc-kicker', 'Welcome back'), name, el('p', 'rc-away', AWAY(visit.daysAway)), el('p', 'rc-lead', lead), go);
   let safe: HTMLElement | null = null;
   if (visit.keepSafe) {
-    const { keep, later, ...parts } = offer('Saved only in this browser. A free account keeps your designs safe and opens them on any device.');
+    const { keep, later, ...parts } = offer('Opens only from this browser. A free account keeps your designs safe and opens them on any device.');
     safe = parts.safe; card.append(safe);
     lifetime.listen(keep, 'click', () => { finish('keep_safe'); keepSafe(); });
     lifetime.listen(later, 'click', () => {
@@ -36,7 +36,7 @@ export function mountReturnCard({ dom, lifetime, visit, scene, blocking, start, 
     });
   }
   const shownAt = now();
-  track('return_card_shown', { next_step: step, keep_safe: visit.keepSafe, days_away: visit.daysAway, visit_number: visit.visitNumber });
+  track('return_card_shown', { next_step: step, keep_safe: visit.keepSafe });
   const note = (what: 'next_step' | 'keep_safe' | 'not_now' | 'dismissed' | 'replaced') =>
     track('return_card_action', { action: what, next_step: step, keep_safe: visit.keepSafe, elapsed_ms: now() - shownAt });
   let open = true;

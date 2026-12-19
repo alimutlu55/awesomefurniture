@@ -79,7 +79,7 @@ export interface CreditPack {
 export const CREDIT_PACKS = [
   { id: 'mini', label: 'Try it', credits: 40, bonus: 0, prices: { pln: 999, eur: 249, usd: 249 }, intro: true },
   { id: 'starter', label: 'Starter', credits: 100, bonus: 0, prices: { pln: 1999, eur: 499, usd: 499 } },
-  { id: 'popular', label: 'Popular', credits: 200, bonus: 20, prices: { pln: 3999, eur: 999, usd: 999 }, featured: true },
+  { id: 'popular', label: 'Plus', credits: 200, bonus: 20, prices: { pln: 3999, eur: 999, usd: 999 }, featured: true },
   { id: 'pro', label: 'Pro', credits: 500, bonus: 100, prices: { pln: 9999, eur: 2499, usd: 2499 } },
   { id: 'studio', label: 'Studio', credits: 1000, bonus: 300, prices: { pln: 19999, eur: 4999, usd: 4999 } },
 ] as const satisfies readonly CreditPack[];

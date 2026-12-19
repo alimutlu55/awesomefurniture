@@ -22,12 +22,14 @@ interface Ports {
   toast(message: string): void;
   /** Product analytics: which step of signing in is reached, and how it ended (never the email or the code). */
   track?: TrackEvent | undefined;
+  /** Whether this address serves the terms and the privacy policy, to link to them. */
+  legalPages?: boolean;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const LEADS = {
   credits: 'Credits belong to your account, so they are safe on every device. It is free and takes a minute.',
-  'keep-work': 'Your designs are saved only in this browser. An account keeps them safe and opens them on any device. It is free.',
+  'keep-work': 'Your designs open only from this browser. An account keeps them safe and opens them on any device. It is free.',
 } as const;
 const COPY: Record<AccountView, readonly [string, string]> = {
   'sign-up': ['Sign up', ''],
@@ -49,7 +51,7 @@ export function offerCopy(offer: GuestOffer, email: string) {
  * "Sign in / Sign up" last in the ⋮ menu, and the sheet it opens: Google, or an email and a password with a
  * code to confirm the email. Designing never needs an account; credits do (the wallet opens this sheet).
  */
-export function bindAccount({ dom, lifetime, platform, closeMenu, toast, track = () => {} }: Ports) {
+export function bindAccount({ dom, lifetime, platform, closeMenu, toast, track = () => {}, legalPages = false }: Ports) {
   const page = dom.$('#app').ownerDocument;
   const item = page.createElement('button');
   item.type = 'button'; item.className = 'mi ac-menu'; item.setAttribute('role', 'menuitem');
@@ -59,7 +61,7 @@ export function bindAccount({ dom, lifetime, platform, closeMenu, toast, track =
   group.append(item);
 
   const overlay = page.createElement('div');
-  overlay.className = 'cr-overlay ac-overlay'; overlay.hidden = true; overlay.innerHTML = accountSheet();
+  overlay.className = 'cr-overlay ac-overlay'; overlay.hidden = true; overlay.innerHTML = accountSheet(legalPages);
   dom.$('#app').append(overlay);
   const $ = <T extends HTMLElement = HTMLElement>(selector: string, within: ParentNode = overlay) => within.querySelector<T>(selector)!;
   const sheet = $('.cr-sheet'), heading = $('.ac-head h2'), lead = $('.ac-lead'), error = $('.cr-error'), start = $('.ac-start');

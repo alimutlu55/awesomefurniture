@@ -6,7 +6,6 @@ import type { NextStep } from '../../domain/project/next-step';
 export interface ReturnVisit {
   /** Whole days since the editor was last used here (0: earlier today). */
   readonly daysAway: number;
-  readonly visitNumber: number;
   /** The design's own name, shown as the person wrote it. */
   readonly designName: string;
   /** A guest whose work lives only in this browser, not reminded lately: the card offers an account. */

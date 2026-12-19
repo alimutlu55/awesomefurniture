@@ -72,6 +72,8 @@ export interface MountEditorOptions {
     features: FeaturesPort;
     /** The business's studio identity (name, logo, accent, support email). */
     studio: StudioSettings;
+    /** Whether this address serves the terms and the privacy policy, for the editor to link to. */
+    legalPages?: boolean | undefined;
     /**
      * What the welcome's spec is held to (the offer and the items it knows, B67) and, as its `port`, the catalog the
      * editor's lists read (B79): one catalog, so the lists and the welcome never read two.
@@ -83,7 +85,7 @@ const mounted = new WeakSet<HTMLElement>();
 /** Each editor owns a separate DOM tree, controls, focus, working scene and lifetime. */
 export function mountEditor({
     root, initialScene, shareLink, onBack, credits, account, analytics = noopAnalytics,
-    designId, onDesignEdit, returnVisit, keepWork, cameraPerspective, backdrop = 'paper', features, specOffer, studio,
+    designId, onDesignEdit, returnVisit, keepWork, cameraPerspective, backdrop = 'paper', features, specOffer, studio, legalPages,
 }: MountEditorOptions) {
     if (mounted.has(root))
         throw new Error('This container already contains a mounted editor.');
@@ -115,7 +117,7 @@ export function mountEditor({
     });
     let editor:ReturnType<typeof startEditor>|undefined;
     try {
-        editor = startEditor(initialScene, dom, shareLink, credits, account, cameraPerspective, analytics.track, onDesignEdit, returnVisit, keepWork, features, studio, specOffer, designId);
+        editor = startEditor(initialScene, dom, shareLink, credits, account, cameraPerspective, analytics.track, onDesignEdit, returnVisit, keepWork, features, studio, specOffer, designId, legalPages);
         if (onBack) {
             dom.$('#view-modes').setAttribute('aria-label', 'Design navigation and editing mode');
             const back = dom.$('#designs-back');

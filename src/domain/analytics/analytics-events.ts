@@ -51,9 +51,7 @@ export interface AnalyticsEventMap {
   editor_session_started: { entry_type: 'new' | 'wardrobe_starter' | 'kitchen_starter' | 'restored_draft' | 'restored_cloud' | 'shared_session' | 'design_hash' | 'spec_hash' | 'library';
     utm_source: string | null; utm_medium: string | null; utm_campaign: string | null;
     /** The other site the visit came from, by host alone (`referrerHost`, src/app/analytics-platform.ts). */
-    referrer_host: string | null; cloud_available: boolean;
-    /** This browser's visits so far, this one included, and whole days since the first and the last one (src/application/retention/visits.ts). */
-    visit_number?: number; days_since_first_visit?: number; days_since_last_visit?: number | null };
+    referrer_host: string | null; cloud_available: boolean };
   editor_startup_failed: {
     reason: 'webgl_unavailable' | 'storage_error' | 'unknown';
     webgl_status?: 'disabled' | 'software_renderer_unavailable' | 'gpu_process_unavailable' | 'context_limit' | 'unknown' | 'other_webgl_error';
@@ -134,15 +132,8 @@ export interface AnalyticsEventMap {
   design_library_action: { action: 'opened_library' | 'created_design' | 'switched_design' | 'renamed' | 'duplicated' | 'deleted'; local_only: boolean };
   design_shared: { product_mix: 'wardrobe' | 'kitchen' | 'both' | 'empty'; piece_count: number };
   // Coming back
-  /** One visit summed up, sent again whenever the page is hidden (the latest per tab counts). */
-  editor_session_summary: {
-    visit_number: number; duration_s: number; stage: 'opened' | 'edited' | 'explored' | 'realized'; edited: boolean; pieces_added: number;
-    used_make: boolean; used_auto_design: boolean; used_ai_image: boolean; used_drawings: boolean; used_studio: boolean;
-    used_catalog: boolean; used_library: boolean; used_share: boolean; used_account: boolean;
-    low_pieces: number; mid_pieces: number; tall_pieces: number; kitchen_units: number; shaped_pieces: number };
   /** The return card: someone came back to a design with work in it. */
-  return_card_shown: { next_step: NextStep; keep_safe: boolean;
-    days_away: number; visit_number: number };
+  return_card_shown: { next_step: NextStep; keep_safe: boolean };
   return_card_action: { action: 'next_step' | 'keep_safe' | 'not_now' | 'dismissed' | 'replaced';
     next_step: NextStep; keep_safe: boolean; elapsed_ms: number };
   /** A guest's first offer to keep their work in an account, in the visit they made it. */
@@ -191,7 +182,7 @@ export const ANALYTICS_EVENTS = {
   wallet_opened: { pillar: 'monetization' }, wallet_pack_selected: { pillar: 'monetization' },
   checkout_started: { pillar: 'monetization', server: true }, payment_settled: { pillar: 'monetization', server: true },
   design_library_action: { pillar: 'retention' }, design_shared: { pillar: 'realization', realizes: true },
-  editor_session_summary: { pillar: 'retention' }, return_card_shown: { pillar: 'retention' }, return_card_action: { pillar: 'retention' },
+  return_card_shown: { pillar: 'retention' }, return_card_action: { pillar: 'retention' },
   keep_work_offer_shown: { pillar: 'retention' }, keep_work_offer_action: { pillar: 'retention' },
 } as const satisfies Record<AnalyticsEventName, EventDefinition>;
 
@@ -204,26 +195,22 @@ export const realizingEvents = (): AnalyticsEventName[] =>
 export type AnalyticsViewport = 'phone' | 'tablet' | 'desktop';
 export type AnalyticsEntrySource = 'direct' | 'marketing_page' | 'shared_session' | 'design_link' | 'spec_link' | 'external';
 
-/** What a browser sends. Who the person is (account, guest) and where they are come from the Worker, never from here. */
+/**
+ * What a browser sends: what happened, never who did it. No visitor, tab, account or design is named, so events can be
+ * counted and never joined into one person's visit. The country comes from the Worker.
+ */
 export interface AnalyticsEnvelope<K extends AnalyticsEventName = AnalyticsEventName> {
+  /** New for every event: it only keeps a batch sent twice from being counted twice. */
   readonly eventId: string;
   readonly event: K;
   readonly occurredAt: string;
-  /** A random id kept in this browser; not tied to the account. */
-  readonly anonymousId: string;
-  /** A random id per tab. */
-  readonly clientSessionId: string;
-  readonly designId: string | null;
   readonly context: { readonly locale: string; readonly viewport: AnalyticsViewport; readonly entrySource: AnalyticsEntrySource;
     readonly referrerPath: string | null };
   readonly properties: AnalyticsProperties<K>;
 }
 
-/** The envelope as stored: with the verified person and the country the Worker saw. */
-export interface StoredAnalyticsEvent extends Omit<AnalyticsEnvelope, 'clientSessionId'> {
-  readonly clientSessionId: string | null;
-  readonly userId: string | null;
-  readonly isAnonymous: boolean;
+/** The envelope as stored: with the country the Worker saw. */
+export interface StoredAnalyticsEvent extends AnalyticsEnvelope {
   readonly country: string | null;
   readonly currency: CreditCurrency | null;
   readonly source: 'browser' | 'server';

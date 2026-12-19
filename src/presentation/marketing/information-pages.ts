@@ -1,6 +1,9 @@
 import type { Guide } from './guides';
 import { creditPackList, creditUseLines } from './credit-prices';
 
+/** The business that runs FurniDraw, named wherever the law asks who the seller and the data controller is. */
+const OPERATOR = 'ALI MUTLU IT Consultancy (ul. Ogińskiego 11 lok. 9, 03-318 Warszawa, Poland; NIP 5214015390)';
+
 /** Corporate, pricing, support and legal trust documentation. */
 export const informationPages: readonly Guide[] = [
   {
@@ -95,6 +98,10 @@ export const informationPages: readonly Guide[] = [
     shape: 'regular',
     sections: [
       {
+        title: 'Who runs FurniDraw.',
+        body: `${OPERATOR}.`,
+      },
+      {
         title: 'Customer support & technical assistance.',
         body: 'For questions regarding your designs, saved browser sessions, or drawing exports, '
           + 'email support@furnidraw.com. If reporting a design question, please include your '
@@ -116,39 +123,67 @@ export const informationPages: readonly Guide[] = [
   {
     slug: 'privacy',
     label: 'Privacy policy',
-    title: 'FurniDraw Privacy Policy — Data Protection & Cookies',
-    description: 'FurniDraw privacy policy: local-first browser storage, '
-      + 'GDPR and CCPA compliance, and secure Stripe payment processing.',
+    title: 'FurniDraw Privacy Policy — What We Keep and Why',
+    description: 'FurniDraw privacy policy: who is responsible for your data, what is saved and where, '
+      + 'who receives it, how long it is kept and your rights.',
     eyebrow: 'LEGAL & PRIVACY',
-    heading: 'Your privacy matters.\nHow FurniDraw protects your data.',
-    intro: 'We believe in data minimalism. Design freely in your browser without mandatory accounts, '
-      + 'tracking cookies, or intrusive analytics.',
+    heading: 'Your privacy.\nWhat we keep, and why.',
+    intro: 'You can design without an account. Your designs are still saved to our cloud, under a guest identity, '
+      + 'so that they are there when you come back. This page says what we keep, who receives it and what you can ask of us.',
     shape: 'regular',
     sections: [
       {
-        title: 'Local-first browser design drafts.',
-        body: 'When you start designing on FurniDraw without logging in, your room layouts, dimensions, '
-          + 'and furniture specifications are saved strictly in your local browser storage (IndexedDB). '
-          + 'No personal data or design files are transmitted to our servers until you choose to create '
-          + 'a cloud backup or purchase credits.',
+        title: 'Who is responsible.',
+        body: `${OPERATOR} runs FurniDraw and is the controller of your personal data. `
+          + 'For anything about your data, email privacy@furnidraw.com.',
       },
       {
-        title: 'Account data & cloud synchronization.',
-        body: 'If you register an account, we store your email address and encrypted design project files '
-          + 'using Supabase secure infrastructure. We do not sell, rent, or monetize your design data '
-          + 'or personal information to third parties under any circumstances.',
+        title: 'Designing without an account.',
+        body: 'When you open the studio, we create a guest identity (a random ID, with no name or email) and keep its sign-in '
+          + 'in your browser. Your designs are saved under it in our cloud database as you work, with a copy in your '
+          + 'browser. We need this to provide the service you asked for. A design is private unless you share it: '
+          + 'anyone who has its link can then open it.',
       },
       {
-        title: 'Payment processing via Stripe.',
-        body: 'Payment transactions for credit packs are handled entirely by Stripe via their PCI-DSS '
-          + 'Level 1 certified infrastructure. FurniDraw never sees, stores, or processes your credit card '
-          + 'number, security code, or bank account details.',
+        title: 'Accounts and purchases.',
+        body: 'If you create an account, we keep your email address, your designs, and your credit and purchase history. '
+          + 'We need them to provide your account and what you buy. Purchase records are also kept for as long as tax and accounting law requires. '
+          + 'Stripe takes the payment: we never see your card number, and we receive the payment result and the email you gave there.',
       },
       {
-        title: 'Your rights under GDPR & CCPA.',
-        body: 'You have full rights to request an export of your saved designs, update your account '
-          + 'information, or delete your account and associated project history permanently. To exercise '
-          + 'these rights, please email privacy@furnidraw.com.',
+        title: 'AI images.',
+        body: 'When you ask for an AI image, we send pictures of your design and a description of it to Google, whose Gemini '
+          + 'model makes the image. We do not send your name or email. The image is made by AI and can differ from your design.',
+      },
+      {
+        title: 'Usage counts, without knowing who you are.',
+        body: 'We count what is used in FurniDraw: for example how often the studio is opened or a design is shared, with the '
+          + 'country, language, screen type and the site a visit came from. A count carries no visitor ID, account or '
+          + 'design, and we keep nothing in your browser for it, so we cannot tell which counts are yours. We use them to improve '
+          + 'FurniDraw, not for advertising, and delete them after 13 months. Counting is off if your browser sends Do Not Track '
+          + 'or Global Privacy Control. We also count visits by AI assistants and crawlers.',
+      },
+      {
+        title: 'What is kept in your browser.',
+        body: 'We use browser storage, not advertising cookies: your sign-in, a copy of your designs, your language, units and '
+          + 'display settings, and when you last visited (for the welcome back card).',
+      },
+      {
+        title: 'Who receives data.',
+        body: 'These companies process data for us: Supabase (accounts and database), Cloudflare (hosting, security and '
+          + 'server logs), Stripe (payments) and Google (AI images, and sign-in where you choose it). Some of them may process data outside the European Economic '
+          + 'Area. We do not sell your data.',
+      },
+      {
+        title: 'How long we keep it.',
+        body: 'Designs and account data are kept until you ask us to erase them. A design you delete leaves your library at '
+          + 'once, but a copy stays in our database until you ask us to erase it. Guest designs are not erased automatically.',
+      },
+      {
+        title: 'Your rights.',
+        body: 'You can ask for a copy of your data, have it corrected or erased, and limit or object to its use. '
+          + 'Email privacy@furnidraw.com. You can also complain to your data protection '
+          + 'authority; in Poland this is the President of the Personal Data Protection Office (UODO).',
       },
     ],
   },
@@ -164,6 +199,11 @@ export const informationPages: readonly Guide[] = [
       + 'exported technical drawings, and credit system.',
     shape: 'regular',
     sections: [
+      {
+        title: 'Who you are dealing with.',
+        body: `FurniDraw is run by ${OPERATOR}, which is also the seller of credits. `
+          + 'Contact: support@furnidraw.com.',
+      },
       {
         title: 'Platform access & acceptable use.',
         body: 'FurniDraw provides browser-based 3D design tools for personal and commercial cabinetry '
@@ -185,8 +225,9 @@ export const informationPages: readonly Guide[] = [
       },
       {
         title: 'Service modifications & warranty.',
-        body: 'FurniDraw is provided on an "as is" and "as available" basis. We continuously update our '
-          + 'geometry rules, material catalogs, and hardware standards. For legal notices or questions '
+        body: 'FurniDraw is provided on an "as is" and "as available" basis, as far as the law allows. If you are a consumer, '
+          + 'nothing in these terms limits the rights the law gives you, including rights to withdraw from a purchase and '
+          + 'rights when a digital service is faulty. We continuously update our geometry rules, material catalogs, and hardware standards. For legal notices or questions '
           + 'regarding these terms, contact legal@furnidraw.com.',
       },
     ],

@@ -126,6 +126,9 @@
 .cr-quiet { width: 100%; min-height: 44px; margin-top: 8px; border: 0; border-radius: 14px; background: transparent; color: var(--cr-mute); font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; cursor: pointer; }
 .cr-quiet:hover { background: color-mix(in srgb, var(--cr-ink) 6%, transparent); color: var(--cr-ink); }
 .cr-secure { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 12px 0 0; font-size: 12.5px; color: var(--cr-mute); text-align: center; }
+/* Links to the terms and the privacy policy, in the wallet and the account sheet. */
+.legal-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; font-size: 12px; }
+.legal-links a { display: inline-flex; align-items: center; min-height: 32px; color: var(--cr-ink); text-decoration: underline; text-underline-offset: 3px; }
 .cr-secure svg { width: 14px; height: 14px; flex: none; }
 .cr-error { margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #9b2c22; background: rgba(214, 56, 58, .09); }
 

@@ -34,6 +34,8 @@ export interface WorkspaceOptions {
   keepWork?: KeepWorkOffer | null;
   features: FeaturesPort;
   studio: StudioSettings;
+  /** Whether this address serves the terms and the privacy policy: the menu, sign-up and checkout link to them. */
+  legalPages?: boolean;
   /** What a spec is held to (B67); its `port` is the catalog the editor's lists read (B79). */
   specOffer: SpecOffer;
 }
@@ -41,7 +43,7 @@ export interface WorkspaceOptions {
 /** The app owns document navigation. A fresh editor mount owns each design's Undo. */
 export function createDesignWorkspace({
   root, platform, changed, initialLink, checkout = null, analytics = noopAnalytics,
-  returnVisit = null, keepWork = null, features, specOffer, studio,
+  returnVisit = null, keepWork = null, features, specOffer, studio, legalPages = false,
 }: WorkspaceOptions) {
   const collection = createDesignCollection(platform.repository, platform.drafts, () => crypto.randomUUID());
   let mounted: ReturnType<typeof mountEditor> | null = null;
@@ -137,10 +139,9 @@ export function createDesignWorkspace({
       if (!connection) throw new Error('Your design is still opening. Try again.');
       const url = await connection.share(); currentId = connection.id; route('editor', true); return url;
     };
-    analytics.setDesign(design.draft.document.id);
     const greeting = initialize && returnVisit ? { ...returnVisit, designName: design.draft.document.name } : undefined;
     const editor = mountEditor({ designId: design.draft.document.id, returnVisit: greeting, keepWork: initialize ? keepWork ?? undefined : undefined,
-      root, initialScene:projectToScene(design.draft.document, studio.startingRoom), credits, account, analytics, features, specOffer, studio,
+      root, initialScene:projectToScene(design.draft.document, studio.startingRoom), credits, account, analytics, features, specOffer, studio, legalPages,
       onDesignEdit: pieceCount => {
         if (firstWork) return;
         firstWork = true;
@@ -182,7 +183,7 @@ export function createDesignWorkspace({
   async function showDesigns(push = true) {
     await release();
     root.hidden = true;
-    library.show(); libraryAction('opened_library'); analytics.setDesign(null);
+    library.show(); libraryAction('opened_library');
     if (push) route('designs');
     await refresh();
   }

@@ -4,7 +4,6 @@ import type { StoredAnalyticsEvent } from '../../domain/analytics/analytics-even
 import { cleanProperties } from '../../domain/analytics/analytics-validation';
 import { currencyForCountry } from '../../domain/credits/credit-currency';
 import { PUBLIC_SUPABASE_PROJECT } from '../supabase/project-config';
-import { requestUser, type VerifiedUser } from '../supabase/server-identity';
 import { safeError } from '../http/safe-error';
 
 /** Where events are kept: `public.analytics_events` (supabase/migrations/*_analytics.sql), or memory on the dev server. */
@@ -22,17 +21,20 @@ export interface AnalyticsEnvironment {
 
 export interface AnalyticsRuntime {
   readonly sink: AnalyticsSink;
-  authenticate(request: Request): Promise<VerifiedUser | null>;
   /** The dev server's memory sink, for checks. Null in a deployed Worker. */
   readonly memory: StoredAnalyticsEvent[] | null;
 }
+
+/** The table's person columns came before events stopped naming anyone: the one it requires gets the same word on every
+ * row, and the others stay empty. */
+const NO_ONE = 'not-recorded';
 
 /** A server event has no page: its locale, viewport and entry are left empty rather than guessed. */
 const row = (e: StoredAnalyticsEvent) => {
   const page = e.source === 'browser' ? e.context : null;
   return {
-    id: e.eventId, event: e.event, occurred_at: e.occurredAt, anonymous_id: e.anonymousId, user_id: e.userId,
-    is_anonymous: e.isAnonymous, client_session_id: e.clientSessionId, design_id: e.designId, locale: page?.locale ?? null,
+    id: e.eventId, event: e.event, occurred_at: e.occurredAt, anonymous_id: NO_ONE,
+    locale: page?.locale ?? null,
     country: e.country, currency: e.currency, viewport: page?.viewport ?? null, entry_source: page?.entrySource ?? null,
     referrer_path: page?.referrerPath ?? null, source: e.source, properties: e.properties,
     // Left out when unknown, so the column's default applies (each server event is written on its own).
@@ -63,16 +65,14 @@ export function createAnalyticsRuntime(env: AnalyticsEnvironment, { allowTest = 
     if (!allowTest) { runtimes.set(env, null); return null; }
     if (devRuntime) return devRuntime;
     const memory: StoredAnalyticsEvent[] = [];
-    const auth = createClient(PUBLIC_SUPABASE_PROJECT.url, PUBLIC_SUPABASE_PROJECT.publishableKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const verify = requestUser(auth);
     devRuntime = {
-      memory, authenticate: request => verify(request).catch(() => null),
+      memory,
       sink: { async insert(events) { memory.push(...events); if (memory.length > 2000) memory.splice(0, memory.length - 2000); } },
     };
     return devRuntime;
   }
   const client = createClient(env.SUPABASE_URL?.trim() || PUBLIC_SUPABASE_PROJECT.url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
-  const runtime: AnalyticsRuntime = { sink: supabaseAnalyticsSink(client), authenticate: requestUser(client), memory: null };
+  const runtime: AnalyticsRuntime = { sink: supabaseAnalyticsSink(client), memory: null };
   runtimes.set(env, runtime);
   return runtime;
 }
@@ -109,8 +109,7 @@ export function createServerAnalytics(runtime: AnalyticsRuntime | null,
       if (!runtime) return;
       const country = actor.country ?? null;
       const stored: StoredAnalyticsEvent = {
-        eventId: crypto.randomUUID(), event, occurredAt: new Date().toISOString(), anonymousId: actor.userId ?? 'server-side',
-        clientSessionId: null, designId: null, userId: actor.userId, isAnonymous: actor.anonymous ?? false,
+        eventId: crypto.randomUUID(), event, occurredAt: new Date().toISOString(),
         country, currency: country ? currencyForCountry(country) : null, source: 'server',
         context: { locale: 'en', viewport: 'desktop', entrySource: 'direct', referrerPath: null },
         properties: clean as StoredAnalyticsEvent['properties'],

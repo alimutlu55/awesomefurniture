@@ -27,17 +27,15 @@ const platformFeatures = featuresPort(platformCatalog(), 'clients');
 
 const envelope = (overrides: Record<string, unknown> = {}) => ({
   eventId: '6f1e0c1e-3c9b-4d7b-9a43-0a6f1f1b0001', event: 'design_shared', occurredAt: new Date().toISOString(),
-  anonymousId: 'a1b2c3d4-0000-4000-8000-000000000001', clientSessionId: 'tab00000-0000-4000-8000-000000000001', designId: 'design-1',
   context: { locale: 'de', viewport: 'phone', entrySource: 'marketing_page', referrerPath: '/de/wardrobe-designer/' },
   properties: { product_mix: 'wardrobe', piece_count: 2 }, ...overrides,
 });
 const post = (body: unknown, headers: Record<string, string> = {}) => new Request('https://furnidraw.test/api/analytics', {
   method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://furnidraw.test', ...headers }, body: JSON.stringify(body),
 });
-function memoryRuntime(user: { id: string; anonymous: boolean } | null = null) {
+function memoryRuntime() {
   const memory: StoredAnalyticsEvent[] = [];
-  const runtime: AnalyticsRuntime = { memory, sink: { async insert(events) { memory.push(...events); } },
-    authenticate: async () => user ? { ...user, email: user.anonymous ? null : 'someone@example.test' } : null };
+  const runtime: AnalyticsRuntime = { memory, sink: { async insert(events) { memory.push(...events); } } };
   return { runtime, memory };
 }
 
@@ -85,23 +83,23 @@ test('properties keep only summary values: nothing personal, no design, no long 
 
 test('a browser event is checked: unknown names, bad ids and odd context are dropped or defaulted', () => {
   assert.equal(parseEnvelope(envelope({ event: 'made_up' })), null);
-  assert.equal(parseEnvelope(envelope({ anonymousId: 'short' })), null);
+  assert.equal(parseEnvelope(envelope({ eventId: 'short' })), null);
   const odd = parseEnvelope(envelope({ occurredAt: '1999-01-01T00:00:00Z', context: { locale: '<script>', viewport: 'tv', entrySource: 'x', referrerPath: 'nope' } }), Date.now())!;
   assert.deepEqual(odd.context, { locale: 'en', viewport: 'desktop', entrySource: 'direct', referrerPath: null });
   assert.ok(Math.abs(Date.parse(odd.occurredAt) - Date.now()) < 5000, 'a clock far off is replaced by the time received');
   assert.equal(viewportClass(375), 'phone'); assert.equal(viewportClass(768), 'tablet'); assert.equal(viewportClass(1440), 'desktop');
 });
 
-test('POST /api/analytics stores events with the verified person, the country and the request\'s business, never what the browser claims', async () => {
-  const { runtime, memory } = memoryRuntime({ id: 'u0000000-0000-4000-8000-000000000001', anonymous: false });
-  const forged = { ...envelope(), userId: 'someone-else', isAnonymous: false, country: 'US', businessId: 'someone-elses-studio' };
-  const response = await handleAnalytics(post({ events: [forged, envelope({ event: 'made_up' })] }, { 'cf-ipcountry': 'PL' }), runtime, FIXTURE_BUSINESS);
+test('POST /api/analytics stores what happened, the country and the request\'s business, and never who did it', async () => {
+  const { runtime, memory } = memoryRuntime();
+  // An older page still sends ids; they are left behind.
+  const forged = { ...envelope(), userId: 'someone-else', anonymousId: 'visitor-0001', clientSessionId: 'tab-00000001', designId: 'design-1', country: 'US', businessId: 'someone-elses-studio' };
+  const response = await handleAnalytics(post({ events: [forged, envelope({ event: 'made_up' })] }, { 'cf-ipcountry': 'PL', Authorization: 'Bearer token-1' }), runtime, FIXTURE_BUSINESS);
   assert.equal(response.status, 202);
   assert.deepEqual(await response.json(), { accepted: 1 });
   assert.equal(memory.length, 1);
   const [stored] = memory;
-  assert.equal(stored!.userId, 'u0000000-0000-4000-8000-000000000001');
-  assert.equal(stored!.isAnonymous, false);
+  assert.doesNotMatch(JSON.stringify(stored), /someone-else|visitor-0001|tab-00000001|design-1|token-1/);
   assert.equal(stored!.country, 'PL');
   assert.equal(stored!.currency, 'pln');
   assert.equal(stored!.source, 'browser');
@@ -122,46 +120,41 @@ test('POST /api/analytics refuses other sites, other methods and oversized batch
   try { assert.equal((await handleAnalytics(post({ events: [envelope()] }), failing, FIXTURE_BUSINESS)).status, 503); } finally { console.error = quiet; }
 });
 
-test('the browser client batches, sends with the access token, and never throws', async () => {
-  const sent: { body: { events: { event: string; designId: string | null; properties: Record<string, unknown> }[] }; init: RequestInit }[] = [];
-  const store = new Map<string, string>(), storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); } };
+test('the browser client batches, says nothing about who sends, and never throws', async () => {
+  const sent: { body: { events: { event: string; properties: Record<string, unknown> }[] }; init: RequestInit }[] = [];
   const client = createAnalyticsClient({
-    enabled: () => true, intervalMs: 60_000, accessToken: async () => 'token-1', local: storage, session: storage,
+    enabled: () => true, intervalMs: 60_000,
     fetch: async (_url, init) => { sent.push({ body: JSON.parse(String(init!.body)), init: init! }); return new Response(null, { status: 202 }); },
     context: () => ({ locale: 'en', viewport: 'desktop' }), entry: { source: 'direct', referrerPath: null },
   });
-  // The token is read ahead, so a request sent while the page closes (no time to wait) still carries it.
-  await new Promise(resolve => setTimeout(resolve, 0));
-  client.setDesign('design-7');
   client.track('design_shared', { product_mix: 'kitchen', piece_count: 4, email: 'leak@example.test' } as never);
   client.flush();
   await new Promise(resolve => setTimeout(resolve, 10));
   assert.equal(sent.length, 1);
   assert.equal(sent[0]!.init.keepalive, true);
-  assert.equal(sent[0]!.body.events[0]!.designId, 'design-7');
+  assert.deepEqual(Object.keys(sent[0]!.body.events[0]!).sort(), ['context', 'event', 'eventId', 'occurredAt', 'properties']);
   assert.deepEqual(sent[0]!.body.events[0]!.properties, { product_mix: 'kitchen', piece_count: 4 });
-  assert.equal((sent[0]!.init.headers as Record<string, string>).Authorization, 'Bearer token-1');
-  // The same browser keeps its id across clients (page loads).
-  assert.ok(store.get('furnidraw.analytics.id'));
+  assert.deepEqual(sent[0]!.init.headers, { 'Content-Type': 'application/json' });
+  assert.equal(sent[0]!.init.credentials, 'omit');
   client.dispose();
 
-  const failing = createAnalyticsClient({ enabled: () => true, intervalMs: 60_000, accessToken: async () => null, local: null, session: null,
+  const failing = createAnalyticsClient({ enabled: () => true, intervalMs: 60_000,
     fetch: async () => { throw new Error('offline'); }, context: () => { throw new Error('no window'); }, entry: { source: 'direct', referrerPath: null } });
   assert.doesNotThrow(() => { failing.track('design_shared', { product_mix: 'empty', piece_count: 0 }); failing.flush(); failing.dispose(); });
 
   let calls = 0;
-  const off = createAnalyticsClient({ enabled: () => false, accessToken: async () => null, local: null, session: null,
+  const off = createAnalyticsClient({ enabled: () => false,
     fetch: async () => { calls++; return new Response(); }, context: () => ({ locale: 'en', viewport: 'desktop' }), entry: { source: 'direct', referrerPath: null } });
   off.track('design_shared', { product_mix: 'empty', piece_count: 0 }); off.flush(); off.dispose();
   assert.equal(calls, 0);
 });
 
 test('the client reads enabled each time: nothing before a catalog agrees analytics, nothing once it does not (B88)', async () => {
-  let agreed = false, tokenReads = 0;
+  let agreed = false;
   const sent: string[][] = [];
   const page = Object.assign(new EventTarget(), { visibilityState: 'visible' as DocumentVisibilityState });
   const client = createAnalyticsClient({
-    enabled: () => agreed, intervalMs: 60_000, accessToken: async () => { tokenReads++; return null; }, local: null, session: null,
+    enabled: () => agreed, intervalMs: 60_000,
     fetch: async (_url, init) => { sent.push(JSON.parse(String(init!.body)).events.map((e: { event: string }) => e.event)); return new Response(null, { status: 202 }); },
     context: () => ({ locale: 'en', viewport: 'desktop' }), entry: { source: 'direct', referrerPath: null },
     page: page as unknown as Pick<Document, 'addEventListener' | 'removeEventListener' | 'visibilityState'>,
@@ -171,7 +164,6 @@ test('the client reads enabled each time: nothing before a catalog agrees analyt
   client.flush();
   page.dispatchEvent(new Event('pagehide'));
   await new Promise(resolve => setTimeout(resolve, 0));
-  assert.equal(tokenReads, 0);
   assert.deepEqual(sent, []);
 
   // Agreed later: events are sent, and the page events now send the queue.
@@ -211,7 +203,7 @@ test('the entry is read from the address and the referrer, and only a path on th
   const start = sessionStart(new URL('https://furnidraw.test/editor/?utm_source=newsletter&utm_campaign=autumn'),
     { client: null as never, draft: null as never, saved: false, deferCreation: true });
   assert.deepEqual(start, { entry_type: 'new', utm_source: 'newsletter', utm_medium: null, utm_campaign: 'autumn', referrer_host: null, cloud_available: false });
-  assert.equal(sessionStart(editor, { client: null as never, draft: null as never, saved: false, deferCreation: true }, null, undefined,
+  assert.equal(sessionStart(editor, { client: null as never, draft: null as never, saved: false, deferCreation: true }, null,
     'https://www.google.pl/').referrer_host, 'google.pl');
 });
 
@@ -257,10 +249,11 @@ test('the server records checkouts and settled payments, with how each payment w
 test('server events are a log line and a stored row, and writing them never fails the request', async () => {
   const lines: string[] = [], { runtime, memory } = memoryRuntime();
   const server = createServerAnalytics(runtime, line => lines.push(line));
-  server.record('payment_settled', { pack_id: 'popular', credits: 120, amount_minor: 2900, currency: 'eur', settled_via: 'webhook' }, { userId: 'u1', country: 'DE' });
+  server.record('payment_settled', { pack_id: 'popular', credits: 120, amount_minor: 2900, currency: 'eur', settled_via: 'webhook' }, { userId: 'u1-account', country: 'DE' });
   await server.drain();
   assert.deepEqual(JSON.parse(lines[0]!), { event: 'payment_settled', pack_id: 'popular', credits: 120, amount_minor: 2900, currency: 'eur', settled_via: 'webhook' });
   assert.equal(memory[0]!.source, 'server');
+  assert.doesNotMatch(JSON.stringify(memory[0]), /u1-account/, 'the event does not say whose payment it is');
   assert.equal(memory[0]!.currency, 'eur');
   const broken = createServerAnalytics({ ...runtime, sink: { insert: async () => { throw new Error('down'); } } }, () => {});
   const quiet = console.error; console.error = () => {};
@@ -298,6 +291,10 @@ test('server events carry the request\'s business; a payment settled by a webhoo
   const sink = supabaseAnalyticsSink(client as unknown as Parameters<typeof supabaseAnalyticsSink>[0]);
   for (const event of memory) await sink.insert([event]);
   assert.equal(rows[0]![0]!.business_id, FIXTURE_BUSINESS);
+  for (const [row] of rows) {
+    assert.equal(row!.anonymous_id, 'not-recorded', 'the same word on every row');
+    for (const column of ['user_id', 'client_session_id', 'design_id', 'is_anonymous']) assert.equal(column in row!, false, column);
+  }
   assert.equal('business_id' in rows[1]![0]!, false);
 });
 
