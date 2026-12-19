@@ -89,7 +89,7 @@ async function main(): Promise<void> {
   }
   if(!new URLSearchParams(location.hash.slice(1)).has('spec')) return;
   let built:ReturnType<typeof checkSpec>|null=null;
-  try { built=checkSpec(specFromLink(location.hash), { sketch: features.on('sketch') }); } catch { /* not a readable link */ }
+  try { built=checkSpec(specFromLink(location.hash), { sketch: features.on('sketch'), opening: true }); } catch { /* not a readable link */ }
   analytics.track('shared_link_opened',{link_kind:'spec_hash',status:built?.project?'opened':'invalid',made:specLinkMade(url.search,location.hash)});
   if(built?.project) editor?.replaceDesign(built.project, url.searchParams.get('edit') === 'wardrobe');
   else editor?.notify('This design link could not be opened: '+(built && !built.result.ok ? built.result.problems.map(p=>p.message).join(' ') : 'it is not a design spec.'));

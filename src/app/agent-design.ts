@@ -309,7 +309,7 @@ ${JSON.stringify(EXAMPLE_SPEC, null, 2)}
 
 /** Checks and builds a spec under `catalog` without touching any editor. */
 export function checkSpecFor(catalog: Catalog, value: unknown,
-  { id, ...options }: { readonly sketch?: boolean; readonly onto?: EditorScene | undefined; readonly id?: string } = {}): { result: AgentResult; project?: ProjectDocument } {
+  { id, ...options }: { readonly sketch?: boolean; readonly onto?: EditorScene | undefined; readonly id?: string; readonly opening?: boolean } = {}): { result: AgentResult; project?: ProjectDocument } {
   // The business's offer and the items it knows, from one catalog: the codec and the build read the same items, a kind,
   // shape or drawn fitting it does not offer is refused by path, and Auto design keeps to it.
   const offer = specOffer(catalog);

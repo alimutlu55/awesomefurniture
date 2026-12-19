@@ -3,6 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
+import { createSceneHistory } from '../../src/application/history/scene-history';
+import { checkSpec } from '../../src/app/agent-api';
+import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -48,6 +52,26 @@ test('a size that leaves a piece unable to work is put back, with the reason and
   assert.equal(e.state().w, 100);
 });
 
+test('what could be redone before an edit that is not kept can still be redone', async () => {
+  const e = editor(sceneOf('drinks-cabinet'));
+  e.commands.setCabinetSize('w', 110);
+  await settled();
+  e.history.undo();
+  e.commands.setCabinetSize('h', 60);
+  await settled();
+  assert.deepEqual([e.refused.length, e.history.undoCount, e.history.redoCount], [1, 0, 1]);
+  e.history.redo();
+  assert.equal(e.state().w, 110);
+  // The oldest step past the limit comes back too.
+  let at = 0;
+  const short = createSceneHistory(() => String(at), s => { at = Number(s); }, 2);
+  for (at = 0; at < 3; at++) short.checkpoint();
+  short.discardCheckpoint();
+  assert.equal(short.undoCount, 2);
+  short.undo(); short.undo();
+  assert.equal(at, 0);
+});
+
 test('a dragged size is held to it too: the gesture checkpoints when it is let go', async () => {
   const e = editor(sceneOf('drinks-cabinet')), before = e.model.snapshot(), height = e.state().h;
   createSceneCommands(() => e.model.scene, { catalog: platform }).setCabinetSize('h', 60);
@@ -89,6 +113,27 @@ test('an agent\'s design with a piece that cannot work is refused with the reaso
   assert.equal(wrong.ok, false);
   assert.match((wrong as { problems: { message: string }[] }).problems[0]!.message, /would not work that way: .*hinge/);
   assert.equal(build(110).ok, true);
+});
+
+test('a link someone was given opens with a piece that does not work, and the editor says so; an agent\'s new design does not', () => {
+  const spec = { specVersion: 1, storage: [{ piece: 'sideboard', width: 50, height: 60 }] };
+  assert.equal(checkSpec(spec).result.ok, false);
+  const opened = checkSpec(spec, { opening: true });
+  assert.ok(opened.result.ok && opened.project);
+  assert.match(openedNotice(projectToScene(opened.project)!)!, /does not work as it is built: door opens only/);
+});
+
+test('a unit moved so that it covers another\'s front is held to what that one can still open', () => {
+  const state = (preset: string, w: number) => ({ ...createEditorState(platform), ...createKitchenDesign('base', preset), w });
+  const cargo = state('cargo', 60), drawers = state('drawers', 60);
+  const scene = (z: number) => ({ wardrobes: [{ id: 1, name: 'Cargo 1', x: 30, y: 0, z: 0, angle: 0, state: cargo }, { id: 2, name: 'Drawers 1', x: 5 - drawers.d / 2, y: 0, z, angle: 90, state: drawers }],
+    activeWardrobe: 2, nextWardrobeId: 3 }) as EditorScene;
+  const apart = scene(500), met = scene(cargo.d / 2 + 30 + 5);
+  assert.equal(newMisfit(null, apart), null);
+  const misfit = newMisfit(apart, met)!;
+  assert.equal(misfit.piece.name, 'Cargo 1');
+  assert.match(misfit.what, /opens only/);
+  assert.equal(newMisfit(met, apart), null, 'and moving it away again is fine');
 });
 
 test('what was not kept is said at every screen size, over an open Size panel too', () => {

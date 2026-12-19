@@ -90,7 +90,10 @@ export function buildFromSpec(
   id: string,
   options: { readonly sketch?: boolean; readonly offer: SpecOffer;
     /** The design to add to and change (the one a person has open), left as it is: the build works on a copy. */
-    readonly onto?: EditorScene | undefined },
+    readonly onto?: EditorScene | undefined;
+    /** A design given to someone before (a link), being opened: it opens with a piece that does not work, as a saved one
+     * does, and the editor says so (editor/fit-notices.ts). */
+    readonly opening?: boolean | undefined },
 ): SpecBuild {
   const { offer } = options, fittings = { fittings: offer.fittingLimit };
   const problems: SpecProblem[] = [];
@@ -264,7 +267,7 @@ export function buildFromSpec(
   if (!problems.length) buildRoomPieces(build, 'furnishing', spec.room?.furnishings);
   if (problems.length) return { ok: false, problems };
   // Nothing an agent builds may be a piece that cannot stand shut, open or shut again: the editor keeps no such edit either.
-  const misfit = newMisfit(options.onto ?? null, scene);
+  const misfit = options.opening ? null : newMisfit(options.onto ?? null, scene);
   if (misfit) return { ok: false, problems: [{ path: '', message: `${misfit.piece.name} would not work that way: ${misfit.what}. Change its size or what is in it.` }] };
 
   const project = sceneToProject(createProject(id, spec.name?.trim() || 'Design'), scene);

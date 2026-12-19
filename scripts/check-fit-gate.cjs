@@ -1,6 +1,7 @@
 // The editor's gate in the real browser (reporting-history.ts, misfit.ts), at 1440×900 and 375×812: a size that would
 // leave a piece unable to work (a drinks cabinet 60 cm high: the two hinges of its short glass doors need one place) is
-// put back with the reason said and no undo step; the next, sound, edit is kept and undone as one step.
+// put back with the reason said and no undo step; the next, sound, edit is kept and undone as one step, and can be redone
+// after one more refused edit. A design link with such a piece still opens, with a notice.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const { openSize, setSize } = require('./lib/size-field.cjs');
@@ -32,6 +33,16 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
       await page.waitForFunction(to => window.furnidraw.describe().wardrobes[0].width === to, w + 10);
       await el('c').focus(); await page.keyboard.press('ControlOrMeta+z');
       await page.waitForFunction(to => window.furnidraw.describe().wardrobes[0].width === to, w);
+      // What was undone can still be redone after another refused edit.
+      await setSize(page, 'h', 60);
+      await page.waitForFunction(to => window.furnidraw.describe().wardrobes[0].height === to, 110);
+      await el('c').focus(); await page.keyboard.press('ControlOrMeta+Shift+z');
+      await page.waitForFunction(to => window.furnidraw.describe().wardrobes[0].width === to, w + 10);
+      // A link someone was given before opens all the same, and says what does not work.
+      await page.evaluate(hash => { location.hash = hash; }, '#spec=' + encodeURIComponent(JSON.stringify({ specVersion: 1, storage: [{ piece: 'drinks-cabinet', height: 60 }] })));
+      await page.waitForFunction(() => window.furnidraw.describe().wardrobes[0].height === 60);
+      await page.getByText(/does not work as it is built: .*hinge/).first().waitFor({ state: 'visible' });
+      if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/fit-link-${width}.png` });
       assert.deepEqual(errors, []);
       console.log(`PASS ${width}px: a size the piece cannot work at is put back with the reason (${await size()})`);
       await page.close();

@@ -1,6 +1,7 @@
 import { derivingOnce } from '../../domain/drawings/derive-once';
 import { placedOnce } from '../../domain/drawings/room-pieces';
 import { fitDefects, type FitDefect } from '../../domain/fit/fit-proof';
+import { cornerCabinetWidths } from '../../domain/kitchen/corner-widths';
 import { makePlacedPiece } from '../../domain/make/make-parts';
 import { drawingInputOf } from '../engine/scene-input';
 import type { EditorCabinet, EditorScene } from './editor-scene';
@@ -23,6 +24,9 @@ const faultOf = (d: FitDefect) => d.rule + '|' + d.what.replace(/[\d.]+/g, '#');
 /** A piece's design without what is only being looked at (the chosen bay, fitting and board, its doors shown open). */
 const designKey = (c: EditorCabinet) => JSON.stringify({ ...c.state, sel: 0, item: -1, divider: -1, space: null, open: false, proposal: null });
 
+/** What a piece's neighbours leave of its front at a corner: moving one of them changes what it can open. */
+const frontKey = (c: EditorCabinet, scene: EditorScene) => JSON.stringify(cornerCabinetWidths(c, scene.wardrobes));
+
 /** The faults of some of a scene's pieces, each made as it stands in its room (a corner's covered fronts, its neighbours). */
 function faults(scene: EditorScene, wanted: ReadonlySet<number>): Map<number, FitDefect[]> {
   return derivingOnce(() => {
@@ -34,11 +38,11 @@ function faults(scene: EditorScene, wanted: ReadonlySet<number>): Map<number, Fi
   });
 }
 
-/** The first fault `after` has that `before` had not, in a piece that was added or changed; null when all is well. With no
- * `before`, any fault at all (a design being opened). */
+/** The first fault `after` has that `before` had not, in a piece that was added or changed, or whose front another now
+ * covers differently at a corner; null when all is well. With no `before`, any fault at all (a design being opened). */
 export function newMisfit(before: EditorScene | null, after: EditorScene): Misfit | null {
   const old = new Map(before?.wardrobes.map(c => [c.id, c]) ?? []);
-  const changed = after.wardrobes.filter(c => { const was = old.get(c.id); return !was || designKey(was) !== designKey(c); });
+  const changed = after.wardrobes.filter(c => { const was = old.get(c.id); return !was || designKey(was) !== designKey(c) || frontKey(was, before!) !== frontKey(c, after); });
   if (!changed.length) return null;
   const now = faults(after, new Set(changed.map(c => c.id))), wrong = changed.filter(c => now.get(c.id)?.length);
   if (!wrong.length) return null;
