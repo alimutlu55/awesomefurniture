@@ -52,7 +52,7 @@ export function interiorOf(design: EditorDesign): InteriorBay[] {
     const loose = (design.dividers ?? []).map((d, n) => ({ d, n })).filter(q => q.d.i === index);
     const rects = loose.map(q => ({ ...(geometry.dividerRect(q.d) as Rect), orientation: q.d.orientation }));
     const panels = fittingPanels(lay.map((q, j) => ({ ...q, k: items[j]!.k, thickness: wardrobeShelfThickness(design, items[j]) })), floor,
-      (x0, x1) => floor + geometry.ceilingTop(index, x0, x1), sectionDividerBoards(rects, floor), sectionUprights(width, rects, floor), shelf);
+      (x0, x1) => floor + geometry.ceilingTop(index, x0, x1), sectionDividerBoards(rects, floor), sectionUprights(width, rects, floor), shelf, b => geometry.boardUnder(index, b));
     const boards: InteriorBoard[] = [], uprights: InteriorUpright[] = [], products: InteriorProduct[] = [];
     loose.forEach(({ d, n }) => {
       const r = geometry.visibleRect(d) as Rect, at = { x0: r.x0, x1: r.x1, y0: floor + r.y0, y1: floor + r.y1 };

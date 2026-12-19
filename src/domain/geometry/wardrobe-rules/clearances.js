@@ -20,7 +20,7 @@ export function createClearanceRules(ctx, deps) {
     const { getDesign } = ctx;
     /** Where the clear interior starts: the top of the base board (the floor of a wall unit is its lower edge). */
     const floor = () => interiorFloorOf(getDesign());
-    const { ceilingIn, ceilingTop, ceilingOutline, computeLayout, widths, sectionDividers, dividerRect, clampDivider, itemFit } = deps;
+    const { boardUnder, ceilingIn, ceilingTop, ceilingOutline, computeLayout, widths, sectionDividers, dividerRect, clampDivider, itemFit } = deps;
     const round = v => Math.round(v * 100) / 100;
     /** Everything fixed in a section: fittings (layout) and shelf boards and dividers, as section rects.
      * @returns {(Rect & { to: Limit })[]} */
@@ -88,7 +88,7 @@ export function createClearanceRules(ctx, deps) {
         const rects = sectionDividers(i).map(d => ({ ...dividerRect(d), orientation: d.orientation }));
         const shared = sectionDividerBoards(rects, floor()), thickness = wardrobeShelfThickness(getDesign());
         const panels = fittingPanels(layout.map((q, index) => ({ ...q, k: sec[index].k, thickness: wardrobeShelfThickness(getDesign(), sec[index]) })), floor(),
-            (x0, x1) => floor() + ceilingTop(i, x0, x1), shared, sectionUprights(widths()[i], rects, floor()), thickness)[j];
+            (x0, x1) => floor() + ceilingTop(i, x0, x1), shared, sectionUprights(widths()[i], rects, floor()), thickness, b => boardUnder(i, b))[j];
         const top = Math.max(0, ...panels.top.map(board => board.y1 - board.y0)), rise = Math.max(0, ...panels.support.map(s => s.rise));
         return { y0: q.y0 + rise, y1: q.y1 - top, h: round(Math.max(0, q.y1 - top - q.y0 - rise)), pitch: sec[j].h };
     }

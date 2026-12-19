@@ -1,5 +1,5 @@
 import { resolveShape, ceilingPieces, ceilingMin, ceilingMax, ceilingPolyline, fitSpans, sectionOrigins } from '../../wardrobe/shape/wardrobe-shape';
-import { bestWindowClear, clipBelowTop } from '../../wardrobe/shape/angle-cut';
+import { MIN_CUT_BOARD, bestWindowClear, clipBelowTop } from '../../wardrobe/shape/angle-cut';
 import { interiorFloorOf, wardrobePanelThickness } from '../../wardrobe/carcass';
 import { floorPolyline } from '../../wardrobe/shape/bottom-profile';
 import { pieceSidesFrom } from '../../make/method-parts';
@@ -7,6 +7,8 @@ import { pieceSidesFrom } from '../../make/method-parts';
  * Part of the wardrobe rules (see ../wardrobe-geometry.js). Centimetres; only the design is read.
  * @param {import('./context.js').GeometryContext} ctx
  * @param {{}} deps Rules from the modules created before this one. */
+/** How far a board may meet the top and still only touch it, cm: what the fit proof calls touching (fit/fit-proof.ts TOUCH). */
+const TOUCHING = .005;
 export function createCeilingRules(ctx, deps) {
     const { getDesign } = ctx;
     /** The plinth under this design's carcass (none under a wall unit). */
@@ -53,6 +55,21 @@ export function createCeilingRules(ctx, deps) {
         const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(getDesign());
         return fitSpans(pieces, o + x0, o + x1, top + floor() - 1e-6).map(q => ({ x0: q.x0 - o, x1: q.x1 - o }));
     }
+    /** What is cut of a fitting's shelf that would meet the top: one that meets it by up to a millimetre lies whole millimetres
+     * lower, clear of it; any other is cut to the longest stretch that clears it, as a loose shelf is (dividers.js
+     * visibleRect), or not at all where none is long enough.
+     * @param {number} i @param {{ x0: number; x1: number; y0: number; y1: number }} board Section-local x, y from the piece's foot. */
+    function boardUnder(i, board) {
+        const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(getDesign());
+        const over = board.y1 - ceilingMin(pieces, o + board.x0, o + board.x1);
+        if (over <= TOUCHING) return [board];
+        if (over <= .1 + 1e-6) {
+            const drop = Math.ceil(over * 10 - 1e-4) / 10;
+            return [{ ...board, y0: board.y0 - drop, y1: board.y1 - drop }];
+        }
+        const best = clearSpans(i, board.x0, board.x1, board.y1 - floor()).sort((p, q) => (q.x1 - q.x0) - (p.x1 - p.x0))[0];
+        return best && best.x1 - best.x0 >= MIN_CUT_BOARD - .01 ? [{ ...board, x0: best.x0, x1: best.x1 }] : [];
+    }
     /** Highest clear height (relative) that a window of width w inside a span reaches everywhere. */
     function windowClear(i, x0, x1, w) {
         const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(getDesign());
@@ -63,5 +80,5 @@ export function createCeilingRules(ctx, deps) {
         const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(getDesign());
         return clipBelowTop(pieces, o + x0, o + x1, y0, y1).map(poly => poly.map(p => ({ x: p.x - o, y: p.y })));
     }
-    return { shapeInfo, floor2, floorIn, floorOutline, ceilingIn, ceilingTop, ceilingOutline, clearSpans, windowClear, cutOutline };
+    return { shapeInfo, floor2, floorIn, floorOutline, ceilingIn, ceilingTop, ceilingOutline, clearSpans, boardUnder, windowClear, cutOutline };
 }

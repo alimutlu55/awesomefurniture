@@ -193,7 +193,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
             const lay = geometry.computeLayout(i), thickness = wardrobeShelfThickness(getRenderDesign());
             const rects = geometry.sectionDividers(i).map(q => ({ ...geometry.dividerRect(q), orientation: q.orientation }));
             const panels = fittingPanels(lay.map((q, j) => ({ ...q, k: getRenderDesign().secs[i][j].k, thickness: wardrobeShelfThickness(getRenderDesign(), getRenderDesign().secs[i][j]) })), iy,
-                (x0, x1) => iy + geometry.ceilingTop(i, x0, x1), sectionDividerBoards(rects, iy), sectionUprights(sw, rects, iy), thickness);
+                (x0, x1) => iy + geometry.ceilingTop(i, x0, x1), sectionDividerBoards(rects, iy), sectionUprights(sw, rects, iy), thickness, b => geometry.boardUnder(i, b));
             if (!shaped) shadeSection(aoMaterial, sw, H, [...rects,
                 ...panels.flatMap(p => [...p.top, ...p.bottom, ...p.side].map(b => ({ ...b, y0: b.y0 - iy, y1: b.y1 - iy })))]);
             const slabIn = (bx, w0, h0, dep, cx0, cy0, z, m, g) => {

@@ -103,8 +103,9 @@ export function drawerStackSides(items:readonly Fitted[],panels:readonly {top:re
 
 /** Top boards own touching boundaries before bottom boards. Hanging rails need
  * no bottom board. Explicit boards and the cabinet frame take precedence. With `uprights`, a drawer stack with no upright
- * at an edge gets a side there (`side`, on the stack's top drawer), and the boards inside the stack stop at it. */
-export function fittingPanels(items:readonly Fitted[],floor:number,ceiling:Ceiling,explicit:readonly BoardRect[],uprights?:SectionUprights,thickness=DEFAULT_THICKNESS) {
+ * at an edge gets a side there (`side`, on the stack's top drawer), and the boards inside the stack stop at it. `under` is
+ * what of a board is clear of a shaped top (ceiling.js boardUnder): only that is cut. */
+export function fittingPanels(items:readonly Fitted[],floor:number,ceiling:Ceiling,explicit:readonly BoardRect[],uprights?:SectionUprights,thickness=DEFAULT_THICKNESS,under:(board:BoardRect)=>readonly BoardRect[]=board=>[board]) {
  const owners=[...explicit],stacks=drawerStacks(items),fronts=stackFrontSpans(items,stacks);
  // Inside a stack of drawers no board: only under its lowest drawer and over its highest.
  const notTop=new Set(stacks.flatMap(st=>st.slice(0,-1))),notBottom=new Set(stacks.flatMap(st=>st.slice(1)));
@@ -113,8 +114,8 @@ export function fittingPanels(items:readonly Fitted[],floor:number,ceiling:Ceili
   if(notTop.has(index))return;
   const stock=item.thickness??thickness;
   for(const span of fittingBoardSpans(item,ceiling,owners,stock)){
-   const panel={...span,y0:item.y1-stock,y1:item.y1};
-   result[index]!.top.push(panel);owners.push(panel);
+   const panel=under({...span,y0:item.y1-stock,y1:item.y1});
+   result[index]!.top.push(...panel);owners.push(...panel);
   }
  });
  items.forEach((item,index)=>{
@@ -122,8 +123,8 @@ export function fittingPanels(items:readonly Fitted[],floor:number,ceiling:Ceili
   const stock=item.thickness??thickness;
   const mirrored=owners.map(board=>({...board,y0:-board.y1,y1:-board.y0}));
   for(const span of fittingBoardSpans({...item,y1:-item.y0},-floor,mirrored,stock)){
-   const panel={...span,y0:item.y0,y1:item.y0+stock};
-   result[index]!.bottom.push(panel);owners.push(panel);
+   const panel=under({...span,y0:item.y0,y1:item.y0+stock});
+   result[index]!.bottom.push(...panel);owners.push(...panel);
   }
  });
  if(uprights)for(const {owner,side} of drawerStackSides(items,result,uprights,stacks,thickness)){

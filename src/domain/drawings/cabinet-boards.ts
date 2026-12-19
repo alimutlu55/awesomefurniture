@@ -283,7 +283,7 @@ function cutBoards(design: EditorDesign, faceWidths: readonly FaceWidth[], hinge
     } else {
       const rects = geometry.sectionDividers(i).map(q => ({ ...geometry.dividerRect(q), orientation: q.orientation })), shared = sectionDividerBoards(rects, iy);
       const panels = fittingPanels(lay.map((q, j) => ({ ...q, k: items[j]!.k, thickness: wardrobeShelfThickness(design, items[j]) })), iy,
-        (x0, x1) => iy + geometry.ceilingTop(i, x0, x1), shared, sectionUprights(sw, rects, iy), shelfThickness);
+        (x0, x1) => iy + geometry.ceilingTop(i, x0, x1), shared, sectionUprights(sw, rects, iy), shelfThickness, b => geometry.boardUnder(i, b));
       panels.forEach((p, j) => {
         const it = items[j]!, pos = lay[j]!;
         const frontStock = innerFrontThickness(design, it);
