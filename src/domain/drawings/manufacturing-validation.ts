@@ -4,10 +4,9 @@ import { makePlacedPiece } from '../make/make-parts';
 import { installationSolid, localSolid } from '../kitchen/installation-parts';
 import { createCabinetGeometry } from '../geometry/cabinet-geometry.js';
 import { studioObstacles } from '../studio/studio-obstacles';
-import { cornerStripWidth } from '../kitchen/corner-widths';
 import { piecefronts } from './fronts';
 import { ventilationGrille } from '../kitchen/ventilation';
-import { cornerFaceWidths } from './corner-widths';
+import { cornerFaceStrips, cornerFaceWidths } from './corner-widths';
 import { installationKind } from '../kitchen/kitchen-units';
 /**
  * The checks a design must pass before its drawings are issued for manufacture, kept apart from the code that draws
@@ -138,8 +137,8 @@ function assemblyFindings(pieces: readonly PlacedPiece[]): ManufacturingFinding[
       out.push({ id: 'vent:' + p.mark, severity: 'critical', area: 'assembly', marks: [p.mark],
         message: p.mark + ': ventilation grille needs a valid width and height inside its plinth', rule: 'Grille outer envelope fits the modeled plinth' });
     if (!installationKind(p.design)) {
-      const widths = cornerFaceWidths(p, pieces), strips = widths.filter(s => s.strip);
-      if (widths.some(s => s.covered || s.strip) && (!strips.length || strips.some(s => Math.abs(s.to - s.from - cornerStripWidth(p.design)) > EXACT)))
+      const strips = cornerFaceStrips(p, pieces);
+      if (cornerFaceWidths(p, pieces).some(s => s.covered) && (!strips.length || strips.some(s => Math.abs(s.width - s.needed) > EXACT)))
         out.push({ id: 'strip:' + p.mark, severity: 'critical', area: 'assembly', marks: [p.mark],
           message: p.mark + ': the specified corner strip cannot be reserved beside a perpendicular return', rule: 'Installation allowances fit their actual geometry' });
     }

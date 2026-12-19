@@ -1,4 +1,4 @@
-import { cornerStripWidth } from '../kitchen/corner-widths';
+import { cornerStripBeside } from '../kitchen/corner-widths';
 import { unitAxes } from '../kitchen/kitchen-runs';
 import { kitchenFrontThickness } from '../kitchen/installation-parts';
 import { installedCorners, cornerJointFindings, type InstalledCorner } from './corner-joints';
@@ -54,7 +54,7 @@ function jointPlan(j: InstalledCorner, pieces: readonly PlacedPiece[]): View {
     side: -1, clear: 0, row, stops: stops(values.map(mm)) });
   out.push(dimension([0, j.frontProjection, j.bodyGap], 0), dimension([0, j.requiredGap], 1));
   if (j.blind) out.push({ kind: 'dims', origin: { x: x0, y: 0 }, dir: { x: 0, y: 1 }, side: 1,
-    clear: 0, row: 0, stops: stops([0, mm(cornerStripWidth(a.design))]) });
+    clear: 0, row: 0, stops: stops([0, mm(cornerStripBeside(a.design, b.design))]) });
   out.push(note({ x: x0, y: y1 + 70 }, a.mark + ' carcass / finished face', 'start'),
     note({ x: x1, y: y1 + 25 }, b.mark + ' module edge', 'end'));
   return { title: 'Horizontal section at joint - actual installed geometry', items: out };

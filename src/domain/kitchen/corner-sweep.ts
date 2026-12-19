@@ -1,4 +1,4 @@
-import { cornerStripWidth } from './corner-widths';
+import { cornerStripBeside } from './corner-widths';
 import { kitchenFrontThickness, localSolid } from './installation-parts';
 import { unitAxes } from './kitchen-runs';
 import { installationKind, isFixture } from './kitchen-units';
@@ -33,11 +33,11 @@ export function cornerSweepSolids(poses: readonly Envelope[], targets: readonly 
       const oa = unitAxes(other.angle), dir = axes.u.x * oa.v.x + axes.u.z * oa.v.z;
       if (Math.abs(dir) < Math.cos(.5 * Math.PI / 180) - EPS) return [];
       const blind = blindReturn(owner, other), projection = kitchenFrontThickness(other.state) / Math.abs(dir);
-      const width = cornerStripWidth(owner.state) + (blind ? -projection : projection);
+      const width = cornerStripBeside(owner.state, other.state) + (blind ? -projection : projection);
       if (width <= EPS) return [];
       // An open L reserves the joint square in both directions. Its two guards describe the same
       // empty space; test them against fronts, never against one another.
-      const depth = kitchenFrontThickness(owner.state) + (blind ? 0 : cornerStripWidth(other.state));
+      const depth = kitchenFrontThickness(owner.state) + (blind ? 0 : cornerStripBeside(other.state, owner.state));
       return ([-1, 1] as const).map(side => ({
         ...localSolid(owner, { x0: side < 0 ? -width : owner.state.w, x1: side < 0 ? 0 : owner.state.w + width,
           y0: Math.min(plinthOf(owner.state), owner.state.h - .1), y1: owner.state.h,

@@ -53,6 +53,15 @@ export function createCabinetGeometry(getCabinets, getObstacles = () => []) {
         const { moving, fixed } = assembly(candidate);
         return fixed.find(other => moving.some(part => installationPair(part, other) && cabinetOverlaps(part, other))) ?? null;
     }
+    /** Everything the cabinet stands in: the pieces (a worktop has several) or the room part it belongs to, and how deep, cm.
+     * @returns {{ ids: string[], depth: number }[]} */
+    function cabinetHits(candidate) {
+        const { moving, fixed } = assembly(candidate);
+        return fixed.flatMap((/** @type {any} */ other) => {
+            const depth = Math.max(0, ...moving.filter(part => installationPair(part, other) && cabinetOverlaps(part, other)).map(part => -cabinetGap(part, other)));
+            return depth ? [{ ids: (other.units ?? [other.ownerId ?? other.id]).map(String), depth }] : [];
+        });
+    }
     /** Size fields normally grow around the centre. At a wall, distribute growth
      * across the available gaps. Each growing candidate contains the old footprint. */
     function cabinetResizePose(w, key, value, slide = false) {
@@ -176,6 +185,6 @@ export function createCabinetGeometry(getCabinets, getObstacles = () => []) {
         const clamp = (v, lo) => Math.max(lo, Math.min(SCENE_EXTENT, v));
         return { x: clamp(origin.x + (delta.x || 0), -SCENE_EXTENT), y: clamp((origin.y || 0) + (delta.y || 0), 0), z: clamp(origin.z + (delta.z || 0), -SCENE_EXTENT) };
     }
-    return { cabinetBounds, cabinetAxes, cabinetRadius, cabinetGap, cabinetOverlaps, cabinetCollides, cabinetHit,
+    return { cabinetBounds, cabinetAxes, cabinetRadius, cabinetGap, cabinetOverlaps, cabinetCollides, cabinetHit, cabinetHits,
         cabinetResizePose, safeCabinetTranslation, safeCabinetRotation, sceneBounds, cabinetTranslation };
 }

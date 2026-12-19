@@ -7,7 +7,7 @@ import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { ceilingClearance } from '../../domain/studio/studio-clearance';
 import { resolveShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { interiorFloorOf, plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { cornerCabinetWidths, cornerReturnJoints } from '../../domain/kitchen/corner-widths';
+import { cornerCabinetWidths, cornerLeastAt, cornerReturnJoints, cornerStrips } from '../../domain/kitchen/corner-widths';
 import { fullHeightFridgeHousing, kitchenFrontRect } from '../../domain/kitchen/kitchen-fronts';
 import { automaticInstallationParts } from '../../domain/kitchen/automatic-installation';
 import { installationCollisionSolids } from '../../domain/kitchen/installation-collision';
@@ -84,8 +84,12 @@ export function createKitchenConstructionCommands(getScene: () => EditorScene, c
         });
         if (!found || !valid) return false;
       }
-      const strips = widths.filter(s => s.strip);
-      if (key === 'cornerStrip' && widths.some(s => s.covered || s.strip) && (!widths.some(s => !s.covered && !s.strip) || strips.some(s => Math.abs(s.to - s.from - requested) > .05))) {
+      // Never narrower than the fronts and handles that meet there need (corner-widths.ts cornerLeast): said as that.
+      const least = key === 'cornerStrip' ? cornerLeastAt(next, scene.wardrobes) : 0;
+      if (requested < least - 1e-6) {
+        notify('This corner needs at least ' + Math.round(least * 10) + ' mm for its fronts and handles to pass each other.'); return false;
+      }
+      if (key === 'cornerStrip' && widths.some(s => s.covered) && (!widths.some(s => !s.covered && !s.strip) || cornerStrips(next, scene.wardrobes).some(s => Math.abs(s.width - s.needed) > .05))) {
         notify('The corner strip needs a perpendicular return and an exposed front beside it.'); return false;
       }
       const planned = structuredClone(scene);
@@ -115,9 +119,17 @@ export function createKitchenConstructionCommands(getScene: () => EditorScene, c
           }
         }
       }
-      const collision = createCabinetGeometry(() => planned.wardrobes.filter(p => {
+      const solidsOf = (boxes: EditorScene['wardrobes']) => createCabinetGeometry(() => boxes.filter(p => {
         const kind = kitchenUnit(p.state.unit).fixture; return kind !== 'sink' && kind !== 'hob';
       }), () => studioObstacles(scene.studio));
+      const collision = solidsOf(planned.wardrobes);
+      // What the unit stood in already as deep (a corner saved narrower than its handles need) is not this change's doing.
+      const collides = () => {
+        const hits = collision.cabinetHits(next);
+        if (!hits.length) return false;
+        const before = solidsOf(scene.wardrobes).cabinetHits(cabinet);
+        return hits.some(hit => !before.some(was => was.depth > hit.depth - 1e-5 && was.ids.some(id => hit.ids.includes(id))));
+      };
       const top = resolveShape(state), spans = kitchenSpans(planned.wardrobes);
       const extra = spans.find(s => s.kind === 'worktop' && s.units.includes(next.id))?.height ?? 0;
       const checksHeight = key === 'plinthHeight' || key === 'worktopThickness';
@@ -138,7 +150,7 @@ export function createKitchenConstructionCommands(getScene: () => EditorScene, c
             && !ownerCabinets.some(owner => collision.cabinetOverlaps(owner, other)));
         });
       };
-      if ((isSideKey ? sideCollides() : collision.cabinetCollides(next))
+      if ((isSideKey ? sideCollides() : collides())
         || (checksHeight && state.h + extra > oldTop && ceilingClearance(scene.studio, { ...next, w: state.w, d: state.d }, 0)({ ...top,
           top: top.top.map(p => ({ ...p, y: p.y + extra })), ...(top.back ? { back: top.back.map(y => y + extra) } : {}) }))
         || (checksHeight && Array.from({ length: state.n }, (_, i) => i).some(i => !rules.sectionLayoutValid(i) || rules.overflow(i) > .001))) {

@@ -92,8 +92,8 @@ test('short, over-spaced and exhausted joints give measured findings without mov
     assert.deepEqual(boxes, before);
   }
   const exhausted = layout(5, 4);
-  assert.match(cornerJointFindings(placePieces(inputOf(exhausted)))[0]!.message, /no usable return strip/);
-  assert.equal(planInstallationLayout(exhausted, [], true).valid, false);
+  assert.match(cornerJointFindings(placePieces(inputOf(exhausted)))[0]!.message, /required 52 mm .* 12 mm is missing/, 'a 50 mm front on one side needs 52 mm, whatever the other asks for');
+  assert.equal(planInstallationLayout(exhausted, [], true).valid, true, 'and laid out again the corner has it');
 });
 
 test('a manual undersized strip cannot silently suppress the correctly sized automatic strip', () => {

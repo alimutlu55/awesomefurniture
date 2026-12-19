@@ -1,5 +1,5 @@
 import type { EditorDesign } from '../wardrobe/editor-design';
-import { cornerReturnJoints, cornerStripWidth } from './corner-widths';
+import { cornerReturnJoints, cornerStripBeside } from './corner-widths';
 import type { PanelPose } from './end-panels';
 import { panelAtSide } from './panel-values';
 import { kitchenFrontThickness } from './installation-parts';
@@ -19,7 +19,7 @@ export function sidePanelClearance(box: PanelPose, other: PanelPose | undefined,
           const joint = cornerReturnJoints(box, [other]).find(j => j.side === side && j.blind);
           if (joint) return joint.requiredGap;
           const otherState = other.state as PanelPose['state'] & Partial<Pick<EditorDesign, 'frontThickness' | 'fin' | 'materials'>>;
-          return cornerStripWidth(box.state) + kitchenFrontThickness({ ...otherState, fin: otherState.fin ?? 'White' });
+          return cornerStripBeside(box.state, otherState) + kitchenFrontThickness({ ...otherState, fin: otherState.fin ?? 'White' });
         }
       }
       return 0;

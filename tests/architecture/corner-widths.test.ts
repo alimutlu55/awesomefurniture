@@ -1,7 +1,7 @@
 import '../helpers/install-platform';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cornerCabinetWidths } from '../../src/domain/kitchen/corner-widths';
+import { cornerCabinetWidths, cornerReturnJoints, cornerStrips } from '../../src/domain/kitchen/corner-widths';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { handleless } from '../helpers/handleless';
 import { placePieces, type DrawingPiece } from '../../src/domain/drawings/room-pieces';
@@ -21,6 +21,15 @@ const drawingPieces = (): DrawingPiece[] => [box, right].map(p => ({ ...p, name:
 test('1179 mm corner cabinet measures 559 mm exposed + 40 mm strip + 580 mm return', () => {
   assert.deepEqual(values(), [[0, 55.9, false], [55.9, 59.9, false], [59.9, 117.9, true]]);
   assert.equal(box.state.w, 117.9);
+});
+
+test('a unit pushed open beside one with bar handles leaves room for those handles', () => {
+  const bars = { ...right, z: 60, state: createKitchenDesign('base') }, strip = cornerCabinetWidths(box, [box, bars]).find(s => s.strip)!;
+  assert.ok(Math.abs(strip.to - strip.from - 5) < 1e-6, 'an 18 mm front, a handle 30 mm proud and 2 mm to pass, on the side with no handles too');
+  assert.deepEqual(cornerStrips(box, [box, bars]).map(s => [+s.width.toFixed(6), s.needed]), [[5, 5]]);
+  assert.equal(cornerReturnJoints(bars, [box, bars])[0]!.requiredGap, 5);
+  // The other way round: the one with handles is the one covered.
+  assert.equal(cornerStrips({ ...box, state: { ...createKitchenDesign('base', 'corner'), w: 117.9 } }, [right])[0]!.needed, 5);
 });
 
 test('left and double returns use actual depth and position, including nonstandard depths', () => {

@@ -5,7 +5,7 @@ import { kitchenSpans, unitAxes, type UnitPose } from './kitchen-runs';
  * worktop's top, not inside it). Worktops of two runs meet at a corner joint, so they never block each other. */
 export function worktopSolids(poses: readonly UnitPose[]) {
   return kitchenSpans(poses).filter(s => s.kind === 'worktop').map(s => ({
-    id: 'worktop:' + s.units.join('+'), x: s.x, y: s.y, z: s.z, angle: s.angle, worktop: true as const,
+    id: 'worktop:' + s.units.join('+'), units: s.units, x: s.x, y: s.y, z: s.z, angle: s.angle, worktop: true as const,
     state: { w: s.length, h: s.height, d: s.depth },
   }));
 }
