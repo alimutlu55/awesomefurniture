@@ -30,7 +30,7 @@ interface StudioPanelPorts {
   };
 }
 
-/** Walls offers a wall and built-in room plans, including "No room".
+/** Walls offers a wall and built-in room plans.
  * Openings and utilities belong to the selected wall's Add menu. */
 export function createStudioPanel({ dom, model, sceneCommands, getSelection, callbacks }: StudioPanelPorts) {
   let choices: ReturnType<typeof studioChoices> | null = null;
@@ -40,18 +40,15 @@ export function createStudioPanel({ dom, model, sceneCommands, getSelection, cal
   /** Buttons for both layouts: parts first, then rooms. `extra` adds the phone catalogue's attributes. */
   function buttons(extra: (category: string) => string, art: (c: ReturnType<typeof studioChoices>[number]) => string, includeWallItems = false) {
     choices ??= studioChoices('product-art studio-plan-art');
-    const current = active();
     const parts = ROOM_PARTS.filter(p => includeWallItems || p.kind === 'wall').map(p => {
       const needsRoom = p.kind !== 'wall' && !room();
       const off = needsRoom ? ' no' : '', disabled = needsRoom ? ' aria-disabled="true"' : '', title = esc(needsRoom ? 'Add a room first' : p.description);
       const cat = isWallUtility(p.kind) ? 'utilities' : p.kind === 'wall' ? 'room' : 'openings';
       return `<button type="button" class="room-product${off}" data-add-room="${p.kind}"${disabled}${extra(cat)} title="${title}">${pickerPreview(p.kind, () => roomPartArt(p.kind))}<span>${esc(p.name)}</span></button>`;
     });
-    // Without a room, "No room" is what you have: it goes last, after the rooms to choose from.
-    const rooms = (room() ? choices : [...choices.filter(c => c.id !== 'none'), ...choices.filter(c => c.id === 'none')]).map(c => {
-      const on = c.id === 'none' && c.id === current;
-      const name = esc(c.id === 'none' ? c.name : c.name + ' room'), title = esc(c.id === 'none' ? c.description : 'Add ' + c.name + (room() ? ' beside your rooms' : ' room') + ' · ' + c.description);
-      return `<button type="button" class="room-product room-choice${on ? ' on' : ''}" data-studio="${c.id}" aria-pressed="${on}"${extra('room')} title="${title}">${pickerPreview('plan-' + c.id, () => art(c))}<span>${name}</span></button>`;
+    const rooms = choices.map(c => {
+      const name = esc(c.name + ' room'), title = esc('Add ' + c.name + (room() ? ' beside your rooms' : ' room') + ' · ' + c.description);
+      return `<button type="button" class="room-product room-choice" data-studio="${c.id}" aria-pressed="false"${extra('room')} title="${title}">${pickerPreview('plan-' + c.id, () => art(c))}<span>${name}</span></button>`;
     });
     // Without a room, show room plans before individual parts.
     return room() ? parts.join('') + rooms.join('') : rooms.join('') + parts.join('');
@@ -61,7 +58,7 @@ export function createStudioPanel({ dom, model, sceneCommands, getSelection, cal
     dom.$('#padd-room').innerHTML = buttons(() => '', c => c.art);
     const chosen = choices!.find(c => c.id === active());
     dom.$('#studio-caption').textContent = active() === 'custom' ? 'Your own room · select a wall to change it'
-      : chosen && chosen.id !== 'none' ? chosen.name + ': ' + chosen.description : 'Add a room, or walls one by one, around your wardrobes.';
+      : chosen ? chosen.name + ': ' + chosen.description : 'Add a room, or walls one by one, around your wardrobes.';
   }
   /** The shared catalogue filters walls, wall attachments and ceiling shapes into their own pickers. */
   const products = () => {

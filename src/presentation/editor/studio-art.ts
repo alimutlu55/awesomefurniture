@@ -27,16 +27,9 @@ export function studioPlanSvg(studio: Studio, className = 'shape-chip-art'): str
     + (openings ? `<path d="${openings}" fill="none" stroke="var(--panel, #fff)" stroke-width="2.6"/>` : '') + '</svg>';
 }
 
-/** "No room": the wardrobe alone on an open floor. */
-export const noRoomSvg = (className = 'shape-chip-art') => '<svg class="' + className + '" viewBox="0 0 44 36" aria-hidden="true">'
-  + '<rect x="12" y="13" width="20" height="6" rx=".6" fill="currentColor" fill-opacity=".35"/>'
-  + '<path d="M6 30h32" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 2" fill="none"/></svg>';
-
-/** Picker entries: no room, then every built-in studio from the registry. */
-export const studioChoices = (className?: string) => [
-  { id: 'none' as const, name: 'No room', description: 'Wardrobes on an open floor', art: noRoomSvg(className) },
-  ...STUDIO_TEMPLATES.map(t => ({ id: t.id, name: t.name, description: t.description, art: studioPlanSvg(createStudio(t.id), className) })),
-];
+/** Picker entries: every built-in studio from the registry. */
+export const studioChoices = (className?: string) =>
+  STUDIO_TEMPLATES.map(t => ({ id: t.id, name: t.name, description: t.description, art: studioPlanSvg(createStudio(t.id), className) }));
 
 /** The parts a person adds to a room, drawn in the Add item style: a wall seen from the front, and one
  * with a door, a window, an archway or a wall utility on it. */
