@@ -5,7 +5,6 @@ import { chosenLeaf } from './selection-state.js';
 import { boardHeld } from './board-focus';
 import { MODS } from '../../domain/wardrobe/catalog.js';
 import { fitting } from '../../domain/wardrobe/fittings';
-import { furnitureContexts } from '../../domain/wardrobe/contextual-actions.js';
 import { standsInRuns } from '../../domain/furniture/furniture';
 import { kitchenAlong } from '../../domain/kitchen/kitchen-runs';
 import { selectedPiece } from '../../domain/pieces/pieces';
@@ -21,11 +20,10 @@ type Ports = Pick<MountEditorBindingsPorts, 'model' | 'selectionState' | 'inspec
 /** "220 × 230 × 60 cm": sizes in the person's unit, the unit said once. */
 const sizes = (...cm: number[]) => cm.map(lengthText).join(' × ') + unitSuffix();
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
-const isPiece = (selection: string) => (furnitureContexts as readonly string[]).includes(selection);
 
 /**
- * What the toolbar's name line says of a selection (toolbar-head.ts), what its bar is when nothing is selected, the tool
- * it marks as the next thing to do, and the way back from a part to what it is part of: the same steps Escape takes.
+ * What the toolbar's name line says of a selection (toolbar-head.ts), what its bar is when nothing is selected, and the
+ * way back from a part to what it is part of: the same steps Escape takes.
  */
 export function createSelectionTitle({ model, selectionState, inspector, geometry, tools }: Ports) {
   const pieces = () => model.scene.wardrobes;
@@ -93,11 +91,5 @@ export function createSelectionTitle({ model, selectionState, inspector, geometr
     else if (selectionState.deep && selectionState.focusOn) inspector.goUp('wardrobe');
     else inspector.clearFocus();
   }
-  /** The tool marked as the next thing to do: a piece's inside while it is empty, Make once it holds something. */
-  function main(selection: string): string | undefined {
-    if (selection === 'all' || selection === 'run') return 'add';
-    if (!isPiece(selection) || !pieces().length) return undefined;
-    return model.activeCabinet().state.secs.every(items => !items.length) ? 'add-item' : 'make';
-  }
-  return { unselected, describe, up, main };
+  return { unselected, describe, up };
 }

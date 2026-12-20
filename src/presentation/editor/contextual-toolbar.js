@@ -14,12 +14,12 @@ const LABEL_ROOM = 4;
  * shows now (`label`, e.g. "Hinged left"), which of a menu's choices is the current one (`checked`) and which it leaves out
  * now (`offered` false). `getCapabilities`, when given, says what the selected part of a piece can do (part-capabilities.ts):
  * its tools are built from it, and a tool it can do but not now is shown disabled with the reason. `describe` names the
- * selection for the bar's name line (toolbar-head.ts) and `up` goes back to what it is part of; `mainTool` is the tool
- * marked as the next thing to do; `tools` are More's tools (Measure...); `used` hears every tool run, from the bar, More or a
+ * selection for the bar's name line (toolbar-head.ts) and `up` goes back to what it is part of;
+ * `tools` are More's tools (Measure...); `used` hears every tool run, from the bar, More or a
  * suggestion; `suggest` lists the next steps to offer over the bar (toolbar-suggestion.ts). */
 export function createContextualToolbar({ document, root, app, undo, redo, getSelection, getRoomPiece, getCapabilities, execute, replacements, controls, lifetime, autoDesign, state, compactLayout, allowed = () => true,
     describe = /** @type {(selection: string) => import('./toolbar-head').ToolbarTitle | undefined} */ (() => undefined), up = () => {},
-    mainTool = /** @type {(selection: string) => string | undefined} */ (() => undefined), tools = /** @type {() => string[][]} */ (() => []),
+    tools = /** @type {() => string[][]} */ (() => []),
     used = /** @type {(key: string, from: 'bar' | 'more' | 'suggestion') => void} */ (() => {}),
     suggest = /** @type {(selection: string) => import('./toolbar-suggestion').Suggestion[]} */ (() => []),
     suggested = /** @type {(step: string, outcome: 'taken' | 'closed') => void} */ (() => {}) }) {
@@ -176,7 +176,8 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         b.type = 'button'; b.className = 'tb'; b.dataset.action = 'more'; b.dataset.label = 'More';
         b.setAttribute('aria-label', 'More'); b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false');
         b.innerHTML = icons.more + '<span>More</span>';
-        b.onclick = () => { if (drawerOpen()) close(); else showMenu(options(), b, { drawer: true }); };
+        // A tap opens More without a focus ring on its first tile: only a key press moves the focus there.
+        b.onclick = event => { if (drawerOpen()) close(); else showMenu(options(), b, { drawer: true, focus: event.detail === 0 }); };
         return b;
     }
     /** Each tool's label and visibility as it stands now: its state's, else its own. */
@@ -243,9 +244,8 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         const actions = contextualActions(selection, capabilities ?? parts, compact, allowed);
         const next = selection + JSON.stringify(capabilities ?? parts) + compact + actions.map(([k]) => k).join(',') + tools().length;
         const ownMore = hasOwnMore(selection, capabilities ?? parts, compact, allowed) || tools().length > 0;
-        const removal = removeTool(selection, capabilities ?? parts, compact, allowed), main = mainTool(selection);
+        const removal = removeTool(selection, capabilities ?? parts, compact, allowed);
         head.render(describe(selection), removal && { key: removal[0], label: removal[2] ?? removal[1], blocked: blockedReason(selection, parts, removal[0]) });
-        row.querySelectorAll('.tb.main').forEach(b => b.classList.toggle('main', b.dataset.action === main));
         current = { selection, capabilities, parts, overflow: overflowActions(selection, capabilities ?? parts, compact, allowed) };
         // Offered only where the selection has the tool and can use it now, or the step is the kitchen's own (Fit to wall).
         const has = key => key === 'fit-run' || [...actions, ...(overflowActions(selection, capabilities ?? parts, compact, allowed) ?? []), ...(menuOf('more', selection, capabilities, parts) ?? [])]
@@ -271,7 +271,6 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
             b.setAttribute('aria-label', name ?? label);
             if (name) b.title = name;
             b.innerHTML = icons[key] + '<span>' + label + '</span>';
-            b.classList.toggle('main', key === main);
             block(b, key);
             if (opensMenu(key)) {b.setAttribute('aria-haspopup','menu'); b.setAttribute('aria-expanded','false');}
             if (fieldActions.includes(key)) {b.setAttribute('aria-haspopup','dialog'); b.setAttribute('aria-expanded','false');}

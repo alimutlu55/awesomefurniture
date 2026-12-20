@@ -134,7 +134,6 @@
 #app #toolbar .contextual-head .contextual-history{display:flex!important;flex:none!important;margin:0!important;padding:0!important;gap:0!important;width:auto!important}
 #app #toolbar .contextual-head .contextual-history::before,#app #toolbar .contextual-head .contextual-history-label{display:none!important}
 /* The tool marked as the next thing to do. */
-#app #toolbar[data-context] .contextual-actions .tb.main{box-shadow:inset 0 0 0 1.5px var(--ink)}
 @media(min-width:901px){
  #app #toolbar[data-context]{min-width:400px;padding:6px 8px!important}
  #app #toolbar:not([data-context="none"]) .contextual-actions{flex:1 1 auto!important;justify-content:space-between}
