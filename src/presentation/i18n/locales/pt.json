@@ -858,5 +858,15 @@
   "Tap to select": "Toque para selecionar",
   "Drag between two points": "Arraste entre dois pontos",
   "Clear": "Limpar",
-  "Drag an end to move it": "Arraste uma ponta para a mover"
+  "Drag an end to move it": "Arraste uma ponta para a mover",
+  "Door type": "Tipo de porta",
+  "Mixed": "Misto",
+  "For all {0:n} pieces": "Para as {0} peças",
+  "For the {0:n} pieces picked": "Para as {0} peças escolhidas",
+  "Changed on 1 piece.": "Alterado em 1 peça.",
+  "Changed on {0:n} pieces.": "Alterado em {0} peças.",
+  "No piece here takes that.": "Nenhuma peça aqui aceita isso.",
+  "Drawers and appliances close this piece with their own fronts. Their style and handle are below.": "As gavetas e os eletrodomésticos fecham esta peça com as suas próprias frentes. O estilo e o puxador estão abaixo.",
+  "A piece with a built-in appliance takes no glass doors.": "Uma peça com eletrodoméstico embutido não leva portas de vidro.",
+  "No space here takes a door.": "Nenhum espaço aqui leva porta."
 }

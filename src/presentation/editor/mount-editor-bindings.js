@@ -37,6 +37,7 @@ import { offersItemType } from './item-type-choices';
 import { chosenBoard } from './board-focus';
 import { createSelectionTitle } from './selection-title';
 import { createEditorTools } from './editor-tools';
+import { createPanelCloseUp } from './panel-close-up';
 import { createNextSteps } from './next-steps';
 import { roomToolAction } from './room-tool-actions.js';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
@@ -246,6 +247,8 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     leftBtns.append(leftClose);
     leftHeader.append(leftTitle, leftBtns);
     $('#left').prepend(leftHeader);
+    const closeUp = createPanelCloseUp({ app: elements.app, panel: $('#left'), canvas: $('#view').querySelector('canvas') ?? $('#view'), camera, cameraState, lifetime, piece: () => model.activeCabinet(),
+        applies: () => model.scene.wardrobes.length > 1 && !!selectionState.focusOn && !tools.several() });
     const sectionTitles = { resize: 'Size', sections: 'Sections', material: 'Finish', doors: 'Doors', fronts: 'Finish',
         handles: 'Doors & handles', 'leaf-style': 'Style', 'leaf-handle': 'Handle', 'leaf-material': 'Finish', 'drawer-material': 'Finish' };
     const openControls = key => {
@@ -272,8 +275,9 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
         elements.app.classList.add('props-open');
         elements.app.classList.remove('props-hidden', 'inspecting', 'adding');
         $('#left').scrollTop = 0;
-        // A panel never moves the view: it stays as the user left it.
+        // A panel never moves the view: it stays as the user left it. One piece's Doors & handles among several moves in on it (panel-close-up.ts).
         camera.camRelease();
+        if (key === 'handles') closeUp.enter();
         if (key === 'resize') inspector.update(true);
     };
     const resize = createResizePresenter({

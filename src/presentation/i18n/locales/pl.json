@@ -858,5 +858,15 @@
   "Tap to select": "Dotknij, aby wybrać",
   "Drag between two points": "Przeciągnij między dwoma punktami",
   "Clear": "Wyczyść",
-  "Drag an end to move it": "Przeciągnij koniec, aby go przesunąć"
+  "Drag an end to move it": "Przeciągnij koniec, aby go przesunąć",
+  "Door type": "Rodzaj drzwi",
+  "Mixed": "Różne",
+  "For all {0:n} pieces": "Dla wszystkich {0} mebli",
+  "For the {0:n} pieces picked": "Dla {0} wybranych mebli",
+  "Changed on 1 piece.": "Zmieniono w 1 meblu.",
+  "Changed on {0:n} pieces.": "Zmieniono w {0} meblach.",
+  "No piece here takes that.": "Żaden mebel tego nie przyjmuje.",
+  "Drawers and appliances close this piece with their own fronts. Their style and handle are below.": "Szuflady i urządzenia zamykają ten mebel własnymi frontami. Ich styl i uchwyt są poniżej.",
+  "A piece with a built-in appliance takes no glass doors.": "Mebel z urządzeniem do zabudowy nie ma drzwi szklanych.",
+  "No space here takes a door.": "Żadna przestrzeń nie przyjmie drzwi."
 }

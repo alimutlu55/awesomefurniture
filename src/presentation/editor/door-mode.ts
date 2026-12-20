@@ -1,7 +1,7 @@
 import type { DoorModePorts } from './door-mode.ports';
 import type { EditorState } from '../../application/projects/editor-scene';
 import { doorSpaces, cabinetDoors, type DoorArea } from '../../domain/wardrobe/door-layout';
-import { canHangDoors, doorLayouts, type DoorLayoutOption } from '../../domain/wardrobe/door-plans';
+import { doorLayouts, hangDoorsProblem, takesNoDoors, type DoorLayoutOption } from '../../domain/wardrobe/door-plans';
 import { openDoorSpaces, ownedFrontProblem } from '../../domain/wardrobe/door-shaping';
 import { leafKey } from '../../domain/wardrobe/front-styles';
 import { slides } from '../../domain/wardrobe/sliding-doors';
@@ -38,6 +38,13 @@ export function createDoorMode(ports: DoorModePorts) {
     shelf.innerHTML = '<div class="dm-layouts"></div><button type="button" class="dm-draw" data-door-draw>Draw doors on the piece</button>';
     const slot = ports.panel();
     slot?.querySelector('[data-doors-title]')?.after(shelf);
+    // Said in place of the layouts on a piece no door goes on, and under the doors' type while one of them is refused.
+    const none = doc.createElement('p'), why = doc.createElement('p');
+    none.className = 'hp-note'; none.hidden = true; none.textContent = 'Drawers and appliances close this piece with their own fronts. Their style and handle are below.';
+    why.className = 'hp-note hp-why'; why.hidden = true;
+    shelf.after(none);
+    /** Whether the panel speaks for several pieces now (doors-scope.ts), which then keeps the doors' type itself. */
+    const several = () => !!slot?.closest<HTMLElement>('.hp')?.dataset.scope;
     const cards = bar.querySelector<HTMLElement>('.dm-layouts')!, shelfCards = shelf.querySelector<HTMLElement>('.dm-layouts')!;
     let drag: { from: string; to: string; id: number } | null = null, frame = 0, seen: unknown[] = [];
 
@@ -55,14 +62,32 @@ export function createDoorMode(ports: DoorModePorts) {
     function render() {
         const piece = ports.piece();
         // Sliding doors run across the whole front: no door is laid out or drawn space by space.
-        shelf.hidden = !piece || slides(piece);
+        const widths = piece ? ports.widths() : [], closed = !!piece && takesNoDoors(piece, widths), type = slot?.querySelector<HTMLElement>('[data-door-type]');
+        // A piece its drawers and appliances close takes no door: nothing to lay out, draw or choose a type of.
+        shelf.hidden = !piece || slides(piece) || closed;
+        none.hidden = !closed || several();
         if (!piece) return;
-        for (const button of slot?.querySelectorAll<HTMLButtonElement>('[data-d]') ?? []) {
-            const kind = button.dataset.d;
-            if (kind === 'hinged' || kind === 'glass') button.disabled = !canHangDoors(piece, ports.widths(), kind);
-        }
+        if (!several()) {
+            const said: [name: string, problem: string][] = [];
+            for (const button of slot?.querySelectorAll<HTMLButtonElement>('[data-d]') ?? []) {
+                const kind = button.dataset.d;
+                if (kind !== 'hinged' && kind !== 'glass') continue;
+                const problem = closed ? undefined : hangDoorsProblem(piece, widths, kind);
+                button.disabled = !!problem;
+                if (problem) said.push([kind === 'glass' ? 'Glass' : 'Hinged', problem]);
+            }
+            if (type) { type.hidden = closed; if (why.parentElement !== type.parentElement) type.after(why); }
+            // Both refused for one reason: said once, without the name. Each name and reason is a text of its own, so each is translated.
+            const same = said.length === 2 && said[0]![1] === said[1]![1];
+            why.replaceChildren(...(same ? said.slice(0, 1) : said).flatMap(([name, problem]) => {
+                const b = doc.createElement('b'), text = doc.createElement('span');
+                b.textContent = name; text.textContent = problem;
+                return same ? [text] : [b, ' ', text, ' '];
+            }));
+            why.hidden = !said.length;
+        } else why.hidden = true;
         if (shelf.hidden) return;
-        const widths = ports.widths(), spaces = doorSpaces(piece, widths), options = doorLayouts(piece, widths);
+        const spaces = doorSpaces(piece, widths), options = doorLayouts(piece, widths);
         for (const box of [cards, shelfCards]) box.replaceChildren(...options.map(option => {
             const card = doc.createElement('button');
             card.type = 'button'; card.className = 'dm-layout'; card.dataset.doorLayout = option.id;
@@ -79,7 +104,7 @@ export function createDoorMode(ports: DoorModePorts) {
         if (active() || shelf.offsetParent) {
             // What a door closes decides the layouts too (door-contents.ts): the fittings, by kind, height and place.
             const held = piece?.secs.map(bay => bay.map(it => [it.k, it.h, it.y ?? '', it.x ?? '', it.w ?? ''].join(':')).join()).join('|');
-            const now = [piece, piece?.fronts, piece?.doors, piece?.dividers, piece?.w, piece?.h, piece?.d, piece?.n, piece?.wt?.join(), piece?.construction, piece?.materials, piece?.doorHang, piece?.corners, held, active()];
+            const now = [piece, piece?.fronts, piece?.doors, piece?.dividers, piece?.w, piece?.h, piece?.d, piece?.n, piece?.wt?.join(), piece?.construction, piece?.materials, piece?.doorHang, piece?.corners, held, active(), several()];
             if (now.some((v, i) => v !== seen[i])) { seen = now; render(); }
         }
         frame = win?.requestAnimationFrame(watch) ?? 0;
@@ -158,7 +183,7 @@ export function createDoorMode(ports: DoorModePorts) {
     lifetime.listen(bar.querySelector('[data-door-undo]')!, 'click', () => ports.undo());
     lifetime.listen(bar.querySelector('[data-door-done]')!, 'click', stop);
     lifetime.listen(ports.keys, 'keydown', e => { if ((e as KeyboardEvent).key === 'Escape' && active()) stop(); });
-    const dispose = () => { stop(); if (frame) win?.cancelAnimationFrame(frame); frame = 0; bar.remove(); shelf.remove(); };
+    const dispose = () => { stop(); if (frame) win?.cancelAnimationFrame(frame); frame = 0; bar.remove(); shelf.remove(); none.remove(); why.remove(); };
     lifetime.cleanup(dispose);
     return { start, stop, toggle, active, grab, dragging, move, end, cancel, tapOff, dispose };
 }

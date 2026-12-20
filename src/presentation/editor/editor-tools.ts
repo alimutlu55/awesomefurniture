@@ -7,6 +7,7 @@ import { getDecor } from '../../domain/materials/decor-catalog';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { createMeasureTool, type MeasureToolPorts } from './measure-tool';
 import { createPieceMarks } from './piece-marks';
+import { createDoorsScope, hasFronts, takesDoorKind } from './doors-scope';
 
 export interface EditorToolsPorts {
   readonly dom: { $(selector: string): HTMLElement; readonly window: MeasureToolPorts['keys'] };
@@ -35,6 +36,8 @@ export interface EditorToolsPorts {
 /** What the Finish and Doors & handles panels choose: each goes to every piece in scope, by that piece's own command. */
 const PANEL_CHOICES = ['setDecor', 'finishCabinet', 'setOwnDecor', 'setLinkedDecors', 'setHandleFinish', 'setHandle', 'setAccessoryFinish', 'applyDesignerPalette',
   'setFrontStyle', 'setFrontOverlay', 'setFrontReveal', 'setDoors'];
+/** Those that are about a piece's fronts: among several pieces they go only to the ones that have a front (not a sink or a hob top). */
+const FRONT_CHOICES: ReadonlySet<string> = new Set(['setHandleFinish', 'setHandle', 'setFrontStyle', 'setFrontOverlay', 'setFrontReveal']);
 
 /**
  * The tools of More and what is done to several pieces at once. A tool changes what a tap on the furniture does until
@@ -78,6 +81,8 @@ export function createEditorTools({ dom, model, history, catalog, lifetime, pick
   /** The pieces a panel's choice goes to when it is not the selected one's alone: those picked, or, with nothing
    * selected, every piece. Null: the selected piece. */
   const scope = (): number[] | null => several() ?? (furniture() && !selectionState.focusOn && pieces().length > 1 ? pieces().map(piece => piece.id) : null);
+  createDoorsScope({ panel: () => dom.$('#hnds')?.querySelector<HTMLElement>('.hp') ?? null, scope, picked: () => !!picked, design: id => pieces().find(piece => piece.id === id)?.state, lifetime,
+    window: view.ownerDocument.defaultView });
   return {
     /** The piece's commands as the panels call them: a choice made while several pieces are in scope goes to each. */
     scoped<C extends object>(commands: C): C {
@@ -87,8 +92,13 @@ export function createEditorTools({ dom, model, history, catalog, lifetime, pick
         return (...args: unknown[]) => {
           const ids = scope();
           if (!ids) return (own as (...a: unknown[]) => unknown).apply(target, args);
-          const changed = paintWith(ids, piece => piece[name]!(...args));
+          // The doors' kind goes only to the pieces with doors of their own that can be of it: never onto a drawer unit or over an appliance.
+          const state = (id: number) => pieces().find(p => p.id === id)?.state;
+          const takers = name === 'setDoors' ? ids.filter(id => { const s = state(id); return !!s && takesDoorKind(s, args[0]); })
+            : FRONT_CHOICES.has(name) ? ids.filter(id => { const s = state(id); return !!s && hasFronts(s); }) : ids;
+          const changed = takers.length ? paintWith(takers, piece => piece[name]!(...args)) : 0;
           inspector.update(true); inspector.histUI();
+          shell.toast(changed === 1 ? 'Changed on 1 piece.' : changed ? 'Changed on ' + changed + ' pieces.' : 'No piece here takes that.', undefined, 1800, true);
           return changed > 0;
         };
       } });
@@ -110,8 +120,8 @@ export function createEditorTools({ dom, model, history, catalog, lifetime, pick
         if (picked && !ids.length) { toast('Tap the pieces to change first.'); return true; }
         const count = (scope() ?? []).length;
         openPanel(key === 'all-finish' ? 'fronts' : 'handles', key === 'all-finish' ? 'Finish' : 'Doors & handles');
-        // Said once, as the panel opens: whose the choice is.
-        if (dom.$('#app').classList.contains('props-open')) toast(picked ? 'What you choose goes on the ' + count + ' pieces picked.' : 'What you choose goes on all ' + count + ' pieces.');
+        // Said once, as the panel opens: whose the choice is. Doors & handles says it under its title (doors-scope.ts).
+        if (key === 'all-finish' && dom.$('#app').classList.contains('props-open')) toast(picked ? 'What you choose goes on the ' + count + ' pieces picked.' : 'What you choose goes on all ' + count + ' pieces.');
       }
       // The kitchen as one item: its Size is one width (run-fit-offer.ts shows it while the panel is the kitchen's).
       else if (key === 'run-size') { dom.$('#left').dataset.runSize = ''; openPanel('resize', 'Kitchen size'); }

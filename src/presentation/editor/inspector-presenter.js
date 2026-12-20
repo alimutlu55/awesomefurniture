@@ -2,7 +2,7 @@ import { syncDecorPicker } from './decor-picker';
 import { furnitureModule, isKitchen } from '../../domain/furniture/furniture';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import { slides } from '../../domain/wardrobe/sliding-doors';
-import { fittingHingeSide } from '../../domain/kitchen/fitting-fronts';
+import { fittingHingeSide, hangsItsFront } from '../../domain/kitchen/fitting-fronts';
 import { opensAFront } from '../../domain/drawings/fronts';
 import { createAddMenuPresenter } from './add-menu-presenter.js';
 import { catalogPlacement } from './catalog-drag';
@@ -157,7 +157,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         const hang = /** @type {HTMLElement | null} */ (document.querySelector('#door-hang')), cornerSide = /** @type {HTMLElement | null} */ (document.querySelector('#corner-side')), cabState = model.activeCabinet().state;
         const cornerItem = cabState.secs.flatMap(sec => sec).find(it => it.k === 'corner');
         if (hang) {
-            hang.hidden = (!isKitchen(cabState) && (cabState.doors === 'none' || sliding)) || (isKitchen(cabState) && !!kitchenUnit(cabState.unit).fixture);
+            hang.hidden = !((cabState.doors !== 'none' && !sliding) || cabState.secs.some(sec => sec.some(it => hangsItsFront(it.k)))); // Only where a front is hinged: doors of its own, or a fitting's hung on the carcass.
             hang.querySelectorAll('[data-hang]').forEach(b => {
                 const on = (b.getAttribute('data-hang') || '') === (cabState.doorHang || '');
                 b.classList.toggle('on', on);

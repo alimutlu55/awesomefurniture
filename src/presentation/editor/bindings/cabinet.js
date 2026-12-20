@@ -86,11 +86,19 @@ export function bindFinishSwatches({ dom, commands, sceneCommands, model, inspec
 /** @param {import('./cabinet.ports').BindDoorChoicePorts} ports */
 export function bindDoorChoice({ dom, commands, openFronts }) {
     const { $, document } = dom;
-    // The door choice moves into Doors & handles, above the doors' style.
+    // The doors' type moves into Doors & handles as one row of the panel's own segmented controls, under the layouts
+    // (door-mode.ts) and above the doors' style; Open / close becomes a button of its own under it.
     const doorGrid = document.querySelector('[data-d]')?.parentElement, doorSlot = $('#hnds')?.querySelector('.hp-doors');
-    if (doorGrid && doorSlot) doorSlot.insertBefore(doorGrid, doorSlot.querySelector('[data-door-style]'));
     // Open / close: every front of the piece, as More › Open / close (a preview, never saved).
     const open = $('#open');
+    if (doorGrid && doorSlot) {
+        const row = document.createElement('div');
+        row.className = 'door-hang door-type'; row.dataset.doorType = ''; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Door type');
+        row.innerHTML = '<span>Door type</span>';
+        doorGrid.className = 'door-hang-seg'; row.append(doorGrid);
+        doorSlot.insertBefore(row, doorSlot.querySelector('[data-door-style]'));
+        if (open) { open.className = 'hp-open'; row.after(open); }
+    }
     if (open) open.onclick = () => { openFronts(); };
     /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-d]')).forEach(b => b.onclick = () => commands.setDoors(/** @type {import('../../../domain/wardrobe/editor-design').EditorDesign['doors']} */ (b.dataset.d)));
     // Which side the doors hang: in Doors & handles (handles-panel.ts), else after the finishes.
@@ -110,8 +118,9 @@ export function bindDoorChoice({ dom, commands, openFronts }) {
 export function renderDoorChoices({ dom, }) {
     const { document } = dom;
     for (const b of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-d]'))) {
-        const k = b.dataset.d, art = k === 'none' ? '<circle cx="23" cy="22" r="12"/><path d="m15 13 16 18"/>' : '<path d="M5 3h36v38H5zM17 3v38M29 3v38" fill="' + (k === 'glass' ? '#b1b0a780' : '#a49a89') + '"/><path d="M15 20v5m16-5v5"/>';
-        b.innerHTML = '<span class="door-art"><svg viewBox="0 0 46 46" fill="none" stroke="#77736c" stroke-width="1">' + art + '</svg></span><span>' + b.textContent + '</span>';
+        // One row of the panel's segmented buttons: the name alone, as Gap and Handle side are.
+        const k = b.dataset.d;
+        b.setAttribute('type', 'button');
         b.setAttribute('aria-label', k === 'none' ? 'No doors' : k + ' doors');
     }
 }

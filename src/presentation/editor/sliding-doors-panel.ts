@@ -129,8 +129,8 @@ function applyDecor({ commands, pick, design }: Mounted, id: string | null) {
   else commands.setSlidingPanelDecor(pick.leaf, pick.panel, id);
 }
 
-/** The Sliding card in the doors' grid, right after Hinged and Glass and styled as they are (editor.css .door-grid): put
- * there once the grid is found in the editor's own root (a shadow root when mounted in one). */
+/** The Sliding choice in the doors' type row, right after Hinged and Glass and one of its segmented buttons as they are: put
+ * there once the row is found in the editor's own root (a shadow root when mounted in one). */
 function slidingCard(root: HTMLElement, commands: SlidingPanelCommands): HTMLElement | null {
   const scope = root.getRootNode() as ParentNode, grid = scope.querySelector<HTMLElement>('[data-d]')?.parentElement;
   if (!grid) return null;
@@ -138,7 +138,7 @@ function slidingCard(root: HTMLElement, commands: SlidingPanelCommands): HTMLEle
   if (had) return had;
   const card = root.ownerDocument.createElement('button');
   card.type = 'button'; card.dataset.dSliding = ''; card.setAttribute('aria-label', 'Sliding doors');
-  card.innerHTML = `<span class="door-art"><svg viewBox="0 0 46 46" fill="none" stroke="#77736c" stroke-width="1">${SLIDING_ART}</svg></span><span>Sliding</span>`;
+  card.textContent = 'Sliding';
   card.onclick = () => commands.setSlidingDoors({});
   [...grid.querySelectorAll('[data-d]')].at(-1)?.after(card);
   return card;

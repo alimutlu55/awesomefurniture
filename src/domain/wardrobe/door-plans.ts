@@ -11,6 +11,7 @@ import { doorsEverywhere, doorsHung, look, noDoorProblem, sagProblem, shortProbl
 import { leafKey, parseLeafKey, resolveFronts, type LeafSettings } from './front-styles';
 import { doorBuildProblem } from './door-build';
 import { interiorOf } from '../interior/interior';
+import { hasTrait } from './fittings';
 
 type Design = EditorDesign;
 type Leaves = Record<string, LeafSettings>;
@@ -130,14 +131,27 @@ function trial(design: Design, widths: readonly number[], blocks: DoorOpening[][
     return reason ? { reason } : result;
 }
 
-/** The Hinged and Glass buttons keep existing groups and replace sliding tracks. */
-export function canHangDoors(design: Design, widths: readonly number[], doors: 'glass' | 'hinged'): boolean {
+/** Whether the piece has no space a door could close: its fittings' own fronts (drawers, appliances) close it all. */
+export const takesNoDoors = (design: Design, widths: readonly number[]): boolean => doorSpaces(design, widths).length === 0;
+
+/**
+ * Why hinged or glass doors cannot be hung on the piece, in words for the person; nothing when they can. The Hinged
+ * and Glass buttons keep existing groups and replace sliding tracks. Glass is not hung over a built-in appliance: its
+ * door is the appliance's own panel.
+ */
+export function hangDoorsProblem(design: Design, widths: readonly number[], doors: 'glass' | 'hinged'): string | undefined {
+    if (takesNoDoors(design, widths)) return 'Its drawers and appliances close this piece with their own fronts.';
+    if (doors === 'glass' && design.secs.some(bay => bay.some(it => hasTrait(it.k, 'appliance')))) return 'A piece with a built-in appliance takes no glass doors.';
     const { sliding: _tracks, ...settings } = design.fronts ?? {};
     const base = { ...design, fronts: settings };
     const fronts = design.doors === 'none' ? doorsEverywhere(base, widths) : settings;
     const candidate = { ...base, doors, fronts };
-    return cabinetDoors(candidate, widths).some(d => d.of > 0) && !doorBuildProblem(candidate);
+    if (!cabinetDoors(candidate, widths).some(d => d.of > 0)) return noDoorProblem(base, widths, doorSpaces(base, widths)) ?? 'No space here takes a door.';
+    // What the build check finds is a workshop's word for it: said after the plain one.
+    const built = doorBuildProblem(candidate);
+    return built ? 'These doors cannot be built on this piece as it is (' + built.replace(/\.$/, '') + ').' : undefined;
 }
+export const canHangDoors = (design: Design, widths: readonly number[], doors: 'glass' | 'hinged'): boolean => !hangDoorsProblem(design, widths, doors);
 
 /** The layouts that give this cabinet different doors, in order, each listed once (the first of any that match). */
 export function doorLayouts(design: Design, widths: readonly number[]): DoorLayoutOption[] {
