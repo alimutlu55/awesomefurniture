@@ -119,7 +119,7 @@ export function createAddMenuPresenter({ $, model, selectionState, geometry, add
             };
         });
         heading.className = 'add-context-title';
-        const titles = { fixtures: 'Fixtures', furnishings: 'Furnishings', ceilings: 'Ceiling', wall: 'Add', studio: 'Add', room: 'Shape', kitchen: 'Add cabinet', furniture: 'Add furniture' };
+        const titles = { fixtures: 'Fixtures', furnishings: 'Furnishings', ceilings: 'Ceiling', wall: 'Add', studio: 'Add', room: 'Walls', kitchen: 'Add cabinet', furniture: 'Add furniture' };
         heading.textContent = titles[context] ?? 'Add wardrobe';
         categories.prepend(heading);
         // Add furniture: category tiles, a room filter and the pieces of the category picked (furniture-catalog.ts).

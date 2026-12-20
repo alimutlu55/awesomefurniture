@@ -72,8 +72,9 @@ const actions = {
     several: [['line-up', 'Line up', 'Line them up along the wall'], ['several-duplicate', 'Duplicate'], ['all-finish', 'Finish', 'Finish for these pieces'],
         ['all-doors', 'Doors', 'Doors & handles for these pieces']],
     // Nothing selected in Studio: the room as a whole. Add opens one sheet with a tab per part of the room; Size is its
-    // inside length, width and ceiling height; Paint is every wall's; Shape the ready-made rooms.
-    studio: [['new', 'Add'], ['room-size', 'Size'], ['room-paint', 'Paint'], ['room-shape', 'Shape']],
+    // inside length, width and ceiling height; Paint is every wall's. Another room or wall is in Add; the room's outline
+    // is shaped in the 2D plan.
+    studio: [['new', 'Add'], ['room-size', 'Size'], ['room-paint', 'Paint']],
     // A sink or hob placed on its own has no inside or fronts: it is sized, copied or removed.
     installation: [['new', 'Add cabinet'], ['resize', 'Size'], ['fronts', 'Finish'], ['more', 'More']],
     fixture: [['new', 'Add cabinet'], ['resize', 'Size'], ['duplicate', 'Duplicate'], ['remove', 'Remove']],

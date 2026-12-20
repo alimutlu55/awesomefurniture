@@ -53,10 +53,6 @@
           "Paint"
         ],
         [
-          "room-shape",
-          "Shape"
-        ],
-        [
           "undo",
           "Undo"
         ],
@@ -77,10 +73,6 @@
         [
           "room-paint",
           "Paint"
-        ],
-        [
-          "room-shape",
-          "Shape"
         ],
         [
           "undo",

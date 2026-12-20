@@ -21,17 +21,13 @@ export function roomToolAction(key, { dom, $, elements, room, selectionState, in
         leftTitle.textContent = 'Paint';
         return true;
     }
-    // The room as a whole, nothing chosen: its size, every wall's paint, and the ready-made rooms.
+    // The room as a whole, nothing chosen: its size and every wall's paint.
     if (key === 'room-size' || key === 'room-paint') {
         const section = key === 'room-size' ? 'resize' : 'wall-paint';
         if (room.resizePanel.whole() && room.resizePanel.showing(section)) { animateMobileSheetClose($('#left')); room.resizePanel.close(); return true; }
         leftTitle.textContent = key === 'room-size' ? 'Size' : 'Paint';
         if (key === 'room-size') room.resizePanel.open('room'); else room.resizePanel.openPaint(true);
         return true;
-    }
-    if (key === 'room-shape') {
-        if ($('#pop2').classList.contains('show') && $('#pop2').dataset.addContext === 'room') { inspector.hidePop(); return true; }
-        shellBindings.openSceneAdd({ dom, inspector, shell }, 'room'); return true;
     }
     if (key === 'door-opens') { leftTitle.textContent = 'Opens'; room.resizePanel.open('opens'); return true; }
     if (['fixture-type', 'fixture-finish', 'furnishing-type'].includes(key)) {
