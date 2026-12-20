@@ -81,7 +81,7 @@ export function createEditorTools({ dom, model, history, catalog, lifetime, pick
   /** The pieces a panel's choice goes to when it is not the selected one's alone: those picked, or, with nothing
    * selected, every piece. Null: the selected piece. */
   const scope = (): number[] | null => several() ?? (furniture() && !selectionState.focusOn && pieces().length > 1 ? pieces().map(piece => piece.id) : null);
-  createDoorsScope({ panel: () => dom.$('#hnds')?.querySelector<HTMLElement>('.hp') ?? null, scope, picked: () => !!picked, design: id => pieces().find(piece => piece.id === id)?.state, lifetime,
+  createDoorsScope({ panel: () => dom.$('#hnds')?.querySelector<HTMLElement>('.hp') ?? null, scope, design: id => pieces().find(piece => piece.id === id)?.state, lifetime,
     window: view.ownerDocument.defaultView });
   return {
     /** The piece's commands as the panels call them: a choice made while several pieces are in scope goes to each. */
@@ -98,7 +98,6 @@ export function createEditorTools({ dom, model, history, catalog, lifetime, pick
             : FRONT_CHOICES.has(name) ? ids.filter(id => { const s = state(id); return !!s && hasFronts(s); }) : ids;
           const changed = takers.length ? paintWith(takers, piece => piece[name]!(...args)) : 0;
           inspector.update(true); inspector.histUI();
-          shell.toast(changed === 1 ? 'Changed on 1 piece.' : changed ? 'Changed on ' + changed + ' pieces.' : 'No piece here takes that.', undefined, 1800, true);
           return changed > 0;
         };
       } });
@@ -118,10 +117,7 @@ export function createEditorTools({ dom, model, history, catalog, lifetime, pick
       else if (key === 'several-duplicate') apply(duplicatePieces(model.scene, ids, catalog), n => n === 1 ? '1 copy made.' : n + ' copies made.');
       else if (key === 'all-finish' || key === 'all-doors') {
         if (picked && !ids.length) { toast('Tap the pieces to change first.'); return true; }
-        const count = (scope() ?? []).length;
         openPanel(key === 'all-finish' ? 'fronts' : 'handles', key === 'all-finish' ? 'Finish' : 'Doors & handles');
-        // Said once, as the panel opens: whose the choice is. Doors & handles says it under its title (doors-scope.ts).
-        if (key === 'all-finish' && dom.$('#app').classList.contains('props-open')) toast(picked ? 'What you choose goes on the ' + count + ' pieces picked.' : 'What you choose goes on all ' + count + ' pieces.');
       }
       // The kitchen as one item: its Size is one width (run-fit-offer.ts shows it while the panel is the kitchen's).
       else if (key === 'run-size') { dom.$('#left').dataset.runSize = ''; openPanel('resize', 'Kitchen size'); }

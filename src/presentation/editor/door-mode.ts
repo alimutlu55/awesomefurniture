@@ -38,11 +38,9 @@ export function createDoorMode(ports: DoorModePorts) {
     shelf.innerHTML = '<div class="dm-layouts"></div><button type="button" class="dm-draw" data-door-draw>Draw doors on the piece</button>';
     const slot = ports.panel();
     slot?.querySelector('[data-doors-title]')?.after(shelf);
-    // Said in place of the layouts on a piece no door goes on, and under the doors' type while one of them is refused.
-    const none = doc.createElement('p'), why = doc.createElement('p');
-    none.className = 'hp-note'; none.hidden = true; none.textContent = 'Drawers and appliances close this piece with their own fronts. Their style and handle are below.';
+    // Said under the doors' type while one of them is refused: why.
+    const why = doc.createElement('p');
     why.className = 'hp-note hp-why'; why.hidden = true;
-    shelf.after(none);
     /** Whether the panel speaks for several pieces now (doors-scope.ts), which then keeps the doors' type itself. */
     const several = () => !!slot?.closest<HTMLElement>('.hp')?.dataset.scope;
     const cards = bar.querySelector<HTMLElement>('.dm-layouts')!, shelfCards = shelf.querySelector<HTMLElement>('.dm-layouts')!;
@@ -65,7 +63,6 @@ export function createDoorMode(ports: DoorModePorts) {
         const widths = piece ? ports.widths() : [], closed = !!piece && takesNoDoors(piece, widths), type = slot?.querySelector<HTMLElement>('[data-door-type]');
         // A piece its drawers and appliances close takes no door: nothing to lay out, draw or choose a type of.
         shelf.hidden = !piece || slides(piece) || closed;
-        none.hidden = !closed || several();
         if (!piece) return;
         if (!several()) {
             const said: [name: string, problem: string][] = [];
@@ -183,7 +180,7 @@ export function createDoorMode(ports: DoorModePorts) {
     lifetime.listen(bar.querySelector('[data-door-undo]')!, 'click', () => ports.undo());
     lifetime.listen(bar.querySelector('[data-door-done]')!, 'click', stop);
     lifetime.listen(ports.keys, 'keydown', e => { if ((e as KeyboardEvent).key === 'Escape' && active()) stop(); });
-    const dispose = () => { stop(); if (frame) win?.cancelAnimationFrame(frame); frame = 0; bar.remove(); shelf.remove(); none.remove(); why.remove(); };
+    const dispose = () => { stop(); if (frame) win?.cancelAnimationFrame(frame); frame = 0; bar.remove(); shelf.remove(); why.remove(); };
     lifetime.cleanup(dispose);
     return { start, stop, toggle, active, grab, dragging, move, end, cancel, tapOff, dispose };
 }

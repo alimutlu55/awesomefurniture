@@ -12,8 +12,6 @@ export interface DoorsScopePorts {
   panel(): HTMLElement | null;
   /** The pieces a choice goes to when it is not the selected one's alone (editor-tools.ts); null: the selected piece. */
   scope(): readonly number[] | null;
-  /** Whether those pieces were picked with Select several, rather than being every piece. */
-  picked(): boolean;
   design(id: number): EditorDesign | undefined;
   readonly lifetime: { cleanup(dispose: () => void): void };
   /** The editor's window, for a pass each frame; none where there is no view (tests). */
@@ -36,10 +34,9 @@ const shared = (values: readonly string[]): string | undefined => values.length 
  * Doors & handles for several pieces at once (every piece with nothing selected, or those picked with Select several).
  * The panel is drawn for one piece; here it is made true to them all: what is one piece's own business (its door
  * layout, drawing doors, the handle's side, opening it) gives way (styled off by `data-scope`), a choice shows as
- * chosen only where every piece it applies to has it, and a row whose pieces differ says Mixed. A line under the title
- * says whose the choices are. Runs each frame while the panel is on show, as the door layouts do (door-mode.ts).
+ * chosen only where every piece it applies to has it, and a row whose pieces differ says Mixed. Runs each frame while the panel is on show, as the door layouts do (door-mode.ts).
  */
-export function createDoorsScope({ panel, scope, picked, design, lifetime, window: win }: DoorsScopePorts) {
+export function createDoorsScope({ panel, scope, design, lifetime, window: win }: DoorsScopePorts) {
   let frame = 0, on = false, kinds = '', takers: Record<string, boolean> = {};
   const mark = (b: HTMLElement, chosen: boolean) => {
     if (b.classList.contains('on') !== chosen) b.classList.toggle('on', chosen);
@@ -63,16 +60,10 @@ export function createDoorsScope({ panel, scope, picked, design, lifetime, windo
   function leave(root: HTMLElement) {
     delete root.dataset.scope;
     for (const note of root.querySelectorAll<HTMLElement>('.hp-mixed')) note.hidden = true;
-    show(root.querySelector<HTMLElement>('.hp-scope'), false);
   }
   function apply(root: HTMLElement, ids: readonly number[]) {
     const all = ids.map(design).filter((d): d is EditorDesign => !!d), fronted = all.filter(hasFronts), doored = all.filter(hasOwnDoors);
     root.dataset.scope = 'several';
-    let line = root.querySelector<HTMLElement>('.hp-scope');
-    if (!line) { line = root.ownerDocument.createElement('p'); line.className = 'hp-scope'; root.querySelector('.hp-head')?.after(line); }
-    const whose = picked() ? 'For the ' + all.length + ' pieces picked' : 'For all ' + all.length + ' pieces';
-    if (line.textContent !== whose) line.textContent = whose;
-    show(line, true);
 
     // The doors' kind: among the pieces that have doors of their own. Which can take each kind is worked out anew only
     // when a piece's doors changed, since it builds the piece to see.

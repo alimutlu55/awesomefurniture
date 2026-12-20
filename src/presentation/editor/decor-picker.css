@@ -211,12 +211,14 @@
   background:#fff; box-shadow:inset 0 0 0 1px #0002; color:#2a2722; font:600 13px -apple-system,system-ui,sans-serif; cursor:pointer; }
 .hp-open:disabled { display:none; }
 .hp-note { margin:0 0 12px; font-size:12.5px; line-height:1.4; color:var(--mute,#7d725f); }
-.hp-note[hidden], .hp-scope[hidden], .hp-mixed[hidden] { display:none; }
-/* Doors & handles for several pieces (doors-scope.ts): whose the choices are, Mixed where the pieces differ, and what is
-   one piece's own business (its layout, drawing doors, opening it, the handle's side, no doors at all, sliding) gives way. */
-.hp-scope { margin:-2px 0 12px; font-size:12.5px; font-weight:600; color:#0a64c8; }
+.hp-note[hidden], .hp-mixed[hidden] { display:none; }
+/* Doors & handles for several pieces (doors-scope.ts): Mixed where the pieces differ, and what is
+   one piece's own business (its layout, drawing doors, opening it, the handle's side, no doors at all, sliding) gives way,
+   and so does Select: the choices go to every piece in scope already. */
 .hp-mixed { margin-left:6px; padding:1px 7px; border-radius:9px; background:rgba(0,0,0,.07); font-size:11px; font-weight:600; color:var(--mute,#7d725f); }
-.hp[data-scope] :is(.dm-panel, .hp-open, .hp-hang, .hp-note, [data-d="none"], [data-d-sliding], [data-doors-title]) { display:none; }
+.hp[data-scope] :is(.dm-panel, .hp-open, .hp-hang, .hp-note, [data-d="none"], [data-d-sliding], [data-doors-title], [data-hp-pick]) { display:none; }
+/* On a wide screen the row then holds nothing (the panel's header carries the title): it goes too. */
+@media (min-width:901px) { .hp[data-scope] .hp-head { display:none; } }
 .sd { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin-top:12px; min-width:0; }
 .sd[hidden], .sd [hidden] { display:none; }
 .sd h5 { display:flex; align-items:baseline; gap:6px; margin:6px 0 -2px; font:700 12.5px -apple-system,system-ui,sans-serif; color:#2a2722; }
