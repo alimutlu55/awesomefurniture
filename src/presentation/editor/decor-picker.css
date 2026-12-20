@@ -268,19 +268,41 @@
 .piece-picker.tool-mode .tm-icon .ic { width:22px; height:22px; }
 .piece-picker.tool-mode .pp-count { display:flex; flex-direction:column; white-space:normal; color:inherit; }
 .piece-picker.tool-mode .pp-count b { font:650 16px/20px -apple-system,system-ui,sans-serif; }
-.piece-picker.tool-mode .pp-count small { font:400 13px/17px -apple-system,system-ui,sans-serif; color:#d9d4cb; }
+.piece-picker.tool-mode .pp-count small { font:400 13px/17px -apple-system,system-ui,sans-serif; color:#d9d4cb; text-wrap:balance; }
 .piece-picker.tool-mode .pp-apply { min-height:44px; padding:0 18px; background:#f6f3ee; color:#262521; font-weight:650; }
 .measure-layer { position:absolute; inset:0; z-index:8; pointer-events:none; }
 .measure-layer[hidden] { display:none; }
 .measure-layer svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
-.measure-halo { stroke:#1d1d1f; stroke-width:5; stroke-linecap:round; opacity:.32; }
-.measure-line { stroke:#fff; stroke-width:2.5; stroke-linecap:round; }
-.measure-end { fill:#fff; stroke:#1d1d1f59; stroke-width:1; }
-.measure-aim { fill:#ffffff40; stroke:#fff; stroke-width:2; filter:drop-shadow(0 0 2px #0006); transition:r .12s ease-out; }
-.measure-aim.snapped { r:7px; fill:#fff; }
-.measure-tag { position:absolute; left:0; top:0; padding:3px 10px; border-radius:11px; background:#fff; color:#1d1d1f; font:600 13px/18px -apple-system,system-ui,sans-serif; letter-spacing:-.01em;
-  font-variant-numeric:tabular-nums; white-space:nowrap; box-shadow:0 1px 4px #0000004d; will-change:transform; }
-.measure-tag.live { font-size:15px; line-height:20px; padding:4px 12px; border-radius:13px; }
+/* A measure (measure-marks.ts): a dark tape cased in white so it reads on a white front and on dark wood alike, an end
+   dot at each point,
+ a ruler's marks along it, its length on a label. One still being drawn is dotted and has no marks yet. */
+.measure-mark, .measure-tag { transition:opacity .16s ease-out; }
+.measure-mark.gone, .measure-tag.gone { opacity:0; }
+.measure-halo { stroke:#fff; stroke-opacity:.92; stroke-width:6; stroke-linecap:round; }
+.measure-line { stroke:#1d1d1f; stroke-width:2.2; stroke-linecap:round; }
+.measure-mark.live .measure-halo { stroke-width:6.5; stroke-dasharray:.1 9; }
+.measure-mark.live .measure-line { stroke-width:3.4; stroke-dasharray:.1 9; }
+.measure-ticks-halo { fill:none; stroke:#fff; stroke-opacity:.92; stroke-width:4; stroke-linecap:round; }
+.measure-ticks { fill:none; stroke:#1d1d1f; stroke-width:1.3; stroke-linecap:round; }
+.measure-ticks, .measure-ticks-halo { animation:measure-in .22s ease-out; }
+.measure-end { r:5px; fill:#fff; stroke:#1d1d1f; stroke-width:2; transform-box:fill-box; transform-origin:center; animation:measure-pop .26s cubic-bezier(.3,1.5,.5,1); }
+.measure-aim { r:11px; fill:#ffffff59; stroke:#1d1d1f; stroke-width:1.8; paint-order:stroke; filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 1.5px #fff); transition:r .12s ease-out, fill .12s; }
+.measure-aim.snapped { r:6.5px; fill:#fff; stroke:#0a84ff; stroke-width:2.5; }
+.measure-edge-halo { stroke:#fff; stroke-opacity:.9; stroke-width:7; stroke-linecap:round; }
+.measure-edge { stroke:#0a84ff; stroke-width:3; stroke-linecap:round; }
+.measure-tag { position:absolute; left:0; top:0; padding:4px 11px; border-radius:13px; background:#fff; color:#1d1d1f; font:600 14px/18px -apple-system,system-ui,sans-serif; letter-spacing:-.01em;
+  font-variant-numeric:tabular-nums; white-space:nowrap; box-shadow:0 1px 5px #00000047; will-change:transform; animation:measure-in .18s ease-out; }
+.measure-tag.live { background:#1d1d1f; color:#fff; }
+@keyframes measure-pop { from { transform:scale(0); } }
+@keyframes measure-in { from { opacity:0; } }
+/* The magnifier (measure-loupe.ts): above the finger, the point being placed at its middle, the length below. */
+.measure-loupe { position:absolute; left:0; top:0; z-index:9; width:124px; pointer-events:none; display:flex; flex-direction:column; align-items:center; gap:8px; will-change:transform; }
+.measure-loupe[hidden] { display:none; }
+.measure-loupe canvas { display:block; width:124px; height:124px; border-radius:50%; background:#ece8e1; box-shadow:0 0 0 3px #fff, 0 0 0 4px #0000002e, 0 10px 28px #00000061; animation:measure-glass .16s cubic-bezier(.3,1.4,.5,1); }
+.measure-loupe span { padding:4px 12px; border-radius:13px; background:#1d1d1f; color:#fff; font:600 15px/18px -apple-system,system-ui,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.measure-loupe span[hidden] { display:none; }
+@keyframes measure-glass { from { transform:scale(.5); opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .measure-end, .measure-tag, .measure-ticks, .measure-ticks-halo, .measure-loupe canvas { animation:none; } }
 .measuring canvas { cursor:crosshair !important; touch-action:none; }
 .piece-picker.tool-mode .tm-clear { flex:none; min-height:44px; padding:0 12px; border:0; border-radius:22px; background:none; color:#f6f3ee; font:600 15px -apple-system,system-ui,sans-serif; cursor:pointer; }
 .piece-picker.tool-mode .tm-clear[hidden] { display:none; }

@@ -831,8 +831,6 @@
   "For this selection": "Für diese Auswahl",
   "For this {0:ui}": "Für: {0}",
   "Tools: pick one, then tap the furniture": "Werkzeuge: eines wählen, dann das Möbel antippen",
-  "Tap any space, gap or wall": "Raum, Lücke oder Wand antippen",
-  "Nothing to measure there. Tap a space between two things.": "Dort gibt es nichts zu messen. Tippe auf einen Raum zwischen zwei Dingen.",
   "Narrower": "Schmaler",
   "Wider": "Breiter",
   "Fit to wall · {0}": "An Wand anpassen · {0}",
@@ -859,6 +857,6 @@
   "What you choose goes on all {0:n} pieces.": "Deine Wahl gilt für alle {0} Möbel.",
   "Tap to select": "Zum Auswählen antippen",
   "Drag between two points": "Zwischen zwei Punkten ziehen",
-  "Drag between two points to measure them.": "Ziehe zwischen zwei Punkten, um sie zu messen.",
-  "Clear": "Löschen"
+  "Clear": "Löschen",
+  "Drag an end to move it": "Ein Ende ziehen, um es zu verschieben"
 }

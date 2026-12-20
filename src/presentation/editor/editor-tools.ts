@@ -10,6 +10,8 @@ import { createPieceMarks } from './piece-marks';
 
 export interface EditorToolsPorts {
   readonly dom: { $(selector: string): HTMLElement; readonly window: MeasureToolPorts['keys'] };
+  /** A short tap felt in the hand, where the device gives one (Measure: a corner took the point). */
+  readonly feel?: (() => void) | undefined;
   readonly model: { readonly scene: EditorScene; snapshot(): string; restore(raw: string): void };
   readonly history: { checkpoint(snapshot: string): void };
   readonly catalog: CatalogPort;
@@ -36,14 +38,14 @@ const PANEL_CHOICES = ['setDecor', 'finishCabinet', 'setOwnDecor', 'setLinkedDec
 
 /**
  * The tools of More and what is done to several pieces at once. A tool changes what a tap on the furniture does until
- * it is done (contextual-actions.js TOOL_ACTIONS): Measure reads the room around a tap (measure-tool.ts), Copy finish is
+ * it is done (contextual-actions.js TOOL_ACTIONS): Measure is a tape drawn between two points (measure-tool.ts), Copy finish is
  * the panels' Select starting from the selected piece's whole look, Select several picks pieces (a tick on each) whose bar
  * lines them up, copies them, or opens Finish and Doors for them. With nothing selected the same two panels are for every
  * piece: `scope` says whose a panel's choice is.
  */
-export function createEditorTools({ dom, model, history, catalog, lifetime, picking, selectionState, inspector, shell, finishPicker, paintWith, openPanel, openAdd, share }: EditorToolsPorts) {
+export function createEditorTools({ dom, model, history, catalog, lifetime, picking, selectionState, inspector, shell, finishPicker, paintWith, openPanel, openAdd, share, feel }: EditorToolsPorts) {
   const view = dom.$('#view'), toast = (message: string) => shell.toast(message, undefined, 4000, true);
-  const measure = createMeasureTool({ view, keys: dom.window, lifetime, picking, closePanel: () => dom.$('#left-close')?.click(), toast });
+  const measure = createMeasureTool({ view, keys: dom.window, lifetime, picking, closePanel: () => dom.$('#left-close')?.click(), feel });
   const marks = createPieceMarks(view, id => picking.pieceScreen(id));
   lifetime.cleanup(() => { measure.dispose(); marks.dispose(); });
   /** The pieces picked with Select several, in the order picked; null while it is off. Never saved. */

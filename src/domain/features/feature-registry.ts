@@ -140,7 +140,7 @@ export const CORE_ACTIONS: Readonly<Record<string, string>> = Object.freeze({
   'run-size': 'Size the kitchen as one item: one width its cabinets share; sizing is core to every design',
   'line-up': 'Put the fronts of the picked pieces in one line',
   'several-duplicate': 'Copy each of the picked pieces',
-  measure: 'Measure the room around a tap: a space, a gap or a wall; read only',
+  measure: 'Measure between two points of the room: press, drag, let go; every measure stays until Done; read only',
   'copy-finish': "Give the selected piece's whole finish to the pieces tapped",
   'select-several': 'Pick several pieces to change together',
   'add-item': 'Add fittings into the selected section; basic interior editing needs it',

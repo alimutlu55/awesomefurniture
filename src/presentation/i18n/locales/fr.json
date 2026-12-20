@@ -831,8 +831,6 @@
   "For this selection": "Pour cette sélection",
   "For this {0:ui}": "Pour : {0}",
   "Tools: pick one, then tap the furniture": "Outils : choisissez-en un, puis touchez le meuble",
-  "Tap any space, gap or wall": "Touchez un espace, un vide ou un mur",
-  "Nothing to measure there. Tap a space between two things.": "Rien à mesurer ici. Touchez un espace entre deux choses.",
   "Narrower": "Plus étroite",
   "Wider": "Plus large",
   "Fit to wall · {0}": "Ajuster au mur · {0}",
@@ -859,6 +857,6 @@
   "What you choose goes on all {0:n} pieces.": "Votre choix s'applique aux {0} meubles.",
   "Tap to select": "Touchez pour sélectionner",
   "Drag between two points": "Faites glisser entre deux points",
-  "Drag between two points to measure them.": "Faites glisser entre deux points pour les mesurer.",
-  "Clear": "Effacer"
+  "Clear": "Effacer",
+  "Drag an end to move it": "Faites glisser une extrémité pour la déplacer"
 }

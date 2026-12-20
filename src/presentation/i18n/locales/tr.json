@@ -831,8 +831,6 @@
   "For this selection": "Bu seçim için",
   "For this {0:ui}": "{0} için",
   "Tools: pick one, then tap the furniture": "Araçlar: birini seç, sonra mobilyaya dokun",
-  "Tap any space, gap or wall": "Bir boşluğa, aralığa ya da duvara dokun",
-  "Nothing to measure there. Tap a space between two things.": "Orada ölçülecek bir şey yok. İki şey arasındaki bir boşluğa dokun.",
   "Narrower": "Daralt",
   "Wider": "Genişlet",
   "Fit to wall · {0}": "Duvara sığdır · {0}",
@@ -859,6 +857,6 @@
   "What you choose goes on all {0:n} pieces.": "Seçtiğin şey {0} parçanın hepsine uygulanır.",
   "Tap to select": "Seçmek için dokun",
   "Drag between two points": "İki nokta arasında sürükle",
-  "Drag between two points to measure them.": "Ölçmek için iki nokta arasında sürükle.",
-  "Clear": "Temizle"
+  "Clear": "Temizle",
+  "Drag an end to move it": "Taşımak için bir ucu sürükle"
 }

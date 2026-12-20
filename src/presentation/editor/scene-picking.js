@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { boardsUnder } from './board-focus';
+import { faceNormal, snapToFace } from './measure-snap';
 /** An oblique ray may enter an empty opening before reaching an invisible
  * fitting volume. Such a volume cannot own selection or arm an item drag. */
 export function fittingAtOpening(opening, fitting) {
@@ -9,6 +10,7 @@ export function fittingAtOpening(opening, fitting) {
         // front-plane volume. Their visible surface remains directly pickable.
         && (fitting.object.userData.divider !== undefined || !(fitting.distance > opening.distance + .1));
 }
+/** @typedef {{ x: number, y: number, z: number }} Point3 */
 /** @param {import('./scene-picking.ports').CreateScenePickingPorts} ports */
 export function createScenePicking({ dom, interactionState, renderState, resources, model }) {
     // Sheets and the software keyboard can change the canvas between events.
@@ -203,42 +205,82 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
         g.traverse(o => { if (onShow(o) && !o.userData.hit && o.geometry) pieceBox.union(partBox.setFromObject(o)); });
         return pieceBox.isEmpty() ? null : screenPoint(pieceBox.getCenter(middle));
     }
-    const probe = new THREE.Raycaster(), from = new THREE.Vector3(), way = new THREE.Vector3(), tried = new THREE.Vector3();
+    const from = new THREE.Vector3(), way = new THREE.Vector3();
     /** What is drawn and solid: not a selection volume, not a shadow. */
     const surface = h => onShow(h.object) && !h.object.userData.hit;
-    /** The visible surface under the pointer (Measure): where it is and which way it faces, in the room. Null: none. */
-    function surfaceAt(e, snap = 0) {
+    const plain = v => ({ x: v.x, y: v.y, z: v.z });
+    /** Where the pointer's neighbours are looked for (Measure): the four ways round it, at the reach of a corner and at
+     * half of it, so a board's thin edge beside the finger is met too. */
+    const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [.45, 0], [-.45, 0], [0, .45], [0, -.45]];
+    /** Two holds this near each other on screen (px) are one to the eye: the one in front, which is the one seen, is taken. */
+    const SAME = 5;
+    /**
+     * Measure: the point of the room under the pointer and which way its surface faces; null: no surface there. With a
+     * `reach` (how near on screen a corner and an edge take the point, in pixels) it also gives the nearest corner and the
+     * nearest point on an edge of the face under the pointer (measure-snap.ts); `wide` also offers those of the faces right
+     * beside the pointer, so a finger on the floor by a plinth is offered the plinth's edge. A face beside the pointer
+     * offers nothing that lies behind the surface under it: an edge that only looks near would give a length nobody meant.
+     */
+    function measureAt(e, reach = null, wide = false) {
         aim(e);
-        const hit = interactionState.ray.intersectObjects(resources.scene.children, true).find(h => surface(h) && h.face);
+        const ray = interactionState.ray, met = () => ray.intersectObjects(resources.scene.children, true).find(h => surface(h) && h.face);
+        const hit = met();
         if (!hit) return null;
-        const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
-        if (normal.dot(interactionState.ray.ray.direction) > 0) normal.negate();
-        // An edge or a corner of the part under the pointer, within `snap` pixels of it, takes the point: a measure
-        // starts and ends on the board's own edges. Read in the part's own box, so a turned piece snaps true.
-        const point = hit.point.clone(), part = /** @type {any} */ (hit.object), geometry = part.geometry;
-        let snapped = false;
-        if (snap && geometry && !part.isInstancedMesh) {
-            if (!geometry.boundingBox) geometry.computeBoundingBox();
-            const box = geometry.boundingBox, local = hit.object.worldToLocal(point.clone()), r = getRect(), px = e.clientX - r.left, py = e.clientY - r.top;
-            for (const axis of ['x', 'y', 'z']) for (const edge of [box.min[axis], box.max[axis]]) {
-                if (Math.abs(local[axis] - edge) < 1e-4) continue;
-                tried.copy(local)[axis] = edge;
-                const at = screenPoint(hit.object.localToWorld(tried));
-                if (Math.hypot(at.x - px, at.y - py) > snap) continue;
-                local[axis] = edge; snapped = true;
-                break;
+        const facing = faceNormal(hit, ray.ray.direction);
+        /** @type {(import('./measure-snap').EdgeSnap & { depth: number })[]} */
+        const corners = [], edges = [];
+        if (reach) {
+            const r = getRect(), px = e.clientX - r.left, py = e.clientY - r.top, through = ray.ray.clone();
+            const pixels = p => { const at = screenPoint(p); return Math.hypot(at.x - px, at.y - py); };
+            const perPixel = hit.distance * Math.tan(resources.cam.fov * Math.PI / 360) * 2 / r.height, behind = hit.distance + Math.max(2, perPixel * reach.corner * 2.5);
+            const offer = (h, beside = false) => {
+                const found = snapToFace(h, through, pixels, reach);
+                const keep = (holds, into) => {
+                    for (const hold of holds) {
+                        const depth = hold.point.distanceTo(through.origin);
+                        if (!(beside && depth > behind)) into.push({ ...hold, depth });
+                    }
+                };
+                keep(found.corners, corners); keep(found.edges, edges);
+            };
+            offer(hit);
+            if (wide) for (const [dx, dy] of AROUND) {
+                ray.setFromCamera(pointer.set((px + dx * reach.corner) / r.width * 2 - 1, -(py + dy * reach.corner) / r.height * 2 + 1), resources.cam);
+                const beside = met();
+                if (beside && (beside.object !== hit.object || beside.instanceId !== hit.instanceId || !beside.face.normal.equals(hit.face.normal))) offer(beside, true);
             }
-            if (snapped) hit.object.localToWorld(point.copy(local));
         }
-        return { point: { x: point.x, y: point.y, z: point.z }, normal: { x: normal.x, y: normal.y, z: normal.z }, snapped };
+        // The nearest on screen; of those as near as makes no difference, the one in front.
+        const pick = holds => {
+            const least = Math.min(...holds.map(h => h.pixels)), best = holds.filter(h => h.pixels <= least + SAME).sort((a, b) => a.depth - b.depth)[0];
+            return best ? { point: plain(best.point), pixels: best.pixels, edge: /** @type {[Point3, Point3]} */ ([plain(best.edge[0]), plain(best.edge[1])]) } : null;
+        };
+        return { point: plain(hit.point), normal: plain(facing), corner: pick(corners), edge: pick(edges) };
     }
-    /** How far the nearest visible surface is from a point along a direction, within `reach`; null: nothing there. */
-    function reachFrom(origin, direction, reach) {
-        probe.set(from.set(origin.x, origin.y, origin.z), way.set(direction.x, direction.y, direction.z).normalize());
-        probe.far = reach;
-        return probe.intersectObjects(resources.scene.children, true).find(surface)?.distance ?? null;
+    /** Where a point of the room is on screen (canvas pixels), and whether it is behind the eye. */
+    function screenAt(point) {
+        const r = getRect(), q = from.set(point.x, point.y, point.z).project(resources.cam);
+        return { x: (q.x * .5 + .5) * r.width, y: (-q.y * .5 + .5) * r.height, behind: q.z > 1 };
     }
-    /** Where a point of the room is on screen (canvas pixels). */
-    const screenAt = point => screenPoint(from.set(point.x, point.y, point.z));
-    return { frontPoint, cast, hitAt, groundPoint, screenPoint, surfaceAlong, pieceAt, pieceScreen, leafAt, frontBlocks, surfaceAt, reachFrom, screenAt };
+    /** A line of the room on screen (canvas pixels), cut where it passes behind the eye; null: all of it is behind. */
+    function screenLine(p, q) {
+        const cam = resources.cam, near = -(cam.near + .01), r = getRect();
+        from.set(p.x, p.y, p.z).applyMatrix4(cam.matrixWorldInverse); way.set(q.x, q.y, q.z).applyMatrix4(cam.matrixWorldInverse);
+        const cutA = from.z > near, cutB = way.z > near;
+        if (cutA && cutB) return null;
+        if (cutA) from.lerp(way, (near - from.z) / (way.z - from.z));
+        else if (cutB) way.lerp(from, (near - way.z) / (from.z - way.z));
+        const shown = v => { v.applyMatrix4(cam.projectionMatrix); return { x: (v.x * .5 + .5) * r.width, y: (-v.y * .5 + .5) * r.height }; };
+        return { a: shown(from), b: shown(way), cutA, cutB };
+    }
+    /** A picture of the view as it stands, copied into `into` (the magnifier crops it, measure-loupe.ts); gives how many of
+     * its pixels make one of the screen's. The view is drawn afresh first: what it showed last is gone once it reached the
+     * screen. Taken once as a drag begins: nothing in the room moves while a point is placed. */
+    function viewCopy(into) {
+        resources.draw?.();
+        into.width = resources.cv.width; into.height = resources.cv.height;
+        into.getContext('2d')?.drawImage(resources.cv, 0, 0);
+        return resources.cv.width / getRect().width;
+    }
+    return { frontPoint, cast, hitAt, groundPoint, screenPoint, surfaceAlong, pieceAt, pieceScreen, leafAt, frontBlocks, measureAt, screenAt, screenLine, viewCopy };
 }
