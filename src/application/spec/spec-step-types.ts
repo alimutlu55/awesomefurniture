@@ -72,6 +72,9 @@ export interface SpecStepDef {
   readonly tools: readonly string[];
   /** Whether it is done to this piece at all: true, or why not (a kitchen setting on a wardrobe). Left out: every piece. */
   readonly applies?: (design: EditorState, offer: StepOffer) => true | string;
+  /** Whether a piece of this kind ever takes it (a kitchen setting, on a kitchen unit): left out, every kind. The actions
+   * tool leaves out what a piece's kind never takes, and lists what it cannot take now with `applies`' reason. */
+  readonly offeredOn?: (design: EditorState) => boolean;
   /** It sets a value (a finish, a style, how it stands): asked for what the piece already is, it is done, not refused. */
   readonly sets?: true;
   /** It is a command on the piece in its room (how it stands, a kitchen setting): run only with the piece's room. */

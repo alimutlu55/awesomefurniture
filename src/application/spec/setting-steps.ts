@@ -125,7 +125,9 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
   { key: 'build-method', sets: true, does: 'Sets how the piece is built, for one family of methods (its carcass, joints or back), as Make\'s switches do.',
     fields: {
       family: { is: 'choice', what: 'Which', of: () => methodFamilies.map(f => f.key), names: methodFamilies.map(f => f.key), topic: 'building-methods' },
-      method: { is: 'choice', what: 'The method', of: (_d, _o, _b, given) => METHODS.methodsOf(String(given.family ?? '')).map(m => m.key), topic: 'building-methods' },
+      method: { is: 'choice', what: 'The method', topic: 'building-methods',
+        of: (_d, offer, _b, given) => !methodFamilies.some(f => f.key === given.family) ? []
+          : (offer.port?.offeredMethods(String(given.family)) ?? METHODS.methodsOf(String(given.family))).map(m => m.key) },
     }, tools: ['piece:make'],
     run: ({ design, offer, value }) => {
       if (!offer.port) throw new Error('How a piece is built cannot be set here.');
@@ -143,7 +145,7 @@ const KITCHEN_SETTING_STEPS: readonly SpecStepDef[] = PARAMETERS.filter(p => p.f
     key: kebab(key), sets: true, does: `Sets a kitchen unit's ${parameter.label.toLowerCase()} (${parameter.unit}), as its Size panel does.`,
     fields: { value: { is: 'number', what: `${parameter.label} in ${parameter.unit}`, min: parameter.platform.min, max: parameter.platform.max,
       range: (design, offer) => fieldChoices(offer.limits.limitFor(key, design), param(design, key)) } },
-    tools: ['piece:resize'], room: true,
+    tools: ['piece:resize'], room: true, offeredOn: design => standsInRuns(design) && !isFixture(design),
     applies: design => standsInRuns(design) && !isFixture(design) && applies(design, key) ? true : `It has no ${parameter.label.toLowerCase()} to set.`,
     run: ({ piece, value }) => { piece!.commands.setKitchenConstruction(key, Number(value.value)); },
   } satisfies SpecStepDef;
