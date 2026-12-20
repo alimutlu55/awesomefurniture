@@ -64,9 +64,9 @@ test('joinery · its leaves are drawn from its numbers: 80 mm stiles', () => {
   const pivots = renderCabinetDoors(state, createWardrobeGeometry(() => state).widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
   assert.ok(pivots.length > 0);
   for (const pivot of pivots) {
-    const line = pivot.children.find(c => c instanceof THREE.LineSegments) as THREE.LineSegments;
-    const xs = Array.from(line.geometry.getAttribute('position').array as ArrayLike<number>).filter((_, i) => i % 3 === 0), x0 = Math.min(...xs);
-    assert.ok(xs.some(x => Math.abs(x - x0 - 8) < 1e-6), 'the frame\'s inner edge 8 cm in');
+    const mesh = pivot.children.find(c => c instanceof THREE.Mesh) as THREE.Mesh;
+    const xs = Array.from(mesh.geometry.getAttribute('position').array as ArrayLike<number>).filter((_, i) => i % 3 === 0), x0 = Math.min(...xs);
+    assert.ok(xs.some(x => Math.abs(x - x0 - 8) < 1e-4), 'the frame\'s inner edge 8 cm in');
   }
 });
 

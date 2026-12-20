@@ -38,10 +38,10 @@ test('installed · the design takes its own style, is made in it, and its leaves
   const materials = createCabinetMaterials({ M }, design);
   const pivots = renderCabinetDoors(design, createWardrobeGeometry(() => design).widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
   for (const pivot of pivots) {
-    const line = pivot.children.find(c => c instanceof THREE.LineSegments) as THREE.LineSegments;
-    const xs = Array.from(line.geometry.getAttribute('position').array as ArrayLike<number>).filter((_, i) => i % 3 === 0), w = Math.max(...xs) - Math.min(...xs);
+    const mesh = pivot.children.find(c => c instanceof THREE.Mesh) as THREE.Mesh;
+    const xs = Array.from(mesh.geometry.getAttribute('position').array as ArrayLike<number>).filter((_, i) => i % 3 === 0), w = Math.max(...xs) - Math.min(...xs);
     // The frame's inner edge, 8 cm in from each side.
-    assert.ok(xs.some(x => Math.abs(Math.abs(x - Math.min(...xs)) - 8) < 1e-6) && w > 16, 'its 80 mm stiles');
+    assert.ok(xs.some(x => Math.abs(Math.abs(x - Math.min(...xs)) - 8) < 1e-4) && w > 16, 'its 80 mm stiles');
   }
   assert.equal(madeStyle({ ...design, fronts: { style: 'b:other:x' } }).key, 'slab', 'a style this catalog does not know is made as a slab');
 });

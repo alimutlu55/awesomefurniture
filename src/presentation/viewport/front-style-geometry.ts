@@ -105,9 +105,9 @@ export function styledFront(outline: readonly Point2[], t: number, style: FrontS
 }
 
 /**
- * Where a styled leaf's detail reads as a shadow line seen from the front: a Shaker frame's inner edge, a moulded edge's
- * two steps, a handle rail's grip under its top. Closed loops, and open runs, of outline points (pivot space). Drawn with
- * the leaf's reveal line, so a style costs no draw call; empty for a slab.
+ * Where a styled leaf's detail lies seen from the front: a Shaker frame's inner edge, a moulded edge's two steps, a handle
+ * rail's grip under its top. Closed loops, and open runs, of outline points (pivot space); empty for a slab. Measured by the
+ * tests, never drawn: a front shows its detail and the gap round it by its own shape and shadow, with no line over it.
  */
 export function styleLines(outline: readonly Point2[], style: FrontStyleDef, at: FrontAt = AT_LEAF): Lines {
   return builderOf(style)?.lines(outline, style.numbers, at) ?? NO_LINES;

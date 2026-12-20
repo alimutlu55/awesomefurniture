@@ -1,7 +1,7 @@
 import { madeOutline } from './front-rounded-3d';
 import { registerFront } from './front-animation';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
-import { BufferGeometry, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, Path, Shape, ShapeGeometry, Vector2, Vector3 } from 'three';
+import { Group, Mesh, MeshBasicMaterial, Path, Shape, ShapeGeometry, Vector2 } from 'three';
 import type { Material, Object3D } from 'three';
 import type { EditorState } from '../../application/projects/editor-scene';
 import type { BoxBuilder, PrismBuilder } from './frame-geometry';
@@ -27,7 +27,7 @@ import { hangsItsFront } from '../../domain/kitchen/fitting-fronts';
 import { tiltAngle } from '../../domain/make/front-motions';
 import { leafKey, madeStyle, parseLeafKey, styleGrips, type FrontStyle, type LeafHandleOverride } from '../../domain/wardrobe/front-styles';
 import { frontLeafOf } from '../../domain/wardrobe/front-geometries';
-import { styledPanel, styleLines } from './front-style-geometry';
+import { styledPanel } from './front-style-geometry';
 import { boardSeed } from './board-geometry';
 import { decorateFront, frameMetal } from './front-surface';
 import { chosenLeaf, type createSelectionState } from '../editor/selection-state.js';
@@ -99,13 +99,9 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         }
         return m;
     };
-    // The reveal round each leaf as it reads: the leaf's banded front edge in shadow. A line is a pixel wide at any
-    // distance, so the gap between leaves (2 to 4 mm, under a pixel at the default framing) shows as an unbroken dark
-    // line by day and by night instead of flickering in and out between pixels.
-    const reveal = new LineBasicMaterial({ color: 0x0c0907, transparent: true, opacity: .8 });
     const hingeSteel = resources.M('#b2b7be', { roughness: .35, metalness: .72 });
     const hingePin = resources.M('#6f747b', { roughness: .42, metalness: .65 });
-    ((group.userData.ownedMaterials ??= []) as Material[]).push(reveal, hingeSteel, hingePin);
+    ((group.userData.ownedMaterials ??= []) as Material[]).push(hingeSteel, hingePin);
     // The leaves as they hang, clipped where a corner's return covers them (owned-fronts.ts clipToFaceWidths, as the drawings clip them).
     const stock = wardrobePanelThickness(design), leaves: HungLeaf[] = [...design.doors === 'none' ? [] : clipToFaceWidths(cabinetDoorLeaves(design, widths)
         .map(l => ({ ...l, key: leafKey(l.bay, l.row, l.leaf), opening: leafKey(l.bay, l.row), opens: unitOpens(l.type), hangsOn: frontHangsOn(l.type ?? 'hinged', false), name: 'Door' })), faceWidths), ...hung];
@@ -154,14 +150,6 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         frame.position.z = .25; frame.renderOrder = 10;
         on.add(frame);
     }
-    /** The reveal round a flat leaf (a lift-up front, a fixed panel), drawn as a hinged door's is, so it reads as a front
-     * and not as the carcass behind it. */
-    function revealRound(outline: readonly { x: number; y: number }[], parent: Object3D) {
-        const z = .02, points = outline.flatMap((p, k) => { const q = outline[(k + 1) % outline.length]!; return [new Vector3(p.x, p.y, z), new Vector3(q.x, q.y, z)]; });
-        const edge = new LineSegments(new BufferGeometry().setFromPoints(points), reveal);
-        edge.userData.reveal = true;
-        parent.add(edge);
-    }
     /** A lift-up front: hung by its top edge, it tilts up as far as its lift fitting opens (tiltAngle), its handle along its
      * bottom edge, the edge it is lifted by, where Make drills it (handlePlacement). */
     function liftUp(area: HungLeaf): Object3D {
@@ -174,7 +162,6 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             build(outline, t, -t / 2, face, pivot);
             decorateFront(outline, t, -t / 2, face, pivot);
         }
-        revealRound(outline, pivot);
         const handle = resolveLeafHandle(resolveMaterials(design), area.handle), pull = styleGrips(style) ? null : handleMesh(handle, area.x1 - area.x0, hardware, false);
         if (pull) {
             const at = handlePlacement({ x0: area.x0, x1: area.x1, y0: area.y0, y1: area.y1, door: false, bottom: true }, handle, doorHandleHeight(design));
@@ -201,7 +188,6 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             build(outline, t, -t / 2, face, panel);
             decorateFront(outline, t, -t / 2, face, panel);
         }
-        revealRound(outline, panel);
         panel.userData.leaf = area.key;
         panel.userData.bay = area.bay;
         if (area.key === chosen) chosenLook(outline, panel);
@@ -237,13 +223,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             build(outline, t, -t / 2, face, pivot);
             decorateFront(outline, t, -t / 2, face, pivot);
         }
-        // The reveal round the leaf, and a styled leaf's own shadow lines (its frame, moulding or grip), as one line.
-        const detail = shaped ? styleLines(outline, style, drawAt) : { loops: [], runs: [] }, z = .02;
-        const loop = (pts: readonly { x: number; y: number }[]) => pts.flatMap((p, k) => { const q = pts[(k + 1) % pts.length]!; return [new Vector3(p.x, p.y, z), new Vector3(q.x, q.y, z)]; });
-        const cut = madeOutline(outline, style), edge = new LineSegments(new BufferGeometry().setFromPoints([...loop(cut), ...detail.loops.flatMap(loop),
-            ...detail.runs.flatMap(r => r.slice(1).flatMap((q, k) => [new Vector3(r[k]!.x, r[k]!.y, z), new Vector3(q.x, q.y, z)]))]), reveal);
-        edge.userData.reveal = true;
-        pivot.add(edge);
+        const cut = madeOutline(outline, style);
         pivot.userData.leaf = area.key;
         pivot.userData.bay = area.bay;
         if (area.key === chosen) chosenLook(cut, pivot);

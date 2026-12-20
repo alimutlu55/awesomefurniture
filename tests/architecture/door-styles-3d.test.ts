@@ -26,35 +26,33 @@ function doors(style: FrontStyle, frontDecorId = 'egger-u702-st9') {
 }
 const kinds = (pivot: THREE.Object3D) => pivot.children.map(c => c instanceof THREE.LineSegments ? 'line' : c instanceof THREE.Mesh ? 'mesh' : 'group');
 
-test('every door style draws a leaf as one mesh and one line, as a slab does; a handle rail has no handle', () => {
+test('every door style draws a leaf as one mesh with no line round it, as a drawer front is; a handle rail has no handle', () => {
   const slab = doors('slab').map(kinds);
-  assert.ok(slab.length && slab.every(k => k.filter(x => x === 'mesh').length === 1 && k.filter(x => x === 'line').length === 1));
+  assert.ok(slab.length && slab.every(k => k.filter(x => x === 'mesh').length === 1 && !k.includes('line')));
   for (const { key } of FRONT_STYLES) {
     const pivots = doors(key);
     pivots.forEach((p, i) => {
       const k = kinds(p);
       assert.equal(k.filter(x => x === 'mesh').length, 1, `${key}: one mesh`);
-      assert.equal(k.filter(x => x === 'line').length, 1, `${key}: one line`);
+      assert.ok(!k.includes('line'), `${key}: no line`);
       assert.equal(k.filter(x => x === 'group').length, key === 'rail' ? 0 : slab[i]!.filter(x => x === 'group').length, `${key}: its handle`);
     });
   }
 });
 
-test('a styled leaf keeps its size and thickness; its detail is in its one line', () => {
+test('a styled leaf keeps its size and thickness; its detail is in its mesh', () => {
   for (const { key } of FRONT_STYLES.filter(s => s.key !== 'slab')) for (const pivot of doors(key)) {
-    const mesh = pivot.children.find(c => c instanceof THREE.Mesh) as THREE.Mesh, line = pivot.children.find(c => c instanceof THREE.LineSegments) as THREE.LineSegments;
+    const mesh = pivot.children.find(c => c instanceof THREE.Mesh) as THREE.Mesh;
     mesh.geometry.computeBoundingBox();
     const size = mesh.geometry.boundingBox!.getSize(new THREE.Vector3());
     assert.ok(Math.abs(size.z - 1.8) < .01, `${key}: 18 mm thick (${size.z})`);
-    assert.ok(line.geometry.getAttribute('position').count > 8, `${key}: more than its outline`);
+    assert.ok(mesh.geometry.getAttribute('position').count > 36, `${key}: more than a plain box`);
   }
 });
 
 test('a style drawn in a decor it is not made in is a slab', () => {
-  for (const pivot of doors('shaker', 'egger-h1318-st10')) {
-    const line = pivot.children.find(c => c instanceof THREE.LineSegments) as THREE.LineSegments;
-    assert.equal(line.geometry.getAttribute('position').count, 8, 'its outline only');
-  }
+  const points = (style: FrontStyle) => doors(style, 'egger-h1318-st10').map(p => (p.children.find(c => c instanceof THREE.Mesh) as THREE.Mesh).geometry.getAttribute('position').count);
+  assert.deepEqual(points('shaker'), points('slab'), 'the slab\'s own shape');
 });
 
 test('a handle-rail door has no handle on the hardware list, in Make or in its details: its profile is listed by length', async () => {
