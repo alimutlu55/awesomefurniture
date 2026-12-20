@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { design, wardrobe, room, kitchenDesignHash } from './design.mjs';
+import { design, wardrobe, room } from './design.mjs';
 const output = process.env.CAPTURE_DIR || '/tmp/furnidraw-landing-frames';
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch();
@@ -19,8 +19,14 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
     const el = id => p.locator('[data-editor-id="' + id + '"]');
     const action = key => p.locator('[data-action="' + key + '"]:visible').first();
     const btn = name => p.getByRole('button', { name, exact: true });
-    async function shot(key) {
+    /** Saves a settled frame, and where the pointer goes next (`next`: a control or a point in px) for encode.py. */
+    const targets = {};
+    async function shot(key, next) {
         await p.waitForTimeout(700);
+        if (next) {
+            const box = Array.isArray(next) ? { x: next[0], y: next[1], width: 0, height: 0 } : await next.boundingBox();
+            targets[key] = [(box.x + box.width / 2) / 1088, (box.y + box.height / 2) / 680];
+        }
         await p.screenshot({ path: join(output, key + '.jpg'), type: 'jpeg', quality: 96, timeout: 60000 });
         console.log(key);
     }
@@ -29,7 +35,10 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
             const origin = new URL(base).origin;
             if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname))
                 throw Error('Embedded editor needs the local development server');
-            await p.route(origin + '/recording-host', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="en"><meta charset="utf-8"><style>html,body,main{height:100%;margin:0}</style><main></main></html>' }));
+            // The host page carries the editor page's own business entry, which the editor installs from.
+            const entry = /<script[^>]*id="fd-business"[\s\S]*?<\/script>/.exec(await (await fetch(base)).text())?.[0] ?? '';
+            await p.route(origin + '/recording-host', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="en"><meta charset="utf-8">' + entry
+                + '<style>html,body,main{height:100%;margin:0}</style><main></main></html>' }));
             await p.goto(origin + '/recording-host');
             await p.evaluate(async (spec) => {
                 const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
@@ -40,23 +49,28 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
                 mountEditor({ ...platformMount(), root: document.querySelector('main'), initialScene: projectToScene(built.project) });
             }, spec);
         }
-        else if (stage === 'joinery') {
-            await p.goto(base + '#' + kitchenDesignHash, { waitUntil: 'domcontentloaded' });
-            await p.waitForTimeout(2000);
-            await p.evaluate(() => {
-                const style = document.createElement('style');
-                style.textContent = '.mobile-feedback { display: none !important; }';
-                document.querySelector('#editor-root')?.shadowRoot?.appendChild(style);
-            });
-        }
         else
             await p.goto(base + '#spec=' + encodeURIComponent(JSON.stringify(spec)), { waitUntil: 'domcontentloaded' });
-        await btn('Studio').waitFor({ timeout: 90000 });
+        await btn('Room').waitFor({ timeout: 90000 });
         await p.waitForTimeout(1100);
+        // The next-step note a design opens with is closed, as a person would, so it covers nothing in the film.
+        const note = p.getByText(/See how it is built\./).first();
+        if (await note.isVisible().catch(() => false)) {
+            await note.locator('xpath=..').getByRole('button').first().click();
+            await p.waitForTimeout(300);
+        }
+    }
+    /** The room's plan, drawn back so that every wall stands clear of the toolbar. */
+    async function plan() {
+        await btn('Room').click();
+        await btn('2D').click();
+        await p.mouse.move(544, 90);
+        await p.mouse.wheel(0, 260);
+        await p.waitForTimeout(400);
     }
     async function select() {
         const v = await el('view').boundingBox();
-        for (const [x, y] of [[.55, .45], [.5, .45], [.55, .37], [.5, .37]]) {
+        for (const [x, y] of [[.55, .45], [.5, .45], [.5, .62], [.55, .37], [.5, .37]]) {
             await p.mouse.click(v.x + v.width * x, v.y + v.height * y);
             if (await action('resize').isVisible())
                 return;
@@ -66,12 +80,11 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
     try {
         if (stage === 'dimensions') {
             await open({ ...design, room: { ...room, openings: [] }, wardrobes: [] });
-            await btn('Studio').click();
-            await btn('2D').click();
+            await plan();
             for (const [wall, length] of [[1, 320], [2, 420]]) {
                 await p.locator('.sp2d-wall-poly[data-wall-id="w' + wall + '"]').click({ force: true });
                 await action('wall-size').click();
-                const field = p.locator('input[data-room-field="length"]:visible,input[data-shape-field="width"]:visible').first();
+                const field = p.locator('input[data-shape-field="length"]:visible').first();
                 await field.fill(String(length));
                 await field.press('Tab');
                 await shot('wall-size-' + wall);
@@ -88,8 +101,7 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
         }
         else if (stage === 'walls') {
             await open({ ...design, room: { ...room, openings: [] }, wardrobes: [] });
-            await btn('Studio').click();
-            await btn('2D').click();
+            await plan();
             const walls = p.locator('.sp2d-wall-poly');
             const corners = await walls.evaluateAll(es => es.map(e => {
                 const pts = [...e.points];
@@ -108,8 +120,11 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
                 const point = await p.locator('[id$="sp2d-world"]').evaluate((g, [x, y]) => { const v = new DOMPoint(x, y).matrixTransform(g.getScreenCTM()); return [v.x, v.y]; }, points[i % 4]);
                 await p.mouse.move(...point, { steps: 16 });
                 await p.mouse.click(...point);
-                if (i)
-                    await shot('wall-' + i);
+                if (i) {
+                    const next = points[(i + 1) % 4];
+                    await shot('wall-' + i, i < 4 ? await p.locator('[id$="sp2d-world"]').evaluate((g, [x, y]) => {
+                        const v = new DOMPoint(x, y).matrixTransform(g.getScreenCTM()); return [v.x, v.y]; }, next) : undefined);
+                }
             }
             await p.keyboard.press('Escape');
             if (await walls.count() !== 4)
@@ -117,8 +132,7 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
         }
         else if (stage === 'studio') {
             await open({ ...design, room: { ...room, openings: [] }, wardrobes: [] });
-            await btn('Studio').click();
-            await btn('2D').click();
+            await plan();
             await shot('plan');
             const wall = id => p.locator('.sp2d-wall-poly[data-wall-id="w' + id + '"]');
             await wall(3).click({ force: true });
@@ -135,8 +149,7 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
             // Return to the canonical measured room for the room-to-furniture cut.
             await p.goto('about:blank');
             await open({ ...design, wardrobes: [] });
-            await btn('Studio').click();
-            await btn('2D').click();
+            await plan();
             await shot('plan-openings');
             await btn('3D').click();
             await shot('room3d');
@@ -153,7 +166,7 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
             if (stage === 'parametric') {
                 await shot('model-resize');
                 await action('resize').click();
-                await shot('size');
+                await shot('size', p.locator('[data-shape-field="width"]:visible'));
                 for (const width of [300, 240]) {
                     await p.locator('[data-shape-field="width"]:visible').fill(String(width));
                     await p.locator('[data-shape-field="width"]:visible').press('Enter');
@@ -161,10 +174,9 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
                     const actual = await p.evaluate(() => window.furnidraw.describe().wardrobes[0].width);
                     if (Math.abs(actual - width) > .1)
                         throw Error('Width constrained to ' + actual);
-                    await shot('width-' + width);
+                    await shot('width-' + width, width === 300 ? p.locator('[data-shape-field="width"]:visible') : undefined);
                 }
-                await p.getByRole('button', { name: /close/i }).filter({ visible: true }).first().click();
-                await action('more').click();
+                await btn('Close settings').click();
                 await action('fronts').click();
                 const swatches = p.locator('[data-decor-zone="carcass"]:visible');
                 await swatches.filter({ hasText: /white/i }).first().click();
@@ -173,10 +185,10 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
                 await shot('oak');
             }
             if (stage === 'autolayout') {
-                await shot('empty');
+                await shot('empty', action('auto'));
                 await action('auto').click();
-                await shot('storage');
                 const fields = p.locator('input[type=number]:visible');
+                await shot('storage', fields.first());
                 for (const [i, n] of [[0, 30], [1, 0], [2, 4], [3, 0], [4, 0], [5, 12], [6, 10], [7, 0]]) {
                     await fields.nth(i).fill(String(n));
                     await fields.nth(i).press('Tab');
@@ -189,35 +201,26 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
                 await shot('layout');
             }
             if (stage === 'joinery') {
-                for (const [kind, group] of [['pan', 'drawers'], ['cutlery', 'drawers']]) {
+                for (const [kind, group] of [['shelf', 'shelves'], ['drawer', 'drawers']]) {
                     await action('add-item').click();
                     const category = p.locator('[data-category="' + group + '"]:visible').first();
                     if (await category.isVisible())
                         await category.click();
-                    await shot(kind === 'pan' ? 'choose-shelf' : 'choose-drawer');
-                    await p.locator('[data-m="' + kind + '"]:visible:not([aria-disabled="true"])').first().click({ timeout: 8000 });
-                    await shot(kind === 'pan' ? 'added-shelf' : 'added-drawer');
+                    const card = p.locator('[data-m="' + kind + '"]:visible:not([aria-disabled="true"])').first();
+                    await card.scrollIntoViewIfNeeded();
+                    await shot(kind === 'shelf' ? 'choose-shelf' : 'choose-drawer', card);
+                    await card.click({ timeout: 8000 });
+                    await shot(kind === 'shelf' ? 'added-shelf' : 'added-drawer');
                     if (!await action('add-item').isVisible())
                         await select();
                 }
-                await action('more').click();
-                await action('fronts').click();
-                await p.waitForTimeout(600);
-                await shot('hinged');
-                const oakSwatch = p.locator('[data-decor-zone="carcass"]:visible, button:visible').filter({ hasText: /Natural Wild Oak/i }).first();
-                if (await oakSwatch.isVisible()) {
-                    await oakSwatch.click();
-                    await p.waitForTimeout(800);
-                }
-                const handle = p.locator('[data-handle="kind"]:visible');
-                if (await handle.isVisible())
-                    await handle.selectOption('knob');
-                await shot('handle');
-                const closeBtn = p.getByRole('button', { name: /close/i }).filter({ visible: true }).first();
-                if (await closeBtn.isVisible()) {
-                    await closeBtn.click();
-                    await p.waitForTimeout(400);
-                }
+                await action('handles').click();
+                const knob = p.locator('[data-handle-kind="knob"]:visible').first();
+                await shot('hinged', knob);
+                await knob.click();
+                await shot('handle', btn('Close settings'));
+                await btn('Close settings').click();
+                await p.waitForTimeout(400);
                 if (!await action('make').isVisible())
                     await select();
                 await action('make').click();
@@ -227,8 +230,9 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
             }
             if (stage === 'drawings') {
                 await btn('Menu').click();
-                await shot('menu');
-                await p.getByRole('menuitem', { name: /Technical drawings/i }).click();
+                const drawings = p.getByRole('menuitem', { name: /Technical drawings/i });
+                await shot('menu', drawings);
+                await drawings.click();
                 const sheets = p.locator('.drawings-sheets img');
                 await sheets.first().waitFor();
                 console.log('sheets', await sheets.evaluateAll(es => es.map(e => e.alt)));
@@ -268,6 +272,7 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
         process.exitCode = 1;
     }
     finally {
+        await writeFile(join(output, 'targets-' + stage + '.json'), JSON.stringify(targets));
         await context.close();
     }
 }

@@ -11,7 +11,7 @@ const HOME_VIDEOS: readonly { readonly slug: string; readonly duration: string }
   { slug: 'make', duration: 'PT10S' },
   { slug: 'drawings', duration: 'PT9S' },
 ];
-const HOME_VIDEO_UPLOAD_DATE = '2026-11-05T00:00:00Z';
+const HOME_VIDEO_UPLOAD_DATE = '2026-12-20T00:00:00Z';
 
 export const escapeHtml = (value: string) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
   .replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll("'", '&#39;');

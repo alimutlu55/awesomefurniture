@@ -15,8 +15,13 @@ FPS = 30
 
 # A shot is its first frame time, source image, attention point and magnification.
 # The pointer travels during the hold, before the corresponding editor change.
+# Where it goes is what the capture recorded for that frame (targets-*.json); `cursor` stands in for a frame with none.
+TARGETS = {}
+for saved in SOURCE.glob('targets-*.json'):
+    TARGETS.update(json.loads(saved.read_text()))
+
 def beat(t, name, x=.5, y=.5, zoom=1, cursor=None):
-    return (t, name, (x,y,zoom), cursor)
+    return (t, name, (x,y,zoom), TARGETS.get(name, cursor))
 
 films = {
     'studio': (9.2, 6.85, [

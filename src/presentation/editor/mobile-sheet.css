@@ -254,8 +254,8 @@
  #app:has(#pop2[data-add-context="furniture"].show) #toolbar #add-furniture-btn,
  #app:has(#pop2:is([data-add-context="wall"],[data-add-context="studio"]).show) #toolbar [data-action="new"],
  #app:has(#pop2.show) #toolbar #walls-btn{
-  background:rgba(60,52,42,0.12);
-  color:var(--ink);
+  background:var(--acc);
+  color:var(--panel);
   font-weight:600;
   border-radius:999px;
  }
