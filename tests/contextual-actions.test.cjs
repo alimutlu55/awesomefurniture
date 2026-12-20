@@ -92,7 +92,7 @@ test('nothing selected: an empty room adds furniture, a kitchen is one item, oth
  const keys=actions=>actions.map(([key])=>key);
  assert.deepEqual(keys(contextualActions('none')),['add','more','undo','redo']);
  assert.deepEqual(keys(contextualActions('all')),['add','all-finish','all-doors','drawings','more','undo','redo']);
- assert.deepEqual(keys(contextualActions('run')),['add','run-size','all-finish','all-doors','drawings','more','undo','redo']);
+ assert.deepEqual(keys(contextualActions('run')),['add','all-finish','all-doors','drawings','more','undo','redo']);
  assert.deepEqual(keys(contextualActions('several')),['line-up','several-duplicate','all-finish','all-doors','undo','redo']);
  assert.deepEqual(['all','run','several'].map(s=>keys(moreActionsFor(s))),[['share'],['share'],[]]);
  for(const s of ['none','all','run','several','studio','make'])assert.equal(removeTool(s),undefined,s+' is not a thing to take away');

@@ -824,11 +824,6 @@
           "Add a cabinet"
         ],
         [
-          "run-size",
-          "Size",
-          "The width of the whole kitchen"
-        ],
-        [
           "all-finish",
           "Finish",
           "Finish for every cabinet"
@@ -860,11 +855,6 @@
           "add",
           "Add",
           "Add a cabinet"
-        ],
-        [
-          "run-size",
-          "Size",
-          "The width of the whole kitchen"
         ],
         [
           "all-finish",

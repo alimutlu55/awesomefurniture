@@ -65,8 +65,9 @@ const actions = {
     // the doors of all of them (the panels open with every piece picked), the drawings of the design.
     all: [['add', 'Add furniture'], ['all-finish', 'Finish', 'Finish for every piece'], ['all-doors', 'Doors', 'Doors & handles for every piece'],
         ['drawings', 'Drawings'], ['more', 'More']],
-    // Nothing selected and every piece stands in one run (a kitchen): the run is one item with one width (run-fit.ts).
-    run: [['add', 'Add', 'Add a cabinet'], ['run-size', 'Size', 'The width of the whole kitchen'], ['all-finish', 'Finish', 'Finish for every cabinet'],
+    // Nothing selected and every piece stands in one run (a kitchen): the same as every piece at once, in a kitchen's words.
+    // A size is a selected cabinet's; a kitchen short of its wall is fitted by the suggestion over the bar (next-steps.ts).
+    run: [['add', 'Add', 'Add a cabinet'], ['all-finish', 'Finish', 'Finish for every cabinet'],
         ['all-doors', 'Doors', 'Doors & handles for every cabinet'], ['drawings', 'Drawings'], ['more', 'More']],
     // Several pieces picked with Select several: lined up, copied, finished or given doors together.
     several: [['line-up', 'Line up', 'Line them up along the wall'], ['several-duplicate', 'Duplicate'], ['all-finish', 'Finish', 'Finish for these pieces'],
@@ -163,7 +164,7 @@ export function personTools() {
         fitting: [...PART_TOOLS.fitting, ...PART_TOOLS.fittingMore], board: PART_TOOLS.board,
         none: actions.none, studio: actions.studio,
         // The bars of several pieces at once hold the piece's own tools too (Add, Drawings): only theirs are listed here.
-        all: [['all-finish'], ['all-doors'], ['run-size'], ['line-up'], ['several-duplicate']], tools: TOOL_ACTIONS, installation: [...actions.installation, ...installationMoreActions],
+        all: [['all-finish'], ['all-doors'], ['line-up'], ['several-duplicate']], tools: TOOL_ACTIONS, installation: [...actions.installation, ...installationMoreActions],
         fixture: [...actions.fixture, ...Object.values(roomPieceType), ['fixture-size'], ['fixture-finish'], ['turn']],
         make: [...actions.make, ...makeViewActions], wall: actions.wall,
         // A door is an opening and every built-in a ceiling shape: their bars differ, the parts an agent reaches do not.

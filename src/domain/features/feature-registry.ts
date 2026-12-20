@@ -137,7 +137,6 @@ export const CORE_ACTIONS: Readonly<Record<string, string>> = Object.freeze({
   add: 'Open Add furniture when nothing is selected; the editor has no furniture without it',
   'all-finish': 'Finish for every piece, or for the pieces picked with Select several; the Finish panel itself is core',
   'all-doors': 'Doors & handles for every piece, or for the pieces picked with Select several',
-  'run-size': 'Size the kitchen as one item: one width its cabinets share; sizing is core to every design',
   'line-up': 'Put the fronts of the picked pieces in one line',
   'several-duplicate': 'Copy each of the picked pieces',
   measure: 'Measure between two points of the room: press, drag, let go; every measure stays until Done; read only',

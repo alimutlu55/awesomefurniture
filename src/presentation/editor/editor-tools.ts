@@ -121,8 +121,6 @@ export function createEditorTools({ dom, model, history, catalog, lifetime, pick
         if (picked && !ids.length) { toast('Tap the pieces to change first.'); return true; }
         openPanel(key === 'all-finish' ? 'fronts' : 'handles', key === 'all-finish' ? 'Finish' : 'Doors & handles');
       }
-      // The kitchen as one item: its Size is one width (run-fit-offer.ts shows it while the panel is the kitchen's).
-      else if (key === 'run-size') { dom.$('#left').dataset.runSize = ''; openPanel('resize', 'Kitchen size'); }
       // Fit to wall, from the suggestion over the bar: the Size panel's own button (run-fit-offer.ts).
       else if (key === 'fit-run') { const fit = dom.$('#fit-run'); fit.dataset.from = 'suggestion'; fit.click(); }
       else if (key === 'add') openAdd();
