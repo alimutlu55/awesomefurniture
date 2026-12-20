@@ -117,7 +117,8 @@ export function bindEscapeKey({ dom, interactions, inspector, planner, shell, in
                 inspector.update();
             }
         }
-        else {
+        else if (selectionState.viewMode !== 'studio') {
+            // A fitting's letter adds it to the furniture in view: in Room the letters are the plan's (W draws a wall).
             const m = Object.keys(MODS).find(x => MODS[x].k.toLowerCase() === k);
             if (m) {
                 commands.addMod(/** @type {import('../../../domain/wardrobe/wardrobe').ItemKind} */ (m));
