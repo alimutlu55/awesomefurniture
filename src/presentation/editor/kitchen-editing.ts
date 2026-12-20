@@ -19,7 +19,7 @@ export interface KitchenEditingPorts {
   /** The camera and its canvas, and what the camera looks at: where a unit added from Add furniture goes. */
   readonly resources: { readonly cam: Parameters<typeof catalogPlacement>[1]; readonly cv: Parameters<typeof catalogPlacement>[2] };
   readonly cameraState: { readonly tgt: NonNullable<Parameters<typeof catalogPlacement>[3]> };
-  readonly selectionState: { room: unknown; pillOn: boolean; deep: boolean; shapeEditing: boolean; readonly viewMode: string };
+  readonly selectionState: { room: unknown; pillOn: boolean; deep: boolean; shapeEditing: boolean; readonly viewMode: string; readonly focusOn: boolean };
   readonly offer: Panel['offer'];
   readonly catalog: RunFitOfferPorts['catalog'];
   readonly rendering: { build(): void };

@@ -27,4 +27,6 @@ export interface PickLoad {
   readonly colour: string;
   readonly image?: string | undefined;
   readonly name: string;
+  /** The piece the finish is copied from (Copy finish): it is not picked, and a tap on it does nothing. */
+  readonly source?: number | undefined;
 }

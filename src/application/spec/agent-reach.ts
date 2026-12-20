@@ -54,6 +54,10 @@ const BY_SPEC: Readonly<Record<string, string>> = {
   'fixture:fixture-type': 'room.fixtures.type', 'fixture:fixture-size': 'room.fixtures.width', 'fixture:fixture-finish': 'room.fixtures.finish',
   'fixture:furnishing-type': 'room.furnishings.type', 'fixture:turn': 'room.furnishings.turn',
   'wall:wall-paint': 'room.paint', 'ceiling:flip': 'ceilings.flip',
+  // Several pieces at once are each piece's own fields: a finish step and a handle on each, a copy as one more entry,
+  // a line of fronts as each piece's place, a kitchen's width as its units' widths. Copy finish is the same finish step.
+  'all:all-finish': 'wardrobes.steps', 'all:all-doors': 'wardrobes.handle', 'all:run-size': 'kitchen.width', 'all:line-up': 'wardrobes.against',
+  'all:several-duplicate': 'wardrobes', 'tools:copy-finish': 'wardrobes.steps',
 };
 
 /** Reached by a tool of the agents' server and page. */
@@ -70,6 +74,8 @@ const BY_TOOL: Readonly<Record<string, string>> = {
 /** Changes only what a person sees: nothing of the design, so nothing for an agent to do. */
 const VIEW_ONLY: readonly string[] = [
   'piece:open-fronts', 'front:leaf-open', 'fitting:open-drawer',
+  // Measure reads the room and Select several picks pieces: neither changes the design.
+  'tools:measure', 'tools:select-several',
   'make:make-done', 'make:make-assembly', 'make:make-fronts', 'make:make-measures', 'make:make-view', 'make:view-iso', 'make:view-front',
   'make:view-side', 'make:view-top', 'make:look-lines', 'make:look-material', 'make:look-xray', 'make:make-open', 'make:make-numbers', 'make:make-apart',
   'feature:marketing-site', 'feature:welcome', 'feature:moods', 'feature:analytics',

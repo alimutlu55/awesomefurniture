@@ -203,5 +203,25 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
         g.traverse(o => { if (onShow(o) && !o.userData.hit && o.geometry) pieceBox.union(partBox.setFromObject(o)); });
         return pieceBox.isEmpty() ? null : screenPoint(pieceBox.getCenter(middle));
     }
-    return { frontPoint, cast, hitAt, groundPoint, screenPoint, surfaceAlong, pieceAt, pieceScreen, leafAt, frontBlocks };
+    const probe = new THREE.Raycaster(), from = new THREE.Vector3(), way = new THREE.Vector3();
+    /** What is drawn and solid: not a selection volume, not a shadow. */
+    const surface = h => onShow(h.object) && !h.object.userData.hit;
+    /** The visible surface under the pointer (Measure): where it is and which way it faces, in the room. Null: none. */
+    function surfaceAt(e) {
+        aim(e);
+        const hit = interactionState.ray.intersectObjects(resources.scene.children, true).find(h => surface(h) && h.face);
+        if (!hit) return null;
+        const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+        if (normal.dot(interactionState.ray.ray.direction) > 0) normal.negate();
+        return { point: { x: hit.point.x, y: hit.point.y, z: hit.point.z }, normal: { x: normal.x, y: normal.y, z: normal.z } };
+    }
+    /** How far the nearest visible surface is from a point along a direction, within `reach`; null: nothing there. */
+    function reachFrom(origin, direction, reach) {
+        probe.set(from.set(origin.x, origin.y, origin.z), way.set(direction.x, direction.y, direction.z).normalize());
+        probe.far = reach;
+        return probe.intersectObjects(resources.scene.children, true).find(surface)?.distance ?? null;
+    }
+    /** Where a point of the room is on screen (canvas pixels). */
+    const screenAt = point => screenPoint(from.set(point.x, point.y, point.z));
+    return { frontPoint, cast, hitAt, groundPoint, screenPoint, surfaceAlong, pieceAt, pieceScreen, leafAt, frontBlocks, surfaceAt, reachFrom, screenAt };
 }

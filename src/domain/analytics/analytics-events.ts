@@ -86,6 +86,13 @@ export interface AnalyticsEventMap {
   kitchen_array_committed: { copies_added: number };
   /** Fit to wall: a kitchen made as long as its wall has room for, from the suggestion over the room or the Size panel. */
   kitchen_fitted_to_wall: { from: 'suggestion' | 'size'; cabinets_resized: number; cabinets_added: number };
+  /** A kitchen made a typed length, its cabinets sharing the change (the kitchen's Size). */
+  kitchen_length_set: { cabinets_resized: number };
+  /** A tool of the toolbar used: which, on what part (the bar's context: wardrobe, leaf, item, all, run...), and whether
+   * it was on the bar or in More. What decides the order of each bar. */
+  tool_used: { tool: string; part: string; from: 'bar' | 'more' | 'suggestion' };
+  /** A next-step suggestion over the room: shown, taken or closed. */
+  next_step_suggested: { step: string; outcome: 'taken' | 'closed' };
   /** The sketch sheet opened: a new piece drawn from the front, or the selected one redrawn (domain/sketch). */
   sketch_opened: { mode: 'new' | 'redraw' };
   /** A sketch built into the scene: its bays, spaces, leaves and how long it took to draw. */
@@ -170,7 +177,8 @@ export const ANALYTICS_EVENTS = {
   welcome_skipped: { pillar: 'activation' }, fit_reveal_shown: { pillar: 'activation' }, fit_reveal_action_clicked: { pillar: 'activation' },
   scene_mood_changed: { pillar: 'engagement' }, design_first_work_committed: { pillar: 'activation' },
   ready_made_design: { pillar: 'engagement' },
-  furniture_piece_added: { pillar: 'engagement' }, kitchen_array_committed: { pillar: 'engagement' }, kitchen_fitted_to_wall: { pillar: 'engagement' },
+  furniture_piece_added: { pillar: 'engagement' }, kitchen_array_committed: { pillar: 'engagement' }, kitchen_fitted_to_wall: { pillar: 'engagement' }, kitchen_length_set: { pillar: 'engagement' },
+  tool_used: { pillar: 'engagement' }, next_step_suggested: { pillar: 'engagement' },
   sketch_opened: { pillar: 'engagement' }, sketch_built: { pillar: 'activation' },
   wardrobe_shape_changed: { pillar: 'engagement' }, studio_room_edited: { pillar: 'engagement' },
   auto_design_opened: { pillar: 'engagement' }, auto_design_proposals_generated: { pillar: 'engagement' },

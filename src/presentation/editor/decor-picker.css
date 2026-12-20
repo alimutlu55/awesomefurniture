@@ -261,3 +261,19 @@
 #fins .mp-part > i { height:26px }
 #fins .mp-parts:has([data-part="fronts"][hidden]):has([data-part="worktop"][hidden]) .mp-part { flex-direction:row; align-items:center; gap:9px }
 #fins .mp-part > i { flex-shrink:0; min-width:56px }
+/* A tool in use (measure-tool.ts): the same bar, its text on two lines where it needs them; what it measures is drawn
+   over the room, each length on its line. */
+.piece-picker.tool-mode { gap:12px; padding:12px; border-radius:28px; background:#262521; color:#f6f3ee; border-color:transparent; box-shadow:0 8px 28px #21170d40; }
+.piece-picker.tool-mode .tm-icon { flex:none; width:44px; height:44px; border-radius:14px; display:grid; place-items:center; background:#3b3933; }
+.piece-picker.tool-mode .tm-icon .ic { width:22px; height:22px; }
+.piece-picker.tool-mode .pp-count { display:flex; flex-direction:column; white-space:normal; color:inherit; }
+.piece-picker.tool-mode .pp-count b { font:650 16px/20px -apple-system,system-ui,sans-serif; }
+.piece-picker.tool-mode .pp-count small { font:400 13px/17px -apple-system,system-ui,sans-serif; color:#d9d4cb; }
+.piece-picker.tool-mode .pp-apply { min-height:44px; padding:0 18px; background:#f6f3ee; color:#262521; font-weight:650; }
+.measure-layer { position:absolute; inset:0; z-index:8; pointer-events:none; }
+.measure-layer[hidden] { display:none; }
+.measure-layer svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.measure-halo { stroke:#fff; stroke-width:5; stroke-linecap:round; opacity:.9; }
+.measure-line { stroke:#0a84ff; stroke-width:2; stroke-linecap:round; }
+.measure-tag { position:absolute; left:0; top:0; padding:3px 8px; border-radius:9px; background:#0a84ff; color:#fff; font:600 13px/17px -apple-system,system-ui,sans-serif;
+  font-variant-numeric:tabular-nums; white-space:nowrap; box-shadow:0 0 0 2px #fff, 0 2px 6px #0003; }

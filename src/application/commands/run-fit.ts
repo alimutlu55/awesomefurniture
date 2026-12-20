@@ -7,6 +7,7 @@ import { installationKind, isFixture, kitchenUnit } from '../../domain/kitchen/k
 import { MAX_ARRAY_COPIES, kitchenAlong, runOf, unitAxes } from '../../domain/kitchen/kitchen-runs';
 import { fitRun, type RunFitPiece } from '../../domain/kitchen/run-fit';
 import { rememberEndPanels } from '../../domain/kitchen/end-panels';
+import { sidePanelClearance } from '../../domain/kitchen/panel-clearance';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { hasTrait } from '../../domain/wardrobe/fittings';
 import { createSceneCommands } from './scene-commands';
@@ -50,6 +51,33 @@ export function runGap(scene: EditorScene): RunGap | null {
   if (!row.length) return null;
   const left = wallGap(scene, row[0]!, 'left'), right = wallGap(scene, row[row.length - 1]!, 'right');
   return left + right < .1 ? null : { left, right, pieces: kitchenAlong(scene.wardrobes, piece).length };
+}
+
+const fittable = new WeakMap<EditorScene, { key: string; can: boolean }>();
+/** The room the selected unit's kitchen leaves to its walls where Fit to wall would fit it, with a key of the kitchen as
+ * it stands; null where it reaches the walls or cannot be fitted. Whether it can is worked out once for each state of the
+ * kitchen, so this can be asked on every redraw: nothing is offered that would be refused. */
+export function fittableGap(scene: EditorScene, catalog: CatalogPort): (RunGap & { readonly key: string }) | null {
+  const gap = runGap(scene);
+  if (!gap) return null;
+  const key = [gap.left, gap.right, ...scene.wardrobes.map(piece => [piece.id, piece.state.w, Math.round(piece.x * 10), Math.round(piece.z * 10), piece.angle].join('/'))].join(':');
+  let known = fittable.get(scene);
+  if (known?.key !== key) fittable.set(scene, known = { key, can: fitRunToWall(scene, catalog).ok });
+  return known.can ? { ...gap, key } : null;
+}
+
+/** How long the kitchen of the scene's active unit is along its wall, and, where it stops short of a wall, the room that
+ * wall has for it. Null: the active piece is not a kitchen unit. */
+export function runLength(scene: EditorScene): { readonly length: number; readonly wall?: number } | null {
+  const piece = scene.wardrobes.find(w => w.id === scene.activeWardrobe);
+  if (!piece || !standsInRuns(piece.state)) return null;
+  const row = rowOf(scene, piece);
+  if (!row.length) return null;
+  const first = row[0]!, last = row[row.length - 1]!;
+  // The panels that close the run's ends are part of its length.
+  const length = Math.round((side(last, 1) - side(first, -1) + sidePanelClearance(first, undefined, -1) + sidePanelClearance(last, undefined, 1)) * 10) / 10;
+  const free = wallGap(scene, first, 'left') + wallGap(scene, last, 'right');
+  return free < .1 ? { length } : { length, wall: Math.round((length + free) * 10) / 10 };
 }
 
 export type FittedRun =
@@ -120,11 +148,35 @@ export function fitRunToWall(source: EditorScene, catalog: CatalogPort): FittedR
   const gap = runGap(source);
   if (!gap) return { ok: false, message: 'This kitchen already reaches the wall.' };
   const scene = structuredClone(source);
-  const piece = scene.wardrobes.find(w => w.id === scene.activeWardrobe)!, angle = piece.angle;
+  const piece = scene.wardrobes.find(w => w.id === scene.activeWardrobe)!;
   const commands = createSceneCommands(() => scene, { catalog });
   const { pairs, added } = addCabinets(scene, commands, piece);
-  const { row, over, fixed } = kitchenOf(scene, piece);
-  const left = wallGap(scene, row[0]!, 'left'), right = wallGap(scene, row[row.length - 1]!, 'right');
+  const { row } = kitchenOf(scene, piece);
+  return share(scene, commands, piece, pairs, added, wallGap(scene, row[0]!, 'left'), wallGap(scene, row[row.length - 1]!, 'right'));
+}
+
+/**
+ * The scene with the selected unit's kitchen made `length` cm long (its end panels counted, as its name line counts
+ * them): its cabinets share the change, none is added or taken out. It grows towards the wall it has room to, its right
+ * end first, and gives back at its right end; a length past its wall is refused with the room there is.
+ */
+export function fitRunToLength(source: EditorScene, catalog: CatalogPort, length: number): FittedRun {
+  const now = runLength(source);
+  if (!now) return { ok: false, message: 'Select a kitchen cabinet first.' };
+  const change = Math.round((length - now.length) * 10) / 10;
+  if (Math.abs(change) < .05) return { ok: false, message: 'The kitchen is already that long.' };
+  const scene = structuredClone(source), piece = scene.wardrobes.find(w => w.id === scene.activeWardrobe)!;
+  const { row } = kitchenOf(scene, piece);
+  const roomLeft = wallGap(scene, row[0]!, 'left'), roomRight = wallGap(scene, row[row.length - 1]!, 'right');
+  if (change > roomLeft + roomRight + .05) return { ok: false, message: 'The wall has room for ' + (now.wall ?? now.length) + ' cm.' };
+  const right = change < 0 ? change : Math.min(change, roomRight);
+  return share(scene, createSceneCommands(() => scene, { catalog }), piece, [], 0, Math.round((change - right) * 10) / 10, right);
+}
+
+/** The kitchen's floor row made `left` and `right` cm longer at its ends, its cabinets sharing the change (fitRun). */
+function share(scene: EditorScene, commands: ReturnType<typeof createSceneCommands>, piece: EditorCabinet, pairs: readonly [EditorCabinet, EditorCabinet][], added: number,
+  left: number, right: number): FittedRun {
+  const angle = piece.angle, { row, over, fixed } = kitchenOf(scene, piece);
   const described = [...row, ...over].map((unit): RunFitPiece => {
     const { w } = furnitureModule(unit.state).sizes(unit.state), least = createWardrobeGeometry(() => unit.state).minTotal();
     // A wall cabinet added over an added cabinet is made as wide as it.
@@ -132,7 +184,9 @@ export function fitRunToWall(source: EditorScene, catalog: CatalogPort): FittedR
     return { id: unit.id, from: side(under, -1), to: side(under, 1), range: [Math.max(w[0]!, least), Math.max(w[1]!, w[0]!, least)], fixed: fixed(unit), row: row.includes(unit) };
   });
   const fitted = fitRun(described, left, right);
-  if (!fitted.ok) return { ok: false, message: 'These cabinets cannot share that length: at their widest the kitchen is ' + Math.round(fitted.most * 10) / 10 + ' cm long.' };
+  // The run's own limits, with the end panels its length is told with.
+  const panels = sidePanelClearance(row[0]!, undefined, -1) + sidePanelClearance(row[row.length - 1]!, undefined, 1), tenth = (v: number) => Math.round((v + panels) * 10) / 10;
+  if (fitted.ok === false) return { ok: false, message: 'These cabinets can make a kitchen from ' + tenth(fitted.least) + ' to ' + tenth(fitted.most) + ' cm long.' };
   // Each unit is sized with the rest of its kitchen out of the way: half way through, old and new places overlap.
   const all = scene.wardrobes, others = all.filter(unit => !row.includes(unit) && !over.includes(unit)), { u } = unitAxes(angle);
   for (const target of fitted.pieces) {

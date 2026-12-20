@@ -28,7 +28,9 @@ export type PaintChange =
   | { readonly kind: 'handle'; readonly handle: string; readonly size?: HandleSize | undefined }
   | { readonly kind: 'accessory'; readonly finish: AccessoryFinish }
   /** A handle's finish and style together, as the Handles part shows them. */
-  | { readonly kind: 'handles'; readonly finish: HandleFinish; readonly handle: string; readonly size?: HandleSize | undefined };
+  | { readonly kind: 'handles'; readonly finish: HandleFinish; readonly handle: string; readonly size?: HandleSize | undefined }
+  /** The whole look of another piece (Copy finish): its boards, handles and fittings' finish. */
+  | { readonly kind: 'match'; readonly from: number };
 
 /** Puts the change on one piece through its own appearance command, so the piece keeps its own rules. */
 function put(piece: PieceCommands, change: PaintChange) {
@@ -40,6 +42,8 @@ function put(piece: PieceCommands, change: PaintChange) {
     case 'handle': return piece.setHandle(change.handle, change.size);
     case 'accessory': return piece.setAccessoryFinish(change.finish);
     case 'handles': piece.setHandleFinish(change.finish); return piece.setHandle(change.handle, change.size);
+    // Read from the scene, not from the change: paintSomePieces puts it on.
+    case 'match': return undefined;
   }
 }
 
@@ -74,11 +78,14 @@ export function createPaintCommands(getScene: () => EditorScene, { checkpoint, d
       case 'handle': return refuses('handles', change.handle);
       case 'accessory': return refuses('accessory-finishes', change.finish);
       case 'handles': return refuses('handle-finishes', change.finish) || refuses('handles', change.handle);
+      // What a piece of this design already has is offered.
+      case 'match': return false;
     }
   };
   function paintPieces(pieces: readonly EditorScene['wardrobes'][number][], paint: (piece: PieceCommands) => unknown): number {
     if (!pieces.length) return 0;
-    const look = (p: EditorScene['wardrobes'][number]) => JSON.stringify(p.state.materials ?? null) + p.state.doors;
+    // The whole piece: a door style or the gap round a door is a change too, kept outside its materials.
+    const look = (p: EditorScene['wardrobes'][number]) => JSON.stringify(p.state);
     const before = pieces.map(look);
     checkpoint();
     for (const cabinet of pieces) {
@@ -89,6 +96,22 @@ export function createPaintCommands(getScene: () => EditorScene, { checkpoint, d
     return changed;
   }
   const everyPiece = (paint: (piece: PieceCommands) => unknown) => paintPieces(getScene().wardrobes, paint);
+  /** Puts the whole look of piece `id` on another: its boards, handles and fittings' finish. Undefined: no such piece. */
+  function lookOf(id: number) {
+    const source = getScene().wardrobes.find(w => w.id === id)?.state.materials;
+    if (!source) return undefined;
+    const m = structuredClone(source);
+    return (p: PieceCommands) => {
+      p.setLinkedDecors(false);
+      for (const [zone, decor] of [['carcass', m.carcassDecorId], ['fronts', m.frontDecorId], ['drawers', m.drawerDecorId], ['backing', m.backingDecorId],
+        ['worktop', m.worktopDecorId], ['backsplash', m.backsplashDecorId]] as const) {
+        if (decor) try { p.setDecor(zone, decor); } catch { /* A part this piece cannot take keeps its own board. */ }
+      }
+      if (m.linkedDecors) p.setLinkedDecors(true);
+      p.setHandleFinish(m.handleFinish); p.setAccessoryFinish(m.internalAccessoryFinish);
+      p.setHandle(m.handleKind ?? DEFAULT_HANDLE.kind, m.handleKind ? m.handleSize : DEFAULT_HANDLE.size);
+    };
+  }
   /** Says when some pieces could not take the change, so a person knows why they look different. */
   function painted(changed: number, what: string) {
     const total = getScene().wardrobes.length, unchanged = total - changed;
@@ -104,8 +127,16 @@ export function createPaintCommands(getScene: () => EditorScene, { checkpoint, d
     /** The finish on the pieces a person picked, in one undo step. Returns how many changed. */
     paintSomePieces(ids: readonly number[], change: PaintChange): number {
       const pieces = getScene().wardrobes.filter(w => ids.includes(w.id));
+      if (change.kind === 'match') {
+        const look = lookOf(change.from);
+        return look ? paintPieces(pieces.filter(p => p.id !== change.from), look) : 0;
+      }
       return refusedChange(change, pieces) ? 0 : paintPieces(pieces, p => put(p, change));
     },
+    /** One appearance command on each of the picked pieces, in one undo step: what the Finish and Doors panels choose
+     * while several pieces are theirs (nothing selected, or Select several). Each piece keeps its own rules, and one
+     * that cannot take the change stays as it was. Returns how many changed. */
+    paintWith: (ids: readonly number[], paint: (piece: PieceCommands) => unknown): number => paintPieces(getScene().wardrobes.filter(w => ids.includes(w.id)), paint),
     /** The finish on every piece. */
     paintEveryPiece: (change: PaintChange) => refusedChange(change, getScene().wardrobes) ? 0 : painted(everyPiece(p => put(p, change)), 'Painted'),
     /** One board decor on one part (carcass, fronts, drawers, back panels, worktop, backsplash) of every piece. */
@@ -118,19 +149,8 @@ export function createPaintCommands(getScene: () => EditorScene, { checkpoint, d
     setAllAccessoryFinish: (finish: AccessoryFinish) => refuses('accessory-finishes', finish) ? 0 : everyPiece(p => p.setAccessoryFinish(finish)),
     /** Every other piece takes the active piece's boards, handles and fittings' finish: its whole look, in one step. */
     matchAllToActive(): number {
-      const scene = getScene(), source = scene.wardrobes.find(w => w.id === scene.activeWardrobe)?.state.materials;
-      if (!source) return 0;
-      const m = structuredClone(source);
-      return painted(everyPiece(p => {
-        p.setLinkedDecors(false);
-        for (const [zone, id] of [['carcass', m.carcassDecorId], ['fronts', m.frontDecorId], ['drawers', m.drawerDecorId], ['backing', m.backingDecorId],
-          ['worktop', m.worktopDecorId], ['backsplash', m.backsplashDecorId]] as const) {
-          if (id) try { p.setDecor(zone, id); } catch { /* A part this piece cannot take keeps its own board. */ }
-        }
-        if (m.linkedDecors) p.setLinkedDecors(true);
-        p.setHandleFinish(m.handleFinish); p.setAccessoryFinish(m.internalAccessoryFinish);
-        p.setHandle(m.handleKind ?? DEFAULT_HANDLE.kind, m.handleKind ? m.handleSize : DEFAULT_HANDLE.size);
-      }), 'Matched');
+      const look = lookOf(getScene().activeWardrobe);
+      return look ? painted(everyPiece(look), 'Matched') : 0;
     },
   };
 }

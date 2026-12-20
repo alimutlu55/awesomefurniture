@@ -71,11 +71,6 @@
     "wardrobe": {
       "wide": [
         [
-          "sketch",
-          "Sketch",
-          "Redraw it as a sketch"
-        ],
-        [
           "add-item",
           "Fittings"
         ],
@@ -91,6 +86,24 @@
         [
           "fronts",
           "Finish"
+        ],
+        [
+          "handles",
+          "Doors",
+          "Doors & handles"
+        ],
+        [
+          "auto",
+          "Auto design"
+        ],
+        [
+          "sketch",
+          "Sketch",
+          "Redraw it as a sketch"
+        ],
+        [
+          "open-fronts",
+          "Open / close"
         ],
         [
           "more",
@@ -107,11 +120,6 @@
       ],
       "compact": [
         [
-          "sketch",
-          "Sketch",
-          "Redraw it as a sketch"
-        ],
-        [
           "add-item",
           "Fittings"
         ],
@@ -127,6 +135,11 @@
         [
           "fronts",
           "Finish"
+        ],
+        [
+          "handles",
+          "Doors",
+          "Doors & handles"
         ],
         [
           "more",
@@ -162,6 +175,15 @@
           "Finish"
         ],
         [
+          "handles",
+          "Doors",
+          "Doors & handles"
+        ],
+        [
+          "open-fronts",
+          "Open / close"
+        ],
+        [
           "more",
           "More"
         ],
@@ -191,6 +213,11 @@
         [
           "fronts",
           "Finish"
+        ],
+        [
+          "handles",
+          "Doors",
+          "Doors & handles"
         ],
         [
           "more",
@@ -275,10 +302,6 @@
           "Duplicate"
         ],
         [
-          "remove",
-          "Remove"
-        ],
-        [
           "undo",
           "Undo"
         ],
@@ -299,10 +322,6 @@
         [
           "duplicate",
           "Duplicate"
-        ],
-        [
-          "remove",
-          "Remove"
         ],
         [
           "undo",
@@ -387,13 +406,22 @@
     "item": {
       "wide": [
         [
+          "resize",
+          "Size"
+        ],
+        [
+          "duplicate",
+          "Duplicate"
+        ],
+        [
           "open-drawer",
           "Open",
           "Open or close this front"
         ],
         [
-          "resize",
-          "Size"
+          "stores",
+          "Stores",
+          "What it stores"
         ],
         [
           "drawer-material",
@@ -401,16 +429,9 @@
           "Finish for this front"
         ],
         [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "remove",
-          "Remove"
-        ],
-        [
-          "more",
-          "More"
+          "item-hinge",
+          "Hinge side",
+          "Hang on the other side"
         ],
         [
           "undo",
@@ -423,26 +444,27 @@
       ],
       "compact": [
         [
-          "open-drawer",
-          "Open",
-          "Open or close this front"
-        ],
-        [
           "resize",
           "Size"
-        ],
-        [
-          "drawer-material",
-          "Finish",
-          "Finish for this front"
         ],
         [
           "duplicate",
           "Duplicate"
         ],
         [
-          "remove",
-          "Remove"
+          "open-drawer",
+          "Open",
+          "Open or close this front"
+        ],
+        [
+          "stores",
+          "Stores",
+          "What it stores"
+        ],
+        [
+          "drawer-material",
+          "Finish",
+          "Finish for this front"
         ],
         [
           "more",
@@ -469,10 +491,6 @@
           "Duplicate"
         ],
         [
-          "remove",
-          "Remove"
-        ],
-        [
           "undo",
           "Undo"
         ],
@@ -489,10 +507,6 @@
         [
           "duplicate",
           "Duplicate"
-        ],
-        [
-          "remove",
-          "Remove"
         ],
         [
           "undo",
@@ -512,9 +526,9 @@
           "Open or close this door"
         ],
         [
-          "leaf-hinge",
-          "Hinge side",
-          "Hang on the other side"
+          "leaf-handle",
+          "Handle",
+          "Handle for this door"
         ],
         [
           "leaf-style",
@@ -522,9 +536,9 @@
           "Door style"
         ],
         [
-          "leaf-handle",
-          "Handle",
-          "Handle for this door"
+          "leaf-hinge",
+          "Hinge side",
+          "Hang on the other side"
         ],
         [
           "leaf-material",
@@ -532,8 +546,14 @@
           "Finish for this door"
         ],
         [
-          "more",
-          "More"
+          "leaf-leaves",
+          "Doors",
+          "Shape this door"
+        ],
+        [
+          "leaf-facts",
+          "Details",
+          "Door details"
         ],
         [
           "undo",
@@ -551,9 +571,9 @@
           "Open or close this door"
         ],
         [
-          "leaf-hinge",
-          "Hinge side",
-          "Hang on the other side"
+          "leaf-handle",
+          "Handle",
+          "Handle for this door"
         ],
         [
           "leaf-style",
@@ -561,9 +581,9 @@
           "Door style"
         ],
         [
-          "leaf-handle",
-          "Handle",
-          "Handle for this door"
+          "leaf-hinge",
+          "Hinge side",
+          "Hang on the other side"
         ],
         [
           "leaf-material",
@@ -645,10 +665,6 @@
           "Size"
         ],
         [
-          "remove",
-          "Remove"
-        ],
-        [
           "undo",
           "Undo"
         ],
@@ -661,10 +677,6 @@
         [
           "opening-size",
           "Size"
-        ],
-        [
-          "remove",
-          "Remove"
         ],
         [
           "undo",
@@ -687,10 +699,6 @@
           "Flip"
         ],
         [
-          "remove",
-          "Remove"
-        ],
-        [
           "undo",
           "Undo"
         ],
@@ -709,8 +717,210 @@
           "Flip"
         ],
         [
-          "remove",
-          "Remove"
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ]
+    },
+    "all": {
+      "wide": [
+        [
+          "add",
+          "Add",
+          "Add furniture"
+        ],
+        [
+          "all-finish",
+          "Finish",
+          "Finish for every piece"
+        ],
+        [
+          "all-doors",
+          "Doors",
+          "Doors & handles for every piece"
+        ],
+        [
+          "drawings",
+          "Drawings"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "add",
+          "Add",
+          "Add furniture"
+        ],
+        [
+          "all-finish",
+          "Finish",
+          "Finish for every piece"
+        ],
+        [
+          "all-doors",
+          "Doors",
+          "Doors & handles for every piece"
+        ],
+        [
+          "drawings",
+          "Drawings"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ]
+    },
+    "run": {
+      "wide": [
+        [
+          "add",
+          "Add",
+          "Add a cabinet"
+        ],
+        [
+          "run-size",
+          "Size",
+          "The width of the whole kitchen"
+        ],
+        [
+          "all-finish",
+          "Finish",
+          "Finish for every cabinet"
+        ],
+        [
+          "all-doors",
+          "Doors",
+          "Doors & handles for every cabinet"
+        ],
+        [
+          "drawings",
+          "Drawings"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "add",
+          "Add",
+          "Add a cabinet"
+        ],
+        [
+          "run-size",
+          "Size",
+          "The width of the whole kitchen"
+        ],
+        [
+          "all-finish",
+          "Finish",
+          "Finish for every cabinet"
+        ],
+        [
+          "all-doors",
+          "Doors",
+          "Doors & handles for every cabinet"
+        ],
+        [
+          "drawings",
+          "Drawings"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ]
+    },
+    "several": {
+      "wide": [
+        [
+          "line-up",
+          "Line up",
+          "Line them up along the wall"
+        ],
+        [
+          "several-duplicate",
+          "Duplicate"
+        ],
+        [
+          "all-finish",
+          "Finish",
+          "Finish for these pieces"
+        ],
+        [
+          "all-doors",
+          "Doors",
+          "Doors & handles for these pieces"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "line-up",
+          "Line up",
+          "Line them up along the wall"
+        ],
+        [
+          "several-duplicate",
+          "Duplicate"
+        ],
+        [
+          "all-finish",
+          "Finish",
+          "Finish for these pieces"
+        ],
+        [
+          "all-doors",
+          "Doors",
+          "Doors & handles for these pieces"
         ],
         [
           "undo",
@@ -1001,20 +1211,12 @@
     "wardrobe": {
       "wide": [
         [
-          "open-fronts",
-          "Open / close"
+          "duplicate",
+          "Duplicate"
         ],
         [
           "drawings",
           "Drawings"
-        ],
-        [
-          "handles",
-          "Doors & handles"
-        ],
-        [
-          "duplicate",
-          "Duplicate"
         ],
         [
           "reset",
@@ -1027,20 +1229,12 @@
       ],
       "compact": [
         [
-          "open-fronts",
-          "Open / close"
+          "duplicate",
+          "Duplicate"
         ],
         [
           "drawings",
           "Drawings"
-        ],
-        [
-          "handles",
-          "Doors & handles"
-        ],
-        [
-          "duplicate",
-          "Duplicate"
         ],
         [
           "reset",
@@ -1055,20 +1249,12 @@
     "kitchen": {
       "wide": [
         [
-          "open-fronts",
-          "Open / close"
+          "duplicate",
+          "Duplicate"
         ],
         [
           "drawings",
           "Drawings"
-        ],
-        [
-          "handles",
-          "Doors & handles"
-        ],
-        [
-          "duplicate",
-          "Duplicate"
         ],
         [
           "reset",
@@ -1081,20 +1267,12 @@
       ],
       "compact": [
         [
-          "open-fronts",
-          "Open / close"
+          "duplicate",
+          "Duplicate"
         ],
         [
           "drawings",
           "Drawings"
-        ],
-        [
-          "handles",
-          "Doors & handles"
-        ],
-        [
-          "duplicate",
-          "Duplicate"
         ],
         [
           "reset",
@@ -1128,12 +1306,7 @@
         "Remove"
       ]
     ],
-    "itemMore": [
-      [
-        "stores",
-        "Stores"
-      ]
-    ],
+    "itemMore": [],
     "studioMore": [],
     "makeView": [
       [

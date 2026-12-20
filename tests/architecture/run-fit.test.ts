@@ -5,7 +5,7 @@ import { PLATFORM_OFFER } from './platform-offer';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/domain/spec/design-spec';
-import { fitRunToWall, runGap } from '../../src/application/commands/run-fit';
+import { fitRunToLength, fitRunToWall, fittableGap, runGap, runLength } from '../../src/application/commands/run-fit';
 import { fitRun, type RunFitPiece } from '../../src/domain/kitchen/run-fit';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 
@@ -97,4 +97,36 @@ test('a gap a whole cabinet fits in gets a cabinet, with a wall cabinet over it;
   const ends = fitted.scene.wardrobes.filter(unit => unit.id !== 1 && unit.state.endPanelSides?.includes(1)).map(unit => unit.id); // 1: the fridge housing's own
   assert.deepEqual(ends, fitted.scene.wardrobes.slice(-2).map(unit => unit.id), 'the end panels stand at the new end');
   assert.equal(fitted.scene.activeWardrobe, short.activeWardrobe, 'what was selected stays selected');
+});
+
+test('the kitchen as one item: its length counts its end panels, and one typed length is shared by its cabinets', () => {
+  const short = kitchen(400, false), now = runLength(short)!;
+  assert.ok(Math.abs(now.length - 385.4) < .11 && now.wall === 400, `it says ${now.length} on a ${now.wall} wall`);
+  const longer = fitRunToLength(short, PLATFORM_OFFER.port, 395);
+  assert.ok(longer.ok, longer.ok ? '' : longer.message);
+  assert.deepEqual(runLength(longer.scene), { length: 395, wall: 400 });
+  assert.equal(longer.added, 0, 'a typed length adds no cabinet');
+  assert.equal(longer.scene.wardrobes.length, short.wardrobes.length);
+  assert.ok(Math.abs(runGap(longer.scene)!.right - 5) < .11, 'it grew towards the wall it had room to');
+  // Shorter again: it gives back at the same end, and the fridge and the oven keep their widths throughout.
+  const back = fitRunToLength(longer.scene, PLATFORM_OFFER.port, 385.4);
+  assert.ok(back.ok, back.ok ? '' : back.message);
+  samePlaces(back.scene, short);
+});
+
+test('a typed length the wall or the cabinets cannot make is refused with what they can', () => {
+  const short = kitchen(400, false);
+  const past = fitRunToLength(short, PLATFORM_OFFER.port, 420);
+  assert.ok(!past.ok && /The wall has room for 400 cm/.test(past.message), JSON.stringify(past));
+  const tiny = fitRunToLength(short, PLATFORM_OFFER.port, 150);
+  assert.ok(!tiny.ok && /can make a kitchen from [\d.]+ to [\d.]+ cm long/.test(tiny.message), JSON.stringify(tiny));
+  const same = fitRunToLength(short, PLATFORM_OFFER.port, 385.4);
+  assert.ok(!same.ok && same.message === 'The kitchen is already that long.');
+});
+
+test('Fit to wall is offered only where it would work, and found once for each state of the kitchen', () => {
+  const short = kitchen(400, false), gap = fittableGap(short, PLATFORM_OFFER.port);
+  assert.ok(gap && Math.abs(gap.right - 14.6) < .11);
+  assert.equal(fittableGap(short, PLATFORM_OFFER.port)!.key, gap.key, 'the same kitchen, the same answer');
+  assert.equal(fittableGap(kitchen(400, true), PLATFORM_OFFER.port), null, 'a kitchen at its walls is offered nothing');
 });

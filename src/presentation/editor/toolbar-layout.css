@@ -65,13 +65,7 @@
 
 /* Mobile editor dock. Keep the two history targets together and reserve captions for editing tools. */
 @media(max-width:900px){
- #app #toolbar[data-context]{
-  padding:5px 4px;max-width:calc(100% - 12px);border-radius:24px;gap:0;align-items:center;
-  border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);
-  background:color-mix(in srgb,var(--panel) 90%,transparent);
-  -webkit-backdrop-filter:blur(22px) saturate(145%);backdrop-filter:blur(22px) saturate(145%);
-  box-shadow:0 4px 20px #21170d1a,0 1px 3px #21170d0d
- }
+ #app #toolbar[data-context]{padding:5px 4px;gap:0;align-items:center}
  #app #toolbar[data-context] .tb{height:54px;min-height:54px;gap:5px;border-radius:17px}
  #app #toolbar[data-context] .tb .ic{width:21px;height:21px;stroke-width:1.75}
  #app #toolbar[data-context] .contextual-actions .tb>span{
@@ -105,35 +99,51 @@
  }
 }
 
-/* The toolbar's drawer (toolbar-drawer.ts): the bar itself grows taller. Its surface is one layer behind its tools, whose top
-   edge rises by `--drawer-rise` with the handle on it, a short line lifted in the middle; the tiles stand on the same layer.
-   `--drawer-hidden` is what of the drawer is not out yet while it is pulled. */
-#app #toolbar[data-context]:has(.toolbar-handle){
- padding-top:15px!important;border-color:transparent;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none
+/* The bar is one surface (toolbar-head.ts, toolbar-drawer.ts): the name line on top, the tools under it. The surface is one
+   layer behind them, whose top edge rises by `--drawer-rise` when More opens; the name line rides up with the edge and the
+   drawer's tiles stand between the two. */
+#app #toolbar[data-context]{
+ --head:50px;border-color:transparent!important;border-radius:0!important;background:none!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important
 }
-#app #toolbar[data-context]:has(.toolbar-handle)::before{
- content:"";position:absolute;z-index:-1;inset:calc(-1px - var(--drawer-rise,0px)) -1px -1px;box-sizing:border-box;border-radius:28px;
- border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);background:color-mix(in srgb,var(--panel) 90%,transparent);
+#app #toolbar[data-context]:not(:has(.contextual-head:not([hidden]))){--head:0px}
+#app #toolbar[data-context]::before{
+ content:"";position:absolute;z-index:-1;inset:calc(-1px - var(--head) - var(--drawer-rise,0px)) -1px -1px;box-sizing:border-box;border-radius:26px;
+ border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);background:color-mix(in srgb,var(--panel) 92%,transparent);
  -webkit-backdrop-filter:blur(22px) saturate(145%);backdrop-filter:blur(22px) saturate(145%);
  box-shadow:0 4px 20px #21170d1a,0 1px 3px #21170d0d;transition:top 340ms cubic-bezier(.32,.72,0,1)
 }
-#toolbar .toolbar-handle{
- position:absolute;inset:-20px 0 auto;width:120px;height:36px;min-height:0;margin:0 auto;padding:0;border:0;z-index:1;
- background:none!important;box-shadow:none!important;transform:translateY(calc(-1 * var(--drawer-rise,0px)))!important;
- transition:transform 340ms cubic-bezier(.32,.72,0,1);touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent
+#toolbar .contextual-head{
+ position:absolute;left:0;right:0;bottom:100%;height:var(--head);box-sizing:border-box;display:flex;align-items:center;gap:2px;padding:0 6px 0 16px;
+ border-bottom:1px solid var(--line);transform:translateY(calc(-1 * var(--drawer-rise,0px)));transition:transform 340ms cubic-bezier(.32,.72,0,1)
 }
-#app #toolbar[data-drawer-pulling]::before,#toolbar[data-drawer-pulling] .toolbar-handle{transition:none!important}
-/* The line keeps its weight while it bends: only its curve is scaled, through level to the other side. */
-#toolbar .toolbar-handle svg{
- position:absolute;left:50%;top:24px;width:36px;height:10px;margin-left:-18px;overflow:visible;fill:none;stroke:var(--ink);
- stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.26;transition:opacity 200ms ease
+#toolbar .contextual-head[hidden],#toolbar .contextual-head [hidden]{display:none!important}
+#toolbar .th-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;text-align:left}
+#toolbar .th-name{font:650 15px/18px system-ui;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toolbar .th-detail{font:400 12px/15px system-ui;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#app #toolbar .contextual-head :is(.th-up,.th-remove,#undo2,#redo2){
+ flex:none!important;width:40px!important;min-width:40px!important;max-width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;margin:0!important;
+ border:0!important;border-radius:12px!important;background:none!important;box-shadow:none!important;display:grid;place-items:center;color:var(--ink);cursor:pointer;
+ position:relative;-webkit-tap-highlight-color:transparent
 }
-#toolbar .toolbar-handle path{vector-effect:non-scaling-stroke;transform-origin:18px 5px;transition:transform 420ms cubic-bezier(.32,1.25,.5,1)}
-#toolbar .toolbar-handle[aria-expanded="true"] path{transform:scaleY(-1)}
-#toolbar[data-drawer-pulling] .toolbar-handle path{transform:scaleY(.02)}
-#toolbar .toolbar-handle:is(:hover,:active,:focus-visible) svg{opacity:.5}
-#toolbar .toolbar-handle:focus-visible{outline:none}
-#toolbar .toolbar-handle:focus-visible svg{outline:2px solid var(--ink);outline-offset:3px;border-radius:5px}
+#app #toolbar .contextual-head :is(.th-up,.th-remove,#undo2,#redo2):enabled:is(:hover,:active,:focus-visible){background:var(--seg)!important}
+#app #toolbar .contextual-head :is(.th-up,.th-remove,#undo2,#redo2) .ic{width:20px!important;height:20px!important;stroke-width:1.75}
+#app #toolbar .contextual-head :is(.th-remove,#undo2,#redo2):disabled{opacity:.3;cursor:default}
+#toolbar .contextual-head .th-up{margin-left:-12px!important}
+#app #toolbar .contextual-head .th-remove{color:var(--bad)}
+#app #toolbar .contextual-head .contextual-history{display:flex!important;flex:none!important;margin:0!important;padding:0!important;gap:0!important;width:auto!important}
+#app #toolbar .contextual-head .contextual-history::before,#app #toolbar .contextual-head .contextual-history-label{display:none!important}
+/* The tool marked as the next thing to do. */
+#app #toolbar[data-context] .contextual-actions .tb.main{box-shadow:inset 0 0 0 1.5px var(--ink)}
+@media(min-width:901px){
+ #app #toolbar[data-context]{min-width:400px;padding:6px 8px!important}
+ #app #toolbar:not([data-context="none"]) .contextual-actions{flex:1 1 auto!important;justify-content:space-between}
+ #app #toolbar[data-context="none"] .contextual-defaults{flex:1 1 auto!important;justify-content:center}
+}
+@media(max-width:900px){
+ #app #toolbar[data-context]{width:min(100% - 16px,560px);max-width:none!important;padding:5px 4px}
+ #app #toolbar :is(.contextual-defaults,.contextual-actions) .tb{width:auto;justify-self:stretch}
+}
 #app .contextual-popover.contextual-drawer[role="menu"]{
  position:absolute;right:auto;box-sizing:border-box;min-width:0;max-width:none;padding:0 5px 6px;border:0;border-radius:0;
  background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;
@@ -146,7 +156,6 @@
 @starting-style{
  #app .contextual-popover.contextual-drawer[role="menu"]:not([hidden]){transform:translateY(calc(100% + 6px));clip-path:inset(0 0 calc(100% + 6px))}
 }
-#app .contextual-popover.contextual-drawer[data-drawer-pulling]{transition:none!important}
 /* The line between the tiles and the bar's own tools. */
 #app .contextual-drawer[role="menu"]::after{
  left:18px;right:18px;bottom:0;width:auto;height:1px;border-radius:0;background:var(--line);transform:none
@@ -170,5 +179,26 @@
 #app .contextual-drawer[role="menu"] button[data-action="duplicate"]{border:0;margin:0}
 #app .contextual-drawer[role="menu"] button[data-action="duplicate"]::before{display:none}
 @media(prefers-reduced-motion:reduce){
- #app .contextual-popover.contextual-drawer[role="menu"],#app #toolbar[data-context]::before,#toolbar .toolbar-handle,#toolbar .toolbar-handle :is(svg,path){transition:none!important}
+ #app .contextual-popover.contextual-drawer[role="menu"],#app #toolbar[data-context]::before,#toolbar .contextual-head{transition:none!important}
 }
+/* An empty room: one wide dark button, Add furniture. */
+#app #toolbar[data-context="none"] #add-furniture-btn{
+ flex:1 1 auto!important;flex-direction:row!important;gap:8px;width:100%!important;max-width:none!important;height:46px!important;min-height:46px!important;border-radius:15px!important;
+ background:var(--ink)!important;color:var(--bg,#fff)!important;font-size:15px!important;font-weight:600
+}
+#app #toolbar[data-context="none"] #add-furniture-btn .tl{display:inline!important;font-size:15px!important;color:inherit!important}
+/* The next step offered over the bar (toolbar-suggestion.ts): the piece picker's bar, standing on the name line. */
+#app #toolbar .contextual-suggestion{
+ position:absolute;left:0;right:0;bottom:calc(100% + var(--head,0px) + var(--drawer-rise,0px) + 9px);transform:none;width:auto;z-index:1;animation:none;
+ padding:6px;gap:8px
+}
+/* It gives way to an open panel or inspector, the open drawer and a tool in use (the bar itself is hidden then). */
+#app #toolbar .contextual-suggestion[hidden],#app:is(.props-open,.inspecting,.adding,.auto-design-open) #toolbar .contextual-suggestion,
+#app #toolbar:has([data-action="more"][aria-expanded="true"]) .contextual-suggestion{display:none!important}
+#app #toolbar .contextual-suggestion button{flex:none!important;height:40px!important;min-height:40px!important;width:auto;max-width:none!important;margin:0!important;border:0!important}
+#app #toolbar .contextual-suggestion .pp-close{width:40px!important;min-width:40px!important;padding:0!important;border-radius:50%!important;background:#0000000d!important;color:#1d1d1f!important}
+#app #toolbar .contextual-suggestion .pp-apply{padding:0 16px!important;border-radius:20px!important;background:#1d1d1f!important;color:#fff!important;font:600 14px system-ui!important;white-space:nowrap}
+#app #toolbar .contextual-suggestion .pp-count{font-size:13.5px;line-height:17px;text-align:left}
+/* More as a place to find things (toolbar-more.ts): a search field, the selection's actions, then the tools. */
+#app .contextual-drawer .drawer-heading{padding:6px 12px;text-align:left;font:400 13px/17px system-ui;color:#57534c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .contextual-drawer :is(.drawer-heading,.contextual-menu-items)[hidden]{display:none!important}

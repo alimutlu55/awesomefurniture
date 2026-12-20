@@ -135,6 +135,14 @@ export function featureRegistry<const List extends readonly Feature[]>(list: Lis
 /** Core toolbar and menu actions that are always on, with the reason each cannot be switched off. */
 export const CORE_ACTIONS: Readonly<Record<string, string>> = Object.freeze({
   add: 'Open Add furniture when nothing is selected; the editor has no furniture without it',
+  'all-finish': 'Finish for every piece, or for the pieces picked with Select several; the Finish panel itself is core',
+  'all-doors': 'Doors & handles for every piece, or for the pieces picked with Select several',
+  'run-size': 'Size the kitchen as one item: one width its cabinets share; sizing is core to every design',
+  'line-up': 'Put the fronts of the picked pieces in one line',
+  'several-duplicate': 'Copy each of the picked pieces',
+  measure: 'Measure the room around a tap: a space, a gap or a wall; read only',
+  'copy-finish': "Give the selected piece's whole finish to the pieces tapped",
+  'select-several': 'Pick several pieces to change together',
   'add-item': 'Add fittings into the selected section; basic interior editing needs it',
   resize: 'Size the selected piece, fitting or divider; dimensions are core to every design',
   more: 'Open the secondary actions menu for the current selection',
@@ -309,7 +317,7 @@ export const {
     key: 'sharing', label: 'Sharing',
     help: 'Shares a design link from the menu, gives an assistant the same link (share_design) and opens shared #design= links.',
     defaultFor: { clients: true, staff: true },
-    surfaces: { panels: ['share'], links: ['design'], agentTools: ['share_design'] },
+    surfaces: { actions: ['share'], panels: ['share'], links: ['design'], agentTools: ['share_design'] },
   }),
   defineFeature({
     key: 'account', label: 'Accounts',

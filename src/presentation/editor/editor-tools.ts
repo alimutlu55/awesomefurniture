@@ -1,0 +1,138 @@
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import type { EditorScene } from '../../application/projects/editor-scene';
+import type { PickLoad } from './piece-picker.ports';
+import { duplicatePieces, lineUpPieces, type SeveralResult } from '../../application/commands/several-commands';
+import { TOOL_ACTIONS } from '../../domain/wardrobe/contextual-actions.js';
+import { getDecor } from '../../domain/materials/decor-catalog';
+import { resolveMaterials } from '../../domain/materials/configured-materials';
+import { createMeasureTool, type MeasureToolPorts } from './measure-tool';
+import { createPieceMarks } from './piece-marks';
+
+export interface EditorToolsPorts {
+  readonly dom: { $(selector: string): HTMLElement; readonly window: MeasureToolPorts['keys'] };
+  readonly model: { readonly scene: EditorScene; snapshot(): string; restore(raw: string): void };
+  readonly history: { checkpoint(snapshot: string): void };
+  readonly catalog: CatalogPort;
+  readonly lifetime: MeasureToolPorts['lifetime'] & { cleanup(dispose: () => void): void };
+  readonly picking: MeasureToolPorts['picking'] & { pieceAt(event: PointerEvent): number | undefined; pieceScreen(id: number): { x: number; y: number } | null };
+  readonly selectionState: { viewMode: string; focusOn: boolean };
+  readonly inspector: { update(keep?: boolean): void; histUI(): void; clearFocus(): void };
+  readonly shell: { toast(message: string, action?: undefined, hold?: number, always?: boolean): void };
+  /** The panels' Select: the pieces that take a finish (piece-picker.ts). */
+  readonly finishPicker: { start(load: PickLoad): void; active(): boolean; tap(event: PointerEvent): boolean };
+  /** One appearance command on each of some pieces, in one undo step (paint-commands.ts). */
+  paintWith(ids: readonly number[], paint: (piece: Record<string, (...args: unknown[]) => unknown>) => unknown): number;
+  /** Opens a section of the settings panel (Finish is `fronts`, Doors & handles `handles`, Size `resize`) under `title`. */
+  openPanel(section: 'fronts' | 'handles' | 'resize', title: string): void;
+  /** Opens the furniture to add. */
+  openAdd(): void;
+  /** Opens Share. */
+  share(): void;
+}
+
+/** What the Finish and Doors & handles panels choose: each goes to every piece in scope, by that piece's own command. */
+const PANEL_CHOICES = ['setDecor', 'finishCabinet', 'setOwnDecor', 'setLinkedDecors', 'setHandleFinish', 'setHandle', 'setAccessoryFinish', 'applyDesignerPalette',
+  'setFrontStyle', 'setFrontOverlay', 'setFrontReveal', 'setDoors'];
+
+/**
+ * The tools of More and what is done to several pieces at once. A tool changes what a tap on the furniture does until
+ * it is done (contextual-actions.js TOOL_ACTIONS): Measure reads the room around a tap (measure-tool.ts), Copy finish is
+ * the panels' Select starting from the selected piece's whole look, Select several picks pieces (a tick on each) whose bar
+ * lines them up, copies them, or opens Finish and Doors for them. With nothing selected the same two panels are for every
+ * piece: `scope` says whose a panel's choice is.
+ */
+export function createEditorTools({ dom, model, history, catalog, lifetime, picking, selectionState, inspector, shell, finishPicker, paintWith, openPanel, openAdd, share }: EditorToolsPorts) {
+  const view = dom.$('#view'), toast = (message: string) => shell.toast(message, undefined, 4000, true);
+  const measure = createMeasureTool({ view, keys: dom.window, lifetime, picking, closePanel: () => dom.$('#left-close')?.click(), toast });
+  const marks = createPieceMarks(view, id => picking.pieceScreen(id));
+  lifetime.cleanup(() => { measure.dispose(); marks.dispose(); });
+  /** The pieces picked with Select several, in the order picked; null while it is off. Never saved. */
+  let picked: number[] | null = null;
+  const pieces = () => model.scene.wardrobes;
+  const furniture = () => selectionState.viewMode !== 'studio';
+  /** The picked pieces still in the room. */
+  function several(): number[] | null {
+    if (!picked) return null;
+    picked = picked.filter(id => pieces().some(piece => piece.id === id));
+    return furniture() ? picked : null;
+  }
+  function show() { marks.show(several() ?? []); inspector.update(true); }
+  function leave() { picked = null; show(); }
+  /** Puts in what was worked out on a copy of the scene, as one undo step, and says what was done. */
+  function apply(result: SeveralResult, done: (changed: number) => string) {
+    if (result.ok === false) { toast(result.message); return; }
+    history.checkpoint(model.snapshot());
+    model.restore(JSON.stringify(result.scene));
+    toast(done(result.changed));
+    show(); inspector.histUI();
+  }
+  /** The selected piece's whole look, for the finish picker's bar: its fronts' board, else its carcass's. */
+  function look(): PickLoad | null {
+    const piece = pieces().find(p => p.id === model.scene.activeWardrobe);
+    if (!piece) return null;
+    const materials = resolveMaterials(piece.state), decor = getDecor(materials.frontDecorId ?? materials.carcassDecorId);
+    return { change: { kind: 'match', from: piece.id }, source: piece.id, colour: decor.pbr.baseHex, image: decor.pbr.swatchUrl ?? decor.pbr.textureUrl, name: 'the finish of ' + piece.name };
+  }
+  /** The pieces a panel's choice goes to when it is not the selected one's alone: those picked, or, with nothing
+   * selected, every piece. Null: the selected piece. */
+  const scope = (): number[] | null => several() ?? (furniture() && !selectionState.focusOn && pieces().length > 1 ? pieces().map(piece => piece.id) : null);
+  return {
+    /** The piece's commands as the panels call them: a choice made while several pieces are in scope goes to each. */
+    scoped<C extends object>(commands: C): C {
+      return new Proxy(commands, { get(target, name, receiver) {
+        const own = Reflect.get(target, name, receiver) as unknown;
+        if (typeof name !== 'string' || !PANEL_CHOICES.includes(name) || typeof own !== 'function') return own;
+        return (...args: unknown[]) => {
+          const ids = scope();
+          if (!ids) return (own as (...a: unknown[]) => unknown).apply(target, args);
+          const changed = paintWith(ids, piece => piece[name]!(...args));
+          inspector.update(true); inspector.histUI();
+          return changed > 0;
+        };
+      } });
+    },
+    /** More's tools as things stand: Measure in Furniture; the two that need another piece where there is one. */
+    tools: (): string[][] => furniture() && pieces().length ? TOOL_ACTIONS.filter(([key]) => key === 'measure' || pieces().length > 1) : [],
+    several,
+    leave,
+    /** Runs a tool or an action on several pieces; false when `key` is neither. */
+    act(key: string): boolean {
+      const ids = several() ?? [];
+      if (key === 'measure') { picked = null; marks.show([]); measure.start(); }
+      else if (key === 'copy-finish') { const load = look(); if (load) { picked = null; marks.show([]); finishPicker.start(load); } }
+      else if (key === 'select-several') { picked = selectionState.focusOn ? [model.scene.activeWardrobe] : []; inspector.clearFocus(); show(); }
+      else if ((key === 'line-up' || key === 'several-duplicate') && !ids.length) toast('Tap the pieces first.');
+      else if (key === 'line-up') apply(lineUpPieces(model.scene, ids), n => n === 1 ? '1 piece lined up.' : n + ' pieces lined up.');
+      else if (key === 'several-duplicate') apply(duplicatePieces(model.scene, ids, catalog), n => n === 1 ? '1 copy made.' : n + ' copies made.');
+      else if (key === 'all-finish' || key === 'all-doors') {
+        if (picked && !ids.length) { toast('Tap the pieces to change first.'); return true; }
+        const count = (scope() ?? []).length;
+        openPanel(key === 'all-finish' ? 'fronts' : 'handles', key === 'all-finish' ? 'Finish' : 'Doors & handles');
+        // Said once, as the panel opens: whose the choice is.
+        if (dom.$('#app').classList.contains('props-open')) toast(picked ? 'What you choose goes on the ' + count + ' pieces picked.' : 'What you choose goes on all ' + count + ' pieces.');
+      }
+      // The kitchen as one item: its Size is one width (run-fit-offer.ts shows it while the panel is the kitchen's).
+      else if (key === 'run-size') { dom.$('#left').dataset.runSize = ''; openPanel('resize', 'Kitchen size'); }
+      // Fit to wall, from the suggestion over the bar: the Size panel's own button (run-fit-offer.ts).
+      else if (key === 'fit-run') { const fit = dom.$('#fit-run'); fit.dataset.from = 'suggestion'; fit.click(); }
+      else if (key === 'add') openAdd();
+      else if (key === 'share') share();
+      else return false;
+      return true;
+    },
+    /** Taps while a tool is on are the tool's: the finish picker's, Measure's, or picking another piece. */
+    picker: {
+      active: () => finishPicker.active() || measure.active() || !!several(),
+      tap(event: PointerEvent): boolean {
+        if (finishPicker.tap(event) || measure.tap(event)) return true;
+        const ids = several();
+        if (!ids) return false;
+        const id = picking.pieceAt(event);
+        if (id === undefined) return true;
+        picked = ids.includes(id) ? ids.filter(other => other !== id) : [...ids, id];
+        show();
+        return true;
+      },
+    },
+  };
+}

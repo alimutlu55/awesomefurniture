@@ -9,25 +9,27 @@ import { moduleCapabilities } from '../furniture/part-capabilities';
  * a room piece's is (roomPieceActions): the same tools in the same order on every kind of furniture.
  */
 const PART_TOOLS = {
-    // A selected piece, in priority order (MAX_BAR_TOOLS show, the rest lead More): Sketch where its kind has it, Add
-    // item (its inside), Size, Make, Finish (its boards), then Auto design where its kind has it.
-    piece: [['sketch', 'Sketch', 'Redraw it as a sketch', 'sketch'], ['add-item', 'Fittings', undefined, 'addInside'], ['resize', 'Size', undefined, 'size'],
-        ['make', 'Make', 'Make: every part, measured', 'make'], ['fronts', 'Finish', undefined, 'finish'], ['auto', 'Auto design', undefined, 'autoDesign'], ['more', 'More']],
-    /** More: open or close every front of the piece (a preview: not an undo step, never saved), its technical drawings,
-     * its doors and handles (where its doors are laid out and drawn too), duplicate, reset, remove. */
-    pieceMore: [['open-fronts', 'Open / close', undefined, 'open'], ['drawings', 'Drawings', undefined, 'drawings'], ['handles', 'Doors & handles', undefined, 'doors'],
-        ['duplicate', 'Duplicate', undefined, 'duplicate'], ['reset', 'Reset', undefined, 'reset'], ['remove', 'Remove', undefined, 'remove']],
+    // A selected piece, ranked by how many people use each tool (production, 2026-12): its inside, Size, Make, Finish (its
+    // boards), Doors (its doors and handles, laid out and drawn there too), then Auto design and Sketch where its kind has
+    // them and Open / close (every front of the piece: a preview, not an undo step, never saved). A bar shows the first
+    // of these (barTools) and the rest lead More.
+    piece: [['add-item', 'Fittings', undefined, 'addInside'], ['resize', 'Size', undefined, 'size'], ['make', 'Make', 'Make: every part, measured', 'make'],
+        ['fronts', 'Finish', undefined, 'finish'], ['handles', 'Doors', 'Doors & handles', 'doors'], ['auto', 'Auto design', undefined, 'autoDesign'],
+        ['sketch', 'Sketch', 'Redraw it as a sketch', 'sketch'], ['open-fronts', 'Open / close', undefined, 'open'], ['more', 'More']],
+    /** More: duplicate, its technical drawings, reset. Remove is the bin beside the piece's name (removeTool). */
+    pieceMore: [['duplicate', 'Duplicate', undefined, 'duplicate'], ['drawings', 'Drawings', undefined, 'drawings'], ['reset', 'Reset', undefined, 'reset'],
+        ['remove', 'Remove', undefined, 'remove']],
     // A chosen front hung on the carcass (a door leaf, a fitting's door or flap): every action is scoped to it.
-    front: [['leaf-open', 'Open', 'Open or close this door', 'open'], ['leaf-hinge', 'Hinge side', 'Hang on the other side', 'hingeSide'],
-        ['leaf-style', 'Style', 'Door style', 'style'], ['leaf-handle', 'Handle', 'Handle for this door', 'handle'],
+    front: [['leaf-open', 'Open', 'Open or close this door', 'open'], ['leaf-handle', 'Handle', 'Handle for this door', 'handle'],
+        ['leaf-style', 'Style', 'Door style', 'style'], ['leaf-hinge', 'Hinge side', 'Hang on the other side', 'hingeSide'],
         ['leaf-material', 'Finish', 'Finish for this door', 'material'], ['leaf-leaves', 'Doors', 'Shape this door', 'leaves'],
         ['leaf-facts', 'Details', 'Door details', 'details'], ['leaf-remove', 'Remove', 'Take this door off', 'takeOff']],
-    // A chosen fitting, in priority order: Open first for a front it carries that moves (a drawer, a pull-out), then size, its
-    // front's material, duplicate, remove, the side its door hangs on or its handle is pulled from, more (what it stores).
-    fitting: [['open-drawer', 'Open', 'Open or close this front', 'open'], ['resize', 'Size', undefined, 'size'],
-        ['drawer-material', 'Finish', 'Finish for this front', 'material'], ['duplicate', 'Duplicate', undefined, 'duplicate'], ['remove', 'Remove', undefined, 'remove'],
-        ['item-hinge', 'Hinge side', 'Hang on the other side', 'side'], ['more', 'More']],
-    fittingMore: [['stores', 'Stores', undefined, 'stores']],
+    // A chosen fitting, in priority order: its size, a copy, Open for a front it carries that moves (a drawer, a pull-out),
+    // what it stores, its front's material, the side its door hangs on or its handle is pulled from. Remove is the bin.
+    fitting: [['resize', 'Size', undefined, 'size'], ['duplicate', 'Duplicate', undefined, 'duplicate'], ['open-drawer', 'Open', 'Open or close this front', 'open'],
+        ['stores', 'Stores', 'What it stores', 'stores'], ['drawer-material', 'Finish', 'Finish for this front', 'material'],
+        ['item-hinge', 'Hinge side', 'Hang on the other side', 'side'], ['remove', 'Remove', undefined, 'remove']],
+    fittingMore: [],
     // A chosen board: a divider, or the shelf board an opening brings with it (board-focus.ts: Size is the room under it,
     // Remove joins its two rooms).
     board: [['resize', 'Size', undefined, 'size'], ['duplicate', 'Duplicate', undefined, 'duplicate'], ['shelf-held', 'Held', 'Held on pins or fixed', 'held'],
@@ -59,6 +61,16 @@ export function blockedReason(selection, capabilities, key) {
 const actions = {
     // Nothing selected in Furniture: Add opens one sheet with a tab per kind of furniture; a piece is selected by tapping it.
     none: [['add', 'Add furniture'], ['more', 'More']],
+    // Nothing selected, several pieces in the room: what is done to every piece at once. Add first, then the finish and
+    // the doors of all of them (the panels open with every piece picked), the drawings of the design.
+    all: [['add', 'Add', 'Add furniture'], ['all-finish', 'Finish', 'Finish for every piece'], ['all-doors', 'Doors', 'Doors & handles for every piece'],
+        ['drawings', 'Drawings'], ['more', 'More']],
+    // Nothing selected and every piece stands in one run (a kitchen): the run is one item with one width (run-fit.ts).
+    run: [['add', 'Add', 'Add a cabinet'], ['run-size', 'Size', 'The width of the whole kitchen'], ['all-finish', 'Finish', 'Finish for every cabinet'],
+        ['all-doors', 'Doors', 'Doors & handles for every cabinet'], ['drawings', 'Drawings'], ['more', 'More']],
+    // Several pieces picked with Select several: lined up, copied, finished or given doors together.
+    several: [['line-up', 'Line up', 'Line them up along the wall'], ['several-duplicate', 'Duplicate'], ['all-finish', 'Finish', 'Finish for these pieces'],
+        ['all-doors', 'Doors', 'Doors & handles for these pieces']],
     // Nothing selected in Studio: Add opens one sheet with a tab per part of the room (walls and rooms, a ceiling shape, a fixture).
     studio: [['new', 'Add to room']],
     // A sink or hob placed on its own has no inside or fronts: it is sized, copied or removed.
@@ -93,6 +105,15 @@ export function furnitureMoreFor(selection, _compact = false, allowed = allAllow
 }
 export const wardrobeMoreActions = furnitureMoreActions.wardrobe;
 export const studioMoreActions = [];
+/** More with nothing selected: the design as a whole. */
+export const allMoreActions = [['share', 'Share']];
+/** Tools: each changes what a tap on the furniture does until Done, whatever is selected. They stand in every More of
+ * Furniture under Tools (the toolbar's drawer). Copy finish is the panels' Select: the pieces that take a finish. */
+export const TOOL_ACTIONS = [['measure', 'Measure'], ['copy-finish', 'Copy finish'], ['select-several', 'Select several']];
+/** The tools that take a part away. On a bar they are the bin beside the part's name, never a tool among the others. */
+const REMOVE_TOOLS = ['remove', 'leaf-remove'];
+/** @param {string} key */
+export const isRemoveTool = key => REMOVE_TOOLS.includes(key);
 export const wallMoreActions = [['split', 'Split'], ['remove', 'Remove wall']];
 export const installationMoreActions = [['duplicate', 'Duplicate'], ['remove', 'Remove']];
 /** @param {import('../pieces/piece-model').Capabilities} capabilities */
@@ -126,7 +147,7 @@ export const leafCountActionsFor = (allowed = allAllowed, capabilities = undefin
 export function moreActionsFor(selection, allowed = allAllowed, capabilities) {
     const list = furnitureMoreFor(selection, false, allAllowed, capabilities)
         ?? (partOf(selection) === 'fitting' ? partTools(PART_TOOLS.fittingMore, capabilitiesOf(selection, capabilities)) : undefined)
-        ?? ({ installation: installationMoreActions, wall: wallMoreActions, studio: studioMoreActions }[selection])
+        ?? ({ installation: installationMoreActions, wall: wallMoreActions, studio: studioMoreActions, all: allMoreActions, run: allMoreActions, several: [], leaf: [] }[selection])
         ?? wardrobeMoreActions;
     return list.filter(([key]) => allowed(key));
 }
@@ -138,14 +159,16 @@ export function personTools() {
     const contexts = {
         piece: [...PART_TOOLS.piece, ...PART_TOOLS.pieceMore], front: [...PART_TOOLS.front, ...leafCountTools],
         fitting: [...PART_TOOLS.fitting, ...PART_TOOLS.fittingMore], board: PART_TOOLS.board,
-        none: actions.none, studio: actions.studio, installation: [...actions.installation, ...installationMoreActions],
+        none: actions.none, studio: actions.studio,
+        // The bars of several pieces at once hold the piece's own tools too (Add, Drawings): only theirs are listed here.
+        all: [['all-finish'], ['all-doors'], ['run-size'], ['line-up'], ['several-duplicate']], tools: TOOL_ACTIONS, installation: [...actions.installation, ...installationMoreActions],
         fixture: [...actions.fixture, ...Object.values(roomPieceType), ['fixture-size'], ['fixture-finish'], ['turn']],
         make: [...actions.make, ...makeViewActions], wall: [...actions.wall, ...wallMoreActions], opening: actions.opening, ceiling: actions.ceiling,
     };
     return Object.entries(contexts).flatMap(([context, list]) => [...new Set(keys(list))].map(key => context + ':' + key));
 }
 /** Actions whose button opens fields in a popover instead of running a command. */
-export const fieldActions = ['leaf-facts'];
+export const fieldActions = ['leaf-facts', 'stores'];
 /** Selections whose toolbar is a piece of furniture's: one per furniture kind. */
 export const furnitureContexts = FURNITURE.map(m => m.key);
 /** The tools a selection shows: a part's from what it can do (`capabilities`: a room piece's, or a piece's, front's,
@@ -156,10 +179,12 @@ export function contextualActions(selection, capabilities, compact = false, allo
     const { bar, overflow, more } = barOf(selection, capabilities, compact, allowed);
     return [...bar, ...(more || overflow.length ? [['more', 'More']] : []), ['undo', 'Undo'], ['redo', 'Redo']].filter(([key]) => allowed(key));
 }
-/** The most tools a selection's bar shows beside Undo and Redo; More is the drawer the bar's handle opens
- * (toolbar-drawer.ts). A selection lists its tools in priority order: the first MAX_BAR_TOOLS show and the rest go into More in that order, ahead of More's own, so a bar stays this long however
- * many tools its selection gains. Make is a mode with a bar of its own, not a selection's tools. */
-export const MAX_BAR_TOOLS = 5;
+/** The most tools a selection's bar shows before More, on a phone and on a wider screen. A selection lists its tools in
+ * priority order: the first of them show and the rest go into More in that order, ahead of More's own, so a bar stays
+ * this long however many tools its selection gains. Make is a mode with a bar of its own, not a selection's tools. */
+export const MAX_BAR_TOOLS = 5, MAX_WIDE_BAR_TOOLS = 8;
+/** @param {boolean} [compact] a phone's bar */
+export const barTools = (compact = false) => compact ? MAX_BAR_TOOLS : MAX_WIDE_BAR_TOOLS;
 const OWN_BAR = ['make'];
 /** A selection's tools in priority order, split at MAX_BAR_TOOLS: those on the bar, those that go into More (`overflow`),
  * and whether the selection has a More of its own (`more`). */
@@ -168,11 +193,23 @@ function barOf(selection, capabilities, compact, allowed) {
     const tools = type ? capabilities ? roomPieceActions(type, capabilities) : [] : part
         ? partTools(PART_TOOLS[part], can, part === 'piece' ? PART_TOOLS.pieceMore : part === 'fitting' ? PART_TOOLS.fittingMore : [])
         : actions[selection] || actions.none;
-    const listed = tools.filter(([key]) => key !== 'more' && allowed(key));
-    const most = OWN_BAR.includes(selection) ? listed.length : MAX_BAR_TOOLS;
-    return { bar: listed.slice(0, most), overflow: listed.slice(most), more: tools.some(([key]) => key === 'more') };
+    const listed = tools.filter(([key]) => key !== 'more' && !isRemoveTool(key) && allowed(key));
+    const most = OWN_BAR.includes(selection) ? listed.length : barTools(compact);
+    return { bar: listed.slice(0, most), overflow: listed.slice(most), more: tools.some(([key]) => key === 'more'), remove: tools.find(([key]) => isRemoveTool(key) && allowed(key)) };
 }
-/** The tools of a selection that do not fit its bar (MAX_BAR_TOOLS), in priority order: they lead its More.
+/** The room's parts and loose pieces whose bar or More has a Remove of its own. */
+const REMOVABLE_CONTEXTS = Object.keys(actions).filter(context => [...actions[context], ...({ installation: installationMoreActions, wall: wallMoreActions }[context] ?? [])].some(([key]) => key === 'remove'));
+/** The tool that takes the selection away, shown as the bin beside its name: its own, else its More's.
+ * @param {string} selection @param {object} [capabilities] @returns {string[] | undefined} */
+export function removeTool(selection, capabilities, compact = false, allowed = allAllowed) {
+    // Nothing selected, several pieces, the room as a whole and Make are not things to take away.
+    if (!partOf(selection) && !roomPieceType[selection] && !REMOVABLE_CONTEXTS.includes(selection)) return undefined;
+    const own = barOf(selection, capabilities, compact, allowed).remove;
+    if (own) return own;
+    const more = roomPieceType[selection] ? capabilities ? roomPieceMoreActions(capabilities, allowed) : [] : barOf(selection, capabilities, compact, allowed).more ? moreActionsFor(selection, allowed, capabilities) : [];
+    return more.find(([key]) => isRemoveTool(key));
+}
+/** The tools of a selection that do not fit its bar (barTools), in priority order: they lead its More.
  * @param {string} selection @param {object} [capabilities] */
 export const overflowActions = (selection, capabilities, compact = false, allowed = allAllowed) => barOf(selection, capabilities, compact, allowed).overflow;
 /** Whether a selection has a More of its own (beside one that only holds the tools that did not fit its bar).

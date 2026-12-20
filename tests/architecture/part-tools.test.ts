@@ -12,7 +12,7 @@ import { pieceForm } from '../../src/domain/kitchen/kitchen-units';
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { fittingFrontType } from '../../src/domain/wardrobe/front-types';
 import { boardCapabilities, fittingCapabilities, frontCapabilities, frontLeafCount, pieceCapabilities } from '../../src/domain/furniture/part-capabilities';
-import { blockedReason, contextualActions, furnitureMoreFor, hasOwnMore, leafCountActionsFor, overflowActions } from '../../src/domain/wardrobe/contextual-actions.js';
+import { blockedReason, contextualActions, furnitureMoreFor, hasOwnMore, leafCountActionsFor, overflowActions, removeTool } from '../../src/domain/wardrobe/contextual-actions.js';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -42,36 +42,42 @@ const furnished = (design: EditorDesign): EditorDesign => furnitureModule(design
   ? design.secs.some(sec => sec.length) || !fittingFit(design, 'shelf', 0).ok ? design : { ...design, secs: design.secs.map((sec, i) => i ? sec : [{ k: 'shelf', h: 30 }]) as never }
   : { ...design, doors: design.doors === 'none' ? 'hinged' : design.doors, secs: design.secs.map((sec, i) => i ? sec : [...sec, { k: 'drawer', h: 22 }, { k: 'shelf', h: 30 }]) as never };
 
-const PIECE = ['add-item', 'resize', 'make', 'fronts', 'more', 'undo', 'redo'];
-const PIECE_MORE = ['open-fronts', 'drawings', 'handles', 'duplicate', 'reset', 'remove'];
+// Ranked by use: what is used most stands first, so a phone's bar (five tools) holds those and More the rest.
+const PIECE = ['add-item', 'resize', 'make', 'fronts', 'handles', 'open-fronts', 'more', 'undo', 'redo'];
+const PIECE_MORE = ['duplicate', 'drawings', 'reset', 'remove'];
 const BOARD_PIECE = ['resize', 'fronts', 'more', 'undo', 'redo'];
 const APPLIANCE_PIECE = ['resize', 'more', 'undo', 'redo'];
 const SIMPLE_MORE = ['duplicate', 'remove'];
-/** A single door's: a pair's leaf has no Hinge side. */
-const DOOR = ['leaf-open', 'leaf-hinge', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts', 'leaf-remove', 'undo', 'redo'];
-const DRAWER = ['open-drawer', 'resize', 'drawer-material', 'duplicate', 'remove', 'more', 'undo', 'redo'];
-const SHELF = ['resize', 'duplicate', 'remove', 'more', 'undo', 'redo'];
+/** A single door's: a pair's leaf has no Hinge side. Taking a part out is not on its bar: it is the bin beside its name
+ * (`removeTool`). */
+const DOOR = ['leaf-open', 'leaf-handle', 'leaf-style', 'leaf-hinge', 'leaf-material', 'leaf-leaves', 'leaf-facts', 'undo', 'redo'];
+const DRAWER = ['resize', 'duplicate', 'open-drawer', 'stores', 'drawer-material', 'undo', 'redo'];
+const SHELF = ['resize', 'duplicate', 'stores', 'undo', 'redo'];
+const bin = (selection: string, can: object) => removeTool(selection, can)?.[0];
 
 test('every preset of every category: a piece, a hinged door, a drawer and a shelf offer the same tools in the same order', () => {
   const seen = { doors: new Set<string>(), drawers: new Set<string>(), shelves: new Set<string>() };
   for (const [name, preset] of presets) {
     const design = furnished(preset), kind = furnitureKind(design), module = furnitureModule(design), can = pieceCapabilities(design), form = pieceForm(design);
     // The piece: derived from its physical form (cabinet, standalone board, or worktop appliance); a cabinet's kind states Sketch and Auto design.
-    const own = form === 'cabinet' ? [...module.sketch ? ['sketch'] : [], ...module.autoDesign ? ['auto'] : []] : [];
+    const own = form === 'cabinet' ? [...module.autoDesign ? ['auto'] : [], ...module.sketch ? ['sketch'] : []] : [];
     const expectedBar = form === 'board' ? BOARD_PIECE : form === 'appliance' ? APPLIANCE_PIECE : PIECE;
     const expectedMore = form === 'cabinet' ? PIECE_MORE : SIMPLE_MORE;
     assert.deepEqual(tools(kind, can).filter(k => !own.includes(k)), expectedBar, `${name}: piece tools`);
     assert.deepEqual(tools(kind, can).filter(k => own.includes(k)), own, `${name}: Auto design and Sketch as its kind states`);
     assert.deepEqual(keys(furnitureMoreFor(kind, false, undefined, can)!), expectedMore, `${name}: More`);
+    assert.equal(bin(kind, can), 'remove', `${name}: the piece is removed by the bin`);
     for (const f of piecefronts(design).fronts) {
       if (f.type !== 'hinged' || !f.leaf) continue;
       // A leaf of a pair hangs one each side: it has no side to choose, on every kind.
       const expected = frontLeafCount(f, f.leaf) > 1 ? DOOR.filter(k => k !== 'leaf-hinge') : DOOR;
       assert.deepEqual(tools('leaf', frontCapabilities(design, f.leaf)), expected, `${name}: ${f.name} ${f.leaf}`);
+      assert.equal(bin('leaf', frontCapabilities(design, f.leaf)), 'leaf-remove', `${name}: ${f.name} is taken off by the bin`);
       seen.doors.add(f.item ? 'fitting' : furnitureKind(design));
     }
     design.secs.forEach((sec, bay) => sec.forEach((it, index) => {
       const tools = keys(contextualActions('item', fittingCapabilities(design, bay, index)));
+      assert.equal(bin('item', fittingCapabilities(design, bay, index)), 'remove', `${name}: ${it.k} is taken out by the bin`);
       if (fittingFrontType(it.k) === 'drawer') { assert.deepEqual(tools, DRAWER, `${name}: drawer ${it.k}`); seen.drawers.add(kind); }
       if (it.k === 'shelf') { assert.deepEqual(tools, SHELF, `${name}: shelf ${it.k}`); seen.shelves.add(kind); }
     }));
@@ -92,13 +98,15 @@ test('a tool present but blocked shows with its reason: a fridge door\'s leaves,
   assert.equal(blockedReason('leaf', can, 'leaves-0'), 'It comes with its fridge');
   const oven = state({ ...closedKitchen('base', 'base'), doors: 'none', secs: [[{ k: 'oven', h: 72 }]] } as EditorDesign);
   assert.equal(blockedReason('kitchen', pieceCapabilities(oven), 'open-fronts'), 'Nothing on it opens');
-  assert.ok(keys(furnitureMoreFor('kitchen', false, undefined, pieceCapabilities(oven))!).includes('open-fronts'), 'still shown');
+  assert.ok(tools('kitchen', pieceCapabilities(oven)).includes('open-fronts'), 'still shown');
 });
 
 test('a lift-up flap offers what its type does: open, style, handle, material, remove; no hinge side, doors or details', () => {
   const lift = state(closedKitchen('upper', 'lift')), flap = piecefronts(lift).fronts.find(f => f.type === 'lift-up')!;
-  assert.deepEqual(keys(contextualActions('leaf', frontCapabilities(lift, flap.leaf!))), ['leaf-open', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-remove', 'undo', 'redo']);
+  assert.deepEqual(keys(contextualActions('leaf', frontCapabilities(lift, flap.leaf!))), ['leaf-open', 'leaf-handle', 'leaf-style', 'leaf-material', 'undo', 'redo']);
+  assert.equal(bin('leaf', frontCapabilities(lift, flap.leaf!)), 'leaf-remove');
   assert.deepEqual(keys(overflowActions('leaf', frontCapabilities(lift, flap.leaf!))), []);
-  assert.deepEqual(keys(contextualActions('divider', boardCapabilities('divider'))), ['resize', 'duplicate', 'remove', 'undo', 'redo']);
-  assert.deepEqual(keys(contextualActions('shelf', boardCapabilities('shelf'))), ['resize', 'remove', 'undo', 'redo']);
+  assert.deepEqual(keys(contextualActions('divider', boardCapabilities('divider'))), ['resize', 'duplicate', 'undo', 'redo']);
+  assert.deepEqual(keys(contextualActions('shelf', boardCapabilities('shelf'))), ['resize', 'undo', 'redo']);
+  assert.deepEqual([bin('divider', boardCapabilities('divider')), bin('shelf', boardCapabilities('shelf'))], ['remove', 'remove']);
 });
