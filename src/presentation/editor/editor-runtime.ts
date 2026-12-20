@@ -188,7 +188,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const framing = createFurnitureFraming({ model, camera });
         // Kitchen cabinets: the Cabinets panel and the pull-out gesture (kitchen-editing.ts).
         const { kitchenPanel, kitchenArray } = mountKitchenEditing({ dom, model, sceneCommands, history, lifetime, picking, renderState, resources, cameraState, selectionState,
-            offer, rendering, inspector, shell, track });
+            offer, catalog, rendering, inspector, shell, track });
         const shapeInspector = createShapeInspector({ dom, model, sceneCommands, picking, selectionState, offer, callbacks: {
             refresh: () => inspector.update(true), rebuild: () => rendering.build(), histUI: () => inspector.histUI(),
             report: message => shell.toast(message) } });

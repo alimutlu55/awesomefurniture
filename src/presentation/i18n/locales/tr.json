@@ -777,5 +777,16 @@
   "Accept": "Kabul et",
   "Usage data is off.": "Kullanım verisi kapalı.",
   "We use cookies and similar technologies to analyse usage and improve this site.": "Kullanımı analiz etmek ve bu siteyi geliştirmek için çerezler ve benzer teknolojiler kullanıyoruz.",
-  "Reject": "Reddet"
+  "Reject": "Reddet",
+  "Fit the kitchen to the wall": "Mutfağı duvara sığdır",
+  "Fit to wall": "Duvara sığdır",
+  "Suggestion": "Öneri",
+  "{0} free between the kitchen and the wall.": "Mutfak ile duvar arasında {0} boşluk var.",
+  "Fitted to the wall.": "Duvara sığdırıldı.",
+  "Fitted to the wall. 1 cabinet added.": "Duvara sığdırıldı. 1 dolap eklendi.",
+  "Fitted to the wall. {0:n} cabinets added.": "Duvara sığdırıldı. {0} dolap eklendi.",
+  "This kitchen already reaches the wall.": "Bu mutfak zaten duvara kadar uzanıyor.",
+  "These cabinets cannot share that length: at their widest the kitchen is {0:n} cm long.": "Bu dolaplar o uzunluğu paylaşamıyor: en geniş hâlleriyle mutfak {0} cm uzunluğunda.",
+  "{0} cannot be {1:n} cm wide.": "{0}, {1} cm genişliğinde olamaz.",
+  "There is no room for {0} once the kitchen is fitted.": "Mutfak sığdırılınca {0} için yer kalmıyor."
 }

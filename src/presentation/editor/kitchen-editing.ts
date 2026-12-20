@@ -2,6 +2,7 @@ import { catalogPlacement } from './catalog-drag';
 import { createKitchenPanel } from './kitchen-panel';
 import { createKitchenArrayGesture } from './kitchen-array-gesture';
 import { createTactileFeedback } from './tactile-feedback';
+import { withRunFitOffer, type RunFitOfferPorts } from './run-fit-offer';
 
 type Panel = Parameters<typeof createKitchenPanel>[0];
 type Gesture = Parameters<typeof createKitchenArrayGesture>[0];
@@ -9,26 +10,27 @@ type SceneCommands = ReturnType<typeof import('../../application/commands/scene-
 
 export interface KitchenEditingPorts {
   readonly dom: Panel['dom'];
-  readonly model: Gesture['model'];
+  readonly model: Gesture['model'] & RunFitOfferPorts['model'];
   readonly sceneCommands: Gesture['sceneCommands'] & Pick<SceneCommands, 'addKitchenUnit'>;
   readonly history: Gesture['history'];
-  readonly lifetime: Gesture['lifetime'] & { cleanup(dispose: () => void): void };
+  readonly lifetime: Gesture['lifetime'] & RunFitOfferPorts['lifetime'] & { cleanup(dispose: () => void): void };
   readonly picking: Gesture['picking'];
   readonly renderState: Gesture['renderState'];
   /** The camera and its canvas, and what the camera looks at: where a unit added from Add furniture goes. */
   readonly resources: { readonly cam: Parameters<typeof catalogPlacement>[1]; readonly cv: Parameters<typeof catalogPlacement>[2] };
   readonly cameraState: { readonly tgt: NonNullable<Parameters<typeof catalogPlacement>[3]> };
-  readonly selectionState: { room: unknown; pillOn: boolean; deep: boolean; shapeEditing: boolean };
+  readonly selectionState: { room: unknown; pillOn: boolean; deep: boolean; shapeEditing: boolean; readonly viewMode: string };
   readonly offer: Panel['offer'];
+  readonly catalog: RunFitOfferPorts['catalog'];
   readonly rendering: { build(): void };
   readonly inspector: { hidePop(): void; update(keep?: boolean): void; histUI(): void };
-  readonly shell: { toast(message: string): void };
-  track(event: 'kitchen_array_committed', properties: { copies_added: number }): void;
+  readonly shell: RunFitOfferPorts['shell'];
+  readonly track: ((event: 'kitchen_array_committed', properties: { copies_added: number }) => void) & RunFitOfferPorts['track'];
 }
 
-/** The editor's kitchen parts: the Cabinets panel, whose new unit is selected, ready for Add item, and the pull-out
- * gesture that copies a unit along its run. */
-export function mountKitchenEditing({ dom, model, sceneCommands, history, lifetime, picking, renderState, resources, cameraState, selectionState, offer,
+/** The editor's kitchen parts: the Cabinets panel, whose new unit is selected, ready for Add item, the pull-out
+ * gesture that copies a unit along its run, and Fit to wall, drawn with the panel (run-fit-offer.ts). */
+export function mountKitchenEditing({ dom, model, sceneCommands, history, lifetime, picking, renderState, resources, cameraState, selectionState, offer, catalog,
   rendering, inspector, shell, track }: KitchenEditingPorts) {
   const kitchenPanel = createKitchenPanel({ dom, add: (preset, empty) => {
     // From a selected cabinet's Add it joins that cabinet; from Add furniture it goes on the wall in view.
@@ -46,5 +48,5 @@ export function mountKitchenEditing({ dom, model, sceneCommands, history, lifeti
     callbacks: { rebuild: () => rendering.build(), finished: () => { inspector.update(true); inspector.histUI(); },
       added: count => { track('kitchen_array_committed', { copies_added: count }); }, toast: message => shell.toast(message), tick: count => arrayFeedback.tick(count) } });
   lifetime.cleanup(() => kitchenArray.dispose());
-  return { kitchenPanel, kitchenArray };
+  return { kitchenPanel: withRunFitOffer(kitchenPanel, { dom, model, history, catalog, lifetime, selectionState, inspector, shell, track }), kitchenArray };
 }

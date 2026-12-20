@@ -48,6 +48,8 @@
 #app:has(.picking) #toolbar { visibility:hidden; }
 .picking canvas { cursor:pointer !important; }
 .picking #labels { visibility:hidden; }
+/* A suggestion over the room (run-fit-offer.ts): the same bar, its text on two lines where it needs them. */
+.piece-picker.next-step .pp-count { white-space:normal; font-size:14px; }
 @media (prefers-reduced-motion: reduce) { .piece-picker, .pp-mark { animation:none; } }
 /* Select beside search in the panels. */
 .mp-pick { display:flex; align-items:center; height:36px; min-height:36px; padding:0 14px; border:0; border-radius:18px; background:#fff; color:#2a2722;

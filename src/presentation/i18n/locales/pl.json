@@ -777,5 +777,16 @@
   "Accept": "Akceptuj",
   "Usage data is off.": "Dane o użytkowaniu są wyłączone.",
   "We use cookies and similar technologies to analyse usage and improve this site.": "Używamy plików cookie i podobnych technologii, aby analizować korzystanie ze strony i ją ulepszać.",
-  "Reject": "Odrzuć"
+  "Reject": "Odrzuć",
+  "Fit the kitchen to the wall": "Dopasuj kuchnię do ściany",
+  "Fit to wall": "Dopasuj do ściany",
+  "Suggestion": "Podpowiedź",
+  "{0} free between the kitchen and the wall.": "{0} wolnego miejsca między kuchnią a ścianą.",
+  "Fitted to the wall.": "Dopasowano do ściany.",
+  "Fitted to the wall. 1 cabinet added.": "Dopasowano do ściany. Dodano 1 szafkę.",
+  "Fitted to the wall. {0:n} cabinets added.": "Dopasowano do ściany. Dodane szafki: {0}.",
+  "This kitchen already reaches the wall.": "Ta kuchnia sięga już do ściany.",
+  "These cabinets cannot share that length: at their widest the kitchen is {0:n} cm long.": "Te szafki nie rozdzielą tej długości: przy największych szerokościach kuchnia ma {0} cm.",
+  "{0} cannot be {1:n} cm wide.": "{0} nie może mieć {1} cm szerokości.",
+  "There is no room for {0} once the kitchen is fitted.": "Po dopasowaniu kuchni nie ma miejsca na {0}."
 }
