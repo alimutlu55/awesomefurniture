@@ -25,7 +25,7 @@ export type { FrontChoiceField, FrontFaceOp, FrontGeometryDef, FrontLeaf, FrontM
 
 export const FRONT_GEOMETRIES = [
   {
-    key: 'slab', name: 'Slab',
+    key: 'slab', name: 'Slab', description: 'A flat board with plain edges: the simplest, most modern front.',
     numbers: [
       choice('edge', 'Edge', [['square', 'Square'], ['r2', 'R2 radius'], ['chamfer', 'Chamfer'], ['moulded', 'Moulded']],
         'The face edge: square, a 2 mm radius, a chamfer, or a moulding run round the face.'),
@@ -54,7 +54,7 @@ export const FRONT_GEOMETRIES = [
     },
   },
   {
-    key: 'shaker', name: 'Shaker',
+    key: 'shaker', name: 'Shaker', description: 'A flat centre panel framed by four wide edges (stiles and rails): the classic cottage front.',
     numbers: [
       choice('build', 'Made', [['routed', 'Routed from one board'], ['five-piece', 'Five-piece frame and panel']],
         'Routed from one board, or a frame of stiles and rails round an inset panel.'),
@@ -96,7 +96,7 @@ export const FRONT_GEOMETRIES = [
     },
   },
   {
-    key: 'grip', name: 'Handle-less grip',
+    key: 'grip', name: 'Handle-less grip', description: 'A flat front with a pull routed into its edge, so it needs no handle.',
     numbers: [
       choice('kind', 'Grip', [['routed', 'Routed grip'], ['j-pull', 'J-pull profile']], 'A grip routed into the board, or a J-shaped profile fitted to it.'),
       choice('side', 'Along', [['top', 'Top edge'], ['bottom', 'Bottom edge']], 'The edge the grip runs along: the top on a base unit, the bottom on a wall unit.'),

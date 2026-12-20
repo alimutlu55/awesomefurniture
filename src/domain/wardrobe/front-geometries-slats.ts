@@ -7,7 +7,7 @@ import { DIRECTION_FIELD, FRAME_FIELD, GAP_FIELD, REMAINDER_FIELD, RHYTHM_FIELD,
 
 export const SLAT_GEOMETRIES = [
   {
-    key: 'slatted', name: 'Slatted',
+    key: 'slatted', name: 'Slatted', description: 'Upright slats with gaps between them, on a frame.',
     numbers: [
       SLAT_WIDTH_FIELD, GAP_FIELD, mm('slatDepthMm', 'Slat depth', 4, 20, 'How far the slats stand from the backing (or the battens).'),
       DIRECTION_FIELD, choice('backing', 'Behind the slats', [['board', 'A backing board'], ['none', 'Open, on battens']],
@@ -43,7 +43,7 @@ export const SLAT_GEOMETRIES = [
     },
   },
   {
-    key: 'louvre', name: 'Louvre',
+    key: 'louvre', name: 'Louvre', description: 'Angled slats in a frame that let air through (louvred).',
     numbers: [FRAME_FIELD, SLAT_WIDTH_FIELD, GAP_FIELD, { kind: 'number', key: 'angleDeg', label: 'Slat angle', unit: 'deg', min: 0, max: 60, step: 1,
       help: 'How far each slat is tilted from upright.' }, REMAINDER_FIELD],
     // A frame round a rectangle with room for two slats.

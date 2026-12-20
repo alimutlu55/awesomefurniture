@@ -82,6 +82,8 @@ export interface FrontManufacturingSpec {
 export interface FrontGeometryDef {
   readonly key: string;
   readonly name: string;
+  /** What it looks like, in one line, for an agent choosing a style (the catalog's door styles). */
+  readonly description: string;
   /** Its number fields with their platform limits, and the choices its numbers need. A style holds a value for each. */
   readonly numbers: readonly FrontNumberField[];
   /** Whether a leaf of this size and outline can be made in it. */

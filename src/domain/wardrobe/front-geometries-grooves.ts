@@ -9,7 +9,7 @@ const SHAPE_WORDS: Readonly<Record<string, string>> = { v: 'V-groove', square: '
 
 export const GROOVE_GEOMETRIES = [
   {
-    key: 'mock-inframe', name: 'Mock in-frame',
+    key: 'mock-inframe', name: 'Mock in-frame', description: 'A flat front with a groove cut near its edge so it looks like a frame and panel.',
     numbers: [mm('insetMm', 'Groove inset', 20, 150, 'How far in from the front\'s edge the groove runs round it.'), GROOVE_WIDTH_FIELD, GROOVE_DEPTH_FIELD],
     // The groove runs round inside the edge with a panel left inside it.
     fits: (leaf, n) => {
@@ -37,7 +37,7 @@ export const GROOVE_GEOMETRIES = [
     },
   },
   {
-    key: 'grooved', name: 'Grooved',
+    key: 'grooved', name: 'Grooved', description: 'A flat front with evenly spaced grooves down it (fluted or reeded look).',
     numbers: [
       choice('grooveShape', 'Groove', [['v', 'V-groove'], ['square', 'Square (tongue and groove)'], ['round', 'Rounded (fluted, reeded)']],
         'The groove\'s section: a V, a square step between boards, or a rounded flute.'),

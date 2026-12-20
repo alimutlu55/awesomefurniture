@@ -7,7 +7,7 @@ import { FRAME_FIELD, frameFits, framed, frontNumber, mm, type FrontGeometryDef,
 
 export const FRAME_GEOMETRIES = [
   {
-    key: 'framed-infill', name: 'Framed infill',
+    key: 'framed-infill', name: 'Framed infill', description: 'A frame round an infill of glass, mirror, cane or a board.',
     numbers: [FRAME_FIELD],
     fits: (leaf, n) => frameFits(leaf, frontNumber(n, 'frameMm') / 10, frontNumber(n, 'frameMm') / 10),
     overlays: framed,
@@ -28,7 +28,7 @@ export const FRAME_GEOMETRIES = [
     },
   },
   {
-    key: 'aluminium-frame', name: 'Aluminium frame',
+    key: 'aluminium-frame', name: 'Aluminium frame', description: 'A slim aluminium frame round a glass, mirror or board infill.',
     numbers: [mm('profileWidthMm', 'Profile width', 15, 40, 'The aluminium profile\'s width round the front.')],
     fits: (leaf, n) => frameFits(leaf, frontNumber(n, 'profileWidthMm') / 10, frontNumber(n, 'profileWidthMm') / 10),
     overlays: framed,

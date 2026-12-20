@@ -18,7 +18,7 @@ export function roundedFrontCorners(n: FrontNumbers): readonly ContourCorner[] {
 
 export const ROUNDED_GEOMETRIES = [
   {
-    key: 'rounded', name: 'Rounded corners',
+    key: 'rounded', name: 'Rounded corners', description: 'A flat front with its corners rounded.',
     numbers: [
       choice('curve', 'Curve', CORNER_CURVES.map(c => [c.key, c.label] as const), 'The curve each corner is cut to: a parabola eases out of the edges, a round is a quarter circle.'),
       mm('cornerMm', 'Corner size', 10, 300, 'How far along each edge the corner curves.'),

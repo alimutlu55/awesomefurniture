@@ -6,7 +6,7 @@ import { FRAME_FIELD, RECESS_FIELD, choice, frameFits, framed, frontChoice, fron
 
 export const PANEL_GEOMETRIES = [
   {
-    key: 'raised', name: 'Raised and fielded',
+    key: 'raised', name: 'Raised and fielded', description: 'A frame round a centre panel that rises in the middle: the traditional raised and fielded front.',
     numbers: [FRAME_FIELD, RECESS_FIELD, mm('raiseMm', 'Raise width', 10, 80, 'The bevelled border round the panel\'s raised field.'),
       choice('panelEdge', 'Panel edge', [['bevel', 'Straight bevel'], ['ogee', 'Ogee'], ['cove', 'Cove']], 'The profile of the border the field rises from.')],
     // A frame with a panel inside it wide enough for its border on both sides and a field.
@@ -38,7 +38,7 @@ export const PANEL_GEOMETRIES = [
     },
   },
   {
-    key: 'arched', name: 'Arched',
+    key: 'arched', name: 'Arched', description: 'A frame and panel front whose top rail curves up in an arch.',
     numbers: [FRAME_FIELD, RECESS_FIELD, mm('archMm', 'Arch height', 20, 250, 'How far the top rail\'s inner edge curves up at its middle.')],
     // A straight-topped leaf with a frame, the arch inside the panel's height and no wider than half its width.
     fits: (leaf, n) => {
