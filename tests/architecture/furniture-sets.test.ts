@@ -82,7 +82,7 @@ test('a set against a wall fills it, and a set at a place stands there', () => {
   const filled = build({ room: { width: 400, depth: 300 }, sets: [{ set: 'kitchen-straight', against: 1, from: 0, fill: true }] });
   assert.ok(filled.ok, JSON.stringify(!filled.ok && filled.problems));
   const scene = projectToScene(filled.project)!, units = scene.wardrobes.filter(p => p.state.unit === 'base' || p.state.unit === 'tall');
-  const run = describeScene(scene).wardrobes.filter(w => w.kind === 'kitchen:base' || w.kind === 'kitchen:tall');
+  const run = describeScene(scene).wardrobes.filter((_, at) => units.includes(scene.wardrobes[at]!));
   // The units and the end panels that close the run (at the wall, and where the fridge housing meets the worktop) fill it.
   const panels = units.reduce((n, p) => n + sidePanelThickness(p.state, -1) + sidePanelThickness(p.state, 1), 0);
   assert.equal(panels, 3 * 1.8);

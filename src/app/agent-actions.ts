@@ -145,10 +145,13 @@ function roomActions(scene: EditorScene, ref: PartRef): PartActions {
       add('furnishing', 'furnishings', 'Adds a bed, rug or other loose furniture.', { kind: 'bed', type: 'double' }),
       add('opening', null, 'Adds a door or window to a wall.', { kind: 'window', wall: walls[0] ?? 1, from: 100, width: 120, height: 120, sill: 90 }),
       { do: 'paint', does: 'Paints a wall, or every wall without `wall`.', example: { do: 'paint', wall: walls[0] ?? 1, color: '#e5e2d8', finish: 'matte' },
-        fields: { wall: { type: 'choice', values: walls, optional: true }, color: { type: 'string', what: '"#rrggbb"' }, paint: { type: 'string', what: 'a maker\'s paint id, catalog {"topic":"wall-paints"}', optional: true },
+        fields: { wall: { type: 'choice', values: walls, optional: true }, color: { type: 'string', what: '"#rrggbb"' },
+          paint: { type: 'string', what: 'a maker\'s paint id, catalog {"topic":"wall-paints"}', optional: true },
           finish: { type: 'string', what: 'catalog {"topic":"wall-paints","type":"finish"}', optional: true } } },
-      { do: 'change-fixture', does: 'Changes a fixture (by its number in view_design) as `room.fixtures` changes one, or takes it out with "remove": true.', fields: { fixture: { type: 'number', min: 1 } }, example: { do: 'change-fixture', fixture: 1, remove: true } },
-      { do: 'change-furnishing', does: 'Changes a furnishing (by its number in view_design), or takes it out with "remove": true.', fields: { furnishing: { type: 'number', min: 1 } }, example: { do: 'change-furnishing', furnishing: 1, remove: true } },
+      { do: 'change-fixture', does: 'Changes a fixture (by its number in view_design) as `room.fixtures` changes one, or takes it out with "remove": true.',
+        fields: { fixture: { type: 'number', min: 1 } }, example: { do: 'change-fixture', fixture: 1, remove: true } },
+      { do: 'change-furnishing', does: 'Changes a furnishing (by its number in view_design), or takes it out with "remove": true.',
+        fields: { furnishing: { type: 'number', min: 1 } }, example: { do: 'change-furnishing', furnishing: 1, remove: true } },
     ],
   };
 }

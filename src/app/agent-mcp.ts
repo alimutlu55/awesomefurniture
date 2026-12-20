@@ -7,122 +7,153 @@ import { parameterLimits } from '../domain/catalog/parameter-limits-port';
 import { featureOn, featuresPort } from '../domain/features/feature-on';
 import { requestCountry, serverAnalyticsFor, type AnalyticsEnvironment } from '../infrastructure/analytics/analytics-store';
 import { handleMcp, type McpCall, type McpServer, type McpTool } from '../infrastructure/mcp/mcp-http';
-import { designSpecJsonSchema } from '../infrastructure/serialization/design-spec-codec';
-import { agentShareFor, type ShareAgentDesign } from '../infrastructure/supabase/agent-share';
-import { agentGuide, checkSpecFor, inspectSpecFor, makeSpecFor, specLink, type InspectCurrency } from './agent-design';
+import { agentDesignsFor } from '../infrastructure/supabase/agent-designs';
+import { memoryDesignStore, type AgentDesignStore } from '../application/spec/agent-design-store';
+import { agentGuide, type InspectCurrency } from './agent-design';
+import { agentToolGuide } from './agent-mcp-guide';
+import { agentCatalog, type CatalogQuery } from './agent-catalog';
+import { CATALOG_TOPICS } from './agent-catalog-topics';
+import { applyActions, checkKept, designActions, makeKept, shareKept, startDesign, viewDesign, type DesignContext } from './agent-designs';
 import { API_AUDIENCE } from './api-features';
 
 /**
- * The agents' MCP server (`/mcp` on every entry's host): what `window.furnidraw` gives an agent in the page, for an
- * assistant with no browser. Each call builds the spec it is given under the request business's catalog and features
- * and answers with the report, the design check or the link the person opens. share_design is the editor's Share
- * design (`agent-share.ts`): the design is saved as a guest's and shared, so its link is the Share menu's short one. The tools are the
- * page's by name (`agentTools` in the feature registry), so a feature that is off takes its tool away here too.
+ * The agents' MCP server (`/mcp` on every entry's host), for an assistant with no browser. It keeps the designs it works
+ * on (agent-designs.ts: saved as the editor saves them, private until shared), says what the request's business offers
+ * (catalog) and what can be done to each part (actions, read from the step registry), and changes a design only through
+ * the editor's own commands (apply). A tool a feature owns (`agentTools` in the feature registry: check, make, share)
+ * goes when that feature is off for the business.
  */
 const CURRENCIES: readonly InspectCurrency[] = ['pln', 'eur', 'usd'];
 
-/** A tool's spec: under `spec`, or the arguments themselves when an assistant passes the spec as the page's tools take it. */
-const specOf = (args: Record<string, unknown>): unknown => 'spec' in args ? args.spec : 'specVersion' in args ? args : undefined;
+/** Where designs are kept with no database (the dev server, tests, a server without its secret key): this isolate's memory. */
+let memory: AgentDesignStore | null = null;
+const inMemory = () => (memory ??= memoryDesignStore());
 
-export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: string, share: ShareAgentDesign | null = null): McpServer {
+export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: string, saved: AgentDesignStore | null = null): McpServer {
   const known = knownItems(catalog), features = featuresPort(catalog, API_AUDIENCE);
   const prices = features.on('price-estimates'), sketch = features.on('sketch');
   // The request's own items answer every lookup while a tool runs: nothing is installed on the server (B06, B90).
   const answering = <T>(run: () => T): T => whileAnswering(known, run);
-  const link = (spec: unknown) => specLink(origin + '/', spec);
-  const sameSpec = { type: 'object', description: 'A design spec, as check_design takes it.' };
-  // A shared design opens by `?session=`, which only an entry with saved designs (`account` agreed) reads.
-  const shares = share && entry.agreement.includes('account') ? share : null;
+  // A shared design opens by `?session=`, which only an entry with saved designs (`account` agreed) reads; elsewhere the
+  // design is kept in memory and shared as a link that carries it.
+  const shares = saved && entry.agreement.includes('account') ? saved : null, store = shares ?? inMemory();
+
+  const ctx: DesignContext = { catalog, known, business: entry.id, store, origin, sketch, shareable: !!shares, answering };
+  const design = { type: 'string', description: 'The design id start_design gave.' };
+  const partFields = {
+    piece: { type: 'integer', minimum: 1, description: 'A piece by its number in view_design.' },
+    bay: { type: 'integer', minimum: 1, description: 'A bay of that piece, from 1 on the left.' },
+    fitting: { type: 'integer', minimum: 1, description: 'A fitting of that bay, from 1.' },
+    board: { type: 'integer', minimum: 1, description: 'A loose board of that piece, from 1.' },
+    door: { type: 'string', description: 'A door of that piece by its opening, "bay.row" from 0, or one leaf, "bay.row.leaf".' },
+    wall: { type: 'integer', minimum: 1, description: 'A wall of the room.' },
+  };
+  // A design tool reads and writes the design store between the steps it builds with the request's own items (B06, B90).
+  const run = (go: (args: Record<string, unknown>) => Promise<{ value: unknown; failed?: true }>) =>
+    async (args: Record<string, unknown>) => { const answer = await go(args); return answer.failed ? { value: answer.value, failed: true as const } : { value: answer.value }; };
 
   const tools = (): readonly McpTool[] => answering(() => {
     const all: readonly McpTool[] = [
     {
-      name: 'design_guide', title: 'Design guide',
-      description: 'How to design a room and its furniture here (wardrobes, storage pieces, kitchen units, fixtures and furnishings): the design spec, its conventions, every allowed name and an example. Read it first.',
-      inputSchema: { type: 'object', additionalProperties: false },
-      run: () => answering(() => ({ value: agentGuide({ priceEstimates: prices, readySets: features.on('furniture-sets'), readyRooms: features.on('room-templates'), known, limits: parameterLimits(catalog) }) })),
+      name: 'guide', title: 'How to design here', reads: true,
+      description: 'How to work with these tools, in one page: read it first. With {"topic": "spec"}, the design spec in full, for writing a whole design at once.',
+      inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: ['spec'], description: 'The design spec in full.' } } },
+      run: args => answering(() => ({ value: args.topic === 'spec'
+        ? agentGuide({ priceEstimates: prices, readySets: features.on('furniture-sets'), readyRooms: features.on('room-templates'), known, limits: parameterLimits(catalog) })
+        : agentToolGuide(entry.studio.name, { share: !features.agentTool('share') ? null : shares ? 'short' : 'long', check: features.agentTool('check') }) })),
     },
     {
-      name: 'check_design', title: 'Check a design',
-      description: 'Builds a design spec with the editor\'s own rules. Answers with the report (walls, every piece, gaps, what each holds, warnings), '
-        + 'or with every problem and its path to fix. It gives no link: share_design does, once the design is as the person wants it.',
-      inputSchema: { type: 'object', required: ['spec'], properties: { spec: designSpecJsonSchema(known) } },
-      run: args => answering(() => {
-        const spec = specOf(args), { result } = checkSpecFor(catalog, spec, { sketch });
-        return result.ok ? { value: result } : { value: result, failed: true };
-      }),
-    },
-    {
-      name: 'inspect_design', title: 'Design check',
-      description: prices
-        ? 'The design check of a spec: ready to build or not, every finding with its fix, parts, sheets, weight and assembly time, '
-          + 'and the price three ways (built yourself, cut and drilled, built and fitted).'
-        : 'The design check of a spec: ready to build or not, every finding with its fix, parts, sheets, weight and assembly time.',
-      inputSchema: { type: 'object', required: ['spec'], properties: {
-        spec: sameSpec,
-        ...(prices ? { currency: { type: 'string', enum: CURRENCIES, description: 'The currency of the prices; eur when left out.' } } : {}),
+      name: 'catalog', title: 'What this studio offers', reads: true,
+      description: 'Everything this studio offers, by topic: finishes (with colour, picture and the parts each fits), door styles, handles and their colours, '
+        + 'sliding doors, hardware, fittings, storage pieces and kitchen units (with their sizes), sets, rooms, wall paints, fixtures, furnishings, building methods. '
+        + 'Without a topic it lists the topics. Filter by part, type, maker, words or the nearest colour; long lists come in pages.',
+      inputSchema: { type: 'object', properties: {
+        topic: { type: 'string', enum: CATALOG_TOPICS.map(t => t.key) },
+        part: { type: 'string', description: 'Finishes: the part it is for: carcass, fronts, back, drawers, worktop, backsplash.' },
+        type: { type: 'string', description: 'Its type, as the topic lists them in "types".' },
+        maker: { type: 'string', description: 'Wall paints: the maker.' },
+        search: { type: 'string', description: 'Words in its name, code, maker or id.' },
+        colour: { type: 'string', description: 'A colour "#rrggbb": the nearest first.' },
+        page: { type: 'integer', minimum: 1 },
       } },
-      run: args => answering(() => {
-        const currency = CURRENCIES.find(code => code === args.currency) ?? 'eur';
-        const report = inspectSpecFor(catalog, specOf(args), currency, { sketch, includePrices: prices });
-        if (!report) return { value: { ok: false, problems: [{ path: 'wardrobes', message: 'The design has no piece of furniture to check.' }] }, failed: true };
-        return 'problems' in report ? { value: report, failed: true } : { value: report };
+      run: run(async args => {
+        const answer = await agentCatalog(catalog, args as CatalogQuery, origin, answering);
+        return 'error' in answer ? { value: { ok: false, problems: [{ path: 'topic', message: answer.error }] }, failed: true } : { value: answer };
       }),
     },
     {
-      name: 'make_design', title: 'Make: parts and assembly',
-      description: 'A spec\'s pieces taken down to their parts, as Make does: each part with its finished size in millimetres and material, '
-        + 'the hardware to buy, whether each piece can be built as set out, and the order it goes together with people, time and tools.',
-      inputSchema: { type: 'object', required: ['spec'], properties: { spec: sameSpec } },
-      run: args => answering(() => {
-        const report = makeSpecFor(catalog, specOf(args), { sketch });
-        if (!report) return { value: { ok: false, problems: [{ path: 'wardrobes', message: 'The design has no piece of furniture to make.' }] }, failed: true };
-        return 'problems' in report ? { value: report, failed: true } : { value: report };
-      }),
+      name: 'start_design', title: 'Start a design',
+      description: 'Starts a design and keeps it, private, for the other tools: from a room\'s size, a ready-made room (catalog topic rooms), a whole design spec, '
+        + 'or a link the person has. Answers with its id, revision and summary.',
+      inputSchema: { type: 'object', properties: {
+        room: { type: 'object', description: 'An empty room: {"width", "depth", "height"} in cm.', properties: { width: { type: 'number' }, depth: { type: 'number' }, height: { type: 'number' } } },
+        template: { type: 'string', description: 'A ready-made room\'s id.' },
+        spec: { type: 'object', description: 'A whole design spec (guide {"topic": "spec"}).' },
+        from: { type: 'string', description: 'A link to a design the person has.' },
+      } },
+      run: run(args => startDesign(ctx, args)),
     },
     {
-      name: 'share_design', title: 'Share a design',
-      description: 'Share design, as the editor\'s menu does it: the design is saved and shared, and the answer is the short link to give the person. '
-        + 'It opens the design in the editor as their own copy to see, change and order from. Call it once the spec builds and is as the person wants it, not on every try.',
-      inputSchema: { type: 'object', required: ['spec'], properties: { spec: sameSpec } },
-      run: async args => {
-        const spec = specOf(args), id = crypto.randomUUID();
-        const { result, project } = answering(() => checkSpecFor(catalog, spec, { sketch, id }));
-        if (!result.ok) return { value: result, failed: true };
-        if (shares && project) {
-          try {
-            await shares(entry.id, project, known);
-            return { value: { ok: true, link: `${origin}/editor/?session=${id}` } };
-          } catch (error) { console.error(JSON.stringify({ event: 'agent_design_not_shared', error: error instanceof Error ? error.message : String(error) })); }
-        }
-        return { value: { ok: true, link: link(spec), note: 'The design could not be saved now, so this link carries the whole design. Give it whole: a link cut short does not open.' } };
-      },
+      name: 'view_design', title: 'View a design', reads: true,
+      description: 'A design as it is now: a summary of the room and every piece, or one piece ("piece") or the room ("part": "room") in full, '
+        + 'with every bay, fitting, board and door numbered, finishes, handles, doors, how it stands and its warnings.',
+      inputSchema: { type: 'object', required: ['design'], properties: { design, piece: partFields.piece, part: { type: 'string', enum: ['room'] } } },
+      run: run(args => viewDesign(ctx, args)),
     },
     {
-      name: 'design_link', title: 'Design link',
-      description: 'A link that carries the whole design spec and opens it in the editor: long, and nothing is saved for it. Give the person the link from share_design; use this one only where that cannot be called.',
-      inputSchema: { type: 'object', required: ['spec'], properties: { spec: sameSpec } },
-      run: args => {
-        const spec = specOf(args);
-        return spec && typeof spec === 'object' ? { value: { link: link(spec) } }
-          : { value: { ok: false, problems: [{ path: 'spec', message: 'Give the design spec to link to.' }] }, failed: true };
-      },
+      name: 'actions', title: 'What can be done to a part', reads: true,
+      description: 'Every action possible now on the room, a piece, or a bay, fitting, board or door of a piece: its fields, what each number may be and every value '
+        + 'each choice takes there (or the catalog query for a long list), with an example; and the actions not possible now with the reason.',
+      inputSchema: { type: 'object', required: ['design'], properties: { design, ...partFields } },
+      run: run(args => designActions(ctx, args)),
+    },
+    {
+      name: 'apply', title: 'Change a design',
+      description: 'Applies actions to a design, all or none, as the actions tool lists them: [{"do": ..., "piece": 1, ...its fields}]. '
+        + 'A refusal names the action, the reason and what is allowed. [{"do": "undo"}] takes the last change back. Give the revision you last saw.',
+      inputSchema: { type: 'object', required: ['design', 'revision', 'actions'], properties: {
+        design, revision: { type: 'integer', minimum: 1, description: 'The revision the design was at when you last looked.' },
+        actions: { type: 'array', minItems: 1, maxItems: 60, items: { type: 'object', required: ['do'], properties: { do: { type: 'string' } } } },
+      } },
+      run: run(args => applyActions(ctx, args)),
+    },
+    {
+      name: 'check', title: 'Is it ready to build', reads: true,
+      description: prices
+        ? 'The design check: ready to build or not, every finding with its fix, parts, sheets, weight and assembly time, and indicative prices.'
+        : 'The design check: ready to build or not, every finding with its fix, parts, sheets, weight and assembly time.',
+      inputSchema: { type: 'object', required: ['design'], properties: { design,
+        ...(prices ? { currency: { type: 'string', enum: CURRENCIES, description: 'The currency of the prices; eur when left out.' } } : {}) } },
+      run: run(args => checkKept(ctx, args, CURRENCIES.find(code => code === args.currency) ?? 'eur', prices)),
+    },
+    {
+      name: 'make', title: 'Parts and assembly', reads: true,
+      description: 'Each piece taken down to its parts, as Make does: finished sizes in mm and materials, the hardware to buy, whether it can be built, '
+        + 'and the order it goes together. One piece with "piece".',
+      inputSchema: { type: 'object', required: ['design'], properties: { design, piece: partFields.piece } },
+      run: run(args => makeKept(ctx, args)),
+    },
+    {
+      name: 'share', title: 'Share a design',
+      description: 'Shares the design as the editor\'s Share does and answers with the link to give the person: it opens the design in the editor as their own copy.',
+      inputSchema: { type: 'object', required: ['design'], properties: { design } },
+      run: run(args => shareKept(ctx, args)),
     },
     ];
     return all.filter(tool => features.agentTool(tool.name));
   });
 
   return {
-    info: { name: 'design-studio', title: `${entry.studio.name}: furniture design`, version: '1', websiteUrl: origin },
-    instructions: 'Design a room and its furniture (wardrobes, storage pieces, kitchen units) for a person. Call design_guide first: it gives the design spec, its conventions and '
-      + 'every allowed name. Write the design as a spec, check_design it and fix every problem it names, then call share_design and give the person '
-      + 'its link: it is short and opens the design in the editor, where they can change it. inspect_design tells whether it is ready to build, make_design gives its parts, hardware and assembly order.',
+    info: { name: 'design-studio', title: `${entry.studio.name}: furniture design`, version: '2', websiteUrl: origin },
+    instructions: 'Design a room and its furniture (wardrobes, storage pieces, kitchen units) for a person. Read guide first. catalog says what this studio offers; '
+      + 'start_design starts a design; actions says what can be done to each part, with every allowed value; apply changes it (all or none); '
+      + 'view_design reads it; check and make say whether and how it is built; share gives the person the link.',
     tools,
   };
 }
 
 const TOOL_METHODS: Readonly<Record<string, AnalyticsProperties<'agent_mcp_called'>['method']>> = {
-  design_guide: 'guide', check_design: 'check', inspect_design: 'inspect', make_design: 'make', share_design: 'share', design_link: 'link',
+  guide: 'guide', catalog: 'catalog', start_design: 'start', view_design: 'view', actions: 'actions', apply: 'apply', check: 'inspect', make: 'make', share: 'share',
 };
 
 /** What a call is counted as (`agent_mcp_called`); null for one that is not counted. */
@@ -141,16 +172,16 @@ export interface AgentMcpOptions {
   readonly allowTest?: boolean;
   /** The Worker's `context.waitUntil`: analytics written after the response is sent. */
   readonly waitUntil?: ((promise: Promise<unknown>) => void) | undefined;
-  /** What share_design saves and shares through; left out, the environment's (none without Supabase's secret key). */
-  readonly share?: ShareAgentDesign | null;
+  /** Where designs are kept and shared; left out, the environment's database (none without Supabase's secret key: memory). */
+  readonly designs?: AgentDesignStore | null;
 }
 
 /** Every request to `/mcp`, in the Worker and in the Vite dev server alike. */
-export async function handleAgentMcp(request: Request, env: AnalyticsEnvironment, { business, allowTest = false, waitUntil, share }: AgentMcpOptions): Promise<Response> {
+export async function handleAgentMcp(request: Request, env: AnalyticsEnvironment, { business, allowTest = false, waitUntil, designs }: AgentMcpOptions): Promise<Response> {
   // Counted only where the business has product analytics, as the page's events are.
   const analytics = featureOn(business.catalog, 'analytics', API_AUDIENCE) ? serverAnalyticsFor(env, { allowTest }) : null;
-  // A development or test run shares no design in the database, as it writes no analytics there.
-  const shared = share !== undefined ? share : allowTest && env.CREDITS_MODE === 'test' ? null : agentShareFor(env);
+  // A development or test run keeps no design in the database, as it writes no analytics there.
+  const shared = designs !== undefined ? designs : allowTest && env.CREDITS_MODE === 'test' ? null : agentDesignsFor(env);
   try {
     return await handleMcp(request, agentMcpServer(business, new URL(request.url).origin, shared), call => {
       const counted = analytics && countedCall(call, request);

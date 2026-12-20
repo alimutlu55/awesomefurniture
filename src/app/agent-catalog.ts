@@ -1,6 +1,6 @@
 import type { Catalog } from '../domain/catalog/resolve-catalog';
 import { knownItems } from '../domain/catalog/known-items';
-import { CATALOG_TOPICS, type CatalogItem } from './agent-catalog-topics';
+import { CATALOG_TOPICS, loadTopicData, type CatalogItem } from './agent-catalog-topics';
 
 /**
  * The catalog tool: everything a business offers an agent, by topic, read from its profile through the collections (B91),
@@ -42,16 +42,21 @@ export type CatalogAnswer =
     readonly items: readonly CatalogItem[]; readonly types?: readonly string[]; readonly next?: Record<string, unknown> }
   | { readonly error: string };
 
-export async function agentCatalog(catalog: Catalog, query: CatalogQuery = {}, origin = ''): Promise<CatalogAnswer> {
+/** `answering` runs the topics' reading with the request's items in reach (whileAnswering on the server). */
+export async function agentCatalog(catalog: Catalog, query: CatalogQuery = {}, origin = '', answering: <T>(run: () => T) => T = run => run()): Promise<CatalogAnswer> {
+  await loadTopicData();
+  return answering(() => answerCatalog(catalog, query, origin));
+}
+
+function answerCatalog(catalog: Catalog, query: CatalogQuery, origin: string): CatalogAnswer {
   const known = knownItems(catalog);
   if (!query.topic) {
-    const topics = await Promise.all(CATALOG_TOPICS.map(async t => ({ topic: t.key, title: t.title, items: (await t.items(known, catalog)).length,
-      filters: ['search', ...(t.filters ?? []), 'page'] })));
+    const topics = CATALOG_TOPICS.map(t => ({ topic: t.key, title: t.title, items: t.items(known, catalog).length, filters: ['search', ...(t.filters ?? []), 'page'] }));
     return { topics, hint: 'Ask for one topic: {"topic": "finishes", "part": "fronts", "colour": "#1f3a5f"}.' };
   }
   const topic = CATALOG_TOPICS.find(t => t.key === query.topic);
   if (!topic) return { error: `There is no topic "${query.topic}". The topics are: ${CATALOG_TOPICS.map(t => t.key).join(', ')}.` };
-  const all = await topic.items(known, catalog);
+  const all = topic.items(known, catalog);
   let items = all;
   const part = query.part && (PARTS[query.part] ?? query.part);
   if (part) items = items.filter(item => Array.isArray(item.parts) && item.parts.includes(part));

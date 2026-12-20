@@ -74,8 +74,9 @@ test('a way names something that exists: a step, a field of the spec, a tool of 
 test('the guide lists every step with its fields, and what agents cannot do yet', () => {
   const guide = agentGuide({ priceEstimates: true, known, limits: PLATFORM_OFFER.limits });
   for (const step of SPEC_STEPS) {
-    assert.ok(guide.includes(`- \`${step.key}\`:`), step.key);
-    for (const name of Object.keys(step.fields)) assert.ok(guide.split(`- \`${step.key}\`:`)[1]!.split('\n')[0]!.includes('`' + name + '`'), `${step.key}.${name}`);
+    const line = `- \`"do": "${step.key}"\`:`;
+    assert.ok(guide.includes(line), step.key);
+    for (const name of Object.keys(step.fields)) assert.ok(guide.split(line)[1]!.split('\n')[0]!.includes('`' + name + '`'), `${step.key}.${name}`);
   }
   for (const step of ROOM_STEPS) assert.ok(guide.includes('`' + step.key + '`'), step.key);
   assert.match(guide, /What only the person does \(paid with their credits/);
@@ -191,9 +192,9 @@ test('kitchen units stand on their wall, join the run before them, take sizes, f
     { unit: 'tall', against: 2, from: 0 }, { unit: 'fridge' },
   ] });
   const units = report.wardrobes.map(w => [w.kind, w.against, w.from, w.width]);
-  assert.deepEqual(units.slice(0, 2), [['kitchen:base', 1, 0, 80], ['kitchen:base', 1, 80, 60]], 'the second joins the first\'s run');
+  assert.deepEqual(units.slice(0, 2), [['kitchen:base', 1, 0, 80], ['kitchen:drawers', 1, 80, 60]], 'the second joins the first\'s run, reported by what it is');
   assert.deepEqual(units[3], ['kitchen:upper', 1, 0, 60], 'a wall unit hangs over the run');
-  assert.deepEqual(units.slice(4), [['kitchen:tall', 2, 0, 60], ['kitchen:tall', 2, 60, 60]], 'turned to face out of wall 2');
+  assert.deepEqual(units.slice(4), [['kitchen:tall', 2, 0, 60], ['kitchen:fridge', 2, 60, 60]], 'turned to face out of wall 2');
   assert.ok(report.wardrobes[0]!.doors.some(d => d.leaves > 0), 'the doors step hangs doors on a unit');
   assert.ok(report.wardrobes[0]!.doors.every(d => Number.isFinite(d.height) && d.height > 0), 'a door to the top has its height');
   assert.deepEqual(report.wardrobes[5]!.sections[0]!.fittings.map(f => f.kind), ['fridge']);

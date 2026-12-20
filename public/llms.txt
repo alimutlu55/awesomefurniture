@@ -15,12 +15,11 @@ Example, a 240 cm wardrobe in a bedroom for 30 shirts and 10 pairs of shoes:
 `/#spec=%7B%22specVersion%22%3A1%2C%22room%22%3A%7B%22template%22%3A%22bedroom%22%7D%2C%22wardrobes%22%3A%5B%7B%22against%22%3A1%2C%22width%22%3A240%2C%22for%22%3A%7B%22short%22%3A30%2C%22shoes%22%3A10%7D%7D%5D%7D`
 
 ## With tools, without a browser: the MCP server
-This site's address followed by `/mcp` is an MCP server (Streamable HTTP, no sign-in). `design_guide` is this
-guide. `check_design` builds a spec and answers with the report, or with every problem and its path. `inspect_design` is
-the design check of a spec, `make_design` its parts, hardware and assembly order.
-When the design is as the person wants it, `share_design` saves it and answers with the link to give them: short
-(`/editor/?session=…`), and it opens the design as their own copy. Call it once, not on every try. `design_link` is a
-link that carries the whole spec and saves nothing: long, so give it only where `share_design` cannot be called.
+This site's address followed by `/mcp` is an MCP server (Streamable HTTP, no sign-in). It keeps the design you work on:
+`guide` says how to work, `catalog` what this studio offers (every finish, door style, handle and unit, with pictures),
+`start_design` starts a design (from a room, a ready-made room, this spec or a link), `actions` lists what can be done to
+each part with every allowed value, `apply` changes the design (all or none, with undo), `view_design` reads it,
+`check` and `make` say whether and how it is built, and `share` gives the short link to give the person.
 
 ## Functions (`window.furnidraw`, and the same as WebMCP tools where the browser offers them)
 - `help()`: this guide.
@@ -330,29 +329,51 @@ again; the same spec always builds the same design. A step the editor refuses co
 - `board` is a number from 1, as the report lists `boards` (loose shelf boards and partitions).
 - `door` is a door space, `"bay.row"` from 0, as the report lists `doors` and `fronts.leaves` is keyed.
 - Read the report after each build: a step renumbers what comes after it (a fitting removed, a bay added).
-- `bays`: `count` (how many bays). Sets how many bays it has, one more or one fewer at a time, keeping its fittings where they fit.
-- `bay-width`: `bay`, `width` (its inside width in cm). Sets one bay's inside width; the others share what is left.
-- `add-fitting`: `bay`, `kind` (the fitting). Adds a fitting to a bay's free space, as Fittings does: it goes in at its usual height where it fits.
-- `add-shelf`: `bay`. Adds a loose shelf board in a bay's open space.
-- `fill-bay`: `bay`. Plans one bay with Auto design, for what the wardrobe should hold.
-- `clear-bay`: `bay`. Takes every fitting and board out of a bay.
-- `change-fitting`: `bay`, `fitting`, `kind`? (its new type), `purpose`? (what it stores), `tiers`? (how many tiers), `hinge`? (the side its door hangs on: "left", "right"), `decor`? (its front's finish, a decor id), `tray`? (how a shoe pull-out's tray lies: flat, or angled down towards the front: "flat", "angled"). Changes a fitting: its type, what it stores, how many tiers it has, the side its door hangs on, its front's finish, or how a shoe pull-out's tray lies.
-- `fitting-height`: `bay`, `fitting`, `height` (its height in cm). Sets a fitting's height; what stops it short is said, as when its edge is dragged.
-- `duplicate-fitting`: `bay`, `fitting`. Adds a copy of a fitting that stands as it does: over it with the same clear distance under it, beside it, or at the same height in the next bay.
-- `remove-fitting`: `bay`, `fitting`. Takes a fitting out.
-- `finish`: `part` (the part), `decor` (the decor id). Sets the finish of one part of the piece (its carcass, fronts, back or drawers; a kitchen unit's worktop and backsplash too) to a decor.
-- `doors`: `layout` (the layout). Lays out the whole piece's doors one way, as Doors & handles offers.
-- `door-hang`: `side` (the side its doors hang on: "left", "right", "auto"). Sets the side every door of the piece hangs on: 'left' (its handle on the right), 'right', or 'auto' (each on the side nearer the piece's end), as Doors & handles offers.
-- `door-on`: `door`. Puts a door on an open space.
-- `door-off`: `door`. Takes a door off its spaces.
-- `join-doors`: `door`, `with` (the door on which side: "up", "down", "left", "right"). Makes one door of a door and the one beside, above or below it.
-- `separate-doors`: `door`. Splits a door over several spaces back into one door on each.
-- `door-type`: `door`, `type` (how it opens: "hinged", "lift-up", "drop-down", "fixed"). Sets how a door opens: hinged, lift-up, or a fixed panel, where its hardware can hang it.
-- `add-partition`: `bay`. Stands a partition in the middle of a bay's open space, where each side keeps 25 cm.
-- `move-board`: `board`, `to` (where it goes, in cm). Moves a loose board: a shelf board to a height above the inside floor, a partition to a distance from the left, as the report gives `at`. Fittings beside it give way where they can.
-- `board-held`: `board`, `held` (how it is held: "pins", "fixed"). Holds a shelf board on pins (it can be moved later) or fixes it.
-- `duplicate-board`: `board`. Adds a copy of a loose board that stands as it does: a shelf as far over it as it is from what is under it, or at the same height in the next space or bay; a partition as far to its side.
-- `remove-board`: `board`. Takes a loose board out; the two rooms it parted join.
+- `"do": "bays"`: `count` (how many bays). Sets how many bays it has, one more or one fewer at a time, keeping its fittings where they fit.
+- `"do": "bay-width"`: `bay`, `width` (its inside width in cm). Sets one bay's inside width; the others share what is left.
+- `"do": "add-fitting"`: `bay`, `kind` (the fitting). Adds a fitting to a bay's free space, as Fittings does: it goes in at its usual height where it fits.
+- `"do": "add-shelf"`: `bay`. Adds a loose shelf board in a bay's open space.
+- `"do": "fill-bay"`: `bay`. Plans one bay with Auto design, for what the wardrobe should hold.
+- `"do": "clear-bay"`: `bay`. Takes every fitting and board out of a bay.
+- `"do": "change-fitting"`: `bay`, `fitting`, `kind`? (its new type), `purpose`? (what it stores), `tiers`? (how many tiers), `hinge`? (the side its door hangs on: "left", "right"), `decor`? (its front's finish, a decor id), `tray`? (how a shoe pull-out's tray lies: flat, or angled down towards the front: "flat", "angled"). Changes a fitting: its type, what it stores, how many tiers it has, the side its door hangs on, its front's finish, or how a shoe pull-out's tray lies.
+- `"do": "fitting-height"`: `bay`, `fitting`, `height` (its height in cm). Sets a fitting's height; what stops it short is said, as when its edge is dragged.
+- `"do": "duplicate-fitting"`: `bay`, `fitting`. Adds a copy of a fitting that stands as it does: over it with the same clear distance under it, beside it, or at the same height in the next bay.
+- `"do": "remove-fitting"`: `bay`, `fitting`. Takes a fitting out.
+- `"do": "finish"`: `part` (the part), `decor` (the decor id). Sets the finish of one part of the piece (its carcass, fronts, back or drawers; a kitchen unit's worktop and backsplash too) to a decor.
+- `"do": "doors"`: `layout` (the layout). Lays out the whole piece's doors one way, as Doors & handles offers.
+- `"do": "door-hang"`: `side` (the side its doors hang on: "left", "right", "auto"). Sets the side every door of the piece hangs on: 'left' (its handle on the right), 'right', or 'auto' (each on the side nearer the piece's end), as Doors & handles offers.
+- `"do": "door-on"`: `door`. Puts a door on an open space.
+- `"do": "door-off"`: `door`. Takes a door off its spaces.
+- `"do": "join-doors"`: `door`, `with` (the door on which side: "up", "down", "left", "right"). Makes one door of a door and the one beside, above or below it.
+- `"do": "separate-doors"`: `door`. Splits a door over several spaces back into one door on each.
+- `"do": "door-type"`: `door`, `type` (how it opens: "hinged", "lift-up", "drop-down", "fixed"). Sets how a door opens: hinged, lift-up, or a fixed panel, where its hardware can hang it.
+- `"do": "add-partition"`: `bay`. Stands a partition in the middle of a bay's open space, where each side keeps 25 cm.
+- `"do": "move-board"`: `board`, `to` (where it goes, in cm). Moves a loose board: a shelf board to a height above the inside floor, a partition to a distance from the left, as the report gives `at`. Fittings beside it give way where they can.
+- `"do": "board-held"`: `board`, `held` (how it is held: "pins", "fixed"). Holds a shelf board on pins (it can be moved later) or fixes it.
+- `"do": "duplicate-board"`: `board`. Adds a copy of a loose board that stands as it does: a shelf as far over it as it is from what is under it, or at the same height in the next space or bay; a partition as far to its side.
+- `"do": "remove-board"`: `board`. Takes a loose board out; the two rooms it parted join.
+- `"do": "handle"`: `kind`? (the handle), `size`? (its size: centre-to-centre mm, or "full"), `finish`? (its colour). Sets the handles of every door and drawer front of the piece: the handle, its size (centre-to-centre mm, or "full") and its colour, as Doors & handles does.
+- `"do": "fittings-metal"`: `finish` (the colour). Sets the colour of the metal fittings inside the piece (rails, hinges, runners), as Doors & handles does.
+- `"do": "door-kind"`: `kind` (its doors). Sets the piece's doors: none (open), hinged, glass (hinged glass doors), or sliding (leaves on a track across the front), as Doors & handles offers.
+- `"do": "door-style"`: `style` (the door style). Sets how the piece's doors and drawer fronts are made (Slab, Shaker…), as Doors & handles does.
+- `"do": "door-overlay"`: `overlay` (how they sit). Sets how the doors sit on the carcass: over its edges (full or half overlay) or set in between them (inset), where the door style hangs so.
+- `"do": "door-reveal"`: `reveal` (the gap in mm). Sets the gap round each door and drawer front, in millimetres.
+- `"do": "sliding"`: `leaves`? (how many leaves), `tracks`? (the tracks: 2 (leaves alternate back and front) or 3 (one leaf on each): "2", "3"), `carriage`? (what carries them: rollers on a bottom track, or hung from the head track: "bottom", "top"), `build`? (how a leaf is made: a frameless board, or an aluminium frame round its infill), `softClose`? (soft-close dampers on every leaf: "yes", "no"). Changes the sliding doors (turning them on first): how many leaves, the tracks, what carries them, how a leaf is made, soft close.
+- `"do": "leaf-style"`: `door`, `style` (its style). Gives one door (an opening, "bay.row", or one leaf, "bay.row.leaf") its own door style, or "piece" to follow the piece's.
+- `"do": "leaf-handle"`: `door`, `kind`? (its handle), `size`? (its size: centre-to-centre mm, or "full"), `finish`? (its colour). Gives one door its own handle: the handle, its size or its colour; or "piece" as kind to follow the piece's.
+- `"do": "leaf-finish"`: `door`, `decor` (its finish, a decor id). Gives one door its own finish (a glass or mirror door among wood ones), or "piece" to follow the piece's fronts.
+- `"do": "stand"`: `stand` (how it stands: "plinth", "floor", "wall"). Sets how the piece stands: on a plinth, on the floor (on legs or its own base), or hung on the wall, as Size offers for its kind.
+- `"do": "drawer-fronts"`: `form` (how they show: "inner", "overlay"). Sets how the drawers show their fronts where no door covers them: set inside the carcass (inner) or over its edges (overlay).
+- `"do": "build-method"`: `family` (which: "carcass", "joints", "back"), `method` (the method). Sets how the piece is built, for one family of methods (its carcass, joints or back), as Make's switches do.
+- `"do": "plinth-height"`: `value` (plinth height in cm). Sets a kitchen unit's plinth height (cm), as its Size panel does.
+- `"do": "corner-strip"`: `value` (corner allowance in cm). Sets a kitchen unit's corner allowance (cm), as its Size panel does.
+- `"do": "left-panel-thickness"`: `value` (left panel in cm). Sets a kitchen unit's left panel (cm), as its Size panel does.
+- `"do": "right-panel-thickness"`: `value` (right panel in cm). Sets a kitchen unit's right panel (cm), as its Size panel does.
+- `"do": "front-thickness"`: `value` (front thickness in cm). Sets a kitchen unit's front thickness (cm), as its Size panel does.
+- `"do": "worktop-thickness"`: `value` (worktop thickness in cm). Sets a kitchen unit's worktop thickness (cm), as its Size panel does.
+- `"do": "ventilation-width"`: `value` (vent grille width in cm). Sets a kitchen unit's vent grille width (cm), as its Size panel does.
+- `"do": "ventilation-height"`: `value` (vent grille height in cm). Sets a kitchen unit's vent grille height (cm), as its Size panel does.
+- `"do": "fridge-split"`: `value` (lower fridge door height in cm). Sets a kitchen unit's lower fridge door height (cm), as its Size panel does.
 - Fittings (`kind`; a bay takes those that fit it): `drawer` (Drawer), `sdrawer` (Small-item drawer), `shelf` (Shelf), `short` (Short hang), `long` (Long hang), `shoe` (Shoe rack), `shoepull` (Shoe pull-out), `pants` (Trouser pull-out), `folded` (Folded shelf), `seasonal` (Upper boxes), `basket` (Pull-out basket), `lift` (Pull-down rail), `flap` (Lift-up flap), `sink` (Sink and tap), `hob` (Hob), `oven` (Built-in oven), `fridge` (Integrated fridge), `wine` (Wine cooler), `microwave` (Built-in microwave), `dishwasher` (Built-in dishwasher), `washer` (Washing machine), `dryer` (Tumble dryer), `hood` (Cooker hood), `cargo` (Cargo pull-out), `pantry` (Pantry pull-out), `corner` (Corner pull-out), `cover` (Filler cover).
 
 ## Changing the design shown (`change(spec)` on the page, the `change_design` tool)

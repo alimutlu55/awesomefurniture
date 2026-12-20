@@ -63,7 +63,7 @@ export interface AnalyticsEventMap {
   shared_link_opened: { link_kind: 'session' | 'design_hash' | 'spec_hash'; status: 'opened' | 'invalid'; made?: 'site' | 'tool' | 'written' };
   agent_api_invoked: { method: 'help' | 'check' | 'build' | 'change' | 'save' | 'share' | 'link' | 'describe' | 'inspect' | 'make'; ok: boolean };
   /** A request the agents' MCP server (`/mcp`) answered, recorded by the Worker: what was asked, by which client. */
-  agent_mcp_called: { method: 'connect' | 'tools' | 'guide' | 'check' | 'inspect' | 'make' | 'share' | 'link'; ok: boolean; client: string; protocol: string };
+  agent_mcp_called: { method: 'connect' | 'tools' | 'guide' | 'catalog' | 'start' | 'view' | 'actions' | 'apply' | 'check' | 'inspect' | 'make' | 'share' | 'link'; ok: boolean; client: string; protocol: string };
   /** A page, the guide, robots.txt or the sitemap fetched by an AI assistant or crawler (`agent-visitors.ts`). */
   agent_page_fetched: { agent: string; kind: 'assistant' | 'crawler'; page: 'guide' | 'robots' | 'sitemap' | 'page'; path: string };
   /** A marketing page seen; on the wardrobe designer page, a size typed and a board drawn (once each a visit), the editor opened. */

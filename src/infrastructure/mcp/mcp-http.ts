@@ -24,6 +24,8 @@ export interface McpTool {
   readonly title: string;
   readonly description: string;
   readonly inputSchema: object;
+  /** It only reads (a guide, a list, a report): it changes nothing anywhere. A tool without it changes or saves something. */
+  readonly reads?: boolean;
   /** What the tool answers: text as it is, anything else as JSON. `failed` marks an answer the assistant should read,
    * correct its input by, and call again (a spec that does not build). */
   run(args: Record<string, unknown>): McpAnswer | Promise<McpAnswer>;
@@ -72,7 +74,7 @@ function clientName(params: Record<string, unknown>, meta: Record<string, unknow
 const listed = (tool: McpTool) => ({
   name: tool.name, title: tool.title, description: tool.description, inputSchema: tool.inputSchema,
   // Every tool only reads and computes: nothing is stored, sent or changed anywhere.
-  annotations: { title: tool.title, readOnlyHint: true, openWorldHint: false },
+  annotations: { title: tool.title, readOnlyHint: !!tool.reads, ...(tool.reads ? {} : { destructiveHint: false, idempotentHint: false }), openWorldHint: false },
 });
 
 export async function handleMcp(request: Request, server: McpServer, onCall: (call: McpCall) => void = () => {}): Promise<Response> {

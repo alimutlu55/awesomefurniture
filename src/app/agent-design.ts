@@ -193,12 +193,11 @@ Example, a 240 cm wardrobe in a bedroom for 30 shirts and 10 pairs of shoes:
 \`${LINK_EXAMPLE_PATH}\`
 
 ## With tools, without a browser: the MCP server
-This site's address followed by \`/mcp\` is an MCP server (Streamable HTTP, no sign-in). \`design_guide\` is this
-guide. \`check_design\` builds a spec and answers with the report, or with every problem and its path. \`inspect_design\` is
-the design check of a spec, \`make_design\` its parts, hardware and assembly order.
-When the design is as the person wants it, \`share_design\` saves it and answers with the link to give them: short
-(\`/editor/?session=…\`), and it opens the design as their own copy. Call it once, not on every try. \`design_link\` is a
-link that carries the whole spec and saves nothing: long, so give it only where \`share_design\` cannot be called.
+This site's address followed by \`/mcp\` is an MCP server (Streamable HTTP, no sign-in). It keeps the design you work on:
+\`guide\` says how to work, \`catalog\` what this studio offers (every finish, door style, handle and unit, with pictures),
+\`start_design\` starts a design (from a room, a ready-made room, this spec or a link), \`actions\` lists what can be done to
+each part with every allowed value, \`apply\` changes the design (all or none, with undo), \`view_design\` reads it,
+\`check\` and \`make\` say whether and how it is built, and \`share\` gives the short link to give the person.
 
 ## Functions (\`window.furnidraw\`, and the same as WebMCP tools where the browser offers them)
 - \`help()\`: this guide.

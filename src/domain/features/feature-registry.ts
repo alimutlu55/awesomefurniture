@@ -217,7 +217,7 @@ export const {
         'make-open', 'make-numbers', 'make-apart',
       ],
       panels: ['make'],
-      agentTools: ['make_design'],
+      agentTools: ['make_design', 'make'],
     },
   }),
   defineFeature({
@@ -284,7 +284,7 @@ export const {
     key: 'design-check', label: 'Design check',
     help: 'Opens the Design check panel (findings, passport and changes) and the agent inspect tool.',
     defaultFor: { clients: true, staff: true },
-    surfaces: { panels: ['design-check'], agentTools: ['inspect_design'] },
+    surfaces: { panels: ['design-check'], agentTools: ['inspect_design', 'check'] },
   }),
   defineFeature({
     key: 'price-estimates', label: 'Price estimates',
@@ -316,7 +316,7 @@ export const {
     key: 'sharing', label: 'Sharing',
     help: 'Shares a design link from the menu, gives an assistant the same link (share_design) and opens shared #design= links.',
     defaultFor: { clients: true, staff: true },
-    surfaces: { actions: ['share'], panels: ['share'], links: ['design'], agentTools: ['share_design'] },
+    surfaces: { actions: ['share'], panels: ['share'], links: ['design'], agentTools: ['share_design', 'share'] },
   }),
   defineFeature({
     key: 'account', label: 'Accounts',

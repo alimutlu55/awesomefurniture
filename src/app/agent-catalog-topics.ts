@@ -13,7 +13,7 @@ import { FIXTURES } from '../domain/studio/fixtures/fixture-kinds';
 import { FURNISHINGS } from '../domain/studio/furnishings/furnishing-kinds';
 import { POSSESSIONS } from '../domain/wardrobe/possessions';
 import { PURPOSES } from '../domain/wardrobe/purposes';
-import { loadPaints, PAINT_BRANDS } from '../domain/studio/paints/paint-catalogue';
+import { loadPaints, PAINT_BRANDS, type PaintColour } from '../domain/studio/paints/paint-catalogue';
 import { WALL_FINISHES } from '../domain/studio/studio-paint';
 
 /**
@@ -30,8 +30,12 @@ export interface CatalogTopic {
   readonly collections: readonly string[];
   /** The filters it takes beyond search and page (`part`, `type`, `maker`, `colour`), named for the guide. */
   readonly filters?: readonly string[];
-  readonly items: (known: KnownItems, catalog: Catalog) => readonly CatalogItem[] | Promise<readonly CatalogItem[]>;
+  readonly items: (known: KnownItems, catalog: Catalog) => readonly CatalogItem[];
 }
+
+/** Data a topic reads that is loaded on first use (the makers' paints), before the topics are read. */
+let paints: readonly PaintColour[] = [];
+export async function loadTopicData(): Promise<void> { if (!paints.length) paints = await loadPaints(); }
 
 const pictureOf = (entry: CollectionEntry<unknown>) => entry.picture && 'image' in entry.picture ? { picture: entry.picture.image }
   : entry.picture && 'colour' in entry.picture ? { hex: entry.picture.colour } : {};
@@ -112,8 +116,8 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
     items: (_known, catalog) => METHODS.families.filter(f => f.inMake).flatMap(family => catalogPort(catalog).offeredMethods(family.key)
       .map(m => ({ id: m.key, name: m.label, type: family.key, family: family.label }))) },
   { key: 'wall-paints', title: 'Wall paints by maker (`room.paint`: its id and colour)', collections: [], filters: ['maker', 'colour'],
-    items: async () => [...WALL_FINISHES.map(f => ({ id: f.id, name: f.name, type: 'finish' })),
-      ...(await loadPaints()).map(p => ({ id: p.id, name: p.name, maker: PAINT_BRANDS.find(b => b.id === p.brand)?.name ?? p.brand, code: p.code, hex: p.hex, type: p.family }))] },
+    items: () => [...WALL_FINISHES.map(f => ({ id: f.id, name: f.name, type: 'finish' })),
+      ...paints.map(p => ({ id: p.id, name: p.name || p.code, maker: PAINT_BRANDS.find(b => b.id === p.brand)?.name ?? p.brand, code: p.code, hex: p.hex, type: p.family }))] },
   { key: 'fixtures', title: 'Toilets, basins and other fixtures on a wall: `room.fixtures`', collections: [],
     items: () => FIXTURES.map(f => ({ id: f.key, name: f.name, description: f.description, types: f.types.map(t => ({ id: t.id, name: t.name, size: t.size })),
       setups: 'setups' in f ? (f.setups as readonly { id: string; name: string }[]).map(s => s.id) : [], finishes: f.finishes })) },

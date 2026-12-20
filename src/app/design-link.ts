@@ -30,8 +30,12 @@ export async function designLink(
   known: KnownItems,
   name = 'Shared design',
 ): Promise<string> {
-  const project = sceneToProject(createProject('shared', name), scene);
-  const packed = await through(new TextEncoder().encode(serializeProject(project, known)), new CompressionStream('deflate-raw'));
+  return projectLink(serializeProject(sceneToProject(createProject('shared', name), scene), known), href);
+}
+
+/** A link that opens a saved project (its text, as `serializeProject` writes it): the page's address with it in its `#`. */
+export async function projectLink(text: string, href: string): Promise<string> {
+  const packed = await through(new TextEncoder().encode(text), new CompressionStream('deflate-raw'));
   const url = new URL(href);
   url.searchParams.delete('session');
   url.searchParams.delete('project');
@@ -44,8 +48,12 @@ export const hasDesign = (hash: string) => new URLSearchParams(hash.replace(/^#/
 
 /** The design in a share link; throws when the link is damaged or cut short (some apps shorten long links). */
 export async function designFromLink(hash: string, known: KnownItems): Promise<ProjectDocument> {
+  return deserializeProject(await projectFromLink(hash), known);
+}
+
+/** The project text a share link carries, unread; throws as `designFromLink` does. */
+export async function projectFromLink(hash: string): Promise<string> {
   const code = new URLSearchParams(hash.replace(/^#/, '')).get(KEY);
   if (!code) throw new Error('This link carries no design.');
-  const text = new TextDecoder().decode(await through(fromBase64Url(mendedCode(code.trim())), new DecompressionStream('deflate-raw')));
-  return deserializeProject(text, known);
+  return new TextDecoder().decode(await through(fromBase64Url(mendedCode(code.trim())), new DecompressionStream('deflate-raw')));
 }

@@ -5,7 +5,6 @@ import { loadPublicSession, SupabaseProjectRepository } from './project-reposito
 import { ProjectConflictError, type StoredProject } from '../../application/ports/project-repository';
 import { KEPT_DAYS, KeptDesignConflict, type AgentDesignStore, type KeptDesign } from '../../application/spec/agent-design-store';
 import { parseStoredProject } from '../serialization/project-codec';
-import type { AgentShareEnvironment } from './agent-share';
 
 /**
  * The agents' kept designs in the database (`design_sessions`), saved as the editor saves designs. Each business has one
@@ -14,6 +13,12 @@ import type { AgentShareEnvironment } from './agent-share';
  * keptDesignId), so an agent that holds the id may change it, as a link holder opens a shared one; nothing else is kept.
  * Without the secret key there is no store, and the server keeps designs in memory (memoryDesignStore).
  */
+/** What the server needs to keep designs: Supabase's address and its secret key. */
+export interface AgentDesignEnvironment {
+  SUPABASE_URL?: string | undefined;
+  SUPABASE_SECRET_KEY?: string | undefined;
+}
+
 interface Agent { readonly client: SupabaseClient<Database>; readonly userId: string; readonly until: number }
 
 const stores = new WeakMap<object, AgentDesignStore | null>();
@@ -24,7 +29,7 @@ async function agentPassword(secret: string, business: string) {
   return hex(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('agent-designs:' + business)));
 }
 
-export function agentDesignsFor(env: AgentShareEnvironment, fetcher?: typeof fetch): AgentDesignStore | null {
+export function agentDesignsFor(env: AgentDesignEnvironment, fetcher?: typeof fetch): AgentDesignStore | null {
   if (stores.has(env)) return stores.get(env)!;
   const secret = env.SUPABASE_SECRET_KEY?.trim(), url = env.SUPABASE_URL?.trim() || PUBLIC_SUPABASE_PROJECT.url;
   if (!secret) { stores.set(env, null); return null; }
