@@ -24,7 +24,7 @@ import { starterDesignFromUrl, starterDesignHref, STARTER_WARDROBE_SHAPES, START
 import { designToSketch } from '../../src/domain/sketch/sketch-read';
 import {
   contextualActions, furnitureMoreActionsFor, furnitureMoreFor, installationMoreActions, itemMoreActions,
-  leafCountActions, makeViewActions, makeViewActionsFor, moreActionsFor, roomPieceMoreActions, studioMoreActions, wallMoreActions,
+  leafCountActions, makeViewActions, makeViewActionsFor, studioMoreActions,
 } from '../../src/domain/wardrobe/contextual-actions.js';
 import { businessProfileSchema, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
@@ -46,7 +46,6 @@ test('public catalog surfaces match the recorded public-surfaces fixture', () =>
   for (const entry of publicSurfaces.roomPieces) {
     assert.deepEqual(contextualActions(entry.selection, entry.capabilities, false), entry.wide, `${entry.selection} ${entry.label} wide`);
     assert.deepEqual(contextualActions(entry.selection, entry.capabilities, true), entry.compact, `${entry.selection} ${entry.label} compact`);
-    assert.deepEqual(roomPieceMoreActions(entry.capabilities), entry.more, `${entry.selection} ${entry.label} more`);
   }
 
   for (const module of FURNITURE) {
@@ -55,7 +54,6 @@ test('public catalog surfaces match the recorded public-surfaces fixture', () =>
   }
 
   assert.deepEqual({
-    wallMore: wallMoreActions,
     installationMore: installationMoreActions,
     itemMore: itemMoreActions,
     studioMore: studioMoreActions,
@@ -218,8 +216,7 @@ test('every surface filters disabled features through featuresPort and the regis
   assert.deepEqual(wardrobeKeys(true), ['add-item', 'resize', 'fronts', 'handles', 'open-fronts', 'more', 'undo', 'redo']);
   assert.ok(!(furnitureMoreFor('wardrobe', true, allowed) ?? []).some(([k]) => k === 'auto'));
   assert.deepEqual((furnitureMoreActionsFor('wardrobe', allowed) ?? []).map(([k]) => k), ['duplicate', 'reset', 'remove']);
-  assert.deepEqual((moreActionsFor('wall', allowed) ?? []).map(([k]: readonly string[]) => k), ['remove']);
-  assert.deepEqual(roomPieceMoreActions({ mobility: 'floor', turnable: true, resizable: true, duplicable: true, finishable: true, typed: true }, allowed).map(([k]) => k), ['duplicate', 'remove']);
+  assert.ok(!contextualActions('wall', undefined, false, allowed).some(([k]) => k === 'more'), 'a wall has no More: Split is on its bar, Remove on the bin');
 
   const creditsOnlyOff = resolveCatalog(completeProfile({ features: { assembly: { clients: false }, make: { clients: true } } }), { business: 'biz' });
   assert.ok(creditsOnlyOff.ok);

@@ -28,9 +28,11 @@ export const rectangularWardrobe = (profile: SurfaceProfile, points: readonly Ve
 
 /** The drawing as SVG markup: context first, then the shape, its edge lengths, its corners and the snap guides.
  * `px` is centimetres per screen pixel, so strokes, dots and text keep their size whatever the zoom. */
-export function drawingMarkup({ profile, points, pick, guides, px, problem, box, viewportWidth }: {
+export function drawingMarkup({ profile, points, pick, guides, px, problem, box, viewportWidth, pitch }: {
   profile: SurfaceProfile; points: readonly ProfileVertex[]; pick: ShapePick; guides: readonly ShapeGuide[]; px: number; problem: boolean;
   box: ReturnType<typeof drawingBox>; viewportWidth?: number;
+  /** A sloping edge reads as its angle off the level, not its length: what a roof or a flight of stairs is known by. */
+  pitch?: boolean;
 }): string {
   const { context: c } = profile, P = (p: Vec) => `${n(p.x)} ${n(-p.y)}`, out: string[] = [];
   // The wall face (or, in section, the room beside the wall), its floor and its ceiling.
@@ -62,7 +64,8 @@ export function drawingMarkup({ profile, points, pick, guides, px, problem, box,
     const b = points[(i + 1) % points.length]!, length = Math.hypot(b.x - a.x, b.y - a.y), picked = pick?.kind === 'edge' && pick.index === i;
     if (simple && (i === 0 || i === 3)) return;
     if (!simple && !picked && length / px < 46) return;
-    const o = outward(a, b), text = len(length), half = text.length * 3.2 * px;
+    const sloping = pitch && Math.abs(b.x - a.x) > .5 && Math.abs(b.y - a.y) > .5;
+    const o = outward(a, b), text = sloping ? Math.round(Math.atan2(Math.abs(b.y - a.y), Math.abs(b.x - a.x)) * 180 / Math.PI) + '°' : len(length), half = text.length * 3.2 * px;
     // Outside the edge, kept inside the drawing so a label at its side is never cut off.
     const away = 7 * px + Math.abs(o.x) * half + Math.abs(o.y) * 7 * px, mid = { x: (a.x + b.x) / 2 + o.x * away, y: (a.y + b.y) / 2 + o.y * away };
     // Kept inside the drawing near its sides; an edge zoomed out of view has no label.

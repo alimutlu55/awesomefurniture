@@ -3,9 +3,10 @@ import { SERVICE_STATUSES } from '../../domain/studio/service-status';
 import { surfaceBoundary, boundaryControlHeight, setBoundaryControlHeight } from '../../domain/studio/surface-boundary';
 import { STUDIO_LIMITS as L, roomHeight, wallFace, wallLine } from '../../domain/studio/studio';
 import type { Studio } from '../../domain/studio/studio';
-import { setDoorOperation, moveOpening, moveOpening2D, setOpeningSize, setWallSize } from '../../domain/studio/studio-edit';
+import { setDoorOperation, moveOpening, moveOpening2D, setInsideLength, setOpeningSize, setWallSize } from '../../domain/studio/studio-edit';
+import { rectangleRoom, setRoomHeight } from '../../domain/studio/room-part-tools';
 import { isWallUtility, openingLimits } from '../../domain/studio/wall-utilities';
-import { openingTopMargin, wallTopOver } from '../../domain/studio/opening-fit';
+import { wallTopOver } from '../../domain/studio/opening-fit';
 import { edgeHeight, outerEdgeHeight, setOuterEdgeHeight } from '../../domain/studio/ceiling-edge';
 import { ceilingFrame, moveCeilingPoint, setCeilingDepth } from '../../domain/studio/studio-ceiling';
 import { measureNumber, unitSuffix } from './editor-format.js';
@@ -48,6 +49,9 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
     valid = () => true }: StudioFieldsPorts) {
     const root = document.createElement('div');
     root.className = 'room-fields';
+    /** What the panel shows: the chosen part's sizes, how a chosen door opens, or the whole room's size. */
+    let view: 'size' | 'opens' | 'room' = 'size';
+    const HANDING = [['hinge', 'Hinges', [['left', 'Left'], ['right', 'Right']]], ['swing', 'Opens', [['in', 'Into the room'], ['out', 'Out of the room']]]] as const;
 
     function boundaryFields(studio: Studio, kind: 'wall' | 'ceiling', id: string): Field[] {
         const s = surfaceBoundary(studio, kind, id);
@@ -57,7 +61,15 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
     }
     function fields(): Field[] {
         const studio = getStudio(), s = getSelection();
-        if (!studio || !s) return [];
+        if (studio && view === 'room') {
+            const plan = rectangleRoom(studio);
+            return [
+                ...(plan ? [{ key: 'room-length', label: 'Length', value: plan.length, min: L.minWallLength, max: L.maxWallLength },
+                    { key: 'room-width', label: 'Width', value: plan.width, min: L.minWallLength, max: L.maxWallLength }] : []),
+                { key: 'room-height', label: 'Ceiling height', value: roomHeight(studio), min: L.minHeight, max: L.maxHeight },
+            ];
+        }
+        if (!studio || !s || view === 'opens') return [];
         if (s.kind === 'ceiling') {
             const c = studio.ceilings?.find(x => x.id === s.id), fr = c && ceilingFrame(studio, c);
             if (!c || !fr) return [];
@@ -89,7 +101,7 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
             const limits = pieceOf(f).limits();
             return [
                 ...sizeAxes.map(key => ({ key, label: k.labels[key], value: f[key], min: limits[key][0], max: limits[key][1] })),
-                { key: 'angle', label: 'Turn', value: f.angle, min: 0, max: 359, hint: 'Degrees · R turns it a quarter' },
+                { key: 'angle', label: 'Turn', value: f.angle, min: 0, max: 359 },
             ];
         }
         if (s.kind === 'wall') {
@@ -108,17 +120,13 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
         return [
             { key: 'width', label: 'Width', value: o.width, min: lim.minWidth, max: Math.max(lim.minWidth, face.length) },
             { key: 'height', label: 'Height', value: o.height, min: util ? lim.minHeight : 30, max: w.height },
-            { key: 'left', label: 'From left end', value: o.offset - o.width / 2 - face.start, min: 0, max: face.length },
-            { key: 'right', label: 'From right end', value: face.end - (o.offset + o.width / 2), min: 0, max: face.length },
-            ...(hasSill ? [
-                { key: 'sill', label: util ? 'From floor' : 'Sill height', value: o.sill, min: 0, max: w.height },
-                { key: 'top', label: 'From ceiling', value: wallTopOver(w, o) - o.sill - o.height, min: openingTopMargin(w, o.kind), max: w.height },
-            ] : []),
+            { key: 'left', label: 'From the left', value: o.offset - o.width / 2 - face.start, min: 0, max: face.length },
+            ...(hasSill ? [{ key: 'sill', label: util ? 'From the floor' : 'Sill height', value: o.sill, min: 0, max: w.height }] : []),
         ];
     }
 
     listen(root, 'change', event => {
-        const select = event.target as HTMLSelectElement, key = select.dataset.roomDoor, selection = getSelection();
+        const select = event.target as HTMLSelectElement, selection = getSelection();
         if (select.dataset.roomServiceLabel !== undefined && selection?.kind === 'opening') {
             const label = select.value.trim().slice(0, 80);
             editStudio(r => ({ ...r, openings: r.openings.map(o => o.id === selection.id ? { ...o, label } : o) }));
@@ -129,20 +137,22 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
             editStudio(r => ({ ...r, openings: r.openings.map(o => o.id === selection.id ? { ...o, status } : o) }));
             refresh(); render(); return;
         }
-        if (!key || selection?.kind !== 'opening') return;
-        const value = select.value;
-        if (key === 'hinge' && (value === '' || value === 'left' || value === 'right'))
-            editStudio(r => setDoorOperation(r, selection.id, { hinge: value || undefined }));
-        if (key === 'swing' && (value === '' || value === 'in' || value === 'out'))
-            editStudio(r => setDoorOperation(r, selection.id, { swing: value || undefined }));
+    });
+    // How a door opens: one tap on a side or a direction.
+    listen(root, 'click', event => {
+        const button = (event.target as Element).closest<HTMLElement>('[data-room-door]'), selection = getSelection();
+        const key = button?.dataset.roomDoor, value = button?.dataset.value;
+        if (!button || selection?.kind !== 'opening') return;
+        if (key === 'hinge' && (value === 'left' || value === 'right')) editStudio(r => setDoorOperation(r, selection.id, { hinge: value }));
+        if (key === 'swing' && (value === 'in' || value === 'out')) editStudio(r => setDoorOperation(r, selection.id, { swing: value }));
         refresh(); render();
     });
     function render() {
         const list = resize?.active() ? fields() : [];
         const selection = getSelection(), opening = selection?.kind === 'opening' ? getStudio()?.openings.find(o => o.id === selection.id) : undefined;
-        const door = opening?.kind === 'door' ? opening : undefined;
-        const service = opening && isWallUtility(opening.kind) ? opening : undefined;
-        const shape = JSON.stringify([getSelection(), list.map(x => x.key), !!door, !!service]);
+        const door = opening?.kind === 'door' && view === 'opens' && resize?.active() ? opening : undefined;
+        const service = opening && isWallUtility(opening.kind) && view === 'size' ? opening : undefined;
+        const shape = JSON.stringify([getSelection(), view, list.map(x => x.key), !!door, !!service]);
         if (root.dataset.shape !== shape) {
             root.dataset.shape = shape;
             root.innerHTML = list.map(x => sizeControlMarkup({ label: x.label, min: x.min, max: x.max, hint: x.hint, hintKey: x.key,
@@ -150,11 +160,9 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
             if (service) root.innerHTML += '<label>Installation status<select data-room-service aria-label="Installation status"><option value="">Unconfirmed</option>'
                 + SERVICE_STATUSES.map(s => '<option value="' + s.key + '">' + s.label + '</option>').join('') + '</select></label>';
             if (service) root.innerHTML += '<label>Service label<input type="text" maxlength="80" data-room-service-label aria-label="Service label" value="' + esc(service.label ?? '') + '"></label>';
-            if (door) root.innerHTML += ( '<p>Door handing · viewed from inside the room</p>'
-                + '<label>Hinge side<select data-room-door="hinge" aria-label="Door hinge side"><option value="">Unconfirmed</option>'
-                + '<option value="left">Left</option><option value="right">Right</option></select></label>'
-                + '<label>Opening direction<select data-room-door="swing" aria-label="Door opening direction"><option value="">Unconfirmed</option>'
-                + '<option value="in">Into room</option><option value="out">Out of room</option></select></label>');
+            if (door) root.innerHTML = HANDING.map(([key, label, options]) => '<div class="door-hang" role="group" aria-label="' + label + '"><span>' + label
+                + '</span><div class="door-hang-seg">' + options.map(([value, name]) => '<button type="button" data-room-door="' + key + '" data-value="' + value + '">' + name + '</button>').join('')
+                + '</div></div>').join('');
             if (resize && list.length) {
                 mountResizeFields({ dom: { document }, lifetime: { listen }, model: resize.model, history: resize.history, commit: resize.commit,
                     fields: list.map(x => ({ input: root.querySelector<HTMLInputElement>('[data-room-field="' + x.key + '"]')!, axis: x.key })),
@@ -171,10 +179,8 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
         }
         const serviceSelect = root.querySelector<HTMLSelectElement>('[data-room-service]');
         if (serviceSelect) serviceSelect.value = service?.status ?? '';
-        if (door) for (const key of ['hinge', 'swing'] as const) {
-            const select = root.querySelector<HTMLSelectElement>('[data-room-door="' + key + '"]');
-            if (select) select.value = door[key] ?? '';
-        }
+        if (door) for (const button of root.querySelectorAll<HTMLElement>('[data-room-door]'))
+            button.setAttribute('aria-pressed', String(door[button.dataset.roomDoor as 'hinge' | 'swing'] === button.dataset.value));
         if (list.length) syncResizeFields(root);
         rendered?.();
     }
@@ -182,8 +188,14 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
     /** Applies one field; the edit functions validate nothing, editStudio refuses with the reason. */
     function apply(key: string, value: number, preview = false) {
         const s = getSelection();
-        if (!s || !Number.isFinite(value)) return;
+        if (!Number.isFinite(value)) return;
         const write = preview && resize ? resize.preview : editStudio;
+        if (key.startsWith('room-')) {
+            write(r => { const plan = rectangleRoom(r); return key === 'room-height' ? setRoomHeight(r, value) : plan ? setInsideLength(r, key === 'room-length' ? plan.along : plan.across, value) : null; });
+            if (!preview) { refresh(); render(); }
+            return;
+        }
+        if (!s) return;
         const update = (edit: (r: Studio, v: number) => Studio | null) => write(r => alignRoomField(r, s, key, value, edit, valid));
         const piece = selectedPiece(getStudio(), s);
         if (piece) {
@@ -222,5 +234,5 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
         if (!preview) { refresh(); render(); }
     }
 
-    return { root, render };
+    return { root, render, /** Which of the panel's views shows next. */ show: (next: typeof view) => { view = next; } };
 }

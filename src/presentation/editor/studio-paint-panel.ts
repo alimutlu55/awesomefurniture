@@ -12,6 +12,8 @@ interface PaintPanelPorts {
     editStudio(edit: (studio: Studio) => Studio | null): boolean;
     refresh(): void;
     listen(target: EventTarget, event: string, handler: (e: Event) => void): void;
+    /** Nothing is chosen and the room is painted: every wall takes the colour, shown from the first wall. */
+    whole?(): boolean;
 }
 /** A closed row shows two lines of three; an open one grows a page at a time, so a family of hundreds stays quick. */
 const ROW_PREVIEW = 6, PAGE = 60;
@@ -23,7 +25,7 @@ const MAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11"
  * family with Popular first, and More last (the sheen, and this colour on every wall). A tap paints the selected wall at
  * once, one undo step. The makers' colours load the first time the panel opens.
  */
-export function createStudioPaintPanel({ document, getStudio, getSelection, editStudio, refresh, listen }: PaintPanelPorts) {
+export function createStudioPaintPanel({ document, getStudio, getSelection, editStudio, refresh, listen, whole = () => false }: PaintPanelPorts) {
     const root = document.createElement('div');
     root.className = 'wall-paint-panel paint-picker';
     let paints: readonly PaintColour[] | null = null, built = '';
@@ -51,7 +53,7 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         wire();
     }
 
-    const selected = () => { const s = getSelection(); return s?.kind === 'wall' ? getStudio()?.walls.find(w => w.id === s.id) : undefined; };
+    const selected = () => { const s = getSelection(); return s?.kind === 'wall' ? getStudio()?.walls.find(w => w.id === s.id) : !s && whole() ? getStudio()?.walls[0] : undefined; };
     const byId = (id: string | undefined) => (id ? paints?.find(p => p.id === id) : undefined);
     /** A wall's colour by name: the maker's paint, else one of the plain colours rooms had before, else its value. */
     function nameOf(wall: StudioWall) {
@@ -111,6 +113,7 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         current.querySelector('b')!.textContent = nameOf(wall);
         current.querySelector('i')!.style.background = look.color;
         const everyWall = $<HTMLButtonElement>('[data-paint-all]');
+        everyWall.closest<HTMLElement>('.pp-sheen')!.hidden = whole();
         everyWall.disabled = studio.walls.map(wallAppearance).every(w => w.color === look.color && w.paint === look.paint && w.finish === look.finish);
         for (const chip of root.querySelectorAll<HTMLElement>('[data-wall-finish]')) {
             const on = chip.dataset.wallFinish === look.finish; chip.classList.toggle('on', on); chip.setAttribute('aria-pressed', String(on));
@@ -126,7 +129,7 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
     /** A change to the selected wall, or with `all` to every wall. */
     const paint = (change: WallPaint, all = false) => {
         const wall = selected();
-        if (wall && editStudio(studio => paintWalls(studio, wall.id, change, all))) refresh();
+        if (wall && editStudio(studio => paintWalls(studio, wall.id, change, all || whole()))) refresh();
         render();
     };
     /** More › All walls: every wall takes this wall's colour, paint and sheen, in one undo step. */

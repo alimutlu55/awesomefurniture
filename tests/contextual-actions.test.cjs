@@ -1,12 +1,12 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {contextualActions,overflowActions,hasOwnMore,MAX_BAR_TOOLS,MAX_WIDE_BAR_TOOLS,removeTool,moreActionsFor,TOOL_ACTIONS,wardrobeMoreActions,itemMoreActions,furnitureMoreActions,furnitureMenus,furnitureMoreFor,roomPieceMoreActions}=require('../src/domain/wardrobe/contextual-actions.js');
+const {contextualActions,overflowActions,hasOwnMore,MAX_BAR_TOOLS,MAX_WIDE_BAR_TOOLS,removeTool,moreActionsFor,TOOL_ACTIONS,wardrobeMoreActions,itemMoreActions,furnitureMoreActions,furnitureMenus,furnitureMoreFor}=require('../src/domain/wardrobe/contextual-actions.js');
 const {fixturePiece,furnishingPiece}=require('../src/domain/pieces/pieces');
 const toilet=fixturePiece({id:'f1',kind:'toilet',type:'wall-hung'}).capabilities;
 // Every bar is ranked by use: a wide bar holds eight tools, a phone's five, the rest lead More. Taking a selection out is
 // the bin beside its name (removeTool), not a tool of the bar. Auto design and Sketch are a wardrobe's, not a kitchen cabinet's.
 const FURNITURE_TOOLS=['add-item','resize','make','fronts','handles','open-fronts','more'];
-for(const [selection,expected] of [['none',['add','more']],['studio',['new']],['room-fixture',['fixture-type','fixture-size','fixture-finish','more']],['wardrobe',['add-item','resize','make','fronts','handles','auto','sketch','open-fronts','more']],['kitchen',FURNITURE_TOOLS],['item',['resize','duplicate','open-drawer','stores','drawer-material','item-hinge']],['divider',['resize','duplicate']]]) {
+for(const [selection,expected] of [['none',['add','more']],['studio',['new','room-size','room-paint','room-shape']],['room-fixture',['fixture-type','fixture-size','fixture-finish','duplicate']],['wardrobe',['add-item','resize','make','fronts','handles','auto','sketch','open-fronts','more']],['kitchen',FURNITURE_TOOLS],['item',['resize','duplicate','open-drawer','stores','drawer-material','item-hinge']],['divider',['resize','duplicate']]]) {
  test(selection+' exposes its editing commands with persistent history',()=>assert.deepEqual(contextualActions(selection,selection==='room-fixture'?toilet:undefined).map(([key])=>key),[...expected,'undo','redo']));
 }
 test('a wardrobe on a phone keeps Fittings, Size, Make, Finish and Doors on its bar; Auto design, Sketch and Open / close lead More',()=>{
@@ -33,16 +33,19 @@ test('every kind of furniture has Duplicate, Drawings and Reset in More; Remove 
 });
 test('no toolbar offers Move: furniture, an item or a divider is dragged where it goes',()=>{for(const s of ['wardrobe','kitchen','item','divider'])assert.ok(!contextualActions(s).some(([key])=>key==='move'),s);});
 test('a fitting has no More of its own: what it stores is on its bar',()=>{assert.deepEqual(itemMoreActions,[]);assert.ok(contextualActions('item').some(([key,label])=>key==='stores'&&label==='Stores'));});
-const {wallMoreActions,studioMoreActions,fieldActions}=require('../src/domain/wardrobe/contextual-actions.js');
-test('a selected wall offers Add to wall, Size, Paint directly with Split and Remove in More',()=>{
- assert.deepEqual(contextualActions('wall').map(([key])=>key),['new','wall-size','wall-paint','more','undo','redo']);
- assert.equal(contextualActions('wall')[0][1],'Add to wall');
- assert.deepEqual(wallMoreActions.map(([key])=>key),['split','remove']);
- assert.deepEqual(contextualActions('opening').map(([key])=>key),['opening-size','undo','redo']);
- assert.deepEqual(['wall','opening','ceiling'].map(s=>removeTool(s)[0]),['remove','remove','remove'],'each is removed by the bin beside its name');
+const {studioMoreActions,fieldActions}=require('../src/domain/wardrobe/contextual-actions.js');
+test('a selected wall offers Add, Size, Paint and Split on its bar, Remove on the bin; every room part its own tools',()=>{
+ assert.deepEqual(contextualActions('wall').map(([key])=>key),['new','wall-size','wall-paint','split','undo','redo']);
+ assert.equal(contextualActions('wall')[0][1],'Add');
+ assert.deepEqual(contextualActions('studio').map(([key])=>key),['new','room-size','room-paint','room-shape','undo','redo']);
+ assert.deepEqual(contextualActions('opening').map(([key])=>key),['opening-size','duplicate','undo','redo']);
+ assert.deepEqual(contextualActions('door').map(([key])=>key),['opening-size','door-opens','duplicate','undo','redo']);
+ assert.deepEqual(contextualActions('stairs').map(([key])=>key),['ceiling-size','flip','undo','redo']);
+ assert.deepEqual(contextualActions('slope').map(([key])=>key),['ceiling-size','slope-wall','undo','redo']);
+ assert.deepEqual(['wall','opening','door','ceiling','stairs','slope'].map(s=>removeTool(s)[0]),Array(6).fill('remove'),'each is removed by the bin beside its name');
  // A ceiling's drawing and dimensions share Size.
- assert.deepEqual(contextualActions('ceiling').map(([key])=>key),['ceiling-size','flip','undo','redo']);
- assert.ok(fieldActions.every(key=>['studio','wall','opening','ceiling','leaf','item'].some(s=>[...contextualActions(s),...overflowActions(s)].some(([k])=>k===key))||wallMoreActions.some(([k])=>k===key)));
+ assert.deepEqual(contextualActions('ceiling').map(([key])=>key),['ceiling-size','duplicate','undo','redo']);
+ assert.ok(fieldActions.every(key=>['studio','wall','opening','ceiling','leaf','item'].some(s=>[...contextualActions(s),...overflowActions(s)].some(([k])=>k===key))));
 });
 
 test('every editable selection has exactly one Size entry and no separate Shape entry',()=>{
@@ -71,11 +74,10 @@ test('Studio pieces expose exactly the tools their capabilities support',()=>{
  const bed=furnishingPiece({id:'p1',kind:'bed'}).capabilities;
  const armchair=furnishingPiece({id:'p2',kind:'armchair'}).capabilities;
  const keys=actions=>actions.map(([key])=>key);
- assert.deepEqual(keys(contextualActions('room-furnishing',bed)),['furnishing-type','fixture-size','fixture-finish','more','undo','redo']);
- assert.deepEqual(keys(contextualActions('room-furnishing',armchair)),['fixture-size','fixture-finish','more','undo','redo']);
- assert.deepEqual(keys(roomPieceMoreActions(bed)),['turn','duplicate','remove']);
- assert.deepEqual(keys(roomPieceMoreActions(toilet)),['duplicate','remove']);
- assert.deepEqual(keys(roomPieceMoreActions({...armchair,duplicable:false})),['turn','remove']);
+ assert.deepEqual(keys(contextualActions('room-furnishing',bed)),['furnishing-type','fixture-size','fixture-finish','turn','duplicate','undo','redo']);
+ assert.deepEqual(keys(contextualActions('room-furnishing',armchair)),['fixture-size','fixture-finish','turn','duplicate','undo','redo']);
+ assert.deepEqual(keys(contextualActions('room-fixture',toilet)),['fixture-type','fixture-size','fixture-finish','duplicate','undo','redo']);
+ assert.deepEqual(keys(contextualActions('room-furnishing',{...armchair,duplicable:false})),['fixture-size','fixture-finish','turn','undo','redo']);
 });
 test('the same finish tool has one name for every selection and view',()=>{
  const {makeViewActions}=require('../src/domain/wardrobe/contextual-actions.js');

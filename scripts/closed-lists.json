@@ -358,6 +358,12 @@
     },
     "methods": {
       "platform": "Each method family a person chooses (METHODS, inMake) and its methods, read from the method registry; what a business offers is checked by chooseMethod when the piece is built."
+    },
+    "hinge": {
+      "platform": "A room door hangs on one of its two sides: a fact of the door, not a product a business offers."
+    },
+    "swing": {
+      "platform": "A room door opens into the room or out of it: a fact of the door, not a product a business offers."
     }
   },
   "src/infrastructure/serialization/fixture-schema.ts": {

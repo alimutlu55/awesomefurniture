@@ -5,7 +5,9 @@ import { AUTO_ALIGN_CM, resolveAlignment } from '../../domain/geometry/alignment
 import { outerEdgeHeight, setOuterEdgeHeight } from '../../domain/studio/ceiling-edge';
 import { STUDIO_LIMITS, wallFace } from '../../domain/studio/studio';
 import { neighbourPoints } from './studio-align';
-import { shapeFields, type ShapeField } from './surface-shape-fields';
+import { applyShapeField, shapeFields, type ShapeField } from './surface-shape-fields';
+import { builtInFields, sizedByRows } from './built-in-fields';
+import { builtInKind } from '../../domain/studio/room-part-tools';
 import type { ShapePick } from './surface-shape-drawing';
 import type { SurfaceShapeEditorPorts } from './surface-shape-editor.ports';
 import { adjoiningWallReferences } from './adjoining-wall-references';
@@ -27,10 +29,17 @@ export interface ShapeEditorBackend {
   settle(): void;
   reset?(profile: SurfaceProfile): ProfileVertex[] | null;
   resetLabel?(profile: SurfaceProfile): string;
+  /** The part is sized from the one view it opens in, by its own few sizes: no Front | Side switch, no Flip, no hint. */
+  oneView?(profile: SurfaceProfile): boolean;
 }
 
 export function createSurfaceShapeBackend({ model, sceneCommands, callbacks }: Pick<SurfaceShapeEditorPorts, 'model' | 'sceneCommands' | 'callbacks'>): ShapeEditorBackend {
   let problem: string | null = null;
+  /** The built-in a ceiling shape is, when it is sized by its own rows in the view it opens in. */
+  const builtIn = (s: SurfaceProfile) => {
+    const room = model.scene.studio, c = s.ref.kind === 'ceiling' ? room?.ceilings?.find(x => x.id === s.ref.id) : undefined;
+    return room && c && s.primary ? builtInKind(room, c) : undefined;
+  };
   return {
     /** Why the room refused the last shape: a door it would cut through, a wardrobe in the way. */
     problem: () => problem,
@@ -51,7 +60,8 @@ export function createSurfaceShapeBackend({ model, sceneCommands, callbacks }: P
     fields(s, points, pick) {
       const c = s.ref.kind === 'ceiling' ? model.scene.studio?.ceilings?.find(x => x.id === s.ref.id) : undefined;
       const outer = c && c.run === 'along' && s.primary && !c.section && Math.min(...points.map(p => p.y)) >= STUDIO_LIMITS.minCeilingHeight ? outerEdgeHeight(c) : undefined;
-      const fields = shapeFields(s, points, pick, outer);
+      const kind = builtIn(s);
+      const fields = kind && !pick ? builtInFields(kind, shapeFields(s, points, pick), points) : shapeFields(s, points, pick, outer);
       if (!pick && s.ref.kind === 'wall' && s.view === 'front') {
         // The wall's own length, inside the room, comes first: typing it moves the wall's free end, as dragging the
         // wall does. It stands in for the outline's Width, which looked like the wall's size but only cut the wall
@@ -66,6 +76,11 @@ export function createSurfaceShapeBackend({ model, sceneCommands, callbacks }: P
     },
     field(key, value, s, pick) {
       if (key === 'thickness') return sceneCommands.editStudio(r => setWallSize(r, s.ref.id, { thickness: value }));
+      // A built-in's lowest point: its height taken from the top it hangs from.
+      if (key === 'low') {
+        const next = applyShapeField(s, s.points, null, 'height', Math.max(...s.points.map(p => p.y)) - value);
+        return !!next && this.write(s.ref, next, s.view);
+      }
       // A picked edge's Length is that edge's own (applyShapeField), not the wall's.
       if (key === 'length' && !pick && s.ref.kind === 'wall' && sceneCommands.resizeWallLength) {
         // Lines up with another wall's length within the shared tolerance, like every other room size.
@@ -86,5 +101,6 @@ export function createSurfaceShapeBackend({ model, sceneCommands, callbacks }: P
       { x: s.bounds.minX, y: 0 }, { x: s.bounds.maxX, y: 0 }, { x: s.bounds.maxX, y: s.wall.height }, { x: s.bounds.minX, y: s.wall.height },
     ] : null,
     resetLabel: s => s.primary ? 'Full wall' : 'Plain side',
+    oneView: s => { const kind = builtIn(s); return !!kind && sizedByRows(kind) && s.primary; },
   };
 }

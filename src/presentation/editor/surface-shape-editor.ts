@@ -79,10 +79,13 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
       guides = profileSmartGuides(points, s.bounds, { ...s.context, points: neighbours(s) }, scale());
     }
     svg.innerHTML = drawingMarkup({ profile: s, points, pick: drag ? (drag.hit.kind === 'body' ? null : { kind: drag.hit.kind, index: drag.hit.kind === 'edge' ? drag.edge : drag.hit.index }) : pick,
-      guides, px: scale(), problem: !!drag?.problem, box, viewportWidth: svg.clientWidth });
-    $<HTMLElement>('.surface-shape-reference-key').hidden = !s.adjoining?.length;
+      guides, px: scale(), problem: !!drag?.problem, box, viewportWidth: svg.clientWidth, pitch: !!backend.oneView?.(s) });
+    const plain = !!backend.oneView?.(s);
+    $<HTMLElement>('.surface-shape-reference-key').hidden = plain || !s.adjoining?.length;
+    $<HTMLElement>('.surface-shape-hint').hidden = plain;
+    for (const view of root.querySelectorAll<HTMLElement>('[data-shape-view]')) view.hidden = plain;
     renderViews(s);
-    $<HTMLElement>('[data-shape-act="flip"]').hidden = rectangularWardrobe(s,points);
+    $<HTMLElement>('[data-shape-act="flip"]').hidden = plain || rectangularWardrobe(s,points);
     root.querySelector<HTMLElement>('[data-shape-act="reset"]')!.hidden = !backend.reset?.(s);
     renderPill(points);
     renderBadge();

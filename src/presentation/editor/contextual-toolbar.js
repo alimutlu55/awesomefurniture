@@ -1,4 +1,4 @@
-import { contextualActions, furnitureMoreFor, moreActionsFor, roomPieceMoreActions, fieldActions,
+import { contextualActions, furnitureMoreFor, moreActionsFor, fieldActions,
     makeViewActionsFor, leafCountActionsFor, blockedReason, overflowActions, hasOwnMore, removeTool, isRemoveTool, barTools } from '../../domain/wardrobe/contextual-actions.js';
 import { currentLanguage, onLanguageChange } from '../i18n/language';
 import { icon, ibIcon } from './editor-format.js';
@@ -60,7 +60,8 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     const icons = {new:icon('plus'),auto:icon('spark'),'add-item':icon('plus'),fronts:icon('material'),handles:icon('doors'),resize:icon('sliders'),
         shape:icon('wardrobe'),sections:icon('divider'),duplicate:ibIcon('dup'),remove:ibIcon('del'),replace:ibIcon('typ'),
         'wall-size':icon('sliders'),'opening-size':icon('sliders'),split:icon('split'),'wall-paint':icon('material'),door:icon('room-door'),window:icon('room-window'),
-        'ceiling-size':icon('sliders'),'ceiling-shape':icon('room-stairs'),'surface-shape':icon('shape-edit'),flip:icon('flip'),
+        'room-size':icon('sliders'),'room-paint':icon('material'),'room-shape':icon('shape-edit'),'door-opens':icon('room-door'),
+        'slope-wall':icon('room-wall'),turn:icon('turn'),'ceiling-size':icon('sliders'),'ceiling-shape':icon('room-stairs'),'surface-shape':icon('shape-edit'),flip:icon('flip'),
         'fixture-type':icon('fixture-type'),'furnishing-type':icon('furnishing-type'),'fixture-size':icon('sliders'),'fixture-finish':icon('material'),make:icon('make'),drawings:icon('drawings'),sketch:icon('sketch'),
         'make-done':icon('done'),'make-assembly':icon('apart'),'make-apart':icon('apart'),'make-fronts':icon('doors'),'make-measures':icon('dims'),'make-view':icon('view'),'make-parts':icon('parts'),
         'leaf-open':icon('open'),'shelf-held':icon('divider'),'leaf-hinge':icon('flip'),'leaf-style':icon('doors'),'leaf-handle':icon('sliders'),
@@ -77,7 +78,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         'look-xray':icon('xray'),'make-apart':icon('apart'),'make-open':icon('open'),'make-numbers':icon('numbers'),'open-drawer':icon('open'),'open-fronts':icon('open')};
     /** The tools that open a menu, and what each lists for the selection. */
     const menuOf = (key, selection, capabilities, parts) => key === 'more'
-        ? capabilities ? roomPieceMoreActions(capabilities, allowed) : furnitureMoreFor(selection, compactLayout?.matches, allowed, parts) ?? moreActionsFor(selection, allowed, parts)
+        ? furnitureMoreFor(selection, compactLayout?.matches, allowed, parts) ?? moreActionsFor(selection, allowed, parts)
         : key === 'replace' ? replacements() : key === 'make-view' ? makeViewActionsFor(allowed)
         : key === 'leaf-leaves' ? leafCountActionsFor(allowed, parts) : undefined;
     /** A tool the selected part can do but not now: disabled, saying why. */

@@ -11,7 +11,7 @@ import type { DesignSpec, SpecProblem, SpecStorage, SpecWardrobe } from '../../d
 import { STUDIO_DEFAULTS, wallFace } from '../../domain/studio/studio';
 import type { Studio, StudioWall } from '../../domain/studio/studio';
 import { createStudio, rectangleStudio, studioTemplate } from '../../domain/studio/studio-templates';
-import { addOpening, setOpeningSize, setWallSize } from '../../domain/studio/studio-edit';
+import { addOpening, setDoorOperation, setOpeningSize, setWallSize } from '../../domain/studio/studio-edit';
 import { addCeiling, flipCeiling, setCeilingDepth } from '../../domain/studio/studio-ceiling';
 import { studioProblems } from '../../domain/studio/studio-validation';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
@@ -344,6 +344,7 @@ function withOpenings(room: Studio, openings: NonNullable<DesignSpec['room']>['o
     if (!next) return problems.push({ path, message: `Wall ${o.wall} has no room for a ${o.kind} there.` });
     const added = next.openings.at(-1)!, d = STUDIO_DEFAULTS[o.kind], width = o.width ?? d.width;
     next = setOpeningSize(next, added.id, { width, height: o.height ?? d.height, sill: o.sill ?? d.sill }) ?? next;
+    if (o.kind === 'door' && (o.hinge || o.swing)) next = setDoorOperation(next, added.id, { hinge: o.hinge, swing: o.swing }) ?? next;
     if (o.from !== undefined) {
       const face = wallFace(next, wall)!;
       next = { ...next, openings: next.openings.map(x => x.id === added.id ? { ...x, offset: Math.round((face.start + o.from! + width / 2) * 10) / 10 } : x) };

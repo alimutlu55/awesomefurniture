@@ -11,6 +11,7 @@ import { createStudioPaintPanel } from './studio-paint-panel';
 import { createFixturePanel } from './fixture-panel';
 import { createSurfaceShapeEditor } from './surface-shape-editor';
 import { addCeiling } from '../../domain/studio/studio-ceiling';
+import { roomPartAction } from './room-part-actions';
 import { surfaceProfile } from '../../domain/studio/surface-profile';
 import type { StudioEditorPorts } from './studio-editor.ports';
 
@@ -84,6 +85,8 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
                     if (shapeTarget()) openShape(false);
                     else { shape.close(); if (room.selection()) resizePanel.open(); else resizePanel.close(); }
                 }
+                // The room's own Paint gives way to a chosen part; a wall's keeps to walls.
+                if (resizePanel?.showing('wall-paint') && room.selection() && (resizePanel.whole() || room.selection()?.kind !== 'wall')) resizePanel.close();
             },
             redraw: () => { late.rendering().redrawStudio(); fields?.render(); if (shape.active() && !shape.dragging()) shape.render(); },
             rebuild: () => { late.rendering().build(); late.rendering().redrawStudio(); fields?.render(); },
@@ -109,9 +112,11 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
         dragKey: () => pieces.dragKey() ?? room.dragKey(),
         move: e => pieces.dragging() ? pieces.move(e) : room.move(e),
         end: cancel => pieces.dragging() ? pieces.end(cancel) : room.end(cancel),
-        act: key => { if (!pieces.act(key)) room.act(key); },
+        act: key => { if (!pieces.act(key) && !partAct(key)) room.act(key); },
         editMeasure: m => { if (onPiece()) { if (m.edit) openFields('fixture-size', m.edit); } else room.editMeasure(m); },
     };
+    const partAct = (key: string) => roomPartAction(key, { studio: () => model.scene.studio, selection: room.selection, select: room.select,
+        editStudio: edit => sceneCommands.editStudio(edit), pending: action => { selectionState.pendingStudioAction = action; }, report: m => late.report(m), refresh });
     /** Tap to type: opens the toolbar's fields for the selection and puts one in focus. */
     function openFields(action: string, field: string) {
         if (action === 'surface-shape') action = editor.selection()?.kind === 'wall' ? 'wall-size' : 'ceiling-size';
@@ -142,7 +147,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
         rendered: () => resizePanel?.sync(),
     });
     paintPanel = createStudioPaintPanel({ document: dom.document as Document, getStudio: () => model.scene.studio,
-        getSelection: editor.selection, editStudio: edit => sceneCommands.editStudio(edit), refresh, listen });
+        getSelection: editor.selection, editStudio: edit => sceneCommands.editStudio(edit), refresh, listen, whole: () => !!resizePanel?.whole() });
     fixturePanel = createFixturePanel({ document: dom.document as Document, getStudio: () => model.scene.studio, getSelection: editor.selection,
         sceneCommands, refresh: () => { refresh(); late.rendering().redrawStudio(); }, listen });
     furnishingPanel = createFurnishingPanel({ document: dom.document as Document, getStudio: () => model.scene.studio, getSelection: editor.selection,

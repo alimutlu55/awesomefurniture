@@ -42,7 +42,19 @@
       "wide": [
         [
           "new",
-          "Add to room"
+          "Add"
+        ],
+        [
+          "room-size",
+          "Size"
+        ],
+        [
+          "room-paint",
+          "Paint"
+        ],
+        [
+          "room-shape",
+          "Shape"
         ],
         [
           "undo",
@@ -56,7 +68,19 @@
       "compact": [
         [
           "new",
-          "Add to room"
+          "Add"
+        ],
+        [
+          "room-size",
+          "Size"
+        ],
+        [
+          "room-paint",
+          "Paint"
+        ],
+        [
+          "room-shape",
+          "Shape"
         ],
         [
           "undo",
@@ -608,7 +632,7 @@
       "wide": [
         [
           "new",
-          "Add to wall"
+          "Add"
         ],
         [
           "wall-size",
@@ -619,8 +643,8 @@
           "Paint"
         ],
         [
-          "more",
-          "More"
+          "split",
+          "Split"
         ],
         [
           "undo",
@@ -634,7 +658,7 @@
       "compact": [
         [
           "new",
-          "Add to wall"
+          "Add"
         ],
         [
           "wall-size",
@@ -645,8 +669,8 @@
           "Paint"
         ],
         [
-          "more",
-          "More"
+          "split",
+          "Split"
         ],
         [
           "undo",
@@ -665,6 +689,10 @@
           "Size"
         ],
         [
+          "duplicate",
+          "Duplicate"
+        ],
+        [
           "undo",
           "Undo"
         ],
@@ -677,6 +705,10 @@
         [
           "opening-size",
           "Size"
+        ],
+        [
+          "duplicate",
+          "Duplicate"
         ],
         [
           "undo",
@@ -695,8 +727,8 @@
           "Size"
         ],
         [
-          "flip",
-          "Flip"
+          "duplicate",
+          "Duplicate"
         ],
         [
           "undo",
@@ -713,8 +745,8 @@
           "Size"
         ],
         [
-          "flip",
-          "Flip"
+          "duplicate",
+          "Duplicate"
         ],
         [
           "undo",
@@ -929,6 +961,128 @@
           "Redo"
         ]
       ]
+    },
+    "door": {
+      "wide": [
+        [
+          "opening-size",
+          "Size"
+        ],
+        [
+          "door-opens",
+          "Opens"
+        ],
+        [
+          "duplicate",
+          "Duplicate"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "opening-size",
+          "Size"
+        ],
+        [
+          "door-opens",
+          "Opens"
+        ],
+        [
+          "duplicate",
+          "Duplicate"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ]
+    },
+    "stairs": {
+      "wide": [
+        [
+          "ceiling-size",
+          "Size"
+        ],
+        [
+          "flip",
+          "Flip"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "ceiling-size",
+          "Size"
+        ],
+        [
+          "flip",
+          "Flip"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ]
+    },
+    "slope": {
+      "wide": [
+        [
+          "ceiling-size",
+          "Size"
+        ],
+        [
+          "slope-wall",
+          "Other wall"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "ceiling-size",
+          "Size"
+        ],
+        [
+          "slope-wall",
+          "Other wall"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ]
     }
   },
   "roomPieces": [
@@ -958,8 +1112,8 @@
           "Finish"
         ],
         [
-          "more",
-          "More"
+          "duplicate",
+          "Duplicate"
         ],
         [
           "undo",
@@ -985,8 +1139,8 @@
           "Finish"
         ],
         [
-          "more",
-          "More"
+          "duplicate",
+          "Duplicate"
         ],
         [
           "undo",
@@ -995,16 +1149,6 @@
         [
           "redo",
           "Redo"
-        ]
-      ],
-      "more": [
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "remove",
-          "Remove"
         ]
       ]
     },
@@ -1034,8 +1178,12 @@
           "Finish"
         ],
         [
-          "more",
-          "More"
+          "turn",
+          "Turn"
+        ],
+        [
+          "duplicate",
+          "Duplicate"
         ],
         [
           "undo",
@@ -1061,8 +1209,12 @@
           "Finish"
         ],
         [
-          "more",
-          "More"
+          "turn",
+          "Turn"
+        ],
+        [
+          "duplicate",
+          "Duplicate"
         ],
         [
           "undo",
@@ -1071,20 +1223,6 @@
         [
           "redo",
           "Redo"
-        ]
-      ],
-      "more": [
-        [
-          "turn",
-          "Turn 90°"
-        ],
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "remove",
-          "Remove"
         ]
       ]
     },
@@ -1109,8 +1247,12 @@
           "Finish"
         ],
         [
-          "more",
-          "More"
+          "turn",
+          "Turn"
+        ],
+        [
+          "duplicate",
+          "Duplicate"
         ],
         [
           "undo",
@@ -1131,8 +1273,12 @@
           "Finish"
         ],
         [
-          "more",
-          "More"
+          "turn",
+          "Turn"
+        ],
+        [
+          "duplicate",
+          "Duplicate"
         ],
         [
           "undo",
@@ -1141,20 +1287,6 @@
         [
           "redo",
           "Redo"
-        ]
-      ],
-      "more": [
-        [
-          "turn",
-          "Turn 90°"
-        ],
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "remove",
-          "Remove"
         ]
       ]
     },
@@ -1171,10 +1303,6 @@
       },
       "wide": [
         [
-          "more",
-          "More"
-        ],
-        [
           "undo",
           "Undo"
         ],
@@ -1185,22 +1313,12 @@
       ],
       "compact": [
         [
-          "more",
-          "More"
-        ],
-        [
           "undo",
           "Undo"
         ],
         [
           "redo",
           "Redo"
-        ]
-      ],
-      "more": [
-        [
-          "remove",
-          "Remove"
         ]
       ]
     }
@@ -1284,16 +1402,6 @@
     }
   },
   "menus": {
-    "wallMore": [
-      [
-        "split",
-        "Split"
-      ],
-      [
-        "remove",
-        "Remove wall"
-      ]
-    ],
     "installationMore": [
       [
         "duplicate",

@@ -23,6 +23,9 @@ export interface SpecOpening {
   readonly sill?: number | undefined;
   /** From the wall's left end inside to the opening's left edge; centred when left out. */
   readonly from?: number | undefined;
+  /** A door's hinge side seen from inside the room, and the way it opens. */
+  readonly hinge?: 'left' | 'right' | undefined;
+  readonly swing?: 'in' | 'out' | undefined;
 }
 
 export interface SpecRoom {

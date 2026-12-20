@@ -18,26 +18,34 @@ export function createStudioResizePanel({ dom, fields, selection, prepare, paint
   let paintSection: HTMLElement | null = null;
   let shapeSection: HTMLElement | null = null;
   let fixtureSection: HTMLElement | null = null;
+  /** The panel is the whole room's (nothing chosen): its Size or its Paint. */
+  const whole = () => panel.dataset.roomWhole !== undefined;
   function sync() {
-    if (selection() || panel.dataset.roomResize === undefined) return;
-    delete panel.dataset.roomResize; delete panel.dataset.contextSection;
+    if (selection() || whole() || panel.dataset.roomResize === undefined) return;
+    delete panel.dataset.roomResize; delete panel.dataset.contextSection; delete panel.dataset.roomWhole;
     app.classList.remove('props-open'); app.classList.add('props-hidden');
   }
-  function open() {
-    if (!selection()) return;
+  /** A part's Size, how a door opens (`opens`), or with nothing chosen the room's own size (`room`). */
+  function open(view: 'size' | 'opens' | 'room' = 'size') {
+    if (!selection() && view !== 'room') return;
+    if (view === 'room') panel.dataset.roomWhole = ''; else delete panel.dataset.roomWhole;
+    fields.show?.(view);
     if (!section) {
       section = dom.document.createElement('section'); section.dataset.wardrobeControls = 'resize'; section.dataset.studioResize = '';
       const title = dom.document.createElement('h2'); title.textContent = 'Size'; section.append(title, fields.root);
       dom.$('#left-body').append(section);
     }
     section.append(fields.root);
+    section.querySelector('h2')!.textContent = view === 'opens' ? 'Opens' : 'Size';
     prepare(); takeMobilePanel(dom, panel);
     panel.dataset.roomResize = ''; panel.dataset.contextSection = 'resize'; panel.dataset.sheetPosition = 'compact';
     fields.render();
     panel.scrollTop = 0; app.classList.add('props-open'); app.classList.remove('props-hidden', 'inspecting', 'adding');
   }
-  function openPaint() {
-    if (selection()?.kind !== 'wall' || !paint) return;
+  /** A wall's paint, or with nothing chosen (`room`) every wall's. */
+  function openPaint(room = false) {
+    if (!paint || !(room ? !selection() : selection()?.kind === 'wall')) return;
+    if (room) panel.dataset.roomWhole = ''; else delete panel.dataset.roomWhole;
     if (!paintSection) {
       paintSection = dom.document.createElement('section');
       paintSection.dataset.wardrobeControls = 'wall-paint'; paintSection.dataset.studioResize = '';
@@ -53,6 +61,7 @@ export function createStudioResizePanel({ dom, fields, selection, prepare, paint
   /** `fresh` starts the panel at its top; moving from one shape to the next keeps where it was scrolled. */
   function openShape(fresh = true) {
     if (!selection() || !shape) return;
+    delete panel.dataset.roomWhole;
     if (!shapeSection) {
       shapeSection = dom.document.createElement('section');
       shapeSection.dataset.wardrobeControls = 'surface-shape'; shapeSection.dataset.studioResize = '';
@@ -68,6 +77,7 @@ export function createStudioResizePanel({ dom, fields, selection, prepare, paint
   /** A fixture's Type or Finish, in the same panel as its Size: beside the room on a desktop, a sheet on a phone. */
   function openFixture(view: 'fixture-type' | 'fixture-finish') {
     if (!['fixture', 'furnishing'].includes(selection()?.kind ?? '') || !fixture) return;
+    delete panel.dataset.roomWhole;
     if (!fixtureSection) {
       fixtureSection = dom.document.createElement('section');
       fixtureSection.dataset.wardrobeControls = 'fixture'; fixtureSection.dataset.studioResize = '';
@@ -82,9 +92,9 @@ export function createStudioResizePanel({ dom, fields, selection, prepare, paint
     app.classList.add('props-open'); app.classList.remove('props-hidden', 'inspecting', 'adding');
   }
   function close() {
-    delete panel.dataset.roomResize; delete panel.dataset.contextSection;
+    delete panel.dataset.roomResize; delete panel.dataset.contextSection; delete panel.dataset.roomWhole;
     app.classList.remove('props-open'); app.classList.add('props-hidden');
   }
   const showing = (section: string) => panel.dataset.roomResize !== undefined && panel.dataset.contextSection === section && app.classList.contains('props-open');
-  return { open, openPaint, openShape, openFixture, showing, sync, close };
+  return { open, openPaint, openShape, openFixture, showing, sync, close, whole };
 }

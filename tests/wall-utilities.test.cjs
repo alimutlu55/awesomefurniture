@@ -109,11 +109,11 @@ test('3D studio renderer builds pickable meshes for wall utilities without cutti
     renderer.dispose();
 });
 
-test('wall toolbar names Add to wall and opens visual catalog with utilities, openings and ceilings', () => {
-    const { contextualActions, wallMoreActions } = require('../src/domain/wardrobe/contextual-actions.js');
+test('wall toolbar names Add and opens visual catalog with utilities, openings and ceilings', () => {
+    const { contextualActions } = require('../src/domain/wardrobe/contextual-actions.js');
     const actions = contextualActions('wall');
     assert.equal(actions[0][0], 'new');
-    assert.equal(actions[0][1], 'Add to wall');
-    // None of the utilities or openings are in wallMoreActions anymore: only Split and Remove.
-    assert.deepEqual(wallMoreActions.map(([key]) => key), ['split', 'remove']);
+    assert.equal(actions[0][1], 'Add');
+    // No utility or opening is a tool of its own: they are in Add; Split is on the bar and Remove on the bin.
+    assert.deepEqual(actions.map(([key]) => key), ['new', 'wall-size', 'wall-paint', 'split', 'undo', 'redo']);
 });

@@ -71,8 +71,9 @@ const actions = {
     // Several pieces picked with Select several: lined up, copied, finished or given doors together.
     several: [['line-up', 'Line up', 'Line them up along the wall'], ['several-duplicate', 'Duplicate'], ['all-finish', 'Finish', 'Finish for these pieces'],
         ['all-doors', 'Doors', 'Doors & handles for these pieces']],
-    // Nothing selected in Studio: Add opens one sheet with a tab per part of the room (walls and rooms, a ceiling shape, a fixture).
-    studio: [['new', 'Add to room']],
+    // Nothing selected in Studio: the room as a whole. Add opens one sheet with a tab per part of the room; Size is its
+    // inside length, width and ceiling height; Paint is every wall's; Shape the ready-made rooms.
+    studio: [['new', 'Add'], ['room-size', 'Size'], ['room-paint', 'Paint'], ['room-shape', 'Shape']],
     // A sink or hob placed on its own has no inside or fronts: it is sized, copied or removed.
     installation: [['new', 'Add cabinet'], ['resize', 'Size'], ['fronts', 'Finish'], ['more', 'More']],
     fixture: [['new', 'Add cabinet'], ['resize', 'Size'], ['duplicate', 'Duplicate'], ['remove', 'Remove']],
@@ -80,10 +81,15 @@ const actions = {
     // measurements on or off; View holds the square views, the looks and part numbers; Parts lists every part.
     make: [['make-done', 'Done'], ['make-assembly', 'Assembly'], ['make-fronts', 'Fronts'], ['make-measures', 'Sizes'], ['make-view', 'View'], ['make-parts', 'Parts']],
     // Size contains the wall's outline editor and dimension controls.
-    wall: [['new', 'Add to wall'], ['wall-size', 'Size'], ['wall-paint', 'Paint'], ['more', 'More']],
-    opening: [['opening-size', 'Size'], ['remove', 'Remove']],
-    // A ceiling is drawn and sized in the same Size section.
-    ceiling: [['ceiling-size', 'Size'], ['flip', 'Flip'], ['remove', 'Remove']],
+    wall: [['new', 'Add'], ['wall-size', 'Size'], ['wall-paint', 'Paint'], ['split', 'Split'], ['remove', 'Remove wall']],
+    // A window, an archway or a wall utility; a door also says how it opens.
+    opening: [['opening-size', 'Size'], ['duplicate', 'Duplicate'], ['remove', 'Remove']],
+    door: [['opening-size', 'Size'], ['door-opens', 'Opens'], ['duplicate', 'Duplicate'], ['remove', 'Remove']],
+    // A built-in (room-part-tools.ts builtInKind) is drawn and sized in the same Size section. One that rises along its
+    // wall turns round; a sloped ceiling goes to another wall instead, and is the one built-in a wall holds once.
+    ceiling: [['ceiling-size', 'Size'], ['duplicate', 'Duplicate'], ['remove', 'Remove']],
+    stairs: [['ceiling-size', 'Size'], ['flip', 'Flip'], ['remove', 'Remove']],
+    slope: [['ceiling-size', 'Size'], ['slope-wall', 'Other wall'], ['remove', 'Remove']],
 };
 /** @param {string} _key @returns {boolean} */
 const allAllowed = _key => true;
@@ -114,13 +120,7 @@ export const TOOL_ACTIONS = [['measure', 'Measure'], ['copy-finish', 'Copy finis
 const REMOVE_TOOLS = ['remove', 'leaf-remove'];
 /** @param {string} key */
 export const isRemoveTool = key => REMOVE_TOOLS.includes(key);
-export const wallMoreActions = [['split', 'Split'], ['remove', 'Remove wall']];
 export const installationMoreActions = [['duplicate', 'Duplicate'], ['remove', 'Remove']];
-/** @param {import('../pieces/piece-model').Capabilities} capabilities */
-export function roomPieceMoreActions(capabilities, allowed = allAllowed) {
-    const items = [...(capabilities.turnable ? [['turn', 'Turn 90°']] : []), ...(capabilities.duplicable ? [['duplicate', 'Duplicate']] : []), ['remove', 'Remove']];
-    return items.filter(([key]) => allowed(key));
-}
 const roomPieceType = {
     'room-fixture': ['fixture-type', 'Type', 'How it is fitted'],
     'room-furnishing': ['furnishing-type', 'Type', 'Its size'],
@@ -129,7 +129,8 @@ const roomPieceType = {
  * @param {import('../pieces/piece-model').Capabilities} capabilities */
 function roomPieceActions(type, capabilities) {
     return [...(capabilities.typed ? [type] : []), ...(capabilities.resizable ? [['fixture-size', 'Size']] : []),
-        ...(capabilities.finishable ? [['fixture-finish', 'Finish']] : []), ['more', 'More']];
+        ...(capabilities.finishable ? [['fixture-finish', 'Finish']] : []), ...(capabilities.turnable ? [['turn', 'Turn']] : []),
+        ...(capabilities.duplicable ? [['duplicate', 'Duplicate']] : []), ['remove', 'Remove']];
 }
 export const itemMoreActions = partTools(PART_TOOLS.fittingMore, DEFAULT_CAPABILITIES.fitting);
 /** A chosen leaf's Doors menu: its door hung as one leaf up to MAX_LEAVES side by side; separated back into one door per
@@ -147,7 +148,7 @@ export const leafCountActionsFor = (allowed = allAllowed, capabilities = undefin
 export function moreActionsFor(selection, allowed = allAllowed, capabilities) {
     const list = furnitureMoreFor(selection, false, allAllowed, capabilities)
         ?? (partOf(selection) === 'fitting' ? partTools(PART_TOOLS.fittingMore, capabilitiesOf(selection, capabilities)) : undefined)
-        ?? ({ installation: installationMoreActions, wall: wallMoreActions, studio: studioMoreActions, all: allMoreActions, run: allMoreActions, several: [], leaf: [] }[selection])
+        ?? ({ installation: installationMoreActions, studio: studioMoreActions, all: allMoreActions, run: allMoreActions, several: [], leaf: [] }[selection])
         ?? wardrobeMoreActions;
     return list.filter(([key]) => allowed(key));
 }
@@ -163,7 +164,9 @@ export function personTools() {
         // The bars of several pieces at once hold the piece's own tools too (Add, Drawings): only theirs are listed here.
         all: [['all-finish'], ['all-doors'], ['run-size'], ['line-up'], ['several-duplicate']], tools: TOOL_ACTIONS, installation: [...actions.installation, ...installationMoreActions],
         fixture: [...actions.fixture, ...Object.values(roomPieceType), ['fixture-size'], ['fixture-finish'], ['turn']],
-        make: [...actions.make, ...makeViewActions], wall: [...actions.wall, ...wallMoreActions], opening: actions.opening, ceiling: actions.ceiling,
+        make: [...actions.make, ...makeViewActions], wall: actions.wall,
+        // A door is an opening and every built-in a ceiling shape: their bars differ, the parts an agent reaches do not.
+        opening: [...actions.opening, ...actions.door], ceiling: [...actions.ceiling, ...actions.stairs, ...actions.slope],
     };
     return Object.entries(contexts).flatMap(([context, list]) => [...new Set(keys(list))].map(key => context + ':' + key));
 }
@@ -198,7 +201,7 @@ function barOf(selection, capabilities, compact, allowed) {
     return { bar: listed.slice(0, most), overflow: listed.slice(most), more: tools.some(([key]) => key === 'more'), remove: tools.find(([key]) => isRemoveTool(key) && allowed(key)) };
 }
 /** The room's parts and loose pieces whose bar or More has a Remove of its own. */
-const REMOVABLE_CONTEXTS = Object.keys(actions).filter(context => [...actions[context], ...({ installation: installationMoreActions, wall: wallMoreActions }[context] ?? [])].some(([key]) => key === 'remove'));
+const REMOVABLE_CONTEXTS = Object.keys(actions).filter(context => [...actions[context], ...({ installation: installationMoreActions }[context] ?? [])].some(([key]) => key === 'remove'));
 /** The tool that takes the selection away, shown as the bin beside its name: its own, else its More's.
  * @param {string} selection @param {object} [capabilities] @returns {string[] | undefined} */
 export function removeTool(selection, capabilities, compact = false, allowed = allAllowed) {
@@ -206,7 +209,7 @@ export function removeTool(selection, capabilities, compact = false, allowed = a
     if (!partOf(selection) && !roomPieceType[selection] && !REMOVABLE_CONTEXTS.includes(selection)) return undefined;
     const own = barOf(selection, capabilities, compact, allowed).remove;
     if (own) return own;
-    const more = roomPieceType[selection] ? capabilities ? roomPieceMoreActions(capabilities, allowed) : [] : barOf(selection, capabilities, compact, allowed).more ? moreActionsFor(selection, allowed, capabilities) : [];
+    const more = roomPieceType[selection] ? [] : barOf(selection, capabilities, compact, allowed).more ? moreActionsFor(selection, allowed, capabilities) : [];
     return more.find(([key]) => isRemoveTool(key));
 }
 /** The tools of a selection that do not fit its bar (barTools), in priority order: they lead its More.

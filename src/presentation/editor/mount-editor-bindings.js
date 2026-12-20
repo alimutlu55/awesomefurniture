@@ -33,6 +33,7 @@ import { edgeStopMessage } from '../../application/commands/item-edge-resize';
 import { furnitureKind, furnitureModule } from '../../domain/furniture/furniture';
 import { pieceForm } from '../../domain/kitchen/kitchen-units';
 import { selectedPiece } from '../../domain/pieces/pieces';
+import { roomPartContext } from '../../domain/studio/room-part-tools';
 import { offersItemType } from './item-type-choices';
 import { chosenBoard } from './board-focus';
 import { createSelectionTitle } from './selection-title';
@@ -333,7 +334,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
             if (allowStudio && selectionState.viewMode === 'studio' && selectionState.studioView === '2d') {
                 planner2D?.render();
             }
-            if (allowStudio && selectionState.viewMode === 'studio') return { fixture: 'room-fixture', furnishing: 'room-furnishing' }[selectionState.room?.kind] ?? selectionState.room?.kind ?? 'studio';
+            if (allowStudio && selectionState.viewMode === 'studio') return roomPartContext(model.scene.studio, selectionState.room);
             if (!selectionState.focusOn || !model.scene.wardrobes.length) return title.unselected();
             const state = model.activeCabinet().state;
             return leafContext(selectionState, model) ?? (state.divider >= 0 ? 'divider' : state.item >= 0 ? itemContext(state) : pieceContext());

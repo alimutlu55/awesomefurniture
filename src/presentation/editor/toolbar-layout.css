@@ -136,7 +136,7 @@
 /* The tool marked as the next thing to do. */
 @media(min-width:901px){
  #app #toolbar[data-context]{min-width:400px;padding:6px 8px!important}
- #app #toolbar:not([data-context="none"]) .contextual-actions{flex:1 1 auto!important;justify-content:space-between}
+ #app #toolbar:not([data-context="none"]) .contextual-actions{flex:1 1 auto!important;justify-content:space-around}
  #app #toolbar[data-context="none"] .contextual-defaults{flex:1 1 auto!important;justify-content:center}
 }
 @media(max-width:900px){

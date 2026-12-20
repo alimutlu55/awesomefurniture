@@ -7,8 +7,12 @@ import { MODS } from '../../domain/wardrobe/catalog.js';
 import { fitting } from '../../domain/wardrobe/fittings';
 import { standsInRuns } from '../../domain/furniture/furniture';
 import { kitchenAlong } from '../../domain/kitchen/kitchen-runs';
-import { selectedPiece } from '../../domain/pieces/pieces';
-import { studioBounds, wallLine } from '../../domain/studio/studio';
+import { studioBounds, wallFace } from '../../domain/studio/studio';
+import type { Studio } from '../../domain/studio/studio';
+import { builtInKind, builtInName, builtInSize } from '../../domain/studio/room-part-tools';
+import { wallUtilitySpec } from '../../domain/studio/wall-utilities';
+import { fixtureKind } from '../../domain/studio/fixtures/fixture-kinds';
+import { furnishingKind } from '../../domain/studio/furnishings/furnishing-kinds';
 import { runLength } from '../../application/commands/run-fit';
 import { hungFrontAt } from '../../domain/drawings/fronts';
 
@@ -40,6 +44,33 @@ export function createSelectionTitle({ model, selectionState, inspector, geometr
     const studio = model.scene.studio, bounds = studio && studioBounds(studio), thick = studio?.walls[0]?.thickness ?? 0;
     return bounds ? { name: 'Room', detail: sizes(bounds.x1 - bounds.x0 - 2 * thick, bounds.z1 - bounds.z0 - 2 * thick) } : { name: 'Room' };
   }
+  /** A part of the room by what it is and the size a person knows it by: a wall inside the room, a door's leaf, a
+   * utility's height off the floor, a built-in's lowest point, a piece's type and footprint. */
+  function roomPart(studio: Studio, chosen: { kind: string; id: string }): ToolbarTitle {
+    if (chosen.kind === 'wall') {
+      const wall = studio.walls.find(w => w.id === chosen.id), face = wall && wallFace(studio, wall);
+      return { name: 'Wall', detail: wall && face ? sizes(face.length, wall.height) : undefined };
+    }
+    if (chosen.kind === 'opening') {
+      const opening = studio.openings.find(o => o.id === chosen.id), utility = opening && wallUtilitySpec(opening.kind);
+      if (!opening) return { name: 'Opening' };
+      return utility ? { name: utility.name, detail: lengthWithUnit(opening.sill) + ' from the floor' } : { name: capital(opening.kind), detail: sizes(opening.width, opening.height) };
+    }
+    if (chosen.kind === 'ceiling') {
+      const ceiling = studio.ceilings?.find(c => c.id === chosen.id);
+      if (!ceiling) return { name: 'Ceiling' };
+      const kind = builtInKind(studio, ceiling), size = builtInSize(studio, ceiling), name = builtInName(kind);
+      if (kind === 'slope') return { name, detail: lengthWithUnit(size.low) + ' high at the wall' };
+      if (kind === 'stairs' || kind === 'landing') return { name, detail: lengthWithUnit(size.low) + ' high at the low end' };
+      if (kind === 'pillar' || kind === 'boxing') return { name, detail: sizes(size.width, size.depth) };
+      return { name, detail: lengthWithUnit(size.low) + ' from the floor' };
+    }
+    const piece = chosen.kind === 'fixture' ? studio.fixtures?.find(f => f.id === chosen.id) : studio.furnishings?.find(f => f.id === chosen.id);
+    const kind = piece && (chosen.kind === 'fixture' ? fixtureKind(piece.kind) : furnishingKind(piece.kind));
+    if (!piece || !kind) return { name: capital(chosen.kind) };
+    const type = kind.types.length > 1 ? kind.types.find(t => t.id === piece.type)?.name : undefined;
+    return { name: kind.name, detail: (type ? type + ' · ' : '') + sizes(piece.width, piece.depth) };
+  }
   function describe(selection: string): ToolbarTitle {
     const all = pieces(), studio = model.scene.studio, chosen = selectionState.room;
     if (selection === 'none') return { ...room(), name: 'Empty room' };
@@ -55,12 +86,7 @@ export function createSelectionTitle({ model, selectionState, inspector, geometr
       return { name: !picked ? 'Select pieces' : picked === 1 ? '1 piece' : picked + ' pieces', detail: names || 'Tap the furniture to pick it', up: true };
     }
     if (chosen && studio && selectionState.viewMode === 'studio') {
-      if (chosen.kind === 'wall') {
-        const wall = studio.walls.find(w => w.id === chosen.id), line = wall && wallLine(studio, wall);
-        return { name: 'Wall', detail: wall && line ? sizes(line.length, wall.height) : undefined, up: true };
-      }
-      const piece = selectedPiece(studio, chosen) as { type?: { name?: string } } | undefined;
-      return { name: piece?.type?.name ?? capital(chosen.kind === 'opening' ? studio.openings.find(o => o.id === chosen.id)?.kind ?? 'opening' : chosen.kind), up: true };
+      return { ...roomPart(studio, chosen), up: true };
     }
     if (!all.length) return room();
     const piece = model.activeCabinet(), state = piece.state, focused = selectionState.focusOn;

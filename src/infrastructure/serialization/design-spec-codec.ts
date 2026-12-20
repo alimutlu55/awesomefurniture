@@ -46,6 +46,8 @@ const opening = z.strictObject({
   height: cm('Height').positive().optional(),
   sill: cm("A window's sill height above the floor").min(0).optional(),
   from: cm("From the wall's left end (as you face it from inside) to the opening's left edge; centred when left out").min(0).optional(),
+  hinge: z.enum(['left', 'right']).describe("A door's hinge side, seen from inside the room").optional(),
+  swing: z.enum(['in', 'out']).describe('The way a door opens: into the room or out of it').optional(),
 });
 
 /** A fixture or a furnishing: its kind's names are checked where it is built, which answers with the kinds there are. */
