@@ -78,10 +78,12 @@ export function createDayDial(ports: DayDialPorts) {
     bulb.querySelector('b')!.textContent = lamp.id === 'auto' ? 'A' : lamp.id === 'off' ? '' : String(lamp.kelvin);
     bulb.setAttribute('aria-label', `Room lamp: ${lamp.id === 'auto' ? 'automatic' : lamp.id === 'off' ? 'off' : lamp.kelvin + ' K'}. Tap for the next.`);
   }
-  /** Sits just above the toolbar, wherever the layout puts it. */
+  /** Sits just above the toolbar, wherever the layout puts it. The toolbar's name line stands above its own box
+   * (toolbar-layout.css), so the top is the highest of the bar and what it holds. */
   function place() {
     const bar = ports.toolbar(), box = ports.container.getBoundingClientRect(), r = bar?.getBoundingClientRect();
-    dial.style.bottom = (r && r.height ? Math.max(12, box.bottom - r.top + 10) : 16) + 'px';
+    const tops = bar && r?.height ? [r, ...[...(bar.children ?? [])].map(child => child.getBoundingClientRect())].filter(part => part.height > 0).map(part => part.top) : [];
+    dial.style.bottom = (tops.length ? Math.max(12, box.bottom - Math.min(...tops) + 10) : 16) + 'px';
   }
   function toggle(show: boolean = dial.hidden === true) {
     dial.hidden = !show;
