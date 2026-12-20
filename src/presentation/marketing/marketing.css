@@ -42,7 +42,7 @@
   --ground-2: #dcd7cb;
   --ink: #1a1917;
   --ink-2: #4a4741;
-  --muted: #6e6a61;
+  --muted: #5e5a52;
   --pigment: #9b3418;
   --rule: rgba(26, 25, 23, .16);
   --rule-strong: rgba(26, 25, 23, .42);
@@ -370,10 +370,10 @@ footer a:hover { border-bottom-color: var(--pigment); }
   line-height: .82; transform: translateY(.17em); text-align: center; }
 .wordmark-close span { display: block; }
 
-/* Theme toggle */
+/* Theme toggle: in the footer's strip, at its end, so it never covers the page. */
+.footer-strip { align-items: center; }
 .theme-toggle {
-  position: fixed; z-index: 35; right: max(18px, env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-  display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 14px; cursor: pointer;
+  margin-left: auto; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; cursor: pointer;
   border: 1px solid var(--rule-strong); background: var(--ground); color: var(--ink);
   font: 500 13px/1 var(--sans);
 }
@@ -471,8 +471,9 @@ header [data-wardrobe-open] { white-space: nowrap; }
   .hero-copy { max-width: none; }
   .hero { --wm: clamp(74px, 27vw, 160px); }
   .hero .wordmark { position: relative; right: auto; top: auto; bottom: auto; align-self: flex-end; }
-  .wordmark-upper { margin-top: 18px; margin-bottom: -.32em; transform: translateY(calc(var(--part) * -6vh)); }
-  .wordmark-lower { margin-top: -.3em; transform: translateY(calc(var(--part) * 6vh)); }
+  /* In the page's flow on a phone: the two lines stand still, so neither runs into the buttons above or the caption below. */
+  .wordmark-upper { margin-top: 18px; margin-bottom: -.32em; transform: none; }
+  .wordmark-lower { margin-top: -.3em; transform: none; }
   .hero-subject { position: relative; inset: auto; width: 100%; height: clamp(320px, 108vw, 540px); transform: none; }
   .hero-caption { position: relative; left: auto; bottom: auto; max-width: none; margin-top: 14px; }
   .figures { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); }
@@ -482,8 +483,6 @@ header [data-wardrobe-open] { white-space: nowrap; }
 @media (max-width: 600px) {
   .nav .btn.sm { padding: 0 10px; }
   .guides-nav { display: none; }
-  .theme-toggle { min-width: 40px; padding: 0 11px; }
-  .theme-toggle-label { display: none; }
   .wardrobe-measurements input { font-size: 22px; }
   .hero-actions .btn { flex: 1 1 auto; }
   .figures { grid-template-columns: minmax(0, 1fr); }

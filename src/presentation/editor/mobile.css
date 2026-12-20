@@ -19,8 +19,10 @@
 .storage-panel-header .dd-title{padding:0}
 .storage-panel-close{min-width:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ink);font-size:22px;box-shadow:none}
 .item-resize-handle .ic{position:relative;width:16px;height:16px}
+/* The sections share the stepper's line while each keeps a finger's width, else they take the line under it. */
+#app #section-row{flex-wrap:wrap}
 #section-diagram button{border:0;border-radius:0;padding:0;background:#e6e0d5;cursor:pointer}
-#section-diagram button.on{background:linear-gradient(180deg,#e9dcc3,#ddcdaf);box-shadow:0 1px 4px #6b552b26,inset 0 1px 0 #ffffff80}
+#section-diagram button.on{color:var(--ink);background:linear-gradient(180deg,#e9dcc3,#ddcdaf);box-shadow:0 1px 4px #6b552b26,inset 0 1px 0 #ffffff80}
 
  .mobile-sheet-handle{display:flex;align-items:center;justify-content:center;position:sticky;top:-14px;z-index:4;width:100%;height:44px;min-height:44px;flex-shrink:0;margin:-14px 0 0;padding:0;border:0;border-radius:0;background:var(--panel);touch-action:none;cursor:grab}
  .mobile-sheet-handle span{width:42px;height:3px;border-radius:3px;background:var(--mute);opacity:.5}
@@ -70,7 +72,7 @@
  #wardrobe-select{font-size:18px!important}
  #left #wardrobe-add{width:44px;height:44px;flex-basis:44px}
  #nseg button,#section-diagram button,#pop3 #ialign button{min-width:44px;min-height:44px;height:44px}
- #section-diagram{max-width:none;flex:1;min-width:0;height:52px;overflow-x:auto;scrollbar-width:thin;touch-action:pan-x}
+ #section-diagram{max-width:100%;flex:1 1 auto;min-width:0;height:52px;overflow-x:auto;scrollbar-width:thin;touch-action:pan-x}
  .mobile-section-label{display:inline;font-size:13px}
  #fins{gap:8px;flex-wrap:wrap}#fins .sw,.pop .sw{width:44px;height:44px}
  .door-grid button,.pop .pr button,#left .reset-wardrobe,summary{min-height:44px}

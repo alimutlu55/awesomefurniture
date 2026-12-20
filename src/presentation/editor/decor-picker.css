@@ -74,7 +74,7 @@
 .mp-part > i { display:grid; place-items:center; height:34px; border-radius:9px; background-size:cover; background-position:center; box-shadow:inset 0 0 0 1px #0002; background-color:#f1eee8; }
 .mp-part > i > span { width:26px; height:5px; border-radius:3px; }
 .mp-part > span { min-width:0; padding:0 2px; }
-.mp-part small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:9.5px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:#8a857c; }
+.mp-part small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; font-weight:500; color:var(--mute); }
 .mp-part b { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; min-height:2.5em; font-size:11.5px; line-height:1.25; font-weight:600; }
 .mp-search { flex:1; min-width:0; box-sizing:border-box; height:36px; margin:0; padding:0 12px; border:0; border-radius:10px; background:#7676801f;
   color:#1d1d1f; font-size:16px; outline:none; }
@@ -84,7 +84,7 @@
 .mp-cancel { height:36px; min-height:36px; padding:0 4px; border:0; background:none; color:#0a84ff; font-size:15px; font-weight:400; }
 .mp-row { margin:0 0 14px; }
 .mp-row h4 { display:flex; justify-content:space-between; align-items:center; margin:0 0 7px; font-size:13px; font-weight:700; }
-.mp-row h4 span { font-weight:500; color:#8a857c; font-size:12px; }
+.mp-row h4 span { font-weight:500; color:var(--mute); font-size:12px; }
 .mp-more { min-height:28px; padding:2px 6px; border:0; background:none; color:#6b665c; font-size:12px; font-weight:600; }
 .mp-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .mp-card { position:relative; display:flex; flex-direction:column; align-items:stretch; gap:0; min-width:0; min-height:0; padding:0; border:0; border-radius:12px; overflow:hidden; background:#fff; box-shadow:inset 0 0 0 1px #0001; text-align:left; color:#2a2722; content-visibility:auto; contain-intrinsic-size:auto 118px; }
@@ -93,7 +93,7 @@
 .mp-card > i { position:relative; display:block; height:72px; overflow:hidden; }
 .mp-card > i img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .mp-card b { display:block; padding:1px 7px 0; margin-bottom:8px; font-size:11.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.mp-card small { display:block; padding:6px 7px 0; font-size:10px; color:#8a857c; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mp-card small { display:block; padding:6px 7px 0; font-size:11px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .mp-card.on { box-shadow:inset 0 0 0 2px #383c30; }
 .mp-card.on::after { content:'✓'; position:absolute; top:6px; right:6px; width:20px; height:20px; border-radius:50%; background:#383c30; color:#fff; font:700 12px/20px system-ui,sans-serif; text-align:center; }
 .mp-card:disabled { opacity:.45; }
@@ -115,7 +115,7 @@
 .mp-match[hidden] { display:none; }
 .mp-match > i { flex:none; width:40px; height:40px; border-radius:9px; background-size:cover; background-position:center; box-shadow:inset 0 0 0 1px #0002; }
 .mp-match b { display:block; font-size:13px; font-weight:600; }
-.mp-match small { display:block; font-size:11px; color:#8a857c; }
+.mp-match small { display:block; font-size:11px; color:var(--mute); }
 #fins .mp-match.on { background:#fff; color:#2a2722; box-shadow:inset 0 0 0 2px #383c30; }
 /* Doors & handles (handles-panel.ts). */
 

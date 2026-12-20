@@ -23,7 +23,7 @@
 .paint-picker .pp-chips{display:flex;flex-wrap:wrap;gap:6px}
 .paint-picker .mp-chip{flex:none;min-height:32px;padding:5px 11px;font-size:12px}
 .paint-picker .pp-sheen{display:flex;align-items:center;gap:10px;margin-top:10px}
-.paint-picker .pp-sheen > span{flex:none;font-size:12px;font-weight:600;color:#8a857c}
+.paint-picker .pp-sheen > span{flex:none;font-size:12px;font-weight:600;color:var(--mute)}
 .paint-picker .mp-part > i{background-size:auto}
 /* One tile: the selected wall's paint as it is, ringed as the chosen part in Finish; hidden while searching. */
 .paint-picker .pp-current{box-shadow:inset 0 0 0 2px #383c30;cursor:default}

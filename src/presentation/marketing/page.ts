@@ -137,6 +137,12 @@ function kitchenStudy(c: MarketingCopy): string {
     + `</div>`;
 }
 
+const themeToggle = (h: ReturnType<typeof homeCopy>) =>
+  `<button class="theme-toggle" type="button" aria-label="${e(h.switchDark)}" title="${e(h.switchDark)}">`
+  + '<svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
+  + '<svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M20.4 14.4A8.5 8.5 0 0 1 9.6 3.6a8.5 8.5 0 1 0 10.8 10.8Z"/></svg>'
+  + `<span class="theme-toggle-label">${e(h.dark)}</span></button>`;
+
 export function footerHtml(c: MarketingCopy, versions: readonly PageVersion[] = []): string {
   const h = homeCopy(c.lang);
   const guideLinks = `<a href="/guides/">${e(h.guidesLabel)}</a>`;
@@ -148,7 +154,7 @@ export function footerHtml(c: MarketingCopy, versions: readonly PageVersion[] = 
     + `<a href="/privacy/" hreflang="en">${e(h.privacyLabel)}</a><a href="/terms/" hreflang="en">${e(h.termsLabel)}</a>`
     + `<a href="/llms.txt" title="FurniDraw LLM / AI agent documentation">AI Agents (llms.txt)</a></span></div>`
     + `<div class="wrap footer-strip">`
-    + `<span>${e(c.language)}</span><span class="footer-languages">${langLinks}</span></div>`
+    + `<span>${e(c.language)}</span><span class="footer-languages">${langLinks}</span>${themeToggle(h)}</div>`
     + `<p class="wordmark wordmark-close" aria-hidden="true"><span>FurniDraw<i>.</i></span></p></footer>`;
 }
 
