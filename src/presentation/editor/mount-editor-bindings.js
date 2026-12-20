@@ -67,7 +67,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     const tools = createEditorTools({ dom, model, history, catalog, lifetime, picking, selectionState, inspector, shell, paintWith: (ids, paint) => sceneCommands.paintWith(ids, paint),
         finishPicker: { start: load => finishPicker.start(load), active: () => finishPicker.active(), tap: e => finishPicker.tap(e) },
         openPanel: (section, title) => { openControls(section); leftTitle.textContent = title; }, openAdd: () => shellBindings.openSceneAdd({ dom, inspector, shell }, 'furniture'), share: () => $('#share-menu').click() });
-    const panelCommands = tools.scoped(commands), picker = tools.picker;
+    const panelCommands = tools.scoped(commands), picker = tools.picker, measure = tools.measuring;
     const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, inspector, picking, lifetime, catalog });
     bindFinishFocus({ dom, renderState, resources, model, lifetime });
     const doors = createDoorMode({ view: $('#view'), keys: dom.window, lifetime, selectionState, piece: () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined,
@@ -75,10 +75,10 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
         widths: () => geometry.widths(), closeFronts: () => renderState.frontMotion.closeCabinet(model.scene.activeWardrobe),
         frontPoint: e => picking.frontPoint(e), commands, report: message => shell.toast(message), undo: () => inspector.undo(), redraw: () => rendering.build() });
     bindCanvasPointerdown({ dom, camera, touch, interactions, inspector, picking, geometry, interactionState, renderState, selectionState, resources, model, lifetime, room: room?.surface,
-        kitchenArray, make, picker, doors });
-    bindCanvasPointermove({ dom, camera, touch, rendering, interactions, inspector, cameraState, interactionState, resources, lifetime, room: room?.surface, kitchenArray, make, doors });
-    bindCanvasPointerup({ dom, touch, interactions, shell, interactionState, resources, lifetime, room: room?.surface, kitchenArray, make, picker, doors });
-    bindCanvasPointercancel({ dom, touch, interactions, interactionState, resources, lifetime, room: room?.surface, kitchenArray, doors });
+        kitchenArray, make, picker, doors, measure });
+    bindCanvasPointermove({ dom, camera, touch, rendering, interactions, inspector, cameraState, interactionState, resources, lifetime, room: room?.surface, kitchenArray, make, doors, measure });
+    bindCanvasPointerup({ dom, touch, interactions, shell, interactionState, resources, lifetime, room: room?.surface, kitchenArray, make, picker, doors, measure });
+    bindCanvasPointercancel({ dom, touch, interactions, interactionState, resources, lifetime, room: room?.surface, kitchenArray, doors, measure });
     // Escape during a pull puts the copies back.
     if (kitchenArray) lifetime.listen(dom.window, 'keydown', e => {
         if (e.key !== 'Escape' || !kitchenArray.active()) return;

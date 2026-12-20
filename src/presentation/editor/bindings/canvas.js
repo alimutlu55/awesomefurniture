@@ -14,7 +14,7 @@ export function observeViewportSize({ dom, camera, lifetime }) {
 }
 /** @param {import('./canvas.ports').BindCanvasPointerdownPorts} ports */
 export function bindCanvasPointerdown({ dom, camera, touch, interactions, inspector, picking, geometry, interactionState, renderState, selectionState, resources, model, lifetime, room, kitchenArray,
-    make, picker, doors }) {
+    make, picker, doors, measure }) {
     // The right button pans; it opens no menu on the model.
     lifetime.listen(resources.cv, 'contextmenu', e => e.preventDefault());
     lifetime.listen(resources.cv, 'pointerdown', e => {
@@ -38,6 +38,7 @@ export function bindCanvasPointerdown({ dom, camera, touch, interactions, inspec
         if (interactionState.ptrs.size > 1) {
             touch.release();
             doors?.cancel();
+            measure?.cancel();
             kitchenArray?.holdCancel();
             if (kitchenArray?.active()) kitchenArray.end(true);
             if (room?.dragging()) room.end(true);
@@ -63,6 +64,8 @@ export function bindCanvasPointerdown({ dom, camera, touch, interactions, inspec
             return;
         }
         // In Make nothing is dragged: a drag turns the view and a tap picks a part, as on empty space. So while picking pieces.
+        // Measuring: a press on a surface starts a measure there (measure-tool.ts); off every surface the drag turns the view.
+        if (measure?.grab(e)) return;
         if (make?.active || picker?.active()) return;
         // Placing doors: a press on the piece's front starts a drag over its spaces (door-mode.ts).
         if (doors?.grab(e)) return;
@@ -116,11 +119,15 @@ export function bindCanvasPointerdown({ dom, camera, touch, interactions, inspec
     });
 }
 /** @param {import('./canvas.ports').BindCanvasPointermovePorts} ports */
-export function bindCanvasPointermove({ dom, camera, touch, rendering, interactions, inspector, cameraState, interactionState, resources, lifetime, room, kitchenArray, make, doors }) {
+export function bindCanvasPointermove({ dom, camera, touch, rendering, interactions, inspector, cameraState, interactionState, resources, lifetime, room, kitchenArray, make, doors, measure }) {
     const { $ } = dom;
     lifetime.listen(resources.cv, 'pointermove', e => {
         if (doors?.dragging()) {
             doors.move(e);
+            return;
+        }
+        if (measure?.dragging()) {
+            measure.move(e);
             return;
         }
         if (room?.dragging()) {
@@ -211,7 +218,7 @@ export function bindCanvasPointermove({ dom, camera, touch, rendering, interacti
     });
 }
 /** @param {import('./canvas.ports').BindCanvasPointerupPorts} ports */
-export function bindCanvasPointerup({ dom, touch, interactions, shell, interactionState, resources, lifetime, room, kitchenArray, make, picker, doors }) {
+export function bindCanvasPointerup({ dom, touch, interactions, shell, interactionState, resources, lifetime, room, kitchenArray, make, picker, doors, measure }) {
     lifetime.listen(resources.cv, 'pointerup', e => {
         // Retire the press before any tool can return early or rebuild the scene.
         // An up from a cancelled session (or a control outside the canvas) is
@@ -227,6 +234,10 @@ export function bindCanvasPointerup({ dom, touch, interactions, shell, interacti
         }
         if (doors?.dragging()) {
             doors.end();
+            return;
+        }
+        if (measure?.dragging()) {
+            measure.end();
             return;
         }
         // A tap on the selected part (no drag) selects what is under the pointer, as any tap does.

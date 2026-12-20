@@ -203,17 +203,34 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
         g.traverse(o => { if (onShow(o) && !o.userData.hit && o.geometry) pieceBox.union(partBox.setFromObject(o)); });
         return pieceBox.isEmpty() ? null : screenPoint(pieceBox.getCenter(middle));
     }
-    const probe = new THREE.Raycaster(), from = new THREE.Vector3(), way = new THREE.Vector3();
+    const probe = new THREE.Raycaster(), from = new THREE.Vector3(), way = new THREE.Vector3(), tried = new THREE.Vector3();
     /** What is drawn and solid: not a selection volume, not a shadow. */
     const surface = h => onShow(h.object) && !h.object.userData.hit;
     /** The visible surface under the pointer (Measure): where it is and which way it faces, in the room. Null: none. */
-    function surfaceAt(e) {
+    function surfaceAt(e, snap = 0) {
         aim(e);
         const hit = interactionState.ray.intersectObjects(resources.scene.children, true).find(h => surface(h) && h.face);
         if (!hit) return null;
         const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
         if (normal.dot(interactionState.ray.ray.direction) > 0) normal.negate();
-        return { point: { x: hit.point.x, y: hit.point.y, z: hit.point.z }, normal: { x: normal.x, y: normal.y, z: normal.z } };
+        // An edge or a corner of the part under the pointer, within `snap` pixels of it, takes the point: a measure
+        // starts and ends on the board's own edges. Read in the part's own box, so a turned piece snaps true.
+        const point = hit.point.clone(), part = /** @type {any} */ (hit.object), geometry = part.geometry;
+        let snapped = false;
+        if (snap && geometry && !part.isInstancedMesh) {
+            if (!geometry.boundingBox) geometry.computeBoundingBox();
+            const box = geometry.boundingBox, local = hit.object.worldToLocal(point.clone()), r = getRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+            for (const axis of ['x', 'y', 'z']) for (const edge of [box.min[axis], box.max[axis]]) {
+                if (Math.abs(local[axis] - edge) < 1e-4) continue;
+                tried.copy(local)[axis] = edge;
+                const at = screenPoint(hit.object.localToWorld(tried));
+                if (Math.hypot(at.x - px, at.y - py) > snap) continue;
+                local[axis] = edge; snapped = true;
+                break;
+            }
+            if (snapped) hit.object.localToWorld(point.copy(local));
+        }
+        return { point: { x: point.x, y: point.y, z: point.z }, normal: { x: normal.x, y: normal.y, z: normal.z }, snapped };
     }
     /** How far the nearest visible surface is from a point along a direction, within `reach`; null: nothing there. */
     function reachFrom(origin, direction, reach) {

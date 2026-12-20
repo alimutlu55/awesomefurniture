@@ -273,7 +273,14 @@
 .measure-layer { position:absolute; inset:0; z-index:8; pointer-events:none; }
 .measure-layer[hidden] { display:none; }
 .measure-layer svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
-.measure-halo { stroke:#fff; stroke-width:5; stroke-linecap:round; opacity:.9; }
-.measure-line { stroke:#0a84ff; stroke-width:2; stroke-linecap:round; }
-.measure-tag { position:absolute; left:0; top:0; padding:3px 8px; border-radius:9px; background:#0a84ff; color:#fff; font:600 13px/17px -apple-system,system-ui,sans-serif;
-  font-variant-numeric:tabular-nums; white-space:nowrap; box-shadow:0 0 0 2px #fff, 0 2px 6px #0003; }
+.measure-halo { stroke:#1d1d1f; stroke-width:5; stroke-linecap:round; opacity:.32; }
+.measure-line { stroke:#fff; stroke-width:2.5; stroke-linecap:round; }
+.measure-end { fill:#fff; stroke:#1d1d1f59; stroke-width:1; }
+.measure-aim { fill:#ffffff40; stroke:#fff; stroke-width:2; filter:drop-shadow(0 0 2px #0006); transition:r .12s ease-out; }
+.measure-aim.snapped { r:7px; fill:#fff; }
+.measure-tag { position:absolute; left:0; top:0; padding:3px 10px; border-radius:11px; background:#fff; color:#1d1d1f; font:600 13px/18px -apple-system,system-ui,sans-serif; letter-spacing:-.01em;
+  font-variant-numeric:tabular-nums; white-space:nowrap; box-shadow:0 1px 4px #0000004d; will-change:transform; }
+.measure-tag.live { font-size:15px; line-height:20px; padding:4px 12px; border-radius:13px; }
+.measuring canvas { cursor:crosshair !important; touch-action:none; }
+.piece-picker.tool-mode .tm-clear { flex:none; min-height:44px; padding:0 12px; border:0; border-radius:22px; background:none; color:#f6f3ee; font:600 15px -apple-system,system-ui,sans-serif; cursor:pointer; }
+.piece-picker.tool-mode .tm-clear[hidden] { display:none; }

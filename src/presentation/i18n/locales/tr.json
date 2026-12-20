@@ -857,5 +857,8 @@
   "{0:n} copies made.": "{0} kopya yapıldı.",
   "What you choose goes on the {0:n} pieces picked.": "Seçtiğin şey seçili {0} parçaya uygulanır.",
   "What you choose goes on all {0:n} pieces.": "Seçtiğin şey {0} parçanın hepsine uygulanır.",
-  "Tap to select": "Seçmek için dokun"
+  "Tap to select": "Seçmek için dokun",
+  "Drag between two points": "İki nokta arasında sürükle",
+  "Drag between two points to measure them.": "Ölçmek için iki nokta arasında sürükle.",
+  "Clear": "Temizle"
 }

@@ -43,3 +43,20 @@ test('a slanted surface is measured along itself, to the millimetre', () => {
   const normal = { x: Math.SQRT1_2, y: 0, z: Math.SQRT1_2 }, measures = measureSpace({ x: 50, y: 50, z: 50 }, normal, () => 12.3456);
   assert.deepEqual(measures.map(m => m.length), [24.7, 24.7]);
 });
+
+test('a measure between two points is the straight length between them, to the millimetre', async () => {
+  const { pointMeasure, MEASURE_LEAST } = await import('../../src/domain/geometry/space-measure');
+  assert.equal(pointMeasure({ x: 0, y: 0, z: 0 }, { x: 30, y: 40, z: 0 }).length, 50);
+  assert.equal(pointMeasure({ x: 10, y: 5, z: 2 }, { x: 10, y: 5, z: 60.04 }).length, 58);
+  assert.ok(pointMeasure({ x: 0, y: 0, z: 0 }, { x: .2, y: 0, z: 0 }).length < MEASURE_LEAST, 'a drag that went nowhere is no measure');
+});
+
+test('an end that is nearly level or plumb with its start is made so; one that is not stays where it was put', async () => {
+  const { straightened } = await import('../../src/domain/geometry/space-measure');
+  const near = (a: Point3, b: Point3) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= 1;
+  const from = { x: 10, y: 50, z: 0 };
+  assert.deepEqual(straightened(from, { x: 80, y: 50.6, z: 0 }, near), { x: 80, y: 50, z: 0 }, 'a width is measured level');
+  assert.deepEqual(straightened(from, { x: 10.4, y: 120, z: 0 }, near), { x: 10, y: 120, z: 0 }, 'a height is measured plumb');
+  assert.deepEqual(straightened(from, { x: 80, y: 90, z: 0 }, near), { x: 80, y: 90, z: 0 }, 'a diagonal stays a diagonal');
+  assert.deepEqual(straightened(from, { x: 10.3, y: 50, z: 0 }, near), { x: 10.3, y: 50, z: 0 }, 'never onto its own start');
+});

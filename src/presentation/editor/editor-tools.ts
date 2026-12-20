@@ -120,11 +120,14 @@ export function createEditorTools({ dom, model, history, catalog, lifetime, pick
       else return false;
       return true;
     },
+    /** Measure's press, drag and release on the view (bindings/canvas.js), as the door drawing's are. */
+    measuring: { grab: measure.grab, dragging: measure.dragging, move: measure.move, end: measure.end, cancel: measure.cancel },
     /** Taps while a tool is on are the tool's: the finish picker's, Measure's, or picking another piece. */
     picker: {
       active: () => finishPicker.active() || measure.active() || !!several(),
       tap(event: PointerEvent): boolean {
-        if (finishPicker.tap(event) || measure.tap(event)) return true;
+        // A tap while measuring that met no surface is still the tool's: nothing is selected under it.
+        if (finishPicker.tap(event) || measure.active()) return true;
         const ids = several();
         if (!ids) return false;
         const id = picking.pieceAt(event);

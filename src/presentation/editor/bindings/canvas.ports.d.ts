@@ -36,6 +36,8 @@ readonly make?: Readonly<Pick<ReturnType<typeof import('../../make/make-view').c
 readonly picker?: Readonly<Pick<ReturnType<typeof import('../piece-picker').createPiecePicker>, 'active' | 'tap'>>;
 /** Placing doors (door-mode.ts): a press on the piece's front drags over its spaces; a tap off it ends placing. */
 readonly doors?: Readonly<Pick<DoorMode, 'grab' | 'dragging' | 'move' | 'end' | 'cancel' | 'tapOff'>>;
+/** Measure (measure-tool.ts): a press on a surface starts a measure, the drag draws it, letting go keeps it. */
+readonly measure?: { grab(event: PointerEvent): boolean; dragging(): boolean; move(event: PointerEvent): void; end(): void; cancel(): void } | undefined;
 }
 
 export interface BindCanvasPointermovePorts {
@@ -57,6 +59,8 @@ readonly make?: Readonly<Pick<ReturnType<typeof import('../../make/make-view').c
 readonly picker?: Readonly<Pick<ReturnType<typeof import('../piece-picker').createPiecePicker>, 'active' | 'tap'>>;
 /** Placing doors (door-mode.ts): a press on the piece's front drags over its spaces; a tap off it ends placing. */
 readonly doors?: Readonly<Pick<DoorMode, 'grab' | 'dragging' | 'move' | 'end' | 'cancel' | 'tapOff'>>;
+/** Measure (measure-tool.ts): a press on a surface starts a measure, the drag draws it, letting go keeps it. */
+readonly measure?: { grab(event: PointerEvent): boolean; dragging(): boolean; move(event: PointerEvent): void; end(): void; cancel(): void } | undefined;
 }
 
 export interface BindCanvasPointerupPorts {
@@ -75,6 +79,8 @@ readonly make?: Readonly<Pick<ReturnType<typeof import('../../make/make-view').c
 readonly picker?: Readonly<Pick<ReturnType<typeof import('../piece-picker').createPiecePicker>, 'active' | 'tap'>>;
 /** Placing doors (door-mode.ts): a press on the piece's front drags over its spaces; a tap off it ends placing. */
 readonly doors?: Readonly<Pick<DoorMode, 'grab' | 'dragging' | 'move' | 'end' | 'cancel' | 'tapOff'>>;
+/** Measure (measure-tool.ts): a press on a surface starts a measure, the drag draws it, letting go keeps it. */
+readonly measure?: { grab(event: PointerEvent): boolean; dragging(): boolean; move(event: PointerEvent): void; end(): void; cancel(): void } | undefined;
 }
 
 export interface BindCanvasPointercancelPorts {
@@ -87,6 +93,8 @@ readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../viewport/editor
 readonly room?: RoomSurface;
 readonly kitchenArray?: KitchenArray;
 readonly doors?: Readonly<Pick<DoorMode, 'cancel'>>;
+/** Measure (measure-tool.ts): a measure being drawn is dropped. */
+readonly measure?: { cancel(): void } | undefined;
 }
 
 export interface BindCanvasLostpointercapturePorts extends BindCanvasPointercancelPorts {}

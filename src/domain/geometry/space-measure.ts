@@ -35,3 +35,27 @@ export function measureSpace(point: Point3, normal: Point3, reach: (origin: Poin
   }
   return out;
 }
+
+/** Shorter than this between its two points (cm) a drag is a tap: no measure is kept for it. */
+export const MEASURE_LEAST = .5;
+
+/** A measure between two points a person chose, as a tape held between them: its length to the millimetre. */
+export function pointMeasure(from: Point3, to: Point3): SpaceMeasure {
+  return { from, to, length: Math.round(Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) * 10) / 10 };
+}
+
+/**
+ * The end of a measure made straight where it nearly is: an end within `near` of level with its start, or of plumb, or of
+ * square to it, takes the start's own height or place, so a width is measured level and a height plumb. `near` says whether
+ * moving the end to a candidate is small enough to take (the view judges it in pixels; a test in centimetres).
+ */
+export function straightened(from: Point3, to: Point3, near: (candidate: Point3, end: Point3) => boolean): Point3 {
+  let end = to;
+  for (const axis of ['x', 'y', 'z'] as const) {
+    if (end[axis] === from[axis]) continue;
+    const candidate = { ...end, [axis]: from[axis] };
+    // Never onto the start itself: a measure keeps its length.
+    if ((candidate.x !== from.x || candidate.y !== from.y || candidate.z !== from.z) && near(candidate, end)) end = candidate;
+  }
+  return end;
+}

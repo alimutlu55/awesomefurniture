@@ -857,5 +857,8 @@
   "{0:n} copies made.": "{0} copies créées.",
   "What you choose goes on the {0:n} pieces picked.": "Votre choix s'applique aux {0} meubles choisis.",
   "What you choose goes on all {0:n} pieces.": "Votre choix s'applique aux {0} meubles.",
-  "Tap to select": "Touchez pour sélectionner"
+  "Tap to select": "Touchez pour sélectionner",
+  "Drag between two points": "Faites glisser entre deux points",
+  "Drag between two points to measure them.": "Faites glisser entre deux points pour les mesurer.",
+  "Clear": "Effacer"
 }
