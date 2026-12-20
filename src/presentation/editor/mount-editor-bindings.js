@@ -333,7 +333,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
                 planner2D?.render();
             }
             if (allowStudio && selectionState.viewMode === 'studio') return { fixture: 'room-fixture', furnishing: 'room-furnishing' }[selectionState.room?.kind] ?? selectionState.room?.kind ?? 'studio';
-            if (!selectionState.focusOn || !model.scene.wardrobes.length) return title.unselected(pieceContext);
+            if (!selectionState.focusOn || !model.scene.wardrobes.length) return title.unselected();
             const state = model.activeCabinet().state;
             return leafContext(selectionState, model) ?? (state.divider >= 0 ? 'divider' : state.item >= 0 ? itemContext(state) : pieceContext());
         },
@@ -351,7 +351,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
         },
         execute: (key, trigger) => {
             if (roomToolAction(key, { dom, $, elements, room, selectionState, inspector, shell, leftTitle })) return;
-            // Nothing selected: Add opens the furniture to add, Share the design's link; a lone piece's tools select it first.
+            // Nothing selected: Add opens the furniture to add, Share the design's link.
             if (tools.act(key)) return;
             if (!selectionState.focusOn && model.scene.wardrobes.length && !make?.active) inspector.update();
             if (key === 'make' || key === 'sketch' || key === 'drawings') { if (key === 'make') make?.open(); else if (key === 'sketch') sketch?.openRedraw(); else openDrawings?.(trigger); return; }

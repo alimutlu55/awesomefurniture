@@ -61,9 +61,9 @@ export function blockedReason(selection, capabilities, key) {
 const actions = {
     // Nothing selected in Furniture: Add opens one sheet with a tab per kind of furniture; a piece is selected by tapping it.
     none: [['add', 'Add furniture'], ['more', 'More']],
-    // Nothing selected, several pieces in the room: what is done to every piece at once. Add first, then the finish and
+    // Nothing selected, one piece or several in the room: what is done to every piece at once. Add first, then the finish and
     // the doors of all of them (the panels open with every piece picked), the drawings of the design.
-    all: [['add', 'Add', 'Add furniture'], ['all-finish', 'Finish', 'Finish for every piece'], ['all-doors', 'Doors', 'Doors & handles for every piece'],
+    all: [['add', 'Add furniture'], ['all-finish', 'Finish', 'Finish for every piece'], ['all-doors', 'Doors', 'Doors & handles for every piece'],
         ['drawings', 'Drawings'], ['more', 'More']],
     // Nothing selected and every piece stands in one run (a kitchen): the run is one item with one width (run-fit.ts).
     run: [['add', 'Add', 'Add a cabinet'], ['run-size', 'Size', 'The width of the whole kitchen'], ['all-finish', 'Finish', 'Finish for every cabinet'],

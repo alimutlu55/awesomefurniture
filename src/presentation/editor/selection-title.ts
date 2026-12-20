@@ -27,13 +27,13 @@ const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
  */
 export function createSelectionTitle({ model, selectionState, inspector, geometry, tools }: Ports) {
   const pieces = () => model.scene.wardrobes;
-  /** Nothing selected in Furniture: an empty room; one piece, whose bar stays; a kitchen, one item; or all furniture. */
-  function unselected(pieceContext: () => string): string {
+  /** Nothing selected in Furniture: an empty room; a kitchen, one item; or all furniture, one piece as well as
+   * several: the bar is the room's, with Add furniture first, and a piece's own only while it is selected. */
+  function unselected(): string {
     const all = pieces();
     if (!all.length) return 'none';
     if (tools.several()) return 'several';
-    if (all.length === 1) return pieceContext();
-    return all.every(piece => standsInRuns(piece.state)) && kitchenAlong(all, all[0]!).length === all.length ? 'run' : 'all';
+    return all.length > 1 && all.every(piece => standsInRuns(piece.state)) && kitchenAlong(all, all[0]!).length === all.length ? 'run' : 'all';
   }
   function room(): ToolbarTitle {
     // Inside, wall face to wall face: the walls stand half their thickness inside the outline the bounds give.
@@ -44,7 +44,7 @@ export function createSelectionTitle({ model, selectionState, inspector, geometr
     const all = pieces(), studio = model.scene.studio, chosen = selectionState.room;
     if (selection === 'none') return { ...room(), name: 'Empty room' };
     if (selection === 'studio') return room();
-    if (selection === 'all') { const size = room().detail; return { name: 'All furniture', detail: all.length + ' pieces' + (size ? ' in a ' + size + ' room' : '') }; }
+    if (selection === 'all') { const size = room().detail; return { name: 'All furniture', detail: (all.length === 1 ? '1 piece' : all.length + ' pieces') + (size ? ' in a ' + size + ' room' : '') }; }
     if (selection === 'run') {
       const run = runLength(model.scene);
       const length = run && lengthWithUnit(run.length);
@@ -77,7 +77,7 @@ export function createSelectionTitle({ model, selectionState, inspector, geometr
       const name = item ? fitting(item.k)?.menu?.label ?? (MODS as Record<string, { n: string }>)[item.k]?.n ?? 'Fitting' : 'Fitting';
       return { name, detail: item && width ? inside + ' · ' + sizes(width, item.h) : piece.name, up: true };
     }
-    return { name: piece.name, detail: (!focused && all.length === 1 ? 'The only piece · ' : '') + sizes(state.w, state.h, state.d), up: focused };
+    return { name: piece.name, detail: sizes(state.w, state.h, state.d), up: focused };
   }
   /** Back to what the selection is part of: a door or a shelf board lets go first, then a fitting, then the piece. */
   function up() {
