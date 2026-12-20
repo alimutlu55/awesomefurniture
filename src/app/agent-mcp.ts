@@ -181,7 +181,8 @@ export async function handleAgentMcp(request: Request, env: AnalyticsEnvironment
   // Counted only where the business has product analytics, as the page's events are.
   const analytics = featureOn(business.catalog, 'analytics', API_AUDIENCE) ? serverAnalyticsFor(env, { allowTest }) : null;
   // A development or test run keeps no design in the database, as it writes no analytics there.
-  const shared = designs !== undefined ? designs : allowTest && env.CREDITS_MODE === 'test' ? null : agentDesignsFor(env);
+  const shared = designs !== undefined ? designs : allowTest && env.CREDITS_MODE === 'test' ? null
+    : agentDesignsFor(env, undefined, known => run => whileAnswering(known, run));
   try {
     return await handleMcp(request, agentMcpServer(business, new URL(request.url).origin, shared), call => {
       const counted = analytics && countedCall(call, request);

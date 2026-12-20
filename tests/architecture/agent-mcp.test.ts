@@ -21,6 +21,7 @@ import { businessCodeIssues } from '../../scripts/architecture/business-code.mjs
 import { FURNIDRAW_BUSINESS } from './furnidraw-business';
 import { knownItems } from '../../src/domain/catalog/known-items';
 import { deserializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { whileAnswering } from '../../src/domain/catalog/installed-items';
 import { agentDesignsFor } from '../../src/infrastructure/supabase/agent-designs';
 import { memoryDesignStore, type AgentDesignStore } from '../../src/application/spec/agent-design-store';
 import { CATALOG_TOPICS } from '../../src/app/agent-catalog-topics';
@@ -250,9 +251,11 @@ test('the server keeps designs as the editor saves them: one agent identity per 
     if (request.method === 'POST') sent = body.document;
     return Response.json({ document: sent, revision: 1, updated_at: '2026-12-20T00:00:00Z', id: 'x' }, { status: request.method === 'POST' ? 201 : 200 });
   }) as typeof fetch;
-  const store = agentDesignsFor({ SUPABASE_URL: 'https://db.test', SUPABASE_SECRET_KEY: 'sb_secret_test' }, fetcher)!;
+  const known = knownItems(FURNIDRAW_BUSINESS.catalog), within = () => <T,>(run: () => T) => whileAnswering(known, run);
+  const store = agentDesignsFor({ SUPABASE_URL: 'https://db.test', SUPABASE_SECRET_KEY: 'sb_secret_test' }, fetcher, within)!;
   assert.equal(agentDesignsFor({}), null, 'without the secret key nothing is kept in the database');
-  const { design } = await started({ spec: BEDROOM }, { designs: store });
+  // A kitchen unit's fronts look items up as the design is written and read: with the request's items, as on furnidraw.com.
+  const { design } = await started({ spec: { ...BEDROOM, kitchen: [{ unit: 'base', against: 3, from: 0 }] } }, { designs: store });
 
   assert.deepEqual(asked.map(a => `${a.method} ${a.path}`), ['POST /auth/v1/token', 'POST /auth/v1/admin/users', 'POST /auth/v1/token',
     'PATCH /rest/v1/design_sessions', 'POST /rest/v1/design_sessions']);
@@ -264,7 +267,7 @@ test('the server keeps designs as the editor saves them: one agent identity per 
   assert.deepEqual(prune!.body, { deleted_at: prune!.body.deleted_at }, 'what was left unshared too long goes as a new design starts');
   assert.equal(save!.bearer, 'agent-token', 'the design is saved as the agent, under the rules every person\'s is');
   assert.deepEqual([save!.body.owner_id, save!.body.business_id, save!.body.id], [user.id, FURNIDRAW_BUSINESS.entry.id, design]);
-  assert.equal(deserializeProject(JSON.stringify(save!.body.document), knownItems(FURNIDRAW_BUSINESS.catalog)).wardrobes.length, 1);
+  assert.equal(whileAnswering(known, () => deserializeProject(JSON.stringify(save!.body.document), known)).wardrobes.length, 2);
 });
 
 test('check gives the design check, the passport and the price; make takes a design down to its parts', async () => {
