@@ -1,0 +1,50 @@
+import { catalogPlacement } from './catalog-drag';
+import { createKitchenPanel } from './kitchen-panel';
+import { createKitchenArrayGesture } from './kitchen-array-gesture';
+import { createTactileFeedback } from './tactile-feedback';
+
+type Panel = Parameters<typeof createKitchenPanel>[0];
+type Gesture = Parameters<typeof createKitchenArrayGesture>[0];
+type SceneCommands = ReturnType<typeof import('../../application/commands/scene-commands').createSceneCommands>;
+
+export interface KitchenEditingPorts {
+  readonly dom: Panel['dom'];
+  readonly model: Gesture['model'];
+  readonly sceneCommands: Gesture['sceneCommands'] & Pick<SceneCommands, 'addKitchenUnit'>;
+  readonly history: Gesture['history'];
+  readonly lifetime: Gesture['lifetime'] & { cleanup(dispose: () => void): void };
+  readonly picking: Gesture['picking'];
+  readonly renderState: Gesture['renderState'];
+  /** The camera and its canvas, and what the camera looks at: where a unit added from Add furniture goes. */
+  readonly resources: { readonly cam: Parameters<typeof catalogPlacement>[1]; readonly cv: Parameters<typeof catalogPlacement>[2] };
+  readonly cameraState: { readonly tgt: NonNullable<Parameters<typeof catalogPlacement>[3]> };
+  readonly selectionState: { room: unknown; pillOn: boolean; deep: boolean; shapeEditing: boolean };
+  readonly offer: Panel['offer'];
+  readonly rendering: { build(): void };
+  readonly inspector: { hidePop(): void; update(keep?: boolean): void; histUI(): void };
+  readonly shell: { toast(message: string): void };
+  track(event: 'kitchen_array_committed', properties: { copies_added: number }): void;
+}
+
+/** The editor's kitchen parts: the Cabinets panel, whose new unit is selected, ready for Add item, and the pull-out
+ * gesture that copies a unit along its run. */
+export function mountKitchenEditing({ dom, model, sceneCommands, history, lifetime, picking, renderState, resources, cameraState, selectionState, offer,
+  rendering, inspector, shell, track }: KitchenEditingPorts) {
+  const kitchenPanel = createKitchenPanel({ dom, add: (preset, empty) => {
+    // From a selected cabinet's Add it joins that cabinet; from Add furniture it goes on the wall in view.
+    const beside = dom.$('#pop2').dataset.addContext === 'kitchen';
+    const unit = sceneCommands.addKitchenUnit(preset, { ...catalogPlacement(model.scene.studio, resources.cam, resources.cv, cameraState.tgt), beside, ...(empty ? { empty } : {}) });
+    if (!unit) return false;
+    Object.assign(selectionState, { room: null, pillOn: true, deep: true, shapeEditing: false });
+    inspector.hidePop();
+    inspector.update();
+    return true;
+  }, offer });
+  // Pull-to-array: copies of a kitchen unit pulled out from its side or after a long press.
+  const arrayFeedback = createTactileFeedback(dom);
+  const kitchenArray = createKitchenArrayGesture({ dom, model, sceneCommands, history: { checkpoint: snapshot => history.checkpoint(snapshot) }, lifetime, picking, renderState,
+    callbacks: { rebuild: () => rendering.build(), finished: () => { inspector.update(true); inspector.histUI(); },
+      added: count => { track('kitchen_array_committed', { copies_added: count }); }, toast: message => shell.toast(message), tick: count => arrayFeedback.tick(count) } });
+  lifetime.cleanup(() => kitchenArray.dispose());
+  return { kitchenPanel, kitchenArray };
+}

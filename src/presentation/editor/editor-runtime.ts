@@ -1,18 +1,15 @@
 import { createReadyMade } from './ready-made-placement';
-import { catalogPlacement } from './catalog-drag';
 import { Vector3 } from 'three';
 import { bindKitchenConstruction } from './kitchen-construction-fields';
 import { createClothingWarmup } from '../viewport/clothing-warmup';
 import { createStudioPanel } from './studio-panel';
 import { createRoomWiring } from './room-wiring';
-import { createKitchenPanel } from './kitchen-panel';
+import { mountKitchenEditing } from './kitchen-editing';
 import { createFurnitureFraming } from './furniture-framing';
 import { viewedPlacement } from './viewed-placement';
-import { createKitchenArrayGesture } from './kitchen-array-gesture';
 import { bindLengthUnits } from './length-units-menu';
 import { bindMaxReachMenu } from './max-reach-menu';
 import { bindDrawingsViewer } from '../drawings/drawings-viewer';
-import { createTactileFeedback } from './tactile-feedback';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import type { EditorScene } from '../../application/projects/editor-scene';
 import type { ProjectDocument } from '../../domain/project/project';
@@ -189,23 +186,9 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             // A part just added is selected.
             added: selection => { inspector.hidePop(); inspector.clearFocus(); room.editor.select(selection); }, refresh: () => inspector.update(true) } }) : undefined;
         const framing = createFurnitureFraming({ model, camera });
-        // Kitchen cabinets: a new unit is selected, ready for Add item and the pull-out gesture.
-        const kitchenPanel = createKitchenPanel({ dom, add: (preset, empty) => {
-            // From a selected cabinet's Add it joins that cabinet; from Add furniture it goes on the wall in view.
-            const beside = dom.$('#pop2').dataset.addContext === 'kitchen';
-            const unit = sceneCommands.addKitchenUnit(preset, { ...catalogPlacement(model.scene.studio, resources.cam, resources.cv, cameraState.tgt), beside, ...(empty ? { empty } : {}) });
-            if (!unit) return false;
-            Object.assign(selectionState, { room: null, pillOn: true, deep: true, shapeEditing: false });
-            inspector.hidePop();
-            inspector.update();
-            return true;
-        }, offer });
-        // Pull-to-array: copies of a kitchen unit pulled out from its side or after a long press.
-        const arrayFeedback = createTactileFeedback(dom);
-        const kitchenArray = createKitchenArrayGesture({ dom, model, sceneCommands, history: { checkpoint: snapshot => history.checkpoint(snapshot) }, lifetime, picking, renderState,
-            callbacks: { rebuild: () => rendering.build(), finished: () => { inspector.update(true); inspector.histUI(); },
-                added: count => { track('kitchen_array_committed', { copies_added: count }); }, toast: message => shell.toast(message), tick: count => arrayFeedback.tick(count) } });
-        lifetime.cleanup(() => kitchenArray.dispose());
+        // Kitchen cabinets: the Cabinets panel and the pull-out gesture (kitchen-editing.ts).
+        const { kitchenPanel, kitchenArray } = mountKitchenEditing({ dom, model, sceneCommands, history, lifetime, picking, renderState, resources, cameraState, selectionState,
+            offer, rendering, inspector, shell, track });
         const shapeInspector = createShapeInspector({ dom, model, sceneCommands, picking, selectionState, offer, callbacks: {
             refresh: () => inspector.update(true), rebuild: () => rendering.build(), histUI: () => inspector.histUI(),
             report: message => shell.toast(message) } });
