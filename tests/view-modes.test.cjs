@@ -21,7 +21,7 @@ test('switching spatial modes clears editing selection without moving the view o
         camera: { frameScene: () => calls.push('camera'), frameWardrobe: () => calls.push('camera') },
         inspector: { clearFocus() { selectionState.focusOn = false; calls.push('clear'); }, update: () => calls.push('update') },
         shell: { closeDD: () => calls.push('close menus') }, planner: { closeWizard: () => calls.push('close wizard') },
-        lifetime: { listen() {} },
+        lifetime: { listen() {} }, endTools: () => calls.push('end tools'),
     });
     modes.sync();
     assert.equal(classes.has('props-hidden'), false, 'Studio refresh must not hide an open room drawer');
@@ -36,12 +36,12 @@ test('switching spatial modes clears editing selection without moving the view o
     assert.deepEqual(buttons.map(b => b['aria-pressed']), ['false', 'true']);
     assert.equal(classes.has('props-open'), false);
     assert.equal(classes.has('props-hidden'), true);
-    assert.deepEqual(calls, ['close menus', 'clear', 'update'], 'the view stays where the user left it');
+    assert.deepEqual(calls, ['close menus', 'end tools', 'clear', 'update'], 'the view stays where the user left it; a tool (Measure) ends, so the toolbar is back');
     modes.change('furniture');
-    assert.equal(calls.length, 3, 'reselecting the current mode does nothing');
+    assert.equal(calls.length, 4, 'reselecting the current mode does nothing');
     wizard.hidden = false;
     modes.change('studio');
-    assert.deepEqual(calls.slice(3), ['close menus', 'close wizard', 'clear', 'update']);
+    assert.deepEqual(calls.slice(4), ['close menus', 'end tools', 'close wizard', 'clear', 'update']);
     assert.deepEqual(buttons.map(b => b['aria-pressed']), ['true', 'false']);
 });
 

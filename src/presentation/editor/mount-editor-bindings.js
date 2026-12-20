@@ -308,6 +308,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     }) : null;
     const viewModes = createViewModes({
         dom, selectionState, inspector, shell, planner, lifetime, allowStudio,
+        endTools: () => { measure.stop(); finishPicker.stop(); doors.stop(); },
         onStudioFormatChange: format => {
             if (format === '2d') {
                 planner2D?.show();

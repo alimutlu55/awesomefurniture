@@ -9,10 +9,12 @@ interface ViewModePorts {
     lifetime: Pick<ReturnType<typeof import('../viewport/editor-lifetime.js').createEditorLifetime>, 'listen'>;
     onStudioFormatChange?: (format: '2d' | '3d') => void;
     allowStudio?: boolean;
+    /** Ends a tool whose bar stands in the toolbar's place (Measure, the finish picker, Draw doors): it is for the view being left. */
+    endTools?: () => void;
 }
 
 /** Modes own selection scope; changing a view never changes the design, its history or where the camera stands. */
-export function createViewModes({ dom, selectionState, inspector, shell, planner, lifetime, onStudioFormatChange, allowStudio = true }: ViewModePorts) {
+export function createViewModes({ dom, selectionState, inspector, shell, planner, lifetime, onStudioFormatChange, allowStudio = true, endTools }: ViewModePorts) {
     const { $ } = dom;
     const switcher = $('#view-modes');
 
@@ -68,6 +70,7 @@ export function createViewModes({ dom, selectionState, inspector, shell, planner
         if (!allowStudio && mode === 'studio') return;
         if (selectionState.viewMode === mode) return;
         shell.closeDD();
+        endTools?.();
         const wizard = optionalControl(dom, '#wizard');
         if (wizard && !wizard.hidden) planner.closeWizard();
         selectionState.pendingStudioAction = null;

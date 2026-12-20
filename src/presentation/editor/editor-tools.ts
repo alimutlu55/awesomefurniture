@@ -129,7 +129,7 @@ export function createEditorTools({ dom, model, history, catalog, lifetime, pick
       return true;
     },
     /** Measure's press, drag and release on the view (bindings/canvas.js), as the door drawing's are. */
-    measuring: { grab: measure.grab, dragging: measure.dragging, move: measure.move, end: measure.end, cancel: measure.cancel },
+    measuring: { stop: measure.stop, grab: measure.grab, dragging: measure.dragging, move: measure.move, end: measure.end, cancel: measure.cancel },
     /** Taps while a tool is on are the tool's: the finish picker's, Measure's, or picking another piece. */
     picker: {
       active: () => finishPicker.active() || measure.active() || !!several(),

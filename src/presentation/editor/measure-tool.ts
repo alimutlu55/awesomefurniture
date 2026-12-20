@@ -223,7 +223,8 @@ export function createMeasureTool({ view, keys, lifetime, picking, closePanel, f
   lifetime.listen(bar.querySelector('[data-tool-done]')!, 'click', stop);
   lifetime.listen(clear, 'click', empty);
   lifetime.listen(back, 'click', undo);
-  lifetime.listen(keys, 'keydown', e => { if ((e as KeyboardEvent).key === 'Escape' && active) stop(); });
+  // Escape ends Measure alone: heard before the editor's own, which would let go of the selected piece too.
+  lifetime.listen(keys, 'keydown', e => { if ((e as KeyboardEvent).key === 'Escape' && active) { e.preventDefault(); e.stopImmediatePropagation(); stop(); } }, true);
   // While measuring, the undo key takes back a measure, not a change to the design: heard before the editor's own.
   lifetime.listen(keys, 'keydown', event => {
     const e = event as KeyboardEvent;
