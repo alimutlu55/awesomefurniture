@@ -10,8 +10,8 @@
 .surface-shape .surface-shape-views .surface-shape-zoom{margin-left:auto;display:flex;gap:4px}
 .surface-shape .surface-shape-views .surface-shape-zoom button{width:32px;padding:0;font-size:18px;font-weight:500;line-height:1}
 .surface-shape-views [hidden]{display:none}
-.surface-shape-stage{position:relative;border-radius:14px;background:var(--bg);touch-action:none;user-select:none;-webkit-user-select:none}
-.surface-shape-svg{display:block;width:100%;max-height:48vh;touch-action:none;outline:none;border-radius:14px}
+.surface-shape-stage{position:relative;border-radius:16px;background:var(--bg);touch-action:none;user-select:none;-webkit-user-select:none}
+.surface-shape-svg{display:block;width:100%;max-height:48vh;touch-action:none;outline:none;border-radius:16px}
 .surface-shape-svg:focus-visible{box-shadow:0 0 0 2px var(--acc)}
 .surface-shape-svg .shape-wall{fill:var(--panel)}
 .surface-shape-svg .shape-adjoining{fill:none;stroke:var(--mute);stroke-width:1.25;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;opacity:.75;pointer-events:none}
@@ -42,7 +42,7 @@
 .surface-shape-field{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0;margin:0;color:var(--mute);font-size:11px}
 .surface-shape .surface-shape-field .size-field{display:flex;align-items:center;align-self:stretch;flex:none;gap:4px;box-sizing:border-box;width:100%!important;max-width:none;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .surface-shape-field .size-field:focus-within{border-color:var(--ink)}
-.surface-shape .surface-shape-field input{flex:1;width:100%!important;min-width:0;padding:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;outline:none}
+.surface-shape .surface-shape-field input{flex:1;width:100%!important;min-width:0;padding:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:13px;outline:none}
 .surface-shape-field small{color:var(--mute)}
 .surface-shape-actions{display:flex;gap:8px;margin-top:12px}
 .surface-shape-actions button{flex:1;min-height:40px;border-radius:12px}
@@ -60,7 +60,7 @@
  .surface-shape .surface-shape-field input{font-size:16px;min-height:0;height:100%;box-sizing:border-box}
  .surface-shape-actions{margin-top:10px}
 }
-.resize-recovery{padding:12px;border:1px solid var(--line);border-radius:14px;margin-top:8px;font-size:13px;background:var(--panel)}
+.resize-recovery{padding:12px;border:1px solid var(--line);border-radius:16px;margin-top:8px;font-size:13px;background:var(--panel)}
 .resize-recovery p{margin:0 0 8px;line-height:1.45}
 .resize-recovery button{padding:8px 12px;border-radius:22px;min-height:44px;font:600 12px system-ui}
 .resize-recovery button.refit-action:not(:disabled){background:var(--ink);color:var(--panel)}
@@ -77,13 +77,13 @@
 .resize-recovery .refit-action{order:1}
 /* A wardrobe's split/merge controls live beside its other dimensions. */
 #app #left[data-shaped][data-context-section="resize"]:not([data-room-resize]) [data-wardrobe-controls="sections"]{display:block}
-#app #left[data-shaped][data-context-section="resize"] [data-wardrobe-controls="sections"]>h2{display:block!important;font:600 14px system-ui;margin:16px 0 6px}
+#app #left[data-shaped][data-context-section="resize"] [data-wardrobe-controls="sections"]>h2{display:block!important;font:600 13px system-ui;margin:16px 0 6px}
 
 /* Furniture dimensions stay in reach above the drawing, including on phone sheets. */
 #wardrobe-size-drawing .surface-shape-fields{margin:0 0 12px;gap:8px}
 #wardrobe-size-drawing .surface-shape-fields:has([data-shape-field="depth"]){grid-template-columns:repeat(3,minmax(0,1fr))}
 #wardrobe-size-drawing .surface-shape-field{gap:6px;color:var(--ink);font-size:12px;font-weight:500}
-#wardrobe-size-drawing .surface-shape-field .size-field{gap:2px;padding:0 8px;border-radius:11px;background:var(--seg);border-color:transparent}
+#wardrobe-size-drawing .surface-shape-field .size-field{gap:2px;padding:0 8px;border-radius:12px;background:var(--seg);border-color:transparent}
 #wardrobe-size-drawing .surface-shape-field .size-field:focus-within{border-color:var(--ink);background:var(--panel)}
 #wardrobe-size-drawing .surface-shape-field input{font-variant-numeric:tabular-nums;appearance:textfield;font-size:16px}
 #wardrobe-size-drawing .surface-shape-field input::-webkit-inner-spin-button{appearance:none}

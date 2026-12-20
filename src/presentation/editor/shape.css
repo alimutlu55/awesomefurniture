@@ -10,15 +10,15 @@
 .shape-row.panel{background:none;border:1px dashed rgba(120,100,70,.28)}
 .shape-row-head{display:flex;align-items:center;gap:6px;min-height:26px}
 .shape-row-head b{font-size:12px;font-weight:600}
-.shape-row-head small{font-size:10.5px;opacity:.6;white-space:nowrap}
+.shape-row-head small{font-size:11px;opacity:.6;white-space:nowrap}
 .shape-actions{display:flex;gap:4px;margin-left:auto}
 .shape-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.shape-field{display:flex;flex-direction:column;gap:2px;font-size:10.5px;min-width:0}
+.shape-field{display:flex;flex-direction:column;gap:2px;font-size:11px;min-width:0}
 .shape-field>span:first-child{opacity:.68;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .shape-readout b{font-size:12px;font-weight:500;padding:5px 0}
 .shape-input{display:flex;align-items:center;gap:3px;min-width:0}
 .shape-input input{width:100%;min-width:0;padding:5px 6px;border-radius:8px;font-size:12px}
-.shape-input small{font-size:10px;opacity:.6}
+.shape-input small{font-size:11px;opacity:.6}
 .shape-action{display:grid;place-items:center;width:26px;height:26px;padding:0;border-radius:8px}
 .shape-action .ic{width:15px;height:15px}
 .lbl.shape-handle{white-space:nowrap;line-height:14px;padding:3px 7px 3px 4px;border-radius:999px;font-size:11px;font-variant-numeric:tabular-nums;background:var(--panel);color:var(--ink);border:1px solid rgba(80,60,30,.35);box-shadow:0 1px 4px rgba(0,0,0,.18);cursor:grab;touch-action:none;pointer-events:auto}
@@ -43,7 +43,7 @@
 .lbl.shape-guide{background:#5f9f78;color:#fff;font-size:11px;font-weight:600;padding:2px 7px;white-space:nowrap;pointer-events:none}
 .lbl.shape-handle.split-handle{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;min-height:0;padding:0;margin:0;font-size:13px;line-height:18px;font-weight:600;border-radius:50%;min-width:0;gap:0}
 .lbl.shape-handle.split-handle::before{content:none}
-.lbl.shape-reason{background:#9a4d3a;color:#fff;font-size:12px;font-weight:600;padding:4px 9px;border-radius:9px;max-width:260px;white-space:normal;line-height:1.3;text-align:center;pointer-events:none;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.lbl.shape-reason{background:#9a4d3a;color:#fff;font-size:12px;font-weight:600;padding:4px 9px;border-radius:8px;max-width:260px;white-space:normal;line-height:1.3;text-align:center;pointer-events:none;box-shadow:0 3px 10px rgba(0,0,0,.2)}
 .shape-caption{margin:6px 0 4px}
 
 /* Rear-edge dots remain distinct when both top edges are visible. */

@@ -14,7 +14,7 @@
 /* The ceiling shapes a wall can take: small side views with their names. */
 .room-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
 .room-fields .shape-field{font-size:11px}
-.room-field-hint{font-size:10px;opacity:.55}
+.room-field-hint{font-size:11px;opacity:.55}
 /* Wall paint (studio-paint-panel.ts) wears the Finish panel's parts (decor-picker.css): the title row with search, the
    walls as tiles, large samples by colour family, More last. Its own pieces are the sheen chips and Show more. */
 #app #left[data-context-section="wall-paint"] [data-wardrobe-controls="wall-paint"] > h2{display:none!important}
@@ -26,7 +26,7 @@
 .paint-picker .pp-sheen > span{flex:none;font-size:12px;font-weight:600;color:var(--mute)}
 .paint-picker .mp-part > i{background-size:auto}
 /* One tile: the selected wall's paint as it is, ringed as the chosen part in Finish; hidden while searching. */
-.paint-picker .pp-current{box-shadow:inset 0 0 0 2px #383c30;cursor:default}
+.paint-picker .pp-current{box-shadow:inset 0 0 0 2px var(--acc);cursor:default}
 .paint-picker.searching .mp-head{display:none}
 /* The maker with its code ("Flügger FL0203") wraps rather than losing the code in the narrow desktop panel. */
 .paint-picker .mp-card small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
@@ -36,13 +36,13 @@
    tap: as #fins does for Finish, these white tiles keep their colour and label. */
 #app .paint-picker :is(.mp-part,.mp-card,.pp-show-more):is(:hover,:active,:focus),#app .paint-picker .mp-card.on,
 #app .paint-picker .mp-part{background:#fff;color:#2a2722}
-#app .paint-picker .mp-chip.on:is(:hover,:active,:focus){background:#383c30;color:#fff}
+#app .paint-picker .mp-chip.on:is(:hover,:active,:focus){background:var(--acc);color:#fff}
 #app .paint-picker .mp-search:is(:focus,:focus-visible){outline:none!important;box-shadow:none!important}
 .wall-paint-swatches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .wall-paint-swatches i{display:block;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
 .wall-paint-swatches button[aria-pressed="true"] i{outline:2px solid var(--ink);outline-offset:3px}
 @media (max-width:900px){
- #toolbar .tb[data-action="wall-paint"] span{white-space:normal;font-size:10px;line-height:11px}
+ #toolbar .tb[data-action="wall-paint"] span{white-space:normal;font-size:11px;line-height:11px}
 }
 
 
@@ -55,7 +55,7 @@
 
 /* Walls in Add item. Room plans are drawn small; they sit in the product art's box. */
 .room-add .shape-caption{margin:8px 0 2px}
-.pop .addgrid .room-product.on{box-shadow:inset 0 0 0 2px var(--ink);background:linear-gradient(140deg,#e5e0d9,#f0ece6);color:var(--ink)}
+.pop .addgrid .room-product.on{box-shadow:inset 0 0 0 2px var(--ink);background:#fff;color:var(--ink)}
 .pop .addgrid .room-product.no{opacity:.45}
 svg.ceiling-product-art{color:#8a7a62;padding:8px 14px;box-sizing:border-box;filter:none}
 svg.studio-plan-art{color:#6f6250;padding:14px 22px;box-sizing:border-box;filter:none}
@@ -83,9 +83,9 @@ svg.studio-plan-art{color:#6f6250;padding:14px 22px;box-sizing:border-box;filter
 
 
 /* Spatial modes share the existing tools; selection narrows each mode's dock. */
-#view-modes{left:28px;top:32px;padding:5px;gap:2px;border-radius:30px;z-index:41}
-#view-modes .tb{height:44px;min-height:44px;padding:0 16px;border-radius:24px;background:transparent;box-shadow:none;font-size:13px}
-#view-modes .tb[data-view-mode][aria-pressed="true"]{background:rgba(28,25,23,.1)}
+#view-modes{left:28px;top:32px;padding:5px;gap:2px;border-radius:28px;z-index:41}
+#view-modes .tb{height:44px;min-height:44px;padding:0 16px;border-radius:22px;background:transparent;box-shadow:none;font-size:13px}
+#view-modes .tb[data-view-mode][aria-pressed="true"]{background:var(--acc);color:var(--panel)}
 #toolbar .contextual-defaults #walls-btn{display:none}
 #toolbar:not([data-context="none"]) .contextual-defaults{display:none}
 #toolbar:not([data-context="none"]) .contextual-actions{display:flex;align-items:center;gap:2px}
@@ -108,7 +108,7 @@ svg.studio-plan-art{color:#6f6250;padding:14px 22px;box-sizing:border-box;filter
 /* The measuring assistant: while something moves or is resized, the gaps that matter are dark tags on
    dimension lines, green where it lines up, amber where doors would not open. Every other handle and tag on
    the model steps aside so nothing covers them. */
-.lbl.assist-gap{z-index:6;pointer-events:none;background:#2f2a22;color:#fff;border:0;border-radius:7px;padding:3px 8px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.lbl.assist-gap{z-index:6;pointer-events:none;background:#2f2a22;color:#fff;border:0;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .lbl.assist-gap.ok{background:#2f8a57}
 .lbl.assist-gap.tight{background:#b86e22}
 .lbl.assist-gap.note{background:transparent;color:#24774a;box-shadow:none;font-size:11px;padding:0 4px;text-shadow:0 1px 3px #fff,0 0 4px #fff}
@@ -116,15 +116,15 @@ svg.studio-plan-art{color:#6f6250;padding:14px 22px;box-sizing:border-box;filter
 /* A fitting's edge dragged: its size and the gaps it closes; the other edges' handles and other tags step aside. */
 #labels[data-assist="item"] :is(.lbl.add,.lbl.space-tag,.lbl.dim:not(.assist-size):not(.assist-gap),.ground-rotate,.wardrobe-actions){display:none!important}
 #app:has(.item-resize-handle.resizing) .item-resize-handle:not(.resizing){display:none!important}
-.lbl.dim.assist-size{background:#2f2a22;color:#fff;border:0;border-radius:7px;padding:3px 8px;font-size:12px;font-weight:600;text-shadow:none;font-variant-numeric:tabular-nums}
+.lbl.dim.assist-size{background:#2f2a22;color:#fff;border:0;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:600;text-shadow:none;font-variant-numeric:tabular-nums}
 #labels[data-assist="move"] .lbl.dim:not(.assist-gap){display:none!important}
 #labels[data-room-drag] :is(.room-handle:not(.dragging),.lbl.add,.ground-rotate,.wardrobe-actions,.lbl.dim:not(.room-label)){display:none!important}
 /* A corner's angle while it is dragged: a plain reading; it turns green (a guide) when square or straight. */
-.lbl.room-angle{background:#2f2a22;color:#fff;border:0;border-radius:7px;padding:3px 8px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.lbl.room-angle{background:#2f2a22;color:#fff;border:0;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
 /* While a wall or corner moves, the lengths it changes read as clearly as the wardrobe's gaps. */
-#labels[data-room-drag] .lbl.room-label.shape-measure{background:#2f2a22;color:#fff;border-radius:7px;padding:3px 8px;font-size:12px;font-weight:600;text-shadow:none;font-variant-numeric:tabular-nums}
+#labels[data-room-drag] .lbl.room-label.shape-measure{background:#2f2a22;color:#fff;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:600;text-shadow:none;font-variant-numeric:tabular-nums}
 #labels[data-assist="divider"] :is(.lbl.add,.lbl.space-tag,.ground-rotate,.wardrobe-actions){display:none!important}
-#labels[data-assist="divider"] .lbl.dim.divider-clearance{background:#2f2a22;color:#fff;border:0;border-radius:7px;padding:3px 8px;font-size:12px;font-weight:600}
+#labels[data-assist="divider"] .lbl.dim.divider-clearance{background:#2f2a22;color:#fff;border:0;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:600}
 /* The pivot an angle turns about: a green dot, no words. */
 .lbl.pivot-dot{width:10px;height:10px;padding:0;border-radius:50%;background:#2f8a57;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);pointer-events:none}
 #labels[data-room-edit] :is(.lbl.dim:not(.room-label),.lbl.add,.lbl.space-tag){display:none!important}
@@ -139,7 +139,7 @@ svg.studio-plan-art{color:#6f6250;padding:14px 22px;box-sizing:border-box;filter
 #left[data-room-resize] .room-field-hint{display:block;font-size:11px;font-weight:400;margin-top:3px}
 
 /* More is a compact action menu, sized to its labels rather than an editing panel. */
-.contextual-popover[role="menu"]:not([hidden]){width:max-content;min-width:160px;max-width:calc(100% - 24px);padding:4px;border-radius:14px;background:var(--glass);box-shadow:0 3px 12px #45392312}
+.contextual-popover[role="menu"]:not([hidden]){width:max-content;min-width:160px;max-width:calc(100% - 24px);padding:4px;border-radius:16px;background:var(--glass);box-shadow:0 3px 12px #45392312}
 .contextual-popover[role="menu"] button[role="menuitem"]{gap:10px;min-height:36px;padding:7px 10px;font-size:13px;line-height:18px}
 .contextual-popover[role="menu"] button .ic{width:18px;height:18px}
 .contextual-popover[role="menu"]::before,.contextual-popover[role="menu"]::after{width:10px;height:10px;bottom:-5px}

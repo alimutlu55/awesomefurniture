@@ -20,9 +20,9 @@
  #app #toolbar .contextual-actions .tb>span{
   white-space:normal!important;text-align:center;max-width:calc(100% - 4px);line-height:12px!important;hyphens:auto
  }
- #app #toolbar .contextual-actions .tb[data-action="new"]>span{font-size:10px!important}
+ #app #toolbar .contextual-actions .tb[data-action="new"]>span{font-size:11px!important}
  #app #toolbar:is(:lang(de),:lang(es)) .contextual-history-label{display:none}
- #app #toolbar:is(:lang(de),:lang(es),:lang(fr),:lang(pt),:lang(pl)) .contextual-actions .tb>span{font-size:10px!important}
+ #app #toolbar:is(:lang(de),:lang(es),:lang(fr),:lang(pt),:lang(pl)) .contextual-actions .tb>span{font-size:11px!important}
  #toolbar #undo2{border-left:1px solid var(--line);border-radius:0}
 }
 .contextual-popover [data-action="duplicate"]{border-top:1px solid var(--line)}
@@ -57,23 +57,20 @@
  #wizard #ideas.comparing .idea-text{padding:8px}
  #wizard #ideas.comparing :is(.capacity,.pill){font-size:11px;white-space:normal;overflow-wrap:anywhere}
  #wizard #ideas.comparing .capacity{grid-template-columns:minmax(0,1fr) auto}
- #wizard #ideas.comparing h4{font-size:14px;min-height:36px}
+ #wizard #ideas.comparing h4{font-size:13px;min-height:36px}
  #wizard #ideas.comparing .capacity{grid-auto-rows:minmax(29px,auto)}
- #wizard #ideas.comparing .capacity>*:nth-child(-n+2){font-size:10px;color:var(--mute)}
+ #wizard #ideas.comparing .capacity>*:nth-child(-n+2){font-size:11px;color:var(--mute)}
  #wizard #ideas.comparing .capacity b{white-space:nowrap}
 }
 
 /* Mobile editor dock. Keep the two history targets together and reserve captions for editing tools. */
 @media(max-width:900px){
  #app #toolbar[data-context]{padding:5px 4px;gap:0;align-items:center}
- #app #toolbar[data-context] .tb{height:54px;min-height:54px;gap:5px;border-radius:17px}
+ #app #toolbar[data-context] .tb{height:54px;min-height:54px;gap:5px;border-radius:16px}
  #app #toolbar[data-context] .tb .ic{width:21px;height:21px;stroke-width:1.75}
  #app #toolbar[data-context] .contextual-actions .tb>span{
   white-space:nowrap!important;hyphens:none;font-size:clamp(10px,2.7vw,12px)!important;
   line-height:14px!important;font-weight:550;letter-spacing:-.02em
- }
- #app #toolbar[data-context] .contextual-actions .tb:is([aria-expanded="true"],[aria-pressed="true"],.on){
-  background:var(--ink);color:var(--panel)
  }
  #app #toolbar[data-context] .contextual-history-label{display:none}
  #app #toolbar[data-context] .contextual-history .tb{
@@ -84,13 +81,13 @@
  #app #toolbar[data-context] .contextual-history .ic{width:19px;height:19px}
  #app #toolbar[data-context] .tb:enabled:active{background:var(--seg)}
  #app .contextual-popover[role="menu"]:not([hidden]){
-  min-width:min(212px,calc(100% - 24px));padding:6px;border-radius:20px;
+  min-width:min(212px,calc(100% - 24px));padding:6px;border-radius:22px;
   background:color-mix(in srgb,var(--panel) 94%,transparent);
   -webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);
   box-shadow:0 8px 32px #21170d21,0 1px 4px #21170d12
  }
  #app .contextual-popover[role="menu"] button[role="menuitem"]{
-  min-height:44px;padding:8px 12px;gap:12px;font-size:14px;font-weight:500;border-radius:12px
+  min-height:44px;padding:8px 12px;gap:12px;font-size:13px;font-weight:500;border-radius:12px
  }
  #app .contextual-popover[role="menu"] button:enabled:is(:active,:hover,:focus-visible){background:var(--seg)}
  #app .contextual-popover[role="menu"] button[data-action="duplicate"]{border:0;margin-top:8px;position:relative}
@@ -108,7 +105,7 @@
 }
 #app #toolbar[data-context]:not(:has(.contextual-head:not([hidden]))){--head:0px}
 #app #toolbar[data-context]::before{
- content:"";position:absolute;z-index:-1;inset:calc(-1px - var(--head) - var(--drawer-rise,0px)) -1px -1px;box-sizing:border-box;border-radius:26px;
+ content:"";position:absolute;z-index:-1;inset:calc(-1px - var(--head) - var(--drawer-rise,0px)) -1px -1px;box-sizing:border-box;border-radius:28px;
  border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);background:color-mix(in srgb,var(--panel) 92%,transparent);
  -webkit-backdrop-filter:blur(22px) saturate(145%);backdrop-filter:blur(22px) saturate(145%);
  box-shadow:0 4px 20px #21170d1a,0 1px 3px #21170d0d;transition:top 340ms cubic-bezier(.32,.72,0,1)
@@ -164,7 +161,7 @@
 }
 /* A tile is one of the bar's tools: the same icon and label, which may take a second line. */
 #app .contextual-drawer[role="menu"] button[role="menuitem"]{
- flex-direction:column;justify-content:flex-start;gap:4px;min-height:54px;padding:8px 2px 6px;border-radius:17px;background:none;color:var(--ink);
+ flex-direction:column;justify-content:flex-start;gap:4px;min-height:54px;padding:8px 2px 6px;border-radius:16px;background:none;color:var(--ink);
  font-size:11px;line-height:14px;font-weight:500;text-align:center;outline-offset:-2px
 }
 #app .contextual-drawer[role="menu"] button[data-action="remove"]{color:var(--bad)!important}
@@ -182,7 +179,7 @@
 }
 /* An empty room: one wide dark button, Add furniture. */
 #app #toolbar[data-context="none"] #add-furniture-btn{
- flex:1 1 auto!important;flex-direction:row!important;gap:8px;width:100%!important;max-width:none!important;height:46px!important;min-height:46px!important;border-radius:15px!important;
+ flex:1 1 auto!important;flex-direction:row!important;gap:8px;width:100%!important;max-width:none!important;height:46px!important;min-height:46px!important;border-radius:16px!important;
  background:var(--ink)!important;color:var(--bg,#fff)!important;font-size:15px!important;font-weight:600
 }
 #app #toolbar[data-context="none"] #add-furniture-btn .tl{display:inline!important;font-size:15px!important;color:inherit!important}
@@ -196,8 +193,12 @@
 #app #toolbar:has([data-action="more"][aria-expanded="true"]) .contextual-suggestion{display:none!important}
 #app #toolbar .contextual-suggestion button{flex:none!important;height:40px!important;min-height:40px!important;width:auto;max-width:none!important;margin:0!important;border:0!important}
 #app #toolbar .contextual-suggestion .pp-close{width:40px!important;min-width:40px!important;padding:0!important;border-radius:50%!important;background:#0000000d!important;color:#1d1d1f!important}
-#app #toolbar .contextual-suggestion .pp-apply{padding:0 16px!important;border-radius:20px!important;background:#1d1d1f!important;color:#fff!important;font:600 14px system-ui!important;white-space:nowrap}
-#app #toolbar .contextual-suggestion .pp-count{font-size:13.5px;line-height:17px;text-align:left}
+#app #toolbar .contextual-suggestion .pp-apply{padding:0 16px!important;border-radius:22px!important;background:#1d1d1f!important;color:#fff!important;font:600 13px system-ui!important;white-space:nowrap}
+#app #toolbar .contextual-suggestion .pp-count{font-size:13px;line-height:17px;text-align:left}
 /* More as a place to find things (toolbar-more.ts): a search field, the selection's actions, then the tools. */
 #app .contextual-drawer .drawer-heading{padding:6px 12px;text-align:left;font:400 13px/17px system-ui;color:#57534c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #app .contextual-drawer :is(.drawer-heading,.contextual-menu-items)[hidden]{display:none!important}
+/* The tool whose panel is open is dark at every width, as every other choice in the editor. */
+#app #toolbar :is(.contextual-defaults,.contextual-actions) .tb:is([aria-expanded="true"],[aria-pressed="true"],.on):not(:disabled){
+ background:var(--acc);color:var(--panel)
+}

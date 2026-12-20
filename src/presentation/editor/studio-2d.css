@@ -50,7 +50,7 @@
 /* Utilities */
 .sp2d-utility{cursor:pointer}
 .sp2d-util-box{fill:#ffffff;stroke:#78716c;stroke-width:1.2}
-.sp2d-util-icon{fill:#44403c;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:9px;font-weight:700;text-anchor:middle}
+.sp2d-util-icon{fill:#44403c;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:11px;font-weight:700;text-anchor:middle}
 .sp2d-utility.selected .sp2d-util-box{stroke:#0284c7;fill:#e0f2fe}
 
 /* Furniture Footprints */
@@ -84,21 +84,21 @@
 .sp2d-draw-tag-bg{fill:#0284c7}
 .sp2d-draw-tag-text{fill:#ffffff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:11px;font-weight:600;text-anchor:middle}
 .sp2d-guide-line{stroke:#0284c7;stroke-width:1;stroke-dasharray:3,3}
-.sp2d-guide-label{fill:#0284c7;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:10px;font-weight:600}
+.sp2d-guide-label{fill:#0284c7;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:11px;font-weight:600}
 
 /* Scale bar & Compass Overlays */
 .sp2d-compass-ring{fill:rgba(255,255,255,.9);stroke:rgba(28,25,23,.15);stroke-width:1}
 .sp2d-compass-arrow-n{fill:#dc2626}
 .sp2d-compass-arrow-s{fill:#a8a29e}
-.sp2d-compass-label{fill:#dc2626;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:10px;font-weight:700;text-anchor:middle}
+.sp2d-compass-label{fill:#dc2626;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:11px;font-weight:700;text-anchor:middle}
 .sp2d-scale-line{stroke:#292524;stroke-width:1.5}
 .sp2d-scale-tick{stroke:#292524;stroke-width:1.5}
 .sp2d-scale-text{fill:#292524;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:11px;font-weight:600;text-anchor:middle}
 
-.studio-format-seg{position:absolute;top:calc(100% + 8px);left:0;display:inline-flex;align-items:center;background:var(--glass);border:1px solid #ffffff60;box-shadow:0 8px 30px #45392312;border-radius:26px;padding:3px}
+.studio-format-seg{position:absolute;top:calc(100% + 8px);left:0;display:inline-flex;align-items:center;background:var(--glass);border:1px solid #ffffff60;box-shadow:0 8px 30px #45392312;border-radius:28px;padding:3px}
 .studio-format-seg button{height:44px;min-width:44px;padding:0 10px;border-radius:22px;border:0;background:transparent;
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:12px;font-weight:600;color:#57534e;cursor:pointer;transition:all .15s}
-.studio-format-seg button[aria-pressed="true"]{background:#ffffff;color:#1c1917;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+#app #view-modes .studio-format-seg button[aria-pressed="true"]{background:var(--acc);color:var(--panel)}
 #app:not([data-view-mode="studio"]) .studio-format-seg{display:none!important}
 
 
@@ -135,7 +135,7 @@
 .sp2d-rotate{cursor:grab;fill:#0369a1;outline:none}
 .sp2d-rotate-disc{fill:#fff;stroke:#0284c7;stroke-width:1.5}
 .sp2d-rotate:focus-visible .sp2d-rotate-disc{stroke:#1c1917;stroke-width:3}
-.sp2d-rotate text{font-size:19px;pointer-events:none}
+.sp2d-rotate text{font-size:18px;pointer-events:none}
 .sp2d-rotate .sp2d-angle,.sp2d-rotate .sp2d-angle-halo{font-size:12px;font-weight:600}
 
 .sp2d-scale-bar,.sp2d-compass{pointer-events:none}
