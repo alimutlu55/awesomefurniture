@@ -103,7 +103,9 @@ export function createEditorTools({ dom, model, history, catalog, lifetime, pick
       } });
     },
     /** More's tools as things stand: Measure in Furniture; the two that need another piece where there is one. */
-    tools: (): string[][] => furniture() && pieces().length ? TOOL_ACTIONS.filter(([key]) => key === 'measure' || pieces().length > 1) : [],
+    // Copy finish copies from the selected piece: with none selected there is nothing to copy from, and Finish there is every piece's.
+    tools: (): string[][] => furniture() && pieces().length
+      ? TOOL_ACTIONS.filter(([key]) => key === 'measure' || pieces().length > 1 && (key !== 'copy-finish' || !!selectionState.focusOn)) : [],
     several,
     leave,
     /** Runs a tool or an action on several pieces; false when `key` is neither. */
