@@ -1,6 +1,6 @@
 import { icon } from './editor-format.js';
 import { levelOnEdge, MEASURE_LEAST, MEASURE_ON, offEdge, offSurface, pointMeasure, straightened, type Point3 } from '../../domain/geometry/space-measure';
-import { currentLengthUnit, lengthWithUnit } from './length-unit-state';
+import { lengthWithUnit } from './length-unit-state';
 import { createMeasureLoupe } from './measure-loupe';
 import { createMeasureMarks, type DrawnMeasure, type MeasureAim, type ScreenLine } from './measure-marks';
 
@@ -15,7 +15,7 @@ export interface MeasureToolPorts {
   readonly view: HTMLElement;
   /** Where Escape is heard. */
   readonly keys: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
-  readonly lifetime: { listen(target: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>, type: string, listener: (event: Event) => void): unknown };
+  readonly lifetime: { listen(target: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>, type: string, listener: (event: Event) => void, options?: boolean): unknown };
   readonly picking: {
     /** The surface under the pointer, with the corner and the edge within `reach` px of it; `wide` also offers the faces beside it. */
     measureAt(event: PointerEvent, reach?: { corner: number; edge: number } | null, wide?: boolean): MeasurePoint | null;
@@ -37,6 +37,8 @@ const STRAIGHT = 8;
 const SLOW = .6;
 /** A finger slides as it lifts: where it was this long before (ms) is taken, if it barely moved since (px). */
 const LIFT = 70, LIFT_SLIDE = 14;
+/** How many steps Undo goes back. */
+const MOST_UNDO = 60;
 
 interface Kept { readonly id: number; from: Point3; to: Point3; readonly normal: Point3 }
 interface Live {
@@ -51,7 +53,8 @@ interface Live {
  * Measure, a tool of More, as a tape held between two points: press on a surface, drag, and let go, and the length
  * stays drawn between the two points until Clear or Done. While a finger drags, a magnifier above it shows the point
  * being placed. The point takes the corner or edge of the part under it, or right beside it, that is near, and the end
- * of another measure; a measure nearly level or plumb is made so. An end of a kept measure can be dragged again. A tap
+ * of another measure; a measure nearly level or plumb is made so. An end of a kept measure can be dragged again, and
+ * Undo takes back the last thing done to the measures (one drawn, an end moved, Clear), one step at a time. A tap
  * measures nothing; a press off every surface, and two fingers, still move the view. Nothing is changed or saved.
  */
 export function createMeasureTool({ view, keys, lifetime, picking, closePanel, feel = () => { /* no haptics */ } }: MeasureToolPorts) {
@@ -59,13 +62,17 @@ export function createMeasureTool({ view, keys, lifetime, picking, closePanel, f
   const bar = doc.createElement('div');
   bar.className = 'piece-picker tool-mode'; bar.hidden = true; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Measure');
   bar.innerHTML = '<span class="tm-icon" aria-hidden="true">' + icon('measure') + '</span><span class="pp-count"><b>Measure</b><small data-tool-hint></small></span>'
+    + '<button type="button" class="tm-undo" data-tool-undo hidden aria-label="Undo" title="Undo">' + icon('undo') + '</button>'
     + '<button type="button" class="tm-clear" data-tool-clear hidden>Clear</button><button type="button" class="pp-apply" data-tool-done>Done</button>';
-  const clear = bar.querySelector<HTMLButtonElement>('[data-tool-clear]')!, hint = bar.querySelector<HTMLElement>('[data-tool-hint]')!;
-  const marks = createMeasureMarks({ view, screenAt: picking.screenAt, screenLine: picking.screenLine, text: lengthWithUnit, inches: () => currentLengthUnit() === 'in' });
+  const clear = bar.querySelector<HTMLButtonElement>('[data-tool-clear]')!, back = bar.querySelector<HTMLButtonElement>('[data-tool-undo]')!, hint = bar.querySelector<HTMLElement>('[data-tool-hint]')!;
+  const marks = createMeasureMarks({ view, screenAt: picking.screenAt, screenLine: picking.screenLine, text: lengthWithUnit });
   const loupe = createMeasureLoupe({ view, viewCopy: picking.viewCopy });
   view.append(bar);
   let active = false, frame = 0, count = 0, kept: Kept[] = [], live: Live | null = null, hover: MeasureAim | null = null;
   let pending: PointerEvent | null = null, queued = 0;
+  /** The measures as they stood before each thing done to them, the latest last: what Undo goes back to. */
+  let past: Kept[][] = [];
+  const remember = () => { past.push(kept.map(k => ({ ...k }))); if (past.length > MOST_UNDO) past.shift(); };
 
   const canvasBox = () => (view.querySelector('canvas') ?? view).getBoundingClientRect();
   const onCanvas = (e: PointerEvent) => { const box = canvasBox(); return { x: e.clientX - box.left, y: e.clientY - box.top }; };
@@ -103,7 +110,7 @@ export function createMeasureTool({ view, keys, lifetime, picking, closePanel, f
   function show() {
     const now = live;
     marks.show(drawn(), now ? (now.moved || !now.adjust ? now.aim : null) : hover);
-    clear.hidden = !kept.length;
+    clear.hidden = !kept.length; back.hidden = !past.length;
     hint.textContent = kept.length ? 'Drag an end to move it' : 'Drag between two points';
     if (!now?.finger) { loupe.hide(); return; }
     // The magnifier: the point being placed at its middle, the edge that holds it, the measure so far.
@@ -122,7 +129,11 @@ export function createMeasureTool({ view, keys, lifetime, picking, closePanel, f
     if (active && win && !frame) frame = win.requestAnimationFrame(tick);
     if (!active && frame) { win?.cancelAnimationFrame(frame); frame = 0; }
   }
-  function reset() { kept = []; live = null; hover = null; pending = null; show(); }
+  function reset() { kept = []; past = []; live = null; hover = null; pending = null; show(); }
+  /** Clear: every measure goes, and Undo brings them back. */
+  function empty() { if (!kept.length) return; remember(); kept = []; live = null; pending = null; show(); }
+  /** Undo: the measures as they stood before the last thing done to them. */
+  function undo() { const before = live ? undefined : past.pop(); if (before) { kept = before; feel(); show(); } }
   function start() { active = true; reset(); closePanel(); render(); }
   function stop() { active = false; reset(); render(); }
   /** What holds the point, as a word to tell one hold from the next: the hand feels each new one once. */
@@ -189,6 +200,7 @@ export function createMeasureTool({ view, keys, lifetime, picking, closePanel, f
       const settled = done.finger && last && rested && Math.hypot(last.event.clientX - rested.event.clientX, last.event.clientY - rested.event.clientY) <= LIFT_SLIDE ? rested.event : last?.event;
       if (settled) follow(settled, true);
       if (pointMeasure(done.fixed, done.moving).length >= MEASURE_LEAST) {
+        remember();
         if (done.adjust) { if (done.start) done.adjust.from = done.moving; else done.adjust.to = done.moving; }
         else kept = [...kept, { id: done.id, from: done.fixed, to: done.moving, normal: done.normal }];
         feel();
@@ -209,7 +221,14 @@ export function createMeasureTool({ view, keys, lifetime, picking, closePanel, f
   lifetime.listen(view, 'pointermove', point);
   lifetime.listen(view, 'pointerleave', () => { if (hover) { hover = null; if (!live) show(); } });
   lifetime.listen(bar.querySelector('[data-tool-done]')!, 'click', stop);
-  lifetime.listen(clear, 'click', reset);
+  lifetime.listen(clear, 'click', empty);
+  lifetime.listen(back, 'click', undo);
   lifetime.listen(keys, 'keydown', e => { if ((e as KeyboardEvent).key === 'Escape' && active) stop(); });
+  // While measuring, the undo key takes back a measure, not a change to the design: heard before the editor's own.
+  lifetime.listen(keys, 'keydown', event => {
+    const e = event as KeyboardEvent;
+    if (!active || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'z') return;
+    e.preventDefault(); e.stopImmediatePropagation(); undo();
+  }, true);
   return { start, stop, active: () => active, grab, move, end, cancel, dragging: () => !!live, dispose: () => { stop(); bar.remove(); marks.dispose(); loupe.dispose(); } };
 }

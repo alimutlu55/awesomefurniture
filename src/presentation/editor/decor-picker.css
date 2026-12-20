@@ -273,27 +273,22 @@
 .measure-layer { position:absolute; inset:0; z-index:8; pointer-events:none; }
 .measure-layer[hidden] { display:none; }
 .measure-layer svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
-/* A measure (measure-marks.ts): a dark tape cased in white so it reads on a white front and on dark wood alike, an end
-   dot at each point,
- a ruler's marks along it, its length on a label. One still being drawn is dotted and has no marks yet. */
+/* A measure (measure-marks.ts): a fine dark dimension line cased in white so it reads on a white front and on dark wood
+   alike, a short stroke closing each end, its length on a label. One still being drawn is dotted. */
 .measure-mark, .measure-tag { transition:opacity .16s ease-out; }
 .measure-mark.gone, .measure-tag.gone { opacity:0; }
-.measure-halo { stroke:#fff; stroke-opacity:.92; stroke-width:6; stroke-linecap:round; }
-.measure-line { stroke:#1d1d1f; stroke-width:2.2; stroke-linecap:round; }
-.measure-mark.live .measure-halo { stroke-width:6.5; stroke-dasharray:.1 9; }
-.measure-mark.live .measure-line { stroke-width:3.4; stroke-dasharray:.1 9; }
-.measure-ticks-halo { fill:none; stroke:#fff; stroke-opacity:.92; stroke-width:4; stroke-linecap:round; }
-.measure-ticks { fill:none; stroke:#1d1d1f; stroke-width:1.3; stroke-linecap:round; }
-.measure-ticks, .measure-ticks-halo { animation:measure-in .22s ease-out; }
-.measure-end { r:5px; fill:#fff; stroke:#1d1d1f; stroke-width:2; transform-box:fill-box; transform-origin:center; animation:measure-pop .26s cubic-bezier(.3,1.5,.5,1); }
+.measure-halo, .measure-caps-halo { fill:none; stroke:#fff; stroke-opacity:.9; stroke-width:3.4; stroke-linecap:round; }
+.measure-line, .measure-caps { fill:none; stroke:#1d1d1f; stroke-width:1.2; stroke-linecap:round; }
+.measure-mark.live .measure-halo { stroke-width:4.6; stroke-dasharray:.1 6; }
+.measure-mark.live .measure-line { stroke-width:2.2; stroke-dasharray:.1 6; }
+.measure-caps, .measure-caps-halo { animation:measure-in .2s ease-out; }
 .measure-aim { r:11px; fill:#ffffff59; stroke:#1d1d1f; stroke-width:1.8; paint-order:stroke; filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 1.5px #fff); transition:r .12s ease-out, fill .12s; }
 .measure-aim.snapped { r:6.5px; fill:#fff; stroke:#0a84ff; stroke-width:2.5; }
 .measure-edge-halo { stroke:#fff; stroke-opacity:.9; stroke-width:7; stroke-linecap:round; }
 .measure-edge { stroke:#0a84ff; stroke-width:3; stroke-linecap:round; }
-.measure-tag { position:absolute; left:0; top:0; padding:4px 11px; border-radius:13px; background:#fff; color:#1d1d1f; font:600 14px/18px -apple-system,system-ui,sans-serif; letter-spacing:-.01em;
-  font-variant-numeric:tabular-nums; white-space:nowrap; box-shadow:0 1px 5px #00000047; will-change:transform; animation:measure-in .18s ease-out; }
+.measure-tag { position:absolute; left:0; top:0; padding:2px 8px; border-radius:10px; background:#fff; color:#1d1d1f; font:600 12.5px/16px -apple-system,system-ui,sans-serif; letter-spacing:-.01em;
+  font-variant-numeric:tabular-nums; white-space:nowrap; box-shadow:0 0 0 .5px #0000002e, 0 1px 3px #00000033; will-change:transform; animation:measure-in .18s ease-out; }
 .measure-tag.live { background:#1d1d1f; color:#fff; }
-@keyframes measure-pop { from { transform:scale(0); } }
 @keyframes measure-in { from { opacity:0; } }
 /* The magnifier (measure-loupe.ts): above the finger, the point being placed at its middle, the length below. */
 .measure-loupe { position:absolute; left:0; top:0; z-index:9; width:124px; pointer-events:none; display:flex; flex-direction:column; align-items:center; gap:8px; will-change:transform; }
@@ -302,7 +297,11 @@
 .measure-loupe span { padding:4px 12px; border-radius:13px; background:#1d1d1f; color:#fff; font:600 15px/18px -apple-system,system-ui,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .measure-loupe span[hidden] { display:none; }
 @keyframes measure-glass { from { transform:scale(.5); opacity:0; } }
-@media (prefers-reduced-motion: reduce) { .measure-end, .measure-tag, .measure-ticks, .measure-ticks-halo, .measure-loupe canvas { animation:none; } }
+@media (prefers-reduced-motion: reduce) { .measure-tag, .measure-caps, .measure-caps-halo, .measure-loupe canvas { animation:none; } }
 .measuring canvas { cursor:crosshair !important; touch-action:none; }
 .piece-picker.tool-mode .tm-clear { flex:none; min-height:44px; padding:0 12px; border:0; border-radius:22px; background:none; color:#f6f3ee; font:600 15px -apple-system,system-ui,sans-serif; cursor:pointer; }
-.piece-picker.tool-mode .tm-clear[hidden] { display:none; }
+.piece-picker.tool-mode .tm-clear[hidden], .piece-picker.tool-mode .tm-undo[hidden] { display:none; }
+.piece-picker.tool-mode .tm-undo { flex:none; width:44px; height:44px; padding:0; border:0; border-radius:22px; display:grid; place-items:center; background:#3b3933; color:#f6f3ee; cursor:pointer; }
+.piece-picker.tool-mode .tm-undo .ic { width:20px; height:20px; }
+/* On a phone the tool's badge gives its place to Undo, so the bar's line of help keeps its room. */
+@media (max-width:480px) { .piece-picker.tool-mode:has(.tm-undo:not([hidden])) { gap:8px; padding-left:16px; } .piece-picker.tool-mode:has(.tm-undo:not([hidden])) .tm-icon { display:none; } }

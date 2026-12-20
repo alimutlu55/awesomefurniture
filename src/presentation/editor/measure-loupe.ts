@@ -48,9 +48,9 @@ export function createMeasureLoupe({ view, viewCopy }: MeasureLoupePorts) {
     context.lineCap = 'round';
     for (const line of lines) {
       const a = to(line.a), b = to(line.b);
-      for (const [color, width] of line.kind === 'edge' ? [['#0a84ff59', 9], ['#0a84ff', 3.5]] as const : [['#ffffffe6', 6.5], ['#1d1d1f', 3]] as const) {
+      for (const [color, width] of line.kind === 'edge' ? [['#0a84ff59', 9], ['#0a84ff', 3.5]] as const : [['#ffffffe6', 4.6], ['#1d1d1f', 2.2]] as const) {
         context.strokeStyle = color; context.lineWidth = width * k;
-        context.setLineDash(line.kind === 'measure' ? [.1 * k, 9 * k] : []);
+        context.setLineDash(line.kind === 'measure' ? [.1 * k, 6 * k] : []);
         context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
       }
     }

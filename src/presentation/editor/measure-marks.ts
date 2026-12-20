@@ -1,4 +1,4 @@
-import { pointMeasure, rulerMarks, type Point3 } from '../../domain/geometry/space-measure';
+import { pointMeasure, type Point3 } from '../../domain/geometry/space-measure';
 
 /** A measure as it is drawn: its two points, the way the surface it started on faces, and whether it is still being drawn. */
 export interface DrawnMeasure {
@@ -18,13 +18,11 @@ export interface MeasureMarksPorts {
   screenLine(from: Point3, to: Point3): ScreenLine | null;
   /** A length as the person reads it. */
   text(cm: number): string;
-  /** Whether lengths are read in inches: the ruler's marks stand on the unit shown. */
-  inches(): boolean;
 }
 
 const NS = 'http://www.w3.org/2000/svg';
-/** A mark's length on screen by its size (px), and how long a leaving measure fades (ms). */
-const MARK = [5, 8, 12] as const, FADE = 160;
+/** An end stroke's reach each side of the line (px), and how long a leaving measure fades (ms). */
+const CAP = 5.5, FADE = 160;
 /** How much of the edge that holds the point is lit, each way from the point (px). */
 const LIT = 46;
 /** Where a label may stand along its measure, the middle first. */
@@ -33,15 +31,17 @@ const add = (p: Point3, d: Point3, t: number): Point3 => ({ x: p.x + d.x * t, y:
 const cross = (a: Point3, b: Point3): Point3 => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
 const size = (p: Point3) => Math.hypot(p.x, p.y, p.z);
 
-interface Mark { readonly g: SVGGElement; readonly lines: SVGLineElement[]; readonly ticks: SVGPathElement[]; readonly ends: SVGCircleElement[]; readonly tag: HTMLElement }
+interface Mark { readonly g: SVGGElement; readonly lines: SVGLineElement[]; readonly caps: SVGPathElement[]; readonly tag: HTMLElement }
+/** A measure's own directions: square to it on its surface, and how many pixels a centimetre that way takes. */
+interface Lie { readonly across: Point3; readonly perCm: number }
 
 /**
- * Measure's drawing over the 3D view: each measure a tape between its two points, with an end dot at each, a ruler's
- * marks along it that lie on the surface it was drawn on (finer the closer it is seen), and its length on a label. One
- * still being drawn is dotted and carries no marks. Everything follows the room as the view turns: `place` runs each
- * frame and does nothing while nothing moved.
+ * Measure's drawing over the 3D view: each measure a dimension line as on a workshop drawing, fine and dark, cased in
+ * white so it reads on a white front and on dark wood alike, closed at each end by a short stroke square to it that
+ * lies on the surface it was drawn on, with its length on a label. One still being drawn is dotted. Everything follows
+ * the room as the view turns: `place` runs each frame and does nothing while nothing moved.
  */
-export function createMeasureMarks({ view, screenAt, screenLine, text, inches }: MeasureMarksPorts) {
+export function createMeasureMarks({ view, screenAt, screenLine, text }: MeasureMarksPorts) {
   const doc = view.ownerDocument;
   const layer = doc.createElement('div');
   layer.className = 'measure-layer'; layer.hidden = true;
@@ -60,14 +60,12 @@ export function createMeasureMarks({ view, screenAt, screenLine, text, inches }:
     let mark = marks.get(id);
     if (!mark) {
       const g = shape('g', 'measure-mark'), lines = [shape('line', 'measure-halo'), shape('line', 'measure-line')];
-      const ticks = [shape('path', 'measure-ticks-halo'), shape('path', 'measure-ticks')], ends = [shape('circle', 'measure-end'), shape('circle', 'measure-end')];
-      // A dot's size is set here as well as in the styles: not every browser takes a circle's radius from a style.
-      for (const end of ends) end.setAttribute('r', '5');
+      const caps = [shape('path', 'measure-caps-halo'), shape('path', 'measure-caps')];
       const tag = doc.createElement('span');
       tag.className = 'measure-tag';
-      g.append(...lines, ...ticks, ...ends);
+      g.append(...lines, ...caps);
       svg.insertBefore(g, held); layer.append(tag);
-      marks.set(id, mark = { g, lines, ticks, ends, tag });
+      marks.set(id, mark = { g, lines, caps, tag });
     }
     return mark;
   }
@@ -85,24 +83,26 @@ export function createMeasureMarks({ view, screenAt, screenLine, text, inches }:
       mark.tag.textContent = text(pointMeasure(measure.from, measure.to).length);
     }
   }
-  /** The ruler's marks of a measure as one path: each stands square to the measure, lying on its surface. */
-  function ruler(measure: DrawnMeasure, length: number, pixels: number, dx: number, dy: number): string {
+  /** How a measure lies: null where it is seen edge on, so that anything square to it on its surface would lie along it. */
+  function lieOf(measure: DrawnMeasure, length: number): Lie | null {
     const along = add({ x: 0, y: 0, z: 0 }, { x: measure.to.x - measure.from.x, y: measure.to.y - measure.from.y, z: measure.to.z - measure.from.z }, 1 / length);
     let across = cross(along, measure.normal);
     if (size(across) < .2) across = cross(along, { x: 0, y: 1, z: 0 });
     if (size(across) < .2) across = cross(along, { x: 1, y: 0, z: 0 });
     across = add({ x: 0, y: 0, z: 0 }, across, 1 / size(across));
     const middle = add(measure.from, along, length / 2), m0 = screenAt(middle), m1 = screenAt(add(middle, across, 1)), perCm = Math.hypot(m1.x - m0.x, m1.y - m0.y);
-    // Seen edge on, the marks would lie along the measure itself: none are drawn.
-    if (perCm < .05 || m0.behind || m1.behind) return '';
-    // The marks stand on the upper side on screen, clear of a label that steps below a short measure.
-    const side = m1.y > m0.y ? -1 : 1;
-    let d = '';
-    for (const mark of rulerMarks(length, pixels / length, inches())) {
-      const foot = add(measure.from, along, mark.at), p = screenAt(foot), q = screenAt(add(foot, across, side * MARK[mark.size] / perCm));
-      if (!p.behind && !q.behind) d += `M${(p.x + dx).toFixed(1)} ${(p.y + dy).toFixed(1)}L${(q.x + dx).toFixed(1)} ${(q.y + dy).toFixed(1)}`;
+    return perCm < .05 || m0.behind || m1.behind ? null : { across, perCm };
+  }
+  const stroke = (p: { x: number; y: number }, q: { x: number; y: number }, dx: number, dy: number) => `M${(p.x + dx).toFixed(1)} ${(p.y + dy).toFixed(1)}L${(q.x + dx).toFixed(1)} ${(q.y + dy).toFixed(1)}`;
+  /** The stroke that closes an end, as on a dimension line: square to the measure on its surface, or on screen where
+   * the measure is seen edge on. */
+  function cap(end: Point3, lie: Lie | null, spot: ScreenLine, dx: number, dy: number): string {
+    if (lie) {
+      const p = screenAt(add(end, lie.across, CAP / lie.perCm)), q = screenAt(add(end, lie.across, -CAP / lie.perCm));
+      if (!p.behind && !q.behind) return stroke(p, q, dx, dy);
     }
-    return d;
+    const at = screenAt(end), far = Math.hypot(spot.b.x - spot.a.x, spot.b.y - spot.a.y) || 1, nx = -(spot.b.y - spot.a.y) / far * CAP, ny = (spot.b.x - spot.a.x) / far * CAP;
+    return at.behind ? '' : stroke({ x: at.x + nx, y: at.y + ny }, { x: at.x - nx, y: at.y - ny }, dx, dy);
   }
   /** Keeps every measure on its place in the room. Does nothing while neither the view nor a measure changed. */
   function place() {
@@ -121,18 +121,14 @@ export function createMeasureMarks({ view, screenAt, screenLine, text, inches }:
       if (!spot) continue;
       const ax = spot.a.x + dx, ay = spot.a.y + dy, bx = spot.b.x + dx, by = spot.b.y + dy, pixels = Math.hypot(bx - ax, by - ay), length = pointMeasure(measure.from, measure.to).length;
       for (const line of mark.lines) { line.setAttribute('x1', ax.toFixed(1)); line.setAttribute('y1', ay.toFixed(1)); line.setAttribute('x2', bx.toFixed(1)); line.setAttribute('y2', by.toFixed(1)); }
-      const d = measure.live || spot.cutA || spot.cutB || length <= 0 ? '' : ruler(measure, length, pixels, dx, dy);
-      for (const path of mark.ticks) path.setAttribute('d', d);
-      mark.ends.forEach((end, at) => {
-        const cut = at ? spot.cutB : spot.cutA, moving = measure.moving === (at ? 'to' : 'from');
-        end.style.display = cut || moving ? 'none' : '';
-        end.setAttribute('cx', (at ? bx : ax).toFixed(1)); end.setAttribute('cy', (at ? by : ay).toFixed(1));
-      });
+      const lie = length > 0 ? lieOf(measure, length) : null;
+      const closed = (spot.cutA || measure.moving === 'from' ? '' : cap(measure.from, lie, spot, dx, dy)) + (spot.cutB || measure.moving === 'to' ? '' : cap(measure.to, lie, spot, dx, dy));
+      for (const path of mark.caps) path.setAttribute('d', closed);
       // On the measure where it has the room; below a short one, so its ends stay in sight. Clear of the labels placed.
-      const w = (mark.tag.textContent ?? '').length * 8.4 + 24, h = 26, short = pixels < w + 30;
+      const w = (mark.tag.textContent ?? '').length * 7.3 + 16, h = 20, short = pixels < w + 26;
       const nx = pixels ? -(by - ay) / pixels : 0, ny = pixels ? (bx - ax) / pixels : 1, down = ny < 0 ? -1 : 1;
       // Beside a short one the label stands clear of it by its own half, whichever way the measure runs.
-      const off = short ? 12 + (Math.abs(nx) * w + Math.abs(ny) * h) / 2 : 0;
+      const off = short ? 11 + (Math.abs(nx) * w + Math.abs(ny) * h) / 2 : 0;
       const at = (t: number) => ({ x: ax + (bx - ax) * t + nx * off * down, y: ay + (by - ay) * t + ny * off * down });
       const clear = (p: { x: number; y: number }) => !taken.some(r => Math.abs(r.x - p.x) < (r.w + w) / 2 && Math.abs(r.y - p.y) < (r.h + h) / 2);
       const spotAt = ALONG.map(at).find(clear) ?? at(.5);

@@ -50,23 +50,3 @@ export function straightened(from: Point3, to: Point3, near: (candidate: Point3,
 export function levelOnEdge(from: Point3, point: Point3, a: Point3, b: Point3): boolean {
   return (['x', 'y', 'z'] as const).some(axis => Math.abs(b[axis] - a[axis]) > MEASURE_ON && Math.abs(point[axis] - from[axis]) < 1e-6);
 }
-
-export interface RulerMark { /** Along the measure from its start (cm). */ readonly at: number; /** 0 a small mark, 1 a middle one, 2 a long one. */ readonly size: 0 | 1 | 2 }
-/** The ruler's steps, finest first: the small mark's step in the unit shown, and how many of it make a middle and a long mark. */
-const METRIC = [[.1, 5, 10], [1, 5, 10], [5, 2, 10], [10, 5, 10], [50, 2, 10], [100, 5, 10]] as const;
-const INCHES = [[.125, 4, 8], [1, 6, 12], [6, 2, 6], [12, 3, 10]] as const;
-/** The most marks one measure carries. */
-const MOST_MARKS = 240;
-
-/**
- * The ruler's marks along a measure: the finest step of the unit shown whose marks stay `least` pixels apart at
- * `pixelsPerCm`, so a measure seen close reads in millimetres and one seen from across the room in tens of centimetres.
- * The two ends carry no mark: the end dots stand there.
- */
-export function rulerMarks(length: number, pixelsPerCm: number, inches = false, least = 6): RulerMark[] {
-  const unit = inches ? 2.54 : 1, steps = inches ? INCHES : METRIC;
-  const [small, middle, long] = steps.find(([step]) => step * unit * pixelsPerCm >= least && length / (step * unit) <= MOST_MARKS) ?? steps[steps.length - 1]!;
-  const step = small * unit, marks: RulerMark[] = [];
-  for (let k = 1; k * step < length - step * .25 && marks.length < MOST_MARKS; k++) marks.push({ at: k * step, size: k % long === 0 ? 2 : k % middle === 0 ? 1 : 0 });
-  return marks;
-}
