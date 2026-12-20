@@ -54,7 +54,7 @@ export function renderFurnitureCatalog(host: HTMLElement, products: HTMLElement,
         const art = gallery.art(featured ?? items[0]);
         return catalogCard({ kind: 'category', id: c.id, name: c.label, art });
       }).join('') + '</div>';
-    readyMadeSection(host, 'Ready-made', designCards(ready, state.room), ready);
+    readyMadeSection(host, 'Ready-made', designCards(ready, state.room), ready, true);
   }
   host.onclick = event => {
     const target = event.target as HTMLElement;
