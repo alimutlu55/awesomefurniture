@@ -1,0 +1,80 @@
+import type { createDesignCommands } from '../commands/design-commands';
+import type { createSceneCommands } from '../commands/scene-commands';
+import type { EditorCabinet, EditorScene, EditorState } from '../projects/editor-scene';
+import type { KnownItems } from '../../domain/catalog/known-items';
+import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
+import type { FittingKind } from '../../domain/wardrobe/fittings';
+import type { FieldChoices } from '../../domain/construction/field-choices';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
+
+/**
+ * The shapes of a spec's steps (spec-steps.ts, setting-steps.ts): one action a person does to a piece, its fields as
+ * they are checked and offered (`design_actions` reads them for a part), and what it runs.
+ */
+export interface StepOffer {
+  readonly offersFitting: (kind: string) => boolean;
+  readonly fittingLimit: readonly FittingKind[] | undefined;
+  readonly known: KnownItems;
+  readonly limits: ParameterLimits;
+  /** The catalog's port, for a step that chooses how the piece is built (`build-method`). */
+  readonly port?: Pick<CatalogPort, 'offeredMethods' | 'stamp'>;
+}
+
+/** The step's fields as given so far, for a choice whose names follow another field (a handle's sizes follow its kind). */
+export type GivenFields = Readonly<Record<string, unknown>>;
+
+/** A field of a step, as the guide names it and as it is checked before the command runs. */
+export type StepField =
+  /** A bay by number, 1 the left one, as the report lists `sections`. */
+  | { readonly is: 'bay' }
+  /** A fitting of that bay by number, 1 the first the report lists in the section. */
+  | { readonly is: 'fitting' }
+  /** A door by its opening, `"bay.row"` counted from 0 as `fronts.leaves` is keyed and the report lists `doors`
+   * (`"0.0"`: the left bay's lowest). */
+  | { readonly is: 'door' }
+  /** A loose board (a shelf board or a partition) by number, 1 the first the report lists in `boards`. */
+  | { readonly is: 'board' }
+  | { readonly is: 'number'; readonly what: string; readonly min: number; readonly max: number; readonly optional?: true;
+    /** What this piece takes, where it is narrower than min–max: a range, or a list of the values allowed (B76). */
+    readonly range?: (design: EditorState, offer: StepOffer) => FieldChoices }
+  | { readonly is: 'choice'; readonly what: string; readonly of: (design: EditorState, offer: StepOffer, bay: number, given: GivenFields) => readonly string[];
+    /** The names it takes on every piece, for the guide; left out where they depend on the piece (answered when wrong). */
+    readonly names?: readonly string[]; readonly optional?: true;
+    /** The catalog topic that describes its names (a finish, a handle), for an agent to read what each is. */
+    readonly topic?: string };
+
+/** The piece a step runs on, standing in its room: the steps that are room commands (how it stands, a kitchen setting) need it. */
+export interface PieceContext {
+  readonly scene: EditorScene;
+  readonly cabinet: EditorCabinet;
+  readonly commands: ReturnType<typeof createSceneCommands>;
+}
+
+export interface StepRun {
+  readonly design: EditorState;
+  readonly commands: ReturnType<typeof createDesignCommands>;
+  readonly offer: StepOffer;
+  /** The step's fields, checked: a bay, a fitting and a board as indexes from 0; a door's opening, and its first leaf. */
+  readonly at: { readonly bay: number; readonly fitting: number; readonly board: number; readonly door: string; readonly leaf: string;
+    /** The door was given as one leaf ("bay.row.leaf"), not its whole opening. */
+    readonly leafGiven: boolean };
+  readonly value: Readonly<Record<string, string | number>>;
+  /** The piece in its room, for the steps that need it (`room: true`). */
+  readonly piece?: PieceContext | undefined;
+}
+
+export interface SpecStepDef {
+  readonly key: string;
+  /** What it does, for the guide: one line, in the editor's words. */
+  readonly does: string;
+  readonly fields: Readonly<Record<string, StepField>>;
+  /** The person's tools this step stands for, as `part:tool` (`PART_TOOLS` in contextual-actions.js). */
+  readonly tools: readonly string[];
+  /** Whether it is done to this piece at all: true, or why not (a kitchen setting on a wardrobe). Left out: every piece. */
+  readonly applies?: (design: EditorState, offer: StepOffer) => true | string;
+  /** It sets a value (a finish, a style, how it stands): asked for what the piece already is, it is done, not refused. */
+  readonly sets?: true;
+  /** It is a command on the piece in its room (how it stands, a kitchen setting): run only with the piece's room. */
+  readonly room?: true;
+  run(step: StepRun): void;
+}

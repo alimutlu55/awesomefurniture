@@ -8,8 +8,9 @@ import { ceilingFrame } from '../../domain/studio/studio-ceiling';
 import { resolveShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { cabinetDoors, doorTop } from '../../domain/wardrobe/door-layout';
 import { leafKey } from '../../domain/wardrobe/front-styles';
-import { furnitureModule, standsInRuns } from '../../domain/furniture/furniture';
+import { furnitureModule } from '../../domain/furniture/furniture';
 import { wallAppearance } from '../../domain/studio/studio-paint';
+import { describeDress, pieceKind, type PieceDress } from './describe-piece';
 
 /**
  * What a design is, as a carpenter would describe it, for agents and anything else that reads designs
@@ -37,7 +38,7 @@ export interface SceneReport {
   readonly ceilings: readonly { wall: number | string; run: 'along' | 'across'; depth: number; points: readonly (readonly [number, number])[] }[];
   readonly wardrobes: readonly WardrobeReport[];
 }
-export interface WardrobeReport {
+export interface WardrobeReport extends PieceDress {
   readonly wardrobe: number;
   readonly name: string;
   /** What it is: a wardrobe, a storage piece by its preset, or a kitchen unit by its unit type. */
@@ -85,7 +86,9 @@ function describeWardrobe(scene: EditorScene, c: EditorCabinet, k: number): Ward
     return g ? r1(g.distance) : null;
   };
   // What it holds of what it was planned for, counted as Auto design counts.
-  const asked = Object.entries(state.profile.needs ?? {}).filter(([, n]) => Number(n) > 0) as [string, number][], holds: Record<string, { asked: number; holds: number }> = {};
+  // Only a piece planned for what it should hold (Auto design) is counted: every other piece carries the kind's defaults.
+  const planned = !!state.profile.engaged && !!furnitureModule(state).autoDesign;
+  const asked = planned ? Object.entries(state.profile.needs ?? {}).filter(([, n]) => Number(n) > 0) as [string, number][] : [], holds: Record<string, { asked: number; holds: number }> = {};
   if (asked.length) {
     const metrics = WardrobePlanner.analyze(geometry.currentLayout(), geometry.plannerConfig());
     for (const [key, n] of asked) holds[key] = { asked: n, holds: Math.floor(metrics.capacities[key] ?? 0) };
@@ -95,21 +98,22 @@ function describeWardrobe(scene: EditorScene, c: EditorCabinet, k: number): Ward
   if (front !== null && front < 60) warnings.push(`${front} cm in front: hinged doors need 60 cm to open.`);
   for (const [key, h] of Object.entries(holds)) if (h.holds < h.asked) warnings.push(`Room for ${h.holds} of ${h.asked} ${key}.`);
   if (widths.some((_, i) => !geometry.sectionFits(i))) warnings.push('Some fittings rise into the top.');
+  const doors = cabinetDoors(state, widths);
   return {
-    wardrobe: k + 1, name: c.name, kind: state.piecePreset ?? (standsInRuns(state) ? 'kitchen:' + (state.unit ?? '') : furnitureModule(state).key), ...placeOnWall(scene.studio, c),
+    wardrobe: k + 1, name: c.name, kind: pieceKind(state), ...placeOnWall(scene.studio, c),
     width: state.w, height: r1(state.h), depth: state.d,
     top: resolveShape(state).top.map(p => [r1(p.x), r1(p.y)] as const),
     sections,
     boards: (state.dividers ?? []).map((d, n) => d.orientation === 'horizontal'
       ? { board: n + 1, kind: 'shelf' as const, bay: d.i + 1, at: r1(d.y ?? 0), held: d.held ?? 'fixed' }
       : { board: n + 1, kind: 'partition' as const, bay: d.i + 1, at: r1(d.x ?? 0), held: null }),
-    doors: cabinetDoors(state, widths).map(d => ({ door: leafKey(d.bay, d.row), leaves: d.of, type: state.fronts?.leaves?.[leafKey(d.bay, d.row)]?.type ?? 'hinged',
+    doors: doors.map(d => ({ door: leafKey(d.bay, d.row), leaves: d.of, type: state.fronts?.leaves?.[leafKey(d.bay, d.row)]?.type ?? 'hinged',
       // An opening that runs to the piece's top has no top of its own: the door's top edge binds, at its highest.
       from: r1(d.x0), bottom: r1(d.y0), width: r1(d.x1 - d.x0),
       height: r1((Number.isFinite(d.y1) ? d.y1 : Math.max(...doorTop(state, d.x0, d.x1).map(p => p.y))) - d.y0) })),
     // Fitted under a ceiling that comes down, it meets the ceiling: no gap above.
     gaps: { left: gap('left'), right: gap('right'), back: gap('back'), front, top: state.shape?.template === 'room' ? 0 : gap('top') },
-    holds, warnings,
+    holds, warnings, ...describeDress(state, doors.some(d => d.of > 0)),
   };
 }
 

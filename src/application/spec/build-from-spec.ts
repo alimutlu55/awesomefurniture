@@ -259,7 +259,7 @@ export function buildFromSpec(
     // What is done to it afterwards, one action each, by the editor's own commands (spec-steps.ts).
     // How it is built (its carcass, joints, back), as Make's switches set it.
     problems.push(...runSpecMethods(cabinet.state, w.methods, offer.port, path));
-    if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps'));
+    if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps', { scene, cabinet, commands }));
     if (w.openingStops?.length) problems.push(...fitOpeningStops(cabinet.state, w.openingStops, path));
   });
   if (!problems.length) buildKitchen(build, spec.kitchen, offer);

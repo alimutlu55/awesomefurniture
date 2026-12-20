@@ -1,0 +1,152 @@
+import type { EditorState } from '../projects/editor-scene';
+import { chooseMethod } from '../commands/method-commands';
+import { furnitureModule, standsInRuns, takesSlidingDoors } from '../../domain/furniture/furniture';
+import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
+import { PIECE_STANDS, type PieceStand } from '../../domain/furniture/piece-stand';
+import { drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
+import { DEFAULT_FRONT, MAX_SLIDING_LEAVES, SLIDING_TRACKS, styleOverlays, type FrontOverlay, type FrontStyle, type SlidingFronts } from '../../domain/wardrobe/front-styles';
+import { resolveHandle, type HandleFinish, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
+import { resolveMaterials, type AccessoryFinish } from '../../domain/materials/configured-materials';
+import { PARAMETERS, applies, param } from '../../domain/construction/parameters';
+import { fieldChoices } from '../../domain/construction/field-choices';
+import { frontRevealChoices } from '../../domain/construction/front-reveal-choices';
+import { METHODS } from '../../domain/construction/methods';
+import { isFixture } from '../../domain/kitchen/kitchen-units';
+import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
+import type { GivenFields, SpecStepDef, StepOffer } from './spec-step-types';
+
+/**
+ * The steps that set how a whole piece is dressed and built, as Doors & handles, Size and Make set it: its handles and
+ * their colour, its door style, overlay, reveal and kind of doors, sliding doors, one door's own style, handle and finish,
+ * the metal of its fittings, how it stands, how its drawers show their fronts, how it is built, and each kitchen setting
+ * the Size panel shows (one step per length parameter with a field, read from the registry). Each runs the editor's own
+ * command, so it is refused where the editor refuses it, with the editor's reason.
+ */
+const ids = (offer: StepOffer, collection: Parameters<StepOffer['known']['offered']>[0]) => offer.known.offered(collection).map(entry => entry.id);
+const currentStyle = (design: EditorState) => design.fronts?.style ?? DEFAULT_FRONT.style;
+const handleKind = (design: EditorState, given: GivenFields) => typeof given.kind === 'string' ? given.kind : resolveHandle(resolveMaterials(design)).kind.key;
+/** A handle's sizes as names: centre-to-centre millimetres, or "full". */
+const handleSizes = (design: EditorState, offer: StepOffer, _bay: number, given: GivenFields) =>
+  ((offer.known.get('handles', handleKind(design, given))?.item.sizes ?? []) as readonly HandleSize[]).map(String);
+const sizeOf = (value: string | number | undefined): HandleSize | undefined => value === undefined ? undefined : value === 'full' ? 'full' : Number(value);
+/** A piece whose doors hang on it: a door style, overlay and reveal mean something only there. */
+const hasFronts = (design: EditorState): true | string => pieceCapabilities(design).doors === true ? true : 'It has no doors of its own.';
+const doorKinds = (design: EditorState, offer: StepOffer) =>
+  ['none', 'hinged', 'glass', ...(takesSlidingDoors(design) && ids(offer, 'sliding-leaf-builds').length ? ['sliding'] : [])];
+const slides = (design: EditorState) => !!design.fronts?.sliding;
+const leafKeyOf = (at: { door: string; leaf: string; leafGiven: boolean }) => at.leafGiven ? at.leaf : at.door;
+const kebab = (key: string) => key.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
+const methodFamilies = METHODS.families.filter(family => family.inMake);
+
+const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
+  { key: 'handle', sets: true, does: 'Sets the handles of every door and drawer front of the piece: the handle, its size (centre-to-centre mm, or "full") and its colour, as Doors & handles does.',
+    fields: {
+      kind: { is: 'choice', what: 'The handle', of: (_d, offer) => ids(offer, 'handles'), optional: true, topic: 'handles' },
+      size: { is: 'choice', what: 'Its size: centre-to-centre mm, or "full"', of: handleSizes, optional: true },
+      finish: { is: 'choice', what: 'Its colour', of: (_d, offer) => ids(offer, 'handle-finishes'), optional: true, topic: 'handle-colours' },
+    }, tools: ['piece:handles'],
+    run: ({ design, commands, value }) => {
+      if (value.kind === undefined && value.size === undefined && value.finish === undefined) throw new Error('Give the handle\'s "kind", "size" or "finish".');
+      if (value.kind !== undefined || value.size !== undefined) commands.setHandle(handleKind(design, value), sizeOf(value.size));
+      if (value.finish !== undefined) commands.setHandleFinish(value.finish as HandleFinish);
+    } },
+  { key: 'fittings-metal', sets: true, does: 'Sets the colour of the metal fittings inside the piece (rails, hinges, runners), as Doors & handles does.',
+    fields: { finish: { is: 'choice', what: 'The colour', of: (_d, offer) => ids(offer, 'accessory-finishes'), topic: 'metal-colours' } }, tools: ['piece:handles'],
+    run: ({ commands, value }) => { commands.setAccessoryFinish(value.finish as AccessoryFinish); } },
+  { key: 'door-kind', sets: true, does: 'Sets the piece\'s doors: none (open), hinged, glass (hinged glass doors), or sliding (leaves on a track across the front), as Doors & handles offers.',
+    fields: { kind: { is: 'choice', what: 'Its doors', of: doorKinds, topic: 'door-styles' } }, tools: ['piece:handles'], applies: hasFronts,
+    run: ({ design, commands, value }) => {
+      if (value.kind === 'sliding') { commands.setSlidingDoors({}); return; }
+      if (slides(design)) commands.setSlidingDoors(null);
+      commands.setDoors(value.kind as EditorState['doors']);
+    } },
+  { key: 'door-style', sets: true, does: 'Sets how the piece\'s doors and drawer fronts are made (Slab, Shaker…), as Doors & handles does.',
+    fields: { style: { is: 'choice', what: 'The door style', of: (_d, offer) => ids(offer, 'front-styles'), topic: 'door-styles' } }, tools: ['piece:handles'], applies: hasFronts,
+    run: ({ commands, value }) => { commands.setFrontStyle(value.style as FrontStyle); } },
+  { key: 'door-overlay', sets: true, does: 'Sets how the doors sit on the carcass: over its edges (full or half overlay) or set in between them (inset), where the door style hangs so.',
+    fields: { overlay: { is: 'choice', what: 'How they sit', topic: 'door-styles',
+      of: (design, offer) => {
+        const style = offer.known.get('front-styles', currentStyle(design))?.item, offered = offer.known.offered('front-overlays');
+        return style ? styleOverlays(style, offered.map(o => o.item)).map(o => o.key) : offered.map(o => o.id);
+      } } }, tools: ['piece:handles'], applies: hasFronts,
+    run: ({ commands, value }) => { commands.setFrontOverlay(value.overlay as FrontOverlay); } },
+  { key: 'door-reveal', sets: true, does: 'Sets the gap round each door and drawer front, in millimetres.',
+    fields: { reveal: { is: 'number', what: 'The gap in mm', min: 0, max: 10,
+      range: (design, offer) => ({ kind: 'list', values: frontRevealChoices(design, offer.limits), title: '', disabled: false }) } }, tools: ['piece:handles'], applies: hasFronts,
+    run: ({ commands, value }) => { commands.setFrontReveal(Number(value.reveal)); } },
+  { key: 'sliding', does: 'Changes the sliding doors (turning them on first): how many leaves, the tracks, what carries them, how a leaf is made, soft close.',
+    fields: {
+      leaves: { is: 'number', what: 'How many leaves', min: 2, max: MAX_SLIDING_LEAVES, optional: true },
+      tracks: { is: 'choice', what: 'The tracks: 2 (leaves alternate back and front) or 3 (one leaf on each)', of: () => SLIDING_TRACKS.map(String), names: SLIDING_TRACKS.map(String), optional: true },
+      carriage: { is: 'choice', what: 'What carries them: rollers on a bottom track, or hung from the head track', of: () => ['bottom', 'top'], names: ['bottom', 'top'], optional: true },
+      build: { is: 'choice', what: 'How a leaf is made: a frameless board, or an aluminium frame round its infill', of: (_d, offer) => ids(offer, 'sliding-leaf-builds'), optional: true, topic: 'sliding-doors' },
+      softClose: { is: 'choice', what: 'Soft-close dampers on every leaf', of: () => ['yes', 'no'], names: ['yes', 'no'], optional: true },
+    }, tools: ['piece:handles'],
+    applies: design => takesSlidingDoors(design) ? true : `A ${furnitureModule(design).noun} takes no sliding doors.`,
+    run: ({ commands, value }) => {
+      const change: SlidingFronts = {
+        ...(value.leaves !== undefined ? { leaves: Number(value.leaves) } : {}), ...(value.tracks !== undefined ? { tracks: Number(value.tracks) as 2 | 3 } : {}),
+        ...(value.carriage !== undefined ? { carriage: value.carriage as 'bottom' | 'top' } : {}), ...(value.build !== undefined ? { build: value.build as 'board' | 'aluminium' } : {}),
+        ...(value.softClose !== undefined ? { softClose: value.softClose === 'yes' } : {}),
+      };
+      commands.setSlidingDoors(change);
+    } },
+  { key: 'leaf-style', sets: true, does: 'Gives one door (an opening, "bay.row", or one leaf, "bay.row.leaf") its own door style, or "piece" to follow the piece\'s.',
+    fields: { door: { is: 'door' }, style: { is: 'choice', what: 'Its style', of: (_d, offer) => ['piece', ...ids(offer, 'front-styles')], topic: 'door-styles' } },
+    tools: ['front:leaf-style'], applies: hasFronts,
+    run: ({ commands, at, value }) => { commands.setLeafStyle(leafKeyOf(at), value.style === 'piece' ? null : value.style as FrontStyle); } },
+  { key: 'leaf-handle', sets: true, does: 'Gives one door its own handle: the handle, its size or its colour; or "piece" as kind to follow the piece\'s.',
+    fields: {
+      door: { is: 'door' },
+      kind: { is: 'choice', what: 'Its handle', of: (_d, offer) => ['piece', ...ids(offer, 'handles')], optional: true, topic: 'handles' },
+      size: { is: 'choice', what: 'Its size: centre-to-centre mm, or "full"', of: handleSizes, optional: true },
+      finish: { is: 'choice', what: 'Its colour', of: (_d, offer) => ids(offer, 'handle-finishes'), optional: true, topic: 'handle-colours' },
+    }, tools: ['front:leaf-handle'], applies: hasFronts,
+    run: ({ commands, at, value }) => {
+      if (value.kind === 'piece') { commands.setLeafHandle(leafKeyOf(at), null); return; }
+      commands.setLeafHandle(leafKeyOf(at), {
+        ...(value.kind !== undefined ? { kind: value.kind as HandleKind } : {}), ...(value.size !== undefined ? { size: sizeOf(value.size)! } : {}),
+        ...(value.finish !== undefined ? { finish: value.finish as HandleFinish } : {}),
+      });
+    } },
+  { key: 'leaf-finish', sets: true, does: 'Gives one door its own finish (a glass or mirror door among wood ones), or "piece" to follow the piece\'s fronts.',
+    fields: { door: { is: 'door' }, decor: { is: 'choice', what: 'Its finish, a decor id', topic: 'finishes',
+      of: (_d, offer) => ['piece', ...offer.known.offered('materials').filter(m => (m.item.allowedZones as readonly string[]).includes('fronts')).map(m => m.id)] } },
+    tools: ['front:leaf-material'], applies: hasFronts,
+    run: ({ commands, at, value }) => { commands.setLeafDecor(leafKeyOf(at), value.decor === 'piece' ? null : String(value.decor)); } },
+  { key: 'stand', sets: true, does: 'Sets how the piece stands: on a plinth, on the floor (on legs or its own base), or hung on the wall, as Size offers for its kind.',
+    fields: { stand: { is: 'choice', what: 'How it stands', of: design => furnitureModule(design).stands(design), names: PIECE_STANDS } }, tools: ['piece:resize'], room: true,
+    applies: design => furnitureModule(design).stands(design).length > 1 ? true : `A ${furnitureModule(design).noun} stands one way only.`,
+    run: ({ piece, value }) => { piece!.commands.setPieceStand(value.stand as PieceStand); } },
+  { key: 'drawer-fronts', sets: true, does: 'Sets how the drawers show their fronts where no door covers them: set inside the carcass (inner) or over its edges (overlay).',
+    fields: { form: { is: 'choice', what: 'How they show', of: design => drawerFrontChoices(design), names: ['inner', 'overlay'] } }, tools: ['piece:resize'], room: true,
+    applies: design => drawerFrontChoices(design).length ? true : 'Its drawer fronts are set one way only.',
+    run: ({ piece, value }) => { piece!.commands.setDrawerFronts(value.form as DrawerFrontForm); } },
+  { key: 'build-method', sets: true, does: 'Sets how the piece is built, for one family of methods (its carcass, joints or back), as Make\'s switches do.',
+    fields: {
+      family: { is: 'choice', what: 'Which', of: () => methodFamilies.map(f => f.key), names: methodFamilies.map(f => f.key), topic: 'building-methods' },
+      method: { is: 'choice', what: 'The method', of: (_d, _o, _b, given) => METHODS.methodsOf(String(given.family ?? '')).map(m => m.key), topic: 'building-methods' },
+    }, tools: ['piece:make'],
+    run: ({ design, offer, value }) => {
+      if (!offer.port) throw new Error('How a piece is built cannot be set here.');
+      const change = chooseMethod(design, String(value.family), String(value.method), offer.port);
+      if ('refusal' in change) throw new Error(change.refusal);
+      if (change.design.construction) design.construction = change.design.construction;
+    } },
+];
+
+/** Each setting the Size panel shows a kitchen unit, as a step of its own: its key from the parameter's (plinthHeight is
+ * "plinth-height"), its range what the business allows on this unit (B76), its command the field's. */
+const KITCHEN_SETTING_STEPS: readonly SpecStepDef[] = PARAMETERS.filter(p => p.field && p.measure === 'length').map(parameter => {
+  const key = parameter.key as KitchenConstructionKey;
+  return {
+    key: kebab(key), sets: true, does: `Sets a kitchen unit's ${parameter.label.toLowerCase()} (${parameter.unit}), as its Size panel does.`,
+    fields: { value: { is: 'number', what: `${parameter.label} in ${parameter.unit}`, min: parameter.platform.min, max: parameter.platform.max,
+      range: (design, offer) => fieldChoices(offer.limits.limitFor(key, design), param(design, key)) } },
+    tools: ['piece:resize'], room: true,
+    applies: design => standsInRuns(design) && !isFixture(design) && applies(design, key) ? true : `It has no ${parameter.label.toLowerCase()} to set.`,
+    run: ({ piece, value }) => { piece!.commands.setKitchenConstruction(key, Number(value.value)); },
+  } satisfies SpecStepDef;
+});
+
+export const SETTING_STEPS: readonly SpecStepDef[] = [...PIECE_SETTING_STEPS, ...KITCHEN_SETTING_STEPS];

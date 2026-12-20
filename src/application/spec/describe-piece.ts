@@ -1,0 +1,79 @@
+import type { EditorState } from '../projects/editor-scene';
+import { boardFinishZones, materialZoneFields, resolveMaterials } from '../../domain/materials/configured-materials';
+import { resolveHandle } from '../../domain/wardrobe/handles';
+import { DEFAULT_FRONT } from '../../domain/wardrobe/front-styles';
+import { furnitureModule, standsInRuns } from '../../domain/furniture/furniture';
+import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
+import { standOf, type PieceStand } from '../../domain/furniture/piece-stand';
+import { drawerFrontChoices } from '../../domain/wardrobe/drawer-fronts';
+import { PARAMETERS, applies, param } from '../../domain/construction/parameters';
+import { KITCHEN_PRESETS } from '../../domain/kitchen/kitchen-design';
+import { isFixture } from '../../domain/kitchen/kitchen-units';
+
+/**
+ * How a piece is dressed and built, as the report gives it beside its inside: what each part is finished in, its handles,
+ * its doors (none, hinged, glass, sliding; their style, how they sit, the gap round them, and each door that differs),
+ * how it stands, how its drawers show their fronts, and a kitchen unit's own settings, each by the key its step sets.
+ * Every value is an id the catalog and the steps name, so a report can be read back into steps.
+ */
+export interface PieceDress {
+  /** Each part it has and the decor it is finished in (a step's `finish` part and decor); null where the part keeps the
+   * kitchen's usual worktop or backsplash, none chosen. */
+  readonly finishes: Readonly<Record<string, string | null>>;
+  readonly handle: { readonly kind: string; readonly size: number | 'full' | null; readonly finish: string } | null;
+  /** The colour of the metal inside it (rails, hinges, runners). */
+  readonly metal: string;
+  readonly fronts: null | {
+    readonly kind: 'none' | 'hinged' | 'glass' | 'sliding'; readonly style: string; readonly overlay: string | null; readonly reveal: number | null;
+    readonly sliding?: { readonly leaves: number | null; readonly tracks: number | null; readonly carriage: string | null; readonly build: string | null; readonly softClose: boolean };
+    /** The doors that are not as the piece is: their own style, handle or finish, by the door's key. */
+    readonly own: Readonly<Record<string, { style?: string; handle?: string; finish?: string }>>;
+  };
+  readonly stand: PieceStand;
+  readonly drawerFronts: 'inner' | 'overlay' | null;
+  /** A kitchen unit's settings, by the step that sets each (`plinth-height`...), in the parameter's unit. */
+  readonly settings: Readonly<Record<string, number>>;
+}
+
+const kebab = (key: string) => key.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
+const KITCHEN_FIELDS = PARAMETERS.filter(p => p.field && p.measure === 'length');
+
+/** What a piece is: a storage piece by its preset, a kitchen unit by the preset its unit and fittings are (a corner pull-out
+ * is `kitchen:corner`, not the base unit it is made from), else its kind of furniture. */
+export function pieceKind(state: EditorState): string {
+  if (state.piecePreset) return state.piecePreset;
+  if (!standsInRuns(state)) return furnitureModule(state).key;
+  const kinds = (parts: readonly (readonly [string, ...unknown[]])[]) => parts.map(p => p[0]).filter(Boolean).sort().join(',');
+  const has = kinds((state.secs ?? []).flat().map(item => [item.k] as const));
+  return 'kitchen:' + (KITCHEN_PRESETS.find(p => p.unit === state.unit && kinds(p.parts) === has)?.key ?? state.unit ?? '');
+}
+
+/** `hung`: whether a door hangs in any of its door spaces (the report's `doors`). */
+export function describeDress(state: EditorState, hung: boolean): PieceDress {
+  const materials = resolveMaterials(state), zones = boardFinishZones(state);
+  // The back and the drawers follow the carcass until they are given their own.
+  const follows = (zone: string) => zone === 'backing' || zone === 'drawers' ? materials.carcassDecorId : null;
+  const finishes = Object.fromEntries(zones.map(zone => [zone, materials[materialZoneFields[zone as keyof typeof materialZoneFields]] ?? follows(zone)]));
+  const doors = pieceCapabilities(state).doors === true, handle = resolveHandle(materials), fronts = state.fronts, sliding = fronts?.sliding;
+  const own: Record<string, { style?: string; handle?: string; finish?: string }> = {};
+  for (const [key, leaf] of Object.entries(fronts?.leaves ?? {})) {
+    const entry = { ...(leaf.style ? { style: leaf.style } : {}), ...(leaf.handle?.kind || leaf.handle?.finish ? { handle: [leaf.handle.kind, leaf.handle.size, leaf.handle.finish].filter(v => v !== undefined).join(' ') } : {}),
+      ...(leaf.decor ? { finish: leaf.decor } : {}) };
+    if (Object.keys(entry).length) own[key] = entry;
+  }
+  const kitchen = standsInRuns(state) && !isFixture(state);
+  return {
+    finishes,
+    handle: doors || (state.secs ?? []).flat().length ? { kind: handle.kind.key, size: handle.size ?? null, finish: handle.finish } : null,
+    metal: materials.internalAccessoryFinish,
+    fronts: doors ? {
+      kind: sliding ? 'sliding' : !hung ? 'none' : state.doors === 'glass' ? 'glass' : 'hinged',
+      style: fronts?.style ?? DEFAULT_FRONT.style, overlay: fronts?.overlay ?? null, reveal: fronts?.reveal ?? null,
+      ...(sliding ? { sliding: { leaves: sliding.leaves ?? null, tracks: sliding.tracks ?? null, carriage: sliding.carriage ?? null, build: sliding.build ?? null, softClose: !!sliding.softClose } } : {}),
+      own,
+    } : null,
+    stand: standOf(state),
+    drawerFronts: drawerFrontChoices(state).length ? state.drawerFronts ?? 'inner' : null,
+    settings: kitchen ? Object.fromEntries(KITCHEN_FIELDS.filter(p => applies(state, p.key)).map(p => [kebab(p.key), Math.round(param(state, p.key) * 10) / 10])) : {},
+  };
+}

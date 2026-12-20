@@ -37,7 +37,7 @@ export function buildEdits(build: RoomBuild, edits: readonly SpecEdit[] | undefi
       const refused = standOnWall(build, cabinet, wall.id, e.from);
       if (refused) return problems.push({ path: e.from !== undefined ? path + '.from' : path + '.against', message: `It does not fit there on wall ${e.against}: ${refused}` });
     }
-    if (e.steps?.length) problems.push(...runSpecSteps(cabinet.state, e.steps, offer, path + '.steps'));
+    if (e.steps?.length) problems.push(...runSpecSteps(cabinet.state, e.steps, offer, path + '.steps', { scene, cabinet, commands }));
   });
   if (problems.length) return;
   for (const e of [...(edits ?? [])].filter(x => x.remove).sort((a, b) => b.piece - a.piece)) {
