@@ -1,10 +1,11 @@
 import { nearbyWall, pickWallAsset, createStudio2dAssets } from './studio-2d-assets';
-import type { Studio, StudioWall } from '../../domain/studio/studio';
-import { nextId, wallLine } from '../../domain/studio/studio';
+import type { Studio } from '../../domain/studio/studio';
+import { wallLine } from '../../domain/studio/studio';
 import { furthestValid, snapCorner } from './studio-drag';
 import { moveWall } from '../../domain/studio/studio-edit';
 import { extendToFit } from '../../domain/studio/studio-extend';
 import { createStudio2dSnap } from './studio-2d-snap';
+import { drawWall } from '../../domain/studio/studio-draw';
 import type { EditorCabinet } from '../../application/projects/editor-scene';
 import type { RoomSelection } from '../viewport/studio-renderer';
 import { createTransform, type Point2D, type ViewportTransform } from './studio-2d-canvas';
@@ -46,7 +47,7 @@ export interface Studio2DGesturesPorts {
 
 export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2DGesturesPorts) {
   requireStudioCtx(studioCtx, 'createStudio2DGestures');
-  const { attachPlanPoint, snapPlanCorner } = createStudio2dSnap({ studioCtx });
+  const { snapPlanCorner } = createStudio2dSnap({ studioCtx });
   const { slideWallAsset } = createStudio2dAssets({ studioCtx });
   let activeTool: ToolMode = 'select';
   let wallActionTarget: { wallId: string; at: number } | null = null;
@@ -135,15 +136,7 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
       }
       const p1 = wallDrawStart, p2 = snappedPt;
       if (Math.hypot(p2.x - p1.x, p2.z - p1.z) > 15 && studio) {
-        const added = ports.editStudio(s => {
-          const first = attachPlanPoint(s, p1, t.zoom);
-          const second = attachPlanPoint(first.room, p2, t.zoom);
-          const s1 = second.room, cA = first.corner, cB = second.corner;
-          if (cA.id === cB.id) return null;
-          const wid = nextId('w', s1.walls);
-          const newWall: StudioWall = { id: wid, a: cA.id, b: cB.id, thickness: 12, height: 260 };
-          return { ...s1, walls: [...s1.walls, newWall] };
-        }, true);
+        const added = ports.editStudio(s => drawWall(studioCtx, s, p1, p2, 14 / t.zoom), true);
         if (added) { wallDrawStart = p2; wallDrawCurrent = p2; ports.committed(); }
       }
       scheduleRefresh();
