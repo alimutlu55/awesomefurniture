@@ -223,7 +223,8 @@ export function buildRoomSteps(build: RoomBuild, steps: readonly SpecRoomStep[] 
     if ('message' in read) return void build.problems.push(read);
     build.listen();
     const done = def.run({ build, room, at: read.at, value: read.value });
-    if (typeof done === 'string' || done === null) return void build.problems.push({ path, message: done ?? build.heard() ?? def.refusal });
+    // A step's own reason when it gives one; without it, what the editor said, or the step's usual refusal.
+    if (typeof done === 'string' || done === null) return void build.problems.push({ path, message: typeof done === 'string' ? done : build.heard() ?? def.refusal });
     if (done !== true && !build.commands.editStudio(() => done) && JSON.stringify(done) !== JSON.stringify(room)) {
       return void build.problems.push({ path, message: build.heard() ?? def.refusal });
     }
