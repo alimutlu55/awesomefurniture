@@ -7,7 +7,7 @@ import { designImageErrorMessage } from './design-image-errors';
 import { createDesignImageLoading } from './design-image-loading';
 import { createDesignImageReferences } from './design-image-references';
 import { createDecorSwatchReferences } from './decor-swatch-references';
-import { IMAGE_STYLES, SPARKLE_ICON, ARROW_ICON, CLOSE_ICON, type ImageStyle } from './generate-image-dialog';
+import { IMAGE_STYLES, SPARKLE_ICON, ARROW_ICON, CLOSE_ICON, trapDialogFocus, type ImageStyle } from './generate-image-dialog';
 import type { CreditWalletApi } from '../credits/credit-wallet';
 import { bindImageCredits } from './design-image-credits';
 import { createLoadingState } from '../components/loading-state';
@@ -37,7 +37,8 @@ const TOOLBAR_SPARKLE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
   + '<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5ZM20 2v4m-2-2h4"/></svg>';
 
 export function bindDesignImageViewer(ports: Ports) {
-  const { studioCtx, dom, lifetime, capture, credits = null, analytics = null, addFurniture } = ports, { loadDecorSwatches } = createDecorSwatchReferences({ studioCtx });
+  const { studioCtx, dom, lifetime, capture, credits = null, analytics = null, addFurniture } = ports;
+  const { loadDecorSwatches } = createDecorSwatchReferences({ studioCtx });
   const page = dom.host.ownerDocument, funnel = imageFunnel(analytics);
   const button = page.createElement('button');
   button.type = 'button';
@@ -90,7 +91,8 @@ export function bindDesignImageViewer(ports: Ports) {
 
   dom.$('#app').append(overlay);
 
-  const status = overlay.querySelector<HTMLElement>('.ai-status')!, dialog = overlay.querySelector<HTMLElement>('.ai-dialog')!;
+  const status = overlay.querySelector<HTMLElement>('.ai-status')!;
+  const dialog = overlay.querySelector<HTMLElement>('.ai-dialog')!;
   const selectView = dialog.querySelector<HTMLElement>('.ai-select-view')!;
   const resultView = dialog.querySelector<HTMLElement>('.ai-result-view')!;
   const generate = selectView.querySelector<HTMLButtonElement>('.ai-generate-button')!;
@@ -319,25 +321,6 @@ export function bindDesignImageViewer(ports: Ports) {
     updateRadioSelection(IMAGE_STYLES[nextIndex]!.value, true);
   }
 
-  function handleFocusTrap(event: KeyboardEvent) {
-    if (event.key !== 'Tab') return;
-    const focusables = dialog.querySelectorAll<HTMLElement>(
-      'button:not([disabled]),[href],input:not([disabled]),[tabindex]:not([tabindex="-1"])',
-    );
-    if (!focusables.length) return;
-    const visibleFocusables = Array.from(focusables).filter(el => el.offsetParent !== null);
-    if (!visibleFocusables.length) return;
-    const first = visibleFocusables[0]!;
-    const last = visibleFocusables[visibleFocusables.length - 1]!;
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
-
   lifetime.listen(button, 'click', () => {
     if (phase !== 'closed') return;
     openModal();
@@ -377,7 +360,7 @@ export function bindDesignImageViewer(ports: Ports) {
       close();
       return;
     }
-    handleFocusTrap(event);
+    trapDialogFocus(dialog, event);
   };
   document.addEventListener('keydown', onGlobalKeyDown);
 

@@ -36,3 +36,23 @@ export const SPARKLE_ICON = '<svg viewBox="0 0 28 28" aria-hidden="true" fill="n
 export const ARROW_ICON = '<svg class="ai-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
 
 export const CLOSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg>';
+
+/** Keeps Tab inside the dialog: from its last control back to its first, and Shift+Tab the other way. */
+export function trapDialogFocus(dialog: HTMLElement, event: KeyboardEvent) {
+  if (event.key !== 'Tab') return;
+  const focusables = dialog.querySelectorAll<HTMLElement>(
+    'button:not([disabled]),[href],input:not([disabled]),[tabindex]:not([tabindex="-1"])',
+  );
+  if (!focusables.length) return;
+  const visibleFocusables = Array.from(focusables).filter(el => el.offsetParent !== null);
+  if (!visibleFocusables.length) return;
+  const first = visibleFocusables[0]!;
+  const last = visibleFocusables[visibleFocusables.length - 1]!;
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}

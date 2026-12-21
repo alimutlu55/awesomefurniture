@@ -2,7 +2,7 @@ import { poseFronts } from './front-animation';
 import { placePieces } from '../../domain/drawings/room-pieces';
 import { drawingInputOf } from '../../application/engine/scene-input';
 import { loftGeometry } from './loft-geometry';
-import { createStudioRenderer } from './studio-renderer';
+import { createRoomLayers } from './room-layers';
 import { studioBounds } from '../../domain/studio/studio';
 import { createStudioOverlay } from './studio-overlay';
 import { syncFurnitureTransparency } from './wardrobe-occlusion';
@@ -24,7 +24,6 @@ import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { createGarmentRenderer } from './garment-renderer';
 import { createHandbagRenderer } from './handbag-renderer';
 import { createTrouserRenderer } from './trouser-renderer';
-import { createKitchenRunRenderer } from './kitchen-run-renderer';
 import { createCabinetBuildCache, sceneGeometryFingerprint, wardrobeDesignFingerprint, createCvRectCache, createLabelDimMeasurer } from './cabinet-build-cache.js';
 import { createLabelLayout } from './label-layout.js';
 import { chosenLeaf } from '../editor/selection-state.js';
@@ -45,11 +44,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
             } }, model, renderState, interactionState, interactions, shell, inspector, resources, selectionState, getRenderDesign: () => renderDesign });
     // The room around the wardrobes: rebuilt with them when it changes; its walls fade every frame.
     // Optional: renderer tests build this without a 3D scene.
-    const studio = resources?.scene ? createStudioRenderer(studioCtx, resources.scene) : null;
-    if (studio) lifetime.cleanup(() => studio.dispose());
-    // Kitchen runs: the worktop, plinth, sinks and hobs that neighbouring kitchen units share.
-    const kitchenRuns = resources?.scene ? createKitchenRunRenderer(studioCtx, resources.scene, resources) : null;
-    if (kitchenRuns) { lifetime.cleanup(() => kitchenRuns.dispose()); renderState.sharedGroups = [kitchenRuns.group]; }
+    const { studio, kitchenRuns } = createRoomLayers({ studioCtx, scene: resources?.scene, resources, lifetime, renderState });
     // The view cut open towards the camera: walls lower, and what is in the way of the piece or room in view steps aside.
     const cutaway = resources?.scene ? createViewCutaway(studioCtx, { scene: resources.scene, studio, runs: kitchenRuns, groups: () => renderState.wardrobeGroups,
         room: () => ({ studio: model.scene.studio, cabinets: model.scene.wardrobes }), mark: ids => { const view = $('#view'); if (view) view.dataset.hiddenWardrobes = ids; },
@@ -149,7 +144,8 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         planarUVs(geo);
         return new THREE.Mesh(geo, material);
     }
-    const clothes = createGarmentRenderer({ resources, renderState }), { garment } = clothes;
+    const clothes = createGarmentRenderer({ resources, renderState });
+    const { garment } = clothes;
     const bags = createHandbagRenderer();
     const { handbag } = bags;
     const trousers = createTrouserRenderer(studioCtx, resources?.cv?.ownerDocument);

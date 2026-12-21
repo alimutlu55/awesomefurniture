@@ -8,10 +8,10 @@ import { makePiece, type MakePiece } from '../../domain/make/make-parts';
 import { findingHoles } from '../../domain/make/make-assembly';
 import { lengthText, onLengthUnitChange } from '../editor/length-unit-state';
 import { onLanguageChange } from '../i18n/language';
-import { mountMobileSheet } from '../editor/mobile-sheet.js';
 import { animateMobileSheetClose } from '../editor/mobile-sheet-motion.js';
 import { createMake3d, MAKE_LAYER, type MakeLook } from './make-3d';
 import { createMakeMarks, type Projector } from './make-marks';
+import { mountMakeChrome } from './make-view-chrome';
 import { partDetail, pieceTabs } from './make-panel';
 import { createMakeGate } from './make-gate';
 import { buildsLying } from './assembly-plan-text';
@@ -26,7 +26,7 @@ import type { MakeExit } from '../../domain/analytics/analytics-events';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 import { picturesFor } from './make-pictures'; // the saved drawings' step pictures, photographed from the film
 
-const GLIDE = .9, BAND_KEY = 'furnidraw.make.band', SVG = 'http://www.w3.org/2000/svg';
+const GLIDE = .9, BAND_KEY = 'furnidraw.make.band';
 /** How far round from the front the camera turns to face a hole in a side face: most of a quarter turn (radians). */
 const FACE_TURN = 1.2;
 /** How much of the part shows round a finding's holes when it is framed: centimetres either way. */
@@ -41,22 +41,14 @@ type View = 'iso' | 'front' | 'side' | 'top';
 export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
   requireStudioCtx(studioCtx, 'createMakeView');
   const material = (id: string) => { try { return getDecor(studioCtx, id).name; } catch { return ''; } };
-  const { dom, lifetime, resources } = ports, doc = dom.document, { marksSvg } = createMakeMarks({ studioCtx });
+  const { dom, lifetime, resources } = ports, doc = dom.document;
+  const { marksSvg } = createMakeMarks({ studioCtx });
   type Target = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
   const listen = lifetime.listen as (target: Target, event: string, handler: (e: Event) => void, options?: boolean | AddEventListenerOptions) => void;
   const app = dom.$('#app'), view = dom.$('#view');
   const desktop = dom.matchMedia('(min-width:901px)'), reducedMotion = dom.matchMedia('(prefers-reduced-motion: reduce)');
-  const make3d = createMake3d(studioCtx, resources, resources.scene), overlay = doc.createElementNS(SVG, 'svg') as SVGSVGElement;
-  for (const [name, value] of [['class', 'make-overlay'], ['aria-hidden', 'true'], ['translate', 'no']] as const) overlay.setAttribute(name, value);
-  view.append(overlay);
-  const panel = doc.createElement('div');
-  panel.className = 'pop editor-panel make-panel';
-  panel.setAttribute('role', 'dialog');
-  panel.setAttribute('aria-label', 'Parts');
-  panel.innerHTML = '<div class="ph"><b class="make-title">Parts</b><span class="pbtns"><button type="button" class="make-back" aria-label="All parts" title="All parts">‹</button>'
-    + '<button type="button" class="make-close" aria-label="Close" title="Close">×</button></span></div><div class="make-body"></div>';
-  app.append(panel);
-  mountMobileSheet({ document: doc, lifetime, panel, name: 'Parts', close: () => hidePanel(), bottom: true, scene: app, docked: desktop });
+  const make3d = createMake3d(studioCtx, resources, resources.scene);
+  const { overlay, panel } = mountMakeChrome({ doc, lifetime, app, view, desktop, close: () => hidePanel() });
 
   const st = { piece: null as MakePiece | null, pose: { x: 0, y: 0, z: 0, angle: 0 }, look: 'lines' as MakeLook, apartOn: false, apart: 0, openOn: false, open: 0,
     solidFronts: false, measures: true, numbers: false, selected: null as number | null, panel: 'closed' as 'closed' | 'list' | 'part', marks: '',
@@ -129,8 +121,8 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
     if (key === st.marks) return;
     st.marks = key;
     overlay.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    overlay.innerHTML = marksSvg(st.piece,
-      { ...st, open: st.open > .02 ? st.open : 0, fixing: st.filming ? player.fixing() : null, adjusting: st.filming ? player.adjusting()?.gaps ?? null : null }, projector(), b => make3d.offsetOf(b), length, { w, h, left: dockedLeft() });
+    const shown = { ...st, open: st.open > .02 ? st.open : 0, fixing: st.filming ? player.fixing() : null, adjusting: st.filming ? player.adjusting()?.gaps ?? null : null };
+    overlay.innerHTML = marksSvg(st.piece, shown, projector(), b => make3d.offsetOf(b), length, { w, h, left: dockedLeft() });
   }
 
   function renderPanel() {
