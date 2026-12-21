@@ -105,7 +105,7 @@ const TALK = [
 
 export const ASK: readonly (readonly [string, string])[] = [
   ['Fill an awkward space', 'With FurniDraw, fill the alcove by the chimney: 112 cm wide, 250 high, 38 deep. Cupboard below, shelves above.'],
-  ['Plan a kitchen', 'With FurniDraw, put an L-shaped kitchen in a 400 by 300 cm room, with the sink under the window.'],
+  ['Plan a kitchen', 'With FurniDraw, put an L-shaped kitchen in a 400 by 400 cm room, with the sink under the window.'],
   ['Draw your home', 'With FurniDraw, draw my flat: 12 by 9 metres outside, a 4 by 4 metre bedroom in one corner, inside walls 10 cm thick.'],
   ['Choose a finish', 'Show me oak finishes for the doors, close to the colour #c8a27a.'],
   ['See if it can be built', 'Is it ready to build? Fix whatever isn’t.'],
