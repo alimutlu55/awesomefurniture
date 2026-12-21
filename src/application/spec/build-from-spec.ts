@@ -64,13 +64,13 @@ const specOffers = new WeakMap<object, SpecOffer>();
 export function specOffer(catalog: CatalogForPort & CatalogForKnownItems): SpecOffer {
   const existing = specOffers.get(catalog);
   if (existing) return existing;
-  const offer = specOfferOf(catalogPort(catalog));
+  const offer = createSpecOffer(catalogPort(catalog));
   specOffers.set(catalog, offer);
   return offer;
 }
 
 /** The same, from a catalog's port: the page's, which carries the source its workers resolve their own catalog from. */
-export function specOfferOf(studioCtx: StudioContext): SpecOffer {
+export function createSpecOffer(studioCtx: StudioContext): SpecOffer {
   const existing = specOffers.get(studioCtx);
   if (existing) return existing;
   const offer: SpecOffer = Object.freeze({ ...furnitureOffer(studioCtx), known: studioCtx.items, limits: studioCtx.limits, port: studioCtx });

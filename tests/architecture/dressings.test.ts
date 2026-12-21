@@ -11,7 +11,7 @@ import { catalogPort, type CatalogPort } from '../../src/domain/catalog/catalog-
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog, type Catalog } from '../../src/domain/catalog/resolve-catalog';
 import { deserializeBusinessProfile, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { createEditorModel, untouchedStart } from '../../src/application/projects/editor-model';
+import { createEditorModel, createUntouchedStart } from '../../src/application/projects/editor-model';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { projectToScene, sceneToProject, startingScene } from '../../src/application/projects/editor-mapper';
 import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
@@ -112,7 +112,7 @@ test('the platform, joinery and kitchen-studio start a session as before: a ward
     const port = catalogPort(catalog), name = catalog.studio?.name ?? catalog.business;
     assert.equal(catalog.studio?.startingRoom, undefined, name);
     assert.equal(furnitureOffer(port).firstPreset, undefined, `${name}: the first piece is its first kind's own`);
-    assert.equal(untouchedStart(port, catalog.studio?.startingRoom), undefined, name);
+    assert.equal(createUntouchedStart(port, catalog.studio?.startingRoom), undefined, name);
     // The editor's own path: an empty project is today's empty bedroom, and a session given no scene makes its first piece.
     assert.deepEqual(projectToScene(PLATFORM_KNOWN, emptyProject(), catalog.studio?.startingRoom), startingScene(), name);
     assert.deepEqual(createEditorModel(port, undefined, undefined, furnitureOffer(port).firstKind, catalog.studio?.startingRoom).scene,
@@ -165,7 +165,7 @@ test('the fresh checks: an untouched walk-in start is no design work, a resized 
 });
 
 test('the fresh checks: the session\'s own untouched start is no design work; moving its piece or adding one is', () => {
-  const minimal = catalogOf('minimal'), port = catalogPort(minimal), start = untouchedStart(port, 'walk-in');
+  const minimal = catalogOf('minimal'), port = catalogPort(minimal), start = createUntouchedStart(port, 'walk-in');
   assert.ok(start);
   const draft = emptyProject(), scene = freshSession(minimal);
   assert.equal(hasDesignWork(PLATFORM_KNOWN, sceneToProject(PLATFORM_KNOWN, draft, scene), 'walk-in', start), false);

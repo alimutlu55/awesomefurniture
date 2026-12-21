@@ -9,7 +9,7 @@ import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { describeScene } from '../../src/application/spec/describe-scene';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
-import { designSpecJsonSchema, parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createDesignSpecJsonSchema, parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { STUDIO_TEMPLATES } from '../../src/domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../../src/domain/studio/studio-ceiling';
@@ -93,7 +93,7 @@ for (const c of CEILING_SHAPES) {
 }
 
 test('the published JSON Schema names every room, ceiling shape and possession, with descriptions', () => {
-  const text = JSON.stringify(designSpecJsonSchema(platformStudio()));
+  const text = JSON.stringify(createDesignSpecJsonSchema(platformStudio()));
   for (const name of [...STUDIO_TEMPLATES.map(t => t.id), ...CEILING_SHAPES.map(c => c.id), ...POSSESSION_KEYS]) assert.ok(text.includes(`"${name}"`), name);
   assert.match(text, /left end/, 'fields are described for agents');
 });

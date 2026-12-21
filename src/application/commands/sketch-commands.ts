@@ -16,7 +16,7 @@ import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /** A new piece a sketch makes is built on: a new piece of its storage preset as Add furniture makes one (B75), else the
  * plain stamped wardrobe. */
-export function newSketchPiece(studioCtx: StudioContext, preset?: string): EditorDesign {
+export function createSketchPiece(studioCtx: StudioContext, preset?: string): EditorDesign {
   if (preset !== undefined) return createEditorState(studioCtx, preset);
   return stampNewPiece(createInitialDesign(), studioCtx.stamp, studioCtx.items).design;
 }
@@ -39,7 +39,7 @@ export function createSketchCommands({ active, checkpoint, catalog }: {
   /** The design a sketch makes, from the piece it redraws (or a fresh one of the sketch's preset), and every problem to
    * put right first. */
   function check(sketch: Sketch, base?: EditorDesign): SketchCheck {
-    const { design, leaves } = sketchToDesign(catalog.items, sketch, offersFitting, base ?? newSketchPiece(catalog, sketch.preset), materials);
+    const { design, leaves } = sketchToDesign(catalog.items, sketch, offersFitting, base ?? createSketchPiece(catalog, sketch.preset), materials);
     const problems = sketchProblems(catalog.items, sketch, design, offersFitting, leaves);
     // The frame's corners through the corner command (D11): its method set, or the reason it cannot round them.
     if (!sketch.corners && !base?.corners) return { design, problems };

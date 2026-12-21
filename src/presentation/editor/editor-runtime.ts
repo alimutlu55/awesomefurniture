@@ -22,7 +22,7 @@ import { projectToScene } from '../../application/projects/editor-mapper';
 import { createViewportResources } from '../viewport/viewport-resources.js';
 import { capturePreview } from '../viewport/capture-preview';
 import { captureDesignReferences } from '../viewport/capture-design-references';
-import { imageDesignSpecification } from '../../application/projects/image-design-specification';
+import { createImageDesignSpecification } from '../../application/projects/image-design-specification';
 import { bindDesignImageViewer } from '../ai/design-image-viewer';
 import { bindCreditWallet } from '../credits/credit-wallet';
 import type { CreditsPlatform } from '../credits/credits.ports';
@@ -31,7 +31,7 @@ import { bindAccount } from '../account/account-sheet';
 import type { AccountPlatform } from '../account/account.ports';
 import { DesignImageUserError } from '../ai/design-image-errors';
 import { createEditorLifetime } from '../viewport/editor-lifetime.js';
-import { createEditorModel, untouchedStart } from '../../application/projects/editor-model.js';
+import { createEditorModel, createUntouchedStart } from '../../application/projects/editor-model.js';
 import { createReportingHistory } from './reporting-history';
 import { editRefused, openedNotice } from './fit-notices';
 import { mountBoardSizeFields } from './board-size-fields';
@@ -91,7 +91,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         designCheckOn = features.on('design-check'), autoDesignOn = features.on('auto-design'), sketchOn = features.on('sketch'), { $ } = dom;
     const lifetime = createEditorLifetime(); lifetime.cleanup(() => dom.dispose());
     // The business's starting room (B81), which a fresh session, Reset and an empty design start in; `untouched`: that start.
-    const startingRoom = studio.startingRoom, untouched = untouchedStart(catalog, startingRoom);
+    const startingRoom = studio.startingRoom, untouched = createUntouchedStart(catalog, startingRoom);
     const offer = furnitureOffer(catalog), model = createEditorModel(catalog, initialScene, undefined, offer.firstKind, startingRoom), settings = { budget: 900 }, elements = getEditorElements(dom);
     const cameraState = createCameraState({ reducedMotion: dom.matchMedia('(prefers-reduced-motion: reduce)') }), interactionState = createInteractionState(), renderState = createRenderState(), selectionState = createSelectionState();
     elements.app.classList.add('props-hidden');
@@ -271,7 +271,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             analytics: { track, summary: () => sceneSummary(model.scene) }, addFurniture: () => dom.$('#add-furniture-btn').click(), capture: () => experience.neutral(() => {
             const design = structuredClone(model.scene);
             if (!design.wardrobes.length) throw new DesignImageUserError('EMPTY_DESIGN');
-            const specification = imageDesignSpecification(specOffered.known, design);
+            const specification = createImageDesignSpecification(specOffered.known, design);
             const references = captureDesignReferences(specOffered.known, {
                 renderer: resources.R, scene: resources.scene, document: dom.host.ownerDocument,
                 groups: renderState.wardrobeGroups, ground: resources.ground, settling: renderState.settling,

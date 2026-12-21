@@ -12,7 +12,7 @@ const cache = new WeakMap<StudioContext, z.ZodType<Readonly<Record<string, strin
  * ids do. Only entries with a collection take a choice; the entries and their collections are the registry's, never a
  * closed list here.
  */
-export function hardwareSchema(studioCtx: StudioContext): z.ZodType<Readonly<Record<string, string>>> {
+export function createHardwareSchema(studioCtx: StudioContext): z.ZodType<Readonly<Record<string, string>>> {
   const cached = cache.get(studioCtx);
   if (cached) return cached;
   const shape = Object.fromEntries(HARDWARE.flatMap(entry => {

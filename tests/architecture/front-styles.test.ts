@@ -92,10 +92,10 @@ test('front styles · the default is slab, full overlay, 2 mm on a wardrobe: equ
 });
 
 test('front styles · the legacy frontProfile is read from the platform styles\' materialProfile', async () => {
-  const { materialsSchemaFor } = await import('../../src/infrastructure/serialization/materials-schema');
+  const { createMaterialsSchema } = await import('../../src/infrastructure/serialization/materials-schema');
   const { defaultMaterials } = await import('../../src/domain/materials/configured-materials');
   const { platformStudio } = await import('../../src/domain/catalog/studio-context');
-  const schema = materialsSchemaFor(platformStudio()), materials = defaultMaterials();
+  const schema = createMaterialsSchema(platformStudio()), materials = defaultMaterials();
   for (const frontProfile of styles.flatMap(s => s.materialProfile ? [s.materialProfile] : [])) {
     assert.ok(schema.safeParse({ ...materials, frontProfile }).success, frontProfile);
   }

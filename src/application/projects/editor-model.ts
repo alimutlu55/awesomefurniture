@@ -1,9 +1,9 @@
 import { rememberEndPanels } from '../../domain/kitchen/end-panels';
 import { reconcileInstallation } from './installation-reconciliation';
 import type {EditorCabinet, EditorScene} from './editor-scene';
-import { createEditorState, emptyCabinet } from './editor-state';
+import { createEditorState, createEmptyCabinet } from './editor-state';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
-import { kitchenStartingScene } from './build-starter-design';
+import { createKitchenStartingScene } from './build-starter-design';
 import type { FurnitureKind } from '../../domain/furniture/furniture';
 import { ensureEditorIdentities } from './editor-identities';
 import type { BuiltInStudioId } from '../../domain/studio/studio-templates';
@@ -29,13 +29,13 @@ const FIRST_PIECES: Record<FurnitureKind, (catalog: CatalogPort, room?: BuiltInS
         if (room) createSceneCommands(() => scene, { catalog }).placeStudio(room);
         return scene;
     },
-    kitchen: kitchenStartingScene,
+    kitchen: createKitchenStartingScene,
 };
 
 /** What a session with nothing in it opens as under a business's starting room (B81), as a document: its room with the
  * first piece in it, untouched (`isUntouchedStart`, guest-work.ts). None without a starting room: an empty project then
  * opens as the empty starting room, which the fresh checks know already. */
-export function untouchedStart(studioCtx: StudioContext, startingRoom: BuiltInStudioId | undefined): ProjectDocument | undefined {
+export function createUntouchedStart(studioCtx: StudioContext, startingRoom: BuiltInStudioId | undefined): ProjectDocument | undefined {
     if (!startingRoom) return undefined;
     return sceneToProject(studioCtx.items, createProject('start', 'Untitled design'), createEditorModel(studioCtx, undefined, undefined, furnitureOffer(studioCtx).firstKind, startingRoom).scene);
 }
@@ -53,7 +53,7 @@ export function createEditorModel(studioCtx: StudioContext, initialScene?:Editor
             return scene;
         },
         activeCabinet() {
-            if (!scene.wardrobes.length) return spare ??= emptyCabinet(studioCtx);
+            if (!scene.wardrobes.length) return spare ??= createEmptyCabinet(studioCtx);
             const cabinet=scene.wardrobes.find(w => w.id === scene.activeWardrobe);
             if(!cabinet)throw new Error('Active wardrobe is missing.');
             return cabinet;

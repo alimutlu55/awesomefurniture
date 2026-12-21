@@ -35,7 +35,7 @@ test('the page plans and builds in place once its worker fails', async t => {
   const { PLATFORM_PORT } = await import('../helpers/platform-catalog');
   const { createEditorState } = await import('../../src/application/projects/editor-state');
   const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
-  const { specOfferOf } = await import('../../src/application/spec/build-from-spec');
+  const { createSpecOffer } = await import('../../src/application/spec/build-from-spec');
   const { planInBackground } = await import('../../src/presentation/editor/planner-worker-client');
   const { buildInBackground } = await import('../../src/presentation/experience/spec-worker-client');
   // A worker whose catalog does not resolve: it takes the source, then fires its error event on the page.
@@ -61,8 +61,8 @@ test('the page plans and builds in place once its worker fails', async t => {
   assert.equal(planInBackground(cfg, undefined), null, 'without a source no worker is started');
 
   const spec = { specVersion: 1, wardrobes: [{ width: 100, height: 200, depth: 60 }] } as const;
-  assert.equal(await buildInBackground(spec, specOfferOf(PLATFORM_PORT)), null, 'the waiting build is answered null');
-  const built = await buildInBackground(spec, specOfferOf(PLATFORM_PORT));
+  assert.equal(await buildInBackground(spec, createSpecOffer(PLATFORM_PORT)), null, 'the waiting build is answered null');
+  const built = await buildInBackground(spec, createSpecOffer(PLATFORM_PORT));
   assert.ok(built?.ok, 'a later build is built in place');
   assert.deepEqual(started, ['planner-worker.ts', 'spec-worker.ts']);
 });

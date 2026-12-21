@@ -34,7 +34,7 @@ const sliding = z.strictObject({
 
 const cache = new WeakMap<StudioContext, z.ZodType<DesignFronts>>();
 
-export function frontsSchemaFor(studioCtx: StudioContext): z.ZodType<DesignFronts> {
+export function createFrontsSchema(studioCtx: StudioContext): z.ZodType<DesignFronts> {
   const existing = cache.get(studioCtx);
   if (existing) return existing;
   const ids = (collection: Parameters<StudioContext['offered']>[0]) => studioCtx.offered(collection).map(entry => entry.id);

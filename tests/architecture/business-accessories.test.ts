@@ -6,7 +6,7 @@ import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { frontsProblems } from '../../src/domain/wardrobe/front-styles';
 import { businessProfileSchema } from '../../src/infrastructure/serialization/business-profile-codec';
-import { frontsSchemaFor } from '../../src/infrastructure/serialization/fronts-schema';
+import { createFrontsSchema } from '../../src/infrastructure/serialization/fronts-schema';
 import { completeProfile } from '../helpers/complete-profile';
 
 /**
@@ -136,7 +136,7 @@ test('fronts.hinges refuses a hinge whose role does not match its rule in both f
   assert.ok(problems.some(p => /glass.*standard.*role "standard", not "glass"/.test(p)));
   assert.ok(problems.some(p => /standard.*glass.*role "glass", not "standard"/.test(p)));
 
-  const parsed = frontsSchemaFor(platformStudio()).safeParse(mismatched);
+  const parsed = createFrontsSchema(platformStudio()).safeParse(mismatched);
   assert.equal(parsed.success, false, 'the platform\'s fronts schema must refuse mismatched hinge roles');
   if (!parsed.success) {
     assert.ok(parsed.error.issues.some(i => i.path.join('.') === 'hinges.glass' && /role "standard", not "glass"/.test(i.message)));
@@ -150,8 +150,8 @@ test('fronts.hinges refuses a hinge whose role does not match its rule in both f
     const known = studioContext(resolved.catalog);
     const ownBad = { hinges: { glass: 'b:acme:h-110' } };
     assert.ok(frontsProblems(known, ownBad, undefined).some(p => /role "standard", not "glass"/.test(p)));
-    const ownParsed = frontsSchemaFor(known).safeParse(ownBad);
-    assert.equal(ownParsed.success, false, 'frontsSchemaFor must refuse own hinge with mismatched role');
+    const ownParsed = createFrontsSchema(known).safeParse(ownBad);
+    assert.equal(ownParsed.success, false, 'createFrontsSchema must refuse own hinge with mismatched role');
   }
 });
 

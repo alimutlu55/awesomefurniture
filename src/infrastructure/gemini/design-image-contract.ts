@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { materialsSchemaFor } from '../serialization/materials-schema';
-import { frontsSchemaFor } from '../serialization/fronts-schema';
+import { createMaterialsSchema } from '../serialization/materials-schema';
+import { createFrontsSchema } from '../serialization/fronts-schema';
 import { fixtureSchema, furnishingSchema } from '../serialization/fixture-schema';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { selectedDecors } from '../../application/projects/selected-decors';
@@ -28,9 +28,9 @@ function contractFor(studioCtx: StudioContext) {
     schemaVersion: z.literal(1), units: z.literal('cm'),
     design: z.looseObject({ furniture: z.array(z.looseObject({
       name: z.string().max(200), product: z.literal('kitchen').optional(), finish, doors: z.enum(['none', 'solid', 'glass']),
-      materials: materialsSchemaFor(studioCtx).optional(),
+      materials: createMaterialsSchema(studioCtx).optional(),
       // Leaf decors are checked against the catalogue below, so only registry values ever reach the prompt.
-      fronts: frontsSchemaFor(studioCtx).optional(),
+      fronts: createFrontsSchema(studioCtx).optional(),
       dimensions, position: z.object({ x: coordinate, y: coordinate, z: coordinate }), rotation: coordinate,
       sections: z.array(z.looseObject({
         width: z.number().positive(),
@@ -77,13 +77,13 @@ function contractFor(studioCtx: StudioContext) {
 
 const contracts = new WeakMap<StudioContext, ReturnType<typeof contractFor>>();
 /** The image request schema for a request's known items (`studioContext(catalog)`), cached per lookup. */
-export function designImageRequestSchemaFor(studioCtx: StudioContext): ReturnType<typeof contractFor> {
+export function createDesignImageRequestSchema(studioCtx: StudioContext): ReturnType<typeof contractFor> {
   let schema = contracts.get(studioCtx);
   if (!schema) { schema = contractFor(studioCtx); contracts.set(studioCtx, schema); }
   return schema;
 }
 /** The request, checked against the request business's items (B90); null when it is not one. */
 export function parseDesignImageRequest(studioCtx: StudioContext, value: unknown) {
-  const parsed = designImageRequestSchemaFor(studioCtx).safeParse(value);
+  const parsed = createDesignImageRequestSchema(studioCtx).safeParse(value);
   return parsed.success ? parsed.data : null;
 }

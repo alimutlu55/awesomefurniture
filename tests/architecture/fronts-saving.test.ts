@@ -12,7 +12,7 @@ import { projectToScene, sceneToProject } from '../../src/application/projects/e
 import { createProject } from '../../src/domain/project/project';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { designSpecJsonSchema, parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createDesignSpecJsonSchema, parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { SHAPE_TEMPLATES, createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';
 import { maxHeight } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
@@ -112,7 +112,7 @@ test('fronts · a spec accepts, validates and builds them', () => {
   const far = buildFromSpec(parseDesignSpec(platformStudio(), { specVersion: 1, wardrobes: [{ width: 100, fronts: { leaves: { '5.0': { leaves: 2 } } } }] }), 'p', { offer: PLATFORM_OFFER });
   assert.equal(far.ok, false);
   assert.deepEqual(!far.ok && far.problems.map(p => p.path), ['wardrobes[0].fronts']);
-  const schema = JSON.stringify(designSpecJsonSchema(platformStudio()));
+  const schema = JSON.stringify(createDesignSpecJsonSchema(platformStudio()));
   assert.match(schema, /"fronts"/);
   assert.match(schema, /How the fronts are made/);
 });

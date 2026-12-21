@@ -8,7 +8,7 @@ import { ROOM_STEPS } from '../../src/application/spec/build-spec-room';
 import { makeReport } from '../../src/application/spec/make-report';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { CREDIT_FEATURES } from '../../src/domain/credits/credit-catalog';
-import { designSpecJsonSchema, parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createDesignSpecJsonSchema, parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { agentGuide } from '../../src/app/agent-design';
@@ -55,7 +55,7 @@ test('what agents do not reach only shrinks', () => {
 });
 
 test('a way names something that exists: a step, a field of the spec, a tool of the server', () => {
-  const schema = designSpecJsonSchema(known) as { properties: Record<string, unknown> };
+  const schema = createDesignSpecJsonSchema(known) as { properties: Record<string, unknown> };
   const field = (path: string) => path.split('.').reduce<unknown>((at, key) => {
     const node = at as { properties?: Record<string, unknown>; items?: { properties?: Record<string, unknown> } } | undefined;
     return node?.properties?.[key] ?? node?.items?.properties?.[key];

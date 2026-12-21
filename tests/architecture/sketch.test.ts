@@ -17,7 +17,7 @@ import { BACK_FIXINGS, JOINT_SYSTEMS } from '../../src/domain/make/make-construc
 import { alone, goldenWardrobes } from './rule-fixtures';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
-import { designSpecJsonSchema, parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createDesignSpecJsonSchema, parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -144,5 +144,5 @@ test('a design spec can carry the front as drawn: built by the same code, proble
     layout: { axis: 'h', at: 40, a: { fill: 'drawers', count: 9, front: 'open' }, b: { fill: 'empty', front: 'open' } } }] }), 'bad', { offer: PLATFORM_OFFER });
   assert.ok(!bad.ok && bad.problems.some(p => p.path === 'wardrobes[0].layout.a' && /drawers fit/.test(p.message)), JSON.stringify(!bad.ok && bad.problems));
   assert.throws(() => parseDesignSpec(platformStudio(), { specVersion: 1, wardrobes: [{ layout: { fill: 'boxes', front: 'open' } }] }));
-  assert.match(JSON.stringify(designSpecJsonSchema(platformStudio())), /A board across a space/);
+  assert.match(JSON.stringify(createDesignSpecJsonSchema(platformStudio())), /A board across a space/);
 });

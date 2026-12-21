@@ -6,7 +6,7 @@ import type { Catalog } from '../domain/catalog/resolve-catalog';
 import { studioContext } from '../domain/catalog/studio-context';
 import type { ProjectDocument } from '../domain/project/project';
 import type { SpecProblem } from '../domain/spec/design-spec';
-import { designSpecJsonSchema } from '../infrastructure/serialization/design-spec-codec';
+import { createDesignSpecJsonSchema } from '../infrastructure/serialization/design-spec-codec';
 import { parameterLimits } from '../domain/catalog/parameter-limits-port';
 import type { TrackEvent } from '../application/analytics/analytics-port';
 import type { FeaturesPort } from '../domain/features/feature-on';
@@ -79,7 +79,7 @@ export function createAgentApi(
   const api = {
     version: 1,
     help: () => refused('design_guide') ?? (once('help'), guide()),
-    schema: () => designSpecJsonSchema(known),
+    schema: () => createDesignSpecJsonSchema(known),
     example: () => structuredClone(EXAMPLE_SPEC),
     check: (spec: unknown) => {
       const blocked = refused('check_design');

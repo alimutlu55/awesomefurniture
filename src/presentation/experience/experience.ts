@@ -68,7 +68,7 @@ export interface ExperiencePorts {
   readonly offer: import('../../application/spec/build-from-spec').SpecOffer;
   /** The business's starting room (B81): untouched, it is nothing yet, as the bedroom is when none is named. */
   readonly startingRoom?: BuiltInStudioId | undefined;
-  /** The session's own start in that room, its first piece untouched (`untouchedStart`): nothing yet either. */
+  /** The session's own start in that room, its first piece untouched (`createUntouchedStart`): nothing yet either. */
   readonly start?: ProjectDocument | undefined;
 }
 

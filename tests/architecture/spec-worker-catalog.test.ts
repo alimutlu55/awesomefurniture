@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { specOfferOf } from '../../src/application/spec/build-from-spec';
+import { createSpecOffer } from '../../src/application/spec/build-from-spec';
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import type { SpecBuild } from '../../src/application/spec/build-from-spec';
@@ -54,7 +54,7 @@ test('the spec worker refuses jobs before it has a source and builds with the ca
     else Reflect.deleteProperty(globalThis, 'Worker');
   });
   // The page's side: the worker is started with the source of the page's catalog, which the offer's port carries.
-  const page = specOfferOf(catalogPort(catalogFromSource(catalog), catalog));
+  const page = createSpecOffer(catalogPort(catalogFromSource(catalog), catalog));
   assert.strictEqual(await buildInBackground(spec, page), result);
   assert.deepEqual(messages, [{ catalog }, { id: 1, spec }]);
 });

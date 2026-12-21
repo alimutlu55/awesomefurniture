@@ -6,7 +6,7 @@ import { hangingHeight } from '../../domain/catalog/starting-values';
 import { growRearWithFront } from './front-growth';
 import { ceilingClearance, CEILING_CLEARANCE_TOLERANCE } from '../../domain/studio/studio-clearance';
 import type { EditorScene, EditorState, EditorCabinet } from '../projects/editor-scene';
-import { createEditorState, emptyCabinet, resetCabinetState } from '../projects/editor-state';
+import { createEditorState, createEmptyCabinet, resetCabinetState } from '../projects/editor-state';
 import { startingScene } from '../projects/editor-mapper';
 import type { CreationSize } from './place-created-cabinet';
 import { studioBounds } from '../../domain/studio/studio';
@@ -49,7 +49,7 @@ interface SceneCommandOptions {
 export function createSceneCommands(getScene: () => EditorScene, { catalog, initialDesign = (preset, empty) => createEditorState(catalog, preset, empty), checkpoint = () => { },
     discardCheckpoint = () => { }, report = () => { }, track = noopAnalytics.track, startingRoom }: SceneCommandOptions) {
     let spare: EditorCabinet | null = null;
-    const active = (): EditorCabinet => { if (!getScene().wardrobes.length) return spare ??= emptyCabinet(catalog);
+    const active = (): EditorCabinet => { if (!getScene().wardrobes.length) return spare ??= createEmptyCabinet(catalog);
         const cabinet = getScene().wardrobes.find(w => w.id === getScene().activeWardrobe); if (!cabinet)
         throw new Error('Active wardrobe is missing.'); return cabinet; };
     const offer = furnitureOffer(catalog), fittings = offer.fittingLimit;

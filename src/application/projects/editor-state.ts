@@ -34,7 +34,7 @@ export function createEditorState(studioCtx: StudioContext, preset?: string, emp
 }
 
 /** What the editor shows when every wardrobe is removed: a detached, empty design that no command saves. */
-export const emptyCabinet = (studioCtx: StudioContext): EditorCabinet => ({ id: 0, name: '', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(studioCtx) });
+export const createEmptyCabinet = (studioCtx: StudioContext): EditorCabinet => ({ id: 0, name: '', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(studioCtx) });
 
 /** Reset design defaults inside the original cabinet envelope. A storage piece is stamped as itself; one whose preset
  * nothing knows is reset as a plain design and keeps its preset, size and kind. An own preset's layout (B74) is laid out

@@ -7,7 +7,7 @@ import { createAgentApi, registerWebMcpTools } from '../../src/app/agent-api';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { featuresPort } from '../../src/domain/features/feature-on';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { designSpecSchemaFor } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createDesignSpecSchema } from '../../src/infrastructure/serialization/design-spec-codec';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformFeatures = featuresPort(platformCatalog(), 'clients');
 
@@ -24,7 +24,7 @@ const toolSchemas = () => {
 };
 
 // The public app's schema, from its items.
-const platformSchema = JSON.stringify(z.toJSONSchema(designSpecSchemaFor(platformStudio())));
+const platformSchema = JSON.stringify(z.toJSONSchema(createDesignSpecSchema(platformStudio())));
 
 test('the platform\'s schema names no own hinge', () => {
   assert.ok(!platformSchema.includes(OWN_HINGE));

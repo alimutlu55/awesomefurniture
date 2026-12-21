@@ -13,7 +13,7 @@ const wardrobePlinthHeight = (scene: EditorScene) => {
 };
 
 /** Full resolved geometry, rather than the smaller intent spec used to create a design. */
-export function imageDesignSpecification(studioCtx: StudioContext, scene: EditorScene) {
+export function createImageDesignSpecification(studioCtx: StudioContext, scene: EditorScene) {
   const project = sceneToProject(studioCtx, { schemaVersion: 1, id: 'render', name: 'Design', units: 'cm', wardrobes: [] }, scene);
   const input = { studio: scene.studio, pieces: scene.wardrobes.map(({ state, ...piece }) => {
     const { sel: _sel, item: _item, divider: _divider, space: _space, open: _open, ...design } = state;
@@ -47,4 +47,4 @@ export function imageDesignSpecification(studioCtx: StudioContext, scene: Editor
     },
   };
 }
-export type ImageDesignSpecification = ReturnType<typeof imageDesignSpecification>;
+export type ImageDesignSpecification = ReturnType<typeof createImageDesignSpecification>;

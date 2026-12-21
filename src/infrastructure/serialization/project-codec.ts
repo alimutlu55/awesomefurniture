@@ -2,10 +2,10 @@ import { SERVICE_STATUSES } from '../../domain/studio/service-status';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { z } from 'zod';
 import type { StudioContext } from '../../domain/catalog/studio-context';
-import { materialsSchemaFor } from './materials-schema';
+import { createMaterialsSchema } from './materials-schema';
 import { collectionId } from './collection-id';
 import { methodsSchema, withoutDroppedMethods } from './methods-schema';
-import { hardwareSchema } from './hardware-schema';
+import { createHardwareSchema } from './hardware-schema';
 import { METHODS } from '../../domain/construction/methods';
 import type { MethodRegistry } from '../../domain/construction/method-registry';
 import { fixtureSchema, furnishingSchema } from './fixture-schema';
@@ -28,7 +28,7 @@ import type { ItemKind, StoragePurpose } from '../../domain/wardrobe/wardrobe';
 import { FITTING_KINDS, HEIGHT_SET_KINDS, fittingHeightPlatformMm } from '../../domain/wardrobe/fittings';
 import { fittingHeightKeys } from '../../domain/make/fitting-size-parameters';
 import type { FittingHeightsMm, SizeLimitsMm } from '../../domain/make/make-construction';
-import { frontsSchemaFor } from './fronts-schema';
+import { createFrontsSchema } from './fronts-schema';
 import { frontsProblems } from '../../domain/wardrobe/front-styles';
 import { STUDIO_TEMPLATES, type StudioTemplateId } from '../../domain/studio/studio-templates';
 import { studioProblems } from '../../domain/studio/studio-validation';
@@ -170,8 +170,8 @@ function buildWardrobeSchema(studioCtx: StudioContext, methods: MethodRegistry) 
       topRailDepthMm: construction('topRailDepth'), fittingHeightsMm: fittingHeightsMm.optional(),
       sizeLimitsMm: sizeLimitsMm.optional(),
       stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional(),
-      methods: methodsSchema(methods).optional(), hardware: hardwareSchema(studioCtx).optional() }).transform(withoutDroppedMethods).optional(),
-    materials: materialsSchemaFor(studioCtx).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
+      methods: methodsSchema(methods).optional(), hardware: createHardwareSchema(studioCtx).optional() }).transform(withoutDroppedMethods).optional(),
+    materials: createMaterialsSchema(studioCtx).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
     plinthSetback: construction('plinthSetback'), stands: z.enum(PIECE_STANDS).optional(), drawerFronts: z.literal('overlay').optional(),
     fridgeSplit: construction('fridgeSplit'),
     leftPanelThickness: construction('leftPanelThickness'),
@@ -181,7 +181,7 @@ function buildWardrobeSchema(studioCtx: StudioContext, methods: MethodRegistry) 
     ventilationWidth: construction('ventilationWidth'), ventilationHeight: construction('ventilationHeight'),
     frontThickness: construction('frontThickness'), worktopThickness: construction('worktopThickness'),
     doors: z.enum(['none', 'solid', 'glass']),
-    fronts: frontsSchemaFor(studioCtx).optional(),
+    fronts: createFrontsSchema(studioCtx).optional(),
     sections: z.array(sectionFor(studioCtx)),
     shape: shape.optional(), corners: cornersSchema.optional(),
     // Furniture other than a wardrobe (domain/furniture). Absent in every older project.

@@ -29,7 +29,7 @@ const withoutIds = (value: unknown): unknown => Array.isArray(value) ? value.map
     : value;
 const designOf = (document: ProjectDocument) => withoutIds({ wardrobes: document.wardrobes, studio: document.studio, maxReach: document.maxReach });
 
-/** Whether a design is still the session's own start under a business's starting room (B81, `untouchedStart`): its room
+/** Whether a design is still the session's own start under a business's starting room (B81, `createUntouchedStart`): its room
  * as placed with its first piece, nothing moved, added or changed. Its ids may differ: they are given when it is saved. */
 export function isUntouchedStart(document: ProjectDocument, start: ProjectDocument): boolean {
   return same(designOf(document), designOf(start));

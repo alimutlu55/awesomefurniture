@@ -40,13 +40,13 @@ export function buildStarterDesign(starter: StarterDesign, id: string, offer: Sp
     const piece = createSceneCommands(() => scene, { catalog: offer.port }).addCabinet(false, 'regular', undefined, presetChoice(offer.port.items, starter.preset));
     return piece ? sceneToProject(offer.known, createProject(id, 'My ' + (piecePreset(offer.port.items, starter.preset)?.name ?? 'piece').toLowerCase()), scene) : null;
   }
-  const kitchen = kitchenStartingScene(offer.port, startingRoom);
+  const kitchen = createKitchenStartingScene(offer.port, startingRoom);
   return kitchen ? sceneToProject(offer.known, createProject(id, 'My kitchen'), kitchen) : null;
 }
 
 /** How a kitchen starts: the starting room (the business's, B81, else the bedroom) with one unit of the starting preset (a
  * base cabinet), as a starter link or a session that starts with a kitchen makes it. */
-export function kitchenStartingScene(studioCtx: StudioContext, startingRoom?: BuiltInStudioId): EditorScene | null {
+export function createKitchenStartingScene(studioCtx: StudioContext, startingRoom?: BuiltInStudioId): EditorScene | null {
   const scene = startingScene(startingRoom);
   const preset = startingKitchenPreset(studioCtx);
   return preset !== undefined && createSceneCommands(() => scene, { catalog: studioCtx }).addKitchenUnit(preset) ? scene : null;

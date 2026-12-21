@@ -2,7 +2,7 @@ import type { CatalogPort } from '../domain/catalog/catalog-port';
 import type { StudioSettings } from '../domain/catalog/business-profile';
 import { featuresPort, type FeaturesPort } from '../domain/features/feature-on';
 import type { FeatureKey } from '../domain/features/feature-registry';
-import { specOfferOf, type SpecOffer } from '../application/spec/build-from-spec';
+import { createSpecOffer, type SpecOffer } from '../application/spec/build-from-spec';
 import type { PageCatalog } from './page-catalog';
 import { sessionAudience } from './session-audience';
 
@@ -20,7 +20,7 @@ export function appCatalog(page: PageCatalog): CatalogPort {
 
 /** What a spec (a starter link, the welcome) is held to under the page's catalog: its offer and the items it knows (B67). */
 export function appSpecOffer(page: PageCatalog): SpecOffer {
-  return specOfferOf(page.port);
+  return createSpecOffer(page.port);
 }
 
 /** The page profile's studio (furnidraw's own, or the business's). Fails closed: every profile has one (B66). */

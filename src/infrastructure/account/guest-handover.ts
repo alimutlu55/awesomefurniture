@@ -105,7 +105,7 @@ export async function handOver(
   fetcher: typeof fetch = fetch,
   /** The business's starting room (B81): a guest's design still in it, untouched, is no work. */
   startingRoom?: BuiltInStudioId,
-  /** And the session's own start in it, untouched (`untouchedStart`): no work either. */
+  /** And the session's own start in it, untouched (`createUntouchedStart`): no work either. */
   start?: ProjectDocument,
 ): Promise<Handover> {
   const guest = read(storage);

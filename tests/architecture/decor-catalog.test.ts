@@ -9,7 +9,7 @@ import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
 import { parseProject, serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
-import { imageDesignSpecification } from '../../src/application/projects/image-design-specification';
+import { createImageDesignSpecification } from '../../src/application/projects/image-design-specification';
 import { serializeDecorPromptManifest } from '../../src/application/projects/decor-prompt-manifest';
 import { generateDesignImage } from '../../src/infrastructure/gemini/generate-design-image';
 import { parseDesignImageRequest } from '../../src/infrastructure/gemini/design-image-contract';
@@ -105,7 +105,7 @@ test('two-tone viewport uses separate SKU colors and roughness, and removes ward
 });
 
 test('Gemini receives exact board details and swatches while debug logs retain only request metadata', async () => {
-  const model = fixture(), specification = imageDesignSpecification(PLATFORM_KNOWN, model.scene);
+  const model = fixture(), specification = createImageDesignSpecification(PLATFORM_KNOWN, model.scene);
   const input = { specification, references: IMAGE_VIEWS.map(view => ({ view, mimeType: 'image/jpeg' as const, data: '/9j/2Q==',
     width: 1024 as const, height: 768 as const, camera: { position: [0, 180, 600], target: [0, 110, 0], fov: 35 } })),
     decorSwatches: [{ decorId: 'egger-h1318-st10', mimeType: 'image/webp' as const, data: '/9j/2Q==' }] };
@@ -163,7 +163,7 @@ test('38mm selected kitchen worktop matches run geometry and cutting schedule; d
 });
 
 test('swatch collection deduplicates selected decors and tolerates missing local assets', async () => {
-  const spec = imageDesignSpecification(PLATFORM_KNOWN, fixture().scene); let calls = 0;
+  const spec = createImageDesignSpecification(PLATFORM_KNOWN, fixture().scene); let calls = 0;
   const swatches = await loadDecorSwatches(PLATFORM_KNOWN, spec, new AbortController().signal, async url => {
     calls++; assert.equal(url, '/textures/decors/egger-h1318-st10.webp');
     return new Response(new Uint8Array([1, 2, 3]), { headers: { 'Content-Type': 'image/webp' } });

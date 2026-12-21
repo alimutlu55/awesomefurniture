@@ -9,7 +9,7 @@ import { CEILING_SHAPES } from '../../domain/studio/studio-ceiling';
 import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
 import { POSSESSIONS, POSSESSION_KEYS } from '../../domain/wardrobe/possessions';
 import { frontsProblems } from '../../domain/wardrobe/front-styles';
-import { frontsSchemaFor } from './fronts-schema';
+import { createFrontsSchema } from './fronts-schema';
 import { sketchNodeSchema } from './sketch-schema';
 import { handleSizeFits, type HandleDef, type HandleSize } from '../../domain/wardrobe/handles';
 import { collectionId } from './collection-id';
@@ -23,7 +23,7 @@ import { FURNISHINGS } from '../../domain/studio/furnishings/furnishing-kinds';
  * The design spec's shape (domain/spec/design-spec.ts), checked at the edge: by the editor before building,
  * and by a backend before storing, with the same rules. The allowed names come from the registries, so a new
  * room, ceiling shape, wardrobe shape or possession is accepted here without editing this file. The JSON
- * Schema published to agents (`designSpecJsonSchema`) is generated from the same definition, with every
+ * Schema published to agents (`createDesignSpecJsonSchema`) is generated from the same definition, with every
  * field described, so tools and docs never drift from what is accepted.
  */
 /** A step's shape only: its name and plain fields. What each step takes is checked where it runs (spec-steps.ts), on the
@@ -102,7 +102,7 @@ const needs = z.strictObject(Object.fromEntries(POSSESSIONS.map(p => [p.key, z.n
 
 const cache = new WeakMap<StudioContext, z.ZodType<DesignSpec>>();
 
-export function designSpecSchemaFor(studioCtx: StudioContext): z.ZodType<DesignSpec> {
+export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<DesignSpec> {
   const existing = cache.get(studioCtx);
   if (existing) return existing;
   const openingStops = z.array(z.string().regex(/^\d+\.\d+\.\d+$/)).max(256)
@@ -139,7 +139,7 @@ export function designSpecSchemaFor(studioCtx: StudioContext): z.ZodType<DesignS
     from: cm("From the wall's left end inside to its left side").min(0).optional(),
     place: place.optional(),
     width: cm('Width').optional(), height: cm('Height').optional(), depth: cm('Depth').optional(),
-    doors, fronts: frontsSchemaFor(studioCtx).optional(), handle, methods, steps: stepsOf,
+    doors, fronts: createFrontsSchema(studioCtx).optional(), handle, methods, steps: stepsOf,
   }).superRefine(dressed);
   const kitchenUnit = z.strictObject({
     unit: collectionId(studioCtx, 'kitchen-presets').describe('The kitchen unit: ' + studioCtx.offered('kitchen-presets').map(p => `"${p.id}" (${p.label})`).join(', ')),
@@ -170,7 +170,7 @@ export function designSpecSchemaFor(studioCtx: StudioContext): z.ZodType<DesignS
     layout: sketchNodeSchema.describe('Its front as drawn: the boards inside it and what each space holds and how it closes, instead of Auto design. Its doors follow the spaces').optional(),
     corners: cornersSchema.describe(`Its rounded corners: "r" the leg in cm, "curve" (${CORNER_CURVES.map(c => `"${c.key}" (${c.label})`).join(', ')}) `
       + 'and which corners are rounded ("topLeft", "topRight", "bottomLeft", "bottomRight": true). Only where the workshop makes them').optional(),
-    doors, fronts: frontsSchemaFor(studioCtx).optional(), handle, methods, steps: stepsOf,
+    doors, fronts: createFrontsSchema(studioCtx).optional(), handle, methods, steps: stepsOf,
   }).superRefine(dressed);
   const schema = z.strictObject({
     specVersion: z.literal(DESIGN_SPEC_VERSION),
@@ -204,10 +204,10 @@ export function designSpecSchemaFor(studioCtx: StudioContext): z.ZodType<DesignS
 
 /** Checks a spec; throws with every problem, each with its path. */
 export function parseDesignSpec(studioCtx: StudioContext, value: unknown): DesignSpec {
-  const result = designSpecSchemaFor(studioCtx).safeParse(value);
+  const result = createDesignSpecSchema(studioCtx).safeParse(value);
   if (!result.success) throw new Error(result.error.issues.map(i => `${i.path.join('.') || 'spec'}: ${i.message}`).join('\n'));
   return result.data;
 }
 
 /** The spec's JSON Schema for the items a business knows, for agents' tool definitions and for a backend's validation. */
-export const designSpecJsonSchema = (studioCtx: StudioContext) => z.toJSONSchema(designSpecSchemaFor(studioCtx));
+export const createDesignSpecJsonSchema = (studioCtx: StudioContext) => z.toJSONSchema(createDesignSpecSchema(studioCtx));

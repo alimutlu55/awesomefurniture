@@ -16,7 +16,7 @@ const legacyFrontProfile = z.custom<NonNullable<ConfiguredMaterialsState['frontP
   value => typeof value === 'string' && FRONT_PROFILES.has(value), { message: `A front profile is one of ${[...FRONT_PROFILES].join(', ')}` });
 
 /** Resolve manufacturer metadata server-side: clients send IDs, never arbitrary descriptors or texture URLs. */
-export function materialsSchemaFor(studioCtx: StudioContext): z.ZodType<ConfiguredMaterialsState> {
+export function createMaterialsSchema(studioCtx: StudioContext): z.ZodType<ConfiguredMaterialsState> {
   const existing = cache.get(studioCtx);
   if (existing) return existing;
   const decorId = (zone: TargetZone) => collectionId(studioCtx, 'materials', { zone });

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
-import { imageDesignSpecification } from '../../src/application/projects/image-design-specification';
+import { createImageDesignSpecification } from '../../src/application/projects/image-design-specification';
 import { IMAGE_VIEWS, type DesignImageRequest } from '../../src/application/projects/design-image';
 import { handleFurnidrawImage as handleDesignImage } from './furnidraw-business';
 import { MAX_REQUEST_BYTES, generatedImageData, imageData } from '../../src/infrastructure/gemini/design-image-contract';
@@ -29,7 +29,7 @@ function fixture(): DesignImageRequest {
     wardrobes: [{ against: 1, width: 180, height: 220, depth: 60, shape: 'sloped' }] }, 'private-project-id', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
   const scene = projectToScene(PLATFORM_KNOWN, built.project)!;
-  return { specification: imageDesignSpecification(PLATFORM_KNOWN, scene), references: IMAGE_VIEWS.map(view => ({
+  return { specification: createImageDesignSpecification(PLATFORM_KNOWN, scene), references: IMAGE_VIEWS.map(view => ({
     view, mimeType: 'image/jpeg', data: '/9j/2Q==', width: 1024, height: 768,
     camera: { position: [0, 180, 600], target: [0, 110, 0], fov: 35 },
   })) };
@@ -272,7 +272,7 @@ test('selected per-wing finishes, overrides, box counts and module geometry surv
   right!.state.materials = defaultMaterials('Graphite');
   right!.angle = 90; right!.state.n = 1; right!.state.wt = [1];
   right!.state.secs = [[{ k: 'pants', h: 75, y: 0 }, { k: 'short', h: 106, y: 80 }]];
-  const input = { ...fixture(), specification: imageDesignSpecification(PLATFORM_KNOWN, scene) };
+  const input = { ...fixture(), specification: createImageDesignSpecification(PLATFORM_KNOWN, scene) };
   const before = JSON.stringify(input.specification);
   const summary = serializeConfigurationSummary(PLATFORM_KNOWN, input.specification);
   assert.match(summary, /Carcass & Exterior Fronts \(Unified Decor\): Egger H1318 ST10[\s\S]*Configured Module Layout: Wing\/module 1 \(Left wing\)/);
@@ -543,7 +543,7 @@ test('front style, handle kind and size, leaf decors, fixtures and furnishings r
   scene.studio = { ...scene.studio!,
     fixtures: [{ id: 'f1', wall, kind: 'basin', type: 'vanity', offset: 80, width: 80, depth: 46, height: 85, ceramic: 'matt-black', metal: 'brushed-brass', front: 'walnut', tap: 'wall' }],
     furnishings: [{ id: 'b1', kind: 'bed', type: 'king', x: 100, z: 150, angle: 90, width: 168, depth: 212, height: 100, fabric: 'sage', wood: 'walnut' }] };
-  const input = { ...fixture(), specification: imageDesignSpecification(PLATFORM_KNOWN, scene) };
+  const input = { ...fixture(), specification: createImageDesignSpecification(PLATFORM_KNOWN, scene) };
   const summary = serializeConfigurationSummary(PLATFORM_KNOWN, input.specification);
   assert.match(summary, /Hardware \/ Pulls: brushed brass bar handle, 160mm hole centres, standing 30mm proud[\s\S]*Wing\/module 1/);
   assert.match(summary, /front style: Shaker — 65mm stiles and 65mm rails framing a 6mm recessed centre panel[^\n]*; inset, 3mm reveal/);
