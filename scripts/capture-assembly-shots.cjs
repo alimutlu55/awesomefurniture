@@ -41,7 +41,7 @@ const VIEWPORTS = { desktop: [960, 600], phone: [375, 812] };
    await page.goto(base + '/shots-fixture');
    await page.evaluate(`(async () => {
     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
-    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
+    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = studioContext(platformCatalog());
     const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
     const state = ${FIXTURES[fixture]};
     window.shotsEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: { wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 30, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 } });
@@ -55,11 +55,11 @@ const VIEWPORTS = { desktop: [960, 600], phone: [375, 812] };
    const studio = page.locator('.assembly-studio');
    await studio.waitFor({ state: 'visible', ...T });
    // The film's timeline, worked out in the page from the same scene and code as the studio's.
-   const film = await page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
+   const film = await page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
     const { makePiece } = await import('/src/domain/make/make-parts.ts');
     const { drawingInputOf } = await import('/src/application/engine/scene-input.ts');
     const { assemblyTimeline } = await import('/src/domain/make/make-timeline.ts');
-    const scene = window.shotsEditor.scene(), piece = makePiece(pageKnown, drawingInputOf(scene), scene.activeWardrobe), tl = assemblyTimeline(piece);
+    const scene = window.shotsEditor.scene(), piece = makePiece(pageStudioCtx, drawingInputOf(scene), scene.activeWardrobe), tl = assemblyTimeline(piece);
     return { duration: tl.duration, runners: piece.fittings.filter(f => f.runner).length, steps: tl.steps.map((s, k) => ({ stage: piece.steps[k].stage, start: s.start, drill: s.drill, place: s.place,
       fixes: s.fixes.map(f => f.at), hang: s.hang, adjust: s.adjust, end: s.end })) };
    });

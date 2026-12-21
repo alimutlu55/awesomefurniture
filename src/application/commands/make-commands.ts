@@ -10,11 +10,10 @@ import type { BoardDecorSKU } from '../../domain/materials/decor-types';
 import { supportsNailedBack } from '../../domain/wardrobe/carcass';
 import type { EditorScene, EditorState } from '../projects/editor-scene';
 import { fitPanelThickness, type ThicknessTarget } from '../../domain/make/panel-thickness';
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 import { METHODS } from '../../domain/construction/methods';
 import { backMaking } from '../../domain/construction/back-methods';
 import { createMethodChoices } from './method-commands';
-import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface MakeCommandOptions {
   checkpoint(): void;
@@ -24,7 +23,7 @@ interface MakeCommandOptions {
   /** The materials the business offers, which a board's stock is chosen among (B78). */
   materials: readonly BoardDecorSKU[];
   /** The methods the business offers in each family: a joint or a back it does not offer is refused. */
-  methods: Pick<CatalogPort, 'offeredMethods' | 'stamp'>;
+  methods: Pick<StudioContext, 'offeredMethods' | 'stamp'>;
 }
 
 /** Save a piece's construction in one undo step. Defaults need no saved override. */

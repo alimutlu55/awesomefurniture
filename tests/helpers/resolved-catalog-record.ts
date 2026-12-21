@@ -14,8 +14,8 @@ import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { catalogFromSource, type CatalogSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext, type StudioContext } from '../../src/domain/catalog/studio-context';import { registryProfile } from '../../src/domain/catalog/registry-profile';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext, type StudioContext } from '../../src/domain/catalog/studio-context';
+import { registryProfile } from '../../src/domain/catalog/registry-profile';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import { PUBLIC_BUSINESS } from '../../src/domain/catalog/platform-catalog';
 import { kitchenUnitStart, stampNewPiece } from '../../src/domain/catalog/stamp';
@@ -72,7 +72,7 @@ function registryStart(parameter: Parameter, module: FurnitureModule, known: Stu
 
 export async function recordSource(name: GateSource) {
   const catalog = catalogFromSource(await gateSource(name));
-  const port = catalogPort(catalog), known = studioContext(catalog);
+  const port = studioContext(catalog), known = studioContext(catalog);
   const kinds = FURNITURE.map(module => module.key);
 
   const collections = Object.fromEntries(COLLECTIONS.map(({ key, slots }) => {

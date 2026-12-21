@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
@@ -16,17 +16,17 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 const wardrobe: EditorDesign = { ...createInitialDesign(), w: 100, h: 220, d: 60, n: 2, wt: [1, 1], doors: 'hinged',
   secs: [[{ k: 'drawer', h: 20 }, { k: 'drawer', h: 20 }, { k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [{ k: 'long', h: 160 }]] };
 const designs: Record<string, EditorDesign> = {
-  wardrobe, plain: createInitialDesign(), base: createKitchenDesign(PLATFORM_KNOWN, 'base'), upper: createKitchenDesign(PLATFORM_KNOWN, 'upper'), tall: createKitchenDesign(PLATFORM_KNOWN, 'tall'),
-  drawers: createKitchenDesign(PLATFORM_KNOWN, 'base', 'drawers'),
+  wardrobe, plain: createInitialDesign(), base: createKitchenDesign(PLATFORM_STUDIO, 'base'), upper: createKitchenDesign(PLATFORM_STUDIO, 'upper'), tall: createKitchenDesign(PLATFORM_STUDIO, 'tall'),
+  drawers: createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers'),
   // Fixed shelves level either side of the partition: joined to it from both faces at the same heights.
   level: { ...wardrobe, secs: [[{ k: 'shelf', h: 40 }, { k: 'shelf', h: 40 }], [{ k: 'shelf', h: 40 }, { k: 'shelf', h: 40 }]] },
   sloped: { ...wardrobe, shape: { template: 'sloped', top: [{ x: 0, y: 220 }, { x: 100, y: 160 }] } as EditorDesign['shape'] },
 };
 const input = (design: EditorDesign, y = 0) => ({ pieces: [{ id: 7, name: 'W', x: 0, y, z: 0, angle: 0, design }] });
-const make = (design: EditorDesign, y = 0) => makePiece(PLATFORM_KNOWN, input(design, y), 7)!;
+const make = (design: EditorDesign, y = 0) => makePiece(PLATFORM_STUDIO, input(design, y), 7)!;
 const qty = (mp: MakePiece, kind: string) => mp.buy.filter(b => b.kind === kind).reduce((s, b) => s + b.qty, 0);
 /** The drawing set's hardware list for the same piece, by the words its lines start with. */
-const listed = (design: EditorDesign, item: RegExp, y = 0) => hardwareList(PLATFORM_KNOWN, placePieces(PLATFORM_KNOWN, input(design, y))).flatMap(t => t.rows)
+const listed = (design: EditorDesign, item: RegExp, y = 0) => hardwareList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, input(design, y))).flatMap(t => t.rows)
   .filter(r => item.test(r[0]!)).reduce((s, r) => s + Number(r[2]), 0);
 
 test('every carcass board is joined to another; sides meet the top and the base edge to face', () => {
@@ -180,7 +180,7 @@ import { assemblyGate } from '../../src/domain/engine/assembly-gate';
 test('the joint system and back fixing are one undo step each, saved with the project', () => {
   const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...structuredClone(wardrobe), wt: [1, 1, 1, 1, 1, 1], secs: [...structuredClone(wardrobe.secs), [], [], [], []] } }], activeWardrobe: 1, nextWardrobeId: 2 };
   let checkpoints = 0;
-  const commands = createMakeCommands(PLATFORM_KNOWN, () => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => { checkpoints++; }, limits: platform.limits, methods: platformPort, report: () => {} });
+  const commands = createMakeCommands(PLATFORM_STUDIO, () => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => { checkpoints++; }, limits: platform.limits, methods: platformPort, report: () => {} });
   assert.equal(commands.setConstruction(1, { joints: 'confirmat' }), false, 'the default is no change');
   assert.equal(commands.setConstruction(1, { joints: 'cam' }), true);
   assert.equal(commands.setConstruction(1, { back: 'grooved' }), true);
@@ -203,7 +203,7 @@ test('custom shelves save and reset in one step, retaining support joints and th
   const state = { ...createEditorState(platform), ...design };
   const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
   const checkpoints: typeof state[] = [];
-  const commands = createMakeCommands(PLATFORM_KNOWN, () => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => { checkpoints.push(structuredClone(state)); }, limits: platform.limits, methods: platformPort, report: () => {} });
+  const commands = createMakeCommands(PLATFORM_STUDIO, () => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => { checkpoints.push(structuredClone(state)); }, limits: platform.limits, methods: platformPort, report: () => {} });
   assert.equal(commands.setConstruction(1, { shelfThicknessMm: 15 }), false);
   assert.equal(commands.setConstruction(1, { shelfThicknessMm: 25 }), true);
   assert.equal(commands.setConstruction(1, { shelfThicknessMm: 25 }), false);
@@ -215,7 +215,7 @@ test('custom shelves save and reset in one step, retaining support joints and th
   assert.equal(restored.construction?.shelfThicknessMm, 25);
   assert.equal(restored.dividers[1]!.y1, 80);
   assert.equal(restored.dividers[2]!.y0, 82.5);
-  const { make: piece } = buildModel(PLATFORM_KNOWN, input(restored), { construction: { joints: 'cam', back: 'grooved' } }).pieces[0]!;
+  const { make: piece } = buildModel(PLATFORM_STUDIO, input(restored), { construction: { joints: 'cam', back: 'grooved' } }).pieces[0]!;
   const shelf = piece.boards.findIndex(b => b.name === 'Shelf');
   assert.equal(Math.round(piece.boards[shelf]!.cut.thickness * 10), 25);
   assert.equal(piece.construction.joints, 'cam');
@@ -232,7 +232,7 @@ test('thicker shelves cannot take away a drawer box that fit before', () => {
   const state = { ...createEditorState(platform), ...design };
   const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
   let checkpoints = 0;
-  const commands = createMakeCommands(PLATFORM_KNOWN, () => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => { checkpoints++; }, limits: platform.limits, methods: platformPort, report: () => {} });
+  const commands = createMakeCommands(PLATFORM_STUDIO, () => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => { checkpoints++; }, limits: platform.limits, methods: platformPort, report: () => {} });
   assert.equal(commands.setConstruction(1, { shelfThicknessMm: 40 }), false);
   assert.equal(checkpoints, 0);
   assert.equal(commands.setConstruction(1, { shelfThicknessMm: 25 }), true);
@@ -249,7 +249,7 @@ test('wardrobe stock applies throughout the piece and item stock only changes th
   const state = { ...createEditorState(platform), ...design };
   const scene: EditorScene = { wardrobes: [{ id: 7, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 7, nextWardrobeId: 8 };
   const snapshots: typeof state[] = [];
-  const commands = createMakeCommands(PLATFORM_KNOWN, () => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => { snapshots.push(structuredClone(state)); }, limits: platform.limits, methods: platformPort, report: () => {} });
+  const commands = createMakeCommands(PLATFORM_STUDIO, () => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => { snapshots.push(structuredClone(state)); }, limits: platform.limits, methods: platformPort, report: () => {} });
   const built = () => make(state).boards.map(b => [b.name, Math.round(b.cut.thickness * 10)]);
   assert.equal(commands.setPanelThickness(7, { kind: 'wardrobe' }, 25), true);
   assert.equal(state.construction?.back, 'grooved', 'a 25 mm back needs a groove instead of panel pins');
@@ -262,7 +262,7 @@ test('wardrobe stock applies throughout the piece and item stock only changes th
   const edited = built();
   assert.deepEqual(edited.filter(([name, thickness]) => name === 'Shelf' && thickness !== 25), [['Shelf', 19], ['Shelf', 22]]);
   assert.deepEqual(edited.filter(([name]) => name !== 'Shelf'), bulk.filter(([name]) => name !== 'Shelf'));
-  const { evaluation } = inspect(PLATFORM_KNOWN, input(state), { profiles: [] });
+  const { evaluation } = inspect(PLATFORM_STUDIO, input(state), { profiles: [] });
   assert.deepEqual(assemblyGate(evaluation, 7).blockers, [], 'custom sizes are accepted by normal Assembly');
   const persisted = createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('stock', 'Stock'), scene)));
   const restored = projectToScene(persisted)!.wardrobes[0]!.state;
@@ -289,7 +289,7 @@ import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
 
 test('the cut layout puts every board on a stock sheet once, inside the trim and a kerf apart, grain along the sheet', () => {
   for (const [name, design] of Object.entries(designs)) {
-    const mp = make(design), layout = cutLayout(PLATFORM_KNOWN, mp.parts, PLATFORM_SHEET);
+    const mp = make(design), layout = cutLayout(PLATFORM_STUDIO, mp.parts, PLATFORM_SHEET);
     const placed = layout.sheets.flatMap(s => s.parts.map(p => p.n)).concat(layout.oversize).sort((a, b) => a - b);
     assert.deepEqual(placed, mp.parts.flatMap(p => p.boards.map(() => p.n)).sort((a, b) => a - b), `${name}: every board once`);
     for (const sheet of layout.sheets) {
@@ -310,20 +310,19 @@ test('the cut layout puts every board on a stock sheet once, inside the trim and
   }
   // A grained decor keeps its grain along the sheet; a plain one may turn; a part longer than the sheet is set aside.
   const part = make(wardrobe).parts[0]!, wide = { length: 50, width: 120, thickness: 1.8 };
-  assert.equal(cutLayout(PLATFORM_KNOWN, [{ ...part, decorId: 'egger-h1318-st10', cut: wide }], PLATFORM_SHEET).sheets[0]!.parts[0]!.turned, false);
-  assert.equal(cutLayout(PLATFORM_KNOWN, [{ ...part, decorId: 'egger-u702-st9', cut: wide }], PLATFORM_SHEET).sheets[0]!.parts[0]!.turned, true);
-  assert.deepEqual(cutLayout(PLATFORM_KNOWN, [{ ...part, decorId: 'egger-h1318-st10', cut: { length: 300, width: 60, thickness: 1.8 } }], PLATFORM_SHEET).oversize, [part.n]);
+  assert.equal(cutLayout(PLATFORM_STUDIO, [{ ...part, decorId: 'egger-h1318-st10', cut: wide }], PLATFORM_SHEET).sheets[0]!.parts[0]!.turned, false);
+  assert.equal(cutLayout(PLATFORM_STUDIO, [{ ...part, decorId: 'egger-u702-st9', cut: wide }], PLATFORM_SHEET).sheets[0]!.parts[0]!.turned, true);
+  assert.deepEqual(cutLayout(PLATFORM_STUDIO, [{ ...part, decorId: 'egger-h1318-st10', cut: { length: 300, width: 60, thickness: 1.8 } }], PLATFORM_SHEET).oversize, [part.n]);
 });
 
 // Saving: the drawings as an A3 PDF, the cut list as CSV.
 import { createMakeExport } from '../../src/presentation/make/make-export';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { cutListCsv, makePdf } = createMakeExport({ studioCtx: PLATFORM_KNOWN });
-const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
-const platform = catalogPort(platformCatalog());
+const { cutListCsv, makePdf } = createMakeExport({ studioCtx: PLATFORM_STUDIO });
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 test('the cut list has a line a part in millimetres and the drawings are one PDF of A3 pages', () => {
   const mp = make(wardrobe), csv = cutListCsv(mp, () => 'Oak, natural', 1).trim().split('\r\n');
@@ -332,11 +331,11 @@ test('the cut list has a line a part in millimetres and the drawings are one PDF
   const side = mp.parts.find(p => p.name === 'Side')!, row = csv.find(r => r.startsWith(side.n + ',Side,'))!;
   assert.ok(row.includes(',"Oak, natural",'), 'a comma in a value is quoted');
   assert.ok(row.includes(',' + String(Math.round(side.cut.length * 100) / 10) + ','));
-  const pdf = new TextDecoder().decode(makePdf(mp, { title: 'Wardrobe', material: () => 'Oak', band: 1, cut: cutLayout(PLATFORM_KNOWN, mp.parts, PLATFORM_SHEET), producer: 'FurniDraw' }));
+  const pdf = new TextDecoder().decode(makePdf(mp, { title: 'Wardrobe', material: () => 'Oak', band: 1, cut: cutLayout(PLATFORM_STUDIO, mp.parts, PLATFORM_SHEET), producer: 'FurniDraw' }));
   assert.ok(pdf.startsWith('%PDF-1.4') && pdf.trimEnd().endsWith('%%EOF'));
   const pages = Number(/\/Type \/Pages \/Kids \[[^\]]*\] \/Count (\d+)/.exec(pdf)![1]);
   // Parts six to a page, stock sheets two to a page, the hardware, the steps two to a page, then the assembly plan written out.
-  const before = Math.ceil(mp.parts.length / 6) + Math.ceil(cutLayout(PLATFORM_KNOWN, mp.parts, PLATFORM_SHEET).sheets.length / 2) + 1 + Math.ceil(mp.steps.length / 2);
+  const before = Math.ceil(mp.parts.length / 6) + Math.ceil(cutLayout(PLATFORM_STUDIO, mp.parts, PLATFORM_SHEET).sheets.length / 2) + 1 + Math.ceil(mp.steps.length / 2);
   assert.ok(pages > before && pages <= before + 6, `${pages} pages, ${before} before the assembly plan`);
 });
 
@@ -354,7 +353,7 @@ test('the editor saves and restores 18 mm shelves under thicker carcass stock', 
   for (const stock of [19, 25]) {
     const state = createEditorState(platform);
     const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
-    const commands = createMakeCommands(PLATFORM_KNOWN, () => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => {}, limits: platform.limits, methods: platformPort, report: () => {} });
+    const commands = createMakeCommands(PLATFORM_STUDIO, () => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => {}, limits: platform.limits, methods: platformPort, report: () => {} });
     assert.equal(commands.setPanelThickness(1, { kind: 'wardrobe' }, stock), true);
     assert.equal(commands.setConstruction(1, { shelfThicknessMm: 18 }), true);
     const saved = createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('shelf', 'Shelf'), scene)));

@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
 import test from 'node:test';
@@ -16,12 +16,11 @@ import { constructionOf } from '../../src/domain/make/make-construction';
 import { createProject } from '../../src/domain/project/project';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { piecePresetButtons } = createPiecePresetArt({ studioCtx: PLATFORM_KNOWN });
-const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
+const { piecePresetButtons } = createPiecePresetArt({ studioCtx: PLATFORM_STUDIO });
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
 
 /** B53 in the public app: storage pieces (`PIECE_PRESETS`) made through the one creation path. */
 
@@ -54,7 +53,7 @@ const BEFORE_B53: Partial<Record<PiecePresetId, EditorCabinet>> = {
 
 const fromAddSheet = (id: PiecePresetId, empty = false) => {
   const scene = startingScene();
-  return createSceneCommands(() => scene, { studioCtx: platformPort }).addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, id, empty));
+  return createSceneCommands(() => scene, { studioCtx: platformPort }).addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, id, empty));
 };
 const fromAddPiece = (id: PiecePresetId) => {
   const scene = startingScene(), added = createSceneCommands(() => scene, { studioCtx: platformPort }).addPiece({ family: 'cabinet', id });
@@ -84,7 +83,7 @@ for (const preset of PIECE_PRESETS.filter(p => p.id in BEFORE_B53)) test(`storag
 });
 
 const sizes = (design: EditorDesign) => {
-  const { w, h, d } = furnitureModule(design).sizes(PLATFORM_KNOWN, design);
+  const { w, h, d } = furnitureModule(design).sizes(PLATFORM_STUDIO, design);
   return { w, h, d };
 };
 const scene = (piece: EditorCabinet) => ({ activeWardrobe: piece.id, nextWardrobeId: piece.id + 1, wardrobes: [piece] });
@@ -98,9 +97,9 @@ test('storage pieces · a size kind each, generated from PIECE_PRESETS after the
     'deskPiece', 'storageBenchPiece', 'windowSeatPiece', 'lockersPiece', 'tallCupboardPiece', 'toyStoragePiece', 'changingUnitPiece',
     'bathroomTallPiece', 'mirrorCabinetPiece']);
   assert.deepEqual(storage.map(kind => kind.preset), PIECE_PRESETS.map(preset => preset.id));
-  assert.equal(sizeKindOf(PLATFORM_KNOWN, { piecePreset: 'chest' })?.key, 'chestPiece');
-  assert.equal(sizeKindOf(PLATFORM_KNOWN, { product: 'wardrobe', piecePreset: 'tv-unit' })?.key, 'tvUnitPiece');
-  assert.equal(sizeKindOf(PLATFORM_KNOWN, { piecePreset: 'no-such-piece' }), undefined);
+  assert.equal(sizeKindOf(PLATFORM_STUDIO, { piecePreset: 'chest' })?.key, 'chestPiece');
+  assert.equal(sizeKindOf(PLATFORM_STUDIO, { product: 'wardrobe', piecePreset: 'tv-unit' })?.key, 'tvUnitPiece');
+  assert.equal(sizeKindOf(PLATFORM_STUDIO, { piecePreset: 'no-such-piece' }), undefined);
   // Each storage kind brings its own nine: a starting size and a lowest and highest value on each axis.
   const keys = new Set(PARAMETERS.map(p => p.key as string));
   for (const kind of storage) {
@@ -112,16 +111,16 @@ test('storage pieces · a size kind each, generated from PIECE_PRESETS after the
 
 test('storage pieces · fallbacks: the preset\'s size, and the wardrobe\'s range from as low as the piece is made', () => {
   const chest = createEditorState(platformPort, 'chest'), tv = createEditorState(platformPort, 'tv-unit');
-  assert.equal(param(PLATFORM_KNOWN, chest, 'chestPieceDefaultWidth'), 800);
-  assert.equal(param(PLATFORM_KNOWN, tv, 'tvUnitPieceDefaultHeight'), 500);
-  assert.equal(param(PLATFORM_KNOWN, tv, 'tvUnitPieceMinHeight'), 500);
-  assert.equal(param(PLATFORM_KNOWN, chest, 'chestPieceMinHeight'), 600);
-  assert.equal(param(PLATFORM_KNOWN, chest, 'chestPieceMaxWidth'), 6000);
+  assert.equal(param(PLATFORM_STUDIO, chest, 'chestPieceDefaultWidth'), 800);
+  assert.equal(param(PLATFORM_STUDIO, tv, 'tvUnitPieceDefaultHeight'), 500);
+  assert.equal(param(PLATFORM_STUDIO, tv, 'tvUnitPieceMinHeight'), 500);
+  assert.equal(param(PLATFORM_STUDIO, chest, 'chestPieceMinHeight'), 600);
+  assert.equal(param(PLATFORM_STUDIO, chest, 'chestPieceMaxWidth'), 6000);
 });
 
 test('storage pieces · the kinds keep to themselves', () => {
   const wardrobe = createEditorState(platformPort), chest = createEditorState(platformPort, 'chest'), sideboard = createEditorState(platformPort, 'sideboard');
-  const applies = (key: ParameterKey, design: EditorDesign) => PARAMETERS.find(entry => entry.key === key)!.appliesTo(PLATFORM_KNOWN, design);
+  const applies = (key: ParameterKey, design: EditorDesign) => PARAMETERS.find(entry => entry.key === key)!.appliesTo(PLATFORM_STUDIO, design);
   assert.equal(applies('wardrobeDefaultWidth', chest), false);
   assert.equal(applies('wardrobeMaxWidth', chest), false);
   assert.equal(applies('chestPieceDefaultWidth', chest), true);
@@ -133,14 +132,14 @@ test('storage pieces · the kinds keep to themselves', () => {
 test('storage pieces · a TV unit may be resized back down to 50 cm, the others keep 60 and a tall one 180', () => {
   const heightAfter = (id: PiecePresetId, ...heights: number[]) => {
     const room = startingScene(), commands = createSceneCommands(() => room, { studioCtx: platformPort });
-    const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, id))!;
+    const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, id))!;
     return heights.map(h => { commands.setCabinetSize('h', h); return piece.state.h; });
   };
   assert.deepEqual(heightAfter('tv-unit', 55, 45), [55, 50], 'TV unit: 55, then held to its lowest');
   assert.deepEqual(heightAfter('chest', 55), [60]);
   assert.deepEqual(heightAfter('sideboard', 55), [60]);
   const room = startingScene(), commands = createSceneCommands(() => room, { studioCtx: platformPort });
-  const shoes = commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, 'shoe-cabinet'))!;
+  const shoes = commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, 'shoe-cabinet'))!;
   commands.setCabinetSize('h', 200);
   assert.equal(shoes.state.h, 200);
   assert.deepEqual(sizes(shoes.state).h, [180, 300]);
@@ -149,7 +148,7 @@ test('storage pieces · a TV unit may be resized back down to 50 cm, the others 
 test('storage pieces · a wardrobe is unchanged', () => {
   const wardrobe = createEditorState(platformPort);
   assert.equal(wardrobe.h, 230);
-  assert.equal(sizeKindOf(PLATFORM_KNOWN, wardrobe)?.key, 'wardrobe');
+  assert.equal(sizeKindOf(PLATFORM_STUDIO, wardrobe)?.key, 'wardrobe');
   assert.deepEqual(sizes(wardrobe), { w: [20, 600], h: [180, 300], d: [15, 90] });
 });
 
@@ -173,5 +172,5 @@ test('storage pieces · a chest\'s own record survives save and load; a project 
 
 test('storage pieces · the Add sheet says what a piece is for, not a size a business may change', () => {
   for (const preset of PIECE_PRESETS) assert.doesNotMatch(preset.description, /\d|×|\bcm\b/, preset.id);
-  assert.match(piecePresetButtons(PIECE_PRESETS, id => piecePreset(PLATFORM_KNOWN, id)!.size), /title="Chest of drawers · Drawers for a bedroom"/);
+  assert.match(piecePresetButtons(PIECE_PRESETS, id => piecePreset(PLATFORM_STUDIO, id)!.size), /title="Chest of drawers · Drawers for a bedroom"/);
 });

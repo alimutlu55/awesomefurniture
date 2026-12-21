@@ -6,9 +6,8 @@ import {designAll,noPlanExplanation} from '../src/domain/planner/selection-plann
 import {scoreLayout} from '../src/domain/planner/layout-score.ts';
 import {dnaDistance,DNA_THRESHOLD} from '../src/domain/planner/layout-dna.ts';
 import {createEditorState} from '../src/application/projects/editor-state.ts';
-import { catalogPort } from '../src/domain/catalog/catalog-port.ts';
 import { platformCatalog } from '../src/domain/catalog/platform-catalog.ts';
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 import {createDesignCommands} from '../src/application/commands/design-commands.ts';
 import {createWardrobeGeometry} from '../src/domain/geometry/wardrobe-geometry.js';
 import {createSpaceModel,mergeAdjacentSpaces} from '../src/domain/planner/selection-spaces.ts';

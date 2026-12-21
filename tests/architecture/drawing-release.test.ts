@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { releaseCurrent, createDrawingRelease } from '../../src/presentation/drawings/drawing-release';
@@ -10,10 +10,10 @@ import { cuttingList } from '../../src/domain/drawings/cutting-list';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import type { Mark } from '../../src/presentation/drawings/paper-marks';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { releaseDrawings } = createDrawingRelease({ studioCtx: PLATFORM_KNOWN });
-const platform = catalogPort(platformCatalog());
+const { releaseDrawings } = createDrawingRelease({ studioCtx: PLATFORM_STUDIO });
+const platform = studioContext(platformCatalog());
 
 /** Fail-closed export: the drawing set says whether it may be used for manufacture, on every sheet. */
 
@@ -49,12 +49,12 @@ test('a sound set is released for manufacture against its revision, and goes sta
 });
 
 test('a cutting list that misses or doubles a board is caught, part by part', () => {
-  const pieces = placePieces(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, design: createEditorState(platform) }] });
-  const list = cuttingList(PLATFORM_KNOWN, pieces);
-  assert.deepEqual(listFindings(PLATFORM_KNOWN, pieces, list), []);
+  const pieces = placePieces(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, design: createEditorState(platform) }] });
+  const list = cuttingList(PLATFORM_STUDIO, pieces);
+  assert.deepEqual(listFindings(PLATFORM_STUDIO, pieces, list), []);
   const side = list[0]!.rows.findIndex(r => r[1] === 'Side');
   const missing = [{ ...list[0]!, rows: list[0]!.rows.filter((_, i) => i !== side) }, ...list.slice(1)];
-  assert.deepEqual(listFindings(PLATFORM_KNOWN, pieces, missing).map(f => f.id), ['list:W1:Side']);
+  assert.deepEqual(listFindings(PLATFORM_STUDIO, pieces, missing).map(f => f.id), ['list:W1:Side']);
   const doubled = [{ ...list[0]!, rows: list[0]!.rows.map((r, i) => i === side ? [r[0]!, r[1]!, String(Number(r[2]) * 2), ...r.slice(3)] : r) }, ...list.slice(1)];
-  assert.match(listFindings(PLATFORM_KNOWN, pieces, doubled)[0]!.message, /Side/);
+  assert.match(listFindings(PLATFORM_STUDIO, pieces, doubled)[0]!.message, /Side/);
 });

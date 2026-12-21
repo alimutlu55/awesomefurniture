@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -11,7 +11,7 @@ import { drawerRunnerMeshes } from '../../src/presentation/make/drawer-runner-3d
 import { planShots, type DirectorCamera, type Pose } from '../../src/presentation/make/make-director';
 
 // One wide bay without doors: two deep drawers and four shallow ones side by side either side of a divider.
-const split = () => makePiece(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'Split', x: 0, y: 0, z: 0, angle: 0, design: {
+const split = () => makePiece(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'Split', x: 0, y: 0, z: 0, angle: 0, design: {
   ...createInitialDesign(), w: 160, h: 210, d: 60, n: 1, wt: [160], doors: 'none',
   dividers: [{ i: 0, orientation: 'vertical', x: 79, y0: 60, y1: 112 }],
   secs: [[{ k: 'shelf', h: 30, y: 26 }, { k: 'drawer', h: 25, w: 78, x: 0, y: 60 }, { k: 'drawer', h: 25, w: 78, x: 0, y: 86 },
@@ -68,7 +68,7 @@ test('drilling and placing a drawer chapter stay close: never the whole floor of
 });
 
 // A 2 m bay without doors: four drawers on the left and a trouser pull-out beside them, nothing between the two.
-const column = () => makePiece(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'Column', x: 0, y: 0, z: 0, angle: 0, design: {
+const column = () => makePiece(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'Column', x: 0, y: 0, z: 0, angle: 0, design: {
   ...createInitialDesign(), w: 200, h: 210, d: 60, n: 1, wt: [200], doors: 'none', dividers: [],
   secs: [[...[0, 1, 2, 3].map(() => ({ k: 'drawer', h: 21, w: 103, ax: 'l' })), { k: 'pants', h: 70, w: 93, ax: 'r', y: 0 }]],
 } as never }] }, 1)!;
@@ -90,7 +90,7 @@ test('a drawer stack with open space beside it gets its own side, and its drawer
 });
 
 // Three drawers placed 3.2 cm apart, as the editor lets them be: a chest of drawers, not three boxed drawers.
-const spaced = (gap: number) => makePiece(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'Chest', x: 0, y: 0, z: 0, angle: 0, design: {
+const spaced = (gap: number) => makePiece(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'Chest', x: 0, y: 0, z: 0, angle: 0, design: {
   ...createInitialDesign(), w: 80, h: 210, d: 60, n: 1, wt: [80], doors: 'none', dividers: [],
   secs: [[0, 1, 2].map(n => ({ k: 'drawer', h: 21, y: n * (21 + gap) }))],
 } as never }] }, 1)!;

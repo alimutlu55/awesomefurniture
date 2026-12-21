@@ -3,7 +3,6 @@ import { studioContext } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { fieldChoices } from '../../src/domain/construction/field-choices';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
@@ -13,7 +12,7 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
 const testKnown = studioContext(testCatalog);
-const { limits } = catalogPort(testCatalog);
+const { limits } = studioContext(testCatalog);
 const ends = (key: string, design: Parameters<typeof limits.limitFor>[2]) => {
   const choices = fieldChoices(limits.limitFor(testKnown, key, design), 0);
   assert.equal(choices.kind, 'range', key);

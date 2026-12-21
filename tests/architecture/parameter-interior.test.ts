@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -19,11 +19,10 @@ import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { railsBehindDoors } from './interior-probe';
 import { alone } from './rule-fixtures';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
 
 /** B14: a hanging rail's drop, the depth a side-facing rail needs and a kitchen shelf's insets as parameters
  * (make/interior-parameters.ts), read through the piece (interior-values.ts, kitchen-shelves.ts). */
@@ -31,22 +30,22 @@ const platformPort = catalogPort(platformCatalog());
 const RAIL_KEYS = ['railDrop', 'minHangingDepth'] as const;
 const SHELF_KEYS = ['kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap'] as const;
 type Key = typeof RAIL_KEYS[number] | typeof SHELF_KEYS[number];
-const kitchen = (unit = 'base') => Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_KNOWN, unit as never)) as EditorState;
+const kitchen = (unit = 'base') => Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_STUDIO, unit as never)) as EditorState;
 const scene = (state: EditorState): EditorScene =>
   ({ wardrobes: [{ id: 1, name: 'P', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
 const save = (state: EditorState) => createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), scene(state)));
 const reopen = (json: string) => projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(json))!.wardrobes[0]!.state;
 const assign = (design: EditorDesign, key: Key, value: number) => {
-  const next = parameter(key).assign!(PLATFORM_KNOWN, design, value);
+  const next = parameter(key).assign!(PLATFORM_STUDIO, design, value);
   assert.ok(next, `${key} ${value}`);
   return next as EditorDesign;
 };
 
 test('interior · the platform ranges, every one a saved setting in mm without a field, at today\'s values', () => {
   const wardrobe = createEditorState(platformPort), unit = kitchen();
-  assert.deepEqual(Object.fromEntries(RAIL_KEYS.map(key => [key, parameterRange(PLATFORM_KNOWN, wardrobe, key)])),
+  assert.deepEqual(Object.fromEntries(RAIL_KEYS.map(key => [key, parameterRange(PLATFORM_STUDIO, wardrobe, key)])),
     { railDrop: { min: 40, max: 100 }, minHangingDepth: { min: 450, max: 600 } });
-  assert.deepEqual(Object.fromEntries(SHELF_KEYS.map(key => [key, parameterRange(PLATFORM_KNOWN, unit, key)])),
+  assert.deepEqual(Object.fromEntries(SHELF_KEYS.map(key => [key, parameterRange(PLATFORM_STUDIO, unit, key)])),
     { kitchenShelfBackGap: { min: 0, max: 50 }, kitchenShelfFrontInset: { min: 0, max: 80 }, kitchenShelfSideGap: { min: 0, max: 10 } });
   assert.deepEqual([parameter('railDrop').platform.step, parameter('minHangingDepth').platform.step], [5, 10]);
   for (const key of [...RAIL_KEYS, ...SHELF_KEYS]) {
@@ -56,21 +55,21 @@ test('interior · the platform ranges, every one a saved setting in mm without a
     assert.equal(p.group, 'interior', key);
     assert.deepEqual(p.levels, ['business', 'piece'], key);
   }
-  assert.deepEqual(RAIL_KEYS.map(key => pieceConstruction(PLATFORM_KNOWN, wardrobe)[key]), [60, 530]);
-  assert.deepEqual(SHELF_KEYS.map(key => pieceConstruction(PLATFORM_KNOWN, unit)[key]), [14, 40, 5]);
+  assert.deepEqual(RAIL_KEYS.map(key => pieceConstruction(PLATFORM_STUDIO, wardrobe)[key]), [60, 530]);
+  assert.deepEqual(SHELF_KEYS.map(key => pieceConstruction(PLATFORM_STUDIO, unit)[key]), [14, 40, 5]);
 });
 
 test('interior · rails belong to wardrobes and storage pieces, shelf insets to kitchen units with a carcass', () => {
   const wardrobe = createEditorState(platformPort), unit = kitchen();
   for (const key of RAIL_KEYS) {
-    assert.equal(parameter(key).appliesTo(PLATFORM_KNOWN, unit), false, key);
-    assert.equal(parameter(key).assign!(PLATFORM_KNOWN, unit, parameter(key).platform.min), null, key);
+    assert.equal(parameter(key).appliesTo(PLATFORM_STUDIO, unit), false, key);
+    assert.equal(parameter(key).assign!(PLATFORM_STUDIO, unit, parameter(key).platform.min), null, key);
   }
   for (const key of SHELF_KEYS) {
-    assert.equal(parameter(key).appliesTo(PLATFORM_KNOWN, wardrobe), false, key);
-    assert.equal(parameter(key).assign!(PLATFORM_KNOWN, wardrobe, parameter(key).platform.min), null, key);
-    for (const u of ['sink-top', 'hob-top', 'filler', 'end-panel']) assert.equal(parameter(key).appliesTo(PLATFORM_KNOWN, kitchen(u)), false, `${key} ${u}`);
-    for (const u of ['base', 'upper', 'tall']) assert.equal(parameter(key).appliesTo(PLATFORM_KNOWN, kitchen(u)), true, `${key} ${u}`);
+    assert.equal(parameter(key).appliesTo(PLATFORM_STUDIO, wardrobe), false, key);
+    assert.equal(parameter(key).assign!(PLATFORM_STUDIO, wardrobe, parameter(key).platform.min), null, key);
+    for (const u of ['sink-top', 'hob-top', 'filler', 'end-panel']) assert.equal(parameter(key).appliesTo(PLATFORM_STUDIO, kitchen(u)), false, `${key} ${u}`);
+    for (const u of ['base', 'upper', 'tall']) assert.equal(parameter(key).appliesTo(PLATFORM_STUDIO, kitchen(u)), true, `${key} ${u}`);
   }
 });
 
@@ -80,7 +79,7 @@ test('interior · assign writes the piece, constructionOf keeps whole millimetre
   design = assign(design, 'minHangingDepth', 500);
   assert.equal(railDropOf(design), 8);
   assert.equal(minHangingDepthOf(design), 50);
-  assert.deepEqual(RAIL_KEYS.map(key => param(PLATFORM_KNOWN, design, key)), [80, 500]);
+  assert.deepEqual(RAIL_KEYS.map(key => param(PLATFORM_STUDIO, design, key)), [80, 500]);
   assert.equal(isDefaultConstruction(constructionOf(design)), false);
   let unit: EditorDesign = kitchen();
   unit = assign(unit, 'kitchenShelfBackGap', 0);
@@ -119,9 +118,9 @@ test('interior · the five values save and reopen; the codec refuses values off 
 /** verifyPiece and the assembly gate on a piece with `key` at `value`. */
 function builds(design: EditorDesign, key: Key, value: number) {
   const next = assign(design, key, value);
-  assert.equal(param(PLATFORM_KNOWN, next, key), value, `${key} ${value}`);
-  assert.deepEqual(verifyPiece(PLATFORM_KNOWN, makePiece(PLATFORM_KNOWN, alone(next), 1)!).map(f => f.what), [], `${key} ${value}: verifyPiece`);
-  assert.deepEqual(assemblyGate(inspect(PLATFORM_KNOWN, alone(next), { profiles: [] }).evaluation, 1).blockers, [], `${key} ${value}: the gate is open`);
+  assert.equal(param(PLATFORM_STUDIO, next, key), value, `${key} ${value}`);
+  assert.deepEqual(verifyPiece(PLATFORM_STUDIO, makePiece(PLATFORM_STUDIO, alone(next), 1)!).map(f => f.what), [], `${key} ${value}: verifyPiece`);
+  assert.deepEqual(assemblyGate(inspect(PLATFORM_STUDIO, alone(next), { profiles: [] }).evaluation, 1).blockers, [], `${key} ${value}: the gate is open`);
 }
 
 test('interior · both ends of the rail ranges build on a wardrobe with a short and a long hang behind hinged doors', () => {

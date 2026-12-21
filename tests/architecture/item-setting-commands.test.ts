@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -6,14 +6,14 @@ import { createDesignCommands } from '../../src/application/commands/design-comm
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { catalogPort, type CatalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext, type StudioContext } from '../../src/domain/catalog/studio-context';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
 import { designerPalettes } from '../../src/domain/materials/designer-palettes';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { changeCollections, completeProfile } from '../helpers/complete-profile';
-const platformPort = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 
 /**
  * B68: every command that sets an item id keeps to `offeredItem`. Each one in the table is called with an id the
@@ -22,10 +22,10 @@ const platformPort = catalogPort(platformCatalog());
  */
 const profileOf = (name: string): BusinessProfile =>
   deserializeBusinessProfile(readFileSync(new URL(`../fixtures/businesses/${name}.json`, import.meta.url), 'utf8'));
-const portOf = (business: string, profile: BusinessProfile): CatalogPort => {
+const portOf = (business: string, profile: BusinessProfile): StudioContext => {
   const resolved = resolveCatalog(profile, { business, assets: `/businesses/${business}/` });
   if (resolved.ok === false) throw new Error(resolved.problems.map(p => `${p.path}: ${p.message}`).join(', '));
-  return catalogPort(resolved.catalog);
+  return studioContext(resolved.catalog);
 };
 /** Minimal, which narrows styles, handles, handle finishes, materials and sliding leaf builds, narrowed further to two overlays and one
  * accessory finish so that every collection a command sets has an item that is known and not offered. */
@@ -64,7 +64,7 @@ interface World {
   readonly said: string[];
 }
 /** A hinged 2-bay wardrobe with a drawer in its first bay, its design and scene commands over `items`. */
-function world(items: CatalogPort): World {
+function world(items: StudioContext): World {
   const model = createEditorModel(platformPort), said: string[] = [];
   const state = model.activeCabinet().state;
   Object.assign(state, { doors: 'hinged', n: 2 });
@@ -72,7 +72,7 @@ function world(items: CatalogPort): World {
   const report = (message: string) => { said.push(message); };
   return {
     state, scene: model.scene, said,
-    design: createDesignCommands(PLATFORM_KNOWN, () => model.activeCabinet().state, { report }, { fittings: undefined, items, limits: items.limits }),
+    design: createDesignCommands(PLATFORM_STUDIO, () => model.activeCabinet().state, { report }, { fittings: undefined, items, limits: items.limits }),
     sceneCommands: createSceneCommands(() => model.scene, { report, studioCtx: items }),
   };
 }
@@ -89,7 +89,7 @@ interface Row {
   /** Where `taken` is tried: minimal, or the platform where minimal offers nothing the command could take. */
   readonly takenOn?: 'platform';
   /** The catalog both are tried under, when not minimal. */
-  readonly on?: CatalogPort;
+  readonly on?: StudioContext;
 }
 const sliding = (w: World) => { assert.ok(w.design.setSlidingDoors({}), 'sliding doors go on'); };
 const panels = (w: World) => {

@@ -1,4 +1,4 @@
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
@@ -8,10 +8,10 @@ const { storagePieceSize } = require('../src/domain/catalog/stamp');
 const { createEditorState } = require('../src/application/projects/editor-state.ts');
 const { createWardrobeGeometry } = require('../src/domain/geometry/wardrobe-geometry.js');
 
-const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { studioContext } = require('../src/domain/catalog/studio-context.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 const { furnitureOffer } = require('../src/domain/furniture/furniture-offer.ts');
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 test('Add to wall does not include the All tab or force wardrobe items', () => {
     // 1. Verify CSS does not force button[data-category="all"] to display:flex
     const css = readFileSync(path.join(__dirname, '../src/presentation/editor/mobile-sheet.css'), 'utf8');
@@ -63,10 +63,10 @@ test('Add to wall does not include the All tab or force wardrobe items', () => {
 
     const state = createEditorState(platform);
     const model = { activeCabinet: () => ({ state }) };
-    const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state);
+    const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state);
     const selectionState = { addKey: null };
 
-    const presenter = createAddMenuPresenter({ studioCtx: PLATFORM_KNOWN,
+    const presenter = createAddMenuPresenter({ studioCtx: PLATFORM_STUDIO,
         $: id => elements[id],
         model,
         selectionState,
@@ -74,7 +74,7 @@ test('Add to wall does not include the All tab or force wardrobe items', () => {
         addCabinet: () => {},
         roomProducts: () => '',
         offer: furnitureOffer(platform),
-        startOf: preset => storagePieceSize(preset, platform.stamp, PLATFORM_KNOWN)
+        startOf: preset => storagePieceSize(preset, platform.stamp, PLATFORM_STUDIO)
     });
 
     presenter.renderAddChoices();

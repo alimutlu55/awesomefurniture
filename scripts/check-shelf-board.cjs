@@ -17,14 +17,14 @@ const shots = process.env.SHOT_DIR || '/tmp';
    await fixtureRoute(page, base, base + '/shelf-board-fixture', '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>');
    await page.goto(base + '/shelf-board-fixture');
    await page.evaluate(async () => {
-    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.known;
-    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts');
+    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.studioCtx;
+    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts');
     const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js'); const { interiorOf } = await import('/src/domain/interior/interior.ts');
     const url = performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name;
     const THREE = await import(url), original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
     const f = window.boardFixture = { THREE, interiorOf };
     THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); f.camera = this; };
-    const state = { ...createEditorState(catalogPort(platformCatalog())), n: 1, w: 100, h: 160, d: 60, doors: 'none', open: true, item: -1, dividers: [] };
+    const state = { ...createEditorState(studioContext(platformCatalog())), n: 1, w: 100, h: 160, d: 60, doors: 'none', open: true, item: -1, dividers: [] };
     // From the base up: two open shelf rooms, a drawer, two rooms of folded clothes. Every board here is a fitting's own.
     state.secs = [[{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }, { k: 'drawer', h: 22 }, { k: 'folded', h: 30, purpose: 'folded' }, { k: 'folded', h: 30, purpose: 'folded' }]];
     try { f.editor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: {

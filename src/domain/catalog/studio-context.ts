@@ -29,8 +29,6 @@ export interface StudioContext extends KnownItems {
   offeredMethods(family: string): readonly Method[];
   /** The method a new piece of `kind` gets in `family` under this business, if the family applies to the kind. */
   defaultMethod(family: string, kind: string): string | undefined;
-  /** @deprecated The context itself; kept while callers move off the port's `items`. */
-  readonly items: StudioContext;
 }
 
 export interface CatalogForStudio {
@@ -62,9 +60,8 @@ export function studioContext(catalog: CatalogForStudio, source?: CatalogSource)
     stamp,
     offeredMethods: (family: string) => catalog.methods.offered(family),
     defaultMethod: (family: string, kind: string) => catalog.methods.defaultFor(family, kind),
-  } as Omit<StudioContext, 'items'> & { items?: StudioContext };
-  ctx.items = ctx as StudioContext;
-  const frozen = Object.freeze(ctx) as StudioContext;
+  } as StudioContext;
+  const frozen = Object.freeze(ctx);
   bySource.set(source, frozen);
   return frozen;
 }
@@ -90,7 +87,6 @@ export function resolvingContext(known: KnownItems): StudioContext {
   }, {
     limits: { get: notYet('limits'), enumerable: true },
     stamp: { get: notYet('stamp'), enumerable: true },
-    items: { get: () => ctx, enumerable: false },
   })) as unknown as StudioContext;
   resolving.set(known, ctx);
   return ctx;

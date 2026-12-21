@@ -9,7 +9,7 @@
  *
  * Tests only: a studio's profile is a file that states each setting itself. Runs inside `withRegistryItems`.
  */
-import { PLATFORM_KNOWN } from './platform-catalog';
+import { PLATFORM_STUDIO } from './platform-catalog';
 import { businessParameters, CURRENT_PROFILE_VERSION, type BusinessProfile, type ParameterChoice } from '../../src/domain/catalog/business-profile';
 import { platformEntries, type AnyCollection } from '../../src/domain/catalog/collection-registry';
 import { profileRegistries, type ProfileRegistries } from '../../src/domain/catalog/profile-sections';
@@ -26,7 +26,7 @@ const list = (value: unknown): readonly string[] | undefined => Array.isArray(va
 /** A parameter's platform default reads the platform's items, whatever collections a test registers. */
 function fillParameters(written: Json, registries: Registries): Json {
   return Object.fromEntries(businessParameters(registries.parameters).map(parameter => {
-    const base = registryParameter(parameter, registries, PLATFORM_KNOWN), choice = record(written[parameter.key]);
+    const base = registryParameter(parameter, registries, PLATFORM_STUDIO), choice = record(written[parameter.key]);
     // A list stays a list (with a range beside it only where written, so a test of that still meets it).
     const limit = choice['values'] !== undefined
       ? { ...choice['min'] !== undefined ? { min: choice['min'] } : {}, ...choice['max'] !== undefined ? { max: choice['max'] } : {}, values: choice['values'] }
@@ -176,8 +176,8 @@ export function changeParameters<Profile extends BusinessProfile>(
     for (const [key, change] of Object.entries(changes)) {
       const parameter = all.parameters.find(entry => entry.key === key);
       if (!parameter) throw new Error(`changeParameters: unknown parameter ${key}`);
-      const base = parameters[key] ?? registryParameter(parameter, all, PLATFORM_KNOWN);
-      if (change === undefined) { parameters[key] = registryParameter(parameter, all, PLATFORM_KNOWN); continue; }
+      const base = parameters[key] ?? registryParameter(parameter, all, PLATFORM_STUDIO);
+      if (change === undefined) { parameters[key] = registryParameter(parameter, all, PLATFORM_STUDIO); continue; }
       const limit = change.values ? { values: change.values }
         : change.min !== undefined || change.max !== undefined ? { min: change.min ?? base.min ?? parameter.platform.min, max: change.max ?? base.max ?? parameter.platform.max }
         : base.values ? { values: base.values } : { min: base.min, max: base.max };

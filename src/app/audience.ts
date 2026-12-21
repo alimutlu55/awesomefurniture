@@ -1,4 +1,4 @@
-import type { CatalogPort } from '../domain/catalog/catalog-port';
+import type { StudioContext } from '../domain/catalog/studio-context';
 import type { StudioSettings } from '../domain/catalog/business-profile';
 import { featuresPort, type FeaturesPort } from '../domain/features/feature-on';
 import type { FeatureKey } from '../domain/features/feature-registry';
@@ -14,7 +14,7 @@ export function appFeatures(page: PageCatalog, session: unknown): FeaturesPort {
 }
 
 /** Offered collections for the page's catalog, passed into presentation pickers and lists. */
-export function appCatalog(page: PageCatalog): CatalogPort {
+export function appCatalog(page: PageCatalog): StudioContext {
   return page.studioCtx;
 }
 

@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/domain/construction/method-registry';
@@ -11,7 +11,7 @@ import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 const registry = methodRegistry([
   defineMethodFamily({ key: 'test-base', label: 'Test base', appliesTo: module => module.autoDesign, default: 'flat' }),
@@ -28,7 +28,7 @@ test('piece methods · the saved one, else the family default, for families that
   assert.deepEqual(pieceMethods(wardrobe, registry), { 'test-base': 'flat' });
   assert.deepEqual(pieceMethods(withMethod(wardrobe, 'test-base', 'raised'), registry), { 'test-base': 'raised' });
   assert.deepEqual(pieceMethods(withMethod(wardrobe, 'test-base', 'gone'), registry), { 'test-base': 'flat' }, 'an unknown key reads as the default');
-  assert.deepEqual(pieceMethods(createKitchenDesign(PLATFORM_KNOWN, 'base'), registry), {}, 'the family does not apply to a kitchen unit');
+  assert.deepEqual(pieceMethods(createKitchenDesign(PLATFORM_STUDIO, 'base'), registry), {}, 'the family does not apply to a kitchen unit');
   assert.deepEqual(pieceMethods(withMethod(wardrobe, 'test-base', 'raised')), { base: 'plinth', corner: 'butt', carcass: 'top-over-sides', joints: 'confirmat', back: 'nailed' },
     'the platform knows no test-base family');
   assert.deepEqual(methodHardware(withMethod(wardrobe, 'test-base', 'raised'), registry), ['leg']);

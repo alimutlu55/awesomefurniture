@@ -5,7 +5,7 @@ import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { furnitureKind } from '../../domain/furniture/furniture';
 import { presetChoice } from '../../domain/furniture/piece-presets';
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 import { kitchenPreset } from '../../domain/kitchen/kitchen-design';
 import { startingKitchenPreset } from '../../domain/kitchen/kitchen-collections';
 import { snapTurn } from '../../domain/pieces/piece-motion';
@@ -21,7 +21,6 @@ import { addFixture, duplicateFixture, removeFixture, setFixtureFinish, setFixtu
 import { applySetup, standsOnFloor } from '../../domain/studio/fixtures/fixture-setup';
 import { fixtureProblems } from '../../domain/studio/fixtures/fixture-validation';
 import { addFurnishing, duplicateFurnishing, moveFurnishing, removeFurnishing, setFurnishingFinish, setFurnishingSize, setFurnishingType } from '../../domain/studio/furnishings/furnishing-edit';
-import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface PieceCommandOptions {
   checkpoint: () => void;
@@ -29,7 +28,7 @@ interface PieceCommandOptions {
   track?: TrackEvent | undefined;
   addKitchenUnit: ReturnType<typeof createKitchenCommands>['addKitchenUnit'];
   /** The business's catalog: the preset a kitchen starts from (B91). */
-  studioCtx: Pick<CatalogPort, 'stamp'>;
+  studioCtx: Pick<StudioContext, 'stamp'>;
   cabinet: Omit<Parameters<typeof createCabinetPieceCommands>[2], 'checkpoint' | 'report'>;
 }
 export type PieceEdit =

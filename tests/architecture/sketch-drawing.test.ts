@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
@@ -12,9 +12,9 @@ import { verifyPiece } from '../../src/domain/make/make-verify';
 import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { alone } from './rule-fixtures';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 
 /** Drawing on a blank sheet, as on paper: each drag is a board, snapped; the boards are read as a piece. */
 
@@ -91,13 +91,13 @@ test('a space is set to how it closes; the mark stays with its space as boards c
   const upper = recognize(d).cells.filter(c => c.rect.y0 > 50);
   d = markSpace(d, upper[0]!.rect, { front: 'door', hinge: 'left' });
   d = markSpace(d, upper[1]!.rect, { front: 'door', glass: 'glass' });
-  const r = recognize(d), { design, leaves } = sketchToDesign(PLATFORM_KNOWN, r.sketch!, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
+  const r = recognize(d), { design, leaves } = sketchToDesign(PLATFORM_STUDIO, r.sketch!, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
   assert.deepEqual(r.cells.map(c => [c.cell.fill, c.cell.front]), [['drawers', 'open'], ['empty', 'door'], ['empty', 'door']]);
-  assert.deepEqual(sketchProblems(PLATFORM_KNOWN, r.sketch!, design, PLATFORM_OFFER.offersFitting, leaves), []);
-  const hung = cabinetDoorLeaves(PLATFORM_KNOWN, design, sectionWidths(PLATFORM_KNOWN, design));
+  assert.deepEqual(sketchProblems(PLATFORM_STUDIO, r.sketch!, design, PLATFORM_OFFER.offersFitting, leaves), []);
+  const hung = cabinetDoorLeaves(PLATFORM_STUDIO, design, sectionWidths(PLATFORM_STUDIO, design));
   assert.equal(hung.length, 2);
   assert.ok(hung.some(l => l.decorId), 'the glass door hangs in a glass decor');
-  for (const mp of [makePiece(PLATFORM_KNOWN, alone(design), 1)]) assert.deepEqual(mp && verifyPiece(PLATFORM_KNOWN, mp).map(f => f.kind + ': ' + f.what), []);
+  for (const mp of [makePiece(PLATFORM_STUDIO, alone(design), 1)]) assert.deepEqual(mp && verifyPiece(PLATFORM_STUDIO, mp).map(f => f.kind + ': ' + f.what), []);
   // Take out the upright: the two spaces above become one, which keeps a door.
   const upright = d.panels.at(-1)!;
   const merged = recognize(removePanel(d, upright.id));
@@ -147,10 +147,10 @@ test('every ready sketch in the catalog builds, passes its rules and is buildabl
   const { SKETCH_CATALOG } = await import('../../src/domain/sketch/sketch-catalog');
   assert.ok(SKETCH_CATALOG.length >= 10);
   for (const t of SKETCH_CATALOG) {
-    const { design, leaves } = sketchToDesign(PLATFORM_KNOWN, t.sketch, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
-    assert.deepEqual(sketchProblems(PLATFORM_KNOWN, t.sketch, design, PLATFORM_OFFER.offersFitting, leaves), [], t.name);
-    const mp = makePiece(PLATFORM_KNOWN, alone(design), 1);
-    assert.deepEqual(mp && verifyPiece(PLATFORM_KNOWN, mp).map(f => f.kind + ': ' + f.what), [], t.name);
+    const { design, leaves } = sketchToDesign(PLATFORM_STUDIO, t.sketch, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
+    assert.deepEqual(sketchProblems(PLATFORM_STUDIO, t.sketch, design, PLATFORM_OFFER.offersFitting, leaves), [], t.name);
+    const mp = makePiece(PLATFORM_STUDIO, alone(design), 1);
+    assert.deepEqual(mp && verifyPiece(PLATFORM_STUDIO, mp).map(f => f.kind + ': ' + f.what), [], t.name);
     assert.deepEqual(recognize(drawingFromSketch(t.sketch)).sketch, t.sketch, t.name + ' reads back');
   }
 });

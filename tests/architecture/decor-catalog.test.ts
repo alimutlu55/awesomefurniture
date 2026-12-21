@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -27,15 +27,14 @@ import { paginateDrawingSheets } from '../../src/presentation/drawings/table-mar
 import { createDecorSwatchReferences } from '../../src/presentation/ai/decor-swatch-references';
 import { boardUVs } from '../../src/presentation/viewport/board-geometry';
 import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_KNOWN });
-const { loadDecorSwatches } = createDecorSwatchReferences({ studioCtx: PLATFORM_KNOWN });
-const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
+const { loadDecorSwatches } = createDecorSwatchReferences({ studioCtx: PLATFORM_STUDIO });
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const { generateDesignImage } = createDesignImageGenerator({ studioCtx: FURNIDRAW_KNOWN });
 const { parseDesignImageRequest } = createDesignImageContract({ studioCtx: FURNIDRAW_KNOWN });
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 const M = (color: string, options?: THREE.MeshStandardMaterialParameters) =>
   new THREE.MeshStandardMaterial({ color: new THREE.Color(color).convertSRGBToLinear(), ...options });
@@ -59,14 +58,14 @@ test('catalog contains verified distinct brands/structures with explicit stock a
     assert.ok(sku.pbr.metalness >= 0 && sku.pbr.metalness <= 1);
     assert.ok(sku.allowedZones.length && sku.edgeBandingSpec && sku.sourceUrl);
   }
-  assert.doesNotMatch(getDecor(PLATFORM_KNOWN, 'egger-u702-st9').aiPromptDescriptor, /anti-fingerprint|PerfectSense/);
-  assert.match(getDecor(PLATFORM_KNOWN, 'egger-u702-pm').aiPromptDescriptor, /anti-fingerprint.*PerfectSense/);
-  assert.equal(getDecor(PLATFORM_KNOWN, 'egger-h1318-st10-worktop-38').thicknessMm, 38);
+  assert.doesNotMatch(getDecor(PLATFORM_STUDIO, 'egger-u702-st9').aiPromptDescriptor, /anti-fingerprint|PerfectSense/);
+  assert.match(getDecor(PLATFORM_STUDIO, 'egger-u702-pm').aiPromptDescriptor, /anti-fingerprint.*PerfectSense/);
+  assert.equal(getDecor(PLATFORM_STUDIO, 'egger-h1318-st10-worktop-38').thicknessMm, 38);
 });
 
 test('commands update linked or contrasting IDs atomically, refresh immediately and preserve selections in validated persistence', () => {
   const model = createEditorModel(platform); let changed = 0, checkpoints = 0;
-  const commands = createDesignCommands(PLATFORM_KNOWN, () => model.activeCabinet().state, { changed: () => { changed++; }, checkpoint: () => { checkpoints++; } }, { fittings: undefined, items: platform, limits: platform.limits });
+  const commands = createDesignCommands(PLATFORM_STUDIO, () => model.activeCabinet().state, { changed: () => { changed++; }, checkpoint: () => { checkpoints++; } }, { fittings: undefined, items: platform, limits: platform.limits });
   commands.setDecor('carcass', 'egger-h3170-st12');
   assert.equal(model.activeCabinet().state.materials!.frontDecorId, 'egger-h3170-st12');
   commands.setLinkedDecors(false);
@@ -86,7 +85,7 @@ test('commands update linked or contrasting IDs atomically, refresh immediately 
 
 test('two-tone viewport uses separate SKU colors and roughness, and removes wardrobe and kitchen pulls in handleless mode', () => {
   const design = createEditorState(platform); design.materials = twoTone(); design.doors = 'hinged';
-  const materials = createCabinetMaterials(PLATFORM_KNOWN, { M }, design);
+  const materials = createCabinetMaterials(PLATFORM_STUDIO, { M }, design);
   assert.equal(materials.panel.userData.decorId, 'egger-h1318-st10');
   assert.equal(materials.front.userData.decorId, 'egger-u702-st9');
   assert.notEqual(materials.panel.color.getHex(), materials.front.color.getHex());
@@ -94,7 +93,7 @@ test('two-tone viewport uses separate SKU colors and roughness, and removes ward
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material, parent?: THREE.Object3D) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material); mesh.position.set(x, y, z); parent?.add(mesh); return mesh;
   };
-  const group = new THREE.Group(), geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => design);
+  const group = new THREE.Group(), geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => design);
   const pivots = renderCabinetDoors(design, geometry.widths(), group, box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
   assert.ok(pivots.length);
   for (const pivot of pivots) {
@@ -103,14 +102,14 @@ test('two-tone viewport uses separate SKU colors and roughness, and removes ward
     assert.equal(panel.material, materials.front); assert.ok(Math.abs(panel.geometry.parameters.depth - 1.8) < .001);
   }
   const fronts = new THREE.Group();
-  const parts = createFrontParts({ studioCtx: PLATFORM_KNOWN, box, group: fronts, face: 32, depth: 60, rearFace: .6, front: materials.front, inside: materials.panel, metal: materials.hardware, handleless: true, reveal: .3,
-    shelfSpan: (x0, x1) => kitchenShelfSpan(PLATFORM_KNOWN, { d: 60 }, x0, x1) });
+  const parts = createFrontParts({ studioCtx: PLATFORM_STUDIO, box, group: fronts, face: 32, depth: 60, rearFace: .6, front: materials.front, inside: materials.panel, metal: materials.hardware, handleless: true, reveal: .3,
+    shelfSpan: (x0, x1) => kitchenShelfSpan(PLATFORM_STUDIO, { d: 60 }, x0, x1) });
   parts.pull(16, 0, 40); assert.equal(fronts.children.length, 0);
   materials.owned.forEach(m => m.dispose());
 });
 
 test('Gemini receives exact board details and swatches while debug logs retain only request metadata', async () => {
-  const model = fixture(), specification = createImageDesignSpecification(PLATFORM_KNOWN, model.scene);
+  const model = fixture(), specification = createImageDesignSpecification(PLATFORM_STUDIO, model.scene);
   const input = { specification, references: IMAGE_VIEWS.map(view => ({ view, mimeType: 'image/jpeg' as const, data: '/9j/2Q==',
     width: 1024 as const, height: 768 as const, camera: { position: [0, 180, 600], target: [0, 110, 0], fov: 35 } })),
     decorSwatches: [{ decorId: 'egger-h1318-st10', mimeType: 'image/webp' as const, data: '/9j/2Q==' }] };
@@ -124,7 +123,7 @@ test('Gemini receives exact board details and swatches while debug logs retain o
       assert.match(final, /TIER 1 — LOCKED CUSTOMER BOARD SKUS/);
       assert.match(final, /Carcass, Open Shelves & Exposed Sides: Egger H1318 ST10/);
       assert.match(final, /Closed Doors & Drawer Fronts \(Contrasting Decor\): Egger U702 ST9/);
-      assert.ok(final.includes(getDecor(PLATFORM_KNOWN, 'egger-h1318-st10').aiPromptDescriptor));
+      assert.ok(final.includes(getDecor(PLATFORM_STUDIO, 'egger-h1318-st10').aiPromptDescriptor));
       assert.match(final, /Grain: vertical/); assert.match(final, /Grain: none/);
       assert.match(final, /2mm shadow gaps \(zero visible handles\)/);
       assert.match(body.input[6].text, /Image 4.*Egger H1318 ST10.*Wing\/module 1: carcass/);
@@ -135,12 +134,12 @@ test('Gemini receives exact board details and swatches while debug logs retain o
   assert.doesNotMatch(logs.join(''), /Egger|secret-key|\/9j\/2Q==/);
   assert.equal(JSON.parse(logs[0]!).referenceCount, 3);
   assert.ok(JSON.parse(logs[0]!).requestBytes > 0);
-  assert.match(serializeDecorPromptManifest(getDecor(PLATFORM_KNOWN, 'egger-u702-pm'), getDecor(PLATFORM_KNOWN, 'egger-u702-pm'), 'brushed brass pulls', 'Bay 1'), /Unified Decor.*U702 PM/);
+  assert.match(serializeDecorPromptManifest(getDecor(PLATFORM_STUDIO, 'egger-u702-pm'), getDecor(PLATFORM_STUDIO, 'egger-u702-pm'), 'brushed brass pulls', 'Bay 1'), /Unified Decor.*U702 PM/);
 });
 
 test('technical/PDF sheet model and cutting list use exact matching boards and manufacture handleless fronts', () => {
   const model = fixture(), piece = model.activeCabinet();
-  const sheets = technicalDrawings(PLATFORM_KNOWN, { pieces: [{ ...piece, design: piece.state }] });
+  const sheets = technicalDrawings(PLATFORM_STUDIO, { pieces: [{ ...piece, design: piece.state }] });
   const schedule = sheets.find(s => s.title === 'Material & Hardware Schedule')!;
   const rows = schedule.table!.rows;
   assert.ok(rows.some(r => r[1] === 'Carcass Board' && r[2]!.includes('Egger H1318 ST10') && r[3] === '18mm'));
@@ -154,21 +153,21 @@ test('technical/PDF sheet model and cutting list use exact matching boards and m
 });
 
 test('38mm selected kitchen worktop matches run geometry and cutting schedule; different worktops split runs', () => {
-  const state = createKitchenDesign(PLATFORM_KNOWN, 'base', 'drawers');
+  const state = createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers');
   state.materials = { ...twoTone(), worktopDecorId: 'egger-h1318-st10-worktop-38' };
   const piece = { id: 1, name: 'Kitchen', x: 0, y: 0, z: 0, angle: 0, state };
-  const worktop = kitchenSpans(PLATFORM_KNOWN, [piece]).find(s => s.kind === 'worktop')!;
+  const worktop = kitchenSpans(PLATFORM_STUDIO, [piece]).find(s => s.kind === 'worktop')!;
   assert.equal(worktop.height, 3.8);
   const other = { ...piece, id: 2, x: state.w, state: { ...state, materials: { ...twoTone() } } };
-  assert.equal(kitchenSpans(PLATFORM_KNOWN, [piece, other]).filter(s => s.kind === 'worktop').length, 2);
-  const sheets = technicalDrawings(PLATFORM_KNOWN, { pieces: [{ ...piece, design: state }] });
+  assert.equal(kitchenSpans(PLATFORM_STUDIO, [piece, other]).filter(s => s.kind === 'worktop').length, 2);
+  const sheets = technicalDrawings(PLATFORM_STUDIO, { pieces: [{ ...piece, design: state }] });
   const cut = sheets.filter(s => s.title.startsWith('Cutting list')).flatMap(s => s.table!.rows).find(r => r[1] === 'Worktop')!;
   assert.equal(cut[5], '38'); assert.equal(cut[6], 'Egger H1318 ST10');
-  assert.ok(cabinetBoards(PLATFORM_KNOWN, state).filter(b => b.stock === 'front').every(b => Math.abs(b.cut.thickness - 1.8) < .001));
+  assert.ok(cabinetBoards(PLATFORM_STUDIO, state).filter(b => b.stock === 'front').every(b => Math.abs(b.cut.thickness - 1.8) < .001));
 });
 
 test('swatch collection deduplicates selected decors and tolerates missing local assets', async () => {
-  const spec = createImageDesignSpecification(PLATFORM_KNOWN, fixture().scene); let calls = 0;
+  const spec = createImageDesignSpecification(PLATFORM_STUDIO, fixture().scene); let calls = 0;
   const swatches = await loadDecorSwatches(spec, new AbortController().signal, async url => {
     calls++; assert.equal(url, '/textures/decors/egger-h1318-st10.webp');
     return new Response(new Uint8Array([1, 2, 3]), { headers: { 'Content-Type': 'image/webp' } });
@@ -178,7 +177,7 @@ test('swatch collection deduplicates selected decors and tolerates missing local
 });
 
 test('catalog boards retain source tones on every part instead of darkening backs and plinths', () => {
-  const materials = createCabinetMaterials(PLATFORM_KNOWN, { M }, createEditorState(platform));
+  const materials = createCabinetMaterials(PLATFORM_STUDIO, { M }, createEditorState(platform));
   assert.deepEqual(materials.back.color.toArray(), materials.panel.color.toArray());
   assert.deepEqual(materials.plinth.color.toArray(), materials.panel.color.toArray());
   assert.equal(materials.front.toneMapped, false);
@@ -187,7 +186,7 @@ test('catalog boards retain source tones on every part instead of darkening back
 
 test('upright panels respect the different grain axes of Egger and Swiss Krono source images', () => {
   for (const id of ['egger-h1318-st10', 'swiss-krono-d3025-ow']) {
-    const sku = getDecor(PLATFORM_KNOWN, id), material = createCabinetMaterials(PLATFORM_KNOWN, { M }, { fin: 'Oak', materials: { ...defaultMaterials(), carcassDecorId: id } });
+    const sku = getDecor(PLATFORM_STUDIO, id), material = createCabinetMaterials(PLATFORM_STUDIO, { M }, { fin: 'Oak', materials: { ...defaultMaterials(), carcassDecorId: id } });
     const geometry = new THREE.PlaneGeometry(60, 120);
     boardUVs(geometry, 0, 'vertical', material.panel.userData.boardMapping);
     const uv = geometry.getAttribute('uv');
@@ -209,16 +208,16 @@ test('material library: 8 families, code search, zone priorities, palettes and s
   assert.ok(browseMaterials(decorCatalog, 'fronts', 'fenix').every(s => s.manufacturer === 'Fenix'));
   assert.match(browseMaterials(decorCatalog, 'carcass')[0]!.code, /F416|F433/);
   assert.equal(designerPalettes.length, 6);
-  for (const p of designerPalettes) for (const id of [p.materials.carcassDecorId, p.materials.frontDecorId]) assert.ok(getDecor(PLATFORM_KNOWN, id), id);
-  assert.match(materialSurfaceRule(getDecor(PLATFORM_KNOWN, 'egger-f416-st10'), 'Interior'), /woven linen cross-hatch/);
-  assert.match(materialSurfaceRule(getDecor(PLATFORM_KNOWN, 'fenix-0750-ntm'), 'Fronts'), /nanotech super-matte/);
-  assert.match(materialSurfaceRule(getDecor(PLATFORM_KNOWN, 'egger-h1180-st37'), 'Panels'), /synchronized-pore/);
+  for (const p of designerPalettes) for (const id of [p.materials.carcassDecorId, p.materials.frontDecorId]) assert.ok(getDecor(PLATFORM_STUDIO, id), id);
+  assert.match(materialSurfaceRule(getDecor(PLATFORM_STUDIO, 'egger-f416-st10'), 'Interior'), /woven linen cross-hatch/);
+  assert.match(materialSurfaceRule(getDecor(PLATFORM_STUDIO, 'fenix-0750-ntm'), 'Fronts'), /nanotech super-matte/);
+  assert.match(materialSurfaceRule(getDecor(PLATFORM_STUDIO, 'egger-h1180-st37'), 'Panels'), /synchronized-pore/);
 });
 
 test('whole cabinet changes both finishes in one undo step and preserves hardware and door layout', () => {
   const state = fixture().activeCabinet().state;
   let checkpoints = 0;
-  const commands = createDesignCommands(PLATFORM_KNOWN, () => state,
+  const commands = createDesignCommands(PLATFORM_STUDIO, () => state,
     { changed() {}, checkpoint() { checkpoints++; } }, { fittings: undefined, items: platform, limits: platform.limits });
   assert.equal(commands.finishCabinet('egger-w1100-st9'), true);
   assert.equal(state.materials!.frontDecorId, 'egger-w1100-st9');

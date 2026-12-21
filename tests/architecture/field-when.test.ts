@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defineCollection } from '../../src/domain/catalog/collection-registry';
@@ -19,7 +19,7 @@ const KNOBS = defineCollection({
   key: 'knobs', label: 'Knobs', items: () => [{ key: 'plain', name: 'Plain' }], idOf: k => k.key, labelOf: k => k.name,
   ownItem: { fields: FIELDS, build: (values, id) => ({ key: id, name: values['name'] as string }) },
 });
-const check = (values: Record<string, unknown>) => checkOwnItem(KNOBS, { id: 'k', name: 'K', ...values }, { business: 'acme', lookup: () => false, path: 'own[0]' }, PLATFORM_KNOWN);
+const check = (values: Record<string, unknown>) => checkOwnItem(KNOBS, { id: 'k', name: 'K', ...values }, { business: 'acme', lookup: () => false, path: 'own[0]' }, PLATFORM_STUDIO);
 const problems = (values: Record<string, unknown>) => { const r = check(values); return r.ok ? [] : r.problems.map(p => `${p.path}: ${p.message}`); };
 
 test('when · a field of the other choice is refused, naming it', () => {

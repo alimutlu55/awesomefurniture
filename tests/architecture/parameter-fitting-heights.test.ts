@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
@@ -21,7 +21,7 @@ import { createProjectCodec } from '../../src/infrastructure/serialization/proje
 import { editorState, parameterDesigns } from '../fixtures/parameter-designs';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { completeProfile } from '../helpers/complete-profile';
-const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Heights'), { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d) }] });
 const withHeights = (d: EditorDesign, heights: Record<string, { min?: number; max?: number }>): EditorDesign =>
@@ -67,41 +67,41 @@ test('fitting heights · the registry and the leaf agree on every parameter desi
   for (const [name, design] of Object.entries(parameterDesigns())) {
     for (const kind of HEIGHT_SET_KINDS) {
       const { min, max } = keysOf(kind);
-      const applies = parameter(min).appliesTo(PLATFORM_KNOWN, design);
-      assert.equal(parameter(max).appliesTo(PLATFORM_KNOWN, design), applies);
+      const applies = parameter(min).appliesTo(PLATFORM_STUDIO, design);
+      assert.equal(parameter(max).appliesTo(PLATFORM_STUDIO, design), applies);
       const leaf = fittingHeightsOf(design, kind);
       const own = (design.unit !== undefined ? fitting(kind)!.kitchen?.heights : undefined) ?? fitting(kind)!;
       assert.deepEqual(leaf, { min: own.min, max: own.max }, `${name} ${kind}`);
-      if (applies) assert.deepEqual([param(PLATFORM_KNOWN, design, min) / 10, param(PLATFORM_KNOWN, design, max) / 10], [leaf.min, leaf.max], `${name} ${kind}`);
+      if (applies) assert.deepEqual([param(PLATFORM_STUDIO, design, min) / 10, param(PLATFORM_STUDIO, design, max) / 10], [leaf.min, leaf.max], `${name} ${kind}`);
     }
   }
   const wardrobe = withHeights(createInitialDesign(), { drawer: { min: 180, max: 250 } });
   assert.deepEqual(fittingHeightsOf(wardrobe, 'drawer'), { min: 18, max: 25 });
-  assert.equal(param(PLATFORM_KNOWN, wardrobe, 'drawerMinHeight'), 180);
-  assert.equal(param(PLATFORM_KNOWN, wardrobe, 'drawerMaxHeight'), 250);
+  assert.equal(param(PLATFORM_STUDIO, wardrobe, 'drawerMinHeight'), 180);
+  assert.equal(param(PLATFORM_STUDIO, wardrobe, 'drawerMaxHeight'), 250);
   // A kind without height settings always reads its entry.
   assert.deepEqual(fittingHeightsOf(withHeights(wardrobe, { oven: { min: 590 } }), 'oven'), { min: 58, max: 60 });
   // A kind's heights are set where it suits (D4): a drawer's in wardrobes and kitchen units alike, a flap's in kitchen units,
   // a rail's in wardrobes and storage pieces.
-  const base = createKitchenDesign(PLATFORM_KNOWN, 'base');
-  assert.ok(parameter('flapMinHeight').appliesTo(PLATFORM_KNOWN, base) && !parameter('flapMinHeight').appliesTo(PLATFORM_KNOWN, createInitialDesign()));
-  assert.ok(parameter('longMinHeight').appliesTo(PLATFORM_KNOWN, createInitialDesign()) && !parameter('longMinHeight').appliesTo(PLATFORM_KNOWN, base));
-  assert.ok(parameter('drawerMinHeight').appliesTo(PLATFORM_KNOWN, createInitialDesign()) && parameter('drawerMinHeight').appliesTo(PLATFORM_KNOWN, base));
-  assert.ok(parameter('flapMaxHeight').appliesTo(PLATFORM_KNOWN, base), 'per product, not per kitchen unit');
+  const base = createKitchenDesign(PLATFORM_STUDIO, 'base');
+  assert.ok(parameter('flapMinHeight').appliesTo(PLATFORM_STUDIO, base) && !parameter('flapMinHeight').appliesTo(PLATFORM_STUDIO, createInitialDesign()));
+  assert.ok(parameter('longMinHeight').appliesTo(PLATFORM_STUDIO, createInitialDesign()) && !parameter('longMinHeight').appliesTo(PLATFORM_STUDIO, base));
+  assert.ok(parameter('drawerMinHeight').appliesTo(PLATFORM_STUDIO, createInitialDesign()) && parameter('drawerMinHeight').appliesTo(PLATFORM_STUDIO, base));
+  assert.ok(parameter('flapMaxHeight').appliesTo(PLATFORM_STUDIO, base), 'per product, not per kitchen unit');
 });
 
 test('fitting heights · each range at the defaults is the platform, and narrows with its partner', () => {
   for (const [, design] of Object.entries(parameterDesigns())) {
-    for (const entry of FITTING_HEIGHT_PARAMETERS.filter(e => e.appliesTo(PLATFORM_KNOWN, design))) {
+    for (const entry of FITTING_HEIGHT_PARAMETERS.filter(e => e.appliesTo(PLATFORM_STUDIO, design))) {
       // The platform, held by the partner's value on this kind of piece (a kitchen shelf's highest is 60 cm).
       const leaf = fittingHeightsOf(design, entry.key.replace(/M(in|ax)Height$/, ''));
       const expected = entry.key.endsWith('MinHeight') ? { min: entry.platform.min, max: leaf.max * 10 } : { min: leaf.min * 10, max: entry.platform.max };
-      assert.deepEqual(parameterRange(PLATFORM_KNOWN, design, entry.key), expected, entry.key);
+      assert.deepEqual(parameterRange(PLATFORM_STUDIO, design, entry.key), expected, entry.key);
     }
   }
   const narrowed = withHeights(createInitialDesign(), { drawer: { max: 250 } });
-  assert.deepEqual(parameterRange(PLATFORM_KNOWN, narrowed, 'drawerMinHeight'), { min: 100, max: 250 });
-  assert.deepEqual(parameterRange(PLATFORM_KNOWN, withHeights(createInitialDesign(), { drawer: { min: 180 } }), 'drawerMaxHeight'), { min: 180, max: 400 });
+  assert.deepEqual(parameterRange(PLATFORM_STUDIO, narrowed, 'drawerMinHeight'), { min: 100, max: 250 });
+  assert.deepEqual(parameterRange(PLATFORM_STUDIO, withHeights(createInitialDesign(), { drawer: { min: 180 } }), 'drawerMaxHeight'), { min: 180, max: 400 });
 });
 
 test('fitting heights · the saved record round-trips in FITTINGS order and refuses a reversed pair or an unknown kind', () => {
@@ -142,7 +142,7 @@ test('fitting heights · assign refuses outside the range and on an item that wo
   const before = structuredClone(wardrobe);
   const run = (key: ParameterKey, d: EditorDesign, value: number) => {
     let reason: ParameterAssignRejectReason | undefined, message = '';
-    const updated = parameter(key).assign!(PLATFORM_KNOWN, d, value, { onReject: (r, m) => { reason = r; message = m; } });
+    const updated = parameter(key).assign!(PLATFORM_STUDIO, d, value, { onReject: (r, m) => { reason = r; message = m; } });
     return { updated, reason, message };
   };
   const set = run('drawerMinHeight', wardrobe, 180);
@@ -185,16 +185,16 @@ test('fitting heights · stamping takes the lowest before the highest and report
   // against 290, which also passes; a pair above the entry's default always stamps both when the lowest goes first.
   for (const [min, max] of [[280, 290], [150, 160], [180, 250], [200, 200]] as const) {
     const catalog = resolve({ drawerMinHeight: { defaults: { wardrobe: min } }, drawerMaxHeight: { defaults: { wardrobe: max } } });
-    const { design, skipped } = stampNewPiece(createInitialDesign(), catalog, PLATFORM_KNOWN);
+    const { design, skipped } = stampNewPiece(createInitialDesign(), catalog, PLATFORM_STUDIO);
     assert.deepEqual(skipped, [], `${min}–${max}`);
     // D3: each is written only where the new piece would not already read it (150 is the entry's own lowest).
-    assert.deepEqual([param(PLATFORM_KNOWN, design, 'drawerMinHeight'), param(PLATFORM_KNOWN, design, 'drawerMaxHeight')], [min, max], `${min}–${max}`);
+    assert.deepEqual([param(PLATFORM_STUDIO, design, 'drawerMinHeight'), param(PLATFORM_STUDIO, design, 'drawerMaxHeight')], [min, max], `${min}–${max}`);
   }
   const index = (key: string) => PARAMETERS.findIndex(p => p.key === key);
   for (const kind of HEIGHT_SET_KINDS) assert.ok(index(`${kind}MinHeight`) < index(`${kind}MaxHeight`), kind);
   // A cargo pull-out fills its 74.4 cm base unit: a business highest of 60 cm is not stamped on it.
   const cargo = resolve({ cargoMaxHeight: { defaults: { kitchen: 600 } } });
-  const stamped = stampNewPiece(createKitchenDesign(PLATFORM_KNOWN, 'base', 'cargo'), cargo, PLATFORM_KNOWN);
+  const stamped = stampNewPiece(createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo'), cargo, PLATFORM_STUDIO);
   assert.deepEqual(stamped.skipped, [{ key: 'cargoMaxHeight', value: 600, reason: 'does-not-fit' }]);
   assert.equal(stamped.design.construction?.fittingHeightsMm, undefined);
 });

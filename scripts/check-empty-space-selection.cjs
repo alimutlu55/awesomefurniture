@@ -33,8 +33,8 @@ const shots = process.env.SHOTS || path.join(require('node:os').tmpdir(), 'empty
    const mount = piece => page.evaluate(async piece => {
     const f = window.emptyFixture ??= {};
     f.editor?.dispose?.(); document.querySelector('#editor').replaceChildren();
-    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.known;
-    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts');
+    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.studioCtx;
+    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts');
     const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts');
     const { createKitchenDesign, kitchenInside } = await import('/src/domain/kitchen/kitchen-design.ts');
     const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js');
@@ -47,7 +47,7 @@ const shots = process.env.SHOTS || path.join(require('node:os').tmpdir(), 'empty
      THREE.Scene.prototype.updateMatrixWorld = function (force) { if (this.children.length > 3) f.scene = this; return update.call(this, force); };
      f.renderPatched = true;
     }
-    const platform = catalogPort(platformCatalog());
+    const platform = studioContext(platformCatalog());
     let state;
     if (piece === 'kitchen') {
      state = { ...createEditorState(platform), ...createKitchenDesign(platform, 'base') };
@@ -261,9 +261,9 @@ const shots = process.env.SHOTS || path.join(require('node:os').tmpdir(), 'empty
    isPiece(await read(), 'wardrobe Free space');
    await shot('wardrobe-free-space');
    // The shelf's board is its floor: the top board of the rail's opening below (interior.ts).
-   const board = await page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
+   const board = await page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
     const { interiorOf } = await import('/src/domain/interior/interior.ts');
-    return interiorOf(pageKnown, window.emptyFixture.editor.scene().wardrobes[0].state)[0].boards.find(b => b.owner.edge === 'top' && b.y1 > 150);
+    return interiorOf(pageStudioCtx, window.emptyFixture.editor.scene().wardrobes[0].state)[0].boards.find(b => b.owner.edge === 'top' && b.y1 > 150);
    });
    await tap(await at(sg.x0 + (sg.x1 - sg.x0) * .5, (board.y0 + board.y1) / 2));
    got = await read();

@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudio, rectangleStudio } from '../../src/domain/studio/studio-templates';
@@ -12,12 +12,12 @@ import { fixturePlace } from '../../src/domain/studio/fixtures/fixture-place';
 import { FINGER_REACH, nearbyWall, nearbyWallAsset, createStudio2dAssets } from '../../src/presentation/editor/studio-2d-assets';
 import { overlayInsets, planScale } from '../../src/presentation/editor/studio-2d-overlays';
 import { layoutPlanLabels, renderPlanLabels } from '../../src/presentation/editor/studio-2d-labels';
-const { slideWallAsset } = createStudio2dAssets({ studioCtx: PLATFORM_KNOWN });
+const { slideWallAsset } = createStudio2dAssets({ studioCtx: PLATFORM_STUDIO });
 
 for (const zoom of [.2, .6, 2.5]) {
   test(`wall assets have a finger-sized target at zoom ${zoom}`, () => {
     for (const kind of OPENING_KINDS) {
-      const studio = addOpening(PLATFORM_KNOWN, rectangleStudio(600, 500), 'w1', kind)!;
+      const studio = addOpening(PLATFORM_STUDIO, rectangleStudio(600, 500), 'w1', kind)!;
       assert.ok(studio, kind);
       const o = studio.openings[0]!, line = wallLine(studio, studio.walls[0]!)!;
       const at = { x: line.a.x + line.ux * o.offset, z: line.a.z + line.uz * o.offset + 6 };
@@ -79,7 +79,7 @@ test('the scale stays readable, geometrically correct and bounded across zoom le
 
 test('dimension halos paint separately behind clean foreground digits, including rotated labels', () => {
   const studio = createStudio('bedroom');
-  const labels = layoutPlanLabels({ studioCtx: PLATFORM_KNOWN, studio, wardrobes: [], selection: { kind: 'opening', id: 'o1' },
+  const labels = layoutPlanLabels({ studioCtx: PLATFORM_STUDIO, studio, wardrobes: [], selection: { kind: 'opening', id: 'o1' },
     transform: { width: 1440, height: 900, panX: 0, panZ: 175, zoom: 1.5 } });
   assert.ok(labels.some(l => Math.abs(l.angle) === 90));
   const markup = renderPlanLabels(labels);

@@ -3,7 +3,6 @@ import { studioContext } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { liveCheck, PASSES, passes, sceneWith } from './live-check-fixtures';
@@ -21,7 +20,7 @@ const b45 = (w?: number, shelves = 0) => sceneWith(commands => {
   assert.ok(added);
   assert.equal(added.state.w, 45);
   if (w !== undefined) added.state.w = w;
-  const port = catalogPort(testCatalog), said: string[] = [];
+  const port = studioContext(testCatalog), said: string[] = [];
   const design = createDesignCommands(testKnown, () => added.state, { report: (message: string) => said.push(message) }, { fittings: undefined, items: port, limits: port.limits });
   for (let i = 0; i < shelves; i++) { design.addMod('shelf'); assert.ok(design.setDividerHold(i, 'pins'), said.join('; ')); }
   assert.equal(added.state.dividers.length, shelves, said.join('; '));

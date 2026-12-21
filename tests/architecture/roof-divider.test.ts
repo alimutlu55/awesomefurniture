@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MeshStandardMaterial } from 'three';
@@ -12,18 +12,17 @@ import { createEditorMapper } from '../../src/application/projects/editor-mapper
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createProject } from '../../src/domain/project/project';
 import { dividerRoofPatches } from '../../src/domain/wardrobe/shape/roof-divider';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { roofDividerMesh } = createRoofDividerMesh({ studioCtx: PLATFORM_KNOWN });
-const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
+const { roofDividerMesh } = createRoofDividerMesh({ studioCtx: PLATFORM_STUDIO });
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
 
 function fixture() {
   const state = { ...createEditorState(platformPort), w: 200, h: 240, d: 80, n: 1, sel: 0,
     shape: { template: 'custom' as const, top: [{ x: 0, y: 240 }, { x: 200, y: 240 }], back: [140, 140] } };
   state.secs = [[], [], [], [], [], []];
-  return { state, commands: createDesignCommands(PLATFORM_KNOWN, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }), rules: createWardrobeGeometry(PLATFORM_KNOWN, () => state) };
+  return { state, commands: createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }), rules: createWardrobeGeometry(PLATFORM_STUDIO, () => state) };
 }
 
 test('a newly added divider fills the roof across its depth, following the exact underside', () => {

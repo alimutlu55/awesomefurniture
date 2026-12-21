@@ -1,9 +1,9 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import type { EditorState } from '../../src/application/projects/editor-scene';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
 import { CARCASS_THICKNESS } from '../../src/domain/make/board-parameters';
@@ -23,13 +23,13 @@ import { alone } from './rule-fixtures';
  * boxes, and the drawings' boards). On the platform the offered stocks are the known ones, so the saved stock is the
  * one today's pick gives.
  */
-const items = catalogPort(platformCatalog());
+const items = studioContext(platformCatalog());
 const offered = items.offered('materials').map(entry => entry.item);
-const commands = (state: EditorState) => createDesignCommands(PLATFORM_KNOWN, () => state, {}, { fittings: undefined, items, limits: items.limits });
+const commands = (state: EditorState) => createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items, limits: items.limits });
 /** Every board's decor: Make's parts (drawer boxes included) and the drawings' boards. */
 const ids = (design: EditorDesign) => [
-  ...(makePiece(PLATFORM_KNOWN, alone(design), 1)?.boards ?? []).map(b => `${b.name}:${b.decorId}`),
-  ...cabinetBoards(PLATFORM_KNOWN, design).map(b => `${b.name}:${b.decorId}`),
+  ...(makePiece(PLATFORM_STUDIO, alone(design), 1)?.boards ?? []).map(b => `${b.name}:${b.decorId}`),
+  ...cabinetBoards(PLATFORM_STUDIO, design).map(b => `${b.name}:${b.decorId}`),
 ];
 const withoutBottom = (design: EditorDesign): EditorDesign => {
   const { drawerBottomDecorId: _saved, ...materials } = resolveMaterials(design);
@@ -40,9 +40,9 @@ const designs = Object.entries(parameterDesigns());
 test('saved stocks · platform designs as they are: nothing saved, the same boards', () => {
   for (const [key, design] of designs) {
     assert.equal(design.materials?.drawerBottomDecorId, undefined, key);
-    const bottoms = makePiece(PLATFORM_KNOWN, alone(design), 1)?.boards.filter(b => b.name === 'Box bottom') ?? [];
+    const bottoms = makePiece(PLATFORM_STUDIO, alone(design), 1)?.boards.filter(b => b.name === 'Box bottom') ?? [];
     const backing = resolveMaterials(design).backingDecorId;
-    if (backing) for (const b of bottoms) assert.equal(b.decorId, legacyDrawerBottomStock(PLATFORM_KNOWN, backing), key);
+    if (backing) for (const b of bottoms) assert.equal(b.decorId, legacyDrawerBottomStock(PLATFORM_STUDIO, backing), key);
   }
 });
 
@@ -58,10 +58,10 @@ test('saved stocks · platform designs: a saved drawer bottom is the stock today
       const state = structuredClone(design) as EditorState;
       if (!apply(state) || !state.materials?.backingDecorId) continue;
       const m = state.materials;
-      assert.equal(m.drawerBottomDecorId, legacyDrawerBottomStock(PLATFORM_KNOWN, m.backingDecorId!), `${key} · ${what}`);
+      assert.equal(m.drawerBottomDecorId, legacyDrawerBottomStock(PLATFORM_STUDIO, m.backingDecorId!), `${key} · ${what}`);
       assert.deepEqual(ids(state), ids(withoutBottom(state)), `${key} · ${what}: the same boards as the read-time pick`);
       saved++;
-      if (makePiece(PLATFORM_KNOWN, alone(state), 1)?.boards.some(b => b.name === 'Box bottom')) withDrawers++;
+      if (makePiece(PLATFORM_STUDIO, alone(state), 1)?.boards.some(b => b.name === 'Box bottom')) withDrawers++;
     }
   }
   t.diagnostic(`${designs.length} designs: ${saved} saved bottoms, ${withDrawers} on pieces with drawers`);
@@ -76,12 +76,12 @@ test('saved stocks · platform designs: a part’s saved stock is the stock toda
   for (const [key, design] of designs) {
     if (![...design.dividers, ...design.secs.flat()].some(p => p.thicknessMm !== undefined && !p.decorId)) continue;
     let reason: string | undefined;
-    assert.equal(CARCASS_THICKNESS.assign!(PLATFORM_KNOWN, design, 18, { materials: offered, onReject: r => { reason = r; } }), null, key);
+    assert.equal(CARCASS_THICKNESS.assign!(PLATFORM_STUDIO, design, 18, { materials: offered, onReject: r => { reason = r; } }), null, key);
     assert.equal(reason, 'missing-stock', key);
     const at18 = (d: EditorDesign): EditorDesign => ({ ...d,
       dividers: d.dividers.map(p => p.thicknessMm === undefined ? p : { ...p, thicknessMm: 18 }),
       secs: d.secs.map(sec => sec.map(p => p.thicknessMm === undefined ? p : { ...p, thicknessMm: 18 })) });
-    const backed = CARCASS_THICKNESS.assign!(PLATFORM_KNOWN, at18(design), 18, { materials: offered });
+    const backed = CARCASS_THICKNESS.assign!(PLATFORM_STUDIO, at18(design), 18, { materials: offered });
     assert.ok(backed, key);
     const saved = [...backed.dividers, ...backed.secs.flat()].filter(p => p.thicknessMm !== undefined);
     assert.ok(saved.length > 0 && saved.every(p => p.decorId === resolveMaterials(backed).carcassDecorId), `${key}: its parts save their stock`);

@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
@@ -16,14 +16,13 @@ import { createProject } from '../../src/domain/project/project';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createItemCommands } from '../../src/application/commands/item-commands';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
-const platform = catalogPort(platformCatalog());
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
+const platform = studioContext(platformCatalog());
 
-const make = (design: any) => makePiece(PLATFORM_KNOWN, {
+const make = (design: any) => makePiece(PLATFORM_STUDIO, {
   pieces: [{ id: 1, name: 'Cabinet', x: 0, y: 0, z: 0, angle: 0, design }]
 }, 1)!;
 
@@ -87,19 +86,19 @@ test('cargo customization · custom tiers, basket style and mounting', () => {
 });
 
 test('cargo make · cargo does NOT generate wooden drawer boxes (0 non accuracy)', () => {
-  const baseDesign = createKitchenDesign(PLATFORM_KNOWN, 'base', 'cargo');
+  const baseDesign = createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo');
   const basePiece = make(baseDesign);
   const boxBoards = basePiece.boards.filter(b => b.note === 'drawer box' || b.name.startsWith('Box '));
   assert.equal(boxBoards.length, 0, 'cargo must NOT have wooden carcass drawer box boards');
 
-  const tallDesign = createKitchenDesign(PLATFORM_KNOWN, 'tall', 'cargo-tall');
+  const tallDesign = createKitchenDesign(PLATFORM_STUDIO, 'tall', 'cargo-tall');
   const tallPiece = make(tallDesign);
   const tallBoxBoards = tallPiece.boards.filter(b => b.note === 'drawer box' || b.name.startsWith('Box '));
   assert.equal(tallBoxBoards.length, 0, 'tall cargo must NOT have wooden carcass drawer box boards');
 });
 
 test('cargo make · accurate hardware, runner screws, front door brackets and pilot holes', () => {
-  const baseDesign = createKitchenDesign(PLATFORM_KNOWN, 'base', 'cargo');
+  const baseDesign = createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo');
   const piece = make(baseDesign);
 
   // Check hardware list has runners, brackets and screws
@@ -126,7 +125,7 @@ test('cargo make · accurate hardware, runner screws, front door brackets and pi
 });
 
 test('cargo assembly · stages follow drawer-runners -> drawers -> fronts -> drawer-test', () => {
-  const baseDesign = createKitchenDesign(PLATFORM_KNOWN, 'base', 'cargo');
+  const baseDesign = createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo');
   const piece = make(baseDesign);
   const stages = piece.steps.map(s => s.stage);
 
@@ -163,7 +162,7 @@ test('cargo assembly · stages follow drawer-runners -> drawers -> fronts -> dra
 });
 
 test('cargo motions · slides out together with the front door', () => {
-  const baseDesign = createKitchenDesign(PLATFORM_KNOWN, 'base', 'cargo');
+  const baseDesign = createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo');
   const piece = make(baseDesign);
   const frontIndex = piece.boards.findIndex(b => b.name === 'Cargo front');
   const motion = piece.motions[frontIndex];
@@ -175,8 +174,8 @@ test('cargo motions · slides out together with the front door', () => {
 });
 
 test('cargo technical drawings · inside view renders cargo pullout geometry', () => {
-  const baseDesign = createKitchenDesign(PLATFORM_KNOWN, 'base', 'cargo');
-  const pf = piecefronts(PLATFORM_KNOWN, baseDesign);
+  const baseDesign = createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo');
+  const pf = piecefronts(PLATFORM_STUDIO, baseDesign);
 
   assert.ok(pf.cargoPullouts.length >= 1, 'piecefronts returns cargoPullouts');
   const cargo = pf.cargoPullouts[0]!;
@@ -185,9 +184,9 @@ test('cargo technical drawings · inside view renders cargo pullout geometry', (
 });
 
 test('cargo hardware list · lists cargo pull-out system and components', () => {
-  const baseDesign = createKitchenDesign(PLATFORM_KNOWN, 'base', 'cargo');
-  const pieces = placePieces(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'Cargo', x: 0, y: 0, z: 0, angle: 0, design: baseDesign }] });
-  const tables = hardwareList(PLATFORM_KNOWN, pieces);
+  const baseDesign = createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo');
+  const pieces = placePieces(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'Cargo', x: 0, y: 0, z: 0, angle: 0, design: baseDesign }] });
+  const tables = hardwareList(PLATFORM_STUDIO, pieces);
   const rows = tables.flatMap(t => t.rows);
 
   const cargoLine = rows.find(r => r[0]?.includes('Cargo pull-out'));
@@ -195,7 +194,7 @@ test('cargo hardware list · lists cargo pull-out system and components', () => 
 });
 
 test('cargo serialization · round-trip preserves tiers, basketStyle, and cargoMount', () => {
-  const baseDesign = createKitchenDesign(PLATFORM_KNOWN, 'base', 'cargo');
+  const baseDesign = createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo');
   baseDesign.secs[0]![0]!.tiers = 3;
   baseDesign.secs[0]![0]!.basketStyle = 'solid';
   baseDesign.secs[0]![0]!.cargoMount = 'left';
@@ -213,7 +212,7 @@ test('cargo serialization · round-trip preserves tiers, basketStyle, and cargoM
 });
 
 test('cargo commands · editItem updates cargo tiers, basketStyle, and cargoMount', () => {
-  const design = { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_KNOWN, 'base', 'cargo') };
+  const design = { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo') };
   let reports: string[] = [];
   const effects = {
     changed: () => {},
@@ -234,7 +233,7 @@ test('cargo commands · editItem updates cargo tiers, basketStyle, and cargoMoun
     itemMinW: () => 10,
     sectionLayoutValid: () => true,
   };
-  const commands = createItemCommands({ studioCtx: PLATFORM_KNOWN, materials: () => platformPort.offered('materials').map(entry => entry.item), 
+  const commands = createItemCommands({ studioCtx: PLATFORM_STUDIO, materials: () => platformPort.offered('materials').map(entry => entry.item), 
     getDesign: () => design,
     run: (fn: () => void) => fn(),
     effects,
@@ -257,7 +256,7 @@ test('cargo commands · editItem updates cargo tiers, basketStyle, and cargoMoun
 });
 
 test('cargo staging · all cargo materials (runners, frame, baskets, brackets) are staged on the floor in initial chapter', () => {
-  const baseDesign = createKitchenDesign(PLATFORM_KNOWN, 'base', 'cargo');
+  const baseDesign = createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo');
   const piece = make(baseDesign);
   const stagedBoards = stagingLayout(piece, 0);
   const stagedHw = hardwareStagingLayout(piece, stagedBoards, 0);
@@ -290,7 +289,7 @@ test('cargo staging · all cargo materials (runners, frame, baskets, brackets) a
 });
 
 test('cargo smooth motion in fronts stage · zero jumping when cargo opens to receive door', () => {
-  const baseDesign = createKitchenDesign(PLATFORM_KNOWN, 'base', 'cargo');
+  const baseDesign = createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo');
   const piece = make(baseDesign);
   const tl = assemblyTimeline(piece);
   const frontsIdx = piece.steps.findIndex(s => s.stage === 'fronts');
@@ -363,7 +362,7 @@ test('cargo chassis & bracket alignment · zero gap and exact co-location', () =
 });
 
 test('cargo GTV Movix manual · M4×6 slide locking screws in drawers step and 3-axis 3D front adjustment in fronts step', () => {
-  const baseDesign = createKitchenDesign(PLATFORM_KNOWN, 'base', 'cargo');
+  const baseDesign = createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo');
   const piece = make(baseDesign);
   const tl = assemblyTimeline(piece);
 

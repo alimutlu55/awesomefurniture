@@ -10,8 +10,7 @@ import { param } from '../../src/domain/construction/parameters';
 import { smallestFront } from '../../src/domain/kitchen/kitchen-fit';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { editorPaths } from './fitting-heights-probe';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-const installedPort = () => catalogPort(testCatalog);
+const installedPort = () => studioContext(testCatalog);
 
 /** B50 with joinery installed: its 18–25 cm wardrobe drawers and 12–18 cm cutlery drawers are stamped on new pieces and
  * offered by Add item, the top-edge drag and the height field, and kept by the move check (own file: it installs a

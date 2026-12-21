@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { catalogStateIssues, moduleReferences } from './architecture/catalog-boundary.mjs';
+import { studioContextIssues } from './architecture/studio-context-rule.mjs';
 import { parseSource, sourceFiles } from './architecture/source.mjs';
 
 const root = resolve('src');
@@ -33,6 +34,7 @@ for (const file of sourceFiles('src')) {
   });
   for (const { specifier } of references) checkImport(resolve(file), specifier);
   errors.push(...catalogStateIssues(source));
+  errors.push(...studioContextIssues(source));
 }
 if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
 else console.log('Architecture dependency boundaries passed.');

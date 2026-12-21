@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
@@ -25,7 +24,7 @@ const testCatalog = catalogFromSource({ business: 'acme', profile: completeProfi
 } }) } as never);
 const testKnown = studioContext(testCatalog);
 const BRONZE = 'b:acme:bronze', GUNMETAL = 'b:acme:gunmetal';
-const port = catalogPort(testCatalog);
+const port = studioContext(testCatalog);
 
 const wardrobe = (): EditorState => {
   const state = createEditorState(port);

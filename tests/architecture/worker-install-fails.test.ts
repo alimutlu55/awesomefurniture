@@ -1,4 +1,3 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -32,7 +31,7 @@ test('a planner or spec worker whose catalog does not resolve answers null to ev
 });
 
 test('the page plans and builds in place once its worker fails', async t => {
-  const { PLATFORM_PORT } = await import('../helpers/platform-catalog');
+  const { PLATFORM_STUDIO } = await import('../helpers/platform-catalog');
   const { createEditorState } = await import('../../src/application/projects/editor-state');
   const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
   const { createSpecOffer } = await import('../../src/application/spec/build-from-spec');
@@ -53,16 +52,16 @@ test('the page plans and builds in place once its worker fails', async t => {
     else Reflect.deleteProperty(globalThis, 'Worker');
   });
 
-  const cfg = createWardrobeGeometry(PLATFORM_KNOWN, () => createEditorState(PLATFORM_PORT)).plannerConfig();
-  const planned = planInBackground(cfg, PLATFORM_PORT.source);
+  const cfg = createWardrobeGeometry(PLATFORM_STUDIO, () => createEditorState(PLATFORM_STUDIO)).plannerConfig();
+  const planned = planInBackground(cfg, PLATFORM_STUDIO.source);
   assert.ok(planned, 'a worker is started with the page catalog\'s source');
   assert.equal(await planned, null, 'the waiting plan is answered null: the caller plans in place');
-  assert.equal(planInBackground(cfg, PLATFORM_PORT.source), null, 'later plans are planned in place');
+  assert.equal(planInBackground(cfg, PLATFORM_STUDIO.source), null, 'later plans are planned in place');
   assert.equal(planInBackground(cfg, undefined), null, 'without a source no worker is started');
 
   const spec = { specVersion: 1, wardrobes: [{ width: 100, height: 200, depth: 60 }] } as const;
-  assert.equal(await buildInBackground(spec, createSpecOffer(PLATFORM_PORT)), null, 'the waiting build is answered null');
-  const built = await buildInBackground(spec, createSpecOffer(PLATFORM_PORT));
+  assert.equal(await buildInBackground(spec, createSpecOffer(PLATFORM_STUDIO)), null, 'the waiting build is answered null');
+  const built = await buildInBackground(spec, createSpecOffer(PLATFORM_STUDIO));
   assert.ok(built?.ok, 'a later build is built in place');
   assert.deepEqual(started, ['planner-worker.ts', 'spec-worker.ts']);
 });

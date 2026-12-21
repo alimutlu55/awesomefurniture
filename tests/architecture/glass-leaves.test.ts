@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -19,11 +19,10 @@ import { buildHingeConfig } from '../../src/domain/wardrobe/hinge-kinematics';
 import { createHingeAssembly3D } from '../../src/presentation/viewport/hinge-3d';
 import { Box3, MeshBasicMaterial } from 'three';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const platform = catalogPort(platformCatalog());
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const platform = studioContext(platformCatalog());
 
 /** Glass and mirror (P1-16): a front material any style that allows it can use, per leaf. A pane of glass hangs on clamp
  * hinges with nothing drilled; a mirror on its carrier board hangs on cup hinges bored in the carrier. Designs with glass
@@ -40,41 +39,41 @@ function wardrobe(change: Partial<EditorState> = {}) {
 }
 
 test('designs with glass doors open and save unchanged', () => {
-  const glassPalette = designerPalettes.find(p => getDecor(PLATFORM_KNOWN, p.materials.frontDecorId).category === 'glass_mirror');
+  const glassPalette = designerPalettes.find(p => getDecor(PLATFORM_STUDIO, p.materials.frontDecorId).category === 'glass_mirror');
   const states = [wardrobe({ doors: 'glass' }), ...(glassPalette ? [wardrobe({ doors: 'glass', materials: structuredClone(glassPalette.materials) })] : [])];
   for (const state of states) {
     const json = save(scene(state)), back = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(json))!.wardrobes[0]!.state;
     assert.equal(back.doors, 'glass');
     assert.equal(save(projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(json))!), json);
     // Every leaf of a glass-door cabinet is glass: clamp hinges, nothing drilled.
-    const rows = hardwareList(PLATFORM_KNOWN, placePieces(PLATFORM_KNOWN, input(back))).flatMap(t => t.rows).filter(r => /hinge/i.test(r[0]!));
-    assert.deepEqual(rows.map(r => r[0]), [hinge(PLATFORM_KNOWN, 'glass').name]);
-    assert.deepEqual(makePiece(PLATFORM_KNOWN, input(back), 1)!.holes.filter(h => h.kind === 'cup'), []);
+    const rows = hardwareList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, input(back))).flatMap(t => t.rows).filter(r => /hinge/i.test(r[0]!));
+    assert.deepEqual(rows.map(r => r[0]), [hinge(PLATFORM_STUDIO, 'glass').name]);
+    assert.deepEqual(makePiece(PLATFORM_STUDIO, input(back), 1)!.holes.filter(h => h.kind === 'cup'), []);
   }
 });
 
 test('one mirror leaf among wood ones is a mirror on its carrier board: cup hinges bored in the carrier, as many as its weight takes, cut from mirror', () => {
-  const s = wardrobe({ fronts: { leaves: { '0.0.0': { decor: MIRROR } } } }), pieces = placePieces(PLATFORM_KNOWN, input(s));
-  const rows = hardwareList(PLATFORM_KNOWN, pieces).flatMap(t => t.rows).filter(r => /hinge/i.test(r[0]!)).map(r => [r[0], Number(r[2])]);
+  const s = wardrobe({ fronts: { leaves: { '0.0.0': { decor: MIRROR } } } }), pieces = placePieces(PLATFORM_STUDIO, input(s));
+  const rows = hardwareList(PLATFORM_STUDIO, pieces).flatMap(t => t.rows).filter(r => /hinge/i.test(r[0]!)).map(r => [r[0], Number(r[2])]);
   // A mirror on a board is no pane: clamp hinges rated for 3 kg of glass do not carry it. Five hinges a wood leaf by its
   // height; the mirror leaf weighs more than five carry, so it takes six.
-  assert.deepEqual(rows, [[hinge(PLATFORM_KNOWN, 'standard').name, 21]], 'cup hinges on every leaf, one more on the mirror');
-  const piece = makePiece(PLATFORM_KNOWN, input(s), 1)!, doors = piece.boards.map((b, i) => ({ b, i })).filter(({ b }) => b.stock === 'door');
+  assert.deepEqual(rows, [[hinge(PLATFORM_STUDIO, 'standard').name, 21]], 'cup hinges on every leaf, one more on the mirror');
+  const piece = makePiece(PLATFORM_STUDIO, input(s), 1)!, doors = piece.boards.map((b, i) => ({ b, i })).filter(({ b }) => b.stock === 'door');
   const mirror = doors.filter(({ b }) => b.decorId === MIRROR);
   assert.equal(mirror.length, 1);
-  const { b: leaf, i: at } = mirror[0]!, thickness = getDecor(PLATFORM_KNOWN, MIRROR).thicknessMm / 10;
+  const { b: leaf, i: at } = mirror[0]!, thickness = getDecor(PLATFORM_STUDIO, MIRROR).thicknessMm / 10;
   assert.ok(Math.abs(leaf.z1 - leaf.z0 - thickness) < 1e-9, 'at the mirror\'s thickness');
-  assert.equal(substrateOf(PLATFORM_KNOWN, MIRROR, thickness).key, 'mirror');
-  assert.equal(isPane(PLATFORM_KNOWN, MIRROR), false, 'a mirror on a carrier is a board door');
-  const kg = boardMass(substrateOf(PLATFORM_KNOWN, MIRROR, thickness), leaf.cut.length * leaf.cut.width * leaf.cut.thickness), each = hinge(PLATFORM_KNOWN, 'standard').loadKg;
+  assert.equal(substrateOf(PLATFORM_STUDIO, MIRROR, thickness).key, 'mirror');
+  assert.equal(isPane(PLATFORM_STUDIO, MIRROR), false, 'a mirror on a carrier is a board door');
+  const kg = boardMass(substrateOf(PLATFORM_STUDIO, MIRROR, thickness), leaf.cut.length * leaf.cut.width * leaf.cut.thickness), each = hinge(PLATFORM_STUDIO, 'standard').loadKg;
   assert.ok(kg > 5 * each && kg <= 6 * each, `${kg.toFixed(1)} kg is more than five hinges carry and no more than six`);
   const drilled = piece.holes.filter(h => h.board === at);
   assert.deepEqual(drilled.map(h => h.kind), Array(6).fill('cup'), 'six cups and nothing else: no handle screws through the glass');
   // The cups are bored in the carrier, behind the glass: what is left behind each is the carrier less the cup.
-  assert.ok(drilled.every(h => boreableCm(PLATFORM_KNOWN, MIRROR, thickness) * 10 - h.depth >= 2), 'every cup leaves 2 mm of carrier or more');
-  assert.deepEqual(verifyPiece(PLATFORM_KNOWN, piece).map(f => f.what), []);
+  assert.ok(drilled.every(h => boreableCm(PLATFORM_STUDIO, MIRROR, thickness) * 10 - h.depth >= 2), 'every cup leaves 2 mm of carrier or more');
+  assert.deepEqual(verifyPiece(PLATFORM_STUDIO, piece).map(f => f.what), []);
   assert.ok(doors.filter(({ i }) => i !== at).every(({ i }) => piece.holes.filter(h => h.board === i && h.kind === 'cup').length === 5), 'the wood leaves keep their five cups');
-  const cut = cuttingList(PLATFORM_KNOWN, pieces).flatMap(t => t.rows).filter(r => r[1] === 'Door' && r[6]!.includes(decorCode(getDecor(PLATFORM_KNOWN, MIRROR))));
+  const cut = cuttingList(PLATFORM_STUDIO, pieces).flatMap(t => t.rows).filter(r => r[1] === 'Door' && r[6]!.includes(decorCode(getDecor(PLATFORM_STUDIO, MIRROR))));
   assert.equal(cut.length, 1, 'the cutting list lists the mirror leaf in mirror');
 });
 

@@ -6,7 +6,6 @@ import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { panelHeights } from '../../src/domain/wardrobe/sliding-doors';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
@@ -18,7 +17,7 @@ const text = readFileSync(new URL('../fixtures/businesses/joinery.json', import.
 const testCatalog = catalogFromSource({ business: 'joinery', profile: deserializeBusinessProfile(text), assets: 'https://assets.example/joinery/' });
 const testKnown = studioContext(testCatalog);
 const { slidingChoices } = createSlidingDoorsChoices({ studioCtx: testKnown });
-const port = catalogPort(testCatalog);
+const port = studioContext(testCatalog);
 const LOW_RAIL = 'b:joinery:low-rail';
 
 function framedPiece() {

@@ -6,11 +6,11 @@ import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import { addRoomBeside } from '../../src/domain/studio/studio-rooms';
 import { viewedSpot } from '../../src/domain/studio/viewed-wall';
 import { insideFloor, planRooms, roomAround } from '../../src/domain/studio/room-polygons';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import type { Studio } from '../../src/domain/studio/studio';
 
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 /** A flat as a person drew it (a saved design): a hall across the top, a bedroom below on the left, two small rooms
  * below on the right. The dividing walls take furniture on one side only, the side they were drawn facing. */

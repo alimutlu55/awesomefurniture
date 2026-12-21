@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { constructionCases } from './construction-cases';
@@ -26,7 +26,7 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
  * a confirmat, as the method says.
  */
 
-const make = (design: EditorDesign) => makePiece(PLATFORM_KNOWN, alone(design), 1)!;
+const make = (design: EditorDesign) => makePiece(PLATFORM_STUDIO, alone(design), 1)!;
 const wardrobe: EditorDesign = { ...createInitialDesign(), w: 160, h: 220, d: 60, n: 2, wt: [1, 1], doors: 'hinged',
   secs: [[{ k: 'shelf', h: 40 }, { k: 'shelf', h: 40 }], [{ k: 'shelf', h: 40 }, { k: 'long', h: 150 }]] } as EditorDesign;
 const joined = (joints: 'domino' | 'biscuit', design = wardrobe) => make({ ...design, construction: { joints, back: 'nailed' } });
@@ -47,7 +47,7 @@ test('loose tenon · the mortises are the joiner\'s stops: half the tenon each s
 test('loose tenons and biscuits · every joint in the carcass has its two slots, facing each other, and the piece builds', () => {
   for (const joints of ['domino', 'biscuit'] as const) {
     const mp = joined(joints), kind = joints;
-    assert.deepEqual(verifyPiece(PLATFORM_KNOWN, mp), [], joints);
+    assert.deepEqual(verifyPiece(PLATFORM_STUDIO, mp), [], joints);
     const fittings = mp.fittings.map((f, i) => [f, i] as const).filter(([f]) => f.kind === kind);
     assert.ok(fittings.length > 10, `${joints}: the carcass is joined with them`);
     for (const [f, i] of fittings) {
@@ -82,8 +82,8 @@ test('loose tenons and biscuits · a slot keeps clear of a runner\'s screws; whe
   // A drinks cabinet: drawers level either side of a partition, their runners screwed just above the base.
   const cabinet = constructionCases.find(([name]) => name === 'piece-preset-drinks-cabinet')![1];
   for (const joints of ['domino', 'biscuit'] as const) {
-    const mp = makePiece(PLATFORM_KNOWN, alone(withMethod(cabinet, 'joints', joints)), 1)!;
-    assert.deepEqual(verifyPiece(PLATFORM_KNOWN, mp), [], joints);
+    const mp = makePiece(PLATFORM_STUDIO, alone(withMethod(cabinet, 'joints', joints)), 1)!;
+    assert.deepEqual(verifyPiece(PLATFORM_STUDIO, mp), [], joints);
     for (const s of slotsOf(mp)) for (const h of mp.holes) {
       if (h === s || h.board !== s.board || h.of === s.of) continue;
       assert.equal(boresClash(mp.boards[s.board]!, s, h)?.kind === 'clash', false, `${joints}: a slot clear of every other hole`);
@@ -104,7 +104,7 @@ test('loose tenons and biscuits · glued and closed square in a case clamp, with
 
 test('loose tenons and biscuits · the slots go on the drawings and the DXF, and are cut at the bench, never on the machine', () => {
   const mp = joined('biscuit'), part = mp.parts.find(p => p.ids.some(i => slotsOf(mp).some(h => h.board === i)))!;
-  const program = compilePartProgram(PLATFORM_KNOWN, mp, part);
+  const program = compilePartProgram(PLATFORM_STUDIO, mp, part);
   const slots = program.operations.filter(op => op.kind === 'slot' && op.purpose === 'joint');
   assert.ok(slots.length > 0, 'the program carries the joint slots');
   assert.match(program.note ?? '', /joint slots cut with the joiner at the bench/);
@@ -120,6 +120,6 @@ test('loose tenons and biscuits · the slots go on the drawings and the DXF, and
 test('loose tenons and biscuits · the drilling check names a joint missing a slot', () => {
   const mp = joined('domino'), i = mp.fittings.findIndex(f => f.kind === 'domino');
   const lost = mp.holes.find(h => h.of === i && h.slot)!;
-  const defects = verifyPiece(PLATFORM_KNOWN, { ...mp, holes: mp.holes.filter(h => h !== lost) });
+  const defects = verifyPiece(PLATFORM_STUDIO, { ...mp, holes: mp.holes.filter(h => h !== lost) });
   assert.ok(defects.some(d => d.kind === 'connector' && /loose tenon .* has no slots set out/.test(d.what)), JSON.stringify(defects.map(d => d.what)));
 });

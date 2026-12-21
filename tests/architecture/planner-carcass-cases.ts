@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -13,14 +13,14 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';
 import { maxHeight } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { alone } from './rule-fixtures';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-export const platformPort = catalogPort(platformCatalog());
+export const platformPort = studioContext(platformCatalog());
 
 /** What the planner-carcass tests share (planner-carcass*.test.ts). */
 
 export type Blank = ReturnType<typeof createEditorState>;
-export const config = (s: Blank) => createWardrobeGeometry(PLATFORM_KNOWN, () => s).plannerConfig() as PlannerConfig;
+export const config = (s: Blank) => createWardrobeGeometry(PLATFORM_STUDIO, () => s).plannerConfig() as PlannerConfig;
 export const withoutCarcass = ({ carcass: _carcass, ...rest }: PlannerConfig): PlannerConfig => rest;
 
 /** A wardrobe on a 19 mm carcass board standing on a plinth of `plinth` cm; its shelves follow the carcass board unless
@@ -30,7 +30,7 @@ export function blank19(w: number, h: number, d: number, plinth: number, templat
   Object.assign(s, { w, h, d, plinthHeight: plinth,
     construction: { ...constructionOf({}), panelThicknessMm: 19, ...(shelfMm === undefined ? {} : { shelfThicknessMm: shelfMm }) } });
   if (template) {
-    const start = createFromTemplate(template, { studioCtx: PLATFORM_KNOWN, w, h, maxN: 6 });
+    const start = createFromTemplate(template, { studioCtx: PLATFORM_STUDIO, w, h, maxN: 6 });
     Object.assign(s, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
   }
   return s;
@@ -38,16 +38,16 @@ export function blank19(w: number, h: number, d: number, plinth: number, templat
 
 /** Auto design's first proposal, applied as buildability.test.ts applies it. */
 export function firstProposal(make: () => Blank): { design: Blank; count: number } | undefined {
-  const proposals = generateDesignedLayouts(PLATFORM_KNOWN, config(make()));
+  const proposals = generateDesignedLayouts(PLATFORM_STUDIO, config(make()));
   if (!proposals.length) return undefined;
   const design = make();
-  createDesignCommands(PLATFORM_KNOWN, () => design, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }).applyProposal(proposals[0] as never);
+  createDesignCommands(PLATFORM_STUDIO, () => design, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }).applyProposal(proposals[0] as never);
   return { design, count: proposals.length };
 }
 
 /** The live check: every bay valid (sectionLayoutValid) and nothing overflowing its top (overflow). */
 export function liveIssues(design: Blank): string[] {
-  const g = createWardrobeGeometry(PLATFORM_KNOWN, () => design), out: string[] = [];
+  const g = createWardrobeGeometry(PLATFORM_STUDIO, () => design), out: string[] = [];
   for (let i = 0; i < design.n; i++) {
     if (!g.sectionLayoutValid(i)) out.push(`bay ${i + 1}: sectionLayoutValid is false`);
     if (g.overflow(i) > .05) out.push(`bay ${i + 1}: overflows its top by ${g.overflow(i).toFixed(2)} cm`);
@@ -57,11 +57,11 @@ export function liveIssues(design: Blank): string[] {
 
 /** Clear room left above the tallest fitting of each bay, in the editor's coordinates: (h − top board) − its top. */
 export function ceilingMargins(design: Blank): number[] {
-  const g = createWardrobeGeometry(PLATFORM_KNOWN, () => design), floor = interiorFloorOf(PLATFORM_KNOWN, design), ceiling = design.h - wardrobePanelThickness(PLATFORM_KNOWN, design);
+  const g = createWardrobeGeometry(PLATFORM_STUDIO, () => design), floor = interiorFloorOf(PLATFORM_STUDIO, design), ceiling = design.h - wardrobePanelThickness(PLATFORM_STUDIO, design);
   return Array.from({ length: design.n }, (_, i) => ceiling - Math.max(floor, ...g.computeLayout(i).map(q => q.y1)));
 }
 
-export const verify = (design: EditorDesign) => verifyPiece(PLATFORM_KNOWN, makePiece(PLATFORM_KNOWN, alone(design), 1)!).map(d => d.kind + ': ' + d.what);
+export const verify = (design: EditorDesign) => verifyPiece(PLATFORM_STUDIO, makePiece(PLATFORM_STUDIO, alone(design), 1)!).map(d => d.kind + ': ' + d.what);
 
 /** Shelves of their own thickness on a 19 mm carcass, at 60 and 300 cm. */
 export function shelvesWalk(shelfMm: number) {

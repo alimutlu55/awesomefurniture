@@ -12,8 +12,8 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
    await fixtureRoute(page, base, base + '/dimension-anchor-fixture', '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>');
    await page.goto(base + '/dimension-anchor-fixture');
    await page.evaluate(async () => {
-    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.known;
-    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
+    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.studioCtx;
+    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = studioContext(platformCatalog());
     const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js');
     const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
     const url = performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name;

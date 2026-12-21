@@ -128,10 +128,10 @@ try {
     const expectedHeight = kind === 'under-stairs' ? 85 : 135;
     assert.ok(body.references.every(image => image.camera.position[1] === expectedHeight && image.camera.target[1] === expectedHeight), 'level cameras adapt to the local ceiling');
     if (kind === 'under-stairs') {
-      const visibility = await page.evaluate(async references => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
+      const visibility = await page.evaluate(async references => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
         const THREE = await import('/node_modules/.vite/deps/three.js');
         const { createStudioRenderer } = await import('/src/presentation/viewport/studio-renderer.ts');
-        const scene = new THREE.Scene(), studio = createStudioRenderer(pageKnown, scene);
+        const scene = new THREE.Scene(), studio = createStudioRenderer(pageStudioCtx, scene);
         try {
           studio.sync(window.fixtureScene.studio);
           const ceiling = scene.getObjectByName('studio-ceilings');

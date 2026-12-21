@@ -11,15 +11,15 @@ try {
     await page.route(base + '/zero-pane-fixture', r => r.fulfill({ contentType: 'text/html', body:
       '<meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
     await page.goto(base + '/zero-pane-fixture');
-    await page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
-    const { sceneToProject } = createEditorMapper({ studioCtx: pageKnown });
+    await page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
+    const { sceneToProject } = createEditorMapper({ studioCtx: pageStudioCtx });
       const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
-      const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts'); const known = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
+      const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts'); const studioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
       const { createEditorMapper } = await import('/src/application/projects/editor-mapper.ts');
       const { setLengthUnit } = await import('/src/presentation/editor/length-unit-state.ts');
       setLengthUnit('mm');
       window.zeroPaneEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: { wardrobes: [
-        { id: 1, name: 'Cabinet', x: 0, y: 0, z: 0, angle: 0, state: { ...createKitchenDesign(known, 'base'), sel: 0, item: -1, divider: -1, space: null, open: false } }
+        { id: 1, name: 'Cabinet', x: 0, y: 0, z: 0, angle: 0, state: { ...createKitchenDesign(studioCtx, 'base'), sel: 0, item: -1, divider: -1, space: null, open: false } }
       ], activeWardrobe: 1, nextWardrobeId: 2 } });
       window.zeroPaneRender = () => {
         const project = sceneToProject({ schemaVersion: 1, id: 'zero-pane', name: 'Zero pane', units: 'cm', wardrobes: [] }, window.zeroPaneEditor.scene());
@@ -31,10 +31,10 @@ try {
     // Each side has its own end panel thickness. A lone base unit starts with none: give the left side an 18 mm panel,
     // then take it back to zero. Zero removes the panel; nothing moves; undo and reopening keep what was set.
     const field = page.locator('[data-construction="leftPanelThickness"]'); await field.waitFor({ state: 'visible' });
-    const read = () => page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
+    const read = () => page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
       const { automaticInstallationParts } = await import('/src/domain/kitchen/automatic-installation.ts');
       const scene = window.zeroPaneEditor.scene(), p = scene.wardrobes[0];
-      return { thickness: p.state.leftPanelThickness ?? 0, left: automaticInstallationParts(pageKnown, scene.wardrobes).filter(part => part.side === -1).length,
+      return { thickness: p.state.leftPanelThickness ?? 0, left: automaticInstallationParts(pageStudioCtx, scene.wardrobes).filter(part => part.side === -1).length,
         pose: [p.x, p.y, p.z, p.angle] };
     });
     assert.equal(await field.inputValue(), '0');

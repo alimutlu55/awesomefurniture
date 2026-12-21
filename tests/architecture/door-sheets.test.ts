@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { doorSheets, doorHolePoint } from '../../src/domain/drawings/door-sheet';
@@ -19,7 +19,7 @@ const key = (q: P) => Math.round(q.x * 10) / 10 + ',' + Math.round(q.y * 10) / 1
 test('every door of every golden wardrobe with doors has a sheet, its holes where Make drills them', () => {
   for (const [name, design] of goldenWardrobes()) {
     const input: DrawingInput = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: { ...design, doors: 'hinged' } }] };
-    const made = makePiece(PLATFORM_KNOWN, input, 1)!, sheets = doorSheets(PLATFORM_KNOWN, input, placePieces(PLATFORM_KNOWN, input));
+    const made = makePiece(PLATFORM_STUDIO, input, 1)!, sheets = doorSheets(PLATFORM_STUDIO, input, placePieces(PLATFORM_STUDIO, input));
     const doors = made.parts.filter(p => p.stock === 'door');
     assert.ok(doors.length > 0, name);
     assert.equal(sheets.length, doors.length, `${name}: one sheet per kind of door`);
@@ -37,10 +37,10 @@ test('every door of every golden wardrobe with doors has a sheet, its holes wher
 
 test('the door sheets are in the drawing set, labelled as common practice', () => {
   const [, design] = goldenWardrobes()[0]!;
-  const sheets = technicalDrawings(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: { ...design, doors: 'hinged' } }] });
+  const sheets = technicalDrawings(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: { ...design, doors: 'hinged' } }] });
   const doors = sheets.filter(s => / Door \d+$/.test(s.title));
   assert.ok(doors.length > 0);
   for (const s of doors) assert.match(s.legend!.join(' '), /common practice; check the maker's template/);
-  const none = technicalDrawings(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: { ...design, doors: 'none' } }] });
+  const none = technicalDrawings(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: { ...design, doors: 'none' } }] });
   assert.equal(none.filter(s => / Door \d+$/.test(s.title)).length, 0, 'no doors, no door sheets');
 });

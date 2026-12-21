@@ -1,4 +1,4 @@
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
@@ -6,7 +6,6 @@ const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
 const { createScenePicking } = require('../src/presentation/editor/scene-picking.js');
 const { createMeasurementInspector } = require('../src/presentation/editor/measurement-inspector.js');
 const { currentLengthUnit, setLengthUnit } = require('../src/presentation/editor/length-unit-state.ts');
-const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 
 test('switching empty spaces in the same bay rebuilds its Add button and space rulers', t => {
     const f = roomRenderFixture(t), state = f.model.activeCabinet().state;
@@ -57,10 +56,10 @@ test('divider slider values remain centimetres when measurement badges use milli
     const f = roomRenderFixture(t), state = f.model.activeCabinet().state;
     state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: 156.4, y: 90 }]; state.divider = 0;
     const { createWardrobeGeometry } = require('../src/domain/geometry/wardrobe-geometry.js');
-    const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state), Node = f.nodes.app.constructor;
+    const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state), Node = f.nodes.app.constructor;
     const dom = { $: selector => f.nodes[selector.slice(1)] ??= new Node(), document: { querySelector: () => null } };
     const unit = currentLengthUnit(); t.after(() => setLengthUnit(unit)); setLengthUnit('mm');
-    createMeasurementInspector({ studioCtx: PLATFORM_KNOWN, dom, model: f.model, geometry, callbacks: { divWord: () => 'shelf' } }).dividerUI(true);
+    createMeasurementInspector({ studioCtx: PLATFORM_STUDIO, dom, model: f.model, geometry, callbacks: { divWord: () => 'shelf' } }).dividerUI(true);
     const m = geometry.dividerMeasurements(0);
     assert.equal(Number(f.nodes.dgap0.value), m.before);
     assert.equal(Number(f.nodes.dgap1.value), m.after);

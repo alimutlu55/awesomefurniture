@@ -12,11 +12,10 @@ import type { Database } from '../src/infrastructure/supabase/database.types';
 import { SupabaseProjectRepository, createProjectRecords } from '../src/infrastructure/supabase/project-repository';
 import { createProject } from '../src/domain/project/project';
 import { PUBLIC_BUSINESS, platformCatalog } from '../src/domain/catalog/platform-catalog';
-import { catalogPort } from '../src/domain/catalog/catalog-port';
+import { studioContext, platformStudio } from '../src/domain/catalog/studio-context';
 import { createEditorMapper } from '../src/application/projects/editor-mapper';
 import { createEditorModel } from '../src/application/projects/editor-model';
 import { ProjectConflictError } from '../src/application/ports/project-repository';
-import { platformStudio } from '../src/domain/catalog/studio-context';
 
 const ref = process.argv[2];
 if (!ref || !/^[a-z]{20}$/.test(ref)) throw new Error('Supply a development project ref explicitly.');
@@ -58,7 +57,7 @@ try {
   assert.equal(restored.data.user?.id, users[0]!.id);
   const repository = new SupabaseProjectRepository(platformStudio(), owner, users[0]!.id, PUBLIC_BUSINESS);
   const followerRepository = new SupabaseProjectRepository(platformStudio(), follower, users[1]!.id, PUBLIC_BUSINESS);
-  const document = createEditorMapper({ studioCtx: platformStudio() }).sceneToProject(createProject(randomUUID(), 'Integration wardrobe'), createEditorModel(catalogPort(platformCatalog())).scene);
+  const document = createEditorMapper({ studioCtx: platformStudio() }).sceneToProject(createProject(randomUUID(), 'Integration wardrobe'), createEditorModel(studioContext(platformCatalog())).scene);
   const first = await repository.save(document, null);
   assert.deepEqual((await repository.load(document.id))?.document, first.document);
   await repository.save(createProject(randomUUID(), 'Second session'), null);

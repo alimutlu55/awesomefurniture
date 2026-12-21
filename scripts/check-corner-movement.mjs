@@ -14,10 +14,10 @@ try {
     await page.route(base + '/corner-movement', route => route.fulfill({ contentType: 'text/html', body:
       '<meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
     await page.goto(base + '/corner-movement');
-    const result = await page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
+    const result = await page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
       const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
       const { createSceneCommands } = await import('/src/application/commands/scene-commands.ts');
-      const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
+      const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = studioContext(platformCatalog());
       const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
       const { createCabinetGeometry } = await import('/src/domain/geometry/cabinet-geometry.js');
       const { cornerReturnJoints } = await import('/src/domain/kitchen/corner-widths.ts');
@@ -36,9 +36,9 @@ try {
         stops.push(scene.wardrobes[1].z);
       }
       const moving = scene.wardrobes[1];
-      const joint = cornerReturnJoints(pageKnown, moving, scene.wardrobes)[0];
+      const joint = cornerReturnJoints(pageStudioCtx, moving, scene.wardrobes)[0];
       const clash = createCabinetGeometry(platform, () => scene.wardrobes).cabinetCollides(moving);
-      const problems = validateForManufacture(pageKnown, { pieces: scene.wardrobes.map(p => ({ ...p, design: p.state })) })
+      const problems = validateForManufacture(pageStudioCtx, { pieces: scene.wardrobes.map(p => ({ ...p, design: p.state })) })
         .findings.filter(f => f.severity === 'critical');
       const settled = commands.settleCabinet(2);
       window.cornerEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });

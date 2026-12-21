@@ -35,11 +35,11 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
    const wanted = process.env.FITTINGS?.split(',') ?? (touch ? PHONE : kinds);
    for (const kind of kinds.filter(k => wanted.includes(k) && !DOORS.includes(k))) {
     // A fresh editor holding one fitting of this kind, filling its piece as Add item fills it.
-    const expected = await page.evaluate(async kind => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
+    const expected = await page.evaluate(async kind => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
      const f = window.fittingFixture ??= {};
      f.editor?.dispose?.(); document.querySelector('#editor').replaceChildren();
-     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.known;
-     const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts');
+     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.studioCtx;
+     const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts');
      const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const { FITTINGS } = await import('/src/domain/wardrobe/fittings.ts');
      const { createKitchenDesign, kitchenInside } = await import('/src/domain/kitchen/kitchen-design.ts');
      const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js');
@@ -57,8 +57,8 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
      const { fittingFit } = await import('/src/domain/furniture/fitting-fit.ts');
      const def = FITTINGS.find(d => d.key === kind), w = Math.min(def.fits.maxWidth ?? 60, Math.max(60, def.fits.minWidth ?? 0));
      // The first kitchen unit a kitchen fitting fits (fitting-fit.ts), else a wardrobe bay.
-     const unit = def.kitchen ? ['base', 'tall', 'upper'].find(u => fittingFit(pageKnown, createKitchenDesign(pageKnown, u), kind, 0, def.fits.minWidth).ok) : undefined;
-     const platform = catalogPort(platformCatalog());
+     const unit = def.kitchen ? ['base', 'tall', 'upper'].find(u => fittingFit(pageStudioCtx, createKitchenDesign(pageStudioCtx, u), kind, 0, def.fits.minWidth).ok) : undefined;
+     const platform = studioContext(platformCatalog());
      const state = unit ? { ...createEditorState(platform), ...createKitchenDesign(platform, unit), w } : { ...createEditorState(platform), n: 1, w: 100, h: 230, d: 60, wt: [1] };
      Object.assign(state, { doors: 'none', item: -1, dividers: [], secs: [[{ k: kind, h: unit ? kitchenInside(state.h, unit) : def.height }]] });
      f.y = unit === 'upper' ? 142 : 0;
@@ -71,7 +71,7 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
      const { FRONT_TYPES, fittingFrontType } = await import('/src/domain/wardrobe/front-types.ts');
      const type = FRONT_TYPES[fittingFrontType(kind)];
      const moves = hasTrait(kind, 'pullout') || (type?.family === 'carried' && type.motion !== null) || ['flap','corner','fridge'].includes(kind);
-     return { open: moves, hinge: ['corner','fridge'].includes(kind) || !!tools.side && (tools.side === 'handle' || itemDoorLeaves(pageKnown, state, 0, 0) === 1), material: ['flap','corner','fridge','cover'].includes(kind) || tools.ownDecor };
+     return { open: moves, hinge: ['corner','fridge'].includes(kind) || !!tools.side && (tools.side === 'handle' || itemDoorLeaves(pageStudioCtx, state, 0, 0) === 1), material: ['flap','corner','fridge','cover'].includes(kind) || tools.ownDecor };
     }, kind);
     await page.waitForTimeout(400);
     const point = frame => page.evaluate(frame => {
@@ -182,11 +182,11 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
     await page.evaluate(async door => {
      const f = window.fittingFixture ??= {};
      f.editor?.dispose?.(); document.querySelector('#editor').replaceChildren();
-     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.known;
-     const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts');
+     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.studioCtx;
+     const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts');
      const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
      f.THREE ??= await import(performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name);
-     const platform = catalogPort(platformCatalog()), unit = door === 'door-wardrobe' ? undefined : door.slice('door-'.length);
+     const platform = studioContext(platformCatalog()), unit = door === 'door-wardrobe' ? undefined : door.slice('door-'.length);
      const state = unit ? { ...createEditorState(platform), ...createKitchenDesign(platform, unit) } : { ...createEditorState(platform), n: 1, w: 60, h: 230, d: 60, wt: [1], doors: 'hinged', secs: [[], [], [], [], [], []] };
      Object.assign(state, { item: -1 });
      f.y = unit === 'upper' ? 142 : 0;
@@ -197,10 +197,10 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
      finally { THREE.PerspectiveCamera.prototype.updateProjectionMatrix = original; }
     }, door);
     await page.waitForTimeout(400);
-    const read = () => page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
+    const read = () => page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
      const { cabinetDoorLeaves } = await import('/src/domain/wardrobe/door-layout.ts'); const { sectionWidths } = await import('/src/domain/wardrobe/shape/wardrobe-shape.ts');
      const s = window.fittingFixture.editor.scene().wardrobes[0].state;
-     return { leaves: cabinetDoorLeaves(pageKnown, s, sectionWidths(pageKnown, s)).map(l => ({ x0: l.x0, x1: l.x1, y0: l.y0, y1: Math.min(l.y1, s.h) })), items: s.secs[0].map(it => it.k) };
+     return { leaves: cabinetDoorLeaves(pageStudioCtx, s, sectionWidths(pageStudioCtx, s)).map(l => ({ x0: l.x0, x1: l.x1, y0: l.y0, y1: Math.min(l.y1, s.h) })), items: s.secs[0].map(it => it.k) };
     });
     const before = await read();
     assert.equal(before.leaves.length, 1, `${width} ${door}: one door`);

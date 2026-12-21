@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
@@ -10,9 +10,9 @@ import { createAddSuggestions } from '../../src/presentation/editor/add-suggesti
 import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';
 import { maxHeight, type ShapeTemplateId } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 
 /**
  * Golden tests: they lock what the app produces today, so a refactor that only moves code cannot
@@ -58,7 +58,7 @@ function design(c: Case) {
   const state = createEditorState(platformPort);
   if (c.w) state.w = c.w;
   if (c.template) {
-    const start = createFromTemplate(c.template, { studioCtx: PLATFORM_KNOWN, w: state.w, h: state.h, maxN: 6 });
+    const start = createFromTemplate(c.template, { studioCtx: PLATFORM_STUDIO, w: state.w, h: state.h, maxN: 6 });
     Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
   }
   if (c.accessible) Object.assign(state.profile, { accessible: true, reach: 122 });
@@ -76,20 +76,20 @@ const proposal = (p: any) => ({
 
 for (const [name, c] of Object.entries(CASES)) {
   test(`golden · Auto design proposals · ${name}`, () => {
-    const state = design(c), geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state);
-    golden(`planner-${name}`, generateDesignedLayouts(PLATFORM_KNOWN, geometry.plannerConfig()).map(proposal));
+    const state = design(c), geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state);
+    golden(`planner-${name}`, generateDesignedLayouts(PLATFORM_STUDIO, geometry.plannerConfig()).map(proposal));
   });
 
   test(`golden · applied design: layout, cost, stats, Add item suggestions · ${name}`, () => {
-    const state = design(c), geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state), commands = createDesignCommands(PLATFORM_KNOWN, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
-    const best = generateDesignedLayouts(PLATFORM_KNOWN, geometry.plannerConfig())[0];
+    const state = design(c), geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state), commands = createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
+    const best = generateDesignedLayouts(PLATFORM_STUDIO, geometry.plannerConfig())[0];
     if (best) commands.applyProposal(best as never);
     const sections = Array.from({ length: state.n }, (_, i) => i);
     golden(`design-${name}`, {
       n: state.n, wt: state.wt, secs: state.secs, dividers: state.dividers,
       layout: sections.map(i => geometry.computeLayout(i)),
       cost: geometry.cost(), stats: geometry.stats(),
-      suggestions: sections.map(i => { state.sel = i; state.space = null; return createAddSuggestions(PLATFORM_KNOWN, () => state, geometry, PLATFORM_OFFER.offersFitting).addSuggestions(); }),
+      suggestions: sections.map(i => { state.sel = i; state.space = null; return createAddSuggestions(PLATFORM_STUDIO, () => state, geometry, PLATFORM_OFFER.offersFitting).addSuggestions(); }),
     });
   });
 }

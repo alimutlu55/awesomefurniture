@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -10,7 +10,7 @@ import { parameter } from '../../src/domain/construction/parameters';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-const { renderPieceMethods } = createMethodModels({ studioCtx: PLATFORM_KNOWN });
+const { renderPieceMethods } = createMethodModels({ studioCtx: PLATFORM_STUDIO });
 
 /** The frame's builders, as the renderer passes them; the test models draw nothing with them. */
 const builders = { box: () => new THREE.Object3D(), prism: () => new THREE.Object3D(),
@@ -41,7 +41,7 @@ test('method models · each of the piece\'s methods is drawn through its model k
 test('method models · nothing is drawn for a piece with no method, nor for a key with no builder', () => {
   drawn.length = 0;
   const group = new THREE.Group();
-  renderPieceMethods(createKitchenDesign(PLATFORM_KNOWN, 'base'), group, builders, models, registry);
+  renderPieceMethods(createKitchenDesign(PLATFORM_STUDIO, 'base'), group, builders, models, registry);
   renderPieceMethods(createInitialDesign(), group, builders, {}, registry);
   assert.deepEqual(drawn, []);
   assert.equal(group.children.length, 0);
@@ -69,14 +69,14 @@ test('method models · the base: a frame through plinth-frame, legs and their bo
   assert.deepEqual(Object.keys(METHOD_MODELS), ['plinth-frame', 'legs', 'square-corner', 'formed-corner', 'carcass-boards', 'joint-connectors', 'back-board']);
   const frame = drawnBase(createInitialDesign());
   assert.equal(frame.legs.length, 0);
-  assert.equal(frame.boards.length, cabinetBoards(PLATFORM_KNOWN, createInitialDesign()).filter(b => b.stock === 'plinth').length, 'the frame\'s rails and bearers');
-  const onLegs = parameter('plinthHeight').assign!(PLATFORM_KNOWN, withMethod(createInitialDesign(), 'base', 'legs'), 12)!;
+  assert.equal(frame.boards.length, cabinetBoards(PLATFORM_STUDIO, createInitialDesign()).filter(b => b.stock === 'plinth').length, 'the frame\'s rails and bearers');
+  const onLegs = parameter('plinthHeight').assign!(PLATFORM_STUDIO, withMethod(createInitialDesign(), 'base', 'legs'), 12)!;
   const legs = drawnBase(onLegs);
   assert.equal(legs.legs.length, 4);
   assert.equal(legs.boards.length, 1, 'its own plinth board');
   assert.ok(Math.abs(legs.boards[0]!.position.y - 6) < 1e-9);
-  const kitchen = drawnBase(createKitchenDesign(PLATFORM_KNOWN, 'base'));
+  const kitchen = drawnBase(createKitchenDesign(PLATFORM_STUDIO, 'base'));
   assert.equal(kitchen.legs.length, 4, 'a kitchen unit draws its four legs');
   assert.equal(kitchen.boards.length, 0, 'its plinth is its run\'s');
-  assert.deepEqual(drawnBase(createKitchenDesign(PLATFORM_KNOWN, 'upper')), { boards: [], legs: [] }, 'a wall unit builds no base');
+  assert.deepEqual(drawnBase(createKitchenDesign(PLATFORM_STUDIO, 'upper')), { boards: [], legs: [] }, 'a wall unit builds no base');
 });

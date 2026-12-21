@@ -15,8 +15,7 @@ import { storageLayout, sketchCatalog, sketchTemplate, templateDrawing } from '.
 import { offeredSketchTemplates } from '../../src/domain/sketch/sketch-catalog-offer';
 import { recognize } from '../../src/domain/sketch/sketch-recognize';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-const installedPort = () => catalogPort(testCatalog);
+const installedPort = () => studioContext(testCatalog);
 
 /** B75: an own preset with no layout of its own is a Sketch template drawn with its base preset's layout, at the size it
  * starts at, and builds that preset. A test profile: joinery with its Oak chest swapped for an Oak sideboard 150 cm wide

@@ -7,9 +7,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 
 /** A context by its name (`studioCtx`, the page's or a test's) or how it is made (`platformStudio()`, `catalog.items`). */
-const CONTEXT_NAME = /^(_?studioCtx|known|pageKnown|pageStudioCtx|testKnown|PLATFORM_KNOWN|PLATFORM_STUDIO|PLATFORM_PORT|platformPort|port|platform|catalog)$/;
+const CONTEXT_NAME = /^(_?studioCtx|known|pageStudioCtx|pageStudioCtx|testKnown|PLATFORM_STUDIO|platformPort|port|platform|catalog)$/;
 const CONTEXT_MEMBER = /\.(items|known|port|studioCtx|platformKnown|platformStudio)$/;
-const CONTEXT_MADE = /^(platformStudio|studioContext|catalogPort|resolvingContext)\(/;
+const CONTEXT_MADE = /^(platformStudio|studioContext|resolvingContext)\(/;
 
 export function looksLikeContext(text) {
   const t = text.replace(/\s+|\/\*.*?\*\//g, '').replace(/^\((.*)\)$/, '$1');

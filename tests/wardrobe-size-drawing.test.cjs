@@ -1,4 +1,4 @@
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {createEditorModel}=require('../src/application/projects/editor-model.ts');
@@ -9,17 +9,16 @@ const {createShapeSession}=require('../src/presentation/editor/surface-shape-ses
 const {applyShapeField}=require('../src/presentation/editor/surface-shape-fields.ts');
 const {addPoint,stepEdge}=require('../src/domain/geometry/profile-polygon.ts');
 const {wardrobeDrawingRoof}=require('../src/domain/wardrobe/shape/size-drawing-profile.ts');
-const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { studioContext } = require('../src/domain/catalog/studio-context.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
-const platform = catalogPort(platformCatalog());
-const platformPort = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 function fixture(){
  const model=createEditorModel(platform, {wardrobes:[{id:1,name:'Wardrobe',x:0,y:0,z:0,angle:0,state:createEditorState(platform)}],activeWardrobe:1,nextWardrobeId:2});
  const checkpoints=[],messages=[];
  const history={checkpoint:s=>checkpoints.push(s)};
  const commands=createSceneCommands(()=>model.scene,{ studioCtx: platformPort, checkpoint:()=>history.checkpoint(model.snapshot()),report:m=>messages.push(m)});
- const backend=createWardrobeSizeBackend({studioCtx:PLATFORM_KNOWN,model,sceneCommands:commands,history,rebuild(){},report:m=>messages.push(m)});
+ const backend=createWardrobeSizeBackend({studioCtx:PLATFORM_STUDIO,model,sceneCommands:commands,history,rebuild(){},report:m=>messages.push(m)});
  const callbacks={redraw(){},rebuild(){},refresh(){}};
  const session=createShapeSession({studioCtx: PLATFORM_STUDIO, model,sceneCommands:commands,history,callbacks,backend});
  const ref={kind:'wall',id:'wardrobe:1'};

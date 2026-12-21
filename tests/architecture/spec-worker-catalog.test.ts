@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createSpecOffer } from '../../src/application/spec/build-from-spec';
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import type { SpecBuild } from '../../src/application/spec/build-from-spec';
 import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/domain/spec/design-spec';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
@@ -54,7 +54,7 @@ test('the spec worker refuses jobs before it has a source and builds with the ca
     else Reflect.deleteProperty(globalThis, 'Worker');
   });
   // The page's side: the worker is started with the source of the page's catalog, which the offer's port carries.
-  const page = createSpecOffer(catalogPort(catalogFromSource(catalog), catalog));
+  const page = createSpecOffer(studioContext(catalogFromSource(catalog), catalog));
   assert.strictEqual(await buildInBackground(spec, page), result);
   assert.deepEqual(messages, [{ catalog }, { id: 1, spec }]);
 });

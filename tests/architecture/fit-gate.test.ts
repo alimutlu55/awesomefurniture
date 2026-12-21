@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN, PLATFORM_CATALOG } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO, PLATFORM_CATALOG } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -12,27 +12,26 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { type Misfit, createMisfit } from '../../src/application/projects/misfit';
 import { buildFromSpec, specOffer } from '../../src/application/spec/build-from-spec';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
+import { studioContext, platformStudio } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { createFitNotices } from '../../src/presentation/editor/fit-notices';
 import { createReportingHistory } from '../../src/presentation/editor/reporting-history';
-const { openedNotice } = createFitNotices({ studioCtx: PLATFORM_KNOWN });
-const { newMisfit } = createMisfit({ studioCtx: PLATFORM_KNOWN });
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { openedNotice } = createFitNotices({ studioCtx: PLATFORM_STUDIO });
+const { newMisfit } = createMisfit({ studioCtx: PLATFORM_STUDIO });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 /**
  * The editor's gate (application/projects/misfit.ts): an edit that leaves a piece whose fronts cannot open or shut, or
  * whose parts stand in each other, is put back with the reason, whatever made it. A drinks cabinet 60 cm high is one: its
  * glass doors are left 14 cm tall, and their two hinges need the same place.
  */
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 const sceneOf = (preset: string, change: object = {}): EditorScene => ({ wardrobes: [{ id: 1, name: 'Drinks cabinet 1', x: 0, y: 0, z: 0, angle: 0,
   state: { ...createEditorState(platform, preset), ...change } }], activeWardrobe: 1, nextWardrobeId: 2 }) as EditorScene;
 function editor(scene: EditorScene) {
   const model = createEditorModel(platform, scene), refused: Misfit[] = [], edits: number[] = [];
-  const { history, opened } = createReportingHistory(PLATFORM_KNOWN, model, n => { edits.push(n); }, m => { refused.push(m); });
+  const { history, opened } = createReportingHistory(PLATFORM_STUDIO, model, n => { edits.push(n); }, m => { refused.push(m); });
   const commands = createSceneCommands(() => model.scene, { studioCtx: platform, checkpoint: () => history.checkpoint(model.snapshot()), discardCheckpoint: history.discardCheckpoint });
   return { model, history, opened, commands, refused, edits, state: () => model.scene.wardrobes[0]!.state };
 }
@@ -127,7 +126,7 @@ test('a link someone was given opens with a piece that does not work, and the ed
 });
 
 test('a unit moved so that it covers another\'s front is held to what that one can still open', () => {
-  const state = (preset: string, w: number) => ({ ...createEditorState(platform), ...createKitchenDesign(PLATFORM_KNOWN, 'base', preset), w });
+  const state = (preset: string, w: number) => ({ ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, 'base', preset), w });
   const cargo = state('cargo', 60), drawers = state('drawers', 60);
   const scene = (z: number) => ({ wardrobes: [{ id: 1, name: 'Cargo 1', x: 30, y: 0, z: 0, angle: 0, state: cargo }, { id: 2, name: 'Drawers 1', x: 5 - drawers.d / 2, y: 0, z, angle: 90, state: drawers }],
     activeWardrobe: 2, nextWardrobeId: 3 }) as EditorScene;

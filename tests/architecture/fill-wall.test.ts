@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startingScene } from '../../src/application/projects/editor-mapper';
@@ -6,10 +6,10 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
 import type { EditorCabinet } from '../../src/application/projects/editor-scene';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
-const platform = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < .15, `${what}: ${a} ≠ ${b}`);
 const piece = (id: number, x: number, w: number, h = 230, d = 60): EditorCabinet =>
@@ -39,7 +39,7 @@ test('with open floor on one side there is no wall to fill to', () => {
 });
 
 test('a piece never grows past the widest its kind is made', () => {
-  const s = scene(piece(1, 300, 200), piece(2, 0, 100), piece(3, 900, 100)), max = furnitureModule(s.wardrobes[0]!.state).sizes(PLATFORM_KNOWN, s.wardrobes[0]!.state).w[1];
+  const s = scene(piece(1, 300, 200), piece(2, 0, 100), piece(3, 900, 100)), max = furnitureModule(s.wardrobes[0]!.state).sizes(PLATFORM_STUDIO, s.wardrobes[0]!.state).w[1];
   const commands = createSceneCommands(() => s, { studioCtx: platformPort });
   near(commands.fillableSpace(), max - 200, 'up to its widest');
   assert.equal(commands.fillSpace(), true);

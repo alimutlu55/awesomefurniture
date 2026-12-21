@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { constructionCases } from './construction-cases';
@@ -10,7 +10,7 @@ import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geome
 import { isKitchen } from '../../src/domain/furniture/furniture-module';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 
-const ws = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_KNOWN, () => ({ ...d, sel: 0, item: -1, divider: -1, space: null })).widths() as number[];
+const ws = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...d, sel: 0, item: -1, divider: -1, space: null })).widths() as number[];
 
 test('no wardrobe fitting owns a front', () => {
   for (const f of FITTINGS) if (!('kitchen' in f)) assert.equal(ownsFront(f.key), false, f.key);
@@ -22,7 +22,7 @@ test("every wardrobe's and storage piece's door spaces are its door openings", (
     if (isKitchen(design)) continue;
     for (const doors of ['none', 'hinged'] as const) {
       const d = { ...design, doors }, widths = ws(d);
-      assert.deepEqual(doorSpaces(PLATFORM_KNOWN, d, widths), cabinetOpenings(PLATFORM_KNOWN, d, widths), name);
+      assert.deepEqual(doorSpaces(PLATFORM_STUDIO, d, widths), cabinetOpenings(PLATFORM_STUDIO, d, widths), name);
       n++;
     }
   }
@@ -30,15 +30,15 @@ test("every wardrobe's and storage piece's door spaces are its door openings", (
 });
 
 test("a kitchen unit's door spaces leave out the fronts its fittings show", () => {
-  const drawers = createKitchenDesign(PLATFORM_KNOWN, 'base', 'drawers');
-  assert.deepEqual(doorSpaces(PLATFORM_KNOWN, drawers, ws(drawers)), [], 'drawers close the whole unit');
-  const empty = createKitchenDesign(PLATFORM_KNOWN, 'base', 'base');
-  assert.deepEqual(doorSpaces(PLATFORM_KNOWN, empty, ws(empty)), cabinetOpenings(PLATFORM_KNOWN, empty, ws(empty)), 'nothing owns a front in an empty unit');
-  const tower = { ...empty, secs: [[{ k: 'drawer' as const, h: 15, purpose: 'utensils' as const }], ...empty.secs.slice(1)] }, spaces = doorSpaces(PLATFORM_KNOWN, tower, ws(tower));
+  const drawers = createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers');
+  assert.deepEqual(doorSpaces(PLATFORM_STUDIO, drawers, ws(drawers)), [], 'drawers close the whole unit');
+  const empty = createKitchenDesign(PLATFORM_STUDIO, 'base', 'base');
+  assert.deepEqual(doorSpaces(PLATFORM_STUDIO, empty, ws(empty)), cabinetOpenings(PLATFORM_STUDIO, empty, ws(empty)), 'nothing owns a front in an empty unit');
+  const tower = { ...empty, secs: [[{ k: 'drawer' as const, h: 15, purpose: 'utensils' as const }], ...empty.secs.slice(1)] }, spaces = doorSpaces(PLATFORM_STUDIO, tower, ws(tower));
   assert.equal(spaces.length, 1, 'one space over the drawer');
   assert.deepEqual(spaces.map(s => s.row), [0]);
   // Each space stands half a reveal off the owned fronts round it, as a seam between two fronts does.
-  const half = doorFit(PLATFORM_KNOWN, tower).reveal / 2, owned = kitchenItemFrontRects(PLATFORM_KNOWN, tower).filter(r => ownsFront(tower.secs[r.bay]![r.index]!.k));
+  const half = doorFit(PLATFORM_STUDIO, tower).reveal / 2, owned = kitchenItemFrontRects(PLATFORM_STUDIO, tower).filter(r => ownsFront(tower.secs[r.bay]![r.index]!.k));
   for (const s of spaces) {
     assert.ok(owned.some(r => Math.abs(r.y1 + half - s.y0) < 1e-6), `space at ${s.y0} sits on an owned front`);
     for (const r of owned) assert.ok(r.y1 <= s.y0 + 1e-6 || r.y0 >= s.y1 - 1e-6, 'no owned front within a space');
@@ -47,11 +47,11 @@ test("a kitchen unit's door spaces leave out the fronts its fittings show", () =
 
 test("a tap on a kitchen fitting's own front says why no door goes there", async () => {
   const { ownedFrontProblem } = await import('../../src/domain/wardrobe/door-shaping');
-  const drawers = createKitchenDesign(PLATFORM_KNOWN, 'base', 'drawers');
-  assert.equal(ownedFrontProblem(PLATFORM_KNOWN, drawers, 30, 30), 'Drawers alone take no door: their own fronts close the space.');
-  const oven = createKitchenDesign(PLATFORM_KNOWN, 'base', 'oven-under');
-  assert.equal(ownedFrontProblem(PLATFORM_KNOWN, oven, 30, 50), 'Built-in oven shows its own front: no door goes over it.');
-  const plain = createKitchenDesign(PLATFORM_KNOWN, 'base');
-  assert.equal(ownedFrontProblem(PLATFORM_KNOWN, plain, 30, 50), undefined, 'Shelves own no front: the door goes there');
-  assert.equal(ownedFrontProblem(PLATFORM_KNOWN, { ...plain, product: undefined } as never, 30, 50), undefined, 'a wardrobe: never');
+  const drawers = createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers');
+  assert.equal(ownedFrontProblem(PLATFORM_STUDIO, drawers, 30, 30), 'Drawers alone take no door: their own fronts close the space.');
+  const oven = createKitchenDesign(PLATFORM_STUDIO, 'base', 'oven-under');
+  assert.equal(ownedFrontProblem(PLATFORM_STUDIO, oven, 30, 50), 'Built-in oven shows its own front: no door goes over it.');
+  const plain = createKitchenDesign(PLATFORM_STUDIO, 'base');
+  assert.equal(ownedFrontProblem(PLATFORM_STUDIO, plain, 30, 50), undefined, 'Shelves own no front: the door goes there');
+  assert.equal(ownedFrontProblem(PLATFORM_STUDIO, { ...plain, product: undefined } as never, 30, 50), undefined, 'a wardrobe: never');
 });

@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
@@ -20,17 +20,17 @@ import { createProject } from '../../src/domain/project/project';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
-const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
-const unit = (id: number, x: number, z: number, angle = 0): DrawingPiece => ({ id, name: 'Unit', x, y: 0, z, angle, design: createKitchenDesign(PLATFORM_KNOWN, 'base', 'drawers') });
+const unit = (id: number, x: number, z: number, angle = 0): DrawingPiece => ({ id, name: 'Unit', x, y: 0, z, angle, design: createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers') });
 const input = (kind: string) => drawingInput(drawingFixture(kind)) as DrawingInput;
 const items = (s: Sheet) => s.views.flatMap(v => v.items);
 const info = { project: 'Drawing QA', date: '20.10.2026', total: 1 };
 
 test('drawing purposes separate visible furniture, overhead labels, exact positioning and operational envelopes', () => {
   const scene = input('l'), before = JSON.stringify(scene);
-  const layout = technicalDrawings(PLATFORM_KNOWN, scene, { preset: 'layout' }), installation = technicalDrawings(PLATFORM_KNOWN, scene, { preset: 'installation' });
-  const clearance = technicalDrawings(PLATFORM_KNOWN, scene, { preset: 'clearances' });
+  const layout = technicalDrawings(PLATFORM_STUDIO, scene, { preset: 'layout' }), installation = technicalDrawings(PLATFORM_STUDIO, scene, { preset: 'installation' });
+  const clearance = technicalDrawings(PLATFORM_STUDIO, scene, { preset: 'clearances' });
   const floor = items(layout[0]!), upper = items(layout.find(s => s.title === 'Upper furniture plan')!);
   assert.ok(floor.some(i => i.kind === 'line' && i.stroke === 'overhead'));
   assert.equal(floor.filter(i => i.kind === 'arrow').length, 0, 'operation arrows off in Layout');
@@ -45,7 +45,7 @@ test('drawing purposes separate visible furniture, overhead labels, exact positi
 
 test('cabinet marks remain stable after moving, reordering or deleting other cabinets', () => {
   const pieces = [unit(12, 0, 0), unit(9, 60, 0), unit(20, -60, 0)];
-  const marks = (p: DrawingPiece[]) => new Map(placePieces(PLATFORM_KNOWN, { pieces: p }).map(x => [x.id, x.mark]));
+  const marks = (p: DrawingPiece[]) => new Map(placePieces(PLATFORM_STUDIO, { pieces: p }).map(x => [x.id, x.mark]));
   const before = marks(pieces), after = marks([{ ...pieces[1]!, x: -500 }, pieces[0]!]);
   assert.equal(before.get(12), after.get(12)); assert.equal(before.get(9), after.get(9));
   assert.equal(after.get(12), 'K12');
@@ -53,7 +53,7 @@ test('cabinet marks remain stable after moving, reordering or deleting other cab
 
 for (const kind of ['l', 'u', 'island', 'rotated', 'shelf', 'appliances']) test('annotation quality: ' + kind + ' room, three purposes and every detail sheet', () => {
   for (const preset of ['layout', 'installation', 'clearances'] as const) {
-    const pages = paginateDrawingSheets(technicalDrawings(PLATFORM_KNOWN, input(kind), { preset }));
+    const pages = paginateDrawingSheets(technicalDrawings(PLATFORM_STUDIO, input(kind), { preset }));
     for (const s of pages.filter(s => s.views.length)) {
       const result = sheetPresentation(s, { ...info, total: pages.length }), area = drawingArea(s);
       assert.deepEqual(result.warnings, [], kind + '/' + preset + '/' + s.title);
@@ -69,36 +69,36 @@ for (const kind of ['l', 'u', 'island', 'rotated', 'shelf', 'appliances']) test(
 });
 
 test('clearance profiles distinguish working aisles from walkways and never classify a perpendicular return as an aisle', () => {
-  const opposing = placePieces(PLATFORM_KNOWN, { pieces: [unit(1, 0, 0), unit(2, 0, 162, 180)] });
-  const one = planClearances(PLATFORM_KNOWN, undefined, opposing, 'nkba-single'), project = planClearances(PLATFORM_KNOWN, undefined, opposing, 'project');
+  const opposing = placePieces(PLATFORM_STUDIO, { pieces: [unit(1, 0, 0), unit(2, 0, 162, 180)] });
+  const one = planClearances(PLATFORM_STUDIO, undefined, opposing, 'nkba-single'), project = planClearances(PLATFORM_STUDIO, undefined, opposing, 'project');
   const issue = one.issues.find(i => i.kind === 'work-aisle')!;
   assert.equal(issue.measured, 1000); assert.equal(issue.required, 1067); assert.match(issue.rule!, /NKBA/);
   assert.ok(!project.issues.some(i => i.kind === 'work-aisle'));
   assert.ok(one.issues.some(i => i.kind === 'simultaneous'), 'simultaneous drawer envelopes reviewed separately');
-  const perpendicular = placePieces(PLATFORM_KNOWN, { pieces: [unit(1, 0, 0), unit(2, 0, 90, 90)] });
-  assert.ok(!planClearances(PLATFORM_KNOWN, undefined, perpendicular).issues.some(i => i.kind === 'walkway' || i.kind === 'work-aisle'));
-  const elevated = placePieces(PLATFORM_KNOWN, { pieces: [unit(1, 0, 0), { ...unit(2, 0, 100, 180), y: 142, design: createKitchenDesign(PLATFORM_KNOWN, 'upper') }] });
-  assert.ok(!planClearances(PLATFORM_KNOWN, undefined, elevated).issues.some(i => i.kind === 'walkway' || i.kind === 'work-aisle'));
+  const perpendicular = placePieces(PLATFORM_STUDIO, { pieces: [unit(1, 0, 0), unit(2, 0, 90, 90)] });
+  assert.ok(!planClearances(PLATFORM_STUDIO, undefined, perpendicular).issues.some(i => i.kind === 'walkway' || i.kind === 'work-aisle'));
+  const elevated = placePieces(PLATFORM_STUDIO, { pieces: [unit(1, 0, 0), { ...unit(2, 0, 100, 180), y: 142, design: createKitchenDesign(PLATFORM_STUDIO, 'upper') }] });
+  assert.ok(!planClearances(PLATFORM_STUDIO, undefined, elevated).issues.some(i => i.kind === 'walkway' || i.kind === 'work-aisle'));
 });
 
 test('unknown room-door handing produces a review, confirmed handing controls the arc and survives scene serialization', () => {
   const studio = { ...rectangleStudio(400, 300), openings: [{ id: 'door', wall: 'w1', kind: 'door' as const, offset: 200, width: 80, height: 205, sill: 0 }] };
-  const unknown = technicalDrawings(PLATFORM_KNOWN, { studio, pieces: [] }, { preset: 'clearances' });
+  const unknown = technicalDrawings(PLATFORM_STUDIO, { studio, pieces: [] }, { preset: 'clearances' });
   assert.ok(unknown[0]!.issues!.some(i => i.kind === 'unconfirmed'));
   assert.ok(!items(unknown[0]!).some(i => i.kind === 'line' && i.stroke === 'swing'));
-  const confirmed = setDoorOperation(PLATFORM_KNOWN, studio, 'door', { hinge: 'right', swing: 'out' })!;
+  const confirmed = setDoorOperation(PLATFORM_STUDIO, studio, 'door', { hinge: 'right', swing: 'out' })!;
   assert.equal('hinge' in studio.openings[0]!, false, 'edit is immutable');
-  const drawn = technicalDrawings(PLATFORM_KNOWN, { studio: confirmed, pieces: [] });
+  const drawn = technicalDrawings(PLATFORM_STUDIO, { studio: confirmed, pieces: [] });
   assert.ok(items(drawn[0]!).some(i => i.kind === 'line' && i.stroke === 'swing'));
   const scene = { wardrobes: [], activeWardrobe: -1, nextWardrobeId: 1, studio: confirmed };
   const restored = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('doors', 'Doors'), scene))))!;
   assert.equal(restored.studio!.openings[0]!.hinge, 'right'); assert.equal(restored.studio!.openings[0]!.swing, 'out');
-  assert.ok(!planClearances(PLATFORM_KNOWN, confirmed, []).issues.some(i => i.kind === 'unconfirmed'));
+  assert.ok(!planClearances(PLATFORM_STUDIO, confirmed, []).issues.some(i => i.kind === 'unconfirmed'));
 });
 
 test('minor real gaps are reported for review and retained exactly in installation dimensions', () => {
   const studio = rectangleStudio(400, 300), pieces = [unit(1, -100, 29), unit(2, -39.8, 29)];
-  const s = technicalDrawings(PLATFORM_KNOWN, { studio, pieces }, { preset: 'installation' })[0]!;
+  const s = technicalDrawings(PLATFORM_STUDIO, { studio, pieces }, { preset: 'installation' })[0]!;
   assert.ok(s.issues!.some(i => i.kind === 'alignment' && i.measured === 2));
   assert.ok(items(s).some(i => i.kind === 'dims' && i.stops.some((v, k) => k > 0 && v - i.stops[k - 1]! === 2)));
   assert.equal(pieces[1]!.x, -39.8);
@@ -128,7 +128,7 @@ test('long schedules paginate without losing rows, clipping words, or reducing t
 });
 
 test('saved paper positions are applied to the same SVG marks used for export', () => {
-  const s = technicalDrawings(PLATFORM_KNOWN, { pieces: [unit(1, 0, 0)] })[0]!, original = sheetPresentation(s, info), anchor = original.anchors.find(a => a.key.includes('/tag:'))!;
+  const s = technicalDrawings(PLATFORM_STUDIO, { pieces: [unit(1, 0, 0)] })[0]!, original = sheetPresentation(s, info), anchor = original.anchors.find(a => a.key.includes('/tag:'))!;
   const offset = [[4, 4], [-4, -4], [0, 12], [12, 0], [-12, 0]].map(([x, y]) =>
     ({ [anchor.key]: { x: anchor.offset.x + x!, y: anchor.offset.y + y! } })).find(o => sheetSvg(s, info, o) !== sheetSvg(s, info))!;
   assert.ok(offset, 'a clear moved position is accepted; blocked positions retain a safe fallback');
@@ -139,10 +139,10 @@ test('saved paper positions are applied to the same SVG marks used for export', 
 
 
 test('K32 wall shelf stays one board, has shelf labels and brackets, and is never described as a cabinet', () => {
-  const shelf = { ...unit(32, 0, 0), y: 153, design: { ...createKitchenDesign(PLATFORM_KNOWN, 'shelf'), w: 293, h: 3, d: 30 } };
-  const model = { pieces: [shelf] }, placed = placePieces(PLATFORM_KNOWN, model)[0]!;
+  const shelf = { ...unit(32, 0, 0), y: 153, design: { ...createKitchenDesign(PLATFORM_STUDIO, 'shelf'), w: 293, h: 3, d: 30 } };
+  const model = { pieces: [shelf] }, placed = placePieces(PLATFORM_STUDIO, model)[0]!;
   assert.equal(placed.mark, 'K32'); assert.equal(placed.fixture, 'shelf');
-  const sheets = technicalDrawings(PLATFORM_KNOWN, model), upper = sheets.find(s => s.title === 'Upper furniture plan')!;
+  const sheets = technicalDrawings(PLATFORM_STUDIO, model), upper = sheets.find(s => s.title === 'Upper furniture plan')!;
   const elevation = sheets.find(s => s.title === 'Front elevation K32')!;
   for (const s of [upper, elevation]) {
     assert.ok(items(s).some(i => i.kind === 'tag' && i.text === 'K32'));

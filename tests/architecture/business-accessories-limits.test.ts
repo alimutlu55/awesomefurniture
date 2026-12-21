@@ -7,9 +7,8 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
 import { hardwareThicknessLimits } from '../../src/domain/construction/parameter-limits';
 import { pieceHardwareLimits } from '../../src/domain/hardware/piece-hardware';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { completeProfile } from '../helpers/complete-profile';
-const installedPort = () => catalogPort(testCatalog);
+const installedPort = () => studioContext(testCatalog);
 
 /**
  * Verifies two limit edge cases under an installed business catalog:

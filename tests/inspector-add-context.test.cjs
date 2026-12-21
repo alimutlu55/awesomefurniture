@@ -1,14 +1,13 @@
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createInspectorPanels } = require('../src/presentation/editor/inspector-panels.js');
 const { createEditorState } = require('../src/application/projects/editor-state.ts');
 const { createWardrobeGeometry } = require('../src/domain/geometry/wardrobe-geometry.js');
 
-const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { studioContext } = require('../src/domain/catalog/studio-context.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 function fixture(width=375) {
  const nodes = new Map();
  const $ = id => {
@@ -24,7 +23,7 @@ function fixture(width=375) {
  };
  const state = createEditorState(platform), selectionState = {popMin:true,addKey:null};
  const model = {activeCabinet:()=>({state})};
- const geometry = createWardrobeGeometry(PLATFORM_KNOWN, ()=>state);
+ const geometry = createWardrobeGeometry(PLATFORM_STUDIO, ()=>state);
  const renders=[],frames=[],releases=[],opened=[];
  const cameraState={vz:1.4,vzT:1.4};
  const panels=createInspectorPanels({studioCtx: PLATFORM_STUDIO, dom:{width,$,document:{querySelector:$}},geometry,model,resources:{},cameraState,

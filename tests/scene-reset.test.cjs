@@ -6,10 +6,10 @@ const { startingScene } = require('../src/application/projects/editor-mapper.ts'
 const { createSceneHistory } = require('../src/application/history/scene-history.ts');
 const { createStudio } = require('../src/domain/studio/studio-templates.ts');
 const { addCeiling } = require('../src/domain/studio/studio-ceiling.ts');
-const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { studioContext } = require('../src/domain/catalog/studio-context.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const platform = catalogPort(platformCatalog());
-const platformPort = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 
 test('Reset everything restores the starting scene and Undo restores the complete previous design', () => {
     const model = createEditorModel(platform);

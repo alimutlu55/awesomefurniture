@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
@@ -16,8 +16,8 @@ import { CEILING_SHAPES } from '../../src/domain/studio/studio-ceiling';
 import { POSSESSION_KEYS } from '../../src/domain/wardrobe/possessions';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { completeProfile } from '../helpers/complete-profile';
-const { describeScene } = createSceneDescriber({ studioCtx: PLATFORM_KNOWN });
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { describeScene } = createSceneDescriber({ studioCtx: PLATFORM_STUDIO });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 /** Design specs: a design described by its result, built with the editor's own commands, reported back in the
  * same terms, and stored as an ordinary project. */

@@ -11,10 +11,10 @@ async function mountKitchen(page, base, { unit, preset, edit = '' }) {
   await page.evaluate(async ([unit, preset, edit]) => {
     const f = window.kitchenFixture = {};
     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
-    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts');
+    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts');
     const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
     const THREE = f.THREE = await import(performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name);
-    const platform = catalogPort(platformCatalog());
+    const platform = studioContext(platformCatalog());
     const state = { ...createEditorState(platform), ...createKitchenDesign(platform, unit, preset), item: -1 };
     new Function('design', edit)(state);
     f.y = unit === 'upper' ? 142 : 0;
@@ -33,10 +33,10 @@ async function mountKitchen(page, base, { unit, preset, edit = '' }) {
     return { x: r.x + (p.x + 1) * r.width / 2, y: r.y + (1 - p.y) * r.height / 2 };
   }, [x, y]);
   /** The unit now: its leaves and door spaces (cm from its left face and its bottom) and its fittings. */
-  const read = () => page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
+  const read = () => page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
     const { cabinetDoorLeaves, doorSpaces } = await import('/src/domain/wardrobe/door-layout.ts'); const { sectionWidths } = await import('/src/domain/wardrobe/shape/wardrobe-shape.ts');
-    const s = window.kitchenFixture.editor.scene().wardrobes[0].state, ws = sectionWidths(pageKnown, s), cap = r => ({ x0: r.x0, x1: r.x1, y0: r.y0, y1: Math.min(r.y1, s.h) });
-    return { leaves: cabinetDoorLeaves(pageKnown, s, ws).map(cap), spaces: doorSpaces(pageKnown, s, ws).map(cap), items: s.secs[0].map(it => it.k), h: s.h, w: s.w };
+    const s = window.kitchenFixture.editor.scene().wardrobes[0].state, ws = sectionWidths(pageStudioCtx, s), cap = r => ({ x0: r.x0, x1: r.x1, y0: r.y0, y1: Math.min(r.y1, s.h) });
+    return { leaves: cabinetDoorLeaves(pageStudioCtx, s, ws).map(cap), spaces: doorSpaces(pageStudioCtx, s, ws).map(cap), items: s.secs[0].map(it => it.k), h: s.h, w: s.w };
   });
   return { at, read };
 }

@@ -1,5 +1,5 @@
-import type { StudioContext } from '../../src/domain/catalog/studio-context';
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { type StudioContext, studioContext } from '../../src/domain/catalog/studio-context';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { createItemCommands } from '../../src/application/commands/item-commands';
 import type { EditorState } from '../../src/application/projects/editor-scene';
@@ -8,9 +8,8 @@ import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { fitting, type FittingDef, type HeightSetKind } from '../../src/domain/wardrobe/fittings';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 /** B50 probes: a piece for each kind with height settings, with saved heights, and what the editor's paths give it. */
 
@@ -25,7 +24,7 @@ export function narrowed(kind: HeightSetKind): { min: number; max: number } {
 
 /** A piece the kind goes in, emptied: a two-bay wardrobe (pull-down rails allowed), else the tallest kitchen unit it fits
  * in, as wide as the kind allows. Saved heights for `kind` when given. */
-export function pieceFor(kind: HeightSetKind, heights?: Heights, known: StudioContext = PLATFORM_KNOWN): EditorState {
+export function pieceFor(kind: HeightSetKind, heights?: Heights, known: StudioContext = PLATFORM_STUDIO): EditorState {
   const def = fitting(kind) as FittingDef;
   const construction = heights ? { fittingHeightsMm: { [kind]: heights } } : undefined;
   let design: EditorDesign;
@@ -43,7 +42,7 @@ export function pieceFor(kind: HeightSetKind, heights?: Heights, known: StudioCo
 }
 
 /** The editor's item commands and wardrobe rules on one piece, with what they reported. */
-export function editorOn(state: EditorState, known: StudioContext = PLATFORM_KNOWN) {
+export function editorOn(state: EditorState, known: StudioContext = PLATFORM_STUDIO) {
   const rules = createWardrobeGeometry(known, () => state as never);
   const reports: string[] = [];
   const effects = { changed: () => {}, report: (m: string) => { reports.push(m); }, milestone: () => {}, closeInspector: () => {},
@@ -54,7 +53,7 @@ export function editorOn(state: EditorState, known: StudioContext = PLATFORM_KNO
 }
 
 /** The height Add item gives a new `kind` in the piece's first (empty) space, or undefined when it adds none. */
-export function addedHeight(state: EditorState, kind: HeightSetKind, known: StudioContext = PLATFORM_KNOWN): number | undefined {
+export function addedHeight(state: EditorState, kind: HeightSetKind, known: StudioContext = PLATFORM_STUDIO): number | undefined {
   const { commands } = editorOn(state, known);
   Object.assign(state, { sel: 0, item: -1, space: null });
   const before = state.secs[0]!.length;
@@ -65,7 +64,7 @@ export function addedHeight(state: EditorState, kind: HeightSetKind, known: Stud
 /** What the editor offers for `kind` in the piece's first space, emptied (B50's acceptance table): the height Add item
  * gives it; the top-edge drag's and the height field's lowest and highest for one item standing there; and whether the
  * move check refuses it 1 cm under its lowest height and keeps it at it. */
-export function editorPaths(piece: EditorState, kind: HeightSetKind, known: StudioContext = PLATFORM_KNOWN) {
+export function editorPaths(piece: EditorState, kind: HeightSetKind, known: StudioContext = PLATFORM_STUDIO) {
   const state = structuredClone(piece);
   state.secs[0] = [];
   const add = addedHeight(state, kind, known);

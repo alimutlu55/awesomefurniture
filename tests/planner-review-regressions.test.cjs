@@ -1,4 +1,4 @@
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const {scoreLayout}=require('../src/domain/planner/layout-score.ts');
 const cfg={w:125.4,h:230,d:60,reach:185,upper:'none',growth:0,needs:{short:0,long:0,pants:0,folded:6,shoes:0,small:0}};
@@ -27,7 +27,7 @@ test('a spare-space specialist cannot improve its hero by abandoning a category 
 test('a usable wardrobe serves every requested category when the search finds such a candidate',()=>{
  const {designAll}=require('../src/domain/planner/selection-planner.ts');
  const cfg={w:200,h:230,d:60,reach:185,longDrop:160,growth:15,upper:'fill',drawers:'auto',density:'comfort',needs:{short:4,long:0,pants:2,folded:10,shoes:35,small:8}};
- const result=designAll(PLATFORM_KNOWN, cfg);assert.ok(result.plans.length);
+ const result=designAll(PLATFORM_STUDIO, cfg);assert.ok(result.plans.length);
  for(const p of result.plans)for(const [k,n] of Object.entries(cfg.needs))if(n>0)assert.ok(p.metrics.capacities[k]>0,`${p.title} abandons ${k}`);
 });
 test('shallow cabinets retain a long-hang concept when all requested categories fit with existing front-facing rails',()=>{
@@ -36,7 +36,7 @@ test('shallow cabinets retain a long-hang concept when all requested categories 
  const item=(k,purpose,h,y,front=false)=>({k,purpose,h,y,x:0,w:width,...(front?{front:true}:{})});
  const reference=[{width,items:[item('long','long',175,0,true)]},{width,items:[item('short','short',100,0,true),item('sdrawer','small',12.8,100)]},{width,items:[...Array.from({length:3},(_,i)=>item('shoe','shoes',19.2,i*19.2)),...Array.from({length:2},(_,i)=>item('folded','pants',22.4,57.6+i*22.4)),...Array.from({length:3},(_,i)=>item('folded','folded',22.4,102.4+i*22.4))]}];
  const proof=scoreLayout(reference,cfg);assert.ok(proof.metrics.valid);for(const v of Object.values(proof.breakdown.criteria))assert.ok(v>=.45);
- const plans=designAll(PLATFORM_KNOWN, cfg).plans;assert.ok(plans.length);
+ const plans=designAll(PLATFORM_STUDIO, cfg).plans;assert.ok(plans.length);
  for(const p of plans)for(const [k,n] of Object.entries(cfg.needs))if(n>0)assert.ok(p.metrics.capacities[k]>0,`${p.title} omits feasible ${k}`);
 });
 test('no-design feedback distinguishes empty inventory, unsupported garment clearance and reach',()=>{

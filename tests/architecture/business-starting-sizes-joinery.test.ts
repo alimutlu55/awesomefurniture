@@ -7,8 +7,8 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-const installedPort = () => catalogPort(testCatalog);
+import { studioContext } from '../../src/domain/catalog/studio-context';
+const installedPort = () => studioContext(testCatalog);
 
 /** B51 with joinery installed: wardrobes start 240 × 240, base units 92 cm high with their contents laid out for it, a
  * corner unit 90 wide and wall units hang at 150 cm; presets keep their own sizes, a wall shelf its own 142 cm (own file:

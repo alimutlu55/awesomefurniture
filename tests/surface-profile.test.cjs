@@ -1,4 +1,4 @@
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { rectangleStudio } = require('../src/domain/studio/studio-templates.ts');
@@ -26,14 +26,14 @@ for (const shape of CEILING_SHAPES) test(`${shape.name}: read as a profile and w
   assert.ok(signedArea(p.points) > 0, 'counter-clockwise');
   assert.ok(p.points.every(q => q.y <= roomHeight(s) + 1e-9), 'top corners on the room ceiling');
   const written = withSurfaceProfile(s, ref(s), p.points);
-  assert.deepEqual(studioProblems(PLATFORM_KNOWN, written), []);
+  assert.deepEqual(studioProblems(PLATFORM_STUDIO, written), []);
   sample(s, written, s.ceilings[0]);
   assert.deepEqual(roundTrip(written), written);
 });
 
 test('a pillar stands on the floor: nothing fits under it, and it is a valid room', () => {
   const s = room('pillar'), c = s.ceilings[0], xs = c.outline.map(p => p.t), mid = (Math.min(...xs) + Math.max(...xs)) / 2, fr = ceilingFrame(s, c);
-  assert.deepEqual(studioProblems(PLATFORM_KNOWN, s), []);
+  assert.deepEqual(studioProblems(PLATFORM_STUDIO, s), []);
   assert.equal(ceilingAt(s, fr.at(mid, 10)), 0);
   assert.equal(ceilingAt(s, fr.at(mid + 100, 10)), roomHeight(s));
 });
@@ -44,17 +44,17 @@ test('editing a ceiling whose outer edge is lifted keeps its top above the room,
   const bottom = p.points.findIndex((q, k) => Math.abs(q.y - p.points[lower].y) < 1e-6 && Math.abs(p.points[(k + 1) % p.points.length].y - q.y) < 1e-6);
   const moved = slideEdge(p.points, bottom, -10, p.bounds);
   const next = withSurfaceProfile(lifted, r, moved.points), c = next.ceilings[0];
-  assert.deepEqual(studioProblems(PLATFORM_KNOWN, next), []);
+  assert.deepEqual(studioProblems(PLATFORM_STUDIO, next), []);
   assert.ok(c.outline.filter(q => q.roof).every(q => q.y > roomHeight(next)), 'its top corners are raised and marked');
   close(outerEdgeHeight(c), outerEdgeHeight(lifted.ceilings[0]) + 10);
-  assert.deepEqual(studioProblems(PLATFORM_KNOWN, liftCeilingOuterEdge(next, 'k1', -20)), []);
+  assert.deepEqual(studioProblems(PLATFORM_STUDIO, liftCeilingOuterEdge(next, 'k1', -20)), []);
 });
 
 test('a wall takes a sloped top: its height is its highest point, and back to a rectangle it is plain again', () => {
   const s = rectangleStudio(400, 250), wall = { kind: 'wall', id: 'w1' }, p = surfaceProfile(s, wall);
   const bent = addPoint(p.points, 2).points.map((q, k) => k === 3 ? { x: q.x, y: 180 } : q), high = s.walls[0].height;
   const sloped = withSurfaceProfile(s, wall, bent);
-  assert.deepEqual(studioProblems(PLATFORM_KNOWN, sloped), []);
+  assert.deepEqual(studioProblems(PLATFORM_STUDIO, sloped), []);
   assert.equal(sloped.walls[0].height, high); assert.equal(sloped.walls[0].outline.length, 5);
   assert.deepEqual(roundTrip(sloped), sloped);
   const plain = withSurfaceProfile(sloped, wall, p.points);
@@ -75,7 +75,7 @@ test('a profile that breaks a rule is refused with what to do, and is never writ
 test('starting over from another shape keeps the ceiling where it was', () => {
   const s = room('pillar'), next = replaceCeiling(s, 'k1', 'box');
   assert.equal(next.ceilings.length, 1); assert.equal(next.ceilings[0].id, 'k1'); assert.equal(next.ceilings[0].outline, undefined);
-  assert.deepEqual(studioProblems(PLATFORM_KNOWN, next), []);
+  assert.deepEqual(studioProblems(PLATFORM_STUDIO, next), []);
 });
 
 test('a pillar is an obstacle where it stands on the floor; ceilings that hang are not', () => {

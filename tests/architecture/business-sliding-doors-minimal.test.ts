@@ -6,8 +6,7 @@ import { createDesignCommands } from '../../src/application/commands/design-comm
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
-import { catalogPort, type CatalogPort } from '../../src/domain/catalog/catalog-port';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { studioContext, type StudioContext } from '../../src/domain/catalog/studio-context';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { createProject } from '../../src/domain/project/project';
 import type { SlidingFronts } from '../../src/domain/wardrobe/front-styles';
@@ -26,11 +25,11 @@ const text = readFileSync(new URL('../fixtures/businesses/minimal.json', import.
 const testCatalog = catalogFromSource({ business: 'minimal', profile: deserializeBusinessProfile(text) });
 const testKnown = studioContext(testCatalog);
 const { slidingChoices } = createSlidingDoorsChoices({ studioCtx: testKnown });
-const port = catalogPort(testCatalog);
+const port = studioContext(testCatalog);
 const OFFERED_DECOR = 'kronospan-k7166-bs';
 
 /** A port over minimal with its collections changed (not installed). */
-const narrowed = (collections: Record<string, unknown>): CatalogPort => {
+const narrowed = (collections: Record<string, unknown>): StudioContext => {
   const profile = structuredClone(deserializeBusinessProfile(text)) as BusinessProfile & { collections: Record<string, unknown> };
   // B91: each changed collection made complete again (what it no longer allows, declined).
   for (const [key, choice] of Object.entries(collections)) {
@@ -39,11 +38,11 @@ const narrowed = (collections: Record<string, unknown>): CatalogPort => {
   }
   const resolved = resolveCatalog(profile, { business: 'minimal' });
   if (resolved.ok === false) throw new Error(resolved.problems.map(p => `${p.path}: ${p.message}`).join(', '));
-  return catalogPort(resolved.catalog);
+  return studioContext(resolved.catalog);
 };
 
 /** A 200 cm wardrobe under `items`, with hinged doors or the sliding fronts given, and its design commands. */
-function piece(items: CatalogPort, sliding?: SlidingFronts) {
+function piece(items: StudioContext, sliding?: SlidingFronts) {
   const model = createEditorModel(items), said: string[] = [], state = model.activeCabinet().state;
   Object.assign(state, { w: 200, h: 224, d: 64, doors: 'hinged' });
   if (sliding) state.fronts = { ...state.fronts, sliding };

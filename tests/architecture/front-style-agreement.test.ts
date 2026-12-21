@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import { test } from 'node:test';
 import type * as THREE from 'three';
@@ -27,7 +27,7 @@ const KNOWN: Record<string, string> = {};
 
 /** A piece's fronts as Make cuts them, each with whether Make drills a handle on it and whether 3D draws one on it. */
 function fronts(design: EditorDesign) {
-  const input = { pieces: [{ id: 1, name: 'P', x: 0, y: 0, z: 0, angle: 0, design }] }, piece = makePiece(PLATFORM_KNOWN, input, 1);
+  const input = { pieces: [{ id: 1, name: 'P', x: 0, y: 0, z: 0, angle: 0, design }] }, piece = makePiece(PLATFORM_STUDIO, input, 1);
   const drawn = [...renderDoorHandles(design), ...renderFittings(design).at];
   const drilled = new Set(piece?.fittings.filter(f => f.kind === 'handle').map(f => f.boards[0]) ?? []);
   const seen = new Map<string, number>();
@@ -40,7 +40,7 @@ function fronts(design: EditorDesign) {
     const on = drawn.some(p => p.x >= b.x0 - 1.5 && p.x <= b.x1 + 1.5 && p.y >= b.y0 - 1.5 && p.y <= b.y1 + 1.5);
     return [{ name: `${b.name} ${n}`, drilled: drilled.has(i), drawn: on }];
   });
-  const rails = hardwareList(PLATFORM_KNOWN, placePieces(PLATFORM_KNOWN, input)).flatMap(t => t.rows).filter(r => r[0] === 'Handle rail profile').reduce((s, r) => s + Number(r[2]), 0);
+  const rails = hardwareList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, input)).flatMap(t => t.rows).filter(r => r[0] === 'Handle rail profile').reduce((s, r) => s + Number(r[2]), 0);
   return { fronts: out, rails };
 }
 
@@ -50,7 +50,7 @@ const styled = (design: EditorDesign, style: string): EditorDesign => ({ ...desi
 const pieces: [string, EditorDesign][] = [
   ...goldenWardrobes(),
   ...welcomeSpaces().flatMap(([name, input]) => input.pieces.map((p, i) => [`${name} ${i}`, p.design] as [string, EditorDesign])),
-  ...KITCHEN_PRESETS.map(p => [`kitchen ${p.key}`, { ...closedKitchen(kitchenPreset(p.key)!.unit, PLATFORM_KNOWN, p.key), materials: { ...defaultMaterials() } }] as [string, EditorDesign]),
+  ...KITCHEN_PRESETS.map(p => [`kitchen ${p.key}`, { ...closedKitchen(kitchenPreset(p.key)!.unit, PLATFORM_STUDIO, p.key), materials: { ...defaultMaterials() } }] as [string, EditorDesign]),
 ];
 
 test('3D, Make and the hardware list agree on every front\'s grip and handle, front by front, in every platform style', () => {
@@ -88,13 +88,13 @@ test('a drawer front at the grip\'s threshold is a rail or has a handle alike in
 
 test('every kitchen preset: Make and 3D agree on every front hung on the carcass, leaf by leaf (where, how many, which side or edge, the handle); a wall unit\'s handle is at its bottom', async () => {
   const { createDoorRenderer } = await import('../../src/presentation/viewport/door-renderer');
-  const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_KNOWN });
+  const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
   const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
   const THREE = await import('three');
   let doors = 0, fittings = 0;
   for (const p of KITCHEN_PRESETS) {
-    const design = { ...closedKitchen(p.unit, PLATFORM_KNOWN, p.key), materials: { ...defaultMaterials() } };
-    const piece = makePiece(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design }] }, 1);
+    const design = { ...closedKitchen(p.unit, PLATFORM_STUDIO, p.key), materials: { ...defaultMaterials() } };
+    const piece = makePiece(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design }] }, 1);
     if (!piece) continue;
     // What Make hangs on the carcass and moves: a unit's doors and a fitting's hung fronts (a fridge's doors, a corner's door,
     // a lift-up flap); a drop-down door is its dishwasher's (kitchen-fitting-renderer.ts).
@@ -106,7 +106,7 @@ test('every kitchen preset: Make and 3D agree on every front hung on the carcass
     const state = { ...design, sel: 0, item: -1, divider: -1, space: null, open: false }, group = new THREE.Group(), m = new THREE.MeshStandardMaterial();
     const box = (w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material, parent: THREE.Object3D = group) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); mesh.position.set(x, y, z); parent.add(mesh); return mesh; };
-    const pivots = renderCabinetDoors(state as never, createWardrobeGeometry(PLATFORM_KNOWN, () => state).widths(), group, box as never, (() => new THREE.Group()) as never, { M: () => m } as never, m, m);
+    const pivots = renderCabinetDoors(state as never, createWardrobeGeometry(PLATFORM_STUDIO, () => state).widths(), group, box as never, (() => new THREE.Group()) as never, { M: () => m } as never, m, m);
     assert.equal(pivots.length, leaves.length, `${p.key}: as many leaves in 3D as Make hangs`);
     assert.ok(pivots.every(q => typeof q.userData.leaf === 'string'), `${p.key}: each a leaf of the fronts model, chosen as one`);
     const handles = renderDoorHandles(design);

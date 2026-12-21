@@ -24,10 +24,9 @@ import { resolveFronts } from '../../src/domain/wardrobe/front-styles';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
-const installedPort = () => catalogPort(testCatalog);
+const platformPort = studioContext(platformCatalog());
+const installedPort = () => studioContext(testCatalog);
 
 /** B74 with joinery installed: its Oak chest carries a layout of four drawers with open fronts. Every path that makes a
  * new one opens it with them, at its own size; it builds; the layout is applied once (D3), so a saved one keeps its

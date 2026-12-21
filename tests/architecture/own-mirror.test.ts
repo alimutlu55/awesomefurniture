@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
 import { studioContext } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { decorCatalog } from '../../src/domain/materials/decor-catalog';
 import { isMirror } from '../../src/domain/materials/decor-types';
@@ -23,7 +22,7 @@ const testCatalog = catalogFromSource({ business: 'glaserei', profile: completeP
   own: [glazing('spiegel', 'Spiegel bronze', 'mirror'), glazing('rauch', 'Rauchglas', 'glass')],
 } } }) } as never);
 const testKnown = studioContext(testCatalog);
-const port = catalogPort(testCatalog), offer = furnitureOffer(port);
+const port = studioContext(testCatalog), offer = furnitureOffer(port);
 const { leafStylePopover } = createLeafPopovers({ studioCtx: port });
 const offered = port.offered('materials').map(entry => entry.item);
 const MIRROR = 'b:glaserei:spiegel', GLASS = 'b:glaserei:rauch';

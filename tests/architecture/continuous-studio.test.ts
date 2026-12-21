@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { continuousStudio } from '../../src/domain/studio/continuous-studio';
@@ -76,10 +76,10 @@ test('cabinets straddling extended wall seams retain full width in drawings', ()
     y: 0,
     z: 289.4,
     angle: 90,
-    design: { ...createKitchenDesign(PLATFORM_KNOWN, 'base', 'drawers'), w: 71.6, d: 58, h: 88, product: 'kitchen' as const },
+    design: { ...createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers'), w: 71.6, d: 58, h: 88, product: 'kitchen' as const },
   };
 
-  const sheets = technicalDrawings(PLATFORM_KNOWN, { studio, pieces: [k21] }, { preset: 'installation' });
+  const sheets = technicalDrawings(PLATFORM_STUDIO, { studio, pieces: [k21] }, { preset: 'installation' });
   const plan = sheets[0]!;
   const dims = plan.views.flatMap(v => v.items).filter(i => i.kind === 'dims');
   const frontChain = dims.find(d => d.stops.some(s => s === 716));

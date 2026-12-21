@@ -6,7 +6,6 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { hardwareThicknessLimits } from '../../src/domain/construction/parameter-limits';
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
 import { hardwareThickness } from '../../src/domain/drawings/manufacturing-rules/hardware-thickness';
@@ -21,7 +20,7 @@ import { createHardware } from '../../src/presentation/viewport/hardware';
 import { alone } from './rule-fixtures';
 import { handleKind } from '../../src/domain/wardrobe/handles';
 import { hinge } from '../../src/domain/wardrobe/hinges';
-const installedPort = () => catalogPort(testCatalog);
+const installedPort = () => studioContext(testCatalog);
 
 const ASSETS = 'https://assets.example/joinery/';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
@@ -112,7 +111,7 @@ test('joinery wardrobe front thickness limits are 16–22 mm limited by blum-110
 test('joinery Doors & handles panel shows oak-bar with its picture, name and code', () => {
   const stub = () => ({ onclick: null, hidden: false, disabled: false, title: '', dataset: {}, classList: { toggle() {} }, setAttribute() {}, replaceChildren() {}, querySelector: () => null });
   const root = { className: '', innerHTML: '', querySelector: stub, querySelectorAll: () => [] };
-  const port = catalogPort(testCatalog);
+  const port = studioContext(testCatalog);
   createHandlesPanel({ createElement: () => root } as unknown as Document, {
     studioCtx: port,
     handleFinish: () => {},

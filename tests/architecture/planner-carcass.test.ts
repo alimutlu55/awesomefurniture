@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -23,15 +23,15 @@ test('the configuration carries the piece\'s carcass; a public wardrobe plans on
   assert.deepEqual(PLATFORM_CARCASS, { panel: 1.8, shelf: 1.8, floor: 9.8 });
   assert.equal(interiorHeightOf({ h: 230 }), 230 - 9.8 - 1.8);
   const piece = blank19(200, 230, 60, 12);
-  assert.deepEqual(config(piece).carcass, plannerCarcass(PLATFORM_KNOWN, piece));
-  assert.deepEqual(plannerCarcass(PLATFORM_KNOWN, piece), { panel: 1.9, shelf: 1.9, floor: 13.9 });
-  assert.deepEqual(plannerCarcass(PLATFORM_KNOWN, blank19(200, 230, 60, 12, undefined, 25)), { panel: 1.9, shelf: 2.5, floor: 13.9 });
+  assert.deepEqual(config(piece).carcass, plannerCarcass(PLATFORM_STUDIO, piece));
+  assert.deepEqual(plannerCarcass(PLATFORM_STUDIO, piece), { panel: 1.9, shelf: 1.9, floor: 13.9 });
+  assert.deepEqual(plannerCarcass(PLATFORM_STUDIO, blank19(200, 230, 60, 12, undefined, 25)), { panel: 1.9, shelf: 2.5, floor: 13.9 });
 });
 
 test('raised plinths (15 and 25 cm): no fitting rises above the clear interior of its bay', () => {
   for (const plinth of [15, 25]) {
     const { design } = firstProposal(() => blank19(200, 230, 60, plinth))!;
-    assert.equal(interiorFloorOf(PLATFORM_KNOWN, design), plinth + 1.9);
+    assert.equal(interiorFloorOf(PLATFORM_STUDIO, design), plinth + 1.9);
     const margins = ceilingMargins(design);
     // interiorFloor + stack height ≤ h − panel (+ 0.05): on the base this failed by 7.2 and 17.2 cm.
     margins.forEach((m, i) => assert.ok(m >= -.05, `${plinth} cm plinth, bay ${i + 1}: tallest fitting ${(-m).toFixed(2)} cm above the top board`));
@@ -41,14 +41,14 @@ test('raised plinths (15 and 25 cm): no fitting rises above the clear interior o
 
 test('a sloped wardrobe on a 15 cm plinth keeps every bay under its top, measured from the piece\'s floor', () => {
   const make = () => blank19(200, 230, 60, 15, 'sloped');
-  const cfg = config(make()), floor = interiorFloorOf(PLATFORM_KNOWN, make());
+  const cfg = config(make()), floor = interiorFloorOf(PLATFORM_STUDIO, make());
   assert.deepEqual(cfg.carcass, { panel: 1.9, shelf: 1.9, floor: 16.9 });
   // bayClearHeights measures from the configuration's floor, 7.1 cm above the platform's 9.8: each bay's clear height is
   // that much lower (within a millimetre: the thicker boards also move each bay 1 mm per board along the slope).
-  const widths = createWardrobeGeometry(PLATFORM_KNOWN, make).widths(), own = bayClearHeights(cfg, widths)!, platform = bayClearHeights(withoutCarcass(cfg), widths)!;
+  const widths = createWardrobeGeometry(PLATFORM_STUDIO, make).widths(), own = bayClearHeights(cfg, widths)!, platform = bayClearHeights(withoutCarcass(cfg), widths)!;
   own.forEach((h, i) => assert.ok(Math.abs(platform[i]! - h - (floor - 9.8) * 10) < 1, `bay ${i + 1}: ${h} mm against ${platform[i]} mm`));
   const { design } = firstProposal(make)!;
-  const g = createWardrobeGeometry(PLATFORM_KNOWN, () => design), clear = bayClearHeights(config(design), g.widths())!;
+  const g = createWardrobeGeometry(PLATFORM_STUDIO, () => design), clear = bayClearHeights(config(design), g.widths())!;
   for (let i = 0; i < design.n; i++) {
     const top = Math.max(0, ...g.computeLayout(i).map(q => q.relY1));
     assert.ok(top <= clear[i]! / 10 + .05, `bay ${i + 1}: stack ${top.toFixed(2)} cm under the clear ${(clear[i]! / 10).toFixed(2)} cm`);

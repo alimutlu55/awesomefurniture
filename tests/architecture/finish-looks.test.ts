@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -7,7 +7,7 @@ import { HANDLE_FINISH_DEFS, PUSH_TO_OPEN, findHandleFinish, handleFinishDef, ha
 import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
 import { createTrouserRenderer } from '../../src/presentation/viewport/trouser-renderer';
 import { createHandlesPanel } from '../../src/presentation/editor/handles-panel';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { completeProfile } from '../helpers/complete-profile';
 
@@ -16,7 +16,7 @@ import { completeProfile } from '../helpers/complete-profile';
 
 const M = (color: string, options?: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color), ...options });
 const drawn = (handleFinish: string, internalAccessoryFinish = 'anodized_champagne') => {
-  const made = createCabinetMaterials(PLATFORM_KNOWN, { M }, { fin: 'Oak', materials: { ...defaultMaterials(), handleFinish, internalAccessoryFinish } });
+  const made = createCabinetMaterials(PLATFORM_STUDIO, { M }, { fin: 'Oak', materials: { ...defaultMaterials(), handleFinish, internalAccessoryFinish } });
   const look = (m: THREE.Material) => {
     const s = m as THREE.MeshStandardMaterial;
     return { colour: '#' + s.color.getHexString(), metalness: s.metalness, roughness: s.roughness };
@@ -48,25 +48,25 @@ test('every platform accessory finish draws its old colour at the one sheen the 
 });
 
 test('an unknown finish id draws as the platform\'s first finish and never throws', () => {
-  assert.equal(findHandleFinish(PLATFORM_KNOWN, 'b:gone:bronze'), undefined);
-  assert.equal(handleFinishDef(PLATFORM_KNOWN, 'b:gone:bronze'), HANDLE_FINISH_DEFS[0]);
+  assert.equal(findHandleFinish(PLATFORM_STUDIO, 'b:gone:bronze'), undefined);
+  assert.equal(handleFinishDef(PLATFORM_STUDIO, 'b:gone:bronze'), HANDLE_FINISH_DEFS[0]);
   assert.deepEqual(drawn('b:gone:bronze', 'b:gone:steel'), { ...drawn('matte_black', 'matte_black') });
-  assert.equal(withHandleFinish(PLATFORM_KNOWN, {}, 'b:gone:bronze'), null, 'an unknown id is not set');
-  assert.equal(withAccessoryFinish(PLATFORM_KNOWN, {}, 'b:gone:steel'), null);
+  assert.equal(withHandleFinish(PLATFORM_STUDIO, {}, 'b:gone:bronze'), null, 'an unknown id is not set');
+  assert.equal(withAccessoryFinish(PLATFORM_STUDIO, {}, 'b:gone:steel'), null);
 });
 
 test('platform finishes keep their words in the hardware list, the material schedule and the image prompt', () => {
-  const label = (finish: string) => handleLabel(PLATFORM_KNOWN, resolveHandle(PLATFORM_KNOWN, { handleFinish: finish })).split(' · ').at(-1);
+  const label = (finish: string) => handleLabel(PLATFORM_STUDIO, resolveHandle(PLATFORM_STUDIO, { handleFinish: finish })).split(' · ').at(-1);
   assert.deepEqual(['matte_black', 'brushed_brass', 'anodized_champagne'].map(label), ['matte black', 'brushed brass', 'anodized champagne']);
-  assert.equal(hardwareDescription(PLATFORM_KNOWN, 'brushed_brass'), 'brushed brass pulls; preserve configured positions and orientation');
-  assert.match(hardwareDescription(PLATFORM_KNOWN, PUSH_TO_OPEN), /^Flush handleless push-to-open fronts/);
-  assert.deepEqual(ACCESSORY_FINISH_CATALOG.map(f => accessoryDescription(PLATFORM_KNOWN, f.key)), ['matte black', 'brushed steel', 'anodized champagne']);
-  assert.ok(resolveHandle(PLATFORM_KNOWN, { handleFinish: PUSH_TO_OPEN }).none);
+  assert.equal(hardwareDescription(PLATFORM_STUDIO, 'brushed_brass'), 'brushed brass pulls; preserve configured positions and orientation');
+  assert.match(hardwareDescription(PLATFORM_STUDIO, PUSH_TO_OPEN), /^Flush handleless push-to-open fronts/);
+  assert.deepEqual(ACCESSORY_FINISH_CATALOG.map(f => accessoryDescription(PLATFORM_STUDIO, f.key)), ['matte black', 'brushed steel', 'anodized champagne']);
+  assert.ok(resolveHandle(PLATFORM_STUDIO, { handleFinish: PUSH_TO_OPEN }).none);
 });
 
 test('the trouser rack takes its colour from the catalog (steel is #b9bdc2) and keeps its wire\'s own sheen', () => {
   for (const f of ACCESSORY_FINISH_CATALOG) {
-    const renderer = createTrouserRenderer(PLATFORM_KNOWN), parent = new THREE.Group();
+    const renderer = createTrouserRenderer(PLATFORM_STUDIO), parent = new THREE.Group();
     renderer.beginBuild();
     const rack = renderer.trouserPullOut(parent, 0, 80, 0, 60, 44, 60, 3, f.key);
     renderer.endBuild();
@@ -83,7 +83,7 @@ const panelHtml = (profile: Record<string, unknown>) => {
   if (!result.ok) assert.fail(JSON.stringify(result.problems));
   const panel = { className: '', innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [] };
   createHandlesPanel({ createElement: () => panel } as unknown as Document,
-    { studioCtx: catalogPort(result.catalog), handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });
+    { studioCtx: studioContext(result.catalog), handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });
   return panel.innerHTML;
 };
 const values = (html: string, attr: string) => [...html.matchAll(new RegExp(`${attr}="([^"]+)"`, 'g'))].map(m => m[1]);
@@ -113,7 +113,7 @@ test('Doors & handles keeps a piece\'s finish it no longer offers: its dot first
   let made0 = false;
   const createElement = () => made0 ? { dataset: {}, style: {} } : (made0 = true, panel);
   const made = createHandlesPanel({ createElement } as unknown as Document,
-    { studioCtx: catalogPort(result.catalog), handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });
+    { studioCtx: studioContext(result.catalog), handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });
   made.sync({ ...defaultDesignForPanel(), materials: { ...defaultMaterials(), handleFinish: 'brushed_brass', internalAccessoryFinish: 'brushed_steel' } } as never);
   const colour = elements.get('[data-row="colour"] .hp-dots')!.innerHTML, fittings = elements.get('[data-row="fittings"] .hp-dots')!.innerHTML;
   assert.deepEqual(values(colour, 'data-handle-finish'), ['brushed_brass', 'matte_black', 'anodized_champagne']);

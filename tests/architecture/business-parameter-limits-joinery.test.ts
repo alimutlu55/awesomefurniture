@@ -8,20 +8,19 @@ import { createDesignCommands } from '../../src/application/commands/design-comm
 import { createMakeCommands } from '../../src/application/commands/make-commands';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { parameterRange } from '../../src/domain/construction/parameters';
 import { withHardwareVariant } from '../../src/domain/hardware/piece-variants';
 import { resolveFronts } from '../../src/domain/wardrobe/front-styles';
 import { plinthOf, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-const installedPort = () => catalogPort(testCatalog);
+const installedPort = () => studioContext(testCatalog);
 
 /** B69 with joinery installed (own file: it installs a catalog for the whole process): its ranges bind a client's edits,
  * not only the stamp. Plinth 10–16 cm, fronts 1.8–2.6 cm, carcass 19–22 mm, reveal 2–4 mm. */
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
 const testKnown = studioContext(testCatalog);
-const catalog = catalogPort(testCatalog);
+const catalog = studioContext(testCatalog);
 
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, said: string[] = [];

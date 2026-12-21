@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
@@ -19,11 +19,10 @@ import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createDesignSpecJsonSchema, createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
 
 /** Sketches: a piece drawn from the front becomes a design without guessing, builds, and reads back the same. */
 
@@ -44,9 +43,9 @@ const SIDEBOARD: Sketch = { ...newSketch(180, 75, 45), root: { axis: 'v', at: 58
 const FIXTURES: [string, Sketch][] = [['wardrobe', WARDROBE], ['sideboard', SIDEBOARD], ['empty frame', newSketch(80, 90, 45)]];
 
 test('a sketch becomes the carcass it shows: its bays close exactly on the width, its boards are the dividers', () => {
-  const { design } = sketchToDesign(PLATFORM_KNOWN, WARDROBE, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
+  const { design } = sketchToDesign(PLATFORM_STUDIO, WARDROBE, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
   assert.equal(design.n, 2);
-  const widths = sectionWidths(PLATFORM_KNOWN, design);
+  const widths = sectionWidths(PLATFORM_STUDIO, design);
   assert.deepEqual(widths, [52.3, 52.3]);
   assert.equal(Math.round((widths.reduce((a, b) => a + b, 0) + (design.n + 1) * PANEL) * 10) / 10, 110, 'bays and boards add up to the outer width');
   assert.deepEqual(design.dividers.map(d => [d.i, d.orientation, d.y]), [[0, 'horizontal', 170], [1, 'horizontal', 60]]);
@@ -57,33 +56,33 @@ test('a sketch becomes the carcass it shows: its bays close exactly on the width
 });
 
 test('each space closes as drawn: one leaf hinged as drawn, a pair, or left open with no door', () => {
-  const { design } = sketchToDesign(PLATFORM_KNOWN, WARDROBE, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
+  const { design } = sketchToDesign(PLATFORM_STUDIO, WARDROBE, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
   assert.equal(design.doors, 'hinged');
   assert.deepEqual(design.fronts?.leaves, { '0.0': { leaves: 1, hinge: 'left' }, '0.1': { leaves: 1 }, '1.0': { leaves: 0 }, '1.1': { leaves: 1 } });
-  const hung = cabinetDoorLeaves(PLATFORM_KNOWN, design, sectionWidths(PLATFORM_KNOWN, design));
+  const hung = cabinetDoorLeaves(PLATFORM_STUDIO, design, sectionWidths(PLATFORM_STUDIO, design));
   assert.deepEqual(hung.map(l => `${l.bay}.${l.row}`), ['0.0', '0.1', '1.1'], 'no leaf on the open drawers');
   assert.equal(hung[0]!.hinge, 'left');
-  const side = sketchToDesign(PLATFORM_KNOWN, SIDEBOARD, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item)).design;
-  assert.equal(cabinetDoorLeaves(PLATFORM_KNOWN, side, sectionWidths(PLATFORM_KNOWN, side)).filter(l => l.bay === 1).length, 2, 'a pair');
-  assert.equal(sketchToDesign(PLATFORM_KNOWN, newSketch(80, 90, 45), PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item)).design.doors, 'none', 'nothing closes: no doors at all');
+  const side = sketchToDesign(PLATFORM_STUDIO, SIDEBOARD, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item)).design;
+  assert.equal(cabinetDoorLeaves(PLATFORM_STUDIO, side, sectionWidths(PLATFORM_STUDIO, side)).filter(l => l.bay === 1).length, 2, 'a pair');
+  assert.equal(sketchToDesign(PLATFORM_STUDIO, newSketch(80, 90, 45), PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item)).design.doors, 'none', 'nothing closes: no doors at all');
 });
 
 test('a sketch reads back from its design unchanged, and a design a sketch cannot draw says why', () => {
   for (const [name, sketch] of FIXTURES) {
-    const read = designToSketch(PLATFORM_KNOWN, sketchToDesign(PLATFORM_KNOWN, sketch, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item)).design, PLATFORM_OFFER.offersFitting);
+    const read = designToSketch(PLATFORM_STUDIO, sketchToDesign(PLATFORM_STUDIO, sketch, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item)).design, PLATFORM_OFFER.offersFitting);
     assert.ok(read.ok, name + ': ' + (!read.ok && read.message));
     assert.deepEqual(read.sketch, sketch, name);
   }
   for (const [name, design] of goldenWardrobes()) {
-    const read = designToSketch(PLATFORM_KNOWN, design, PLATFORM_OFFER.offersFitting);
+    const read = designToSketch(PLATFORM_STUDIO, design, PLATFORM_OFFER.offersFitting);
     if (!read.ok) assert.match(read.message, /sketch cannot draw|cannot be redrawn/, name);
   }
 });
 
 test('a sketch keeps the rest of the piece it redraws: materials, front style, glass doors', () => {
-  const { design: before } = sketchToDesign(PLATFORM_KNOWN, WARDROBE, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
+  const { design: before } = sketchToDesign(PLATFORM_STUDIO, WARDROBE, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
   const styled: EditorDesign = { ...before, doors: 'glass', fronts: { style: 'shaker', leaves: { '0.0': { leaves: 2 } } } };
-  const { design } = sketchToDesign(PLATFORM_KNOWN, WARDROBE, PLATFORM_OFFER.offersFitting, styled, platformPort.offered('materials').map(entry => entry.item));
+  const { design } = sketchToDesign(PLATFORM_STUDIO, WARDROBE, PLATFORM_OFFER.offersFitting, styled, platformPort.offered('materials').map(entry => entry.item));
   assert.equal(design.doors, 'glass');
   assert.equal(design.fronts?.style, 'shaker');
   assert.deepEqual(design.materials, before.materials);
@@ -91,11 +90,11 @@ test('a sketch keeps the rest of the piece it redraws: materials, front style, g
 });
 
 for (const [name, sketch] of FIXTURES) test(`buildable as set out: the ${name} sketch, in every joint system`, () => {
-  const { design } = sketchToDesign(PLATFORM_KNOWN, sketch, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
+  const { design } = sketchToDesign(PLATFORM_STUDIO, sketch, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
   for (const joints of JOINT_SYSTEMS) for (const back of BACK_FIXINGS) {
-    const mp = makePiece(PLATFORM_KNOWN, alone({ ...design, construction: { joints, back } }), 1);
+    const mp = makePiece(PLATFORM_STUDIO, alone({ ...design, construction: { joints, back } }), 1);
     assert.ok(mp, `${joints}, ${back}`);
-    assert.deepEqual(verifyPiece(PLATFORM_KNOWN, mp).map(d => d.kind + ': ' + d.what), [], `${joints}, ${back}`);
+    assert.deepEqual(verifyPiece(PLATFORM_STUDIO, mp).map(d => d.kind + ': ' + d.what), [], `${joints}, ${back}`);
   }
 });
 
@@ -105,33 +104,33 @@ test('the frame resizes with its boards in proportion; a narrow space is allowed
   assert.ok(Math.abs((s.root as { at: number }).at - 53.2 * (200 - 2 * PANEL) / (110 - 2 * PANEL)) < .06);
   const narrow = must(resizeFrame(WARDROBE, { w: 50 }));
   assert.equal(sketchBays(narrow).length, 2, 'two bays of 22 cm: a real cabinet can have them');
-  const { design, leaves } = sketchToDesign(PLATFORM_KNOWN, narrow, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
-  assert.ok(sketchProblems(PLATFORM_KNOWN, narrow, design, PLATFORM_OFFER.offersFitting, leaves).some(p => /rail/.test(p.message)), 'the rail in a 22 cm bay is what does not fit');
+  const { design, leaves } = sketchToDesign(PLATFORM_STUDIO, narrow, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
+  assert.ok(sketchProblems(PLATFORM_STUDIO, narrow, design, PLATFORM_OFFER.offersFitting, leaves).some(p => /rail/.test(p.message)), 'the rail in a 22 cm bay is what does not fit');
   assert.ok(!resizeFrame(WARDROBE, { w: 5000 }).ok);
   // Empty spaces of any size: 22, 10, 5 cm, nothing to put right.
   for (const gap of [22, 10, 5]) {
     const empty: Sketch = { ...newSketch(96, 150, 60), root: { axis: 'v', at: 96 - 3.6 - gap - PANEL / 2, a: { fill: 'empty', front: 'open' }, b: { fill: 'empty', front: 'open' } } };
-    const built = sketchToDesign(PLATFORM_KNOWN, empty, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
-    assert.deepEqual(sketchProblems(PLATFORM_KNOWN, empty, built.design, PLATFORM_OFFER.offersFitting, built.leaves), [], `${gap} cm`);
+    const built = sketchToDesign(PLATFORM_STUDIO, empty, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
+    assert.deepEqual(sketchProblems(PLATFORM_STUDIO, empty, built.design, PLATFORM_OFFER.offersFitting, built.leaves), [], `${gap} cm`);
   }
 });
 
 test('a sketch that cannot be built says what to put right, space by space', () => {
   const s: Sketch = { ...newSketch(150, 220, 60), root: { axis: 'h', at: 40,
     a: { fill: 'drawers', count: 9, front: 'door' }, b: { fill: 'rail', front: 'pair' } } };
-  const { design, leaves } = sketchToDesign(PLATFORM_KNOWN, s, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item)), problems = sketchProblems(PLATFORM_KNOWN, s, design, PLATFORM_OFFER.offersFitting, leaves);
+  const { design, leaves } = sketchToDesign(PLATFORM_STUDIO, s, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item)), problems = sketchProblems(PLATFORM_STUDIO, s, design, PLATFORM_OFFER.offersFitting, leaves);
   assert.ok(problems.some(p => p.path === 'a' && /drawers fit this space, not 9/.test(p.message)), JSON.stringify(problems));
   assert.ok(problems.some(p => p.path === 'a' && /door leaf is at most/.test(p.message)), 'a 146 cm single leaf');
-  const drawn = sketchToDesign(PLATFORM_KNOWN, WARDROBE, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
-  assert.deepEqual(sketchProblems(PLATFORM_KNOWN, WARDROBE, drawn.design, PLATFORM_OFFER.offersFitting, drawn.leaves), [], 'the wardrobe as drawn builds: every single leaf within the limit');
+  const drawn = sketchToDesign(PLATFORM_STUDIO, WARDROBE, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
+  assert.deepEqual(sketchProblems(PLATFORM_STUDIO, WARDROBE, drawn.design, PLATFORM_OFFER.offersFitting, drawn.leaves), [], 'the wardrobe as drawn builds: every single leaf within the limit');
   const low: Sketch = { ...newSketch(100, 100, 60), root: { fill: 'rail', front: 'open' } };
-  assert.match(sketchProblems(PLATFORM_KNOWN, low, sketchToDesign(PLATFORM_KNOWN, low, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item)).design, PLATFORM_OFFER.offersFitting)[0]!.message, /rail needs/);
+  assert.match(sketchProblems(PLATFORM_STUDIO, low, sketchToDesign(PLATFORM_STUDIO, low, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item)).design, PLATFORM_OFFER.offersFitting)[0]!.message, /rail needs/);
   let many = newSketch(600, 200, 60);
   // Ten full-height uprights: eleven bays.
   let root: Sketch['root'] = { fill: 'empty', front: 'open' };
   for (let x = 580; x >= 40; x -= 60) root = { axis: 'v', at: x, a: { fill: 'empty', front: 'open' }, b: root };
   many = { ...many, root };
-  assert.ok(sketchProblems(PLATFORM_KNOWN, many, sketchToDesign(PLATFORM_KNOWN, many, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item)).design, PLATFORM_OFFER.offersFitting).some(p => /At most 6 bays/.test(p.message)));
+  assert.ok(sketchProblems(PLATFORM_STUDIO, many, sketchToDesign(PLATFORM_STUDIO, many, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item)).design, PLATFORM_OFFER.offersFitting).some(p => /At most 6 bays/.test(p.message)));
 });
 
 test('a design spec can carry the front as drawn: built by the same code, problems at their place in the spec', () => {
@@ -139,7 +138,7 @@ test('a design spec can carry the front as drawn: built by the same code, proble
   const built = buildFromSpec(spec, 'drawn', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
   const design = projectToScene(built.project)!.wardrobes[0]!.state;
-  assert.deepEqual(designToSketch(PLATFORM_KNOWN, design, PLATFORM_OFFER.offersFitting).ok && (designToSketch(PLATFORM_KNOWN, design, PLATFORM_OFFER.offersFitting) as { sketch: Sketch }).sketch, WARDROBE, 'it reads back as the sketch it was given');
+  assert.deepEqual(designToSketch(PLATFORM_STUDIO, design, PLATFORM_OFFER.offersFitting).ok && (designToSketch(PLATFORM_STUDIO, design, PLATFORM_OFFER.offersFitting) as { sketch: Sketch }).sketch, WARDROBE, 'it reads back as the sketch it was given');
   assert.equal(design.fronts?.style, 'shaker', 'the fronts keep their style; the openings follow the drawing');
   const bad = buildFromSpec(createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 150, height: 220, depth: 60,
     layout: { axis: 'h', at: 40, a: { fill: 'drawers', count: 9, front: 'open' }, b: { fill: 'empty', front: 'open' } } }] }), 'bad', { offer: PLATFORM_OFFER });

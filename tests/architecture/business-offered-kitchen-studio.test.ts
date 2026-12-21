@@ -6,9 +6,7 @@ import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { studioContext, platformStudio } from '../../src/domain/catalog/studio-context';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { createProject } from '../../src/domain/project/project';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
@@ -24,7 +22,7 @@ import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
 import { MODS } from '../../src/domain/wardrobe/catalog.js';
 import { createKitchenSuggestions } from '../../src/presentation/editor/kitchen-suggestions';
 import { createItemTypeChoices } from '../../src/presentation/editor/item-type-choices';
-const platformPort = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 
 /** B23 with kitchen-studio installed: it offers four kitchen presets, so the Cabinets panel draws four cards and
  * addKitchenUnit refuses the others, while a saved kitchen holding one still opens and edits (own file: it installs a
@@ -35,7 +33,7 @@ const testKnown = studioContext(testCatalog);
 const { kitchenSuggestions } = createKitchenSuggestions({ studioCtx: testKnown });
 const { offersItemType } = createItemTypeChoices({ studioCtx: testKnown });
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: testKnown });
-const catalog = catalogPort(testCatalog), offer = furnitureOffer(catalog);
+const catalog = studioContext(testCatalog), offer = furnitureOffer(catalog);
 
 /** The panel as drawn: each section heading followed by its cards' names. */
 const panel = (panelOffer: typeof offer) => {
@@ -70,7 +68,7 @@ test('kitchen-studio · addKitchenUnit refuses the oven tower with a message and
 
 test('kitchen-studio · a saved kitchen with an oven tower opens and edits', () => {
   const platform: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  assert.ok(createSceneCommands(() => platform, { studioCtx: catalogPort(platformCatalog()) }).addKitchenUnit('oven-tower'));
+  assert.ok(createSceneCommands(() => platform, { studioCtx: studioContext(platformCatalog()) }).addKitchenUnit('oven-tower'));
   const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('saved', 'Saved'), platform));
   const scene = projectToScene(createProjectCodec({ studioCtx: studioContext(testCatalog) }).deserializeProject(json))!;
   const tower = scene.wardrobes[0]!.state as EditorState;

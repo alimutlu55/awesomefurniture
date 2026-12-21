@@ -1,4 +1,4 @@
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createEditorState } = require('../src/application/projects/editor-state.ts');
@@ -11,10 +11,9 @@ const { createSceneSelection } = require('../src/presentation/editor/scene-selec
 const { createCameraController } = require('../src/presentation/viewport/camera-controller.js');
 const { bindCanvasPointerdown, bindCanvasPointerup } = require('../src/presentation/editor/bindings/canvas.js');
 
-const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { studioContext } = require('../src/domain/catalog/studio-context.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 function fixture(t, width, studio = true) {
     const previous = global.getComputedStyle;
     global.getComputedStyle = () => ({ getPropertyValue: () => '0' });
@@ -40,7 +39,7 @@ function fixture(t, width, studio = true) {
         clearFocus() { selectionState.focusOn = selectionState.deep = selectionState.pillOn = false; state.item = state.divider = -1; height = 812; }
     };
     const camera = createCameraController({ studioCtx: PLATFORM_STUDIO, dom, inspector, picking, cameraState, interactionState, renderState,
-        geometry: createWardrobeGeometry(PLATFORM_KNOWN, () => state), cabinetGeometry: createCabinetGeometry(PLATFORM_KNOWN, () => wardrobes), resources, model,
+        geometry: createWardrobeGeometry(PLATFORM_STUDIO, () => state), cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => wardrobes), resources, model,
         viewport: { resize() {} }, clock: { now: () => 0 } });
     const frameScene = camera.frameScene;
     camera.frameScene = options => { overviewCalls++; frameScene(options); };

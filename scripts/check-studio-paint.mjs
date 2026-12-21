@@ -13,9 +13,9 @@ await writeFile(fixture, `<!doctype html><html><head><meta name="viewport" conte
 <body style="margin:0"><main id="fixture" style="height:100dvh;width:100%"></main><script type="module">
 import { mountEditor } from '/src/presentation/editor/mount-editor.ts'; import { platformMount } from '/scripts/lib/platform-mount.mjs';
 import { createEditorModel } from '/src/application/projects/editor-model.ts';
-import { catalogPort } from '/src/domain/catalog/catalog-port.ts';
+import { studioContext } from '/src/domain/catalog/studio-context.ts';
 import { platformCatalog } from '/src/domain/catalog/platform-catalog.ts';
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 import { createStudio } from '/src/domain/studio/studio-templates.ts';
 import { createCabinetGeometry } from '/src/domain/geometry/cabinet-geometry.js';
 import { studioObstacles } from '/src/domain/studio/studio-obstacles.ts';

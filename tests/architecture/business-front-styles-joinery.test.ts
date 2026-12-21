@@ -7,9 +7,7 @@ import * as THREE from 'three';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorState } from '../../src/application/projects/editor-scene';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { studioContext, platformStudio } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
@@ -26,7 +24,7 @@ const fixture = (name: string) => deserializeBusinessProfile(readFileSync(new UR
 const testCatalog = catalogFromSource({ business: 'joinery', profile: fixture('joinery'), assets: 'https://assets.example/joinery/' });
 const testKnown = studioContext(testCatalog);
 const { renderCabinetDoors } = createDoorRenderer({ studioCtx: testKnown });
-const port = catalogPort(testCatalog);
+const port = studioContext(testCatalog);
 const SHAKER_80 = 'b:joinery:shaker-80';
 
 function wardrobe(): EditorState {
@@ -51,7 +49,7 @@ test('joinery · its own style is not known to the platform or to another studio
   assert.equal(platformStudio().get('front-styles', SHAKER_80), undefined);
   const minimal = resolveCatalog(fixture('minimal') as never, { business: 'minimal' });
   assert.ok(minimal.ok && studioContext(minimal.catalog).get('front-styles', SHAKER_80) === undefined);
-  const platform = catalogPort(platformCatalog()), state = { ...createEditorState(platform), doors: 'hinged' } as EditorState;
+  const platform = studioContext(platformCatalog()), state = { ...createEditorState(platform), doors: 'hinged' } as EditorState;
   assert.equal(createDesignCommands(testKnown, () => state, {}, { fittings: undefined, items: platform, limits: platform.limits }).setFrontStyle(SHAKER_80), false);
   assert.ok(frontsProblems(platformStudio(), { style: SHAKER_80 }, undefined).some(p => p.includes(SHAKER_80)));
 });

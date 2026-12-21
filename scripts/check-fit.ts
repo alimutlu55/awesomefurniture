@@ -25,7 +25,7 @@ if (shard) {
   const { placePieces } = await import('../src/domain/drawings/room-pieces');
   const { leafSize } = await import('../src/domain/drawings/manufacturing-rules/leaf-size');
   const { platformStudio } = await import('../src/domain/catalog/studio-context');
-  const known = platformStudio();
+  const studioCtx = platformStudio();
   const [at, of] = shard.split('/').map(Number) as [number, number];
   const cases = fitCases(step).filter(c => !only || only.includes(c.group)).filter((_, i) => i % of === at);
   const found: Found[] = [], slow: [string, number][] = [];
@@ -36,16 +36,16 @@ if (shard) {
     // A ready-made set or room the app itself would refuse to build is as wrong as a piece that does not fit.
     try { input = c.input(); } catch (e) { found.push({ group: c.group, name: c.name, mark: '', rule: 'built', what: (e as Error).message }); continue; }
     if (!input) { refused++; continue; }
-    const placed = placePieces(known, input);
+    const placed = placePieces(studioCtx, input);
     for (const p of placed) {
-      const made = makePlacedPiece(known, p, placed);
+      const made = makePlacedPiece(studioCtx, p, placed);
       if (!made) continue;
       pieces++;
-      const defects = fitDefects(known, made);
+      const defects = fitDefects(studioCtx, made);
       if (!defects.length) continue;
       // A door past the leaf limits, or too short for its hinges, is told so already (leaf-size.ts) and the editor keeps no
       // edit that makes one (misfit.ts): what is wrong with that door is not counted again. Anything else in the piece is.
-      const outOfSize = new Set(leafSize(known, input, placed).filter(f => f.marks.includes(p.mark)).map(f => f.at?.board));
+      const outOfSize = new Set(leafSize(studioCtx, input, placed).filter(f => f.marks.includes(p.mark)).map(f => f.at?.board));
       const own = defects.filter(d => ![d.board, ...d.between ?? []].some(b => b !== undefined && outOfSize.has(b)));
       if (own.length < defects.length) blocked++;
       for (const d of own) found.push({ group: c.group, name: c.name, mark: p.mark, rule: d.rule, what: d.what });

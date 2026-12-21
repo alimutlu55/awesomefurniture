@@ -1,19 +1,19 @@
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
 const { createCornerChanges } = require('../src/application/commands/corner-commands.ts');
-const { cornerChange } = createCornerChanges({ studioCtx: PLATFORM_KNOWN });
+const { cornerChange } = createCornerChanges({ studioCtx: PLATFORM_STUDIO });
 const { withMethod } = require('../src/domain/construction/piece-methods.ts');
 const { resolveShape, outerPolyline } = require('../src/domain/wardrobe/shape/wardrobe-shape.ts');
 const { outerBottomPolyline } = require('../src/domain/wardrobe/shape/bottom-profile.ts');
 const { pieceSidesFrom } = require('../src/domain/make/method-parts.ts');
 const { wardrobePanelThickness } = require('../src/domain/wardrobe/carcass.ts');
-const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { studioContext } = require('../src/domain/catalog/studio-context.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 
-const port = catalogPort(platformCatalog());
+const port = studioContext(platformCatalog());
 
 const inside = (poly, x, y) => {
     let hit = false;
@@ -34,8 +34,8 @@ function drawnOutsideThePiece(t, change, legs = false) {
     Object.assign(state, rounded.design, { shape: undefined });
     f.renderer.build();
     const design = f.model.activeCabinet().state, half = design.w / 2;
-    const outline = [...outerBottomPolyline(PLATFORM_KNOWN, design, pieceSidesFrom(design), 0, design.w),
-        ...outerPolyline(resolveShape(PLATFORM_KNOWN, design), 0, design.w, wardrobePanelThickness(PLATFORM_KNOWN, design)).reverse()];
+    const outline = [...outerBottomPolyline(PLATFORM_STUDIO, design, pieceSidesFrom(design), 0, design.w),
+        ...outerPolyline(resolveShape(PLATFORM_STUDIO, design), 0, design.w, wardrobePanelThickness(PLATFORM_STUDIO, design)).reverse()];
     const group = f.renderState.Gr, shading = [];
     group.traverse(o => { if (o.isMesh && o.material?.map && o.material.polygonOffset) shading.push(o); });
     assert.ok(shading.length > 0 && f.renderState.hits.length > 0, 'the shading and the hit box are drawn');

@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { constructionCases } from './construction-cases';
@@ -17,8 +17,8 @@ import { createMakeExport } from '../../src/presentation/make/make-export';
 import { cutLayout } from '../../src/domain/make/make-cut-layout';
 import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-const { makePdf } = createMakeExport({ studioCtx: PLATFORM_KNOWN });
-const { stepLines, fixName } = createAssemblyPlanText({ studioCtx: PLATFORM_KNOWN });
+const { makePdf } = createMakeExport({ studioCtx: PLATFORM_STUDIO });
+const { stepLines, fixName } = createAssemblyPlanText({ studioCtx: PLATFORM_STUDIO });
 
 /**
  * The assembly plan is worked out from the piece, never written for one: these tests hold it to the piece it is for,
@@ -26,7 +26,7 @@ const { stepLines, fixName } = createAssemblyPlanText({ studioCtx: PLATFORM_KNOW
  * holes are.
  */
 
-const make = (design: EditorDesign) => makePiece(PLATFORM_KNOWN, alone(design), 1)!;
+const make = (design: EditorDesign) => makePiece(PLATFORM_STUDIO, alone(design), 1)!;
 // A two-bay wardrobe with level shelves either side of its partition, a hanging rail and hinged doors.
 const wardrobe: EditorDesign = { ...createInitialDesign(), w: 160, h: 220, d: 60, n: 2, wt: [1, 1], doors: 'hinged',
   secs: [[{ k: 'shelf', h: 40 }, { k: 'shelf', h: 40 }], [{ k: 'shelf', h: 40 }, { k: 'long', h: 150 }]] } as EditorDesign;
@@ -61,12 +61,12 @@ function closes(mp: MakePiece, name: string) {
 }
 
 for (const [name, design] of constructionCases) test(`the plan closes on its piece: ${name}`, () => {
-  for (const joints of JOINT_SYSTEMS) { const mp = makePiece(PLATFORM_KNOWN, alone({ ...design, construction: { joints, back: joints === 'cam' ? 'grooved' : 'nailed' } }), 1); if (mp) closes(mp, `${name}, ${joints}`); }
+  for (const joints of JOINT_SYSTEMS) { const mp = makePiece(PLATFORM_STUDIO, alone({ ...design, construction: { joints, back: joints === 'cam' ? 'grooved' : 'nailed' } }), 1); if (mp) closes(mp, `${name}, ${joints}`); }
 });
 
 test('the plan closes on the golden wardrobes and every welcome space', () => {
   for (const [name, design] of goldenWardrobes()) closes(make({ ...design, doors: 'hinged' }), name);
-  for (const [name, input] of welcomeSpaces()) for (const p of placePieces(PLATFORM_KNOWN, input)) { const mp = makePiece(PLATFORM_KNOWN, input, p.id); if (mp) closes(mp, name + ' ' + p.mark); }
+  for (const [name, input] of welcomeSpaces()) for (const p of placePieces(PLATFORM_STUDIO, input)) { const mp = makePiece(PLATFORM_STUDIO, input, p.id); if (mp) closes(mp, name + ' ' + p.mark); }
 });
 
 test('each joint is written with the parts it joins and where to put the tape, as the holes are drilled', () => {
@@ -144,7 +144,7 @@ test('how it is built follows the room: lying down and stood up where the ceilin
   assert.match(low.text, /none is screwed from underneath/);
   // The promise in that sentence, proved: no joint of the piece is driven from below.
   for (const joints of JOINT_SYSTEMS) assert.equal(make({ ...wardrobe, construction: { joints, back: 'nailed' } }).joints.filter(c => c.access === 'driven-below').length, 0);
-  assert.equal(assemblyPlan(make(createKitchenDesign(PLATFORM_KNOWN, 'base'))).method.posture, 'bench');
+  assert.equal(assemblyPlan(make(createKitchenDesign(PLATFORM_STUDIO, 'base'))).method.posture, 'bench');
 });
 
 test('time and hands are counted from the piece: a lock plate is half a minute, not a pair of runners\' ten', () => {
@@ -160,7 +160,7 @@ test('time and hands are counted from the piece: a lock plate is half a minute, 
 
 test('the drawings print the plan: how it is built, then every step with its set-out', () => {
   const mp = make(wardrobe), plan = assemblyPlan(mp, { ceiling: 260 });
-  const pdf = makePdf(mp, { title: 'Wardrobe', material: id => id, band: 0, cut: cutLayout(PLATFORM_KNOWN, mp.parts, PLATFORM_SHEET), plan, producer: 'FurniDraw' }), text = new TextDecoder('latin1').decode(pdf);
+  const pdf = makePdf(mp, { title: 'Wardrobe', material: id => id, band: 0, cut: cutLayout(PLATFORM_STUDIO, mp.parts, PLATFORM_SHEET), plan, producer: 'FurniDraw' }), text = new TextDecoder('latin1').decode(pdf);
   assert.ok(text.startsWith('%PDF'));
   assert.ok((text.match(/\/Type\s*\/Page\b/g) ?? []).length >= 4, 'parts, cut layout, hardware and steps, assembly');
 });

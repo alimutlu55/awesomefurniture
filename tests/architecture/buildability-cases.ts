@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { alone } from './rule-fixtures';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -13,24 +13,24 @@ import { verifyPiece } from '../../src/domain/make/make-verify';
 import { buildModel } from '../../src/domain/engine/build-model';
 import { evaluate } from '../../src/domain/engine/rules/rule-packs';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 /** What the buildability tests share (buildability*.test.ts): a piece made, what verifyPiece says of it, Auto design's proposals. */
 
-export const make = (design: EditorDesign) => makePiece(PLATFORM_KNOWN, alone(design), 1);
-export const say = (mp: MakePiece) => verifyPiece(PLATFORM_KNOWN, mp).map(d => d.kind + ': ' + d.what);
+export const make = (design: EditorDesign) => makePiece(PLATFORM_STUDIO, alone(design), 1);
+export const say = (mp: MakePiece) => verifyPiece(PLATFORM_STUDIO, mp).map(d => d.kind + ': ' + d.what);
 
 /** Auto design's proposals for a wardrobe of this size and shape, applied as the editor applies them. */
 export function proposals(w: number, h: number, d: number, template: 'regular' | 'sloped' | 'stepped', doors: 'none' | 'hinged'): EditorDesign[] {
   const blank = () => {
     const s = createEditorState(platform);
     Object.assign(s, { w, h, d, doors });
-    if (template !== 'regular') { const start = createFromTemplate(template, { studioCtx: PLATFORM_KNOWN, w, h, maxN: 6 }); Object.assign(s, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) }); }
+    if (template !== 'regular') { const start = createFromTemplate(template, { studioCtx: PLATFORM_STUDIO, w, h, maxN: 6 }); Object.assign(s, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) }); }
     return s;
   };
-  return generateDesignedLayouts(PLATFORM_KNOWN, createWardrobeGeometry(PLATFORM_KNOWN, () => blank()).plannerConfig()).slice(0, 2).map(p => { const s = blank(); createDesignCommands(PLATFORM_KNOWN, () => s, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p as never); return s; });
+  return generateDesignedLayouts(PLATFORM_STUDIO, createWardrobeGeometry(PLATFORM_STUDIO, () => blank()).plannerConfig()).slice(0, 2).map(p => { const s = blank(); createDesignCommands(PLATFORM_STUDIO, () => s, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p as never); return s; });
 }
 
 /** Auto design at 60 and at 300 cm under one shape of top, with and without doors: every proposal buildable in every joint system. */
@@ -41,7 +41,7 @@ export function autoDesignSweep(template: 'regular' | 'sloped' | 'stepped') {
       proposals(w, h, d, template, doors).forEach((design, k) => {
         // What Auto design proposes carries what it plans: the engine's load checks find nothing over a limit in it
         // (advice near a limit is allowed). The planner does not read the engine; this holds it to it.
-        const over = evaluate(PLATFORM_KNOWN, buildModel(PLATFORM_KNOWN, alone(design))).findings.filter(f => f.pack === 'engineering' && f.severity !== 'advice');
+        const over = evaluate(PLATFORM_STUDIO, buildModel(PLATFORM_STUDIO, alone(design))).findings.filter(f => f.pack === 'engineering' && f.severity !== 'advice');
         assert.deepEqual(over.map(f => f.title), [], `${w} × ${h} × ${d} ${template}, doors ${doors}, proposal ${k}: loads`);
         for (const joints of JOINT_SYSTEMS) {
           const mp = make({ ...design, construction: { joints, back: joints === 'dowel' ? 'grooved' : 'nailed' } })!;

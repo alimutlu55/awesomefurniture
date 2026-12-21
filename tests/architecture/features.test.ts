@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN, PLATFORM_CATALOG } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO, PLATFORM_CATALOG } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
 import { readFileSync } from 'node:fs';
@@ -19,7 +19,7 @@ import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { PIECE_PRESET_IDS } from '../../src/domain/furniture/piece-presets';
 import { nextStep } from '../../src/domain/project/next-step';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext, platformStudio } from '../../src/domain/catalog/studio-context';
 import { starterDesignFromUrl, starterDesignHref, STARTER_WARDROBE_SHAPES, STARTER_WARDROBE_WIDTH } from '../../src/domain/project/starter-design';
 import { designToSketch } from '../../src/domain/sketch/sketch-read';
 import {
@@ -30,10 +30,9 @@ import { businessProfileSchema, parseBusinessProfile } from '../../src/infrastru
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { actionKeyIssues, panelIssues, readDeclaredSurfaces } from '../../scripts/architecture/features.mjs';
 import { parseSource } from '../../scripts/architecture/source.mjs';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { completeProfile } from '../helpers/complete-profile';
-const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
 const platformFeatures = featuresPort(platformCatalog(), 'clients');
 
 const publicSurfaces = JSON.parse(readFileSync('tests/fixtures/public-surfaces.json', 'utf8'));
@@ -108,8 +107,8 @@ test('featureRegistry rejects duplicate keys, unknown or cyclic requires, and ov
 
 test('featureOn checks platform, appliesTo, agreement, audience and requires', () => {
   const catalog = platformCatalog();
-  const wardrobe = FURNITURE.find(m => m.key === 'wardrobe')!.newDesign(PLATFORM_KNOWN);
-  const kitchen = FURNITURE.find(m => m.key === 'kitchen')!.newDesign(PLATFORM_KNOWN);
+  const wardrobe = FURNITURE.find(m => m.key === 'wardrobe')!.newDesign(PLATFORM_STUDIO);
+  const kitchen = FURNITURE.find(m => m.key === 'kitchen')!.newDesign(PLATFORM_STUDIO);
 
   for (const audience of ['clients', 'staff'] as const) {
     const on = featuresOn(catalog, audience);
@@ -242,7 +241,7 @@ test('every surface filters disabled features through featuresPort and the regis
   }
   assert.equal(buildFromSpec(layoutSpec, 'preview', { offer: PLATFORM_OFFER, sketch: true }).ok, true);
 
-  const noSteps = nextStep({ wardrobes: [{ id: 1, state: FURNITURE[0]!.newDesign(PLATFORM_KNOWN) }] } as never, () => 2, s => s === 'add-furniture');
+  const noSteps = nextStep({ wardrobes: [{ id: 1, state: FURNITURE[0]!.newDesign(PLATFORM_STUDIO) }] } as never, () => 2, s => s === 'add-furniture');
   assert.equal(noSteps, 'add-furniture');
 
   const testFeature = defineFeature({
@@ -325,7 +324,7 @@ test('designs keep switched-off feature data (room, sketch, stored revision) byt
   const reopened = createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(original);
   const scene = projectToScene(reopened);
   assert.ok(scene && scene.studio && scene.wardrobes[0]);
-  assert.equal(designToSketch(PLATFORM_KNOWN, scene.wardrobes[0].state, PLATFORM_OFFER.offersFitting).ok, true);
+  assert.equal(designToSketch(PLATFORM_STUDIO, scene.wardrobes[0].state, PLATFORM_OFFER.offersFitting).ok, true);
   const resaved = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(reopened, scene));
   assert.equal(resaved, original);
 });

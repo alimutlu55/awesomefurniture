@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
@@ -14,16 +14,16 @@ import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { reconcileInstallation } = createInstallationReconciliation({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
-const platform = catalogPort(platformCatalog());
+const { reconcileInstallation } = createInstallationReconciliation({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 const unit = (id: number, x: number, z = 0, angle = 0, preset = 'base') => ({ id, name: 'Unit ' + id, x, y: 0, z, angle,
-  state: { ...createEditorState(platform), ...handleless(createKitchenDesign(PLATFORM_KNOWN, 'base', preset)) } });
+  state: { ...createEditorState(platform), ...handleless(createKitchenDesign(PLATFORM_STUDIO, 'base', preset)) } });
 // Repositioning is tested only as an explicitly requested domain planning operation.
-const reposition = (boxes: ReturnType<typeof unit>[], obstacles: Parameters<typeof planInstallationLayout>[2] = []) => planInstallationLayout(PLATFORM_KNOWN, boxes, obstacles, true);
+const reposition = (boxes: ReturnType<typeof unit>[], obstacles: Parameters<typeof planInstallationLayout>[2] = []) => planInstallationLayout(PLATFORM_STUDIO, boxes, obstacles, true);
 const sceneOf = (wardrobes: ReturnType<typeof unit>[]): EditorScene => ({ wardrobes, activeWardrobe: 2, nextWardrobeId: 10 });
 const corner = () => {
   const a = unit(1, 0, 0, 0, 'corner'); a.state.w = 102;
@@ -43,14 +43,14 @@ test('gross corner allocations count the adjoining front once, moving the comple
     assert.deepEqual(input, before, 'planner is detached');
     assert.deepEqual(plan.boxes.map(p => p.state), before.map(p => p.state), 'module widths and construction stay intact');
     assert.deepEqual(reposition(plan.boxes).boxes, plan.boxes, 'idempotent');
-    const check = validateForManufacture(PLATFORM_KNOWN, { pieces: plan.boxes.map(p => ({ ...p, design: p.state })) });
+    const check = validateForManufacture(PLATFORM_STUDIO, { pieces: plan.boxes.map(p => ({ ...p, design: p.state })) });
     assert.equal(check.findings.some(f => f.id.startsWith('clash:')), false, JSON.stringify(check.findings));
   }
 });
 
 test('custom strip and front thickness are exact, and a supported sink follows the shifted run', () => {
   const boxes = corner(); boxes[1]!.state.cornerStrip = 5; boxes[0]!.state.frontThickness = 2.2;
-  const sink = { ...unit(4, 22, 91.5, 270), state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_KNOWN, 'sink-top') }, y: 90 };
+  const sink = { ...unit(4, 22, 91.5, 270), state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, 'sink-top') }, y: 90 };
   const plan = reposition([...boxes, sink]);
   near(plan.boxes[1]!.z - boxes[1]!.z, 2.5);
   near(plan.boxes[3]!.z - sink.z, 2.5);
@@ -66,12 +66,12 @@ test('facing 18 mm panes become one physical 18 mm board, including drawing stoc
     const plan = reposition(input), boxes = plan.boxes;
     near(boxes[1]!.x, 60 + (gap === 3.6 ? 1.8 : gap));
     near(boxes[2]!.x - boxes[1]!.x, 60);
-    const parts = automaticInstallationParts(PLATFORM_KNOWN, boxes);
+    const parts = automaticInstallationParts(PLATFORM_STUDIO, boxes);
     assert.equal(parts.length, 3, 'two outside ends and one shared separator');
     assert.equal(parts.filter(p => p.x > 30 && p.x < 33).length, 1);
-    assert.equal(createCabinetGeometry(PLATFORM_KNOWN, () => boxes).cabinetCollides(boxes[0]!), false);
-    const pieces = placePieces(PLATFORM_KNOWN, { pieces: boxes.map(p => ({ ...p, design: p.state })) });
-    assert.equal(pieces.filter(p => p.id < 0).flatMap(p => pieceBoards(PLATFORM_KNOWN, p, pieces)).length, 3, 'one cut board per actual pane');
+    assert.equal(createCabinetGeometry(PLATFORM_STUDIO, () => boxes).cabinetCollides(boxes[0]!), false);
+    const pieces = placePieces(PLATFORM_STUDIO, { pieces: boxes.map(p => ({ ...p, design: p.state })) });
+    assert.equal(pieces.filter(p => p.id < 0).flatMap(p => pieceBoards(PLATFORM_STUDIO, p, pieces)).length, 3, 'one cut board per actual pane');
     assert.deepEqual(reposition(boxes).boxes, boxes);
   }
 });
@@ -80,7 +80,7 @@ test('a 1 mm intentional joint beside a shared pane remains adjustable without j
   const u1 = unit(1, 0); u1.state.rightPanelThickness = 1.8;
   const u2 = unit(2, 61.9);
   const boxes = [u1, u2];
-  const collision = createCabinetGeometry(PLATFORM_KNOWN, () => boxes);
+  const collision = createCabinetGeometry(PLATFORM_STUDIO, () => boxes);
   const target = collision.safeCabinetTranslation(boxes[1]!, { x: 61.8, y: 0, z: 0 });
   near(target.x, 61.8);
   near(reposition(boxes).boxes[1]!.x, 61.9);
@@ -88,7 +88,7 @@ test('a 1 mm intentional joint beside a shared pane remains adjustable without j
 
 test('coincident explicit separator stock merges to 18 mm without moving the adjoining run', () => {
   const left = unit(1, 0), right = unit(4, 61.8), next = unit(5, 121.8);
-  const pane = (id: number, x: number) => ({ ...unit(id, x), state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_KNOWN, 'end-panel') } });
+  const pane = (id: number, x: number) => ({ ...unit(id, x), state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, 'end-panel') } });
   const a = pane(2, 30.9), b = pane(3, 30.9), scene = sceneOf([left, a, b, right, next]); scene.activeWardrobe = 3;
   assert.equal(reconcileInstallation(scene), true);
   assert.equal(scene.wardrobes.filter(p => p.state.unit === 'end-panel').length, 1);
@@ -128,7 +128,7 @@ test('large corner allocations and 50 mm fronts remain detected after the exact 
     const boxes = corner(); boxes[1]!.state.cornerStrip = width; boxes[0]!.state.frontThickness = 5;
     const plan = reposition(boxes);
     assert.equal(plan.valid, true);
-    const strip = automaticInstallationParts(PLATFORM_KNOWN, plan.boxes).find(p => p.state.unit === 'filler' && p.ownerId === 2);
+    const strip = automaticInstallationParts(PLATFORM_STUDIO, plan.boxes).find(p => p.state.unit === 'filler' && p.ownerId === 2);
     assert.ok(strip, 'the configured strip must remain present'); near(strip.state.w, width - 5);
     near(plan.boxes[1]!.z - boxes[1]!.z, width - 2.5);
     assert.deepEqual(reposition(plan.boxes).boxes, plan.boxes);
@@ -146,7 +146,7 @@ test('floor run reflow preserves upper/appliance alignment; an isolated upper mo
 });
 
 test('a chain of explicit separator duplicates redirects selection to the surviving board', () => {
-  const pane = (id: number, x: number) => ({ ...unit(id, x), state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_KNOWN, 'end-panel') } });
+  const pane = (id: number, x: number) => ({ ...unit(id, x), state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, 'end-panel') } });
   const scene = sceneOf([pane(3, 0), pane(4, 0), pane(2, 0)]); scene.activeWardrobe = 4;
   assert.equal(reconcileInstallation(scene), true);
   assert.equal(scene.wardrobes.length, 1); assert.equal(scene.activeWardrobe, scene.wardrobes[0]!.id);

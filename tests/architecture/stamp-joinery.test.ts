@@ -1,7 +1,6 @@
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { specOffer } from '../../src/application/spec/build-from-spec';
@@ -27,7 +26,7 @@ import { frontRevealOf } from '../../src/domain/wardrobe/front-values';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
 import { fittingDepthOf } from '../../src/domain/wardrobe/door-layout';
 import { addItem } from './interior-probe';
-const installedPort = () => catalogPort(testCatalog);
+const installedPort = () => studioContext(testCatalog);
 
 const business = 'joinery';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));

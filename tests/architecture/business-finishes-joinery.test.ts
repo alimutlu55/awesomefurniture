@@ -6,7 +6,6 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import type { ChoiceFieldDescriptor } from '../../src/domain/construction/field-descriptors';
 import { collection } from '../../src/domain/catalog/collections';
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
@@ -26,7 +25,7 @@ import { alone } from './rule-fixtures';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: 'https://assets.example/joinery/' });
 const testKnown = studioContext(testCatalog);
-const port = catalogPort(testCatalog);
+const port = studioContext(testCatalog);
 const BRONZE = 'b:joinery:smoked-bronze', OILED = 'b:joinery:oiled-wood', WALNUT = 'b:joinery:walnut';
 
 function newWardrobe() {

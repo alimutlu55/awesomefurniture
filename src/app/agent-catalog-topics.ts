@@ -1,6 +1,6 @@
 import type { Catalog } from '../domain/catalog/resolve-catalog';
-import { catalogPort } from '../domain/catalog/catalog-port';
-import { studioContext, type StudioContext } from '../domain/catalog/studio-context';import type { CollectionEntry } from '../domain/catalog/collection-registry';
+import { studioContext, type StudioContext } from '../domain/catalog/studio-context';
+import type { CollectionEntry } from '../domain/catalog/collection-registry';
 import { HARDWARE_COLLECTIONS } from '../domain/hardware/hardware-collections';
 import { createEditorState } from '../application/projects/editor-state';
 import { furnitureModule } from '../domain/furniture/furniture';
@@ -44,7 +44,7 @@ const plain = (key: string) => (studioCtx: StudioContext) => offered(studioCtx, 
 
 /** A piece's sizes as the editor allows them: what it starts at and the least and most of each, in cm. */
 function pieceSizes(catalog: Catalog, preset: string) {
-  const design = createEditorState(catalogPort(catalog), preset), known = studioContext(catalog), range = furnitureModule(design).sizes(known, design);
+  const design = createEditorState(studioContext(catalog), preset), known = studioContext(catalog), range = furnitureModule(design).sizes(known, design);
   const axis = (a: 'w' | 'h' | 'd') => ({ usual: design[a], least: range[a][0], most: range[a][1] });
   return { width: axis('w'), height: axis('h'), depth: axis('d'), stands: furnitureModule(design).stands(known, design) };
 }
@@ -112,7 +112,7 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
   { key: 'sketches', title: 'Ready-made sketches a piece can start from', collections: ['sketch-templates'], filters: ['type'],
     items: studioCtx => offered(studioCtx, 'sketch-templates').map(e => ({ ...base(e), type: e.item.group })) },
   { key: 'building-methods', title: 'How a piece is built (carcass, joints, back): `build-method` and `methods`', collections: [],
-    items: (_known, catalog) => METHODS.families.filter(f => f.inMake).flatMap(family => catalogPort(catalog).offeredMethods(family.key)
+    items: (_known, catalog) => METHODS.families.filter(f => f.inMake).flatMap(family => studioContext(catalog).offeredMethods(family.key)
       .map(m => ({ id: m.key, name: m.label, type: family.key, family: family.label }))) },
   { key: 'wall-paints', title: 'Wall paints by maker (`room.paint`: its id and colour)', collections: [], filters: ['maker', 'colour'],
     items: () => [...WALL_FINISHES.map(f => ({ id: f.id, name: f.name, type: 'finish' })),

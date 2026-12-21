@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import { CORE_KITCHEN_PRESETS } from './construction-cases';
 import assert from 'node:assert/strict';
@@ -13,10 +13,10 @@ import { cabinetBoards, type Board } from '../../src/domain/drawings/cabinet-boa
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { KITCHEN_UNITS } from '../../src/domain/kitchen/kitchen-units';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
-const platform = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 // No board passes through another: every board of a piece, as it is cut and drawn, only touches its neighbours. Boards
 // are their true shape (a sloped top or a side cut to it by its outline), extruded through their depth.
@@ -62,7 +62,7 @@ export function clashes(boards: readonly Board[]): string[] {
   return out;
 }
 
-const assertClear = (design: EditorDesign, name: string) => assert.deepEqual(clashes(cabinetBoards(PLATFORM_KNOWN, design)), [], `${name}: boards run into each other`);
+const assertClear = (design: EditorDesign, name: string) => assert.deepEqual(clashes(cabinetBoards(PLATFORM_STUDIO, design)), [], `${name}: boards run into each other`);
 type State = ReturnType<typeof createEditorState>;
 function wardrobe(w: number, h: number, extra: (s: State) => void = () => {}) {
   const s = createEditorState(platform);
@@ -71,7 +71,7 @@ function wardrobe(w: number, h: number, extra: (s: State) => void = () => {}) {
   return s;
 }
 const shaped = (template: ShapeTemplateId) => (s: State) => {
-  const start = createFromTemplate(template, { studioCtx: PLATFORM_KNOWN, w: s.w, h: s.h, maxN: 6 });
+  const start = createFromTemplate(template, { studioCtx: PLATFORM_STUDIO, w: s.w, h: s.h, maxN: 6 });
   Object.assign(s, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
 };
 const NEEDS = [{}, { short: 40, long: 4, pants: 6, folded: 10, shoes: 4, small: 6 }, { short: 6, long: 14, folded: 40, shoes: 16, handbags: 6 }];
@@ -80,11 +80,11 @@ test('Auto design never puts one board through another, as designed or resized a
   let designs = 0;
   for (const [w, h] of [[110, 210]] as const) for (const [n, needs] of [...NEEDS.entries()].slice(1, 2)) for (const upper of ['fill', 'none']) {
     const make = () => wardrobe(w, h, s => { Object.assign(s.profile, { upper }); s.profile.needs = { ...s.profile.needs, ...needs } as never; });
-    const proposals = generateDesignedLayouts(PLATFORM_KNOWN, createWardrobeGeometry(PLATFORM_KNOWN, () => make()).plannerConfig());
+    const proposals = generateDesignedLayouts(PLATFORM_STUDIO, createWardrobeGeometry(PLATFORM_STUDIO, () => make()).plannerConfig());
     proposals.forEach((p, k) => {
       for (const [axis, by] of [['w', 0], ['h', -30], ['w', 40]] as const) {
         const s = make();
-        createDesignCommands(PLATFORM_KNOWN, () => s, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p as never);
+        createDesignCommands(PLATFORM_STUDIO, () => s, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p as never);
         if (by) createSceneCommands(() => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: s }], activeWardrobe: 1, nextWardrobeId: 2 }) as never, { studioCtx: platformPort }).setCabinetSize(axis, (s[axis] ?? 0) + by);
         assertClear(s, `${w} × ${h}, needs ${n}, upper ${upper}, proposal ${k} (${p.title})${by ? `, then ${axis} ${by > 0 ? '+' : ''}${by}` : ''}`);
         designs++;
@@ -97,9 +97,9 @@ test('Auto design never puts one board through another, as designed or resized a
 test('a sloped or stepped wardrobe, as Auto design fills it, has no board through another', () => {
   for (const template of ['sloped', 'stepped'] as const) for (const w of [120]) {
     const make = () => wardrobe(w, 240, shaped(template));
-    generateDesignedLayouts(PLATFORM_KNOWN, createWardrobeGeometry(PLATFORM_KNOWN, () => make()).plannerConfig()).forEach((p, k) => {
+    generateDesignedLayouts(PLATFORM_STUDIO, createWardrobeGeometry(PLATFORM_STUDIO, () => make()).plannerConfig()).forEach((p, k) => {
       const s = make();
-      createDesignCommands(PLATFORM_KNOWN, () => s, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p as never);
+      createDesignCommands(PLATFORM_STUDIO, () => s, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p as never);
       assertClear(s, `${template} ${w}, proposal ${k}`);
     });
   }
@@ -107,14 +107,14 @@ test('a sloped or stepped wardrobe, as Auto design fills it, has no board throug
 
 test('every kitchen unit and preset is built without one board through another', () => {
   // A sink, hob or wall shelf is bought or one board: it has no carcass (pieceBoards).
-  for (const unit of KITCHEN_UNITS.filter(u => !('fixture' in u && u.fixture))) assertClear({ ...createEditorState(platform), ...createKitchenDesign(PLATFORM_KNOWN, unit.key) } as EditorDesign, `kitchen ${unit.key}`);
+  for (const unit of KITCHEN_UNITS.filter(u => !('fixture' in u && u.fixture))) assertClear({ ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, unit.key) } as EditorDesign, `kitchen ${unit.key}`);
   const bought = new Set(KITCHEN_UNITS.filter(u => 'fixture' in u && u.fixture).map(u => u.key as string));
-  for (const preset of CORE_KITCHEN_PRESETS.filter(p => !bought.has(p.unit))) assertClear({ ...createEditorState(platform), ...createKitchenDesign(PLATFORM_KNOWN, preset.unit, preset.key) } as EditorDesign, `kitchen preset ${preset.key}`);
+  for (const preset of CORE_KITCHEN_PRESETS.filter(p => !bought.has(p.unit))) assertClear({ ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, preset.unit, preset.key) } as EditorDesign, `kitchen preset ${preset.key}`);
 });
 
 test('a drawer\'s own front closes over the boards beside it rather than into them', () => {
   const s = wardrobe(100, 200, d => { d.secs = [[{ k: 'drawer', h: 23 } as never, { k: 'drawer', h: 23 } as never, { k: 'shelf', h: 30 } as never]]; d.n = 1; d.wt = [1]; });
-  const boards = cabinetBoards(PLATFORM_KNOWN, s), fronts = boards.filter(b => b.name === 'Drawer front'), shelves = boards.filter(b => b.name === 'Shelf');
+  const boards = cabinetBoards(PLATFORM_STUDIO, s), fronts = boards.filter(b => b.name === 'Drawer front'), shelves = boards.filter(b => b.name === 'Shelf');
   assert.ok(fronts.length === 2 && shelves.length > 0);
   for (const f of fronts) for (const sh of shelves.filter(b => b.y1 > f.y0 && b.y0 < f.y1)) assert.ok(sh.z1 <= f.z0 + 1e-9, 'a board beside a drawer front stops behind it');
   assert.deepEqual(clashes(boards), []);

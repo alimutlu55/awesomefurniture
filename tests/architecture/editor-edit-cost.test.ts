@@ -1,20 +1,20 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { createBoardGeometryCache } from '../../src/presentation/viewport/board-geometry';
 import { wardrobeDesignFingerprint } from '../../src/presentation/viewport/cabinet-build-cache.js';
 
-const catalog = catalogPort(platformCatalog());
+const catalog = studioContext(platformCatalog());
 
 test('a drawer add publishes only its final selection and keeps one undo step', () => {
   const state = createEditorState(catalog);
   const seen: number[] = [];
   let checkpoints = 0;
-  const commands = createDesignCommands(PLATFORM_KNOWN, () => state, {
+  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, {
     checkpoint: () => checkpoints++,
     changed: () => seen.push(state.item),
   }, { fittings: undefined, items: catalog, limits: catalog.limits });

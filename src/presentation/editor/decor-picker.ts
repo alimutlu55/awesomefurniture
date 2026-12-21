@@ -1,4 +1,4 @@
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import { type StudioContext, requireStudioCtx } from '../../domain/catalog/studio-context';
 import { decorBadge, getDecor, type TargetZone } from '../../domain/materials/decor-catalog';
 import { boardFinishZones, materialZoneFields, resolveMaterials } from '../../domain/materials/configured-materials';
 import { isSingleBoardUnit } from '../../domain/kitchen/kitchen-units';
@@ -12,7 +12,6 @@ import type { createDesignCommands } from '../../application/commands/design-com
 import type { PickLoad } from './piece-picker.ports';
 import { handleFinishDef } from '../../domain/wardrobe/handles';
 import { createSlidingDoorsPanel, syncSlidingDoors, type SlidingPanelCommands } from './sliding-doors-panel';
-import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setDecor' | 'finishCabinet' | 'setOwnDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette'
   | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'> & SlidingPanelCommands;
@@ -111,6 +110,6 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
 }
 const panels = new WeakMap<HTMLElement, ReturnType<typeof createMaterialPanel>>();
 /** Each picker's Doors & handles panel, and what its catalog allows the doors' gap to be (B69). */
-const handlePanels = new WeakMap<HTMLElement, { panel: ReturnType<typeof createHandlesPanel>; root: HTMLElement; limits: CatalogPort['limits'] }>();
+const handlePanels = new WeakMap<HTMLElement, { panel: ReturnType<typeof createHandlesPanel>; root: HTMLElement; limits: StudioContext['limits'] }>();
 
 export function enterFinish(root: HTMLElement) { panels.get(root)?.enter(); }

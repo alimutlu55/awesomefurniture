@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorModel } from '../../src/application/projects/editor-model';
@@ -10,13 +10,13 @@ import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import { wallFace, wallLine, type Studio } from '../../src/domain/studio/studio';
 import { setInsideLength } from '../../src/domain/studio/studio-edit';
 import { bindSizeSlider } from '../../src/presentation/editor/size-control';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
-const platform = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 const cabinet = (id: number, x: number, z: number) => ({ id, name: 'Cabinet', x, y: 0, z, angle: 0,
-  state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_KNOWN, 'base') } });
+  state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, 'base') } });
 const corner = (free: 'a' | 'b'): Studio => free === 'a' ? {
   template: 'custom', corners: [{ id: 'c1', x: -176, z: 260 }, { id: 'c2', x: -176, z: -74 }, { id: 'c3', x: 241, z: -74 }],
   walls: [{ id: 'w1', a: 'c1', b: 'c2', thickness: 12, height: 270 }, { id: 'w2', a: 'c2', b: 'c3', thickness: 12, height: 270 }], openings: [],
@@ -39,7 +39,7 @@ function fixture(studio: Studio, wardrobes: ReturnType<typeof cabinet>[] = []) {
 for (const free of ['a', 'b'] as const) test(`3280 to 3270 mm moves free end ${free}, preserving the inner corner and furniture`, () => {
   const room = corner(free), f = fixture(room, [free === 'a' ? cabinet(1, -94.5, -39) : cabinet(1, 37.8, 35)]);
   const before = structuredClone(f.model.scene), original = room.walls.find(w => w.id === 'w1')!;
-  if (free === 'a') assert.ok(f.commands.studioProblem(setInsideLength(PLATFORM_KNOWN, room, 'w1', 327)!), 'old fixed-end choice is blocked');
+  if (free === 'a') assert.ok(f.commands.studioProblem(setInsideLength(PLATFORM_STUDIO, room, 'w1', 327)!), 'old fixed-end choice is blocked');
   assert.equal(f.length(), 328);
   assert.equal(f.commands.resizeWallLength('w1', 327), true);
   assert.equal(f.length(), 327);
@@ -58,7 +58,7 @@ for (const free of ['a', 'b'] as const) test(`3280 to 3270 mm moves free end ${f
 test('when the preferred end is blocked, the Length field can use the other end of a closed room', () => {
   const room = rectangleStudio(400, 350, 270, 12), f = fixture(room, [cabinet(1, 168.2, 29)]);
   const before = structuredClone(f.model.scene);
-  assert.ok(f.commands.studioProblem(setInsideLength(PLATFORM_KNOWN, room, 'w1', 390)!), 'right wall would cut through the cabinet');
+  assert.ok(f.commands.studioProblem(setInsideLength(PLATFORM_STUDIO, room, 'w1', 390)!), 'right wall would cut through the cabinet');
   assert.equal(f.commands.resizeWallLength('w1', 390), true);
   assert.equal(f.length(), 390);
   assert.deepEqual(f.model.scene.studio!.corners.find(c => c.id === 'c2'), before.studio!.corners.find(c => c.id === 'c2'));

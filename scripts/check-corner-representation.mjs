@@ -1,5 +1,5 @@
 // Read-only viewer check. Optional project JSON is copied into an isolated editor, never saved remotely.
-import { PLATFORM_KNOWN } from '../tests/helpers/platform-catalog.ts';
+import { PLATFORM_STUDIO } from '../tests/helpers/platform-catalog.ts';
 import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
 import { studioContext } from '../src/domain/catalog/studio-context.ts';
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ import { chromium } from 'playwright';
 import { installationDrawingFixture } from './installation-drawing-fixture.mjs';
 import { createEditorMapper } from '../src/application/projects/editor-mapper.ts';
 import { siteEntry } from './lib/site-entry.ts';
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
 const testKnown = studioContext(testCatalog);

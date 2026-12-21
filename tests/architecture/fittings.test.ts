@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
@@ -13,10 +13,9 @@ import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geome
 import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
 import { HEIGHT_SET_KINDS, fitting } from '../../src/domain/wardrobe/fittings';
 import { addedHeight, editorOn, editorPaths, narrowed, pieceFor } from './fitting-heights-probe';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 
 /**
  * Adding a fitting kind or a general purpose means adding one entry to fittings.ts or purposes.ts.
@@ -81,12 +80,12 @@ test('fittings · Add item menu: order is unique and every menu kind is suggeste
   assert.deepEqual([...ADD_ORDER], MENU_KINDS.filter(k => suits(k, 'wardrobe')));
   const state = createEditorState(platformPort);
   Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0 });
-  const add = createAddSuggestions(PLATFORM_KNOWN, () => state, createWardrobeGeometry(PLATFORM_KNOWN, () => state), PLATFORM_OFFER.offersFitting);
+  const add = createAddSuggestions(PLATFORM_STUDIO, () => state, createWardrobeGeometry(PLATFORM_STUDIO, () => state), PLATFORM_OFFER.offersFitting);
   const listed = new Set(add.addSuggestions().list.map((x: { k: string }) => x.k)), more = new Set(add.moreSuggestions().map((x: { k: string }) => x.k));
   // What suits a wardrobe first; every other kind that fits it under More (D4); a sink, a hob or a hood fits no wardrobe.
-  for (const k of MENU_KINDS) assert.ok(suits(k, 'wardrobe') ? listed.has(k) && !more.has(k) : more.has(k) === fittingFit(PLATFORM_KNOWN, state, k).ok, `${k}: Add item or More`);
+  for (const k of MENU_KINDS) assert.ok(suits(k, 'wardrobe') ? listed.has(k) && !more.has(k) : more.has(k) === fittingFit(PLATFORM_STUDIO, state, k).ok, `${k}: Add item or More`);
   for (const k of ['sink', 'hob', 'hood']) assert.ok(!more.has(k), `${k}: not in a wardrobe`);
-  assert.deepEqual(fittingFit(PLATFORM_KNOWN, state, 'sink'), { ok: false, reason: 'Needs a worktop over it' });
+  assert.deepEqual(fittingFit(PLATFORM_STUDIO, state, 'sink'), { ok: false, reason: 'Needs a worktop over it' });
 });
 
 test('fittings · every kind and every purpose it offers has a zone colour, label and icon', () => {
@@ -114,7 +113,7 @@ test('purposes · keys are unique words with labels, and zone priorities are nam
 
 test('saved projects · every fitting kind with every purpose it offers survives saving', async () => {
   const { createEditorMapper } = await import('../../src/application/projects/editor-mapper');
-  const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+  const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
   const { createProject } = await import('../../src/domain/project/project');
   const { createProjectCodec } = await import('../../src/infrastructure/serialization/project-codec');
   const state = createEditorState(platformPort);
@@ -170,9 +169,9 @@ test('fitting heights · the fit check under a sloped top reads the piece\'s low
     const limits = narrowed(kind), sloped = (heights?: object) => ({ ...createInitialDesign(), w: 100, h: 260, n: 1, wt: [1, 1, 1, 1, 1, 1],
       secs: [[], [], [], [], [], []], shape: { template: 'sloped', top: [{ x: 0, y: 260 }, { x: 100, y: 230 }] },
       ...(heights ? { construction: { fittingHeightsMm: { [kind]: heights } } } : {}), sel: 0, item: -1, divider: -1, space: null });
-    const it = { k: kind, h: 20 }, plain = createWardrobeGeometry(PLATFORM_KNOWN, () => sloped() as never), bw = plain.widths()[0]!;
+    const it = { k: kind, h: 20 }, plain = createWardrobeGeometry(PLATFORM_STUDIO, () => sloped() as never), bw = plain.widths()[0]!;
     const top = plain.ceilingTop(0, 0, bw), clear = plain.itemFit(0, { x0: 0, x1: bw, relY0: 0, relY1: top }, it)!.core.y1;
-    const rules = createWardrobeGeometry(PLATFORM_KNOWN, () => sloped(limits) as never), mn = rules.effectiveMin(kind);
+    const rules = createWardrobeGeometry(PLATFORM_STUDIO, () => sloped(limits) as never), mn = rules.effectiveMin(kind);
     const space = (h: number) => ({ x0: 0, x1: bw, relY0: clear - h, relY1: top });
     assert.ok(rules.itemFit(0, space(mn), it), `${kind}: fits at its lowest height`);
     assert.equal(rules.itemFit(0, space(mn - .5), it), null, `${kind}: refused below it`);
@@ -193,7 +192,7 @@ test('fitting heights · the public app offers each entry\'s heights, as before 
   assert.deepEqual(editorPaths(wardrobe, 'drawer'), {
     add: 22, drag: [15, 30], field: [15, 30], move: { refused: 14, refusedValid: false, valid: 15, validValid: true },
   });
-  const base = { ...createKitchenDesign(PLATFORM_KNOWN, 'base'), sel: 0, item: -1, divider: -1, space: null } as never;
+  const base = { ...createKitchenDesign(PLATFORM_STUDIO, 'base'), sel: 0, item: -1, divider: -1, space: null } as never;
   // A kitchen unit's drawer: from a 10 cm cutlery drawer to a 40 cm pan drawer, a new one a pan drawer (D4, kinds merged).
   assert.deepEqual(editorPaths(base, 'drawer'), {
     add: 28, drag: [10, 40], field: [10, 40], move: { refused: 9, refusedValid: false, valid: 10, validValid: true },
@@ -223,7 +222,7 @@ test('fitting heights · a long hang goes down to its 100 cm lowest; only a new 
   assert.equal(state.secs[0]![0]!.h, 150);
   const design = { ...createInitialDesign(), construction: constructionOf({ construction: { fittingHeightsMm: { long: { max: 1500 } } } }) };
   const drawing = drawingFromSketch(newSketch(64, 212, 60)), piece = { drawing, seen: recognize(drawing), design, offers: PLATFORM_OFFER.offersFitting }, at = { x: 32, y: 100 };
-  const sketched = landFitting(PLATFORM_KNOWN, piece, newFitting(PLATFORM_KNOWN, piece, 'long'), at, at, { tolerance: 2 });
+  const sketched = landFitting(PLATFORM_STUDIO, piece, newFitting(PLATFORM_STUDIO, piece, 'long'), at, at, { tolerance: 2 });
   assert.ok(sketched.ok && sketched.item.h === 150, 'Sketch adds it');
 });
 

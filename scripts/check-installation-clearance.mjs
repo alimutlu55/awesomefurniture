@@ -13,8 +13,8 @@ try {
     await page.route(base + '/clearance-fixture', r => r.fulfill({ contentType: 'text/html', body:
       '<meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
     await page.goto(base + '/clearance-fixture');
-    const mounted = await page.evaluate(async project => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
-    const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: pageKnown });
+    const mounted = await page.evaluate(async project => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
+    const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: pageStudioCtx });
       const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
       const { createEditorMapper } = await import('/src/application/projects/editor-mapper.ts');
       const { validateForManufacture } = await import('/src/domain/drawings/manufacturing-validation.ts');
@@ -27,7 +27,7 @@ try {
         sectionId: null, itemId: null, dividerId: null }, tool: 'select', openPanel: null });
       const input = { studio: scene.studio, pieces: scene.wardrobes.map(p => ({ ...p, design: p.state })) };
       return { x: scene.wardrobes.find(p => p.id === 14).x,
-        clashes: validateForManufacture(pageKnown, input).findings.filter(f => f.severity === 'critical') };
+        clashes: validateForManufacture(pageStudioCtx, input).findings.filter(f => f.severity === 'critical') };
     }, project);
     const original = project.wardrobes.find(p => p.editorLayout.cabinetId === 14);
     assert.ok(Math.abs(mounted.x - original.position.x) < 1e-7);
@@ -50,20 +50,20 @@ try {
     const plan = await dialog.locator('img[alt="1 Plan"]').getAttribute('src');
     await writeFile(output + '/plan.svg', decodeURIComponent(plan.split(',').slice(1).join(',')));
     await page.getByRole('button', { name: 'Close technical drawings', exact: true }).click();
-    const panes = await page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
-    const { sceneToProject } = createEditorMapper({ studioCtx: pageKnown });
-      const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts'); const known = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
+    const panes = await page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
+    const { sceneToProject } = createEditorMapper({ studioCtx: pageStudioCtx });
+      const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts'); const studioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
       const { createEditorMapper } = await import('/src/application/projects/editor-mapper.ts');
       const { automaticInstallationParts } = await import('/src/domain/kitchen/automatic-installation.ts');
       const unit = (id, x, kind) => ({ id, name: kind, x, y: 0, z: 0, angle: 0,
-        state: { ...createKitchenDesign(known, kind), sel: 0, item: -1, divider: -1, space: null, open: false } });
+        state: { ...createKitchenDesign(studioCtx, kind), sel: 0, item: -1, divider: -1, space: null, open: false } });
       const scene = { wardrobes: [unit(1, 0, 'base'), unit(2, 30.9, 'end-panel'), unit(3, 30.9, 'end-panel'), unit(4, 61.8, 'base')], activeWardrobe: 1, nextWardrobeId: 5 };
       window.clearanceEditor.replaceDesign(sceneToProject({ schemaVersion: 1, id: 'separator-qa', name: 'Separator', units: 'cm', wardrobes: [] }, scene));
       const current = window.clearanceEditor.scene();
       return { count: current.wardrobes.filter(p => p.state.unit === 'end-panel').length,
         width: current.wardrobes.find(p => p.state.unit === 'end-panel').state.w,
         x: current.wardrobes.find(p => p.id === 4).x,
-        automatic: automaticInstallationParts(pageKnown, current.wardrobes).length };
+        automatic: automaticInstallationParts(pageStudioCtx, current.wardrobes).length };
     });
     assert.equal(panes.count, 1); assert.equal(panes.width, 1.8); assert.equal(panes.automatic, 2);
     assert.ok(Math.abs(panes.x - 61.8) < 1e-7);

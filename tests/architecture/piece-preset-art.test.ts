@@ -1,9 +1,9 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import { createPiecePresetArt } from '../../src/presentation/editor/piece-preset-art';
-const { piecePresetArt } = createPiecePresetArt({ studioCtx: PLATFORM_KNOWN });
+const { piecePresetArt } = createPiecePresetArt({ studioCtx: PLATFORM_STUDIO });
 
 /** The drawing's outline: the front, the top drawn 6 above it and the side 10 to its right, against the card's viewBox. */
 function outline(svg: string) {

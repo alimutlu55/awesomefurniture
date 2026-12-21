@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -14,12 +14,12 @@ import type { EditorScene, EditorState } from '../../src/application/projects/ed
 import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import type { BoxBuilder } from '../../src/presentation/viewport/frame-geometry';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
+const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
 
-const fridge = (preset = 'fridge') => Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_KNOWN, 'tall', preset));
+const fridge = (preset = 'fridge') => Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_STUDIO, 'tall', preset));
 const sceneOf = (state: EditorState): EditorScene => ({
   wardrobes: [{ id: 1, name: 'Fridge housing', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2,
 });
@@ -31,10 +31,10 @@ test('resizing either fridge housing keeps the fronts at its top in drawings and
     assert.equal(commands.setCabinetSize('w', 60.6), true);
     for (const h of [228.7, 254.4, 200]) {
       assert.equal(commands.setCabinetSize('h', h), true);
-      assert.equal(fullHeightFridgeHousing(PLATFORM_KNOWN, state), true);
-      assert.equal(Math.max(...piecefronts(PLATFORM_KNOWN, state).fronts.map(f => f.y1)), h);
-      const pieces = placePieces(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'Fridge', x: 0, y: 0, z: 0, angle: 0, design: state }] });
-      const fronts = pieceBoards(PLATFORM_KNOWN, pieces[0]!, pieces).filter(b => b.stock === 'front');
+      assert.equal(fullHeightFridgeHousing(PLATFORM_STUDIO, state), true);
+      assert.equal(Math.max(...piecefronts(PLATFORM_STUDIO, state).fronts.map(f => f.y1)), h);
+      const pieces = placePieces(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'Fridge', x: 0, y: 0, z: 0, angle: 0, design: state }] });
+      const fronts = pieceBoards(PLATFORM_STUDIO, pieces[0]!, pieces).filter(b => b.stock === 'front');
       assert.ok(Math.abs(Math.max(...fronts.map(f => f.y1)) - (h - frontRevealOf(state) / 2)) < .001);
       if (h > 215) assert.equal(state.secs[0]![0]!.h, applianceHeight, 'the appliance retains its own height');
     }
@@ -49,7 +49,7 @@ test('the 3D fridge doors are hung by the door renderer at the same housing top 
     mesh.position.set(x, y, z); parent.add(mesh);
     return mesh;
   };
-  const widths = createWardrobeGeometry(PLATFORM_KNOWN, () => state).widths();
+  const widths = createWardrobeGeometry(PLATFORM_STUDIO, () => state).widths();
   const pivots = renderCabinetDoors(state, widths, group, box, (() => new THREE.Group()) as never, { M: () => material } as never, material, material);
   // Its fridge and freezer doors (each a pair this wide), leaves of the fronts model under their openings' keys, the upper
   // reaching the housing's top less half the reveal.
@@ -65,12 +65,12 @@ test('other fittings and deliberately separate fridge openings keep their own fr
   const state = fridge();
   state.h = 254.4;
   state.secs[0]!.push({ k: 'flap', h: 39.4 });
-  assert.equal(fullHeightFridgeHousing(PLATFORM_KNOWN, state), false);
-  assert.ok(piecefronts(PLATFORM_KNOWN, state).fronts.some(f => f.y0 > 200), 'the upper cupboard keeps its own door');
+  assert.equal(fullHeightFridgeHousing(PLATFORM_STUDIO, state), false);
+  assert.ok(piecefronts(PLATFORM_STUDIO, state).fronts.some(f => f.y0 > 200), 'the upper cupboard keeps its own door');
   state.secs[0]!.pop(); state.secs[0]![0]!.y = 10;
-  assert.equal(fullHeightFridgeHousing(PLATFORM_KNOWN, state), false);
+  assert.equal(fullHeightFridgeHousing(PLATFORM_STUDIO, state), false);
   delete state.secs[0]![0]!.y; state.secs[0]![0]!.w = 30;
-  assert.equal(fullHeightFridgeHousing(PLATFORM_KNOWN, state), false);
+  assert.equal(fullHeightFridgeHousing(PLATFORM_STUDIO, state), false);
 });
 
 test('the plus grips copy a resized fridge and its chosen split on either side', () => {
@@ -83,7 +83,7 @@ test('the plus grips copy a resized fridge and its chosen split on either side',
     assert.deepEqual(copy.state.secs, state.secs);
     assert.notEqual(copy.state.secs, state.secs);
     assert.equal(copy.state.fridgeSplit, 70); assert.equal(copy.state.fin, 'Graphite');
-    assert.deepEqual(piecefronts(PLATFORM_KNOWN, copy.state).fronts, piecefronts(PLATFORM_KNOWN, state).fronts);
+    assert.deepEqual(piecefronts(PLATFORM_STUDIO, copy.state).fronts, piecefronts(PLATFORM_STUDIO, state).fronts);
     assert.ok(Math.abs(copy.x - side * state.w) < .001);
   }
 });

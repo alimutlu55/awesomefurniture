@@ -1,6 +1,6 @@
 import { hangsItsFront } from '../../src/domain/kitchen/fitting-fronts';
 import type { ProjectDocument } from '../../src/domain/project/project';
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
@@ -18,11 +18,10 @@ import { maxHeight } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { resolveFronts, type DesignFronts } from '../../src/domain/wardrobe/front-styles';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
 
 /** Fronts (style, overlay, reveal, per-opening settings) save, load and travel in specs; defaults are never written,
  * and every design saved before fronts existed opens and saves to the same bytes. */
@@ -35,13 +34,13 @@ const reopen = (json: string) => projectToScene(createProjectCodec({ studioCtx: 
 /** Designs as the editor makes them: every wardrobe shape, planned by Auto design, and every kitchen preset. */
 function fixtures(): EditorState[] {
   const wardrobes = SHAPE_TEMPLATES.map(t => {
-    const state = createEditorState(platformPort), start = createFromTemplate(t.id, { studioCtx: PLATFORM_KNOWN, w: state.w, h: state.h, maxN: 6 });
+    const state = createEditorState(platformPort), start = createFromTemplate(t.id, { studioCtx: PLATFORM_STUDIO, w: state.w, h: state.h, maxN: 6 });
     Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
-    const best = generateDesignedLayouts(PLATFORM_KNOWN, createWardrobeGeometry(PLATFORM_KNOWN, () => state).plannerConfig())[0];
-    if (best) createDesignCommands(PLATFORM_KNOWN, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }).applyProposal(best as never);
+    const best = generateDesignedLayouts(PLATFORM_STUDIO, createWardrobeGeometry(PLATFORM_STUDIO, () => state).plannerConfig())[0];
+    if (best) createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }).applyProposal(best as never);
     return state;
   });
-  const kitchens = KITCHEN_PRESETS.map(p => Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_KNOWN, p.unit as never, p.key)) as EditorState);
+  const kitchens = KITCHEN_PRESETS.map(p => Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_STUDIO, p.unit as never, p.key)) as EditorState);
   return [createEditorState(platformPort), ...wardrobes, ...kitchens];
 }
 
@@ -99,8 +98,8 @@ test('fronts · unknown values are refused with a clear error', () => {
 test('fronts · a design saved before styles keeps the style its materials name', () => {
   const state = createEditorState(platformPort);
   state.materials = { ...state.materials!, frontProfile: 'micro_shaker' };
-  assert.equal(resolveFronts(PLATFORM_KNOWN, state).style, 'shaker');
-  assert.deepEqual(resolveFronts(PLATFORM_KNOWN, createEditorState(platformPort)), { style: 'slab', overlay: 'full', reveal: 2, leaves: {}, openByDefault: false });
+  assert.equal(resolveFronts(PLATFORM_STUDIO, state).style, 'shaker');
+  assert.deepEqual(resolveFronts(PLATFORM_STUDIO, createEditorState(platformPort)), { style: 'slab', overlay: 'full', reveal: 2, leaves: {}, openByDefault: false });
 });
 
 test('fronts · a spec accepts, validates and builds them', () => {

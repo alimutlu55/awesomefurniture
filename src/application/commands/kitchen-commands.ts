@@ -1,5 +1,5 @@
 import { kitchenUnitStart, stampNewPiece } from '../../domain/catalog/stamp';
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 import { parameter } from '../../domain/construction/parameters';
 import { expandedEndPanels } from '../../domain/kitchen/explicit-panel-fit';
 import { ceilingClearance } from '../../domain/studio/studio-clearance';
@@ -32,7 +32,7 @@ interface KitchenCommandOptions {
   /** The card a key adds: a platform preset, or a business's own unit type it offers (B73). Always given (B78). */
   presetOf: (key: string) => CabinetPreset | undefined;
   /** The business's catalog: a new unit is stamped with it (B78). */
-  studioCtx: CatalogPort;
+  studioCtx: StudioContext;
 }
 
 /**

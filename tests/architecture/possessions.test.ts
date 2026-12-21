@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
@@ -17,10 +17,9 @@ import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geome
 import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
 import { zoneColor, zoneText, ICONP } from '../../src/presentation/editor/editor-format.js';
 import { possessionFields, withPossessionFields, POSSESSION_FIELDS_MARKER } from '../../src/presentation/editor/possession-fields';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 
 /**
  * Adding a possession means adding one entry to src/domain/wardrobe/possessions.ts. These tests walk
@@ -73,7 +72,7 @@ test('wizard · every shelf possession gets a count field with its own label and
 
 test('saved projects · every possession round trips as a need and as a purpose', async () => {
   const { createEditorMapper } = await import('../../src/application/projects/editor-mapper');
-  const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+  const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
   const { createProject } = await import('../../src/domain/project/project');
   const { createProjectCodec } = await import('../../src/infrastructure/serialization/project-codec');
   const state = createEditorState(platformPort);
@@ -89,7 +88,7 @@ test('saved projects · every possession round trips as a need and as a purpose'
 
 test('saved projects · a project saved before a possession existed opens with its default count', async () => {
   const { createEditorMapper } = await import('../../src/application/projects/editor-mapper');
-  const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+  const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
   const { createProject } = await import('../../src/domain/project/project');
   const { createProjectCodec } = await import('../../src/infrastructure/serialization/project-codec');
   const state = createEditorState(platformPort);
@@ -120,22 +119,22 @@ for (const p of SHELF_POSSESSIONS) {
     WardrobePlanner.configure(cfg);
     const withNeed = { ...cfg, needs: { ...cfg.needs, [p.key]: 6 } };
     const unmet: any = { [p.key]: 7 };
-    const modules = modulesFor(PLATFORM_KNOWN, { bay: 0, x: 0, y: 500, w: 780, h: 1000, depth: 600 } as never, unmet, withNeed, 0);
+    const modules = modulesFor(PLATFORM_STUDIO, { bay: 0, x: 0, y: 500, w: 780, h: 1000, depth: 600 } as never, unmet, withNeed, 0);
     assert.ok(modules.length >= 1, 'modules are generated');
     assert.ok(modules.every(m => m.capacity[p.key as 'short'] > 0), 'every module serves it');
     assert.equal(Math.max(...modules.map(m => m.items.length)), p.holder.maxStack, 'up to maxStack shelves stack in one module');
-    const plans = generateDesignedLayouts(PLATFORM_KNOWN, withNeed);
+    const plans = generateDesignedLayouts(PLATFORM_STUDIO, withNeed);
     const best = plans[0]!;
     assert.ok(best.held![p.key]!.placed >= 1, 'the best plan holds some');
     assert.equal(heldOnShelves(best.sections, p.key), best.held![p.key]!.placed, 'the report counts what the layout holds');
     assert.equal(best.metrics.capacities[p.key], best.held![p.key]!.placed, 'planner capacity and layout agree');
     assert.equal(best.metrics.valid, true);
     // Not asking for it plans none and reports nothing.
-    const none = generateDesignedLayouts(PLATFORM_KNOWN, cfg)[0]!;
+    const none = generateDesignedLayouts(PLATFORM_STUDIO, cfg)[0]!;
     assert.equal(heldOnShelves(none.sections, p.key), 0);
     assert.equal(none.held, undefined);
     // Asking for far more than fits says so.
-    const many = generateDesignedLayouts(PLATFORM_KNOWN, { ...cfg, needs: { ...cfg.needs, [p.key]: 400 } })[0]!;
+    const many = generateDesignedLayouts(PLATFORM_STUDIO, { ...cfg, needs: { ...cfg.needs, [p.key]: 400 } })[0]!;
     assert.ok(many.held![p.key]!.placed < 400);
     assert.ok(many.warnings.some((m: string) => m.startsWith(`${p.label}: room for`)));
   });
@@ -143,13 +142,13 @@ for (const p of SHELF_POSSESSIONS) {
   test(`${p.key} · Add item suggests it, adds its shelf, and the drawing knows it`, () => {
     const state = createEditorState(platformPort);
     Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0 });
-    const rules = createWardrobeGeometry(PLATFORM_KNOWN, () => state);
-    const entry = createAddSuggestions(PLATFORM_KNOWN, () => state, rules, PLATFORM_OFFER.offersFitting).addSuggestions().list.find((x: any) => x.possession === p.key);
+    const rules = createWardrobeGeometry(PLATFORM_STUDIO, () => state);
+    const entry = createAddSuggestions(PLATFORM_STUDIO, () => state, rules, PLATFORM_OFFER.offersFitting).addSuggestions().list.find((x: any) => x.possession === p.key);
     assert.ok(entry, 'listed in Add item');
     assert.equal(entry.fit, true);
     assert.equal(entry.why, p.menu.why);
     const messages: string[] = [];
-    const commands = createDesignCommands(PLATFORM_KNOWN, () => state, { report: m => messages.push(m) }, { fittings: undefined, items: platformPort, limits: platformPort.limits });
+    const commands = createDesignCommands(PLATFORM_STUDIO, () => state, { report: m => messages.push(m) }, { fittings: undefined, items: platformPort, limits: platformPort.limits });
     commands.addPossessionShelf(p.key);
     const added = state.secs[0]!.at(-1)!;
     assert.equal(added.purpose, p.key);

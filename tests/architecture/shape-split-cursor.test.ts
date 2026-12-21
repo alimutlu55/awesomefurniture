@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -8,15 +8,15 @@ import { splitPanel, type WardrobeShape } from '../../src/domain/wardrobe/shape/
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createShapeInspector } from '../../src/presentation/editor/shape-inspector';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
-const platform = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 test('the inspector converts its centred picking plane to profile coordinates before positioning the cursor', () => {
     const model = createEditorModel(platform); let checkpoints = 0;
-    const inspector = createShapeInspector({ studioCtx: PLATFORM_KNOWN, model, dom: {} as never,
+    const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, model, dom: {} as never,
         sceneCommands: createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint() { checkpoints++; } }),
         picking: { frontPoint: () => ({ x: 30, y: 230 }) }, selectionState: { shapeEditing: true, focusOn: true },
         callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: furnitureOffer(platformPort) });

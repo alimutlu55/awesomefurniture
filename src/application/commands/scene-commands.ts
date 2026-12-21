@@ -29,7 +29,7 @@ import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass'
 import { friendlyProblem, resolveShape, maxHeight, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 import { furnitureOffer } from '../../domain/furniture/furniture-offer';
 import { kitchenPreset } from '../../domain/kitchen/kitchen-design';
 import type { BuiltInStudioId } from '../../domain/studio/studio-templates';
@@ -42,7 +42,7 @@ interface SceneCommandOptions {
     track?: TrackEvent;
     /** What the studio offers (materials for stock-backed fronts, the kitchen presets `addKitchenUnit` adds) and what a
      * new piece is stamped with: the business's, always given (B78). */
-    studioCtx: CatalogPort;
+    studioCtx: StudioContext;
     /** The room Reset starts in: the business's starting room (B81), else the bedroom. */
     startingRoom?: BuiltInStudioId | undefined;
 }

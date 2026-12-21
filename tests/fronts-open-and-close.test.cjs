@@ -1,11 +1,11 @@
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
 const { doorFrontKey, slidingLeafKey } = require('../src/presentation/viewport/front-motion-state.ts');
 const { createFrontAnimation } = require('../src/presentation/viewport/front-animation.ts');
 const { createEditorState } = require('../src/application/projects/editor-state.ts');
-const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { studioContext } = require('../src/domain/catalog/studio-context.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 const { placePieces } = require('../src/domain/drawings/room-pieces.ts');
 const { pieceBoards } = require('../src/domain/drawings/unit-detail.ts');
@@ -27,12 +27,12 @@ const { kitchenUnit } = require('../src/domain/kitchen/kitchen-units.ts');
  * FRONTS=all (npm run check:ready-made) walks every width.
  */
 const ALL = process.env.FRONTS === 'all', [AT, OF] = (process.env.SHARD ?? '0/1').split('/').map(Number);
-const port = catalogPort(platformCatalog());
+const port = studioContext(platformCatalog());
 const single = state => ({ wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
 
 const kitchen = () => KITCHEN_PRESETS.flatMap(p => {
-  const at = createKitchenDesign(PLATFORM_KNOWN, p.unit, p.key), [lo, hi] = kitchenUnit(p.unit).sizes.w;
-  const most = Math.min(hi, widestKitchenWidth(PLATFORM_KNOWN, at, createWardrobeGeometry(PLATFORM_KNOWN, () => ({ ...at, sel: 0, item: -1, divider: -1, space: null })).widths()));
+  const at = createKitchenDesign(PLATFORM_STUDIO, p.unit, p.key), [lo, hi] = kitchenUnit(p.unit).sizes.w;
+  const most = Math.min(hi, widestKitchenWidth(PLATFORM_STUDIO, at, createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...at, sel: 0, item: -1, divider: -1, space: null })).widths()));
   return [...new Set(ALL ? [lo, 17, 18.2, 19, 20, 24, 30, 37.3, 45, 60, 75, 90, 120, hi] : [at.w])].filter(w => w >= lo && w <= most)
     .map(w => [`${p.key} ${w} cm`, () => single({ ...structuredClone(createEditorState(port)), ...structuredClone(at), w })]);
 });
@@ -61,9 +61,9 @@ const enough = p => { const m = p.userData.frontMotion.motion; return m.kind ===
 /** What the scene draws standing in something else while everything is shut: each moving part against the boards that stay,
  * the hinges, and the other moving parts of its piece. */
 function overlaps(rs, name) {
-  const placed = placePieces(PLATFORM_KNOWN, rs.frontScene), worst = new Map();
+  const placed = placePieces(PLATFORM_STUDIO, rs.frontScene), worst = new Map();
   for (const p of placed) {
-    const boards = pieceBoards(PLATFORM_KNOWN, p, placed), motions = frontMotions(PLATFORM_KNOWN, p, placed, boards), { w, d } = p.design;
+    const boards = pieceBoards(PLATFORM_STUDIO, p, placed), motions = frontMotions(PLATFORM_STUDIO, p, placed, boards), { w, d } = p.design;
     const still = boards.flatMap((b, i) => motions[i] || b.form || b.sideOutline ? [] : [{ name: b.name, x0: b.x0 - w / 2, x1: b.x1 - w / 2, y0: b.y0, y1: b.y1, z0: b.z0 - d / 2, z1: b.z1 - d / 2,
       outline: b.outline?.map(q => ({ x: q.x - w / 2, y: q.y })) }]);
     const own = rs.pivots.filter(q => q.userData.wardrobe === p.id);
@@ -88,7 +88,7 @@ function openAndShut(f, name, scene) {
   f.selectionState.room = null;
   f.model.restore(JSON.stringify(scene));
   f.renderer.build();
-  const rs = f.renderState, animate = createFrontAnimation(PLATFORM_KNOWN, rs.frontMotion), step = () => animate(rs.pivots, rs.frontScene, 1), bad = [];
+  const rs = f.renderState, animate = createFrontAnimation(PLATFORM_STUDIO, rs.frontMotion), step = () => animate(rs.pivots, rs.frontScene, 1), bad = [];
   rs.frontMotion.reset();
   step();
   bad.push(...overlaps(rs, name));

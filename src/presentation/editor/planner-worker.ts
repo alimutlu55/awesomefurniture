@@ -1,5 +1,6 @@
 import { catalogFromSource, type CatalogSource } from '../../domain/catalog/catalog-source';
-import { studioContext, type StudioContext } from '../../domain/catalog/studio-context';import { generateDesignedLayouts } from '../../domain/planner/wardrobe-composer';
+import { studioContext, type StudioContext } from '../../domain/catalog/studio-context';
+import { generateDesignedLayouts } from '../../domain/planner/wardrobe-composer';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import type { PlannerConfig } from '../../domain/planner/wardrobe-planner';
 

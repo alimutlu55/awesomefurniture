@@ -1,4 +1,4 @@
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createEditorModel } = require('../src/application/projects/editor-model.ts');
@@ -9,15 +9,14 @@ const { createItemResize } = require('../src/presentation/editor/item-resize.js'
 const { bindSizeSlider, syncSizeRange } = require('../src/presentation/editor/size-control.ts');
 const { MODS } = require('../src/domain/wardrobe/catalog.js');
 
-const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { studioContext } = require('../src/domain/catalog/studio-context.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 function fixture(kind = 'drawer') {
     const state = { ...createEditorState(platform), w: 123.6, n: 1, sel: 0, item: 0, divider: -1, doors: 'none' };
     state.secs[0] = [{ k: kind, h: MODS[kind].h, x: 30, y: 0, w: 60 }, { k: 'drawer', h: 22, x: 0, y: 0, w: 30 }];
     const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'W', x: 0, z: 0, y: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
-    const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => model.activeCabinet().state), commands = createDesignCommands(PLATFORM_KNOWN, () => model.activeCabinet().state, {}, { fittings: undefined, items: platform, limits: platform.limits });
+    const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => model.activeCabinet().state), commands = createDesignCommands(PLATFORM_STUDIO, () => model.activeCabinet().state, {}, { fittings: undefined, items: platform, limits: platform.limits });
     const resize = createItemResize({ studioCtx: PLATFORM_STUDIO, model, geometry, commands, inspector: { itemUI() {}, histUI() {} }, shellState: { G: {} } });
     const range = { min: '25', max: '90', value: '60', step: '.1', get valueAsNumber() { return Number(this.value); }, handlers: {} };
     const checkpoints = [], refresh = () => {

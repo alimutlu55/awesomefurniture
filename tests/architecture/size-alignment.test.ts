@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorModel } from '../../src/application/projects/editor-model';
@@ -7,11 +7,11 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { createAlignTargets } from '../../src/application/commands/align-commands';
 import { createStudio } from '../../src/domain/studio/studio-templates';
 import { translateStudio } from '../../src/domain/studio/studio-edit';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { sizeTargets } = createAlignTargets({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
-const platform = catalogPort(platformCatalog());
+const { sizeTargets } = createAlignTargets({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 /** Automatic alignment catches within one physical millimetre and releases immediately outside it. */
 

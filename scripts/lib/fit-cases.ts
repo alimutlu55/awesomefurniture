@@ -11,7 +11,7 @@ import { createEditorMapper } from '../../src/application/projects/editor-mapper
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
@@ -29,9 +29,9 @@ import { withFrontOverlay } from '../../src/domain/wardrobe/front-styles';
 import { slidingProblem } from '../../src/domain/wardrobe/sliding-doors';
 import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 
-const platform = catalogPort(platformCatalog()), known = platform.items;
-const { projectToScene } = createEditorMapper({ studioCtx: known });
-const { parseDesignSpec } = createDesignSpecCodec({ studioCtx: known });
+const platform = studioContext(platformCatalog());
+const { projectToScene } = createEditorMapper({ studioCtx: platform });
+const { parseDesignSpec } = createDesignSpecCodec({ studioCtx: platform });
 export interface FitCase { readonly group: string; readonly name: string; readonly input: () => DrawingInput | null }
 
 const sceneOf = (state: EditorDesign) => ({ wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...state } }], activeWardrobe: 1, nextWardrobeId: 2 }) as unknown as EditorScene;
@@ -49,7 +49,7 @@ function resized(make: () => EditorDesign, axis: 'w' | 'h' | 'd', to: number): D
 const steps = (lo: number, hi: number, step: number) => Array.from({ length: Math.floor((hi - lo) / step + 1e-9) + 1 }, (_, k) => Math.round((lo + k * step) * 10) / 10);
 
 function sized(group: string, name: string, make: () => EditorDesign, fine: number | undefined): FitCase[] {
-  const start = make(), sizes = furnitureModule(start).sizes(known, start);
+  const start = make(), sizes = furnitureModule(start).sizes(platform, start);
   const along = (axis: 'w' | 'h' | 'd', step: number | undefined) => [...new Set([...(step === undefined ? [sizes[axis][0]] : steps(sizes[axis][0], sizes[axis][1], step)), sizes[axis][1], start[axis]])]
     .map(to => ({ group, name: `${name}, ${{ w: 'width', h: 'height', d: 'depth' }[axis]} ${to} cm`, input: () => resized(make, axis, to) }));
   return fine === undefined ? [...along('w', fine), ...along('d', fine), ...along('h', fine)] : [...along('w', fine), ...along('d', 5), ...along('h', 10)];
@@ -58,7 +58,7 @@ function sized(group: string, name: string, make: () => EditorDesign, fine: numb
 /** A wardrobe under every shape of top the editor starts one from, with its doors on and without. */
 function shaped(id: ShapeTemplateId): FitCase[] {
   return [100, 160, 220, 300, 360].flatMap(w => [180, 230, 270].flatMap(h => (['hinged', 'none'] as const).map(doors => ({ group: 'shapes', name: `${id} top, wardrobe ${w} × ${h} cm${doors === 'none' ? ', open' : ''}`, input: () => {
-    const { shape, n, wt } = createFromTemplate(id, { w, h, maxN: 6, studioCtx: known });
+    const { shape, n, wt } = createFromTemplate(id, { w, h, maxN: 6, studioCtx: platform });
     return inputOf(sceneOf({ ...createEditorState(platform), w, h: maxHeight(shape), shape, n, wt, doors } as EditorDesign));
   } }))));
 }
@@ -75,15 +75,15 @@ const shapedWith = (id: ShapeTemplateId): FitCase[] => [100, 160, 220, 300].flat
 const DOORS: Record<string, (state: EditorDesign) => EditorDesign> = {
   '': state => state,
   'glass ': state => ({ ...state, doors: 'glass' }),
-  'inset ': state => withFrontOverlay(known, state, 'inset'),
-  'half overlay ': state => withFrontOverlay(known, state, 'half'),
+  'inset ': state => withFrontOverlay(platform, state, 'inset'),
+  'half overlay ': state => withFrontOverlay(platform, state, 'half'),
   'sliding ': state => ({ ...state, fronts: { ...state.fronts, sliding: {} } }),
 };
 /** One fitting in every bay behind a wardrobe's doors, at every width it goes in. */
 function behindDoors(f: FittingDef, w: number, d: number, doors: keyof typeof DOORS = '', n = 1): FitCase {
   return { group: 'fittings', name: `${f.name} behind ${doors}doors, wardrobe ${w} × ${d} cm${n > 1 ? `, ${n} bays` : ''}`, input: () => {
     const state = DOORS[doors]!({ ...createEditorState(platform), w, d, n, doors: 'hinged' as const, secs: [[], [], [], [], [], []] } as unknown as EditorDesign);
-    if (!fittingFit(known, state, f.key).ok || state.fronts?.sliding && slidingProblem(known, state)) return null;
+    if (!fittingFit(platform, state, f.key).ok || state.fronts?.sliding && slidingProblem(platform, state)) return null;
     const bay = () => [{ k: f.key, h: f.height, purpose: startingPurpose(f.key, false) }];
     return inputOf(sceneOf({ ...state, secs: Array.from({ length: 6 }, (_, i) => i < n ? bay() : []) } as never));
   } };
@@ -91,7 +91,7 @@ function behindDoors(f: FittingDef, w: number, d: number, doors: keyof typeof DO
 /** Sliding doors on an empty wardrobe, by how many leaves. */
 const sliding = (w: number, leaves: number): FitCase => ({ group: 'wardrobes', name: `wardrobe ${w} cm with ${leaves} sliding doors`, input: () => {
   const state = { ...createEditorState(platform), w, doors: 'hinged', fronts: { sliding: { leaves } } } as EditorDesign;
-  return slidingProblem(known, state) ? null : inputOf(sceneOf(state));
+  return slidingProblem(platform, state) ? null : inputOf(sceneOf(state));
 } });
 
 const fromSpec = (group: string, name: string, spec: object): FitCase => ({ group, name, input: () => {
@@ -108,7 +108,7 @@ const fromSpec = (group: string, name: string, spec: object): FitCase => ({ grou
 export function fitCases(fine?: number): FitCase[] {
   const coarse = fine === undefined ? fine : Math.max(fine, 1);
   return [
-    ...KITCHEN_PRESETS.flatMap(p => sized('kitchen', p.key, () => createKitchenDesign(known, p.unit, p.key), fine)),
+    ...KITCHEN_PRESETS.flatMap(p => sized('kitchen', p.key, () => createKitchenDesign(platform, p.unit, p.key), fine)),
     ...sized('wardrobes', 'wardrobe with doors', () => ({ ...createEditorState(platform), doors: 'hinged' }), coarse),
     ...[140, 180, 220, 240, 260, 280, 300].flatMap(w => [2, 3, 4].map(leaves => sliding(w, leaves))),
     ...SHAPE_TEMPLATES.flatMap(t => [...shaped(t.id), ...shapedWith(t.id)]),

@@ -1,4 +1,4 @@
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const config={w:200,h:230,d:60,reach:185,longDrop:160,growth:15,upper:'fill',drawers:'auto',density:'comfort',needs:{short:24,long:6,pants:12,folded:30,shoes:8,small:30}};
 test('DNA ignores mirrored column order and sub-pitch shelf changes but separates drawers from shelves',()=>{
@@ -33,7 +33,7 @@ test('standard inventory envelopes produce eight designs; constrained cabinets r
   {...config,w:350,h:280,reach:210},
  ];
  let specialists=0;
- for(const cfg of fixtures){const {plans,pool}=designAll(PLATFORM_KNOWN, cfg);
+ for(const cfg of fixtures){const {plans,pool}=designAll(PLATFORM_STUDIO, cfg);
   // The new full-assignment rule rejects this cabinet's 28.2 cm upper gap:
   // its measured boxes require 34 cm, and it is above daily reach.
   if(!plans.length){assert.equal(pool.length,0);assert.match(require('../src/domain/planner/selection-planner.ts').noPlanExplanation(cfg),/compartment|listed storage needs|reach|clear hanging height/);continue;}

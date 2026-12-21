@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installationDrawingFixture } from '../../scripts/installation-drawing-fixture.mjs';
@@ -9,8 +9,8 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 test('a ceiling-height separator retains its upper chain thickness when it projects beyond the fronts', () => {
   const scene = installationDrawingFixture() as EditorScene;
   const chains = () => {
-    const pieces = placePieces(PLATFORM_KNOWN, { studio: scene.studio, pieces: scene.wardrobes.map(p => ({ ...p, design: p.state })) });
-    return planDimensions(PLATFORM_KNOWN, scene.studio!, pieces.filter(p => p.y < 120), pieces, false, false)
+    const pieces = placePieces(PLATFORM_STUDIO, { studio: scene.studio, pieces: scene.wardrobes.map(p => ({ ...p, design: p.state })) });
+    return planDimensions(PLATFORM_STUDIO, scene.studio!, pieces.filter(p => p.y < 120), pieces, false, false)
       .filter(p => p.kind === 'dims' && p.side === 1).map(p => p.kind === 'dims' ? p.stops : []);
   };
   const before = chains();

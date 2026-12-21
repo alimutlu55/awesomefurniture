@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState as createInitialDesign } from '../../src/application/projects/editor-state';
@@ -7,11 +7,10 @@ import { createEditorMapper } from '../../src/application/projects/editor-mapper
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { MemoryProjectRepository } from '../../src/infrastructure/persistence/memory/memory-project-repository';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { sceneToProject, projectToScene, sceneDesignKey } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const platform = catalogPort(platformCatalog());
+const { sceneToProject, projectToScene, sceneDesignKey } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const platform = studioContext(platformCatalog());
 
 function scene(): EditorScene {
  const state=createInitialDesign(platform);
@@ -115,7 +114,7 @@ test('save after undo uses the latest storage revision; stale saves preserve loc
  const repository=new MemoryProjectRepository(platformStudio());
  const projects=createProjectService(repository,()=> 'session');
  const initial=await projects.create('Session');
- const session=createEditorProjectSession(PLATFORM_KNOWN,projects, initial);
+ const session=createEditorProjectSession(PLATFORM_STUDIO,projects, initial);
  const first=scene();
  await session.save(first);
  const changed=structuredClone(first);changed.wardrobes[0]!.state.w=250;
@@ -123,7 +122,7 @@ test('save after undo uses the latest storage revision; stale saves preserve loc
  const undo=await session.save(first);
  assert.equal(undo.revision,4);
  assert.equal(undo.document.wardrobes[0]!.dimensions.width,200);
- const stale=createEditorProjectSession(PLATFORM_KNOWN,projects, initial);
+ const stale=createEditorProjectSession(PLATFORM_STUDIO,projects, initial);
  const before=structuredClone(changed);
  await assert.rejects(()=>stale.save(changed),/changed elsewhere/);
  assert.equal(stale.current.revision,1);
@@ -138,7 +137,7 @@ test('failed save can be retried and does not advance the session revision',asyn
  const projects=createProjectService(repository,()=> 'retry');
  const initial=await projects.create('Retry');
  let fail=true;
- const session=createEditorProjectSession(PLATFORM_KNOWN,{...projects,save:async(document,revision)=>{
+ const session=createEditorProjectSession(PLATFORM_STUDIO,{...projects,save:async(document,revision)=>{
   if(fail)throw new Error('Storage unavailable');
   return projects.save(document,revision);
  }}, initial);

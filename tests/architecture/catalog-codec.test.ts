@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -7,8 +7,7 @@ import { createEditorMapper } from '../../src/application/projects/editor-mapper
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import { defineCollection, type AnyCollection } from '../../src/domain/catalog/collection-registry';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog, PUBLIC_BUSINESS } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { checkRetirement } from '../../src/domain/catalog/retirement';
@@ -24,11 +23,10 @@ import { HANDLES, type HandleDef } from '../../src/domain/wardrobe/handles';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { parameterDesigns } from '../fixtures/parameter-designs';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { ownMaterialStock } from './own-material-stock';
 import { completeProfile } from '../helpers/complete-profile';
-const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
 
 function materialsWithOwnItem(): AnyCollection {
   const base = decorCatalog[0]!;
@@ -317,8 +315,8 @@ test('catalog codec · retired material loads, renders and appears in pieceBoard
   const reopened = projectToScene(loaded)!;
   const design = reopened.wardrobes[0]!.state;
   assert.equal(resolveMaterials(design).carcassDecorId, retiredDecor.id);
-  const pieces = placePieces(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, design }] });
-  const boards = pieceBoards(PLATFORM_KNOWN, pieces[0]!, pieces);
+  const pieces = placePieces(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, design }] });
+  const boards = pieceBoards(PLATFORM_STUDIO, pieces[0]!, pieces);
   assert.ok(boards.length > 0, 'retired material piece still produces boards');
   assert.ok(boards.some(b => b.stock === 'carcass'), 'carcass boards present');
 });

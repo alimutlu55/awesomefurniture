@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -17,7 +17,7 @@ const pieces = [
   ['wardrobe', wardrobe({})],
   ['wardrobe-drawers', wardrobe({ secs: [[{ k: 'drawer', h: 20 }], [], [], [], [], []] })],
   // Saved designs as they open: a kitchen saved before units hung doors gets them (kitchen-migration.ts).
-  ...Object.entries(parameterDesigns()).filter(([name]) => name.startsWith('unit:') || name.includes('-preset:')).map(([name, design]) => [name, migrateKitchenDoors(PLATFORM_KNOWN, design)] as const),
+  ...Object.entries(parameterDesigns()).filter(([name]) => name.startsWith('unit:') || name.includes('-preset:')).map(([name, design]) => [name, migrateKitchenDoors(PLATFORM_STUDIO, design)] as const),
 ] as const;
 
 const generated = new Set<string>([...FITTING_HEIGHT_PARAMETERS, ...STARTING_PARAMETERS, ...SIZE_LIMIT_PARAMETERS].map(entry => entry.key));
@@ -27,17 +27,17 @@ test('the public range table narrows the old ranges and includes every new piece
   const table = Object.fromEntries(pieces.map(([name, design]) => [
     // B50's generated fitting heights are the entries' own limits (parameter-fitting-heights.test.ts checks them), and B15's
     // size limits the size kinds' own ranges (parameter-size-limits.test.ts).
-    name, Object.fromEntries(PARAMETERS.filter(entry => entry.appliesTo(PLATFORM_KNOWN, design) && !generated.has(entry.key)).map(entry => {
+    name, Object.fromEntries(PARAMETERS.filter(entry => entry.appliesTo(PLATFORM_STUDIO, design) && !generated.has(entry.key)).map(entry => {
       const { key } = entry;
       // B11 gave wardrobes and storage pieces a plinth height, and B13 a front thickness: their legacy entry was never a
       // range they had.
       const pieceOwn = (key === 'plinthHeight' || key === 'frontThickness') && design.product !== 'kitchen';
       // A piece with no front at all has no hinge or handle to bind its front's thickness. The laundry wall cupboard's legacy
       // range was its Shelves' door's: the Shelves are gone, and a unit starts open.
-      const frontless = key === 'frontThickness' && !piecefronts(PLATFORM_KNOWN, design).fronts.length;
+      const frontless = key === 'frontThickness' && !piecefronts(PLATFORM_STUDIO, design).fronts.length;
       const before = (pieceOwn || frontless ? undefined : legacy[name.startsWith('wardrobe') ? 'wardrobe:default' : name][key]?.range)
         ?? { min: entry.platform.min, max: entry.platform.max };
-      const after = parameterRange(PLATFORM_KNOWN, design, key), value = param(PLATFORM_KNOWN, design, key);
+      const after = parameterRange(PLATFORM_STUDIO, design, key), value = param(PLATFORM_STUDIO, design, key);
       assert.ok(after.min >= before.min && after.max <= before.max, `${name} ${key}: range widened`);
       assert.ok(value >= after.min && value <= after.max, `${name} ${key}: initial value ${value} outside ${after.min}–${after.max}`);
       return [key, { before, after }];
@@ -48,15 +48,15 @@ test('the public range table narrows the old ranges and includes every new piece
 
 test('the connector caps wardrobe stock, and assignments refuse thicker boards', () => {
   const design = wardrobe({});
-  assert.deepEqual(parameterRange(PLATFORM_KNOWN, design, 'carcassThickness'), { min: 18, max: 25, limitedBy: { max: 'confirmat' } });
-  assert.equal(parameter('carcassThickness').assign!(PLATFORM_KNOWN, design, 26), null);
-  assert.equal(parameter('shelfThickness').assign!(PLATFORM_KNOWN, design, 26), null);
+  assert.deepEqual(parameterRange(PLATFORM_STUDIO, design, 'carcassThickness'), { min: 18, max: 25, limitedBy: { max: 'confirmat' } });
+  assert.equal(parameter('carcassThickness').assign!(PLATFORM_STUDIO, design, 26), null);
+  assert.equal(parameter('shelfThickness').assign!(PLATFORM_STUDIO, design, 26), null);
 });
 
 test('conflicting hardware limits keep both entries and the empty range', () => {
   const entries = [{ ...CONFIRMAT_ENTRY, key: 'thick-only',
     rules: { ...CONFIRMAT_ENTRY.rules, boardThicknessMm: { min: 30, max: 40, standard: [30] } } }, CONFIRMAT_ENTRY];
   const registry = parameterRegistry([parameter('carcassThickness')], () => entries);
-  assert.deepEqual(registry.parameterRange(PLATFORM_KNOWN, wardrobe({}), 'carcassThickness'),
+  assert.deepEqual(registry.parameterRange(PLATFORM_STUDIO, wardrobe({}), 'carcassThickness'),
     { min: 30, max: 25, limitedBy: { min: 'thick-only', max: 'confirmat' } });
 });

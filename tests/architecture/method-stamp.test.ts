@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/domain/construction/method-registry';
@@ -44,13 +44,13 @@ test('method stamp · nothing is gated when no method declares a parameter', () 
 test('method stamp · a method\'s parameter applies only while it is the piece\'s', () => {
   const wardrobe = createInitialDesign();
   const construction = pieceConstructionFor(parameters.PARAMETERS, parameters.param);
-  assert.equal(parameters.applies(PLATFORM_KNOWN, wardrobe, 'raiseHeight'), false, 'the default method is flat');
-  assert.equal('raiseHeight' in construction(PLATFORM_KNOWN, wardrobe), false);
+  assert.equal(parameters.applies(PLATFORM_STUDIO, wardrobe, 'raiseHeight'), false, 'the default method is flat');
+  assert.equal('raiseHeight' in construction(PLATFORM_STUDIO, wardrobe), false);
   const raised = withMethod(wardrobe, 'test-base', 'raised');
-  assert.equal(parameters.applies(PLATFORM_KNOWN, raised, 'raiseHeight'), true);
-  assert.equal(construction(PLATFORM_KNOWN, raised).raiseHeight, 40);
-  assert.equal(parameters.applies(PLATFORM_KNOWN, withMethod(raised, 'test-base', 'flat'), 'raiseHeight'), false);
-  assert.equal(parameters.applies(PLATFORM_KNOWN, createKitchenDesign(PLATFORM_KNOWN, 'base'), 'raiseHeight'), false, 'the family does not apply to kitchen units');
+  assert.equal(parameters.applies(PLATFORM_STUDIO, raised, 'raiseHeight'), true);
+  assert.equal(construction(PLATFORM_STUDIO, raised).raiseHeight, 40);
+  assert.equal(parameters.applies(PLATFORM_STUDIO, withMethod(raised, 'test-base', 'flat'), 'raiseHeight'), false);
+  assert.equal(parameters.applies(PLATFORM_STUDIO, createKitchenDesign(PLATFORM_STUDIO, 'base'), 'raiseHeight'), false, 'the family does not apply to kitchen units');
 });
 
 test('method stamp · the business default method is stamped, then its own parameter', () => {
@@ -60,11 +60,11 @@ test('method stamp · the business default method is stamped, then its own param
   }, registries);
   const result = resolveCatalog(profile, { business: 'raised', registries });
   assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
-  const { design, skipped } = stampNewPiece(createInitialDesign(), result.catalog as unknown as Catalog, PLATFORM_KNOWN);
+  const { design, skipped } = stampNewPiece(createInitialDesign(), result.catalog as unknown as Catalog, PLATFORM_STUDIO);
   assert.deepEqual(skipped, []);
   assert.deepEqual(design.construction?.methods, { 'test-base': 'raised' });
   assert.equal((design as Raised).raiseHeightMm, 60, 'stamped after its method');
-  const kitchen = stampNewPiece(createKitchenDesign(PLATFORM_KNOWN, 'base'), result.catalog as unknown as Catalog, PLATFORM_KNOWN).design;
+  const kitchen = stampNewPiece(createKitchenDesign(PLATFORM_STUDIO, 'base'), result.catalog as unknown as Catalog, PLATFORM_STUDIO).design;
   assert.equal(kitchen.construction?.methods, undefined, 'no method for a kind the family does not apply to');
 });
 
@@ -72,7 +72,7 @@ test('method stamp · a method the piece already reads is never written, nor a p
   const profile = completeProfile({ parameters: { raiseHeight: { defaults: { wardrobe: 60 } } } }, registries);
   const result = resolveCatalog(profile, { business: 'flat', registries });
   assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
-  const { design } = stampNewPiece(createInitialDesign(), result.catalog as unknown as Catalog, PLATFORM_KNOWN);
+  const { design } = stampNewPiece(createInitialDesign(), result.catalog as unknown as Catalog, PLATFORM_STUDIO);
   assert.equal(design.construction?.methods, undefined);
   assert.equal((design as Raised).raiseHeightMm, undefined);
   assert.deepEqual(resolveCatalog(completeProfile({ parameters: { raiseHeight: { defaults: { kitchen: 60 } } } }, registries), { business: 'flat', registries }),

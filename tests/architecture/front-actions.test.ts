@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Group } from 'three';
@@ -7,10 +7,10 @@ import { leafAction, createFrontActions, openAction } from '../../src/presentati
 import { createFrontCommands } from '../../src/application/commands/front-commands';
 import { createFrontMotionState, doorFrontKey } from '../../src/presentation/viewport/front-motion-state';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { leafToolState, partCapabilitiesFor } = createFrontActions({ studioCtx: PLATFORM_KNOWN });
-const platform = catalogPort(platformCatalog());
+const { leafToolState, partCapabilitiesFor } = createFrontActions({ studioCtx: PLATFORM_STUDIO });
+const platform = studioContext(platformCatalog());
 
 test('a selected drawer requests only its own motion and uses the achieved position for its label', () => {
   const d0 = { k: 'drawer' as const, h: 22 }, d1 = { k: 'drawer' as const, h: 22 }, shelf = { k: 'shelf' as const, h: 30 };
@@ -22,17 +22,17 @@ test('a selected drawer requests only its own motion and uses the achieved posit
   const tool = leafToolState({ selectionState: { leaf: null } as never, model, widths: () => [80], frontMotion });
 
   assert.equal(tool.label('open-drawer'), 'Open');
-  assert.ok(openAction('open-drawer', { studioCtx: PLATFORM_KNOWN, model, frontMotion }));
+  assert.ok(openAction('open-drawer', { studioCtx: PLATFORM_STUDIO, model, frontMotion }));
   assert.deepEqual([...frontMotion.request()!], [[key, 1]]);
   assert.equal(tool.label('open-drawer'), 'Open');
   frontMotion.finish(frontMotion.request()!);
   assert.equal(tool.label('open-drawer'), 'Open');
-  assert.ok(openAction('open-drawer', { studioCtx: PLATFORM_KNOWN, model, frontMotion }));
+  assert.ok(openAction('open-drawer', { studioCtx: PLATFORM_STUDIO, model, frontMotion }));
   frontMotion.update(key, .5);
   assert.equal(tool.label('open-drawer'), 'Close', 'a moving drawer offers Close once it leaves its shut position');
   frontMotion.finish(frontMotion.request()!);
   assert.equal(tool.label('open-drawer'), 'Close');
-  assert.ok(openAction('open-drawer', { studioCtx: PLATFORM_KNOWN, model, frontMotion }));
+  assert.ok(openAction('open-drawer', { studioCtx: PLATFORM_STUDIO, model, frontMotion }));
   assert.deepEqual([...frontMotion.request()!], [[key, 0]]);
   assert.equal(tool.label('open-drawer'), 'Close');
   frontMotion.finish(frontMotion.request()!);
@@ -41,13 +41,13 @@ test('a selected drawer requests only its own motion and uses the achieved posit
   const onShelf = partCapabilitiesFor('item', { selectionState: { leaf: null } as never, model }) as Record<string, unknown>;
   assert.equal(onShelf.open, undefined, 'a shelf has no Open');
   assert.equal(onShelf.material, undefined, 'nor a front of its own to finish');
-  assert.equal(openAction('open-drawer', { studioCtx: PLATFORM_KNOWN, model, frontMotion }), false);
+  assert.equal(openAction('open-drawer', { studioCtx: PLATFORM_STUDIO, model, frontMotion }), false);
 });
 
 test('per-leaf contextual actions: Open/Close, Style, Handle and Material act only on the selected door leaf', () => {
   const d0 = { k: 'drawer' as const, h: 22 };
   const state = { ...createEditorState(platform), w: 120, h: 240, d: 60, n: 1, doors: 'hinged' as const, open: false, secs: [[d0], [], [], [], [], []] as never };
-  const commands = createFrontCommands({ studioCtx: PLATFORM_KNOWN, getDesign: () => state, widths: () => [116.4], run: fn => fn(), items: platform, limits: platform.limits });
+  const commands = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, widths: () => [116.4], run: fn => fn(), items: platform, limits: platform.limits });
   const selectionState = { focusOn: true, deep: true, leaf: { wardrobe: 1, bay: 0, key: '0.0.0' } } as never;
   const model = { scene: { wardrobes: [{ id: 1, state }], activeWardrobe: 1 }, activeCabinet: () => ({ state }) } as never;
   const frontMotion = createFrontMotionState(), door = doorFrontKey(1, '0.0.0'), drawer = frontMotion.itemKey(1, d0);
@@ -91,13 +91,13 @@ test('Open / close on a piece opens every front it has, then closes them; not an
   assert.equal((partCapabilitiesFor('wardrobe', { selectionState: { leaf: null } as never, model }) as { open: unknown }).open, true);
   assert.equal(tool.label('open-fronts'), 'Open');
   assert.equal(frontMotion.hasShutFronts(1), true, 'a shut door: what is behind it cannot be reached');
-  assert.ok(openAction('open-fronts', { studioCtx: PLATFORM_KNOWN, model, frontMotion }));
+  assert.ok(openAction('open-fronts', { studioCtx: PLATFORM_STUDIO, model, frontMotion }));
   assert.deepEqual([...frontMotion.request()!].sort(), [[door, 1], [drawer, 1]].sort(), 'every front of this piece, no other piece\'s');
   for (const key of [door, drawer]) frontMotion.update(key, 1);
   frontMotion.finish(frontMotion.request()!);
   assert.equal(tool.label('open-fronts'), 'Close');
   assert.equal(frontMotion.hasShutFronts(1), false, 'open: the inside can be reached');
-  assert.ok(openAction('open-fronts', { studioCtx: PLATFORM_KNOWN, model, frontMotion }));
+  assert.ok(openAction('open-fronts', { studioCtx: PLATFORM_STUDIO, model, frontMotion }));
   assert.deepEqual([...frontMotion.request()!].sort(), [[door, 0], [drawer, 0]].sort(), 'pressed again, they close');
   assert.equal(JSON.stringify(state), saved, 'the design is not changed');
 });
@@ -108,7 +108,7 @@ test('a piece with nothing that opens (an oven alone) shows Open / close blocked
   const model = { scene: { wardrobes: [{ id: 1, state }], activeWardrobe: 1 }, activeCabinet: () => ({ state }) } as never;
   const frontMotion = createFrontMotionState();
   assert.deepEqual((partCapabilitiesFor('kitchen', { selectionState: { leaf: null } as never, model }) as { open: unknown }).open, { blocked: 'Nothing on it opens' });
-  assert.equal(openAction('open-fronts', { studioCtx: PLATFORM_KNOWN, model, frontMotion }), false);
+  assert.equal(openAction('open-fronts', { studioCtx: PLATFORM_STUDIO, model, frontMotion }), false);
 });
 
 test('Add fitting opens the doors of its own piece only: drawers stay, doors already open stay open', () => {
@@ -165,7 +165,7 @@ test('a door opens smoothly: from rest, with no leap in any frame, and settles o
   Object.assign(pivot.userData, { wardrobe: 1, leaf: '0.0.0' });
   const design = { ...createEditorState(platform), w: 60, h: 100, d: 60, n: 1, doors: 'none' as const };
   registerFront(pivot, cabinet, { kind: 'glide', by: 30 }, []);
-  const frontMotion = createFrontMotionState(), animate = createFrontAnimation(PLATFORM_KNOWN, frontMotion), key = doorFrontKey(1, '0.0.0');
+  const frontMotion = createFrontMotionState(), animate = createFrontAnimation(PLATFORM_STUDIO, frontMotion), key = doorFrontKey(1, '0.0.0');
   const scene = { poseKey: '', pieces: [{ id: 1, x: 0, z: 0, angle: 0, design }] } as never, pivots = [pivot], at: number[] = [0];
   animate(pivots, scene, 0);
   frontMotion.openDoors(1, () => true);

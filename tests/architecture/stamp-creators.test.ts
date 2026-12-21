@@ -33,7 +33,7 @@ const sites: Record<string, Creation> = {
   'application/spec/build-spec-sets.ts:return offer.offersPreset(piece.storage.piece) ? sized(createEditorState(port, piece.storage.piece)) : `There is no storage piece "${piece.storage.piece}" here.`;': 'check only',
   "application/spec/build-spec-sets.ts:return offer.offersKind('wardrobe') ? sized(createEditorState(port)) : 'Wardrobes are not offered here.';": 'check only',
   // The catalog's storage pieces, each with the size limits of the piece its preset starts as; nothing is added.
-  'app/agent-catalog-topics.ts:const design = createEditorState(catalogPort(catalog), preset), known = studioContext(catalog), range = furnitureModule(design).sizes(known, design);': 'check only',
+  'app/agent-catalog-topics.ts:const design = createEditorState(studioContext(catalog), preset), known = studioContext(catalog), range = furnitureModule(design).sizes(known, design);': 'check only',
   "app/agent-design.ts:const reveals = limitValues(limits.limitFor(studioCtx, 'frontReveal', FURNITURE[0]!.newDesign(studioCtx)));": 'check only',
   'application/commands/sketch-commands.ts:if (preset !== undefined) return createEditorState(studioCtx, preset);': 'check only',
   'application/commands/sketch-commands.ts:return stampNewPiece(createInitialDesign(), studioCtx.stamp, studioCtx).design;': 'check only',

@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createPlanRotation } from '../../src/presentation/editor/studio-2d-rotate';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 function setup() {
   const c = { id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platform) };

@@ -1,8 +1,8 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createSketchCommands } from '../../src/application/commands/sketch-commands';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { cornerProblem } from '../../src/domain/geometry/wardrobe-rules/corner-fit';
 import { makePiece } from '../../src/domain/make/make-parts';
@@ -16,7 +16,7 @@ import { alone } from './rule-fixtures';
  * A piece sketched with rounded corners is built as it can be made:
  * what a space holds stands under the curve, never through it, and every hinge, plate and handle is on board.
  */
-const commands = createSketchCommands({ active: () => { throw new Error('no piece'); }, checkpoint() {}, studioCtx: catalogPort(platformCatalog()) } as never);
+const commands = createSketchCommands({ active: () => { throw new Error('no piece'); }, checkpoint() {}, studioCtx: studioContext(platformCatalog()) } as never);
 const cell = (fill: SketchCell['fill'], front: SketchCell['front'], more: Partial<SketchCell> = {}): SketchCell => ({ fill, front, ...more });
 const piece = (w: number, h: number, root: SketchNode, corners: Sketch['corners'], d = 60): Sketch => ({ ...newSketch(w, h, d), root, corners });
 const inside = (pts: readonly { x: number; y: number }[], x: number, y: number) => {
@@ -37,8 +37,8 @@ test('drawers under a rounded corner stand below the curve, each with its box an
   const room = fillRoom(drawn, { ...interiorRect(drawn), x1: 53.1 });
   assert.equal(design.secs[0]!.length, 2);
   assert.ok(room.y1 < interiorRect(drawn).y1 && Math.max(...design.secs[0]!.map(it => it.y! + it.h)) <= room.y1 + 1e-6, 'the drawers end under the curve');
-  const made = makePiece(PLATFORM_KNOWN, alone(design), 1)!;
-  assert.deepEqual(verifyPiece(PLATFORM_KNOWN, made).map(d => d.what), []);
+  const made = makePiece(PLATFORM_STUDIO, alone(design), 1)!;
+  assert.deepEqual(verifyPiece(PLATFORM_STUDIO, made).map(d => d.what), []);
   assert.equal(made.boards.filter(b => b.name === 'Box back').length, 2, 'every drawer has its box');
   assert.equal(made.fittings.filter(f => f.kind === 'runner').length, 2, 'and its runners');
 });
@@ -68,8 +68,8 @@ test('every piece a sketch builds with rounded corners can be made, with its har
       assert.ok(!result.problems.length || result.problems.some(p => !/reaches into the corner/.test(p.message)), `${tag}: nothing a sketch sets out reaches into a corner`);
       if (result.problems.length) continue;
       built++;
-      const made = makePiece(PLATFORM_KNOWN, alone(result.design), 1)!;
-      assert.deepEqual(verifyPiece(PLATFORM_KNOWN, made).map(defect => defect.what), [], tag);
+      const made = makePiece(PLATFORM_STUDIO, alone(result.design), 1)!;
+      assert.deepEqual(verifyPiece(PLATFORM_STUDIO, made).map(defect => defect.what), [], tag);
       for (const hole of made.holes) {
         const board = made.boards[hole.board]!;
         if (hole.kind === 'handle' && board.outline) assert.ok([-1, 1].every(dx => inside(board.outline!, hole.at[0] + dx, hole.at[1])), `${tag}: a handle screw is on its door, clear of the curved edge`);
@@ -89,13 +89,13 @@ test('a formed corner is marked out along its curve whatever its size beside the
   for (const d of [35, 45, 60]) for (const r of [16, 24, 28, 36]) {
     const { design, problems } = commands.check(piece(100, 200, cell('empty', 'open'), { r, curve: 'parabola', topRight: true }, d));
     assert.deepEqual(problems, []);
-    assert.deepEqual(verifyPiece(PLATFORM_KNOWN, makePiece(PLATFORM_KNOWN, alone(design), 1)!).map(defect => defect.what), [], `${r} cm corner, ${d} cm deep`);
+    assert.deepEqual(verifyPiece(PLATFORM_STUDIO, makePiece(PLATFORM_STUDIO, alone(design), 1)!).map(defect => defect.what), [], `${r} cm corner, ${d} cm deep`);
   }
 });
 
 test('a drawer cut by a corner is refused on every other route: it would have no box', () => {
   const drawn = piece(79, 71, { axis: 'v', at: 55, a: cell('fittings', 'open', { items: [{ k: 'drawer', h: 19.8, y: 0 }, { k: 'drawer', h: 19.8, y: 19.8 }, { k: 'drawer', h: 19.8, y: 39.6 }] }), b: cell('empty', 'open') }, undefined);
-  const { design } = sketchToDesign(PLATFORM_KNOWN, drawn, () => true, undefined, []);
-  assert.equal(cornerProblem(PLATFORM_KNOWN, design, { r: 20, curve: 'parabola', topRight: true }), null, 'a corner over the empty bay is fine');
-  assert.match(cornerProblem(PLATFORM_KNOWN, design, { r: 20, curve: 'parabola', topLeft: true }) ?? '', /A drawer reaches into the corner/);
+  const { design } = sketchToDesign(PLATFORM_STUDIO, drawn, () => true, undefined, []);
+  assert.equal(cornerProblem(PLATFORM_STUDIO, design, { r: 20, curve: 'parabola', topRight: true }), null, 'a corner over the empty bay is fine');
+  assert.match(cornerProblem(PLATFORM_STUDIO, design, { r: 20, curve: 'parabola', topLeft: true }) ?? '', /A drawer reaches into the corner/);
 });

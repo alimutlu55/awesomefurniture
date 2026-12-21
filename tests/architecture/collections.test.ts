@@ -1,6 +1,6 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
 import { COLLECTIONS as REAL, collection } from '../../src/domain/catalog/collections';
 import { collectionRegistry, defineCollection, everyKind, type AnyCollection } from '../../src/domain/catalog/collection-registry';
@@ -27,12 +27,11 @@ import { SKETCH_CATALOG } from '../../src/domain/sketch/sketch-catalog';
 import { SHAPE_TEMPLATES } from '../../src/domain/wardrobe/shape/shape-templates';
 import { PLATFORM_MATERIAL_FAMILIES } from '../../src/domain/materials/decor-types';
 import { HARDWARE } from '../../src/domain/hardware/hardware-registry';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { completeCollection } from '../helpers/complete-profile';
 import { FURNITURE_SETS } from '../../src/domain/sets/furniture-sets';
 import { ROOM_TEMPLATES } from '../../src/domain/rooms/room-templates';
-const platformPort = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 
 /**
  * The collection registry: the libraries a business could narrow or extend, each reading
@@ -69,7 +68,7 @@ const REGISTRIES: Record<string, { items: readonly object[]; id: string }> = {
 const COLLECTIONS: readonly AnyCollection[] = REAL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const resolved = (c: AnyCollection, choice: CollectionChoice = {}, business = 'acme'): ResolvedCollection<any> => {
-  const result = resolveCollection(c, completeCollection(c, choice), { business }, PLATFORM_KNOWN);
+  const result = resolveCollection(c, completeCollection(c, choice), { business }, PLATFORM_STUDIO);
   assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
   return result.collection;
 };
@@ -108,22 +107,22 @@ test('no copies: each collection reads its registry, the very objects in its ord
 });
 
 // What today's creators give a new piece, read through today's resolvers.
-const newPieces: Record<string, EditorDesign> = { wardrobe: createInitialDesign(), kitchen: createKitchenDesign(PLATFORM_KNOWN, KITCHEN_UNITS[0].key) };
+const newPieces: Record<string, EditorDesign> = { wardrobe: createInitialDesign(), kitchen: createKitchenDesign(PLATFORM_STUDIO, KITCHEN_UNITS[0].key) };
 const expected = (design: EditorDesign) => {
-  const materials = resolveMaterials(design), fronts = resolveFronts(PLATFORM_KNOWN, design);
+  const materials = resolveMaterials(design), fronts = resolveFronts(PLATFORM_STUDIO, design);
   return { ...Object.fromEntries(Object.entries(materialZoneFields).map(([zone, field]) => [zone, materials[field]])),
     handles: materials.handleFinish, accessories: materials.internalAccessoryFinish, front: fronts.style, overlay: fronts.overlay,
-    handle: resolveHandle(PLATFORM_KNOWN, materials).kind.key, hinge: DEFAULT_HINGE };
+    handle: resolveHandle(PLATFORM_STUDIO, materials).kind.key, hinge: DEFAULT_HINGE };
 };
 
 test('platform defaults are today\'s: read from a new piece of each kind', () => {
   assert.deepEqual(FURNITURE.map(m => m.key), ['wardrobe', 'kitchen']);
-  for (const kind of FURNITURE) assert.deepEqual(expected(kind.newDesign(PLATFORM_KNOWN)), expected(newPieces[kind.key]!), kind.key);
+  for (const kind of FURNITURE) assert.deepEqual(expected(kind.newDesign(PLATFORM_STUDIO)), expected(newPieces[kind.key]!), kind.key);
   for (const c of COLLECTIONS) {
     for (const slot of c.slots) {
       for (const kind of FURNITURE) {
         if (!slot.kinds(kind.key)) continue;
-        const id = slot.platformDefault(platformStudio(), kind.newDesign(PLATFORM_KNOWN));
+        const id = slot.platformDefault(platformStudio(), kind.newDesign(PLATFORM_STUDIO));
         if (id === undefined) continue;
         const entry = resolved(c).get(id);
         assert.ok(entry, `${c.key}.${slot.key}.${kind.key}: ${id} is an item`);
@@ -158,9 +157,9 @@ test('zones follow the kind: a worktop and backsplash only for kitchens; backing
 });
 
 test('every kitchen unit type starts with the same materials, handles and fronts as the first', () => {
-  const first = expected(createKitchenDesign(PLATFORM_KNOWN, KITCHEN_UNITS[0].key));
-  for (const unit of KITCHEN_UNITS) assert.deepEqual(expected(createKitchenDesign(PLATFORM_KNOWN, unit.key)), first, unit.key);
-  for (const preset of KITCHEN_PRESETS) assert.deepEqual(expected(createKitchenDesign(PLATFORM_KNOWN, preset.unit, preset.key)), first, preset.key);
+  const first = expected(createKitchenDesign(PLATFORM_STUDIO, KITCHEN_UNITS[0].key));
+  for (const unit of KITCHEN_UNITS) assert.deepEqual(expected(createKitchenDesign(PLATFORM_STUDIO, unit.key)), first, unit.key);
+  for (const preset of KITCHEN_PRESETS) assert.deepEqual(expected(createKitchenDesign(PLATFORM_STUDIO, preset.unit, preset.key)), first, preset.key);
 });
 
 test('the real collections resolve unchanged: everything offered, known and defaulted as today', () => {
@@ -170,7 +169,7 @@ test('the real collections resolve unchanged: everything offered, known and defa
     assert.equal(r.known.length, all.length, c.key);
     r.offered.forEach((e, i) => assert.equal(e.item, all[i]));
     for (const slot of c.slots) for (const kind of FURNITURE) {
-      assert.equal(r.defaultFor(slot.key, kind.key), slot.kinds(kind.key) ? slot.platformDefault(platformStudio(), kind.newDesign(PLATFORM_KNOWN)) : undefined, `${c.key}.${slot.key}.${kind.key}`);
+      assert.equal(r.defaultFor(slot.key, kind.key), slot.kinds(kind.key) ? slot.platformDefault(platformStudio(), kind.newDesign(PLATFORM_STUDIO)) : undefined, `${c.key}.${slot.key}.${kind.key}`);
     }
     if (c.key === 'materials' || c.key === 'handles' || c.key === 'hinges' || c.key === 'piece-presets' || c.key === 'kitchen-units' || c.key === 'front-styles' || c.key === 'material-families' || c.key === 'handle-finishes' || c.key === 'accessory-finishes' || c.key === 'panel-layouts' || c.key === 'furniture-sets' || c.key === 'room-templates' || HARDWARE.some(entry => entry.collection?.key === c.key && entry.ownVariant)) assert.ok(c.ownItem && c.ownItem.fields.length > 0, `${c.key}: declares ownItem fields`);
     else assert.equal(c.ownItem, undefined, `${c.key}: no other real collection declares own items yet`);
@@ -219,12 +218,12 @@ const withDefaults = (main: string): CollectionChoice['defaults'] => ({ main: { 
 /** A choice made complete (B91: every item allowed or declined, every slot default stated), as a profile states it. */
 const complete = (choice: CollectionChoice, c: AnyCollection = things) => completeCollection(c, choice);
 const problemsOf = (choice: CollectionChoice, c = things) => {
-  const r = resolveCollection(c, complete(choice, c), { business: 'acme', lookup }, PLATFORM_KNOWN);
+  const r = resolveCollection(c, complete(choice, c), { business: 'acme', lookup }, PLATFORM_STUDIO);
   assert.ok(!r.ok, 'expected problems');
   return r.ok ? [] : r.problems.map(p => `${p.path}: ${p.message}`);
 };
 const resolve = (choice: CollectionChoice) => {
-  const r = resolveCollection(things, complete(choice), { business: 'acme', lookup }, PLATFORM_KNOWN);
+  const r = resolveCollection(things, complete(choice), { business: 'acme', lookup }, PLATFORM_STUDIO);
   assert.ok(r.ok, r.ok ? '' : JSON.stringify(r.problems));
   return r.collection;
 };
@@ -262,7 +261,7 @@ test('allow: a glob or a layer is refused, since it would offer a new platform i
 });
 
 test('B91: a choice states every item and every default; one it leaves out is named, never the platform\'s', () => {
-  const r = resolveCollection(things, {}, { business: 'acme', lookup }, PLATFORM_KNOWN);
+  const r = resolveCollection(things, {}, { business: 'acme', lookup }, PLATFORM_STUDIO);
   assert.deepEqual(!r.ok && r.problems.map(p => `${p.path}: ${p.message}`), [
     'allow: is not stated: a profile states every setting',
     'declined: is not stated: a profile states every setting',
@@ -274,7 +273,7 @@ test('B91: a choice states every item and every default; one it leaves out is na
     'defaults.main.kitchen: is not stated: a profile states every setting',
   ]);
   const twice = resolveCollection(things, { allow: ['egger-a', 'egger-b'], declined: ['oak-c', 'egger-a', 'sup-d'], defaults: { main: { wardrobe: 'egger-a', kitchen: 'egger-b' } } },
-    { business: 'acme', lookup }, PLATFORM_KNOWN);
+    { business: 'acme', lookup }, PLATFORM_STUDIO);
   assert.deepEqual(!twice.ok && twice.problems, [{ path: 'declined[1]', message: '"egger-a" is already listed at allow[0]' }]);
 });
 
@@ -299,7 +298,7 @@ test('own items: namespaced, known and offered after the platform\'s, in the ord
   assert.equal(entry.item.source, THINGS[0]);
   assert.ok(!Object.isFrozen(THINGS[0]));
   // Another business gets another namespace.
-  const other = resolveCollection(things, complete({ own: [GOOD_OWN] }), { business: 'zeta', lookup }, PLATFORM_KNOWN);
+  const other = resolveCollection(things, complete({ own: [GOOD_OWN] }), { business: 'zeta', lookup }, PLATFORM_STUDIO);
   assert.ok(other.ok && other.collection.isKnown('b:zeta:mine') && !other.collection.isKnown('b:acme:mine'));
 });
 
@@ -317,15 +316,15 @@ test('own items: every failure names its path', () => {
   assert.deepEqual(problemsOf({ own: [{ ...GOOD_OWN, texture: undefined, extra: 1 }] }), ['own[0].extra: is not a field of this item']);
   assert.deepEqual(problemsOf({ own: [GOOD_OWN, { ...GOOD_OWN, id: 'two', name: '' }] }), ['own[1].name: must not be empty']);
   assert.deepEqual(problemsOf({ own: [{ ...GOOD_OWN, thickness: 33 }] }), ['own[0].thickness: is not a stock thickness'], 'the collection\'s own check');
-  assert.ok(resolveCollection(things, complete({ own: [{ ...GOOD_OWN, texture: undefined }] }), { business: 'acme', lookup }, PLATFORM_KNOWN).ok, 'an optional field may be left out');
-  assert.deepEqual(resolveCollection(things, complete({}), { business: 'a b', lookup }, PLATFORM_KNOWN).ok, false, 'the business name is a code too');
+  assert.ok(resolveCollection(things, complete({ own: [{ ...GOOD_OWN, texture: undefined }] }), { business: 'acme', lookup }, PLATFORM_STUDIO).ok, 'an optional field may be left out');
+  assert.deepEqual(resolveCollection(things, complete({}), { business: 'a b', lookup }, PLATFORM_STUDIO).ok, false, 'the business name is a code too');
 });
 
 test('own items are refused where a collection takes none', () => {
   const plain = defineCollection({ key: 'plain', label: 'Plain', items: () => THINGS, idOf: t => t.id, labelOf: t => t.name });
   assert.deepEqual(problemsOf({ own: [GOOD_OWN] }, plain as never), ['own: this collection takes no items of its own']);
-  assert.ok(resolveCollection(plain, complete({ own: [] }, plain), { business: 'acme' }, PLATFORM_KNOWN).ok);
-  for (const c of COLLECTIONS) assert.deepEqual(resolveCollection(c, complete({ own: [{ id: 'x' }] }, c), { business: 'acme' }, PLATFORM_KNOWN).ok, false, c.key);
+  assert.ok(resolveCollection(plain, complete({ own: [] }, plain), { business: 'acme' }, PLATFORM_STUDIO).ok);
+  for (const c of COLLECTIONS) assert.deepEqual(resolveCollection(c, complete({ own: [{ id: 'x' }] }, c), { business: 'acme' }, PLATFORM_STUDIO).ok, false, c.key);
 });
 
 test('retire: known, not offered, never a default', () => {
@@ -366,7 +365,7 @@ test('defaults: every failure names its path', () => {
 
 test('rename: a renamable collection shows the business\'s name in known and offered; the item stays the registry\'s', () => {
   const named = defineCollection({ ...things, key: 'named', renamable: true });
-  const r = resolveCollection(named, complete({ labels: { 'egger-a': 'Armoire', 'oak-c': 'Chêne' }, retired: ['oak-c'] }, named), { business: 'acme', lookup }, PLATFORM_KNOWN);
+  const r = resolveCollection(named, complete({ labels: { 'egger-a': 'Armoire', 'oak-c': 'Chêne' }, retired: ['oak-c'] }, named), { business: 'acme', lookup }, PLATFORM_STUDIO);
   assert.ok(r.ok, r.ok ? '' : JSON.stringify(r.problems));
   const { collection: c } = r;
   assert.equal(c.offered[0]!.label, 'Armoire');
@@ -376,18 +375,18 @@ test('rename: a renamable collection shows the business\'s name in known and off
   assert.equal(c.get('egger-b')!.label, 'Beta', 'an item without a name keeps the registry\'s');
   assert.equal(c.get('oak-c')!.label, 'Chêne', 'a retired item keeps its business name where it is still shown');
   assert.ok(Object.isFrozen(c.get('egger-a')));
-  const own = resolveCollection(named, complete({ own: [GOOD_OWN], labels: { 'b:acme:mine': 'Our oak' } }, named), { business: 'acme', lookup }, PLATFORM_KNOWN);
+  const own = resolveCollection(named, complete({ own: [GOOD_OWN], labels: { 'b:acme:mine': 'Our oak' } }, named), { business: 'acme', lookup }, PLATFORM_STUDIO);
   assert.ok(own.ok && own.collection.get('b:acme:mine')!.label === 'Our oak', 'an own item is known, so it can be renamed too');
 });
 
 test('rename: every failure names its path', () => {
   const named = defineCollection({ ...things, key: 'named', renamable: true });
   assert.deepEqual(problemsOf({ labels: { 'egger-a': 'A' } }), ['labels: this collection cannot be renamed'], 'not renamable');
-  assert.ok(resolveCollection(things, complete({ labels: {} }), { business: 'acme', lookup }, PLATFORM_KNOWN).ok, 'an empty list of names is nothing');
+  assert.ok(resolveCollection(things, complete({ labels: {} }), { business: 'acme', lookup }, PLATFORM_STUDIO).ok, 'an empty list of names is nothing');
   assert.deepEqual(problemsOf({ labels: { 'egger-z': 'Z' } }, named as never), ['labels.egger-z: "egger-z" is not an item of this collection']);
   assert.deepEqual(problemsOf({ labels: { 'egger-a': '' } }, named as never), ['labels.egger-a: must not be empty']);
   assert.deepEqual(problemsOf({ labels: { 'egger-a': 'x'.repeat(41) } }, named as never), ['labels.egger-a: must be at most 40 characters']);
-  assert.ok(resolveCollection(named, complete({ labels: { 'egger-a': 'x'.repeat(40) } }, named), { business: 'acme', lookup }, PLATFORM_KNOWN).ok, '40 characters fit');
+  assert.ok(resolveCollection(named, complete({ labels: { 'egger-a': 'x'.repeat(40) } }, named), { business: 'acme', lookup }, PLATFORM_STUDIO).ok, '40 characters fit');
   assert.deepEqual(problemsOf({ labels: { 'egger-a': '<b>A</b>' } }, named as never), ['labels.egger-a: must be plain text: no < or >']);
 });
 

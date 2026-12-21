@@ -1,12 +1,10 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { studioContext, platformStudio } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
@@ -25,8 +23,8 @@ import { createKitchenSuggestions } from '../../src/presentation/editor/kitchen-
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { completeProfile } from '../helpers/complete-profile';
-const { kitchenSuggestions } = createKitchenSuggestions({ studioCtx: PLATFORM_KNOWN });
-const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { kitchenSuggestions } = createKitchenSuggestions({ studioCtx: PLATFORM_STUDIO });
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 /** B47: a business's appliances are its offered fittings with the `appliance` trait; a worktop sink or hob is offered only
  * with its fitting, and so is an own unit type based on it. */
@@ -39,10 +37,10 @@ const resolved = (profile: object) => {
 /** The Cabinets panel's card names, as drawn. */
 const cards = (offer: ReturnType<typeof furnitureOffer>) => {
   const element = { innerHTML: '' };
-  createKitchenPanel({ studioCtx: PLATFORM_KNOWN, dom: { $: () => element } as never, add: () => true, offer }).render();
+  createKitchenPanel({ studioCtx: PLATFORM_STUDIO, dom: { $: () => element } as never, add: () => true, offer }).render();
   return [...element.innerHTML.matchAll(/<span>([^<]*)<\/span>/g)].map(m => m[1]!);
 };
-const platformPort = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 
 /** Offers the Sink and Hob units and an own type based on each, but retires the sink fitting. */
 const NO_SINK = {
@@ -71,7 +69,7 @@ test('the platform still offers the Sink and Hob on the worktop, and every prese
 });
 
 test('a worktop sink is offered only with the sink fitting: no Sink card, the Hob card stays, and so do their own types', () => {
-  const catalog = resolved(NO_SINK), offer = furnitureOffer(catalogPort(catalog));
+  const catalog = resolved(NO_SINK), offer = furnitureOffer(studioContext(catalog));
   assert.ok(!offer.offersFitting('sink') && offer.offersFitting('hob'));
   assert.ok(!offer.offersKitchenPreset('sink-top'), 'no Sink');
   assert.ok(offer.offersKitchenPreset('hob-top'), 'the Hob stays');
@@ -87,12 +85,12 @@ test('a worktop sink is offered only with the sink fitting: no Sink card, the Ho
 });
 
 test('a worktop hob is offered only with the hob fitting', () => {
-  const offer = furnitureOffer(catalogPort(resolved({ collections: { fittings: { retired: ['hob'] } } })));
+  const offer = furnitureOffer(studioContext(resolved({ collections: { fittings: { retired: ['hob'] } } })));
   assert.ok(!offer.offersKitchenPreset('hob-top') && offer.offersKitchenPreset('sink-top'));
 });
 
 test('the add command refuses a Sink unit the business does not offer, and a saved sink on the worktop opens and edits', () => {
-  const catalog = resolved(NO_SINK), port = catalogPort(catalog);
+  const catalog = resolved(NO_SINK), port = studioContext(catalog);
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const said: string[] = [];
   const commands = createSceneCommands(() => scene, { report: message => said.push(message), studioCtx: port });
@@ -113,9 +111,9 @@ test('the add command refuses a Sink unit the business does not offer, and a sav
 
 /** Add item's intent line in a unit of `unit`, under a business that retires `retired`. */
 const intentOf = (unit: KitchenUnitKey, retired: string[]) => {
-  const offer = furnitureOffer(retired.length ? catalogPort(resolved({ collections: { fittings: { retired } } })) : platformPort);
-  const state = { ...createEditorState(platformPort), ...createKitchenDesign(PLATFORM_KNOWN, unit), sel: 0, item: -1, space: null } as never;
-  return kitchenSuggestions(state, createWardrobeGeometry(PLATFORM_KNOWN, () => state), offer.offersFitting).intent;
+  const offer = furnitureOffer(retired.length ? studioContext(resolved({ collections: { fittings: { retired } } })) : platformPort);
+  const state = { ...createEditorState(platformPort), ...createKitchenDesign(PLATFORM_STUDIO, unit), sel: 0, item: -1, space: null } as never;
+  return kitchenSuggestions(state, createWardrobeGeometry(PLATFORM_STUDIO, () => state), offer.offersFitting).intent;
 };
 
 test('Add item\'s intent line names no worktop appliance: a sink or hob is set in the worktop as its own unit, never added inside', () => {
@@ -133,7 +131,7 @@ const WITH_TOASTER = COLLECTIONS.map(c => c.key === 'fittings' ? defineCollectio
 const withToaster = (fittings: object) => {
   const result = resolveCatalog(completeProfile({ collections: { fittings } }, { collections: WITH_TOASTER }) as never, { business: 'fixture', registries: { collections: WITH_TOASTER } });
   assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
-  return { catalog: result.catalog, offer: furnitureOffer(catalogPort(result.catalog)) };
+  return { catalog: result.catalog, offer: furnitureOffer(studioContext(result.catalog)) };
 };
 /** A kitchen preset whose new unit holds the toaster. */
 const TOASTER_UNIT = { key: 'toaster-unit', unit: 'upper', name: 'Toaster wall unit', parts: [['toaster', 1]] } as never;
@@ -155,7 +153,7 @@ test('a test-only appliance is offered, retired and counted by the preset rule w
   // Allowed alone among the appliances: the pure rule answers the same from the offered and known entries.
   const alone = withToaster({ allow: [...FITTINGS.filter(f => !hasTrait(f.key, 'appliance')).map(f => f.key), 'toaster'] });
   assert.deepEqual(appliances(alone.offer), ['toaster']);
-  const port = catalogPort(alone.catalog), limit = fittingLimitOf(port.offered('fittings'), port.all('fittings'));
+  const port = studioContext(alone.catalog), limit = fittingLimitOf(port.offered('fittings'), port.all('fittings'));
   assert.deepEqual(limit, alone.offer.fittingLimit);
   for (const kind of ['toaster', 'microwave', 'oven', 'drawer']) assert.equal(alone.offer.offersFitting(kind), fittingOffered(limit, kind), kind);
   assert.ok(presetOffered(alone.offer));

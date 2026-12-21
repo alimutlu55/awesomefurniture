@@ -1,4 +1,4 @@
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { rectangleStudio } = require('../src/domain/studio/studio-templates.ts');
@@ -34,7 +34,7 @@ test('a beam chamfered from the side: the solid is what both sides allow', () =>
   // Its outer bottom corner cut back: 220 high at the wall, rising to 250 at 60 cm out.
   const chamfer = [{ x: 0, y: 220 }, { x: 30, y: 220 }, { x: 60, y: 250 }, { x: 60, y: 260 }, { x: 0, y: 260 }];
   const next = withSurfaceProfile(s, ref, chamfer, 'side'), c = next.ceilings[0], fr = ceilingFrame(next, c);
-  assert.deepEqual(studioProblems(PLATFORM_KNOWN, next), []);
+  assert.deepEqual(studioProblems(PLATFORM_STUDIO, next), []);
   assert.equal(c.depth, 60); assert.ok(c.section);
   const mid = (fr.along.from + fr.along.to) / 2;
   close(ceilingAt(next, fr.at(mid, 10)), 220); close(ceilingAt(next, fr.at(mid, 45)), 235); close(ceilingAt(next, fr.at(mid, 59)), 249);
@@ -50,7 +50,7 @@ for (const rise of [20, -20]) test(`a beam with its outer edge ${rise > 0 ? 'lif
   assert.deepEqual(side.points.map(p => [p.x, p.y]), [[0, 220], [60, 220 + rise], [60, 260], [0, 260]]);
   const next = withSurfaceProfile(lifted, ref, side.points, 'side'), c = next.ceilings[0], fr = ceilingFrame(next, c);
   assert.equal(c.edgeRise, undefined, 'the lift is now its side outline'); assert.ok(c.section);
-  assert.deepEqual(studioProblems(PLATFORM_KNOWN, next), []);
+  assert.deepEqual(studioProblems(PLATFORM_STUDIO, next), []);
   for (const t of [fr.along.from + 1, (fr.along.from + fr.along.to) / 2]) for (const d of [1, 20, 45, 59])
     close(ceilingAt(next, fr.at(t, d)), ceilingAt(lifted, fr.at(t, d)), 1e-6);
 });
@@ -75,7 +75,7 @@ test('a hipped roof: its front stops short of the wall ends, and nothing comes d
   const x0 = front.bounds.minX, x1 = front.bounds.maxX, low = Math.min(...front.points.map(p => p.y));
   const hip = [{ x: x0 + 100, y: low }, { x: x1 - 100, y: low }, { x: x1 - 50, y: 260 }, { x: x0 + 50, y: 260 }];
   const next = withSurfaceProfile(s, r, hip, 'front'), fr = ceilingFrame(next, next.ceilings[0]);
-  assert.deepEqual(studioProblems(PLATFORM_KNOWN, next), []);
+  assert.deepEqual(studioProblems(PLATFORM_STUDIO, next), []);
   close(fr.along.from, x0 + 50); close(fr.along.to, x1 - 50);
   assert.equal(ceilingAt(next, fr.at(x0 + 10, 5)), roomHeight(next), 'beyond the hip, the full room height');
   assert.ok(ceilingAt(next, fr.at((x0 + x1) / 2, 5)) < 200, 'under the middle, the low edge');
@@ -86,9 +86,9 @@ test('a wall shaped from the side: thinner at the top, kept in proportion when i
   assert.deepEqual(side.points.map(p => [p.x, p.y]), [[-12, 0], [0, 0], [0, 260], [-12, 260]]);
   const ledge = [{ x: -12, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 120 }, { x: -6, y: 120 }, { x: -6, y: 260 }, { x: -12, y: 260 }];
   const next = withSurfaceProfile(s, wall, ledge, 'side');
-  assert.deepEqual(studioProblems(PLATFORM_KNOWN, next), []); assert.equal(next.walls[0].section.length, 6);
+  assert.deepEqual(studioProblems(PLATFORM_STUDIO, next), []); assert.equal(next.walls[0].section.length, 6);
   assert.deepEqual(roundTrip(next), next);
-  const thick = setWallSize(PLATFORM_KNOWN, next, 'w1', { thickness: 24 });
+  const thick = setWallSize(PLATFORM_STUDIO, next, 'w1', { thickness: 24 });
   assert.deepEqual(thick.walls[0].section.map(p => p.t), [-24, 0, 0, -12, -12, -24]);
   assert.equal(withSurfaceProfile(next, wall, side.points, 'side').walls[0].section, undefined, 'back to plain');
   assert.equal(withSurfaceProfile(next, wall, ledge.map(p => ({ ...p, x: p.x + 5 })), 'side'), null, 'not beyond its own faces');

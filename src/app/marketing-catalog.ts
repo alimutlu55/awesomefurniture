@@ -1,4 +1,4 @@
-import type { CatalogPort } from '../domain/catalog/catalog-port';
+import type { StudioContext } from '../domain/catalog/studio-context';
 import { readPageCatalog } from './page-catalog';
 
 /**
@@ -6,6 +6,6 @@ import { readPageCatalog } from './page-catalog';
  * profile parser and domain registries out of the initial marketing bundle (and never importing `build-from-spec`).
  * The caller keeps the port it is given (main.ts loads it once).
  */
-export function loadMarketingCatalog(doc: Pick<Document, 'getElementById'>): CatalogPort {
+export function loadMarketingCatalog(doc: Pick<Document, 'getElementById'>): StudioContext {
   return readPageCatalog(doc).studioCtx;
 }

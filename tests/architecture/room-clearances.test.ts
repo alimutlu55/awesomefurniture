@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
@@ -10,7 +10,7 @@ import { buildModel } from '../../src/domain/engine/build-model';
 import { clearanceFindings } from '../../src/domain/engine/rules/clearance-pack';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import type { StudioFurnishing } from '../../src/domain/studio/studio';
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 /** Room clearances: a front that opens, or shelves that are reached, need the floor in front of them kept clear. */
 
@@ -19,7 +19,7 @@ const scene = (spec: object): EditorScene => {
   assert.ok(r.ok, JSON.stringify(!r.ok && r.problems));
   return projectToScene(r.project)!;
 };
-const titles = (s: EditorScene) => clearanceFindings(buildModel(PLATFORM_KNOWN, { studio: s.studio,
+const titles = (s: EditorScene) => clearanceFindings(buildModel(PLATFORM_STUDIO, { studio: s.studio,
   pieces: s.wardrobes.map(w => ({ id: w.id, name: w.name, x: w.x, y: w.y, z: w.z, angle: w.angle, design: w.state })) } as never)).map(f => f.title);
 const moved = (s: EditorScene, kind: string, at: Partial<StudioFurnishing>): EditorScene =>
   ({ ...s, studio: { ...s.studio!, furnishings: (s.studio!.furnishings ?? []).map(f => f.kind === kind ? { ...f, ...at } : f) } }) as EditorScene;

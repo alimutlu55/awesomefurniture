@@ -6,9 +6,7 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { buildFromSpec, specOffer } from '../../src/application/spec/build-from-spec';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { studioContext, platformStudio } from '../../src/domain/catalog/studio-context';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createProject } from '../../src/domain/project/project';
 import { resolveFronts } from '../../src/domain/wardrobe/front-styles';
@@ -41,7 +39,7 @@ const testCatalog = catalogFromSource({ business: 'listed', profile: profile as 
 const testKnown = studioContext(testCatalog);
 const { gapChoices } = createDoorStylePicker({ studioCtx: testKnown });
 const { projectToScene } = createEditorMapper({ studioCtx: testKnown });
-const catalog = catalogPort(testCatalog);
+const catalog = studioContext(testCatalog);
 
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, said: string[] = [];

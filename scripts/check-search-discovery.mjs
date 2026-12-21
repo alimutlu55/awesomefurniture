@@ -83,7 +83,7 @@ for (const [path, html] of pages) {
     if (url.origin !== siteOrigin) continue;
     const assetFile = fileFor(url.pathname);
     check(existsSync(assetFile), `missing asset: ${url.pathname}`); assets++;
-    check(!/mount-editor|assets\/editor-|assets\/build-from-spec-|assets\/front-values-|assets\/catalog-port-|assets\/fitting-offer-/.test(value),
+    check(!/mount-editor|assets\/editor-|assets\/build-from-spec-|assets\/front-values-|assets\/studio-context-|assets\/fitting-offer-/.test(value),
       'public page eagerly loads editor or spec engine resources');
     if (url.pathname.endsWith('.js')) eagerJsBytes += readFileSync(assetFile).byteLength;
   }

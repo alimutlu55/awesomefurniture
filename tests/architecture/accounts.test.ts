@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN, PLATFORM_SOURCE, pageCatalogOf } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO, PLATFORM_SOURCE, pageCatalogOf } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AccountError, mergeGuest, type AccountStore, type Identity } from '../../src/application/account/account-merge';
@@ -13,11 +13,10 @@ import { connectSessions } from '../../src/app/session-platform';
 import { MemoryProjectRepository } from '../../src/infrastructure/persistence/memory/memory-project-repository';
 import { createProject } from '../../src/domain/project/project';
 import { createEditorModel } from '../../src/application/projects/editor-model';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { hasDesignWork } = createGuestWork({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
+const { hasDesignWork } = createGuestWork({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
 
 const guest: Identity = { id: 'a0000000-0000-4000-8000-000000000001', anonymous: true, email: null };
 const account: Identity = { id: 'a0000000-0000-4000-8000-000000000002', anonymous: false, email: 'person@example.test' };

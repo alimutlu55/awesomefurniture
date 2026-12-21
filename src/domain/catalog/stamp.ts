@@ -5,7 +5,7 @@ import { isOwnUnitPreset, type CabinetPreset } from '../kitchen/kitchen-unit-typ
 
 import type { KnownItems } from './known-items';
 /** Apply this business's explicit defaults once while creating a piece. `catalog`: the business's, from its port
- * (`CatalogPort.stamp`); never a default (B78). `own`: values this piece starts with instead of
+ * (`StudioContext.stamp`); never a default (B78). `own`: values this piece starts with instead of
  * the business default for those parameters (a kitchen preset's own size, catalog/starting-values.ts). They are checked
  * and assigned like the business's own. */
 export function stampNewPiece(design: EditorDesign, catalog: StampCatalog, known: KnownItems, own: OwnStartingValues = {}): StampedPiece {

@@ -1,6 +1,6 @@
 // Reproduce creation through the real UI; independently check its reported pose
 // against the room's geometry. Run with node --import tsx after a production build.
-const { PLATFORM_KNOWN } = require('../tests/helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('../tests/helpers/platform-catalog.cjs');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 // Node builds the design with the platform's catalog installed, as the page does from its studio entry (B87).
@@ -9,7 +9,7 @@ const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts')
 /** The platform's offer and items: buildFromSpec holds a spec to the offer it is given (B23, B67). */
 const offer = specOffer(platformCatalog());
 const { createEditorMapper }=require('../src/application/projects/editor-mapper.ts');
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const {flushAgainst}=require('../src/domain/studio/studio-placement.ts');
 const {studioPlacementObstacles}=require('../src/domain/studio/studio-obstacles.ts');
 const {createCabinetGeometry}=require('../src/domain/geometry/cabinet-geometry.js');
@@ -44,7 +44,7 @@ const roomSpec={specVersion:1,room:{width:150,depth:115,height:270,openings:[{wa
      assert.ok(w.against!==null && w.from!==null,'The added wardrobe has a real place inside the studio');
      const pose=flushAgainst(studio,'w'+w.against,w.from,{w:w.width,d:w.depth});assert.ok(pose);
      const cabinet={...pose,id:1,y:0,state:{w:w.width,d:w.depth,h:w.height}};
-     assert.equal(createCabinetGeometry(PLATFORM_KNOWN, ()=>[cabinet],()=>studioPlacementObstacles(studio)).cabinetCollides(cabinet),false);
+     assert.equal(createCabinetGeometry(PLATFORM_STUDIO, ()=>[cabinet],()=>studioPlacementObstacles(studio)).cabinetCollides(cabinet),false);
      const shape={template:'custom',top:w.top.map(([x,y])=>({x,y}))};
      assert.equal(ceilingClearance(studio,{...pose,w:w.width,d:w.depth})(shape),false,'Top stays under the real ceiling over the full footprint');
      return w;

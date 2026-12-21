@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { fieldChoices } from '../../src/domain/construction/field-choices';
 import { pieceMethods } from '../../src/domain/construction/piece-methods';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
@@ -19,11 +18,11 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
 const testKnown = studioContext(testCatalog);
-const { limits } = catalogPort(testCatalog);
+const { limits } = studioContext(testCatalog);
 
 function added(add: (commands: ReturnType<typeof createSceneCommands>) => { state: unknown } | null | undefined): EditorDesign {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const piece = add(createSceneCommands(() => scene, { studioCtx: catalogPort(testCatalog) }));
+  const piece = add(createSceneCommands(() => scene, { studioCtx: studioContext(testCatalog) }));
   assert.ok(piece);
   return piece.state as EditorDesign;
 }

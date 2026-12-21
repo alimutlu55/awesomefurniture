@@ -1,13 +1,13 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { resolveMaterials } from '../../src/domain/materials/configured-materials';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
-const platform = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 function twoPieces() {
   const model = createEditorModel(platform), first = model.activeCabinet();
@@ -92,7 +92,7 @@ test('a finish chosen for one part changes that part only, even when the fronts 
   const { model } = twoPieces(), state = model.activeCabinet().state;
   state.materials = { ...resolveMaterials(state), carcassDecorId: 'egger-h1318-st10', frontDecorId: 'egger-h1318-st10', linkedDecors: true };
   let checkpoints = 0;
-  const commands = createDesignCommands(PLATFORM_KNOWN, () => state, { checkpoint: () => { checkpoints++; } }, { fittings: undefined, items: platform, limits: platform.limits });
+  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, { checkpoint: () => { checkpoints++; } }, { fittings: undefined, items: platform, limits: platform.limits });
   assert.equal(commands.setOwnDecor('fronts', 'egger-h3734-st9'), true);
   assert.equal(resolveMaterials(state).frontDecorId, 'egger-h3734-st9');
   assert.equal(resolveMaterials(state).carcassDecorId, 'egger-h1318-st10', 'the inside keeps its oak');

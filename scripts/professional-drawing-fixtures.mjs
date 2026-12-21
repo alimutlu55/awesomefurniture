@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../tests/helpers/platform-catalog.ts';
+import { PLATFORM_STUDIO } from '../tests/helpers/platform-catalog.ts';
 import { rectangleStudio } from '../src/domain/studio/studio-templates.ts';
 import { createKitchenDesign } from '../src/domain/kitchen/kitchen-design.ts';
 export function drawingFixture(kind = 'l') {
@@ -6,7 +6,7 @@ export function drawingFixture(kind = 'l') {
     openings: [{ id: 'water', wall: 'w1', kind: 'water', offset: 110, width: 24, height: 20, sill: 48 }] };
   const wardrobes = [];
   const add = (unit, preset, x, z, angle = 0, y = 0) => wardrobes.push({ id: wardrobes.length + 1, name: preset ?? unit, x, z, angle, y,
-    state: { ...createKitchenDesign(PLATFORM_KNOWN, unit, preset), sel: 0, item: -1, divider: -1, space: null, open: false } });
+    state: { ...createKitchenDesign(PLATFORM_STUDIO, unit, preset), sel: 0, item: -1, divider: -1, space: null, open: false } });
   for (let i = 0; i < 6; i++) {
     add(i > 3 ? 'tall' : 'base', i > 3 ? 'fridge' : i === 0 ? 'fridge-under' : 'drawers', -160 + 60 * i, 29);
     add('upper', undefined, -160 + 60 * i, 17.5, 0, i > 3 ? 215 : 142 + (i === 1 ? .1 : 0));
@@ -21,7 +21,7 @@ export function drawingFixture(kind = 'l') {
     wardrobes.find(p => p.id === 15).state.w = 80; wardrobes.find(p => p.id === 15).z = 163.8;
     wardrobes.find(p => p.id === 17).z = 233.8;
     add('hob-top', 'hob-top', -181, 161.8, 90, 90); wardrobes.at(-1).state.w = 80;
-    const tower = wardrobes.find(p => p.id === 9); tower.state = { ...createKitchenDesign(PLATFORM_KNOWN, 'tall', 'oven-tower'), sel: 0, item: -1, divider: -1, space: null, open: false };
+    const tower = wardrobes.find(p => p.id === 9); tower.state = { ...createKitchenDesign(PLATFORM_STUDIO, 'tall', 'oven-tower'), sel: 0, item: -1, divider: -1, space: null, open: false };
   }
   if (kind === 'shelf') {
     for (let i = wardrobes.length - 1; i >= 0; i--)

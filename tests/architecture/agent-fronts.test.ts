@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN, PLATFORM_CATALOG } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO, PLATFORM_CATALOG } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { PLATFORM_OFFER } from './platform-offer';
@@ -13,7 +13,7 @@ import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { featuresPort } from '../../src/domain/features/feature-on';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformFeatures = featuresPort(platformCatalog(), 'clients');
 
 /** Fronts in the agent guide (P1-18): `window.furnidraw.check()` accepts and explains styles, leaves, hinges and
@@ -32,7 +32,7 @@ test('check accepts doors, a style, leaves, hinges and handles, and builds them'
   const state = projectToScene(built.project)!.wardrobes[0]!.state;
   assert.equal(state.doors, 'hinged');
   assert.deepEqual(state.fronts, { overlay: 'half', reveal: 3, leaves: wardrobe.fronts.leaves });
-  const handle = resolveHandle(PLATFORM_KNOWN, state.materials);
+  const handle = resolveHandle(PLATFORM_STUDIO, state.materials);
   assert.deepEqual([handle.kind.key, handle.size, handle.finish], ['edge', 192, 'matte_black']);
 });
 

@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
@@ -8,8 +8,8 @@ import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/domain/spec/desi
 import { createSeveralCommands } from '../../src/application/commands/several-commands';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const { lineUpPieces } = createSeveralCommands({ studioCtx: PLATFORM_KNOWN });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const { lineUpPieces } = createSeveralCommands({ studioCtx: PLATFORM_STUDIO });
 
 /** Two wardrobes on one wall, the second 60 cm deep beside one 45 cm deep, and a chest on another wall. */
 function room(): EditorScene {

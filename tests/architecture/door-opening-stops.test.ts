@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
@@ -34,8 +34,8 @@ test('hinge stops survive saving, limit the affected doors and leave all machini
   assert.deepEqual(limited.clashes, []);
   let count = 0, changed = 0;
   limited.pieces.forEach((piece, i) => {
-    const before = makePlacedPiece(PLATFORM_KNOWN, original.pieces[i]!, original.pieces);
-    const after = makePlacedPiece(PLATFORM_KNOWN, piece, limited.pieces);
+    const before = makePlacedPiece(PLATFORM_STUDIO, original.pieces[i]!, original.pieces);
+    const after = makePlacedPiece(PLATFORM_STUDIO, piece, limited.pieces);
     assert.deepEqual(after?.boards, before?.boards);
     assert.deepEqual(after?.holes, before?.holes);
     after?.motions.forEach((motion, index) => {
@@ -49,7 +49,7 @@ test('hinge stops survive saving, limit the affected doors and leave all machini
   });
   assert.equal(changed, 2);
   assert.ok(count > 0);
-  const rows = hardwareList(PLATFORM_KNOWN, limited.pieces).flatMap(page => page.rows);
+  const rows = hardwareList(PLATFORM_STUDIO, limited.pieces).flatMap(page => page.rows);
   assert.equal(rows.filter(row => row[0] === STOP_90).reduce((n, row) => n + Number(row[2]), 0), count);
 });
 

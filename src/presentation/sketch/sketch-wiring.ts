@@ -2,7 +2,7 @@ import { createCornerChanges } from '../../application/commands/corner-commands'
 import { createSketchCommands, createSketchPiece } from '../../application/commands/sketch-commands';
 import type { TrackEvent } from '../../application/analytics/analytics-port';
 import type { EditorCabinet } from '../../application/projects/editor-scene';
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import { type StudioContext, requireStudioCtx } from '../../domain/catalog/studio-context';
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { presetChoice } from '../../domain/furniture/piece-presets';
 import { layoutSketch, sketchBays, type Sketch } from '../../domain/sketch/sketch';
@@ -14,7 +14,6 @@ import { createSketchSheet } from './sketch-sheet';
 import { createIntroCard } from '../components/intro-card';
 import { SKETCH_INTRO } from './sketch-intro';
 import type { SketchSheetPorts } from './sketch-sheet.ports';
-import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
 /** A new sketch starts blank, as a sheet of paper, at a wardrobe's depth. */
 const START_DEPTH = 60;
@@ -36,7 +35,7 @@ export interface SketchWiringPorts {
   toast(message: string): void;
   track: TrackEvent;
   /** The business's catalog: a new piece a sketch makes is stamped with it (B78). */
-  studioCtx: CatalogPort;
+  studioCtx: StudioContext;
   /** What the business offers, and the size its storage pieces start at: the sheet's ready-made sketches and fittings. */
   offer: SketchSheetPorts['offer'];
   startOf: SketchSheetPorts['startOf'];

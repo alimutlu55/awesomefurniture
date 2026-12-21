@@ -19,8 +19,7 @@ import { recognize } from '../../src/domain/sketch/sketch-recognize';
 import { plinthOf, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { alone } from './rule-fixtures';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-const installedPort = () => catalogPort(testCatalog);
+const installedPort = () => studioContext(testCatalog);
 
 /** B75 with joinery installed: its own Oak chest is a Sketch template after the platform's chest, drawn with its own
  * layout at the size it starts at, and builds an Oak chest (own file: it installs a catalog for the whole process). */

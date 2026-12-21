@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN, PLATFORM_CATALOG } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO, PLATFORM_CATALOG } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
@@ -15,7 +15,7 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import type { ProjectDocument } from '../../src/domain/project/project';
 import { featuresPort } from '../../src/domain/features/feature-on';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformFeatures = featuresPort(platformCatalog(), 'clients');
 
 /** The welcome for AI agents: the guide, window.furnidraw, WebMCP tools and design links. */

@@ -18,14 +18,14 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) < .001, `${message}: $
    await fixtureRoute(page, base, base + '/shared-edge-fixture', '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>');
    await page.goto(base + '/shared-edge-fixture');
    await page.evaluate(async kind => {
-    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.known;
-    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts');
+    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.studioCtx;
+    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts');
     const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js');
     const url = performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name;
     const THREE = await import(url), original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
     const f = window.edgeFixture = { THREE };
     THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); f.camera = this; };
-    const state = { ...createEditorState(catalogPort(platformCatalog())), n: 1, w: 100, h: 120, d: 60, doors: 'none', open: true, item: -1, dividers: [] };
+    const state = { ...createEditorState(studioContext(platformCatalog())), n: 1, w: 100, h: 120, d: 60, doors: 'none', open: true, item: -1, dividers: [] };
     // On the base: a drawer with a shelf space standing on it, a shelf space with a drawer on it, or a shelf space with a
     // shelf board 45 cm up and nothing between.
     state.secs = [kind === 'drawer-under-space' ? [{ k: 'drawer', h: 22 }, { k: 'shelf', h: 30 }] : kind === 'space-under-drawer' ? [{ k: 'shelf', h: 22 }, { k: 'drawer', h: 30 }] : [{ k: 'shelf', h: 22 }]];

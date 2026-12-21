@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
@@ -8,8 +8,8 @@ import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/domain/spec/desi
 import { createRunFit } from '../../src/application/commands/run-fit';
 import { fitRun, type RunFitPiece } from '../../src/domain/kitchen/run-fit';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const { runGap, runLength } = createRunFit({ studioCtx: PLATFORM_KNOWN });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const { runGap, runLength } = createRunFit({ studioCtx: PLATFORM_STUDIO });
 
 const room = (width: number) => ({ width, depth: 300 });
 /** The one-wall kitchen on a wall `width` long: at its own length from the wall's left end, or fitted to the wall. */

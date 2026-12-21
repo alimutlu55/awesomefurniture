@@ -4,9 +4,8 @@ import test from 'node:test';
 import { appStudio } from '../../src/app/audience';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { pageCatalogOf } from '../helpers/platform-catalog';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import { studioContext } from '../../src/domain/catalog/studio-context';
+import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import { parameterLimits } from '../../src/domain/catalog/parameter-limits-port';
 import { PUBLIC_BUSINESS, platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
@@ -87,7 +86,7 @@ test('furnidraw resolves with its studio and the registries\' own items, as plat
 test("D3: on furnidraw's page, a new public wardrobe and kitchen unit are the platform catalog's", () => {
   const page = pageCatalogOf(site.source), entry = page.catalog, known = page.studioCtx;
   assert.deepEqual(entry.studio, FURNIDRAW_STUDIO);
-  const port = catalogPort(entry), platform = catalogPort(platformCatalog());
+  const port = studioContext(entry), platform = studioContext(platformCatalog());
   assert.deepEqual(createEditorState(port), createEditorState(platform));
   for (const { key } of KITCHEN_UNITS) {
     assert.deepEqual(stampNewPiece(createKitchenDesign(known, key), port.stamp, known), stampNewPiece(createKitchenDesign(known, key), platform.stamp, known), key);
@@ -120,7 +119,7 @@ test('D3: on furnidraw\'s entry page, a new public wardrobe and kitchen unit sav
   const save = (state: object, known: ReturnType<typeof studioContext>) => createProjectCodec({ studioCtx: known }).serializeProject(createEditorMapper({ studioCtx: known }).sceneToProject(createProject('d3', 'D3'), {
     activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, state }],
   } as never));
-  const entryPort = catalogPort(entry), basePort = catalogPort(base.catalog);
+  const entryPort = studioContext(entry), basePort = studioContext(base.catalog);
   const entryKnown = studioContext(entry), baseKnown = studioContext(base.catalog);
   assert.equal(save(createEditorState(entryPort), entryKnown), save(createEditorState(basePort), baseKnown), 'wardrobe');
   const kitchen = (stamp: typeof entryPort.stamp) => stampNewPiece(createKitchenDesign(known, 'base'), stamp, known);

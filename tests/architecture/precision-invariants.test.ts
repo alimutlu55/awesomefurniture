@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -14,11 +14,10 @@ import { createProject } from '../../src/domain/project/project';
 import { createStudio } from '../../src/domain/studio/studio-templates';
 import { translateStudio } from '../../src/domain/studio/studio-edit';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
 
 /** Millimetre precision through the whole life of a design: derived sizes, saving, undo and snapping. */
 
@@ -28,16 +27,16 @@ const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 test('an 800 mm cabinet with two 18 mm sides is 764 mm inside, and every derived size follows the boards', () => {
   const design = { ...createEditorState(platformPort), w: 80, n: 1 };
   assert.equal(PANEL, 1.8);
-  assert.equal(Math.round(createWardrobeGeometry(PLATFORM_KNOWN, () => design).widths()[0]! * 10), 764);
-  const base = cabinetBoards(PLATFORM_KNOWN, design).find(b => b.name === 'Base')!;
+  assert.equal(Math.round(createWardrobeGeometry(PLATFORM_STUDIO, () => design).widths()[0]! * 10), 764);
+  const base = cabinetBoards(PLATFORM_STUDIO, design).find(b => b.name === 'Base')!;
   assert.equal(Math.round(base.cut.length * 10), 764, 'the base board between the sides is cut to the inside width');
   // Property: at any width and bay count, the inside widths and the boards close exactly on the outer width.
   for (let k = 0; k < 300; k++) {
     const n = 1 + Math.floor(rand() * 4), w = Math.round((40 * n + rand() * 200) * 10) / 10, d = { ...createEditorState(platformPort), w, n };
-    const widths = createWardrobeGeometry(PLATFORM_KNOWN, () => d).widths();
+    const widths = createWardrobeGeometry(PLATFORM_STUDIO, () => d).widths();
     assert.ok(widths.every(x => Math.abs(x * 10 - Math.round(x * 10)) < 1e-9), 'whole millimetres: ' + widths);
     assert.ok(Math.abs(widths.reduce((s, x) => s + x, 0) + (n + 1) * PANEL - w) < 1e-9, w + ' cm, ' + n + ' bays');
-    if (n === 1) assert.ok(Math.abs(cabinetBoards(PLATFORM_KNOWN, d).find(b => b.name === 'Base')!.cut.length - (w - 2 * PANEL)) < 1e-9);
+    if (n === 1) assert.ok(Math.abs(cabinetBoards(PLATFORM_STUDIO, d).find(b => b.name === 'Base')!.cut.length - (w - 2 * PANEL)) < 1e-9);
   }
 });
 

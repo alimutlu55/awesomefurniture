@@ -1,4 +1,4 @@
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createCameraController } = require('../src/presentation/viewport/camera-controller.js');
@@ -7,7 +7,6 @@ const { createCabinetGeometry } = require('../src/domain/geometry/cabinet-geomet
 const { createStudio } = require('../src/domain/studio/studio-templates.ts');
 const { createTouchCamera } = require('../src/presentation/editor/touch-camera.ts');
 const { bindCanvasWheel } = require('../src/presentation/editor/bindings/canvas.js');
-const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 
 function fixture(width, height, reducedMotion, assembly = false) {
   const rect = { width, height, left: 0, top: 0, right: width, bottom: height };
@@ -16,7 +15,7 @@ function fixture(width, height, reducedMotion, assembly = false) {
   const scene = { wardrobes: [], studio: createStudio('wall') };
   const cameraState = createCameraState({ reducedMotion: { matches: reducedMotion } });
   const camera = createCameraController({studioCtx: PLATFORM_STUDIO, 
-    dom, cameraState, model: { scene }, cabinetGeometry: createCabinetGeometry(PLATFORM_KNOWN, () => scene.wardrobes),
+    dom, cameraState, model: { scene }, cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => scene.wardrobes),
     picking: { cast: () => ({ point: cameraState.tgt.clone() }) },
     inspector: {}, resources: {}, renderState: {}, interactionState: {}, geometry: {},
   });

@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
@@ -19,7 +19,7 @@ test('dragging a full-width hanging rail beside an L-corner refits it to the cle
       { k: 'long' as const, h: 158.6, x: 0, w: 196.4, y: 69.8 },
     ]],
   };
-  const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => ({ ...design, sel: 0, item: 3, divider: -1, space: null }));
+  const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...design, sel: 0, item: 3, divider: -1, space: null }));
   // Drag the 196.4 cm hanging rail down-right into the 112.6 × 228.4 open right column (pointer around x=140, y=80).
   const plan = geometry.planFreeMove({ i: 0, j: 3 }, 0, { x: 140 - 196.4 / 2, y: 80 - 158.6 / 2 }, { free: true }) as { valid: boolean; unchanged?: boolean; reason?: string; layouts?: Record<number, { x0: number; x1: number; relY0: number }[]>; index?: number };
   assert.equal(plan.valid, true, plan.reason);
@@ -35,11 +35,11 @@ test('dragging a hanging rail into a narrower bay refits its width when above mi
     w: 180, h: 220, d: 60, n: 2, wt: [100, 75], doors: 'none' as const, dividers: [],
     secs: [[{ k: 'long' as const, h: 160, y: 0 }], []],
   };
-  const g1 = createWardrobeGeometry(PLATFORM_KNOWN, () => ({ ...twoBays, sel: 0, item: 0, divider: -1, space: null }));
+  const g1 = createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...twoBays, sel: 0, item: 0, divider: -1, space: null }));
   const moved = g1.planFreeMove({ i: 0, j: 0 }, 1, { x: 0, y: 0 }, { free: true });
   assert.equal(moved.valid, true, moved.reason);
   const narrowBay = { ...twoBays, w: 140, wt: [100, 30] };
-  const g2 = createWardrobeGeometry(PLATFORM_KNOWN, () => ({ ...narrowBay, sel: 0, item: 0, divider: -1, space: null }));
+  const g2 = createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...narrowBay, sel: 0, item: 0, divider: -1, space: null }));
   const refused = g2.planFreeMove({ i: 0, j: 0 }, 1, { x: 0, y: 0 }, { free: true });
   assert.equal(refused.valid, false, 'bay narrower than 45 cm minWidth is still refused');
 });

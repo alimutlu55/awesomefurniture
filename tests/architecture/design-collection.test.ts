@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createDesignCollection, DesignUnavailableError } from '../../src/application/projects/design-collection';
@@ -20,7 +20,7 @@ function setup() {
   const drafts = createBrowserDrafts(platformStudio(), storage, 'owner');
   const repository = new MemoryProjectRepository(platformStudio());
   let counter = 0;
-  const create = (remote = true) => createDesignCollection(PLATFORM_KNOWN, remote ? repository : null, drafts, () => `new-${++counter}`);
+  const create = (remote = true) => createDesignCollection(PLATFORM_STUDIO, remote ? repository : null, drafts, () => `new-${++counter}`);
   return { drafts, repository, create, storage };
 }
 
@@ -99,7 +99,7 @@ test('a failed cloud delete does not hide the design or remove its browser recov
   const { drafts, repository } = setup();
   const saved = await repository.save(createProject('one', 'Bedroom'), null);
   await drafts.write({ document: saved.document, expectedRevision: 1 });
-  const collection = createDesignCollection(PLATFORM_KNOWN, {
+  const collection = createDesignCollection(PLATFORM_STUDIO, {
     list: repository.list.bind(repository), load: repository.load.bind(repository), save: repository.save.bind(repository),
     async delete() { throw new Error('Offline'); },
   }, drafts, () => 'new');

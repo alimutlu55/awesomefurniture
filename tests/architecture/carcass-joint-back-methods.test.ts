@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { JOINT_MAKING, jointMaking } from '../../src/domain/construction/joint-m
 import { BACK_MAKING } from '../../src/domain/construction/back-methods';
 import { hasLevelTop } from '../../src/domain/construction/carcass-methods';
 import { parameter, parameterRange } from '../../src/domain/construction/parameters';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext, platformStudio } from '../../src/domain/catalog/studio-context';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
 import { CONNECTORS } from '../../src/domain/make/make-connectors';
@@ -29,7 +29,6 @@ import { walkMethodFamily } from './method-walk';
 import { PLATFORM_OFFER } from './platform-offer';
 import { buildFromSpec, specOffer } from '../../src/application/spec/build-from-spec';
 import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createMakeCommands } from '../../src/application/commands/make-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
@@ -40,11 +39,11 @@ const mm = (b: { x0: number; x1: number; y0: number; y1: number; z0: number; z1:
 const cutMm = (b: { cut: { length: number; width: number; thickness: number } }) =>
   [b.cut.length, b.cut.width, b.cut.thickness].map(v => Math.round(v * 100) / 10);
 const named = (mp: MakePiece, name: string) => mp.boards.filter(b => b.name === name);
-const made = (design: EditorDesign) => makePiece(PLATFORM_KNOWN, alone(design), 1)!;
+const made = (design: EditorDesign) => makePiece(PLATFORM_STUDIO, alone(design), 1)!;
 const designs = () => [...constructionCases.map(([, design]) => design), ...goldenWardrobes().map(([, design]) => design)];
 const sloped = (): EditorDesign => {
   const base = createInitialDesign();
-  return { ...base, ...createFromTemplate('sloped', { studioCtx: PLATFORM_KNOWN, w: base.w, h: base.h, maxN: 6 }) };
+  return { ...base, ...createFromTemplate('sloped', { studioCtx: PLATFORM_STUDIO, w: base.w, h: base.h, maxN: 6 }) };
 };
 
 // The method registry's three general fields: a method that cannot build a piece, one built only with another family's
@@ -101,7 +100,7 @@ test('method registry · a method needing another family\'s method is built only
 // The carcass family.
 
 test('carcass · the public app: every piece is built top over the sides and nothing is stamped', () => {
-  for (const design of [createInitialDesign(), createKitchenDesign(PLATFORM_KNOWN, 'base'), createKitchenDesign(PLATFORM_KNOWN, 'upper')]) {
+  for (const design of [createInitialDesign(), createKitchenDesign(PLATFORM_STUDIO, 'base'), createKitchenDesign(PLATFORM_STUDIO, 'upper')]) {
     assert.equal(builtMethodKeys(design)['carcass'], 'top-over-sides');
     assert.equal(design.construction?.methods?.['carcass'], undefined);
   }
@@ -110,7 +109,7 @@ test('carcass · the public app: every piece is built top over the sides and not
 });
 
 test('carcass · rails under a worktop: a base unit\'s top is a 100 mm front and rear rail between full-height sides', () => {
-  const unit = withMethod(createKitchenDesign(PLATFORM_KNOWN, 'base'), 'carcass', 'rail-top'), mp = made(unit);
+  const unit = withMethod(createKitchenDesign(PLATFORM_STUDIO, 'base'), 'carcass', 'rail-top'), mp = made(unit);
   assert.equal(methodRefusal(unit, 'carcass'), undefined);
   // 600 × 860 × 580 mm on 80 mm legs, 18 mm carcass: the rails run between the sides (600 − 2 × 18 = 564 mm).
   assert.deepEqual(named(mp, 'Top').length, 0, 'no full top');
@@ -122,25 +121,25 @@ test('carcass · rails under a worktop: a base unit\'s top is a 100 mm front and
   // Each rail's two ends are joined into the sides' faces.
   const ends = mp.joints.filter(c => mp.boards[c.joint.edge]!.name === 'Top rail' && mp.boards[c.joint.face]!.name === 'Side');
   assert.equal(ends.length, 4);
-  assert.deepEqual(verifyPiece(PLATFORM_KNOWN, mp), []);
+  assert.deepEqual(verifyPiece(PLATFORM_STUDIO, mp), []);
 });
 
 test('carcass · the top rail depth is a parameter of the rail top only, limited short of the middle of the piece', () => {
-  const unit = withMethod(createKitchenDesign(PLATFORM_KNOWN, 'base'), 'carcass', 'rail-top');
-  const narrow = parameter('topRailDepth').assign!(PLATFORM_KNOWN, unit, 80)!, rails = named(made(narrow), 'Top rail');
+  const unit = withMethod(createKitchenDesign(PLATFORM_STUDIO, 'base'), 'carcass', 'rail-top');
+  const narrow = parameter('topRailDepth').assign!(PLATFORM_STUDIO, unit, 80)!, rails = named(made(narrow), 'Top rail');
   assert.deepEqual(rails.map(b => mm(b).slice(4)), [[500, 580], [0, 80]]);
-  assert.deepEqual(parameterRange(PLATFORM_KNOWN, unit, 'topRailDepth'), { min: 50, max: 200 });
-  assert.equal(parameter('topRailDepth').appliesTo(PLATFORM_KNOWN, createKitchenDesign(PLATFORM_KNOWN, 'base')), false, 'not on a unit built top over the sides');
-  assert.equal(parameter('topRailDepth').appliesTo(PLATFORM_KNOWN, unit), true);
-  assert.deepEqual(verifyPiece(PLATFORM_KNOWN, made(narrow)), []);
+  assert.deepEqual(parameterRange(PLATFORM_STUDIO, unit, 'topRailDepth'), { min: 50, max: 200 });
+  assert.equal(parameter('topRailDepth').appliesTo(PLATFORM_STUDIO, createKitchenDesign(PLATFORM_STUDIO, 'base')), false, 'not on a unit built top over the sides');
+  assert.equal(parameter('topRailDepth').appliesTo(PLATFORM_STUDIO, unit), true);
+  assert.deepEqual(verifyPiece(PLATFORM_STUDIO, made(narrow)), []);
 });
 
 test('carcass · a rail top refused where nothing covers it: a wall unit or a wardrobe keeps its full top, and says why', () => {
-  for (const design of [withMethod(createKitchenDesign(PLATFORM_KNOWN, 'upper'), 'carcass', 'rail-top'), withMethod(createInitialDesign(), 'carcass', 'rail-top')]) {
+  for (const design of [withMethod(createKitchenDesign(PLATFORM_STUDIO, 'upper'), 'carcass', 'rail-top'), withMethod(createInitialDesign(), 'carcass', 'rail-top')]) {
     assert.equal(methodRefusal(design, 'carcass'), 'Needs a worktop over it');
     assert.equal(builtMethodKeys(design)['carcass'], 'top-over-sides');
     assert.equal(pieceMethods(design)['carcass'], 'rail-top', 'the choice is kept');
-    assert.deepEqual(cabinetBoards(PLATFORM_KNOWN, design), cabinetBoards(PLATFORM_KNOWN, { ...design, construction: { ...design.construction!, methods: {} } }));
+    assert.deepEqual(cabinetBoards(PLATFORM_STUDIO, design), cabinetBoards(PLATFORM_STUDIO, { ...design, construction: { ...design.construction!, methods: {} } }));
   }
 });
 
@@ -155,7 +154,7 @@ test('carcass · sides through: the top stands between the sides, which run the 
   assert.ok(Math.abs(length(before) - length(top) - 2 * t) < 1e-6, `${length(before)} → ${length(top)}`);
   assert.deepEqual(named(mp, 'Side').map(b => Math.round(b.y1 * 100) / 10), [h, h]);
   assert.ok(mp.joints.some(c => mp.boards[c.joint.face]!.name === 'Side' && mp.boards[c.joint.edge]!.name === 'Top'), 'the top is joined into the sides');
-  assert.deepEqual(verifyPiece(PLATFORM_KNOWN, mp), []);
+  assert.deepEqual(verifyPiece(PLATFORM_STUDIO, mp), []);
 });
 
 test('carcass · a stepped, sloped or rounded top keeps the top over the sides: sides through and rails need a level top', () => {
@@ -169,7 +168,7 @@ test('carcass · a stepped, sloped or rounded top keeps the top over the sides: 
 
 test('carcass · certified and walked on the buildability designs', () => {
   const all = designs();
-  assert.deepEqual(certifyFamily(PLATFORM_KNOWN, METHODS, 'carcass', all), { 'top-over-sides': [], 'rail-top': [], 'sides-through': [] });
+  assert.deepEqual(certifyFamily(PLATFORM_STUDIO, METHODS, 'carcass', all), { 'top-over-sides': [], 'rail-top': [], 'sides-through': [] });
   walkMethodFamily(METHODS, 'carcass', METHOD_MODELS, { designs: all });
 });
 
@@ -200,8 +199,8 @@ test('joints and back · every method says what it is to Make, and every joint m
 
 test('joints and back · certified and walked on the buildability designs', () => {
   const all = designs();
-  assert.deepEqual(certifyFamily(PLATFORM_KNOWN, METHODS, 'joints', all), { confirmat: [], cam: [], dowel: [], domino: [], biscuit: [], cabineo: [], clamex: [] });
-  assert.deepEqual(certifyFamily(PLATFORM_KNOWN, METHODS, 'back', all), { nailed: [], grooved: [] });
+  assert.deepEqual(certifyFamily(PLATFORM_STUDIO, METHODS, 'joints', all), { confirmat: [], cam: [], dowel: [], domino: [], biscuit: [], cabineo: [], clamex: [] });
+  assert.deepEqual(certifyFamily(PLATFORM_STUDIO, METHODS, 'back', all), { nailed: [], grooved: [] });
   walkMethodFamily(METHODS, 'joints', METHOD_MODELS, { designs: all });
   walkMethodFamily(METHODS, 'back', METHOD_MODELS, { designs: all });
 });
@@ -212,7 +211,7 @@ test('joints and back · certified and walked on the buildability designs', () =
 function portOf(profile: BusinessProfile, business: string) {
   const result = resolveCatalog(profile, { business, assets: `/businesses/${business}/` });
   assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
-  return catalogPort(result.catalog);
+  return studioContext(result.catalog);
 }
 
 function furnidraw() {
@@ -241,7 +240,7 @@ function catalogOf(profile: BusinessProfile, business: string) {
 }
 const oneKitchenUnit = (catalog: ReturnType<typeof catalogOf>) => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const said: string[] = [], port = catalogPort(catalog);
+  const said: string[] = [], port = studioContext(catalog);
   const added = createSceneCommands(() => scene, { studioCtx: port }).addKitchenUnit('base');
   assert.ok(added);
   const make = createMakeCommands(port, () => scene, { materials: port.offered('materials').map(entry => entry.item), checkpoint: () => {},

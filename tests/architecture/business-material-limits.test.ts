@@ -6,11 +6,10 @@ import { createDesignCommands } from '../../src/application/commands/design-comm
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { param } from '../../src/domain/construction/parameters';
 import { ensureDrawerStock } from '../../src/domain/make/board-stock-selection';
 import { completeProfile } from '../helpers/complete-profile';
-const installedPort = () => catalogPort(testCatalog);
+const installedPort = () => studioContext(testCatalog);
 
 /**
  * B77 with a business profile built here (its own file: it installs a catalog for the whole process). Its limits sit
@@ -48,7 +47,7 @@ const profile = completeProfile({
 });
 const testCatalog = catalogFromSource({ business: 'bench', profile: profile as never });
 const testKnown = studioContext(testCatalog);
-const catalog = catalogPort(testCatalog);
+const catalog = studioContext(testCatalog);
 const FRONTS = 'Bench and Board: Front thickness is 1.8–2.2 cm here.';
 const DRAWERS = 'Bench and Board: Drawer box thickness is 19–22 mm here.';
 const BACKS = 'Bench and Board: Back thickness is 6–8 mm here.';

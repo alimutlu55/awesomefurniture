@@ -7,9 +7,8 @@ import { automaticEndPanels } from '../../src/domain/kitchen/end-panels';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { panelAtSide, sidePanelThickness } from '../../src/domain/kitchen/panel-values';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { completeProfile } from '../helpers/complete-profile';
-const installedPort = () => catalogPort(testCatalog);
+const installedPort = () => studioContext(testCatalog);
 
 /** B54 with only a 25 mm end panel default installed: a legacy design that lists a side in `endPanelSides` with no
  * thickness takes the unit's value (own file: it installs a catalog for the whole process). */

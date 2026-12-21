@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -18,7 +18,7 @@ test('material relief maps are mipmapped, anisotropic, and smoothly scaled to av
   ] as const;
   for (const [id, maxRepeat] of cases) {
     const mat = new THREE.MeshStandardMaterial();
-    applyMaterialRelief(mat, getDecor(PLATFORM_KNOWN, id));
+    applyMaterialRelief(mat, getDecor(PLATFORM_STUDIO, id));
     const bump = mat.bumpMap;
     assert.ok(bump, `${id} should attach a relief bumpMap`);
     assert.equal(bump.generateMipmaps, true, `${id} relief must generate mipmaps`);
@@ -44,7 +44,7 @@ test('slim hardware skips GTAO occlusion and ambient shade blends in linear ligh
   const resources = {
     M: (c: string, o?: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ color: c, ...o }),
   };
-  const mats = createCabinetMaterials(PLATFORM_KNOWN, resources, 'Oak');
+  const mats = createCabinetMaterials(PLATFORM_STUDIO, resources, 'Oak');
   assert.equal(mats.hardware.userData.noAmbientShade, true, 'handles should not cast wide GTAO halos');
   assert.equal(mats.accessory.userData.noAmbientShade, true, 'rails should not cast wide GTAO halos');
   mats.owned.forEach(m => m.dispose());

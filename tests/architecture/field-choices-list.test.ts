@@ -2,7 +2,6 @@ import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { fieldChoices } from '../../src/domain/construction/field-choices';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { completeProfile } from '../helpers/complete-profile';
@@ -24,7 +23,7 @@ const profile = completeProfile({
 });
 const testCatalog = catalogFromSource({ business: 'listed', profile: profile as never });
 const testKnown = studioContext(testCatalog);
-const { limits } = catalogPort(testCatalog);
+const { limits } = studioContext(testCatalog);
 
 test('list · a kitchen unit\'s front thickness field is two buttons, and a saved 2.0 cm shows as a third', () => {
   const base = createKitchenDesign(testKnown, 'base');

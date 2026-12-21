@@ -1,5 +1,4 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const THREE = require('three');
 const { rulerScreenPlacement: place } = require('../src/presentation/viewport/ruler-layout.js');
@@ -106,7 +105,7 @@ test('cleared assistant figures remain hidden and pooled figures rejoin rebuilt 
 
 test('badge values use precise geometry in every display unit, including both slope ends', t => {
  const { createDimensionScrubberLabel } = require('../src/presentation/viewport/dimension-scrubber-label.ts');
- const { decorateDimensionScrubber } = createDimensionScrubberLabel({ studioCtx: PLATFORM_KNOWN });
+ const { decorateDimensionScrubber } = createDimensionScrubberLabel({ studioCtx: PLATFORM_STUDIO });
  const { currentLengthUnit, setLengthUnit } = require('../src/presentation/editor/length-unit-state.ts');
  const { measureNumber, unitSuffix } = require('../src/presentation/editor/editor-format.js');
  const unit = currentLengthUnit(); t.after(() => setLengthUnit(unit));
@@ -127,11 +126,11 @@ test('drag preview sizes and positive gaps share anchored rulers and disappear w
  s.secs = [[{ k: 'shelf', h: 35, w: 90, x: 0, y: 20 }]]; f.renderer.build();
  const { createWardrobeGeometry } = require('../src/domain/geometry/wardrobe-geometry.js');
  const { fittingDepthOf } = require('../src/domain/wardrobe/door-layout.ts');
- const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => s), layouts = s.secs.map((_, i) => geometry.computeLayout(i));
+ const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => s), layouts = s.secs.map((_, i) => geometry.computeLayout(i));
  const keep = new Set(); f.renderer.drawClearances({ to: 0, index: 0, layouts }, s.secs[0][0], keep);
  const preview = Object.values(f.renderState.prevLab);
  assert.ok(preview.length >= 3);
- const front = fittingDepthOf(PLATFORM_KNOWN, s).z1 - s.d / 2;
+ const front = fittingDepthOf(PLATFORM_STUDIO, s).z1 - s.d / 2;
  for (const key of ['width', 'height']) {
   const l = f.renderState.prevLab[key].entry;
   close(l.ruler.a.z, front); close(l.ruler.b.z, front);

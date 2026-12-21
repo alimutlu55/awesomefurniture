@@ -30,7 +30,7 @@ readonly offer: import('../../domain/furniture/furniture-offer').FurnitureOffer;
 /** The size a new storage piece starts at under the business, for the Add sheet's cards (`storagePieceSize`). */
 readonly startOf: import('./piece-preset-art').PresetStartOf;
 /** The business's catalog, which the Size panel's probed resizes keep to (B78). */
-readonly studioCtx: import('../../domain/catalog/catalog-port').CatalogPort;
+readonly studioCtx: import('../../domain/catalog/studio-context').StudioContext;
 readonly allowAutoDesign?: (piece: import('../../domain/features/feature-registry').FeaturePiece) => boolean;
 readonly allowSketch?: boolean;
 readonly allowStudio?: boolean;

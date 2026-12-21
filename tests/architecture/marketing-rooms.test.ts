@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN, PLATFORM_CATALOG } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO, PLATFORM_CATALOG } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkSpec, specFromLink } from '../../src/app/agent-api';
@@ -7,7 +7,7 @@ import { SKETCH_CATALOG } from '../../src/domain/sketch/sketch-catalog';
 import { SKETCH_FRAME } from '../../src/domain/sketch/sketch-rules';
 import { emptyWardrobe } from '../../src/presentation/marketing/wardrobe-hero';
 import { WARDROBE_START, wardrobePlannerHref, wardrobeSketchSpec } from '../../src/presentation/marketing/wardrobe-planner-spec';
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 // Every piece the site opens in the editor (the ready pieces, the hero's start and any size typed on the page) stands in a
 // room against its wall, as a new design does: never alone on an empty floor.

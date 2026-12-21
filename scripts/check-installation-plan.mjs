@@ -1,6 +1,6 @@
 // Isolated editor checks. Optional local project copy; never reads or writes a cloud project.
 // node --import tsx scripts/check-installation-plan.mjs [project.json] [output/directory]
-import { PLATFORM_KNOWN } from '../tests/helpers/platform-catalog.ts';
+import { PLATFORM_STUDIO } from '../tests/helpers/platform-catalog.ts';
 import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
 import { studioContext } from '../src/domain/catalog/studio-context.ts';
 import assert from 'node:assert/strict';
@@ -12,7 +12,7 @@ import { cornerCabinetWidths } from '../src/domain/kitchen/corner-widths.ts';
 import { siteEntry } from './lib/site-entry.ts';
 import { marketingSitePageEntry } from './business-directory.ts';
 import { withPageEntry } from '../src/infrastructure/business/business-page.ts';
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
 const testKnown = studioContext(testCatalog);
@@ -40,8 +40,8 @@ try {
     await page.route(base + '/installation-fixture', r => r.fulfill({ contentType: 'text/html', body:
       fixturePage }));
     await page.goto(base + '/installation-fixture');
-    await page.evaluate(async ({ scene, selectedId }) => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
-    const { sceneToProject } = createEditorMapper({ studioCtx: pageKnown });
+    await page.evaluate(async ({ scene, selectedId }) => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
+    const { sceneToProject } = createEditorMapper({ studioCtx: pageStudioCtx });
       const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
       const { createEditorMapper } = await import('/src/application/projects/editor-mapper.ts');
       const { setLengthUnit } = await import('/src/presentation/editor/length-unit-state.ts');

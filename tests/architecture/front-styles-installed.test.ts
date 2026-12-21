@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
 import { studioContext } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { defaultMaterials } from '../../src/domain/materials/configured-materials';
 import { frontStyle, madeStyle, resolveFronts, withFrontStyle } from '../../src/domain/wardrobe/front-styles';
@@ -30,7 +29,7 @@ test('installed · an own style resolves by its id; a platform style the busines
 });
 
 test('installed · the design takes its own style, is made in it, and its leaves are drawn from its numbers', () => {
-  const design = withFrontStyle(testKnown, { ...createEditorState(catalogPort(testCatalog)), doors: 'hinged' as const }, OWN);
+  const design = withFrontStyle(testKnown, { ...createEditorState(studioContext(testCatalog)), doors: 'hinged' as const }, OWN);
   design.materials = { ...defaultMaterials(), frontDecorId: 'egger-u702-st9', linkedDecors: false };
   assert.equal(resolveFronts(testKnown, design).style, OWN);
   assert.equal(madeStyle(testKnown, design).key, OWN);

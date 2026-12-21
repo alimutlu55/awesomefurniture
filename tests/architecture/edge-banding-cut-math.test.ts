@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
@@ -77,13 +77,13 @@ test('edge banding · pre-edge CNC bore coordinates round-trip exactly through e
     ...createInitialDesign(), w: 100, h: 200, d: 60, n: 2, wt: [1, 1], doors: 'hinged',
     secs: [[{ k: 'shelf', h: 35 }], [{ k: 'long', h: 160 }]],
   };
-  const mp = makePiece(PLATFORM_KNOWN, asInput(design), 1)!;
+  const mp = makePiece(PLATFORM_STUDIO, asInput(design), 1)!;
   const door = mp.parts.find(p => p.stock === 'door')!;
 
   // Oversize raw blank regime: 0.4 mm tape + 1.0 mm pre-mill -> +0.6 mm raw stock per edge.
   const policyOversize: EdgeBandPolicy = { frontMm: 0.4, carcassMm: 0.4, preMillMm: 1.0 };
-  const progPreA = compilePartProgram(PLATFORM_KNOWN, mp, door, { datum: 'pre-edge', edgePolicy: policyOversize });
-  const progFinA = compilePartProgram(PLATFORM_KNOWN, mp, door, { datum: 'finished', edgePolicy: policyOversize });
+  const progPreA = compilePartProgram(PLATFORM_STUDIO, mp, door, { datum: 'pre-edge', edgePolicy: policyOversize });
+  const progFinA = compilePartProgram(PLATFORM_STUDIO, mp, door, { datum: 'finished', edgePolicy: policyOversize });
   approx(progPreA.cutMm.length, progFinA.finishedMm.length + 1.2, 0.05, 'oversize cut length (+0.6 × 2)');
   approx(progPreA.cutMm.width, progFinA.finishedMm.width + 1.2, 0.05, 'oversize cut width (+0.6 × 2)');
   approx(progPreA.datumOffsetMm.u, -0.6, 1e-6, 'u datum offset is -0.6 mm');
@@ -97,8 +97,8 @@ test('edge banding · pre-edge CNC bore coordinates round-trip exactly through e
 
   // Undersize raw blank regime: 2.0 mm front tape + 0.5 mm pre-mill -> -1.5 mm raw stock per edge.
   const policyUndersize: EdgeBandPolicy = { frontMm: 2.0, carcassMm: 0.8, preMillMm: 0.5 };
-  const progPreB = compilePartProgram(PLATFORM_KNOWN, mp, door, { datum: 'pre-edge', edgePolicy: policyUndersize });
-  const progFinB = compilePartProgram(PLATFORM_KNOWN, mp, door, { datum: 'finished', edgePolicy: policyUndersize });
+  const progPreB = compilePartProgram(PLATFORM_STUDIO, mp, door, { datum: 'pre-edge', edgePolicy: policyUndersize });
+  const progFinB = compilePartProgram(PLATFORM_STUDIO, mp, door, { datum: 'finished', edgePolicy: policyUndersize });
   const cupPreB = progPreB.operations.find(o => o.kind === 'drill' && o.purpose === 'cup');
   const cupFinB = progFinB.operations.find(o => o.kind === 'drill' && o.purpose === 'cup');
   assert.ok(cupPreB?.kind === 'drill' && cupFinB?.kind === 'drill');
@@ -112,7 +112,7 @@ test('edge banding · role-based EdgeBandPolicy propagates identically across Fa
     secs: [[{ k: 'shelf', h: 35 }], [{ k: 'long', h: 160 }]],
   };
   const policy: EdgeBandPolicy = { frontMm: 2.0, carcassMm: 0.8, sealMm: 0.4, preMillMm: 1.0 };
-  const job = compileFactoryJob(PLATFORM_KNOWN, asInput(design), { edgePolicy: policy, datum: 'pre-edge' });
+  const job = compileFactoryJob(PLATFORM_STUDIO, asInput(design), { edgePolicy: policy, datum: 'pre-edge' });
 
   const doorPart = job.tree.allParts.find(p => p.assemblyKind === 'front')!;
   const sidePart = job.tree.allParts.find(p => p.name === 'Side')!;
@@ -147,11 +147,11 @@ test('edge banding · rounded-corner CNC contour radius deducts tape thickness r
     fronts: { style: 'rounded' },
     secs: [[{ k: 'shelf', h: 35 }], [{ k: 'long', h: 160 }]],
   };
-  const mp = makePiece(PLATFORM_KNOWN, asInput(design), 1)!;
+  const mp = makePiece(PLATFORM_STUDIO, asInput(design), 1)!;
   const door = mp.parts.find(p => p.stock === 'door')!;
   const policy: EdgeBandPolicy = { frontMm: 2.0, carcassMm: 0.8, preMillMm: 1.0 };
-  const progPre = compilePartProgram(PLATFORM_KNOWN, mp, door, { datum: 'pre-edge', edgePolicy: policy });
-  const progFin = compilePartProgram(PLATFORM_KNOWN, mp, door, { datum: 'finished', edgePolicy: policy });
+  const progPre = compilePartProgram(PLATFORM_STUDIO, mp, door, { datum: 'pre-edge', edgePolicy: policy });
+  const progFin = compilePartProgram(PLATFORM_STUDIO, mp, door, { datum: 'finished', edgePolicy: policy });
   assert.ok(progPre.contourCornersMm.length > 0 && progFin.contourCornersMm.length > 0);
   approx(progFin.contourCornersMm[0]!.r - progPre.contourCornersMm[0]!.r, 2.0, 0.1, 'contour radius shrinks by full tape thickness');
   // A contour edgebander does not pre-mill: the straight edges are cut back by the whole tape too, so each curve stays
@@ -170,7 +170,7 @@ test('edge banding · resolveBanding distinguishes seal and exposed edge roles',
       v0: { thicknessMm: 0, preMillMm: 0, role: 'seal' as const },
     },
   };
-  const resolved = resolveBanding(PLATFORM_KNOWN, b, undefined, { carcassMm: 1.0, sealMm: 0.4, preMillMm: 0.5 });
+  const resolved = resolveBanding(PLATFORM_STUDIO, b, undefined, { carcassMm: 1.0, sealMm: 0.4, preMillMm: 0.5 });
   approx(resolved.v1!.thicknessMm, 1.0, 1e-9);
   approx(resolved.v0!.thicknessMm, 0.4, 1e-9);
   approx(resolved.v1!.preMillMm, 0.5, 1e-9);
@@ -180,15 +180,15 @@ test('edge banding · resolveBanding distinguishes seal and exposed edge roles',
 test('edge banding · the pre-mill a business sets for its edgebander reaches the job and Make', () => {
   const plain: EditorDesign = { ...createInitialDesign(), w: 100, h: 200, d: 60, n: 2, wt: [1, 1], secs: [[{ k: 'shelf', h: 35 }], [{ k: 'long', h: 160 }]] };
   const milled: EditorDesign = { ...plain, construction: { ...plain.construction!, edgePreMillMm: 1 } };
-  const sideOf = (design: EditorDesign) => compileFactoryJob(PLATFORM_KNOWN, asInput(design)).tree.allParts.find(p => p.name === 'Side')!;
+  const sideOf = (design: EditorDesign) => compileFactoryJob(PLATFORM_STUDIO, asInput(design)).tree.allParts.find(p => p.name === 'Side')!;
   const before = sideOf(plain), after = sideOf(milled);
   assert.equal(before.banding.v1!.preMillMm, 0, 'no pre-mill set: none');
   assert.equal(after.banding.v1!.preMillMm, 1, 'the piece\'s pre-mill on its banded edge');
   approx(after.cutMm.width - before.cutMm.width, 1, 1e-6, 'the saw cuts the banded edge 1 mm over');
   approx(after.cutMm.length, before.cutMm.length, 1e-6, 'an unbanded edge is cut as before');
-  const makeSide = makePiece(PLATFORM_KNOWN, asInput(milled), 1)!.parts.find(p => p.name === 'Side')!;
+  const makeSide = makePiece(PLATFORM_STUDIO, asInput(milled), 1)!.parts.find(p => p.name === 'Side')!;
   assert.equal(makeSide.banding?.v1?.preMillMm, 1, 'Make\'s cut list takes it too');
   // A job's own policy overrides it; a job's flat tape keeps it.
-  assert.equal(compileFactoryJob(PLATFORM_KNOWN, asInput(milled), { edgePolicy: { preMillMm: 0.5 } }).tree.allParts.find(p => p.name === 'Side')!.banding.v1!.preMillMm, 0.5);
-  assert.equal(compileFactoryJob(PLATFORM_KNOWN, asInput(milled), { bandOverrideMm: 2 }).tree.allParts.find(p => p.name === 'Side')!.banding.v1!.preMillMm, 1);
+  assert.equal(compileFactoryJob(PLATFORM_STUDIO, asInput(milled), { edgePolicy: { preMillMm: 0.5 } }).tree.allParts.find(p => p.name === 'Side')!.banding.v1!.preMillMm, 0.5);
+  assert.equal(compileFactoryJob(PLATFORM_STUDIO, asInput(milled), { bandOverrideMm: 2 }).tree.allParts.find(p => p.name === 'Side')!.banding.v1!.preMillMm, 1);
 });

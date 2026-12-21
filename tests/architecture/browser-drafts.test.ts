@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createBrowserDrafts } from '../../src/infrastructure/persistence/browser-drafts';
@@ -8,11 +8,10 @@ import { createEditorMapper } from '../../src/application/projects/editor-mapper
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import { addCeiling } from '../../src/domain/studio/studio-ceiling';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const platform = catalogPort(platformCatalog());
+const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const platform = studioContext(platformCatalog());
 
 function storage(): Storage {
   const data = new Map<string, string>();

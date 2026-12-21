@@ -1,4 +1,4 @@
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createEditorState } = require('../src/application/projects/editor-state.ts');
@@ -13,15 +13,15 @@ const { resolveShape } = require('../src/domain/wardrobe/shape/wardrobe-shape.ts
 const { resizeHeightMinimum } = require('../src/domain/wardrobe/cabinet-size-limits.ts');
 const { bindCabinetDimensions } = require('../src/presentation/editor/bindings/cabinet.js');
 const { createResizeFields } = require('../src/presentation/editor/resize-fields.js');
-const { syncCabinetSizeLimits } = createResizeFields({ studioCtx: PLATFORM_KNOWN });
+const { syncCabinetSizeLimits } = createResizeFields({ studioCtx: PLATFORM_STUDIO });
 const { createTactileEdits } = require('../src/application/commands/tactile-edits.ts');
 const { createCabinetSizeRange } = require('../src/application/commands/cabinet-size-range.ts');
 const { createKitchenDesign, KITCHEN_PRESETS } = require('../src/domain/kitchen/kitchen-design.ts');
 const { fitting } = require('../src/domain/wardrobe/fittings.ts');
 const { PANEL } = require('./fixtures/platform-carcass.ts');
-const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { studioContext } = require('../src/domain/catalog/studio-context.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const platformPort = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 
 function fixture({ x = 0, y = 0, z = 30, angle = 0, w = 200, h = 230, d = 60, room = true, roomWidth = 400, roomDepth = 300 } = {}) {
     const a = angle * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
@@ -34,12 +34,12 @@ function fixture({ x = 0, y = 0, z = 30, angle = 0, w = 200, h = 230, d = 60, ro
     const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint: () => history.checkpoint(model.snapshot()),
         discardCheckpoint: () => history.discardCheckpoint(), report: message => messages.push(message) });
     const cabinet = () => model.activeCabinet();
-    const collision = createCabinetGeometry(PLATFORM_KNOWN, () => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
+    const collision = createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
     const local = () => ({ x: c * cabinet().x - s * cabinet().z, z: s * cabinet().x + c * cabinet().z });
     const fits = () => {
         assert.equal(collision.cabinetCollides(cabinet()), false);
         const b = cabinet();
-        assert.equal(ceilingClearance(model.scene.studio, { ...b, w: b.state.w, d: b.state.d })(resolveShape(PLATFORM_KNOWN, b.state)), false);
+        assert.equal(ceilingClearance(model.scene.studio, { ...b, w: b.state.w, d: b.state.d })(resolveShape(PLATFORM_STUDIO, b.state)), false);
     };
     return { model, history, commands, messages, cabinet, collision, local, fits };
 }
@@ -76,7 +76,7 @@ test('Size drawer height limits include a neighboring upper cabinet and a sloped
 
 for (const preset of KITCHEN_PRESETS) test(`${preset.key}: ranges use the furniture rules and stop between neighboring units`, () => {
     const f = fixture({ room: false });
-    f.cabinet().state = createKitchenDesign(PLATFORM_KNOWN, preset.unit, preset.key);
+    f.cabinet().state = createKitchenDesign(PLATFORM_STUDIO, preset.unit, preset.key);
     const initial = f.cabinet().state.w;
     f.model.scene.wardrobes.push(...[-1, 1].map((side, i) => ({ id: i + 2, name: 'Neighbor', x: side * (initial / 2 + 50.4), y: 0,
         z: 30, angle: 0, state: { ...createEditorState(platformPort), w: 100 } })));
@@ -196,7 +196,7 @@ test('height grows only at the free front under an across-depth slope; rear cont
     f.model.scene.studio.ceilings = [{ id: 'k1', wall: 'w1', run: 'across', depth: 160,
         profile: [{ t: 0, y: 100 }, { t: 160, y: 260 }] }];
     f.commands.followCeilings();
-    const rear = resolveShape(PLATFORM_KNOWN, f.cabinet().state).top.map(p => p.y), before = f.model.snapshot();
+    const rear = resolveShape(PLATFORM_STUDIO, f.cabinet().state).top.map(p => p.y), before = f.model.snapshot();
     assert.ok(f.cabinet().state.h < 180);
     assert.equal(resizeHeightMinimum(f.cabinet().state), 60);
     assert.equal(f.commands.setCabinetSize('h', 140), true);

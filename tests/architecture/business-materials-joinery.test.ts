@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { getDecor } from '../../src/domain/materials/decor-catalog';
 import { withOwnBoardFinish } from '../../src/domain/materials/configured-materials';
@@ -20,7 +19,7 @@ import { boardEurM2 } from '../../src/domain/engine/catalog/price-list';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { createDecorMaterial } from '../../src/presentation/viewport/cabinet-materials';
 import { alone } from './rule-fixtures';
-const installedPort = () => catalogPort(testCatalog);
+const installedPort = () => studioContext(testCatalog);
 
 const ASSETS = 'https://assets.example/joinery/';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
@@ -31,7 +30,7 @@ const M = (color: string, options?: THREE.MeshStandardMaterialParameters) =>
   new THREE.MeshStandardMaterial({ color: new THREE.Color(color).convertSRGBToLinear(), ...options });
 
 test('joinery own oak is offered, loads its texture from assets, keeps grain in cutLayout, prints its code, groups stocks, and is plywood', () => {
-  const offered = catalogPort(testCatalog).offered('materials').map(entry => entry.item);
+  const offered = studioContext(testCatalog).offered('materials').map(entry => entry.item);
   const oakId = 'b:joinery:oak';
   const backingId = 'b:joinery:oak-backing';
 

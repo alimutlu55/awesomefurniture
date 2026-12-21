@@ -7,14 +7,13 @@ import { createBrowserDrafts } from '../../src/infrastructure/persistence/browse
 import { createProject } from '../../src/domain/project/project';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { bindShareMenu } from '../../src/presentation/editor/bindings/share.js';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { STUDIO_CLOSED_MESSAGE, SupabaseProjectRepository } from '../../src/infrastructure/supabase/project-repository';
 import { designSessionsTable } from './design-sessions-table';
 
 const PLATFORM_PAGE = pageCatalogOf(PLATFORM_SOURCE);
-const platformPort = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 
 test('existing sessions save immediately, Share includes their ID, and reload reuses them', async () => {
   const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');

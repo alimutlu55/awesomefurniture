@@ -4,8 +4,7 @@ import type { ParameterDesign } from '../construction/parameter-registry';
 import type { StudioSettings } from './business-profile';
 import type { ResolvedParameters } from './parameters-section';
 
-import { resolvingContext } from './studio-context';
-import type { StudioContext } from './studio-context';
+import { resolvingContext, type StudioContext } from './studio-context';
 /** Why a value may not be set on a piece: the piece cannot be built with any value, or with this one (the hardware's
  * limits, today's messages), or the business does not allow it (its range or list, named with the studio). */
 export type LimitRefusal = {
@@ -18,7 +17,7 @@ export type LimitRefusal = {
 /**
  * What a business allows a setting to be on a piece (B69): every command that sets a business-limited parameter asks
  * `refusal` before it assigns, so a client's edit keeps to the business's range or list as the stamp of a new piece does.
- * Built from one catalog by `parameterLimits`, and carried on its `CatalogPort` as `limits`.
+ * Built from one catalog by `parameterLimits`, and carried on its `StudioContext` as `limits`.
  */
 export interface ParameterLimits {
   limitFor(studioCtx: StudioContext, key: string, design: ParameterDesign): ParameterLimit;

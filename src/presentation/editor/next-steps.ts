@@ -1,15 +1,14 @@
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import { type StudioContext, requireStudioCtx } from '../../domain/catalog/studio-context';
 import type { EditorScene } from '../../application/projects/editor-scene';
 import type { Suggestion } from './toolbar-suggestion';
 import { createRunFit } from '../../application/commands/run-fit';
 import { furnitureContexts } from '../../domain/wardrobe/contextual-actions.js';
 import { standsInRuns } from '../../domain/furniture/furniture';
 import { lengthWithUnit } from './length-unit-state';
-import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
 export interface NextStepsPorts {
   readonly model: { readonly scene: EditorScene };
-  readonly studioCtx: CatalogPort;
+  readonly studioCtx: StudioContext;
 }
 
 /**

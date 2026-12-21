@@ -1,11 +1,11 @@
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const {completeStorageEnvelope,hasUnassignedCompartment}=require('../src/domain/planner/storage-envelope.ts');
 const {createSpaceModel,mergeAdjacentSpaces}=require('../src/domain/planner/selection-spaces.ts');
 const {scoreLayout}=require('../src/domain/planner/layout-score.ts');
-const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { studioContext } = require('../src/domain/catalog/studio-context.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 const cfg={w:63.6,h:230,d:60,reach:185,growth:0,upper:'none',needs:{short:0,long:0,pants:0,folded:12,shoes:0,small:0}};
 const input=[{width:60,items:[{k:'folded',purpose:'folded',h:22.8,x:0,y:0,w:60},{k:'folded',purpose:'folded',h:22.8,x:0,y:22.8,w:60}]}];
 const usefulGaps=(p,c)=>mergeAdjacentSpaces(createSpaceModel({...c,fixedSections:p.sections,fixedDividers:p.dividers}).spaces).filter(g=>g.w>=250&&g.h>=150);
@@ -38,7 +38,7 @@ test('adjustable storage cannot bypass shelf geometry or masquerade as clothing'
 test('reported 200 cm layouts assign all shelf-sized gaps and retain usable clothing storage',()=>{
  const {designAll}=require('../src/domain/planner/selection-planner.ts');
  for(const [name,c] of require('./fixtures/planner-review-cases.cjs').filter(([n])=>['mixed-default','reported-no-shoes','reported-fold-only'].includes(n))){
-  const plans=designAll(PLATFORM_KNOWN, c).plans;assert.ok(plans.length,name);
+  const plans=designAll(PLATFORM_STUDIO, c).plans;assert.ok(plans.length,name);
   for(const p of plans){assert.ok(p.metrics.valid);assert.equal(usefulGaps(p,c).length,0,name+' '+p.title);}
  }
 });
@@ -54,12 +54,12 @@ test('adjustable storage survives application, save, and reopen',()=>{
  const {createDesignCommands}=require('../src/application/commands/design-commands.ts');
  const {createProject}=require('../src/domain/project/project.ts');
  const { createEditorMapper }=require('../src/application/projects/editor-mapper.ts');
- const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+ const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
  const { createProjectCodec }=require('../src/infrastructure/serialization/project-codec.ts');
  const {platformStudio}=require('../src/domain/catalog/studio-context.ts');
  const state=createEditorState(platform);Object.assign(state,{w:cfg.w,h:cfg.h,d:cfg.d});state.profile={...state.profile,reach:cfg.reach,growth:cfg.growth,upper:cfg.upper,needs:cfg.needs};
  const p=completeStorageEnvelope(input,[],cfg);
- createDesignCommands(PLATFORM_KNOWN, ()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal({...p,title:'Purposeful storage',summary:'Clothing and adjustable storage'});
+ createDesignCommands(PLATFORM_STUDIO, ()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal({...p,title:'Purposeful storage',summary:'Clothing and adjustable storage'});
  const scene={wardrobes:[{id:1,name:'Test',x:0,y:0,z:0,angle:0,state}],activeWardrobe:1,nextWardrobeId:2};
  const reopened=projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('test','Test'), scene))));
  assert.deepEqual(reopened.wardrobes[0].state.secs,state.secs);
@@ -104,7 +104,7 @@ test('the final gate detects small slits and narrow strips, excluding actual boa
 test('every recommendation for the screenshot inventory fills the complete interior',()=>{
  const {selectStorageLayouts}=require('../src/domain/planner/selection-planner.ts');
  const c={w:200,h:230,d:60,reach:180,jackets:6,coats:0,needs:{short:24,long:6,pants:12,folded:30,shoes:0,small:30}};
- const plans=selectStorageLayouts(PLATFORM_KNOWN, c);assert.ok(plans.length);
+ const plans=selectStorageLayouts(PLATFORM_STUDIO, c);assert.ok(plans.length);
  assert.ok(plans[0].complete,'closing gaps must not sacrifice inventory coverage');
  for(const p of plans){
   assert.ok(p.metrics.valid);

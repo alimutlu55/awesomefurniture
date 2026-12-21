@@ -1,4 +1,4 @@
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 import { accessoryFinishDef, resolveMaterials, type AccessoryFinish, type HandleFinish } from '../../domain/materials/configured-materials';
 import type { MetalFinishDef } from '../../domain/hardware/handles-hardware';
 import { PUSH_TO_OPEN, handleFinishDef, resolveHandle, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
@@ -21,7 +21,7 @@ export interface HandlesPanelPorts {
   pick?(handles: { finish: HandleFinish; handle: string; size?: HandleSize | undefined }): void;
   pieces(): number;
   /** The business's catalog: the handles it offers. */
-  studioCtx: CatalogPort;
+  studioCtx: StudioContext;
 }
 
 /**

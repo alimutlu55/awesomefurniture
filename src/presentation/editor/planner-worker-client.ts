@@ -37,7 +37,7 @@ function start(catalog: CatalogSource | undefined): Worker | null {
   return worker;
 }
 
-/** `catalog`: the source of the page's catalog (`CatalogPort.source`), which the worker resolves its own from. */
+/** `catalog`: the source of the page's catalog (`StudioContext.source`), which the worker resolves its own from. */
 export function planInBackground(cfg: PlannerConfig, catalog: CatalogSource | undefined): Promise<PlannerProposal[] | null> | null {
   const w = start(catalog);
   if (!w) return null;

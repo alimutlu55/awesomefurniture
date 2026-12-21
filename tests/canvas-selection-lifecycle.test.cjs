@@ -1,5 +1,4 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
@@ -14,10 +13,10 @@ const { createInteractionState } = require('../src/presentation/editor/interacti
 const { createSelectionState } = require('../src/presentation/editor/selection-state.js');
 const bindings = require('../src/presentation/editor/bindings/canvas.js');
 const { MODS } = require('../src/domain/wardrobe/catalog.js');
-const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { studioContext } = require('../src/domain/catalog/studio-context.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const platform = catalogPort(platformCatalog());
-const platformPort = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 
 /** Real selection and drag implementations, with a deterministic picking boundary and DOM pointer capture. */
 function fixture(width = 375) {
@@ -54,9 +53,9 @@ function fixture(width = 375) {
         selectSpaceAt: (i, p) => { state().space = { i, x: p.x, y: p.y }; },
         selectCabinet: () => { reset(); selectionState.focusOn = true; }, clearFocus: () => { reset(); selectionState.focusOn = false; } };
     const rendering = { holdOverlay() {}, clearPreview() {}, wallGuide() {}, assist() {}, build() {}, refreshDividerVisual() {} };
-    const geometry = createWardrobeGeometry(PLATFORM_KNOWN, state), checkpoints = [];
+    const geometry = createWardrobeGeometry(PLATFORM_STUDIO, state), checkpoints = [];
     const interactions = createEditorGestures({ studioCtx: PLATFORM_STUDIO, dom, camera, rendering, inspector, picking, model, cameraState, interactionState, renderState, selectionState,
-        geometry, cabinetGeometry: createCabinetGeometry(PLATFORM_KNOWN, () => model.scene.wardrobes), commands: createDesignCommands(PLATFORM_KNOWN, state, {}, { fittings: undefined, items: platform, limits: platform.limits }),
+        geometry, cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes), commands: createDesignCommands(PLATFORM_STUDIO, state, {}, { fittings: undefined, items: platform, limits: platform.limits }),
         sceneCommands: createSceneCommands(() => model.scene, { studioCtx: platformPort }), resources: { cv }, history: { checkpoint: s => checkpoints.push(s) } });
     const ports = { studioCtx: PLATFORM_STUDIO, dom, camera, rendering, inspector, picking, model, geometry, cameraState, interactionState, renderState, selectionState, interactions,
         resources: { cv }, lifetime, touch: { release() {}, stopFollowing() {}, followEdge() {}, pinch() {}, turn() {} }, shell: { toast() {} } };

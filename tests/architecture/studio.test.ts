@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { STUDIO_TEMPLATES, createStudio } from '../../src/domain/studio/studio-templates';
@@ -26,7 +26,7 @@ const side = (studio: Studio, id: string, p: { x: number; z: number }) => {
 for (const t of STUDIO_TEMPLATES) {
   test(`built-in studio · ${t.id}: valid, with the room in front of every wall`, () => {
     const studio = createStudio(t.id);
-    assert.deepEqual(studioProblems(PLATFORM_KNOWN, studio), [], 'no problems');
+    assert.deepEqual(studioProblems(PLATFORM_STUDIO, studio), [], 'no problems');
     assert.equal(studio.template, t.id);
     assert.ok(t.name.length > 1 && t.description.length > 5, 'has a name and description for the picker');
     assert.match(t.id, /^[a-z-]+$/, 'id is saved in projects');
@@ -47,76 +47,76 @@ test('every new id is unique and the room bounds include the wall thickness', ()
   assert.deepEqual([b.x0, b.x1], [-212, 212]);
   assert.deepEqual([b.z0, b.z1], [-12, 362]);
   assert.equal(b.height, STUDIO_DEFAULTS.height);
-  const more = addWall(PLATFORM_KNOWN, studio, 0, 100, 100, 100);
+  const more = addWall(PLATFORM_STUDIO, studio, 0, 100, 100, 100);
   assert.equal(new Set(more.corners.map(c => c.id)).size, more.corners.length);
   assert.equal(new Set(more.walls.map(w => w.id)).size, more.walls.length);
 });
 
 test('moving a corner stretches both walls that meet there and keeps the room closed', () => {
   const studio = createStudio('walk-in');
-  const next = moveCorner(PLATFORM_KNOWN, studio, 'c2', 150, -6)!;
+  const next = moveCorner(PLATFORM_STUDIO, studio, 'c2', 150, -6)!;
   assert.equal(next.template, 'custom', 'an edited room is custom');
   assert.equal(Math.round(wallLine(next, next.walls[0]!)!.length), 266, 'the back wall got longer (from x = -116 to 150)');
   assert.equal(wallLine(next, next.walls[1]!)!.a.x, 150, 'the side wall moved with the corner');
-  assert.deepEqual(studioProblems(PLATFORM_KNOWN, next), []);
+  assert.deepEqual(studioProblems(PLATFORM_STUDIO, next), []);
 });
 
 test('moving a wall keeps its direction; the walls joined to it stretch', () => {
   const studio = createStudio('walk-in');
-  const deeper = moveWall(PLATFORM_KNOWN, studio, 'w3', -60)!;                        // the front wall, away from the room
+  const deeper = moveWall(PLATFORM_STUDIO, studio, 'w3', -60)!;                        // the front wall, away from the room
   assert.equal(Math.round(wallLine(deeper, deeper.walls[1]!)!.length), 312);
   assert.equal(wallLine(deeper, deeper.walls[2]!)!.nz, -1, 'still faces the room');
-  assert.deepEqual(studioProblems(PLATFORM_KNOWN, deeper), []);
+  assert.deepEqual(studioProblems(PLATFORM_STUDIO, deeper), []);
   assert.equal(deeper.openings[0]!.offset, studio.openings[0]!.offset, 'the door stays where it was along its wall');
 });
 
 test('lengths, thickness and height edits, with reasons when they are out of range', () => {
   const studio = createStudio('wall');
-  assert.equal(Math.round(wallLine(setWallLength(PLATFORM_KNOWN, studio, 'w1', 300)!, setWallLength(PLATFORM_KNOWN, studio, 'w1', 300)!.walls[0]!)!.length), 300);
-  const fromEnd = setWallLength(PLATFORM_KNOWN, studio, 'w1', 300, true)!;
+  assert.equal(Math.round(wallLine(setWallLength(PLATFORM_STUDIO, studio, 'w1', 300)!, setWallLength(PLATFORM_STUDIO, studio, 'w1', 300)!.walls[0]!)!.length), 300);
+  const fromEnd = setWallLength(PLATFORM_STUDIO, studio, 'w1', 300, true)!;
   assert.equal(wallLine(fromEnd, fromEnd.walls[0]!)!.b.x, 200, 'the far end stays put');
-  assert.deepEqual(studioProblems(PLATFORM_KNOWN, setWallLength(PLATFORM_KNOWN, studio, 'w1', 25)!), [], 'a short return of 25 cm stands');
-  assert.match(studioProblems(PLATFORM_KNOWN, setWallLength(PLATFORM_KNOWN, studio, 'w1', 3)!).join(), /at least 5 cm/);
-  assert.match(studioProblems(PLATFORM_KNOWN, setWallSize(PLATFORM_KNOWN, studio, 'w1', { height: 90 })!).join(), /height must be/);
-  assert.match(studioProblems(PLATFORM_KNOWN, setWallSize(PLATFORM_KNOWN, studio, 'w1', { thickness: 80 })!).join(), /thickness must be/);
+  assert.deepEqual(studioProblems(PLATFORM_STUDIO, setWallLength(PLATFORM_STUDIO, studio, 'w1', 25)!), [], 'a short return of 25 cm stands');
+  assert.match(studioProblems(PLATFORM_STUDIO, setWallLength(PLATFORM_STUDIO, studio, 'w1', 3)!).join(), /at least 5 cm/);
+  assert.match(studioProblems(PLATFORM_STUDIO, setWallSize(PLATFORM_STUDIO, studio, 'w1', { height: 90 })!).join(), /height must be/);
+  assert.match(studioProblems(PLATFORM_STUDIO, setWallSize(PLATFORM_STUDIO, studio, 'w1', { thickness: 80 })!).join(), /thickness must be/);
 });
 
 test('walls cannot cross, and joined walls cannot fold back onto each other', () => {
   const studio = createStudio('walk-in');
-  assert.match(studioProblems(PLATFORM_KNOWN, moveCorner(PLATFORM_KNOWN, studio, 'c2', -200, 100)!).join(), /cannot cross/, 'pulling a corner through the room');
-  assert.match(studioProblems(PLATFORM_KNOWN, moveCorner(PLATFORM_KNOWN, studio, 'c2', -116, 100)!).join(), /cannot cross/, 'folding the back wall onto the side wall');
+  assert.match(studioProblems(PLATFORM_STUDIO, moveCorner(PLATFORM_STUDIO, studio, 'c2', -200, 100)!).join(), /cannot cross/, 'pulling a corner through the room');
+  assert.match(studioProblems(PLATFORM_STUDIO, moveCorner(PLATFORM_STUDIO, studio, 'c2', -116, 100)!).join(), /cannot cross/, 'folding the back wall onto the side wall');
 });
 
 test('split, extend and remove walls; openings follow the part of the wall they are on', () => {
   const bedroom = createStudio('bedroom');
-  const split = splitWall(PLATFORM_KNOWN, bedroom, 'w2', 200)!;
+  const split = splitWall(PLATFORM_STUDIO, bedroom, 'w2', 200)!;
   assert.equal(split.walls.length, 5);
   const door = split.openings.find(o => o.kind === 'door')!;
   assert.equal(door.wall, 'w5', 'the door (at 290 cm) is now on the second part');
   assert.equal(door.offset, 90);
-  assert.deepEqual(studioProblems(PLATFORM_KNOWN, split), []);
+  assert.deepEqual(studioProblems(PLATFORM_STUDIO, split), []);
   const wall = createStudio('wall');
-  const extended = extendFromCorner(PLATFORM_KNOWN, wall, 'c2', 200, 250)!;
+  const extended = extendFromCorner(PLATFORM_STUDIO, wall, 'c2', 200, 250)!;
   const added = extended.walls.at(-1)!;
   assert.equal(added.a, 'c2', 'continues the chain from its end');
   assert.ok(side(extended, added.id, { x: 0, z: 100 }) > 0, 'the new wall faces the same room');
-  const removed = removeWall(PLATFORM_KNOWN, bedroom, 'w4')!;
+  const removed = removeWall(PLATFORM_STUDIO, bedroom, 'w4')!;
   assert.equal(removed.walls.length, 3);
   assert.ok(!removed.openings.some(o => o.wall === 'w4'), 'its window went with it');
-  assert.equal(removeWall(PLATFORM_KNOWN, createStudio('wall'), 'w1')!.corners.length, 0, 'corners left unattached are removed');
+  assert.equal(removeWall(PLATFORM_STUDIO, createStudio('wall'), 'w1')!.corners.length, 0, 'corners left unattached are removed');
 });
 
 test('openings: added where there is room, kept on the wall, never overlapping', () => {
   const studio = createStudio('wall');
-  const one = addOpening(PLATFORM_KNOWN, studio, 'w1', 'door')!;
+  const one = addOpening(PLATFORM_STUDIO, studio, 'w1', 'door')!;
   assert.equal(one.openings[0]!.offset, 200, 'in the middle of a free wall');
-  const two = addOpening(PLATFORM_KNOWN, one, 'w1', 'window')!;
-  assert.deepEqual(studioProblems(PLATFORM_KNOWN, two), [], 'placed beside the door');
+  const two = addOpening(PLATFORM_STUDIO, one, 'w1', 'window')!;
+  assert.deepEqual(studioProblems(PLATFORM_STUDIO, two), [], 'placed beside the door');
   assert.ok(Math.abs(two.openings[1]!.offset - 200) >= (80 + 120) / 2 + 5);
-  assert.equal(moveOpening(PLATFORM_KNOWN, one, 'o1', 1000)!.openings[0]!.offset, 400 - 45, 'kept on the wall');
-  assert.match(studioProblems(PLATFORM_KNOWN, moveOpening(PLATFORM_KNOWN, two, 'o2', 200)!).join() || studioProblems(PLATFORM_KNOWN, { ...two, openings: [two.openings[0]!, { ...two.openings[1]!, offset: 210 }] }).join(), /cannot overlap/);
-  assert.equal(addOpening(PLATFORM_KNOWN, setWallLength(PLATFORM_KNOWN, studio, 'w1', 60)!, 'w1', 'door'), null, 'no room on a short wall');
-  assert.equal(removeOpening(PLATFORM_KNOWN, one, 'o1')!.openings.length, 0);
+  assert.equal(moveOpening(PLATFORM_STUDIO, one, 'o1', 1000)!.openings[0]!.offset, 400 - 45, 'kept on the wall');
+  assert.match(studioProblems(PLATFORM_STUDIO, moveOpening(PLATFORM_STUDIO, two, 'o2', 200)!).join() || studioProblems(PLATFORM_STUDIO, { ...two, openings: [two.openings[0]!, { ...two.openings[1]!, offset: 210 }] }).join(), /cannot overlap/);
+  assert.equal(addOpening(PLATFORM_STUDIO, setWallLength(PLATFORM_STUDIO, studio, 'w1', 60)!, 'w1', 'door'), null, 'no room on a short wall');
+  assert.equal(removeOpening(PLATFORM_STUDIO, one, 'o1')!.openings.length, 0);
 });
 
 test('moving the whole room keeps it a built-in', () => {
@@ -128,18 +128,18 @@ test('moving the whole room keeps it a built-in', () => {
 test('moving a wall leaves doors and windows where they are in the room', () => {
   const studio = createStudio('bedroom');
   const at = (s: Studio, id: string) => { const o = s.openings.find(x => x.id === id)!, line = wallLine(s, s.walls.find(w => w.id === o.wall)!)!; return [line.a.x + line.ux * o.offset, line.a.z + line.uz * o.offset]; };
-  const moved = moveWall(PLATFORM_KNOWN, studio, 'w1', 40)!;                           // the back wall: the right wall gets shorter from its start
-  assert.deepEqual(studioProblems(PLATFORM_KNOWN, moved), []);
+  const moved = moveWall(PLATFORM_STUDIO, studio, 'w1', 40)!;                           // the back wall: the right wall gets shorter from its start
+  assert.deepEqual(studioProblems(PLATFORM_STUDIO, moved), []);
   assert.deepEqual(at(moved, 'o1'), at(studio, 'o1'), 'the door did not move');
-  const short = moveWall(PLATFORM_KNOWN, studio, 'w1', 250)!;                          // a 112 cm wall: the door slides just far enough to stay on it
+  const short = moveWall(PLATFORM_STUDIO, studio, 'w1', 250)!;                          // a 112 cm wall: the door slides just far enough to stay on it
   assert.equal(short.openings[0]!.offset, 45, '40 cm along would put its edge off the wall; 45 keeps the 5 cm margin');
-  assert.deepEqual(studioProblems(PLATFORM_KNOWN, short), ['This window is wider than its wall. Make it narrower or the wall longer.'], 'the door fits; the 120 cm window on the opposite 112 cm wall does not');
-  assert.match(studioProblems(PLATFORM_KNOWN, moveWall(PLATFORM_KNOWN, studio, 'w1', 280)!).join(), /wider than its wall/, 'an 82 cm wall cannot hold the 80 cm door');
+  assert.deepEqual(studioProblems(PLATFORM_STUDIO, short), ['This window is wider than its wall. Make it narrower or the wall longer.'], 'the door fits; the 120 cm window on the opposite 112 cm wall does not');
+  assert.match(studioProblems(PLATFORM_STUDIO, moveWall(PLATFORM_STUDIO, studio, 'w1', 280)!).join(), /wider than its wall/, 'an 82 cm wall cannot hold the 80 cm door');
 });
 
 test('collinear wall splits and extensions do not add turning extents or inside corner shading', () => {
   const bedroom = createStudio('bedroom');
-  const split = splitWall(PLATFORM_KNOWN, bedroom, 'w1', 200)!;
+  const split = splitWall(PLATFORM_STUDIO, bedroom, 'w1', 200)!;
   const w1 = split.walls.find(w => w.id === 'w1')!;
   const w5 = split.walls.find(w => w.id === 'w5')!;
   const midCorner = w1.b;
@@ -162,9 +162,9 @@ test('collinear wall splits and extensions do not add turning extents or inside 
 
 test('a wall between two others must be 5 cm long inside the room, not only along its middle', () => {
   const room = createStudio('bedroom'), [w0, w1] = room.walls, l = wallLine(room, w0!)!.length;
-  const tight = moveWall(PLATFORM_KNOWN, room, w1!.id, l - 20)!, inside = (r: typeof room) => wallFace(r, r.walls.find(w => w.id === w0!.id)!)!.length;
-  assert.ok(inside(tight) > 5 && studioProblems(PLATFORM_KNOWN, tight).length === 0, '20 cm along its middle leaves 8 cm inside');
-  const crushed = moveWall(PLATFORM_KNOWN, room, w1!.id, l - 10)!;
+  const tight = moveWall(PLATFORM_STUDIO, room, w1!.id, l - 20)!, inside = (r: typeof room) => wallFace(r, r.walls.find(w => w.id === w0!.id)!)!.length;
+  assert.ok(inside(tight) > 5 && studioProblems(PLATFORM_STUDIO, tight).length === 0, '20 cm along its middle leaves 8 cm inside');
+  const crushed = moveWall(PLATFORM_STUDIO, room, w1!.id, l - 10)!;
   assert.ok(inside(crushed) < 0);
-  assert.match(studioProblems(PLATFORM_KNOWN, crushed).join(), /at least 5 cm long inside the room/);
+  assert.match(studioProblems(PLATFORM_STUDIO, crushed).join(), /at least 5 cm long inside the room/);
 });

@@ -18,7 +18,7 @@ const hex = text => '<' + [...text].map(c => c.charCodeAt(0).toString(16).padSta
    await page.goto(base + '/release-fixture');
    await page.evaluate(async clash => {
     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
-    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
+    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = studioContext(platformCatalog());
     window.releaseEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: { activeWardrobe: 1, nextWardrobeId: 3, wardrobes: [
      { id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platform) },
      { id: 2, name: 'W2', x: clash ? 80 : 260, y: 0, z: 0, angle: 0, state: createEditorState(platform) }] } });

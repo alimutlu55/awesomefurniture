@@ -1,5 +1,5 @@
 // How a piece stands (C5): on a plinth, on the floor, hung on a wall. The design says it; absent, as its kind does.
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -7,9 +7,8 @@ import * as THREE from 'three';
 import { startingScene, createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext, platformStudio } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { PIECE_PRESETS, presetChoice } from '../../src/domain/furniture/piece-presets';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { registryProfile } from '../../src/domain/catalog/registry-profile';
@@ -29,7 +28,7 @@ import { interiorFloorOf, plinthOf } from '../../src/domain/wardrobe/carcass';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createProject, type ProjectDocument } from '../../src/domain/project/project';
 
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 const room = () => {
   const scene = startingScene(), said: string[] = [];
   let steps = 0;
@@ -40,25 +39,25 @@ const inputOf = (scene: EditorScene) => ({ studio: scene.studio, pieces: scene.w
 const r = (n: number) => Math.round(n * 1000) / 1000;
 /** What a piece is when built, as the fixture records it: Make's boards, its fittings and its fronts. */
 function built(scene: EditorScene, id: number) {
-  const w = scene.wardrobes.find(p => p.id === id)!, mp = makePiece(PLATFORM_KNOWN, inputOf(scene), id)!;
+  const w = scene.wardrobes.find(p => p.id === id)!, mp = makePiece(PLATFORM_STUDIO, inputOf(scene), id)!;
   return { id, y: w.y || 0, boards: mp.boards.map(b => [b.name, b.stock, ...[b.x0, b.x1, b.y0, b.y1, b.z0, b.z1].map(r)].join(' ')),
-    fittings: mp.fittings.map(f => f.kind).sort(), fronts: piecefronts(PLATFORM_KNOWN, w.state).fronts.map(f => [f.name, f.type, ...[f.x0, f.x1, f.y0, f.y1].map(r)].join(' ')) };
+    fittings: mp.fittings.map(f => f.kind).sort(), fronts: piecefronts(PLATFORM_STUDIO, w.state).fronts.map(f => [f.name, f.type, ...[f.x0, f.x1, f.y0, f.y1].map(r)].join(' ')) };
 }
 
 for (const stand of ['wall', 'floor'] as const) for (const id of ['sideboard', 'tv-unit'] as const) test(`piece stand · a ${id} set ${stand === 'wall' ? 'on the wall' : 'on the floor'}: one undo step, its size kept, no plinth board${stand === 'wall' ? ', hung at its hanging height, sliding along its wall, on hangers' : ''}`, () => {
   const { scene, commands, steps, said } = room();
-  const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, id))!, size = { w: piece.state.w, h: piece.state.h, d: piece.state.d };
-  assert.ok(makePiece(PLATFORM_KNOWN, inputOf(scene), piece.id)!.boards.some(b => b.stock === 'plinth'), 'it stands on a plinth');
+  const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, id))!, size = { w: piece.state.w, h: piece.state.h, d: piece.state.d };
+  assert.ok(makePiece(PLATFORM_STUDIO, inputOf(scene), piece.id)!.boards.some(b => b.stock === 'plinth'), 'it stands on a plinth');
   const before = steps();
   assert.ok(commands.setPieceStand(stand), said.join('; '));
   assert.equal(steps() - before, 1, 'one undo step');
   assert.equal(standOf(piece.state), stand);
   assert.equal(plinthOf(piece.state), 0);
   assert.deepEqual({ w: piece.state.w, h: piece.state.h, d: piece.state.d }, size, 'it keeps its size');
-  const mp = makePiece(PLATFORM_KNOWN, inputOf(scene), piece.id)!;
+  const mp = makePiece(PLATFORM_STUDIO, inputOf(scene), piece.id)!;
   assert.ok(!mp.boards.some(b => b.stock === 'plinth'), 'no plinth board');
   // Its inside took the plinth at the top: the fittings reaching the top share it, no gap opens over them.
-  const inside = piece.state.h - interiorFloorOf(PLATFORM_KNOWN, piece.state) - 1.8;
+  const inside = piece.state.h - interiorFloorOf(PLATFORM_STUDIO, piece.state) - 1.8;
   for (const items of piece.state.secs.slice(0, piece.state.n)) if (items.length) assert.ok(Math.abs(Math.max(...items.map(it => (it.y ?? 0) + it.h)) - inside) < .06, `${id}: its fittings reach the top`);
   if (stand === 'floor') {
     assert.equal(piece.y || 0, 0);
@@ -67,16 +66,16 @@ for (const stand of ['wall', 'floor'] as const) for (const id of ['sideboard', '
   }
   // Hung with its underside at the kind's hanging height (the platform's 300 mm).
   assert.equal(piece.y, 30, 'its underside 30 cm off the floor');
-  const hung = pieceOf(PLATFORM_KNOWN, piece);
+  const hung = pieceOf(PLATFORM_STUDIO, piece);
   assert.equal(hung.mobility, 'on-wall', 'it moves along and up its wall as a wall unit does');
-  const along = hung.move(roomOf(PLATFORM_KNOWN, scene.studio, scene.wardrobes), { x: piece.x + 20, y: (piece.y || 0) + 10, z: piece.z + 20, angle: piece.angle });
+  const along = hung.move(roomOf(PLATFORM_STUDIO, scene.studio, scene.wardrobes), { x: piece.x + 20, y: (piece.y || 0) + 10, z: piece.z + 20, angle: piece.angle });
   assert.ok(along.value, 'it moves');
   assert.ok(Math.abs((along.value.y ?? 0) - ((piece.y || 0) + 10)) < .01, 'up its wall');
   assert.equal(along.value.angle, piece.angle, 'square to its wall');
   // Make lists and sets out its hangers: a pair over each bay; no bracket holds a hung piece.
   assert.equal(mp.fittings.filter(f => f.kind === 'hanger').length, piece.state.n);
-  assert.ok(pieceHardware(PLATFORM_KNOWN, piece.state).includes(CABINET_HANGER_ENTRY));
-  assert.ok(!pieceHardware(PLATFORM_KNOWN, piece.state).includes(WALL_BRACKET_ENTRY));
+  assert.ok(pieceHardware(PLATFORM_STUDIO, piece.state).includes(CABINET_HANGER_ENTRY));
+  assert.ok(!pieceHardware(PLATFORM_STUDIO, piece.state).includes(WALL_BRACKET_ENTRY));
 });
 
 /** What a piece is when built, its place aside: the round trip's measure. */
@@ -85,15 +84,15 @@ const shapeOf = (scene: EditorScene, id: number) => { const { y: _y, ...rest } =
 const sorted = (value: unknown): unknown => Array.isArray(value) ? value.map(sorted)
   : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(k => [k, sorted((value as Record<string, unknown>)[k])])) : value;
 for (const preset of PIECE_PRESETS) test(`piece stand · a ${preset.name} stood another way and back is the same piece, at its starting, lowest and highest heights`, () => {
-  const probe = room(), first = probe.commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, preset.id))!;
-  const stands = furnitureModule(first.state).stands(PLATFORM_KNOWN, first.state), [low, high] = furnitureModule(first.state).sizes(PLATFORM_KNOWN, first.state).h;
+  const probe = room(), first = probe.commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, preset.id))!;
+  const stands = furnitureModule(first.state).stands(PLATFORM_STUDIO, first.state), [low, high] = furnitureModule(first.state).sizes(PLATFORM_STUDIO, first.state).h;
   // How a new one stands (on its plinth, or as its preset says first: wall shelves on the wall, a desk on the floor).
   const home = standOf(first.state);
   for (const height of [first.state.h, low, high]) for (const stand of stands.filter(s => s !== home)) {
     // In no room, so the kind's highest height is not held under a ceiling.
     const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, said: string[] = [];
     const commands = createSceneCommands(() => scene, { studioCtx: platform, report: m => said.push(m) });
-    const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, preset.id))!;
+    const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, preset.id))!;
     // A height its fittings and boards do not let it take (a dressing unit's fixed shelf under 180 cm) is not one it stands at.
     if (height !== piece.state.h && !commands.setCabinetSize('h', height)) { assert.notEqual(height, first.state.h); continue; }
     const before = { shape: shapeOf(scene, piece.id), y: piece.y || 0, state: JSON.stringify(sorted({ ...piece.state, sel: 0, item: -1, space: null })) };
@@ -116,16 +115,16 @@ test('piece stand · a business profile saved before the hanging height states t
 
 test('piece stand · a chest set on the floor with no plinth has its base board at the floor', () => {
   const { scene, commands } = room();
-  const chest = commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, 'chest'))!;
+  const chest = commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, 'chest'))!;
   assert.ok(commands.setPieceStand('floor'));
-  const base = makePiece(PLATFORM_KNOWN, inputOf(scene), chest.id)!.boards.find(b => b.name === 'Base')!;
+  const base = makePiece(PLATFORM_STUDIO, inputOf(scene), chest.id)!.boards.find(b => b.name === 'Base')!;
   assert.equal(base.y0, 0);
-  assert.equal(interiorFloorOf(PLATFORM_KNOWN, chest.state), base.y1);
+  assert.equal(interiorFloorOf(PLATFORM_STUDIO, chest.state), base.y1);
 });
 
 test('piece stand · what a kind does not allow is refused with the reason: a chest on the wall, a kitchen wall unit on the floor', () => {
   const { commands, said } = room();
-  commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, 'chest'));
+  commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, 'chest'));
   assert.equal(commands.setPieceStand('wall'), false);
   assert.match(said.pop()!, /cannot stand on the wall/);
   commands.addKitchenUnit('upper');
@@ -151,7 +150,7 @@ test('piece stand · designs saved before C5 (an empty chest, a kitchen wall uni
 
 test('piece stand · how it stands and its drawer fronts are saved and opened again', () => {
   const { scene, commands } = room();
-  commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, 'sideboard'));
+  commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, 'sideboard'));
   assert.ok(commands.setPieceStand('wall'));
   const known = platformStudio();
   const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: known });
@@ -187,34 +186,34 @@ function dragUp(scene: EditorScene, commands: ReturnType<typeof createSceneComma
   const drag = createCabinetDrag({ studioCtx: PLATFORM_STUDIO, model: { scene, snapshot: () => '', activeCabinet: () => piece }, history: { checkpoint() {} }, interactionState: {},
     renderState: { Gr, hits: [] }, dom: {}, inspector: { inside: () => false, hidePop() {}, update() {} }, camera: { camRelease() {} }, cameraState: { el: tilt },
     resources: { cv: { style: {} } }, picking: { screenPoint, groundPoint, cast: () => ({ point: middle }) }, sceneCommands: commands,
-    cabinetGeometry: createCabinetGeometry(PLATFORM_KNOWN, () => scene.wardrobes), callbacks: { cancelMovement() {}, wallGuide() {}, assist() {} } } as never);
+    cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => scene.wardrobes), callbacks: { cancelMovement() {}, wallGuide() {}, assist() {} } } as never);
   const from = { x: piece.x, y: piece.y || 0, z: piece.z }, pointer = (y: number) => ({ clientX: 400, clientY: y, pointerType: 'mouse', shiftKey: true });
   drag.beginWardrobeDrag(pointer(400), 'floor'); drag.moveWardrobeFromPointer(pointer(340)); drag.finishWardrobeDrag();
   return { up: (piece.y || 0) - from.y, across: Math.hypot(piece.x - from.x, piece.z - from.z) };
 }
 const hungPieces: Record<string, (r: ReturnType<typeof room>) => void> = {
   'kitchen wall cabinet': ({ scene, commands }) => {
-    const against = scene.studio!, piece = commands.addKitchenUnit('upper')!, set = pieceOf(PLATFORM_KNOWN, piece).place(roomOf(PLATFORM_KNOWN, against, scene.wardrobes.filter(p => p !== piece)));
+    const against = scene.studio!, piece = commands.addKitchenUnit('upper')!, set = pieceOf(PLATFORM_STUDIO, piece).place(roomOf(PLATFORM_STUDIO, against, scene.wardrobes.filter(p => p !== piece)));
     if (set) Object.assign(piece, { x: set.x, z: set.z, angle: set.angle });
   },
-  'sideboard hung on the wall': ({ commands }) => { commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, 'sideboard')); assert.ok(commands.setPieceStand('wall')); },
+  'sideboard hung on the wall': ({ commands }) => { commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, 'sideboard')); assert.ok(commands.setPieceStand('wall')); },
 };
 for (const [name, add] of Object.entries(hungPieces)) test(`piece stand · a ${name} drags up its wall seen from the front or the side, and off it seen from above`, () => {
   for (const [tilt, side] of [[.08, 0], [.08, .4], [.5, 0], [.08, Math.PI / 2]] as const) {
     const r = room(); add(r);
-    assert.equal(pieceOf(PLATFORM_KNOWN, r.scene.wardrobes.at(-1)!).dragsOn(r.scene.studio), 'wall', 'it is on its wall');
+    assert.equal(pieceOf(PLATFORM_STUDIO, r.scene.wardrobes.at(-1)!).dragsOn(r.scene.studio), 'wall', 'it is on its wall');
     const moved = dragUp(r.scene, r.commands, tilt, side);
     assert.ok(moved.up > 10, `tilt ${tilt}, side ${side}: it goes up, by ${moved.up}`);
     assert.ok(moved.across < 12, `tilt ${tilt}, side ${side}: it stays where it is along the wall, ${moved.across}`);
   }
   const r = room(); add(r);
   const piece = r.scene.wardrobes.at(-1)!;
-  assert.equal(pieceOf(PLATFORM_KNOWN, piece).dragsOn(r.scene.studio, 1), 'floor');
+  assert.equal(pieceOf(PLATFORM_STUDIO, piece).dragsOn(r.scene.studio, 1), 'floor');
   // Pulled towards the viewer from above, it comes off its wall at its height.
   const turn = piece.angle * Math.PI / 180, y = piece.y;
   assert.ok(r.commands.previewTranslation(piece.id, { x: piece.x + Math.sin(turn) * 40, y: piece.y, z: piece.z + Math.cos(turn) * 40 }));
   assert.equal(piece.y, y);
-  assert.equal(pieceOf(PLATFORM_KNOWN, piece).dragsOn(r.scene.studio), 'floor', 'on no wall it crosses the room');
+  assert.equal(pieceOf(PLATFORM_STUDIO, piece).dragsOn(r.scene.studio), 'floor', 'on no wall it crosses the room');
 });
 
 // A piece is hung by how it stands, never by how high it is saved: a wardrobe saved a few centimetres off the floor
@@ -224,26 +223,25 @@ import { inspect } from '../../src/domain/engine/inspect';
 import { alone, wardrobe } from './rule-fixtures';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 test('a wardrobe saved a few centimetres up stands on its plinth: no hangers, no hanger load; only the wall hangs', () => {
   for (const y of [0, 3.5, 17]) {
     const base = alone(wardrobe({ w: 240, h: 240, n: 1 })), input = { ...base, pieces: base.pieces.map(p => ({ ...p, y })) };
-    const [placed] = placePieces(PLATFORM_KNOWN, input);
+    const [placed] = placePieces(PLATFORM_STUDIO, input);
     assert.equal(placed!.hung, false, `y ${y}: not hung`);
     assert.equal(placed!.raised, y > 0.5, `y ${y}: raised only as the drawings read it`);
-    assert.equal(makePiece(PLATFORM_KNOWN, input, 1)!.fittings.some(f => f.kind === 'hanger'), false, `y ${y}: no hangers`);
-    assert.deepEqual(inspect(PLATFORM_KNOWN, input, { profiles: [] }).evaluation.findings.filter(f => f.id.includes('hanger-load')), [], `y ${y}: no hanger load`);
+    assert.equal(makePiece(PLATFORM_STUDIO, input, 1)!.fittings.some(f => f.kind === 'hanger'), false, `y ${y}: no hangers`);
+    assert.deepEqual(inspect(PLATFORM_STUDIO, input, { profiles: [] }).evaluation.findings.filter(f => f.id.includes('hanger-load')), [], `y ${y}: no hanger load`);
   }
 });
 test('a wall cabinet is hung wherever it is saved, and a panel beside it is raised without hangers', () => {
-  const upper = { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_KNOWN, 'upper', 'upper') }, panel = { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_KNOWN, 'end-panel', 'end-panel') };
+  const upper = { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, 'upper', 'upper') }, panel = { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, 'end-panel', 'end-panel') };
   for (const y of [0, 142]) {
     const input = { pieces: [{ id: 1, name: 'Wall', x: 0, y, z: 0, angle: 0, design: upper }, { id: 2, name: 'End', x: 80, y: 150, z: 0, angle: 0, design: panel }] };
-    const [wall, end] = placePieces(PLATFORM_KNOWN, input);
+    const [wall, end] = placePieces(PLATFORM_STUDIO, input);
     assert.equal(wall!.hung, true, `wall cabinet at ${y}: hung`);
     assert.equal(end!.hung, false, 'an end panel is not hung on hangers');
     assert.equal(end!.raised, true, 'but it is raised: the drawings still draw it off the floor');
-    assert.ok(makePiece(PLATFORM_KNOWN, input, 1)!.fittings.some(f => f.kind === 'hanger'), `wall cabinet at ${y}: hangers`);
-    assert.equal(makePiece(PLATFORM_KNOWN, input, 2)!.fittings.some(f => f.kind === 'hanger'), false, 'no hangers on the panel');
+    assert.ok(makePiece(PLATFORM_STUDIO, input, 1)!.fittings.some(f => f.kind === 'hanger'), `wall cabinet at ${y}: hangers`);
+    assert.equal(makePiece(PLATFORM_STUDIO, input, 2)!.fittings.some(f => f.kind === 'hanger'), false, 'no hangers on the panel');
   }
 });

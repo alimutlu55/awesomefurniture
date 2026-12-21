@@ -1,4 +1,4 @@
-const { PLATFORM_KNOWN } = require('./platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./platform-catalog.cjs');
 const THREE = require('three');
 const { createEditorState } = require('../../src/application/projects/editor-state.ts');
 const { createEditorModel } = require('../../src/application/projects/editor-model.ts');
@@ -14,12 +14,11 @@ const { rectangleStudio } = require('../../src/domain/studio/studio-templates.ts
 const { createSceneHistory } = require('../../src/application/history/scene-history.ts');
 const { createShapeSession } = require('../../src/presentation/editor/surface-shape-session.ts');
 const { surfaceProfile } = require('../../src/domain/studio/surface-profile.ts');
-const { catalogPort } = require('../../src/domain/catalog/catalog-port.ts');
+const { studioContext } = require('../../src/domain/catalog/studio-context.ts');
 const { furnitureOffer } = require('../../src/domain/furniture/furniture-offer.ts');
 const { platformCatalog } = require('../../src/domain/catalog/platform-catalog.ts');
-const { PLATFORM_STUDIO } = require('./platform-catalog.cjs');
-const platform = catalogPort(platformCatalog());
-const platformPort = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 
 /** Minimal DOM for production renderer tests. Removing a captured node loses its pointer,
  * as in the browser; drawing meshes uses real Three.js geometry without a WebGL context. */
@@ -95,13 +94,13 @@ exports.roomRenderFixture = function (t, { run = 'along', width = 1280, wardrobe
         screenPoint: p => ({ x: p.x + p.z * .4, y: -p.y + p.z * .3 }) };
     const disposers = [], lifetime = { cleanup: fn => disposers.push(fn) };
     let renderer;
-    const editor = createStudioEditor({ studioCtx: PLATFORM_KNOWN, model, sceneCommands: commands, picking, selectionState,
+    const editor = createStudioEditor({ studioCtx: PLATFORM_STUDIO, model, sceneCommands: commands, picking, selectionState,
         history: { checkpoint }, callbacks: { selectionChanged() {}, openFields() {}, histUI() {}, report: m => messages.push(m),
             redraw: () => renderer.redrawStudio(), rebuild: () => renderer.build(), refresh: () => renderer.build() } });
     const inspector = { inside: () => false, updateItemBar() {}, crumbUI() {}, measurementUI() {} };
     const shapeInspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, dom, model, sceneCommands: commands, picking, selectionState, offer: furnitureOffer(platformPort),
         callbacks: { rebuild: () => renderer.build(), refresh: () => renderer.build(), histUI() {} } });
-    renderer = createCabinetRenderer({ studioCtx: PLATFORM_KNOWN, dom, model, resources, renderState, interactionState, selectionState, cameraState,
+    renderer = createCabinetRenderer({ studioCtx: PLATFORM_STUDIO, dom, model, resources, renderState, interactionState, selectionState, cameraState,
         inspector, shapeInspector, picking, studioEditor: editor, settings: { budget: 900 }, lifetime, shellState: {}, commands: {} });
     renderer.build();
     t.after(() => { disposers.forEach(fn => fn()); });

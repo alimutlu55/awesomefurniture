@@ -12,13 +12,13 @@ const base = process.argv[2] || 'http://127.0.0.1:5173';
  await page.goto(base + '/hover-bench');
  await page.evaluate(async () => {
   const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
-  const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts');
+  const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts');
   const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts');
   const THREE = await import(performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name), f = window.bench = { THREE };
   const original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
   THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); f.camera = this; };
   const bay = () => [{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'long', h: 150 }, { k: 'shelf', h: 24 }];
-  const piece = (id, x) => ({ id, name: 'W' + id, x, y: 0, z: 0, angle: 0, state: { ...createEditorState(catalogPort(platformCatalog())), n: 4, w: 200, h: 230, d: 60, wt: [1, 1, 1, 1], doors: 'none', dividers: [], item: -1, sel: 0, secs: [bay(), bay(), bay(), bay()] } });
+  const piece = (id, x) => ({ id, name: 'W' + id, x, y: 0, z: 0, angle: 0, state: { ...createEditorState(studioContext(platformCatalog())), n: 4, w: 200, h: 230, d: 60, wt: [1, 1, 1, 1], doors: 'none', dividers: [], item: -1, sel: 0, secs: [bay(), bay(), bay(), bay()] } });
   try { f.editor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: { wardrobes: [piece(1, 0), piece(2, 220), piece(3, -220)], activeWardrobe: 1, nextWardrobeId: 4 } }); }
   finally { THREE.PerspectiveCamera.prototype.updateProjectionMatrix = original; }
  });

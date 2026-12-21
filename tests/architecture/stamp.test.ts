@@ -13,13 +13,12 @@ import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { completeProfile } from '../helpers/complete-profile';
 
 // B87: there is no fallback to compare with any more: the public catalog resolved from its source, as a page resolves it,
 // makes the same pieces as the platform's catalog passed in by hand.
 test('the public catalog resolved from its source leaves fresh pieces and neighbour-matched parts the same as the platform\'s', () => {
-  function creations(port: () => ReturnType<typeof catalogPort>) {
+  function creations(port: () => ReturnType<typeof studioContext>) {
     const add = () => {
       const scene = startingScene();
       const commands = createSceneCommands(() => scene, { studioCtx: port() });
@@ -48,10 +47,10 @@ test('the public catalog resolved from its source leaves fresh pieces and neighb
       inherited: [endPanel, extend(63), extend(59, 65.8, -90)],
     };
   }
-  const platform = creations(() => catalogPort(platformCatalog()));
+  const platform = creations(() => studioContext(platformCatalog()));
   assert.ok(platform.fresh.every(Boolean) && platform.inherited.every(Boolean));
   const resolved = catalogFromSource(PLATFORM_SOURCE);
-  assert.deepEqual(creations(() => catalogPort(resolved)), platform);
+  assert.deepEqual(creations(() => studioContext(resolved)), platform);
 });
 
 test('defaults that do not fit are skipped without changing the piece', () => {

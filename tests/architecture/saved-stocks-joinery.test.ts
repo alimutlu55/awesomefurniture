@@ -7,8 +7,8 @@ import { createEditorMapper } from '../../src/application/projects/editor-mapper
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { studioContext, type StudioContext } from '../../src/domain/catalog/studio-context';import { cabinetBoards, legacyPartStock } from '../../src/domain/drawings/cabinet-boards';
+import { studioContext, type StudioContext } from '../../src/domain/catalog/studio-context';
+import { cabinetBoards, legacyPartStock } from '../../src/domain/drawings/cabinet-boards';
 import { BACK_THICKNESS } from '../../src/domain/make/back-parameters';
 import { CARCASS_THICKNESS, SHELF_THICKNESS } from '../../src/domain/make/board-parameters';
 import { legacyDrawerBottomStock } from '../../src/domain/make/drawer-box';
@@ -22,7 +22,7 @@ import { createProjectCodec } from '../../src/infrastructure/serialization/proje
 import { alone } from './rule-fixtures';
 import { ownMaterialStock } from './own-material-stock';
 import { changeParameters } from '../helpers/complete-profile';
-const installedPort = () => catalogPort(testCatalog);
+const installedPort = () => studioContext(testCatalog);
 
 /**
  * B72 with a business profile built here. Joinery's oak gets
@@ -75,7 +75,7 @@ const BACKING_8 = 'b:joinery:oak-backing', BACKING_6 = 'b:joinery:oak-backing-6'
 const PALETTE_BACKING = 'egger-f416-st10-backing-6';
 const drawers = { w: 160, h: 220, n: 2, secs: [[{ k: 'drawer', h: 20 }, { k: 'drawer', h: 20 }], [{ k: 'shelf', h: 40 }], [], [], [], []] };
 const commands = (state: EditorState) => {
-  const items = catalogPort(testCatalog);
+  const items = studioContext(testCatalog);
   return createDesignCommands(current, () => state, { report: message => assert.fail(message) }, { fittings: undefined, items, limits: items.limits });
 };
 const bottoms = (design: EditorState) => makePiece(current, alone(design), 1)!.boards.filter(b => b.name === 'Box bottom').map(b => b.decorId);
@@ -143,7 +143,7 @@ test('saved stocks · the back thickness saves the new backing with its bottom',
   const state = { ...createEditorState(installedPort()), ...drawers } as EditorState;
   assert.equal(commands(state).setDecor('backing', BACKING_6), true);
   assert.equal(state.materials?.drawerBottomDecorId, BACKING_6);
-  const offered = catalogPort(testCatalog).offered('materials').map(entry => entry.item);
+  const offered = studioContext(testCatalog).offered('materials').map(entry => entry.item);
   const thicker = BACK_THICKNESS.assign!(current, state, 8, { materials: offered }) as EditorState;
   assert.equal(thicker.materials?.backingDecorId, BACKING_8);
   assert.equal(thicker.construction?.backThicknessMm, 8);
@@ -188,7 +188,7 @@ const shelf25 = (design: EditorState) => cabinetBoards(current, design).filter(b
 
 test('saved stocks · a part set before its role was stock-backed saves its stock, which no later stock moves', () => {
   install(FIRST);
-  const offered = catalogPort(testCatalog).offered('materials').map(entry => entry.item);
+  const offered = studioContext(testCatalog).offered('materials').map(entry => entry.item);
   const backed = CARCASS_THICKNESS.assign!(current, thickShelf(), 18, { materials: offered, onReject: (_, message) => assert.fail(message) }) as EditorState;
   assert.ok(backed.construction?.stockBacked?.includes('carcass'));
   assert.equal(backed.secs[0]![0]!.decorId, OAK_25, 'the shelf saves the oak’s 25 mm stock');
@@ -208,7 +208,7 @@ test('saved stocks · a part set before its role was stock-backed saves its stoc
 
 test('saved stocks · a part with no stock to save refuses the assign', () => {
   install(FIRST);
-  const offered = catalogPort(testCatalog).offered('materials').map(entry => entry.item).filter(item => item.id !== OAK_25);
+  const offered = studioContext(testCatalog).offered('materials').map(entry => entry.item).filter(item => item.id !== OAK_25);
   let reason: string | undefined;
   assert.equal(CARCASS_THICKNESS.assign!(current, thickShelf(), 18, { materials: offered, onReject: r => { reason = r; } }), null);
   assert.equal(reason, 'missing-stock');

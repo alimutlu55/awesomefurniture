@@ -1,12 +1,12 @@
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
 const { createWardrobeGeometry } = require('../src/domain/geometry/wardrobe-geometry.js');
 const { createDesignCommands } = require('../src/application/commands/design-commands.ts');
-const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { studioContext } = require('../src/domain/catalog/studio-context.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 function fixture(t, width, wardrobes = 1) {
     const f = roomRenderFixture(t, { width, wardrobes });
@@ -20,7 +20,7 @@ function fixture(t, width, wardrobes = 1) {
     f.selectionState.focusOn = true;
     const buttons = () => f.nodes.labels.children.filter(el => el.classList.contains('add'));
     const build = () => { f.renderer.build(); return buttons(); };
-    return { ...f, state, opened, buttons, build, geometry: createWardrobeGeometry(PLATFORM_KNOWN, state) };
+    return { ...f, state, opened, buttons, build, geometry: createWardrobeGeometry(PLATFORM_STUDIO, state) };
 }
 
 for (const width of [375, 1280]) {
@@ -57,7 +57,7 @@ for (const width of [375, 1280]) {
 
     test(`${width}px: Add item targets only the selected wardrobe and section`, t => {
         const f = fixture(t, width, 2);
-        const commands = createDesignCommands(PLATFORM_KNOWN, f.state, {}, { fittings: undefined, items: platform, limits: platform.limits });
+        const commands = createDesignCommands(PLATFORM_STUDIO, f.state, {}, { fittings: undefined, items: platform, limits: platform.limits });
         commands.changeSections(1); f.state().sel = 1;
         const [button] = f.build();
         assert.equal(f.buttons().length, 1);
@@ -89,7 +89,7 @@ for (const width of [375, 1280]) {
     test(`${width}px: item editing, divider editing and item movement suppress Add item`, t => {
         const f = fixture(t, width);
         f.selectionState.deep = f.selectionState.pillOn = true;
-        const commands = createDesignCommands(PLATFORM_KNOWN, f.state, {}, { fittings: undefined, items: platform, limits: platform.limits });
+        const commands = createDesignCommands(PLATFORM_STUDIO, f.state, {}, { fittings: undefined, items: platform, limits: platform.limits });
         commands.addMod('drawer'); f.state().secs[0][0].h = 22; f.state().item = 0;
         assert.equal(f.build().length, 0);
         f.state().item = -1;
@@ -165,7 +165,7 @@ for (const width of [375, 1280]) {
         f.model.scene.studio = null; f.state().shape = undefined;
         const before = f.model.snapshot();
         assert.equal(f.build().length, 1);
-        const commands = createDesignCommands(PLATFORM_KNOWN, f.state, { checkpoint: () => f.history.checkpoint(f.model.snapshot()) }, { fittings: undefined, items: platform, limits: platform.limits });
+        const commands = createDesignCommands(PLATFORM_STUDIO, f.state, { checkpoint: () => f.history.checkpoint(f.model.snapshot()) }, { fittings: undefined, items: platform, limits: platform.limits });
         commands.addMod('drawer'); f.build();
         assert.equal(f.state().secs[0].length, 1);
         assert.equal(f.geometry.sectionLayoutValid(0), true);

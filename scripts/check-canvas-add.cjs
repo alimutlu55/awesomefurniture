@@ -5,14 +5,13 @@ const {chromium}=require('playwright');
 const {selectFurniture}=require('./lib/select-furniture.cjs');
 const {openSize,setSize,sizeField}=require('./lib/size-field.cjs');
 const {createEditorState}=require('../src/application/projects/editor-state.ts');
-const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { studioContext, platformStudio } = require('../src/domain/catalog/studio-context.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 const {createDesignCommands}=require('../src/application/commands/design-commands.ts');
 const { createEditorMapper }=require('../src/application/projects/editor-mapper.ts');
 const {createProject}=require('../src/domain/project/project.ts');
 const { createProjectCodec }=require('../src/infrastructure/serialization/project-codec.ts');
-const { platformStudio } = require('../src/domain/catalog/studio-context.ts');
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH});try{
  for(const width of [375,1440]){
   const page=await browser.newPage({viewport:{width,height:812},hasTouch:true,isMobile:width===375,reducedMotion:'reduce'}),errors=[];

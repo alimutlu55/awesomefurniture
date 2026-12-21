@@ -1,4 +1,4 @@
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {WardrobePlanner}=require('../src/domain/planner/wardrobe-planner.js');
@@ -22,6 +22,6 @@ test('drawer gates use the same floor-relative limit for standard and accessible
 });
 test('accessible drawer generation uses the available band up to 105 cm',()=>{
  const cfg={...base,reach:122,accessible:true};
- const modules=modulesFor(PLATFORM_KNOWN,{bay:0,x:0,y:700,w:600,h:252,depth:600},cfg.needs,cfg, 0);
+ const modules=modulesFor(PLATFORM_STUDIO,{bay:0,x:0,y:700,w:600,h:252,depth:600},cfg.needs,cfg, 0);
  assert.ok(modules.some(m=>m.items.some(it=>it.k==='drawer'&&(it.y+it.h+9.8)>91.5)),'a reachable drawer must not be rejected by a second 75% cap');
 });

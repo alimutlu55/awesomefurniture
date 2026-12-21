@@ -1,4 +1,4 @@
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
@@ -15,11 +15,10 @@ const { createInteractionState } = require('../src/presentation/editor/interacti
 const { createRoomWiring } = require('../src/presentation/editor/room-wiring.ts');
 const { createSceneSelection } = require('../src/presentation/editor/scene-selection.js');
 const { bindCanvasPointerdown, bindCanvasPointerup } = require('../src/presentation/editor/bindings/canvas.js');
-const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { studioContext } = require('../src/domain/catalog/studio-context.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
-const platform = catalogPort(platformCatalog());
-const platformPort = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 
 function samePose(actual, expected) {
     for (const key of ['az', 'el', 'dist', 'x', 'y', 'z']) assert.ok(Math.abs(actual[key] - expected[key]) < 1e-8, key);
@@ -55,7 +54,7 @@ function fixture(t, width, shape = 'landing', wall = 'w1') {
     const inspector = { inside: () => false, hidePop() {}, histUI() {}, update() {},
         clearFocus() { selectionState.focusOn = selectionState.deep = selectionState.pillOn = false; } };
     const camera = createCameraController({ studioCtx: PLATFORM_STUDIO, dom, inspector, picking, cameraState, interactionState, renderState, resources, model,
-        geometry: createWardrobeGeometry(PLATFORM_KNOWN, () => model.activeCabinet().state), cabinetGeometry: createCabinetGeometry(PLATFORM_KNOWN, () => model.scene.wardrobes),
+        geometry: createWardrobeGeometry(PLATFORM_STUDIO, () => model.activeCabinet().state), cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes),
         viewport: { resize() {} }, clock: { now: () => 0 } });
     let frames = 0;
     const frameScene = camera.frameScene;

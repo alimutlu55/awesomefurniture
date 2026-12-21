@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createKitchenDesign, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
@@ -50,7 +50,7 @@ function savedKitchen() {
 test('a saved kitchen opens as it looked: the sink behind its door hinged right, the drawers and the empty unit as they were', () => {
   const { scene, designs } = savedKitchen();
   assert.ok(designs.every(isLegacyKitchenUnit));
-  const opened = createEditorMapper({ studioCtx: PLATFORM_KNOWN }).projectToScene(createProjectCodec({ studioCtx: platformStudio() }).parseProject(createEditorMapper({ studioCtx: PLATFORM_KNOWN }).sceneToProject(createProject('k', 'Kitchen'), scene)))!;
+  const opened = createEditorMapper({ studioCtx: PLATFORM_STUDIO }).projectToScene(createProjectCodec({ studioCtx: platformStudio() }).parseProject(createEditorMapper({ studioCtx: PLATFORM_STUDIO }).sceneToProject(createProject('k', 'Kitchen'), scene)))!;
   const [sink, drawers, empty] = opened.wardrobes.map(w => w.state);
   const [leaf, more] = leavesOf(sink!);
   assert.ok(leaf && !more, 'one door');
@@ -62,7 +62,7 @@ test('a saved kitchen opens as it looked: the sink behind its door hinged right,
   assert.equal(empty!.doors, 'none', 'the empty unit stays open');
   assert.equal(leavesOf(empty!).length, 0);
   // Saved and opened again: the same; the migration a second time changes nothing.
-  const again = createEditorMapper({ studioCtx: PLATFORM_KNOWN }).projectToScene(createEditorMapper({ studioCtx: PLATFORM_KNOWN }).sceneToProject(createProject('k', 'Kitchen'), opened))!;
+  const again = createEditorMapper({ studioCtx: PLATFORM_STUDIO }).projectToScene(createEditorMapper({ studioCtx: PLATFORM_STUDIO }).sceneToProject(createProject('k', 'Kitchen'), opened))!;
   assert.deepEqual(again.wardrobes.map(w => w.state), opened.wardrobes.map(w => w.state));
   for (const w of opened.wardrobes) assert.equal(migrateKitchenDoors(known, w.state), w.state, 'a no-op');
 });

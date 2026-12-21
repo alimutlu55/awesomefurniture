@@ -1,5 +1,5 @@
 import type { ProjectDocument } from '../../src/domain/project/project';
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
@@ -10,7 +10,7 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { buildFromSpec, buildRoom } from '../../src/application/spec/build-from-spec';
 import { DESIGN_SPEC_VERSION } from '../../src/domain/spec/design-spec';
 import { coveredOpenings } from '../../src/domain/studio/opening-cover';
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 /** Ready-made furniture and rooms in Add furniture: a set goes along the first wall it fits, each card has a plan. */
 

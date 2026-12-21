@@ -9,9 +9,8 @@ import { SLIDING_TRACKS, type SlidingFronts } from '../../domain/wardrobe/front-
 import { remedyButton } from '../../application/commands/sliding-commands';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { createDesignCommands } from '../../application/commands/design-commands';
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import { type StudioContext, requireStudioCtx } from '../../domain/catalog/studio-context';
 import { createSlidingDoorsChoices, type SlidingChoice } from './sliding-doors-choices';
-import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 export type SlidingPanelCommands = Pick<ReturnType<typeof createDesignCommands>,
   'setSlidingDoors' | 'setSlidingLeafDecor' | 'setSlidingPanels' | 'setSlidingPanelDecor' | 'applyRemedy'>;
@@ -43,7 +42,7 @@ function paint(mine: Pick<Mounted, 'studioCtx'>, pic: HTMLElement, id: string) {
 }
 
 type Picked = { leaf: number; panel: number | null } | null;
-interface Mounted { section: HTMLElement; commands: SlidingPanelCommands; studioCtx: CatalogPort; pick: Picked; design: EditorDesign | null }
+interface Mounted { section: HTMLElement; commands: SlidingPanelCommands; studioCtx: StudioContext; pick: Picked; design: EditorDesign | null }
 const sections = new WeakMap<HTMLElement, Mounted>();
 
 /** The sliding doors panel, offering the studio's systems. */

@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
@@ -15,16 +15,15 @@ import { HINGE_ENTRY } from '../../src/domain/hardware/hardware-registry';
 import { DOOR_LIMITS } from '../../src/domain/wardrobe/door-layout';
 import { hinge } from '../../src/domain/wardrobe/hinges';
 import type { EditorState } from '../../src/application/projects/editor-scene';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveMaterials } from '../../src/domain/materials/configured-materials';
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 /** Kitchen fronts read the front registries (P1-17): the one leaf rule, the reveal, the hinges and handles, and styles. */
 
 /** A kitchen unit with its doors put on (a unit starts open): what these tests of its fronts start from. */
-const kitchen = (unit: string, preset?: string) => Object.assign(createEditorState(platform), closedKitchen(unit as never, PLATFORM_KNOWN, preset)) as EditorState;
+const kitchen = (unit: string, preset?: string) => Object.assign(createEditorState(platform), closedKitchen(unit as never, PLATFORM_STUDIO, preset)) as EditorState;
 const input = (design: EditorState) => ({ pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design }] });
 
 test('kitchen doors split by the one leaf rule (D1/D8)', () => {
@@ -41,17 +40,17 @@ test('the kitchen reveal is the registry\'s 3 mm, and the fronts can set another
   wide.fronts = { reveal: 4 };
   assert.equal(frontRevealOf(plain), .3);
   assert.equal(frontRevealOf(wide), .4);
-  const width = (s: EditorState) => { const pieces = placePieces(PLATFORM_KNOWN, input(s)); const b = pieceBoards(PLATFORM_KNOWN, pieces[0]!, pieces).find(x => x.stock === 'front' || x.stock === 'door')!; return b.x1 - b.x0; };
+  const width = (s: EditorState) => { const pieces = placePieces(PLATFORM_STUDIO, input(s)); const b = pieceBoards(PLATFORM_STUDIO, pieces[0]!, pieces).find(x => x.stock === 'front' || x.stock === 'door')!; return b.x1 - b.x0; };
   assert.ok(Math.abs(width(plain) - width(wide) - .1) < 1e-9, 'a 4 mm reveal cuts the front 1 mm narrower');
 });
 
 test('a corner pull-out door hangs on blind-corner hinges; other kitchen doors as before', () => {
   for (const p of KITCHEN_PRESETS) {
-    const design = kitchen(p.unit, p.key), rows = hardwareList(PLATFORM_KNOWN, placePieces(PLATFORM_KNOWN, input(design))).flatMap(t => t.rows).filter(r => /hinge/i.test(r[0]!));
+    const design = kitchen(p.unit, p.key), rows = hardwareList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, input(design))).flatMap(t => t.rows).filter(r => /hinge/i.test(r[0]!));
     const corner = design.secs.flat().some(it => it.k === 'corner');
-    for (const r of rows) assert.equal(r[0], corner ? hinge(PLATFORM_KNOWN, 'corner').name : hinge(PLATFORM_KNOWN, 'standard').name, `${p.key}: ${r[0]}`);
-    const bought = makePiece(PLATFORM_KNOWN, input(design), 1)?.buy.filter(b => b.kind === 'hinge') ?? [];
-    for (const b of bought) assert.equal(b.size, corner ? hinge(PLATFORM_KNOWN, 'corner').size : hinge(PLATFORM_KNOWN, 'standard').size, `${p.key}: Make buys ${b.size}`);
+    for (const r of rows) assert.equal(r[0], corner ? hinge(PLATFORM_STUDIO, 'corner').name : hinge(PLATFORM_STUDIO, 'standard').name, `${p.key}: ${r[0]}`);
+    const bought = makePiece(PLATFORM_STUDIO, input(design), 1)?.buy.filter(b => b.kind === 'hinge') ?? [];
+    for (const b of bought) assert.equal(b.size, corner ? hinge(PLATFORM_STUDIO, 'corner').size : hinge(PLATFORM_STUDIO, 'standard').size, `${p.key}: Make buys ${b.size}`);
   }
 });
 
@@ -59,9 +58,9 @@ test('a kitchen unit can take Shaker fronts', () => {
   const unit = kitchen('base', 'base');
   unit.fronts = { style: 'shaker' };
   assert.deepEqual(frontsProblems(platformStudio(), unit.fronts, unit.n), []);
-  assert.equal(resolveFronts(PLATFORM_KNOWN, unit).style, 'shaker');
-  assert.equal(madeStyle(PLATFORM_KNOWN, unit).key, 'shaker', 'its fronts are made (and drawn) as Shaker');
-  assert.equal(madeStyle(PLATFORM_KNOWN, kitchen('base', 'base')).key, 'slab');
+  assert.equal(resolveFronts(PLATFORM_STUDIO, unit).style, 'shaker');
+  assert.equal(madeStyle(PLATFORM_STUDIO, unit).key, 'shaker', 'its fronts are made (and drawn) as Shaker');
+  assert.equal(madeStyle(PLATFORM_STUDIO, kitchen('base', 'base')).key, 'slab');
   // In a decor Shaker is not made in (a wood melamine), the fronts are made as slabs, as Make and the hardware list have them.
-  assert.equal(madeStyle(PLATFORM_KNOWN, { ...unit, materials: { ...resolveMaterials(unit), frontDecorId: 'egger-h1318-st10' } }).key, 'slab');
+  assert.equal(madeStyle(PLATFORM_STUDIO, { ...unit, materials: { ...resolveMaterials(unit), frontDecorId: 'egger-h1318-st10' } }).key, 'slab');
 });

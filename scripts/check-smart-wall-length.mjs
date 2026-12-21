@@ -1,20 +1,19 @@
 // Vite on port 5177. WALL_PROJECT_FILE optionally replays a local saved-design copy without cloud writes.
-import { PLATFORM_KNOWN } from '../tests/helpers/platform-catalog.ts';
+import { PLATFORM_STUDIO } from '../tests/helpers/platform-catalog.ts';
 import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
 import { studioContext } from '../src/domain/catalog/studio-context.ts';
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { createEditorState } from '../src/application/projects/editor-state.ts';
-import { catalogPort } from '../src/domain/catalog/catalog-port.ts';
 import { platformCatalog } from '../src/domain/catalog/platform-catalog.ts';
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 import { createKitchenDesign } from '../src/domain/kitchen/kitchen-design.ts';
 import { createEditorMapper } from '../src/application/projects/editor-mapper.ts';
 import { siteEntry } from './lib/site-entry.ts';
 import { marketingSitePageEntry } from './business-directory.ts';
 import { withPageEntry } from '../src/infrastructure/business/business-page.ts';
-const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 // The entry the site serves: building the fixture below reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
 const testKnown = studioContext(testCatalog);

@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AUTO_ALIGN_CM, resolveAlignment } from '../../src/domain/geometry/alignment';
@@ -14,11 +14,10 @@ import { alignRoomField } from '../../src/presentation/editor/room-field-alignme
 import { autoProfileValue, snapCorner, snapMove } from '../../src/presentation/editor/surface-shape-snap';
 import { createEditorGestures } from '../../src/presentation/editor/editor-gestures.js';
 import type { Studio } from '../../src/domain/studio/studio';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
-const platform = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 const frame = (x: number, y: number) => ({ x, y, z: 0 });
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
@@ -43,12 +42,12 @@ test('automatic corrections respect the active movement axes', () => {
 });
 
 test('divider gap controls automatically match another shelf at 1 mm and release outside 1 mm', () => {
-    const state = { ...createEditorState(platform), w: 200, h: 240, n: 2, sel: 0 }, geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state);
+    const state = { ...createEditorState(platform), w: 200, h: 240, n: 2, sel: 0 }, geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state);
     state.secs = [[], []];
     state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: geometry.widths()[0]!, y: 100 },
         { i: 1, orientation: 'horizontal', x0: 0, x1: geometry.widths()[1]!, y: 120 }];
     state.dividers.forEach(d => { d.area = { x0: 0, x1: geometry.widths()[d.i]!, y0: 0, y1: geometry.ih() }; });
-    const commands = createDesignCommands(PLATFORM_KNOWN, () => state, {}, { fittings: undefined, items: platform, limits: platform.limits });
+    const commands = createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items: platform, limits: platform.limits });
     commands.setDividerClearance(0, 'before', 119); near(state.dividers[0]!.y!, 120);
     commands.setDividerClearance(0, 'before', 118.9); near(state.dividers[0]!.y!, 119.8);
 });
@@ -67,7 +66,7 @@ test('interior fitting pointer preview aligns a 1 mm gap, leaves larger gaps and
     const state = { ...createEditorState(platform), w: 104, h: 200, n: 1, sel: 0, item: 0, doors: 'none' as const };
     state.secs[0] = [{ k: 'drawer', h: 20, w: 30, x: 0, y: 20 }, { k: 'sdrawer', h: 20, w: 20, x: 31, y: 20 }];
     const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
-    const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state), interactionState = { drag: { from: { i: 0, j: 0 }, offsetX: 0, offsetY: 0 } };
+    const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state), interactionState = { drag: { from: { i: 0, j: 0 }, offsetX: 0, offsetY: 0 } };
     const before = model.snapshot(), node = { hidden: true, innerHTML: '', classList: { toggle() {} } };
     const gestures = createEditorGestures({ studioCtx: PLATFORM_STUDIO, model, geometry, interactionState, cameraState: {}, camera: {}, picking: { frontPoint: (e: unknown) => e },
         dom: { $: () => node }, inspector: {}, resources: { cv: { style: {} } }, rendering: { holdOverlay() {}, clearPreview() {},
@@ -85,7 +84,7 @@ test('room height fields snap at 1 mm, ignore targets outside 1 mm, and skip blo
     const room = { ...base, openings: [
         { id: 'a', kind: 'window' as const, wall, offset: 100, width: 40, sill: 50, height: 60 },
         { id: 'b', kind: 'window' as const, wall, offset: 220, width: 40, sill: 50, height: 80 }] };
-    const edit = (r: Studio, v: number) => setOpeningSize(PLATFORM_KNOWN, r, 'a', { height: v });
+    const edit = (r: Studio, v: number) => setOpeningSize(PLATFORM_STUDIO, r, 'a', { height: v });
     const run = (v: number, allowed = true) => alignRoomField(room, { kind: 'opening', id: 'a' }, 'height', v,
         edit, () => allowed)!.openings.find(o => o.id === 'a')!.height;
     near(run(79.9), 80); near(run(79.8), 79.8); near(run(79.9, false), 79.9);
@@ -119,7 +118,7 @@ test('dragging catches within a few screen pixels, holds through the release and
 
 test('a wardrobe slid across the floor is offered sides, fronts and walls, never centres, levels or equal spacing', async () => {
     const { createSceneSmartGuides } = await import('../../src/presentation/editor/scene-smart-guides');
-    const { cabinetSmartGuides } = createSceneSmartGuides({ studioCtx: PLATFORM_KNOWN });
+    const { cabinetSmartGuides } = createSceneSmartGuides({ studioCtx: PLATFORM_STUDIO });
     const state = { ...createEditorState(platform), w: 100, h: 200, n: 1 };
     const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state },
         { id: 2, name: 'B', x: 103, y: 0, z: 1, angle: 0, state: structuredClone(state) }], activeWardrobe: 2, nextWardrobeId: 3 });

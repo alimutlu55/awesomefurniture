@@ -1,5 +1,5 @@
-import type { StudioContext } from '../../src/domain/catalog/studio-context';
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { type StudioContext, studioContext } from '../../src/domain/catalog/studio-context';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createItemCommands } from '../../src/application/commands/item-commands';
@@ -14,9 +14,8 @@ import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-
 import { createFittingRenderer } from '../../src/presentation/viewport/fitting-renderer';
 import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
 import { alone } from './rule-fixtures';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 /** B14's rail piece: a 100 cm wardrobe, two bays, hinged doors, a short hang in bay 1 and a long hang in bay 2. */
 export const railsBehindDoors = (state: EditorState): EditorState => Object.assign(state, {
@@ -28,7 +27,7 @@ const round = (v: number) => Math.round(v * 1000) / 1000;
 
 /** How far each hanging rail hangs below the top of its fitting's space, as the drawings draw it, the wardrobe rules'
  * clearances measure it, Make sets it out and the 3D view draws it, in bay order (cm). `radius` is the 3D rail's. */
-export function railDrops(state: EditorState, known: StudioContext = PLATFORM_KNOWN) {
+export function railDrops(state: EditorState, known: StudioContext = PLATFORM_STUDIO) {
   const geometry = createWardrobeGeometry(known, () => state), stock = wardrobePanelThickness(known, state);
   const spaces: { i: number; j: number; top: number }[] = [];
   geometry.widths().forEach((_, i) => geometry.computeLayout(i).forEach((pos, j) => {
@@ -78,7 +77,7 @@ export function railDrops(state: EditorState, known: StudioContext = PLATFORM_KN
 }
 
 /** What Add item puts in the first bay when `k` is chosen. */
-export function addItem(design: EditorDesign, k: 'short' | 'long', known: StudioContext = PLATFORM_KNOWN): EditorItem {
+export function addItem(design: EditorDesign, k: 'short' | 'long', known: StudioContext = PLATFORM_STUDIO): EditorItem {
   const rules = createWardrobeGeometry(known, () => design as never);
   const effects = { changed: () => {}, report: () => {} };
   const commands = createItemCommands({ studioCtx: known, materials: () => platform.offered('materials').map(entry => entry.item), getDesign: () => design as never, run: fn => fn(), effects: effects as never, rules: rules as never,

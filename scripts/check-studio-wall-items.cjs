@@ -1,4 +1,4 @@
-const { PLATFORM_KNOWN } = require('../tests/helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('../tests/helpers/platform-catalog.cjs');
 // All wall attachments measure their neighbours; utility symbols remain visible in front of a wardrobe.
 const { chromium, webkit } = require('playwright');
 const assert = require('node:assert/strict');
@@ -10,7 +10,7 @@ const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts')
 /** The platform's offer and items: buildFromSpec holds a spec to the offer it is given (B23, B67). */
 const offer = specOffer(platformCatalog());
 const { createEditorMapper } = require('../src/application/projects/editor-mapper.ts');
-const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const { createProjectCodec } = require('../src/infrastructure/serialization/project-codec.ts');
 const { platformStudio } = require('../src/domain/catalog/studio-context.ts');
 const { addOpening, moveOpening } = require('../src/domain/studio/studio-edit.ts');
@@ -22,8 +22,8 @@ const built = buildFromSpec({ specVersion: 1, room: { width: 600, depth: 400 },
 assert.ok(built.ok);
 const scene = projectToScene(built.project);
 for (const offset of [300, 170]) {
-  scene.studio = addOpening(PLATFORM_KNOWN, scene.studio, 'w1', WALL_UTILITIES[0].kind);
-  scene.studio = moveOpening(PLATFORM_KNOWN, scene.studio, scene.studio.openings.at(-1).id, offset);
+  scene.studio = addOpening(PLATFORM_STUDIO, scene.studio, 'w1', WALL_UTILITIES[0].kind);
+  scene.studio = moveOpening(PLATFORM_STUDIO, scene.studio, scene.studio.openings.at(-1).id, offset);
 }
 scene.studio = addFixture(scene.studio, 'w1', FIXTURES[0].key, 400);
 const gap = 400 - scene.studio.fixtures[0].width / 2 - (300 + scene.studio.openings[0].width / 2);

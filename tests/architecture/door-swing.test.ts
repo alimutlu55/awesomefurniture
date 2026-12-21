@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { createFrontMotionState, doorFrontKey } from '../../src/presentation/viewport/front-motion-state';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,10 +13,10 @@ import { createFrontAnimation } from '../../src/presentation/viewport/front-anim
 import { resolveMaterials } from '../../src/domain/materials/configured-materials';
 import { PUSH_TO_OPEN } from '../../src/domain/wardrobe/handles';
 import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_KNOWN });
-const platform = catalogPort(platformCatalog());
+const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
+const platform = studioContext(platformCatalog());
 
 const DEG = Math.PI / 180;
 
@@ -30,13 +30,13 @@ const box = (w: number, h: number, d: number, x: number, y: number, z: number, m
 function renderDoors(change: Partial<ReturnType<typeof createEditorState>>) {
   const design = createEditorState(platform);
   Object.assign(design, { doors: 'hinged', dividers: [], secs: [[], [], [], [], [], []] }, change);
-  const widths = createWardrobeGeometry(PLATFORM_KNOWN, () => design).widths();
+  const widths = createWardrobeGeometry(PLATFORM_STUDIO, () => design).widths();
   const group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial();
   const pivots = renderCabinetDoors(design, widths, group, box as never, (() => new THREE.Group()) as never, { M: () => mat } as never, mat, mat);
   const scene = { poseKey: '', pieces: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, design }] };
   pivots.forEach(pivot => Object.assign(pivot.userData, { state: design, wardrobe: 1 }));
-  const fronts = createFrontMotionState(), animate = createFrontAnimation(PLATFORM_KNOWN, fronts);
+  const fronts = createFrontMotionState(), animate = createFrontAnimation(PLATFORM_STUDIO, fronts);
   animate(pivots, scene, 1);
   fronts.start(pivots.map(pivot => doorFrontKey(1, pivot.userData.leaf)), 1);
   animate(pivots, scene, 1);
@@ -92,9 +92,9 @@ test('handleless (push-to-open) back-to-back doors open up to ~90° without coll
 
 test('Make opens the same six doors up to contact with their actual mounted handles', () => {
   const { scene, pivots } = renderDoors({ w: 240, h: 240, d: 60, n: 3, wt: [1, 1, 1, 1, 1, 1] });
-  const piece = makePiece(PLATFORM_KNOWN, scene, 1)!;
+  const piece = makePiece(PLATFORM_STUDIO, scene, 1)!;
   const contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial());
-  const renderer = createMake3d(PLATFORM_KNOWN, { contact } as unknown as Parameters<typeof createMake3d>[1], new THREE.Scene());
+  const renderer = createMake3d(PLATFORM_STUDIO, { contact } as unknown as Parameters<typeof createMake3d>[1], new THREE.Scene());
   try {
     renderer.show(piece, { x: 0, y: 0, z: 0, angle: 0 });
     const partNumbers = new Set(piece.parts.filter(p => p.stock === 'door').map(p => p.n));

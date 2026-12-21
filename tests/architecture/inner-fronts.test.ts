@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -9,9 +9,9 @@ import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { constructionOf } from '../../src/domain/make/make-construction';
 import { alone } from './rule-fixtures';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 /** B49: a drawer's own front behind the doors has one thickness in the drawings, Make and the 3D view
  * (front-values.ts innerFrontThickness), and is never cut from glass. The joinery row is in stamp-joinery.test.ts. */
@@ -26,7 +26,7 @@ test('inner fronts · glass doors over a glass front material on a stock-backed 
   state.construction = { joints: 'confirmat', back: 'nailed', stockBacked: ['carcass'] };
   state.doors = 'glass';
   state.materials = { ...state.materials!, frontDecorId: glassDecors[0]!.id };
-  assert.equal(innerFrontThickness(PLATFORM_KNOWN, state), 1.8);
+  assert.equal(innerFrontThickness(PLATFORM_STUDIO, state), 1.8);
   assert.deepEqual(innerFrontThicknesses(state), { drawings: [1.8, 1.8, 1.8], make: [1.8, 1.8, 1.8], view: [1.8, 1.8, 1.8], z: [57.9, 59.7] });
 });
 
@@ -34,8 +34,8 @@ test('inner fronts · the piece\'s fit moves the cut fronts: gap behind the carc
   const fronts = (over: object) => {
     const state = drawersBehindDoors(createEditorState(platform));
     state.construction = { ...constructionOf(state), ...over };
-    const placed = placePieces(PLATFORM_KNOWN, alone(state));
-    return pieceBoards(PLATFORM_KNOWN, placed[0]!, placed).filter(b => b.name === 'Drawer front').sort((a, b) => a.y0 - b.y0);
+    const placed = placePieces(PLATFORM_STUDIO, alone(state));
+    return pieceBoards(PLATFORM_STUDIO, placed[0]!, placed).filter(b => b.name === 'Drawer front').sort((a, b) => a.y0 - b.y0);
   };
   const was = fronts({}), now = fronts({ innerFrontGapMm: 10, innerFrontRevealMm: 6, innerFrontSideGapMm: 5 });
   const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} is not ${b}`);

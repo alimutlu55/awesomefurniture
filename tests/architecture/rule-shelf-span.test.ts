@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
@@ -14,7 +14,7 @@ import { alone, goldenWardrobes, wardrobe, welcomeSpaces } from './rule-fixtures
 
 /** A shelf spans at most 800 mm between supports in 18 mm board, 1000 mm in 25 mm board (D2), or it bows. */
 
-const spans = (input: Parameters<typeof validateForManufacture>[1]) => validateForManufacture(PLATFORM_KNOWN, input).findings.filter(f => f.id.startsWith('shelf-span:'));
+const spans = (input: Parameters<typeof validateForManufacture>[1]) => validateForManufacture(PLATFORM_STUDIO, input).findings.filter(f => f.id.startsWith('shelf-span:'));
 const shelves = (n: number) => Array.from({ length: n }, () => ({ k: 'shelf', h: 30 }) as EditorItem);
 const bay = (w: number, items: EditorItem[], over = {}) => wardrobe({ w, n: 1, secs: [items, [], [], [], [], []], ...over });
 
@@ -40,7 +40,7 @@ test('a 973 mm shelf clears the span blocker starting at 25 mm, including custom
   // A 24 mm board spans nearly what a 25 mm one does (971 mm), not what an 18 mm one does; past 25 mm the span grows on.
   for (const [thickness, limit] of [[18, 800], [24, 971], [25, 1000], [28, 1120]] as const) {
     const input = alone(bay(100.9, shelves(6), { construction: { joints: 'confirmat', back: 'nailed', shelfThicknessMm: thickness } }));
-    const inspected = inspect(PLATFORM_KNOWN, input, { profiles: [] }), piece = inspected.model.pieces[0]!;
+    const inspected = inspect(PLATFORM_STUDIO, input, { profiles: [] }), piece = inspected.model.pieces[0]!;
     const found = assemblyGate(inspected.evaluation, piece.piece.id).blockers.filter(f => findingRule(f) === 'manufacturing:shelf-span');
     assert.deepEqual(found.map(f => [f.measured?.value, f.limit?.value]), limit < 973 ? Array.from({ length: 6 }, () => [973, limit]) : []);
     assert.equal(piece.make.parts.filter(p => p.name === 'Shelf').flatMap(p => p.boards).length, 6);

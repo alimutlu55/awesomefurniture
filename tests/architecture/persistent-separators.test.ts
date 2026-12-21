@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
 import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
 import test from 'node:test';
@@ -20,17 +20,16 @@ import { planLevelRows } from '../../src/domain/drawings/plan-levels';
 import { sceneGeometryFingerprint, wardrobeDesignFingerprint } from '../../src/presentation/viewport/cabinet-build-cache.js';
 import { handleless } from '../helpers/handleless';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { reconcileInstallation } = createInstallationReconciliation({ studioCtx: PLATFORM_KNOWN });
-const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
-const platform = catalogPort(platformCatalog());
+const { reconcileInstallation } = createInstallationReconciliation({ studioCtx: PLATFORM_STUDIO });
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 const cabinet = (id: number, x: number, unit: 'base' | 'tall' | 'upper' | 'end-panel' = 'base', extra = {}) => ({
   id, name: 'Cabinet ' + id, x, y: 0, z: 29, angle: 0,
-  state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_KNOWN, unit), secs: [[], [], [], [], [], []],
+  state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, unit), secs: [[], [], [], [], [], []],
     ...(unit === 'end-panel' ? {} : { leftPanelThickness: 1.8, rightPanelThickness: 1.8 }), ...extra },
 });
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-5, `${a} != ${b}`);
@@ -48,19 +47,19 @@ function stackedJoint() {
 test('the shallow/tall/stacked junction becomes one continuous 18 mm separator with exact stock clearance', () => {
   const scene = stackedJoint(), before = structuredClone(scene.wardrobes);
   assert.equal(reconcileInstallation(scene), true);
-  const part = automaticInstallationParts(PLATFORM_KNOWN, scene.wardrobes).find(p => 'sources' in p && p.sources.some(q => q.ownerId === 3 && q.side === 1))!;
+  const part = automaticInstallationParts(PLATFORM_STUDIO, scene.wardrobes).find(p => 'sources' in p && p.sources.some(q => q.ownerId === 3 && q.side === 1))!;
   assert.ok(part && 'sources' in part);
   near(part.state.w, 1.8); near(part.state.h, 270); near(part.state.d, 58); near(part.x, .9);
   near(scene.wardrobes.find(p => p.id === 3)!.x, -30);
   near(scene.wardrobes.find(p => p.id === 4)!.x, 31.8);
   assert.deepEqual(scene.wardrobes.map(p => [p.state.w, p.state.h, p.state.d, p.state.fin]), before.map(p => [p.state.w, p.state.h, p.state.d, p.state.fin]));
-  const validation = validateForManufacture(PLATFORM_KNOWN, inputOf(scene));
+  const validation = validateForManufacture(PLATFORM_STUDIO, inputOf(scene));
   assert.deepEqual(validation.findings.filter(f => f.severity === 'critical'), []);
-  const pieces = placePieces(PLATFORM_KNOWN, inputOf(scene)), board = pieces.find(p => p.id === part.id)!;
-  assert.deepEqual(pieceBoards(PLATFORM_KNOWN, board, pieces).map(p => p.cut), [{ length: 270, width: 58, thickness: 1.8 }]);
+  const pieces = placePieces(PLATFORM_STUDIO, inputOf(scene)), board = pieces.find(p => p.id === part.id)!;
+  assert.deepEqual(pieceBoards(PLATFORM_STUDIO, board, pieces).map(p => p.cut), [{ length: 270, width: 58, thickness: 1.8 }]);
   const studio = { template: 'custom' as const, corners: [{ id: 'a', x: -200, z: -6 }, { id: 'b', x: 200, z: -6 }],
     walls: [{ id: 'wall', a: 'a', b: 'b', thickness: 12, height: 270 }], openings: [] };
-  const upper = technicalDrawings(PLATFORM_KNOWN, { ...inputOf(scene), studio }).find(p => p.title === 'Upper furniture plan')!;
+  const upper = technicalDrawings(PLATFORM_STUDIO, { ...inputOf(scene), studio }).find(p => p.title === 'Upper furniture plan')!;
   assert.ok(upper.pieces?.some(p => p.mark === board.mark), 'a floor-to-top shared board also appears on the upper plan');
   assert.ok(upper.views.flatMap(v => v.items).filter(p => p.kind === 'dims' && p.dir.x === 1).every(p => p.kind === 'dims' && p.side === 1),
     'including a full-height panel must not add a floor-front chain containing only the uprights');
@@ -74,16 +73,16 @@ test('committed end boards stay present on add, precise moves, save/reopen and u
   const next = commands.addKitchenUnit('base', { beside: true })!;
   assert.ok(next); near(next.x, 61.8);
   assert.equal(commands.setKitchenConstruction('rightPanelThickness', 1.8), true);
-  assert.equal(automaticInstallationParts(PLATFORM_KNOWN, model.scene.wardrobes).length, 3, 'two outside ends and the retained separator');
+  assert.equal(automaticInstallationParts(PLATFORM_STUDIO, model.scene.wardrobes).length, 3, 'two outside ends and the retained separator');
   assert.equal(commands.setCabinetPose('x', 60), false, 'cannot push the cabinet through the existing separator');
   assert.equal(commands.setCabinetPose('x', 62.3), true); near(next.x, 62.3);
   assert.equal(commands.setCabinetPose('x', 61.9), true); near(next.x, 61.9);
   const document = sceneToProject(createProject('retain', 'Retained panels'), model.scene);
   const reopened = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(document)))!;
-  assert.equal(automaticInstallationParts(PLATFORM_KNOWN, reopened.wardrobes).length, 3); near(reopened.wardrobes[1]!.x, 61.9);
+  assert.equal(automaticInstallationParts(PLATFORM_STUDIO, reopened.wardrobes).length, 3); near(reopened.wardrobes[1]!.x, 61.9);
   assert.deepEqual(reopened.wardrobes.map(p => [p.state.leftPanelThickness, p.state.rightPanelThickness]),
     model.scene.wardrobes.map(p => [p.state.leftPanelThickness, p.state.rightPanelThickness]));
-  model.restore(checkpoint); assert.equal(automaticInstallationParts(PLATFORM_KNOWN, model.scene.wardrobes).length, 3);
+  model.restore(checkpoint); assert.equal(automaticInstallationParts(PLATFORM_STUDIO, model.scene.wardrobes).length, 3);
 });
 
 test('a separately added positive-id pane remains when another cabinet joins its side', () => {
@@ -93,12 +92,12 @@ test('a separately added positive-id pane remains when another cabinet joins its
   assert.ok(added); near(added.x, 61.8);
   assert.equal(model.scene.wardrobes.filter(p => p.state.unit === 'end-panel').length, 1);
   assert.equal(model.scene.wardrobes.find(p => p.id === pane.id)!.state.w, 1.8);
-  assert.deepEqual(validateForManufacture(PLATFORM_KNOWN, inputOf(model.scene)).findings.filter(f => f.severity === 'critical'), []);
+  assert.deepEqual(validateForManufacture(PLATFORM_STUDIO, inputOf(model.scene)).findings.filter(f => f.severity === 'critical'), []);
 });
 
 test('dimension rows separate stacked levels and front depths instead of splitting a 600 mm width into 599 + 1', () => {
   const scene = stackedJoint(); assert.equal(reconcileInstallation(scene), true);
-  const rows = planLevelRows(placePieces(PLATFORM_KNOWN, inputOf(scene)).filter(p => p.raised || p.id < 0));
+  const rows = planLevelRows(placePieces(PLATFORM_STUDIO, inputOf(scene)).filter(p => p.raised || p.id < 0));
   const ids = rows.map(row => row.filter(p => p.id > 0).map(p => p.id));
   assert.deepEqual(ids, [[3], [4], [5]]);
   for (const row of rows) for (const p of row.filter(p => p.id > 0)) near((p.hi - p.lo) * 10, 600);
@@ -109,10 +108,10 @@ test('custom stock and retained intent survive rotation; a real 1 mm clearance i
     const a = cabinet(1, 0, 'base', { leftPanelThickness: 2.2, rightPanelThickness: 2.2 }), b = cabinet(2, 62.3, 'base', { leftPanelThickness: 0, rightPanelThickness: 2.2 });
     const rad = angle * Math.PI / 180;
     const boxes = [a, b].map(p => ({ ...p, x: Math.cos(rad) * p.x + Math.sin(rad) * p.z, z: -Math.sin(rad) * p.x + Math.cos(rad) * p.z, angle }));
-    rememberEndPanels(PLATFORM_KNOWN, boxes); const scene = sceneOf(boxes), before = structuredClone(boxes);
+    rememberEndPanels(PLATFORM_STUDIO, boxes); const scene = sceneOf(boxes), before = structuredClone(boxes);
     assert.equal(reconcileInstallation(scene), true);
     near(scene.wardrobes[1]!.x, before[1]!.x); near(scene.wardrobes[1]!.z, before[1]!.z);
-    assert.equal(automaticInstallationParts(PLATFORM_KNOWN, scene.wardrobes).length, 3);
+    assert.equal(automaticInstallationParts(PLATFORM_STUDIO, scene.wardrobes).length, 3);
   }
 });
 
@@ -124,7 +123,7 @@ test('two explicit separators of different heights become one full shared uprigh
   const panes = scene.wardrobes.filter(p => p.state.unit === 'end-panel');
   assert.equal(panes.length, 1); near(panes[0]!.state.w, 1.8); near(panes[0]!.state.h, 164);
   near(scene.wardrobes.find(p => p.id === 4)!.x, 61.8);
-  assert.deepEqual(validateForManufacture(PLATFORM_KNOWN, inputOf(scene)).findings.filter(f => f.severity === 'critical'), []);
+  assert.deepEqual(validateForManufacture(PLATFORM_STUDIO, inputOf(scene)).findings.filter(f => f.severity === 'critical'), []);
 });
 
 
@@ -133,7 +132,7 @@ test('shared separator uses configured thicker stock when the joining cabinet ha
   const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort }), next = commands.addKitchenUnit('base', { beside: true })!;
   assert.ok(next); near(next.x, 62.2);
   next.state.leftPanelThickness = 1.8; next.state.rightPanelThickness = 1.8;
-  const parts = automaticInstallationParts(PLATFORM_KNOWN, model.scene.wardrobes);
+  const parts = automaticInstallationParts(PLATFORM_STUDIO, model.scene.wardrobes);
   assert.equal(parts.length, 3);
   const common = parts.find(p => 'sources' in p && p.sources.length === 2)!;
   near(common.state.w, 2.2);
@@ -152,12 +151,12 @@ test('alignment and filling measure available space beyond the persistent separa
 test('an imported cabinet overlapping a retained board is reported without moving any furniture', () => {
   const a = cabinet(1, 0, 'base', { endPanelSides: [1] }), b = cabinet(2, 60);
   const scene = sceneOf([a, b]); assert.equal(reconcileInstallation(scene), false);
-  near(a.x, 0); near(b.x, 60); assert.ok(automaticInstallationParts(PLATFORM_KNOWN, scene.wardrobes).some(p => p.state.unit === 'end-panel'));
+  near(a.x, 0); near(b.x, 60); assert.ok(automaticInstallationParts(PLATFORM_STUDIO, scene.wardrobes).some(p => p.state.unit === 'end-panel'));
 });
 
 
 test('serialized transform noise is numerical contact while a real 1 mm overlap remains a clash', () => {
-  const geometry = createCabinetGeometry(PLATFORM_KNOWN, () => []), a = cabinet(1, 0), b = cabinet(2, 60 - .000001);
+  const geometry = createCabinetGeometry(PLATFORM_STUDIO, () => []), a = cabinet(1, 0), b = cabinet(2, 60 - .000001);
   assert.equal(geometry.cabinetOverlaps(a, b), false);
   assert.equal(geometry.cabinetOverlaps(a, { ...b, x: 59.9 }), true);
 });
@@ -172,28 +171,28 @@ test('an already-added explicit base-height separator grows for an adjoining tal
   model.select(existing.id);
   assert.equal(createSceneCommands(() => model.scene, { studioCtx: platformPort }).setCabinetSize('h', 86), false, 'keep the complete attached side');
   assert.equal(model.scene.wardrobes.filter(p => p.state.unit === 'end-panel').length, 1);
-  assert.deepEqual(validateForManufacture(PLATFORM_KNOWN, inputOf(model.scene)).findings.filter(f => f.severity === 'critical'), []);
+  assert.deepEqual(validateForManufacture(PLATFORM_STUDIO, inputOf(model.scene)).findings.filter(f => f.severity === 'critical'), []);
 });
 
 test('configured thinner separator stock governs over unconfigured default and syncs across shared partners', () => {
   const model = createEditorModel(platform, sceneOf([cabinet(1, 0), cabinet(2, 61.8, 'base', { leftPanelThickness: undefined, endPanelSides: [-1, 1] as (-1 | 1)[] })]));
   const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort });
   assert.equal(commands.setKitchenConstruction('rightPanelThickness', 1.2), true);
-  const shared12 = automaticInstallationParts(PLATFORM_KNOWN, model.scene.wardrobes).find(p => 'sources' in p && p.sources.length === 2)!;
+  const shared12 = automaticInstallationParts(PLATFORM_STUDIO, model.scene.wardrobes).find(p => 'sources' in p && p.sources.length === 2)!;
   near(shared12.state.w, 1.2);
   model.select(2);
   assert.equal(commands.setKitchenConstruction('leftPanelThickness', 1.5), true);
-  const shared15 = automaticInstallationParts(PLATFORM_KNOWN, model.scene.wardrobes).find(p => 'sources' in p && p.sources.length === 2)!;
+  const shared15 = automaticInstallationParts(PLATFORM_STUDIO, model.scene.wardrobes).find(p => 'sources' in p && p.sources.length === 2)!;
   near(shared15.state.w, 1.5);
   near(model.scene.wardrobes[0]!.state.rightPanelThickness!, 1.5);
 });
 
 test('corner return suppresses retained end panels and alignment counts gross allowance once', () => {
-  const blind = { ...cabinet(1, 0, 'base', { ...createKitchenDesign(PLATFORM_KNOWN, 'base', 'corner'), w: 102 }), z: 0 };
-  const returning = { ...cabinet(2, 22, 'base', { ...createKitchenDesign(PLATFORM_KNOWN, 'base', 'cargo'), w: 30, leftPanelThickness: 1.8, rightPanelThickness: 1.8, endPanelSides: [-1, 1] }), z: 51, angle: 270 };
+  const blind = { ...cabinet(1, 0, 'base', { ...createKitchenDesign(PLATFORM_STUDIO, 'base', 'corner'), w: 102 }), z: 0 };
+  const returning = { ...cabinet(2, 22, 'base', { ...createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo'), w: 30, leftPanelThickness: 1.8, rightPanelThickness: 1.8, endPanelSides: [-1, 1] }), z: 51, angle: 270 };
   // Push-to-open fronts: with handles standing out of them a corner needs more than its 40 mm (cornerLeast).
   const model = createEditorModel(platform, sceneOf([blind, returning].map(p => ({ ...p, state: handleless(p.state) })))); model.select(2);
-  const parts = automaticInstallationParts(PLATFORM_KNOWN, model.scene.wardrobes).filter(p => p.ownerId === 2);
+  const parts = automaticInstallationParts(PLATFORM_STUDIO, model.scene.wardrobes).filter(p => p.ownerId === 2);
   assert.deepEqual(parts.map(p => [p.side, p.state.unit, p.state.w]), [[1, 'end-panel', 1.8], [-1, 'filler', 2.2]]);
   assert.equal(model.scene.wardrobes[1]!.state.leftPanelThickness, undefined);
   assert.equal(model.scene.wardrobes[1]!.state.rightPanelThickness, 1.8);
@@ -205,16 +204,16 @@ test('corner return suppresses retained end panels and alignment counts gross al
 
 test('cover units never generate automatic end panels and explicit upper panes do not expand through lower cabinets', () => {
   const base = cabinet(1, 0);
-  const cover = cabinet(2, -40, 'base', { ...createKitchenCover(PLATFORM_KNOWN, base.state, 20), endPanelSides: [-1, 1] as (-1 | 1)[] });
+  const cover = cabinet(2, -40, 'base', { ...createKitchenCover(PLATFORM_STUDIO, base.state, 20), endPanelSides: [-1, 1] as (-1 | 1)[] });
   const model = createEditorModel(platform, sceneOf([cover, base]));
-  assert.equal(automaticInstallationParts(PLATFORM_KNOWN, model.scene.wardrobes).some(p => p.ownerId === 2), false);
+  assert.equal(automaticInstallationParts(PLATFORM_STUDIO, model.scene.wardrobes).some(p => p.ownerId === 2), false);
   assert.equal(model.scene.wardrobes[0]!.state.endPanelSides, undefined);
 
   const lower = cabinet(1, 174.7, 'base', { w: 60, h: 88, d: 58 }); lower.z = 29;
   const tall = cabinet(2, 234.7, 'tall', { w: 60, h: 261.2, d: 58 }); tall.z = 29;
   const upperPane = cabinet(3, 203.8, 'end-panel', { w: 1.8, h: 111.2, d: 35 }); upperPane.y = 150; upperPane.z = 17.5;
   const scene = sceneOf([lower, tall, upperPane]);
-  assert.equal(validateForManufacture(PLATFORM_KNOWN, inputOf(scene)).findings.some(f => f.id.startsWith('clash:')), false);
+  assert.equal(validateForManufacture(PLATFORM_STUDIO, inputOf(scene)).findings.some(f => f.id.startsWith('clash:')), false);
 });
 
 test('multi-cabinet arrayKitchenUnit reserves existing end panel once and build cache tracks left/right panel thickness', () => {

@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
@@ -14,9 +14,9 @@ import { createAddSuggestions } from '../../src/presentation/editor/add-suggesti
 import { PANEL } from '../fixtures/platform-carcass';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
 import type { ItemKind } from '../../src/domain/wardrobe/wardrobe';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 
 /**
  * A kitchen unit is closed by its fronts from its bottom board to its top board (domain/kitchen/kitchen-fit.ts):
@@ -28,13 +28,13 @@ const madeWidth = (def: FittingDef) => Math.min(def.fits.maxWidth ?? 56.4, Math.
 
 function unitScene(unitKey: KitchenUnitKey, w: number, h?: number) {
   // The plain unit: it starts empty, ready for Add item.
-  const design = createKitchenDesign(PLATFORM_KNOWN, unitKey, unitKey);
+  const design = createKitchenDesign(PLATFORM_STUDIO, unitKey, unitKey);
   const state = { ...design, w, h: h ?? design.h, sel: 0, item: -1, divider: -1, space: null, open: false };
   const cabinet: EditorCabinet = { id: 1, name: 'U1', x: 0, y: kitchenUnit(unitKey).elevation, z: 0, angle: 0, state };
   const scene: EditorScene = { wardrobes: [cabinet], activeWardrobe: 1, nextWardrobeId: 2 };
   const reports: string[] = [];
   const scenes = createSceneCommands(() => scene, { studioCtx: platformPort, report: m => reports.push(m) });
-  const commands = { design: createDesignCommands(PLATFORM_KNOWN, () => state, { report: m => reports.push(m) }, { fittings: undefined, items: platformPort, limits: platformPort.limits }), setCabinetSize: scenes.setCabinetSize };
+  const commands = { design: createDesignCommands(PLATFORM_STUDIO, () => state, { report: m => reports.push(m) }, { fittings: undefined, items: platformPort, limits: platformPort.limits }), setCabinetSize: scenes.setCabinetSize };
   return { state, commands, reports, inside: () => kitchenInside(state.h, unitKey) };
 }
 const filled = (state: { secs: { h: number }[][] }) => Math.round(state.secs[0]!.reduce((s, it) => s + it.h, 0) * 100) / 100;
@@ -45,7 +45,7 @@ test('kitchen fit · every fitting added to an empty unit leaves no strip too lo
   shelf.commands.design.addMod('shelf');
   assert.deepEqual([shelf.state.secs[0]!.length, shelf.state.dividers.map(d => d.orientation)], [0, ['horizontal']], 'Shelf: one shelf board');
   for (const def of kitchenDefs.filter(f => !hasTrait(f.key, 'openShelf'))) {
-    for (const unitKey of (['base', 'upper', 'tall'] as const).filter(u => fittingFit(PLATFORM_KNOWN, { ...createKitchenDesign(PLATFORM_KNOWN, u), w: madeWidth(def) + 2 * PANEL }, def.key).ok)) {
+    for (const unitKey of (['base', 'upper', 'tall'] as const).filter(u => fittingFit(PLATFORM_STUDIO, { ...createKitchenDesign(PLATFORM_STUDIO, u), w: madeWidth(def) + 2 * PANEL }, def.key).ok)) {
       const width = madeWidth(def) + 2 * PANEL, { state, commands, inside } = unitScene(unitKey, width);
       commands.design.addMod(def.key as ItemKind);
       const items = state.secs[0]!;
@@ -99,7 +99,7 @@ test('kitchen fit · appliances and mechanisms go only in the cabinet widths the
   assert.ok(refused('dishwasher', 90) && !refused('dishwasher', 45) && !refused('dishwasher', 60), 'dishwashers are 45 or 60 cm');
   assert.ok(refused('cargo', 60) && !refused('cargo', 15) && !refused('cargo', 40), 'a base cargo pull-out is 15–50 cm');
   for (const p of KITCHEN_PRESETS) {
-    const design = createKitchenDesign(PLATFORM_KNOWN, p.unit, p.key), bay = design.w - 2 * PANEL;
+    const design = createKitchenDesign(PLATFORM_STUDIO, p.unit, p.key), bay = design.w - 2 * PANEL;
     for (const it of design.secs[0]!) {
       const def = kitchenDefs.find(f => f.key === it.k)!;
       assert.ok(bay <= (def.fits.maxWidth ?? Infinity) + .01, `${p.key}: ${it.k} is made for its ${design.w} cm preset`);
@@ -110,8 +110,8 @@ test('kitchen fit · appliances and mechanisms go only in the cabinet widths the
 test('kitchen fit · Add fitting offers what goes inside the unit, and leaves out what never can rather than greying it', () => {
   const cards = (unitKey: KitchenUnitKey, w: number) => {
     const { state } = unitScene(unitKey, w);
-    const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state as never, () => 0);
-    return createAddSuggestions(PLATFORM_KNOWN, () => state as never, geometry as never, PLATFORM_OFFER.offersFitting).addSuggestions().list.map(x => x.k);
+    const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state as never, () => 0);
+    return createAddSuggestions(PLATFORM_STUDIO, () => state as never, geometry as never, PLATFORM_OFFER.offersFitting).addSuggestions().list.map(x => x.k);
   };
   assert.deepEqual(cards('base', 60), ['drawer', 'basket', 'shelf', 'divider'], 'an empty base unit: drawers, a basket, a shelf board, a divider');
   assert.deepEqual(cards('upper', 60), ['shelf', 'divider'], 'a wall unit: no pull-out above reach');
@@ -176,13 +176,13 @@ test('kitchen fit · each fitting\'s heights are the piece\'s own (B50)', async 
   // The highest grows no front past it when the leftover is too low for another (drawers 18–20 over 30 cm).
   assert.equal(kitchenFitHeight({ unit: 'base', ...heights({ drawer: { min: 180, max: 200 } }) }, 'drawer', 30), 20);
   // A filler cover matches its unit's inside, within the piece's own cover heights.
-  const base = createKitchenDesign(PLATFORM_KNOWN, 'base');
-  assert.equal(createKitchenCover(PLATFORM_KNOWN, base, 10).secs[0]![0]!.h, 74.4);
-  assert.equal(createKitchenCover(PLATFORM_KNOWN, { ...base, ...heights({ cover: { max: 600 } }) } as never, 10).secs[0]![0]!.h, 60);
+  const base = createKitchenDesign(PLATFORM_STUDIO, 'base');
+  assert.equal(createKitchenCover(PLATFORM_STUDIO, base, 10).secs[0]![0]!.h, 74.4);
+  assert.equal(createKitchenCover(PLATFORM_STUDIO, { ...base, ...heights({ cover: { max: 600 } }) } as never, 10).secs[0]![0]!.h, 60);
   // A thicker carcass refits the unit's fronts only within the piece's own heights.
-  const carcass = parameter('carcassThickness'), cargo = createKitchenDesign(PLATFORM_KNOWN, 'base', 'cargo');
-  assert.equal(carcass.assign!(PLATFORM_KNOWN, cargo, 22)!.secs[0]![0]!.h, 73.6);
-  assert.equal(carcass.assign!(PLATFORM_KNOWN, { ...cargo, ...heights({ cargo: { min: 740 } }) } as never, 22), null);
-  assert.equal(carcass.assign!(PLATFORM_KNOWN, { ...cargo, ...heights({ cargo: { min: 740 } }) } as never, 19)!.secs[0]![0]!.h, 74.2);
+  const carcass = parameter('carcassThickness'), cargo = createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo');
+  assert.equal(carcass.assign!(PLATFORM_STUDIO, cargo, 22)!.secs[0]![0]!.h, 73.6);
+  assert.equal(carcass.assign!(PLATFORM_STUDIO, { ...cargo, ...heights({ cargo: { min: 740 } }) } as never, 22), null);
+  assert.equal(carcass.assign!(PLATFORM_STUDIO, { ...cargo, ...heights({ cargo: { min: 740 } }) } as never, 19)!.secs[0]![0]!.h, 74.2);
 });
 

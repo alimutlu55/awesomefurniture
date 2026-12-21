@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
@@ -14,14 +14,13 @@ import { createProjectCodec } from '../../src/infrastructure/serialization/proje
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
 import type { PrismBuilder } from '../../src/presentation/viewport/frame-geometry';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { renderCabinetFrame } = createFrameGeometry({ studioCtx: PLATFORM_KNOWN });
-const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
-const platform = catalogPort(platformCatalog());
+const { renderCabinetFrame } = createFrameGeometry({ studioCtx: PLATFORM_STUDIO });
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 function fixture(room = true) {
   const studio = room ? { ...rectangleStudio(400, 150), ceilings: [{ id: 'k1', wall: 'w1', run: 'across' as const, depth: 150,
@@ -32,7 +31,7 @@ function fixture(room = true) {
   const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint: () => checkpoints.push(model.snapshot()), report: m => messages.push(m) });
   commands.followCeilings();
   let point = { x: -80, y: model.activeCabinet().state.h };
-  const inspector = createShapeInspector({ studioCtx: PLATFORM_KNOWN, dom: {} as never, model, sceneCommands: commands,
+  const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, dom: {} as never, model, sceneCommands: commands,
     picking: { frontPoint: () => point }, selectionState: { focusOn: true }, callbacks: { rebuild() {}, refresh() {}, histUI() {} }, offer: furnitureOffer(platformPort) });
   const target = { setPointerCapture() {}, hasPointerCapture: () => false } as unknown as HTMLElement;
   const event = (pointerType: string) => ({ pointerId: 1, pointerType, preventDefault() {}, stopPropagation() {} }) as PointerEvent;
@@ -97,9 +96,9 @@ test('lowering the front preserves a lower rear ceiling contact until the front 
 });
 
 test('front and rear geometry are rendered separately, and fittings use the lower depth clearance', () => {
-  const f = fixture(), next = f.commands.frontShape(setPoint(resolveShape(PLATFORM_KNOWN, f.state()), 0, { y: 140 }));
+  const f = fixture(), next = f.commands.frontShape(setPoint(resolveShape(PLATFORM_STUDIO, f.state()), 0, { y: 140 }));
   assert.equal(f.commands.setShape(next), true);
-  const shape = resolveShape(PLATFORM_KNOWN, f.state()), pieces = ceilingPieces(shape);
+  const shape = resolveShape(PLATFORM_STUDIO, f.state()), pieces = ceilingPieces(shape);
   assert.ok(ceilingMin(pieces, 2, 158) < 100, 'fittings cannot occupy the raised front space through the low rear');
   const geometries: ReturnType<typeof loftGeometry>[] = [];
   const prism: PrismBuilder = (points, depth, z, _m, _g, rear) => { geometries.push(loftGeometry(points, depth, z, rear)); return {} as never; };
@@ -119,7 +118,7 @@ test('front and rear geometry are rendered separately, and fittings use the lowe
 });
 
 test('the independent rear survives topology edits and saving', () => {
-  const f = fixture(); assert.equal(f.commands.setShape(f.commands.frontShape(setPoint(resolveShape(PLATFORM_KNOWN, f.state()), 0, { y: 140 }))), true);
+  const f = fixture(); assert.equal(f.commands.setShape(f.commands.frontShape(setPoint(resolveShape(PLATFORM_STUDIO, f.state()), 0, { y: 140 }))), true);
   const split = splitPanel(f.state().shape!, 0);
   assert.deepEqual(split.back, [100, 100, 100]); assert.deepEqual(shapeProblems(split, 160), []);
   assert.deepEqual(removePoint(split, 1).back, [100, 100]);

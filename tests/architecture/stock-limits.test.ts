@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createStockLimits } from '../../src/application/commands/stock-limits';
@@ -8,7 +8,7 @@ import { applies, param, PARAMETERS } from '../../src/domain/construction/parame
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { defaultMaterials } from '../../src/domain/materials/configured-materials';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-const { stockLimitRefusal } = createStockLimits({ studioCtx: PLATFORM_KNOWN });
+const { stockLimitRefusal } = createStockLimits({ studioCtx: PLATFORM_STUDIO });
 
 /** B77: `stockLimitRefusal` compares the piece before and after a material choice and asks the business about each
  * changed stock thickness. A recording port stands in for the business. */
@@ -45,7 +45,7 @@ test('stock limits · a changed thickness is asked with its value on the piece a
   asked.length = 0;
   assert.equal(stockLimitRefusal(limits, wardrobe(), back), undefined);
   assert.deepEqual(asked, [['backThickness', 8]]);
-  assert.equal(param(PLATFORM_KNOWN, wardrobe(), 'backThickness'), 6);
+  assert.equal(param(PLATFORM_STUDIO, wardrobe(), 'backThickness'), 6);
 });
 
 test('stock limits · the business\'s refusal is returned; the first changed parameter in registry order wins', () => {
@@ -70,9 +70,9 @@ test('stock limits · a value the piece cannot be built with is left to the stoc
 test('stock limits · a parameter that comes to apply is asked; one that does not apply after is not', () => {
   // An old whole-piece stock: its back and fronts follow the carcass, so neither applies.
   const legacy = withConstruction(wardrobe(), { panelThicknessMm: 18 });
-  assert.equal(applies(PLATFORM_KNOWN, legacy, 'backThickness'), false);
+  assert.equal(applies(PLATFORM_STUDIO, legacy, 'backThickness'), false);
   const modern = withConstruction(wardrobe(), {});
-  assert.equal(param(PLATFORM_KNOWN, legacy, 'backThickness'), param(PLATFORM_KNOWN, modern, 'backThickness'), 'the same value, but it applies only after');
+  assert.equal(param(PLATFORM_STUDIO, legacy, 'backThickness'), param(PLATFORM_STUDIO, modern, 'backThickness'), 'the same value, but it applies only after');
   const { asked, limits } = recording();
   stockLimitRefusal(limits, legacy, modern);
   assert.deepEqual(asked.map(([key]) => key), ['frontThickness', 'backThickness']);
@@ -83,7 +83,7 @@ test('stock limits · a parameter that comes to apply is asked; one that does no
 
 test('stock limits · a piece without a carcass is asked about nothing but its fronts', () => {
   const { asked, limits } = recording();
-  const before = createKitchenDesign(PLATFORM_KNOWN, 'base') as ParameterDesign;
+  const before = createKitchenDesign(PLATFORM_STUDIO, 'base') as ParameterDesign;
   assert.equal(stockLimitRefusal(limits, before, { ...before, frontThickness: 2.2 }), undefined);
   assert.deepEqual(asked, [['frontThickness', 2.2]]);
 });

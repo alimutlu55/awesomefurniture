@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -41,12 +41,11 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { hardwareDisplay } = createMakePanelTabs({ studioCtx: PLATFORM_KNOWN });
-const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
+const { hardwareDisplay } = createMakePanelTabs({ studioCtx: PLATFORM_STUDIO });
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
 
 /**
  * Every piece of furniture hardware is declared once in `src/domain/hardware/` (in millimetres)
@@ -266,8 +265,8 @@ test('hardware registry · fittings, studio fixtures, planner limits, exclusions
   assert.equal(CARGO_MOVIX_SPECS.slideVerticalSpacing * 10, hardware('cargoMechanism')!.rules.pitchMm, 'cargoMechanism: slide vertical spacing matches registry');
 
   // Exclusions: glass doors get clamp hinges with cup === null and 0 holes in Make
-  const glassKind = hingeFor(PLATFORM_KNOWN, { x0: 0, x1: 50 }, { w: 100, secs: [] }, true);
-  assert.equal(hinge(PLATFORM_KNOWN, glassKind).cup, null, 'hinge: glass exclusion forbids 35 mm cup');
+  const glassKind = hingeFor(PLATFORM_STUDIO, { x0: 0, x1: 50 }, { w: 100, secs: [] }, true);
+  assert.equal(hinge(PLATFORM_STUDIO, glassKind).cup, null, 'hinge: glass exclusion forbids 35 mm cup');
   assert.deepEqual(handleCentres(HANDLES[0]!, 128, 200), [-6.4, 6.4], 'handle: 128 mm bar screw centres');
 
   // Hardware list and Make pieces read from the registry for both wardrobes and kitchen units
@@ -281,12 +280,12 @@ test('hardware registry · fittings, studio fixtures, planner limits, exclusions
     doors: 'hinged',
     secs: [[{ k: 'drawer', h: 20 }, { k: 'long', h: 140 }], [{ k: 'pants', h: 60 }, { k: 'basket', h: 20 }]],
   };
-  const kCargo = createKitchenDesign(PLATFORM_KNOWN, 'base', 'cargo');
+  const kCargo = createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo');
   for (const d of [wDesign, kCargo]) {
     const input = { pieces: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0, design: d }] };
-    const tables = hardwareList(PLATFORM_KNOWN, placePieces(PLATFORM_KNOWN, input));
+    const tables = hardwareList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, input));
     assert.ok(tables.length > 0 && tables[0]!.rows.length > 0, 'lists — hardwareList produces rows');
-    const mp = makePiece(PLATFORM_KNOWN, input, 1)!;
+    const mp = makePiece(PLATFORM_STUDIO, input, 1)!;
     assert.ok(mp.buy.length > 0 && mp.steps.length > 0, 'steps — makePiece produces buy list and steps');
   }
 

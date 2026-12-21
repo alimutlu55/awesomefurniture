@@ -1,18 +1,18 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createShapeInspector } from '../../src/presentation/editor/shape-inspector';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorModel } from '../../src/application/projects/editor-model';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
-const platform = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 test('switching back to Regular keeps the active reshape session and its handles available', () => {
   const model = createEditorModel(platform), selectionState = { shapeEditing: true, focusOn: true };
-  const inspector = createShapeInspector({ studioCtx: PLATFORM_KNOWN, dom: {} as never, model,
+  const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, dom: {} as never, model,
     sceneCommands: createSceneCommands(() => model.scene, { studioCtx: platformPort }), picking: {} as never, selectionState,
     callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: furnitureOffer(platformPort),
   });

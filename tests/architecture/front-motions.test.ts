@@ -2,7 +2,7 @@
 // frontMotions). Walked over every fitting in the registry whose front opens and is cut from board, in every kitchen unit
 // it goes in, and over the presets named in the task: doors swing (an appliance's too), a flap lifts, a dishwasher's
 // door drops, drawers and pull-outs slide; an appliance's own face and a fixed panel stay. Angles come from the hardware.
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { test } from 'node:test';
@@ -26,15 +26,15 @@ type FittingShape = { key: string; kitchen?: object; fits: { maxWidth?: number; 
 
 /** A kitchen unit of `unit` holding one fitting of `kind`, filling it. */
 function holding(kind: string, unit: KitchenUnitKey): EditorDesign {
-  const def = fitting(kind) as unknown as FittingShape, base = closedKitchen(unit, PLATFORM_KNOWN);
+  const def = fitting(kind) as unknown as FittingShape, base = closedKitchen(unit, PLATFORM_STUDIO);
   const w = Math.min(def.fits.maxWidth ?? 60, Math.max(60, def.fits.minWidth ?? 0));
   return { ...base, w, item: -1, dividers: [], secs: [[{ k: kind, h: kitchenInside(base.h, unit) }]] } as unknown as EditorDesign;
 }
 
 /** The cut fronts of a piece (doors and fronts the cutting list cuts), each with the front it is and its motion. */
 function cutFronts(design: EditorDesign) {
-  const placed = placePieces(PLATFORM_KNOWN, alone(design)), piece = placed[0]!, boards = pieceBoards(PLATFORM_KNOWN, piece, placed), motions = frontMotions(PLATFORM_KNOWN, piece, placed, boards);
-  const { fronts } = piecefronts(PLATFORM_KNOWN, design);
+  const placed = placePieces(PLATFORM_STUDIO, alone(design)), piece = placed[0]!, boards = pieceBoards(PLATFORM_STUDIO, piece, placed), motions = frontMotions(PLATFORM_STUDIO, piece, placed, boards);
+  const { fronts } = piecefronts(PLATFORM_STUDIO, design);
   return boards.flatMap((b, i) => b.stock === 'door' || b.stock === 'front' ? [{ b, front: frontOf(fronts, b), motion: motions[i] ?? null, piece }] : []);
 }
 
@@ -59,7 +59,7 @@ test('the walk covers the fronts of every kind of motion', () => {
   const seen = new Set(opening.map(f => kitchenFrontMotion(f.key)));
   for (const k of ['swing', 'tilt-top', 'tilt-bottom', 'slide'] as const) assert.ok(seen.has(k), k);
 });
-for (const def of opening) for (const unit of (['base', 'upper', 'tall'] as const).filter(u => fittingFit(PLATFORM_KNOWN, closedKitchen(u, PLATFORM_KNOWN), def.key, 0, def.fits.minWidth ?? 0).ok)) {
+for (const def of opening) for (const unit of (['base', 'upper', 'tall'] as const).filter(u => fittingFit(PLATFORM_STUDIO, closedKitchen(u, PLATFORM_STUDIO), def.key, 0, def.fits.minWidth ?? 0).ok)) {
   test(`${def.key} in a ${unit} unit: each of its cut fronts has a motion`, () => {
     const own = cutFronts(holding(def.key, unit)).filter(c => c.front?.item && c.front.opens === kitchenFrontOpening(def.key));
     assert.ok(own.length > 0, `${def.key}: a front is cut`);
@@ -73,14 +73,14 @@ for (const def of opening) for (const unit of (['base', 'upper', 'tall'] as cons
 
 test('appliances with their own face do not move: an oven, a microwave and a hood', () => {
   for (const [kind, unit] of [['oven', 'base'], ['microwave', 'upper'], ['hood', 'upper']] as const) {
-    const fronts = piecefronts(PLATFORM_KNOWN, holding(kind, unit)).fronts.filter(f => f.item);
+    const fronts = piecefronts(PLATFORM_STUDIO, holding(kind, unit)).fronts.filter(f => f.item);
     assert.ok(fronts.length > 0 && fronts.every(f => frontMotionKind(f) === null), `${kind}: its own face stays`);
     assert.equal(kitchenFrontMotion(kind), null, kind);
   }
 });
 
 const preset = (key: string) => {
-  const p = (u: KitchenUnitKey, k?: string): EditorDesign => createKitchenDesign(PLATFORM_KNOWN, u, k);
+  const p = (u: KitchenUnitKey, k?: string): EditorDesign => createKitchenDesign(PLATFORM_STUDIO, u, k);
   const units: Record<string, KitchenUnitKey> = { fridge: 'tall', 'fridge-tall': 'tall', 'fridge-under': 'base', upper: 'upper', lift: 'upper',
     dishwasher: 'base', corner: 'base', drawers: 'base', cargo: 'base', 'cargo-tall': 'tall' };
   return p(units[key]!, key);
@@ -92,7 +92,7 @@ test('Fridge housing, Tall fridge-freezer and Under-counter fridge: their doors 
     assert.ok(doors.length >= 1, `${key}: a fridge door`);
     for (const c of doors) {
       assert.equal(c.motion?.kind, 'swing', `${key}: ${c.b.name} swings`);
-      const hinge = resolveHinge(PLATFORM_KNOWN, c.front!, design, clampedFront(PLATFORM_KNOWN, design, c.front!, c.b), c.piece.sides);
+      const hinge = resolveHinge(PLATFORM_STUDIO, c.front!, design, clampedFront(PLATFORM_STUDIO, design, c.front!, c.b), c.piece.sides);
       assert.ok(c.motion?.kind === 'swing' && Math.abs(c.motion.angle - hinge.angle * Math.PI / 180) < 1e-9, `${key}: the angle is its hinge's`);
     }
   }
@@ -157,22 +157,22 @@ test('a tilting front is held as boxes round its slanted board, closed exactly w
 import * as THREE from 'three';
 import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { TIGHT_SIDE } from '../../src/domain/wardrobe/hinges';
-const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_KNOWN });
+const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
 
 test('a wide door by a wall opens to the same angle in the editor as in Make', () => {
-  const design = { ...createEditorState(catalogPort(platformCatalog())), doors: 'hinged' as const, dividers: [], secs: [[], [], [], [], [], []] } as unknown as EditorDesign;
+  const design = { ...createEditorState(studioContext(platformCatalog())), doors: 'hinged' as const, dividers: [], secs: [[], [], [], [], [], []] } as unknown as EditorDesign;
   const sides = { left: TIGHT_SIDE / 2, right: Infinity };
   const angles = (room?: typeof sides) => {
-    const placed = placePieces(PLATFORM_KNOWN, alone(design)).map(p => room ? { ...p, sides: room } : p), boards = pieceBoards(PLATFORM_KNOWN, placed[0]!, placed);
-    const make = frontMotions(PLATFORM_KNOWN, placed[0]!, placed, boards).flatMap(m => m?.kind === 'swing' ? [m.angle] : []).sort();
+    const placed = placePieces(PLATFORM_STUDIO, alone(design)).map(p => room ? { ...p, sides: room } : p), boards = pieceBoards(PLATFORM_STUDIO, placed[0]!, placed);
+    const make = frontMotions(PLATFORM_STUDIO, placed[0]!, placed, boards).flatMap(m => m?.kind === 'swing' ? [m.angle] : []).sort();
     const mat = new THREE.MeshStandardMaterial(), box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, g?: THREE.Object3D) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); g?.add(mesh); return mesh;
     };
-    const pivots = renderCabinetDoors(design as never, createWardrobeGeometry(PLATFORM_KNOWN, () => design as never).widths(), new THREE.Group(),
+    const pivots = renderCabinetDoors(design as never, createWardrobeGeometry(PLATFORM_STUDIO, () => design as never).widths(), new THREE.Group(),
       box as never, (() => new THREE.Group()) as never, { M: () => mat } as never, mat, mat, undefined, [], [], room);
     const editor = pivots.map(p => (p.userData.frontMotion.motion as Motion)).flatMap(m => m.kind === 'swing' ? [m.angle] : []).sort();
     return { make, editor };

@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { shareMillimetres, toMm } from '../../src/domain/geometry/millimetres';
@@ -28,7 +28,7 @@ test('shareMillimetres: whole parts that always add back up to the total', () =>
 
 test('bays are whole millimetres and close exactly on the outer width (Σ bays + (n + 1) × panel = W)', () => {
   for (let w10 = 600; w10 <= 3000; w10 += 7) for (let n = 1; n <= 6; n++) for (const wt of WEIGHTS) {
-    const w = w10 / 10, ws = sectionWidths(PLATFORM_KNOWN, { w, n, wt });
+    const w = w10 / 10, ws = sectionWidths(PLATFORM_STUDIO, { w, n, wt });
     assert.equal(ws.length, n);
     assert.ok(ws.every(isMm), `W ${w}, ${n} bays: ${ws.join(', ')} are whole millimetres`);
     assert.equal(ws.reduce((a, x) => a + toMm(x), 0) + (n + 1) * toMm(PANEL), w10, `W ${w}, ${n} bays add up`);
@@ -39,7 +39,7 @@ test('bays are whole millimetres and close exactly on the outer width (Σ bays +
 
 test('partitions and bay origins sit on the millimetre grid and tile the width without gaps', () => {
   const design = { w: 183.4, n: 4, wt: [137.2, 81.3, 100, 92.7, 100, 100] };
-  const ws = sectionWidths(PLATFORM_KNOWN, design), origins = sectionOrigins(PLATFORM_KNOWN, design), parts = partitionPositions(PLATFORM_KNOWN, design);
+  const ws = sectionWidths(PLATFORM_STUDIO, design), origins = sectionOrigins(PLATFORM_STUDIO, design), parts = partitionPositions(PLATFORM_STUDIO, design);
   assert.ok([...origins, ...parts].every(isMm));
   origins.forEach((o, k) => {
     if (k < parts.length) assert.ok(Math.abs(o + ws[k]! - parts[k]!) < 1e-9, 'bay ends at its partition');
@@ -49,7 +49,7 @@ test('partitions and bay origins sit on the millimetre grid and tile the width w
 });
 
 test('a width off the millimetre grid (older saves) still closes exactly', () => {
-  const ws = sectionWidths(PLATFORM_KNOWN, { w: 200.03, n: 3, wt: [100, 100, 100] });
+  const ws = sectionWidths(PLATFORM_STUDIO, { w: 200.03, n: 3, wt: [100, 100, 100] });
   assert.ok(Math.abs(ws.reduce((a, b) => a + b, 0) + 4 * PANEL - 200.03) < 1e-9);
 });
 
@@ -67,15 +67,15 @@ test('carcass boards never run into each other along the depth', async () => {
   const back = DEFAULT_BACK_MM / 10, setback = DEFAULT_FITTING_SETBACK_MM / 10;
   for (const d of [35, 45, 58.6, 60, 78]) {
     const design = { d, construction: {} };
-    for (const board of [fittingDepth(d, 0, back, setback), baseDepthOf(PLATFORM_KNOWN, design)]) {
+    for (const board of [fittingDepth(d, 0, back, setback), baseDepthOf(PLATFORM_STUDIO, design)]) {
       assert.ok(Math.abs(board.z0 - back) < 1e-9, 'starts on the back board face');
       assert.ok(board.z1 <= d + 1e-9 && board.z1 > board.z0);
       assert.ok(Math.abs(board.centre - ((board.z0 + board.z1) / 2 - d / 2)) < 1e-9);
       assert.ok(board.centre - board.depth / 2 >= -d / 2 + back - 1e-9, 'rear face is in front of the back board');
     }
     assert.ok(Math.abs(fittingDepth(d, 0, back, setback).depth - (d - 2)) < 1e-9, 'usable fitting depth stays d - 2');
-    assert.ok(Math.abs(depthForFitting(PLATFORM_KNOWN, fittingDepth(d, 0, back, setback).depth, design) - d) < 1e-9);
-    assert.ok(Math.abs(interiorDepth(PLATFORM_KNOWN, design) - (d - back)) < 1e-9);
+    assert.ok(Math.abs(depthForFitting(PLATFORM_STUDIO, fittingDepth(d, 0, back, setback).depth, design) - d) < 1e-9);
+    assert.ok(Math.abs(interiorDepth(PLATFORM_STUDIO, design) - (d - back)) < 1e-9);
   }
 });
 
@@ -83,7 +83,7 @@ test('a fitting measures its gaps to the real neighbour, never through it', asyn
   const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
   const S: any = { w: 200, h: 230, d: 60, n: 3, wt: [100, 100, 100], dividers: [], profile: { longDrop: 160 },
     secs: [[{ k: 'short', h: 102.4 }, { k: 'shelf', h: 27.8 }, { k: 'shelf', h: 27.8 }], [], []] };
-  const g = createWardrobeGeometry(PLATFORM_KNOWN, () => S), m = g.itemMeasurements(0, 1)!;
+  const g = createWardrobeGeometry(PLATFORM_STUDIO, () => S), m = g.itemMeasurements(0, 1)!;
   assert.equal(m.gapBelow, 0, 'the shelf stands on the rail fitting below');
   assert.equal(m.lineBelow.to, 'fitting');
   assert.equal(m.gapAbove, 0, 'the next shelf sits directly on it');
@@ -99,7 +99,7 @@ test('rail drop, drawer stack and an open shelf’s clear opening', async () => 
   const RAIL_DROP = (await import('../../src/domain/wardrobe/interior-values')).railDropOf({});
   const S: any = { w: 200, h: 230, d: 60, n: 3, wt: [100, 100, 100], dividers: [], profile: { longDrop: 160 },
     secs: [[{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'short', h: 106 }], [{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], []] };
-  const g = createWardrobeGeometry(PLATFORM_KNOWN, () => S);
+  const g = createWardrobeGeometry(PLATFORM_STUDIO, () => S);
   const rail = g.railDrop(0, 3)!;
   assert.ok(Math.abs(rail.y - (INTERIOR_FLOOR + 66 + 106 - RAIL_DROP)) < .01, 'rail centre is the rail drop under the fitting top');
   assert.ok(Math.abs(rail.drop - (106 - RAIL_DROP)) < .01, 'drop runs from the rail to the drawer stack it hangs over');
@@ -116,9 +116,9 @@ test('rail drop, drawer stack and an open shelf’s clear opening', async () => 
 test('under a sloped top a free space is measured where it is tallest, and stays under the top', async () => {
   const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
   const { createFromTemplate } = await import('../../src/domain/wardrobe/shape/shape-templates');
-  const start = createFromTemplate('sloped', { studioCtx: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 });
+  const start = createFromTemplate('sloped', { studioCtx: PLATFORM_STUDIO, w: 200, h: 230, maxN: 6 });
   const S: any = { w: 200, h: 230, d: 60, n: start.n, wt: start.wt, shape: start.shape, dividers: [], profile: { longDrop: 160 }, secs: [[], [], [], [], [], []] };
-  const g = createWardrobeGeometry(PLATFORM_KNOWN, () => S);
+  const g = createWardrobeGeometry(PLATFORM_STUDIO, () => S);
   for (let i = 0; i < S.n; i++) {
     const space = g.sectionSpaceMeasurements(i) as { x0: number; x1: number; y0: number; y1: number; h: number; hMin: number }, tall = g.spaceTallest(i, space);
     assert.ok(tall.x >= space.x0 && tall.x <= space.x1);
@@ -146,7 +146,7 @@ test('a fitting resizes from its bottom edge: the top stays, what is under it gi
   const { sectionAfterEdgeResize } = await import('../../src/application/commands/item-edge-resize');
   const S: any = { w: 200, h: 230, d: 60, n: 3, wt: [100, 100, 100], dividers: [], profile: { longDrop: 160 },
     secs: [[{ k: 'drawer', h: 22 }, { k: 'shelf', h: 30, y: 40 }], [], []] };
-  const g = createWardrobeGeometry(PLATFORM_KNOWN, () => S), geom = g.itemGeom(0, 1)!, layout = g.resizeObstacles(0);
+  const g = createWardrobeGeometry(PLATFORM_STUDIO, () => S), geom = g.itemGeom(0, 1)!, layout = g.resizeObstacles(0);
   assert.equal(geom.y0, 9.8 + 40); assert.equal(geom.y1, 9.8 + 70);
   // Down: through the gap, then the drawer below gives way to its least 15 cm; the top stays at 70.
   const down = g.itemEdgeSize(geom, 'bottom', -100, layout, 1, 25, 15, 65);

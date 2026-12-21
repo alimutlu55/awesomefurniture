@@ -5,9 +5,9 @@ import { constructionOf } from '../../src/domain/make/make-construction';
 import { railDropOf, railRadius } from '../../src/domain/wardrobe/interior-values';
 import { FIGURE_FACTS } from '../../src/presentation/marketing/home-figures';
 import { railDrops, railsBehindDoors } from './interior-probe';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 
 /** B14: every reader hangs a rail the piece's rail drop under the top of its space; the 3D rail has the rail entry's
  * radius. */

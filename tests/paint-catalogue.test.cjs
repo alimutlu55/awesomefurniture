@@ -1,4 +1,4 @@
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
@@ -11,13 +11,12 @@ const { createStudio } = require('../src/domain/studio/studio-templates.ts');
 const { createEditorModel } = require('../src/application/projects/editor-model.ts');
 const { createProject } = require('../src/domain/project/project.ts');
 const { createEditorMapper } = require('../src/application/projects/editor-mapper.ts');
-const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const { createProjectCodec } = require('../src/infrastructure/serialization/project-codec.ts');
-const { platformStudio } = require('../src/domain/catalog/studio-context.ts');
+const { platformStudio, studioContext } = require('../src/domain/catalog/studio-context.ts');
 
-const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 // The same files the editor loads (paint-catalogue.ts imports them when the panel opens).
 const data = PAINT_BRANDS.map(b => JSON.parse(readFileSync(join(__dirname, `../src/domain/studio/paints/data/${b.id}.json`), 'utf8')));
 const paints = data.flatMap(paintsFrom), byId = new Map(paints.map(p => [p.id, p]));
@@ -86,8 +85,8 @@ test('a maker\'s paint is stored with its colour; a plain colour clears it; vali
   assert.equal(paintWalls(room, 'w1', { color: '#e3ded7', paint: 'not an id' }), null);
   const all = paintWalls(room, 'w1', { color: '#e9e4db', paint: 'flugger:FL0801' }, true);
   assert.ok(all.walls.every(w => w.paint === 'flugger:FL0801'));
-  assert.deepEqual(studioProblems(PLATFORM_KNOWN, painted), studioProblems(PLATFORM_KNOWN, room));
-  assert.ok(studioProblems(PLATFORM_KNOWN, { ...room, walls: [{ ...room.walls[0], paint: 'flugger:S1002-Y50R' }, ...room.walls.slice(1)] })
+  assert.deepEqual(studioProblems(PLATFORM_STUDIO, painted), studioProblems(PLATFORM_STUDIO, room));
+  assert.ok(studioProblems(PLATFORM_STUDIO, { ...room, walls: [{ ...room.walls[0], paint: 'flugger:S1002-Y50R' }, ...room.walls.slice(1)] })
     .includes('Choose a valid wall paint.'), 'a paint without its colour is refused');
   const model = createEditorModel(platform); model.scene.studio = painted;
   const project = sceneToProject(createProject('paint', 'Paint'), model.scene);

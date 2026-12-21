@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -14,13 +14,12 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { createProject, type ProjectDocument } from '../../src/domain/project/project';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { studioContext, type StudioContext } from '../../src/domain/catalog/studio-context';import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import { platformStudio, studioContext, type StudioContext } from '../../src/domain/catalog/studio-context';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { pieceName, placePieces } from '../../src/domain/drawings/room-pieces';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
+const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
 
 /** B73: a business's own kitchen unit types. */
 
@@ -124,7 +123,7 @@ const knownWith = (units: Record<string, unknown>): StudioContext => {
   return studioContext(result.catalog);
 };
 const kitchenState = (unit: string, more: Partial<EditorState> = {}) =>
-  Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_KNOWN, unit as never), more) as EditorState;
+  Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_STUDIO, unit as never), more) as EditorState;
 const projectOf = (state: EditorState): ProjectDocument =>
   sceneToProject(createProject('p', 'Own unit'), { wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
 const issuePaths = (fn: () => unknown): string[] => {
@@ -189,6 +188,6 @@ test('own unit types · unitTypeOf: the own type with its code, else the platfor
     const pieces = placePieces(known, { pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design: kitchenState('base', { unitType: OWN_ID }) }] });
     assert.equal(pieceName(known, pieces[0]!), 'B45 Base 45');
   });
-  assert.equal(unitTypeOf(PLATFORM_KNOWN, kitchenState('base', { unitType: OWN_ID })).id, 'base', 'a catalog without it: the platform unit');
-  assert.equal(pieceName(PLATFORM_KNOWN, { design: kitchenState('base'), name: 'K' }), 'Base cabinet', 'a platform unit keeps its name');
+  assert.equal(unitTypeOf(PLATFORM_STUDIO, kitchenState('base', { unitType: OWN_ID })).id, 'base', 'a catalog without it: the platform unit');
+  assert.equal(pieceName(PLATFORM_STUDIO, { design: kitchenState('base'), name: 'K' }), 'Base cabinet', 'a platform unit keeps its name');
 });

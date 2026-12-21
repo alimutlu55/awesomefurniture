@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { PIECE_PRESETS, allowsPresetFitting, presetChoice } from '../../src/doma
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { createPiecePresetArt } from '../../src/presentation/editor/piece-preset-art';
 import { storagePieceSize } from '../../src/domain/catalog/stamp';
-import { catalogPort, type CatalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext, type StudioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog, type Catalog } from '../../src/domain/catalog/resolve-catalog';
 import { deserializeBusinessProfile, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
@@ -32,9 +32,9 @@ import { featureOn } from '../../src/domain/features/feature-on';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { alone } from './rule-fixtures';
 import { completeProfile } from '../helpers/complete-profile';
-const { piecePresetButtons } = createPiecePresetArt({ studioCtx: PLATFORM_KNOWN });
-const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const { hasDesignWork } = createGuestWork({ studioCtx: PLATFORM_KNOWN });
+const { piecePresetButtons } = createPiecePresetArt({ studioCtx: PLATFORM_STUDIO });
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const { hasDesignWork } = createGuestWork({ studioCtx: PLATFORM_STUDIO });
 
 /** B81: the Dressings category and room, the dressing presets that open furnished, and a business's starting room. */
 
@@ -49,48 +49,48 @@ const DRESSINGS = PIECE_PRESETS.filter(preset => preset.category === 'dressings'
 const emptyProject = () => createProject('empty', 'Untitled design');
 /** A session as the editor opens it: the project it was given (an empty one here), under the business's offer and room. */
 const freshSession = (catalog: Catalog) => {
-  const port = catalogPort(catalog), room = catalog.studio?.startingRoom;
+  const port = studioContext(catalog), room = catalog.studio?.startingRoom;
   return createEditorModel(port, projectToScene(emptyProject(), room), undefined, furnitureOffer(port).firstKind, room).scene;
 };
 /** A session with nothing in it, before B81: no starting room. */
-const firstPiecesBefore = (port: CatalogPort) => createEditorModel(port, undefined, undefined, furnitureOffer(port).firstKind).scene;
+const firstPiecesBefore = (port: StudioContext) => createEditorModel(port, undefined, undefined, furnitureOffer(port).firstKind).scene;
 const againstWallOne = (scene: EditorScene) =>
-  createStudioCommands(PLATFORM_KNOWN, () => scene, { checkpoint: () => {}, discardCheckpoint: () => {}, report: () => {} }).standingAgainst(scene.studio!.walls[0]!.id).list.map(c => c.id);
+  createStudioCommands(PLATFORM_STUDIO, () => scene, { checkpoint: () => {}, discardCheckpoint: () => {}, report: () => {} }).standingAgainst(scene.studio!.walls[0]!.id).list.map(c => c.id);
 
 test('the platform offers a Dressings tile in the Dressing room; its cards are the presets filed under dressings', () => {
-  const port = catalogPort(platform), offer = furnitureOffer(port);
+  const port = studioContext(platform), offer = furnitureOffer(port);
   assert.ok(DRESSINGS.length > 0);
   assert.ok(offer.rooms.some(room => room.id === 'dressing'));
   assert.ok(offer.tilesIn('dressing').some(tile => tile.id === 'dressings'));
   assert.equal(offer.categoryLabel('dressings'), 'Dressings');
-  const markup = piecePresetButtons(offer.storagePresets, id => storagePieceSize(id, port.stamp, PLATFORM_KNOWN));
+  const markup = piecePresetButtons(offer.storagePresets, id => storagePieceSize(id, port.stamp, PLATFORM_STUDIO));
   const cards = [...markup.matchAll(/data-add-piece="([^"]+)" data-product-category="dressings"/g)].map(m => m[1]);
   assert.deepEqual(cards, DRESSINGS.map(preset => preset.id));
 });
 
 for (const preset of DRESSINGS) test(`dressings · ${preset.name} opens furnished with its layout, Auto design off, and is buildable`, () => {
-  const minimal = catalogOf('minimal'), port = catalogPort(minimal);
+  const minimal = catalogOf('minimal'), port = studioContext(minimal);
   assert.equal(featureOn(minimal, 'auto-design', 'clients'), false);
   assert.ok(furnitureOffer(port).offersPreset(preset.id));
-  for (const catalog of [port, catalogPort(platform)]) {
+  for (const catalog of [port, studioContext(platform)]) {
     const design = createEditorState(catalog, preset.id);
     const kinds = design.secs.flat().map(item => item.k);
     assert.ok(kinds.length > 0, 'it opens furnished');
     for (const kind of kinds) assert.ok(allowsPresetFitting(preset, kind), kind);
     // What it opens with reads back as its layout.
-    const read = designToSketch(PLATFORM_KNOWN, design, () => true);
+    const read = designToSketch(PLATFORM_STUDIO, design, () => true);
     assert.ok(read.ok, read.ok ? '' : read.message);
     assert.deepEqual(JSON.parse(JSON.stringify(read.sketch.root)), JSON.parse(JSON.stringify(preset.layout)));
     for (const joints of JOINT_SYSTEMS) {
-      const mp = makePiece(PLATFORM_KNOWN, alone({ ...design, construction: { joints, back: 'nailed' } }), 1);
+      const mp = makePiece(PLATFORM_STUDIO, alone({ ...design, construction: { joints, back: 'nailed' } }), 1);
       assert.ok(mp, 'Make takes it down');
-      assert.deepEqual(verifyPiece(PLATFORM_KNOWN, mp).map(d => d.kind + ': ' + d.what), [], joints);
+      assert.deepEqual(verifyPiece(PLATFORM_STUDIO, mp).map(d => d.kind + ': ' + d.what), [], joints);
     }
   }
 });
 
 test('minimal: a session with nothing in it starts in the walk-in, its first offered dressing against wall 1; a dressing unit is a second piece in the room', () => {
-  const minimal = catalogOf('minimal'), port = catalogPort(minimal), offer = furnitureOffer(port);
+  const minimal = catalogOf('minimal'), port = studioContext(minimal), offer = furnitureOffer(port);
   assert.equal(minimal.studio?.startingRoom, 'walk-in');
   // It offers no Wardrobes category: the first piece is the first storage piece it offers, in offer order.
   assert.ok(!offer.categories.some(category => category.id === 'wardrobe'));
@@ -101,18 +101,18 @@ test('minimal: a session with nothing in it starts in the walk-in, its first off
   assert.deepEqual(scene.wardrobes.map(piece => [piece.name, piece.state.piecePreset]), [['Hanging unit 1', 'dressing-hanging']]);
   assert.ok(scene.wardrobes[0]!.state.secs.flat().length > 0, 'opened furnished');
   assert.deepEqual(againstWallOne(scene), [scene.wardrobes[0]!.id], 'the first piece stands against the wardrobe wall');
-  const added = createSceneCommands(() => scene, { studioCtx: port }).addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, 'dressing-hanging'));
+  const added = createSceneCommands(() => scene, { studioCtx: port }).addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, 'dressing-hanging'));
   assert.ok(added, 'added');
   assert.equal(scene.wardrobes.length, 2);
   assert.equal(added.state.piecePreset, 'dressing-hanging');
   assert.ok(added.state.secs.flat().length > 0, 'furnished');
-  const walls = createCabinetGeometry(PLATFORM_KNOWN, () => [], () => studioObstacles(scene.studio));
+  const walls = createCabinetGeometry(PLATFORM_STUDIO, () => [], () => studioObstacles(scene.studio));
   assert.ok(!walls.cabinetCollides(added), 'inside the room');
 });
 
 test('the platform, joinery and kitchen-studio start a session as before: a wardrobe with no room, a kitchen in the bedroom', () => {
   for (const catalog of [platform, catalogOf('joinery'), catalogOf('kitchen-studio')]) {
-    const port = catalogPort(catalog), name = catalog.studio?.name ?? catalog.business;
+    const port = studioContext(catalog), name = catalog.studio?.name ?? catalog.business;
     assert.equal(catalog.studio?.startingRoom, undefined, name);
     assert.equal(furnitureOffer(port).firstPreset, undefined, `${name}: the first piece is its first kind's own`);
     assert.equal(createUntouchedStart(port, catalog.studio?.startingRoom), undefined, name);
@@ -121,16 +121,16 @@ test('the platform, joinery and kitchen-studio start a session as before: a ward
     assert.deepEqual(createEditorModel(port, undefined, undefined, furnitureOffer(port).firstKind, catalog.studio?.startingRoom).scene,
       firstPiecesBefore(port), name);
   }
-  const wardrobe = firstPiecesBefore(catalogPort(platform));
+  const wardrobe = firstPiecesBefore(studioContext(platform));
   assert.equal(wardrobe.wardrobes.length, 1);
   assert.equal(wardrobe.studio, undefined, 'a wardrobe with no room');
-  const kitchen = firstPiecesBefore(catalogPort(catalogOf('kitchen-studio')));
+  const kitchen = firstPiecesBefore(studioContext(catalogOf('kitchen-studio')));
   assert.equal(kitchen.studio?.template, 'bedroom', 'a kitchen in the bedroom');
   assert.equal(kitchen.wardrobes[0]?.state.product, 'kitchen');
 });
 
 test('startingScene with the walk-in: Reset, an empty project and a starter link start in it', () => {
-  const minimal = catalogOf('minimal'), port = catalogPort(minimal), offer = specOffer(minimal);
+  const minimal = catalogOf('minimal'), port = studioContext(minimal), offer = specOffer(minimal);
   assert.equal(startingScene('walk-in').studio?.template, 'walk-in');
   assert.equal(startingScene().studio?.template, 'bedroom', 'none named: the bedroom');
   // Reset: the room, empty.
@@ -162,13 +162,13 @@ test('the fresh checks: an untouched walk-in start is no design work, a resized 
   assert.equal(hasDesignWork(untouched, 'walk-in'), false);
   assert.equal(hasDesignWork(untouched), true, 'where the bedroom is the starting room, a walk-in is work');
   assert.equal(hasDesignWork(sceneToProject(emptyProject(), startingScene()), 'walk-in'), true, 'and the bedroom is work under the walk-in');
-  const studio = createStudio('walk-in'), resized = setInsideLength(PLATFORM_KNOWN, studio, studio.walls[0]!.id, 260);
+  const studio = createStudio('walk-in'), resized = setInsideLength(PLATFORM_STUDIO, studio, studio.walls[0]!.id, 260);
   assert.ok(resized);
   assert.equal(hasDesignWork({ ...untouched, studio: resized }, 'walk-in'), true);
 });
 
 test('the fresh checks: the session\'s own untouched start is no design work; moving its piece or adding one is', () => {
-  const minimal = catalogOf('minimal'), port = catalogPort(minimal), start = createUntouchedStart(port, 'walk-in');
+  const minimal = catalogOf('minimal'), port = studioContext(minimal), start = createUntouchedStart(port, 'walk-in');
   assert.ok(start);
   const draft = emptyProject(), scene = freshSession(minimal);
   assert.equal(hasDesignWork(sceneToProject(draft, scene), 'walk-in', start), false);
@@ -178,7 +178,7 @@ test('the fresh checks: the session\'s own untouched start is no design work; mo
   moved.wardrobes[0]!.x += 5;
   assert.equal(hasDesignWork(sceneToProject(draft, moved), 'walk-in', start), true, 'moved');
   const added = structuredClone(scene);
-  assert.ok(createSceneCommands(() => added, { studioCtx: port }).addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, 'dressing-shoes')));
+  assert.ok(createSceneCommands(() => added, { studioCtx: port }).addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, 'dressing-shoes')));
   assert.equal(hasDesignWork(sceneToProject(draft, added), 'walk-in', start), true, 'a second piece');
   const emptied = structuredClone(scene);
   emptied.wardrobes[0]!.state.secs[0] = [];

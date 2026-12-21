@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PANEL, PLINTH } from '../fixtures/platform-carcass';
@@ -18,11 +18,10 @@ import type { EditorState } from '../../src/application/projects/editor-scene';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { sceneToProject, projectToScene, sceneDesignKey } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
+const { sceneToProject, projectToScene, sceneDesignKey } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
 
 const BASE = PLINTH + PANEL;
 const close = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} ≈ ${b}`);
@@ -42,8 +41,8 @@ function scene(state: EditorState) {
 test('every template is a valid skeleton in the shared model at common sizes', () => {
   for (const template of SHAPE_TEMPLATES) {
     for (const [w, h] of [[200, 230], [120, 200], [320, 260], [80, 180]] as const) {
-      const start = createFromTemplate(template.id, { studioCtx: PLATFORM_KNOWN, w, h, maxN: Math.max(1, Math.min(6, Math.floor((w - PANEL) / (25 + PANEL)))) });
-      const resolved = resolveShape(PLATFORM_KNOWN, { w, h, n: start.n, wt: start.wt, shape: start.shape });
+      const start = createFromTemplate(template.id, { studioCtx: PLATFORM_STUDIO, w, h, maxN: Math.max(1, Math.min(6, Math.floor((w - PANEL) / (25 + PANEL)))) });
+      const resolved = resolveShape(PLATFORM_STUDIO, { w, h, n: start.n, wt: start.wt, shape: start.shape });
       assert.deepEqual(shapeProblems(resolved, w), [], `${template.id} ${w}×${h}`);
       assert.equal(resolved.top[0]!.x, 0);
       assert.equal(resolved.top[resolved.top.length - 1]!.x, w);
@@ -62,9 +61,9 @@ test('a sloped top board drops by its true thickness and the clear height is exa
 });
 
 test('steps place a riser board on their higher side and anchored steps follow partitions', () => {
-  const start = createFromTemplate('stepped', { studioCtx: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 });
+  const start = createFromTemplate('stepped', { studioCtx: PLATFORM_STUDIO, w: 200, h: 230, maxN: 6 });
   const state = { w: 200, h: 230, n: start.n, wt: start.wt, shape: start.shape };
-  const resolved = resolveShape(PLATFORM_KNOWN, state), [p0] = partitionPositions(PLATFORM_KNOWN, state);
+  const resolved = resolveShape(PLATFORM_STUDIO, state), [p0] = partitionPositions(PLATFORM_STUDIO, state);
   const risers = shapeBoards(resolved).filter(b => b.kind === 'riser');
   assert.equal(risers.length, 2);
   // The first riser is the partition board continued upwards.
@@ -75,9 +74,9 @@ test('steps place a riser board on their higher side and anchored steps follow p
   close(ceilingMin(pieces, p0! - 1, p0!), 230 - PANEL);
   close(ceilingMin(pieces, p0!, p0! + PANEL), resolved.top[2]!.y - PANEL);
   // Moving the partition (new weights) moves the anchored step with it.
-  const moved = resolveShape(PLATFORM_KNOWN, { ...state, wt: [140, 80, 80, 100, 100, 100] });
+  const moved = resolveShape(PLATFORM_STUDIO, { ...state, wt: [140, 80, 80, 100, 100, 100] });
   assert.notEqual(moved.top[1]!.x, resolved.top[1]!.x);
-  close(moved.top[1]!.x, partitionPositions(PLATFORM_KNOWN, { ...state, wt: [140, 80, 80, 100, 100, 100] })[0]! + PANEL);
+  close(moved.top[1]!.x, partitionPositions(PLATFORM_STUDIO, { ...state, wt: [140, 80, 80, 100, 100, 100] })[0]! + PANEL);
 });
 
 test('invalid geometry is rejected with a reason', () => {
@@ -105,7 +104,7 @@ test('panel edits are pure and keep measured geometry', () => {
   assert.deepEqual(stepped.top.map(p => [p.x, p.y]), [[0, 140], [100, 185], [150, 185], [150, 165], [200, 165]]);
   assert.deepEqual(removePoint(stepped, 3).top.map(p => [p.x, p.y]), [[0, 140], [100, 185], [200, 165]]);
   // A step's rise moves the run after it up to the next step, keeping flat panels flat.
-  const stairs = createFromTemplate('stepped', { studioCtx: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 }).shape;
+  const stairs = createFromTemplate('stepped', { studioCtx: PLATFORM_STUDIO, w: 200, h: 230, maxN: 6 }).shape;
   const deeper = setStepRise(stairs, 1, -60);
   assert.deepEqual(deeper.top.map(p => p.y), [230, 230, 170, 170, 150, 150]);
   // Editing a step's position releases it from its partition.
@@ -126,7 +125,7 @@ test('resizing keeps slopes measured: width scales, height shifts the whole top'
 });
 
 test('regular wardrobes keep their exact long-standing clear height', () => {
-  const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => design());
+  const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => design());
   assert.equal(geometry.ih(), 218.4);
   assert.equal(geometry.ih(0), 218.4);
   assert.equal(geometry.ceilingIn(0, 0, 100), 218.4);
@@ -147,7 +146,7 @@ test('a rectangle is clipped exactly to the underside of a sloped top', () => {
 
 test('every fitting meets a sloped top with an angled enclosure and a rectangular working core', () => {
   const state = design(sloped, { n: 1 });
-  const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state);
+  const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state);
   const bw = geometry.widths()[0]!;
   // A full-width long rail is cut: its rail hangs where garments clear the slope.
   state.secs[0] = [{ k: 'long', h: 160 }];
@@ -177,7 +176,7 @@ test('every fitting meets a sloped top with an angled enclosure and a rectangula
 
 test('shelf boards are cut to the angle while a whole board remains', () => {
   const state = design(sloped, { n: 1 });
-  const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state);
+  const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state);
   const bw = geometry.widths()[0]!;
   const board = (y: number) => ({ i: 0, orientation: 'horizontal' as const, x0: 0, x1: bw, y });
   const fit = geometry.boardFit(0, geometry.dividerRect(board(180)), 'horizontal')!;
@@ -192,8 +191,8 @@ test('shelf boards are cut to the angle while a whole board remains', () => {
 test('adding fittings under a slope fills the space and cuts them to the angle', () => {
   const state = design(sloped, { n: 1 });
   const messages: string[] = [];
-  const commands = createDesignCommands(PLATFORM_KNOWN, () => state, { report: m => messages.push(m) }, { fittings: undefined, items: platformPort, limits: platformPort.limits });
-  const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state);
+  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, { report: m => messages.push(m) }, { fittings: undefined, items: platformPort, limits: platformPort.limits });
+  const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state);
   state.space = { i: 0, x: 150, y: 50 };
   commands.addMod('long');
   assert.equal(state.secs[0]!.length, 1);
@@ -206,7 +205,7 @@ test('adding fittings under a slope fills the space and cuts them to the angle',
 test('lowering a top keeps cut fittings instead of removing them', () => {
   const s = scene(design(undefined, { n: 1, secs: [[{ k: 'drawer', h: 22 }, { k: 'folded', h: 28 }, { k: 'short', h: 106 }, { k: 'seasonal', h: 40 }], [], [], [], [], []] }));
   assert.equal(s.commands.setShape({ template: 'custom', top: [{ x: 0, y: 150 }, { x: 200, y: 230 }] }), true);
-  const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => s.state());
+  const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => s.state());
   assert.equal(s.state().secs[0]!.length, 4, 'nothing had to be removed');
   assert.equal(geometry.sectionLayoutValid(0), true);
   assert.ok(s.state().secs[0]!.some((_, j) => geometry.fittingFit(0, j)!.cut));
@@ -222,7 +221,7 @@ test('shape commands validate, refit fittings and record one history entry', () 
   assert.equal(s.commands.setShape({ template: 'custom', top: [{ x: 0, y: 120 }, { x: 200, y: 230 }] }), true);
   assert.equal(s.checkpoints(), 1);
   assert.equal(s.state().h, 230);
-  const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => s.state());
+  const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => s.state());
   for (let i = 0; i < s.state().n; i++) assert.equal(geometry.sectionLayoutValid(i), true, 'section ' + i);
   // Live previews neither record history nor refit.
   const before = structuredClone(s.state().secs);
@@ -260,11 +259,11 @@ test('resizing a shaped wardrobe scales the skeleton and rejects impossible size
 
 test('auto design on a shaped wardrobe keeps every fitting under the top', async () => {
   const { selectStorageLayouts } = await import('../../src/domain/planner/selection-planner');
-  const start = createFromTemplate('under-stairs', { studioCtx: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 });
+  const start = createFromTemplate('under-stairs', { studioCtx: PLATFORM_STUDIO, w: 200, h: 230, maxN: 6 });
   const state = design(start.shape, { n: start.n, wt: start.wt });
-  const commands = createDesignCommands(PLATFORM_KNOWN, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
-  const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state);
-  const proposal = selectStorageLayouts(PLATFORM_KNOWN, { ...geometry.plannerConfig(), engaged: true })[0]!;
+  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
+  const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state);
+  const proposal = selectStorageLayouts(PLATFORM_STUDIO, { ...geometry.plannerConfig(), engaged: true })[0]!;
   commands.applyProposal(proposal);
   // Under-stairs has no steps anchored to partitions, so the bays are the proposal's own (whole millimetres).
   assert.equal(state.n, proposal.sections.length, 'the proposal\'s bays are applied');
@@ -275,7 +274,7 @@ test('auto design on a shaped wardrobe keeps every fitting under the top', async
 });
 
 test('shapes survive saving, reopening and dirty comparison; old projects stay regular', () => {
-  const start = createFromTemplate('alcove', { studioCtx: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 });
+  const start = createFromTemplate('alcove', { studioCtx: PLATFORM_STUDIO, w: 200, h: 230, maxN: 6 });
   const s = scene(design(start.shape, { n: start.n, wt: start.wt }));
   const project = sceneToProject(createProject('p1', 'Shapes'), s.model.scene);
   const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(project);

@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,8 +6,7 @@ import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { param } from '../../src/domain/construction/parameters';
@@ -19,25 +18,24 @@ import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { changeParameters } from '../helpers/complete-profile';
-const installedPort = () => catalogPort(testCatalog);
+const installedPort = () => studioContext(testCatalog);
 /** The platform's offer and limits with kitchen-studio's stamp, as these tests ran before B78: they edit with what the
  * studio does not offer (a knob, end panels, fillers) to check what its stamp gives the pieces. */
-const studioStampOnPlatformOffer = () => ({ ...catalogPort(platformCatalog()), stamp: installedPort().stamp });
+const studioStampOnPlatformOffer = () => ({ ...studioContext(platformCatalog()), stamp: installedPort().stamp });
 
 const business = 'kitchen-studio';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/kitchen-studio.json', import.meta.url), 'utf8'));
 // Made before the studio's catalog, which offers its carcass stock: with the registries' items, as the page read it.
-const base = createKitchenDesign(PLATFORM_KNOWN, 'base', 'base');
+const base = createKitchenDesign(PLATFORM_STUDIO, 'base', 'base');
 const kitchenScene = (): EditorScene => ({ wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 });
 const unit = (id: number, x: number, z = 0, angle = 0): EditorCabinet => ({
   id, name: 'Base ' + id, x, y: 0, z, angle,
   state: { ...createKitchenDesign(testKnown, 'base'), sel: 0, item: -1, divider: -1, space: null, open: false },
 });
 const savedPlinth = { ...base, plinthHeight: 10 };
-assert.equal(param(PLATFORM_KNOWN, savedPlinth, 'plinthHeight'), 10);
+assert.equal(param(PLATFORM_STUDIO, savedPlinth, 'plinthHeight'), 10);
 const resetStockId = `b:${business}:test-19mm`;
 const testProfile = {
   ...profile,
@@ -106,7 +104,7 @@ test('new kitchen units save the plinth and keep the original carcass', () => {
   assert.ok(added);
   assert.equal(added.state.h, base.h + 2);
   assert.equal(param(testKnown, added.state, 'plinthHeight'), 10);
-  assert.equal(param(PLATFORM_KNOWN, savedPlinth, 'plinthHeight'), 10);
+  assert.equal(param(PLATFORM_STUDIO, savedPlinth, 'plinthHeight'), 10);
   assert.equal(added.state.h - param(testKnown, added.state, 'plinthHeight'), base.h - param(testKnown, base, 'plinthHeight'));
   assert.deepEqual(added.state.secs, base.secs);
   // No carcass stock: the construction holds only the studio's base unit widths (B15).

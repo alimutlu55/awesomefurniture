@@ -40,8 +40,8 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
             await p.route(origin + '/recording-host', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="en"><meta charset="utf-8">' + entry
                 + '<style>html,body,main{height:100%;margin:0}</style><main></main></html>' }));
             await p.goto(origin + '/recording-host');
-            await p.evaluate(async (spec) => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
-            const { projectToScene } = createEditorMapper({ studioCtx: pageKnown });
+            await p.evaluate(async (spec) => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
+            const { projectToScene } = createEditorMapper({ studioCtx: pageStudioCtx });
                 const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
                 const { buildFromSpec, specOffer } = await import('/src/application/spec/build-from-spec.ts');
                 const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts');

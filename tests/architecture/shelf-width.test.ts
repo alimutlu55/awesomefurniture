@@ -1,20 +1,20 @@
-import { PLATFORM_CATALOG, PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_CATALOG, PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { alone } from './rule-fixtures';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { dividerBoardRect } from '../../src/domain/wardrobe/carcass';
 
-const port = catalogPort(PLATFORM_CATALOG);
+const port = studioContext(PLATFORM_CATALOG);
 const wardrobe = (back: 'nailed' | 'grooved' = 'nailed') => {
   const state = { ...createEditorState(port), n: 1, w: 100, h: 220, d: 60, doors: 'none', open: true, item: -1, dividers: [], secs: [[]] } as ReturnType<typeof createEditorState>;
   state.construction = { ...(state.construction ?? {}), back } as typeof state.construction;
   const said: string[] = [];
-  const cmds = createDesignCommands(PLATFORM_KNOWN, () => state, { report: m => { said.push(m); } }, { fittings: undefined, items: port, limits: port.limits });
+  const cmds = createDesignCommands(PLATFORM_STUDIO, () => state, { report: m => { said.push(m); } }, { fittings: undefined, items: port, limits: port.limits });
   cmds.addShelfBoard();
   state.divider = 0;
   return { state, cmds, said };
@@ -22,26 +22,26 @@ const wardrobe = (back: 'nailed' | 'grooved' = 'nailed') => {
 
 test('a shelf at full width has no open end in Make', () => {
   const { state } = wardrobe();
-  const mp = makePiece(PLATFORM_KNOWN, alone(state), 1)!;
+  const mp = makePiece(PLATFORM_STUDIO, alone(state), 1)!;
   assert.equal(mp.boards.find(b => b.name === 'Shelf')!.openEnds, undefined);
 });
 
 test('a shelf is made shorter from its right end, its left end on the side', () => {
   const { state, cmds } = wardrobe();
-  const full = dividerBoardRect(PLATFORM_KNOWN, state, state.dividers[0]!);
+  const full = dividerBoardRect(PLATFORM_STUDIO, state, state.dividers[0]!);
   assert.equal(cmds.setShelfWidth(0, 60), true);
-  const r = dividerBoardRect(PLATFORM_KNOWN, state, state.dividers[0]!);
+  const r = dividerBoardRect(PLATFORM_STUDIO, state, state.dividers[0]!);
   assert.equal(r.x0, full.x0); assert.ok(Math.abs(r.x1 - (full.x0 + 60)) < 1e-9);
   assert.equal(cmds.shelfOpenEnd(0), 'right');
 });
 
 test('a shelf is no wider than from support to support and no narrower than 15 cm', () => {
   const { state, cmds, said } = wardrobe();
-  const full = dividerBoardRect(PLATFORM_KNOWN, state, state.dividers[0]!);
+  const full = dividerBoardRect(PLATFORM_STUDIO, state, state.dividers[0]!);
   assert.equal(cmds.setShelfWidth(0, 500), false, 'already full width');
   cmds.setShelfWidth(0, 60);
   assert.equal(cmds.setShelfWidth(0, 500), true);
-  assert.deepEqual([dividerBoardRect(PLATFORM_KNOWN, state, state.dividers[0]!).x0, dividerBoardRect(PLATFORM_KNOWN, state, state.dividers[0]!).x1], [full.x0, full.x1]);
+  assert.deepEqual([dividerBoardRect(PLATFORM_STUDIO, state, state.dividers[0]!).x0, dividerBoardRect(PLATFORM_STUDIO, state, state.dividers[0]!).x1], [full.x0, full.x1]);
   assert.equal(cmds.setShelfWidth(0, 10), false);
   assert.match(said.at(-1)!, /at least 15 cm/);
 });
@@ -65,14 +65,14 @@ test('a shorter shelf keeps its width when it is moved up', () => {
   const { state, cmds } = wardrobe();
   cmds.setShelfWidth(0, 60);
   assert.ok(cmds.moveDividerTo(0, state.dividers[0]!.y! + 20));
-  const r = dividerBoardRect(PLATFORM_KNOWN, state, state.dividers[0]!);
+  const r = dividerBoardRect(PLATFORM_STUDIO, state, state.dividers[0]!);
   assert.ok(Math.abs(r.x1 - r.x0 - 60) < 1e-9);
 });
 
 test('a preview step takes no undo step', () => {
   let checkpoints = 0;
   const { state } = wardrobe();
-  const cmds = createDesignCommands(PLATFORM_KNOWN, () => state, { checkpoint: () => { checkpoints++; } }, { fittings: undefined, items: port, limits: port.limits });
+  const cmds = createDesignCommands(PLATFORM_STUDIO, () => state, { checkpoint: () => { checkpoints++; } }, { fittings: undefined, items: port, limits: port.limits });
   assert.equal(cmds.setShelfWidth(0, 50, undefined, { preview: true }), true);
   assert.equal(checkpoints, 0);
   assert.equal(cmds.setShelfWidth(0, 40), true);
@@ -82,7 +82,7 @@ test('a preview step takes no undo step', () => {
 for (const back of ['nailed', 'grooved'] as const) test(`Make: a shorter shelf in a ${back} back is buildable, its open end held`, () => {
   const { state, cmds } = wardrobe(back);
   cmds.setShelfWidth(0, 60);
-  const mp = makePiece(PLATFORM_KNOWN, alone(state), 1)!;
+  const mp = makePiece(PLATFORM_STUDIO, alone(state), 1)!;
   const shelf = mp.boards.findIndex(b => b.name === 'Shelf');
   assert.ok(shelf >= 0);
   assert.deepEqual(mp.boards[shelf]!.openEnds, ['right']);
@@ -90,6 +90,6 @@ for (const back of ['nailed', 'grooved'] as const) test(`Make: a shorter shelf i
   assert.ok(nails.length >= 2, 'the back is nailed into its edge');
   // Held by nothing at its open end, it is not buildable.
   const unheld: typeof mp = { ...mp, fittings: mp.fittings.map(f => nails.includes(f) ? { ...f, boards: f.boards.filter(b => b !== shelf) } : f) };
-  assert.match(verifyPiece(PLATFORM_KNOWN, unheld).map(d => d.what).join(), /held by nothing at its open end/);
-  assert.deepEqual(verifyPiece(PLATFORM_KNOWN, mp).map(d => d.kind + ': ' + d.what), []);
+  assert.match(verifyPiece(PLATFORM_STUDIO, unheld).map(d => d.what).join(), /held by nothing at its open end/);
+  assert.deepEqual(verifyPiece(PLATFORM_STUDIO, mp).map(d => d.kind + ': ' + d.what), []);
 });

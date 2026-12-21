@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
@@ -12,12 +12,12 @@ import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { alone, wardrobe } from './rule-fixtures';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 /** Door swing (P1-13): each leaf swings as far as its hinge opens, on the plan and in the check; a wall, a piece or a room
  * door in the way is a warning, with a filler or a fold-back hinge as the fix. */
 
-const swings = (input: DrawingInput) => validateForManufacture(PLATFORM_KNOWN, input).findings.filter(f => f.id.startsWith('swing:'));
+const swings = (input: DrawingInput) => validateForManufacture(PLATFORM_STUDIO, input).findings.filter(f => f.id.startsWith('swing:'));
 /** One wardrobe against the back wall of a room `room` cm wide, `from` its left end, with hinged doors. */
 function inRoom(room: number, width: number, from?: number): DrawingInput {
   const built = buildFromSpec(createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec({ specVersion: 1, room: { width: room, depth: 300 }, wardrobes: [{ against: 1, width, ...(from === undefined ? {} : { from }), doors: 'hinged' }] }), 'p', { offer: PLATFORM_OFFER });
@@ -48,8 +48,8 @@ test('a wardrobe in open floor opens clear', () => {
 });
 
 test('the plan draws each leaf\'s arc to its hinge\'s angle', () => {
-  const pieces = placePieces(PLATFORM_KNOWN, alone(wardrobe({ w: 60, n: 1, doors: 'hinged' })));
-  const [door] = pieceOperations(PLATFORM_KNOWN, pieces[0]!), pivot = door!.points[0]!, first = door!.points[1]!, last = door!.points.at(-1)!;
+  const pieces = placePieces(PLATFORM_STUDIO, alone(wardrobe({ w: 60, n: 1, doors: 'hinged' })));
+  const [door] = pieceOperations(PLATFORM_STUDIO, pieces[0]!), pivot = door!.points[0]!, first = door!.points[1]!, last = door!.points.at(-1)!;
   const angle = (q: { x: number; y: number }) => Math.atan2(q.y - pivot.y, q.x - pivot.x);
   const swept = Math.abs(angle(last) - angle(first)) * 180 / Math.PI;
   assert.ok(Math.abs(Math.min(swept, 360 - swept) - 110) < .5, `a 110° hinge sweeps 110°, not ${swept}`);

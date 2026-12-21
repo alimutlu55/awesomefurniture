@@ -3,8 +3,8 @@
  * profile `platformCatalog()` resolves (B91: the registries' own complete profile). Nothing holds a catalog for the
  * process: a test passes these down as the editor passes its page's catalog, one import:
  *
- *   import { PLATFORM_KNOWN } from '../helpers/platform-catalog';        (tests/architecture/*.test.ts)
- *   const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs'); (tests/*.test.cjs)
+ *   import { PLATFORM_STUDIO } from '../helpers/platform-catalog';        (tests/architecture/*.test.ts)
+ *   const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs'); (tests/*.test.cjs)
  *
  * A test of a business resolves its own with `catalogFromSource`.
  */
@@ -18,10 +18,6 @@ export const PLATFORM_SOURCE: CatalogSource = { business: PUBLIC_BUSINESS, profi
 export const PLATFORM_CATALOG = catalogFromSource(PLATFORM_SOURCE);
 /** The platform's studio context, carrying its source as the page's does. */
 export const PLATFORM_STUDIO = studioContext(PLATFORM_CATALOG, PLATFORM_SOURCE);
-/** @deprecated The same context; kept while tests move to PLATFORM_STUDIO. */
-export const PLATFORM_KNOWN = PLATFORM_STUDIO;
-/** @deprecated The same context; kept while tests move to PLATFORM_STUDIO. */
-export const PLATFORM_PORT = PLATFORM_STUDIO;
 
 /** A page's catalog from a source, as the editor's page resolves its entry (`readPageCatalog`). */
 export function pageCatalogOf(source: CatalogSource): PageCatalog {

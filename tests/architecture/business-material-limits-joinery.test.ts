@@ -5,11 +5,10 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { ownMaterialStock } from './own-material-stock';
-const installedPort = () => catalogPort(testCatalog);
+const installedPort = () => studioContext(testCatalog);
 
 /**
  * B77 under joinery (own file: it installs a catalog for the whole process): its carcass is 19–22 mm. With an offered
@@ -26,7 +25,7 @@ const profile = deserializeBusinessProfile(JSON.stringify({
 }));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
 const testKnown = studioContext(testCatalog);
-const catalog = catalogPort(testCatalog);
+const catalog = studioContext(testCatalog);
 
 const chooseCarcass = (id: string) => {
   const state = createEditorState(installedPort()), said: string[] = [];

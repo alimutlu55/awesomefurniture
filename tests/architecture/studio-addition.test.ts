@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorModel } from '../../src/application/projects/editor-model';
@@ -13,11 +13,10 @@ import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometr
 import { ceilingClearance } from '../../src/domain/studio/studio-clearance';
 import { resolveShape } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import type { Studio } from '../../src/domain/studio/studio';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
-const platform = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 function fixture(studio: Studio) {
   const model = createEditorModel(platform, { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio });
@@ -30,10 +29,10 @@ test('a wardrobe added to a narrow prepared studio stays inside its walls and be
     profile: [{ t: 6, y: 245 }, { t: 56, y: 190 }, { t: 156, y: 190 }] }] };
   const f = fixture(studio), before = f.model.snapshot(), added = f.commands.addCabinet();
   assert.ok(added);
-  assert.equal(createCabinetGeometry(PLATFORM_KNOWN, () => f.model.scene.wardrobes, () => studioObstacles(studio)).cabinetCollides(added), false);
+  assert.equal(createCabinetGeometry(PLATFORM_STUDIO, () => f.model.scene.wardrobes, () => studioObstacles(studio)).cabinetCollides(added), false);
   assert.ok(added.state.w <= 150, 'default width adapts to the room');
   assert.ok(Math.abs(added.x) + added.state.w / 2 <= 75 + .01);
-  assert.equal(ceilingClearance(studio, { ...added, w: added.state.w, d: added.state.d })(resolveShape(PLATFORM_KNOWN, added.state)), false);
+  assert.equal(ceilingClearance(studio, { ...added, w: added.state.w, d: added.state.d })(resolveShape(PLATFORM_STUDIO, added.state)), false);
   assert.deepEqual(f.history, [before]);
 });
 test('a room too small for a wardrobe refuses creation without changing scene or history', () => {
@@ -44,10 +43,10 @@ test('a room too small for a wardrobe refuses creation without changing scene or
 });
 
 function assertPhysics(f: ReturnType<typeof fixture>) {
-  const room = f.model.scene.studio!, collision = createCabinetGeometry(PLATFORM_KNOWN, () => f.model.scene.wardrobes, () => studioObstacles(room));
+  const room = f.model.scene.studio!, collision = createCabinetGeometry(PLATFORM_STUDIO, () => f.model.scene.wardrobes, () => studioObstacles(room));
   for (const c of f.model.scene.wardrobes) {
     assert.equal(collision.cabinetCollides(c), false, 'wardrobe stays out of walls and neighbours');
-    assert.equal(ceilingClearance(room, { ...c, w: c.state.w, d: c.state.d })(resolveShape(PLATFORM_KNOWN, c.state)), false, 'full-depth top stays under all ceilings');
+    assert.equal(ceilingClearance(room, { ...c, w: c.state.w, d: c.state.d })(resolveShape(PLATFORM_STUDIO, c.state)), false, 'full-depth top stays under all ceilings');
   }
 }
 
@@ -75,12 +74,12 @@ test('an explicitly selected wall takes priority over the view target', () => {
 
 test('Add furniture keeps the TV unit full size when the wall in view has a chest in the middle: it stands in the middle of the room, square to that wall', () => {
   const studio = createStudio('bedroom'), f = fixture(studio);
-  const chest = f.commands.addCabinet(false, 'regular', undefined, { ...presetChoice(PLATFORM_KNOWN, 'chest'), placementWall: 'w1' });
+  const chest = f.commands.addCabinet(false, 'regular', undefined, { ...presetChoice(PLATFORM_STUDIO, 'chest'), placementWall: 'w1' });
   assert.ok(chest);
   assert.equal(chest.x, 0);
   const before = f.model.snapshot();
   const tv = f.commands.addCabinet(false, 'regular', undefined, {
-    ...presetChoice(PLATFORM_KNOWN, 'tv-unit'), placementWall: 'w1', fallbackToRoom: true,
+    ...presetChoice(PLATFORM_STUDIO, 'tv-unit'), placementWall: 'w1', fallbackToRoom: true,
   });
   assert.ok(tv);
   assert.deepEqual([tv.state.w, tv.state.h, tv.state.d], [200, 50, 40]);
@@ -94,10 +93,10 @@ test('Add furniture can use the clear floor when every wall is occupied', () => 
   const studio = rectangleStudio(400, 350), f = fixture(studio);
   for (const [i, wall] of studio.walls.entries()) {
     const from = ((i % 2 ? 350 : 400) - 80) / 2;
-    assert.ok(f.commands.addCabinet(false, 'regular', wall.id, { ...presetChoice(PLATFORM_KNOWN, 'chest'), from }));
+    assert.ok(f.commands.addCabinet(false, 'regular', wall.id, { ...presetChoice(PLATFORM_STUDIO, 'chest'), from }));
   }
   const tv = f.commands.addCabinet(false, 'regular', undefined, {
-    ...presetChoice(PLATFORM_KNOWN, 'tv-unit'), placementWall: 'w1', fallbackToRoom: true,
+    ...presetChoice(PLATFORM_STUDIO, 'tv-unit'), placementWall: 'w1', fallbackToRoom: true,
   });
   assert.ok(tv);
   assert.deepEqual([tv.x, tv.z, tv.state.w, tv.state.h, tv.state.d], [0, 175, 200, 50, 40]);
@@ -107,7 +106,7 @@ test('Add furniture can use the clear floor when every wall is occupied', () => 
 test('Add furniture reports when the whole room is too small and leaves the scene intact', () => {
   const f = fixture(rectangleStudio(150, 150)), before = f.model.snapshot();
   assert.equal(f.commands.addCabinet(false, 'regular', undefined, {
-    ...presetChoice(PLATFORM_KNOWN, 'tv-unit'), placementWall: 'w1', fallbackToRoom: true,
+    ...presetChoice(PLATFORM_STUDIO, 'tv-unit'), placementWall: 'w1', fallbackToRoom: true,
   }), null);
   assert.deepEqual(f.messages, ['TV unit does not fit in the available room space.']);
   assert.equal(f.model.snapshot(), before);
@@ -149,7 +148,7 @@ test('placement preserves access to a doorway in the narrow studio', async () =>
   const { studioPlacementObstacles } = await import('../../src/domain/studio/studio-obstacles');
   const studio = { ...rectangleStudio(150, 115), openings: [{ id: 'o1', wall: 'w4', kind: 'door' as const, offset: 63.5, width: 80, height: 205, sill: 0 }] };
   const f = fixture(studio), added = f.commands.addCabinet(); assert.ok(added);
-  assert.equal(createCabinetGeometry(PLATFORM_KNOWN, () => f.model.scene.wardrobes, () => studioPlacementObstacles(studio)).cabinetCollides(added), false);
+  assert.equal(createCabinetGeometry(PLATFORM_STUDIO, () => f.model.scene.wardrobes, () => studioPlacementObstacles(studio)).cabinetCollides(added), false);
   assert.ok(added.state.w <= 100, 'width leaves a doorway access strip');
   assertPhysics(f);
 });
@@ -164,7 +163,7 @@ test('width, depth and height fit a translated, rotated room with thick walls', 
 
 test('room-fit results survive save/reload and one undo restores the original empty studio', async () => {
   const { createEditorMapper } = await import('../../src/application/projects/editor-mapper');
-  const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+  const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
   const { createProject } = await import('../../src/domain/project/project');
   const { createProjectCodec } = await import('../../src/infrastructure/serialization/project-codec');
   const f = fixture(rectangleStudio(150, 115)); assert.ok(f.commands.addCabinet());
@@ -190,7 +189,7 @@ test('a low wardrobe fits below a window after ceiling fitting', () => {
 });
 
 /** A room whose front is left open: three walls, 130 cm wide inside; the side walls run on to z = 172, where they end. */
-const openRoom = () => removeWall(PLATFORM_KNOWN, rectangleStudio(130, 160), 'w3')!;
+const openRoom = () => removeWall(PLATFORM_STUDIO, rectangleStudio(130, 160), 'w3')!;
 const insideOpenRoom = (c: { x: number; z: number; angle: number; state: { w: number; d: number } }) => {
   const turned = Math.abs(Math.sin(c.angle * Math.PI / 180)) > .5, hx = (turned ? c.state.d : c.state.w) / 2, hz = (turned ? c.state.w : c.state.d) / 2;
   return c.x - hx >= -65 - .01 && c.x + hx <= 65 + .01 && c.z - hz >= -.01 && c.z + hz <= 172 + .01;
@@ -206,7 +205,7 @@ test('Add furniture in a room with an open side keeps the wardrobe inside the wa
 });
 
 test('Add furniture with a short return in view goes on another wall of the room, not outside it', () => {
-  const room = splitWall(PLATFORM_KNOWN, openRoom(), 'w2', 25)!, short = room.walls.find(w => Math.round(wallLine(room, w)!.length) === 25)!;
+  const room = splitWall(PLATFORM_STUDIO, openRoom(), 'w2', 25)!, short = room.walls.find(w => Math.round(wallLine(room, w)!.length) === 25)!;
   const f = fixture(room), added = f.commands.addCabinet(false, undefined, undefined, { placementWall: short.id, fallbackToRoom: true });
   assert.ok(added);
   assert.ok(insideOpenRoom(added), `inside the walls (${added.x}, ${added.z})`);

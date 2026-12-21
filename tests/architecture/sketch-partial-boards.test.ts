@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readInk, type InkOptions } from '../../src/domain/sketch/ink/ink-read';
@@ -16,11 +16,11 @@ import { verifyPiece } from '../../src/domain/make/make-verify';
 import { BACK_FIXINGS, JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
 import { alone } from './rule-fixtures';
 import { PLATFORM_OFFER } from './platform-offer';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import strokes from '../helpers/hand-strokes.cjs';
 
-const materials = catalogPort(platformCatalog()).offered('materials').map(entry => entry.item);
+const materials = studioContext(platformCatalog()).offered('materials').map(entry => entry.item);
 type Px = { x: number; y: number };
 const { hand } = strokes as { hand(points: Px[], options?: Record<string, unknown>): Px[] };
 
@@ -34,12 +34,12 @@ function assertBuildable(d: SketchDrawing, why: string) {
   assert.ok(seen.sketch, `${why}: recognized as a piece`);
   assert.deepEqual(seen.problems, [], `${why}: no drawing problems`);
   assert.deepEqual([...seen.roles.values()].filter(r => r === 'loose'), [], `${why}: no loose boards`);
-  const { design, leaves } = sketchToDesign(PLATFORM_KNOWN, seen.sketch, PLATFORM_OFFER.offersFitting, undefined, materials);
-  assert.deepEqual(sketchProblems(PLATFORM_KNOWN, seen.sketch, design, PLATFORM_OFFER.offersFitting, leaves), [], `${why}: no sketch problems`);
+  const { design, leaves } = sketchToDesign(PLATFORM_STUDIO, seen.sketch, PLATFORM_OFFER.offersFitting, undefined, materials);
+  assert.deepEqual(sketchProblems(PLATFORM_STUDIO, seen.sketch, design, PLATFORM_OFFER.offersFitting, leaves), [], `${why}: no sketch problems`);
   for (const joints of JOINT_SYSTEMS) for (const back of BACK_FIXINGS) {
-    const mp = makePiece(PLATFORM_KNOWN, alone({ ...design, construction: { joints, back } }), 1);
+    const mp = makePiece(PLATFORM_STUDIO, alone({ ...design, construction: { joints, back } }), 1);
     assert.ok(mp, `${why}: makePiece ${joints}/${back}`);
-    assert.deepEqual(verifyPiece(PLATFORM_KNOWN, mp).map(f => `${f.kind}: ${f.what}`), [], `${why}: verifyPiece ${joints}/${back}`);
+    assert.deepEqual(verifyPiece(PLATFORM_STUDIO, mp).map(f => `${f.kind}: ${f.what}`), [], `${why}: verifyPiece ${joints}/${back}`);
   }
   return { seen, design };
 }
@@ -62,8 +62,8 @@ test('L-corner made by shortening boards (the screenshot) is valid, tidy, and bu
   assert.equal(seen.roles.get('h1'), 'inner');
   assert.equal(seen.roles.get('v1'), 'inner');
   // Reopening the built 3D design keeps the L-corner intact.
-  const built = sketchToDesign(PLATFORM_KNOWN, seen.sketch!, PLATFORM_OFFER.offersFitting, undefined, materials).design;
-  const read = designToSketch(PLATFORM_KNOWN, built, PLATFORM_OFFER.offersFitting);
+  const built = sketchToDesign(PLATFORM_STUDIO, seen.sketch!, PLATFORM_OFFER.offersFitting, undefined, materials).design;
+  const read = designToSketch(PLATFORM_STUDIO, built, PLATFORM_OFFER.offersFitting);
   assert.ok(read.ok);
   assertBuildable(drawingFromSketch(read.sketch), 'reopened L-corner');
 });
@@ -174,8 +174,8 @@ test('sub-rooms around an L-corner hold their own fills, doors close the bay, an
   // A rail placed in the low 60 cm cubby reports its problem on the cubby's exact sub-room path.
   const badRail = markSpace(d, cubby.rect, { fill: 'rail', count: undefined });
   const badSeen = recognize(badRail);
-  const badBuilt = sketchToDesign(PLATFORM_KNOWN, badSeen.sketch!, PLATFORM_OFFER.offersFitting, undefined, materials);
-  const badProbs = sketchProblems(PLATFORM_KNOWN, badSeen.sketch!, badBuilt.design, PLATFORM_OFFER.offersFitting, badBuilt.leaves);
+  const badBuilt = sketchToDesign(PLATFORM_STUDIO, badSeen.sketch!, PLATFORM_OFFER.offersFitting, undefined, materials);
+  const badProbs = sketchProblems(PLATFORM_STUDIO, badSeen.sketch!, badBuilt.design, PLATFORM_OFFER.offersFitting, badBuilt.leaves);
   assert.ok(badProbs.some(p => p.path === cubby.path && /rail needs/.test(p.message)), JSON.stringify(badProbs));
   // Moving the upright drags the joined horizontal shelf with it; moving the shelf drags the upright with it.
   const movedV = movePanel(d, 'v1', inL + 110, 2).drawing;

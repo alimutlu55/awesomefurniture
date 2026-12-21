@@ -5,7 +5,6 @@ import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { parameterRange } from '../../src/domain/construction/parameters';
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
@@ -26,7 +25,7 @@ const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/bus
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
 const testKnown = studioContext(testCatalog);
 const { hardwareDisplay } = createMakePanelTabs({ studioCtx: testKnown });
-const catalog = catalogPort(testCatalog);
+const catalog = studioContext(testCatalog);
 
 function newBaseUnit() {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };

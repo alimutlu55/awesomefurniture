@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
@@ -18,9 +18,9 @@ import { isPieceSlot, type FurnitureSet } from '../../src/domain/sets/furniture-
 import { buildModel } from '../../src/domain/engine/build-model';
 import { evaluate, RULE_PACKS } from '../../src/domain/engine/rules/rule-packs';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-const { makeReport } = createMakeReport({ studioCtx: PLATFORM_KNOWN });
-const { describeScene } = createSceneDescriber({ studioCtx: PLATFORM_KNOWN });
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { makeReport } = createMakeReport({ studioCtx: PLATFORM_STUDIO });
+const { describeScene } = createSceneDescriber({ studioCtx: PLATFORM_STUDIO });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 /** Furniture sets: laid out in their own frame, placed whole with the editor's own commands, every piece built. */
 
@@ -29,7 +29,7 @@ const build = (spec: object) => buildFromSpec(createDesignSpecCodec({ studioCtx:
  * blocks (a shelf spanning too far, a clash), a load over its limit (a drawer, a rail), a bed or chair in front of a front.
  * A door swung past square into the wall beside it is left to the swing warning: it still opens, and a filler is the
  * installer's call on site. */
-const findings = (scene: EditorScene) => evaluate(PLATFORM_KNOWN, buildModel(PLATFORM_KNOWN, { studio: scene.studio,
+const findings = (scene: EditorScene) => evaluate(PLATFORM_STUDIO, buildModel(PLATFORM_STUDIO, { studio: scene.studio,
   pieces: scene.wardrobes.map(w => ({ id: w.id, name: w.name, x: w.x, y: w.y, z: w.z, angle: w.angle, design: w.state })) } as never), RULE_PACKS)
   .findings.filter(f => f.severity === 'blocking' || (f.severity === 'warning' && (f.pack === 'engineering' || f.pack === 'clearance'))).map(f => f.id + ': ' + f.title);
 /** A room large enough for any set, its first leg against wall 1. */
@@ -87,7 +87,7 @@ test('a set against a wall fills it, and a set at a place stands there', () => {
   const scene = projectToScene(filled.project)!, units = scene.wardrobes.filter(p => p.state.unit === 'base' || p.state.unit === 'tall');
   const run = describeScene(scene).wardrobes.filter((_, at) => units.includes(scene.wardrobes[at]!));
   // The units and the end panels that close the run (at the wall, and where the fridge housing meets the worktop) fill it.
-  const panels = units.reduce((n, p) => n + sidePanelThickness(PLATFORM_KNOWN, p.state, -1) + sidePanelThickness(PLATFORM_KNOWN, p.state, 1), 0);
+  const panels = units.reduce((n, p) => n + sidePanelThickness(PLATFORM_STUDIO, p.state, -1) + sidePanelThickness(PLATFORM_STUDIO, p.state, 1), 0);
   assert.equal(panels, 3 * 1.8);
   assert.equal(Math.round(run.reduce((n, w) => n + w.width, 0) + panels), 400);
   const refused = build({ room: { width: 200, depth: 300 }, sets: [{ set: 'kitchen-straight', against: 1, from: 0 }] });

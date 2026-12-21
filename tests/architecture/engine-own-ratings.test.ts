@@ -3,7 +3,6 @@ import { studioContext } from '../../src/domain/catalog/studio-context';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { buildModel } from '../../src/domain/engine/build-model';
 import { hardware } from '../../src/domain/hardware/hardware-registry';
@@ -27,7 +26,7 @@ raw.collections['wall-unit-hangers'].own = [{ id: 'light-30', name: 'Atelier lig
 raw.collections['wall-unit-hangers'].defaults.pieces.kitchen = 'b:joinery:light-30';
 const testCatalog = catalogFromSource({ business: 'joinery', profile: deserializeBusinessProfile(JSON.stringify(raw)), assets: 'https://assets.example/joinery/' });
 const testKnown = studioContext(testCatalog);
-const port = catalogPort(testCatalog);
+const port = studioContext(testCatalog);
 
 const at = (design: EditorDesign, y = 0) => ({ pieces: [{ id: 1, name: 'W', x: 0, y, z: 0, angle: 0, design }] });
 function newWardrobe(change: Partial<EditorDesign>): EditorDesign {

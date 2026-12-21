@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createDesignCollection, DesignUnavailableError, type DesignDraftStore } from '../../src/application/projects/design-collection';
@@ -22,14 +22,14 @@ const repository = (cloud: string[], failing = false): ProjectRepository => ({
 
 test('the library lists only designs that can be opened: a saved design removed from the cloud is not shown', async () => {
   const drafts = [draft('kept', 2), draft('removed-elsewhere', 5), draft('new-and-unsaved', null)];
-  const collection = createDesignCollection(PLATFORM_KNOWN, repository(['kept']), store(drafts), () => 'id');
+  const collection = createDesignCollection(PLATFORM_STUDIO, repository(['kept']), store(drafts), () => 'id');
   assert.deepEqual((await collection.list()).items.map(i => i.id).sort(), ['kept', 'new-and-unsaved']);
   await assert.rejects(collection.open('removed-elsewhere'), DesignUnavailableError, 'opening it was the failure; it is no longer offered');
 });
 
 test('when the cloud cannot be read, every browser draft is still listed', async () => {
   const drafts = [draft('saved-before', 5), draft('new-and-unsaved', null)];
-  const collection = createDesignCollection(PLATFORM_KNOWN, repository([], true), store(drafts), () => 'id');
+  const collection = createDesignCollection(PLATFORM_STUDIO, repository([], true), store(drafts), () => 'id');
   const { items, warning } = await collection.list();
   assert.deepEqual(items.map(i => i.id).sort(), ['new-and-unsaved', 'saved-before']);
   assert.match(warning ?? '', /could not be loaded/);

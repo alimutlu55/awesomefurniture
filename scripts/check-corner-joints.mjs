@@ -1,5 +1,5 @@
 // Local reference only: no saved/cloud design is read or modified.
-import { PLATFORM_KNOWN } from '../tests/helpers/platform-catalog.ts';
+import { PLATFORM_STUDIO } from '../tests/helpers/platform-catalog.ts';
 import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
 import { studioContext } from '../src/domain/catalog/studio-context.ts';
 import assert from 'node:assert/strict';
@@ -16,7 +16,7 @@ import { createEditorMapper } from '../src/application/projects/editor-mapper.ts
 import { installedCorners } from '../src/domain/drawings/corner-joints.ts';
 import { placePieces } from '../src/domain/drawings/room-pieces.ts';
 import { validateForManufacture } from '../src/domain/drawings/manufacturing-validation.ts';
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
 const testKnown = studioContext(testCatalog);

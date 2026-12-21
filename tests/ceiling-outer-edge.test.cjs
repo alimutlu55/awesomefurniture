@@ -1,4 +1,4 @@
-const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
@@ -9,14 +9,13 @@ const { liftCeilingOuterEdge, liftWholeCeiling, outerEdgeHeight } = require('../
 const { tiltedCeilingGeometry } = require('../src/presentation/viewport/tilted-ceiling-geometry.ts');
 const { createProject } = require('../src/domain/project/project.ts');
 const { createProjectCodec } = require('../src/infrastructure/serialization/project-codec.ts');
-const { platformStudio } = require('../src/domain/catalog/studio-context.ts');
+const { platformStudio, studioContext } = require('../src/domain/catalog/studio-context.ts');
 const { createSceneMeasurements } = require('../src/application/commands/scene-measurements.ts');
 const { ceilingClearance } = require('../src/domain/studio/studio-clearance.ts');
 const { regularShape, resolveShape } = require('../src/domain/wardrobe/shape/wardrobe-shape.ts');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
-const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 function room(profile = [{ t: 30, y: 180 }, { t: 370, y: 220 }]) {
     return { ...rectangleStudio(400, 250), ceilings: [{ id: 'k1', wall: 'w1', run: 'along', depth: 100, profile }] };
@@ -28,7 +27,7 @@ test('outer-edge lift keeps the wall profile fixed and varies linearly into the 
     assert.equal(before.ceilings[0].edgeRise, undefined);
     assert.deepEqual(next.walls, before.walls);
     for (const d of [0, 25, 50, 100]) assert.equal(ceilingAt(next, fr.at(200, d)), 200 + 30 * d / 100);
-    assert.deepEqual(studioProblems(PLATFORM_KNOWN, next), []);
+    assert.deepEqual(studioProblems(PLATFORM_STUDIO, next), []);
     assert.deepEqual(ceilingAt(liftCeilingOuterEdge(next, 'k1', -30), fr.at(200, 50)), 200);
 });
 
@@ -43,7 +42,7 @@ test('an across-room roof pivots about its existing wall attachment', () => {
 for (const rise of [-50, 30, 70]) test(`rendered underside matches physical clearance for a ${rise} cm outer-edge lift`, () => {
     const before = room([{ t: 30, y: 160 }, { t: 160, y: 260 }, { t: 160, y: 200 }, { t: 370, y: 240 }]);
     const next = liftCeilingOuterEdge(before, 'k1', rise), c = next.ceilings[0], fr = ceilingFrame(next, c);
-    assert.deepEqual(studioProblems(PLATFORM_KNOWN, next), []);
+    assert.deepEqual(studioProblems(PLATFORM_STUDIO, next), []);
     const geometry = tiltedCeilingGeometry(c, 260), material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geometry, material); mesh.updateMatrixWorld();
     const positions = geometry.getAttribute('position');
@@ -94,7 +93,7 @@ for (const [width, pointerType] of [[1280, 'mouse'], [375, 'touch']]) {
             assert.deepEqual(f.model.scene.studio.ceilings[0].profile, attached);
             assert.equal(f.model.scene.studio.ceilings[0].edgeRise, -y);
             assert.equal(f.checkpoints.length, 0);
-            for (const c of f.model.scene.wardrobes) assert.equal(ceilingClearance(f.model.scene.studio, { ...c, w: c.state.w, d: c.state.d })(resolveShape(PLATFORM_KNOWN, c.state)), false);
+            for (const c of f.model.scene.wardrobes) assert.equal(ceilingClearance(f.model.scene.studio, { ...c, w: c.state.w, d: c.state.d })(resolveShape(PLATFORM_STUDIO, c.state)), false);
         }
         button.onpointerup(); const after = f.model.snapshot();
         assert.equal(f.checkpoints.length, 1);

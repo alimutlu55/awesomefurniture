@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
@@ -12,12 +12,11 @@ import { addCeiling, moveCeilingPoint } from '../../src/domain/studio/studio-cei
 import { moveWall } from '../../src/domain/studio/studio-edit';
 import { maxHeight, shapeProblems } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import type { EditorCabinet } from '../../src/application/projects/editor-scene';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
-const platform = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 /** Wardrobes follow the room's ceilings, fill walls, and go with the wall they stand against. */
 
@@ -27,7 +26,7 @@ function scene(wardrobes: Partial<EditorCabinet>[] = [{}]) {
   let checkpoints = 0;
   const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, report: m => messages.push(m), checkpoint: () => { checkpoints++; } });
   const overlapping = () => {
-    const c = createCabinetGeometry(PLATFORM_KNOWN, () => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
+    const c = createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
     return model.scene.wardrobes.filter(w => c.cabinetCollides(w)).map(w => w.id);
   };
   return { model, commands, messages, overlapping, checkpoints: () => checkpoints, w: (id = 1) => model.scene.wardrobes.find(x => x.id === id)! };
@@ -134,7 +133,7 @@ test('a handle stops at the ceiling, can move back down, and commits one undo st
   const state = () => s.w(cabinet.id).state;
   const checkpoints = s.checkpoints();
   let pointer = { x: point.x, y: point.y };
-  const inspector = createShapeInspector({ studioCtx: PLATFORM_KNOWN,
+  const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO,
     dom: {} as never, model: s.model, sceneCommands: s.commands,
     picking: { frontPoint: () => pointer }, selectionState: { focusOn: true },
     callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: furnitureOffer(platformPort),
@@ -223,7 +222,7 @@ test('wardrobes against a wall go with it when it moves, and stop it when they w
   s.commands.placeStudio('bedroom');
   const carried = s.commands.standingAgainst('w1');
   assert.deepEqual(carried.list.map(c => c.id), [1], 'the wardrobe against the back wall');
-  const out = moveWall(PLATFORM_KNOWN, s.model.scene.studio!, 'w1', -40)!;
+  const out = moveWall(PLATFORM_STUDIO, s.model.scene.studio!, 'w1', -40)!;
   assert.equal(s.commands.studioProblem(out, carried), null);
   s.model.scene.studio = out;
   s.commands.carryWardrobes(carried, out);
@@ -233,12 +232,12 @@ test('wardrobes against a wall go with it when it moves, and stop it when they w
   const small = scene();
   small.commands.placeStudio('walk-in');
   const held = small.commands.standingAgainst('w1');
-  assert.match(small.commands.studioProblem(moveWall(PLATFORM_KNOWN, held.from, 'w1', 200)!, held)!, /in the way/, 'pushed into the opposite wall: refused');
+  assert.match(small.commands.studioProblem(moveWall(PLATFORM_STUDIO, held.from, 'w1', 200)!, held)!, /in the way/, 'pushed into the opposite wall: refused');
 });
 
 test('ceilings and fitted wardrobes save with the project; a broken ceiling is refused', async () => {
   const { createEditorMapper } = await import('../../src/application/projects/editor-mapper');
-  const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+  const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
   const { createProject } = await import('../../src/domain/project/project');
   const { createProjectCodec } = await import('../../src/infrastructure/serialization/project-codec');
   const s = scene();

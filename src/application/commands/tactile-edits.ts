@@ -1,6 +1,6 @@
 import type { createEditorModel } from '../projects/editor-model';
 import { createSceneCommands } from './scene-commands';
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 import { createAccordionShelves } from './accordion-shelves';
 import { resolveShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { editProfilePoint } from '../../domain/wardrobe/shape/shape-handle-edit';
@@ -13,7 +13,7 @@ interface Ports {
     model: Pick<ReturnType<typeof createEditorModel>, 'activeCabinet' | 'snapshot' | 'restore' | 'scene'>;
     checkpoint(before: string): void;
     /** The business's catalog, which the resizes keep to (B78). */
-    studioCtx: CatalogPort;
+    studioCtx: StudioContext;
 }
 /** A reversible preview transaction. Every preview starts from the same design,
  * so returning a finger to its origin also restores any fitted contents. */

@@ -6,9 +6,7 @@ import { createDesignCommands } from '../../src/application/commands/design-comm
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorState } from '../../src/application/projects/editor-scene';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { studioContext, platformStudio } from '../../src/domain/catalog/studio-context';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { resolveMaterials } from '../../src/domain/materials/configured-materials';
@@ -17,7 +15,7 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createLeafPopovers } from '../../src/presentation/editor/leaf-popovers';
 import { alone } from './rule-fixtures';
-const installedPort = () => catalogPort(testCatalog);
+const installedPort = () => studioContext(testCatalog);
 
 /** B68 with minimal installed: the per-door popovers list what it offers (1 style, 1 handle, 1 handle finish, 1 front
  * material), and a saved door holding a material it does not offer still opens, draws and shows it chosen (D3). Its own
@@ -26,7 +24,7 @@ const fixture = (name: string) => deserializeBusinessProfile(readFileSync(new UR
 const testCatalog = catalogFromSource({ business: 'minimal', profile: fixture('minimal') });
 const testKnown = studioContext(testCatalog);
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: testKnown });
-const catalog = catalogPort(testCatalog);
+const catalog = studioContext(testCatalog);
 const { leafMaterialPopover, drawerMaterialPopover, leafHandlePopover, leafStylePopover } = createLeafPopovers({ studioCtx: catalog });
 const FRONT = 'kronospan-k7166-bs', NOT_OFFERED = 'egger-h3170-st12';
 
@@ -105,7 +103,7 @@ test('minimal · a saved door holding a material it does not offer opens, draws,
 test('joinery · the Handle popover shows its own handle', () => {
   const resolved = resolveCatalog(fixture('joinery'), { business: 'joinery', assets: '/businesses/joinery/' });
   assert.ok(resolved.ok);
-  const joinery = catalogPort(resolved.catalog), state = createEditorState(installedPort());
+  const joinery = studioContext(resolved.catalog), state = createEditorState(installedPort());
   const { leafHandlePopover } = createLeafPopovers({ studioCtx: joinery });
   state.doors = 'hinged';
   const html = drawn(leafHandlePopover(fakeDocument(), state, '0.0.0', no));

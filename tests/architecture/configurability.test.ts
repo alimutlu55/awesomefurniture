@@ -79,7 +79,7 @@ test('no catalog is kept in module state outside a runtime\'s start (B87)', () =
   for (const text of [
     'let catalog: Catalog | null = null;',
     'let known: StudioContext | undefined;',
-    'var port: CatalogPort;',
+    'var port: StudioContext;',
     'let offer = specOffer(catalog);',
     'let current = studioContext(catalogFromSource(source));',
     'let page: PageCatalog | null = null;',
@@ -90,7 +90,7 @@ test('no catalog is kept in module state outside a runtime\'s start (B87)', () =
   }
   // Constants, function scopes and the runtimes' own starts are not shared state.
   for (const text of [
-    'const port = catalogPort(platformCatalog());',
+    'const port = studioContext(platformCatalog());',
     'function start(source: CatalogSource) { let catalog = catalogFromSource(source); return catalog; }',
     'let count = 0;',
   ]) assert.deepEqual(issues('src/application/commands/scene-commands.ts', text), [], text);
@@ -188,7 +188,7 @@ test('infrastructure and the app take no platform default', () => {
     ["const ports = given || featuresPort(platformCatalog(), 'clients');", 'platformCatalog'],
     ['let catalog; catalog ||= platformCatalog();', 'platformCatalog'],
     ['function offer(materials = decorCatalog) {}', 'decorCatalog'],
-    ['class Repo { constructor(private readonly catalog = catalogPort(platformCatalog())) {} }', 'platformCatalog'],
+    ['class Repo { constructor(private readonly catalog = studioContext(platformCatalog())) {} }', 'platformCatalog'],
     ['const run = (catalog = platformCatalog) => catalog;', 'platformCatalog'],
     ['function from(hash: string, known = studioContext(platformCatalog())) {}', 'platformCatalog'],
   ] as const) {
@@ -198,7 +198,7 @@ test('infrastructure and the app take no platform default', () => {
       assert.match(found[0]!, new RegExp(`^${file}:1 .*${name}\\. Pass it in: the caller holds the business's\\.$`));
     }
   }
-  assert.deepEqual(issues('src/app/main.ts', 'const offer = furnitureOffer(catalogPort(platformCatalog()));'), []);
+  assert.deepEqual(issues('src/app/main.ts', 'const offer = furnitureOffer(studioContext(platformCatalog()));'), []);
   assert.deepEqual(issues(link, 'function link(known: StudioContext, name = "Shared design") {}'), []);
   assert.deepEqual(PLATFORM_DEFAULT_FOLDERS, ['src/']);
 });
@@ -209,7 +209,7 @@ test('the domain and the application take no platform default (B78)', () => {
   const issues = (file: string, text: string) => platformDefaultIssues(parseSource(file, text));
   for (const [file, text, name] of [
     [stamp, 'export function stampNewPiece(design: EditorDesign, catalog = platformCatalog()) {}', 'platformCatalog'],
-    [scene, 'function createSceneCommands(getScene: () => Scene, { catalog = catalogPort(platformCatalog()) } = {}) {}', 'platformCatalog'],
+    [scene, 'function createSceneCommands(getScene: () => Scene, { catalog = studioContext(platformCatalog()) } = {}) {}', 'platformCatalog'],
     ['src/domain/sketch/sketch-design.ts', 'function sketchToDesign(sketch: Sketch, materials = decorCatalog) {}', 'decorCatalog'],
     ['src/application/commands/kitchen-commands.ts', 'function createKitchenCommands({ presetOf = kitchenPreset }: Options) {}', 'kitchenPreset'],
     ['src/domain/kitchen/kitchen-design.ts', 'const preset = given ?? kitchenPreset;', 'kitchenPreset'],
@@ -224,7 +224,7 @@ test('the domain and the application take no platform default (B78)', () => {
   assert.equal(issues('src/domain/materials/decor-catalog.ts', 'export function decors(known: StudioContext) { return known.all("materials") ?? decorCatalog; }').length, 1);
   // The same definitions anywhere else are checked like any function.
   assert.equal(issues('src/domain/catalog/stamp.ts', 'export function platformCatalog(): Catalog { return given ?? platformCatalog(); }').length, 1);
-  assert.deepEqual(issues(scene, 'const platform = catalogPort(platformCatalog());'), []);
+  assert.deepEqual(issues(scene, 'const platform = studioContext(platformCatalog());'), []);
   assert.deepEqual(issues(stamp, 'export function stampNewPiece(design: EditorDesign, catalog: StampCatalog) {}'), []);
 });
 
@@ -256,16 +256,16 @@ test('the presentation takes no platform default (B79)', () => {
   const issues = (file: string, text: string) => platformDefaultIssues(parseSource(file, text));
   for (const [file, text, name] of [
     ['src/presentation/editor/mount-editor.ts', "export function mountEditor({ root, features = featuresPort(platformCatalog(), 'clients') }: Options) {}", 'platformCatalog'],
-    ['src/presentation/editor/decor-picker.ts', 'function bindDecorPicker(dom: Dom, catalog = catalogPort(platformCatalog())) {}', 'platformCatalog'],
+    ['src/presentation/editor/decor-picker.ts', 'function bindDecorPicker(dom: Dom, catalog = studioContext(platformCatalog())) {}', 'platformCatalog'],
     ['src/presentation/editor/material-panel.ts', 'const materials = ports.materials ?? decorCatalog;', 'decorCatalog'],
     ['src/presentation/editor/editor-runtime.ts', 'function startEditor(features: FeaturesPort, offer = specOffer(platformCatalog())) {}', 'platformCatalog'],
-    ['src/presentation/editor/add-menu-presenter.js', 'function createAddMenuPresenter({ offer = furnitureOffer(catalogPort(platformCatalog())) }) {}', 'platformCatalog'],
+    ['src/presentation/editor/add-menu-presenter.js', 'function createAddMenuPresenter({ offer = furnitureOffer(studioContext(platformCatalog())) }) {}', 'platformCatalog'],
   ] as const) {
     const found = issues(file, text);
     assert.equal(found.length, 1, text);
     assert.match(found[0]!, new RegExp(`^${file}:1 .*${name}\\. Pass it in: the caller holds the business's\\.$`));
   }
-  assert.deepEqual(issues('src/presentation/editor/decor-picker.ts', 'function bindDecorPicker(dom: Dom, catalog: CatalogPort) {}'), []);
+  assert.deepEqual(issues('src/presentation/editor/decor-picker.ts', 'function bindDecorPicker(dom: Dom, catalog: StudioContext) {}'), []);
 });
 
 test('the constant ratchet counts distinct identifier lines and excludes comments, strings and import/export declarations', () => {

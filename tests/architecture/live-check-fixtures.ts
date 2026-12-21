@@ -4,7 +4,6 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import type { Catalog } from '../../src/domain/catalog/resolve-catalog';
 import { PLATFORM_CATALOG } from '../helpers/platform-catalog';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
 import { assemblyGate } from '../../src/domain/engine/assembly-gate';
 import { inspect } from '../../src/domain/engine/inspect';
@@ -45,7 +44,7 @@ export function liveCheck(input: DrawingInput, piece: number, catalog: Catalog =
 /** A scene built as the editor builds it, under `catalog`: `add` adds pieces with the scene commands. */
 export function sceneWith(add: (commands: ReturnType<typeof createSceneCommands>) => void, catalog: Catalog = PLATFORM_CATALOG): { scene: EditorScene; input: () => DrawingInput } {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  add(createSceneCommands(() => scene, { studioCtx: catalogPort(catalog) }));
+  add(createSceneCommands(() => scene, { studioCtx: studioContext(catalog) }));
   return { scene, input: () => drawingInputOf(scene) };
 }
 

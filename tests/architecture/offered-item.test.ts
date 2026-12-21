@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { offeredItem } from '../../src/domain/catalog/offered-item';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 
 /** B68: one rule, "offered", behind every command that sets an item id. */
 const minimal = (() => {
@@ -29,7 +28,7 @@ test('on the platform every known id of every collection is offered', () => {
 });
 
 test('minimal: slab is refused by its label, shaker is taken', () => {
-  for (const items of [catalogPort(minimal), studioContext(minimal)]) {
+  for (const items of [studioContext(minimal), studioContext(minimal)]) {
     assert.deepEqual(offeredItem(items, 'front-styles', 'slab'), { ok: false, message: 'Slab is not offered here.' });
     const taken = offeredItem(items, 'front-styles', 'shaker');
     assert.equal(taken.ok, true);
@@ -38,7 +37,7 @@ test('minimal: slab is refused by its label, shaker is taken', () => {
 });
 
 test('an id no catalog knows is named by itself, as is one the items do not know', () => {
-  assert.deepEqual(offeredItem(catalogPort(minimal), 'front-styles', 'nope'), { ok: false, message: 'nope is not offered here.' });
-  const knowsNothing = { offered: catalogPort(minimal).offered, get: () => undefined };
+  assert.deepEqual(offeredItem(studioContext(minimal), 'front-styles', 'nope'), { ok: false, message: 'nope is not offered here.' });
+  const knowsNothing = { offered: studioContext(minimal).offered, get: () => undefined };
   assert.deepEqual(offeredItem(knowsNothing, 'front-styles', 'slab'), { ok: false, message: 'slab is not offered here.' });
 });

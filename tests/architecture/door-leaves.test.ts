@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { autoLeafCount, cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
@@ -9,9 +9,9 @@ import { hardwareList } from '../../src/domain/drawings/hardware-list';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { makePiece } from '../../src/domain/make/make-parts';
 import type { EditorState } from '../../src/application/projects/editor-scene';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 /** Automatic door leaves (D8): an opening wider than the D1 limit gets the fewest equal leaves, at most a pair, hinged
  * outward and meeting in the middle; a person can set the count and hinge per opening. */
@@ -21,7 +21,7 @@ function wardrobe(change: Partial<EditorState>) {
   Object.assign(state, { n: 1, wt: [1, 1, 1, 1, 1, 1], dividers: [], doors: 'hinged', secs: [[], [], [], [], [], []] }, change);
   return state;
 }
-const leaves = (s: EditorState) => cabinetDoorLeaves(PLATFORM_KNOWN, s, createWardrobeGeometry(PLATFORM_KNOWN, () => s).widths());
+const leaves = (s: EditorState) => cabinetDoorLeaves(PLATFORM_STUDIO, s, createWardrobeGeometry(PLATFORM_STUDIO, () => s).widths());
 const input = (s: EditorState) => ({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: s }] });
 
 test('a 100 cm bay gets two leaves of about 49 cm, hinged left and right, meeting in the middle', () => {
@@ -31,9 +31,9 @@ test('a 100 cm bay gets two leaves of about 49 cm, hinged left and right, meetin
   assert.deepEqual([a!.hinge, b!.hinge], ['left', 'right']);
   assert.ok(Math.abs(b!.x0 - a!.x1 - .2) < 1e-9, 'one reveal between them');
   assert.ok(Math.abs((a!.x1 + b!.x0) / 2 - 50) < 1e-9, 'they meet in the middle');
-  assert.deepEqual(piecefronts(PLATFORM_KNOWN, s).fronts.map(f => f.hinge), ['left', 'right'], 'the drawings hinge them the same way');
+  assert.deepEqual(piecefronts(PLATFORM_STUDIO, s).fronts.map(f => f.hinge), ['left', 'right'], 'the drawings hinge them the same way');
   // Handles on the free edges: both beside the middle.
-  const handles = makePiece(PLATFORM_KNOWN, input(s), 1)!.fittings.filter(f => f.kind === 'handle').map(f => f.at[0]);
+  const handles = makePiece(PLATFORM_STUDIO, input(s), 1)!.fittings.filter(f => f.kind === 'handle').map(f => f.at[0]);
   assert.equal(handles.length, 2);
   for (const x of handles) assert.ok(Math.abs(x - 50) < 5, `handle at ${x} cm, not by the middle`);
 });
@@ -59,11 +59,11 @@ test('the leaf count and hinge can be set per opening and per leaf', () => {
 });
 
 test('hinges are bought and drilled per leaf, alike in the hardware list and Make', () => {
-  const s = wardrobe({ w: 200, n: 2 }), pieces = placePieces(PLATFORM_KNOWN, input(s));
+  const s = wardrobe({ w: 200, n: 2 }), pieces = placePieces(PLATFORM_STUDIO, input(s));
   assert.equal(leaves(s).length, 4);
-  const count = hardwareList(PLATFORM_KNOWN, pieces).flatMap(t => t.rows).filter(r => /hinge/i.test(r[0]!)).reduce((n, r) => n + Number(r[2]), 0);
-  const made = makePiece(PLATFORM_KNOWN, input(s), 1)!.fittings.filter(f => f.kind === 'hinge').length;
+  const count = hardwareList(PLATFORM_STUDIO, pieces).flatMap(t => t.rows).filter(r => /hinge/i.test(r[0]!)).reduce((n, r) => n + Number(r[2]), 0);
+  const made = makePiece(PLATFORM_STUDIO, input(s), 1)!.fittings.filter(f => f.kind === 'hinge').length;
   assert.ok(count > 0);
   assert.equal(made, count, 'Make hangs as many hinges as the list buys');
-  assert.deepEqual(makePiece(PLATFORM_KNOWN, input(s), 1)!.findings, [], 'pairs hinged on both faces of the partition: their plates do not meet inside it');
+  assert.deepEqual(makePiece(PLATFORM_STUDIO, input(s), 1)!.findings, [], 'pairs hinged on both faces of the partition: their plates do not meet inside it');
 });

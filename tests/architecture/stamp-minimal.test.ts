@@ -6,12 +6,11 @@ import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { resolveFronts } from '../../src/domain/wardrobe/front-styles';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 
 test('a minimal wardrobe saves the fixture’s material, handle and front defaults', () => {
   const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/minimal.json', import.meta.url), 'utf8'));
   const catalog = catalogFromSource({ business: 'minimal', profile });
-  const wardrobe = createEditorState(catalogPort(catalog)), collections = profile.collections!;
+  const wardrobe = createEditorState(studioContext(catalog)), collections = profile.collections!;
   const materials = collections.materials!.defaults!;
   assert.equal(wardrobe.materials?.carcassDecorId, materials.carcass!.wardrobe);
   assert.equal(wardrobe.materials?.frontDecorId, materials.fronts!.wardrobe);

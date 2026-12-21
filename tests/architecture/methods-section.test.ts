@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/domain/construction/method-registry';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { businessProfileSchema, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { completeProfile } from '../helpers/complete-profile';
@@ -28,7 +28,7 @@ test('methods section · offered methods and defaults, through the port', () => 
   assert.deepEqual(methods.offered('test-base').map(method => method.key), ['raised', 'sunk']);
   assert.equal(methods.defaultFor('test-base', 'wardrobe'), 'raised');
   assert.equal(methods.defaultFor('test-base', 'kitchen'), undefined, 'the family does not apply to kitchen units');
-  const port = catalogPort(result.catalog);
+  const port = studioContext(result.catalog);
   assert.deepEqual(port.offeredMethods('test-base').map(method => method.key), ['raised', 'sunk']);
   assert.equal(port.defaultMethod('test-base', 'wardrobe'), 'raised');
 

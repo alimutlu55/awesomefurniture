@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
@@ -9,11 +9,10 @@ import { studioObstacles } from '../../src/domain/studio/studio-obstacles';
 import { moveWall, moveCorner } from '../../src/domain/studio/studio-edit';
 import { studioBounds } from '../../src/domain/studio/studio';
 import type { EditorCabinet } from '../../src/application/projects/editor-scene';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
-const platform = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 /** Walls are solid: wardrobes are moved, turned, resized and placed as if the room were real. */
 
@@ -23,7 +22,7 @@ function scene(wardrobes: Partial<EditorCabinet>[] = [{}]) {
   let checkpoints = 0;
   const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, report: m => messages.push(m), checkpoint: () => { checkpoints++; } });
   const overlapping = () => {
-    const c = createCabinetGeometry(PLATFORM_KNOWN, () => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
+    const c = createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
     return model.scene.wardrobes.filter(w => c.cabinetCollides(w)).map(w => w.id);
   };
   return { model, commands, messages, overlapping, checkpoints: () => checkpoints, w: (id = 1) => model.scene.wardrobes.find(x => x.id === id)! };
@@ -97,12 +96,12 @@ test('a wall edit that would cut through a wardrobe is refused with the reason',
   const s = scene();
   s.commands.placeStudio('bedroom');
   const before = JSON.stringify(s.model.scene.studio);
-  assert.equal(s.commands.editStudio(room => moveWall(PLATFORM_KNOWN, room, 'w1', 40)), false, 'the back wall into the wardrobe');
+  assert.equal(s.commands.editStudio(room => moveWall(PLATFORM_STUDIO, room, 'w1', 40)), false, 'the back wall into the wardrobe');
   assert.match(s.messages.at(-1)!, /wardrobe is in the way/);
   assert.equal(JSON.stringify(s.model.scene.studio), before);
-  assert.equal(s.commands.editStudio(room => moveCorner(PLATFORM_KNOWN, room, 'c2', -300, 100)), false, 'the right wall would cross the left wall');
+  assert.equal(s.commands.editStudio(room => moveCorner(PLATFORM_STUDIO, room, 'c2', -300, 100)), false, 'the right wall would cross the left wall');
   assert.match(s.messages.at(-1)!, /cannot cross/);
-  assert.equal(s.commands.editStudio(room => moveWall(PLATFORM_KNOWN, room, 'w2', -50)), true, 'moving a free wall works');
+  assert.equal(s.commands.editStudio(room => moveWall(PLATFORM_STUDIO, room, 'w2', -50)), true, 'moving a free wall works');
   assert.equal(s.model.scene.studio!.template, 'custom');
 });
 
@@ -114,7 +113,7 @@ test('a new wardrobe goes flush against a free wall inside the room', () => {
   assert.deepEqual(s.overlapping(), []);
   const b = studioBounds(s.model.scene.studio!)!;
   assert.ok(added.x > b.x0 && added.x < b.x1 && added.z > b.z0 && added.z < b.z1, 'inside the room');
-  const c = createCabinetGeometry(PLATFORM_KNOWN, () => [], () => studioObstacles(s.model.scene.studio));
+  const c = createCabinetGeometry(PLATFORM_STUDIO, () => [], () => studioObstacles(s.model.scene.studio));
   const nearest = Math.min(...studioObstacles(s.model.scene.studio).map(o => c.cabinetGap(added, o)));
   assert.ok(nearest < .01, 'touching a wall');
 });
@@ -130,12 +129,12 @@ test('a dragged wardrobe near a wall snaps flush and square to it', () => {
 
 test('the room saves with the project; projects without one still open', async () => {
   const { createEditorMapper } = await import('../../src/application/projects/editor-mapper');
-  const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+  const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
   const { createProject } = await import('../../src/domain/project/project');
   const { createProjectCodec } = await import('../../src/infrastructure/serialization/project-codec');
   const s = scene();
   s.commands.placeStudio('bedroom');
-  s.commands.editStudio(room => moveWall(PLATFORM_KNOWN, room, 'w2', -50));
+  s.commands.editStudio(room => moveWall(PLATFORM_STUDIO, room, 'w2', -50));
   const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), s.model.scene as never));
   const back = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(json))!;
   assert.deepEqual(back.studio, s.model.scene.studio);

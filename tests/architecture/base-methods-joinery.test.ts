@@ -5,7 +5,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { pieceMethods } from '../../src/domain/construction/piece-methods';
 import { cuttingList } from '../../src/domain/drawings/cutting-list';
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
@@ -25,7 +24,7 @@ const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/bus
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
 const testKnown = studioContext(testCatalog);
 const { hardwareDisplay } = createMakePanelTabs({ studioCtx: testKnown });
-const catalog = catalogPort(testCatalog);
+const catalog = studioContext(testCatalog);
 const blocking = (input: DrawingInput) => inspect(testKnown, input, { profiles: [] }).evaluation.findings.filter(f => f.severity === 'blocking');
 
 function newWardrobe(over: Partial<EditorDesign> = {}) {

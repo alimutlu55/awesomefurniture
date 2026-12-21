@@ -1,4 +1,4 @@
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import { type StudioContext, requireStudioCtx } from '../../domain/catalog/studio-context';
 import type { EditorScene } from '../../application/projects/editor-scene';
 import type { PickLoad } from './piece-picker.ports';
 import { createSeveralCommands, type SeveralResult } from '../../application/commands/several-commands';
@@ -8,7 +8,6 @@ import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { createMeasureTool, type MeasureToolPorts } from './measure-tool';
 import { createPieceMarks } from './piece-marks';
 import { createDoorKinds, createDoorsScope, hasFronts } from './doors-scope';
-import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
 export interface EditorToolsPorts {
   readonly dom: { $(selector: string): HTMLElement; readonly window: MeasureToolPorts['keys'] };
@@ -16,7 +15,7 @@ export interface EditorToolsPorts {
   readonly feel?: (() => void) | undefined;
   readonly model: { readonly scene: EditorScene; snapshot(): string; restore(raw: string): void };
   readonly history: { checkpoint(snapshot: string): void };
-  readonly studioCtx: CatalogPort;
+  readonly studioCtx: StudioContext;
   readonly lifetime: MeasureToolPorts['lifetime'] & { cleanup(dispose: () => void): void };
   readonly picking: MeasureToolPorts['picking'] & { pieceAt(event: PointerEvent): number | undefined; pieceScreen(id: number): { x: number; y: number } | null };
   readonly selectionState: { viewMode: string; focusOn: boolean };

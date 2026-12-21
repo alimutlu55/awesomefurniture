@@ -11,8 +11,7 @@ import { furnitureModule } from '../../src/domain/furniture/furniture';
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-const installedPort = () => catalogPort(testCatalog);
+const installedPort = () => studioContext(testCatalog);
 
 /** B15 with kitchen-studio installed: its base units are 30–90 cm wide, stamped on each new one and held by typing,
  * the size fields and sliders, Fill the gap and placement; wall and tall units keep the platform's (own file: it installs

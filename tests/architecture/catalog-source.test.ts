@@ -11,22 +11,22 @@ import { findDecor } from '../../src/domain/materials/decor-catalog';
 import { findHinge } from '../../src/domain/wardrobe/hinges';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { completeProfile } from '../helpers/complete-profile';
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 
 const joineryProfile = () => deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 
 /** B87: a lookup reads only the items it is given; nothing falls back to the platform or to another catalog. */
 test('a lookup answers from the items it is passed: a business\'s own id is unknown to the platform\'s items', () => {
   const joinery = studioContext(catalogFromSource({ business: 'joinery', profile: joineryProfile(), assets: '/businesses/joinery/' }));
-  assert.equal(findHinge(PLATFORM_KNOWN, 'b:joinery:blum-110'), undefined);
+  assert.equal(findHinge(PLATFORM_STUDIO, 'b:joinery:blum-110'), undefined);
   assert.equal(findHinge(joinery, 'b:joinery:blum-110')?.key, 'b:joinery:blum-110');
-  assert.equal(piecePreset(PLATFORM_KNOWN, 'b:joinery:oak-chest'), undefined);
+  assert.equal(piecePreset(PLATFORM_STUDIO, 'b:joinery:oak-chest'), undefined);
   assert.ok(piecePreset(joinery, 'b:joinery:oak-chest'));
-  assert.equal(findDecor(PLATFORM_KNOWN, 'b:joinery:oak'), undefined);
+  assert.equal(findDecor(PLATFORM_STUDIO, 'b:joinery:oak'), undefined);
   assert.ok(findDecor(joinery, 'b:joinery:oak'));
   // A platform unit's own type and a platform preset are the registry's own entries.
-  assert.equal(unitTypeOf(PLATFORM_KNOWN, { unit: 'base' }).id, 'base');
-  assert.equal(piecePreset(PLATFORM_KNOWN, 'chest')?.id, 'chest');
+  assert.equal(unitTypeOf(PLATFORM_STUDIO, { unit: 'base' }).id, 'base');
+  assert.equal(piecePreset(PLATFORM_STUDIO, 'chest')?.id, 'chest');
 });
 
 test('catalogs from several sources live side by side in one runtime, each with its own items', () => {

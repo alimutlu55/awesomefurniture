@@ -1,13 +1,13 @@
-import { PLATFORM_CATALOG, PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_CATALOG, PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { createBoardFinishes } from '../../src/application/commands/board-finish-command';
 import type { EditorState } from '../../src/application/projects/editor-scene';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { param } from '../../src/domain/construction/parameters';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { boardFinishZones, decorAllowedOnPiece, materialZoneFields } from '../../src/domain/materials/configured-materials';
 import type { TargetZone } from '../../src/domain/materials/decor-types';
-const { resolveCabinetBoardDecor } = createBoardFinishes({ studioCtx: PLATFORM_KNOWN });
+const { resolveCabinetBoardDecor } = createBoardFinishes({ studioCtx: PLATFORM_STUDIO });
 
 /**
  * B77 on the public app (no business installed): every offered platform material, in every zone it is made for, on every
@@ -15,11 +15,11 @@ const { resolveCabinetBoardDecor } = createBoardFinishes({ studioCtx: PLATFORM_K
  * result with the business's check as with none. The public app's limit is the piece's own range, which only the stock
  * selection refuses.
  */
-const catalog = catalogPort(PLATFORM_CATALOG);
+const catalog = studioContext(PLATFORM_CATALOG);
 const NONE = { refusal: () => undefined };
 const ZONES = Object.keys(materialZoneFields) as TargetZone[];
 const withDrawers = (design: EditorState) => ({ ...design, doors: 'hinged', n: 2, secs: [[{ k: 'drawer', h: 20 }], [], [], [], [], []] }) as EditorState;
-const designs = FURNITURE.flatMap(module => (module.newDesigns(PLATFORM_KNOWN) as EditorState[]).slice(0, 1)).flatMap(design => [design, withDrawers(design)]);
+const designs = FURNITURE.flatMap(module => (module.newDesigns(PLATFORM_STUDIO) as EditorState[]).slice(0, 1)).flatMap(design => [design, withDrawers(design)]);
 
 /** The walk over one part in `of` of the new designs: each part runs in a file of its own, side by side. */
 export function walkMaterialLimits(part: number, of: number) {
@@ -36,7 +36,7 @@ export function walkMaterialLimits(part: number, of: number) {
     taken++;
     // A glass front over drawers is thinner than the runner holds: taken today, and still taken (B69's piece check
     // would refuse it, so only the business's own refusal counts).
-    if (zone === 'fronts' && catalog.limits.refusal(PLATFORM_KNOWN, 'frontThickness', checked.state, param(PLATFORM_KNOWN, checked.state, 'frontThickness'))) beyondPiece++;
+    if (zone === 'fronts' && catalog.limits.refusal(PLATFORM_STUDIO, 'frontThickness', checked.state, param(PLATFORM_STUDIO, checked.state, 'frontThickness'))) beyondPiece++;
   }
   assert.ok(walked > 500 / of, String(walked));
   assert.ok(taken > 0.9 * walked, `${taken} of ${walked}`);

@@ -1,5 +1,5 @@
 import type { StudioContext } from '../../src/domain/catalog/studio-context';
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import * as THREE from 'three';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { fittingPanels, sectionDividerBoards, sectionUprights } from '../../src/domain/geometry/shared-board-spans';
@@ -26,7 +26,7 @@ function handlesIn(group: THREE.Object3D, w: number): { x: number; y: number }[]
 
 /** The fittings' 3D (a kitchen unit's fronts, a wardrobe's drawers), each placed as the layout renderer places it (its
  * bay's centre, the shared boards' spans): its handles (count and where), and its front meshes drawn from a style. */
-export function renderFittings(design: EditorDesign, known: StudioContext = PLATFORM_KNOWN) {
+export function renderFittings(design: EditorDesign, known: StudioContext = PLATFORM_STUDIO) {
   const state = stateOf(design), geometry = createWardrobeGeometry(known, () => state), group = new THREE.Group(), materials = createCabinetMaterials(known, { M }, state);
   const renderer = createFittingRenderer({ studioCtx: known, resources: { M, wood: () => M('#d9c8b0'), shade: c => c },
     mp: materials.panel, md: materials.drawer, mf: materials.front, door: materials.door, mh: materials.hardware,
@@ -50,7 +50,7 @@ export function renderFittings(design: EditorDesign, known: StudioContext = PLAT
 }
 
 /** The handles 3D draws on a piece's doors (hinged or sliding; a kitchen unit's too), where each is on the piece. */
-export function renderDoorHandles(design: EditorDesign, known: StudioContext = PLATFORM_KNOWN): { x: number; y: number }[] {
+export function renderDoorHandles(design: EditorDesign, known: StudioContext = PLATFORM_STUDIO): { x: number; y: number }[] {
   const { renderCabinetDoors } = createDoorRenderer({ studioCtx: known });
   const state = stateOf(design), group = new THREE.Group(), materials = createCabinetMaterials(known, { M }, state);
   renderCabinetDoors(state, createWardrobeGeometry(known, () => state).widths(), group, boxIn(group), () => new THREE.Group(), { M }, materials.front, materials.hardware);

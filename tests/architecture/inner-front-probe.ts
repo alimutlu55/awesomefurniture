@@ -1,5 +1,5 @@
 import type { StudioContext } from '../../src/domain/catalog/studio-context';
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import * as THREE from 'three';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';
@@ -14,7 +14,7 @@ import { alone } from './rule-fixtures';
 
 /** B49: a drawer's own front behind the doors as the drawings cut it, Make sets it out and the 3D view draws it. Each
  * list holds one thickness per inner front (cm); `z` is where the drawings put the first one, from the back. */
-export function innerFrontThicknesses(state: EditorState, known: StudioContext = PLATFORM_KNOWN) {
+export function innerFrontThicknesses(state: EditorState, known: StudioContext = PLATFORM_STUDIO) {
   const placed = placePieces(known, alone(state));
   const cut = pieceBoards(known, placed[0]!, placed).filter(b => b.name === 'Drawer front');
   const make = makePiece(known, alone(state), 1)!.boards.filter(b => b.name === 'Drawer front');

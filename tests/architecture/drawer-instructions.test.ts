@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
@@ -18,14 +18,14 @@ import { createMakeStepsPdf, wrap } from '../../src/presentation/make/make-steps
 import { marksToPdf } from '../../src/presentation/drawings/pdf-writer';
 import { blows } from '../../src/presentation/make/make-play-3d';
 import { assemblyTimeline } from '../../src/domain/make/make-timeline';
-const { stepPages } = createMakeStepsPdf({ studioCtx: PLATFORM_KNOWN });
-const { hardwareDisplay } = createMakePanelTabs({ studioCtx: PLATFORM_KNOWN });
+const { stepPages } = createMakeStepsPdf({ studioCtx: PLATFORM_STUDIO });
+const { hardwareDisplay } = createMakePanelTabs({ studioCtx: PLATFORM_STUDIO });
 
 // Drawers at the bottom of the left bay, behind hinged doors: the reference flat-pack manual moves drawers a hole up for
 // hinged doors; a made wardrobe moves the hinges.
 const wardrobe: EditorDesign = { ...createInitialDesign(), w: 100, h: 220, d: 60, n: 2, wt: [1, 1], doors: 'hinged',
   secs: [[{ k: 'drawer', h: 20 }, { k: 'drawer', h: 20 }, { k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [{ k: 'long', h: 160 }]] };
-const made = (design: EditorDesign) => makePiece(PLATFORM_KNOWN, alone(design), 1)!;
+const made = (design: EditorDesign) => makePiece(PLATFORM_STUDIO, alone(design), 1)!;
 
 test('hinges move out of what slides past them, keeping their number, inset and spread', () => {
   assert.deepEqual(hingeStationsClear(211, []), hingeStations(211));
@@ -47,14 +47,14 @@ test('no hinge plate sits beside a drawer behind its door', () => {
   });
   for (const [name, design] of goldenWardrobes().filter(([n]) => n.startsWith('regular'))) {
     const input = alone({ ...design, doors: 'hinged' });
-    assert.deepEqual(hingeDrawer(PLATFORM_KNOWN, input, placePieces(PLATFORM_KNOWN, input)), [], name);
+    assert.deepEqual(hingeDrawer(PLATFORM_STUDIO, input, placePieces(PLATFORM_STUDIO, input)), [], name);
   }
 });
 
 test('a door too short to move its hinges past the drawers gets 26 mm hinge spacers and clears every hinge', () => {
   const [, design] = goldenWardrobes().find(([n]) => n === 'stepped-default')!;
-  const input = alone({ ...design, doors: 'hinged' }), pieces = placePieces(PLATFORM_KNOWN, input);
-  const found = hingeDrawer(PLATFORM_KNOWN, input, pieces);
+  const input = alone({ ...design, doors: 'hinged' }), pieces = placePieces(PLATFORM_STUDIO, input);
+  const found = hingeDrawer(PLATFORM_STUDIO, input, pieces);
   assert.deepEqual(found, [], 'uniform 26 mm hinge-side spacers clear every drawer behind the stepped door');
   const mp = made({ ...design, doors: 'hinged' });
   assert.ok(mp.boards.some(b => b.name === 'Hinge spacer'), 'Hinge spacer boards are generated for the stepped door');

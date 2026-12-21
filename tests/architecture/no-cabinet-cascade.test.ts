@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -10,14 +10,14 @@ import { createEditorMapper } from '../../src/application/projects/editor-mapper
 import { planInstallationLayout } from '../../src/domain/kitchen/installation-layout';
 import { handleless } from '../helpers/handleless';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
-const platform = catalogPort(platformCatalog());
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
+const platform = studioContext(platformCatalog());
 
 const unit = (id: number, x: number, z = 0, angle = 0, preset = 'base') => ({ id, name: 'Cabinet ' + id, x, y: 0, z, angle,
-  state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_KNOWN, 'base', preset) } });
+  state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, 'base', preset) } });
 const sceneOf = (wardrobes: ReturnType<typeof unit>[], activeWardrobe = 1): EditorScene => ({ wardrobes, activeWardrobe, nextWardrobeId: 10 });
 const poses = (scene: EditorScene) => scene.wardrobes.map(p => [p.id, p.x, p.y, p.z, p.angle]);
 const corner = () => {
@@ -67,6 +67,6 @@ test('opening or rendering a saved layout never relocates cabinets to repair ins
 
 test('the installation planner preserves furniture positions unless repositioning was explicitly requested', () => {
   const source = corner(); source.wardrobes[1]!.z = 46.5;
-  const planned = planInstallationLayout(PLATFORM_KNOWN, source.wardrobes);
+  const planned = planInstallationLayout(PLATFORM_STUDIO, source.wardrobes);
   assert.deepEqual(poses({ ...source, wardrobes: planned.boxes }), poses(source));
 });

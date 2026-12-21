@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
@@ -22,10 +22,10 @@ import { decorCatalog } from '../../src/domain/materials/decor-catalog';
 import { createSelectedDecors } from '../../src/application/projects/selected-decors';
 import { createDecorSwatchInputs } from '../../src/infrastructure/gemini/decor-swatch-inputs';
 import { siteAssets } from './site-assets';
-const { selectedDecors } = createSelectedDecors({ studioCtx: PLATFORM_KNOWN });
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const { serializeConfigurationSummary } = createConfigurationSummary({ studioCtx: PLATFORM_KNOWN });
-const { decorSwatchInputs } = createDecorSwatchInputs({ studioCtx: PLATFORM_KNOWN });
+const { selectedDecors } = createSelectedDecors({ studioCtx: PLATFORM_STUDIO });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const { serializeConfigurationSummary } = createConfigurationSummary({ studioCtx: PLATFORM_STUDIO });
+const { decorSwatchInputs } = createDecorSwatchInputs({ studioCtx: PLATFORM_STUDIO });
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jJxkAAAAASUVORK5CYII=';
 function fixture(): DesignImageRequest {
@@ -33,7 +33,7 @@ function fixture(): DesignImageRequest {
     wardrobes: [{ against: 1, width: 180, height: 220, depth: 60, shape: 'sloped' }] }, 'private-project-id', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
   const scene = projectToScene(built.project)!;
-  return { specification: createImageDesignSpecification(PLATFORM_KNOWN, scene), references: IMAGE_VIEWS.map(view => ({
+  return { specification: createImageDesignSpecification(PLATFORM_STUDIO, scene), references: IMAGE_VIEWS.map(view => ({
     view, mimeType: 'image/jpeg', data: '/9j/2Q==', width: 1024, height: 768,
     camera: { position: [0, 180, 600], target: [0, 110, 0], fov: 35 },
   })) };
@@ -276,7 +276,7 @@ test('selected per-wing finishes, overrides, box counts and module geometry surv
   right!.state.materials = defaultMaterials('Graphite');
   right!.angle = 90; right!.state.n = 1; right!.state.wt = [1];
   right!.state.secs = [[{ k: 'pants', h: 75, y: 0 }, { k: 'short', h: 106, y: 80 }]];
-  const input = { ...fixture(), specification: createImageDesignSpecification(PLATFORM_KNOWN, scene) };
+  const input = { ...fixture(), specification: createImageDesignSpecification(PLATFORM_STUDIO, scene) };
   const before = JSON.stringify(input.specification);
   const summary = serializeConfigurationSummary(input.specification);
   assert.match(summary, /Carcass & Exterior Fronts \(Unified Decor\): Egger H1318 ST10[\s\S]*Configured Module Layout: Wing\/module 1 \(Left wing\)/);
@@ -547,7 +547,7 @@ test('front style, handle kind and size, leaf decors, fixtures and furnishings r
   scene.studio = { ...scene.studio!,
     fixtures: [{ id: 'f1', wall, kind: 'basin', type: 'vanity', offset: 80, width: 80, depth: 46, height: 85, ceramic: 'matt-black', metal: 'brushed-brass', front: 'walnut', tap: 'wall' }],
     furnishings: [{ id: 'b1', kind: 'bed', type: 'king', x: 100, z: 150, angle: 90, width: 168, depth: 212, height: 100, fabric: 'sage', wood: 'walnut' }] };
-  const input = { ...fixture(), specification: createImageDesignSpecification(PLATFORM_KNOWN, scene) };
+  const input = { ...fixture(), specification: createImageDesignSpecification(PLATFORM_STUDIO, scene) };
   const summary = serializeConfigurationSummary(input.specification);
   assert.match(summary, /Hardware \/ Pulls: brushed brass bar handle, 160mm hole centres, standing 30mm proud[\s\S]*Wing\/module 1/);
   assert.match(summary, /front style: Shaker — 65mm stiles and 65mm rails framing a 6mm recessed centre panel[^\n]*; inset, 3mm reveal/);

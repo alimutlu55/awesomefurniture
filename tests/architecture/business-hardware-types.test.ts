@@ -1,10 +1,10 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorState } from '../../src/application/projects/editor-scene';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext, platformStudio } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
@@ -21,14 +21,13 @@ import { createKitchenSuggestions } from '../../src/presentation/editor/kitchen-
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { createProject } from '../../src/domain/project/project';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { completeCollection, completeProfile } from '../helpers/complete-profile';
 import { collection } from '../../src/domain/catalog/collections';
-const { kitchenSuggestions } = createKitchenSuggestions({ studioCtx: PLATFORM_KNOWN });
-const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { kitchenSuggestions } = createKitchenSuggestions({ studioCtx: PLATFORM_STUDIO });
+const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 /** B48: every hardware entry has variants; a fitting whose hardware a business offers none of is not offered; a generated
  * collection's slot is optional and its own products take a board range. */
@@ -43,10 +42,10 @@ const problemsOf = (profile: object, business = 'fixture') => {
   return result.ok ? [] : result.problems;
 };
 const studio = deserializeBusinessProfile(text);
-const port = catalogPort(resolved(studio, 'kitchen-studio')), offer = furnitureOffer(port);
+const port = studioContext(resolved(studio, 'kitchen-studio')), offer = furnitureOffer(port);
 // The same profile without B48's line: what kitchen-studio offered before.
 const { 'lift-fittings': _lifts, ...before } = studio.collections as Record<string, unknown>;
-const offerBefore = furnitureOffer(catalogPort(resolved({ ...studio, collections: before }, 'kitchen-studio')));
+const offerBefore = furnitureOffer(studioContext(resolved({ ...studio, collections: before }, 'kitchen-studio')));
 
 test('every hardware entry has a variant and declares variantChoice; each alternatives entry with a collection names it', () => {
   for (const entry of HARDWARE) {
@@ -64,14 +63,14 @@ test('kitchen-studio offers no lift fitting, so no flap: not in offersFitting, f
   assert.ok(offerBefore.offersFitting('flap'), 'kitchen-studio offered the flap before B48');
   // Add item in a wall unit, where the flap goes: not there. A flap is a front of its own, never a card of Add item, on
   // the platform either (fitting-fit.ts goesInside): it is a door's Type (Doors & handles).
-  const wall = { ...createEditorState(port), ...createKitchenDesign(PLATFORM_KNOWN, 'upper' as KitchenUnitKey), sel: 0, item: -1, space: null } as EditorState;
-  const addItem = (offersFitting: (kind: string) => boolean) => kitchenSuggestions(wall as never, createWardrobeGeometry(PLATFORM_KNOWN, () => wall), offersFitting).list.map(card => card.k);
+  const wall = { ...createEditorState(port), ...createKitchenDesign(PLATFORM_STUDIO, 'upper' as KitchenUnitKey), sel: 0, item: -1, space: null } as EditorState;
+  const addItem = (offersFitting: (kind: string) => boolean) => kitchenSuggestions(wall as never, createWardrobeGeometry(PLATFORM_STUDIO, () => wall), offersFitting).list.map(card => card.k);
   assert.ok(!addItem(offer.offersFitting).includes('flap'), addItem(offer.offersFitting).join(', '));
-  assert.ok(!addItem(furnitureOffer(catalogPort(platformCatalog())).offersFitting).includes('flap'));
+  assert.ok(!addItem(furnitureOffer(studioContext(platformCatalog())).offersFitting).includes('flap'));
   // Auto design is told the business's fittings and never takes the flap.
-  const config = createWardrobeGeometry(PLATFORM_KNOWN, () => wall as never, undefined, { fittings: offer.fittingLimit }).plannerConfig();
-  assert.ok(!plannerTakes(PLATFORM_KNOWN, config, 'flap'));
-  assert.ok(!plannerTakes(PLATFORM_KNOWN, { fittings: offer.fittingLimit }, 'flap'));
+  const config = createWardrobeGeometry(PLATFORM_STUDIO, () => wall as never, undefined, { fittings: offer.fittingLimit }).plannerConfig();
+  assert.ok(!plannerTakes(PLATFORM_STUDIO, config, 'flap'));
+  assert.ok(!plannerTakes(PLATFORM_STUDIO, { fittings: offer.fittingLimit }, 'flap'));
 });
 
 test('kitchen-studio offers every other fitting it offered before B48', () => {
@@ -91,14 +90,14 @@ test('fittingHardwareOffered asks the fitting\'s hardware: parts and sizes come 
 });
 
 test('the platform offers every fitting, as before', () => {
-  const platform = furnitureOffer(catalogPort(platformCatalog()));
+  const platform = furnitureOffer(studioContext(platformCatalog()));
   assert.equal(platform.fittingLimit, undefined);
   for (const f of FITTINGS) assert.ok(platform.offersFitting(f.key), f.key);
 });
 
 test('legs: a business may offer none; offering only its own needs a default', () => {
   const catalog = resolved({ collections: { legs: { allow: [] } } });
-  assert.deepEqual(catalogPort(catalog).offered('legs'), []);
+  assert.deepEqual(studioContext(catalog).offered('legs'), []);
   const ownOnly = { legs: { allow: [], own: [{ id: 'sockel', name: 'Sockel', code: 'S1', supplier: 'Stock' }] } };
   assert.deepEqual(problemsOf({ collections: ownOnly }).map(p => p.message),
     ['is not stated: a profile states every setting', 'is not stated: a profile states every setting']);
@@ -117,7 +116,7 @@ test('an own leg with half a board range is refused, naming the rule', () => {
 
 test('a platform wardrobe and every kitchen preset save no hardware choice', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const commands = createSceneCommands(() => scene, { studioCtx: catalogPort(platformCatalog()) });
+  const commands = createSceneCommands(() => scene, { studioCtx: studioContext(platformCatalog()) });
   assert.ok(commands.addCabinet());
   for (const preset of KITCHEN_PRESETS) assert.ok(commands.addKitchenUnit(preset.key), preset.key);
   for (const cabinet of scene.wardrobes) assert.equal(cabinet.state.construction?.hardware, undefined, cabinet.name);
@@ -125,12 +124,12 @@ test('a platform wardrobe and every kitchen preset save no hardware choice', () 
 });
 
 test('withHardwareVariant leaves a piece that already uses the id; pieceVariant reads an unknown id as the default', () => {
-  const design = createKitchenDesign(PLATFORM_KNOWN, 'base' as KitchenUnitKey);
-  assert.equal(withHardwareVariant(PLATFORM_KNOWN, design, 'leg', 'adjustable-leg'), design, 'already the piece\'s: unchanged');
+  const design = createKitchenDesign(PLATFORM_STUDIO, 'base' as KitchenUnitKey);
+  assert.equal(withHardwareVariant(PLATFORM_STUDIO, design, 'leg', 'adjustable-leg'), design, 'already the piece\'s: unchanged');
   // An id only an installed catalog knows reads as the default here (the codec refuses unknown ids on load).
-  const unknown = withHardwareVariant(PLATFORM_KNOWN, design, 'leg', 'b:x:leg');
+  const unknown = withHardwareVariant(PLATFORM_STUDIO, design, 'leg', 'b:x:leg');
   assert.equal(unknown.construction?.hardware?.leg, 'b:x:leg');
-  assert.equal(pieceVariant(PLATFORM_KNOWN, unknown, LEG_ENTRY).key, 'adjustable-leg');
+  assert.equal(pieceVariant(PLATFORM_STUDIO, unknown, LEG_ENTRY).key, 'adjustable-leg');
 });
 
 test('the catalog checks ask the same offer: joinery without drawer runners refuses its own drawer chest', () => {

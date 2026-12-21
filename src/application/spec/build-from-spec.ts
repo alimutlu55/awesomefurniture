@@ -25,8 +25,7 @@ import { SLIDING_START_CARRIAGE, slidingStart, slidingSystem } from '../../domai
 import { offeredItem } from '../../domain/catalog/offered-item';
 import type { CollectionKey } from '../../domain/catalog/collections-section';
 import type { CatalogForKnownItems } from '../../domain/catalog/known-items';
-import type { StudioContext } from '../../domain/catalog/studio-context';
-import { catalogPort, type CatalogForPort } from '../../domain/catalog/catalog-port';
+import { type StudioContext, studioContext, type CatalogForStudio } from '../../domain/catalog/studio-context';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import { resolveHandle, type HandleFinish } from '../../domain/wardrobe/handles';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
@@ -60,10 +59,10 @@ export type SpecOffer = Pick<FurnitureOffer, 'offersKind' | 'offersShape' | 'off
 const specOffers = new WeakMap<object, SpecOffer>();
 
 /** What a spec is held to under `catalog`: its offer (B23) and the items it knows, from the same catalog. */
-export function specOffer(catalog: CatalogForPort & CatalogForKnownItems): SpecOffer {
+export function specOffer(catalog: CatalogForStudio & CatalogForKnownItems): SpecOffer {
   const existing = specOffers.get(catalog);
   if (existing) return existing;
-  const offer = createSpecOffer(catalogPort(catalog));
+  const offer = createSpecOffer(studioContext(catalog));
   specOffers.set(catalog, offer);
   return offer;
 }

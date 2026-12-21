@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
@@ -9,7 +9,7 @@ import { alone, goldenWardrobes, wardrobe, welcomeSpaces } from './rule-fixtures
 
 /** A hinged door leaf is at most 600 mm wide and 2400 mm tall (D1): wider leaves sag and overload their hinges. */
 
-const leaves = (input: Parameters<typeof validateForManufacture>[1]) => validateForManufacture(PLATFORM_KNOWN, input).findings.filter(f => f.id.startsWith('leaf-'));
+const leaves = (input: Parameters<typeof validateForManufacture>[1]) => validateForManufacture(PLATFORM_STUDIO, input).findings.filter(f => f.id.startsWith('leaf-'));
 
 /** One leaf set on the bottom opening of each listed bay, where the automatic layout would hang two (D8). */
 const oneLeaf = (...bays: number[]) => ({ fronts: { leaves: Object.fromEntries(bays.map(b => [b + '.0', { leaves: 1 }])) } });
@@ -47,8 +47,8 @@ test('a leaf taller than 2400 mm is refused; no doors, no leaves', () => {
 });
 
 test('kitchen appliance doors are not checked; a kitchen cupboard door is', () => {
-  assert.deepEqual(leaves(alone(createKitchenDesign(PLATFORM_KNOWN, 'tall', 'fridge'))), []);
-  for (const unit of ['base', 'upper'] as const) assert.deepEqual(leaves(alone(createKitchenDesign(PLATFORM_KNOWN, unit, unit === 'base' ? 'drawers' : 'upper'))), [], unit);
+  assert.deepEqual(leaves(alone(createKitchenDesign(PLATFORM_STUDIO, 'tall', 'fridge'))), []);
+  for (const unit of ['base', 'upper'] as const) assert.deepEqual(leaves(alone(createKitchenDesign(PLATFORM_STUDIO, unit, unit === 'base' ? 'drawers' : 'upper'))), [], unit);
 });
 
 test('no golden wardrobe and no welcome space is refused by the rule', () => {

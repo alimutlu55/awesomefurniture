@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER as offer } from './platform-offer';
@@ -9,7 +9,7 @@ import { previewRefit } from '../../src/application/commands/preview-refit';
 import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
 import { spaceSpec, personaBelongings, space } from '../../src/presentation/experience/spaces';
 import { shortlist } from '../../src/presentation/editor/compare-layouts';
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 test('a blocked 240 to 180 cm resize offers a valid plan without changing the saved design', async () => {
   const spec = spaceSpec(space('bedroom'), personaBelongings('lover'));
@@ -20,7 +20,7 @@ test('a blocked 240 to 180 cm resize offers a valid plan without changing the sa
   assert.equal(createSceneCommands(() => probe,{ studioCtx:offer.studioCtx }).setCabinetSize('w',180,false), false);
   const snapshot = structuredClone(scene);
   const resized = await previewRefit(scene,180,offer,async cfg => {
-    const ideas = generateDesignedLayouts(PLATFORM_KNOWN, cfg);
+    const ideas = generateDesignedLayouts(PLATFORM_STUDIO, cfg);
     const ranks = shortlist(ideas,['short','long']);
     assert.equal(ranks.size,Math.min(3,ideas.length));
     assert.ok(ranks.has(0));

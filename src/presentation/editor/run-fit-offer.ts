@@ -1,4 +1,4 @@
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 import type { EditorScene } from '../../application/projects/editor-scene';
 import { createRunFit, type FittedRun } from '../../application/commands/run-fit';
 import { lengthWithUnit } from './length-unit-state';
@@ -7,7 +7,7 @@ export interface RunFitOfferPorts {
   readonly dom: { $(selector: string): HTMLElement };
   readonly model: { readonly scene: EditorScene; snapshot(): string; restore(raw: string): void };
   readonly history: { checkpoint(snapshot: string): void };
-  readonly studioCtx: CatalogPort;
+  readonly studioCtx: StudioContext;
   readonly lifetime: { listen(target: EventTarget, type: string, handler: (event: Event) => void): unknown };
   /** Furniture is what is being edited: not the room, nor a part of it; `focusOn`: one piece is selected. */
   readonly selectionState: { readonly viewMode: string; readonly room: unknown; readonly focusOn: boolean };

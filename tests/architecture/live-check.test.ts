@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -51,8 +51,8 @@ test('platform · every sound design keeps every setting inside its method limit
     ...constructionCases.map(([name, design]): [string, DrawingInput] => [name, alone(design)]),
   ];
   for (const [name, input] of inputs) {
-    assert.deepEqual(methodLimits(PLATFORM_KNOWN, input, placePieces(PLATFORM_KNOWN, input)), [], name);
-    assert.deepEqual(validateForManufacture(PLATFORM_KNOWN, input).findings.filter(f => f.id.startsWith('method-limit:')), [], name);
+    assert.deepEqual(methodLimits(PLATFORM_STUDIO, input, placePieces(PLATFORM_STUDIO, input)), [], name);
+    assert.deepEqual(validateForManufacture(PLATFORM_STUDIO, input).findings.filter(f => f.id.startsWith('method-limit:')), [], name);
   }
 });
 

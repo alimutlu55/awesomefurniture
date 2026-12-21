@@ -12,11 +12,11 @@ import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
 import { personaBelongings, SPACES, spaceSpec } from '../../src/presentation/experience/spaces';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { PLATFORM_KNOWN, PLATFORM_PORT } from '../helpers/platform-catalog';
+import { studioContext } from '../../src/domain/catalog/studio-context';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
-const platformPort = catalogPort(platformCatalog());
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+const platformPort = studioContext(platformCatalog());
 
 /** Designs the engineering rule tests share: one wardrobe on its own, the six golden wardrobes as Auto design applies
  * them (golden.test.ts), and every welcome space as the welcome builds it for an everyday person. */
@@ -37,10 +37,10 @@ export const GOLDEN: Record<string, GoldenCase> = {
 
 /** A golden case's wardrobe before Auto design: the editor state golden.test.ts plans. */
 export function goldenBlank(c: GoldenCase) {
-  const state = createEditorState(PLATFORM_PORT);
+  const state = createEditorState(PLATFORM_STUDIO);
   if (c.w) state.w = c.w;
   if (c.template) {
-    const start = createFromTemplate(c.template, { studioCtx: PLATFORM_KNOWN, w: state.w, h: state.h, maxN: 6 });
+    const start = createFromTemplate(c.template, { studioCtx: PLATFORM_STUDIO, w: state.w, h: state.h, maxN: 6 });
     Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
   }
   if (c.accessible) Object.assign(state.profile, { accessible: true, reach: 122 });
@@ -53,7 +53,7 @@ export const goldenWardrobes = (): [string, EditorDesign][] => builtOnce('golden
 function planGoldenWardrobes(): [string, EditorDesign][] {
   return Object.entries(GOLDEN).map(([name, c]) => {
     const state = goldenBlank(c);
-    const commands = createDesignCommands(PLATFORM_KNOWN, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }), best = generateDesignedLayouts(PLATFORM_KNOWN, createWardrobeGeometry(PLATFORM_KNOWN, () => state).plannerConfig())[0];
+    const commands = createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }), best = generateDesignedLayouts(PLATFORM_STUDIO, createWardrobeGeometry(PLATFORM_STUDIO, () => state).plannerConfig())[0];
     if (best) commands.applyProposal(best as never);
     return [name, state];
   });

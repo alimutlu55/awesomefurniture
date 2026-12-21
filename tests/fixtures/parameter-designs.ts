@@ -3,7 +3,6 @@ import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/k
 import { KITCHEN_UNIT_KEYS } from '../../src/domain/kitchen/kitchen-units';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import type { Catalog } from '../../src/domain/catalog/resolve-catalog';
 import { PLATFORM_CATALOG } from '../helpers/platform-catalog';
@@ -22,7 +21,7 @@ function savedBefore(design: EditorDesign, plain = false): EditorDesign {
 }
 
 export function parameterDesigns(catalog: Catalog = PLATFORM_CATALOG): Record<string, EditorDesign> {
-  const known = studioContext(catalog), port = catalogPort(catalog);
+  const known = studioContext(catalog), port = studioContext(catalog);
   const designs: Record<string, EditorDesign> = {};
   for (const unit of KITCHEN_UNIT_KEYS) designs['unit:' + unit] = savedBefore(createKitchenDesign(known, unit));
   for (const preset of KITCHEN_PRESETS) designs['kitchen-preset:' + preset.key] = savedBefore(createKitchenDesign(known, preset.unit, preset.key), preset.key === preset.unit);

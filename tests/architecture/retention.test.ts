@@ -9,13 +9,13 @@ import { keepWorkFor, returnVisitFor } from '../../src/app/return-visit';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createProject } from '../../src/domain/project/project';
 import { ANALYTICS_EVENTS } from '../../src/domain/analytics/analytics-events';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { siteEntry } from '../../scripts/lib/site-entry';
 
 // The page resolves its entry at start (B66, B86: furnidraw's): the start-up paths read its studio (appStudio fails closed).
 const page = pageCatalogOf((await siteEntry()).source);
-const platformPort = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 
 /** Coming back: visits, the next step, the return card's decision, and the visit summary. */
 

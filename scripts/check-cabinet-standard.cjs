@@ -26,13 +26,13 @@ async function mount(page, add) {
   await page.goto(BASE + '/cabinet-standard-fixture');
   await page.evaluate(async add => {
     const f = window.cabinetFixture = {};
-    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.known;
+    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.studioCtx;
     const { createSceneCommands } = await import('/src/application/commands/scene-commands.ts'); const { startingScene } = await import('/src/application/projects/editor-mapper.ts');
-    const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts');
+    const { studioContext } = await import('/src/domain/catalog/studio-context.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts');
     const { presetChoice } = await import('/src/domain/furniture/piece-presets.ts');
     const THREE = f.THREE = await import(performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name);
-    const scene = startingScene(), commands = createSceneCommands(() => scene, { studioCtx: catalogPort(platformCatalog()) });
-    const piece = add.kitchen ? commands.addKitchenUnit(add.kitchen, add.empty ? { empty: true } : {}) : commands.addCabinet(false, 'regular', undefined, presetChoice(catalogPort(platformCatalog()), add.preset, !!add.empty));
+    const scene = startingScene(), commands = createSceneCommands(() => scene, { studioCtx: studioContext(platformCatalog()) });
+    const piece = add.kitchen ? commands.addKitchenUnit(add.kitchen, add.empty ? { empty: true } : {}) : commands.addCabinet(false, 'regular', undefined, presetChoice(studioContext(platformCatalog()), add.preset, !!add.empty));
     if (!piece) throw new Error('not added');
     const original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
     THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); f.camera = this; };
@@ -51,11 +51,11 @@ const at = (page, x, y, z) => page.evaluate(([x, y, z]) => {
 }, [x, y, z]);
 
 /** The piece now: its doors (keys and rectangles), its shelf count, whether Make blocks it. */
-const read = page => page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
+const read = page => page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
   const { piecefronts } = await import('/src/domain/drawings/fronts.ts'), { cabinetBoards } = await import('/src/domain/drawings/cabinet-boards.ts');
   const c = window.cabinetFixture.editor.scene().wardrobes[0], s = c.state;
-  return { doors: piecefronts(pageKnown, s).fronts.filter(f => f.leaf && !f.item && f.type !== 'sliding').map(f => ({ leaf: f.leaf, type: f.type, x0: f.x0, x1: f.x1, y0: f.y0, y1: Math.min(f.y1, s.h) })),
-    shelves: cabinetBoards(pageKnown, s).filter(b => b.name === 'Shelf').length, w: s.w, h: s.h, y: c.y || 0, sel: s.sel, item: s.item, unit: s.unit };
+  return { doors: piecefronts(pageStudioCtx, s).fronts.filter(f => f.leaf && !f.item && f.type !== 'sliding').map(f => ({ leaf: f.leaf, type: f.type, x0: f.x0, x1: f.x1, y0: f.y0, y1: Math.min(f.y1, s.h) })),
+    shelves: cabinetBoards(pageStudioCtx, s).filter(b => b.name === 'Shelf').length, w: s.w, h: s.h, y: c.y || 0, sel: s.sel, item: s.item, unit: s.unit };
 });
 
 /** A sideboard hung on its wall from Size, then dragged along the wall and up by mouse or finger: it stays on its wall, off
@@ -275,10 +275,10 @@ async function hungDrag(browser, width, height, touch) {
           await panel.locator('[data-tab="hardware"]').click().catch(() => {});
           assert.equal(await panel.locator('.make-check.bad').count(), 0, `${label}: Make finds nothing to fix`);
         }
-        const blocking = await page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
+        const blocking = await page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
           const { buildModel } = await import('/src/domain/engine/build-model.ts'), { evaluate, RULE_PACKS } = await import('/src/domain/engine/rules/rule-packs.ts');
           const sc = window.cabinetFixture.editor.scene();
-          return evaluate(pageKnown, buildModel(pageKnown, { studio: sc.studio, pieces: sc.wardrobes.map(p => ({ id: p.id, name: p.name, x: p.x, y: p.y || 0, z: p.z, angle: p.angle, design: p.state })) }), RULE_PACKS)
+          return evaluate(pageStudioCtx, buildModel(pageStudioCtx, { studio: sc.studio, pieces: sc.wardrobes.map(p => ({ id: p.id, name: p.name, x: p.x, y: p.y || 0, z: p.z, angle: p.angle, design: p.state })) }), RULE_PACKS)
             .findings.filter(f => f.severity === 'blocking').map(f => f.id);
         });
         assert.deepEqual(blocking, [], `${label}: Design check blocks nothing`);

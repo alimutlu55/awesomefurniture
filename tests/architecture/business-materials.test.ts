@@ -1,9 +1,9 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ZodError } from 'zod';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
@@ -17,7 +17,7 @@ import { glassDecor } from '../../src/domain/sketch/sketch-design';
 import { deserializeBusinessProfile, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { completeProfile } from '../helpers/complete-profile';
-const platformPort = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 
 const DERIVED_SUFFIX = /-(worktop-38|backing-6|backsplash-12|compact-12)$/;
 const ALL_ZONES: readonly TargetZone[] = ['carcass', 'fronts', 'worktop', 'backing', 'drawers', 'backsplash'];
@@ -64,10 +64,10 @@ test('every derived platform id resolves with expected stock, zones, edge bandin
   }
 
   for (const sku of derived) {
-    const resolved = getDecor(PLATFORM_KNOWN, sku.id);
+    const resolved = getDecor(PLATFORM_STUDIO, sku.id);
     assert.equal(resolved, sku);
     const baseId = sku.id.replace(DERIVED_SUFFIX, '');
-    const panel = getDecor(PLATFORM_KNOWN, baseId);
+    const panel = getDecor(PLATFORM_STUDIO, baseId);
     assert.equal(decorCode(sku), decorCode(panel), `${sku.id} shares code with its panel ${baseId}`);
     assert.deepEqual(sku.pbr, panel.pbr, `${sku.id} keeps its panel appearance`);
 
@@ -82,23 +82,23 @@ test('every derived platform id resolves with expected stock, zones, edge bandin
       assert.equal(sku.thicknessMm, 38);
       assert.deepEqual(sku.allowedZones, ['worktop']);
       assert.ok(sku.edgeBandingSpec.length > 0);
-      assert.equal(substrateOf(PLATFORM_KNOWN, sku.id, sku.thicknessMm / 10).key, substrateOf(PLATFORM_KNOWN, panel.id, panel.thicknessMm / 10).key);
+      assert.equal(substrateOf(PLATFORM_STUDIO, sku.id, sku.thicknessMm / 10).key, substrateOf(PLATFORM_STUDIO, panel.id, panel.thicknessMm / 10).key);
     } else if (sku.id.endsWith('-backing-6')) {
       assert.equal(sku.thicknessMm, 6);
       assert.deepEqual(sku.allowedZones, ['backing']);
       assert.equal(sku.edgeBand.thicknessMm, 0);
-      assert.equal(substrateOf(PLATFORM_KNOWN, sku.id, sku.thicknessMm / 10).key, 'hdf');
+      assert.equal(substrateOf(PLATFORM_STUDIO, sku.id, sku.thicknessMm / 10).key, 'hdf');
     } else if (sku.id.endsWith('-backsplash-12')) {
       assert.equal(sku.thicknessMm, 12);
       assert.deepEqual(sku.allowedZones, ['backsplash']);
       assert.equal(sku.edgeBand.thicknessMm, 0);
-      assert.equal(substrateOf(PLATFORM_KNOWN, sku.id, sku.thicknessMm / 10).key, substrateOf(PLATFORM_KNOWN, panel.id, panel.thicknessMm / 10).key);
+      assert.equal(substrateOf(PLATFORM_STUDIO, sku.id, sku.thicknessMm / 10).key, substrateOf(PLATFORM_STUDIO, panel.id, panel.thicknessMm / 10).key);
     } else if (sku.id.endsWith('-compact-12')) {
       assert.equal(sku.thicknessMm, 12);
       assert.deepEqual(sku.allowedZones, ['worktop']);
       assert.equal(sku.edgeBand.thicknessMm, 0);
       assert.equal(sku.edgeBand.matching, false);
-      assert.equal(substrateOf(PLATFORM_KNOWN, sku.id, sku.thicknessMm / 10).key, 'compact');
+      assert.equal(substrateOf(PLATFORM_STUDIO, sku.id, sku.thicknessMm / 10).key, 'compact');
     }
   }
 
@@ -107,7 +107,7 @@ test('every derived platform id resolves with expected stock, zones, edge bandin
   assert.deepEqual(stocksOf(decorCatalog, 'unknown-id'), []);
 });
 
-test('public app lists and palettes are unchanged through CatalogPort', () => {
+test('public app lists and palettes are unchanged through StudioContext', () => {
   const offered = platformPort.offered('materials').map(entry => entry.item);
   assert.deepEqual(offered, decorCatalog);
   for (const zone of ALL_ZONES) {
@@ -127,7 +127,7 @@ test('kitchen-studio offers only its allowed materials in every zone and stamps 
   const json = readFileSync(new URL('../fixtures/businesses/kitchen-studio.json', import.meta.url), 'utf8');
   const resolved = resolveCatalog(deserializeBusinessProfile(json), { business: 'kitchen-studio' });
   assert.ok(resolved.ok);
-  const offered = catalogPort(resolved.catalog).offered('materials').map(entry => entry.item);
+  const offered = studioContext(resolved.catalog).offered('materials').map(entry => entry.item);
   const allowed = new Set(['egger-u708-st9', 'egger-f237-st76-worktop-38']);
 
   for (const zone of ALL_ZONES) {
@@ -142,7 +142,7 @@ test('kitchen-studio offers only its allowed materials in every zone and stamps 
   assert.equal(glassDecor('glass', offered), undefined);
   assert.equal(glassDecor('mirror', offered), undefined);
 
-  const stamped = stampNewPiece(createKitchenDesign(PLATFORM_KNOWN, 'base', 'drawers'), resolved.catalog, PLATFORM_KNOWN).design;
+  const stamped = stampNewPiece(createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers'), resolved.catalog, PLATFORM_STUDIO).design;
   assert.equal(stamped.materials?.carcassDecorId, 'egger-u708-st9');
   assert.equal(stamped.materials?.frontDecorId, 'egger-u708-st9');
   assert.equal(stamped.materials?.worktopDecorId, 'egger-f237-st76-worktop-38');

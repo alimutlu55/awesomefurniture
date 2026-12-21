@@ -1,7 +1,7 @@
 // The front type registry (C2, D3): every entry walked through each place that reads it, as fittings.test.ts walks the
 // fittings. Each front the drawings set out names its type; its motion (Make and the editor), the hardware that hangs it
 // (Make), whether it is cut (the cutting list) and its handle (Make and the hardware list) come from that entry.
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FRONT_TYPES, FRONT_TYPE_KEYS, fittingFrontType, frontHangsOn, type FrontTypeKey } from '../../src/domain/wardrobe/front-types';
@@ -41,15 +41,15 @@ test('a fitting points at its type through its opening and own face', () => {
 
 /** Each cut front of a piece with its type, motion and the hardware Make puts on it. */
 function walk(design: EditorDesign) {
-  const placed = placePieces(PLATFORM_KNOWN, alone(design)), piece = placed[0]!, boards = pieceBoards(PLATFORM_KNOWN, piece, placed), motions = frontMotions(PLATFORM_KNOWN, piece, placed, boards);
-  const { fronts } = piecefronts(PLATFORM_KNOWN, design), { fittings } = frontHardware(PLATFORM_KNOWN, piece, placed, boards);
+  const placed = placePieces(PLATFORM_STUDIO, alone(design)), piece = placed[0]!, boards = pieceBoards(PLATFORM_STUDIO, piece, placed), motions = frontMotions(PLATFORM_STUDIO, piece, placed, boards);
+  const { fronts } = piecefronts(PLATFORM_STUDIO, design), { fittings } = frontHardware(PLATFORM_STUDIO, piece, placed, boards);
   return { fronts, cut: boards.flatMap((b, i) => b.stock === 'door' || b.stock === 'front' ? [{ b, i, front: frontOf(fronts, b), motion: motions[i] ?? null }] : []),
     on: (i: number) => fittings.filter(f => f.boards[0] === i).map(f => f.kind) };
 }
 
 const unitOf = (p: (typeof KITCHEN_PRESETS)[number]) => p.unit as KitchenUnitKey;
 const pieces: [string, EditorDesign][] = [
-  ...KITCHEN_PRESETS.filter(p => ['base', 'upper', 'tall'].includes(p.unit)).map(p => [`kitchen ${p.key}`, createKitchenDesign(PLATFORM_KNOWN, unitOf(p), p.key)] as [string, EditorDesign]),
+  ...KITCHEN_PRESETS.filter(p => ['base', 'upper', 'tall'].includes(p.unit)).map(p => [`kitchen ${p.key}`, createKitchenDesign(PLATFORM_STUDIO, unitOf(p), p.key)] as [string, EditorDesign]),
   ...goldenWardrobes(),
   ['sliding wardrobe', wardrobe({ w: 240, h: 240, d: 64, doors: 'hinged', fronts: { sliding: {} } } as Partial<EditorDesign>)],
 ];

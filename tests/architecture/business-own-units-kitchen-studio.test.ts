@@ -5,7 +5,6 @@ import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import type { CollectionChoice } from '../../src/domain/catalog/resolve-collection';
@@ -32,7 +31,7 @@ const profile = deserializeBusinessProfile(text);
 const testCatalog = catalogFromSource({ business: 'kitchen-studio', profile });
 const testKnown = studioContext(testCatalog);
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: testKnown });
-const catalog = catalogPort(testCatalog), offer = furnitureOffer(catalog);
+const catalog = studioContext(testCatalog), offer = furnitureOffer(catalog);
 
 const kitchen = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
@@ -62,7 +61,7 @@ test('kitchen-studio · an own unit is offered only when its base unit and that 
   const offerWith = (collections: Record<string, CollectionChoice>) => {
     const resolved = resolveCatalog(changeCollections(profile, collections), { business: 'kitchen-studio' });
     assert.ok(resolved.ok, JSON.stringify(resolved.ok || resolved.problems));
-    return furnitureOffer(catalogPort(resolved.catalog));
+    return furnitureOffer(studioContext(resolved.catalog));
   };
   // A kitchen starts from the plain base unit, so kitchen-studio must offer both: a wall unit type shows the rule.
   const W60 = 'b:kitchen-studio:w60', own = [...profile.collections!['kitchen-units']!.own!, { id: 'w60', name: 'Wall 60', basedOn: 'upper' }];

@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -16,8 +16,7 @@ import { pieceConstruction } from '../../src/domain/construction/piece-construct
 import { resolveCatalog, type Catalog } from '../../src/domain/catalog/resolve-catalog';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { platformStudio, type StudioContext } from '../../src/domain/catalog/studio-context';
+import { studioContext, platformStudio, type StudioContext } from '../../src/domain/catalog/studio-context';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
@@ -32,7 +31,7 @@ import type { EditorState } from '../../src/application/projects/editor-scene';
 import { goldenWardrobes } from './rule-fixtures';
 import { walkMethodFamily, type WalkProfile } from './method-walk';
 import { completeProfile } from '../helpers/complete-profile';
-const { renderPieceMethods } = createMethodModels({ studioCtx: PLATFORM_KNOWN });
+const { renderPieceMethods } = createMethodModels({ studioCtx: PLATFORM_STUDIO });
 
 /** The frame's builders, as the renderer passes them; the test models draw nothing with them. */
 const builders = { box: () => new THREE.Object3D(), prism: () => new THREE.Object3D(),
@@ -67,7 +66,7 @@ const models: Readonly<Record<string, MethodModel>> = {
   // Built from the hardware builders: a leg at each front corner, as high as the piece is raised.
   'test-raised': ({ design, method }) => {
     drawn.push(method.key);
-    const group = new THREE.Group(), height = parameters.param(PLATFORM_KNOWN, design as EditorDesign, 'raiseHeight') / 10;
+    const group = new THREE.Group(), height = parameters.param(PLATFORM_STUDIO, design as EditorDesign, 'raiseHeight') / 10;
     for (const side of [-1, 1]) group.add(cabinetLegMesh(new THREE.Vector3(side * 20, 0, 0), height, rod, steel));
     return group;
   },
@@ -79,8 +78,8 @@ const underTestFamily = (profile: BusinessProfile): BusinessProfile => ({
   ...profile,
   parameters: Object.fromEntries(Object.entries(profile.parameters ?? {}).map(([key, choice]) => {
     const parameter = parameters.parameter(key as never);
-    const applies = (kind: string) => FURNITURE.find(module => module.key === kind)!.newDesigns(PLATFORM_KNOWN)
-      .flatMap(design => withEachMethod(design, methods)).some(design => parameter.appliesTo(PLATFORM_KNOWN, design));
+    const applies = (kind: string) => FURNITURE.find(module => module.key === kind)!.newDesigns(PLATFORM_STUDIO)
+      .flatMap(design => withEachMethod(design, methods)).some(design => parameter.appliesTo(PLATFORM_STUDIO, design));
     return [key, { ...choice, defaults: Object.fromEntries(Object.entries(choice.defaults ?? {}).filter(([kind]) => applies(kind))) }];
   })),
 });
@@ -115,8 +114,8 @@ test('a test-only family · offered by a profile, stamped with its parameter, sa
   }, registries);
   const result = resolveCatalog(profile, { business: 'raised', registries });
   assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
-  assert.deepEqual(catalogPort(result.catalog).offeredMethods('test-base').map(method => method.label), ['Raised']);
-  const { design } = stampNewPiece(createInitialDesign(), result.catalog as unknown as Catalog, PLATFORM_KNOWN);
+  assert.deepEqual(studioContext(result.catalog).offeredMethods('test-base').map(method => method.label), ['Raised']);
+  const { design } = stampNewPiece(createInitialDesign(), result.catalog as unknown as Catalog, PLATFORM_STUDIO);
   assert.deepEqual(pieceMethods(design, methods), { 'test-base': 'raised' });
   assert.equal((design as Raised).raiseHeightMm, 50);
 
@@ -130,7 +129,7 @@ test('a test-only family · offered by a profile, stamped with its parameter, sa
 });
 
 test('a test-only family · certifyFamily returns no finding for either method on the golden wardrobes', () => {
-  const findings = certifyFamily(PLATFORM_KNOWN, methods, 'test-base', goldenWardrobes().map(([, design]) => design));
+  const findings = certifyFamily(PLATFORM_STUDIO, methods, 'test-base', goldenWardrobes().map(([, design]) => design));
   assert.deepEqual(Object.keys(findings), ['flat', 'raised']);
   assert.deepEqual(findings, { flat: [], raised: [] });
 });
@@ -139,18 +138,18 @@ const everywhere = methodRegistry([defineMethodFamily({ key: 'test-any', label: 
   defineMethod({ family: 'test-any', key: 'plain', label: 'Plain', model3d: 'test-plain' }),
   defineMethod({ family: 'test-any', key: 'hollow', label: 'Hollow', model3d: 'test-hollow' }),
 ]);
-const makeAlone = (design: EditorDesign) => makePiece(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, design }] }, 1);
+const makeAlone = (design: EditorDesign) => makePiece(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, design }] }, 1);
 
 test('a test-only family · certification leaves out a piece Make never sets out (a sink or hob top)', () => {
-  const tops = [createKitchenDesign(PLATFORM_KNOWN, 'sink-top'), createKitchenDesign(PLATFORM_KNOWN, 'hob-top')];
+  const tops = [createKitchenDesign(PLATFORM_STUDIO, 'sink-top'), createKitchenDesign(PLATFORM_STUDIO, 'hob-top')];
   for (const top of tops) assert.equal(makeAlone(top), null, `a ${top.unit} sets out no boards with or without a method`);
-  assert.deepEqual(certifyFamily(PLATFORM_KNOWN, everywhere, 'test-any', [...tops, createInitialDesign(), createKitchenDesign(PLATFORM_KNOWN, 'base')]), { plain: [], hollow: [] });
+  assert.deepEqual(certifyFamily(PLATFORM_STUDIO, everywhere, 'test-any', [...tops, createInitialDesign(), createKitchenDesign(PLATFORM_STUDIO, 'base')]), { plain: [], hollow: [] });
 });
 
 test('a test-only family · certification fails closed on a method that empties a piece', () => {
   // A stub Make (certifyMethod's optional `make`) that takes nothing apart once the hollow method is the piece's.
   const make = (_studioCtx: StudioContext, design: EditorDesign) => pieceMethods(design, everywhere)['test-any'] === 'hollow' ? null : makeAlone(design);
-  const findings = certifyFamily(PLATFORM_KNOWN, everywhere, 'test-any', [createInitialDesign(), createKitchenDesign(PLATFORM_KNOWN, 'sink-top')], make);
+  const findings = certifyFamily(PLATFORM_STUDIO, everywhere, 'test-any', [createInitialDesign(), createKitchenDesign(PLATFORM_STUDIO, 'sink-top')], make);
   assert.deepEqual(findings.plain, []);
   assert.deepEqual(findings.hollow!.map(defect => [defect.kind, defect.what]), [['count', 'The piece sets out no boards']],
     'the wardrobe is reported once; the sink top, empty either way, is left out');
@@ -158,15 +157,15 @@ test('a test-only family · certification fails closed on a method that empties 
 
 test('the public app · the base family: each kind reads its default, nothing is stamped or saved', () => {
   assert.deepEqual(METHODS.families.map(family => family.key), ['base', 'corner', 'carcass', 'joints', 'back']);
-  const port = catalogPort(platformCatalog());
-  for (const [fresh, base] of [[createInitialDesign(), 'plinth'], [createKitchenDesign(PLATFORM_KNOWN, 'base'), 'legs']] as const) {
-    const { design } = stampNewPiece(fresh, port.stamp, PLATFORM_KNOWN);
+  const port = studioContext(platformCatalog());
+  for (const [fresh, base] of [[createInitialDesign(), 'plinth'], [createKitchenDesign(PLATFORM_STUDIO, 'base'), 'legs']] as const) {
+    const { design } = stampNewPiece(fresh, port.stamp, PLATFORM_STUDIO);
     assert.equal(design.construction?.methods, undefined, 'nothing stamped');
     // The corner family applies to wardrobes and storage pieces only; its default is read, never stamped.
     // The carcass, joints and back families apply to every kind; their defaults are read, never stamped.
     const everyKind = { carcass: 'top-over-sides', joints: 'confirmat', back: 'nailed' };
     assert.deepEqual(pieceMethods(design), base === 'plinth' ? { base, corner: 'butt', ...everyKind } : { base, ...everyKind });
-    assert.deepEqual(pieceConstruction(PLATFORM_KNOWN, withMethod(design, 'test-base', 'raised')), pieceConstruction(PLATFORM_KNOWN, design),
+    assert.deepEqual(pieceConstruction(PLATFORM_STUDIO, withMethod(design, 'test-base', 'raised')), pieceConstruction(PLATFORM_STUDIO, design),
       'a saved method the platform does not know changes no parameter');
   }
   const scene = startingScene(), known = platformStudio();
@@ -192,7 +191,7 @@ const standMethods = [
 const stands = methodRegistry([stand], standMethods, FURNITURE);
 
 test('a test-only family · a method that does not apply to a kind is never its piece\'s', () => {
-  const kitchen = createKitchenDesign(PLATFORM_KNOWN, 'base');
+  const kitchen = createKitchenDesign(PLATFORM_STUDIO, 'base');
   assert.deepEqual(pieceMethods(withMethod(kitchen, 'test-stand', 'frame'), stands), { 'test-stand': 'feet' }, 'a saved frame reads as the default');
   assert.deepEqual(pieceMethods(withMethod(createInitialDesign(), 'test-stand', 'feet'), stands), { 'test-stand': 'feet' });
   assert.deepEqual(withEachMethod(kitchen, stands).map(design => pieceMethods(design, stands)['test-stand']), ['feet', 'feet'],
@@ -210,7 +209,7 @@ test('a test-only family · a method that does not apply to a kind is never its 
 
   const seen: string[] = [];
   const make = (_studioCtx: StudioContext, design: EditorDesign) => { seen.push(design.product ?? 'wardrobe'); return makeAlone(design); };
-  assert.deepEqual(certifyFamily(PLATFORM_KNOWN, stands, 'test-stand', [createInitialDesign(), kitchen], make), { frame: [], feet: [] });
+  assert.deepEqual(certifyFamily(PLATFORM_STUDIO, stands, 'test-stand', [createInitialDesign(), kitchen], make), { frame: [], feet: [] });
   assert.deepEqual(seen, ['wardrobe', 'wardrobe', 'kitchen'], 'the frame is not tried on the kitchen unit');
 });
 

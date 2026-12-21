@@ -7,7 +7,7 @@ import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorState } from '../../src/application/projects/editor-scene';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext, platformStudio } from '../../src/domain/catalog/studio-context';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
@@ -16,15 +16,13 @@ import { SELECTION_RULES } from '../../src/domain/planner/selection-config';
 import { createPresetDesign } from '../../src/domain/wardrobe/default-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { studioContext } from '../../src/domain/catalog/studio-context';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
 import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
 import { createItemTypeChoices } from '../../src/presentation/editor/item-type-choices';
 import { MODS } from '../../src/domain/wardrobe/catalog.js';
 import { fitting } from '../../src/domain/wardrobe/fittings';
-const installedPort = () => catalogPort(testCatalog);
+const installedPort = () => studioContext(testCatalog);
 
 /** B23 with minimal installed: it offers nine wardrobe fittings, so Add item, a fitting's type menu, the add command and
  * Auto design keep to them, and a saved design holding another still opens and edits (own file: it installs a catalog
@@ -33,8 +31,8 @@ const text = readFileSync(new URL('../fixtures/businesses/minimal.json', import.
 const testCatalog = catalogFromSource({ business: 'minimal', profile: deserializeBusinessProfile(text) });
 const testKnown = studioContext(testCatalog);
 const { offersItemType } = createItemTypeChoices({ studioCtx: testKnown });
-const offer = furnitureOffer(catalogPort(testCatalog));
-const options = { fittings: offer.fittingLimit, items: catalogPort(testCatalog), limits: catalogPort(testCatalog).limits };
+const offer = furnitureOffer(studioContext(testCatalog));
+const options = { fittings: offer.fittingLimit, items: studioContext(testCatalog), limits: studioContext(testCatalog).limits };
 const LEFT_OUT = ['pants', 'basket', 'lift'];
 
 const wardrobe = (w: number): EditorState => {

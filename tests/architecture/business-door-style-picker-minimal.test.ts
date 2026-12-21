@@ -2,7 +2,7 @@ import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { doorStyleHtml } from '../../src/presentation/editor/door-style-picker';
 
@@ -13,7 +13,7 @@ const testCatalog = catalogFromSource({ business: 'minimal', profile: fixture('m
 const ids = (html: string, attr: string) => [...html.matchAll(new RegExp(`${attr}="([^"]+)"`, 'g'))].map(m => m[1]);
 
 test('minimal · the door picker shows one style card, Shaker, drawn from its numbers', () => {
-  const html = doorStyleHtml(catalogPort(testCatalog));
+  const html = doorStyleHtml(studioContext(testCatalog));
   assert.deepEqual(ids(html, 'data-front-style'), ['shaker']);
   assert.match(html, />Shaker<\/span>/);
   assert.deepEqual(ids(html, 'data-front-overlay'), ['full', 'half', 'inset'], 'its overlays, by their names');

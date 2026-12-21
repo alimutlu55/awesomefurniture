@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Studio } from '../../src/domain/studio/studio';
@@ -13,18 +13,18 @@ import { wordBox, intersectsBox } from '../../src/presentation/drawings/annotati
 
 const wall = (): Studio => ({ template: 'custom', corners: [{ id: 'a', x: 0, z: 0 }, { id: 'b', x: 400, z: 0 }],
   walls: [{ id: 'w', a: 'a', b: 'b', height: 270, thickness: 10 }], openings: [] });
-const base = (id: number, x: number): DrawingPiece => ({ id, name: 'Base', x, y: 0, z: 34, angle: 0, design: createKitchenDesign(PLATFORM_KNOWN, 'base') });
+const base = (id: number, x: number): DrawingPiece => ({ id, name: 'Base', x, y: 0, z: 34, angle: 0, design: createKitchenDesign(PLATFORM_STUDIO, 'base') });
 const sink = (): DrawingPiece => ({ id: 13, name: 'Sink', x: 148, y: 90, z: 36, angle: 0,
-  design: { ...createKitchenDesign(PLATFORM_KNOWN, 'sink-top'), w: 72, d: 50 } });
+  design: { ...createKitchenDesign(PLATFORM_STUDIO, 'sink-top'), w: 72, d: 50 } });
 const scene = () => ({ studio: wall(), pieces: [base(1, 130), base(2, 190), sink()] });
 const info = { project: 'Appliance QA', date: '20.10.2026', total: 1 };
 
 test('sink set-out uses exact finished wall, worktop edges and current overall dimensions', () => {
-  const input = scene(), before = JSON.stringify(input), pieces = placePieces(PLATFORM_KNOWN, input), p = pieces.find(p => p.id === 13)!;
-  assert.deepEqual(fixtureDatum(PLATFORM_KNOWN, input.studio, p, pieces), { wall: 'A', along: 148, normal: 31 });
-  const run = fixtureRun(PLATFORM_KNOWN, p, pieces)!; assert.ok(run);
+  const input = scene(), before = JSON.stringify(input), pieces = placePieces(PLATFORM_STUDIO, input), p = pieces.find(p => p.id === 13)!;
+  assert.deepEqual(fixtureDatum(PLATFORM_STUDIO, input.studio, p, pieces), { wall: 'A', along: 148, normal: 31 });
+  const run = fixtureRun(PLATFORM_STUDIO, p, pieces)!; assert.ok(run);
   assert.deepEqual(Object.values(runOffsets(p, run)).map(v => Math.round(v * 10)), [480, 310, 120, 360, 60, 40]);
-  const sheets = technicalDrawings(PLATFORM_KNOWN, input, { preset: 'installation' });
+  const sheets = technicalDrawings(PLATFORM_STUDIO, input, { preset: 'installation' });
   const schedule = sheets.find(s => s.title === 'Appliance schedule')!;
   const labels = schedule.table!.rows.flat().join(' ');
   assert.ok(labels.includes('720 W × 500 D overall'));
@@ -41,39 +41,39 @@ test('rotating the whole room retains fixture datums and edge gaps to the millim
   const input = scene(), a = 37 * Math.PI / 180;
   const rotate = (x: number, z: number) => ({ x: x * Math.cos(a) + z * Math.sin(a), z: -x * Math.sin(a) + z * Math.cos(a) });
   const studio = { ...input.studio, corners: input.studio.corners.map(c => ({ ...c, ...rotate(c.x, c.z) })) };
-  const pieces = placePieces(PLATFORM_KNOWN, { studio, pieces: input.pieces.map(p => ({ ...p, ...rotate(p.x, p.z), angle: 37 })) });
-  const p = pieces.find(p => p.id === 13)!, datum = fixtureDatum(PLATFORM_KNOWN, studio, p, pieces)!;
+  const pieces = placePieces(PLATFORM_STUDIO, { studio, pieces: input.pieces.map(p => ({ ...p, ...rotate(p.x, p.z), angle: 37 })) });
+  const p = pieces.find(p => p.id === 13)!, datum = fixtureDatum(PLATFORM_STUDIO, studio, p, pieces)!;
   assert.equal(Math.round(datum.along * 10), 1480); assert.equal(Math.round(datum.normal * 10), 310);
-  const gaps = runOffsets(p, fixtureRun(PLATFORM_KNOWN, p, pieces)!);
+  const gaps = runOffsets(p, fixtureRun(PLATFORM_STUDIO, p, pieces)!);
   assert.deepEqual([gaps.left, gaps.right, gaps.back, gaps.front].map(v => Math.round(v * 10)), [120, 360, 60, 40]);
 });
 
 test('island fixture uses its worktop datum; unsupported or overhanging fixtures are reported', () => {
-  const input = scene(), pieces = placePieces(PLATFORM_KNOWN, { pieces: input.pieces }), p = pieces.find(p => p.id === 13)!;
-  const notes = fixturePosition(PLATFORM_KNOWN, undefined, p, pieces).join(' ');
+  const input = scene(), pieces = placePieces(PLATFORM_STUDIO, { pieces: input.pieces }), p = pieces.find(p => p.id === 13)!;
+  const notes = fixturePosition(PLATFORM_STUDIO, undefined, p, pieces).join(' ');
   assert.match(notes, /Run K1\/K2/); assert.match(notes, /CL 480 from left/); assert.doesNotMatch(notes, /Wall/);
-  const unsupported = placePieces(PLATFORM_KNOWN, { pieces: [{ ...sink(), y: 91 }, ...input.pieces.slice(0, 2)] });
-  assert.ok(applianceReview(PLATFORM_KNOWN, unsupported).some(i => i.id === 'worktop:13'));
-  const oversize = placePieces(PLATFORM_KNOWN, { pieces: [...input.pieces.slice(0, 2), { ...sink(), design: { ...sink().design, w: 130 } }] });
-  assert.ok(applianceReview(PLATFORM_KNOWN, oversize).some(i => i.id === 'worktop-edge:13'));
-  assert.equal(Math.round(runOffsets(oversize.find(p => p.id === 13)!, fixtureRun(PLATFORM_KNOWN, oversize.find(p => p.id === 13)!, oversize)!).left * 10), -170);
+  const unsupported = placePieces(PLATFORM_STUDIO, { pieces: [{ ...sink(), y: 91 }, ...input.pieces.slice(0, 2)] });
+  assert.ok(applianceReview(PLATFORM_STUDIO, unsupported).some(i => i.id === 'worktop:13'));
+  const oversize = placePieces(PLATFORM_STUDIO, { pieces: [...input.pieces.slice(0, 2), { ...sink(), design: { ...sink().design, w: 130 } }] });
+  assert.ok(applianceReview(PLATFORM_STUDIO, oversize).some(i => i.id === 'worktop-edge:13'));
+  assert.equal(Math.round(runOffsets(oversize.find(p => p.id === 13)!, fixtureRun(PLATFORM_STUDIO, oversize.find(p => p.id === 13)!, oversize)!).left * 10), -170);
 });
 
 test('oven allocations separate real housing geometry from unconfirmed appliance and niche requirements', () => {
-  const design = createKitchenDesign(PLATFORM_KNOWN, 'base'); design.secs[0] = [{ k: 'oven', h: 60 }];
-  const input = { pieces: [{ ...base(8, 0), design }] }, p = placePieces(PLATFORM_KNOWN, input)[0]!;
-  assert.deepEqual(applianceAllocations(PLATFORM_KNOWN, p), [{ reference: 'K8.1', name: 'Oven', x: 1.8, y: 9.8, width: 56.4, height: 60, depth: 57.4 }]);
-  const sheets = technicalDrawings(PLATFORM_KNOWN, input), detail = sheets.find(s => s.title === 'K8 appliance allocations')!;
+  const design = createKitchenDesign(PLATFORM_STUDIO, 'base'); design.secs[0] = [{ k: 'oven', h: 60 }];
+  const input = { pieces: [{ ...base(8, 0), design }] }, p = placePieces(PLATFORM_STUDIO, input)[0]!;
+  assert.deepEqual(applianceAllocations(PLATFORM_STUDIO, p), [{ reference: 'K8.1', name: 'Oven', x: 1.8, y: 9.8, width: 56.4, height: 60, depth: 57.4 }]);
+  const sheets = technicalDrawings(PLATFORM_STUDIO, input), detail = sheets.find(s => s.title === 'K8 appliance allocations')!;
   const text = detail.views.flatMap(v => v.items).filter(i => i.kind === 'note').flatMap(i => i.lines).join(' ');
   assert.match(text, /564 W × 600 H allocation/); assert.match(text, /bottom FFL 98/); assert.match(text, /Clear carcass depth 574/);
   assert.match(detail.legend!.join(' '), /Actual appliance.*UNCONFIRMED/);
-  const schedule = applianceSchedule(PLATFORM_KNOWN, undefined, [p])!;
+  const schedule = applianceSchedule(PLATFORM_STUDIO, undefined, [p])!;
   assert.match(schedule.rows[0]![4]!, /UNCONFIRMED/); assert.match(schedule.rows[0]![1]!, /allocation/);
   assert.ok(sheets[0]!.issues!.some(i => i.id === 'appliance-spec:8' && i.kind === 'unconfirmed'));
 });
 
 test('cutting list and appliance sheets never invent cutting-template dimensions', () => {
-  const sheets = technicalDrawings(PLATFORM_KNOWN, scene()), cutting = sheets.filter(s => s.title.startsWith('Cutting list')).flatMap(s => s.table!.rows);
+  const sheets = technicalDrawings(PLATFORM_STUDIO, scene()), cutting = sheets.filter(s => s.title.startsWith('Cutting list')).flatMap(s => s.table!.rows);
   const top = cutting.find(r => r[1] === 'Worktop')!;
   assert.match(top[8]!, /cut-outs for K13: UNCONFIRMED/);
   const schedule = sheets.find(s => s.title === 'Appliance schedule')!.table!;
@@ -85,7 +85,7 @@ test('cutting list and appliance sheets never invent cutting-template dimensions
 
 test('appliance schedules retain all devices and readable text across pagination', () => {
   const input = scene(), many = Array.from({ length: 30 }, (_, n) => ({ ...sink(), id: n + 100, x: n * 100 }));
-  const sheets = paginateDrawingSheets(technicalDrawings(PLATFORM_KNOWN, { studio: input.studio, pieces: [...input.pieces.slice(0, 2), ...many] }));
+  const sheets = paginateDrawingSheets(technicalDrawings(PLATFORM_STUDIO, { studio: input.studio, pieces: [...input.pieces.slice(0, 2), ...many] }));
   const schedules = sheets.filter(s => s.title.startsWith('Appliance schedule'));
   assert.ok(schedules.length > 1); assert.equal(schedules.flatMap(s => s.table!.rows).length, 30);
   for (const s of schedules) for (const m of sheetPresentation(s, info).marks) {
@@ -96,17 +96,17 @@ test('appliance schedules retain all devices and readable text across pagination
 
 
 test('overlapping corner worktops choose the span containing the complete footprint independent of input order', () => {
-  const horizontal = { ...base(1, 160), design: { ...createKitchenDesign(PLATFORM_KNOWN, 'base'), w: 120 } };
-  const perpendicular = { ...base(2, 148), z: 36, angle: 90, design: { ...createKitchenDesign(PLATFORM_KNOWN, 'base'), w: 120 } };
-  const pieces = placePieces(PLATFORM_KNOWN, { pieces: [perpendicular, horizontal, sink()] }), p = pieces.find(p => p.id === 13)!;
-  const span = fixtureRun(PLATFORM_KNOWN, p, pieces)!;
+  const horizontal = { ...base(1, 160), design: { ...createKitchenDesign(PLATFORM_STUDIO, 'base'), w: 120 } };
+  const perpendicular = { ...base(2, 148), z: 36, angle: 90, design: { ...createKitchenDesign(PLATFORM_STUDIO, 'base'), w: 120 } };
+  const pieces = placePieces(PLATFORM_STUDIO, { pieces: [perpendicular, horizontal, sink()] }), p = pieces.find(p => p.id === 13)!;
+  const span = fixtureRun(PLATFORM_STUDIO, p, pieces)!;
   assert.deepEqual(span.units.filter(id => Number(id) > 0), [1]); assert.equal(span.angle, 0);
-  assert.ok(!applianceReview(PLATFORM_KNOWN, pieces).some(i => i.id === 'worktop-edge:13'));
+  assert.ok(!applianceReview(PLATFORM_STUDIO, pieces).some(i => i.id === 'worktop-edge:13'));
 });
 
 
 test('fixture centre lines stop before the paper dimension figures on overall and setting-out views', () => {
-  const detail = technicalDrawings(PLATFORM_KNOWN, scene()).find(s => s.title === 'K13 Sink setting out')!;
+  const detail = technicalDrawings(PLATFORM_STUDIO, scene()).find(s => s.title === 'K13 Sink setting out')!;
   const marks = sheetPresentation(detail, info).marks;
   const figures = marks.filter(m => m.kind === 'text' && m.font === 'figure').map(m => wordBox(m as Parameters<typeof wordBox>[0]));
   for (const m of marks) {

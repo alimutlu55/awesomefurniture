@@ -16,9 +16,9 @@ const rooms = starterLayouts(PLATFORM_OFFER, true);
 assert.equal(rooms.length, 78);
 let pieces = 0;
 assert.deepEqual(rooms.map(r => r.id), PLATFORM_OFFER.roomTemplates.map(r => r.id));
-const known = platformStudio();
-const { parseDesignSpec } = createDesignSpecCodec({ studioCtx: known });
-const { deserializeProject, serializeProject } = createProjectCodec({ studioCtx: known });
+const studioCtx = platformStudio();
+const { parseDesignSpec } = createDesignSpecCodec({ studioCtx });
+const { deserializeProject, serializeProject } = createProjectCodec({ studioCtx });
 for (const { id, label, item } of rooms) {
   assert.ok(existsSync(new URL('../public/onboarding/' + id + '.jpg', import.meta.url)), id);
   parseDesignSpec(item.spec);
@@ -32,7 +32,7 @@ for (const { id, label, item } of rooms) {
     const report = createMakeReport({ studioCtx: platformStudio() }).makeReport(scene);
     assert.ok(report.pieces.length, id);
     pieces += report.pieces.length;
-    const { findings } = evaluate(known, buildModel(known, designInput(scene)), RULE_PACKS);
+    const { findings } = evaluate(studioCtx, buildModel(studioCtx, designInput(scene)), RULE_PACKS);
     const issues = findings.filter(f => f.severity === 'blocking' || f.severity === 'warning');
     assert.deepEqual(issues.map(f => f.title), [], id);
     for (const piece of report.pieces) {

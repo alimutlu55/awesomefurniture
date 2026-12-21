@@ -11,13 +11,12 @@ import { doorFactsHtml } from './door-facts';
 import { createLeafPopovers } from './leaf-popovers';
 import { doorFrontKey, type FrontMotionState } from '../viewport/front-motion-state';
 import { drawingInputOf } from '../../application/engine/scene-input';
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import { type StudioContext, requireStudioCtx } from '../../domain/catalog/studio-context';
 import { boardCapabilities, fittingCapabilities, frontCapabilities, frontLeafCount, pieceCapabilities, type PartCapabilities } from '../../domain/furniture/part-capabilities';
 import { furnitureContexts } from '../../domain/wardrobe/contextual-actions.js';
 import type { ShelfHold } from '../../domain/interior/shelf-hold';
 import { pinsRefusal } from '../../domain/interior/shelf-hold';
 
-import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 type Model = Pick<ReturnType<typeof createEditorModel>, 'scene' | 'activeCabinet'>;
 type SelectionState = ReturnType<typeof createSelectionState>;
 export interface LeafActionPorts {
@@ -32,7 +31,7 @@ export interface LeafActionPorts {
     /** Draws the piece again once the chosen leaf has changed after a command (the command drew it before). */
     readonly redraw?: () => void;
     /** What the business offers: the leaf and drawer popovers list it (B68). */
-    readonly studioCtx: CatalogPort;
+    readonly studioCtx: StudioContext;
 }
 
 /** The chosen leaf's key in the active wardrobe, or null. */

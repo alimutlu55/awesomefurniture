@@ -1,6 +1,6 @@
 // Render technical drawing artifacts from a local project copy. No cloud reads, writes or migrations.
 // node --import tsx scripts/preview-kitchen-drawings.mjs project.json output/drawing-preview
-import { PLATFORM_KNOWN } from '../tests/helpers/platform-catalog.ts';
+import { PLATFORM_STUDIO } from '../tests/helpers/platform-catalog.ts';
 import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
 import { studioContext } from '../src/domain/catalog/studio-context.ts';
 import assert from 'node:assert/strict';
@@ -10,8 +10,8 @@ import { createDrawingRelease } from '../src/presentation/drawings/drawing-relea
 import { marksToSvg } from '../src/presentation/drawings/paper-marks.ts';
 import { marksToPdf } from '../src/presentation/drawings/pdf-writer.ts';
 import { siteEntry } from './lib/site-entry.ts';
-const { releaseDrawings } = createDrawingRelease({ studioCtx: PLATFORM_KNOWN });
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { releaseDrawings } = createDrawingRelease({ studioCtx: PLATFORM_STUDIO });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
 const testKnown = studioContext(testCatalog);

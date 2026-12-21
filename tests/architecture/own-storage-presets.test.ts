@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,13 +9,12 @@ import { ZodError } from 'zod';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { presetStorageStartingSize, presetStorageStartingValues, storageStartingSize } from '../../src/domain/catalog/starting-values';
 import { SIZE_KINDS, sizeKindOf } from '../../src/domain/furniture/size-kinds';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { starterDesignFromUrl } from '../../src/domain/project/starter-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { changeCollections } from '../helpers/complete-profile';
-const platformPort = catalogPort(platformCatalog());
+const platformPort = studioContext(platformCatalog());
 
 /** B63: a business's own storage preset is a platform preset (`basedOn`) under its own id, name, description, category
  * and starting size. Resolved through the `piece-presets` collection's `ownItem`; every bad value refused by path. */
@@ -49,7 +48,7 @@ test('own storage presets · an own preset resolves to its base under its own id
   assert.equal(entry.layer, 'own');
   assert.equal(entry.label, 'Oak chest');
   // Its base's layout is drawn at the base's size: an own preset opens with its own layout or none (B74).
-  const { layout: _chestLayout, ...chest } = piecePreset(PLATFORM_KNOWN, 'chest')!, oak = entry.item;
+  const { layout: _chestLayout, ...chest } = piecePreset(PLATFORM_STUDIO, 'chest')!, oak = entry.item;
   assert.deepEqual(oak, {
     ...chest, id: 'b:joinery:oak-chest', name: 'Oak chest', description: chest.description, category: 'chests',
     basedOn: 'chest', size: { w: 100, h: chest.size.h, d: chest.size.d }, ownSize: { w: 100 },
@@ -107,7 +106,7 @@ test('own storage presets · sized through the base\'s kind: its own size wins o
   assert.equal(sizeKindOf(studioContext(catalog), { piecePreset: 'b:joinery:tall-chest' })?.key, 'chestPiece');
   assert.deepEqual(storageStartingSize('b:joinery:tall-chest', catalog.parameters, studioContext(catalog)), { w: 100, h: 110, d: 45 });
   assert.equal(sizeKindOf(studioContext(catalog), { piecePreset: 'b:joinery:no-such-piece' }), undefined);
-  assert.equal(piecePreset(PLATFORM_KNOWN, 'b:joinery:tall-chest'), undefined, 'the platform knows no own preset');
+  assert.equal(piecePreset(PLATFORM_STUDIO, 'b:joinery:tall-chest'), undefined, 'the platform knows no own preset');
   assert.equal(SIZE_KINDS.filter(kind => kind.preset).length, PIECE_PRESETS.length, 'an own preset has no kind of its own');
 });
 
@@ -122,7 +121,7 @@ test('own storage presets · a starting size outside the base kind\'s business l
 test('own storage presets · the offer lists them after the platform\'s, under their category, and links may ask for them', () => {
   const result = resolveWith([OAK]);
   assert.ok(result.ok);
-  const offer = furnitureOffer(catalogPort(result.catalog));
+  const offer = furnitureOffer(studioContext(result.catalog));
   assert.deepEqual(offer.storagePresets.map(p => p.id), [...PIECE_PRESETS.map(p => p.id), 'b:joinery:oak-chest']);
   assert.ok(offer.offersPreset('b:joinery:oak-chest'));
   assert.ok(offer.tiles.some(tile => tile.id === 'chests'));
@@ -132,7 +131,7 @@ test('own storage presets · the offer lists them after the platform\'s, under t
   // Retired: still known, no longer offered.
   const retired = resolveWith([OAK], { retired: ['b:joinery:oak-chest'] });
   assert.ok(retired.ok);
-  assert.equal(furnitureOffer(catalogPort(retired.catalog)).offersPreset('b:joinery:oak-chest'), false);
+  assert.equal(furnitureOffer(studioContext(retired.catalog)).offersPreset('b:joinery:oak-chest'), false);
   assert.ok(retired.catalog.collections.get('piece-presets').isKnown('b:joinery:oak-chest'));
 });
 

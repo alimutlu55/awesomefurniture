@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -12,7 +12,7 @@ import { createMakePlayer } from '../../src/presentation/make/make-player';
 import { drawerRunnerMeshes } from '../../src/presentation/make/drawer-runner-3d';
 import { entryOf } from '../../src/domain/make/make-fixing';
 
-const make = (design = createKitchenDesign(PLATFORM_KNOWN, 'base', 'drawers')) => makePiece(PLATFORM_KNOWN, { pieces: [
+const make = (design = createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers')) => makePiece(PLATFORM_STUDIO, { pieces: [
   { id: 1, name: 'Drawers', x: 0, y: 0, z: 0, angle: 0, design },
 ] }, 1)!;
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
@@ -63,7 +63,7 @@ test('the box is joined as the instructions say: cam bolts in the front, cams an
 });
 
 test('the bottom is captured in grooves in the front, both sides and the back, never nailed', () => {
-  for (const piece of [make({ ...createKitchenDesign(PLATFORM_KNOWN, 'base', 'drawers'), construction: { joints: 'confirmat', back: 'grooved' } }), wardrobe()]) {
+  for (const piece of [make({ ...createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers'), construction: { joints: 'confirmat', back: 'grooved' } }), wardrobe()]) {
     assert.equal(piece.fittings.filter(f => f.kind === 'nail' && f.boards.some(b => piece.boards[b]!.name === 'Box bottom')).length, 0);
     for (const d of piece.drawers) {
       const bottom = piece.boards[d.bottom]!;

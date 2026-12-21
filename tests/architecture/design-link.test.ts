@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
@@ -9,8 +9,8 @@ import { createEditorMapper } from '../../src/application/projects/editor-mapper
 import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { EXAMPLE_SPEC } from '../../src/app/agent-api';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
-const { describeScene } = createSceneDescriber({ studioCtx: PLATFORM_KNOWN });
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { describeScene } = createSceneDescriber({ studioCtx: PLATFORM_STUDIO });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 /** Share links: the whole design in the link, so it reopens exactly as it was shared, on any device. */
 

@@ -9,8 +9,7 @@ import { furnitureModule } from '../../src/domain/furniture/furniture';
 import { presetChoice, type PiecePresetId } from '../../src/domain/furniture/piece-presets';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-const installedPort = () => catalogPort(testCatalog);
+const installedPort = () => studioContext(testCatalog);
 
 /** B53 with joinery installed: chests start 100 cm wide and are held to 120, TV units start 55 cm high; the other storage
  * pieces and wardrobes are as before (own file: it installs a catalog for the whole process). */

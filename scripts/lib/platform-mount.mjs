@@ -1,7 +1,7 @@
 // The platform's ports for a Playwright script that mounts the editor in the page (B79). mountEditor takes its features,
-// spec offer (whose port is the catalog) and studio with no default: a script names the platform's here, as a test does,
-// and the studio from the page's entry (B86: every page Vite serves carries it). Its spec offer carries the platform's
-// items (`specOffer.known`), which the script passes where it builds anything itself (B87). Served by Vite: import it
+// spec offer and studio with no default: a script names the platform's here, as a test does, and the studio from the
+// page's entry (B86: every page Vite serves carries it). Its spec offer carries the platform's studio context
+// (`specOffer.studioCtx`), which the script passes where it builds anything itself (B87). Served by Vite: import it
 // in the page as '/scripts/lib/platform-mount.mjs'. Nothing in src/ hands these to a caller that left them out.
 import { specOffer } from '../../src/application/spec/build-from-spec.ts';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog.ts';

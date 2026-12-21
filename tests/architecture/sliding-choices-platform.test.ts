@@ -1,16 +1,16 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { glassDecors } from '../../src/domain/materials/decor-library';
 import { slidingStart } from '../../src/domain/wardrobe/sliding-doors';
 import { createSlidingDoorsChoices } from '../../src/presentation/editor/sliding-doors-choices';
-const { slidingChoices, canStartSliding } = createSlidingDoorsChoices({ studioCtx: PLATFORM_KNOWN });
+const { slidingChoices, canStartSliding } = createSlidingDoorsChoices({ studioCtx: PLATFORM_STUDIO });
 
 /** B83 on the public app: the sliding panel offers what it offered before the choices became collections. */
-const port = catalogPort(platformCatalog());
+const port = studioContext(platformCatalog());
 const piece = () => {
   const state = createEditorState(port);
   Object.assign(state, { w: 240, h: 240, d: 64, doors: 'hinged', fronts: { ...state.fronts, sliding: {} } });

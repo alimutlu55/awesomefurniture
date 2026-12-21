@@ -14,7 +14,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
       await page.evaluate(async () => {
         await import('/src/presentation/editor/surface-shape.css');
         const { createSurfaceShapeEditor } = await import('/src/presentation/editor/surface-shape-editor.ts');
-        const { createEditorModel } = await import('/src/application/projects/editor-model.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
+        const { createEditorModel } = await import('/src/application/projects/editor-model.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = studioContext(platformCatalog());
         const { createSceneCommands } = await import('/src/application/commands/scene-commands.ts');
         const { createStudio } = await import('/src/domain/studio/studio-templates.ts');
         const { surfaceProfile, withSurfaceProfile } = await import('/src/domain/studio/surface-profile.ts');

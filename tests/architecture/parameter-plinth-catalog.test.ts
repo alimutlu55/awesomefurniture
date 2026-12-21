@@ -11,9 +11,8 @@ import { verifyPiece } from '../../src/domain/make/make-verify';
 import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { alone } from './rule-fixtures';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { completeProfile } from '../helpers/complete-profile';
-const installedPort = () => catalogPort(testCatalog);
+const installedPort = () => studioContext(testCatalog);
 
 /** B11 with a business profile installed: its plinth height and setback defaults stamp new pieces (own file: it
  * installs a catalog for the whole process). */

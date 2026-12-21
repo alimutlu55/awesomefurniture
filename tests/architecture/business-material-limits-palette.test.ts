@@ -5,12 +5,11 @@ import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { parameterLimits, type ParameterLimits } from '../../src/domain/catalog/parameter-limits-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { getDecor } from '../../src/domain/materials/decor-catalog';
 import { completeProfile } from '../helpers/complete-profile';
-const installedPort = () => catalogPort(testCatalog);
+const installedPort = () => studioContext(testCatalog);
 
 /**
  * B77 with a business whose fronts are 2.0–2.2 cm (own file: it installs a catalog for the whole process), cut from its
@@ -33,7 +32,7 @@ const profile = completeProfile({
 });
 const testCatalog = catalogFromSource({ business: 'narrow', profile: profile as never });
 const testKnown = studioContext(testCatalog);
-const catalog = catalogPort(testCatalog);
+const catalog = studioContext(testCatalog);
 
 const palette = (limits: ParameterLimits) => {
   const state = { ...createEditorState(installedPort()), doors: 'hinged' } as EditorState, said: string[] = [];

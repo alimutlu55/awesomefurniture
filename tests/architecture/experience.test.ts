@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
@@ -16,8 +16,8 @@ import { TIMES_OF_DAY, createDaylight } from '../../src/presentation/viewport/da
 import { MIDDAY_LIGHT } from '../../src/presentation/viewport/scene-lighting';
 import { readPreferences } from '../../src/presentation/experience/preferences';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-const { lampSpots } = createDaylight({ studioCtx: PLATFORM_KNOWN });
-const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { lampSpots } = createDaylight({ studioCtx: PLATFORM_STUDIO });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 test('a space in the welcome builds, previewed empty and planned for everyday belongings', () => {
   const belongings = personaBelongings('everyday');

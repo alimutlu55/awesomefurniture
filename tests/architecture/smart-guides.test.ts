@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { axisGuide, selectSmartGuides } from '../../src/presentation/editor/smart-guides';
@@ -13,11 +13,11 @@ import { createStudio } from '../../src/domain/studio/studio-templates';
 import { addCeiling } from '../../src/domain/studio/studio-ceiling';
 import { addFixture } from '../../src/domain/studio/fixtures/fixture-edit';
 import { bindSizeSlider, bindSizeNumber } from '../../src/presentation/editor/size-control';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const { cabinetSmartGuides, outlineSmartGuides } = createSceneSmartGuides({ studioCtx: PLATFORM_KNOWN });
-const { fittingSmartGuides, boardSmartGuides, boardEndSmartGuides } = createInteriorSmartGuides({ studioCtx: PLATFORM_KNOWN });
-const platform = catalogPort(platformCatalog());
+const { cabinetSmartGuides, outlineSmartGuides } = createSceneSmartGuides({ studioCtx: PLATFORM_STUDIO });
+const { fittingSmartGuides, boardSmartGuides, boardEndSmartGuides } = createInteriorSmartGuides({ studioCtx: PLATFORM_STUDIO });
+const platform = studioContext(platformCatalog());
 
 const frame = (x: number, y: number) => ({ x, y, z: 0 });
 const project = (p: { x: number; y: number }) => ({ x: p.x * 10, y: p.y * 10 });
@@ -48,7 +48,7 @@ function interior() {
     state.secs = [[{ k: 'drawer', w: 30, h: 20, x: 10, y: 20 }], [{ k: 'sdrawer', w: 30, h: 20, x: 10, y: 50 }]];
     state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: 90, y: 119.9 },
         { i: 1, orientation: 'horizontal', x0: 0, x1: 90, y: 120 }];
-    return { state, geometry: createWardrobeGeometry(PLATFORM_KNOWN, () => state) };
+    return { state, geometry: createWardrobeGeometry(PLATFORM_STUDIO, () => state) };
 }
 
 test('interior moves and all four resize edges offer frame, neighbour and matching-size references', () => {

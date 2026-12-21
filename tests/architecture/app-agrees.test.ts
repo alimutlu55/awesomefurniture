@@ -4,7 +4,7 @@ import test from 'node:test';
 import { appAgrees, appFeatures } from '../../src/app/audience';
 import type { PageCatalog } from '../../src/app/page-catalog';
 import { catalogFromSource, type CatalogSource } from '../../src/domain/catalog/catalog-source';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { siteEntry } from '../../scripts/lib/site-entry';
 
@@ -19,7 +19,7 @@ const business = (id: string): CatalogSource => {
 };
 const pageOf = (source: CatalogSource): PageCatalog => {
   const catalog = catalogFromSource(source);
-  return { source, catalog, studioCtx: catalogPort(catalog, source) };
+  return { source, catalog, studioCtx: studioContext(catalog, source) };
 };
 const agrees = (page: PageCatalog | null) => Object.fromEntries(KEYS.map(key => [key, appAgrees(page, key)]));
 

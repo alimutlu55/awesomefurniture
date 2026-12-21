@@ -24,8 +24,7 @@ import { storagePieceSize } from '../../src/domain/catalog/stamp';
 import { createPiecePresetArt } from '../../src/presentation/editor/piece-preset-art';
 import { alone } from './rule-fixtures';
 import { cabinetPieceKind } from '../../src/domain/pieces/piece-kinds';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-const installedPort = () => catalogPort(testCatalog);
+const installedPort = () => studioContext(testCatalog);
 
 /** B63 with joinery installed: its own storage preset, the Oak chest (a chest of drawers 100 cm wide, filed under Chests),
  * is offered, drawn, made, linked, saved and reopened after it is retired (own file: it installs a catalog for the whole
@@ -112,7 +111,7 @@ test('joinery own presets · D3: a saved Oak chest opens, sizes and resets as on
   assert.equal(state.piecePreset, OAK);
   assert.equal(sizeKindOf(retiredKnown, state)?.key, 'chestPiece');
   assert.equal(piecePreset(retiredKnown, OAK)?.name, 'Oak chest');
-  assert.equal(createSceneCommands(() => opened, { studioCtx: catalogPort(retired.catalog) }).resetCabinet(), true);
+  assert.equal(createSceneCommands(() => opened, { studioCtx: studioContext(retired.catalog) }).resetCabinet(), true);
   assert.equal(state.piecePreset, OAK);
   assert.deepEqual(size(state), { w: 110, h: 90, d: 45 });
   assert.equal(state.profile.needs.folded, piecePreset(retiredKnown, 'chest')!.holds.folded);

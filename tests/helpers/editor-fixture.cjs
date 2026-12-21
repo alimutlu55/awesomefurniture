@@ -1,17 +1,17 @@
 // Fixtures execute imported production modules. VM scripts below only describe inputs.
-const { PLATFORM_KNOWN } = require('./platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./platform-catalog.cjs');
 const {createWardrobeGeometry}=require('../../src/domain/geometry/wardrobe-geometry.js');
 const {createDesignCommands}=require('../../src/application/commands/design-commands.js');
 const {createEditorGestures}=require('../../src/presentation/editor/editor-gestures.js');
-const { catalogPort } = require('../../src/domain/catalog/catalog-port.ts');
+const { studioContext } = require('../../src/domain/catalog/studio-context.ts');
 const { platformCatalog } = require('../../src/domain/catalog/platform-catalog.ts');
-const platform = catalogPort(platformCatalog());
+const platform = studioContext(platformCatalog());
 function designFixture(c){
- Object.assign(c,createWardrobeGeometry(PLATFORM_KNOWN, ()=>c.S),createDesignCommands(PLATFORM_KNOWN,()=>c.S, {changed:()=>c.update?.(),report:()=>{},selectionChanged:v=>Object.assign(c,v)}, { fittings: undefined, items: platform, limits: platform.limits }));
+ Object.assign(c,createWardrobeGeometry(PLATFORM_STUDIO, ()=>c.S),createDesignCommands(PLATFORM_STUDIO,()=>c.S, {changed:()=>c.update?.(),report:()=>{},selectionChanged:v=>Object.assign(c,v)}, { fittings: undefined, items: platform, limits: platform.limits }));
  return c;
 }
 function dependencies(c){return {
- studioCtx:PLATFORM_KNOWN,
+ studioCtx:PLATFORM_STUDIO,
  dom:require('./dom-fixture.cjs').domFixture(),
  camera:c, rendering:c, interactions:c, inspector:c, planner:c, shell:c, picking:c,
  cameraState:c, interactionState:c, renderState:c, selectionState:c, plannerState:c, shellState:c,

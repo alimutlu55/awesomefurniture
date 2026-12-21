@@ -1,4 +1,4 @@
-import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
@@ -17,12 +17,12 @@ test('settable slots round-trip offered items and preserve new pieces at the pla
     for (const slot of collection.slots) {
       if (!slot.assign) continue;
       for (const module of FURNITURE.filter(module => slot.kinds(module.key))) {
-        const design = module.newDesign(PLATFORM_KNOWN), before = structuredClone(design);
+        const design = module.newDesign(PLATFORM_STUDIO), before = structuredClone(design);
         const label = `${collection.key}.${slot.key}.${module.key}`;
         const platformId = slot.platformDefault(platformStudio(), design);
         for (const { id, item } of offered) {
           if (slot.accepts && !slot.accepts(item)) continue;
-          const changed = slot.assign(PLATFORM_KNOWN, design, id);
+          const changed = slot.assign(PLATFORM_STUDIO, design, id);
           assert.equal(slot.platformDefault(platformStudio(), changed), id, label);
           if (id === platformId) assert.deepEqual(changed, before, label);
         }
