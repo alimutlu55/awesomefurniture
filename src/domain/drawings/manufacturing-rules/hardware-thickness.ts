@@ -24,6 +24,9 @@ export function hardwareThicknessFindings(studioCtx: StudioContext, piece: Place
   const reported = new Set<string>();
   const out: ManufacturingFinding[] = [];
   boards.forEach((board, index) => {
+    // A hinge spacer is packing screwed to the face of an upright (hinge-spacers.ts, make-hardware.ts): no connector, hinge
+    // or pin goes in it, and how thick it is follows from how far the hinges reach, so the hardware's boards do not bind it.
+    if (board.name === 'Hinge spacer') return;
     const { role } = board, isFront = board.stock === 'door' || board.stock === 'front';
     const front = isFront ? fronts.find(front => isFrontBoard(front, board)) : undefined;
     // A pane of glass or mirror is clamped: no hinge or screw goes in it. A mirror on a carrier board is a board door.
