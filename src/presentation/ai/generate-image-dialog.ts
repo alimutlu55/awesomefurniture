@@ -37,7 +37,9 @@ export const ARROW_ICON = '<svg class="ai-arrow" viewBox="0 0 24 24" aria-hidden
 
 export const CLOSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg>';
 
-/** Keeps Tab inside the dialog: from its last control back to its first, and Shift+Tab the other way. */
+/** Keeps Tab inside the dialog: from its last control back to its first, and Shift+Tab the other way; focus on the
+ * dialog box itself or outside it goes to its first control (Shift+Tab: its last). The focused control is read from the
+ * dialog's own root: the editor is mounted in a shadow root, where `document.activeElement` is only the shadow host. */
 export function trapDialogFocus(dialog: HTMLElement, event: KeyboardEvent) {
   if (event.key !== 'Tab') return;
   const focusables = dialog.querySelectorAll<HTMLElement>(
@@ -48,11 +50,10 @@ export function trapDialogFocus(dialog: HTMLElement, event: KeyboardEvent) {
   if (!visibleFocusables.length) return;
   const first = visibleFocusables[0]!;
   const last = visibleFocusables[visibleFocusables.length - 1]!;
-  if (event.shiftKey && document.activeElement === first) {
+  const active = (dialog.getRootNode() as Document | ShadowRoot).activeElement;
+  const onNoControl = !active || active === dialog || !dialog.contains(active);
+  if (onNoControl || (event.shiftKey ? active === first : active === last)) {
     event.preventDefault();
-    last.focus();
-  } else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault();
-    first.focus();
+    (event.shiftKey ? last : first).focus();
   }
 }
