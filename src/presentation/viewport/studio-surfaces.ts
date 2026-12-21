@@ -1,35 +1,13 @@
 import * as THREE from 'three';
-import { corner } from '../../domain/studio/studio';
-import type { Studio } from '../../domain/studio/studio';
 import { oakMaps, PLANK_TILE_CM } from './wood-textures';
 import type { OakMaps } from './wood-textures';
 
-/** The corners of the room's closed loop of walls, in order, or null when no walls close a loop (a single
- * wall, a corner, an alcove...). Walls standing free inside the room are not part of it. Floor and
- * ceiling follow this outline. */
-export function roomOutline(studio: Studio): { x: number; z: number }[] | null {
-  for (const first of studio.walls) {
-    const order = [first];
-    let at = first.b;
-    while (at !== first.a) {
-      const next = studio.walls.find(w => !order.includes(w) && (w.a === at || w.b === at));
-      if (!next) break;
-      order.push(next);
-      at = next.a === at ? next.b : next.a;
-    }
-    if (at !== first.a || order.length < 3) continue;
-    const points: { x: number; z: number }[] = [];
-    let from = first.a;
-    for (const w of order) {
-      const c = corner(studio, from);
-      if (!c) return null;
-      points.push({ x: c.x, z: c.z });
-      from = w.a === from ? w.b : w.a;
-    }
-    return points;
-  }
-  return null;
-}
+/** Outlines of a plan seen from above as shapes, for what lies flat over it: a floor, a ceiling, the lid the sun sees. */
+export const planShapes = (outlines: readonly (readonly { x: number; z: number }[])[]): THREE.Shape[] => outlines.map(points => {
+  const shape = new THREE.Shape();
+  points.forEach((p, k) => k ? shape.lineTo(p.x, -p.z) : shape.moveTo(p.x, -p.z));
+  return shape;
+});
 
 /** Oak floor boards: the photographed Oak Wood Planks (wood-textures.ts), 1.2 m square, boards along x.
  * UVs in centimetres give the true size: every map (colour, normal, roughness) shares the same repeat and

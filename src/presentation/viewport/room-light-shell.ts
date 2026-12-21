@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { roomHeight, wallExtent, wallLine } from '../../domain/studio/studio';
 import type { Studio, StudioWall } from '../../domain/studio/studio';
+import { planShapes } from './studio-surfaces';
 
 /** Invisible to the camera, solid to the sun: writes neither colour nor depth, yet casts shadows. */
 const shellMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
@@ -10,7 +11,7 @@ const shellMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrit
  * the windows only, as in a real room, whatever the view does (walls lower towards the camera, the ceiling shows only
  * from inside). `solid` draws a wall with its openings cut out, as the room is drawn. Never picked, never seen.
  */
-export function createLightShell(studio: Studio, outline: readonly { x: number; z: number }[],
+export function createLightShell(studio: Studio, rooms: readonly (readonly { x: number; z: number }[])[],
   solid: (w: StudioWall, start: number, end: number) => THREE.BufferGeometry): THREE.Group {
   const shell = new THREE.Group();
   shell.name = 'room-light-shell';
@@ -30,10 +31,8 @@ export function createLightShell(studio: Studio, outline: readonly { x: number; 
     group.position.set(line.a.x, 0, line.a.z);
     shell.add(group);
   }
-  if (outline.length > 2) {
-    const shape = new THREE.Shape();
-    outline.forEach((p, i) => i ? shape.lineTo(p.x, -p.z) : shape.moveTo(p.x, -p.z));
-    const ceiling = add(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), shell);
+  if (rooms.length) {
+    const ceiling = add(new THREE.ShapeGeometry(planShapes(rooms)).rotateX(-Math.PI / 2), shell);
     // A little above the walls' tops, so it never cuts the light that comes in at the top of a tall window.
     ceiling.position.y = roomHeight(studio) + .5;
   }

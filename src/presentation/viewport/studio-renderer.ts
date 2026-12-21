@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { twoViewGeometry } from './two-view-geometry';
 import { isInsideCorner, studioBounds, wallExtent, wallFace, wallLine } from '../../domain/studio/studio';
 import type { Studio, StudioOpening, StudioWall } from '../../domain/studio/studio';
-import { contactShade, disposeMaps, roomOutline, planks } from './studio-surfaces';
+import { contactShade, disposeMaps, planShapes, planks } from './studio-surfaces';
+import { insideFloor, roomFloors, type FloorPoint } from '../../domain/studio/room-polygons';
 import { createCeilingViews } from './studio-ceilings';
 import { WALL_FINISHES, wallAppearance } from '../../domain/studio/studio-paint';
 import { isWallUtility, wallUtilitySpec } from '../../domain/studio/wall-utilities';
@@ -33,7 +34,7 @@ export function createStudioRenderer(studioCtx: StudioContext, scene: THREE.Scen
   const root = new THREE.Group();
   root.name = 'studio';
   scene.add(root);
-  let key = '', walls: WallView[] = [], hits: THREE.Object3D[] = [], ceiling: THREE.Mesh | null = null, outline: { x: number; z: number }[] = [];
+  let key = '', walls: WallView[] = [], hits: THREE.Object3D[] = [], ceiling: THREE.Mesh | null = null, rooms: FloorPoint[][] = [];
   let selection: RoomSelection = null, selected: THREE.Object3D | null = null, room: Studio | undefined;
   const boards = planks(), materials = new Map<string, THREE.MeshStandardMaterial>();
   /** Shared materials: rebuilding during a drag reuses them. */
@@ -76,7 +77,7 @@ export function createStudioRenderer(studioCtx: StudioContext, scene: THREE.Scen
   function clear() {
     root.traverse(o => { if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) o.geometry.dispose(); });
     root.clear();
-    walls = []; hits = []; outline = []; ceiling = null; selected = null;
+    walls = []; hits = []; rooms = []; ceiling = null; selected = null;
   }
 
   let builds = 0;
@@ -94,9 +95,10 @@ export function createStudioRenderer(studioCtx: StudioContext, scene: THREE.Scen
     fixtures.sync(studio);
     furnishings.sync(studio);
     if (!studio?.walls.length) return;
-    outline = roomOutline(studio) ?? [];
+    // Every enclosed room has its floor and its ceiling: a plan of several rooms is not one loop of walls.
+    rooms = roomFloors(studio);
     root.add(floor(studio));
-    if (outline.length) root.add(ceiling = roof(studio));
+    if (rooms.length) root.add(ceiling = roof(studio));
     for (const w of studio.walls) {
       const view = wallView(studio, w);
       if (!view) continue;
@@ -105,7 +107,7 @@ export function createStudioRenderer(studioCtx: StudioContext, scene: THREE.Scen
       setLift(view, lifts.get(w.id) ?? 1);
     }
     // Daylight comes in through the windows only: the sun sees the room closed, whatever the view lowers or hides.
-    if (studio.openings.some(o => o.kind === 'window')) root.add(createLightShell(studio, outline, (w, s, e) => wallSolid(w, s, e, studio.openings.filter(o => o.wall === w.id))));
+    if (studio.openings.some(o => o.kind === 'window')) root.add(createLightShell(studio, rooms, (w, s, e) => wallSolid(w, s, e, studio.openings.filter(o => o.wall === w.id))));
     drawSelection();
   }
 
@@ -146,14 +148,6 @@ export function createStudioRenderer(studioCtx: StudioContext, scene: THREE.Scen
     view.cap.visible = lift < .999;
     view.cap.position.y = view.height * lift + .35;
   }
-  const inside = (x: number, z: number) => {
-    let hit = false;
-    for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
-      const a = outline[i]!, b = outline[j]!;
-      if ((a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) hit = !hit;
-    }
-    return hit;
-  };
 
   function wallView(studio: Studio, w: StudioWall): WallView | null {
     const line = wallLine(studio, w);
@@ -271,10 +265,9 @@ export function createStudioRenderer(studioCtx: StudioContext, scene: THREE.Scen
   }
 
   function floor(studio: Studio) {
-    const shape = new THREE.Shape(), b = studioBounds(studio)!;
-    const points = outline.length ? outline : [{ x: b.x0 - 80, z: b.z0 }, { x: b.x1 + 80, z: b.z0 }, { x: b.x1 + 80, z: b.z1 + 260 }, { x: b.x0 - 80, z: b.z1 + 260 }];
-    points.forEach((p, i) => i ? shape.lineTo(p.x, -p.z) : shape.moveTo(p.x, -p.z));
-    const geometry = new THREE.ShapeGeometry(shape);
+    // Walls that close no room stand on a stretch of floor in front of them.
+    const b = studioBounds(studio)!, open = [{ x: b.x0 - 80, z: b.z0 }, { x: b.x1 + 80, z: b.z0 }, { x: b.x1 + 80, z: b.z1 + 260 }, { x: b.x0 - 80, z: b.z1 + 260 }];
+    const geometry = new THREE.ShapeGeometry(planShapes(rooms.length ? rooms : [open]));
     geometry.rotateX(-Math.PI / 2);
     const mesh = new THREE.Mesh(geometry, floorMaterial);
     mesh.position.y = -.05;
@@ -282,9 +275,7 @@ export function createStudioRenderer(studioCtx: StudioContext, scene: THREE.Scen
     return mesh;
   }
   function roof(studio: Studio) {
-    const shape = new THREE.Shape();
-    outline.forEach((p, i) => i ? shape.lineTo(p.x, -p.z) : shape.moveTo(p.x, -p.z));
-    const geometry = new THREE.ShapeGeometry(shape);
+    const geometry = new THREE.ShapeGeometry(planShapes(rooms));
     geometry.rotateX(-Math.PI / 2);
     // Seen from below only: its face points down.
     const paint = paintMaterial(studio.walls[0], true);
@@ -292,16 +283,18 @@ export function createStudioRenderer(studioCtx: StudioContext, scene: THREE.Scen
       { roughness: paint.roughness, envMapIntensity: paint.envMapIntensity, emissive: paint.emissive, emissiveIntensity: .3, side: THREE.BackSide }));
     mesh.position.y = Math.min(...studio.walls.map(w => w.height));
     mesh.visible = false;
-    // Recessed downlights on a grid about 1.3 m apart, kept clear of the walls.
-    const xs = outline.map(p => p.x), zs = outline.map(p => p.z), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
-    const across = Math.max(1, Math.round((x1 - x0 - 120) / 130) + 1), deep = Math.max(1, Math.round((z1 - z0 - 120) / 130) + 1);
-    for (let i = 0; i < across; i++) for (let j = 0; j < deep; j++) {
-      const x = across > 1 ? x0 + 60 + i * (x1 - x0 - 120) / (across - 1) : (x0 + x1) / 2, z = deep > 1 ? z0 + 60 + j * (z1 - z0 - 120) / (deep - 1) : (z0 + z1) / 2;
-      if (!inside(x, z)) continue;
-      const trim = new THREE.Mesh(downlight.trim, downlight.trimMaterial), lamp = new THREE.Mesh(downlight.lamp, downlight.lampMaterial);
-      trim.position.set(x, -.15, z);
-      lamp.position.set(x, -.3, z);
-      mesh.add(trim, lamp);
+    // Recessed downlights on a grid about 1.3 m apart in each room, kept clear of its walls.
+    for (const room of rooms) {
+      const xs = room.map(p => p.x), zs = room.map(p => p.z), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+      const across = Math.max(1, Math.round((x1 - x0 - 120) / 130) + 1), deep = Math.max(1, Math.round((z1 - z0 - 120) / 130) + 1);
+      for (let i = 0; i < across; i++) for (let j = 0; j < deep; j++) {
+        const x = across > 1 ? x0 + 60 + i * (x1 - x0 - 120) / (across - 1) : (x0 + x1) / 2, z = deep > 1 ? z0 + 60 + j * (z1 - z0 - 120) / (deep - 1) : (z0 + z1) / 2;
+        if (!insideFloor(room, x, z)) continue;
+        const trim = new THREE.Mesh(downlight.trim, downlight.trimMaterial), lamp = new THREE.Mesh(downlight.lamp, downlight.lampMaterial);
+        trim.position.set(x, -.15, z);
+        lamp.position.set(x, -.3, z);
+        mesh.add(trim, lamp);
+      }
     }
     return mesh;
   }

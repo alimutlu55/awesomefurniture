@@ -62,6 +62,25 @@ export function boundedRoomPolygons(studio: Studio): StudioCorner[][] {
 
 export type FloorPoint = { readonly x: number; readonly z: number };
 
+/** Every enclosed room's floor as a plain outline: its corners in order round it. A wall that ends inside the room is
+ * walked out and back by the face that holds it, which adds nothing to the floor, so it is left out. Empty when no
+ * walls close a loop (a single wall, a corner, an alcove). What is drawn flat over a plan (its floor, its ceiling)
+ * follows these, one for each room. */
+export function roomFloors(studio: Studio): StudioCorner[][] {
+  return boundedRoomPolygons(studio).map(face => {
+    const ring = [...face];
+    for (let i = 0; ring.length > 2 && i < ring.length;) {
+      const n = ring.length;
+      if (ring[(i + n - 1) % n]!.id !== ring[(i + 1) % n]!.id) { i++; continue; }
+      // The far end of a wall standing into the room, between two passes of the same corner: both go.
+      ring.splice(i, 1);
+      ring.splice(i % ring.length, 1);
+      i = Math.max(0, i - 1);
+    }
+    return ring;
+  }).filter(ring => ring.length > 2);
+}
+
 /** Whether the point lies on the polygon's floor (even-odd). */
 export function insideFloor(polygon: readonly FloorPoint[], x: number, z: number): boolean {
   let inside = false;
