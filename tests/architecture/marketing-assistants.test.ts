@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { publicPaths, renderMarketing } from '../../scripts/marketing-site';
 import { assistants, claudeLink, cursorLink, vsCodeLink } from '../../src/presentation/marketing/assistants-page';
 import { AGENT_MCP_PATH } from '../../src/infrastructure/business/entry-serving';
+import { assistantsCopy, assistantsVersions } from '../../src/presentation/marketing/assistants-copy';
+import { homePath, languages } from '../../src/presentation/marketing/translations';
+import { escapeHtml } from '../../src/presentation/marketing/seo';
 import { readFileSync } from 'node:fs';
 
 const ADDRESS = 'https://furnidraw.com' + AGENT_MCP_PATH;
@@ -31,4 +34,22 @@ test('the one-press links carry our name and address as each maker reads them', 
   assert.deepEqual(JSON.parse(atob(new URL(cursorLink(ADDRESS)).searchParams.get('config')!)), { url: ADDRESS });
   const code = new URL(vsCodeLink(ADDRESS)).searchParams.get('url')!;
   assert.deepEqual(JSON.parse(decodeURIComponent(code.replace('vscode:mcp/install?', ''))), { name: 'FurniDraw', type: 'http', url: ADDRESS });
+});
+
+test('the page is written whole in every language of the site, and each language\'s home page leads to its own', () => {
+  const template = readFileSync('index.html', 'utf8'), en = assistantsCopy('en');
+  const shape = (value: unknown): unknown => typeof value === 'string' ? '' : Array.isArray(value) ? value.map(shape)
+    : Object.fromEntries(Object.entries(value as object).map(([key, v]) => [key, shape(v)]));
+  assert.deepEqual(assistantsVersions.map(v => v.lang).sort(), languages.map(l => l.lang).sort());
+  for (const { lang, path } of assistantsVersions) {
+    const t = assistantsCopy(lang), html = renderMarketing(template, path);
+    assert.deepEqual(shape(t), shape(en), `${lang} has every word`);
+    assert.ok(t.title.length <= 70 && t.description.length <= 170, `${lang} fits a search result`);
+    assert.ok(html.includes(`<html lang="${lang}"`) && html.includes(`<h1>${escapeHtml(t.heading)}</h1>`), lang);
+    for (const v of assistantsVersions) assert.ok(html.includes(`hreflang="${v.lang}" href="https://furnidraw.com${v.path}"`), `${lang} names ${v.lang}`);
+    assert.ok(renderMarketing(template, homePath(lang)).includes(`href="${path}"`), `${lang} home leads to it`);
+    if (lang === 'en') continue;
+    for (const words of [en.copy + '<', en.more, en.trouble, en.hello, en.connected]) assert.ok(!html.includes(escapeHtml(words)), `${lang} has no "${words}"`);
+    assert.ok(!assistants(ADDRESS, lang).some(a => a.id === 'gemini'), 'Gemini takes an app only in English');
+  }
 });

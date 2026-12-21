@@ -1,3 +1,4 @@
+import { ASSISTANTS_SLUG, assistantsVersions } from './assistants-copy';
 import type { Guide } from './guide-types';
 import { page as deWardrobe } from './translated/de/wardrobe-designer';
 import { page as deKitchen } from './translated/de/kitchen-cabinet-design-software';
@@ -45,6 +46,7 @@ export interface PageVersion { readonly lang: string; readonly path: string }
  * hreflang alternates, the sitemap and its language menu. */
 export function pageVersions(guide: Pick<Guide, 'slug' | 'translationOf'>): PageVersion[] {
   const base = guide.translationOf ?? guide.slug;
+  if (base === ASSISTANTS_SLUG) return [...assistantsVersions];
   const translations = translatedPages.filter(page => page.translationOf === base);
   if (!translations.length) return [];
   return [{ lang: 'en', path: `/${base}/` }, ...translations.map(page => ({ lang: page.lang!, path: `/${page.slug}/` }))];

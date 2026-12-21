@@ -1,0 +1,131 @@
+{
+  "slug": "fr/assistants-ia",
+  "label": "Assistants IA",
+  "title": "Utiliser FurniDraw avec Claude et ChatGPT (MCP)",
+  "description": "Connectez le serveur MCP de FurniDraw à votre assistant IA en trois étapes, puis concevez dressings, cuisines et pièces par écrit. Sans compte.",
+  "heading": "Concevez vos meubles avec votre assistant IA",
+  "intro": "Trois étapes pour le connecter, trois pour s’en servir.",
+  "pick": "Votre assistant",
+  "copy": "Copier",
+  "copied": "Copié",
+  "copyFailed": "Sélectionnez le texte pour le copier",
+  "more": "D’autres demandes à essayer",
+  "trouble": "Si quelque chose ne va pas",
+  "end": "Quand le résultat vous plaît, demandez le lien. Il s’ouvre dans l’éditeur FurniDraw : c’est votre copie, à modifier comme vous voulez.",
+  "hello": "Que peux-tu concevoir avec FurniDraw ?",
+  "connected": "S’il vous parle de pièces, d’armoires et de cuisines, la connexion fonctionne.",
+  "helloTitle": "Dites bonjour",
+  "addButton": "Ajouter à {name}",
+  "openButton": "Ouvrir {name}",
+  "claude": {
+    "need": "Toutes les offres, sur ordinateur la première fois. Ensuite, aussi sur votre téléphone. L’offre gratuite accepte un seul connecteur de ce type ; avec Team ou Enterprise, c’est un propriétaire qui l’ajoute.",
+    "add": [
+      "Ajoutez FurniDraw",
+      "Claude s’ouvre avec notre adresse déjà remplie. Cliquez sur Continue, puis sur Add."
+    ],
+    "on": [
+      "Activez-le dans une discussion",
+      "Cliquez sur le plus sous la zone de message, ouvrez Connectors et activez FurniDraw."
+    ],
+    "hello": "Claude demande avant d’utiliser FurniDraw : cliquez sur Always allow."
+  },
+  "chatgpt": {
+    "need": "ChatGPT Business, Enterprise ou Edu, dans un navigateur. Un administrateur de votre espace de travail l’ajoute.",
+    "open": [
+      "Ouvrez Plugins",
+      "Cliquez sur le bouton plus et choisissez Add custom MCP server."
+    ],
+    "form": [
+      "Remplissez le formulaire",
+      "Nommez-le FurniDraw, collez cette adresse, choisissez No authentication, cochez la case et cliquez sur Create as a plugin."
+    ],
+    "helloTitle": "Installez-le et dites bonjour",
+    "hello": "Une fois installé, commencez une nouvelle discussion."
+  },
+  "coding": {
+    "name": "Outils de code",
+    "need": "Claude Code, Cursor, VS Code, Gemini CLI ou tout outil qui accepte un serveur MCP distant.",
+    "add": [
+      "Ajoutez le serveur",
+      "Dans un terminal, ou avec le bouton de votre éditeur."
+    ],
+    "paste": [
+      "Ou collez l’adresse",
+      "Streamable HTTP, sans connexion ni clé."
+    ],
+    "hello": "Autorisez les outils FurniDraw quand on vous le demande."
+  },
+  "talk": [
+    [
+      "Décrivez",
+      "Avec FurniDraw, conçois une armoire pour un mur de 360 cm, haute de 240 cm. J’ai 6 manteaux longs, 24 chemises, 20 pulls et 8 paires de chaussures.",
+      "Une armoire en chêne, portes fermées, contre le mur du fond d’une pièce"
+    ],
+    [
+      "Regardez dedans",
+      "Enlève les portes pour que je voie l’intérieur.",
+      "La même armoire ouverte : penderie longue, chemises, tiroirs et étagères à chaussures"
+    ],
+    [
+      "Changez d’avis",
+      "Maintenant, des portes shaker blanches avec des poignées noires.",
+      "La même armoire avec des portes blanches et des poignées noires"
+    ]
+  ],
+  "ask": [
+    [
+      "Occuper un espace difficile",
+      "Avec FurniDraw, aménage l’alcôve près de la cheminée : 112 cm de large, 250 de haut, 38 de profondeur. Placard en bas, étagères en haut."
+    ],
+    [
+      "Prévoir une cuisine",
+      "Avec FurniDraw, place une cuisine en L dans une pièce de 400 sur 400 cm, avec l’évier sous la fenêtre."
+    ],
+    [
+      "Dessiner votre logement",
+      "Avec FurniDraw, dessine mon appartement : 12 mètres sur 9 à l’extérieur, une chambre de 4 mètres sur 4 dans un angle, cloisons de 10 cm."
+    ],
+    [
+      "Choisir un décor",
+      "Montre-moi des décors chêne pour les portes, proches de la couleur #c8a27a."
+    ],
+    [
+      "Savoir si c’est réalisable",
+      "Est-ce prêt à fabriquer ? Corrige ce qui ne l’est pas."
+    ],
+    [
+      "Obtenir les pièces",
+      "Liste les pièces et la quincaillerie de l’armoire, et l’ordre de montage."
+    ]
+  ],
+  "faqs": [
+    [
+      "Mon assistant répond sans utiliser FurniDraw",
+      "Vérifiez qu’il est activé dans cette discussion, puis écrivez « avec FurniDraw » dans votre message."
+    ],
+    [
+      "Je ne trouve pas où l’ajouter",
+      "Avec une offre d’entreprise, seul un propriétaire ou un administrateur peut l’ajouter. Envoyez-lui cette page."
+    ],
+    [
+      "Je ne peux pas ajouter un autre connecteur",
+      "L’offre gratuite de Claude accepte un seul connecteur personnalisé. Retirez d’abord l’autre."
+    ],
+    [
+      "Peut-il voir mes projets ou mon compte ?",
+      "Non. Il ne se connecte pas à votre place. Pour travailler sur un projet existant, partagez-le dans l’éditeur et collez le lien dans la discussion : il part d’une copie."
+    ],
+    [
+      "Combien ça coûte ?",
+      "Concevoir de cette façon est gratuit. Les plans techniques, la fiche de débit pour l’atelier et les images IA se font dans l’éditeur, avec des crédits."
+    ],
+    [
+      "Comment le déconnecter ?",
+      "Retirez FurniDraw là où vous l’avez ajouté. Les projets que vous avez ouverts dans l’éditeur restent à vous."
+    ],
+    [
+      "Qu’est-ce que MCP ?",
+      "Le standard qui permet aux assistants IA d’utiliser d’autres applications. Notre serveur MCP : {address}"
+    ]
+  ]
+}

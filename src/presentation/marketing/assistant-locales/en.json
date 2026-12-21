@@ -1,0 +1,131 @@
+{
+  "slug": "ai-assistants",
+  "label": "AI assistants",
+  "title": "Use FurniDraw with Claude, ChatGPT & Gemini (MCP)",
+  "description": "Connect the FurniDraw MCP server to your AI assistant in three steps, then design wardrobes, kitchens and rooms by asking. No account needed.",
+  "heading": "Design furniture with your AI assistant",
+  "intro": "Three steps to connect it, three to use it.",
+  "pick": "Your assistant",
+  "copy": "Copy",
+  "copied": "Copied",
+  "copyFailed": "Select the text to copy it",
+  "more": "More to ask for",
+  "trouble": "If something isn’t right",
+  "end": "Ask for the link when you like it. It opens in the FurniDraw editor as your own copy, ready to change by hand.",
+  "hello": "What can you design with FurniDraw?",
+  "connected": "If it answers with rooms, wardrobes and kitchens, you’re connected.",
+  "helloTitle": "Say hello",
+  "addButton": "Add to {name}",
+  "openButton": "Open {name}",
+  "claude": {
+    "need": "Any plan, on a computer the first time. Afterwards it is on your phone too. A free plan holds one connector like this; on a Team or Enterprise plan, an owner adds it.",
+    "add": [
+      "Add FurniDraw",
+      "This opens Claude with our address already filled in. Press Continue, then Add."
+    ],
+    "on": [
+      "Switch it on in a chat",
+      "Press the plus under the message box, open Connectors and switch FurniDraw on."
+    ],
+    "hello": "Claude asks before it uses FurniDraw: press Always allow."
+  },
+  "chatgpt": {
+    "need": "ChatGPT Business, Enterprise or Edu, in a browser. An admin of your workspace adds it.",
+    "open": [
+      "Open Plugins",
+      "Press the plus button and choose Add custom MCP server."
+    ],
+    "form": [
+      "Fill in the form",
+      "Name it FurniDraw, paste this address, choose No authentication, tick the box and press Create as a plugin."
+    ],
+    "helloTitle": "Install it and say hello",
+    "hello": "Start a new chat once it is installed."
+  },
+  "coding": {
+    "name": "Coding tools",
+    "need": "Claude Code, Cursor, VS Code, Gemini CLI, or any tool that takes a remote MCP server.",
+    "add": [
+      "Add the server",
+      "In a terminal, or with your editor’s button."
+    ],
+    "paste": [
+      "Or paste the address",
+      "Streamable HTTP, no sign-in and no key."
+    ],
+    "hello": "Allow the FurniDraw tools when asked."
+  },
+  "talk": [
+    [
+      "Describe it",
+      "With FurniDraw, design a wardrobe for a 360 cm wall, 240 cm high. I have 6 long coats, 24 shirts, 20 jumpers and 8 pairs of shoes.",
+      "An oak wardrobe with closed doors on the back wall of a room"
+    ],
+    [
+      "Look inside",
+      "Take the doors off so I can see inside.",
+      "The same wardrobe open: long hanging, shirts, drawers and shoe shelves"
+    ],
+    [
+      "Change your mind",
+      "Now white shaker doors with black handles.",
+      "The same wardrobe with white doors and black handles"
+    ]
+  ],
+  "ask": [
+    [
+      "Fill an awkward space",
+      "With FurniDraw, fill the alcove by the chimney: 112 cm wide, 250 high, 38 deep. Cupboard below, shelves above."
+    ],
+    [
+      "Plan a kitchen",
+      "With FurniDraw, put an L-shaped kitchen in a 400 by 400 cm room, with the sink under the window."
+    ],
+    [
+      "Draw your home",
+      "With FurniDraw, draw my flat: 12 by 9 metres outside, a 4 by 4 metre bedroom in one corner, inside walls 10 cm thick."
+    ],
+    [
+      "Choose a finish",
+      "Show me oak finishes for the doors, close to the colour #c8a27a."
+    ],
+    [
+      "See if it can be built",
+      "Is it ready to build? Fix whatever isn’t."
+    ],
+    [
+      "Get the parts",
+      "List the parts and hardware for the wardrobe and the order to put it together."
+    ]
+  ],
+  "faqs": [
+    [
+      "My assistant answers without using FurniDraw",
+      "Check that it is switched on in that chat, then say “with FurniDraw” in your message."
+    ],
+    [
+      "I can’t find the place to add it",
+      "On a company plan, only an owner or admin can add it. Send them this page."
+    ],
+    [
+      "It won’t let me add another connector",
+      "Claude’s free plan holds one custom connector. Remove the other one first."
+    ],
+    [
+      "Can it see my designs or my account?",
+      "No. It doesn’t sign in as you. To work on a design you already have, share it in the editor and paste the link into the chat: it starts from a copy."
+    ],
+    [
+      "What does it cost?",
+      "Designing this way is free. Technical drawings, the workshop cut list and AI images are made in the editor, with credits."
+    ],
+    [
+      "How do I disconnect it?",
+      "Remove FurniDraw in the same place you added it. Designs you opened in the editor stay yours."
+    ],
+    [
+      "What is MCP?",
+      "The standard AI assistants use to work with other apps. Our MCP server is at {address}"
+    ]
+  ]
+}

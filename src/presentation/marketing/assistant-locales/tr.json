@@ -1,0 +1,131 @@
+{
+  "slug": "tr/yapay-zeka-asistanlari",
+  "label": "Yapay zekâ asistanları",
+  "title": "FurniDraw’u Claude ve ChatGPT ile kullan (MCP)",
+  "description": "FurniDraw MCP sunucusunu yapay zekâ asistanına üç adımda bağla; gardırop, mutfak ve odaları yazarak tasarla. Hesap gerekmez.",
+  "heading": "Mobilyanı yapay zekâ asistanınla tasarla",
+  "intro": "Üç adımda bağla, üç adımda kullan.",
+  "pick": "Asistanın",
+  "copy": "Kopyala",
+  "copied": "Kopyalandı",
+  "copyFailed": "Kopyalamak için metni seç",
+  "more": "Başka neler isteyebilirsin",
+  "trouble": "Bir şey ters giderse",
+  "end": "Beğendiğinde bağlantısını iste. Tasarım FurniDraw editöründe senin kopyan olarak açılır, istediğin gibi değiştirirsin.",
+  "hello": "FurniDraw ile neler tasarlayabilirsin?",
+  "connected": "Odalar, gardıroplar ve mutfaklar diye cevap veriyorsa bağlandın demektir.",
+  "helloTitle": "Merhaba de",
+  "addButton": "{name} uygulamasına ekle",
+  "openButton": "{name} sayfasını aç",
+  "claude": {
+    "need": "Her planda çalışır; ilk kurulumu bilgisayarda yap, sonra telefonunda da kullan. Ücretsiz planda böyle tek bir bağlantı eklenebilir. Team ve Enterprise planlarında hesabın sahibi ekler.",
+    "add": [
+      "FurniDraw’u ekle",
+      "Claude, adresimiz yazılı olarak açılır. Önce Continue, sonra Add düğmesine bas."
+    ],
+    "on": [
+      "Sohbette aç",
+      "Mesaj kutusunun altındaki artıya bas, Connectors’ı aç ve FurniDraw’u etkinleştir."
+    ],
+    "hello": "Claude, FurniDraw’u kullanmadan önce sorar: Always allow düğmesine bas."
+  },
+  "chatgpt": {
+    "need": "ChatGPT Business, Enterprise veya Edu planında, tarayıcıda. Çalışma alanının yöneticisi ekler.",
+    "open": [
+      "Plugins sayfasını aç",
+      "Artı düğmesine bas ve Add custom MCP server’ı seç."
+    ],
+    "form": [
+      "Formu doldur",
+      "Adını FurniDraw yaz, bu adresi yapıştır, No authentication’ı seç, kutuyu işaretle ve Create as a plugin düğmesine bas."
+    ],
+    "helloTitle": "Yükle ve merhaba de",
+    "hello": "Yükledikten sonra yeni bir sohbet başlat."
+  },
+  "coding": {
+    "name": "Kodlama araçları",
+    "need": "Claude Code, Cursor, VS Code, Gemini CLI veya uzak MCP sunucusu eklenebilen herhangi bir araç.",
+    "add": [
+      "Sunucuyu ekle",
+      "Terminalden ya da editörünün düğmesiyle."
+    ],
+    "paste": [
+      "Ya da adresi yapıştır",
+      "Streamable HTTP; giriş ve anahtar gerekmez."
+    ],
+    "hello": "Sorduğunda FurniDraw araçlarına izin ver."
+  },
+  "talk": [
+    [
+      "Anlat",
+      "FurniDraw ile 360 cm’lik bir duvara 240 cm yüksekliğinde bir gardırop tasarla. 6 uzun paltom, 24 gömleğim, 20 kazağım ve 8 çift ayakkabım var.",
+      "Odanın arka duvarında kapakları kapalı meşe gardırop"
+    ],
+    [
+      "İçine bak",
+      "İçini görmem için kapakları kaldır.",
+      "Aynı gardırop açık: uzun askı, gömlekler, çekmeceler ve ayakkabı rafları"
+    ],
+    [
+      "Fikrini değiştir",
+      "Şimdi beyaz shaker kapak ve siyah kulp olsun.",
+      "Aynı gardırop beyaz kapaklar ve siyah kulplarla"
+    ]
+  ],
+  "ask": [
+    [
+      "Zor bir boşluğu doldur",
+      "FurniDraw ile bacanın yanındaki nişi doldur: 112 cm genişlik, 250 cm yükseklik, 38 cm derinlik. Altta dolap, üstte raflar olsun."
+    ],
+    [
+      "Mutfak planla",
+      "FurniDraw ile 400’e 400 cm’lik bir odaya L mutfak yerleştir, evye pencerenin altında olsun."
+    ],
+    [
+      "Evini çiz",
+      "FurniDraw ile dairemi çiz: dıştan 12’ye 9 metre, bir köşede 4’e 4 metre yatak odası, iç duvarlar 10 cm kalınlığında."
+    ],
+    [
+      "Malzeme seç",
+      "Kapaklar için #c8a27a rengine yakın meşe dekorları göster."
+    ],
+    [
+      "Üretilebilir mi, öğren",
+      "Üretime hazır mı? Hazır olmayan ne varsa düzelt."
+    ],
+    [
+      "Parçaları al",
+      "Gardırobun parçalarını, bağlantı elemanlarını ve montaj sırasını listele."
+    ]
+  ],
+  "faqs": [
+    [
+      "Asistanım FurniDraw’u kullanmadan cevap veriyor",
+      "O sohbette açık olduğunu kontrol et, sonra mesajına “FurniDraw ile” yaz."
+    ],
+    [
+      "Ekleyeceğim yeri bulamıyorum",
+      "Şirket planlarında yalnızca hesabın sahibi veya yönetici ekleyebilir. Ona bu sayfayı gönder."
+    ],
+    [
+      "Başka bir bağlantı eklememe izin vermiyor",
+      "Claude’un ücretsiz planında tek bir özel bağlantı olabilir. Önce diğerini kaldır."
+    ],
+    [
+      "Tasarımlarımı veya hesabımı görebilir mi?",
+      "Hayır. Senin adına giriş yapmaz. Var olan bir tasarımın üzerinde çalışmak için onu editörde paylaş ve bağlantısını sohbete yapıştır; bir kopyasıyla başlar."
+    ],
+    [
+      "Ücreti ne kadar?",
+      "Bu şekilde tasarlamak ücretsiz. Teknik çizimler, atölye kesim listesi ve yapay zekâ görselleri editörde krediyle hazırlanır."
+    ],
+    [
+      "Bağlantıyı nasıl keserim?",
+      "FurniDraw’u eklediğin yerden kaldır. Editörde açtığın tasarımlar sende kalır."
+    ],
+    [
+      "MCP nedir?",
+      "Yapay zekâ asistanlarının başka uygulamalarla çalışmak için kullandığı standart. MCP sunucumuzun adresi: {address}"
+    ]
+  ]
+}

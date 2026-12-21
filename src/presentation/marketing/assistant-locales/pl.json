@@ -1,0 +1,131 @@
+{
+  "slug": "pl/asystenci-ai",
+  "label": "Asystenci AI",
+  "title": "FurniDraw z Claude i ChatGPT (MCP)",
+  "description": "Połącz serwer MCP FurniDraw ze swoim asystentem AI w trzech krokach i projektuj szafy, kuchnie i pokoje, pisząc na czacie. Bez zakładania konta.",
+  "heading": "Projektuj meble ze swoim asystentem AI",
+  "intro": "Trzy kroki, żeby go połączyć, i trzy, żeby z niego korzystać.",
+  "pick": "Twój asystent",
+  "copy": "Kopiuj",
+  "copied": "Skopiowano",
+  "copyFailed": "Zaznacz tekst, aby go skopiować",
+  "more": "O co jeszcze możesz poprosić",
+  "trouble": "Gdy coś nie działa",
+  "end": "Gdy projekt Ci się spodoba, poproś o link. Otworzy się w edytorze FurniDraw jako Twoja kopia, którą zmienisz ręcznie.",
+  "hello": "Co możesz zaprojektować w FurniDraw?",
+  "connected": "Jeśli wymieni pokoje, szafy i kuchnie, połączenie działa.",
+  "helloTitle": "Przywitaj się",
+  "addButton": "Dodaj do {name}",
+  "openButton": "Otwórz {name}",
+  "claude": {
+    "need": "Każdy plan; za pierwszym razem na komputerze, potem także na telefonie. W planie darmowym możesz mieć jeden taki konektor; w planach Team i Enterprise dodaje go właściciel.",
+    "add": [
+      "Dodaj FurniDraw",
+      "Claude otworzy się z wpisanym już naszym adresem. Kliknij Continue, a potem Add."
+    ],
+    "on": [
+      "Włącz go na czacie",
+      "Kliknij plus pod polem wiadomości, otwórz Connectors i włącz FurniDraw."
+    ],
+    "hello": "Claude pyta, zanim użyje FurniDraw: kliknij Always allow."
+  },
+  "chatgpt": {
+    "need": "ChatGPT Business, Enterprise lub Edu, w przeglądarce. Dodaje go administrator Twojego obszaru roboczego.",
+    "open": [
+      "Otwórz Plugins",
+      "Kliknij plus i wybierz Add custom MCP server."
+    ],
+    "form": [
+      "Wypełnij formularz",
+      "Wpisz nazwę FurniDraw, wklej ten adres, wybierz No authentication, zaznacz pole i kliknij Create as a plugin."
+    ],
+    "helloTitle": "Zainstaluj i przywitaj się",
+    "hello": "Po instalacji zacznij nowy czat."
+  },
+  "coding": {
+    "name": "Narzędzia dla programistów",
+    "need": "Claude Code, Cursor, VS Code, Gemini CLI lub dowolne narzędzie obsługujące zdalny serwer MCP.",
+    "add": [
+      "Dodaj serwer",
+      "W terminalu albo przyciskiem dla Twojego edytora."
+    ],
+    "paste": [
+      "Albo wklej adres",
+      "Streamable HTTP, bez logowania i bez klucza."
+    ],
+    "hello": "Zezwól na narzędzia FurniDraw, gdy pojawi się pytanie."
+  },
+  "talk": [
+    [
+      "Opisz",
+      "W FurniDraw zaprojektuj szafę na ścianę o szerokości 360 cm, wysoką na 240 cm. Mam 6 długich płaszczy, 24 koszule, 20 swetrów i 8 par butów.",
+      "Dębowa szafa z zamkniętymi drzwiami przy tylnej ścianie pokoju"
+    ],
+    [
+      "Zajrzyj do środka",
+      "Zdejmij drzwi, chcę zobaczyć wnętrze.",
+      "Ta sama szafa otwarta: długie ubrania, koszule, szuflady i półki na buty"
+    ],
+    [
+      "Zmień zdanie",
+      "Teraz białe drzwi shaker z czarnymi uchwytami.",
+      "Ta sama szafa z białymi drzwiami i czarnymi uchwytami"
+    ]
+  ],
+  "ask": [
+    [
+      "Zagospodaruj trudne miejsce",
+      "W FurniDraw zabuduj wnękę przy kominie: 112 cm szerokości, 250 wysokości, 38 głębokości. Na dole szafka, na górze półki."
+    ],
+    [
+      "Zaplanuj kuchnię",
+      "W FurniDraw ustaw kuchnię w kształcie L w pokoju 400 na 400 cm, ze zlewem pod oknem."
+    ],
+    [
+      "Narysuj mieszkanie",
+      "W FurniDraw narysuj moje mieszkanie: 12 na 9 metrów z zewnątrz, w rogu sypialnia 4 na 4 metry, ściany wewnętrzne grubości 10 cm."
+    ],
+    [
+      "Wybierz dekor",
+      "Pokaż dekory dębowe na drzwi, zbliżone do koloru #c8a27a."
+    ],
+    [
+      "Sprawdź, czy da się to zbudować",
+      "Czy to jest gotowe do produkcji? Popraw to, co nie jest."
+    ],
+    [
+      "Zdobądź listę części",
+      "Wypisz części i okucia szafy oraz kolejność montażu."
+    ]
+  ],
+  "faqs": [
+    [
+      "Asystent odpowiada bez użycia FurniDraw",
+      "Sprawdź, czy jest włączony w tym czacie, i dopisz w wiadomości „w FurniDraw”."
+    ],
+    [
+      "Nie widzę, gdzie go dodać",
+      "W planie firmowym może go dodać tylko właściciel lub administrator. Wyślij mu tę stronę."
+    ],
+    [
+      "Nie mogę dodać kolejnego konektora",
+      "Darmowy plan Claude mieści jeden własny konektor. Najpierw usuń ten drugi."
+    ],
+    [
+      "Czy widzi moje projekty albo konto?",
+      "Nie. Nie loguje się jako Ty. Aby pracować nad gotowym projektem, udostępnij go w edytorze i wklej link na czacie: zacznie od kopii."
+    ],
+    [
+      "Ile to kosztuje?",
+      "Projektowanie w ten sposób jest darmowe. Rysunki techniczne, lista formatek dla warsztatu i obrazy AI powstają w edytorze, za kredyty."
+    ],
+    [
+      "Jak go odłączyć?",
+      "Usuń FurniDraw tam, gdzie go dodano. Projekty otwarte w edytorze zostają u Ciebie."
+    ],
+    [
+      "Co to jest MCP?",
+      "Standard, dzięki któremu asystenci AI korzystają z innych aplikacji. Nasz serwer MCP: {address}"
+    ]
+  ]
+}

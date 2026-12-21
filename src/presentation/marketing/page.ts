@@ -7,6 +7,7 @@ import { studyMeasure, studySvg, type StudyShape } from './study';
 import { STARTER_WARDROBE_SHAPES, STARTER_WARDROBE_WIDTH, starterDesignHref } from '../../domain/project/starter-design';
 import { stageSvg } from './stage-art';
 import { homeCopy } from './home-copy';
+import { assistantsPath } from './assistants-copy';
 import { languageMenu } from './language-menu';
 import { wardrobeHero, wardrobeStartHref } from './wardrobe-hero';
 import { pageVersions, pagesInLanguage, type PageVersion } from './translated-pages';
@@ -147,7 +148,7 @@ const themeToggle = (h: ReturnType<typeof homeCopy>) =>
 
 export function footerHtml(c: MarketingCopy, versions: readonly PageVersion[] = []): string {
   const h = homeCopy(c.lang);
-  const guideLinks = `<a href="/guides/">${e(h.guidesLabel)}</a><a href="/ai-assistants/" hreflang="en">${e(h.assistantsLabel)}</a>`;
+  const guideLinks = `<a href="/guides/">${e(h.guidesLabel)}</a><a href="${assistantsPath(c.lang)}">${e(h.assistantsLabel)}</a>`;
   const langLinks = languages.map(l =>
     `<a href="${versions.find(v => v.lang === l.lang)?.path ?? homePath(l.lang)}" lang="${l.lang}" hreflang="${l.lang}">${e(l.name)}</a>`).join(' ');
   return `<footer><div class="wrap"><span>© 2026 FurniDraw</span>`
@@ -173,7 +174,7 @@ export function siteHeader(c: MarketingCopy, guide: Guide, studio: { href: strin
   // Links to a page that is English only say so to the browser and to search engines on a translated page.
   const english = guide.translationOf ? ' hreflang="en"' : '';
   return `<a class="skip-link" href="#main">${e(c.skip)}</a><header><div class="wrap nav"><a class="logo" href="${home}">FurniDraw<i>.</i></a>`
-    + `<nav aria-label="FurniDraw"><a class="l" href="${home}">${e(h.page.home)}</a><a class="l" href="/ai-assistants/"${english}>${e(h.assistantsLabel)}</a>`
+    + `<nav aria-label="FurniDraw"><a class="l" href="${home}">${e(h.page.home)}</a><a class="l" href="${assistantsPath(c.lang)}">${e(h.assistantsLabel)}</a>`
     + `<a class="l" href="/pricing/"${english}>${e(h.pricingLabel)}</a>`
     + `<a class="guides-nav" href="/guides/"${english}>${e(h.guidesLabel)}</a>${languageMenu(c, pageVersions(guide))}`
     + `<a class="btn sm"${studio.wardrobe ? ' data-wardrobe-open' : ''} rel="nofollow" href="${e(studio.href)}">${e(h.page.openStudio)} ↗</a></nav></div></header>`;

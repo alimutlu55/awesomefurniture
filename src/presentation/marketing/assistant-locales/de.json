@@ -1,0 +1,131 @@
+{
+  "slug": "de/ki-assistenten",
+  "label": "KI-Assistenten",
+  "title": "FurniDraw mit Claude und ChatGPT nutzen (MCP)",
+  "description": "Verbinden Sie den FurniDraw-MCP-Server in drei Schritten mit Ihrem KI-Assistenten und planen Sie Schränke, Küchen und Räume im Chat. Ohne Konto.",
+  "heading": "Möbel planen mit Ihrem KI-Assistenten",
+  "intro": "Drei Schritte zum Verbinden, drei zum Benutzen.",
+  "pick": "Ihr Assistent",
+  "copy": "Kopieren",
+  "copied": "Kopiert",
+  "copyFailed": "Text zum Kopieren markieren",
+  "more": "Was Sie noch fragen können",
+  "trouble": "Wenn etwas nicht klappt",
+  "end": "Gefällt Ihnen der Entwurf, fragen Sie nach dem Link. Er öffnet sich im FurniDraw-Editor als Ihre eigene Kopie, die Sie von Hand weiter ändern können.",
+  "hello": "Was kannst du mit FurniDraw entwerfen?",
+  "connected": "Nennt er Räume, Schränke und Küchen, steht die Verbindung.",
+  "helloTitle": "Sagen Sie Hallo",
+  "addButton": "Zu {name} hinzufügen",
+  "openButton": "{name} öffnen",
+  "claude": {
+    "need": "Mit jedem Tarif, beim ersten Mal am Computer. Danach auch auf dem Handy. Im kostenlosen Tarif ist ein solcher Connector möglich; bei Team und Enterprise fügt ihn ein Inhaber hinzu.",
+    "add": [
+      "FurniDraw hinzufügen",
+      "Claude öffnet sich, unsere Adresse ist schon eingetragen. Klicken Sie auf Continue, dann auf Add."
+    ],
+    "on": [
+      "Im Chat einschalten",
+      "Klicken Sie auf das Plus unter dem Nachrichtenfeld, öffnen Sie Connectors und schalten Sie FurniDraw ein."
+    ],
+    "hello": "Claude fragt, bevor es FurniDraw verwendet: Klicken Sie auf Always allow."
+  },
+  "chatgpt": {
+    "need": "ChatGPT Business, Enterprise oder Edu, im Browser. Ein Administrator Ihres Arbeitsbereichs fügt es hinzu.",
+    "open": [
+      "Plugins öffnen",
+      "Klicken Sie auf das Plus und wählen Sie Add custom MCP server."
+    ],
+    "form": [
+      "Formular ausfüllen",
+      "Nennen Sie es FurniDraw, fügen Sie diese Adresse ein, wählen Sie No authentication, setzen Sie das Häkchen und klicken Sie auf Create as a plugin."
+    ],
+    "helloTitle": "Installieren und Hallo sagen",
+    "hello": "Beginnen Sie nach der Installation einen neuen Chat."
+  },
+  "coding": {
+    "name": "Entwicklertools",
+    "need": "Claude Code, Cursor, VS Code, Gemini CLI oder jedes Tool, das einen entfernten MCP-Server annimmt.",
+    "add": [
+      "Server hinzufügen",
+      "Im Terminal oder mit der Schaltfläche für Ihren Editor."
+    ],
+    "paste": [
+      "Oder die Adresse einfügen",
+      "Streamable HTTP, ohne Anmeldung und ohne Schlüssel."
+    ],
+    "hello": "Erlauben Sie die FurniDraw-Tools, wenn Sie gefragt werden."
+  },
+  "talk": [
+    [
+      "Beschreiben",
+      "Entwirf mit FurniDraw einen Kleiderschrank für eine 360 cm breite Wand, 240 cm hoch. Ich habe 6 lange Mäntel, 24 Hemden, 20 Pullover und 8 Paar Schuhe.",
+      "Ein Eichenschrank mit geschlossenen Türen an der Rückwand eines Raums"
+    ],
+    [
+      "Hineinschauen",
+      "Nimm die Türen ab, damit ich hineinsehen kann.",
+      "Derselbe Schrank offen: lange Kleidung, Hemden, Schubladen und Schuhböden"
+    ],
+    [
+      "Umentscheiden",
+      "Jetzt weiße Shaker-Türen mit schwarzen Griffen.",
+      "Derselbe Schrank mit weißen Türen und schwarzen Griffen"
+    ]
+  ],
+  "ask": [
+    [
+      "Eine schwierige Nische füllen",
+      "Fülle mit FurniDraw die Nische neben dem Kamin: 112 cm breit, 250 hoch, 38 tief. Unten ein Schrank, oben Regalböden."
+    ],
+    [
+      "Eine Küche planen",
+      "Stelle mit FurniDraw eine L-Küche in einen Raum von 400 mal 400 cm, mit der Spüle unter dem Fenster."
+    ],
+    [
+      "Die Wohnung zeichnen",
+      "Zeichne mit FurniDraw meine Wohnung: außen 12 mal 9 Meter, in einer Ecke ein Schlafzimmer von 4 mal 4 Metern, Innenwände 10 cm dick."
+    ],
+    [
+      "Ein Dekor wählen",
+      "Zeig mir Eichendekore für die Türen, nah an der Farbe #c8a27a."
+    ],
+    [
+      "Prüfen, ob es baubar ist",
+      "Kann man das so bauen? Behebe, was noch nicht passt."
+    ],
+    [
+      "Die Teile bekommen",
+      "Liste die Teile und Beschläge des Schranks auf und die Reihenfolge der Montage."
+    ]
+  ],
+  "faqs": [
+    [
+      "Mein Assistent antwortet, ohne FurniDraw zu benutzen",
+      "Prüfen Sie, ob es in diesem Chat eingeschaltet ist, und schreiben Sie „mit FurniDraw“ in Ihre Nachricht."
+    ],
+    [
+      "Ich finde nicht, wo ich es hinzufügen kann",
+      "Bei Firmentarifen kann das nur ein Inhaber oder Administrator. Schicken Sie ihm diese Seite."
+    ],
+    [
+      "Ich kann keinen weiteren Connector hinzufügen",
+      "Der kostenlose Tarif von Claude erlaubt einen eigenen Connector. Entfernen Sie zuerst den anderen."
+    ],
+    [
+      "Kann er meine Entwürfe oder mein Konto sehen?",
+      "Nein. Er meldet sich nicht in Ihrem Namen an. Um an einem vorhandenen Entwurf zu arbeiten, teilen Sie ihn im Editor und fügen den Link in den Chat ein: Er beginnt mit einer Kopie."
+    ],
+    [
+      "Was kostet das?",
+      "Das Entwerfen im Chat ist kostenlos. Technische Zeichnungen, die Zuschnittliste für die Werkstatt und KI-Bilder entstehen im Editor, mit Credits."
+    ],
+    [
+      "Wie trenne ich die Verbindung?",
+      "Entfernen Sie FurniDraw dort, wo Sie es hinzugefügt haben. Entwürfe, die Sie im Editor geöffnet haben, bleiben bei Ihnen."
+    ],
+    [
+      "Was ist MCP?",
+      "Der Standard, mit dem KI-Assistenten andere Apps benutzen. Unser MCP-Server: {address}"
+    ]
+  ]
+}
