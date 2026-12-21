@@ -152,7 +152,7 @@ test('a test-only appliance is offered, retired and counted by the preset rule w
   // Allowed alone among the appliances: the pure rule answers the same from the offered and known entries.
   const alone = withToaster({ allow: [...FITTINGS.filter(f => !hasTrait(f.key, 'appliance')).map(f => f.key), 'toaster'] });
   assert.deepEqual(appliances(alone.offer), ['toaster']);
-  const port = catalogPort(alone.catalog), limit = fittingLimitOf(port.offered('fittings'), port.known('fittings'));
+  const port = catalogPort(alone.catalog), limit = fittingLimitOf(port.offered('fittings'), port.all('fittings'));
   assert.deepEqual(limit, alone.offer.fittingLimit);
   for (const kind of ['toaster', 'microwave', 'oven', 'drawer']) assert.equal(alone.offer.offersFitting(kind), fittingOffered(limit, kind), kind);
   assert.ok(presetOffered(alone.offer));

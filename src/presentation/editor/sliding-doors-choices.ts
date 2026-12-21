@@ -31,10 +31,10 @@ const withKept = (offered: readonly SlidingChoice[], current: string | undefined
 
 /** The builds, layouts, carriages and glasses a piece's sliding doors may take, the piece's own kept where the business no
  * longer offers it (D3: a saved choice still shows; the commands refuse choosing it again). */
-export function slidingChoices(design: EditorDesign, catalog: Pick<CatalogPort, 'offered' | 'known'>, known: KnownItems): SlidingChoices {
+export function slidingChoices(design: EditorDesign, catalog: Pick<CatalogPort, 'offered' | 'all'>, known: KnownItems): SlidingChoices {
   const on = slides(design), setup = slidingSetup(design, known), systems = catalog.offered('sliding-systems').map(e => e.item);
   const builds = catalog.offered('sliding-leaf-builds'), gear = offeredSlidingGear(systems);
-  const label = (collection: 'sliding-leaf-builds', id: string) => catalog.known(collection).find(e => e.id === id);
+  const label = (collection: 'sliding-leaf-builds', id: string) => catalog.all(collection).find(e => e.id === id);
   const build = (id: string) => ({ key: id, name: label('sliding-leaf-builds', id)?.label ?? id, title: label('sliding-leaf-builds', id)?.item.use ?? '' });
   const carriage = (key: string) => { const c = SLIDING_CARRIAGES.find(x => x.key === key); return { key, name: c?.name ?? key, title: c?.use ?? '' }; };
   const layouts = catalog.offered('panel-layouts').map(e => ({ key: e.id, name: e.label.replace(/ panels?$/, ''), title: e.label + ' in every leaf', kept: false, shares: e.item.shares }));

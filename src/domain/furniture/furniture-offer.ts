@@ -83,7 +83,7 @@ const presetKind = (preset: PiecePreset): FurnitureKind => furnitureKind(presetD
 
 const idsOf = (entries: readonly { readonly id: string }[]) => new Set<string>(entries.map(entry => entry.id));
 
-export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): FurnitureOffer {
+export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'all'>): FurnitureOffer {
   const kinds = port.offered('furniture-kinds'), categories = port.offered('furniture-categories');
   const rooms = port.offered('rooms'), shapes = port.offered('wardrobe-shapes');
   const kindIds = idsOf(kinds), shapeIds = idsOf(shapes);
@@ -93,7 +93,7 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): Fu
   const offersPreset = (id: string) => storageIds.has(id);
   // A fitting whose hardware the business offers none of is not offered either (B48): the flap without a lift fitting.
   const fittings = offeredFittings(port.offered('fittings'), collection => port.offered(collection));
-  const fittingLimit = fittingLimitOf(fittings, port.known('fittings'));
+  const fittingLimit = fittingLimitOf(fittings, port.all('fittings'));
   // Its own offered entries, never the static registry: a fitting the business's collection holds is offered whether or
   // not it narrows them (B47). Free space is never refused.
   const fittingIds = idsOf(fittings);
@@ -115,7 +115,7 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): Fu
   ]);
   const tiles = Object.freeze(categories.filter(entry => held.has(entry.id)));
   // Known, not offered: a parent the business does not offer still carries its name.
-  const labels = new Map(port.known('furniture-categories').map(entry => [entry.id, entry.label] as const));
+  const labels = new Map(port.all('furniture-categories').map(entry => [entry.id, entry.label] as const));
   const categoryLabel = (id: string) => labels.get(id) ?? furnitureCategory(id)?.label ?? id;
   const firstModule = kinds[0]?.item ?? FURNITURE[0]!, categoryIds = idsOf(categories);
   // A set or a room is offered only where everything in it is: nothing in it is built as a fallback (B91). What each piece

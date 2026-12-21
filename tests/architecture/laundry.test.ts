@@ -249,12 +249,12 @@ test('laundry · a kitchen preset filed under another category gets that categor
   const testPreset = { key: 'test-utility', unit: 'base', name: 'Test utility unit', parts: [], category: 'test-utility-room' } as const;
   const testCategory = { id: 'test-utility-room', label: 'Test utility', parent: 'cabinets-storage', rooms: ['laundry'] } as const;
   const entry = <T>(id: string, label: string, item: T) => ({ id, label, layer: 'platform', item }) as never;
-  const port: Pick<CatalogPort, 'offered' | 'known'> = {
+  const port: Pick<CatalogPort, 'offered' | 'all'> = {
     offered: ((key: string) => key === 'kitchen-presets' ? [...platformPort.offered('kitchen-presets'), entry(testPreset.key, testPreset.name, testPreset)]
       : key === 'furniture-categories' ? [...platformPort.offered('furniture-categories'), entry(testCategory.id, testCategory.label, testCategory)]
       : platformPort.offered(key as never)) as CatalogPort['offered'],
-    known: ((key: string) => key === 'furniture-categories' ? [...platformPort.known('furniture-categories'), entry(testCategory.id, testCategory.label, testCategory)]
-      : platformPort.known(key as never)) as CatalogPort['known'],
+    all: ((key: string) => key === 'furniture-categories' ? [...platformPort.all('furniture-categories'), entry(testCategory.id, testCategory.label, testCategory)]
+      : platformPort.all(key as never)) as CatalogPort['all'],
   };
   const offer = furnitureOffer(port);
   assert.ok(offer.offersKitchenPreset(testPreset.key));

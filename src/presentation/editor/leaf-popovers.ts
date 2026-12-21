@@ -158,7 +158,7 @@ export function leafHandlePopover(
   const colours = finishes.filter(f => f.key !== PUSH_TO_OPEN);
   const pushOffered = finishes.some(f => f.key === PUSH_TO_OPEN);
   /** A finish by its key, offered or not (a saved door keeps its own, D3). */
-  const knownFinish = (key: string) => catalog.known('handle-finishes').find(entry => entry.id === key)?.item
+  const knownFinish = (key: string) => catalog.all('handle-finishes').find(entry => entry.id === key)?.item
     ?? { ...handleFinishDef(key, catalog.items), key, name: key };
   const colourOf = (key: string) => knownFinish(key).colour;
 
