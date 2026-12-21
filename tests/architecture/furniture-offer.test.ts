@@ -180,7 +180,7 @@ function addSheet(offer: ReturnType<typeof furnitureOffer>) {
   const node = () => ({ innerHTML: '', textContent: '', dataset: {}, scrollLeft: 0, prepend() {}, querySelector: () => null,
     querySelectorAll: () => [], ownerDocument: { createElement: () => ({ className: '', textContent: '' }) } });
   const categories = node(), products = node(), shapes = node();
-  const browser = { querySelector: (selector: string) => selector === '.mobile-add-categories' ? categories : selector === '.mobile-add-products' ? products : null };
+  const browser = { querySelectorAll: () => [], querySelector: (selector: string) => selector === '.mobile-add-categories' ? categories : selector === '.mobile-add-products' ? products : null };
   const elements: Record<string, unknown> = {
     '#add-intent': node(), '#padd': node(), '#padd2': node(), '#more-count': node(), '#padd-shapes': shapes, '#launch-wizard': { click() {} },
     '#pop2': { dataset: { addContext: 'kitchen' }, querySelector: (selector: string) => selector === '.mobile-add-browser' ? browser : null, querySelectorAll: () => [] },

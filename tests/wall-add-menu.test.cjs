@@ -35,6 +35,7 @@ test('Add to wall does not include the All tab or force wardrobe items', () => {
         scrollLeft: 0
     };
     const browserEl = {
+        querySelectorAll() { return []; },
         querySelector(sel) {
             if (sel === '.mobile-add-categories') return categoriesEl;
             if (sel === '.mobile-add-products') return productsEl;
