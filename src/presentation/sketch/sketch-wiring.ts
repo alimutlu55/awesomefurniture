@@ -1,5 +1,5 @@
 import { createCornerChanges } from '../../application/commands/corner-commands';
-import { createSketchCommands, createSketchPiece } from '../../application/commands/sketch-commands';
+import { createSketchCommands } from '../../application/commands/sketch-commands';
 import type { TrackEvent } from '../../application/analytics/analytics-port';
 import type { EditorCabinet } from '../../application/projects/editor-scene';
 import { type StudioContext, requireStudioCtx } from '../../domain/catalog/studio-context';
@@ -54,7 +54,7 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     dom, lifetime, offer, startOf,
     // A redraw keeps the piece's own boards: it is built on the piece, whatever template is dropped.
     boardsOf: preset => {
-      const base = mode === 'redraw' ? active().state : createSketchPiece(studioCtx, preset);
+      const base = mode === 'redraw' ? active().state : commands.newPiece(preset);
       return { boardThickness: wardrobePanelThickness(studioCtx, base), plinthHeight: plinthOf(base) };
     },
     check: sketch => commands.check(sketch, mode === 'redraw' ? active().state : undefined),
@@ -88,7 +88,7 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     }
     if (problems.length) return problems;
     refresh();
-    const base = mode === 'redraw' ? active().state : createSketchPiece(studioCtx, sketch.preset);
+    const base = mode === 'redraw' ? active().state : commands.newPiece(sketch.preset);
     const stock = wardrobePanelThickness(studioCtx, base);
     const leaves = sketchToDesign(studioCtx, sketch, offer.offersFitting, base, studioCtx.offered('materials').map(entry => entry.item)).leaves.length;
     track('sketch_built', { mode, bays: sketchBays(sketch, stock).length, spaces: layoutSketch(sketch, stock, stock, plinthOf(base)).cells.length, leaves, duration_ms: Math.round(performance.now() - opened) });
@@ -99,7 +99,7 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     mode = 'new';
     built = false;
     opened = performance.now();
-    const base = createSketchPiece(studioCtx);
+    const base = commands.newPiece();
     sheet.open(draft ?? emptyDrawing(START_DEPTH, wardrobePanelThickness(studioCtx, base), plinthOf(base)), 'Build in 3D');
     track('sketch_opened', { mode });
   }

@@ -15,13 +15,15 @@ import { FURNIDRAW_BUSINESS, FURNIDRAW_KNOWN, handleFurnidrawImage } from './fur
 import { PLATFORM_OFFER } from './platform-offer';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createImageDesignSpecification } from '../../src/application/projects/image-design-specification';
+import { createImageSpecifications } from '../../src/application/projects/image-design-specification';
 import { IMAGE_VIEWS } from '../../src/application/projects/design-image';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { resolveMaterials } from '../../src/domain/materials/configured-materials';
 import { createConfigurationSummary } from '../../src/application/projects/configuration-summary';
 import { handleDesignImage } from '../../src/infrastructure/gemini/design-image-handler';
 import { createDesignImageContract } from '../../src/infrastructure/gemini/design-image-contract';
+
+const { imageDesignSpecification } = createImageSpecifications({ studioCtx: PLATFORM_STUDIO });
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const { parseDesignImageRequest } = createDesignImageContract({ studioCtx: FURNIDRAW_KNOWN });
 
@@ -176,10 +178,10 @@ test('a business\'s own material, front style and handle reach the image on its 
   const built = buildFromSpec({ specVersion: 1, room: { width: 360, depth: 220, height: 260 },
     wardrobes: [{ against: 1, width: 180, height: 220, depth: 60 }] }, 'project', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  const platformDesign = createImageDesignSpecification(PLATFORM_STUDIO, projectToScene(built.project)!);
+  const platformDesign = imageDesignSpecification(projectToScene(built.project)!);
   assert.equal(createConfigurationSummary({ studioCtx: FURNIDRAW_KNOWN }).serializeConfigurationSummary(platformDesign), createConfigurationSummary({ studioCtx: PLATFORM_STUDIO }).serializeConfigurationSummary(platformDesign),
     'a platform design\'s prompt text is the same, byte for byte, read with furnidraw\'s catalog');
-  const specification = createImageDesignSpecification(PLATFORM_STUDIO, projectToScene(built.project)!);
+  const specification = imageDesignSpecification(projectToScene(built.project)!);
   const piece = specification.design.furniture[0]!;
   piece.materials = { ...resolveMaterials(piece), carcassDecorId: 'b:joinery:oak', frontDecorId: 'b:joinery:oak',
     handleKind: 'b:joinery:oak-bar', handleSize: 160, handleFinish: 'b:joinery:smoked-bronze', linkedDecors: true };

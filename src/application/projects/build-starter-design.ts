@@ -14,6 +14,9 @@ import type { DesignSpec } from '../../domain/spec/design-spec';
 import { layoutSet, setFootprint } from '../../domain/sets/set-layout';
 import { setSizes } from '../spec/build-spec-sets';
 import type { StudioContext } from '../../domain/catalog/studio-context';
+import type { FurnitureKind } from '../../domain/furniture/furniture';
+import { furnitureOffer } from '../../domain/furniture/furniture-offer';
+import { createEditorState } from './editor-state';
 
 /** `offer`: what the business offers (B23), which the wardrobe's spec is held to. `startingRoom`: the business's (B81), which
  * a storage piece's and a kitchen's starter is made in. */
@@ -40,16 +43,32 @@ export function buildStarterDesign(starter: StarterDesign, id: string, offer: Sp
     const piece = createSceneCommands(() => scene, { studioCtx: offer.studioCtx }).addCabinet(false, 'regular', undefined, presetChoice(offer.studioCtx, starter.preset));
     return piece ? createEditorMapper({ studioCtx: offer.studioCtx }).sceneToProject(createProject(id, 'My ' + (piecePreset(offer.studioCtx, starter.preset)?.name ?? 'piece').toLowerCase()), scene) : null;
   }
-  const kitchen = createKitchenStartingScene(offer.studioCtx, startingRoom);
+  const kitchen = createFirstPieces({ studioCtx: offer.studioCtx }).kitchen(startingRoom);
   return kitchen ? createEditorMapper({ studioCtx: offer.studioCtx }).sceneToProject(createProject(id, 'My kitchen'), kitchen) : null;
 }
 
-/** How a kitchen starts: the starting room (the business's, B81, else the bedroom) with one unit of the starting preset (a
- * base cabinet), as a starter link or a session that starts with a kitchen makes it. */
-export function createKitchenStartingScene(studioCtx: StudioContext, startingRoom?: BuiltInStudioId): EditorScene | null {
-  const scene = startingScene(startingRoom);
-  const preset = startingKitchenPreset(studioCtx);
-  return preset !== undefined && createSceneCommands(() => scene, { studioCtx }).addKitchenUnit(preset) ? scene : null;
+/** What a session with nothing in it starts with: one new piece of its first kind (B24: the first the business offers),
+ * made as that kind's own creator makes it, in the business's starting room when it names one (B81). The record is typed
+ * by the registry's kinds, so a new kind must say how. */
+export function createFirstPieces({ studioCtx }: { readonly studioCtx: StudioContext }): Record<FurnitureKind, (room?: BuiltInStudioId) => EditorScene | null> {
+  return {
+    wardrobe: room => {
+      // A business that offers no plain wardrobe but storage pieces starts with the first of them (B81: minimal's dressings).
+      const preset = furnitureOffer(studioCtx).firstPreset;
+      const scene: EditorScene = { wardrobes: [{ id: 1, name: `${preset?.name ?? 'Wardrobe'} 1`, x: 0, y: 0, z: 0, angle: 0, state: createEditorState(studioCtx, preset?.id) }],
+        activeWardrobe: 1, nextWardrobeId: 2 };
+      // The room is placed as a person places one: its wardrobe wall behind the piece. A room it does not fit leaves it on the floor.
+      if (room) createSceneCommands(() => scene, { studioCtx }).placeStudio(room);
+      return scene;
+    },
+    // A kitchen: the starting room (the business's, B81, else the bedroom) with one unit of the starting preset (a base
+    // cabinet), as a starter link or a session that starts with a kitchen makes it.
+    kitchen: room => {
+      const scene = startingScene(room);
+      const preset = startingKitchenPreset(studioCtx);
+      return preset !== undefined && createSceneCommands(() => scene, { studioCtx }).addKitchenUnit(preset) ? scene : null;
+    },
+  };
 }
 
 /** A furniture set opened on its own: against the back wall of the starting room (the business's, B81) from its left

@@ -4,10 +4,12 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { IMAGE_VIEWS, type DesignImageRequest } from '../../src/application/projects/design-image';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createImageDesignSpecification } from '../../src/application/projects/image-design-specification';
+import { createImageSpecifications } from '../../src/application/projects/image-design-specification';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { resolveMaterials } from '../../src/domain/materials/configured-materials';
 import { PLATFORM_OFFER } from './platform-offer';
+
+const { imageDesignSpecification } = createImageSpecifications({ studioCtx: PLATFORM_STUDIO });
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 /**
@@ -23,7 +25,7 @@ function imageRequest(): DesignImageRequest {
   const built = buildFromSpec({ specVersion: 1, room: { width: 360, depth: 220, height: 260 },
     wardrobes: [{ against: 1, width: 180, height: 220, depth: 60 }] }, 'project', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  return { specification: createImageDesignSpecification(PLATFORM_STUDIO, projectToScene(built.project)!), references: IMAGE_VIEWS.map(view => ({
+  return { specification: imageDesignSpecification(projectToScene(built.project)!), references: IMAGE_VIEWS.map(view => ({
     view, mimeType: 'image/jpeg', data: '/9j/2Q==', width: 1024, height: 768, camera: { position: [0, 180, 600], target: [0, 110, 0], fov: 35 },
   })) };
 }

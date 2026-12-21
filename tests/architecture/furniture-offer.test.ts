@@ -20,7 +20,7 @@ import { createShapeInspector } from '../../src/presentation/editor/shape-inspec
 import { storagePieceSize } from '../../src/domain/catalog/stamp';
 import { starterDesignFromUrl } from '../../src/domain/project/starter-design';
 import { createEditorModel } from '../../src/application/projects/editor-model';
-import { buildStarterDesign, createKitchenStartingScene } from '../../src/application/projects/build-starter-design';
+import { buildStarterDesign, createFirstPieces } from '../../src/application/projects/build-starter-design';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
@@ -249,7 +249,7 @@ test('the first piece of an empty session: today\'s wardrobe on the platform, a 
   assert.equal(kitchen.wardrobes.length, 1);
   assert.equal(furnitureKind(kitchen.wardrobes[0]!.state), 'kitchen');
   assert.equal(kitchen.wardrobes[0]!.state.unit, 'base');
-  assert.deepEqual(kitchen, createEditorModel(platformPort, createKitchenStartingScene(platformPort)!).scene, 'the base unit a kitchen starter link makes');
+  assert.deepEqual(kitchen, createEditorModel(platformPort, createFirstPieces({ studioCtx: platformPort }).kitchen()!).scene, 'the base unit a kitchen starter link makes');
   const link = buildStarterDesign({ kind: 'kitchen' }, 'first', PLATFORM_OFFER);
   assert.deepEqual(projectToScene(link!)!.wardrobes, projectToScene(sceneToProject(link!, kitchen))!.wardrobes,
     'the same unit as buildStarterDesign({ kind: \'kitchen\' })');
@@ -352,7 +352,7 @@ test('a storage piece needs piece-presets to offer it; a kitchen preset its unit
 test('a kitchen starts from the starting preset, a plain unit of the first unit type', () => {
   assert.equal(STARTING_KITCHEN_PRESET.key, 'base');
   assert.equal(STARTING_KITCHEN_PRESET.unit, KITCHEN_UNITS[0].key);
-  const scene = createKitchenStartingScene(platformPort);
+  const scene = createFirstPieces({ studioCtx: platformPort }).kitchen();
   assert.ok(scene);
   assert.equal(scene.wardrobes.length, 1);
   assert.equal(scene.wardrobes[0]!.state.unit, STARTING_KITCHEN_PRESET.unit);

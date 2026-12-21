@@ -1,7 +1,7 @@
 import { returnPrompt, KEEP_SAFE_SNOOZE_MS } from '../domain/project/next-step';
 import { createGuestWork } from '../application/account/guest-work';
 import { appCatalog, appStudio } from './audience';
-import { createUntouchedStart } from '../application/projects/editor-model';
+import { createSessionStart } from '../application/projects/editor-model';
 import { daysAway } from '../application/retention/visits';
 import type { VisitHistory } from '../infrastructure/analytics/visit-history';
 import type { KeepWorkOffer, ReturnVisit } from '../presentation/retention/return-card.ports';
@@ -21,7 +21,7 @@ export function returnVisitFor(url: URL, session: Pick<SessionPlatform, 'page' |
   const own = !linked && !starter && !session.sharedSession && url.searchParams.get('view') !== 'designs' && session.handover.status !== 'offer';
   const awayMs = asked === '1' ? Math.max(visits.visit.awayMs ?? 0, 86_400_000) : visits.visit.awayMs;
   const prompt = returnPrompt({ awayMs, resumable: own && createGuestWork({ studioCtx: session.page.studioCtx }).hasDesignWork(session.draft.document, appStudio(session.page).startingRoom,
-    createUntouchedStart(appCatalog(session.page), appStudio(session.page).startingRoom)),
+    createSessionStart({ studioCtx: appCatalog(session.page) }).untouched(appStudio(session.page).startingRoom)),
     // No identity (cloud saving unavailable) means no account can be made now: the card does not offer one.
     guest: !!session.user?.is_anonymous, keepSafeSnoozed: visits.keepSafeSnoozed() });
   if (!prompt) return null;

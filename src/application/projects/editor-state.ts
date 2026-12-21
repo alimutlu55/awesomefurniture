@@ -65,5 +65,5 @@ export function createEditorState(studioCtx: StudioContext, preset?: string, emp
   return { ...opened, ...initialSelection };
 }
 
-/** What the editor shows when every wardrobe is removed: a detached, empty design that no command saves. */
-export const createEmptyCabinet = (studioCtx: StudioContext): EditorCabinet => ({ id: 0, name: '', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(studioCtx) });
+/** What the editor shows when every wardrobe is removed: a detached piece of the new design given, which no command saves. */
+export const emptyCabinet = (state: EditorState): EditorCabinet => ({ id: 0, name: '', x: 0, y: 0, z: 0, angle: 0, state });

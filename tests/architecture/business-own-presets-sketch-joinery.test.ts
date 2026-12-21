@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { appCatalog } from '../../src/app/audience';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createSketchCommands, createSketchPiece } from '../../src/application/commands/sketch-commands';
+import { createSketchCommands } from '../../src/application/commands/sketch-commands';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { storagePieceSize } from '../../src/domain/catalog/stamp';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
@@ -65,7 +65,7 @@ test('joinery own presets in Sketch · the Oak chest template builds an Oak ches
 });
 
 test('joinery own presets in Sketch · a dropped Oak chest is drawn with a new Oak chest\'s boards, and reads back at its size', () => {
-  const oak = createSketchPiece(testStudio, OAK);
+  const oak = createSketchCommands({ studioCtx: testStudio, active: () => { throw new Error('nothing is active'); }, checkpoint: () => {} }).newPiece(OAK);
   assert.deepEqual({ t: wardrobePanelThickness(testStudio, oak), plinth: plinthOf(oak) }, { t: 1.9, plinth: 12 }, 'joinery\'s boards and plinth');
   const drawing = templateDrawing(sketchTemplate(OAK, shown())!, wardrobePanelThickness(testStudio, oak), plinthOf(oak));
   assert.deepEqual({ t: drawing.boardThickness, plinth: drawing.plinthHeight, preset: drawing.preset }, { t: 1.9, plinth: 12, preset: OAK });

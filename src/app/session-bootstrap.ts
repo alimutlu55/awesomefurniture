@@ -4,7 +4,7 @@ import { createProjectRecords, SupabaseProjectRepository, unopenedShareMessage }
 import { resolveSupabaseProject } from '../infrastructure/supabase/project-config';
 import { createGuestHandover, refreshGuest, type Handover } from '../infrastructure/account/guest-handover';
 import { appCatalog, appStudio } from './audience';
-import { createUntouchedStart } from '../application/projects/editor-model';
+import { createSessionStart } from '../application/projects/editor-model';
 import type { PageCatalog } from './page-catalog';
 import { createProject, type ProjectDocument } from '../domain/project/project';
 import type { SessionDraft } from '../application/projects/session-autosave';
@@ -40,7 +40,7 @@ export async function prepareSession(page: PageCatalog, url: URL, starter?: Proj
   const { loadPublicSession } = createProjectRecords({ studioCtx: known });
   const { handOver } = createGuestHandover({ studioCtx: known });
   const handover: Handover = client && user ? await handOver(client, { url: project.url, key: project.publishableKey }, localStorage, fetch,
-    appStudio(page).startingRoom, createUntouchedStart(appCatalog(page), appStudio(page).startingRoom)) : { status: 'none' };
+    appStudio(page).startingRoom, createSessionStart({ studioCtx: appCatalog(page) }).untouched(appStudio(page).startingRoom)) : { status: 'none' };
   // Another tab signed in or out: this one stops saving as the old identity and reloads (src/app/account-platform.ts).
   let switched = false;
   client?.auth.onAuthStateChange((event, session) => {

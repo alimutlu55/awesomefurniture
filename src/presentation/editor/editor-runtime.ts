@@ -22,7 +22,7 @@ import { createEditorMapper } from '../../application/projects/editor-mapper';
 import { createViewportResources } from '../viewport/viewport-resources.js';
 import { capturePreview } from '../viewport/capture-preview';
 import { createCaptureDesignReferences } from '../viewport/capture-design-references';
-import { createImageDesignSpecification } from '../../application/projects/image-design-specification';
+import { createImageSpecifications } from '../../application/projects/image-design-specification';
 import { bindDesignImageViewer } from '../ai/design-image-viewer';
 import { bindCreditWallet } from '../credits/credit-wallet';
 import type { CreditsPlatform } from '../credits/credits.ports';
@@ -31,7 +31,7 @@ import { bindAccount } from '../account/account-sheet';
 import type { AccountPlatform } from '../account/account.ports';
 import { DesignImageUserError } from '../ai/design-image-errors';
 import { createEditorLifetime } from '../viewport/editor-lifetime.js';
-import { createEditorModel, createUntouchedStart } from '../../application/projects/editor-model.js';
+import { createEditorModel, createSessionStart } from '../../application/projects/editor-model.js';
 import { createReportingHistory } from './reporting-history';
 import { editRefused, createFitNotices } from './fit-notices';
 import { mountBoardSizeFields } from './board-size-fields';
@@ -91,7 +91,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         designCheckOn = features.on('design-check'), autoDesignOn = features.on('auto-design'), sketchOn = features.on('sketch'), { $ } = dom;
     const lifetime = createEditorLifetime(); lifetime.cleanup(() => dom.dispose());
     // The business's starting room (B81), which a fresh session, Reset and an empty design start in; `untouched`: that start.
-    const startingRoom = studio.startingRoom, untouched = createUntouchedStart(catalog, startingRoom);
+    const startingRoom = studio.startingRoom, untouched = createSessionStart({ studioCtx: catalog }).untouched(startingRoom);
     const offer = furnitureOffer(catalog), model = createEditorModel(catalog, initialScene, undefined, offer.firstKind, startingRoom), settings = { budget: 900 }, elements = getEditorElements(dom);
     const cameraState = createCameraState({ reducedMotion: dom.matchMedia('(prefers-reduced-motion: reduce)') }), interactionState = createInteractionState(), renderState = createRenderState(), selectionState = createSelectionState();
     elements.app.classList.add('props-hidden');
@@ -267,11 +267,12 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
                 splitSelectedBay: () => commands.splitBay(), setConstruction: (id, change) => makeCommands.setConstruction(id, change),
                 setBayWidths: widths => commands.setBayWidths(widths), setSliding: change => commands.setSlidingDoors(change), raiseItem: (bay, item, by) => commands.raiseItem(bay, item, by),
                 resize: (axis, value) => sceneCommands.setCabinetSize(axis, value, true) }) }) : null;
+        const { imageDesignSpecification } = createImageSpecifications({ studioCtx: specOffered.studioCtx });
         if (features.on('ai-images')) bindDesignImageViewer({ studioCtx: specOffered.studioCtx, dom, lifetime, credits,
             analytics: { track, summary: () => sceneSummary(model.scene) }, addFurniture: () => dom.$('#add-furniture-btn').click(), capture: () => experience.neutral(() => {
             const design = structuredClone(model.scene);
             if (!design.wardrobes.length) throw new DesignImageUserError('EMPTY_DESIGN');
-            const specification = createImageDesignSpecification(specOffered.studioCtx, design);
+            const specification = imageDesignSpecification(design);
             const references = createCaptureDesignReferences({ studioCtx: specOffered.studioCtx }).captureDesignReferences({
                 renderer: resources.R, scene: resources.scene, document: dom.host.ownerDocument,
                 groups: renderState.wardrobeGroups, ground: resources.ground, settling: renderState.settling,
