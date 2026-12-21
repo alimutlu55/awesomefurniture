@@ -16,6 +16,7 @@ import { cargoPulloutGeometry, type CargoPullout } from '../kitchen/cargo-pullou
 import { isTallCargo } from '../kitchen/cargo-sizes';
 import { onCargoFrame, pulloutRoomOf } from '../kitchen/kitchen-seats';
 import { furnitureModule } from '../furniture/furniture';
+import { frontOwn } from '../wardrobe/made-fronts';
 import { FRONT_TYPES, fittingFrontType, type FrontMotionKind, type FrontTypeKey } from '../wardrobe/front-types';
 import { type FaceWidth } from '../kitchen/corner-widths';
 
@@ -56,9 +57,9 @@ export interface Front extends Box {
   /** Its own decor, when it has one: a wardrobe door's (front-styles LeafSettings.decor), a kitchen fitting's front's
    * (the fitting's `decor`, itemFrontTools). */
   readonly decorId?: string | undefined;
-  /** A wardrobe door: its own style override, when it has one (front-styles LeafSettings.style). */
+  /** Its own style, when it has one: a hung front's (front-styles LeafSettings.style), a carried one's (its fitting's `style`). */
   readonly style?: FrontStyle | undefined;
-  /** A wardrobe door: its own handle override, when it has one (front-styles LeafSettings.handle). */
+  /** Its own handle, when it has one, kept as its style is. */
   readonly handle?: LeafHandleOverride | undefined;
   /** A wardrobe door clamped at its edge (leafClamped: a pane of glass or mirror): clamp hinges, nothing bored. */
   readonly glass?: boolean | undefined;
@@ -131,7 +132,7 @@ export function piecefronts(studioCtx: StudioContext, design: EditorDesign, face
       const name = (def.kitchen?.label ?? def.zone.label ?? def.name) + (opens === 'side' ? ' door' : ' front'), hinge = itemHingeSide({ k: it.k, ax: it.ax, hinge: set }, design);
       const explicit = !!(set ?? design.doorHang);
       // A front cut from board in its own decor (the Material tool on the chosen fitting, itemFrontTools).
-      const decor = { item: [i, j] as const, ...(it.decor && itemFrontTools(design, it).ownDecor ? { decorId: it.decor } : {}) };
+      const decor = { item: [i, j] as const, ...(it.decor && itemFrontTools(design, it).ownDecor ? { decorId: it.decor } : {}), ...(carriesFront(design, it) ? frontOwn(it) : {}) };
       // A hung front is its opening's leaf: its key, and the decor, style and handle set on it there.
       const leafOf = (studioCtx: StudioContext, row: number, leaf?: number) => hungLeaf(studioCtx, design, leafKey(i, row, leaf));
       const row = spaces[0]?.row;
@@ -258,6 +259,11 @@ export function itemFrontTools(design: Pick<EditorDesign, 'product'>, it: Pick<E
   const ownDecor = overlaysFronts(design) ? !!def && !def.ownFront && (opens ?? 'open') !== 'open' : !!def?.innerFront;
   return { ...(side ? { side } : {}), ownDecor };
 }
+
+/** Whether a fitting carries a front of its own, cut from board, that takes a style and handle of its own: a drawer's, a
+ * pull-out's, a dishwasher's. A front hung on the carcass (a fridge's door) keeps them on its opening (`fronts.leaves`). */
+export const carriesFront = (design: Pick<EditorDesign, 'product'>, it: Pick<EditorItem, 'k'>): boolean =>
+  itemFrontTools(design, it).ownDecor && !(overlaysFronts(design) && hangsItsFront(it.k));
 
 /** How many door leaves a kitchen fitting's front hangs as (a wide cupboard's pair: two), none when it has no door. */
 export const itemDoorLeaves = (studioCtx: StudioContext, design: EditorDesign, bay: number, index: number) =>

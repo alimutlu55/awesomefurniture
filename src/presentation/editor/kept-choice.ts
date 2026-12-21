@@ -1,7 +1,7 @@
 /**
  * The one rule for a piece's own choice the business no longer offers (D3: a saved choice still shows, chosen): when
  * `current` is not among the offered items and `known` gives it, it comes first. `kept` is its id when it was put first,
- * else undefined. Used by the per-door popovers (decors), Doors & handles (finishes) and the sliding panel (builds,
+ * else undefined. Used by the per-door popovers (decors), Fronts (finishes) and the sliding panel (builds,
  * carriages).
  */
 export function keptFirst<T>(offered: readonly T[], current: string | undefined, idOf: (item: T) => string,

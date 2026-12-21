@@ -79,7 +79,7 @@ test('the trouser rack takes its colour from the catalog (steel is #b9bdc2) and 
   }
 });
 
-/** The Doors & handles panel's markup, drawn with a stub document. */
+/** The Fronts panel's markup, drawn with a stub document. */
 const panelHtml = (profile: Record<string, unknown>) => {
   const result = resolveCatalog(completeProfile({ collections: profile }) as never, { business: 'biz' });
   if (!result.ok) assert.fail(JSON.stringify(result.problems));
@@ -90,7 +90,7 @@ const panelHtml = (profile: Record<string, unknown>) => {
 };
 const values = (html: string, attr: string) => [...html.matchAll(new RegExp(`${attr}="([^"]+)"`, 'g'))].map(m => m[1]);
 
-test('Doors & handles shows the offered colours and fittings; push to open only where it is offered', () => {
+test('Fronts shows the offered colours and fittings; push to open only where it is offered', () => {
   const platform = panelHtml({});
   assert.deepEqual(values(platform, 'data-handle-finish'), ['matte_black', 'brushed_brass', 'anodized_champagne', 'satin_nickel', 'dark_bronze']);
   assert.match(platform, /<button type="button" class="mp-card mp-handle" data-handle-none>/);
@@ -101,7 +101,7 @@ test('Doors & handles shows the offered colours and fittings; push to open only 
   assert.match(narrowed, /data-handle-none hidden>/, 'no Push to open card');
 });
 
-test('Doors & handles keeps a piece\'s finish it no longer offers: its dot first and on, then the offered ones (D3)', () => {
+test('Fronts keeps a piece\'s finish it no longer offers: its dot first and on, then the offered ones (D3)', () => {
   const result = resolveCatalog(completeProfile({ collections: {
     'handle-finishes': { retired: ['brushed_brass'], defaults: { handles: { wardrobe: 'matte_black', kitchen: 'matte_black' } } },
     'accessory-finishes': { retired: ['brushed_steel'] },

@@ -10,7 +10,7 @@ test('the accessory finishes keep their values and order', () => {
   assert.deepEqual(ACCESSORY_FINISH_CATALOG.map(f => f.key), ['matte_black', 'brushed_steel', 'anodized_champagne']);
 });
 
-test('the Doors & handles accessory swatches draw exactly as before', () => {
+test('the Fronts accessory swatches draw exactly as before', () => {
   const panel: { className: string; innerHTML: string; querySelector(): object; querySelectorAll(): never[] } = {
     className: '', innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [],
   };

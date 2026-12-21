@@ -64,7 +64,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         'slope-wall':icon('room-wall'),turn:icon('turn'),'ceiling-size':icon('sliders'),'ceiling-shape':icon('room-stairs'),'surface-shape':icon('shape-edit'),flip:icon('flip'),
         'fixture-type':icon('fixture-type'),'furnishing-type':icon('furnishing-type'),'fixture-size':icon('sliders'),'fixture-finish':icon('material'),make:icon('make'),drawings:icon('drawings'),sketch:icon('sketch'),
         'make-done':icon('done'),'make-assembly':icon('apart'),'make-apart':icon('apart'),'make-fronts':icon('doors'),'make-measures':icon('dims'),'make-view':icon('view'),'make-parts':icon('parts'),
-        'leaf-open':icon('open'),'shelf-held':icon('divider'),'leaf-hinge':icon('flip'),'leaf-style':icon('doors'),'leaf-handle':icon('sliders'),
+        'leaf-open':icon('open'),'shelf-held':icon('divider'),'leaf-hinge':icon('flip'),'leaf-front':icon('doors'),'drawer-front':icon('doors'),
         'leaf-material':icon('material'),'leaf-leaves':icon('split'),'leaf-facts':icon('view'),'leaf-remove':ibIcon('del'),
         'open-drawer':icon('open'),'open-fronts':icon('open'),'item-hinge':icon('flip'),'drawer-material':icon('material'),
         more:icon('more'),stores:icon('stores'),add:icon('plus'),'all-finish':icon('material'),'all-doors':icon('doors'),
@@ -81,6 +81,8 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         ? furnitureMoreFor(selection, compactLayout?.matches, allowed, parts) ?? moreActionsFor(selection, allowed, parts)
         : key === 'replace' ? replacements() : key === 'make-view' ? makeViewActionsFor(allowed)
         : key === 'leaf-leaves' ? leafCountActionsFor(allowed, parts) : undefined;
+    /** Front, a door's or drawer's, is another word than the front view in most languages (localized-ui.ts). */
+    const sense = (b, key) => { if (key === 'leaf-front' || key === 'drawer-front') b.dataset.i18nSense = 'door or drawer'; };
     /** A tool the selected part can do but not now: disabled, saying why. */
     const block = (b, key) => {
         const reason = blockedReason(current.selection, current.parts, key);
@@ -150,6 +152,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
             const b = document.createElement('button');
             b.type = 'button';
             b.dataset.action = key;
+            sense(b, key);
             b.setAttribute('role', 'menuitem');
             const textLabel = state?.label?.(key) ?? label;
             if (menuIcons[key] ?? icons[key]) b.innerHTML = menuIcons[key] ?? icons[key];
@@ -268,7 +271,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         row.replaceChildren(...(selection === 'none' ? [] : actions).filter(([key]) => !['undo','redo'].includes(key)).map(([key,label,name]) => {
             if (key === 'more') return moreButton(() => moreMenu(selection, capabilities, ownMore));
             const b = document.createElement('button');
-            b.type = 'button'; b.className = 'tb'; b.dataset.action = key; b.dataset.label = label;
+            b.type = 'button'; b.className = 'tb'; b.dataset.action = key; b.dataset.label = label; sense(b, key);
             b.setAttribute('aria-label', name ?? label);
             if (name) b.title = name;
             b.innerHTML = icons[key] + '<span>' + label + '</span>';

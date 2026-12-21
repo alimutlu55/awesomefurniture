@@ -1,6 +1,6 @@
 import { findDecor } from '../../domain/materials/decor-catalog';
 import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
-import { handleSizeFits } from '../../domain/wardrobe/handles';
+import { withHandleOverride } from '../../domain/wardrobe/handles';
 import { frontMotionKind, hungFrontAt } from '../../domain/drawings/fronts';
 import { frontCapabilities, frontLeafCount } from '../../domain/furniture/part-capabilities';
 import { setFittingHinge } from '../../domain/kitchen/fitting-fronts';
@@ -198,11 +198,7 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
         write(leaves => {
             const next = { ...leaves[key] };
             if (handle === null) delete next.handle;
-            else {
-                const merged = { ...next.handle, ...handle };
-                if (merged.kind && merged.size !== undefined && !handleSizeFits(studioCtx, merged.kind, merged.size)) delete merged.size;
-                next.handle = merged;
-            }
+            else next.handle = withHandleOverride(studioCtx, next.handle, handle);
             leaves[key] = next;
         });
         return true;

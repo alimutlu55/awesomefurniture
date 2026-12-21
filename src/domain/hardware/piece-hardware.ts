@@ -11,7 +11,7 @@ import { methodHardware } from '../construction/piece-methods';
 import { METHODS } from '../construction/methods';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { fitting, FITTING_HARDWARE_KEYS } from '../wardrobe/fittings';
-import { resolveHandle } from '../wardrobe/handles';
+import { resolveLeafHandle } from '../wardrobe/handles';
 import { frontThicknessOf } from '../wardrobe/front-values';
 import { hingesByThickness, type HingeDef, type HingeLeaf, type SideRoom } from '../wardrobe/hinges';
 import { slidingSetup } from '../wardrobe/sliding-doors';
@@ -24,7 +24,7 @@ import {
 } from './hardware-registry';
 import type { HardwareEntry, MountTarget } from './hardware-types';
 import { pieceVariant } from './piece-variants';
-import { frontGrips, pieceFront } from '../wardrobe/made-fronts';
+import { frontGrips, pieceFront, type FrontOwn } from '../wardrobe/made-fronts';
 import { drawerFronts } from '../drawings/drawer-fronts';
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -73,12 +73,13 @@ export function pieceHardware(studioCtx: StudioContext, design: EditorDesign, la
   if (inside.some(part => part.kind === 'shelf')) entries.add(SHELF_PIN_ENTRY);
 
   const materials = resolveMaterials(design);
+  const handleOn = (front: FrontOwn) => !resolveLeafHandle(studioCtx, materials, front.handle).none;
   const handled = made.some(front => front.opens !== 'fixed' && front.opens !== 'slide'
-    && !frontGrips(studioCtx, design, pieceFront(studioCtx, design, front)));
+    && handleOn(front) && !frontGrips(studioCtx, design, pieceFront(studioCtx, design, front)));
   // A drawer's own front on show (no door covers it), unless its style is its own grip: decided on the front as Make cuts it.
   const openDrawer = !unit && items.some(item => fitting(item.k)?.innerFront)
-    && drawerFronts(studioCtx, design).some(b => !b.behindDoor && !frontGrips(studioCtx, design, b));
-  if (!resolveHandle(studioCtx, materials).none && (handled || openDrawer)) entries.add(HANDLE_ENTRY);
+    && drawerFronts(studioCtx, design).some(b => !b.behindDoor && handleOn(b) && !frontGrips(studioCtx, design, b));
+  if (handled || openDrawer) entries.add(HANDLE_ENTRY);
   const slides = made.flatMap(front => front.sliding ? [front.sliding] : []);
   if (slides.length) {
     entries.add(SLIDING_TRACK_ENTRY);

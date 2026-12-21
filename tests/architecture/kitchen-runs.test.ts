@@ -129,7 +129,7 @@ test('copies stop at a wall of the room and at other furniture', () => {
 test('the Storage panel counts the whole kitchen along the wall and says what it still lacks', async () => {
   const { kitchenStorage } = await import('../../src/domain/kitchen/kitchen-storage');
   const units = [unit(1, 'base', 0, 0, 0, 60, 'sink'), unit(2, 'base', 60, 0, 0, 60, 'drawers'), unit(3, 'tall', 120, 0, 0, 60, 'fridge'), unit(4, 'upper', 0, -11.5, 0, 60, 'upper'), unit(9, 'base', 0, 400)];
-  // Doors & handles has hung doors on the sink unit and the empty wall cabinet (a unit starts open).
+  // Fronts has hung doors on the sink unit and the empty wall cabinet (a unit starts open).
   units[0]!.state.doors = 'hinged'; units[3]!.state.doors = 'hinged';
   const s = kitchenStorage(PLATFORM_STUDIO, units, units[1]!);
   assert.equal(s.drawers, 3);

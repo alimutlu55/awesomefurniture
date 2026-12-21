@@ -32,15 +32,15 @@ svg.kitchen-art{filter:none}
  #toolbar .contextual-actions .tb span{font-size:11px!important;letter-spacing:-.2px}
 }
 
-/* Finish: the piece's boards. Doors & handles: its doors (where it has whole-front doors), handles and fittings' metal. */
+/* Finish: the piece's boards. Fronts: its doors (where it has whole-front doors), handles and fittings' metal. */
 #left[data-context-section="fronts"] [data-wardrobe-controls="material"],
 #left[data-context-section="handles"] [data-wardrobe-controls="handles"],
-#left[data-context-section="leaf-style"] [data-wardrobe-controls="leaf-panel"],
-#left[data-context-section="leaf-handle"] [data-wardrobe-controls="leaf-panel"],
+#left[data-context-section="leaf-front"] [data-wardrobe-controls="leaf-panel"],
+#left[data-context-section="drawer-front"] [data-wardrobe-controls="leaf-panel"],
 #left[data-context-section="leaf-material"] [data-wardrobe-controls="leaf-panel"],
 #left[data-context-section="drawer-material"] [data-wardrobe-controls="leaf-panel"]{display:block}
 #app #left:is([data-context-section="fronts"],[data-context-section="handles"]) [data-wardrobe-controls] > h2{display:block!important;margin:4px 0 10px;font-size:13px;font-weight:600}
-/* The door choice (none, hinged, glass) sits in Doors & handles, for pieces whose doors are whole fronts. */
+/* The door choice (none, hinged, glass) sits in Fronts, for pieces whose doors are whole fronts. */
 .hp-doors > .door-grid:not(.door-styles){margin:0 0 14px}
 /* The existing outline controls and dimensions share Size. Other furniture keeps its size fields. */
 .cabinet-shape-controls{display:none}

@@ -27,7 +27,7 @@ export interface EditorToolsPorts {
   readonly finishPicker: { start(load: PickLoad): void; active(): boolean; tap(event: PointerEvent): boolean };
   /** One appearance command on each of some pieces, in one undo step (paint-commands.ts). */
   paintWith(ids: readonly number[], paint: (piece: Record<string, (...args: unknown[]) => unknown>, design: EditorScene['wardrobes'][number]['state']) => unknown): number;
-  /** Opens a section of the settings panel (Finish is `fronts`, Doors & handles `handles`, Size `resize`) under `title`. */
+  /** Opens a section of the settings panel (Finish is `fronts`, Fronts `handles`, Size `resize`) under `title`. */
   openPanel(section: 'fronts' | 'handles' | 'resize', title: string): void;
   /** Opens the furniture to add. */
   openAdd(): void;
@@ -35,7 +35,7 @@ export interface EditorToolsPorts {
   share(): void;
 }
 
-/** What the Finish and Doors & handles panels choose: each goes to every piece in scope, by that piece's own command. */
+/** What the Finish and Fronts panels choose: each goes to every piece in scope, by that piece's own command. */
 const PANEL_CHOICES = ['setDecor', 'finishCabinet', 'setOwnDecor', 'setLinkedDecors', 'setHandleFinish', 'setHandle', 'setAccessoryFinish', 'applyDesignerPalette',
   'setFrontStyle', 'setFrontOverlay', 'setFrontReveal', 'setDoors'];
 /** Those that are about a piece's fronts: among several pieces they go only to the ones that have a front (not a sink or a hob top). */
@@ -131,7 +131,7 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
       else if (key === 'several-duplicate') apply(duplicatePieces(model.scene, ids), n => n === 1 ? '1 copy made.' : n + ' copies made.');
       else if (key === 'all-finish' || key === 'all-doors') {
         if (picked && !ids.length) { toast('Tap the pieces to change first.'); return true; }
-        openPanel(key === 'all-finish' ? 'fronts' : 'handles', key === 'all-finish' ? 'Finish' : 'Doors & handles');
+        openPanel(key === 'all-finish' ? 'fronts' : 'handles', key === 'all-finish' ? 'Finish' : 'Fronts');
       }
       // Fit to wall, from the suggestion over the bar: the Size panel's own button (run-fit-offer.ts).
       else if (key === 'fit-run') { const fit = dom.$('#fit-run'); fit.dataset.from = 'suggestion'; fit.click(); }

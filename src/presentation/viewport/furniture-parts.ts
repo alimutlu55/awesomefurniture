@@ -38,10 +38,12 @@ const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
  * system's (door-renderer.ts). */
 export function createFrontParts({ studioCtx, box, group, face, depth, rearFace, front, inside, metal, door = front, drawer = inside, handleless = false, shelfThickness = 1.6,
   frontThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS,
-  handle: givenHandle, reveal, shelfSpan, frontStyle, styleMaterials, pieceLeft = 0 }: {
+  handle: givenHandle, pullMetal = metal, reveal, shelfSpan, frontStyle, styleMaterials, pieceLeft = 0 }: {
   handleless?: boolean; shelfThickness?: number; frontThickness?: number; drawerThickness?: number;
   /** The cabinet's handle (handles.ts) and its fronts' reveal, the piece's own (front-values.ts frontRevealOf). Cm. */
   handle?: ReturnType<typeof resolveHandle>; reveal: number;
+  /** The pulls' metal where a front has a handle of its own; absent: `metal`, as its runners. */
+  pullMetal?: THREE.Material;
   /** The style a front panel of this rectangle is made in (made-fronts.ts frontMadeStyle); absent: plain slabs. */
   frontStyle?(front: MadeFront): FrontStyleDef;
   /** The metal of a style's aluminium frame and the material of its infill (by decor id); absent: drawn in the front's. */
@@ -63,7 +65,7 @@ export function createFrontParts({ studioCtx, box, group, face, depth, rearFace,
    * panel it is on, `onPanel`, as `panel` returned it) made in a style that is its own grip (a handle rail). */
   const pull = (run: number, x: number, y: number, vertical = false, on: THREE.Object3D = group, onPanel?: THREE.Object3D) => {
     if (onPanel?.userData.grips) return;
-    const mesh = handleless ? null : handleMesh(handle, run, metal, vertical, false, onPanel?.userData.frontStyle);
+    const mesh = handleless ? null : handleMesh(handle, run, pullMetal, vertical, false, onPanel?.userData.frontStyle);
     if (!mesh) return;
     mesh.position.set(x, y, face + (front.userData.panelThickness ?? frontThickness) / 2);
     on.add(mesh);

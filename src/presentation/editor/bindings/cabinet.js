@@ -79,9 +79,9 @@ export function bindFinishSwatches(ports) {
         closePanel: () => dom.$('#left-close')?.click(), refresh: () => inspector.update(true) });
     lifetime.cleanup(() => picker.dispose());
     const all = { pick: load => picker.start(load), pieces: () => model.scene.wardrobes.length };
-    // Doors & handles: its own section of the settings panel, after the doors (opened by the toolbar's `handles` tool).
+    // Fronts: its own section of the settings panel, after the doors (opened by the toolbar's `handles` tool).
     const body = dom.$('#left-body'), heading = dom.document.createElement('h2'), handles = dom.document.createElement('div');
-    heading.dataset.wardrobeSection = 'handles'; heading.textContent = 'Doors & handles'; handles.id = 'hnds'; handles.className = 'handles-picker';
+    heading.dataset.wardrobeSection = 'handles'; heading.textContent = 'Fronts'; handles.id = 'hnds'; handles.className = 'handles-picker';
     if (body) { const reset = body.querySelector('.reset-row'); body.insertBefore(heading, reset); body.insertBefore(handles, reset); }
     bindDecorPicker(dom.$('#fins'), commands, all, body ? handles : null);
     return picker;
@@ -89,7 +89,7 @@ export function bindFinishSwatches(ports) {
 /** @param {import('./cabinet.ports').BindDoorChoicePorts} ports */
 export function bindDoorChoice({ dom, commands, openFronts }) {
     const { $, document } = dom;
-    // The doors' type moves into Doors & handles as one row of the panel's own segmented controls, under the layouts
+    // The doors' type moves into Fronts as one row of the panel's own segmented controls, under the layouts
     // (door-mode.ts) and above the doors' style; Open / close becomes a button of its own under it.
     const doorGrid = document.querySelector('[data-d]')?.parentElement, doorSlot = $('#hnds')?.querySelector('.hp-doors');
     // Open / close: every front of the piece, as More › Open / close (a preview, never saved).
@@ -104,7 +104,7 @@ export function bindDoorChoice({ dom, commands, openFronts }) {
     }
     if (open) open.onclick = () => { openFronts(); };
     /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-d]')).forEach(b => b.onclick = () => commands.setDoors(/** @type {import('../../../domain/wardrobe/editor-design').EditorDesign['doors']} */ (b.dataset.d)));
-    // Which side the doors hang: in Doors & handles (handles-panel.ts), else after the finishes.
+    // Which side the doors hang: in Fronts (handles-panel.ts), else after the finishes.
     const slot = $('#hnds')?.querySelector('.hp-hang'), fins = $('#fins');
     if ((slot ?? fins)?.insertAdjacentHTML && !document.querySelector('#door-hang')) {
         (slot ?? fins).insertAdjacentHTML(slot ? 'beforeend' : 'afterend', '<div id="door-hang" class="door-hang" role="group" aria-label="Door handle and hinge side"><span>Handle side</span><div class="door-hang-seg">'

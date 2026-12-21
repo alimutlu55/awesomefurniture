@@ -47,7 +47,7 @@ test('joinery · front thickness keeps to 1.8–2.6 cm; beyond what the unit can
   const { commands, said, scene } = room();
   commands.addKitchenUnit('base');
   const unit = () => scene.wardrobes.find(w => w.id === scene.activeWardrobe)!.state;
-  // A new unit starts open: its door put on, as Doors & handles puts it on.
+  // A new unit starts open: its door put on, as Fronts puts it on.
   unit().doors = 'hinged';
   // The platform's range on a raw base unit is 1.6–2.8 cm: joinery's own is inside it.
   assert.deepEqual([parameterRange(testStudio, closedKitchen('base', testStudio), 'frontThickness').min, parameterRange(testStudio, closedKitchen('base', testStudio), 'frontThickness').max], [1.6, 2.8]);

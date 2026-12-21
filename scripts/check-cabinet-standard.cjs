@@ -252,7 +252,7 @@ async function hungDrag(browser, width, height, touch) {
           }
           if (await el('app').getAttribute('data-leaf') !== shut.leaf) await shot('door-not-chosen');
           assert.equal(await el('app').getAttribute('data-leaf'), shut.leaf, `${label}: a tap chooses its door`);
-          await use('leaf-style');
+          await use('leaf-front');
           const other = page.locator('#editor [data-wardrobe-controls="leaf-panel"] [data-front-type]:not([aria-pressed="true"]):not([disabled])').first();
           const to = await other.getAttribute('data-front-type');
           await press(other);

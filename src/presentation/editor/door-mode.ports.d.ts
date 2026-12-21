@@ -14,7 +14,7 @@ export interface DoorModePorts {
     listen(target: Listenable, type: string, listener: (event: Event) => void, options?: boolean | AddEventListenerOptions): void;
     cleanup(dispose: () => void): void;
   };
-  /** The Doors section of Doors & handles, where the layouts are offered too. */
+  /** The Doors section of Fronts, where the layouts are offered too. */
   panel(): HTMLElement | null | undefined;
   /** Closes the settings panel, so the piece can be drawn on. */
   closePanel(): void;

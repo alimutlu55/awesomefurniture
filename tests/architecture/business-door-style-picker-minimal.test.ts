@@ -6,7 +6,7 @@ import { studioContext } from '../../src/domain/catalog/studio-context';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { doorStyleHtml } from '../../src/presentation/editor/door-style-picker';
 
-/** B20 with minimal installed: the Doors & handles panel's door picker shows only the one style minimal offers. Its own
+/** B20 with minimal installed: the Fronts panel's door picker shows only the one style minimal offers. Its own
  * file: it installs a catalog for the whole process. */
 const fixture = (name: string) => deserializeBusinessProfile(readFileSync(new URL(`../fixtures/businesses/${name}.json`, import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'minimal', profile: fixture('minimal') });

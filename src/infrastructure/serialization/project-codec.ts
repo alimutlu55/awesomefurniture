@@ -18,7 +18,7 @@ import { sameBoardStock } from '../../domain/materials/material-stocks';
 import { isDrawerBoxFitting } from '../../domain/make/board-values';
 import { BACK_FIXINGS, BOARD_STOCK_ROLES, JOINT_SYSTEMS } from '../../domain/make/make-construction';
 import { horizontalDividerUnderside, PIECE_STANDS, plinthOf, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { createFrontsSchema } from './fronts-schema';
+import { createFrontsSchema, createHandleOverrideSchema } from './fronts-schema';
 import { frontsProblems } from '../../domain/wardrobe/front-styles';
 import { STUDIO_TEMPLATES, type StudioTemplateId } from '../../domain/studio/studio-templates';
 import { studioProblems } from '../../domain/studio/studio-validation';
@@ -50,6 +50,8 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
     h: pieceLength('h').nonnegative(), purpose: purposeEnum.optional(),
     w: pieceLength('w').positive().optional(), x: nonnegative.optional(), y: nonnegative.optional(), ax: z.enum(['l','c','r']).optional(),
     front: z.boolean().optional(), boxes: count.optional(), hinge: z.enum(['left', 'right']).optional(), tray: z.enum(['flat', 'angled']).optional(),
+    // Its own front's style and handle (a drawer's, a pull-out's); absent: the piece's.
+    style: collectionId('front-styles').optional(), handle: createHandleOverrideSchema(studioCtx).optional(),
     // A Shelves fitting's shelves, each one's height above its bottom (kitchen/cupboard-shelves.ts).
     shelves: z.array(z.union([positive.max(PIECE_ENVELOPE.h[1]), z.object({ at: positive.max(PIECE_ENVELOPE.h[1]), held: z.enum(['pins', 'fixed']) })])).max(40).optional(),
     tiers: count.min(cargoTierRange().min).max(cargoTierRange().max).optional(), basketStyle: z.enum(['wire', 'solid']).optional(), cargoMount: z.enum(['left', 'right', 'bottom']).optional(),

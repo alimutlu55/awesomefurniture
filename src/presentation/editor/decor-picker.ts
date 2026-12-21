@@ -29,7 +29,7 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
 
   /**
    * The Finish panel: the boards of the piece with their finishes and large real samples (material-panel.ts) first; the
-   * rarer choices under More: designer palettes, drawer interiors and back panels. Given `handles`, the Doors & handles panel
+   * rarer choices under More: designer palettes, drawer interiors and back panels. Given `handles`, the Fronts panel
    * (handles-panel.ts) is mounted there: the doors' style, the handle, its colour and size, the fittings' metal. A finish
    * chosen goes on the selected piece; All puts it on every piece.
    */
@@ -109,7 +109,7 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
   return { bindDecorPicker, syncDecorPicker };
 }
 const panels = new WeakMap<HTMLElement, ReturnType<typeof createMaterialPanel>>();
-/** Each picker's Doors & handles panel, and what its catalog allows the doors' gap to be (B69). */
+/** Each picker's Fronts panel, and what its catalog allows the doors' gap to be (B69). */
 const handlePanels = new WeakMap<HTMLElement, { panel: ReturnType<typeof createHandlesPanel>; root: HTMLElement; limits: StudioContext['limits'] }>();
 
 export function enterFinish(root: HTMLElement) { panels.get(root)?.enter(); }

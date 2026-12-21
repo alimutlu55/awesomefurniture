@@ -36,7 +36,7 @@ function newWardrobe() {
   return wardrobe.state;
 }
 
-test('joinery · a new wardrobe takes Smoked bronze; Doors & handles shows it by its name in the colour row', () => {
+test('joinery · a new wardrobe takes Smoked bronze; Fronts shows it by its name in the colour row', () => {
   const design = newWardrobe();
   assert.equal(design.materials?.handleFinish, BRONZE);
   const panel = { className: '', innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [] };

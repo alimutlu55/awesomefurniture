@@ -131,6 +131,13 @@ export function resolveLeafHandle(
   });
 }
 
+/** A front's own handle with `change` made to it: a size the new handle does not come in is dropped. */
+export function withHandleOverride<T extends { readonly kind?: string | undefined; readonly size?: HandleSize | undefined; readonly finish?: HandleFinish | undefined }>(
+  studioCtx: StudioContext, own: T | undefined, change: T): T {
+  const { size, ...rest } = { ...own, ...change };
+  return (size === undefined || rest.kind && !handleSizeFits(studioCtx, rest.kind, size) ? rest : { ...rest, size }) as T;
+}
+
 const FULL_END_SHORT_CM = (HANDLE_ENTRY.rules.clearanceMm.endCutShort ?? 100) / 10;
 
 /** The screw centres along the front, from the handle's centre, in centimetres; `length` is the run of the front the

@@ -56,7 +56,7 @@ export function suitedKinds(studioCtx: StudioContext, design: FitDesign): readon
 
 /** Whether a fitting is fitted inside a piece, so Add fitting offers it: not an appliance, which makes a unit what it is (an
  * oven housing, a dishwasher, a sink or hob set in the worktop: chosen as the cabinet), nor a front of its own (a lift-up
- * flap, a filler cover: Doors & handles). A pull-out's front comes out with it, so a pull-out goes inside. */
+ * flap, a filler cover: Fronts). A pull-out's front comes out with it, so a pull-out goes inside. */
 export const goesInside = (kind: string): boolean => !hasTrait(kind, 'appliance') && (!hasTrait(kind, 'front') || hasTrait(kind, 'pullout'));
 
 /** Add fitting's kinds for the piece, in order: what goes inside a piece of its kind (its preset's list, its kind's fittings).

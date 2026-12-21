@@ -7,7 +7,7 @@ import {
 import { ventilationGrille } from '../kitchen/ventilation';
 import { resolveMaterials } from '../materials/configured-materials';
 import { FRONT_TYPES } from '../wardrobe/front-types';
-import { handlePurchaseLabel, resolveHandle, resolveLeafHandle } from '../wardrobe/handles';
+import { handlePurchaseLabel, resolveLeafHandle } from '../wardrobe/handles';
 import { frontGrips, pieceFront } from '../wardrobe/made-fronts';
 import { cornerFaceWidths } from '../drawings/corner-widths';
 import { drawerFronts } from '../drawings/drawer-fronts';
@@ -127,7 +127,7 @@ export function compileJobHardware(studioCtx: StudioContext, model: BuildModel, 
       for (const df of drawerFronts(studioCtx, d).filter(b => !b.behindDoor)) {
         if (frontGrips(studioCtx, d, df)) {
           add(mark, 'front-grip-profile', 'Handle rail profile', `${mm(df.x1 - df.x0)} mm`, 1, 'pc', 'front');
-        } else if (resolveHandle(studioCtx, materials).none) {
+        } else if (resolveLeafHandle(studioCtx, materials, df.handle).none) {
           add(mark, PUSH_TO_OPEN_ENTRY.key, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1, 'pc', 'front');
         }
       }

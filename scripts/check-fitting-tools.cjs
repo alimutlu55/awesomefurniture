@@ -6,7 +6,7 @@
 //   Finish shows where its front is cut from board (itemFrontTools), and the front takes the decor chosen.
 // Then the doors, the same on every piece (a kitchen wall unit's, a kitchen base unit's, a wardrobe's): a tap chooses the
 // leaf and gives it the leaf toolbar (Open, Style, Handle, Finish, Doors); Open swings it; Doors › Take door off takes
-// it off (a kitchen unit's Shelves stay), and Doors & handles puts it back.
+// it off (a kitchen unit's Shelves stay), and Fronts puts it back.
 // A fitting that draws nothing in its own space (Free space; Shelves, whose shelves are chosen as shelves; a sink, whose
 // basin is in the worktop) is not chosen by a tap on its middle: the piece is (check-empty-space-selection.cjs).
 // Desktop with the mouse at 1440×900, every fitting and door; a phone by touch at 375×812 for a drawer, a blind corner,
@@ -218,7 +218,7 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
     assert.equal(await app.getAttribute('data-leaf'), '0.0.0', `${width} ${door}: a tap chooses the leaf`);
     assert.equal(await toolbar.getAttribute('data-context'), 'leaf', `${width} ${door}: the toolbar is the leaf's`);
     const actions = await toolbar.locator('.contextual-actions button').evaluateAll(es => es.map(e => e.dataset.action));
-    for (const key of ['leaf-open', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves']) assert.ok(actions.includes(key), `${width} ${door}: ${key} on the leaf toolbar (${actions})`);
+    for (const key of ['leaf-front', 'leaf-material', 'leaf-open', 'leaf-leaves']) assert.ok(actions.includes(key), `${width} ${door}: ${key} on the leaf toolbar (${actions})`);
     const tool = key => toolbar.locator(`.contextual-actions button[data-action="${key}"]`);
     const press = async locator => { if (touch) await locator.tap(); else await locator.click(); await page.waitForTimeout(400); };
     // A leaf tool on show, or through More where a phone's row folded it (contextual-toolbar.js).
@@ -240,7 +240,7 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
     const off = await read();
     assert.equal(off.leaves.length, 0, `${width} ${door}: the door is off`);
     assert.deepEqual(off.items, before.items, `${width} ${door}: what is inside stays`);
-    // Doors & handles puts it back: one door down the bay. (The piece is chosen again first: the toolbar keeps the leaf's
+    // Fronts puts it back: one door down the bay. (The piece is chosen again first: the toolbar keeps the leaf's
     // tools after Take door off until the next tap, on a wardrobe as on a kitchen unit.)
     await tap(await at(l.x1 - .5, l.y0 + 2));
     await press(toolbar.locator('[data-action="handles"]'));

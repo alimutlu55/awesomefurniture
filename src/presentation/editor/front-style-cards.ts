@@ -26,6 +26,15 @@ function photo(name: string) {
   return `<span class="door-photo" aria-hidden="true" style="background-image:url('/assets/picker/fronts/${encodeURIComponent(name)}.webp')"></span>`;
 }
 
+/** The Style row of one front (a door leaf's, a drawer's): the offered styles, and its own first when it is no longer
+ * offered (D3). `flat`: the finish it is in cannot take the style, so it shows as a plain board. */
+export function styleRow(offered: readonly FrontStyleDef[], own: FrontStyleDef, active: string, context: StyleContext | undefined, flat: boolean) {
+  const styles = offered.some(s => s.key === active) ? offered : [own, ...offered];
+  return '<div class="door-hang"><span>Style</span></div>'
+    + `<div class="door-grid door-styles" role="group" aria-label="Style">${styles.map(s => styleCard(s, s.name, 'style-key', active, context)).join('')}</div>`
+    + `<p class="door-style-note"${flat ? '' : ' hidden'}>Showing a flat front. Choose a style with a compatible finish.</p>`;
+}
+
 export function styleCard(style: FrontStyleDef, label: string, key: 'front-style' | 'style-key', active?: string, context?: StyleContext) {
   const blocked = context && styleBlockReason(style, context);
   const on = active === style.key && !blocked;

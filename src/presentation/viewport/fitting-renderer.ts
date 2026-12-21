@@ -3,7 +3,7 @@ import { cornerDoorSides } from '../../domain/kitchen/fitting-fronts';
 import { plinthOf } from '../../domain/wardrobe/carcass';
 import { defaultMaterials, resolveMaterials } from '../../domain/materials/configured-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
-import { createDecorMaterial } from './cabinet-materials';
+import { createDecorMaterial, createHandleMaterial } from './cabinet-materials';
 import { packStorageBoxes,storageBoxSize } from '../../domain/planner/storage-boxes';
 import { bookRun } from './book-run';
 import { shelfPossession, unitsOnShelf } from '../../domain/wardrobe/possessions';
@@ -24,7 +24,7 @@ import { type GarmentKey } from './garment-types';
 import { HANDBAG_COLOURS, type createHandbagRenderer } from './handbag-renderer';
 import type { createTrouserRenderer } from './trouser-renderer';
 import { handleMesh } from './hardware';
-import { handlePlacement, resolveHandle } from '../../domain/wardrobe/handles';
+import { findHandleFinish, handlePlacement, resolveHandle, resolveLeafHandle } from '../../domain/wardrobe/handles';
 import { GARMENT_COLOURS, SHOE_COLOURS, shoe, softBox } from './fabric';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import type { createViewportResources } from './viewport-resources.js';
@@ -37,7 +37,7 @@ import { frontRevealOf, handleHeightOf, innerFrontFit, innerFrontThickness } fro
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import type { FaceWidth } from '../../domain/kitchen/corner-widths';
 import { frontMadeStyle } from '../../domain/wardrobe/made-fronts';
-import { styleGrips } from '../../domain/wardrobe/front-styles';
+import { styleGrips, type LeafHandleOverride } from '../../domain/wardrobe/front-styles';
 import { styledPanel } from './front-style-geometry';
 import { frameMetal } from './front-surface';
 import { drawerFronts } from '../../domain/drawings/drawer-fronts';
@@ -124,6 +124,12 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
         m.userData.panelThickness = mf.userData.panelThickness;
         return m;
     })()).get(id);
+    // A front's own handle, else the piece's, and the metal it is in: one material per colour, made once per build.
+    const pullMetals = new Map<string, THREE.Material>();
+    const pullOf = (own: LeafHandleOverride | undefined) => {
+        const materials = resolveMaterials(getRenderDesign()), handle = resolveLeafHandle(studioCtx, materials, own), finish = handle.finish === materials.handleFinish ? undefined : findHandleFinish(studioCtx, handle.finish);
+        return { handle, metal: finish ? pullMetals.get(finish.key) ?? pullMetals.set(finish.key, owned(createHandleMaterial(resources, finish))).get(finish.key)! : mh };
+    };
     // Kitchen cabinets draw the fronts their fittings carry (drawers, appliances, pull-outs); the fronts hung on the carcass
     // (doors, a fridge's doors, a flap, a blind corner's) are door-renderer.ts's.
     let corners: ReturnType<typeof cornerDoorSides> | undefined;
@@ -136,7 +142,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             handle: resolveHandle(studioCtx, resolveMaterials(design)), reveal: frontRevealOf(design),
             shelfSpan: (x0: number, x1: number) => kitchenShelfSpan(studioCtx, design, x0, x1), seatSpan: { z0: backFaceOf(studioCtx, design), z1: baseDepthOf(studioCtx, design).z1 }, frontStyle: f => frontMadeStyle(studioCtx,
                 design, f), styleMaterials,
-            ownFront: kitchenOwnFront, opens: true, cornerSide: it => (corners ??= cornerDoorSides(studioCtx, design)).get(it) ?? cornerDoorSide(it) }) : null;
+            ownFront: kitchenOwnFront, ownHandle: it => pullOf(it.handle), opens: true, cornerSide: it => (corners ??= cornerDoorSides(studioCtx, design)).get(it) ?? cornerDoorSide(it) }) : null;
     if (kitchen) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(...kitchen.owned);
     /** `cut` is present when the fitting meets a sloped or stepped top: boards and
      * fronts go through `slab`, which cuts them to the angle; working parts use
@@ -206,7 +212,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             const outline = [{ x: rect.x0, y: rect.y0 }, { x: rect.x1, y: rect.y0 }, { x: rect.x1, y: rect.y1 }, { x: rect.x0, y: rect.y1 }];
             if (!(made && styledPanel(outline, frontStock, front!.centre, made, { ...styleMaterials, face: override ? P : mf }, slide, { offsetCm: rect.x0 + rd.w / 2 })))
                 slab(frontW, front!.y1 - front!.y0, frontStock, frontCx, (front!.y0 + front!.y1) / 2, front!.centre, override ? P : mf, slide);
-            const handle = resolveHandle(studioCtx, resolveMaterials(design)), pull = behind || (made && styleGrips(made)) ? null : handleMesh(handle, frontW, mh, false, false, made);
+            const { handle, metal: pullMetal } = pullOf(it.handle), pull = behind || (made && styleGrips(made)) ? null : handleMesh(handle, frontW, pullMetal, false, false, made);
             if (pull) {
                 // Across its middle, as Make drills it: the same place on every drawer (handles.ts `centred`).
                 const at = handlePlacement({ x0: frontCx - frontW / 2, x1: frontCx + frontW / 2, y0: front!.y0, y1: front!.y1, door: false, centred: !!overlay }, handle, handleHeightOf(design));

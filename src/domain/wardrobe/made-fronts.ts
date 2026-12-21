@@ -11,7 +11,7 @@ import { doorLeafOutline } from './door-layout';
 
 import type { EditorDesign } from './editor-design';
 import type { BoardContour } from '../drawings/board-shape';
-import { DEFAULT_FRONT, madeStyle, styleGrips, type DesignFronts, type FrontStyle, type FrontStyleDef } from './front-styles';
+import { DEFAULT_FRONT, madeStyle, styleGrips, type DesignFronts, type FrontStyle, type FrontStyleDef, type LeafHandleOverride } from './front-styles';
 
 import type { StudioContext } from '../catalog/studio-context';
 /** A front as its readers have it: its box, and its outline where its top is not square (a sloped door). */
@@ -22,6 +22,14 @@ export interface MadeFront {
   readonly decorId?: string | undefined;
   readonly style?: FrontStyle | undefined;
 }
+
+/** What a front has that its piece's do not: its own style and handle. A cut front board carries them (cabinetBoards), so
+ * every reader of the board makes and fits the same front. */
+export interface FrontOwn {
+  readonly style?: FrontStyle | undefined;
+  readonly handle?: LeafHandleOverride | undefined;
+}
+export const frontOwn = (front: FrontOwn): FrontOwn => ({ ...(front.style ? { style: front.style } : {}), ...(front.handle ? { handle: front.handle } : {}) });
 
 type StyledDesign = Parameters<typeof madeStyle>[1] & { fin?: string | undefined };
 
@@ -68,12 +76,12 @@ export function frontManufacturingSpec(
 }
 
 /** What a front board carries of the style it is made in, for Make, the cut list and the material schedule: the style's id
- * and label; nothing for the platform's plain slab, every piece's default front. */
-export function frontStyleMark(studioCtx: StudioContext, design: Parameters<typeof frontMadeStyle>[1], front: MadeFront):
-  { styleKey: string; styleLabel: string; contour?: BoardContour } | Record<string, never> {
+ * and label; nothing for the platform's plain slab, every piece's default front. And its own style and handle, if any. */
+export function frontStyleMark(studioCtx: StudioContext, design: Parameters<typeof frontMadeStyle>[1], front: MadeFront & FrontOwn):
+  FrontOwn & { styleKey?: string; styleLabel?: string; contour?: BoardContour } {
   const style = frontMadeStyle(studioCtx, design, front);
-  if (style.key === DEFAULT_FRONT.style) return {};
+  if (style.key === DEFAULT_FRONT.style) return frontOwn(front);
   // A style whose geometry rounds the leaf's corners cuts its board to them (cabinetBoards gives it its outline).
   const corners = frontGeometry(style.geometry)?.contour?.(style.numbers) ?? [];
-  return { styleKey: style.key, styleLabel: styleLabel(style), ...(corners.length ? { contour: { corners } } : {}) };
+  return { ...frontOwn(front), styleKey: style.key, styleLabel: styleLabel(style), ...(corners.length ? { contour: { corners } } : {}) };
 }

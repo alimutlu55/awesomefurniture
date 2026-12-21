@@ -4,6 +4,8 @@ import type { MetalFinishDef } from '../../domain/hardware/handles-hardware';
 import { PUSH_TO_OPEN, handleFinishDef, resolveHandle, handleSizeFits, type HandleSize } from '../../domain/wardrobe/handles';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { slides, slidingPull } from '../../domain/wardrobe/sliding-doors';
+import { showsFronts } from '../../domain/drawings/drawer-fronts';
+import { bindPanelTabs } from './panel-tabs';
 import { keptFirst } from './kept-choice';
 import { esc } from './leaf-popover-cards';
 import { handleArt, pushArt, showHandleFinish } from './handle-art';
@@ -40,8 +42,8 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
     const pic = handleArt(h);
     return `<button type="button" class="mp-card mp-handle" data-handle-kind="${esc(h.key)}">${pic}<b>${esc(h.name)}</b>${h.code ? `<small class="mp-hcode">${esc(h.code)}</small>` : ''}</button>`;
   };
-  panel.innerHTML = `<div class="hp-head"><div class="hp-tabs" role="tablist" aria-label="Doors &amp; handles">
-      <button type="button" role="tab" id="hp-tab-doors" aria-controls="hp-doors" aria-selected="true">Doors</button>
+  panel.innerHTML = `<div class="hp-head"><div class="hp-tabs" role="tablist" aria-label="Fronts">
+      <button type="button" role="tab" id="hp-tab-doors" aria-controls="hp-doors" aria-selected="true">Doors &amp; style</button>
       <button type="button" role="tab" id="hp-tab-handles" aria-controls="hp-handles" aria-selected="false" tabindex="-1">Handles</button>
     </div></div>
     <div class="hp-doors" id="hp-doors" role="tabpanel" aria-labelledby="hp-tab-doors">
@@ -62,26 +64,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   const all = <T extends HTMLElement>(s: string) => [...panel.querySelectorAll<T>(s)];
   const tabs = all<HTMLButtonElement>('[role="tab"]');
   const pages = all('[role="tabpanel"]');
-  function showTab(index: number) {
-    tabs.forEach((tab, i) => {
-      tab.tabIndex = i === index ? 0 : -1;
-      tab.setAttribute('aria-selected', String(i === index));
-      pages[i]!.hidden = i !== index;
-    });
-    const sheet = panel.closest<HTMLElement>('[data-editor-id="left"]');
-    if (sheet) sheet.scrollTop = 0;
-  }
-  tabs.forEach((tab, index) => {
-    tab.onclick = () => showTab(index);
-    tab.onkeydown = event => {
-      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const next = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - index;
-      showTab(next);
-      tabs[next]!.focus({ preventScroll: true });
-    };
-  });
+  const showTab = bindPanelTabs(tabs, pages);
   let design: EditorDesign | null = null, sizesShown = '';
   const mark = (b: HTMLElement, on: boolean) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); };
   const current = () => design && slides(design) ? slidingPull(ports.studioCtx, design) : resolveHandle(ports.studioCtx, resolveMaterials(design ?? {}));
@@ -119,10 +102,10 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   function render() {
     if (!design) return;
     const m = resolveMaterials(design), slid = slides(design), h = slid ? slidingPull(ports.studioCtx, design) : resolveHandle(ports.studioCtx, m);
-    const grip = !slid && design.doors !== 'none' && styleGrips(madeStyle(ports.studioCtx, { ...design, materials: m }));
+    const grip = !slid && showsFronts(design) && styleGrips(madeStyle(ports.studioCtx, { ...design, materials: m }));
     const help = $<HTMLElement>('[data-grip-note]');
     help.hidden = !slid && !grip;
-    help.textContent = slid ? 'Sliding doors need a flush pull.' : 'Doors with a built-in grip don’t use a separate handle.';
+    help.textContent = slid ? 'Sliding doors need a flush pull.' : 'Fronts with a built-in grip don’t use a separate handle.';
     const displayFinish = h.none ? firstColour : h.finish;
     showHandleFinish(panel, displayFinish);
     const colour = handleFinishDef(ports.studioCtx, displayFinish).colour;

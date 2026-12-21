@@ -58,7 +58,7 @@ export function buildPreset(studioCtx: StudioContext, form: CabinetPresetForm & 
   if (stand && stand !== kindStand(design)) design = { ...design, stands: stand };
   if (form.parts) {
     const inside = kitchenInside(design.h, (design.unit ?? 'base') as KitchenUnitKey);
-    // A new unit starts open, as every piece does: doors are put on with Doors & handles, never on their own.
+    // A new unit starts open, as every piece does: doors are put on with Fronts, never on their own.
     design = { ...design, secs: [shareHeight(form.parts, inside, registryHeights, form.keeps), ...design.secs.slice(1)] };
   }
   const layout = presetLayoutAt(form, design);

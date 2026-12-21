@@ -9,8 +9,9 @@ import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { furnitureKind, furnitureModule } from '../../src/domain/furniture/furniture';
 import { pieceForm } from '../../src/domain/kitchen/kitchen-units';
-import { piecefronts } from '../../src/domain/drawings/fronts';
-import { fittingFrontType } from '../../src/domain/wardrobe/front-types';
+import { carriesFront, piecefronts } from '../../src/domain/drawings/fronts';
+import { FRONT_TYPES, fittingFrontType, type FrontTypeKey } from '../../src/domain/wardrobe/front-types';
+import { hangsItsFront } from '../../src/domain/kitchen/fitting-fronts';
 import { boardCapabilities, fittingCapabilities, frontCapabilities, frontLeafCount, pieceCapabilities } from '../../src/domain/furniture/part-capabilities';
 import { blockedReason, contextualActions, furnitureMoreFor, hasOwnMore, leafCountActionsFor, overflowActions, removeTool } from '../../src/domain/wardrobe/contextual-actions.js';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
@@ -50,9 +51,9 @@ const APPLIANCE_PIECE = ['resize', 'more', 'undo', 'redo'];
 const SIMPLE_MORE = ['duplicate', 'remove'];
 /** A single door's: a pair's leaf has no Hinge side. Taking a part out is not on its bar: it is the bin beside its name
  * (`removeTool`). */
-const DOOR = ['leaf-open', 'leaf-handle', 'leaf-style', 'leaf-hinge', 'leaf-material', 'leaf-leaves', 'leaf-facts', 'undo', 'redo'];
-const DRAWER = ['resize', 'duplicate', 'open-drawer', 'stores', 'drawer-material', 'undo', 'redo'];
-const SHELF = ['resize', 'duplicate', 'stores', 'undo', 'redo'];
+const DOOR = ['leaf-front', 'leaf-material', 'leaf-open', 'leaf-hinge', 'leaf-leaves', 'leaf-facts', 'undo', 'redo'];
+const DRAWER = ['resize', 'drawer-front', 'drawer-material', 'open-drawer', 'stores', 'duplicate', 'undo', 'redo'];
+const SHELF = ['resize', 'stores', 'duplicate', 'undo', 'redo'];
 const bin = (selection: string, can: object) => removeTool(selection, can)?.[0];
 
 test('every preset of every category: a piece, a hinged door, a drawer and a shelf offer the same tools in the same order', () => {
@@ -101,12 +102,31 @@ test('a tool present but blocked shows with its reason: a fridge door\'s leaves,
   assert.ok(tools('kitchen', pieceCapabilities(PLATFORM_STUDIO, oven)).includes('open-fronts'), 'still shown');
 });
 
-test('a lift-up flap offers what its type does: open, style, handle, material, remove; no hinge side, doors or details', () => {
+test('a lift-up flap offers what its type does: front, finish, open, remove; no hinge side, doors or details', () => {
   const lift = state(closedKitchen('upper', PLATFORM_STUDIO, 'lift')), flap = piecefronts(PLATFORM_STUDIO, lift).fronts.find(f => f.type === 'lift-up')!;
-  assert.deepEqual(keys(contextualActions('leaf', frontCapabilities(PLATFORM_STUDIO, lift, flap.leaf!))), ['leaf-open', 'leaf-handle', 'leaf-style', 'leaf-material', 'undo', 'redo']);
+  assert.deepEqual(keys(contextualActions('leaf', frontCapabilities(PLATFORM_STUDIO, lift, flap.leaf!))), ['leaf-front', 'leaf-material', 'leaf-open', 'undo', 'redo']);
   assert.equal(bin('leaf', frontCapabilities(PLATFORM_STUDIO, lift, flap.leaf!)), 'leaf-remove');
   assert.deepEqual(keys(overflowActions('leaf', frontCapabilities(PLATFORM_STUDIO, lift, flap.leaf!))), []);
   assert.deepEqual(keys(contextualActions('divider', boardCapabilities('divider'))), ['resize', 'duplicate', 'undo', 'redo']);
   assert.deepEqual(keys(contextualActions('shelf', boardCapabilities('shelf'))), ['resize', 'undo', 'redo']);
   assert.deepEqual([bin('divider', boardCapabilities('divider')), bin('shelf', boardCapabilities('shelf'))], ['remove', 'remove']);
+});
+
+test('every front offers the tools its type has: Front where it takes a style or handle, Open where it moves; nothing else offers Front', () => {
+  const seen = new Set<string>();
+  for (const [name, preset] of presets) {
+    const design = furnished(preset);
+    const check = (what: string, type: FrontTypeKey | undefined, look: string, moves: string, offered: string[]) => {
+      const def = type && FRONT_TYPES[type];
+      assert.equal(offered.includes(look), !!def?.cut, `${name}: ${what} (${type}) Front`);
+      if (def) assert.equal(offered.includes(moves), def.motion !== null, `${name}: ${what} (${type}) Open`);
+      if (type) seen.add(type);
+    };
+    for (const f of piecefronts(PLATFORM_STUDIO, design).fronts) if (f.leaf && f.type && !f.sliding) check(f.name ?? f.leaf, f.type, 'leaf-front', 'leaf-open', tools('leaf', frontCapabilities(PLATFORM_STUDIO, design, f.leaf)));
+    design.secs.forEach((sec, bay) => sec.forEach((it, index) => {
+      if (hangsItsFront(it.k)) return;
+      check(it.k, carriesFront(design, it) ? fittingFrontType(it.k) ?? undefined : undefined, 'drawer-front', 'open-drawer', tools('item', fittingCapabilities(PLATFORM_STUDIO, design, bay, index)));
+    }));
+  }
+  for (const type of ['hinged', 'lift-up', 'fixed', 'drawer', 'pull-out', 'drop-down']) assert.ok(seen.has(type), type);
 });

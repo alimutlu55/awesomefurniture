@@ -10,25 +10,26 @@ import { moduleCapabilities } from '../furniture/part-capabilities';
  */
 const PART_TOOLS = {
     // A selected piece, ranked by how many people use each tool (production, 2026-12): its inside, Size, Make, Finish (its
-    // boards), Doors (its doors and handles, laid out and drawn there too), then Auto design and Sketch where its kind has
+    // boards), Fronts (its doors, laid out and drawn there too, and every front's style and handle), then Auto design and Sketch where its kind has
     // them and Open / close (every front of the piece: a preview, not an undo step, never saved). A bar shows the first
     // of these (barTools) and the rest lead More.
     piece: [['add-item', 'Fittings', undefined, 'addInside'], ['resize', 'Size', undefined, 'size'], ['make', 'Make', 'Make: every part, measured', 'make'],
-        ['fronts', 'Finish', undefined, 'finish'], ['handles', 'Doors', 'Doors & handles', 'doors'], ['auto', 'Auto design', undefined, 'autoDesign'],
+        ['fronts', 'Finish', undefined, 'finish'], ['handles', 'Fronts', undefined, 'doors'], ['auto', 'Auto design', undefined, 'autoDesign'],
         ['sketch', 'Sketch', 'Redraw it as a sketch', 'sketch'], ['open-fronts', 'Open / close', undefined, 'open'], ['more', 'More']],
     /** More: duplicate, its technical drawings, reset. Remove is the bin beside the piece's name (removeTool). */
     pieceMore: [['duplicate', 'Duplicate', undefined, 'duplicate'], ['drawings', 'Drawings', undefined, 'drawings'], ['reset', 'Reset', undefined, 'reset'],
         ['remove', 'Remove', undefined, 'remove']],
     // A chosen front hung on the carcass (a door leaf, a fitting's door or flap): every action is scoped to it.
-    front: [['leaf-open', 'Open', 'Open or close this door', 'open'], ['leaf-handle', 'Handle', 'Handle for this door', 'handle'],
-        ['leaf-style', 'Style', 'Door style', 'style'], ['leaf-hinge', 'Hinge side', 'Hang on the other side', 'hingeSide'],
-        ['leaf-material', 'Finish', 'Finish for this door', 'material'], ['leaf-leaves', 'Doors', 'Shape this door', 'leaves'],
+    // Front (its style and handle) and Finish (its colour and material) mean the same here, on a fitting and on the piece.
+    front: [['leaf-front', 'Front', 'Style and handle for this door', 'front'], ['leaf-material', 'Finish', 'Finish for this door', 'material'],
+        ['leaf-open', 'Open', 'Open or close this door', 'open'], ['leaf-hinge', 'Hinge side', 'Hang on the other side', 'hingeSide'], ['leaf-leaves', 'Doors', 'Shape this door', 'leaves'],
         ['leaf-facts', 'Details', 'Door details', 'details'], ['leaf-remove', 'Remove', 'Take this door off', 'takeOff']],
-    // A chosen fitting, in priority order: its size, a copy, Open for a front it carries that moves (a drawer, a pull-out),
-    // what it stores, its front's material, the side its door hangs on or its handle is pulled from. Remove is the bin.
-    fitting: [['resize', 'Size', undefined, 'size'], ['duplicate', 'Duplicate', undefined, 'duplicate'], ['open-drawer', 'Open', 'Open or close this front', 'open'],
-        ['stores', 'Stores', 'What it stores', 'stores'], ['drawer-material', 'Finish', 'Finish for this front', 'material'],
-        ['item-hinge', 'Hinge side', 'Hang on the other side', 'side'], ['remove', 'Remove', undefined, 'remove']],
+    // A chosen fitting, in priority order: its size, its front's style and handle, its front's finish, Open for a front it
+    // carries that moves (a drawer, a pull-out), what it stores, the side its handle is pulled from, a copy. Remove is the bin.
+    fitting: [['resize', 'Size', undefined, 'size'], ['drawer-front', 'Front', 'Style and handle for this front', 'front'],
+        ['drawer-material', 'Finish', 'Finish for this front', 'material'], ['open-drawer', 'Open', 'Open or close this front', 'open'],
+        ['stores', 'Stores', 'What it stores', 'stores'], ['item-hinge', 'Hinge side', 'Hang on the other side', 'side'],
+        ['duplicate', 'Duplicate', undefined, 'duplicate'], ['remove', 'Remove', undefined, 'remove']],
     fittingMore: [],
     // A chosen board: a divider, or the shelf board an opening brings with it (board-focus.ts: Size is the room under it,
     // Remove joins its two rooms).
@@ -39,8 +40,8 @@ const PART_TOOLS = {
 const partOf = selection => FURNITURE.some(m => m.key === selection) ? 'piece' : { leaf: 'front', item: 'fitting', divider: 'board', shelf: 'board' }[selection];
 /** What a part can do when no design is read: every tool of its kind (a piece's kind states Auto design and Sketch). */
 const DEFAULT_CAPABILITIES = {
-    front: { open: true, hingeSide: true, style: true, handle: true, material: true, leaves: true, separate: true, takeOff: true, details: true },
-    fitting: { open: true, side: true, size: true, material: true, duplicate: true, remove: true, stores: true },
+    front: { front: true, open: true, hingeSide: true, style: true, handle: true, material: true, leaves: true, separate: true, takeOff: true, details: true },
+    fitting: { front: true, style: true, handle: true, open: true, side: true, size: true, material: true, duplicate: true, remove: true, stores: true },
     divider: { size: true, duplicate: true, remove: true },
     shelf: { size: true, remove: true },
 };
@@ -62,16 +63,16 @@ const actions = {
     // Nothing selected in Furniture: Add opens one sheet with a tab per kind of furniture; a piece is selected by tapping it.
     none: [['add', 'Add furniture'], ['more', 'More']],
     // Nothing selected, one piece or several in the room: what is done to every piece at once. Add first, then the finish and
-    // the doors of all of them (the panels open with every piece picked), the drawings of the design.
-    all: [['add', 'Add furniture'], ['all-finish', 'Finish', 'Finish for every piece'], ['all-doors', 'Doors', 'Doors & handles for every piece'],
+    // the fronts of all of them (the panels open with every piece picked), the drawings of the design.
+    all: [['add', 'Add furniture'], ['all-finish', 'Finish', 'Finish for every piece'], ['all-doors', 'Fronts', 'Fronts for every piece'],
         ['drawings', 'Drawings'], ['more', 'More']],
     // Nothing selected and every piece stands in one run (a kitchen): the same as every piece at once, in a kitchen's words.
     // A size is a selected cabinet's; a kitchen short of its wall is fitted by the suggestion over the bar (next-steps.ts).
     run: [['add', 'Add', 'Add a cabinet'], ['all-finish', 'Finish', 'Finish for every cabinet'],
-        ['all-doors', 'Doors', 'Doors & handles for every cabinet'], ['drawings', 'Drawings'], ['more', 'More']],
-    // Several pieces picked with Select several: lined up, copied, finished or given doors together.
+        ['all-doors', 'Fronts', 'Fronts for every cabinet'], ['drawings', 'Drawings'], ['more', 'More']],
+    // Several pieces picked with Select several: lined up, copied, finished or given fronts together.
     several: [['line-up', 'Line up', 'Line them up along the wall'], ['several-duplicate', 'Duplicate'], ['all-finish', 'Finish', 'Finish for these pieces'],
-        ['all-doors', 'Doors', 'Doors & handles for these pieces']],
+        ['all-doors', 'Fronts', 'Fronts for these pieces']],
     // Nothing selected in Studio: the room as a whole. Add opens one sheet with a tab per part of the room; Size is its
     // inside length, width and ceiling height; Paint is every wall's. Another room or wall is in Add; the room's outline
     // is shaped in the 2D plan.
@@ -136,7 +137,7 @@ function roomPieceActions(type, capabilities) {
 }
 export const itemMoreActions = partTools(PART_TOOLS.fittingMore, DEFAULT_CAPABILITIES.fitting);
 /** A chosen leaf's Doors menu: its door hung as one leaf up to MAX_LEAVES side by side; separated back into one door per
- * space (offered on a door over several); or taken off. Draw doors lives in piece-level Doors & handles. */
+ * space (offered on a door over several); or taken off. Draw doors lives in the piece's Fronts. */
 const leafCountTools = [...Array.from({ length: MAX_LEAVES }, (_, n) => ['leaves-' + (n + 1), n ? n + 1 + ' doors' : '1 door', undefined, 'leaves']),
     ['leaf-separate', 'Separate doors', undefined, 'separate'], ['leaves-0', 'Take door off', undefined, 'takeOff']];
 export const leafCountActions = partTools(leafCountTools, DEFAULT_CAPABILITIES.front);

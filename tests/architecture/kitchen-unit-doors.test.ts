@@ -1,6 +1,6 @@
 // Kitchen units hang doors from the one door system (doors.md): a door is separate from what is inside, laid out, taken
 // off and put back as on a wardrobe; fittings that show their own front keep it. A unit starts open: these start from one
-// with its doors put on, as Doors & handles puts them on (closedKitchen).
+// with its doors put on, as Fronts puts them on (closedKitchen).
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

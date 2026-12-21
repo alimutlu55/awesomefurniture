@@ -8,6 +8,7 @@ import type { createEditorModel } from '../../application/projects/editor-model.
 import type { createDesignCommands } from '../../application/commands/design-commands';
 import { doorFacts } from '../../domain/drawings/door-facts';
 import { doorFactsHtml } from './door-facts';
+import { createFrontPanels } from './front-panel';
 import { createLeafPopovers } from './leaf-popovers';
 import { doorFrontKey, type FrontMotionState } from '../viewport/front-motion-state';
 import { drawingInputOf } from '../../application/engine/scene-input';
@@ -42,8 +43,8 @@ export const leafContext = (selectionState: SelectionState, model: Model) => cho
 
 /**
  * Runs a chosen leaf's tool (contextual-actions `leaf` and its Leaves menu): hang it on its other side, split its opening
- * into that many leaves (the leaf stays chosen, or the last one left when it is gone), or open the handle choice in
- * Doors & handles. False when `key` is not a leaf tool or no leaf is chosen.
+ * into that many leaves (the leaf stays chosen, or the last one left when it is gone), or open its Front (style
+ * and handle) or Finish panel. False when `key` is not a leaf tool or no leaf is chosen.
  */
 export function leafAction(key: string, ports: LeafActionPorts): boolean {
     const key0 = chosen(ports);
@@ -66,32 +67,17 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
         const count = Number(key.slice('leaves-'.length)), was = ports.selectionState.leaf;
         if (was && (leaf.leaf ?? 0) >= count) ports.selectionState.leaf = { ...was, key: leafKey(leaf.bay, leaf.row, Math.max(0, count - 1)) };
         if (!ports.commands.setOpeningLeaves(key0, count)) ports.selectionState.leaf = was;
-    } else if (key === 'leaf-style' || key === 'leaf-handle' || key === 'leaf-material') {
-        const left = ports.$('#left');
-        if (left) {
-            let host = left.querySelector<HTMLElement>('[data-wardrobe-controls="leaf-panel"]');
-            if (!host) {
-                host = left.ownerDocument.createElement('div');
-                host.className = 'sec';
-                host.dataset.wardrobeControls = 'leaf-panel';
-                left.appendChild(host);
-            }
-            host.innerHTML = '';
-            const doc = host.ownerDocument;
-            const design = ports.model.activeCabinet().state;
-            // A door made another type stays chosen, as its opening's one leaf, and its toolbar follows the new type.
-            const setType = (at: string, type: FrontTypeKey) => {
-                const was = ports.selectionState.leaf, next = ports.commands.setFrontType(at, type);
-                if (was && next) { ports.selectionState.leaf = { ...was, key: next }; ports.redraw?.(); }
-                return next;
-            };
-            const chooseFinish = (key: string, id: string | null) => ports.commands.setLeafDecor(key, id, true);
-            const panel = key === 'leaf-style' ? createLeafPopovers({ studioCtx: ports.studioCtx }).leafStylePopover(doc, design, key0, ports.commands.setLeafStyle, chooseFinish, setType)
-                : key === 'leaf-handle' ? createLeafPopovers({ studioCtx: ports.studioCtx }).leafHandlePopover(doc, design, key0, ports.commands.setLeafHandle)
-                : createLeafPopovers({ studioCtx: ports.studioCtx }).leafMaterialPopover(doc, design, key0, chooseFinish);
-            host.appendChild(panel);
-        }
-        ports.openControls(key);
+    } else if (key === 'leaf-front' || key === 'leaf-material') {
+        const design = ports.model.activeCabinet().state, { studioCtx, commands } = ports;
+        // A door made another type stays chosen, as its opening's one leaf, and its toolbar follows the new type.
+        const setFrontType = (at: string, type: FrontTypeKey) => {
+            const was = ports.selectionState.leaf, next = commands.setFrontType(at, type);
+            if (was && next) { ports.selectionState.leaf = { ...was, key: next }; ports.redraw?.(); }
+            return next;
+        };
+        const setLeafDecor = (at: string, id: string | null) => commands.setLeafDecor(at, id, true);
+        mountLeftPanel(ports, key, doc => key === 'leaf-material' ? createLeafPopovers({ studioCtx }).leafMaterialPopover(doc, design, key0, setLeafDecor)
+            : createFrontPanels({ studioCtx }).doorFrontPanel(doc, design, key0, { setLeafStyle: commands.setLeafStyle, setLeafHandle: commands.setLeafHandle, setLeafDecor, setFrontType }));
     }
     return true;
 }
@@ -114,18 +100,19 @@ function mountLeftPanel(ports: Pick<LeafActionPorts, '$' | 'openControls'>, key:
 }
 
 /**
- * A door or front tool from the toolbar: a chosen leaf's (leafAction), or the chosen fitting's: its front's Material, its
+ * A door or front tool from the toolbar: a chosen leaf's (leafAction), or the chosen fitting's: its Front (style and handle) or Finish, its
  * door's or handle's side (`item-hinge`), or Open/Close (openAction).
  */
 export function doorToolAction(key: string, ports: LeafActionPorts): boolean {
-    if (key === 'drawer-material' || key === 'item-hinge') {
+    if (key === 'drawer-front' || key === 'drawer-material' || key === 'item-hinge') {
         const state = ports.model.scene.wardrobes.length ? ports.model.activeCabinet().state : undefined;
         const item = state ? selectedItem(ports.model) : undefined;
         if (!state || !item) return false;
         const bay = state.sel, idx = state.item, tools = itemFrontTools(state, item);
         if (key === 'item-hinge') return !!tools.side && !!ports.commands.editItem?.(bay, idx, { hinge: fittingHingeSide(ports.studioCtx, state, bay, idx) === 'left' ? 'right' : 'left' });
         if (!tools.ownDecor) return false;
-        mountLeftPanel(ports, key, doc => createLeafPopovers({ studioCtx: ports.studioCtx }).drawerMaterialPopover(doc, state, bay, idx, (b, i, decor) => !!ports.commands.editItem?.(b, i, { decor })));
+        if (key === 'drawer-front') mountLeftPanel(ports, key, doc => createFrontPanels({ studioCtx: ports.studioCtx }).fittingFrontPanel(doc, state, bay, idx, change => { ports.commands.editItem?.(bay, idx, change); }));
+        else mountLeftPanel(ports, key, doc => createLeafPopovers({ studioCtx: ports.studioCtx }).drawerMaterialPopover(doc, state, bay, idx, (b, i, decor) => !!ports.commands.editItem?.(b, i, { decor })));
         return true;
     }
     return leafAction(key, ports) || openAction(key, ports);
@@ -157,7 +144,7 @@ function selectedFronts(model: Model, frontMotion: FrontMotionState) {
 }
 
 /** Opens every front of the active piece, or closes them all when none is shut (More › Open / close, and the button in
- * Doors & handles): a preview in the view, never an undo step and never saved. False when nothing of it opens. */
+ * Fronts): a preview in the view, never an undo step and never saved. False when nothing of it opens. */
 export function openPiece(ports: Pick<LeafActionPorts, 'model' | 'frontMotion'> & { readonly studioCtx: StudioContext }): boolean {
     const { studioCtx, model, frontMotion } = ports;
     return model.scene.wardrobes.length > 0 && opensAFront(studioCtx, model.activeCabinet().state) && frontMotion.toggleCabinet(model.scene.activeWardrobe);

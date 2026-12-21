@@ -1,7 +1,9 @@
 import type { EditorState } from '../projects/editor-scene';
 import { boardFinishZones, materialZoneFields, resolveMaterials } from '../../domain/materials/configured-materials';
 import { resolveHandle } from '../../domain/wardrobe/handles';
-import { DEFAULT_FRONT, madeStyle } from '../../domain/wardrobe/front-styles';
+import { DEFAULT_FRONT, madeStyle, type LeafSettings } from '../../domain/wardrobe/front-styles';
+import { carriesFront } from '../../domain/drawings/fronts';
+import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import { furnitureModule, standsInRuns } from '../../domain/furniture/furniture';
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
 import { standOf, type PieceStand } from '../../domain/furniture/piece-stand';
@@ -11,6 +13,9 @@ import { KITCHEN_PRESETS } from '../../domain/kitchen/kitchen-design';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
+
+/** What one front has of its own, not as the piece's: a door's or a fitting's. */
+export interface FrontOwnDress { style?: string; handle?: string; finish?: string; madeAs?: string }
 
 /**
  * How a piece is dressed and built, as the report gives it beside its inside: what each part is finished in, its handles,
@@ -35,7 +40,7 @@ export interface PieceDress {
     readonly sliding?: { readonly leaves: number | null; readonly tracks: number | null; readonly carriage: string | null; readonly build: string | null; readonly softClose: boolean;
       readonly own: readonly { readonly leaf: number; readonly decor?: string; readonly panels?: readonly (string | null)[] }[] };
     /** The doors that are not as the piece is: their own style, handle or finish, by the door's key. */
-    readonly own: Readonly<Record<string, { style?: string; handle?: string; finish?: string; madeAs?: string }>>;
+    readonly own: Readonly<Record<string, FrontOwnDress>>;
   };
   readonly stand: PieceStand;
   readonly drawerFronts: 'inner' | 'overlay' | null;
@@ -60,6 +65,27 @@ export function pieceKind(state: EditorState): string {
 export function createPieceDescriber({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createPieceDescriber');
 
+  /** What a front is made as, read as the 3D view and Make read it: the style set, or the plain one its finish falls back to. */
+  const madeAs = (state: EditorState, style: string, decor?: string) => {
+    const made = madeStyle(studioCtx, { ...state, materials: resolveMaterials(state) }, decor, style).key;
+    return made === style ? {} : { madeAs: made };
+  };
+  /** What one front (a door's settings, a fitting) has of its own on this piece. */
+  function ownDress(state: EditorState) {
+    const handle = resolveHandle(studioCtx, resolveMaterials(state)), set = state.fronts?.style ?? DEFAULT_FRONT.style;
+    return ({ style, decor, handle: pull }: Pick<LeafSettings, 'style' | 'decor' | 'handle'>): FrontOwnDress => {
+      const kind = pull?.kind ?? (pull?.size !== undefined ? handle.kind.key : undefined);
+      return { ...(style ? { style } : {}), ...(style || decor ? madeAs(state, style ?? set, decor) : {}),
+        ...(kind || pull?.finish ? { handle: [kind, pull?.size, pull?.finish].filter(v => v !== undefined).join(' ') } : {}),
+        ...(decor ? { finish: decor } : {}) };
+    };
+  }
+  /** What the front a fitting carries has of its own; nothing for a fitting without one, or one that follows the piece. */
+  function ownFront(state: EditorState, it: EditorItem): { front?: FrontOwnDress } {
+    const front = carriesFront(state, it) ? ownDress(state)(it) : {};
+    return Object.keys(front).length ? { front } : {};
+  }
+
   /** `hung`: whether a door hangs in any of its door spaces (the report's `doors`). */
   function describeDress(state: EditorState, hung: boolean): PieceDress {
     const materials = resolveMaterials(state), zones = boardFinishZones(state);
@@ -67,19 +93,10 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
     const follows = (zone: string) => zone === 'backing' || zone === 'drawers' ? materials.carcassDecorId : null;
     const finishes = Object.fromEntries(zones.map(zone => [zone, materials[materialZoneFields[zone as keyof typeof materialZoneFields]] ?? follows(zone)]));
     const doors = pieceCapabilities(studioCtx, state).doors === true, handle = resolveHandle(studioCtx, materials), fronts = state.fronts, sliding = fronts?.sliding;
-    // What a front is made as, read as the 3D view and Make read it: the style set, or the plain one its finish falls back to.
-    const set = fronts?.style ?? DEFAULT_FRONT.style, styled = { ...state, materials };
-    const madeAs = (style: string, decor?: string) => {
-      const made = madeStyle(studioCtx, styled, decor, style).key;
-      return made === style ? {} : { madeAs: made };
-    };
-    const own: Record<string, { style?: string; handle?: string; finish?: string; madeAs?: string }> = {};
+    const set = fronts?.style ?? DEFAULT_FRONT.style, ownOf = ownDress(state);
+    const own: Record<string, FrontOwnDress> = {};
     for (const [key, leaf] of Object.entries(fronts?.leaves ?? {})) {
-      const pull = leaf.handle;
-      const kind = pull?.kind ?? (pull?.size !== undefined ? handle.kind.key : undefined);
-      const entry = { ...(leaf.style ? { style: leaf.style } : {}), ...(leaf.style || leaf.decor ? madeAs(leaf.style ?? set, leaf.decor) : {}),
-        ...(kind || pull?.finish ? { handle: [kind, pull?.size, pull?.finish].filter(v => v !== undefined).join(' ') } : {}),
-        ...(leaf.decor ? { finish: leaf.decor } : {}) };
+      const entry = ownOf(leaf);
       if (Object.keys(entry).length) own[key] = entry;
     }
     const kitchen = standsInRuns(state) && !isFixture(state);
@@ -89,7 +106,7 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
       metal: materials.internalAccessoryFinish,
       fronts: doors ? {
         kind: sliding ? 'sliding' : !hung ? 'none' : state.doors === 'glass' ? 'glass' : 'hinged',
-        style: set, ...(sliding ? {} : madeAs(set)), overlay: fronts?.overlay ?? null, reveal: fronts?.reveal ?? null,
+        style: set, ...(sliding ? {} : madeAs(state, set)), overlay: fronts?.overlay ?? null, reveal: fronts?.reveal ?? null,
         ...(sliding ? { sliding: { leaves: sliding.leaves ?? null, tracks: sliding.tracks ?? null, carriage: sliding.carriage ?? null, build: sliding.build ?? null, softClose: !!sliding.softClose,
           own: [...new Set([...Object.keys(sliding.decors ?? {}), ...Object.keys(sliding.panels ?? {})])].map(Number).sort((a, b) => a - b).map(k => {
             const split = sliding.panels?.[String(k)], decor = sliding.decors?.[String(k)];
@@ -102,5 +119,5 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
       settings: kitchen ? Object.fromEntries(KITCHEN_FIELDS.filter(p => applies(studioCtx, state, p.key)).map(p => [kebab(p.key), Math.round(param(studioCtx, state, p.key) * 10) / 10])) : {},
     };
   }
-  return { describeDress };
+  return { describeDress, ownFront };
 }

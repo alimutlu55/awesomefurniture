@@ -52,7 +52,7 @@ const { kitchenFrontType, kitchenLeafTools } = require('./lib/kitchen-door-run.c
       // A leaf of a pair has no Hinge side (one leaf hangs each side): its tools are built from what it can do (D7), so the
       // tool is not there rather than hidden; it comes back once the opening is one leaf (below). A phone folds what does not
       // fit into an added More (contextual-toolbar.js fit()), which is not a tool of the leaf.
-      assert.deepEqual(await toolbar.locator('.contextual-actions button:not([data-overflow])').evaluateAll(es => es.map(e => e.dataset.action)), ['leaf-open', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'more']);
+      assert.deepEqual(await toolbar.locator('.contextual-actions button:not([data-overflow])').evaluateAll(es => es.map(e => e.dataset.action)), ['leaf-front', 'leaf-material', 'leaf-open', 'leaf-leaves', 'more']);
       const shut = await doors();
       // Leaves: the opening as one leaf; the chosen right leaf is gone, so the one left is chosen.
       await tool('leaf-leaves');
@@ -79,7 +79,7 @@ const { kitchenFrontType, kitchenLeafTools } = require('./lib/kitchen-door-run.c
       assert.equal(await app.getAttribute('data-leaf'), '0.0.1', `${width}: the right leaf is back`);
       assert.ok(await settled(shut), `${width}: one undo splits it again (the selection is not part of the design)`);
       // How it opens (C4), in its Style panel: a 2 m wardrobe door cannot be a lift-up front, and says why; it can be a fixed panel.
-      await tool('leaf-style');
+      await tool('leaf-front');
       const opens = page.locator('[data-wardrobe-controls="leaf-panel"] .leaf-panel');
       assert.equal(await opens.locator('[data-front-type="lift-up"]').isDisabled(), true, `${width}: a tall door is no lift-up front`);
       assert.match(await opens.locator('[data-front-type-why="lift-up"]').textContent() ?? '', /60 cm high at most/, `${width}: and the panel says why`);
@@ -87,8 +87,9 @@ const { kitchenFrontType, kitchenLeafTools } = require('./lib/kitchen-door-run.c
       if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/leaf-opens-${width}x${height}.png` });
       await page.keyboard.press('Escape'); await page.waitForTimeout(400);
       // Handle: this door's own handle choice, in the side panel (leaf-popovers.ts).
-      await tool('leaf-handle');
-      assert.equal(await el('left').getAttribute('data-context-section'), 'leaf-handle', `${width}: the door's handle choice opens`);
+      await tool('leaf-front');
+      await press(page.locator('[data-front-tab="handle"]'));
+      assert.equal(await el('left').getAttribute('data-context-section'), 'leaf-front', `${width}: the door's handle choice opens`);
       assert.ok(await page.locator('[data-leaf-handle-kind]').count() > 0, `${width}: its handles are offered`);
       if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/leaf-handle-${width}x${height}.png` });
       assert.deepEqual(errors, [], `${width}: no page errors`);

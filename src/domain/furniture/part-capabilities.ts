@@ -1,13 +1,13 @@
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { furnitureModule } from './furniture';
 import type { FurnitureModule } from './furniture-module';
-import { hungFrontAt, itemFrontTools, itemDoorLeaves, opensAFront, type Front } from '../drawings/fronts';
-import { FRONT_TYPES, fittingFrontType } from '../wardrobe/front-types';
+import { carriesFront, hungFrontAt, itemFrontTools, itemDoorLeaves, opensAFront, type Front } from '../drawings/fronts';
+import { FRONT_TYPES, fittingFrontType, type FrontTypeKey } from '../wardrobe/front-types';
 import { fitting, hasTrait } from '../wardrobe/fittings';
 import { hangsItsFront } from '../kitchen/fitting-fronts';
 import { parseLeafKey } from '../wardrobe/front-styles';
 import { doorAt } from '../wardrobe/door-shaping';
-import { stayShutProblem } from '../wardrobe/door-contents';
+import { frontsBehindDoors, stayShutProblem } from '../wardrobe/door-contents';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { HUNG_FRONT_TYPES, frontTypeRefusal } from '../wardrobe/front-type-fit';
 import { pieceForm } from '../kitchen/kitchen-units';
@@ -28,6 +28,8 @@ export interface PieceCapabilities {
   readonly open?: Can; readonly finish?: Can; readonly doors?: Can; readonly duplicate: Can; readonly reset?: Can; readonly remove: Can;
 }
 export interface FrontCapabilities {
+  /** Front: the tool that opens its style and its handle, on a front that has either. */
+  readonly front?: Can;
   readonly open?: Can; readonly hingeSide?: Can; readonly style?: Can; readonly handle?: Can; readonly material?: Can;
   readonly leaves?: Can; readonly separate?: Can; readonly takeOff?: Can; readonly details?: Can;
   /** Type: what kind of hung front it is, and each type it could be (`type-hinged`...), blocked with the reason it cannot
@@ -36,6 +38,8 @@ export interface FrontCapabilities {
   readonly [type: `type-${string}`]: Can | undefined;
 }
 export interface FittingCapabilities {
+  /** The front it carries has a style and handle of its own, as a door does. */
+  readonly front?: Can; readonly style?: Can; readonly handle?: Can;
   readonly open?: Can; readonly side?: Can; readonly size: Can; readonly material?: Can; readonly duplicate: Can; readonly remove: Can; readonly stores: Can;
 }
 export interface BoardCapabilities { readonly size: Can; readonly duplicate?: Can; readonly held?: Can; readonly remove: Can }
@@ -60,6 +64,13 @@ export function pieceCapabilities(studioCtx: StudioContext, design: EditorDesign
  * blind corner's door is one leaf beside its blind panel. */
 export const frontLeafCount = (front: Front, key: string) => front.of ?? (parseLeafKey(key)?.leaf !== undefined && !front.corner ? 2 : 1);
 const inPair = (front: Front, key: string) => frontLeafCount(front, key) > 1;
+
+/** The style and handle a front of this type takes, and Front, the tool that opens them: read from its type alone, so a
+ * drawer's front and a door's offer the same (`shown`: why it takes neither now). */
+function lookOf(key: FrontTypeKey, shown: Can = true): Pick<FittingCapabilities, 'front' | 'style' | 'handle'> {
+  const { cut, tools } = FRONT_TYPES[key];
+  return { ...(cut || tools.handle ? { front: shown } : {}), ...(cut ? { style: shown } : {}), ...(tools.handle ? { handle: shown } : {}) };
+}
 
 /** A chosen front hung on the carcass, by its key in the fronts model (drawings/fronts.ts Front.leaf). Its type says what it
  * can do (front-types.ts tools); a front its fitting hangs (a fridge's door) comes and goes with its fitting, so its leaves
@@ -86,8 +97,7 @@ export function frontCapabilities(studioCtx: StudioContext, design: EditorDesign
     ...(types ? { type: true, ...types } : {}),
     // A pair hangs one leaf each side: a leaf of it has no side to choose (as on every kind).
     ...(tools.hingeSide && !pair ? { hingeSide: true } : {}),
-    ...(type.cut ? { style: true, material: true } : {}),
-    ...(tools.handle ? { handle: true } : {}),
+    ...lookOf(front.type), ...(type.cut ? { material: true } : {}),
     ...(tools.leaves ? { leaves: carried ?? true } : {}),
     ...(over ? { separate: true } : {}),
     ...(tools.takeOff ? { takeOff: carried ?? true } : {}),
@@ -95,16 +105,20 @@ export function frontCapabilities(studioCtx: StudioContext, design: EditorDesign
   };
 }
 
+const behindDoor = (studioCtx: StudioContext, design: EditorDesign, bay: number, index: number) => design.doors !== 'none' && frontsBehindDoors(studioCtx, design,
+  createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths()).has(bay + '.' + index);
+
 /** A chosen fitting: open its front when it carries one that moves (a drawer, a pull-out, a dishwasher's door; a front it
  * hangs on the carcass is chosen as a front), the side of a single door or upright handle it carries, its front's own
- * decor where the front is cut from board. */
+ * decor, style and handle where the front is cut from board. A drawer a door covers has a plain board with a finger grip. */
 export function fittingCapabilities(studioCtx: StudioContext, design: EditorDesign, bay: number, index: number): FittingCapabilities {
   const it = design.secs[bay]?.[index];
   if (!it) return { size: true, duplicate: true, remove: true, stores: true };
   const type = fittingFrontType(it.k), front = itemFrontTools(design, it);
-  const moves = !hangsItsFront(it.k) && (hasTrait(it.k, 'pullout') || (!!type && FRONT_TYPES[type].family === 'carried' && FRONT_TYPES[type].motion !== null));
+  const moves = !hangsItsFront(it.k) && (hasTrait(it.k, 'pullout') || (!!type && FRONT_TYPES[type].motion !== null));
+  const look = type && carriesFront(design, it) ? lookOf(type, behindDoor(studioCtx, design, bay, index) ? blocked('Behind a door it is a plain board with a finger grip') : true) : {};
   const side = front.side && (front.side === 'handle' || itemDoorLeaves(studioCtx, design, bay, index) === 1);
-  return { ...(moves ? { open: true } : {}), ...(side ? { side: true } : {}), size: true, ...(front.ownDecor ? { material: true } : {}),
+  return { ...(moves ? { open: true } : {}), ...(side ? { side: true } : {}), size: true, ...look, ...(front.ownDecor ? { material: true } : {}),
     duplicate: true, remove: true, stores: true };
 }
 

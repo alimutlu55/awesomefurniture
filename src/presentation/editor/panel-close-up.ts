@@ -29,7 +29,7 @@ const DRAG = 8;
 const LEAST = 200;
 
 /**
- * Doors & handles for one piece among several (a cabinet in a kitchen): the view moves in on the piece while the panel
+ * Fronts for one piece among several (a cabinet in a kitchen): the view moves in on the piece while the panel
  * is open, so a change to its doors is seen, follows a tap onto another piece, and goes back to where it was when the
  * panel closes. Once the person moves the view themselves it is theirs: it stays as they left it. Every other panel
  * leaves the view alone, as before.

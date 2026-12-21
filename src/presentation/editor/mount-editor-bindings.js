@@ -205,7 +205,7 @@ export function mountEditorBindings(ports) {
     const body = $('#left-body');
     let group;
     const sectionByHeading = {
-        Size: 'resize', Sections: 'sections', Finish: 'material', Doors: 'doors', 'Doors & handles': 'handles',
+        Size: 'resize', Sections: 'sections', Finish: 'material', Doors: 'doors', Fronts: 'handles',
         Wymiary: 'resize', Sekcje: 'sections', Wykończenie: 'material', Drzwi: 'doors',
         Maße: 'resize', Abschnitte: 'sections', Oberfläche: 'material', Türen: 'doors',
         Dimensions: 'resize', Finition: 'material', Portes: 'doors',
@@ -234,6 +234,7 @@ export function mountEditorBindings(ports) {
     leftHeader.className = 'ph left-ph';
     const leftTitle = document.createElement('b');
     leftTitle.id = 'left-title';
+    leftTitle.dataset.i18nSense = 'door or drawer';
     leftTitle.textContent = 'Size';
     const leftBtns = document.createElement('span');
     leftBtns.className = 'pbtns';
@@ -256,7 +257,7 @@ export function mountEditorBindings(ports) {
     const closeUp = createPanelCloseUp({ app: elements.app, panel: $('#left'), canvas: $('#view').querySelector('canvas') ?? $('#view'), camera, cameraState, lifetime, piece: () => model.activeCabinet(),
         applies: () => model.scene.wardrobes.length > 1 && !!selectionState.focusOn && !tools.several() });
     const sectionTitles = { resize: 'Size', sections: 'Sections', material: 'Finish', doors: 'Doors', fronts: 'Finish',
-        handles: 'Doors & handles', 'leaf-style': 'Style', 'leaf-handle': 'Handle', 'leaf-material': 'Finish', 'drawer-material': 'Finish' };
+        handles: 'Fronts', 'leaf-front': 'Front', 'drawer-front': 'Front', 'leaf-material': 'Finish', 'drawer-material': 'Finish' };
     const openControls = key => {
         if (elements.app.classList.contains('props-open') && $('#left').dataset.contextSection === key) {
             animateMobileSheetClose($('#left'));
@@ -281,7 +282,7 @@ export function mountEditorBindings(ports) {
         elements.app.classList.add('props-open');
         elements.app.classList.remove('props-hidden', 'inspecting', 'adding');
         $('#left').scrollTop = 0;
-        // A panel never moves the view: it stays as the user left it. One piece's Doors & handles among several moves in on it (panel-close-up.ts).
+        // A panel never moves the view: it stays as the user left it. One piece's Fronts among several moves in on it (panel-close-up.ts).
         camera.camRelease();
         if (key === 'handles') { enterDoors($('#fins')); closeUp.enter(); }
         if (key === 'resize') inspector.update(true);

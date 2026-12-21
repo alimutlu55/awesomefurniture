@@ -152,7 +152,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
       assert.equal(oakTextureOk, true, 'joinery oak texture must load from /business-assets/textures/oak.webp');
       if (shots) await page.screenshot({ path: path.join(shots, 'joinery-2-finish.png') });
 
-      // Check Doors & handles panel: Atelier Oak Bar with picture loaded
+      // Check Fronts panel: Atelier Oak Bar with picture loaded
       await openAction('handles');
       await page.waitForTimeout(400);
       await page.locator('.hp-tabs').getByRole('tab', { name: 'Handles' }).click(T);

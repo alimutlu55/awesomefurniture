@@ -34,7 +34,7 @@ import { hardwareVariantName, ownHardwareItem } from '../hardware/piece-variants
 import type { FittingKind } from '../make/make-joints';
 import { ventilationGrille } from '../kitchen/ventilation';
 import { resolveMaterials } from '../materials/configured-materials';
-import { handlePurchaseLabel, resolveHandle, resolveLeafHandle } from '../wardrobe/handles';
+import { handlePurchaseLabel, resolveLeafHandle } from '../wardrobe/handles';
 import { fitting, FITTING_HARDWARE, type FittingHardware } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { installationKind } from '../kitchen/kitchen-units';
@@ -92,7 +92,7 @@ export function hardwareList(studioCtx: StudioContext, pieces: readonly PlacedPi
     // decided on the front as Make cuts it (drawer-fronts.ts).
     if (!kitchen) for (const b of drawerFronts(studioCtx, d).filter(b => !b.behindDoor)) {
       if (frontGrips(studioCtx, d, b)) add(p, 'Handle rail profile', mm(b.x1 - b.x0) + ' mm long', 1);
-      else if (resolveHandle(studioCtx, resolveMaterials(d)).none) add(p, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1);
+      else if (resolveLeafHandle(studioCtx, resolveMaterials(d), b.handle).none) add(p, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1);
     }
     // Fittings: what each is built with, sized to its place.
     const editing = { ...d, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(studioCtx, () => editing);

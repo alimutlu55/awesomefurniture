@@ -35,7 +35,7 @@ import { pieceMethodBoards, pieceMethodCarcass, pieceSidesFrom } from '../make/m
 import { baseSpan, bottomCornerBands, outerBottomPolyline, sideFrom } from '../wardrobe/shape/bottom-profile';
 import type { P } from './drawing';
 import { withContour, type BoardContour, type BoardForm } from './board-shape';
-import { frontStyleMark, pieceFront } from '../wardrobe/made-fronts';
+import { frontOwn, frontStyleMark, pieceFront, type FrontOwn } from '../wardrobe/made-fronts';
 import { bandingFromCode, edgeCodeFromBanding, type EdgeBandMap } from '../factory/part-edges';
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -48,7 +48,7 @@ export type BoardStock = 'carcass' | 'back' | 'front' | 'door' | 'shelf' | 'plin
  * otherwise it is the box `x0..x1 × y0..y1 × z0..z1`. `cut` is its cutting size, length along the grain first, and
  * `edges` its edge banding: how many long and short edges (L1 = one long edge, L2 W2 = all four).
  */
-export interface Board {
+export interface Board extends FrontOwn {
   readonly name: string;
   readonly decorId?: string | undefined;
   readonly stock: BoardStock;
@@ -299,7 +299,7 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
             floor: iy, ceiling: iy + geometry.ceilingTop(i, pos.off, pos.off + pos.w), under: p.bottom.length > 0, over: p.top.length > 0, stock }, frontStock);
           const decorId = it.decor ?? (it.f ? defaultMaterials(it.f).frontDecorId : undefined);
           out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', frontGrain(studioCtx, decorId ?? materials.frontDecorId), { kind: it.k, overlay: true, ...(decorId ? { decorId } : {}),
-            ...frontStyleMark(studioCtx, design, { ...extent, decorId }) }));
+            ...frontStyleMark(studioCtx, design, { ...extent, decorId, ...frontOwn(it) }) }));
         }
         // The boards over and under a drawer stop behind its front (carcass.ts).
         const deck = inner ? besideInnerFrontDepth(d, inside, backFaceOf(studioCtx, design), innerFit, front ? frontStock : stock) : fit;
@@ -325,7 +325,7 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
           // Its decor as the 3D view draws its face: the drawer's own (the Finish panel's), else its legacy finish's front decor.
           const decorId = it.decor ?? (it.f ? defaultMaterials(it.f).frontDecorId : undefined), behind = behindDoors.has(i + '.' + j);
           // A drawer's front on show is made in the piece's style (made-fronts.ts); behind doors it is a plain board.
-          const style = behind ? {} : frontStyleMark(studioCtx, design, { ...extent, decorId });
+          const style = behind ? {} : frontStyleMark(studioCtx, design, { ...extent, decorId, ...frontOwn(it) });
           out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', frontGrain(studioCtx, decorId ?? materials.frontDecorId), { kind: it.k, ...(decorId ? { decorId } : {}),
             ...(behind ? { note: 'finger grip', behindDoor: true } : {}), ...style }));
         }
@@ -361,7 +361,7 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
     if (overlay && f.bay === undefined) {
       const gap = f.installation ? 0 : frontRevealOf(design) / 2, box = { x0: f.x0 + gap, x1: f.x1 - gap, y0: f.y0 + gap, y1: f.y1 - gap };
       // A front in its own decor (the fitting's) is cut from it, in the unit's front thickness, as the 3D view draws it.
-      const own = f.decorId ? { decorId: f.decorId } : {}, style = f.installation ? {} : frontStyleMark(studioCtx, design, { ...box, ...own });
+      const own = f.decorId ? { decorId: f.decorId } : {}, style = f.installation ? {} : frontStyleMark(studioCtx, design, { ...box, ...own, ...frontOwn(f) });
       out.push(board(f.name, 'front', frontMotionKind(f) ? 'front' : 'fixed-front', { ...box, z0: d, z1: d + kitchenFrontThickness(studioCtx, design) },
         'L2 W2', frontGrain(studioCtx, f.decorId ?? materials.frontDecorId), { ...own, ...style }));
       continue;

@@ -107,7 +107,7 @@ test('joinery wardrobe front thickness limits are 16–22 mm limited by blum-110
   assert.match(leafFinding.rule, /Atelier 110°.*ADB-H110.*22 mm/);
 });
 
-test('joinery Doors & handles panel shows oak-bar with its picture, name and code', () => {
+test('joinery Fronts panel shows oak-bar with its picture, name and code', () => {
   const stub = () => ({ onclick: null, hidden: false, disabled: false, title: '', dataset: {}, classList: { toggle() {} }, setAttribute() {}, replaceChildren() {}, querySelector: () => null });
   const root = { className: '', innerHTML: '', querySelector: stub, querySelectorAll: () => [] };
   const port = studioContext(testCatalog);

@@ -79,7 +79,7 @@ test('a design with own finishes saves and loads them', () => {
   assert.equal(back.materials!.internalAccessoryFinish, GUNMETAL);
 });
 
-test('Doors & handles shows the own finishes by their names, in their colours', async () => {
+test('Fronts shows the own finishes by their names, in their colours', async () => {
   const { createHandlesPanel } = await import('../../src/presentation/editor/handles-panel');
   const panel = { className: '', innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [] };
   createHandlesPanel({ createElement: () => panel } as unknown as Document, { studioCtx: port, handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });

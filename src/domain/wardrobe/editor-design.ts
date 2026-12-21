@@ -1,6 +1,7 @@
 import type { ItemKind, StoragePurpose, WardrobePreferences } from './wardrobe';
 import type { WardrobeShape } from './shape/wardrobe-shape';
 import type { KitchenUnitKey } from '../kitchen/kitchen-units';
+import type { FrontStyle, LeafHandleOverride } from './front-styles';
 
 /** Serializable layout intent: distinguishes stacked/full-width items from
  * pinned coordinates and retains divider travel regions. No camera or selection. */
@@ -13,6 +14,9 @@ export interface EditorItem {
   tiers?: number | undefined; basketStyle?: 'wire' | 'solid' | undefined; cargoMount?: 'left' | 'right' | 'bottom' | undefined;
   /** How a shoe pull-out's tray lies (shoe-tray.ts): absent, flat. */
   tray?: 'flat' | 'angled' | undefined;
+  /** Its own front's style and handle (a drawer's, a pull-out's, a dishwasher's); absent: the piece's. A front its fitting
+   * hangs on the carcass keeps its own under its opening instead (`fronts.leaves`). */
+  style?: FrontStyle | undefined; handle?: LeafHandleOverride | undefined;
   /** Which side a side-hung door or upright pull hinges on ('left' puts the handle on the right; 'right' on the left). */
   hinge?: 'left' | 'right' | undefined;
   /** A Shelves fitting's shelves, each one's height in centimetres above the fitting's bottom (on pins), or with how it is

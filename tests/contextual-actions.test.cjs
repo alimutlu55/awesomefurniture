@@ -7,10 +7,10 @@ const toilet=fixturePiece(PLATFORM_STUDIO, {id:'f1',kind:'toilet',type:'wall-hun
 // Every bar is ranked by use: a wide bar holds eight tools, a phone's five, the rest lead More. Taking a selection out is
 // the bin beside its name (removeTool), not a tool of the bar. Auto design and Sketch are a wardrobe's, not a kitchen cabinet's.
 const FURNITURE_TOOLS=['add-item','resize','make','fronts','handles','open-fronts','more'];
-for(const [selection,expected] of [['none',['add','more']],['studio',['new','room-size','room-paint']],['room-fixture',['fixture-type','fixture-size','fixture-finish','duplicate']],['wardrobe',['add-item','resize','make','fronts','handles','auto','sketch','open-fronts','more']],['kitchen',FURNITURE_TOOLS],['item',['resize','duplicate','open-drawer','stores','drawer-material','item-hinge']],['divider',['resize','duplicate']]]) {
+for(const [selection,expected] of [['none',['add','more']],['studio',['new','room-size','room-paint']],['room-fixture',['fixture-type','fixture-size','fixture-finish','duplicate']],['wardrobe',['add-item','resize','make','fronts','handles','auto','sketch','open-fronts','more']],['kitchen',FURNITURE_TOOLS],['item',['resize','drawer-front','drawer-material','open-drawer','stores','item-hinge','duplicate']],['divider',['resize','duplicate']]]) {
  test(selection+' exposes its editing commands with persistent history',()=>assert.deepEqual(contextualActions(selection,selection==='room-fixture'?toilet:undefined).map(([key])=>key),[...expected,'undo','redo']));
 }
-test('a wardrobe on a phone keeps Fittings, Size, Make, Finish and Doors on its bar; Auto design, Sketch and Open / close lead More',()=>{
+test('a wardrobe on a phone keeps Fittings, Size, Make, Finish and Fronts on its bar; Auto design, Sketch and Open / close lead More',()=>{
  assert.deepEqual(overflowActions('wardrobe').map(([key])=>key),[]);
  assert.deepEqual(contextualActions('wardrobe',undefined,true).map(([key])=>key),['add-item','resize','make','fronts','handles','more','undo','redo']);
  assert.deepEqual(overflowActions('wardrobe',undefined,true).map(([key])=>key),['auto','sketch','open-fronts']);
@@ -56,12 +56,12 @@ test('every editable selection has exactly one Size entry and no separate Shape 
   assert.ok(!actions.some(([,label])=>label==='Shape'),selection);
  }
 });
-test('a chosen door leaf offers its own Open, Handle, Style, Hinge side, Finish, Doors and Details; Doors lists one to MAX_LEAVES, Separate and Take door off',()=>{
+test('a chosen door leaf offers its own Front, Finish, Open, Hinge side, Doors and Details; Doors lists one to MAX_LEAVES, Separate and Take door off',()=>{
  const {leafCountActions}=require('../src/domain/wardrobe/contextual-actions.js');
  const {MAX_LEAVES}=require('../src/domain/wardrobe/front-styles');
- assert.deepEqual(contextualActions('leaf').map(([key])=>key),['leaf-open','leaf-handle','leaf-style','leaf-hinge','leaf-material','leaf-leaves','leaf-facts','undo','redo']);
- assert.deepEqual(contextualActions('leaf',undefined,true).map(([key])=>key),['leaf-open','leaf-handle','leaf-style','leaf-hinge','leaf-material','more','undo','redo']);
- assert.deepEqual(overflowActions('leaf',undefined,true).map(([key])=>key),['leaf-leaves','leaf-facts'],'what does not fit a phone\'s bar leads More, in order');
+ assert.deepEqual(contextualActions('leaf').map(([key])=>key),['leaf-front','leaf-material','leaf-open','leaf-hinge','leaf-leaves','leaf-facts','undo','redo']);
+ assert.deepEqual(contextualActions('leaf',undefined,true).map(([key])=>key),['leaf-front','leaf-material','leaf-open','leaf-hinge','leaf-leaves','more','undo','redo']);
+ assert.deepEqual(overflowActions('leaf',undefined,true).map(([key])=>key),['leaf-facts'],'what does not fit a phone\'s bar leads More, in order');
  assert.equal(removeTool('leaf')[0],'leaf-remove','a door is taken off by the bin');
  assert.equal(hasOwnMore('leaf'),false,'a door\'s More holds only what did not fit');
  assert.ok(fieldActions.includes('leaf-facts'),'Details opens the door\'s facts in the toolbar\'s own popover');

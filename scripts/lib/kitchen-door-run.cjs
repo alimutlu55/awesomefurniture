@@ -8,10 +8,10 @@ const assert = require('node:assert/strict');
 const { mountKitchen } = require('./kitchen-fixture.cjs');
 
 const BASE = () => process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
-/** A kitchen unit starts without doors (Doors & handles hangs them): the runs that choose a unit's door hang them first. */
+/** A kitchen unit starts without doors (Fronts hangs them): the runs that choose a unit's door hang them first. */
 const HUNG = 'design.doors = "hinged";';
 /** A single door's tools, a wardrobe's and a kitchen's alike. */
-const DOOR_TOOLS = ['leaf-open', 'leaf-hinge', 'leaf-style', 'leaf-handle', 'leaf-material', 'leaf-leaves', 'leaf-facts'];
+const DOOR_TOOLS = ['leaf-front', 'leaf-material', 'leaf-open', 'leaf-hinge', 'leaf-leaves', 'leaf-facts'];
 
 async function open(browser, width, height, touch, unit, preset, edit = '') {
   const page = await browser.newPage({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: 'reduce' });
@@ -130,7 +130,7 @@ async function kitchenLeafTools(browser, width, height, touch) {
 async function kitchenFrontType(browser, width, height, touch) {
   const doors = HUNG;
   /** Opens the chosen door's Style panel and returns it; Close puts it away so the toolbar shows again. */
-  const style = async k => { await k.use('leaf-style'); return k.page.locator('#editor [data-wardrobe-controls="leaf-panel"] .leaf-panel'); };
+  const style = async k => { await k.use('leaf-front'); return k.page.locator('#editor [data-wardrobe-controls="leaf-panel"] .leaf-panel'); };
   const close = async k => { await k.page.keyboard.press('Escape'); await k.page.waitForTimeout(400); };
   const choose = async (k, door) => {
     for (let n = 0; n < 3 && await k.el('app').getAttribute('data-leaf') !== door.leaf; n++) await k.tap(await k.centre(door));
@@ -176,7 +176,7 @@ async function kitchenFrontType(browser, width, height, touch) {
   assert.equal((await k.read()).fronts.find(f => f.leaf === door.leaf)?.type, 'fixed', `${width}: a fixed panel`);
   await close(k);
   const tools = await k.tools();
-  for (const gone of ['leaf-open', 'leaf-handle', 'leaf-hinge']) assert.ok(!tools.includes(gone), `${width}: a fixed panel has no ${gone} (${tools})`);
+  for (const gone of ['leaf-open', 'leaf-hinge']) assert.ok(!tools.includes(gone), `${width}: a fixed panel has no ${gone} (${tools})`);
   assert.deepEqual(k.errors, [], `${width}: no page errors`);
   await k.page.close();
   console.log(`${width}×${height}: a 70 cm wall door's lift-up disabled with why; a 60 cm wall cabinet's door made lift-up in Style (lifts, a lift fitting, one undo step) and a fixed panel: ok`);

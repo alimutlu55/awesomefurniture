@@ -96,8 +96,8 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
     // A drawer's own front behind a door that covers it has a finger grip, not a handle (D4).
     const grip = !f && !!b.behindDoor;
     // A front made in a style that is its own grip (a handle rail; made-fronts.ts): no handle drilled.
-    const rail = (!!f || b.name === 'Drawer front') && !grip && frontGrips(studioCtx, design, { ...b, style: f?.style });
-    const leafH = f?.handle ? resolveLeafHandle(studioCtx, resolveMaterials(design), f.handle) : handle;
+    const rail = (!!f || b.name === 'Drawer front') && !grip && frontGrips(studioCtx, design, b);
+    const leafH = b.handle ? resolveLeafHandle(studioCtx, resolveMaterials(design), b.handle) : handle;
     // A sliding leaf has no handle that stands proud: it would catch the leaf passing in front of it (make-sliding.ts).
     const handleAt = f ? (f.type && !f.own ? FRONT_TYPES[f.type].handle : 'none') : b.name === 'Drawer front' ? FRONT_TYPES.drawer.handle : 'none';
     if (!leafH.none && !grip && !rail && handleAt !== 'none') {

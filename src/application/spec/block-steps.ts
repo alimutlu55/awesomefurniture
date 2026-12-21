@@ -238,7 +238,7 @@ export const BLOCK_STEPS: readonly SpecStepDef[] = [
   { key: 'carcass-thickness', does: 'Sets the thickness of the piece\'s carcass boards (sides, top, base, fixed partitions), in whole millimetres, where the business allows it: the inside is refitted to the new boards.',
     fields: { mm: thickness }, tools: ['piece:make'], room: true, sets: true,
     run: step => setThickness(step, { kind: 'wardrobe' }) },
-  { key: 'door-across', does: 'Hangs one door over the rectangle of door spaces from one to another, as a door is drawn over them in Doors & handles: the spaces must meet edge to edge.',
+  { key: 'door-across', does: 'Hangs one door over the rectangle of door spaces from one to another, as a door is drawn over them in Fronts: the spaces must meet edge to edge.',
     fields: { door: { is: 'door' }, to: { is: 'choice', what: 'The space at the other corner, as the report lists `doors`', of: spaces } },
     tools: ['piece:handles'], hand: 'A door drawn over several spaces on the piece.',
     run: ({ commands, at, value }) => { commands.doorAcross(at.door, String(value.to)); } },

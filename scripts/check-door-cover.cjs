@@ -63,7 +63,7 @@ async function kitchenDrawers(browser, width, height, touch) {
       const hung = async (box = '.door-bar') => { const card = page.locator(`${box} [aria-pressed="true"]`);
         return await card.count() ? `${await card.getAttribute('data-door-layout')}:${await card.locator('.dm-door').count()}` : 'own'; };
       const drawn = id => page.locator(`.dm-panel [data-door-layout="${id}"] .dm-door`).count();
-      // Choose the piece, then Doors & handles.
+      // Choose the piece, then Fronts.
       if (!await el('toolbar').locator('[data-action="more"]').isVisible()) await tapAt(view.x + view.width / 2, view.y + view.height * (touch ? .5 : .45));
       await doorsPanel(page, el);
       // The layouts' pictures: none draws a door on the single drawer.

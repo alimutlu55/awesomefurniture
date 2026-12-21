@@ -50,7 +50,7 @@ export function createSlidingDoorsPanel({ studioCtx }: { readonly studioCtx: Stu
   requireStudioCtx(studioCtx, 'createSlidingDoorsPanel');
 
   /**
-   * Sliding doors in Doors & handles (domain/wardrobe/sliding-doors.ts), laid out as a person decides them: the Sliding card
+   * Sliding doors in Fronts (domain/wardrobe/sliding-doors.ts), laid out as a person decides them: the Sliding card
    * beside None, Hinged and Glass; how many leaves, as pictures of the front with each leaf's width; the leaf, plain or in
    * an aluminium frame (and then the panels it is split into); the leaves' finish on a drawing of the front itself, where a
    * tap picks every leaf, one leaf or one panel of a framed leaf, and a swatch gives it the front decor, a glass or a mirror;

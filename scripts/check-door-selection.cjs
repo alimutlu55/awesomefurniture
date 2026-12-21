@@ -53,7 +53,7 @@ const { kitchenSelection } = require('./lib/kitchen-door-run.cjs');
       }
       await tap(.06, .12);
       assert.equal(await leaf(), null, `${width}: a tap on empty space lets the leaf go`);
-      // Open / close (Doors & handles) swings every leaf open: a tap where a door stood reaches the bay behind it, not the
+      // Open / close (Fronts) swings every leaf open: a tap where a door stood reaches the bay behind it, not the
       // swung leaf (C1, reaching inside). Closed again, the same tap chooses the leaf again.
       await tap(.5, .4);
       await el('open').evaluate(b => b.click()); await page.waitForTimeout(900);

@@ -12,6 +12,8 @@ import { createKitchenFitCommands } from './kitchen-fit-commands';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import type { EditorState } from '../projects/editor-scene';
 import type { CommandEffects } from './command-effects';
+import type { ItemEdit } from './command-types';
+import type { CollectionKey } from '../../domain/catalog/collections-section';
 import { isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { MODS } from '../../domain/wardrobe/catalog.js';
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
@@ -118,14 +120,16 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
         sizing.refitAfterSize();
         for (let i = 0; i < getDesign().n; i++) kitchenFit.closeGaps(i, grownBy);
     };
-    /** A fitting's own decor keeps to what the business offers (B68); clearing it never is refused. */
-    const decorRefused = (decor: string | null | undefined) => {
-        if (!decor) return false;
-        const offer = offeredItem(offered, 'materials', decor);
+    /** A fitting's own decor, front style and handle keep to what the business offers (B68); clearing one never is refused. */
+    const itemRefused = (collection: CollectionKey, id: string | null | undefined) => {
+        if (!id) return false;
+        const offer = offeredItem(offered, collection, id);
         if (offer.ok === false) effects.report(offer.message);
         return !offer.ok;
     };
-    const editItem: typeof items.editItem = (i, j, edit) => edit.kind && refused(edit.kind, getDesign().secs[i]?.[j]?.k) || decorRefused(edit.decor)
+    const looksRefused = (edit: ItemEdit) => itemRefused('materials', edit.decor) || itemRefused('front-styles', edit.style)
+        || itemRefused('handles', edit.handle?.kind) || itemRefused('handle-finishes', edit.handle?.finish);
+    const editItem: typeof items.editItem = (i, j, edit) => edit.kind && refused(edit.kind, getDesign().secs[i]?.[j]?.k) || looksRefused(edit)
         ? false : items.editItem(i, j, edit);
     /** A possession's shelf is a shelf. */
     const addPossessionShelf: typeof items.addPossessionShelf = key => { if (!notOffered('shelf')) items.addPossessionShelf(key); };

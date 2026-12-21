@@ -20,7 +20,7 @@ function thumbnail(piece: EditorState, spaces: readonly DoorArea[], option: Door
 }
 
 /**
- * Doors for the chosen piece, in Doors & handles: one-tap layouts for the whole piece (no doors, one per bay, top and
+ * Doors for the chosen piece, in Fronts: one-tap layouts for the whole piece (no doors, one per bay, top and
  * bottom, lower only, one per space; door-plans.ts), and Draw doors on the piece. Drawing, the panel steps aside and a
  * bar takes the toolbar's place with the same layouts, Undo and Done. On the piece,
  * each open space is outlined; a drag over spaces makes them one door (a pair when too wide for one leaf), a tap puts a
@@ -34,7 +34,7 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
     bar.innerHTML = '<div class="dm-layouts"></div><div class="dm-foot"><span class="dm-hint">Drag over spaces for one door. Tap to add or remove.</span>'
         + `<button type="button" class="dm-undo" data-door-undo aria-label="Undo">${UNDO}</button><button type="button" class="dm-done" data-door-done>Done</button></div>`;
     view.append(bar);
-    // The same layouts in Doors & handles, over the doors' kind and style, with the way into drawing them on the piece.
+    // The same layouts in Fronts, over the doors' kind and style, with the way into drawing them on the piece.
     const shelf = doc.createElement('div');
     shelf.className = 'dm-panel';
     shelf.innerHTML = '<div class="dm-layouts"></div><button type="button" class="dm-draw" data-door-draw>Draw doors on the piece</button>';
@@ -176,7 +176,7 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
         // The layout the piece has already is no change, and no undo step.
         if (id && card.getAttribute('aria-pressed') !== 'true') { ports.commands.layOutDoors(id as Parameters<DoorModePorts['commands']['layOutDoors']>[0]); ports.redraw(); }
     });
-    // From Doors & handles: the panel steps aside so the piece can be drawn on.
+    // From Fronts: the panel steps aside so the piece can be drawn on.
     lifetime.listen(shelf.querySelector('[data-door-draw]')!, 'click', () => { ports.closePanel(); start(); });
     frame = win?.requestAnimationFrame(watch) ?? 0;
     lifetime.listen(bar.querySelector('[data-door-undo]')!, 'click', () => ports.undo());

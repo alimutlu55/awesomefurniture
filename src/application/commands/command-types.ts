@@ -1,4 +1,5 @@
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
+import type { FrontStyle, LeafHandleOverride } from '../../domain/wardrobe/front-styles';
 import type { ItemKind, StoragePurpose } from '../../domain/wardrobe/wardrobe';
 export interface ItemEdit {
     kind?: ItemKind;
@@ -7,6 +8,10 @@ export interface ItemEdit {
     stretch?: boolean;
     finish?: EditorItem['f'];
     decor?: string | null;
+    /** Its own front's style; null: the piece's. */
+    style?: FrontStyle | null;
+    /** What to change of its own front's handle; null: the piece's. */
+    handle?: LeafHandleOverride | null;
     purpose?: StoragePurpose;
     hinge?: 'left' | 'right' | null;
     tiers?: number;

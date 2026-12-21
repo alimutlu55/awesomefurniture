@@ -1,7 +1,7 @@
 import { FRONT_TYPE_KEYS, type FrontTypeKey } from '../../domain/wardrobe/front-types';
 import { z } from 'zod';
 import type { StudioContext } from '../../domain/catalog/studio-context';
-import { DOOR_JOINS, MAX_SLIDING_LEAVES, SLIDING_TRACKS, hingeRoleProblem, type DesignFronts } from '../../domain/wardrobe/front-styles';
+import { DOOR_JOINS, MAX_SLIDING_LEAVES, SLIDING_TRACKS, hingeRoleProblem, type DesignFronts, type LeafHandleOverride } from '../../domain/wardrobe/front-styles';
 import { frontRevealSteps } from '../../domain/wardrobe/front-values';
 import { parameter } from '../../domain/construction/parameters';
 import { HINGE_RULES, type HingeRole } from '../../domain/wardrobe/hinges';
@@ -32,6 +32,17 @@ const sliding = z.strictObject({
   })).describe('An aluminium leaf split into panels, keyed by its place from the left').optional(),
 }).describe('The doors slide on a track across the whole front instead of hinging; {} gives the default leaves');
 
+/** One front's own handle, a door leaf's or a fitting's: what it leaves out is the cabinet's. */
+export function createHandleOverrideSchema(studioCtx: StudioContext): z.ZodType<LeafHandleOverride> {
+  const { collectionId } = createCollectionIds({ studioCtx });
+  const ids = (collection: 'handles' | 'handle-finishes') => studioCtx.offered(collection).map(entry => entry.id);
+  return z.strictObject({
+    kind: collectionId('handles', { message: oneOfMessage('handle', ids('handles')) }).optional(),
+    size: z.union([z.number().int().positive(), z.literal('full')]).optional(),
+    finish: collectionId('handle-finishes', { message: oneOfMessage('handle finish', ids('handle-finishes')) }).optional(),
+  }) as unknown as z.ZodType<LeafHandleOverride>;
+}
+
 const cache = new WeakMap<StudioContext, z.ZodType<DesignFronts>>();
 
 export function createFrontsSchema(studioCtx: StudioContext): z.ZodType<DesignFronts> {
@@ -50,11 +61,7 @@ export function createFrontsSchema(studioCtx: StudioContext): z.ZodType<DesignFr
     decor: z.string().describe('Its own front decor id (a glass or mirror leaf among wood ones); left out, the cabinet\'s front decor').optional(),
     style: collectionId('front-styles', { message: styleMessage })
       .describe('Its own front style; left out, the cabinet\'s front style').optional(),
-    handle: z.strictObject({
-      kind: collectionId('handles', { message: oneOfMessage('handle', ids('handles')) }).optional(),
-      size: z.union([z.number().int().positive(), z.literal('full')]).optional(),
-      finish: collectionId('handle-finishes', { message: oneOfMessage('handle finish', ids('handle-finishes')) }).optional(),
-    }).describe('Its own handle override; left out, the cabinet\'s handle').optional(),
+    handle: createHandleOverrideSchema(studioCtx).describe('Its own handle override; left out, the cabinet\'s handle').optional(),
     join: z.array(z.enum(DOOR_JOINS, oneOf('join side', DOOR_JOINS)))
       .describe('Only on an opening ("bay.row"): its door carries on over the opening above ("up") and/or to its right ("right"), across the board between').optional(),
     type: z.enum(FRONT_TYPE_KEYS as unknown as [FrontTypeKey, ...FrontTypeKey[]])

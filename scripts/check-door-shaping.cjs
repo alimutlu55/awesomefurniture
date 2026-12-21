@@ -1,5 +1,5 @@
 // Real browser check: doors put where the person wants them (door-mode.ts), on a piece of two bays of four spaces with
-// no doors, with the mouse at 1440×900 and by touch at 375×812. Doors & handles offers the layouts (one tap hangs them)
+// no doors, with the mouse at 1440×900 and by touch at 375×812. Fronts offers the layouts (one tap hangs them)
 // and Draw doors on the piece, which shows a bar of layouts and outlines the open spaces; a layout card hangs its doors; Undo takes them back; a drag over two spaces makes one door,
 // a tap on an open space puts a door on it and a tap on a door takes it off; a drag over both bays makes one door of two
 // leaves over the doors it crosses; Done ends it. A door's own menu offers Separate doors and Take door off.
@@ -43,7 +43,7 @@ async function kitchenDoors(browser, width, height, touch) {
     };
     const middle = r => at((r.x0 + r.x1) / 2 - (r.x1 - r.x0) * .2, (r.y0 + r.y1) / 2);
     const before = await read();
-    // Choose the unit, then More › Doors & handles.
+    // Choose the unit, then More › Fronts.
     await tap(await at(before.w - .5, before.h * .3));
     await el('toolbar').locator('[data-action="more"]').click(); await page.waitForTimeout(250);
     await page.locator('#editor .contextual-popover [data-action="handles"]').click(); await page.waitForTimeout(800);
@@ -113,11 +113,11 @@ async function kitchenDoors(browser, width, height, touch) {
       const openSpaces = async () => Number(await el('view').getAttribute('data-door-spaces') ?? -1);
       const pressed = () => page.locator('.door-bar [aria-pressed="true"]').getAttribute('data-door-layout');
       const bar = page.locator('.door-bar');
-      /** More › Doors & handles: the layouts are there, over Draw doors on the piece. */
+      /** More › Fronts: the layouts are there, over Draw doors on the piece. */
       const doorsPanel = async () => {
         await el('toolbar').locator('[data-action="more"]').click(); await page.waitForTimeout(250);
         const more = await page.locator('.contextual-popover [data-action]').evaluateAll(bs => bs.map(b => b.dataset.action));
-        assert.ok(!more.includes('place-doors'), `${width}: doors are placed in Doors & handles, not from More (${more})`);
+        assert.ok(!more.includes('place-doors'), `${width}: doors are placed in Fronts, not from More (${more})`);
         await page.locator('.contextual-popover [data-action="handles"]').click(); await page.waitForTimeout(800);
       };
       const arrange = async () => {
@@ -126,10 +126,10 @@ async function kitchenDoors(browser, width, height, touch) {
       };
       // Choose the piece: a first tap on it chooses the piece, not what is inside.
       await tapAt(view.x + view.width / 2, view.y + view.height * (touch ? .5 : .45));
-      // Doors & handles: a layout in one tap, from the panel.
+      // Fronts: a layout in one tap, from the panel.
       await doorsPanel();
       const panelCards = page.locator('.dm-panel [data-door-layout]');
-      assert.deepEqual(await panelCards.evaluateAll(b => b.map(x => x.dataset.doorLayout)), ['none', 'bay', 'split', 'lower', 'space'], `${width}: layouts in Doors & handles`);
+      assert.deepEqual(await panelCards.evaluateAll(b => b.map(x => x.dataset.doorLayout)), ['none', 'bay', 'split', 'lower', 'space'], `${width}: layouts in Fronts`);
       await page.locator('.dm-panel [data-door-layout="split"]').click(); await settle();
       assert.equal(await page.locator('.dm-panel [aria-pressed="true"]').getAttribute('data-door-layout'), 'split', `${width}: Top & bottom hung from the panel`);
       await shot('panel');
@@ -216,7 +216,7 @@ async function kitchenDoors(browser, width, height, touch) {
       assert.match(await app.getAttribute('data-leaf') ?? '', /^0\.2\.\d$/, `${width}: a tap on the top door chooses a leaf of it`);
       await el('toolbar').locator('[data-action="leaf-leaves"]').click(); await page.waitForTimeout(250);
       const offered = await page.locator('.contextual-popover [data-action]').evaluateAll(bs => bs.map(b => b.dataset.action));
-      // Draw doors lives in the piece's Doors & handles (contextual-actions.js leafCountActions), not in a door's menu.
+      // Draw doors lives in the piece's Fronts (contextual-actions.js leafCountActions), not in a door's menu.
       assert.ok(offered.includes('leaves-0') && offered.includes('leaf-separate') && !offered.includes('place-doors'), `${width}: ${offered}`);
       assert.ok(!offered.some(k => k.startsWith('leaf-join-')), `${width}: no join list`);
       await shot('door-menu');

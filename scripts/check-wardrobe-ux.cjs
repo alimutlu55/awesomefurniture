@@ -20,7 +20,7 @@ async function translatedToolbar(browser,lang) {
   await page.waitForTimeout(500);
   const clipped = await toolbar.locator('button:visible').evaluateAll(bs=>bs.filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>b.innerText));
   assert.deepEqual(clipped,[],lang+' has no clipped labels');
-  for(const [key,label] of [['resize','Size'],['add-item','Fittings'],['handles','Doors'],['fronts','Finish']]) {
+  for(const [key,label] of [['resize','Size'],['add-item','Fittings'],['handles','Fronts'],['fronts','Finish']]) {
    const button = toolbar.locator('[data-action="'+key+'"]');
    assert.ok(await button.isVisible(),lang+': '+label+' directly on the bar');
    assert.equal((await button.innerText()).trim(),dict[label]);
@@ -54,7 +54,7 @@ async function translatedToolbar(browser,lang) {
    assert.equal((await report()).wardrobes.length,1,'Manual setup keeps the wardrobe');
    assert.equal(await el('[data-editor-id="toolbar"]').getAttribute('data-context'),'wardrobe');
    await shot('manual');
-   for(const [key,label] of [['resize','Size'],['add-item','Fittings'],['handles','Doors'],['fronts','Finish']]){
+   for(const [key,label] of [['resize','Size'],['add-item','Fittings'],['handles','Fronts'],['fronts','Finish']]){
     const button=el('[data-action="'+key+'"]:visible');
     assert.equal((await button.textContent({timeout:3500})).trim(),label);
    }

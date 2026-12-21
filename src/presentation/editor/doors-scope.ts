@@ -1,7 +1,7 @@
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { canHangDoors } from '../../domain/wardrobe/door-plans';
-import { ownsFront } from '../../domain/wardrobe/fittings';
+import { showsFronts } from '../../domain/drawings/drawer-fronts';
 import { resolveFronts } from '../../domain/wardrobe/front-styles';
 import { resolveHandle } from '../../domain/wardrobe/handles';
 import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
@@ -11,7 +11,7 @@ import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studi
 export interface DoorsScopePorts {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
-  /** The Doors & handles panel (handles-panel.ts), once it is mounted. */
+  /** The Fronts panel (handles-panel.ts), once it is mounted. */
   panel(): HTMLElement | null;
   /** The pieces a choice goes to when it is not the selected one's alone (editor-tools.ts); null: the selected piece. */
   scope(): readonly number[] | null;
@@ -22,7 +22,7 @@ export interface DoorsScopePorts {
 }
 
 /** Whether a piece has a front at all: doors of its own, or a fitting that closes its space with its own front. */
-export const hasFronts = (design: EditorDesign): boolean => design.doors !== 'none' || design.secs.some(bay => bay.some(it => ownsFront(it.k)));
+export const hasFronts = showsFronts;
 /** Whether a piece has doors of its own that can change kind (hinged, glass): hung, not sliding. */
 export const hasOwnDoors = (design: EditorDesign): boolean => design.doors !== 'none' && !slides(design);
 /** Which pieces among several a choice of the doors' kind goes to, under the studio's items. */
@@ -39,7 +39,7 @@ const NONE = 'push-to-open';
 const shared = (values: readonly string[]): string | undefined => values.length && values.every(v => v === values[0]) ? values[0] : undefined;
 
 /**
- * Doors & handles for several pieces at once (every piece with nothing selected, or those picked with Select several).
+ * Fronts for several pieces at once (every piece with nothing selected, or those picked with Select several).
  * The panel is drawn for one piece; here it is made true to them all: what is one piece's own business (its door
  * layout, drawing doors, the handle's side, opening it) gives way (styled off by `data-scope`), a choice shows as
  * chosen only where every piece it applies to has it, and a row whose pieces differ says Mixed. Runs each frame while the panel is on show, as the door layouts do (door-mode.ts).

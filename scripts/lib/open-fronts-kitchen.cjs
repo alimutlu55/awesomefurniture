@@ -62,7 +62,7 @@ async function openKitchenUnits(browser, width, height, touch, shot) {
     const shut = await canvas();
     let entry = await more();
     assert.equal((await entry.textContent()).trim(), 'Open', `${width} ${name}: More offers Open`);
-    assert.equal(await el('open').isDisabled(), false, `${width} ${name}: Open / close in Doors & handles is on`);
+    assert.equal(await el('open').isDisabled(), false, `${width} ${name}: Open / close in Fronts is on`);
     await press(entry);
     if (!reduced) {
       // Without reduced motion the fronts move over several frames: the view differs between two moments of the move.
@@ -80,7 +80,7 @@ async function openKitchenUnits(browser, width, height, touch, shot) {
       await tap(await at(w * .5, h * .55));
       const chosen = await page.evaluate(() => window.kitchenFixture.editor.scene().wardrobes[0].state.item);
       assert.equal(chosen, 0, `${width} ${name}: open, a tap inside chooses what is there`);
-      // Closed again with the button in Doors & handles; Escape lets the shelves go, the piece stays chosen.
+      // Closed again with the button in Fronts; Escape lets the shelves go, the piece stays chosen.
       await el('open').evaluate(b => b.click());
       await settle();
       await page.keyboard.press('Escape'); await page.waitForTimeout(300);
