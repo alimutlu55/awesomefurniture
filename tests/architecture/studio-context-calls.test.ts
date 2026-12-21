@@ -29,6 +29,28 @@ test('a JavaScript call to a context-first function without the context first is
   assert.deepEqual(studioContextCallIssues(root, 'scripts/typed.ts'), [], 'TypeScript callers are the compiler\'s');
 });
 
+test('code sent to the page as a template string, a call on an inline import and a name no longer exported are found', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ctx-calls-'));
+  mkdirSync(join(root, 'src'));
+  mkdirSync(join(root, 'scripts'));
+  writeFileSync(join(root, 'src/rules.ts'), 'export function f(studioCtx: object, d: number) { return d; }\nconst k = 1;\nexport { k as kept };\n');
+  writeFileSync(join(root, 'scripts/page.cjs'), [
+    "const { f, gone } = require('../src/rules.ts');",
+    "import { kept, removed } from '../src/rules.ts';",
+    'page.evaluate(`(async () => {',
+    "  const { f: h, alsoGone } = await import('/src/rules.ts'); h(${n}); h(pageStudioCtx, ${n});",
+    "})()`);",
+    "(await import('/src/rules.ts')).f(3); (await import('/src/rules.ts')).f(studioCtx, 3);",
+  ].join('\n'));
+  assert.deepEqual(studioContextCallIssues(root, 'scripts/page.cjs'), [
+    'scripts/page.cjs:1 gone is not exported by src/rules.ts',
+    'scripts/page.cjs:2 removed is not exported by src/rules.ts',
+    'scripts/page.cjs:4 alsoGone is not exported by src/rules.ts',
+    'scripts/page.cjs:4 h(__)',
+    "scripts/page.cjs:6 (await import('/src/rules.ts')).f(3)",
+  ]);
+});
+
 test('every JavaScript and in-page call to a context-first function passes the context first', () => {
   const files = execFileSync('git', ['ls-files', 'src', 'tests', 'scripts'], { cwd: ROOT, encoding: 'utf8' }).split('\n')
     .filter(f => /\.([cm]?js|m?ts)$/.test(f) && !f.endsWith('.d.ts'));
