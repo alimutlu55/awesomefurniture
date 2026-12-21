@@ -12,21 +12,20 @@ import type { SurfaceShapeEditorPorts } from './surface-shape-editor.ports';
 import { fitSummary } from '../experience/reveal';
 import { lengthWithUnit } from './length-unit-state';
 import { planInBackground } from './planner-worker-client';
-import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface RecoveryPorts extends Pick<WardrobeSizeBackendPorts,'model'|'history'>, Pick<SurfaceShapeEditorPorts,'listen'|'callbacks'> {
   offer: SpecOffer;
   allowed(state: EditorState): boolean;
 }
 
-function capacity(studioCtx: StudioContext, scene: EditorScene) {
-  const { describeScene } = createSceneDescriber({ studioCtx });
+function capacity(offer: Pick<RecoveryPorts['offer'], 'studioCtx'>, scene: EditorScene) {
+  const { describeScene } = createSceneDescriber({ studioCtx: offer.studioCtx });
   const index = scene.wardrobes.findIndex(w => w.id === scene.activeWardrobe);
   return fitSummary({ wardrobes: [describeScene(scene).wardrobes[index]!] });
 }
 
-function diagram(studioCtx: StudioContext, state: EditorState) {
-  const geometry = createWardrobeGeometry(studioCtx, () => state);
+function diagram(offer: Pick<RecoveryPorts['offer'], 'studioCtx'>, state: EditorState) {
+  const geometry = createWardrobeGeometry(offer.studioCtx, () => state);
   const height = geometry.ih();
   return geometry.widths().map((width,i) => {
     const zones = geometry.computeLayout(i).map((box,j) => {
@@ -85,7 +84,7 @@ export function resizeRecovery(root: HTMLElement, { model, history, callbacks, l
       return;
     }
     proposal = candidate;
-    const before = capacity(offer.studioCtx, model.scene), after = capacity(offer.studioCtx, candidate);
+    const before = capacity(offer, model.scene), after = capacity(offer, candidate);
     const piece = candidate.wardrobes.find(c => c.id === candidate.activeWardrobe)!;
     const line = (value: string) => {
       const row = root.ownerDocument.createElement('span');
@@ -95,7 +94,7 @@ export function resizeRecovery(root: HTMLElement, { model, history, callbacks, l
     text.replaceChildren(line(lengthWithUnit(model.activeCabinet().state.w) + ' → ' + lengthWithUnit(requested)),
       line(`${after.placed} of ${after.asked} items fit`), line('Previously ' + before.placed),
       ...after.short.map(r => line(`${r.possession.label} −${r.asked - r.holds}`)));
-    plan.innerHTML = diagram(offer.studioCtx, piece.state);
+    plan.innerHTML = diagram(offer, piece.state);
     action.textContent = 'Apply new layout';
     panel.scrollIntoView({block:'center'});
   });

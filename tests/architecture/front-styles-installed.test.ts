@@ -8,7 +8,7 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { defaultMaterials } from '../../src/domain/materials/configured-materials';
 import { frontStyle, madeStyle, resolveFronts, withFrontStyle } from '../../src/domain/wardrobe/front-styles';
 import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
-import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
+import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { completeProfile } from '../helpers/complete-profile';
 
@@ -20,6 +20,7 @@ const testCatalog = catalogFromSource({ business: 'acme', profile: completeProfi
     innerProfile: 'square', decors: ['unicolor_matte'] }],
 } } }) as never });
 const testKnown = studioContext(testCatalog);
+const { renderCabinetDoors } = createDoorRenderer({ studioCtx: testKnown });
 const OWN = 'b:acme:shaker-80';
 
 test('installed · an own style resolves by its id; a platform style the business does not offer is still known', () => {
@@ -38,7 +39,7 @@ test('installed · the design takes its own style, is made in it, and its leaves
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); parent?.add(mesh); return mesh;
   };
   const materials = createCabinetMaterials(testKnown, { M }, design);
-  const pivots = renderCabinetDoors(testKnown, design, createWardrobeGeometry(testKnown, () => design).widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
+  const pivots = renderCabinetDoors(design, createWardrobeGeometry(testKnown, () => design).widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
   for (const pivot of pivots) {
     const mesh = pivot.children.find(c => c instanceof THREE.Mesh) as THREE.Mesh;
     const xs = Array.from(mesh.geometry.getAttribute('position').array as ArrayLike<number>).filter((_, i) => i % 3 === 0), w = Math.max(...xs) - Math.min(...xs);

@@ -1,3 +1,4 @@
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const THREE = require('three');
@@ -58,7 +59,7 @@ test('rulers behind the camera are hidden rather than mirrored and pinned to the
  const l = f.renderState.labs.find(l => l.ruler), cam = new THREE.PerspectiveCamera(35, 1, 1, 10000);
  cam.position.set(0, 100, -1000); cam.lookAt(0, 100, -2000); cam.updateMatrixWorld();
  const { createDimensionRenderer } = require('../src/presentation/viewport/dimension-renderer.js');
- const d = createDimensionRenderer({ dom: { document: {}, $: () => f.nodes.labels }, renderState: f.renderState, resources: { cam } });
+ const d = createDimensionRenderer({ studioCtx: PLATFORM_STUDIO, dom: { document: {}, $: () => f.nodes.labels }, renderState: f.renderState, resources: { cam } });
  assert.equal(d.drawScreenRuler(l, { width: 800, height: 600 }, 60, 18, bounds).visible, false);
  d.finishScreenRuler(l); assert.equal(l.rulerNode.style.display, 'none');
 });
@@ -104,7 +105,8 @@ test('cleared assistant figures remain hidden and pooled figures rejoin rebuilt 
 });
 
 test('badge values use precise geometry in every display unit, including both slope ends', t => {
- const { decorateDimensionScrubber } = require('../src/presentation/viewport/dimension-scrubber-label.ts');
+ const { createDimensionScrubberLabel } = require('../src/presentation/viewport/dimension-scrubber-label.ts');
+ const { decorateDimensionScrubber } = createDimensionScrubberLabel({ studioCtx: PLATFORM_KNOWN });
  const { currentLengthUnit, setLengthUnit } = require('../src/presentation/editor/length-unit-state.ts');
  const { measureNumber, unitSuffix } = require('../src/presentation/editor/editor-format.js');
  const unit = currentLengthUnit(); t.after(() => setLengthUnit(unit));
@@ -114,7 +116,7 @@ test('badge values use precise geometry in every display unit, including both sl
   setLengthUnit(unit);
   const el = new f.nodes.labels.constructor(); el.className = 'lbl dim dimension-scrubber scrub-' + axis;
   el.textContent = axis[0].toUpperCase() + ' ' + measureNumber(value) + unitSuffix();
-  const text = el.textContent; decorateDimensionScrubber(PLATFORM_KNOWN, el, design);
+  const text = el.textContent; decorateDimensionScrubber(el, design);
   assert.equal(Number(el.getAttribute('aria-valuenow')), value);
   assert.equal(el.textContent, text, 'model precision is retained independently of displayed rounding');
  }

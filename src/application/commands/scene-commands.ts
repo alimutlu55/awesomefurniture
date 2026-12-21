@@ -80,7 +80,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
     };
     /** A platform preset, else a card of a business's own unit type it offers (B73); an own one it does not offer is none. */
     const presetOf = (key: string) => kitchenPreset(key) ?? offer.kitchenPresets.find(entry => entry.id === key)?.item;
-    const kitchen = createKitchenCommands(getScene, { checkpoint, report, placeAlone, presetOf, studioCtx: studioCtx });
+    const kitchen = createKitchenCommands(getScene, { checkpoint, report, placeAlone, presetOf, studioCtx });
     /** Adds a unit of a kitchen preset the business offers (B23); one it does not offer is refused, with a message. */
     const addKitchenUnit: typeof kitchen.addKitchenUnit = (presetKey, placement) => {
         const preset = presetOf(presetKey);
@@ -115,10 +115,10 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
         active, initialDesign, collision, ceilings, geometry, design, blockedMessage, growFrontShape: growCabinetFront, discardCheckpoint,
         duplicateKitchenUnit: kitchen.duplicateKitchenUnit, fittings, items: studioCtx, limits: studioCtx.limits,
         hangingHeight: design => hangingHeight(design, studioCtx.stamp.parameters, studioCtx),
-    }, addKitchenUnit, studioCtx: studioCtx });
+    }, addKitchenUnit, studioCtx });
     const align = createAlignCommands(studioCtx, getScene, collision);
     const late = { resize: (_width: number) => false };
-    const fill = createFillCommands({ studioCtx: studioCtx, getScene, active, checkpoint, discardCheckpoint, report, resize: width => late.resize(width) });
+    const fill = createFillCommands({ studioCtx, getScene, active, checkpoint, discardCheckpoint, report, resize: width => late.resize(width) });
     const commands = {
         ...createKitchenConstructionCommands(studioCtx, getScene, checkpoint, report),
         ...createPieceStandCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('Standing it there', c) : null,
@@ -164,7 +164,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
         applyShapeTemplate(template: ShapeTemplateId) {
             const cabinet = active(), state = cabinet.state, empty = !state.secs.some(items => items.length) && !state.dividers.length;
             const stock = wardrobePanelThickness(studioCtx, state);
-            const start = createFromTemplate(template, { known: studioCtx, w: state.w, h: state.h, maxN: geometry.maxN(), thickness: stock, plinth: plinthOf(state) });
+            const start = createFromTemplate(template, { studioCtx, w: state.w, h: state.h, maxN: geometry.maxN(), thickness: stock, plinth: plinthOf(state) });
             const next = structuredClone(state);
             if (empty) Object.assign(next, { n: start.n, wt: start.wt, sel: Math.min(state.sel, start.n - 1) });
             const shape = structuredClone(start.shape);

@@ -11,8 +11,7 @@ import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { hasTrait } from '../../domain/wardrobe/fittings';
 import { createSceneCommands } from './scene-commands';
 import { createAlignTargets } from './align-commands';
-import type { StudioContext } from '../../domain/catalog/studio-context';
-import { requireStudioCtx } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /**
  * Fit to wall: the kitchen the selected unit stands in, made as long as the wall has room for. The run is one item:
@@ -144,7 +143,7 @@ export function createRunFit({ studioCtx }: { readonly studioCtx: StudioContext 
     if (!gap) return { ok: false, message: 'This kitchen already reaches the wall.' };
     const scene = structuredClone(source);
     const piece = scene.wardrobes.find(w => w.id === scene.activeWardrobe)!;
-    const commands = createSceneCommands(() => scene, { studioCtx: studioCtx });
+    const commands = createSceneCommands(() => scene, { studioCtx });
     const { pairs, added } = addCabinets(scene, commands, piece);
     const { row } = kitchenOf(scene, piece);
     return share(scene, commands, piece, pairs, added, wallGap(scene, row[0]!, 'left'), wallGap(scene, row[row.length - 1]!, 'right'));
@@ -165,7 +164,7 @@ export function createRunFit({ studioCtx }: { readonly studioCtx: StudioContext 
     const roomLeft = wallGap(scene, row[0]!, 'left'), roomRight = wallGap(scene, row[row.length - 1]!, 'right');
     if (change > roomLeft + roomRight + .05) return { ok: false, message: 'The wall has room for ' + (now.wall ?? now.length) + ' cm.' };
     const right = change < 0 ? change : Math.min(change, roomRight);
-    return share(scene, createSceneCommands(() => scene, { studioCtx: studioCtx }), piece, [], 0, Math.round((change - right) * 10) / 10, right);
+    return share(scene, createSceneCommands(() => scene, { studioCtx }), piece, [], 0, Math.round((change - right) * 10) / 10, right);
   }
 
   /** The kitchen's floor row made `left` and `right` cm longer at its ends, its cabinets sharing the change (fitRun). */

@@ -35,7 +35,7 @@ const reopen = (json: string) => projectToScene(createProjectCodec({ studioCtx: 
 /** Designs as the editor makes them: every wardrobe shape, planned by Auto design, and every kitchen preset. */
 function fixtures(): EditorState[] {
   const wardrobes = SHAPE_TEMPLATES.map(t => {
-    const state = createEditorState(platformPort), start = createFromTemplate(t.id, { known: PLATFORM_KNOWN, w: state.w, h: state.h, maxN: 6 });
+    const state = createEditorState(platformPort), start = createFromTemplate(t.id, { studioCtx: PLATFORM_KNOWN, w: state.w, h: state.h, maxN: 6 });
     Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
     const best = generateDesignedLayouts(PLATFORM_KNOWN, createWardrobeGeometry(PLATFORM_KNOWN, () => state).plannerConfig())[0];
     if (best) createDesignCommands(PLATFORM_KNOWN, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }).applyProposal(best as never);

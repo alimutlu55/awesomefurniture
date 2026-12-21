@@ -11,6 +11,7 @@ function designFixture(c){
  return c;
 }
 function dependencies(c){return {
+ studioCtx:PLATFORM_KNOWN,
  dom:require('./dom-fixture.cjs').domFixture(),
  camera:c, rendering:c, interactions:c, inspector:c, planner:c, shell:c, picking:c,
  cameraState:c, interactionState:c, renderState:c, selectionState:c, plannerState:c, shellState:c,

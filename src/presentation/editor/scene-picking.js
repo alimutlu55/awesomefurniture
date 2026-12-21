@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import { boardsUnder } from './board-focus';
+import { createBoardFocus } from './board-focus';
 import { faceNormal, snapToFace } from './measure-snap';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /** An oblique ray may enter an empty opening before reaching an invisible
  * fitting volume. Such a volume cannot own selection or arm an item drag. */
 export function fittingAtOpening(opening, fitting) {
@@ -12,9 +13,11 @@ export function fittingAtOpening(opening, fitting) {
 }
 /** @typedef {{ x: number, y: number, z: number }} Point3 */
 /** @param {import('./scene-picking.ports').CreateScenePickingPorts} ports */
-export function createScenePicking({ known, dom, interactionState, renderState, resources, model }) {
+export function createScenePicking({ studioCtx, dom, interactionState, renderState, resources, model }) {
     // Sheets and the software keyboard can change the canvas between events.
     // Picking must use its current bounds, including within the same frame.
+    requireStudioCtx(studioCtx, 'createScenePicking');
+    const { boardsUnder } = createBoardFocus({ studioCtx });
     const getRect = () => resources.cv.getBoundingClientRect();
     const pointer = new THREE.Vector2();
     /** Points the picking ray through the pointer. */
@@ -76,7 +79,7 @@ export function createScenePicking({ known, dom, interactionState, renderState, 
     function finderFor(piece, bay) {
         const key = piece.id + ':' + bay, kept = finders.get(key);
         if (kept && kept.state === piece.state && kept.stamp === renderState.buildStamp) return kept.find;
-        const find = boardsUnder(known, piece.state, bay);
+        const find = boardsUnder(piece.state, bay);
         finders.set(key, { state: piece.state, stamp: renderState.buildStamp, find });
         return find;
     }

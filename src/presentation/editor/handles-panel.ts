@@ -21,7 +21,7 @@ export interface HandlesPanelPorts {
   pick?(handles: { finish: HandleFinish; handle: string; size?: HandleSize | undefined }): void;
   pieces(): number;
   /** The business's catalog: the handles it offers. */
-  catalog: CatalogPort;
+  studioCtx: CatalogPort;
 }
 
 /**
@@ -30,13 +30,13 @@ export interface HandlesPanelPorts {
  * bindings), and the metal of the fittings inside. A tap applies at once; All gives every piece these handles.
  */
 export function createHandlesPanel(document: Document, ports: HandlesPanelPorts) {
-  const offeredHandles = ports.catalog.offered('handles').map(entry => entry.item);
+  const offeredHandles = ports.studioCtx.offered('handles').map(entry => entry.item);
   // The finishes the business offers (B82): push to open is a card among the handles, only where it is offered; the
   // others are colours. A handle comes back from push to open in the first colour.
-  const finishes = ports.catalog.offered('handle-finishes').map(entry => entry.item);
+  const finishes = ports.studioCtx.offered('handle-finishes').map(entry => entry.item);
   const colours = finishes.filter(f => f.key !== PUSH_TO_OPEN), pushOffered = finishes.length > colours.length;
   const firstColour = colours[0]?.key;
-  const fittings = ports.catalog.offered('accessory-finishes').map(entry => entry.item);
+  const fittings = ports.studioCtx.offered('accessory-finishes').map(entry => entry.item);
   const panel = document.createElement('div');
   panel.className = 'hp';
   const dot = (attr: string, f: MetalFinishDef, on?: boolean) => {
@@ -62,7 +62,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   const all = <T extends HTMLElement>(s: string) => [...panel.querySelectorAll<T>(s)];
   let design: EditorDesign | null = null, sizesShown = '';
   const mark = (b: HTMLElement, on: boolean) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); };
-  const current = () => resolveHandle(ports.catalog, resolveMaterials(design ?? {}));
+  const current = () => resolveHandle(ports.studioCtx, resolveMaterials(design ?? {}));
 
   for (const b of all('[data-handle-kind]')) b.onclick = () => {
     const kind = b.dataset.handleKind!, now = current();
@@ -95,7 +95,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
 
   function render() {
     if (!design) return;
-    const m = resolveMaterials(design), h = resolveHandle(ports.catalog, m), colour = h.none ? '#77736c' : handleFinishDef(ports.catalog, h.finish).colour;
+    const m = resolveMaterials(design), h = resolveHandle(ports.studioCtx, m), colour = h.none ? '#77736c' : handleFinishDef(ports.studioCtx, h.finish).colour;
     for (const b of all('[data-handle-kind]')) {
       const def = offeredHandles.find(k => k.key === b.dataset.handleKind);
       const span = b.querySelector<HTMLElement>('.mp-hpic span');
@@ -109,7 +109,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
     // A piece already on push to open keeps its card when the business no longer offers it (D3).
     $<HTMLButtonElement>('[data-handle-none]').hidden = !pushOffered && !h.none;
     // Sliding leaves pass each other: only a flush pull is offered, and the one they carry is shown on.
-    const slid = slides(design), pull = slid ? slidingPull(ports.catalog, design) : null;
+    const slid = slides(design), pull = slid ? slidingPull(ports.studioCtx, design) : null;
     for (const b of all<HTMLButtonElement>('[data-handle-kind]')) {
       const kind = offeredHandles.find(k => k.key === b.dataset.handleKind);
       b.disabled = slid && (kind?.projectionMm ?? 0) > 0;
@@ -118,8 +118,8 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
     }
     $<HTMLButtonElement>('[data-handle-none]').disabled = slid;
     if (slid) mark($('[data-handle-none]'), false);
-    syncRow('colour', 'handle-finish', colours, h.none ? undefined : h.finish, id => handleFinishDef(ports.catalog, id));
-    syncRow('fittings', 'accessory-finish', fittings, m.internalAccessoryFinish, id => accessoryFinishDef(ports.catalog, id));
+    syncRow('colour', 'handle-finish', colours, h.none ? undefined : h.finish, id => handleFinishDef(ports.studioCtx, id));
+    syncRow('fittings', 'accessory-finish', fittings, m.internalAccessoryFinish, id => accessoryFinishDef(ports.studioCtx, id));
     for (const b of all('[data-handle-finish]')) mark(b, !h.none && b.dataset.handleFinish === h.finish);
     for (const b of all('[data-accessory-finish]')) mark(b, b.dataset.accessoryFinish === m.internalAccessoryFinish);
     // Sizes the chosen handle comes in; none for push to open or a handle made in one size.

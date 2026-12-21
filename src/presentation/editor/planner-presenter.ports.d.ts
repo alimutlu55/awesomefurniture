@@ -3,7 +3,7 @@ import type { CatalogSource } from '../../domain/catalog/catalog-source';
 /** Explicit dependencies consumed by this module. */
 export interface CreatePlannerPresenterPorts {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: StudioContext;
+  readonly studioCtx: StudioContext;
   /** The source of the page's catalog, which Auto design's worker resolves its own from (`CatalogPort.source`). */
   readonly catalogSource?: CatalogSource | undefined;
 readonly dom: ReturnType<typeof import('./editor-dom.js').createEditorDom>;

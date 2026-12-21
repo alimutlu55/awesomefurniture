@@ -9,10 +9,11 @@ import { HANDLE_KINDS, handleKind, handlePlacement, resolveHandle, type HandleSi
 import { handleHeightOf } from '../../src/domain/wardrobe/front-values';
 import { HANDLE_HEIGHT_MM } from '../../src/domain/hardware/handles-hardware';
 import { parameter } from '../../src/domain/construction/parameters';
-import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
+import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_KNOWN });
 const platform = catalogPort(platformCatalog());
 
 /** Handle positions (P1-09): one function places every handle; the doors of a piece share a handle line, and Make drills
@@ -43,7 +44,7 @@ function drawn(s: EditorState) {
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, parent: THREE.Object3D = group) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); parent.add(mesh); return mesh;
   };
-  const pivots = renderCabinetDoors(PLATFORM_KNOWN, s, createWardrobeGeometry(PLATFORM_KNOWN, () => s).widths(), group, box as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat);
+  const pivots = renderCabinetDoors(s, createWardrobeGeometry(PLATFORM_KNOWN, () => s).widths(), group, box as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat);
   return pivots.flatMap(p => p.children.filter(c => c instanceof THREE.Group).map(pull => [p.position.x + pull.position.x + s.w / 2, pull.position.y]));
 }
 
@@ -92,7 +93,7 @@ test('edge and profile pulls stay flush within their door leaf and never block t
     const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, parent: THREE.Object3D = group) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); parent.add(mesh); return mesh;
     };
-    const pivots = renderCabinetDoors(PLATFORM_KNOWN, s, createWardrobeGeometry(PLATFORM_KNOWN, () => s).widths(), group, box as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat);
+    const pivots = renderCabinetDoors(s, createWardrobeGeometry(PLATFORM_KNOWN, () => s).widths(), group, box as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat);
     const leaf0 = pivots.find(p => p.userData.leaf === '0.0.0')!;
     const leaf1 = pivots.find(p => p.userData.leaf === '0.0.1')!;
     const b0 = leaf0.userData.frontMotion.boxes as { x0: number; x1: number }[];

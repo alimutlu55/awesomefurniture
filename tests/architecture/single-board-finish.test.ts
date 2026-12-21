@@ -86,7 +86,7 @@ test('wall shelf uses visible fronts stock, accepts veneers/stones/woods, refuse
   const group = new THREE.Group();
   const res = { M: (c: string, o?: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ color: c, ...o }) };
   const mats = createCabinetMaterials(PLATFORM_KNOWN, res, walnut!);
-  const drawn = drawKitchenFixture({ known: PLATFORM_KNOWN, group, design: { ...walnut!, w: 289.3, h: 3, d: 25 }, hitMaterial: new THREE.MeshBasicMaterial(),
+  const drawn = drawKitchenFixture({ studioCtx: PLATFORM_KNOWN, group, design: { ...walnut!, w: 289.3, h: 3, d: 25 }, hitMaterial: new THREE.MeshBasicMaterial(),
     panel: mats.panel, front: mats.front, M: res.M, owned: [], hits: [], measure: null });
   assert.equal(drawn, true);
   const boardMesh = group.children.find(o => o instanceof THREE.Mesh && o.material === mats.front) as THREE.Mesh;

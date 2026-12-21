@@ -7,7 +7,7 @@ export interface RunFitOfferPorts {
   readonly dom: { $(selector: string): HTMLElement };
   readonly model: { readonly scene: EditorScene; snapshot(): string; restore(raw: string): void };
   readonly history: { checkpoint(snapshot: string): void };
-  readonly catalog: CatalogPort;
+  readonly studioCtx: CatalogPort;
   readonly lifetime: { listen(target: EventTarget, type: string, handler: (event: Event) => void): unknown };
   /** Furniture is what is being edited: not the room, nor a part of it; `focusOn`: one piece is selected. */
   readonly selectionState: { readonly viewMode: string; readonly room: unknown; readonly focusOn: boolean };
@@ -24,8 +24,9 @@ export interface RunFitOfferPorts {
  * share the change in one undo step, and nothing is chosen. The suggestion over the toolbar (next-steps.ts) presses the
  * same button. Drawn with the kitchen's panel, on every update of the editor.
  */
-export function withRunFitOffer<P extends { render(): void }>(panel: P, { dom, model, history, catalog, lifetime, selectionState, inspector, shell, track }: RunFitOfferPorts): P {
-  const { fitRunToWall, fitRunToLength, runLength, fittableGap } = createRunFit({ studioCtx: catalog });
+export function withRunFitOffer<P extends { render(): void }>(panel: P, ports: RunFitOfferPorts): P {
+  const { dom, model, history, studioCtx, lifetime, selectionState, inspector, shell, track } = ports;
+  const { fitRunToWall, fitRunToLength, runLength, fittableGap } = createRunFit({ studioCtx });
   const listen = (target: EventTarget, type: string, handler: (event: Event) => void) => void lifetime.listen(target, type, handler);
   const toast = (message: string) => shell.toast(message, undefined, 4000, true);
   const doc = dom.$('#view').ownerDocument;

@@ -44,7 +44,7 @@ test('rack pairs share woven materials and geometry across rebuilds and release 
 test('a short trouser fitting rests above its support and uses the dedicated renderer',()=>{
  const {createFittingRenderer}=require('../src/presentation/viewport/fitting-renderer.ts');
  const calls=[],material=new THREE.MeshStandardMaterial();
- const r=createFittingRenderer({known:PLATFORM_KNOWN,resources:{M:()=>material,wood:()=>material,shade:c=>c},mp:material,md:material,mh:material,
+ const r=createFittingRenderer({studioCtx:PLATFORM_KNOWN,resources:{M:()=>material,wood:()=>material,shade:c=>c},mp:material,md:material,mh:material,
  h:230,d:60,box(){},group:new THREE.Group(),getRenderDesign:()=>({profile:{}}),garment(){},trouserPullOut:(...args)=>calls.push(args)});
  r.mod({k:'pants',h:55},0,20,60,true,false,[],[],[{x0:0,x1:60,rise:1.8}]);
  assert.equal(calls.length,1);

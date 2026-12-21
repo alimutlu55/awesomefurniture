@@ -5,11 +5,14 @@ import { turnRing } from './turn-ring';
 import { handleScaleAt, showHandleScale } from './canvas-handle-sizing';
 import { TURN_BUTTON_LIFT, turnButtonAt } from '../../domain/pieces/turn-handle';
 import { TURN_KEY_STEP, TURN_MARKUP, TURN_TITLE } from '../editor/turn-gesture';
-import { chosenBoard } from '../editor/board-focus';
+import { createBoardFocus } from '../editor/board-focus';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /** The least distance, in pixels, between the centres of a fitting's opposite resize handles (44 px targets). */
 const HANDLE_GAP = 52;
-/** @param {Pick<import('./cabinet-renderer.ports').CreateCabinetRendererPorts, 'known' | 'dom' | 'model' | 'renderState' | 'interactionState' | 'interactions' | 'shell' | 'inspector' | 'resources' | 'selectionState'> & { getRenderDesign(): import('../../domain/wardrobe/editor-design').EditorDesign & { sel: number; item: number; divider: number; space?: any } } & { callbacks: Pick<ReturnType<typeof import('./cabinet-renderer.js').createCabinetRenderer>, 'dimensionStroke' | 'drawSnapGuides'> } & { geometry: ReturnType<typeof createWardrobeGeometry> }} ports */
-export function createViewportHandles({ known, dom, geometry, callbacks, model, renderState, interactionState, interactions, shell, inspector, resources, selectionState, getRenderDesign }) {
+/** @param {Pick<import('./cabinet-renderer.ports').CreateCabinetRendererPorts, 'studioCtx' | 'dom' | 'model' | 'renderState' | 'interactionState' | 'interactions' | 'shell' | 'inspector' | 'resources' | 'selectionState'> & { getRenderDesign(): import('../../domain/wardrobe/editor-design').EditorDesign & { sel: number; item: number; divider: number; space?: any } } & { callbacks: Pick<ReturnType<typeof import('./cabinet-renderer.js').createCabinetRenderer>, 'dimensionStroke' | 'drawSnapGuides'> } & { geometry: ReturnType<typeof createWardrobeGeometry> }} ports */
+export function createViewportHandles({ studioCtx, dom, geometry, callbacks, model, renderState, interactionState, interactions, shell, inspector, resources, selectionState, getRenderDesign }) {
+    requireStudioCtx(studioCtx, 'createViewportHandles');
+    const { chosenBoard } = createBoardFocus({ studioCtx });
     const { $, document } = dom;
     /** The turn handle every turnable piece has (turn-ring.ts, turn-gesture.ts), here on the selected cabinet: at the
      * cabinet's own level (its group stands at its underside), so it is right under a unit that hangs. */
@@ -122,7 +125,7 @@ export function createViewportHandles({ known, dom, geometry, callbacks, model, 
         const front = g && renderState.Gr.worldToLocal(resources.cam.position.clone()).z > getRenderDesign().d / 2;
         const r = resources.cv.getBoundingClientRect(), at = {};
         // A chosen shelf board has one handle: the edge it lies on.
-        const board = front ? chosenBoard(known, selectionState, model.scene.activeWardrobe, model.activeCabinet().state, renderState.buildStamp) : null;
+        const board = front ? chosenBoard(selectionState, model.scene.activeWardrobe, model.activeCabinet().state, renderState.buildStamp) : null;
         renderState.itemEdgeHandles.forEach(handle => {
             handle.hidden = !front || (!!board && handle.dataset.edge !== board.edge);
             if (handle.hidden) {

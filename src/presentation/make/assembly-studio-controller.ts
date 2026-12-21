@@ -8,7 +8,7 @@ import type { MakeViewPorts } from './make-view.ports';
 import type { Pose } from './make-director';
 import { planFor } from './assembly-plan-text';
 import { createAssemblyStudio } from './assembly-studio';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 interface StudioState {
   piece: MakePiece | null; studio: boolean; explore: boolean; look: MakeLook; measures: boolean; numbers: boolean;
@@ -26,6 +26,7 @@ interface Host {
 }
 /** Studio changes presentation only. The host owns the single scene, timeline and editor state. */
 export function createStudioController(studioCtx: StudioContext, host: Host) {
+  requireStudioCtx(studioCtx, 'createStudioController');
   const { st, player, make3d, app, view, ports, reducedMotion, hidePanel, showPanel, filming, paper, showFilm, followFrom, length, material } = host;
   const studio = createAssemblyStudio(studioCtx, app.ownerDocument, studioAction);
   app.append(studio.root);

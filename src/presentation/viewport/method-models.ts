@@ -11,7 +11,7 @@ import type { BoxBuilder, PrismBuilder } from './frame-geometry';
 import { panelBuilder } from './frame-geometry';
 import { cabinetLegMesh } from './hardware-models';
 
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 /** The materials a method's model is drawn in: the plinth's boards and the hardware's metal. */
 export interface MethodMaterials {
   readonly plinth: THREE.Material;
@@ -32,7 +32,7 @@ export interface MethodBuilders {
 export interface MethodModelContext extends MethodBuilders {
   readonly design: EditorDesign;
   /** The studio's items, by id: what the lookups read. */
-  readonly known: StudioContext;
+  readonly studioCtx: StudioContext;
   readonly method: Method;
   readonly boards: readonly MountedBoard[];
 }
@@ -61,9 +61,9 @@ export const METHOD_MODELS: Readonly<Record<string, MethodModel>> = Object.freez
   /** A plinth frame: its rails and bearers, or under a piece with a shaped back one block (its boards follow no slope). */
   'plinth-frame': context => {
     const group = new THREE.Group(), { design, box, materials } = context;
-    if (!resolveShape(context.known, design).back) plinthBoards(context, group);
+    if (!resolveShape(context.studioCtx, design).back) plinthBoards(context, group);
     else {
-      const lift = plinthOf(design), stock = wardrobePanelThickness(context.known, design);
+      const lift = plinthOf(design), stock = wardrobePanelThickness(context.studioCtx, design);
       box(design.w - 2 * stock, lift, design.d - 6, 0, lift / 2, -1, materials.plinth, group);
     }
     return group;
@@ -73,7 +73,7 @@ export const METHOD_MODELS: Readonly<Record<string, MethodModel>> = Object.freez
   legs: context => {
     const group = new THREE.Group(), { design, boards, materials } = context;
     plinthBoards(context, group);
-    for (const leg of pieceMethodFittings({ known: context.known, design, boards }).filter(f => f.kind === 'leg')) {
+    for (const leg of pieceMethodFittings({ studioCtx: context.studioCtx, design, boards }).filter(f => f.kind === 'leg')) {
       const at = new THREE.Vector3(leg.at[0] - design.w / 2, leg.at[1], leg.at[2] - design.d / 2);
       group.add(cabinetLegMesh(at, plinthOf(design), LEG_ROD, materials.hardware));
     }
@@ -93,18 +93,24 @@ export const METHOD_MODELS: Readonly<Record<string, MethodModel>> = Object.freez
   'back-board': () => null,
 });
 
-/** Draws each of the piece's methods through its model key into `group`, leaving out a family whose part the piece does
- * not build (`MethodFamily.builds`). Nothing when the piece has no method; a key with no builder draws nothing (the method
- * walk refuses one). */
-export function renderPieceMethods(
-  studioCtx: StudioContext, design: EditorDesign, group: Pick<THREE.Group, 'add'>,
-  builders: MethodBuilders, models: Readonly<Record<string, MethodModel>> = METHOD_MODELS, registry: MethodRegistry = METHODS,
-) {
-  const built = builtMethods(design, registry);
-  if (!built.length) return;
-  const boards = builders.boards ?? cabinetBoards(studioCtx, design);
-  for (const method of built) {
-    const model = Object.hasOwn(models, method.model3d) ? models[method.model3d]!({ known: studioCtx, ...builders, design, method, boards }) : null;
-    if (model) group.add(model);
+/** The 3D models of a piece's construction methods, under the studio's items. */
+export function createMethodModels({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createMethodModels');
+
+  /** Draws each of the piece's methods through its model key into `group`, leaving out a family whose part the piece does
+   * not build (`MethodFamily.builds`). Nothing when the piece has no method; a key with no builder draws nothing (the method
+   * walk refuses one). */
+  function renderPieceMethods(
+    design: EditorDesign, group: Pick<THREE.Group, 'add'>,
+    builders: MethodBuilders, models: Readonly<Record<string, MethodModel>> = METHOD_MODELS, registry: MethodRegistry = METHODS,
+  ) {
+    const built = builtMethods(design, registry);
+    if (!built.length) return;
+    const boards = builders.boards ?? cabinetBoards(studioCtx, design);
+    for (const method of built) {
+      const model = Object.hasOwn(models, method.model3d) ? models[method.model3d]!({ studioCtx, ...builders, design, method, boards }) : null;
+      if (model) group.add(model);
+    }
   }
+  return { renderPieceMethods };
 }

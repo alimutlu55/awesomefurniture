@@ -1,8 +1,7 @@
 import { pieceWall, selectedPiece } from '../../domain/pieces/pieces';
 import * as THREE from 'three';
 import { twoViewGeometry } from './two-view-geometry';
-import { isInsideCorner, studioBounds, wallExtent, wallFace, wallLine } from '../../domain/studio/studio';
-import type { Studio, StudioOpening, StudioWall } from '../../domain/studio/studio';
+import { isInsideCorner, studioBounds, wallExtent, wallFace, wallLine, type Studio, type StudioOpening, type StudioWall } from '../../domain/studio/studio';
 import { contactShade, disposeMaps, roomOutline, planks } from './studio-surfaces';
 import { createCeilingViews } from './studio-ceilings';
 import { WALL_FINISHES, wallAppearance } from '../../domain/studio/studio-paint';
@@ -14,7 +13,7 @@ import { createLightShell } from './room-light-shell';
 import { wallFaceShape, type FacePoint } from '../../domain/studio/wall-face';
 import { CASING_WIDTH } from '../../domain/studio/opening-fit';
 import { viewCutaway } from '../../domain/studio/view-cutaway';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /** Colours of the room (sRGB). Plain, light finishes so the wardrobe stays the subject. */
 const LOOK = Object.freeze({
@@ -41,6 +40,7 @@ interface WallView { id: string; group: THREE.Group; body: THREE.Group; details:
  * rebuilds when the room changes (keeping how far each wall is lowered); `frame` runs every frame.
  * Centimetres, scene axes. */
 export function createStudioRenderer(studioCtx: StudioContext, scene: THREE.Scene) {
+  requireStudioCtx(studioCtx, 'createStudioRenderer');
   const root = new THREE.Group();
   root.name = 'studio';
   scene.add(root);

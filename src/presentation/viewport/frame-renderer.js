@@ -2,12 +2,14 @@ import { createFrontAnimation } from './front-animation';
 import { stepGarmentSway } from './garment-renderer';
 import { tickLoadingShimmer } from './loading-shimmer';
 import { aimCamera } from './camera-focus';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /** Seconds a piece's fronts take to open or close. */
 const FRONT_SECONDS = .9;
-/** @param {Pick<import('./cabinet-renderer.ports').CreateCabinetRendererPorts, 'known' | 'dom' | 'lifetime' | 'renderState' | 'camera' | 'resources' | 'cameraState' | 'interactionState' | 'picking' | 'interactions' | 'shellState'> & { callbacks: Pick<ReturnType<typeof import('./cabinet-renderer.js').createCabinetRenderer>, 'positionLabels'> } & { clock?: Pick<Performance, 'now'>; studio?: Pick<ReturnType<typeof import('./studio-renderer').createStudioRenderer>, 'frame' | 'shadowKey'> }} ports */
-export function createFrameRenderer({ known, dom, clock = performance, lifetime, renderState, camera, resources, cameraState, interactionState, picking, interactions, shellState, studio, callbacks }) {
+/** @param {Pick<import('./cabinet-renderer.ports').CreateCabinetRendererPorts, 'studioCtx' | 'dom' | 'lifetime' | 'renderState' | 'camera' | 'resources' | 'cameraState' | 'interactionState' | 'picking' | 'interactions' | 'shellState'> & { callbacks: Pick<ReturnType<typeof import('./cabinet-renderer.js').createCabinetRenderer>, 'positionLabels'> } & { clock?: Pick<Performance, 'now'>; studio?: Pick<ReturnType<typeof import('./studio-renderer').createStudioRenderer>, 'frame' | 'shadowKey'> }} ports */
+export function createFrameRenderer({ studioCtx, dom, clock = performance, lifetime, renderState, camera, resources, cameraState, interactionState, picking, interactions, shellState, studio, callbacks }) {
+    requireStudioCtx(studioCtx, 'createFrameRenderer');
     const { $, matchMedia } = dom;
-    const animateFronts = createFrontAnimation(known, renderState.frontMotion);
+    const animateFronts = createFrontAnimation(studioCtx, renderState.frontMotion);
     let lastShadows, lastClockSec = -1;
     function loop() {
         lifetime.frame(loop);

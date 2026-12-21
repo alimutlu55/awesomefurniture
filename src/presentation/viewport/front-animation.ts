@@ -11,7 +11,7 @@ import { frontSolids, type MovingFront, solveFrontTravel } from '../../domain/wa
 import { swingPose } from '../../domain/wardrobe/hinge-kinematics';
 import type { HingeAssembly3D } from './hinge-3d';
 import type { FrontLinkage } from './front-mechanism-3d';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 // A tenth of a degree is about 1 mm at the edge of a 60 cm door.
 const SHUT_SWING_RADIANS = Math.PI / 1800;
@@ -81,6 +81,7 @@ const eased = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
 
 /** `advance` in each frame: the share of a whole opening or closing that its time is (1: there at once). */
 export function createFrontAnimation(studioCtx: StudioContext, fronts: FrontMotionState) {
+  requireStudioCtx(studioCtx, 'createFrontAnimation');
   let scene: FrontScene | null = null, pivots: readonly Object3D[] = [], keys: string[] = [];
   let active: ReturnType<FrontMotionState['request']> = null;
   let resetVersion = fronts.resetVersion(), elapsed = 1;

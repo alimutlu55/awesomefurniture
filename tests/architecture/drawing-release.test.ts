@@ -1,7 +1,7 @@
 import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { releaseCurrent, releaseDrawings } from '../../src/presentation/drawings/drawing-release';
+import { releaseCurrent, createDrawingRelease } from '../../src/presentation/drawings/drawing-release';
 import { marksToPdf } from '../../src/presentation/drawings/pdf-writer';
 import { pdfHex } from '../../src/presentation/drawings/helvetica-metrics';
 import { listFindings } from '../../src/domain/drawings/manufacturing-validation';
@@ -12,6 +12,7 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import type { Mark } from '../../src/presentation/drawings/paper-marks';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { releaseDrawings } = createDrawingRelease({ studioCtx: PLATFORM_KNOWN });
 const platform = catalogPort(platformCatalog());
 
 /** Fail-closed export: the drawing set says whether it may be used for manufacture, on every sheet. */
@@ -22,7 +23,7 @@ const scene = (x2: number): EditorScene => ({ activeWardrobe: 1, nextWardrobeId:
 const texts = (marks: readonly Mark[]) => marks.flatMap(m => m.kind === 'text' ? [m.text] : []);
 
 test('a set with a clash is NOT FOR MANUFACTURE on every sheet, ends with the Manufacturing check, and its PDF says so', () => {
-  const r = releaseDrawings(PLATFORM_KNOWN, scene(80), 'Wardrobe design', '24/10/2026');
+  const r = releaseDrawings(scene(80), 'Wardrobe design', '24/10/2026');
   assert.equal(r.validation.ready, false);
   assert.equal(r.pages.length, r.marks.length);
   assert.equal(r.info.total, r.pages.length, 'every sheet is numbered n of the real total');
@@ -37,7 +38,7 @@ test('a set with a clash is NOT FOR MANUFACTURE on every sheet, ends with the Ma
 });
 
 test('a sound set is released for manufacture against its revision, and goes stale when the model changes', () => {
-  const s = scene(260), r = releaseDrawings(PLATFORM_KNOWN, s, 'Wardrobe design', '24/10/2026');
+  const s = scene(260), r = releaseDrawings(s, 'Wardrobe design', '24/10/2026');
   assert.equal(r.validation.ready, true, JSON.stringify(r.validation.findings.filter(f => f.severity === 'critical')));
   assert.ok(r.marks.every(m => !texts(m).includes('NOT FOR MANUFACTURE')));
   assert.ok(texts(r.marks[0]!).includes('For manufacture · revision ' + r.validation.revision));

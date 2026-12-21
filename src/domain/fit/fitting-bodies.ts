@@ -38,7 +38,7 @@ export interface BodyOpening {
   /** Whether its fittings show their own fronts (a kitchen unit), rather than standing behind the piece's doors. */
   readonly showsFront: boolean;
   /** The studio's items, for what the opening's fittings are made of. */
-  readonly known: StudioContext;
+  readonly studioCtx: StudioContext;
 }
 export type FittingBody =
   | { readonly solids: (o: BodyOpening) => BodySolids }
@@ -54,7 +54,7 @@ export const depthBehindDoors = (studioCtx: StudioContext, design: EditorDesign)
 
 /** A hanging rail across its opening, or front to back where it hangs facing the front. */
 const rail = (o: BodyOpening): BodySolids => {
-  const { known } = o;
+  const { studioCtx: known } = o;
   const r = railRadius(), y = o.y1 - railDropOf(o.design), cx = (o.x0 + o.x1) / 2;
   // Behind sliding doors it is centred in the depth their tracks leave, as the 3D view draws it.
   const behind = slides(o.design) ? fittingDepthOf(known, o.design) : null, long = behind ? behind.depth + 2 : o.depth, z = behind ? (behind.z0 + behind.z1) / 2 : o.depth / 2;
@@ -67,7 +67,7 @@ const casing = (name: string) => (o: BodyOpening): BodySolids =>
 
 /** A pull-out frame: in a kitchen unit it carries its own front; in any other piece it stands behind the doors. */
 const cargo = (o: BodyOpening): BodySolids => {
-  const { known } = o;
+  const { studioCtx: known } = o;
   const inside = o.showsFront ? 0 : frontInside(known, o.design), depth = o.depth - inside;
   return cargoBody(cargoPulloutGeometry((o.x0 + o.x1) / 2, o.y0, o.x1 - o.x0, o.y1 - o.y0, depth,
     { tiers: o.item.tiers, basketStyle: o.item.basketStyle, mount: o.item.cargoMount, isTall: isTallCargo(o.item.h) }),
@@ -98,7 +98,7 @@ const behindDoors = (studioCtx: StudioContext, o: BodyOpening, body: (o: BodyOpe
 /** A shoe tray laid at an angle: the room its box takes over its front, its back raised (shoe-tray-3d.ts draws it). One
  * laid flat is its boards. */
 const leaningTray = (o: BodyOpening): BodySolids => {
-  const { known } = o;
+  const { studioCtx: known } = o;
   const stock = wardrobePanelThickness(known, o.design), z1 = innerFront(o.depth, o.y0, trayFrontHeight(), innerFrontFit(o.design), frontInside(known, o.design), stock).z0;
   const room = o.y1 - o.y0, length = z1 - o.rear - 1, { angle, lip } = shoeTray(o.item, room, length);
   return { still: [], travel: pull(o), moving: angle ? [{ name: 'Shoe tray', x0: o.x0 + RUNNER_CLEARANCE, x1: o.x1 - RUNNER_CLEARANCE,
@@ -114,8 +114,8 @@ export const FITTING_BODIES = {
   pantry: { solids: cargo },
   basket: { solids: o => o.showsFront
     ? laundryBasketBody({ x0: o.x0, x1: o.x1, floor: o.y0, height: o.y1 - o.y0, depth: o.depth, rear: o.rear })
-    : behindDoors(o.known, o, wireBasketBody) },
-  pants: { solids: o => behindDoors(o.known, o, trouserRackBody) },
+    : behindDoors(o.studioCtx, o, wireBasketBody) },
+  pants: { solids: o => behindDoors(o.studioCtx, o, trouserRackBody) },
   short: { solids: rail }, long: { solids: rail }, lift: { solids: rail },
   corner: { solids: o => {
     const w = o.x1 - o.x0, { post, trays } = cornerPulloutGeometry((o.x0 + o.x1) / 2, o.y0, w, o.y1 - o.y0, o.depth, { x0: o.x0, x1: (o.x0 + o.x1) / 2 });

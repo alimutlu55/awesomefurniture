@@ -11,6 +11,7 @@ const {addPoint,stepEdge}=require('../src/domain/geometry/profile-polygon.ts');
 const {wardrobeDrawingRoof}=require('../src/domain/wardrobe/shape/size-drawing-profile.ts');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const platform = catalogPort(platformCatalog());
 const platformPort = catalogPort(platformCatalog());
 function fixture(){
@@ -18,9 +19,9 @@ function fixture(){
  const checkpoints=[],messages=[];
  const history={checkpoint:s=>checkpoints.push(s)};
  const commands=createSceneCommands(()=>model.scene,{ studioCtx: platformPort, checkpoint:()=>history.checkpoint(model.snapshot()),report:m=>messages.push(m)});
- const backend=createWardrobeSizeBackend({known:PLATFORM_KNOWN,model,sceneCommands:commands,history,rebuild(){},report:m=>messages.push(m)});
+ const backend=createWardrobeSizeBackend({studioCtx:PLATFORM_KNOWN,model,sceneCommands:commands,history,rebuild(){},report:m=>messages.push(m)});
  const callbacks={redraw(){},rebuild(){},refresh(){}};
- const session=createShapeSession({model,sceneCommands:commands,history,callbacks,backend});
+ const session=createShapeSession({studioCtx: PLATFORM_STUDIO, model,sceneCommands:commands,history,callbacks,backend});
  const ref={kind:'wall',id:'wardrobe:1'};
  return{model,commands,backend,session,ref,checkpoints,messages,state:()=>model.activeCabinet().state,read:view=>backend.read(ref,view)};
 }

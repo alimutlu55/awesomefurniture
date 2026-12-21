@@ -1,10 +1,11 @@
 import type { DesignImageRequest } from '../../application/projects/design-image';
 import { modelSpecification } from '../../application/projects/design-image-model-specification';
 import { decorCode, getDecor } from '../../domain/materials/decor-catalog';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /** Displays captured model inputs for debugging; hidden unless the frontend log level is debug. */
 export function createDesignImageReferences(studioCtx: StudioContext, page: Document, enabled: boolean) {
+  requireStudioCtx(studioCtx, 'createDesignImageReferences');
   const element = page.createElement('section');
   element.className = 'ai-reference-preview'; element.ariaLabel = 'References sent to Gemini'; element.hidden = true;
   element.innerHTML = `<h3>What we’ll send to Gemini</h3>

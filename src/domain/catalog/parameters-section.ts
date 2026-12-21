@@ -71,10 +71,10 @@ function pairsOf(parameters: readonly Parameter[]): readonly Parameter[] {
 const lowest = (choice: Record<string, unknown>) => Array.isArray(choice.values) ? choice.values[0] : choice.min;
 const highest = (choice: Record<string, unknown>) => Array.isArray(choice.values) ? choice.values.at(-1) : choice.max;
 
-export function checkParameters(choices: ParameterChoices, { registries, known }: ProfileSectionContext) {
+export function checkParameters(choices: ParameterChoices, { registries, studioCtx }: ProfileSectionContext) {
   if (!isProfileRecord(choices)) return [objectProblem()];
   const parameters = businessParameters(registries.parameters);
-  return [...checkEach(choices, parameters, registries, known), ...checkParameterPairs(choices, parameters)];
+  return [...checkEach(choices, parameters, registries, studioCtx), ...checkParameterPairs(choices, parameters)];
 }
 
 function checkEach(choices: ParameterChoices, parameters: readonly Parameter[], registries: ProfileSectionContext['registries'], known: KnownItems) {

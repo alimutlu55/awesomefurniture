@@ -1,3 +1,4 @@
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
@@ -8,7 +9,7 @@ async function fixture(){
  const elements=Object.fromEntries(Object.keys(inventory).map(k=>['#need-'+k,{value:String(inventory[k])}]));
  Object.assign(elements,{'#jackets':{value:'6'},'#coats':{value:'2'},'#need-small-label':{},'#reach':{value:'185'},'#reach-value':{},'#wizard':{hidden:false},'#ideas-count':{},'#ideas':require('./helpers/loading-surface.cjs').loadingSurface()});
  let delay;
- const presenter=createPlannerPresenter({dom:{$:key=>{assert.ok(elements[key],`Removed control queried: ${key}`);return elements[key]}},model:{activeCabinet:()=>({state:{profile}})},plannerState:{ideasTimer:null},lifetime:{cancelTimeout(){},timeout(callback,ms){delay=ms;return 1}}});
+ const presenter=createPlannerPresenter({studioCtx: PLATFORM_STUDIO, dom:{$:key=>{assert.ok(elements[key],`Removed control queried: ${key}`);return elements[key]}},model:{activeCabinet:()=>({state:{profile}})},plannerState:{ideasTimer:null},lifetime:{cancelTimeout(){},timeout(callback,ms){delay=ms;return 1}}});
  return {presenter,profile,elements,getDelay:()=>delay};
 }
 test('Auto design contains inventory controls but without other advanced settings or explanatory sections',()=>{
@@ -56,7 +57,7 @@ test('result cards show owned-item fit without internal scores or variant tags',
  const needs={short:0,long:0,pants:0,folded:10,shoes:0,small:0};
  const plan={title:'Best match',sections:[],score:85,inventory:{coverage:1,complete:true,missing:[]},complete:false,
   metrics:{capacities:{folded:10},coverage:{total:.8},ergo:.9,seasonal:{targetBoxes:0,allocatedBoxes:0}},familyVariant:true};
- const presenter=createPlannerPresenter({dom:{$:k=>elements[k]},model:{activeCabinet:()=>({state:{w:100,h:230,d:60,profile:{needs,growth:20,reach:185}}})},
+ const presenter=createPlannerPresenter({studioCtx: PLATFORM_STUDIO, dom:{$:k=>elements[k]},model:{activeCabinet:()=>({state:{w:100,h:230,d:60,profile:{needs,growth:20,reach:185}}})},
   geometry:{plannerConfig:()=>({needs}),ih:()=>220},plannerState:{ideas:[plan]}});
  presenter.renderIdeas();
  const html=elements['#ideas'].innerHTML;
@@ -73,7 +74,7 @@ test('debounced refresh preserves an unfinished focused quantity and commits the
  const document={activeElement:elements['#need-shoes']};
  const state={w:200,h:230,d:60,profile:{needs:{...inventory},reach:185,reachStd:185,growth:15,jackets:6,coats:2}};
  let scheduled;
- const presenter=createPlannerPresenter({dom:{$:k=>elements[k],document},model:{activeCabinet:()=>({state})},
+ const presenter=createPlannerPresenter({studioCtx: PLATFORM_STUDIO, dom:{$:k=>elements[k],document},model:{activeCabinet:()=>({state})},
   geometry:{plannerConfig:()=>({...state.profile,w:state.w,h:state.h,d:state.d})},
   plannerState:{ideasTimer:null,ideas:[]},commands:{setPreferences:p=>{state.profile=p;}},plannerService:{generate:()=>[]},
   lifetime:{cancelTimeout(){},timeout:fn=>{scheduled=fn;return 1;}}});

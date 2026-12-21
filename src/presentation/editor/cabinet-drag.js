@@ -2,13 +2,16 @@ import { millimetreTranslation } from '../../domain/geometry/millimetres';
 import * as THREE from "three";
 import { pieceOf } from '../../domain/pieces/pieces';
 import { pointerTapSlop } from './interaction-state.js';
-import { cabinetSmartGuides } from './scene-smart-guides';
+import { createSceneSmartGuides } from './scene-smart-guides';
 import { autoGuideTranslation } from './smart-guides';
 import { snapArmed, snapToleranceCm } from '../../domain/geometry/alignment';
 import { snapTurn } from '../../domain/pieces/piece-motion';
 import { sweptAngle } from './turn-gesture';
-/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'known' | 'dom' | 'camera' | 'inspector' | 'model' | 'picking' | 'interactionState' | 'cameraState' | 'resources' | 'sceneCommands' | 'renderState' | 'history' | 'cabinetGeometry'> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> & { wallGuide(segment: { a: { x: number; z: number }; b: { x: number; z: number } } | null): void; assist(sides: import('../../domain/studio/scene-gaps').GapSide[] | null): void } }} ports */
-export function createCabinetDrag({ known, dom, camera, inspector, model, picking, interactionState, cameraState, resources, sceneCommands, renderState, history, cabinetGeometry, callbacks }) {
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
+/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'camera' | 'inspector' | 'model' | 'picking' | 'interactionState' | 'cameraState' | 'resources' | 'sceneCommands' | 'renderState' | 'history' | 'cabinetGeometry'> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> & { wallGuide(segment: { a: { x: number; z: number }; b: { x: number; z: number } } | null): void; assist(sides: import('../../domain/studio/scene-gaps').GapSide[] | null): void } }} ports */
+export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, picking, interactionState, cameraState, resources, sceneCommands, renderState, history, cabinetGeometry, callbacks }) {
+    requireStudioCtx(studioCtx, 'createCabinetDrag');
+    const { cabinetSmartGuides } = createSceneSmartGuides({ studioCtx });
     function beginRotation(e, handle) {
         if (inspector.inside()) return;
         callbacks.cancelMovement();
@@ -84,7 +87,7 @@ export function createCabinetDrag({ known, dom, camera, inspector, model, pickin
         const planeHeight = axis === 'floor' ? (picking.cast(e, renderState.hits)?.point.y || 0) : 0;
         // Which guides the move can catch: a slide across the floor never changes a level.
         // The piece says the plane it moves in (Movable.dragsOn): its wall's face, or across the room when seen from above.
-        const onWall = pieceOf(known, w).dragsOn(model.scene.studio, cameraState.el) === 'wall';
+        const onWall = pieceOf(studioCtx, w).dragsOn(model.scene.studio, cameraState.el) === 'wall';
         const guides = axis === 'floor' && !onWall ? 'floor' : axis === 'y' ? 'y' : undefined;
         interactionState.wardrobeGesture = { id: w.id, origin, axis, handle, projected, guides, onWall, held: new Set(),
             x: e.clientX, y: e.clientY, planeHeight, ground: picking.groundPoint(e, planeHeight), snapshot: model.snapshot(), moved: false, follows: false };
@@ -154,7 +157,7 @@ export function createCabinetDrag({ known, dom, camera, inspector, model, pickin
         const tolerance = snapToleranceCm(pxPerCm, e.pointerType === 'touch');
         const travel = Math.hypot(w.x - g.origin.x, (w.y || 0) - g.origin.y, w.z - g.origin.z);
         if (!e.shiftKey && !e.altKey && snapArmed(g, travel, tolerance)) {
-            const correction = autoGuideTranslation(cabinetSmartGuides(known, model.scene, w, g.guides), axes, tolerance, g.held);
+            const correction = autoGuideTranslation(cabinetSmartGuides(model.scene, w, g.guides), axes, tolerance, g.held);
             if (Math.hypot(correction.x, correction.y, correction.z) > 1e-6) {
                 sceneCommands.previewTranslation(g.id, { x: w.x + correction.x, y: (w.y || 0) + correction.y, z: w.z + correction.z });
             }
@@ -164,7 +167,7 @@ export function createCabinetDrag({ known, dom, camera, inspector, model, pickin
         callbacks.wallGuide(snap ? backEdge(snap, w.state) : null);
         // The gaps it is moved along: to the walls and wardrobes beside it, behind and in front, or the ceiling and units above and below.
         const sides = g.axis === 'x' ? ['left', 'right'] : g.axis === 'z' ? ['back', 'front'] : g.axis === 'y' ? ['top', 'bottom']
-            : (pieceOf(known, w).mobility === 'on-wall' || (w.y || 0) > .5) ? ['left', 'right', 'top', 'bottom', 'back', 'front'] : ['left', 'right', 'back', 'front'];
+            : (pieceOf(studioCtx, w).mobility === 'on-wall' || (w.y || 0) > .5) ? ['left', 'right', 'top', 'bottom', 'back', 'front'] : ['left', 'right', 'back', 'front'];
         callbacks.assist(/** @type {import('../../domain/studio/scene-gaps').GapSide[]} */ (sides));
         renderState.Gr.rotation.y = w.angle * Math.PI / 180;
         renderState.Gr.position.set(w.x, w.y, w.z);

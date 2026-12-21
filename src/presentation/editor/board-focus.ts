@@ -3,7 +3,7 @@ import { shelfBoardAt, shelfBoardsOf, type ShelfBoardRef } from '../../domain/in
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /**
  * A shelf board an opening brings with it, chosen as the board it is: a tap on the board over a room of folded clothes
@@ -17,20 +17,39 @@ type State = EditorDesign & { sel: number; item: number; divider: number; space:
 /** The board as built, in the piece's frame: x from its middle, y from its bottom. */
 export type BoardFocus = ShelfBoardRef & Rect;
 
-/** Bay `bay`'s left inside face, from the middle of the piece. */
-export function bayLeft(studioCtx: StudioContext, state: State, bay: number): number {
-  const stock = wardrobePanelThickness(studioCtx, state), widths: number[] = createWardrobeGeometry(studioCtx, () => state).widths();
-  return -state.w / 2 + stock + widths.slice(0, bay).reduce((a, b) => a + b + stock, 0);
-}
+/** The board chosen and found under the pointer, under the studio's items. */
+export function createBoardFocus({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createBoardFocus');
 
-/** The shelf board of an opening under a point on the piece's front (the piece's frame), if one is within reach. */
-export function boardUnder(studioCtx: StudioContext, state: State, bay: number, point: { x: number; y: number }): ShelfBoardRef | null {
-  return boardsUnder(studioCtx, state, bay)(point);
-}
-/** `boardUnder` for bay `bay` as the piece is now, with its boards read once: for asking at many points (picking). */
-export function boardsUnder(studioCtx: StudioContext, state: State, bay: number): (point: { x: number; y: number }) => ShelfBoardRef | null {
-  const left = bayLeft(studioCtx, state, bay), built = interiorOf(studioCtx, state)[bay];
-  return point => shelfBoardAt(studioCtx, state, bay, point.x - left, point.y, built);
+  /** Bay `bay`'s left inside face, from the middle of the piece. */
+  function bayLeft(state: State, bay: number): number {
+    const stock = wardrobePanelThickness(studioCtx, state), widths: number[] = createWardrobeGeometry(studioCtx, () => state).widths();
+    return -state.w / 2 + stock + widths.slice(0, bay).reduce((a, b) => a + b + stock, 0);
+  }
+
+  /** The shelf board of an opening under a point on the piece's front (the piece's frame), if one is within reach. */
+  function boardUnder(state: State, bay: number, point: { x: number; y: number }): ShelfBoardRef | null {
+    return boardsUnder(state, bay)(point);
+  }
+  /** `boardUnder` for bay `bay` as the piece is now, with its boards read once: for asking at many points (picking). */
+  function boardsUnder(state: State, bay: number): (point: { x: number; y: number }) => ShelfBoardRef | null {
+    const left = bayLeft(state, bay), built = interiorOf(studioCtx, state)[bay];
+    return point => shelfBoardAt(studioCtx, state, bay, point.x - left, point.y, built);
+  }
+  /** The chosen shelf board as built, while it stays chosen (`boardHeld`) and is still built there. `stamp` changes whenever the piece is rebuilt (the read is kept until
+   * then, as this is asked every frame). */
+  function chosenBoard(selectionState: Selection, wardrobe: number, state: State, stamp: unknown): BoardFocus | null {
+    const board = boardHeld(selectionState, wardrobe, state);
+    if (!board) return null;
+    const kept = seen.get(selectionState);
+    if (kept && kept.board === board && kept.state === state && kept.stamp === stamp) return kept.value;
+    const left = bayLeft(state, board.bay);
+    const [built] = shelfBoardsOf(interiorOf(studioCtx, state)[board.bay], board);
+    const value: BoardFocus | null = built ? { bay: board.bay, item: board.item, edge: board.edge, x0: left + built.x0, x1: left + built.x1, y0: built.y0, y1: built.y1 } : null;
+    seen.set(selectionState, { board, state, stamp, value });
+    return value;
+  }
+  return { bayLeft, boardUnder, boardsUnder, chosenBoard };
 }
 
 /** Whether a shelf board is the thing chosen: its piece is focused and its opening is the chosen fitting. Anything else
@@ -44,16 +63,3 @@ export function boardHeld(selectionState: Selection, wardrobe: number, state: Pi
 }
 
 const seen = new WeakMap<object, { board: ChosenBoard; state: State; stamp: unknown; value: BoardFocus | null }>();
-/** The chosen shelf board as built, while it stays chosen (`boardHeld`) and is still built there. `stamp` changes whenever the piece is rebuilt (the read is kept until
- * then, as this is asked every frame). */
-export function chosenBoard(studioCtx: StudioContext, selectionState: Selection, wardrobe: number, state: State, stamp: unknown): BoardFocus | null {
-  const board = boardHeld(selectionState, wardrobe, state);
-  if (!board) return null;
-  const kept = seen.get(selectionState);
-  if (kept && kept.board === board && kept.state === state && kept.stamp === stamp) return kept.value;
-  const left = bayLeft(studioCtx, state, board.bay);
-  const [built] = shelfBoardsOf(interiorOf(studioCtx, state)[board.bay], board);
-  const value: BoardFocus | null = built ? { bay: board.bay, item: board.item, edge: board.edge, x0: left + built.x0, x1: left + built.x1, y0: built.y0, y1: built.y1 } : null;
-  seen.set(selectionState, { board, state, stamp, value });
-  return value;
-}

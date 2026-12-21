@@ -5,9 +5,9 @@ import { interiorFloorOf } from '../../wardrobe/carcass';
  * @param {import('./context.js').GeometryContext} ctx
  * @param {DividersRules} deps Rules from the modules created before this one. */
 export function createBoxesRules(ctx, deps) {
-    const { getDesign, known } = ctx;
+    const { getDesign, studioCtx } = ctx;
     /** The plinth under this design's carcass (none under a wall unit). */
-    const floor = () => interiorFloorOf(known, getDesign());
+    const floor = () => interiorFloorOf(studioCtx, getDesign());
     const { dividerRect, sectionDividers } = deps;
 
     const isBoxed = it => ['shelf', 'seasonal', 'basket'].includes(it.k) && !(it.k === 'shelf' && ['folded', 'pants'].includes(it.purpose)) && (it.k === 'seasonal' || ['seasonal', 'linen', 'luggage'].includes(it.purpose));

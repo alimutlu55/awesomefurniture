@@ -12,12 +12,14 @@ import { analyzeFrontClearance } from '../../src/domain/wardrobe/front-clearance
 import { makePiece } from '../../src/domain/make/make-parts';
 import { makeFrontTravel } from '../../src/domain/make/make-front-travel';
 import { createMake3d } from '../../src/presentation/make/make-3d';
-import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
+import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
 import { createFrontAnimation } from '../../src/presentation/viewport/front-animation';
-import { leafToolState, openAction } from '../../src/presentation/editor/front-actions';
+import { createFrontActions, openAction } from '../../src/presentation/editor/front-actions';
 import { slidingPart } from '../../src/presentation/viewport/drawer-slide';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_KNOWN });
+const { leafToolState } = createFrontActions({ studioCtx: PLATFORM_KNOWN });
 const platform = catalogPort(platformCatalog());
 
 const DEG = Math.PI / 180;
@@ -132,7 +134,7 @@ test('240×240×60 two-bay wardrobe: identifies shared-partition conflict, moves
     { it: d0, group: makeDrawerItemGroup(-118, -1.1, 10, 30, 27.9, 29.7) },
     { it: d1, group: makeDrawerItemGroup(1.1, 118, 10, 30, 27.9, 29.7) },
   ];
-  const pivots = renderCabinetDoors(PLATFORM_KNOWN, design, widths, group, box as never, (() => new THREE.Group()) as never, { M: () => mat } as never, mat, mat, undefined, items);
+  const pivots = renderCabinetDoors(design, widths, group, box as never, (() => new THREE.Group()) as never, { M: () => mat } as never, mat, mat, undefined, items);
   assert.equal(pivots.length, 6, '2 drawers + 4 hinged leaves');
 
   // Verify visible hinge assemblies were added for every door leaf (matching Make's 5 hinges per 240 cm door = 20 total).
@@ -146,8 +148,8 @@ test('240×240×60 two-bay wardrobe: identifies shared-partition conflict, moves
   pivots.forEach(p => Object.assign(p.userData, { state: design, wardrobe: 1 }));
   const frontMotion = createFrontMotionState(), animate = createFrontAnimation(PLATFORM_KNOWN, frontMotion);
   const model = { scene: { wardrobes: [{ id: 1, state: design }], activeWardrobe: 1 }, activeCabinet: () => ({ state: design }) } as never;
-  const tool = leafToolState(PLATFORM_KNOWN, { selectionState: { leaf: null } as never, model, widths: () => widths, frontMotion });
-  const toggleDrawer = () => assert.ok(openAction(PLATFORM_KNOWN, 'open-drawer', { model, frontMotion }));
+  const tool = leafToolState({ selectionState: { leaf: null } as never, model, widths: () => widths, frontMotion });
+  const toggleDrawer = () => assert.ok(openAction('open-drawer', { studioCtx: PLATFORM_KNOWN, model, frontMotion }));
   const step = (advance = 1) => animate(pivots, scene, advance);
   const drawer = frontMotion.itemKey(1, d0), neighborDrawer = frontMotion.itemKey(1, d1);
   const travel = (p: THREE.Object3D) => p.userData.frontMotion.travel as number;
@@ -195,7 +197,7 @@ test('240×240×60 two-bay wardrobe: identifies shared-partition conflict, moves
   assert.deepEqual(doorPivots.map(travel), before, 'closing the drawer never moves a door or retries blocked motion');
 
   // A new mesh list after a selection change keeps the same front positions.
-  const next = renderCabinetDoors(PLATFORM_KNOWN, design, widths, new THREE.Group(), box as never,
+  const next = renderCabinetDoors(design, widths, new THREE.Group(), box as never,
     (() => new THREE.Group()) as never, { M: () => mat } as never, mat, mat, undefined, items.map(({ it }, i) => ({
       it, group: makeDrawerItemGroup(i ? 1.1 : -118, i ? 118 : -1.1, 10, 30, 27.9, 29.7),
     })));
@@ -299,7 +301,7 @@ test('engine fixes: thick door preserves 3 mm gap, hinged partition is flush, hi
   dMesh.position.set(60, 8.2 + 28.8, 0);
   dGroup.add(dMesh);
   g.add(dGroup);
-  const pivots = renderCabinetDoors(PLATFORM_KNOWN, staggeredDesign, createWardrobeGeometry(PLATFORM_KNOWN, () => staggeredDesign).widths(), g, bx as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat, undefined, [{ it: { k: 'drawer' }, group: dGroup }]);
+  const pivots = renderCabinetDoors(staggeredDesign, createWardrobeGeometry(PLATFORM_KNOWN, () => staggeredDesign).widths(), g, bx as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat, undefined, [{ it: { k: 'drawer' }, group: dGroup }]);
   const bay1Hinges = pivots.filter(p => p.userData.bay === 1).flatMap(p => (p.userData.hingeBoxes ?? []) as { y0: number; y1: number }[]);
   assert.ok(bay1Hinges.length > 0, 'bay 1 has visible hinges');
   for (const hb of bay1Hinges) {
@@ -313,7 +315,7 @@ test('engine fixes: thick door preserves 3 mm gap, hinged partition is flush, hi
   const gSym = new THREE.Group(), dCopy = dGroup.clone();
   gSym.add(dCopy);
   const shelf = makePiece(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'Shelved', x: 0, y: 0, z: 0, angle: 0, design: shelved }] }, 1)!.boards.find(b => b.y0 > 100 && b.y1 < 200 && b.y1 - b.y0 < 3 && b.x1 - b.x0 > 100)!;
-  const pivotsSym = renderCabinetDoors(PLATFORM_KNOWN, shelved, createWardrobeGeometry(PLATFORM_KNOWN, () => shelved).widths(), gSym, bx as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat, undefined, [{ it: { k: 'drawer' }, group: dCopy }]);
+  const pivotsSym = renderCabinetDoors(shelved, createWardrobeGeometry(PLATFORM_KNOWN, () => shelved).widths(), gSym, bx as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat, undefined, [{ it: { k: 'drawer' }, group: dCopy }]);
   const bay1Doors = pivotsSym.filter(p => p.userData.bay === 1 && p.userData.leaf);
   assert.equal(bay1Doors.length, 2, 'bay 1 has a 2-door pair');
   const leftYs = ((bay1Doors[0]!.userData.hingeBoxes ?? []) as { y0: number; y1: number }[]).map(b => Math.round((b.y0 + b.y1) * 5));

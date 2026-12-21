@@ -7,7 +7,7 @@ import { boardFinishZones, decorAllowedOnPiece, resolveMaterials } from '../../d
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { isSingleBoardUnit } from '../../domain/kitchen/kitchen-units';
 import { keepRowInPlace } from './panel-rows';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /** The boards of a piece a person paints first. Inside is the carcass (drawer interiors and back panels follow it unless
  * set apart under More); a unit under a worktop adds its worktop, with its backsplash. Handles have their own panel. */
@@ -41,6 +41,7 @@ export interface MaterialPanelPorts {
  * large real samples grouped by type for the part chosen. A tap applies a sample at once. Search filters every family.
  */
 export function createMaterialPanel(studioCtx: StudioContext, document: Document, ports: MaterialPanelPorts) {
+  requireStudioCtx(studioCtx, 'createMaterialPanel');
   const panel = document.createElement('div');
   panel.className = 'mp';
   // The title row first: it stays at the top of the panel while it scrolls (decor-picker.css). Search opens in it, in the

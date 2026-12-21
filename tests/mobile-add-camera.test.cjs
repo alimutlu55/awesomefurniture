@@ -11,6 +11,7 @@ const {createWardrobeGeometry}=require('../src/domain/geometry/wardrobe-geometry
 const {createCabinetGeometry}=require('../src/domain/geometry/cabinet-geometry.js');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const platform = catalogPort(platformCatalog());
 const platformPort = catalogPort(platformCatalog());
 
@@ -32,9 +33,9 @@ function fixture(width=375,context) {
  const state=createEditorState(platform),wardrobes=[{id:1,x:0,y:0,z:0,angle:0,state}];
  const model={scene:{wardrobes,activeWardrobe:1},activeCabinet:()=>wardrobes[0]};
  const geometry=createWardrobeGeometry(PLATFORM_KNOWN, ()=>state),cameraState=createCameraState({reducedMotion:{matches:true}});
- const camera=createCameraController({dom,model,geometry,cameraState,inspector:{},resources:{},renderState:{},interactionState:{},
+ const camera=createCameraController({studioCtx: PLATFORM_STUDIO, dom,model,geometry,cameraState,inspector:{},resources:{},renderState:{},interactionState:{},
   cabinetGeometry:createCabinetGeometry(PLATFORM_KNOWN, ()=>wardrobes),viewport:{resize(){}},clock:{now:()=>0}});
- const inspector=createInspectorPresenter({ catalog: platformPort, offer: furnitureOffer(platformPort), dom,model,geometry,cameraState,camera,studioPanel:{},elements:{},commands:{}});
+ const inspector=createInspectorPresenter({ studioCtx: platformPort, offer: furnitureOffer(platformPort), dom,model,geometry,cameraState,camera,studioPanel:{},elements:{},commands:{}});
  cameraState.dist=700;camera.resize();
  return {state,camera,cameraState,inspector,model,close(){inspector.hidePop();height=900;camera.resize();camera.cameraTick(2000,1/60);}};
 }

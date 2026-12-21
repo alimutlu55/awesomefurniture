@@ -48,7 +48,7 @@ function drawnBaskets(design: EditorDesign): number {
     return mesh;
   };
   const item = design.secs[0]![0]!;
-  const renderer = createKitchenFittingRenderer({ known: PLATFORM_KNOWN, box, group: new THREE.Group(), d: design.d, rearFace: .6, unit: design.unit as never,
+  const renderer = createKitchenFittingRenderer({ studioCtx: PLATFORM_KNOWN, box, group: new THREE.Group(), d: design.d, rearFace: .6, unit: design.unit as never,
     materials: { front: M('#fff'), inside: M('#eee'), M }, reveal: .3,
     shelfSpan: (x0, x1) => kitchenShelfSpan(PLATFORM_KNOWN, design, x0, x1) });
   renderer.kitchenFitting(item, 0, 10, 40, { bottom: 10, top: design.h - 2 });

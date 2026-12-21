@@ -13,19 +13,20 @@ import { createClearanceRules } from './wardrobe-rules/clearances.js';
 import { createMeasurementsRules } from './wardrobe-rules/measurements.js';
 import { createCostingRules } from './wardrobe-rules/costing.js';
 import { createPlannerConfigRules } from './wardrobe-rules/planner-config.js';
+import { requireStudioItems } from '../catalog/studio-context-check';
 /** Geometry and feasibility rules for one wardrobe. Only the centimetre design is read.
  *
  * The rules live in ./wardrobe-rules/, one module per concern, created in dependency order: a module
  * may only use the modules created before it. This facade composes them and returns the same API.
  * To add a rule, put it in the module that owns its concern and add it to that module's return.
  * @param {import('./wardrobe-rules/context.js').GeometryContext['getDesign']} getDesign
- * @param {import('../catalog/studio-context').StudioContext} studioCtx The studio's items, given once: every rule looks things up in them.
+ * @param {import('../catalog/studio-context').StudioContext} studioCtx The studio context, given once: every rule looks things up in it.
  * @param {() => number} [getBudget]
  * @param {{ fittings?: readonly import('../wardrobe/fittings').FittingKind[] | undefined }} [options] `fittings`: the kinds
  * Auto design may place (a business's offer, B23); absent, every kind. */
 export function createWardrobeGeometry(studioCtx, getDesign, getBudget = () => 900, options = {}) {
-    if (!studioCtx) throw new Error('createWardrobeGeometry needs the studio\'s items.');
-    const ctx = { getDesign, known: studioCtx, getBudget, fittings: options.fittings };
+    requireStudioItems(studioCtx, 'createWardrobeGeometry');
+    const ctx = { getDesign, studioCtx, getBudget, fittings: options.fittings };
     const sizesRules = createSizesRules(ctx, {});
     const ceilingRules = createCeilingRules(ctx, {});
     const layoutRules = createLayoutRules(ctx, { ...ceilingRules });

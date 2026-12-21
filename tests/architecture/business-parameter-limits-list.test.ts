@@ -15,7 +15,7 @@ import { resolveFronts } from '../../src/domain/wardrobe/front-styles';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
-import { gapChoices } from '../../src/presentation/editor/door-style-picker';
+import { createDoorStylePicker } from '../../src/presentation/editor/door-style-picker';
 import { completeProfile } from '../helpers/complete-profile';
 
 /** B69 with a listed limit (own file: it installs a catalog for the whole process): fronts 1.8 or 2.5 cm (with an own
@@ -39,6 +39,7 @@ const profile = completeProfile({
 });
 const testCatalog = catalogFromSource({ business: 'listed', profile: profile as never });
 const testKnown = studioContext(testCatalog);
+const { gapChoices } = createDoorStylePicker({ studioCtx: testKnown });
 const { projectToScene } = createEditorMapper({ studioCtx: testKnown });
 const catalog = catalogPort(testCatalog);
 
@@ -78,9 +79,9 @@ test('list · a saved kitchen unit at 2.0 cm opens with 2.0 and keeps it through
 test('list · the door-style picker offers 2 and 4 mm, and still shows a saved 3 mm, in order', () => {
   const wardrobe = createInitialDesign();
   wardrobe.doors = 'hinged';
-  assert.deepEqual(gapChoices(testKnown, wardrobe, catalog.limits), [2, 4]);
+  assert.deepEqual(gapChoices(wardrobe, catalog.limits), [2, 4]);
   wardrobe.fronts = { ...wardrobe.fronts, reveal: 3 };
-  assert.deepEqual(gapChoices(testKnown, wardrobe, catalog.limits), [2, 3, 4]);
+  assert.deepEqual(gapChoices(wardrobe, catalog.limits), [2, 3, 4]);
   assert.equal(resolveFronts(testKnown, wardrobe).reveal, 3, 'the saved gap is the chosen one');
 });
 

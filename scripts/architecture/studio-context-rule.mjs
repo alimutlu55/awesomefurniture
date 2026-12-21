@@ -49,3 +49,16 @@ export function studioContextIssues(source) {
   });
   return issues;
 }
+
+/** The exported factories of a module that take the studio context: each `create*` whose first parameter is `studioCtx`
+ * or an object that destructures it. Each must refuse to start without it (`requireStudioCtx`). */
+export function studioFactories(source) {
+  const names = [];
+  for (const statement of source.statements) {
+    const exported = statement.modifiers?.some(m => m.kind === ts.SyntaxKind.ExportKeyword);
+    if (!exported || !ts.isFunctionDeclaration(statement) || !statement.name?.text.startsWith('create')) continue;
+    const first = statement.parameters[0];
+    if (first && takesStudioCtx(first)) names.push(statement.name.text);
+  }
+  return names;
+}

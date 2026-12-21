@@ -6,11 +6,11 @@ import { withRear } from '../../domain/wardrobe/shape/depth-shape';
 import { wardrobeDrawingProfile, wardrobeDrawingRoof } from '../../domain/wardrobe/shape/size-drawing-profile';
 import type { ShapeEditorBackend } from './shape-editor-backend';
 import { shapeFields } from './surface-shape-fields';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 export interface WardrobeSizeBackendPorts {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: StudioContext;
+  readonly studioCtx: StudioContext;
   model: Pick<ReturnType<typeof createEditorModel>, 'activeCabinet' | 'scene' | 'snapshot' | 'restore'>;
   sceneCommands: Pick<ReturnType<typeof createSceneCommands>, 'setShape' | 'shapeEditProblem' | 'growFrontShape' | 'setCabinetSize' | 'previewTranslation'>;
   history: { checkpoint(snapshot: string): void };
@@ -20,7 +20,8 @@ export interface WardrobeSizeBackendPorts {
 }
 
 /** Adapts the existing wardrobe model and validated commands to the same drawing used by studio surfaces. */
-export function createWardrobeSizeBackend({ known, model, sceneCommands, history, rebuild, report, blocked }: WardrobeSizeBackendPorts): ShapeEditorBackend {
+export function createWardrobeSizeBackend({ studioCtx, model, sceneCommands, history, rebuild, report, blocked }: WardrobeSizeBackendPorts): ShapeEditorBackend {
+  requireStudioCtx(studioCtx, 'createWardrobeSizeBackend');
   let problem: string | null = null;
   const atomic = (record: boolean, edit: () => boolean) => {
     const before = model.snapshot();
@@ -34,7 +35,7 @@ export function createWardrobeSizeBackend({ known, model, sceneCommands, history
     project: (profile, points) => constrainWardrobeDrawing(profile.points, points),
     problem: () => problem,
     read: (ref, view) => model.scene.wardrobes.length && ref.id === 'wardrobe:' + model.activeCabinet().id
-      ? wardrobeDrawingProfile(known, model.activeCabinet(), view) : null,
+      ? wardrobeDrawingProfile(studioCtx, model.activeCabinet(), view) : null,
     primary: () => 'front',
     neighbours: () => model.scene.wardrobes.filter(c => c.id !== model.activeCabinet().id).map(c => ({ x: 0, y: (c.y || 0) + c.state.h })),
     fields(s, points, pick) {
@@ -46,7 +47,7 @@ export function createWardrobeSizeBackend({ known, model, sceneCommands, history
       return fields;
     },
     field(key, value, profile) {
-      if (key === 'depth' || (key === 'width' && resolveShape(known, model.activeCabinet().state).top.length === 2)) {
+      if (key === 'depth' || (key === 'width' && resolveShape(studioCtx, model.activeCabinet().state).top.length === 2)) {
         const axis = key === 'width' && profile.view === 'front' ? 'w' : 'd';
         let bay: number | undefined;
         const ok = atomic(true, () => {
@@ -69,7 +70,7 @@ export function createWardrobeSizeBackend({ known, model, sceneCommands, history
         return false;
       }
       return atomic(record, () => {
-        const c = model.activeCabinet(), original = resolveShape(known, c.state), angle = c.angle * Math.PI / 180;
+        const c = model.activeCabinet(), original = resolveShape(studioCtx, c.state), angle = c.angle * Math.PI / 180;
         const base = c.y || 0;
         if (Math.abs(base - roof.floor) > .001) {
           sceneCommands.previewTranslation(c.id, { x: c.x, y: roof.floor, z: c.z });

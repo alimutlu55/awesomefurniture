@@ -10,9 +10,10 @@ import type { EditorState } from '../../src/application/projects/editor-scene';
 import { cabinetOpenings } from '../../src/domain/wardrobe/door-layout';
 import { PANEL, PLINTH } from '../fixtures/platform-carcass';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
+import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 function design(): EditorState {
@@ -78,7 +79,7 @@ test('hinged and glass leaves render separately, with opposing hinges and workin
     for (const doors of ['hinged', 'glass', 'none'] as const) {
         s.doors = doors;
         for (const open of [false, true]) {
-            const group = new Group(), pivots = renderCabinetDoors(PLATFORM_KNOWN, s, widths, group, box as never, () => { throw Error('Flat doors should be boxes'); }, { M: () => material } as never, material, material);
+            const group = new Group(), pivots = renderCabinetDoors(s, widths, group, box as never, () => { throw Error('Flat doors should be boxes'); }, { M: () => material } as never, material, material);
             assert.equal(pivots.length, doors === 'none' ? 0 : 2);
             if (doors === 'none') continue;
             assert.ok(pivots[0]!.position.x < 0 && pivots[1]!.position.x > 0);

@@ -3,7 +3,7 @@ import type { Sheet } from '../../domain/drawings/drawing';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { type SheetSetInfo, sheetMarks } from './sheet-marks';
 import { marksToSvg } from './paper-marks';
-import { type DrawingRelease, releaseCurrent, releaseDrawings } from './drawing-release';
+import { type DrawingRelease, releaseCurrent, createDrawingRelease } from './drawing-release';
 import { marksToPdf } from './pdf-writer';
 import { PAPER } from './sheet-layout';
 import { paginateDrawingSheets } from './table-marks';
@@ -19,7 +19,7 @@ import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface Ports {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: StudioContext;
+  readonly studioCtx: StudioContext;
   /** The editor's controls, and the page it is mounted in (a download link belongs to the page). */
   dom: { $(selector: string): HTMLElement; document: { createElement: Document['createElement'] }; host: HTMLElement };
   lifetime: { listen(target: EventTarget, event: string, handler: (e: Event) => void): void; cleanup(callback: () => void): void };
@@ -53,7 +53,9 @@ const fileName = (project: string) => project.toLowerCase().replace(/[^a-z0-9]+/
 
 /** "Technical drawings" in the editor menu: the design as a carpenter's drawing set (plan and wall elevations, every
  * dimension in millimetres) on A3 sheets to read on screen, zoomed, and saved as a PDF file the app writes itself. */
-export function bindDrawingsViewer({ known, dom, lifetime, scene, closeMenu, credits = null, track = () => {}, producer }: Ports) {
+export function bindDrawingsViewer(ports: Ports) {
+  const { studioCtx, dom, lifetime, scene, closeMenu, credits = null, track = () => {}, producer } = ports;
+  const { releaseDrawings } = createDrawingRelease({ studioCtx });
   const { document } = dom, page = dom.host.ownerDocument, menu = dom.$('#menu'), item = document.createElement('button');
   item.className = 'mi'; item.type = 'button'; item.setAttribute('role', 'menuitem');
   item.innerHTML = ICON + '<span>Technical drawings</span>';
@@ -91,7 +93,7 @@ export function bindDrawingsViewer({ known, dom, lifetime, scene, closeMenu, cre
   /** Makes the set from the scene as it is now, checked for manufacture (drawing-release.ts). */
   function build() {
     const s = scene();
-    current = releaseDrawings(known, s, project(s), new Date().toLocaleDateString());
+    current = releaseDrawings(s, project(s), new Date().toLocaleDateString());
     const { pages, marks, validation } = current, blocking = validation.findings.filter(f => f.severity === 'critical');
     // Each sheet is its own SVG document, as it prints: its hatching and styles resolve inside it, not in the editor.
     list.innerHTML = pages.map((sheet, i) => '<figure class="drawings-sheet"><img alt="' + (sheet.number + ' ' + sheet.title).replace(/"/g, '') + '" src="data:image/svg+xml;charset=utf-8,'

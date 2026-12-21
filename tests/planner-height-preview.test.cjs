@@ -1,4 +1,5 @@
 const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {designAll}=require('../src/domain/planner/selection-planner.ts');
@@ -27,7 +28,7 @@ test('preview distinguishes high reserve from clothing and shows actual compartm
  const reserve={k:'shelf',purpose:'reserve',h:37.2,y:181.2,x:0,w:60};
  const folded={k:'folded',purpose:'folded',h:22.8,y:80,x:0,w:60};
  assert.equal(zoneText(reserve),'Adjustable');assert.notEqual(zoneColor(reserve),zoneColor(folded));
- const presenter=createPlannerPresenter({dom:{},model:{activeCabinet:()=>({state:{profile:cfg}})},geometry:{ih:()=>218.4}});
+ const presenter=createPlannerPresenter({studioCtx: PLATFORM_STUDIO, dom:{},model:{activeCabinet:()=>({state:{profile:cfg}})},geometry:{ih:()=>218.4}});
  const html=presenter.miniPlan({sections:[{width:60,items:[reserve,folded]}],dividers:[]});
  assert.match(html,/High storage · 37.2 cm/);assert.match(html,/Folded · 22.8 cm/);
  assert.match(html,/Occasional · top 228.2 cm/);

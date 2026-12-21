@@ -9,12 +9,13 @@ import { FIXTURES } from '../../src/domain/studio/fixtures/fixture-kinds';
 import { addFixture } from '../../src/domain/studio/fixtures/fixture-edit';
 import { studioWallItems, wallItemSegments } from '../../src/domain/studio/studio-wall-items';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { cabinetBox, selectedDimensions } from '../../src/presentation/editor/studio-2d-dimensions';
+import { cabinetBox, createStudio2dDimensions } from '../../src/presentation/editor/studio-2d-dimensions';
 import { renderUtilities, utilityMarkers } from '../../src/presentation/editor/studio-2d-utilities';
 import { layoutPlanLabels, polygonOverlapsRect } from '../../src/presentation/editor/studio-2d-labels';
 import { createTransform } from '../../src/presentation/editor/studio-2d-canvas';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { selectedDimensions } = createStudio2dDimensions({ studioCtx: PLATFORM_KNOWN });
 const platform = catalogPort(platformCatalog());
 
 const setup = () => {
@@ -36,7 +37,7 @@ test('utilities, fixtures and wall-standing furniture share the nearest-item cle
   assert.equal(spans(fixture).find(s => s.side === 'left')!.from, utility.to);
   for (const selected of items) {
     const selection = selected.kind === 'furniture' ? null : { kind: selected.kind, id: String(selected.id) };
-    const dims = selectedDimensions(PLATFORM_KNOWN, studio, [cabinet], selection, selected.kind === 'furniture' ? cabinet.id : null);
+    const dims = selectedDimensions(studio, [cabinet], selection, selected.kind === 'furniture' ? cabinet.id : null);
     const expected = selected.kind === 'furniture' ? 68 : selected.kind === 'fixture' ? fixture.from - utility.to : 68;
     assert.ok(dims.some(d => Math.abs(Math.hypot(d.b.x - d.a.x, d.b.z - d.a.z) - expected) < .01), selected.kind);
   }
@@ -65,7 +66,7 @@ test('utility markers stay 20 px wide and outside furniture, with a leader to th
     const transform = { width: 1440, height: 900, panX: 0, panZ: 150, zoom };
     const p = createTransform(transform).toScreen(marker), r = marker.radius * zoom;
     const polygon = [{ x: p.x - r, z: p.z - r }, { x: p.x + r, z: p.z - r }, { x: p.x + r, z: p.z + r }, { x: p.x - r, z: p.z + r }];
-    const labels = layoutPlanLabels({ known: PLATFORM_KNOWN, studio: room, wardrobes: [cabinet], selection: { kind: 'opening', id: marker.id }, transform });
+    const labels = layoutPlanLabels({ studioCtx: PLATFORM_KNOWN, studio: room, wardrobes: [cabinet], selection: { kind: 'opening', id: marker.id }, transform });
     assert.ok(labels.every(l => !polygonOverlapsRect(polygon, l.box)), 'labels never cover the utility marker');
   }
 });

@@ -11,11 +11,12 @@ import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
+import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import type { BoxBuilder } from '../../src/presentation/viewport/frame-geometry';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 const fridge = (preset = 'fridge') => Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_KNOWN, 'tall', preset));
@@ -49,7 +50,7 @@ test('the 3D fridge doors are hung by the door renderer at the same housing top 
     return mesh;
   };
   const widths = createWardrobeGeometry(PLATFORM_KNOWN, () => state).widths();
-  const pivots = renderCabinetDoors(PLATFORM_KNOWN, state, widths, group, box, (() => new THREE.Group()) as never, { M: () => material } as never, material, material);
+  const pivots = renderCabinetDoors(state, widths, group, box, (() => new THREE.Group()) as never, { M: () => material } as never, material, material);
   // Its fridge and freezer doors (each a pair this wide), leaves of the fronts model under their openings' keys, the upper
   // reaching the housing's top less half the reveal.
   assert.deepEqual(pivots.map(p => p.userData.leaf).sort(), ['0.0.0', '0.0.1', '0.1.0', '0.1.1']);

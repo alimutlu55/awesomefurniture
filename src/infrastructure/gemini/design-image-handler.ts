@@ -29,9 +29,10 @@ async function readRequest(request: Request) {
 /** `charge` takes credits for each image (src/app/api-router.ts always passes it); a failed or cancelled generation refunds them.
  * `known` is the request business's items (`knownItems` of its catalog, B90): the design is checked and described with them. */
 export async function handleDesignImage(request: Request, env: ImageServiceEnvironment, fetcher: typeof fetch,
-  charge: FeatureCharge | undefined, { allowMock = false, known }: { allowMock?: boolean; known: StudioContext }) {
-  const { generateDesignImage } = createDesignImageGenerator({ studioCtx: known });
-  const { parseDesignImageRequest } = createDesignImageContract({ studioCtx: known });
+  charge: FeatureCharge | undefined, options: { allowMock?: boolean; studioCtx: StudioContext }) {
+  const { allowMock = false, studioCtx } = options;
+  const { generateDesignImage } = createDesignImageGenerator({ studioCtx });
+  const { parseDesignImageRequest } = createDesignImageContract({ studioCtx });
   if (request.method !== 'POST') {
     const response = failure(405, 'METHOD_NOT_ALLOWED', 'Use POST to generate a design image.');
     response.headers.set('Allow', 'POST');

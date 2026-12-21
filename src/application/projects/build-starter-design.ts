@@ -49,7 +49,7 @@ export function buildStarterDesign(starter: StarterDesign, id: string, offer: Sp
 export function createKitchenStartingScene(studioCtx: StudioContext, startingRoom?: BuiltInStudioId): EditorScene | null {
   const scene = startingScene(startingRoom);
   const preset = startingKitchenPreset(studioCtx);
-  return preset !== undefined && createSceneCommands(() => scene, { studioCtx: studioCtx }).addKitchenUnit(preset) ? scene : null;
+  return preset !== undefined && createSceneCommands(() => scene, { studioCtx }).addKitchenUnit(preset) ? scene : null;
 }
 
 /** A furniture set opened on its own: against the back wall of the starting room (the business's, B81) from its left

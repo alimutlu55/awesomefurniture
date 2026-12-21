@@ -246,7 +246,7 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
   // spans between them; with none, the sides start where the methods start them and the base spans between the sides.
   out.push(upright(studioCtx, 'Side', 'carcass', 'side', design, 0, stock, sideFrom(studioCtx, design, sidesFrom, 'left'), 0, d, 'L1', carcass, depthSlope),
     upright(studioCtx, 'Side', 'carcass', 'side', design, w - stock, w, sideFrom(studioCtx, design, sidesFrom, 'right'), 0, d, 'L1', carcass, depthSlope));
-  const methods = { design, known: studioCtx, stock, inside, board, across: (x0: number, x1: number, make: (x0: number, x1: number) => MountedBoard) => overPartitions(studioCtx, x0, x1, lines, carcass, sheet, make) };
+  const methods = { design, studioCtx, stock, inside, board, across: (x0: number, x1: number, make: (x0: number, x1: number) => MountedBoard) => overPartitions(studioCtx, x0, x1, lines, carcass, sheet, make) };
   // The carcass the piece's methods build (method-parts.ts): its top and sides as they stand (rails under a worktop, the
   // sides through), the top over the sides where none reshapes them.
   out.splice(0, out.length, ...pieceMethodCarcass(out, methods));

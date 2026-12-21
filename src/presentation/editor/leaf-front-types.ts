@@ -4,7 +4,7 @@ import { FRONT_TYPES, frontHangsOn, type FrontTypeKey } from '../../domain/wardr
 import { HUNG_FRONT_TYPES } from '../../domain/wardrobe/front-type-fit';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { esc } from './leaf-popover-cards';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /** How each way of opening is drawn on its card: a door on hinges with its handle by the far edge, a flap that lifts with
  * its handle along the bottom, a panel screwed on with no handle. */
@@ -20,20 +20,26 @@ const ART: Partial<Record<FrontTypeKey, string>> = {
 /** A way the chosen door could open: its type, whether it is the door's now, and why it cannot be, where it cannot. */
 export interface LeafFrontType { readonly key: FrontTypeKey; readonly name: string; readonly on: boolean; readonly blocked?: string }
 
-/**
- * The ways a chosen door can open, for its Style panel (C4, front-type-fit.ts): each type hung on the carcass that the
- * carcass's own hardware hangs (a drop-down door hangs only on an appliance's kit, so it is not offered), the one it is
- * now, and the reason the others cannot be where its opening does not fit their hardware. None for a front a fitting
- * hangs (a fridge's door keeps its fitting's type) or a front that takes no type (a sliding leaf).
- */
-export function leafFrontTypes(studioCtx: StudioContext, design: EditorDesign, key: string): LeafFrontType[] {
-  const front = hungFrontAt(studioCtx, design, key), can = frontCapabilities(studioCtx, design, key);
-  if (!front?.type || front.item || !can.type) return [];
-  return HUNG_FRONT_TYPES.filter(type => frontHangsOn(type, false)).flatMap(type => {
-    const fits = can[`type-${type}`];
-    if (!fits) return [];
-    return [{ key: type, name: FRONT_TYPES[type].name, on: front.type === type, ...(fits === true ? {} : { blocked: fits.blocked }) }];
-  });
+/** How a chosen door may open, under the studio's hardware. */
+export function createLeafFrontTypes({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createLeafFrontTypes');
+
+  /**
+   * The ways a chosen door can open, for its Style panel (C4, front-type-fit.ts): each type hung on the carcass that the
+   * carcass's own hardware hangs (a drop-down door hangs only on an appliance's kit, so it is not offered), the one it is
+   * now, and the reason the others cannot be where its opening does not fit their hardware. None for a front a fitting
+   * hangs (a fridge's door keeps its fitting's type) or a front that takes no type (a sliding leaf).
+   */
+  function leafFrontTypes(design: EditorDesign, key: string): LeafFrontType[] {
+    const front = hungFrontAt(studioCtx, design, key), can = frontCapabilities(studioCtx, design, key);
+    if (!front?.type || front.item || !can.type) return [];
+    return HUNG_FRONT_TYPES.filter(type => frontHangsOn(type, false)).flatMap(type => {
+      const fits = can[`type-${type}`];
+      if (!fits) return [];
+      return [{ key: type, name: FRONT_TYPES[type].name, on: front.type === type, ...(fits === true ? {} : { blocked: fits.blocked }) }];
+    });
+  }
+  return { leafFrontTypes };
 }
 
 /** The Opens section: one card per way, the door's own pressed, one that does not fit shown disabled with its reason

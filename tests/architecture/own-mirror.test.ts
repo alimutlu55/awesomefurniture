@@ -9,7 +9,7 @@ import { isMirror } from '../../src/domain/materials/decor-types';
 import { newSketch, type Sketch } from '../../src/domain/sketch/sketch';
 import { glassDecor, glassKind, sketchToDesign } from '../../src/domain/sketch/sketch-design';
 import { designToSketch } from '../../src/domain/sketch/sketch-read';
-import { leafStylePopover } from '../../src/presentation/editor/leaf-popovers';
+import { createLeafPopovers } from '../../src/presentation/editor/leaf-popovers';
 import { completeProfile } from '../helpers/complete-profile';
 
 /** B82: a mirror is told from glass by `isMirror` (how it is made), never by its name. A business's own mirror called
@@ -24,6 +24,7 @@ const testCatalog = catalogFromSource({ business: 'glaserei', profile: completeP
 } } }) } as never);
 const testKnown = studioContext(testCatalog);
 const port = catalogPort(testCatalog), offer = furnitureOffer(port);
+const { leafStylePopover } = createLeafPopovers({ studioCtx: port });
 const offered = port.offered('materials').map(entry => entry.item);
 const MIRROR = 'b:glaserei:spiegel', GLASS = 'b:glaserei:rauch';
 
@@ -58,6 +59,6 @@ test('the leaf popover shows a door in the own mirror as a mirror door', () => {
   const s: Sketch = { ...newSketch(60, 220, 60), root: { fill: 'shelves', count: 3, front: 'door', hinge: 'left', glass: 'mirror' } };
   const { design } = sketchToDesign(testKnown, s, offer.offersFitting, undefined, offered);
   const key = Object.keys(design.fronts?.leaves ?? {})[0]!;
-  const panel = leafStylePopover(port, { createElement: element } as unknown as Document, design, key, () => true, () => true) as unknown as { innerHTML: string };
+  const panel = leafStylePopover({ createElement: element } as unknown as Document, design, key, () => true, () => true) as unknown as { innerHTML: string };
   assert.match(panel.innerHTML, /<button type="button" class="on" data-leaf-type="mirror" aria-pressed="true">/);
 });

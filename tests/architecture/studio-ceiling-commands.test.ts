@@ -134,7 +134,7 @@ test('a handle stops at the ceiling, can move back down, and commits one undo st
   const state = () => s.w(cabinet.id).state;
   const checkpoints = s.checkpoints();
   let pointer = { x: point.x, y: point.y };
-  const inspector = createShapeInspector({ known: PLATFORM_KNOWN,
+  const inspector = createShapeInspector({ studioCtx: PLATFORM_KNOWN,
     dom: {} as never, model: s.model, sceneCommands: s.commands,
     picking: { frontPoint: () => pointer }, selectionState: { focusOn: true },
     callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: furnitureOffer(platformPort),

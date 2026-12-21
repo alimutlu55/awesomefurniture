@@ -10,9 +10,9 @@ import { interiorFloorOf, wardrobePanelThickness } from '../../wardrobe/carcass'
  * @param {import('./context.js').GeometryContext} ctx
  * @param {CeilingRules & LayoutRules & FitRules & SpacesRules & ClearanceRules} deps Rules from the modules created before this one. */
 export function createMeasurementsRules(ctx, deps) {
-    const { getDesign, known } = ctx;
+    const { getDesign, studioCtx } = ctx;
     /** The plinth under this design's carcass (none under a wall unit). */
-    const floor = () => interiorFloorOf(known, getDesign());
+    const floor = () => interiorFloorOf(studioCtx, getDesign());
     const { ceilingTop, computeLayout, itemFit, itemFreeAbove, itemGaps, widths } = deps;
 
     function itemGeom(i, j) {
@@ -20,13 +20,13 @@ export function createMeasurementsRules(ctx, deps) {
         if (!it) {
             return null;
         }
-        const bw = ws[i], stock = wardrobePanelThickness(known, getDesign()), bayL = stock + ws.slice(0, i).reduce((a, b) => a + b + stock, 0);
+        const bw = ws[i], stock = wardrobePanelThickness(studioCtx, getDesign()), bayL = stock + ws.slice(0, i).reduce((a, b) => a + b + stock, 0);
         const lay = computeLayout(i), pos = lay[j];
         if (!pos) {
             return null;
         }
         const wd = pos.w, off = pos.off, y0 = pos.y0, y1 = pos.y1;
-        const depth = fittingDepthOf(known, getDesign());
+        const depth = fittingDepthOf(studioCtx, getDesign());
         return { bw, bayL, w: wd, x0: bayL + off, x1: bayL + off + wd, gapL: off, gapR: bw - wd - off, y0, y1, h: it.h,
             z0: depth.z0, z1: depth.z1, dep: depth.depth, freeTop: itemFreeAbove(i, j),
             // The underside of the piece's top over it: what a top edge can reach once the fittings above have given way.

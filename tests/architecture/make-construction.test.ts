@@ -316,22 +316,23 @@ test('the cut layout puts every board on a stock sheet once, inside the trim and
 });
 
 // Saving: the drawings as an A3 PDF, the cut list as CSV.
-import { cutListCsv, makePdf } from '../../src/presentation/make/make-export';
+import { createMakeExport } from '../../src/presentation/make/make-export';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { cutListCsv, makePdf } = createMakeExport({ studioCtx: PLATFORM_KNOWN });
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 test('the cut list has a line a part in millimetres and the drawings are one PDF of A3 pages', () => {
-  const mp = make(wardrobe), csv = cutListCsv(PLATFORM_KNOWN, mp, () => 'Oak, natural', 1).trim().split('\r\n');
+  const mp = make(wardrobe), csv = cutListCsv(mp, () => 'Oak, natural', 1).trim().split('\r\n');
   assert.equal(csv.length, mp.parts.length + 1);
   assert.match(csv[0]!, /^Part,Name,Qty,Length mm,Width mm,Thickness mm,Material/);
   const side = mp.parts.find(p => p.name === 'Side')!, row = csv.find(r => r.startsWith(side.n + ',Side,'))!;
   assert.ok(row.includes(',"Oak, natural",'), 'a comma in a value is quoted');
   assert.ok(row.includes(',' + String(Math.round(side.cut.length * 100) / 10) + ','));
-  const pdf = new TextDecoder().decode(makePdf(PLATFORM_KNOWN, mp, { title: 'Wardrobe', material: () => 'Oak', band: 1, cut: cutLayout(PLATFORM_KNOWN, mp.parts, PLATFORM_SHEET), producer: 'FurniDraw' }));
+  const pdf = new TextDecoder().decode(makePdf(mp, { title: 'Wardrobe', material: () => 'Oak', band: 1, cut: cutLayout(PLATFORM_KNOWN, mp.parts, PLATFORM_SHEET), producer: 'FurniDraw' }));
   assert.ok(pdf.startsWith('%PDF-1.4') && pdf.trimEnd().endsWith('%%EOF'));
   const pages = Number(/\/Type \/Pages \/Kids \[[^\]]*\] \/Count (\d+)/.exec(pdf)![1]);
   // Parts six to a page, stock sheets two to a page, the hardware, the steps two to a page, then the assembly plan written out.

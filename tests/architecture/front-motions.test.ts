@@ -155,12 +155,13 @@ test('a tilting front is held as boxes round its slanted board, closed exactly w
 // The editor and Make open a door to one angle: the hinge resolveHinge chooses with the room beside the piece (a door at
 // an end by a wall takes the wide hinge), in both.
 import * as THREE from 'three';
-import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
+import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { TIGHT_SIDE } from '../../src/domain/wardrobe/hinges';
+const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_KNOWN });
 
 test('a wide door by a wall opens to the same angle in the editor as in Make', () => {
   const design = { ...createEditorState(catalogPort(platformCatalog())), doors: 'hinged' as const, dividers: [], secs: [[], [], [], [], [], []] } as unknown as EditorDesign;
@@ -171,7 +172,7 @@ test('a wide door by a wall opens to the same angle in the editor as in Make', (
     const mat = new THREE.MeshStandardMaterial(), box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, g?: THREE.Object3D) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); g?.add(mesh); return mesh;
     };
-    const pivots = renderCabinetDoors(PLATFORM_KNOWN, design as never, createWardrobeGeometry(PLATFORM_KNOWN, () => design as never).widths(), new THREE.Group(),
+    const pivots = renderCabinetDoors(design as never, createWardrobeGeometry(PLATFORM_KNOWN, () => design as never).widths(), new THREE.Group(),
       box as never, (() => new THREE.Group()) as never, { M: () => mat } as never, mat, mat, undefined, [], [], room);
     const editor = pivots.map(p => (p.userData.frontMotion.motion as Motion)).flatMap(m => m.kind === 'swing' ? [m.angle] : []).sort();
     return { make, editor };

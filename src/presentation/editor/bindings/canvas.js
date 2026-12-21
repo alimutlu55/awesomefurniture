@@ -2,7 +2,7 @@
  * Event bindings only: each binder reads controls and calls commands or presenters it is given. */
 import { cancelCanvasSession, releaseCanvasPointer } from './canvas-pointer-lifecycle.js';
 import { fittingAtOpening } from '../scene-picking.js';
-import { boardUnder, chosenBoard } from '../board-focus';
+import { createBoardFocus } from '../board-focus';
 import { pointerTapSlop } from '../interaction-state.js';
 import { wheelZoom } from '../../viewport/wheel-zoom';
 export { bindCanvasPointercancel, bindCanvasLostpointercapture, bindCanvasGestureBlur } from './canvas-pointer-lifecycle.js';
@@ -13,9 +13,11 @@ export function observeViewportSize({ dom, camera, lifetime }) {
     lifetime.observe(new ResizeObserver(camera.resize), $('#view'));
 }
 /** @param {import('./canvas.ports').BindCanvasPointerdownPorts} ports */
-export function bindCanvasPointerdown({ known, dom, camera, touch, interactions, inspector, picking, geometry, interactionState, renderState, selectionState, resources, model, lifetime, room, kitchenArray,
-    make, picker, doors, measure }) {
+export function bindCanvasPointerdown(ports) {
     // The right button pans; it opens no menu on the model.
+    const { studioCtx, dom, camera, touch, interactions, inspector, picking, geometry, interactionState, renderState, selectionState, resources, model, lifetime, room, kitchenArray,
+    make, picker, doors, measure } = ports;
+    const { chosenBoard, boardUnder } = createBoardFocus({ studioCtx });
     lifetime.listen(resources.cv, 'contextmenu', e => e.preventDefault());
     lifetime.listen(resources.cv, 'pointerdown', e => {
         camera.camRelease();
@@ -102,8 +104,8 @@ export function bindCanvasPointerdown({ known, dom, camera, touch, interactions,
             const p = point, g = geometry.itemGeom(u.i, u.j);
             if (!g) return;
             // A chosen shelf board is dragged as the edge it lies on (board-focus.ts); the room under it is not moved.
-            const board = chosenBoard(known, selectionState, model.scene.activeWardrobe, state, renderState.buildStamp);
-            const grip = board && p && boardUnder(known, state, u.i, p)?.edge === board.edge ? renderState.itemEdgeHandles.find(h => h.dataset.edge === board.edge) : null;
+            const board = chosenBoard(selectionState, model.scene.activeWardrobe, state, renderState.buildStamp);
+            const grip = board && p && boardUnder(state, u.i, p)?.edge === board.edge ? renderState.itemEdgeHandles.find(h => h.dataset.edge === board.edge) : null;
             if (grip) {
                 // The handle owns the press from here, as when it is pressed itself: the canvas lets the pointer go.
                 releaseCanvasPointer(interactionState, resources.cv, e.pointerId);

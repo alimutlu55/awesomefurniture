@@ -11,7 +11,7 @@ import { onLanguageChange } from '../i18n/language';
 import { mountMobileSheet } from '../editor/mobile-sheet.js';
 import { animateMobileSheetClose } from '../editor/mobile-sheet-motion.js';
 import { createMake3d, MAKE_LAYER, type MakeLook } from './make-3d';
-import { marksSvg, type Projector } from './make-marks';
+import { createMakeMarks, type Projector } from './make-marks';
 import { partDetail, pieceTabs } from './make-panel';
 import { createMakeGate } from './make-gate';
 import { buildsLying } from './assembly-plan-text';
@@ -23,7 +23,7 @@ import { paxReference, paxShots } from './pax-assembly-studio';
 import { planShots, type Pose } from './make-director';
 import type { MakeViewPorts } from './make-view.ports';
 import type { MakeExit } from '../../domain/analytics/analytics-events';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 import { picturesFor } from './make-pictures'; // the saved drawings' step pictures, photographed from the film
 
 const GLIDE = .9, BAND_KEY = 'furnidraw.make.band', SVG = 'http://www.w3.org/2000/svg';
@@ -31,7 +31,6 @@ const GLIDE = .9, BAND_KEY = 'furnidraw.make.band', SVG = 'http://www.w3.org/200
 const FACE_TURN = 1.2;
 /** How much of the part shows round a finding's holes when it is framed: centimetres either way. */
 const RING_ROOM = 20;
-const material = (studioCtx: StudioContext, id: string) => { try { return getDecor(studioCtx, id).name; } catch { return ''; } };
 type View = 'iso' | 'front' | 'side' | 'top';
 
 /**
@@ -40,13 +39,14 @@ type View = 'iso' | 'front' | 'side' | 'top';
  * toolbar holds Make's tools, and a part's sizes and drawing open in the editor's own panel.
  */
 export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
-  const { dom, lifetime, resources } = ports, doc = dom.document;
+  requireStudioCtx(studioCtx, 'createMakeView');
+  const material = (id: string) => { try { return getDecor(studioCtx, id).name; } catch { return ''; } };
+  const { dom, lifetime, resources } = ports, doc = dom.document, { marksSvg } = createMakeMarks({ studioCtx });
   type Target = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
   const listen = lifetime.listen as (target: Target, event: string, handler: (e: Event) => void, options?: boolean | AddEventListenerOptions) => void;
   const app = dom.$('#app'), view = dom.$('#view');
   const desktop = dom.matchMedia('(min-width:901px)'), reducedMotion = dom.matchMedia('(prefers-reduced-motion: reduce)');
-  const make3d = createMake3d(studioCtx, resources, resources.scene);
-  const overlay = doc.createElementNS(SVG, 'svg') as SVGSVGElement;
+  const make3d = createMake3d(studioCtx, resources, resources.scene), overlay = doc.createElementNS(SVG, 'svg') as SVGSVGElement;
   for (const [name, value] of [['class', 'make-overlay'], ['aria-hidden', 'true'], ['translate', 'no']] as const) overlay.setAttribute(name, value);
   view.append(overlay);
   const panel = doc.createElement('div');
@@ -75,7 +75,7 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
   const allowAssembly = ports.assembly !== false, allowDrawings = ports.drawings !== false, allowDesignCheck = ports.designCheck !== false;
   const { studio, enterStudio, leaveStudio, inspect, stageForPart, studioAction, historyChanged, fittedCamera: studioCamera, filmFacts } = allowAssembly
     ? createStudioController(studioCtx, { st, player, make3d, app, view, ports, reducedMotion, hidePanel, showPanel, filming, paper, showFilm, followFrom,
-      length: cm => length(cm), material: id => material(studioCtx, id), mayAssemble: () => gate.passes('assembly'), useReference })
+      length: cm => length(cm), material: id => material(id), mayAssemble: () => gate.passes('assembly'), useReference })
     : noopStudioController(ports.camera.fittedCamera);
   // What leaves Make passes the gate: Assembly and the paper only for a piece that can be built (make-gate.ts).
   const gate = createMakeGate(studioCtx, { ports, piece: () => st.piece ? { piece: st.piece, id: st.id } : null, rebuild: () => rebuild(), assemble: () => enterStudio(undefined, true, 'gate_retry'),
@@ -129,7 +129,7 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
     if (key === st.marks) return;
     st.marks = key;
     overlay.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    overlay.innerHTML = marksSvg(studioCtx, st.piece,
+    overlay.innerHTML = marksSvg(st.piece,
       { ...st, open: st.open > .02 ? st.open : 0, fixing: st.filming ? player.fixing() : null, adjusting: st.filming ? player.adjusting()?.gaps ?? null : null }, projector(), b => make3d.offsetOf(b), length, { w, h, left: dockedLeft() });
   }
 
@@ -139,7 +139,7 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
     panel.querySelector('.make-title')!.textContent = showPart ? `${part!.n} · ${part!.name}` : gated ? 'Fix first' : 'Parts';
     panel.querySelector<HTMLElement>('.make-back')!.hidden = !showPart && !gated;
     if (gated) { panel.querySelector('.make-body')!.innerHTML = gate.markup(st.piece, allowDesignCheck); filming(); return; }
-    const piece = st.piece, shown = { piece, known: studioCtx, selected: st.selected, band, length, material: (id: string) => material(studioCtx, id), tab: st.tab, player,
+    const piece = st.piece, shown = { piece, studioCtx, selected: st.selected, band, length, material: (id: string) => material(id), tab: st.tab, player,
       cut: () => st.cut ??= pieceCutLayout(studioCtx, piece, band), estimate: () => ports.estimate?.(st.id) ?? [],
       assembly: allowAssembly, drawings: allowDrawings, designCheck: allowDesignCheck, ...(ports.offeredMethods ? { methods: ports.offeredMethods } : {}) };
     panel.querySelector('.make-body')!.innerHTML = showPart ? partDetail(shown) : pieceTabs(shown);
@@ -368,7 +368,7 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
       const piece = st.piece!;
       const shots = () => picturesFor(piece, player, { renderer: resources.R, scene: resources.scene, layer: MAKE_LAYER, document: doc, make3d, camera: ports.camera },
         st.pose, { look: st.look, filming: st.filming, paper: () => paper(st.filming), size: [view.clientWidth, view.clientHeight] });
-      void gate.save(saveKind, view.ownerDocument, band, id => material(studioCtx, id), () => st.cut ??= pieceCutLayout(studioCtx, piece, band), shots);
+      void gate.save(saveKind, view.ownerDocument, band, id => material(id), () => st.cut ??= pieceCutLayout(studioCtx, piece, band), shots);
     }
   });
   /** After a construction change or a method chosen: the piece taken apart again. */

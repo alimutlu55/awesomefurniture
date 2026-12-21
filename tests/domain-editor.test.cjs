@@ -3,6 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const platform = catalogPort(platformCatalog());
 const state=()=>({w:200,h:230,d:60,n:2,wt:[100,100,100,100,100,100],secs:[[{k:'drawer',h:22}],[{k:'drawer',h:22}]],dividers:[],sel:0,item:0,profile:{longDrop:160,reach:185,allowLift:false,needs:{short:24,long:6,pants:12,folded:30,shoes:8,small:30}},fin:'Oak',doors:'none'});
 test('domain geometry checks movement without browser or changing the design',async()=>{
@@ -126,7 +127,7 @@ test('opening the planner schedules uncached ideas through its application servi
  global.document={activeElement:null,querySelector:key=>elements[key]??(elements[key]={hidden:true,classList:{remove(){}},setAttribute(){},getRootNode:()=>({querySelectorAll:()=>[]})}),querySelectorAll:()=>[]};
  try{
   const ports={closeDD(){},hidePop(){},syncPreferences(){},$:key=>elements[key],plannerConfig:()=>({}),plannerService:{has:()=>false},lifetime:{cancelFrame(){},cancelTimeout(){},frame(){scheduled++;return 1}},openRaf:0,openTimer:null,ideasTimer:null};
-  const presenter=createPlannerPresenter({dom:require('./helpers/dom-fixture.cjs').domFixture(), shell:ports,inspector:ports,geometry:ports,plannerState:ports,plannerService:ports.plannerService,lifetime:ports.lifetime,model:{activeCabinet:()=>({state:{profile:{needs:{},growth:15}}})}});presenter.openWizard();assert.equal(classes.has('auto-design-open'),true);assert.equal(sheet.dataset.sheetPosition,'full');assert.equal(elements['#wizard'].hidden,false);assert.equal(elements['#app'].inert,true);assert.equal(scheduled,1);assert.equal(focused,1);presenter.closeWizard();assert.equal(classes.has('auto-design-open'),false);assert.equal(elements['#wizard'].hidden,true);assert.equal(elements['#app'].inert,false);
+  const presenter=createPlannerPresenter({studioCtx: PLATFORM_STUDIO, dom:require('./helpers/dom-fixture.cjs').domFixture(), shell:ports,inspector:ports,geometry:ports,plannerState:ports,plannerService:ports.plannerService,lifetime:ports.lifetime,model:{activeCabinet:()=>({state:{profile:{needs:{},growth:15}}})}});presenter.openWizard();assert.equal(classes.has('auto-design-open'),true);assert.equal(sheet.dataset.sheetPosition,'full');assert.equal(elements['#wizard'].hidden,false);assert.equal(elements['#app'].inert,true);assert.equal(scheduled,1);assert.equal(focused,1);presenter.closeWizard();assert.equal(classes.has('auto-design-open'),false);assert.equal(elements['#wizard'].hidden,true);assert.equal(elements['#app'].inert,false);
  }finally{global.document=originalDocument}
 });
 test('cabinet reset clears the interior and keeps sideboard dimensions, position and the reach-line toggle',async()=>{

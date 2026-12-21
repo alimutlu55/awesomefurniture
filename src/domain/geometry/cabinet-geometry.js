@@ -6,14 +6,15 @@ import { SCENE_EXTENT } from '../furniture/piece-envelope';
 import { worktopSolids } from '../kitchen/worktop-solids';
 import { BOX_CONTACT as CONTACT, beforeBoxContact, boxAxes as cabinetAxes, boxGap as cabinetGap,
     boxRadius as cabinetRadius, boxesOverlap as cabinetOverlaps, firstBoxContact } from './box-collision';
+import { requireStudioItems } from '../catalog/studio-context-check';
 /** Collision rules receive scene data explicitly; no editor or renderer state.
  * Wardrobes collide with each other and with fixed obstacles (the room's walls). Obstacles never move
  * and are not wardrobes: scene bounds and wardrobe lists ignore them.
  * @param {() => readonly { id: string | number; x: number; y?: number; z: number; angle: number; state: { w: number; d: number; h: number } }[]} getCabinets
- * @param {import('../catalog/studio-context').StudioContext} studioCtx The studio's items, given once: every rule looks things up in them.
+ * @param {import('../catalog/studio-context').StudioContext} studioCtx The studio context, given once: every rule looks things up in it.
  * @param {() => readonly import('../studio/studio-obstacles').Obstacle[]} [getObstacles] */
 export function createCabinetGeometry(studioCtx, getCabinets, getObstacles = () => []) {
-    if (!studioCtx) throw new Error('createCabinetGeometry needs the studio\'s items.');
+    requireStudioItems(studioCtx, 'createCabinetGeometry');
     /** Everything a wardrobe can bump into. */
     const bodies = candidate => expandedEndPanels(candidate ? [...getCabinets().filter(p => p.id !== candidate.id), candidate] : getCabinets());
     const panels = candidate => automaticInstallationParts(studioCtx, bodies(candidate));

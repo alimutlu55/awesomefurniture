@@ -16,7 +16,7 @@ import { makePiece } from '../../src/domain/make/make-parts';
 import { createProject } from '../../src/domain/project/project';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { hardwareDisplay } from '../../src/presentation/make/make-panel-tabs';
+import { createMakePanelTabs } from '../../src/presentation/make/make-panel-tabs';
 import { alone } from './rule-fixtures';
 
 /** B48 with joinery installed (own file: it installs a catalog for the whole process): its own leg, Sockel 120 (18–22 mm
@@ -25,6 +25,7 @@ import { alone } from './rule-fixtures';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
 const testKnown = studioContext(testCatalog);
+const { hardwareDisplay } = createMakePanelTabs({ studioCtx: testKnown });
 const catalog = catalogPort(testCatalog);
 
 function newBaseUnit() {
@@ -59,7 +60,7 @@ test('joinery · Make\'s buy list and the hardware list name Sockel 120 (SK120)'
   const legs = made.buy.filter(line => line.kind === 'leg');
   assert.equal(legs.length, 1);
   assert.equal(legs[0]!.item, 'b:joinery:sockel-120');
-  assert.equal(hardwareDisplay(testKnown, legs[0]!).name, 'Sockel 120 · SK120');
+  assert.equal(hardwareDisplay(legs[0]!).name, 'Sockel 120 · SK120');
   const rows = hardwareList(testKnown, placePieces(testKnown, input)).flatMap(table => table.rows);
   assert.ok(rows.some(row => row[0] === 'Sockel 120 · SK120'), JSON.stringify(rows));
   assert.ok(!rows.some(row => row[0] === LEG_ENTRY.display.listLine.label), 'no platform leg line');

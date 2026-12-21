@@ -16,7 +16,7 @@ import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { hardwareDisplay } from '../../src/presentation/make/make-panel-tabs';
+import { createMakePanelTabs } from '../../src/presentation/make/make-panel-tabs';
 import { alone } from './rule-fixtures';
 
 /** B28 with joinery installed (own file: it installs a catalog for the whole process): joinery puts its wardrobes on its
@@ -24,6 +24,7 @@ import { alone } from './rule-fixtures';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
 const testKnown = studioContext(testCatalog);
+const { hardwareDisplay } = createMakePanelTabs({ studioCtx: testKnown });
 const catalog = catalogPort(testCatalog);
 const blocking = (input: DrawingInput) => inspect(testKnown, input, { profiles: [] }).evaluation.findings.filter(f => f.severity === 'blocking');
 
@@ -48,7 +49,7 @@ test('joinery · a wardrobe on 120 mm Sockel 120 legs with its own plinth board'
   assert.deepEqual(legs.map(f => [f.at[0], f.at[2], f.size, f.item]), [[5, 5, '120', 'b:joinery:sockel-120'],
     [195, 5, '120', 'b:joinery:sockel-120'], [5, 49.9, '120', 'b:joinery:sockel-120'], [195, 49.9, '120', 'b:joinery:sockel-120']]);
   const legLine = mp.buy.find(line => line.kind === 'leg')!;
-  assert.equal(hardwareDisplay(testKnown, legLine).name, 'Sockel 120 · SK120');
+  assert.equal(hardwareDisplay(legLine).name, 'Sockel 120 · SK120');
   const boards = mp.boards.filter(b => b.name === 'Plinth board');
   assert.equal(boards.length, 1);
   const [board] = boards;

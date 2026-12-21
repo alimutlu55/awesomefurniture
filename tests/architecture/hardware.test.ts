@@ -34,7 +34,7 @@ import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { hardwareModel3d } from '../../src/presentation/viewport/hardware';
-import { FITTING_NAMES, fittingIcon, hardwareDisplay } from '../../src/presentation/make/make-panel-tabs';
+import { FITTING_NAMES, fittingIcon, createMakePanelTabs } from '../../src/presentation/make/make-panel-tabs';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import type { AnyCollection } from '../../src/domain/catalog/collection-registry';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -44,6 +44,7 @@ import { createProjectCodec } from '../../src/infrastructure/serialization/proje
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { hardwareDisplay } = createMakePanelTabs({ studioCtx: PLATFORM_KNOWN });
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
@@ -177,7 +178,7 @@ test('hardware registry · every entry passes domain, drilling, editor 3D, Make 
     assert.ok(line.defaultSpec.length > 0, `${entry.key}: lists — listLine.defaultSpec must be non-empty`);
     if (MAKE_FITTING_KINDS.has(entry.key)) {
       const kind = entry.key as FittingKind;
-      const disp = hardwareDisplay(PLATFORM_KNOWN, { kind, size: line.defaultSpec });
+      const disp = hardwareDisplay({ kind, size: line.defaultSpec });
       assert.ok(disp.name.length > 0, `${entry.key}: lists — hardwareDisplay name must be non-empty`);
       assert.match(fittingIcon(kind), /^<svg\b.*<path d="[^"]+"\/>/, `${entry.key}: lists — fittingIcon SVG path must be defined`);
     }

@@ -41,7 +41,7 @@ export function fittingSolids(studioCtx: StudioContext, design: EditorDesign, bo
       const x0 = Math.max(left + core.x0, ...strips.filter(b => b.x1 < mid && b.x1 > left + core.x0).map(b => b.x1)), x1 = Math.min(left + core.x1, ...strips.filter(b => b.x0 > mid && b.x0 < left + core.x1).map(b => b.x0));
       // The room it really has: between the shelf it stands on and the one over it, where the piece has them.
       const { y0, y1 } = between(boards, x0, x1, floor + core.y0, floor + core.y1);
-      const opening: BodyOpening = { x0, x1, y0, y1, depth: design.d, rear: backFaceOf(studioCtx, design), front, item, design, showsFront, known: studioCtx };
+      const opening: BodyOpening = { x0, x1, y0, y1, depth: design.d, rear: backFaceOf(studioCtx, design), front, item, design, showsFront, studioCtx };
       out.push({ item: i + '.' + j, opening, body: body.solids(opening) });
     });
     left += width + stock;

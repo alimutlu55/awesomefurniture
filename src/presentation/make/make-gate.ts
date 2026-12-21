@@ -3,7 +3,7 @@ import type { CutLayout } from '../../domain/make/make-cut-layout';
 import type { MakePiece } from '../../domain/make/make-parts';
 import { saveFile } from '../components/save-file';
 import { planFor } from './assembly-plan-text';
-import { cutListCsv, makePdf, partsListCsv } from './make-export';
+import { createMakeExport, partsListCsv } from './make-export';
 import { pieceAllPartDxf } from '../../domain/make/part-dxf';
 import { compilePartProgram } from '../../domain/factory/part-program';
 import { partProgramToMpr } from '../../domain/factory/cam/mpr-post';
@@ -15,7 +15,7 @@ import { dxfText } from './dxf-writer';
 import { gateView } from './make-panel';
 import type { StepPicture } from './make-pictures';
 import type { MakeViewPorts } from './make-view.ports';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /**
  * What leaves Make: the assembly film and the paper. Both pass one gate (domain/engine/assembly-gate.ts): while
@@ -38,6 +38,8 @@ interface Host {
 }
 
 export function createMakeGate(studioCtx: StudioContext, host: Host) {
+  requireStudioCtx(studioCtx, 'createMakeGate');
+  const { makePdf, cutListCsv } = createMakeExport({ studioCtx });
   let shut: { gate: AssemblyGate; wanted: Wanted } | null = null;
   /** True when nothing blocks building the piece; otherwise the panel shows what does. */
   function passes(wanted: Wanted): boolean {
@@ -119,8 +121,8 @@ export function createMakeGate(studioCtx: StudioContext, host: Host) {
           return;
         }
         const blob = kind === 'pdf'
-          ? new Blob([makePdf(studioCtx, piece, { title, material, band, cut: cut(), pictures: pictures(), plan: planFor(piece, host.ports.scene()), producer: host.ports.producer }).buffer as ArrayBuffer], { type: 'application/pdf' })
-          : new Blob([kind === 'parts' ? partsListCsv(piece, material) : cutListCsv(studioCtx, piece, material, band)], { type: 'text/csv' });
+          ? new Blob([makePdf(piece, { title, material, band, cut: cut(), pictures: pictures(), plan: planFor(piece, host.ports.scene()), producer: host.ports.producer }).buffer as ArrayBuffer], { type: 'application/pdf' })
+          : new Blob([kind === 'parts' ? partsListCsv(piece, material) : cutListCsv(piece, material, band)], { type: 'text/csv' });
         await saveFile(doc, `${name}-${kind === 'pdf' ? 'make.pdf' : kind === 'parts' ? 'parts.csv' : 'cut-list.csv'}`, blob);
       } catch (e) { note('failed'); throw e; }
       note('saved');

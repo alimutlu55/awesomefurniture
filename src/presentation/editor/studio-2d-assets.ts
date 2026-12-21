@@ -4,7 +4,7 @@ import { fixturePlace } from '../../domain/studio/fixtures/fixture-place';
 import { fixturePiece } from '../../domain/pieces/pieces';
 import { moveOpening } from '../../domain/studio/studio-edit';
 import type { Point2D } from './studio-2d-canvas';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 export interface WallAsset { kind: 'opening' | 'fixture'; id: string }
 /** How far, in screen pixels, a finger may land from a thin wall, opening or fixture and still take it. */
@@ -74,14 +74,20 @@ export function pickWallAsset(studio: Studio | null, point: Point2D, zoom: numbe
   return nearbyWallAsset(studio, point, zoom);
 }
 
-/** Slide by the pointer's travel, not its absolute position: grabbing an edge never recentres the item. */
-export function slideWallAsset(studioCtx: StudioContext, studio: Studio, original: Studio, asset: WallAsset, from: Point2D, to: Point2D): Studio | null {
-  const fixture = asset.kind === 'fixture' ? original.fixtures?.find(f => f.id === asset.id) : undefined;
-  const item = asset.kind === 'opening' ? original.openings.find(o => o.id === asset.id) : fixture;
-  const wall = item && original.walls.find(w => w.id === item.wall), line = wall && wallLine(original, wall);
-  if (!item || !wall || !line) return null;
-  const offset = item.offset + (to.x - from.x) * line.ux + (to.z - from.z) * line.uz;
-  if (!fixture) return moveOpening(studioCtx, studio, asset.id, Math.round(offset));
-  const piece = fixturePiece(studioCtx, fixture), limits = piece.range(original);
-  return limits ? piece.slide(studio, Math.max(limits[0], Math.min(limits[1], Math.round(offset)))) : null;
+/** Doors and windows slid along a wall in the plan, under the studio's items. */
+export function createStudio2dAssets({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createStudio2dAssets');
+
+  /** Slide by the pointer's travel, not its absolute position: grabbing an edge never recentres the item. */
+  function slideWallAsset(studio: Studio, original: Studio, asset: WallAsset, from: Point2D, to: Point2D): Studio | null {
+    const fixture = asset.kind === 'fixture' ? original.fixtures?.find(f => f.id === asset.id) : undefined;
+    const item = asset.kind === 'opening' ? original.openings.find(o => o.id === asset.id) : fixture;
+    const wall = item && original.walls.find(w => w.id === item.wall), line = wall && wallLine(original, wall);
+    if (!item || !wall || !line) return null;
+    const offset = item.offset + (to.x - from.x) * line.ux + (to.z - from.z) * line.uz;
+    if (!fixture) return moveOpening(studioCtx, studio, asset.id, Math.round(offset));
+    const piece = fixturePiece(studioCtx, fixture), limits = piece.range(original);
+    return limits ? piece.slide(studio, Math.max(limits[0], Math.min(limits[1], Math.round(offset)))) : null;
+  }
+  return { slideWallAsset };
 }

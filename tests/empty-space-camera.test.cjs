@@ -13,6 +13,7 @@ const { bindCanvasPointerdown, bindCanvasPointerup } = require('../src/presentat
 
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const platform = catalogPort(platformCatalog());
 function fixture(t, width, studio = true) {
     const previous = global.getComputedStyle;
@@ -38,14 +39,14 @@ function fixture(t, width, studio = true) {
         inside: () => selectionState.deep, hidePop() {}, update() {}, selectCabinet() { selectionState.focusOn = true; }, showPop() {},
         clearFocus() { selectionState.focusOn = selectionState.deep = selectionState.pillOn = false; state.item = state.divider = -1; height = 812; }
     };
-    const camera = createCameraController({ dom, inspector, picking, cameraState, interactionState, renderState,
+    const camera = createCameraController({ studioCtx: PLATFORM_STUDIO, dom, inspector, picking, cameraState, interactionState, renderState,
         geometry: createWardrobeGeometry(PLATFORM_KNOWN, () => state), cabinetGeometry: createCabinetGeometry(PLATFORM_KNOWN, () => wardrobes), resources, model,
         viewport: { resize() {} }, clock: { now: () => 0 } });
     const frameScene = camera.frameScene;
     camera.frameScene = options => { overviewCalls++; frameScene(options); };
     const roomObjects = [], room = { pickables: () => roomObjects, pick: () => { selectionState.room = { kind: 'wall', id: 'w1' }; return true; } };
-    const interactions = { ...createSceneSelection({ dom, inspector, picking, camera, selectionState, renderState, model, resources, room }), cancelMovement() {} };
-    const ports = { dom, inspector, picking, camera, selectionState, renderState, model, resources, interactions, interactionState, touch: { pinch() {}, release() {}, followEdge() {}, stopFollowing() {} },
+    const interactions = { ...createSceneSelection({ studioCtx: PLATFORM_STUDIO, dom, inspector, picking, camera, selectionState, renderState, model, resources, room }), cancelMovement() {} };
+    const ports = { studioCtx: PLATFORM_STUDIO, dom, inspector, picking, camera, selectionState, renderState, model, resources, interactions, interactionState, touch: { pinch() {}, release() {}, followEdge() {}, stopFollowing() {} },
         lifetime: { listen: (_target, event, fn) => { handlers[event] = fn; } } };
     bindCanvasPointerdown(ports); bindCanvasPointerup(ports);
     // The user is looking at the wardrobe from close by.

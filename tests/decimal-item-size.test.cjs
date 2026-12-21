@@ -9,6 +9,7 @@ const {createSceneHistory}=require('../src/application/history/scene-history.ts'
 
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const platform = catalogPort(platformCatalog());
 function fixture(){
  let state={...createEditorState(platform),product:'kitchen',unit:'upper',w:60,h:42,d:58,n:1,wt:[100],sel:0,item:0,
@@ -17,7 +18,7 @@ function fixture(){
  const geometry=createWardrobeGeometry(PLATFORM_KNOWN, ()=>state);
  const commands=createDesignCommands(PLATFORM_KNOWN, ()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits });
  const history=createSceneHistory(model.snapshot,model.restore);
- const resize=createItemResize({model,geometry,commands,history,shellState:{G:{}},inspector:{itemUI(){},histUI(){}}});
+ const resize=createItemResize({studioCtx: PLATFORM_STUDIO, model,geometry,commands,history,shellState:{G:{}},inspector:{itemUI(){},histUI(){}}});
  return {model,geometry,commands,history,resize,item:()=>state.secs[0][0]};
 }
 

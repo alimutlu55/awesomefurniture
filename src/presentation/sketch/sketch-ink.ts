@@ -6,20 +6,26 @@ import type { SketchDrawing } from '../../domain/sketch/sketch-panels';
 import { recognize } from '../../domain/sketch/sketch-recognize';
 import { SKETCH_FRAME, type SketchProblem } from '../../domain/sketch/sketch-rules';
 import type { SketchCheck } from '../../application/commands/sketch-commands';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
-/** The outer sizes a piece drawn here may have (the piece's own limits): a frame drawn outside them is made the nearest. */
-export function frameLimits(studioCtx: StudioContext, check: (sketch: Sketch) => SketchCheck, depth: number): InkFrameLimits {
-  const { w, h } = narrowSizes(studioCtx, check(newSketch(100, 200, depth)).design, SKETCH_FRAME);
-  return { w, h };
+/** The outer sizes a piece drawn in Sketch may have, from the studio's size kinds. */
+export function createInkLimits({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createInkLimits');
+
+  /** The outer sizes a piece drawn here may have (the piece's own limits): a frame drawn outside them is made the nearest. */
+  function frameLimits(check: (sketch: Sketch) => SketchCheck, depth: number): InkFrameLimits {
+    const { w, h } = narrowSizes(studioCtx, check(newSketch(100, 200, depth)).design, SKETCH_FRAME);
+    return { w, h };
+  }
+  return { frameLimits };
 }
 
 /** A stroke read for the sheet. A board the piece cannot take (one bay too many) is not put in: the reason is what the
  * stroke says, and nothing is left on the drawing to put right. `known`: the problems the drawing has already. */
-export function readStroke(path: readonly { x: number; y: number }[], drawing: SketchDrawing, options: InkOptions, check: (sketch: Sketch) => SketchCheck, known: readonly SketchProblem[]): InkMeaning {
+export function readStroke(path: readonly { x: number; y: number }[], drawing: SketchDrawing, options: InkOptions, check: (sketch: Sketch) => SketchCheck, seenProblems: readonly SketchProblem[]): InkMeaning {
   const refusal = (meant: InkMeaning) => {
     const made = meant.kind === 'drawing' ? recognize(meant.drawing).sketch : null;
-    return made ? check(made).problems.find(p => p.path === 'frame' && !known.some(q => q.message === p.message)) : undefined;
+    return made ? check(made).problems.find(p => p.path === 'frame' && !seenProblems.some(q => q.message === p.message)) : undefined;
   };
   const meant = readInk(path, drawing, options), refused = refusal(meant);
   if (!refused) return meant;

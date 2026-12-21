@@ -2,8 +2,7 @@ import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { createSceneCommands } from './scene-commands';
-import type { StudioContext } from '../../domain/catalog/studio-context';
-import { requireStudioCtx } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /**
  * What is done to several picked pieces together (the toolbar's Select several): lined up, or copied. Worked out on a
@@ -44,7 +43,7 @@ export function createSeveralCommands({ studioCtx }: { readonly studioCtx: Studi
 
   /** A copy of each picked piece, placed as Duplicate places one. */
   function duplicatePieces(source: EditorScene, ids: readonly number[]): SeveralResult {
-    const scene = structuredClone(source), commands = createSceneCommands(() => scene, { studioCtx: studioCtx }), active = scene.activeWardrobe;
+    const scene = structuredClone(source), commands = createSceneCommands(() => scene, { studioCtx }), active = scene.activeWardrobe;
     let changed = 0;
     for (const id of ids) {
       if (!scene.wardrobes.some(w => w.id === id)) continue;

@@ -4,8 +4,10 @@ import { syncResizeFields } from './resize-fields.js';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { fittingDepthOf } from '../../domain/wardrobe/door-layout';
 import { measureNumber, capWord, esc, unitSuffix } from './editor-format.js';
-/** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'known' | 'dom' | 'geometry' | 'shell' | 'commands' | 'rendering' | 'model' | 'history'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'histUI' | 'hidePop' | 'divWord'> }} ports */
-export function createMeasurementInspector({ known, dom, geometry, model, callbacks }) {
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
+/** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'studioCtx' | 'dom' | 'geometry' | 'shell' | 'commands' | 'rendering' | 'model' | 'history'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'histUI' | 'hidePop' | 'divWord'> }} ports */
+export function createMeasurementInspector({ studioCtx, dom, geometry, model, callbacks }) {
+    requireStudioCtx(studioCtx, 'createMeasurementInspector');
     const { $ } = dom;
     function editableItemClearance(el, i, j, side) {
         const m = geometry.itemMeasurements(i, j);
@@ -50,7 +52,7 @@ export function createMeasurementInspector({ known, dom, geometry, model, callba
         {
             const m = geometry.dividerMeasurements(model.activeCabinet().state.divider);
             if (m) {
-                const stock = wardrobePanelThickness(known, model.activeCabinet().state);
+                const stock = wardrobePanelThickness(studioCtx, model.activeCabinet().state);
                 const w = callbacks.divWord(model.activeCabinet().state.divider), hor = m.hor, f = measureNumber, names = hor ? ['Gap below', 'Gap above'] : ['Gap left', 'Gap right'], ws = geometry.widths(), bayL = stock + ws.slice(0, d.i).reduce((a, b) => a + b + stock, 0);
                 [0, 1].forEach(k => {
                     const input = $('#dgap' + k);
@@ -61,7 +63,7 @@ export function createMeasurementInspector({ known, dom, geometry, model, callba
                         ( /** @type {HTMLInputElement} */(input)).value = String(k ? m.after : m.before);
                     }
                 });
-                const rows = [['Size · width × height × depth', f(m.width) + ' × ' + f(m.height) + ' × ' + f(m.depth) + unitSuffix()], [hor ? 'Free below / above' : 'Free left / right', f(m.before) + ' / ' + f(m.after) + unitSuffix()], ['X · left → right edge', f(bayL + m.x0) + ' → ' + f(bayL + m.x1) + unitSuffix()], ['Y · bottom → top from floor', f(geometry.interiorFloor() + m.y0) + ' → ' + f(geometry.interiorFloor() + m.y1) + unitSuffix()], ['Z · back → front', f(fittingDepthOf(known, model.activeCabinet().state).z0) + ' → ' + f(fittingDepthOf(known, model.activeCabinet().state).z1) + unitSuffix()]];
+                const rows = [['Size · width × height × depth', f(m.width) + ' × ' + f(m.height) + ' × ' + f(m.depth) + unitSuffix()], [hor ? 'Free below / above' : 'Free left / right', f(m.before) + ' / ' + f(m.after) + unitSuffix()], ['X · left → right edge', f(bayL + m.x0) + ' → ' + f(bayL + m.x1) + unitSuffix()], ['Y · bottom → top from floor', f(geometry.interiorFloor() + m.y0) + ' → ' + f(geometry.interiorFloor() + m.y1) + unitSuffix()], ['Z · back → front', f(fittingDepthOf(studioCtx, model.activeCabinet().state).z0) + ' → ' + f(fittingDepthOf(studioCtx, model.activeCabinet().state).z1) + unitSuffix()]];
                 const cut = geometry.boardFit(d.i, geometry.dividerRect(d), d.orientation);
                 if (cut?.cut) {
                     rows.splice(1, 0, ['Cut to the top', hor ? 'angled · ' + f(cut.length) + unitSuffix() + ' whole board' : 'angled top']);

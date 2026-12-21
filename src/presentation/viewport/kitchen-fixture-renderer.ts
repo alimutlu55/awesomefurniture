@@ -8,7 +8,7 @@ import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface Ports {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: StudioContext;
+  readonly studioCtx: StudioContext;
   /** The cabinet's group: the fixture is drawn in it, cabinet-centred, its underside at y = 0. */
   group: THREE.Group;
   interactive?: boolean;
@@ -29,8 +29,9 @@ interface Ports {
 /** A standalone board piece (filler, end panel, wall shelf) or worktop appliance (sink, hob): drawn from its single
  * domain board spec (using boardBox + boardUVs for eased edges and true-scale grain) or appliance model, with a hit
  * box so it is picked, moved and sized like any cabinet. Returns true when it drew one. */
-export function drawKitchenFixture({ group, design, hitMaterial, panel, front, M, owned, hits, measure, interactive = true, known }: Ports): boolean {
-  const kind = kitchenUnit(design.unit).fixture, slab = singleBoardSpec(known, design);
+export function drawKitchenFixture(ports: Ports): boolean {
+  const { group, design, hitMaterial, panel, front, M, owned, hits, measure, interactive = true, studioCtx } = ports;
+  const kind = kitchenUnit(design.unit).fixture, slab = singleBoardSpec(studioCtx, design);
   if (!kind && !slab) return false;
   const { w, d } = design;
   if (slab) {

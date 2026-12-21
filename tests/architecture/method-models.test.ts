@@ -4,12 +4,13 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/domain/construction/method-registry';
 import { withMethod } from '../../src/domain/construction/piece-methods';
-import { METHOD_MODELS, renderPieceMethods, type MethodModel } from '../../src/presentation/viewport/method-models';
+import { METHOD_MODELS, createMethodModels, type MethodModel } from '../../src/presentation/viewport/method-models';
 import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
 import { parameter } from '../../src/domain/construction/parameters';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+const { renderPieceMethods } = createMethodModels({ studioCtx: PLATFORM_KNOWN });
 
 /** The frame's builders, as the renderer passes them; the test models draw nothing with them. */
 const builders = { box: () => new THREE.Object3D(), prism: () => new THREE.Object3D(),
@@ -31,8 +32,8 @@ const models = { 'test-flat': model('flat'), 'test-raised': model('raised') };
 test('method models · each of the piece\'s methods is drawn through its model key', () => {
   drawn.length = 0;
   const group = new THREE.Group();
-  renderPieceMethods(PLATFORM_KNOWN, createInitialDesign(), group, builders, models, registry);
-  renderPieceMethods(PLATFORM_KNOWN, withMethod(createInitialDesign(), 'test-base', 'raised'), group, builders, models, registry);
+  renderPieceMethods(createInitialDesign(), group, builders, models, registry);
+  renderPieceMethods(withMethod(createInitialDesign(), 'test-base', 'raised'), group, builders, models, registry);
   assert.deepEqual(drawn, ['flat:test-base/flat:wardrobe', 'raised:test-base/raised:wardrobe']);
   assert.deepEqual(group.children.map(child => child.name), ['flat', 'raised']);
 });
@@ -40,8 +41,8 @@ test('method models · each of the piece\'s methods is drawn through its model k
 test('method models · nothing is drawn for a piece with no method, nor for a key with no builder', () => {
   drawn.length = 0;
   const group = new THREE.Group();
-  renderPieceMethods(PLATFORM_KNOWN, createKitchenDesign(PLATFORM_KNOWN, 'base'), group, builders, models, registry);
-  renderPieceMethods(PLATFORM_KNOWN, createInitialDesign(), group, builders, {}, registry);
+  renderPieceMethods(createKitchenDesign(PLATFORM_KNOWN, 'base'), group, builders, models, registry);
+  renderPieceMethods(createInitialDesign(), group, builders, {}, registry);
   assert.deepEqual(drawn, []);
   assert.equal(group.children.length, 0);
 });
@@ -59,7 +60,7 @@ const real = {
 };
 const drawnBase = (design: EditorDesign) => {
   const group = new THREE.Group();
-  renderPieceMethods(PLATFORM_KNOWN, design, group, real);
+  renderPieceMethods(design, group, real);
   const meshes = group.children.flatMap(child => child.children) as THREE.Mesh[];
   return { boards: meshes.filter(m => m.name === 'board'), legs: meshes.filter(m => m.geometry instanceof THREE.CylinderGeometry) };
 };

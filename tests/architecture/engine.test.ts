@@ -46,7 +46,7 @@ const platform = catalogPort(platformCatalog());
 function planned(template?: 'sloped' | 'stepped'): EditorDesign {
   const state = createEditorState(platform);
   if (template) {
-    const start = createFromTemplate(template, { known: PLATFORM_KNOWN, w: state.w, h: state.h, maxN: 6 });
+    const start = createFromTemplate(template, { studioCtx: PLATFORM_KNOWN, w: state.w, h: state.h, maxN: 6 });
     Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
   }
   const best = generateDesignedLayouts(PLATFORM_KNOWN, createWardrobeGeometry(PLATFORM_KNOWN, () => state).plannerConfig())[0];

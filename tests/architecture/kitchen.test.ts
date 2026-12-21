@@ -152,7 +152,8 @@ test('a kitchen unit saves and reopens as the same unit; a wardrobe saves withou
 });
 
 test('kitchen Add item · every kitchen fitting that goes inside is offered in a unit it fits, and nothing else is', async () => {
-  const { kitchenSuggestions } = await import('../../src/presentation/editor/kitchen-suggestions');
+  const { createKitchenSuggestions } = await import('../../src/presentation/editor/kitchen-suggestions');
+  const { kitchenSuggestions } = createKitchenSuggestions({ studioCtx: PLATFORM_KNOWN });
   const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
   const offered = new Set<string>();
   // A plain unit at its usual width, a slim 30 cm one (a cargo pull-out is made 15–50 cm) and the 100 cm a blind corner
@@ -162,7 +163,7 @@ test('kitchen Add item · every kitchen fitting that goes inside is offered in a
     // The plain unit of each kind (its preset has the unit's key): empty.
     const design = { ...createKitchenDesign(PLATFORM_KNOWN, unit, unit), w, sel: 0, item: -1, divider: -1, space: null, open: false };
     assert.equal(design.secs[0]!.length, 0);
-    const { list, intent } = kitchenSuggestions(PLATFORM_KNOWN, design, createWardrobeGeometry(PLATFORM_KNOWN, () => design), PLATFORM_OFFER.offersFitting);
+    const { list, intent } = kitchenSuggestions(design, createWardrobeGeometry(PLATFORM_KNOWN, () => design), PLATFORM_OFFER.offersFitting);
     assert.match(intent, /Inside the/);
     for (const card of list) {
       if (card.k === 'divider' || card.k === 'shelf') continue; // a board: a divider, or a shelf (divider-commands.ts addShelfBoard)
@@ -244,7 +245,8 @@ test('a sink and a hob are placed on their own on a worktop, sized by themselves
 test("door and handle side · wardrobe doorHang and a kitchen leaf's hinge control 2D drawings, 3D pivots and persistence", async () => {
   const { createDesignCommands } = await import('../../src/application/commands/design-commands');
   const { piecefronts } = await import('../../src/domain/drawings/fronts');
-  const { renderCabinetDoors } = await import('../../src/presentation/viewport/door-renderer');
+  const { createDoorRenderer } = await import('../../src/presentation/viewport/door-renderer');
+  const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_KNOWN });
   const THREE = await import('three');
   const wardrobe = createEditorState(platformPort);
   wardrobe.w = 60; wardrobe.n = 1; wardrobe.doors = 'hinged';
@@ -257,7 +259,7 @@ test("door and handle side · wardrobe doorHang and a kitchen leaf's hinge contr
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: unknown, parent: { add(o: unknown): void } = group) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m as THREE.Material); mesh.position.set(x, y, z); parent.add(mesh); return mesh;
   };
-  const pivots = renderCabinetDoors(PLATFORM_KNOWN, wardrobe, [56.4], group, box as never, (() => new THREE.Mesh()) as never, { M: () => mat }, mat, mat);
+  const pivots = renderCabinetDoors(wardrobe, [56.4], group, box as never, (() => new THREE.Mesh()) as never, { M: () => mat }, mat, mat);
   assert.equal(pivots.length, 1);
   assert.ok(pivots[0]!.position.x > 0, 'right-hung wardrobe door pivots on its right edge');
   assert.deepEqual({ dir: pivots[0]!.userData.frontMotion.motion.dir, angle: pivots[0]!.userData.frontMotion.motion.angle },

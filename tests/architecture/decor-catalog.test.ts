@@ -15,7 +15,7 @@ import { createDesignImageGenerator } from '../../src/infrastructure/gemini/gene
 import { createDesignImageContract } from '../../src/infrastructure/gemini/design-image-contract';
 import { FURNIDRAW_KNOWN } from './furnidraw-business';
 import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
-import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
+import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
 import { createFrontParts } from '../../src/presentation/viewport/furniture-parts';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
@@ -24,12 +24,14 @@ import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
 import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
 import { IMAGE_VIEWS } from '../../src/application/projects/design-image';
 import { paginateDrawingSheets } from '../../src/presentation/drawings/table-marks';
-import { loadDecorSwatches } from '../../src/presentation/ai/decor-swatch-references';
+import { createDecorSwatchReferences } from '../../src/presentation/ai/decor-swatch-references';
 import { boardUVs } from '../../src/presentation/viewport/board-geometry';
 import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_KNOWN });
+const { loadDecorSwatches } = createDecorSwatchReferences({ studioCtx: PLATFORM_KNOWN });
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const { generateDesignImage } = createDesignImageGenerator({ studioCtx: FURNIDRAW_KNOWN });
 const { parseDesignImageRequest } = createDesignImageContract({ studioCtx: FURNIDRAW_KNOWN });
@@ -93,7 +95,7 @@ test('two-tone viewport uses separate SKU colors and roughness, and removes ward
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material); mesh.position.set(x, y, z); parent?.add(mesh); return mesh;
   };
   const group = new THREE.Group(), geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => design);
-  const pivots = renderCabinetDoors(PLATFORM_KNOWN, design, geometry.widths(), group, box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
+  const pivots = renderCabinetDoors(design, geometry.widths(), group, box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
   assert.ok(pivots.length);
   for (const pivot of pivots) {
     assert.equal(pivot.children.length, 1, 'only the door panel: no line round it, no bar pull');
@@ -101,7 +103,7 @@ test('two-tone viewport uses separate SKU colors and roughness, and removes ward
     assert.equal(panel.material, materials.front); assert.ok(Math.abs(panel.geometry.parameters.depth - 1.8) < .001);
   }
   const fronts = new THREE.Group();
-  const parts = createFrontParts({ known: PLATFORM_KNOWN, box, group: fronts, face: 32, depth: 60, rearFace: .6, front: materials.front, inside: materials.panel, metal: materials.hardware, handleless: true, reveal: .3,
+  const parts = createFrontParts({ studioCtx: PLATFORM_KNOWN, box, group: fronts, face: 32, depth: 60, rearFace: .6, front: materials.front, inside: materials.panel, metal: materials.hardware, handleless: true, reveal: .3,
     shelfSpan: (x0, x1) => kitchenShelfSpan(PLATFORM_KNOWN, { d: 60 }, x0, x1) });
   parts.pull(16, 0, 40); assert.equal(fronts.children.length, 0);
   materials.owned.forEach(m => m.dispose());
@@ -167,12 +169,12 @@ test('38mm selected kitchen worktop matches run geometry and cutting schedule; d
 
 test('swatch collection deduplicates selected decors and tolerates missing local assets', async () => {
   const spec = createImageDesignSpecification(PLATFORM_KNOWN, fixture().scene); let calls = 0;
-  const swatches = await loadDecorSwatches(PLATFORM_KNOWN, spec, new AbortController().signal, async url => {
+  const swatches = await loadDecorSwatches(spec, new AbortController().signal, async url => {
     calls++; assert.equal(url, '/textures/decors/egger-h1318-st10.webp');
     return new Response(new Uint8Array([1, 2, 3]), { headers: { 'Content-Type': 'image/webp' } });
   });
   assert.equal(calls, 1); assert.deepEqual(swatches, [{ decorId: 'egger-h1318-st10', mimeType: 'image/webp', data: 'AQID' }]);
-  assert.deepEqual(await loadDecorSwatches(PLATFORM_KNOWN, spec, new AbortController().signal, async () => new Response('', { status: 404 })), []);
+  assert.deepEqual(await loadDecorSwatches(spec, new AbortController().signal, async () => new Response('', { status: 404 })), []);
 });
 
 test('catalog boards retain source tones on every part instead of darkening backs and plinths', () => {

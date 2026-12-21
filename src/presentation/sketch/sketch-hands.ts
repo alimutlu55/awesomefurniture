@@ -12,7 +12,7 @@ import type { createSketchInk } from './sketch-ink';
 import type { createSketchView } from './sketch-view';
 import type { KitThing } from './sketch-kit';
 import type { SketchSheetPorts } from './sketch-sheet.ports';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /**
  * The hands on the drawing. With Draw the pen draws, and a fitting pressed on is taken hold of; with Move anything is, and
@@ -38,7 +38,7 @@ const OVER_FINGER = 46;
 
 export interface SketchHandsPorts {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: StudioContext;
+  readonly studioCtx: StudioContext;
   readonly svg: SVGSVGElement;
   readonly lifetime: SketchSheetPorts['lifetime'];
   readonly desk: SketchDesk;
@@ -56,7 +56,8 @@ export interface SketchHandsPorts {
   looked(): void;
 }
 
-export function createSketchHands({ svg, lifetime, desk, view, corners, ink, inked, foresee, inHand, putBack, looked, known }: SketchHandsPorts) {
+export function createSketchHands({ svg, lifetime, desk, view, corners, ink, inked, foresee, inHand, putBack, looked, studioCtx }: SketchHandsPorts) {
+  requireStudioCtx(studioCtx, 'createSketchHands');
   let held: Held | null = null, hover: Point | undefined, tapped = -Infinity, foreseeing = false;
   const pointers = new Map<number, Point>();
   const tolerance = (touch = false) => snapToleranceCm(1 / view.px(), touch);
@@ -68,7 +69,7 @@ export function createSketchHands({ svg, lifetime, desk, view, corners, ink, ink
   function thingAt(p: Point, touch: boolean): SketchObject | undefined {
     const { piece } = desk.read();
     if (!piece) return undefined;
-    const all = objectsOf(known, piece).filter(o => desk.insideShown() || cellOfPath(piece, o.cell)?.cell.front === 'open');
+    const all = objectsOf(studioCtx, piece).filter(o => desk.insideShown() || cellOfPath(piece, o.cell)?.cell.front === 'open');
     const item = all.find(o => o.item && inside(holdOf(o), p)), by = hit(touch) / (item ? 3 : 1);
     return all.find(o => o.board && inside(pad(o.rect, by), p)) ?? item;
   }
@@ -76,7 +77,7 @@ export function createSketchHands({ svg, lifetime, desk, view, corners, ink, ink
   const boardAt = (p: Point, touch: boolean) => panelNear(desk.drawing(), p.x, p.y, hit(touch) / (thingAt(p, touch)?.item ? 3 : 1));
   /** The edge of the picked fitting under a point: dragged, it makes it taller or lower. */
   function edgeAt(p: Point, touch: boolean): 'top' | 'bottom' | undefined {
-    const { piece } = desk.read(), o = piece && findObject(known, piece, desk.picked().item);
+    const { piece } = desk.read(), o = piece && findObject(studioCtx, piece, desk.picked().item);
     if (!o?.item || p.x < o.rect.x0 || p.x > o.rect.x1) return undefined;
     const by = Math.min(reach(touch), (o.rect.y1 - o.rect.y0) / 3);
     return Math.abs(p.y - o.rect.y1) <= by ? 'top' : Math.abs(p.y - o.rect.y0) <= by ? 'bottom' : undefined;
@@ -89,16 +90,16 @@ export function createSketchHands({ svg, lifetime, desk, view, corners, ink, ink
     return { kind: 'board', touch, id, piece, along, edit, offset: p[along] - panel.at, last: { drawing, at: panel.at } };
   }
   function holdFitting(o: SketchObject, p: Point, touch: boolean, copy: boolean): Held {
-    const { piece, ref } = takeHold(known, desk.read().piece!, o);
-    return { kind: 'fitting', touch, piece: copy ? piece : withoutFitting(known, piece, ref), item: o.item!, grip: { x: p.x - o.rect.x0, y: p.y - o.rect.y0 }, from: o, path: [p] };
+    const { piece, ref } = takeHold(studioCtx, desk.read().piece!, o);
+    return { kind: 'fitting', touch, piece: copy ? piece : withoutFitting(studioCtx, piece, ref), item: o.item!, grip: { x: p.x - o.rect.x0, y: p.y - o.rect.y0 }, from: o, path: [p] };
   }
 
   /** Where what is held would stand, drawn there; where it cannot, drawn at the hand with the reason. */
   function carry(h: Extract<Held, { kind: 'fitting' }>, p: Point) {
     h.path.push(p);
-    const at = { x: p.x - h.grip.x, y: p.y - h.grip.y }, landing = h.landing = landFitting(known, h.piece, h.item, at, p, { tolerance: tolerance(h.touch), rest: REST, fill: h.fresh });
+    const at = { x: p.x - h.grip.x, y: p.y - h.grip.y }, landing = h.landing = landFitting(studioCtx, h.piece, h.item, at, p, { tolerance: tolerance(h.touch), rest: REST, fill: h.fresh });
     const width = h.item.w ?? (h.from ? h.from.rect.x1 - h.from.rect.x0 : 50);
-    const ghost: Ghost = landing.ok ? { item: landing.item, rect: landing.rect, gaps: clearAround(known, landing.piece, landing.cell, landing.rect) }
+    const ghost: Ghost = landing.ok ? { item: landing.item, rect: landing.rect, gaps: clearAround(studioCtx, landing.piece, landing.cell, landing.rect) }
       : { item: h.item, rect: { x0: at.x, x1: at.x + width, y0: at.y, y1: at.y + h.item.h }, bad: !!landing.cell };
     desk.show(landing.ok ? landing.piece.drawing : h.piece.drawing, { ghost, guides: landing.ok ? landing.guides : [] }, landing.ok === true ? undefined : { message: landing.message, bad: !!landing.cell });
   }
@@ -114,14 +115,14 @@ export function createSketchHands({ svg, lifetime, desk, view, corners, ink, ink
       if (desk.tool() === 'draw' && Math.abs(b.x - a.x) > .35 * w && Math.abs(b.y - a.y) < .2 * w) inked(h.path, h.touch);
       return;
     }
-    const { drawing, ref } = putFitting(known, landing);
+    const { drawing, ref } = putFitting(studioCtx, landing);
     if (landing.cell.cell.front !== 'open') desk.showInside();
     desk.commit(drawing, { item: ref });
   }
 
   /** A thing from the cards over the drawing: a board shown right across the space it is over, a fitting where it lands. */
   let fresh: Extract<Held, { kind: 'fitting' }> | null = null;
-  const boardHeld = (piece: SketchPiece, axis: 'h' | 'v', p: Point, touch: boolean) => boardAcross(known, piece, axis, p, tolerance(touch));
+  const boardHeld = (piece: SketchPiece, axis: 'h' | 'v', p: Point, touch: boolean) => boardAcross(studioCtx, piece, axis, p, tolerance(touch));
   function offer(thing: KitThing, p: Point, touch: boolean) {
     const { piece } = desk.read();
     if (!piece) return;
@@ -134,7 +135,7 @@ export function createSketchHands({ svg, lifetime, desk, view, corners, ink, ink
       return;
     }
     if (fresh?.piece.drawing !== piece.drawing || fresh.item.k !== thing.fitting) {
-      const item = newFitting(known, piece, thing.fitting);
+      const item = newFitting(studioCtx, piece, thing.fitting);
       fresh = { kind: 'fitting', fresh: true, touch, piece, item, grip: { x: (item.w ?? 50) / 2, y: holdHeight(item) }, path: [] };
     }
     carry(fresh, p);
@@ -160,15 +161,15 @@ export function createSketchHands({ svg, lifetime, desk, view, corners, ink, ink
     const panel = panelNear(h.next, p.x, p.y, hit(h.touch) / 2);
     if (panel && (!piece || pressed || seen.roles.get(panel.id) === 'inner')) {
       if (!piece) { h.next = removePanel(h.next, panel.id); return; }
-      const kept = editBoards(known, piece, d => removePanel(d, panel.id));
+      const kept = editBoards(studioCtx, piece, d => removePanel(d, panel.id));
       if (kept.ok === true) h.next = kept.drawing; else if (pressed) desk.say(kept.message);
       return;
     }
     if (!piece) return;
-    const o = objectsOf(known, piece).filter(x => desk.insideShown() || cellOfPath(piece, x.cell)?.cell.front === 'open').find(x => inside(x.board ? pad(x.rect, hit(h.touch) / 2) : holdOf(x), p));
+    const o = objectsOf(studioCtx, piece).filter(x => desk.insideShown() || cellOfPath(piece, x.cell)?.cell.front === 'open').find(x => inside(x.board ? pad(x.rect, hit(h.touch) / 2) : holdOf(x), p));
     if (!o) return;
-    if (o.item) { h.next = withoutFitting(known, piece, o).drawing; return; }
-    const board = asBoard(known, piece, o), kept = board && editBoards(known, board.piece, d => removePanel(d, board.id));
+    if (o.item) { h.next = withoutFitting(studioCtx, piece, o).drawing; return; }
+    const board = asBoard(studioCtx, piece, o), kept = board && editBoards(studioCtx, board.piece, d => removePanel(d, board.id));
     if (kept?.ok) h.next = kept.drawing;
   }
 
@@ -179,7 +180,7 @@ export function createSketchHands({ svg, lifetime, desk, view, corners, ink, ink
     if (tool === 'erase') { const h: Held = { kind: 'erase', touch, next: drawing, at: p, moved: false }; rub(h, p, true); desk.show(h.next); return h; }
     const edge = edgeAt(p, touch);
     if (edge) {
-      const { piece, ref } = takeHold(known, now.piece!, picked.item!), o = findObject(known, piece, ref)!;
+      const { piece, ref } = takeHold(studioCtx, now.piece!, picked.item!), o = findObject(studioCtx, piece, ref)!;
       return { kind: 'press', touch, at: p, begin: () => ({ kind: 'size', touch, piece, ref, edge, offset: p.y - (edge === 'top' ? o.rect.y1 : o.rect.y0), next: desk.drawing() }) };
     }
     const own = picked.panel ? drawing.panels.find(x => x.id === picked.panel) : undefined, end = own && !isFrameBoard(now.seen, own.id) && panelEndNear(own, p.x, p.y, reach(touch), boardOf(drawing));
@@ -190,7 +191,7 @@ export function createSketchHands({ svg, lifetime, desk, view, corners, ink, ink
     const thing = panel ? undefined : thingAt(p, touch);
     if (thing?.item) return { kind: 'press', touch, at: p, begin: () => holdFitting(thing, p, touch, ev.altKey) };
     if (thing && now.piece && (tool === 'move' || picked.item?.ref === thing.ref && picked.item.cell === thing.cell)) {
-      return { kind: 'press', touch, at: p, begin: () => { const board = asBoard(known, now.piece!, thing); return board ? holdBoard(board.piece, board.id, p, touch) : { kind: 'pinch' }; } };
+      return { kind: 'press', touch, at: p, begin: () => { const board = asBoard(studioCtx, now.piece!, thing); return board ? holdBoard(board.piece, board.id, p, touch) : { kind: 'pinch' }; } };
     }
     if (tool === 'move') { const client = { x: ev.clientX, y: ev.clientY }; return { kind: 'press', touch, at: p, begin: () => ({ kind: 'pan', client }) }; }
     ink.hush(); ink.start(ev.clientX, ev.clientY);
@@ -212,14 +213,14 @@ export function createSketchHands({ svg, lifetime, desk, view, corners, ink, ink
       if (!foreseeing) { foreseeing = true; lifetime.frame(() => { foreseeing = false; if (held === h) desk.show(null, foresee(h.path, h.touch)); }); }
     } else if (h.kind === 'board') {
       const to = mm(p[h.along] - h.offset);
-      h.last = h.piece ? carryBoard(known, h.piece, h.id, h.edit, h.last.at, to, refused) : { drawing: h.edit(desk.drawing(), to, false), at: to };
+      h.last = h.piece ? carryBoard(studioCtx, h.piece, h.id, h.edit, h.last.at, to, refused) : { drawing: h.edit(desk.drawing(), to, false), at: to };
       const { drawing, stopped } = h.last;
       desk.show(drawing, { panel: drawing.panels.find(x => x.id === h.id) }, stopped ? { message: stopped, bad: false } : undefined);
     } else if (h.kind === 'fitting') carry(h, p);
     else if (h.kind === 'size') {
-      h.next = sizeFitting(known, h.piece, h.ref, h.edge, p.y - h.offset, tolerance(h.touch));
-      const { piece } = desk.read(h.next), o = piece && findObject(known, piece, h.ref);
-      desk.show(h.next, o?.item ? { ghost: { item: o.item, rect: o.rect, gaps: clearAround(known, piece!, cellOfPath(piece!, o.cell)!, o.rect) } } : undefined);
+      h.next = sizeFitting(studioCtx, h.piece, h.ref, h.edge, p.y - h.offset, tolerance(h.touch));
+      const { piece } = desk.read(h.next), o = piece && findObject(studioCtx, piece, h.ref);
+      desk.show(h.next, o?.item ? { ghost: { item: o.item, rect: o.rect, gaps: clearAround(studioCtx, piece!, cellOfPath(piece!, o.cell)!, o.rect) } } : undefined);
     } else if (h.kind === 'erase') {
       const steps = Math.max(1, Math.ceil(Math.hypot(p.x - h.at.x, p.y - h.at.y) / (4 * view.px())));
       if (!h.moved && steps < 2) return;

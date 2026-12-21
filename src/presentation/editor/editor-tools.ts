@@ -7,7 +7,8 @@ import { getDecor } from '../../domain/materials/decor-catalog';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { createMeasureTool, type MeasureToolPorts } from './measure-tool';
 import { createPieceMarks } from './piece-marks';
-import { createDoorsScope, hasFronts, takesDoorKind } from './doors-scope';
+import { createDoorKinds, createDoorsScope, hasFronts } from './doors-scope';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
 export interface EditorToolsPorts {
   readonly dom: { $(selector: string): HTMLElement; readonly window: MeasureToolPorts['keys'] };
@@ -15,7 +16,7 @@ export interface EditorToolsPorts {
   readonly feel?: (() => void) | undefined;
   readonly model: { readonly scene: EditorScene; snapshot(): string; restore(raw: string): void };
   readonly history: { checkpoint(snapshot: string): void };
-  readonly catalog: CatalogPort;
+  readonly studioCtx: CatalogPort;
   readonly lifetime: MeasureToolPorts['lifetime'] & { cleanup(dispose: () => void): void };
   readonly picking: MeasureToolPorts['picking'] & { pieceAt(event: PointerEvent): number | undefined; pieceScreen(id: number): { x: number; y: number } | null };
   readonly selectionState: { viewMode: string; focusOn: boolean };
@@ -46,8 +47,10 @@ const FRONT_CHOICES: ReadonlySet<string> = new Set(['setHandleFinish', 'setHandl
  * lines them up, copies them, or opens Finish and Doors for them. With nothing selected the same two panels are for every
  * piece: `scope` says whose a panel's choice is.
  */
-export function createEditorTools({ dom, model, history, catalog, lifetime, picking, selectionState, inspector, shell, finishPicker, paintWith, openPanel, openAdd, share, feel }: EditorToolsPorts) {
-  const { lineUpPieces, duplicatePieces } = createSeveralCommands({ studioCtx: catalog });
+export function createEditorTools({ dom, model, history, studioCtx, lifetime, picking, selectionState, inspector, shell, finishPicker, paintWith, openPanel, openAdd, share, feel }: EditorToolsPorts) {
+  requireStudioCtx(studioCtx, 'createEditorTools');
+  const { lineUpPieces, duplicatePieces } = createSeveralCommands({ studioCtx });
+  const { takesDoorKind } = createDoorKinds({ studioCtx });
   const view = dom.$('#view'), toast = (message: string) => shell.toast(message, undefined, 4000, true);
   const measure = createMeasureTool({ view, keys: dom.window, lifetime, picking, closePanel: () => dom.$('#left-close')?.click(), feel });
   const marks = createPieceMarks(view, id => picking.pieceScreen(id));
@@ -76,13 +79,13 @@ export function createEditorTools({ dom, model, history, catalog, lifetime, pick
   function look(): PickLoad | null {
     const piece = pieces().find(p => p.id === model.scene.activeWardrobe);
     if (!piece) return null;
-    const materials = resolveMaterials(piece.state), decor = getDecor(catalog, materials.frontDecorId ?? materials.carcassDecorId);
+    const materials = resolveMaterials(piece.state), decor = getDecor(studioCtx, materials.frontDecorId ?? materials.carcassDecorId);
     return { change: { kind: 'match', from: piece.id }, source: piece.id, colour: decor.pbr.baseHex, image: decor.pbr.swatchUrl ?? decor.pbr.textureUrl, name: 'the finish of ' + piece.name };
   }
   /** The pieces a panel's choice goes to when it is not the selected one's alone: those picked, or, with nothing
    * selected, every piece. Null: the selected piece. */
   const scope = (): number[] | null => several() ?? (furniture() && !selectionState.focusOn && pieces().length > 1 ? pieces().map(piece => piece.id) : null);
-  createDoorsScope({ known: catalog, panel: () => dom.$('#hnds')?.querySelector<HTMLElement>('.hp') ?? null, scope, design: id => pieces().find(piece => piece.id === id)?.state, lifetime,
+  createDoorsScope({ studioCtx, panel: () => dom.$('#hnds')?.querySelector<HTMLElement>('.hp') ?? null, scope, design: id => pieces().find(piece => piece.id === id)?.state, lifetime,
     window: view.ownerDocument.defaultView });
   return {
     /** The piece's commands as the panels call them: a choice made while several pieces are in scope goes to each. */
@@ -95,7 +98,7 @@ export function createEditorTools({ dom, model, history, catalog, lifetime, pick
           if (!ids) return (own as (...a: unknown[]) => unknown).apply(target, args);
           // The doors' kind goes only to the pieces with doors of their own that can be of it: never onto a drawer unit or over an appliance.
           const state = (id: number) => pieces().find(p => p.id === id)?.state;
-          const takers = name === 'setDoors' ? ids.filter(id => { const s = state(id); return !!s && takesDoorKind(catalog, s, args[0]); })
+          const takers = name === 'setDoors' ? ids.filter(id => { const s = state(id); return !!s && takesDoorKind(s, args[0]); })
             : FRONT_CHOICES.has(name) ? ids.filter(id => { const s = state(id); return !!s && hasFronts(s); }) : ids;
           const changed = takers.length ? paintWith(takers, piece => piece[name]!(...args)) : 0;
           inspector.update(true); inspector.histUI();

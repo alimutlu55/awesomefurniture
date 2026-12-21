@@ -5,23 +5,24 @@ import { createStudio } from '../../src/domain/studio/studio-templates';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { FIXTURES } from '../../src/domain/studio/fixtures/fixture-kinds';
 import { fixtureObstacles } from '../../src/domain/studio/fixtures/fixture-place';
-import { cabinetBox, fixtureBoxes, selectedDimensions } from '../../src/presentation/editor/studio-2d-dimensions';
+import { cabinetBox, fixtureBoxes, createStudio2dDimensions } from '../../src/presentation/editor/studio-2d-dimensions';
 import { gapsAround } from '../../src/domain/studio/scene-gaps';
 import { renderFixtures } from '../../src/presentation/editor/studio-2d-fixtures';
 import { layoutPlanLabels, renderPlanLabels } from '../../src/presentation/editor/studio-2d-labels';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { selectedDimensions } = createStudio2dDimensions({ studioCtx: PLATFORM_KNOWN });
 const platform = catalogPort(platformCatalog());
 
 const cabinet = { id: 1, name: 'Wardrobe', x: 0, y: 0, z: 180, angle: 0, state: createEditorState(platform) };
 const transform = { width: 1440, height: 900, zoom: 1.5, panX: 0, panZ: 175 };
 test('selected opening shows its two end gaps and its width and height, on dimension lines', () => {
   const studio = createStudio('bedroom'), selection = { kind: 'opening' as const, id: 'o1' };
-  const dimensions = selectedDimensions(PLATFORM_KNOWN, studio, [], selection, null);
+  const dimensions = selectedDimensions(studio, [], selection, null);
   assert.equal(dimensions.length, 3);
   assert.equal(dimensions.filter(d => d.accent).length, 1);
   assert.ok(dimensions.find(d => d.accent)!.text.includes('×'));
-  const markup = renderPlanLabels(layoutPlanLabels({ known: PLATFORM_KNOWN, studio, wardrobes: [], selection, transform }));
+  const markup = renderPlanLabels(layoutPlanLabels({ studioCtx: PLATFORM_KNOWN, studio, wardrobes: [], selection, transform }));
   assert.ok(markup.includes('chain-w2-')); assert.ok(markup.includes('sp2d-dimension-line'));
   assert.ok(!markup.includes('sp2d-dimension-leader'));
 });
@@ -33,12 +34,12 @@ test('wardrobe and fixture clearances use exactly the shared measuring rule', ()
   const fixtures = fixtureBoxes(studio), box = cabinetBox(PLATFORM_KNOWN, cabinet), others = [box, ...fixtures];
   assert.equal(fixtures.length, fixtureObstacles(studio).length);
   for (const [selection, active, subject] of [[null, 1, box], [{ kind: 'fixture' as const, id: 'f1' }, null, fixtures[0]!]] as const) {
-    const actual = selectedDimensions(PLATFORM_KNOWN, studio, [cabinet], selection, active);
+    const actual = selectedDimensions(studio, [cabinet], selection, active);
     const expected = gapsAround(subject, others, studio, ['left', 'right', 'back', 'front']).filter(g => g.distance >= .1);
     assert.equal(actual.filter(d => d.id.startsWith('clearance-')).length, expected.length);
     assert.ok(actual.length >= 3);
     assert.deepEqual(actual.filter(d => d.id.startsWith('clearance-')).map(d => d.a), expected.map(g => g.from));
-    const markup = renderPlanLabels(layoutPlanLabels({ known: PLATFORM_KNOWN, studio, wardrobes: [cabinet], selection, activeCabinet: active, transform }));
+    const markup = renderPlanLabels(layoutPlanLabels({ studioCtx: PLATFORM_KNOWN, studio, wardrobes: [cabinet], selection, activeCabinet: active, transform }));
     assert.ok(markup.includes('clearance-'));
   }
   assert.ok(renderFixtures(studio, { kind: 'fixture', id: 'f1' }).includes('data-fixture-id="f1"'));
@@ -52,18 +53,18 @@ test('selecting either a door or window measures the shared edge-to-edge clearan
   ] };
   for (const id of ['window', 'door']) {
     const selection = { kind: 'opening' as const, id };
-    const dimensions = selectedDimensions(PLATFORM_KNOWN, studio, [], selection, null);
+    const dimensions = selectedDimensions(studio, [], selection, null);
     const gap = dimensions.find(d => Math.abs(Math.hypot(d.b.x - d.a.x, d.b.z - d.a.z) - 46) < .01);
     assert.ok(gap, `${id} includes the 46 cm gap between window and door`);
     assert.equal(gap.a.z, 154); assert.equal(gap.b.z, 200);
     assert.equal(dimensions.length, 3, 'nearest neighbour, own size, and outer wall end');
     assert.ok(dimensions.find(d => d.accent)!.text.includes('×'));
-    const labels = layoutPlanLabels({ known: PLATFORM_KNOWN, studio, wardrobes: [], selection, transform });
+    const labels = layoutPlanLabels({ studioCtx: PLATFORM_KNOWN, studio, wardrobes: [], selection, transform });
     assert.ok(labels.some(l => l.id === gap.id && l.text === gap.text), 'shared gap is actually visible');
     assert.ok(!dimensions.some(d => Math.hypot(d.b.x - d.a.x, d.b.z - d.a.z) > 100 && !d.accent),
       'neither clearance measures through the other item');
   }
-  const chain = selectedDimensions(PLATFORM_KNOWN, studio, [], { kind: 'wall', id: 'w2' }, null);
+  const chain = selectedDimensions(studio, [], { kind: 'wall', id: 'w2' }, null);
   assert.equal(chain.length, 5, 'a wall selection still shows the complete chain');
 });
 
@@ -74,7 +75,7 @@ test('opening neighbour clearances are independent of registry order and follow 
     { ...base.openings[1]!, id: 'window', wall: 'w4', offset: 100, width: 120 },
   ] };
   for (const id of ['door', 'window']) {
-    const dims = selectedDimensions(PLATFORM_KNOWN, studio, [], { kind: 'opening', id }, null);
+    const dims = selectedDimensions(studio, [], { kind: 'opening', id }, null);
     assert.ok(dims.some(d => Math.abs(Math.hypot(d.b.x - d.a.x, d.b.z - d.a.z) - 46) < .01));
     assert.equal(dims.filter(d => d.accent).length, 1);
   }

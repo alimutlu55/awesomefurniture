@@ -6,7 +6,7 @@ import { mountThemeToggle } from './theme-toggle';
 import { mountLanguagePicker } from './language-picker';
 import { mountWardrobeStudy } from './wardrobe-study';
 import type { TrackEvent } from '../../application/analytics/analytics-port';
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /** The marketing site's pages come alive: theme, language, films, the studies and the wardrobe designer's Sketch. Returns
  * false when the address belongs to the editor and the page is on its way there. */
@@ -15,7 +15,7 @@ import type { CatalogPort } from '../../domain/catalog/catalog-port';
  * browser has used the editor, so the Sketch's button, untouched, goes back to the person's latest design. */
 export function startMarketing({ track, loadCatalog, returning = false }: {
   track: TrackEvent;
-  loadCatalog: () => Promise<CatalogPort>;
+  loadCatalog: () => Promise<StudioContext>;
   returning?: boolean;
 }): boolean {
   mountThemeToggle();
@@ -95,10 +95,10 @@ export function startMarketing({ track, loadCatalog, returning = false }: {
       if (loading) return;
       loading = true;
       activateEvents.forEach(type => window.removeEventListener(type, activate, true));
-      void Promise.all([import('./wardrobe-planner'), loadCatalog()]).then(([{ mountWardrobePlanner }, catalog]) => {
+      void Promise.all([import('./wardrobe-planner'), loadCatalog()]).then(([{ createWardrobePlanner }, studioCtx]) => {
         mounted = true;
         openLinks.forEach(link => link.removeEventListener('click', onUntouchedOpen));
-        mountWardrobePlanner(catalog, wardrobePlanner, track, returning);
+        createWardrobePlanner({ studioCtx }).mountWardrobePlanner(wardrobePlanner, track, returning);
       }).catch(() => {
         wardrobePlanner.querySelector<HTMLElement>('.wardrobe-planner-status')!.textContent = 'The live drawing could not load. Build it in 3D opens this wardrobe in the editor.';
       });

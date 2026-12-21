@@ -116,7 +116,7 @@ test('rail drop, drawer stack and an open shelf’s clear opening', async () => 
 test('under a sloped top a free space is measured where it is tallest, and stays under the top', async () => {
   const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
   const { createFromTemplate } = await import('../../src/domain/wardrobe/shape/shape-templates');
-  const start = createFromTemplate('sloped', { known: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 });
+  const start = createFromTemplate('sloped', { studioCtx: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 });
   const S: any = { w: 200, h: 230, d: 60, n: start.n, wt: start.wt, shape: start.shape, dividers: [], profile: { longDrop: 160 }, secs: [[], [], [], [], [], []] };
   const g = createWardrobeGeometry(PLATFORM_KNOWN, () => S);
   for (let i = 0; i < S.n; i++) {

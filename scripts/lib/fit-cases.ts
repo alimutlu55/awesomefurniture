@@ -58,7 +58,7 @@ function sized(group: string, name: string, make: () => EditorDesign, fine: numb
 /** A wardrobe under every shape of top the editor starts one from, with its doors on and without. */
 function shaped(id: ShapeTemplateId): FitCase[] {
   return [100, 160, 220, 300, 360].flatMap(w => [180, 230, 270].flatMap(h => (['hinged', 'none'] as const).map(doors => ({ group: 'shapes', name: `${id} top, wardrobe ${w} × ${h} cm${doors === 'none' ? ', open' : ''}`, input: () => {
-    const { shape, n, wt } = createFromTemplate(id, { w, h, maxN: 6, known });
+    const { shape, n, wt } = createFromTemplate(id, { w, h, maxN: 6, studioCtx: known });
     return inputOf(sceneOf({ ...createEditorState(platform), w, h: maxHeight(shape), shape, n, wt, doors } as EditorDesign));
   } }))));
 }

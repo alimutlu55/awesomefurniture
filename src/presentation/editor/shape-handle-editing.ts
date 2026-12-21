@@ -5,11 +5,11 @@ import { friendlyProblem, partitionPositions, resolveShape, shapeProblems, type 
 import { moveShapeHandle, profileAt, type ShapeSide } from '../../domain/wardrobe/shape/shape-handle-edit';
 import { AUTO_ALIGN_CM, alignTo, type Align } from '../../domain/geometry/alignment';
 import { lengthText, unitSuffix } from './length-unit-state';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 export interface ShapeHandlePorts {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: StudioContext;
+  readonly studioCtx: StudioContext;
     model: { activeCabinet(): EditorCabinet; snapshot(): string; restore(raw: string): void;
         scene?: import('../../application/projects/editor-scene').EditorScene };
     sceneCommands: Pick<ReturnType<typeof createSceneCommands>, 'setShape' | 'shapeEditProblem' | 'growFrontShape'>;
@@ -24,11 +24,12 @@ interface HandleDrag {
     guides: { orient: 'h' | 'v'; pos: number; label: string }[];
     reason: string | null;
 }
-export function createShapeHandleEditing({ model, sceneCommands, picking, callbacks, known }: ShapeHandlePorts) {
+export function createShapeHandleEditing({ model, sceneCommands, picking, callbacks, studioCtx }: ShapeHandlePorts) {
+    requireStudioCtx(studioCtx, 'createShapeHandleEditing');
     let drag: HandleDrag | null = null;
     let focusedPoint: number | null = null, focusedSide: ShapeSide = 'front';
     const state = () => model.activeCabinet().state;
-    const current = () => resolveShape(known, state());
+    const current = () => resolveShape(studioCtx, state());
     const editable = (shape: WardrobeShape): WardrobeShape => ({ ...shape, template: 'custom' });
     const round = (v: number) => Math.round(v * 10) / 10;
     const tolerance = () => AUTO_ALIGN_CM;
@@ -45,8 +46,8 @@ export function createShapeHandleEditing({ model, sceneCommands, picking, callba
             ...(model.scene?.studio?.walls ?? []).map(w => ({ v: w.height - base, label: 'Level with wall' }))];
     }
     function positionTargets(shape: WardrobeShape, index: number): Align[] {
-        const s = state(), w = s.w, stock = wardrobePanelThickness(known, s), out: Align[] = [{ v: w / 2, label: 'Centred' }];
-        for (const x of partitionPositions(known, s)) out.push({ v: x, label: 'Aligned with partition' }, { v: x + stock, label: 'Aligned with partition' });
+        const s = state(), w = s.w, stock = wardrobePanelThickness(studioCtx, s), out: Align[] = [{ v: w / 2, label: 'Centred' }];
+        for (const x of partitionPositions(studioCtx, s)) out.push({ v: x, label: 'Aligned with partition' }, { v: x + stock, label: 'Aligned with partition' });
         shape.top.forEach((p, k) => { if (k !== index) out.push({ v: p.x, label: 'Aligned with break ' + (k + 1) }); });
         return out;
     }
@@ -90,7 +91,7 @@ export function createShapeHandleEditing({ model, sceneCommands, picking, callba
             const shape = g.side === 'front' ? sceneCommands.growFrontShape(edit.shape, g.original, frame) : edit.shape;
             return { shape: editable(shape), frame, dx: atX, dy: atY };
         };
-        const want = candidate(1), problem = shapeProblems(want.shape, want.frame.w, wardrobePanelThickness(known, state()), plinthOf(state()))[0];
+        const want = candidate(1), problem = shapeProblems(want.shape, want.frame.w, wardrobePanelThickness(studioCtx, state()), plinthOf(state()))[0];
         g.reason = problem ? friendlyProblem(problem) : null;
         const valid = (t: number) => {
             const edit = candidate(t);

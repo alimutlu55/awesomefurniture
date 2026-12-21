@@ -1,4 +1,4 @@
-import { syncDecorPicker } from './decor-picker';
+import { createDecorPicker } from './decor-picker';
 import { furnitureModule, isKitchen } from '../../domain/furniture/furniture';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import { slides } from '../../domain/wardrobe/sliding-doors';
@@ -19,26 +19,30 @@ import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { measureNumber, capWord, esc, icon, ICONP, RANKS, unitSuffix } from './editor-format.js';
 import { scoreLayout } from '../../domain/planner/layout-score';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
-import { updateFittingOptions } from './fitting-options-presenter';
+import { createFittingOptionsPresenter } from './fitting-options-presenter';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./inspector-presenter.ports').CreateInspectorPresenterPorts} ports */
-export function createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState, renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history, shapeInspector, studioPanel, kitchenPanel, roomFields, offer, startOf, catalog, allowAutoDesign, allowSketch, allowStudio, readyMade, known }) {
+export function createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState, renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history, shapeInspector, studioPanel, kitchenPanel, roomFields, offer, startOf, studioCtx: catalog, allowAutoDesign, allowSketch, allowStudio, readyMade, studioCtx }) {
+    requireStudioCtx(studioCtx, 'createInspectorPresenter');
+    const { updateFittingOptions } = createFittingOptionsPresenter({ studioCtx: catalog });
+    const { syncDecorPicker } = createDecorPicker({ studioCtx: catalog });
     const { $, document } = dom;
     const syncCabinetSize = createCabinetSizeSync(catalog, dom, model);
-    const { renderAddChoices } = createAddMenuPresenter({ known, $, model, selectionState, geometry, addCabinet: (copy, template, wall, size) => addCabinet(copy, template, wall, size), roomProducts: () => studioPanel?.products() ?? '', kitchenProducts: () => kitchenPanel?.products() ?? '', offer, startOf, allowAutoDesign, allowSketch, allowStudio, readyMade, open: () => !!model.scene?.wardrobes?.length && !renderState.frontMotion.hasShutFronts(model.scene.activeWardrobe) });
-    const { editableItemClearance, editableDividerClearance, dividerUI } = createMeasurementInspector({ known, dom, geometry, shell, commands, rendering, model, history, callbacks: { get histUI() {
+    const { renderAddChoices } = createAddMenuPresenter({ studioCtx, $, model, selectionState, geometry, addCabinet: (copy, template, wall, size) => addCabinet(copy, template, wall, size), roomProducts: () => studioPanel?.products() ?? '', kitchenProducts: () => kitchenPanel?.products() ?? '', offer, startOf, allowAutoDesign, allowSketch, allowStudio, readyMade, open: () => !!model.scene?.wardrobes?.length && !renderState.frontMotion.hasShutFronts(model.scene.activeWardrobe) });
+    const { editableItemClearance, editableDividerClearance, dividerUI } = createMeasurementInspector({ studioCtx, dom, geometry, shell, commands, rendering, model, history, callbacks: { get histUI() {
                 return histUI;
             }, get hidePop() {
                 return hidePop;
             }, get divWord() {
                 return divWord;
             } } });
-    const { closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, chosenShelf } = createItemActions({ known, dom, selectionState, model, commands, interactions, interactionState, renderState, geometry, resources, offer, callbacks: { get inside() {
+    const { closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, chosenShelf } = createItemActions({ studioCtx, dom, selectionState, model, commands, interactions, interactionState, renderState, geometry, resources, offer, callbacks: { get inside() {
                 return inside;
             }, get divWord() {
                 return divWord;
             } } });
-    const { sideFor, dockPop, syncMin, placePop, showPop, popUI, swapPop } = createInspectorPanels({ known, dom, geometry, model, resources, cameraState, camera, selectionState, callbacks: { get hidePop() {
+    const { sideFor, dockPop, syncMin, placePop, showPop, popUI, swapPop } = createInspectorPanels({ studioCtx, dom, geometry, model, resources, cameraState, camera, selectionState, callbacks: { get hidePop() {
                 return hidePop;
             }, get renderAddChoices() {
                 return renderAddChoices;
@@ -151,7 +155,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         syncCabinetSize(model.activeCabinet().state, selectionState.editingSize);
         for (const panel of [shapeInspector, studioPanel, kitchenPanel, roomFields]) panel?.render();
         sectionsUI();
-        syncDecorPicker(catalog, $('#fins'), model.activeCabinet().state);
+        syncDecorPicker($('#fins'), model.activeCabinet().state);
         const sliding = slides(model.activeCabinet().state), doors = model.activeCabinet().state.doors; // Sliding doors: their own card (sliding-doors-panel.ts).
         /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-d]')).forEach(b => { const on = !sliding && b.dataset.d === doors; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
         const hang = /** @type {HTMLElement | null} */ (document.querySelector('#door-hang')), cornerSide = /** @type {HTMLElement | null} */ (document.querySelector('#corner-side')), cabState = model.activeCabinet().state;
@@ -423,7 +427,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
                 b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
             });
         }
-        updateFittingOptions(catalog, p, model.activeCabinet().state, geometry.computeLayout);
+        updateFittingOptions(p, model.activeCabinet().state, geometry.computeLayout);
         $('#itype').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === it.k));
         $('#ifin').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.f || null) === (it.f || null)));
         syncResizeFields(p);

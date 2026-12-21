@@ -6,10 +6,11 @@ import { studioContext } from '../src/domain/catalog/studio-context.ts';
 import assert from 'node:assert/strict';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createEditorMapper } from '../src/application/projects/editor-mapper.ts';
-import { releaseDrawings } from '../src/presentation/drawings/drawing-release.ts';
+import { createDrawingRelease } from '../src/presentation/drawings/drawing-release.ts';
 import { marksToSvg } from '../src/presentation/drawings/paper-marks.ts';
 import { marksToPdf } from '../src/presentation/drawings/pdf-writer.ts';
 import { siteEntry } from './lib/site-entry.ts';
+const { releaseDrawings } = createDrawingRelease({ studioCtx: PLATFORM_KNOWN });
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
@@ -20,7 +21,7 @@ if (!source) throw new Error('Supply a local project JSON path. The source is ne
 const bytes = await readFile(source, 'utf8'), project = JSON.parse(bytes), scene = projectToScene(project);
 if (!scene) throw new Error('Project has no editable scene.');
 const before = structuredClone(scene), date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw' }).format(new Date());
-const release = releaseDrawings(PLATFORM_KNOWN, scene, project.name || 'Kitchen', date);
+const release = releaseDrawings(scene, project.name || 'Kitchen', date);
 await mkdir(output, { recursive: true });
 for (const [i, sheet] of release.pages.entries()) {
   const name = String(i + 1).padStart(2, '0') + '-' + sheet.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');

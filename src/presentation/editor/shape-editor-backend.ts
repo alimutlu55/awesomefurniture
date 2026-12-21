@@ -12,7 +12,7 @@ import type { ShapePick } from './surface-shape-drawing';
 import type { SurfaceShapeEditorPorts } from './surface-shape-editor.ports';
 import { adjoiningWallReferences } from './adjoining-wall-references';
 import { measureNumber, unitSuffix } from './editor-format.js';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /** Geometry and commands behind the shared Size drawing. The pointer, zoom and field UI have one owner. */
 export interface ShapeEditorBackend {
@@ -34,7 +34,8 @@ export interface ShapeEditorBackend {
   oneView?(profile: SurfaceProfile): boolean;
 }
 
-export function createSurfaceShapeBackend({ known, model, sceneCommands, callbacks }: Pick<SurfaceShapeEditorPorts, 'model' | 'sceneCommands' | 'callbacks'> & { readonly known: StudioContext }): ShapeEditorBackend {
+export function createSurfaceShapeBackend({ studioCtx, model, sceneCommands, callbacks }: Pick<SurfaceShapeEditorPorts, 'model' | 'sceneCommands' | 'callbacks'> & { readonly studioCtx: StudioContext }): ShapeEditorBackend {
+  requireStudioCtx(studioCtx, 'createSurfaceShapeBackend');
   let problem: string | null = null;
   /** The built-in a ceiling shape is, when it is sized by its own rows in the view it opens in. */
   const builtIn = (s: SurfaceProfile) => {
@@ -76,7 +77,7 @@ export function createSurfaceShapeBackend({ known, model, sceneCommands, callbac
       return fields;
     },
     field(key, value, s, pick) {
-      if (key === 'thickness') return sceneCommands.editStudio(r => setWallSize(known, r, s.ref.id, { thickness: value }));
+      if (key === 'thickness') return sceneCommands.editStudio(r => setWallSize(studioCtx, r, s.ref.id, { thickness: value }));
       // A built-in's lowest point: its height taken from the top it hangs from.
       if (key === 'low') {
         const next = applyShapeField(s, s.points, null, 'height', Math.max(...s.points.map(p => p.y)) - value);

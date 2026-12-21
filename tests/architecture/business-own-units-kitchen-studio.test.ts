@@ -54,7 +54,7 @@ test('kitchen-studio · offer.kitchenPresets holds a Base 45 card: a plain prese
   assert.ok(isOwnUnitPreset(card.item));
   assert.deepEqual({ ...card.item }, { key: OWN_ID, unit: 'base', name: 'Base 45', parts: [], unitType: OWN_ID, ownSize: { w: 45 } });
   const element = { innerHTML: '' };
-  createKitchenPanel({ known: testKnown, dom: { $: () => element } as never, add: () => true, offer }).render();
+  createKitchenPanel({ studioCtx: testKnown, dom: { $: () => element } as never, add: () => true, offer }).render();
   assert.match(element.innerHTML, new RegExp(`data-add-kitchen="${OWN_ID}" title="Base 45 · ${kitchenUnit('base').description}"`));
 });
 

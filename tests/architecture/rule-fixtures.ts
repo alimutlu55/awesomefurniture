@@ -40,7 +40,7 @@ export function goldenBlank(c: GoldenCase) {
   const state = createEditorState(PLATFORM_PORT);
   if (c.w) state.w = c.w;
   if (c.template) {
-    const start = createFromTemplate(c.template, { known: PLATFORM_KNOWN, w: state.w, h: state.h, maxN: 6 });
+    const start = createFromTemplate(c.template, { studioCtx: PLATFORM_KNOWN, w: state.w, h: state.h, maxN: 6 });
     Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
   }
   if (c.accessible) Object.assign(state.profile, { accessible: true, reach: 122 });

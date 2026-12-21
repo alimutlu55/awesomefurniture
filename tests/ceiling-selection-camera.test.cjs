@@ -17,6 +17,7 @@ const { createSceneSelection } = require('../src/presentation/editor/scene-selec
 const { bindCanvasPointerdown, bindCanvasPointerup } = require('../src/presentation/editor/bindings/canvas.js');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const platform = catalogPort(platformCatalog());
 const platformPort = catalogPort(platformCatalog());
 
@@ -53,20 +54,20 @@ function fixture(t, width, shape = 'landing', wall = 'w1') {
         groundPoint: e => ({ x: e.clientX, z: e.clientY }), screenPoint: p => ({ x: p.x + p.z * .4, y: -p.y + p.z * .3 }) };
     const inspector = { inside: () => false, hidePop() {}, histUI() {}, update() {},
         clearFocus() { selectionState.focusOn = selectionState.deep = selectionState.pillOn = false; } };
-    const camera = createCameraController({ dom, inspector, picking, cameraState, interactionState, renderState, resources, model,
+    const camera = createCameraController({ studioCtx: PLATFORM_STUDIO, dom, inspector, picking, cameraState, interactionState, renderState, resources, model,
         geometry: createWardrobeGeometry(PLATFORM_KNOWN, () => model.activeCabinet().state), cabinetGeometry: createCabinetGeometry(PLATFORM_KNOWN, () => model.scene.wardrobes),
         viewport: { resize() {} }, clock: { now: () => 0 } });
     let frames = 0;
     const frameScene = camera.frameScene;
     camera.frameScene = (options) => { frames++; return frameScene(options); };
     const roomKeys = [];
-    const wiring = createRoomWiring({ dom, model, sceneCommands: commands, history: { checkpoint() {} }, picking, selectionState,
+    const wiring = createRoomWiring({ studioCtx: PLATFORM_STUDIO, dom, model, sceneCommands: commands, history: { checkpoint() {} }, picking, selectionState,
         listen: (_target, event, handler) => { if (event === 'keydown') roomKeys.push(handler); },
         late: { rendering: () => ({ studioPickables: () => roomObjects, redrawStudio() {}, build() {} }), inspector: () => inspector,
             report() {}, camera: () => camera, viewed: () => ({ placementWall: 'w3', placementAlong: 100 }) } });
-    const interactions = { ...createSceneSelection({ dom, inspector, picking, camera, selectionState, renderState, model, resources, room: wiring.room }),
+    const interactions = { ...createSceneSelection({ studioCtx: PLATFORM_STUDIO, dom, inspector, picking, camera, selectionState, renderState, model, resources, room: wiring.room }),
         cancelMovement() {} };
-    const handlers = {}, ports = { dom, inspector, picking, camera, selectionState, renderState, model, resources, interactions, interactionState, touch: { pinch() {}, release() {}, followEdge() {}, stopFollowing() {} },
+    const handlers = {}, ports = { studioCtx: PLATFORM_STUDIO, dom, inspector, picking, camera, selectionState, renderState, model, resources, interactions, interactionState, touch: { pinch() {}, release() {}, followEdge() {}, stopFollowing() {} },
         room: wiring.surface, lifetime: { listen: (_target, event, fn) => { handlers[event] = fn; } } };
     bindCanvasPointerdown(ports); bindCanvasPointerup(ports);
     const event = (pointerType = width === 375 ? 'touch' : 'mouse', x = 0, y = 0) => ({ button: 0, pointerId: 1, pointerType,

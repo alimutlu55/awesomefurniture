@@ -4,7 +4,7 @@ import { takeMobilePanel } from './mobile-panel-owner.js';
 import { bindTactileCanvas } from './tactile-canvas';
 import { animateMobileSheetClose } from './mobile-sheet-motion.js';
 import { createContextualToolbar } from './contextual-toolbar.js';
-import { doorToolAction, flipShelfHold, leafContext, leafControls, leafToolState, openPiece, partCapabilitiesFor } from './front-actions';
+import { doorToolAction, flipShelfHold, leafContext, createFrontActions, openPiece } from './front-actions';
 import { createViewModes } from './view-modes';
 import { createDoorMode } from './door-mode';
 import { createStudio2DPlanner } from './studio-2d-planner';
@@ -34,18 +34,22 @@ import { furnitureKind, furnitureModule } from '../../domain/furniture/furniture
 import { pieceForm } from '../../domain/kitchen/kitchen-units';
 import { selectedPiece } from '../../domain/pieces/pieces';
 import { roomPartContext } from '../../domain/studio/room-part-tools';
-import { offersItemType } from './item-type-choices';
-import { chosenBoard } from './board-focus';
+import { createItemTypeChoices } from './item-type-choices';
+import { createBoardFocus } from './board-focus';
 import { createSelectionTitle } from './selection-title';
 import { createEditorTools } from './editor-tools';
 import { createPanelCloseUp } from './panel-close-up';
 import { createNextSteps } from './next-steps';
 import { roomToolAction } from './room-tool-actions.js';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
-export function mountEditorBindings({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, catalog, offer, studio , track}) {
+export function mountEditorBindings(ports) {
+    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track} = ports;
+    const { offersItemType } = createItemTypeChoices({ studioCtx });
+    const { leafToolState, partCapabilitiesFor, leafControls } = createFrontActions({ studioCtx });
+    const { chosenBoard } = createBoardFocus({ studioCtx });
     const { $, document } = dom;
     bindTactileCanvas({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState,
-        renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, offer, catalog });
+        renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, offer, studioCtx });
     bindSceneReset({ dom, selectionState, interactionState, plannerState, shellState, inspector,
         interactions, planner, shell, camera, sceneCommands, lifetime });
     bindPieceStandFields({ dom, inspector, sceneCommands, lifetime });
@@ -66,18 +70,18 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     observeViewportSize({ dom, camera, lifetime });
     const touch = createTouchCamera({ dom, camera, cameraState, lifetime, picking });
     // The tools of More and what is done to several pieces (editor-tools.ts): while one is on, a tap on the furniture is its own.
-    const tools = createEditorTools({ dom, model, history, catalog, lifetime, picking, selectionState, inspector, shell, paintWith: (ids, paint) => sceneCommands.paintWith(ids, paint),
+    const tools = createEditorTools({ dom, model, history, studioCtx, lifetime, picking, selectionState, inspector, shell, paintWith: (ids, paint) => sceneCommands.paintWith(ids, paint),
         finishPicker: { start: load => finishPicker.start(load), active: () => finishPicker.active(), tap: e => finishPicker.tap(e) },
         openPanel: (section, title) => { openControls(section); leftTitle.textContent = title; }, openAdd: () => shellBindings.openSceneAdd({ dom, inspector, shell }, 'furniture'), share: () => $('#share-menu').click(),
         feel: () => { if (!dom.matchMedia('(prefers-reduced-motion: reduce)').matches) try { dom.navigator.vibrate?.(5); } catch { /* Optional hardware capability. */ } } });
     const panelCommands = tools.scoped(commands), picker = tools.picker, measure = tools.measuring;
-    const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, inspector, picking, lifetime, catalog });
+    const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, inspector, picking, lifetime, studioCtx });
     bindFinishFocus({ dom, renderState, resources, model, lifetime });
-    const doors = createDoorMode(catalog, { view: $('#view'), keys: dom.window, lifetime, selectionState, piece: () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined,
+    const doors = createDoorMode(studioCtx, { view: $('#view'), keys: dom.window, lifetime, selectionState, piece: () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined,
         panel: () => $('#hnds')?.querySelector('.hp-doors'), closePanel: () => $('#left-close')?.click(),
         widths: () => geometry.widths(), closeFronts: () => renderState.frontMotion.closeCabinet(model.scene.activeWardrobe),
         frontPoint: e => picking.frontPoint(e), commands, report: message => shell.toast(message), undo: () => inspector.undo(), redraw: () => rendering.build() });
-    bindCanvasPointerdown({ known: catalog, dom, camera, touch, interactions, inspector, picking, geometry, interactionState, renderState, selectionState, resources, model, lifetime, room: room?.surface,
+    bindCanvasPointerdown({ studioCtx, dom, camera, touch, interactions, inspector, picking, geometry, interactionState, renderState, selectionState, resources, model, lifetime, room: room?.surface,
         kitchenArray, make, picker, doors, measure });
     bindCanvasPointermove({ dom, camera, touch, rendering, interactions, inspector, cameraState, interactionState, resources, lifetime, room: room?.surface, kitchenArray, make, doors, measure });
     bindCanvasPointerup({ dom, touch, interactions, shell, interactionState, resources, lifetime, room: room?.surface, kitchenArray, make, picker, doors, measure });
@@ -96,16 +100,16 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     if (allowAutoDesign) wizardBindings.bindPlanCapacity({ dom, planner, lifetime });
     bindSecMinus({ dom, commands }); bindSecPlus({ dom, commands });
     bindSectionDiagram({ dom, inspector, model, lifetime });
-    bindCabinetDimensions({ dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime, catalog });
+    bindCabinetDimensions({ dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime, studioCtx });
     bindPillAddMenu({ dom, commands, elements });
     bindPillMenuDismiss({ dom, lifetime, elements });
-    bindDoorChoice({ dom, commands: panelCommands, openFronts: () => openPiece({ known: catalog, model, frontMotion: renderState.frontMotion }) });
+    bindDoorChoice({ dom, commands: panelCommands, openFronts: () => openPiece({ studioCtx, model, frontMotion: renderState.frontMotion }) });
     bindUndoButton({ dom, inspector }); bindRedoButton({ dom, inspector });
     bindEditShortcuts({ dom, inspector, selectionState, model, commands, lifetime });
     bindWardrobeSelect({ dom, inspector }); bindWardrobeAdd({ dom, inspector });
     bindCanvasGestureEscape({ dom, touch, interactions, interactionState, resources, lifetime, room: room?.surface, kitchenArray });
     bindResetAll({ dom, inspector, shell, plannerState, sceneCommands, model });
-    bindEscapeKey({ known: catalog, dom, interactions, inspector, planner, shell, interactionState, selectionState, model, commands, sceneCommands, history, make, lifetime });
+    bindEscapeKey({ studioCtx, dom, interactions, inspector, planner, shell, interactionState, selectionState, model, commands, sceneCommands, history, make, lifetime });
     bindPanelMinimize({ dom, inspector, selectionState, lifetime });
     bindPanelHeaderDrag({ dom, inspector, selectionState, lifetime });
     bindPropertiesPanelClose({ dom, inspector });
@@ -298,7 +302,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
         optionalControl(dom, '#walls-btn')?.remove();
         $('#pop2').querySelector('.room-add')?.remove();
     }
-    planner2D = allowStudio && room ? createStudio2DPlanner({ known: catalog,
+    planner2D = allowStudio && room ? createStudio2DPlanner({ studioCtx,
         dom, model, sceneCommands, history, selectionState,
         callbacks: {
             clearFurnitureFocus: () => inspector.clearFocus(),
@@ -321,12 +325,12 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     });
     const frontMotion = renderState.frontMotion;
     /** A chosen fitting's tools, or a shelf board's where the board an opening brings with it is what is chosen. */
-    const itemContext = state => chosenBoard(catalog, selectionState, model.scene.activeWardrobe, state, renderState.buildStamp) ? 'shelf' : 'item';
-    const title = createSelectionTitle({ known: catalog, model, selectionState, inspector, geometry, tools });
+    const itemContext = state => chosenBoard(selectionState, model.scene.activeWardrobe, state, renderState.buildStamp) ? 'shelf' : 'item';
+    const title = createSelectionTitle({ studioCtx, model, selectionState, inspector, geometry, tools });
     /** The selected piece's bar: its furniture kind, or what a loose board or an appliance on the worktop offers. */
     const pieceContext = () => { const state = model.activeCabinet().state, form = pieceForm(state); return form === 'board' ? 'installation' : form === 'appliance' ? 'fixture' : furnitureKind(state); };
-    const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: tools.tools, suggest: createNextSteps({ model, catalog }), suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
-        used: (key, from) => track?.('tool_used', { tool: key, part: $('#toolbar').dataset.context ?? '', from }), document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:allowAutoDesign ? $('#launch-wizard') : undefined, state:leafToolState(catalog, { selectionState, model, widths: () => geometry.widths(), frontMotion }),
+    const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: tools.tools, suggest: createNextSteps({ model, studioCtx }), suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
+        used: (key, from) => track?.('tool_used', { tool: key, part: $('#toolbar').dataset.context ?? '', from }), document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:allowAutoDesign ? $('#launch-wizard') : undefined, state:leafToolState({ selectionState, model, widths: () => geometry.widths(), frontMotion }),
         allowed: key => features.action(key, model.scene.wardrobes.length ? model.activeCabinet().state : undefined),
         getSelection: () => {
             viewModes.sync();
@@ -339,9 +343,9 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
             const state = model.activeCabinet().state;
             return leafContext(selectionState, model) ?? (state.divider >= 0 ? 'divider' : state.item >= 0 ? itemContext(state) : pieceContext());
         },
-        getRoomPiece: () => allowStudio && selectionState.viewMode === 'studio' && !make?.active ? selectedPiece(catalog, model.scene.studio, selectionState.room) : undefined,
-        getCapabilities: selection => partCapabilitiesFor(catalog, selection, { selectionState, model }),
-        replacements: () => Object.entries(MODS).filter(([key]) => key !== 'void' && offersItemType(catalog, model.activeCabinet().state, key, offer.offersFitting)).map(([key,value]) => ['t-' + key,value.n]),
+        getRoomPiece: () => allowStudio && selectionState.viewMode === 'studio' && !make?.active ? selectedPiece(studioCtx, model.scene.studio, selectionState.room) : undefined,
+        getCapabilities: selection => partCapabilitiesFor(selection, { selectionState, model }),
+        replacements: () => Object.entries(MODS).filter(([key]) => key !== 'void' && offersItemType(model.activeCabinet().state, key, offer.offersFitting)).map(([key,value]) => ['t-' + key,value.n]),
         controls: key => {
             const divider = model.activeCabinet().state.divider >= 0;
             if (key === 'stores') {
@@ -349,7 +353,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
                 inspector.itemUI(true);
                 return [$('#ipurpose')];
             }
-            return leafControls(catalog, key, { selectionState, model, document });
+            return leafControls(key, { selectionState, model, document });
         },
         execute: (key, trigger) => {
             if (roomToolAction(key, { dom, $, elements, room, selectionState, inspector, shell, leftTitle })) return;
@@ -379,7 +383,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
             } else if (key === 'shelf-held') flipShelfHold({ selectionState, model, commands });
             else if (key === 'reset') $('#reset-all').click();
             else if (key === 'place-doors') doors.toggle();
-            else if (!doorToolAction(key, { selectionState, model, commands, openControls, $, frontMotion, redraw: () => rendering.build(), catalog })) openControls(key);
+            else if (!doorToolAction(key, { selectionState, model, commands, openControls, $, frontMotion, redraw: () => rendering.build(), studioCtx })) openControls(key);
         }
     });
     lifetime.cleanup(frontMotion.subscribe(toolbar.sync));

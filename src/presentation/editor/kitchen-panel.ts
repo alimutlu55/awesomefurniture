@@ -5,11 +5,11 @@ import { KITCHEN_MODULE, kitchenPresetCategory } from '../../domain/kitchen/kitc
 import { kitchenPresetArt } from './kitchen-art';
 import { esc } from './editor-format.js';
 import { hasTrait } from '../../domain/wardrobe/fittings';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 interface KitchenPanelPorts {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: StudioContext;
+  readonly studioCtx: StudioContext;
   readonly dom: ReturnType<typeof import('./editor-dom.js').createEditorDom>;
   /** Adds the unit of a preset beside the kitchen it belongs to; false when it does not fit. */
   readonly add: (preset: string, empty?: boolean) => boolean;
@@ -22,11 +22,12 @@ interface KitchenPanelPorts {
  * fridge, pantry), drawn from the presets. On a desktop it is a fold of the Add panel; on a phone a category of
  * the catalogue. New units go beside the selected one; Add item fills them in. Only the presets the business offers
  * (`offer.kitchenPresets`); a section with no card is not drawn. */
-export function createKitchenPanel({ dom, add, offer, known }: KitchenPanelPorts) {
+export function createKitchenPanel({ dom, add, offer, studioCtx }: KitchenPanelPorts) {
+  requireStudioCtx(studioCtx, 'createKitchenPanel');
   const presets = offer.kitchenPresets.map(entry => entry.item);
   /** A card: a preset, or a business's own unit type (B73), drawn at its own size and described by its unit type. */
   const card = (p: CabinetPreset, extra: string) => {
-    const own = isOwnUnitPreset(p), type = unitTypeOf(known, { unit: p.unit, unitType: own ? p.unitType : undefined });
+    const own = isOwnUnitPreset(p), type = unitTypeOf(studioCtx, { unit: p.unit, unitType: own ? p.unitType : undefined });
     const title = esc(p.name + ' · ' + type.description), art = kitchenPresetArt(own ? { ...p, size: p.ownSize } : p);
     return `<button type="button" class="kitchen-product" data-add-kitchen="${esc(p.key)}"${extra} title="${title}">${art}<span>${esc(p.name)}</span></button>`;
   };

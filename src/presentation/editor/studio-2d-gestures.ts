@@ -1,14 +1,14 @@
-import { nearbyWall, pickWallAsset, slideWallAsset } from './studio-2d-assets';
+import { nearbyWall, pickWallAsset, createStudio2dAssets } from './studio-2d-assets';
 import type { Studio, StudioWall } from '../../domain/studio/studio';
 import { nextId, wallLine } from '../../domain/studio/studio';
 import { furthestValid, snapCorner } from './studio-drag';
 import { moveWall } from '../../domain/studio/studio-edit';
 import { extendToFit } from '../../domain/studio/studio-extend';
-import { attachPlanPoint, snapPlanCorner } from './studio-2d-snap';
+import { createStudio2dSnap } from './studio-2d-snap';
 import type { EditorCabinet } from '../../application/projects/editor-scene';
 import type { RoomSelection } from '../viewport/studio-renderer';
 import { createTransform, type Point2D, type ViewportTransform } from './studio-2d-canvas';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 export type ToolMode = 'select' | 'wall';
 interface DragState {
   kind: 'pan' | 'corner' | 'wall' | 'opening' | 'fixture' | 'furniture' | 'pinch';
@@ -45,6 +45,9 @@ export interface Studio2DGesturesPorts {
 }
 
 export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2DGesturesPorts) {
+  requireStudioCtx(studioCtx, 'createStudio2DGestures');
+  const { attachPlanPoint, snapPlanCorner } = createStudio2dSnap({ studioCtx });
+  const { slideWallAsset } = createStudio2dAssets({ studioCtx });
   let activeTool: ToolMode = 'select';
   let wallActionTarget: { wallId: string; at: number } | null = null;
   let drag: DragState | null = null;
@@ -133,8 +136,8 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
       const p1 = wallDrawStart, p2 = snappedPt;
       if (Math.hypot(p2.x - p1.x, p2.z - p1.z) > 15 && studio) {
         const added = ports.editStudio(s => {
-          const first = attachPlanPoint(studioCtx, s, p1, t.zoom);
-          const second = attachPlanPoint(studioCtx, first.room, p2, t.zoom);
+          const first = attachPlanPoint(s, p1, t.zoom);
+          const second = attachPlanPoint(first.room, p2, t.zoom);
           const s1 = second.room, cA = first.corner, cB = second.corner;
           if (cA.id === cB.id) return null;
           const wid = nextId('w', s1.walls);
@@ -286,7 +289,7 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
       const from = original.corners.find(c => c.id === cid);
       if (!from) return;
       const raw = { x: from.x + currentScene.x - drag.startScene.x, z: from.z + currentScene.z - drag.startScene.z };
-      const snap = snapPlanCorner(studioCtx, original, cid, raw, t.zoom);
+      const snap = snapPlanCorner(original, cid, raw, t.zoom);
       const accepted = snap.room && !ports.studioProblem(snap.room);
       if (accepted) ports.previewStudio(snap.room!);
       drag.guides = accepted ? snap.guides : [];
@@ -316,7 +319,7 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
 
     if (drag.kind === 'opening' || drag.kind === 'fixture') {
       const asset = { kind: drag.kind, id: String(drag.id) };
-      ports.editStudio(s => slideWallAsset(studioCtx, s, drag!.originalStudio!, asset, drag!.startScene, currentScene), false, true);
+      ports.editStudio(s => slideWallAsset(s, drag!.originalStudio!, asset, drag!.startScene, currentScene), false, true);
       scheduleRefresh();
     }
   }

@@ -73,7 +73,7 @@ function resolveWith<
   registries: Required<ProfileRegistries>, known: KnownItems,
 ): CatalogResult<Sections, Registries> {
   const list = sections ?? PROFILE_SECTIONS;
-  const context = { business, registries, agreement, assets, resolving: true, known };
+  const context = { business, registries, agreement, assets, resolving: true, studioCtx: known };
   const problems = checkBusinessId(business);
   const values: unknown = profile;
   if (!isProfileRecord(values)) return { ok: false, problems: [...problems, objectProblem()] };

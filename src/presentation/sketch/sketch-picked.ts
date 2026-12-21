@@ -11,7 +11,7 @@ import type { OffersFitting } from '../../domain/wardrobe/fitting-offer';
 import { measureNumber } from '../editor/editor-format.js';
 import { boardMenuMarkup, fittingMenuMarkup, spaceChoice, spaceMenuMarkup } from './sketch-front-menu';
 import { isLeafProblem, newProblem, type SketchDesk } from './sketch-desk';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /**
  * What is picked, and everything done to it other than by hand: its panel (sketch-front-menu.ts), the sizes typed there,
@@ -21,13 +21,14 @@ import type { StudioContext } from '../../domain/catalog/studio-context';
 const NO_FILLS: QuickFills = { shelves: false, drawers: false, rail: false };
 const cm = (v: number) => measureNumber(Math.round(v * 10) / 10);
 
-export function createSketchPicked({ known, desk, offers }: { desk: SketchDesk; offers: OffersFitting } & { readonly known: StudioContext }) {
+export function createSketchPicked({ studioCtx, desk, offers }: { desk: SketchDesk; offers: OffersFitting } & { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createSketchPicked');
   const cell = () => desk.read().seen.cells.find(c => c.path === desk.picked().cell);
-  const thing = () => { const { piece } = desk.read(); return piece ? findObject(known, piece, desk.picked().item) : undefined; };
+  const thing = () => { const { piece } = desk.read(); return piece ? findObject(studioCtx, piece, desk.picked().item) : undefined; };
   /** The picked board, as a board of a drawing: the one drawn, or a shelf of an even set as one. */
   function board(): { piece: SketchPiece; id: string } | null {
     const { piece } = desk.read(), { panel, item } = desk.picked();
-    return !piece ? null : panel ? { piece, id: panel } : item && thing()?.board ? asBoard(known, piece, item) : null;
+    return !piece ? null : panel ? { piece, id: panel } : item && thing()?.board ? asBoard(studioCtx, piece, item) : null;
   }
   const refused = (next: ReturnType<SketchDesk['drawing']>) => newProblem(desk, next);
 
@@ -40,7 +41,7 @@ export function createSketchPicked({ known, desk, offers }: { desk: SketchDesk; 
     if (!cache) { cache = new Map(); trials.set(current, cache); }
     if (!cache.has(key)) {
       const after = desk.read(setDoor(desk.drawing(), current.seen, path, patch, apart));
-      cache.set(key, !!after.design && !after.problems.length && !doorBuildProblem(known, after.design));
+      cache.set(key, !!after.design && !after.problems.length && !doorBuildProblem(studioCtx, after.design));
     }
     return cache.get(key)!;
   }
@@ -48,8 +49,8 @@ export function createSketchPicked({ known, desk, offers }: { desk: SketchDesk; 
   function markup(): string | null {
     const { seen, problems, design, piece } = desk.read(), space = cell(), o = thing();
     if (space) return spaceMenuMarkup(space.cell, space.rect, problems.find(p => p.path === space.path || space.parent !== undefined && p.path === space.parent)?.message,
-      design ? quickFills(known, design, space.room, offers) : NO_FILLS, behindDoor(seen, space.path).length, (patch, apart) => fitsDoor(space.path, patch, apart));
-    if (o?.item && piece) return fittingMenuMarkup(itemName(o.item), o.item.h, clearAround(known, piece, cellOfPath(piece, o.cell)!, o.rect));
+      design ? quickFills(studioCtx, design, space.room, offers) : NO_FILLS, behindDoor(seen, space.path).length, (patch, apart) => fitsDoor(space.path, patch, apart));
+    if (o?.item && piece) return fittingMenuMarkup(itemName(o.item), o.item.h, clearAround(studioCtx, piece, cellOfPath(piece, o.cell)!, o.rect));
     const b = board(), id = b?.id ?? desk.picked().panel, drawing = b?.piece.drawing ?? desk.drawing(), panel = drawing.panels.find(p => p.id === id);
     return panel ? boardMenuMarkup(panel.axis, (b?.piece.seen ?? seen).roles.get(panel.id), panelGaps(drawing, panel.id)) : null;
   }
@@ -83,24 +84,24 @@ export function createSketchPicked({ known, desk, offers }: { desk: SketchDesk; 
 
   function remove() {
     const { piece } = desk.read(), { panel } = desk.picked(), o = thing();
-    if (o?.item && piece) { desk.commit(withoutFitting(known, piece, o).drawing, {}); return; }
+    if (o?.item && piece) { desk.commit(withoutFitting(studioCtx, piece, o).drawing, {}); return; }
     const b = board();
     if (!b) { if (panel) desk.commit(removePanel(desk.drawing(), panel), {}); return; }
-    const kept = editBoards(known, b.piece, d => removePanel(d, b.id));
+    const kept = editBoards(studioCtx, b.piece, d => removePanel(d, b.id));
     if (kept.ok === true) desk.commit(kept.drawing, {}); else desk.say(kept.message);
   }
   function duplicate() {
     const { piece } = desk.read(), o = thing();
     if (!piece) return;
     if (o?.item) {
-      const held = takeHold(known, piece, o), landing = copyFitting(known, held.piece, held.ref);
+      const held = takeHold(studioCtx, piece, o), landing = copyFitting(studioCtx, held.piece, held.ref);
       if (landing.ok === false) { desk.say(landing.message); return; }
-      const { drawing, ref } = putFitting(known, landing);
+      const { drawing, ref } = putFitting(studioCtx, landing);
       if (landing.cell.cell.front !== 'open') desk.showInside();
       desk.commit(drawing, { item: ref });
       return;
     }
-    const b = board(), copy = b && copyBoard(known, b.piece, b.id);
+    const b = board(), copy = b && copyBoard(studioCtx, b.piece, b.id);
     if (!copy) return;
     if (!('kept' in copy)) desk.say(copy.message);
     else if (copy.kept.ok === false) desk.say(copy.kept.message);
@@ -111,7 +112,7 @@ export function createSketchPicked({ known, desk, offers }: { desk: SketchDesk; 
     const b = board();
     if (!b) return;
     const p = b.piece.drawing.panels.find(x => x.id === b.id)!, edit: CarryEdit = (d, v) => desk.fit(movePanel(d, b.id, v, 0).drawing);
-    const { drawing, stopped } = carryBoard(known, b.piece, b.id, edit, p.at, p.at + by, refused);
+    const { drawing, stopped } = carryBoard(studioCtx, b.piece, b.id, edit, p.at, p.at + by, refused);
     desk.commit(drawing, { panel: b.id });
     if (stopped) desk.say(stopped, false);
   }
@@ -119,10 +120,10 @@ export function createSketchPicked({ known, desk, offers }: { desk: SketchDesk; 
   function shiftBy(by: number) {
     const { piece } = desk.read(), o = thing();
     if (!piece || !o?.item) return;
-    const held = takeHold(known, piece, o), mid = { x: (o.rect.x0 + o.rect.x1) / 2, y: (o.rect.y0 + o.rect.y1) / 2 };
-    const landing = landFitting(known, withoutFitting(known, held.piece, held.ref), o.item, { x: o.rect.x0, y: o.rect.y0 + by }, mid, { tolerance: 0, least: o.item.h });
+    const held = takeHold(studioCtx, piece, o), mid = { x: (o.rect.x0 + o.rect.x1) / 2, y: (o.rect.y0 + o.rect.y1) / 2 };
+    const landing = landFitting(studioCtx, withoutFitting(studioCtx, held.piece, held.ref), o.item, { x: o.rect.x0, y: o.rect.y0 + by }, mid, { tolerance: 0, least: o.item.h });
     if (landing.ok === false) { desk.say(landing.message); return; }
-    const { drawing, ref } = putFitting(known, landing);
+    const { drawing, ref } = putFitting(studioCtx, landing);
     if (Math.abs(landing.rect.y0 - o.rect.y0) > .04) desk.commit(drawing, { item: ref });
     if (Math.abs(landing.rect.y0 - o.rect.y0 - by) > .06) desk.say('It goes no further here.', false);
   }
@@ -151,11 +152,11 @@ export function createSketchPicked({ known, desk, offers }: { desk: SketchDesk; 
         if (b && now !== null) carryBy(gap === 'before' ? value - now : now - value);
       } else if (piece && o?.item) {
         if (fit === 'height') {
-          const held = takeHold(known, piece, o), next = sizeFitting(known, piece, o, 'top', o.rect.y0 + value, 0);
+          const held = takeHold(studioCtx, piece, o), next = sizeFitting(studioCtx, piece, o, 'top', o.rect.y0 + value, 0);
           desk.commit(next, { item: held.ref });
           const made = thing()?.item?.h;
           if (made !== undefined && Math.abs(made - value) > .06) desk.say(`Made ${cm(made)} cm, the ${made < value ? 'most' : 'least'} it can be here.`, false);
-        } else { const { below, above } = clearAround(known, piece, cellOfPath(piece, o.cell)!, o.rect); shiftBy(fit === 'below' ? value - below : above - value); }
+        } else { const { below, above } = clearAround(studioCtx, piece, cellOfPath(piece, o.cell)!, o.rect); shiftBy(fit === 'below' ? value - below : above - value); }
       }
       return true;
     },

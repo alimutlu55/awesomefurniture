@@ -2,8 +2,8 @@ import type { EditorScene } from '../../application/projects/editor-scene';
 import { type AssemblyPlan, assemblyPlan, type PlanCheck, type PlanFix, type PlanStep } from '../../domain/make/assembly-plan';
 import type { MakePiece } from '../../domain/make/make-parts';
 import { roomHeight } from '../../domain/studio/studio';
-import { hardwareDisplay } from './make-panel-tabs';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { createMakePanelTabs } from './make-panel-tabs';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /**
  * The assembly plan (domain/make/assembly-plan.ts) in words and markup: what Assembly Studio's guidance shows for the
@@ -26,10 +26,50 @@ export const duration = (minutes: number) => minutes < 60 ? `${minutes} min` : `
 const people = (n: number) => n === 1 ? '1 person' : n + ' people';
 const figures = (values: readonly number[]) => values.map(v => String(v)).join(', ');
 
-/** What a fix is, counted: "3 × Connector screw 7 × 50". */
-export function fixName(studioCtx: StudioContext, f: PlanFix): string {
-  const shown = hardwareDisplay(studioCtx, { kind: f.kind, ...(f.size ? { size: f.size } : {}) });
-  return `${f.qty} × ${shown.name}${shown.size ? ' ' + shown.size : ''}`;
+/** The written assembly plan, naming the studio's hardware. */
+export function createAssemblyPlanText({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createAssemblyPlanText');
+  const { hardwareDisplay } = createMakePanelTabs({ studioCtx });
+
+  /** What a fix is, counted: "3 × Connector screw 7 × 50". */
+  function fixName(f: PlanFix): string {
+    const shown = hardwareDisplay({ kind: f.kind, ...(f.size ? { size: f.size } : {}) });
+    return `${f.qty} × ${shown.name}${shown.size ? ' ' + shown.size : ''}`;
+  }
+
+  /** A step as plain lines, for paper: its heading, each board going in with what fixes it, the hardware, the checks. */
+  function stepLines(step: PlanStep): { readonly text: string; readonly level: 0 | 1 | 2 }[] {
+    const out: { text: string; level: 0 | 1 | 2 }[] = [{ text: `${step.n}. ${step.title}  ·  about ${duration(step.minutes)}  ·  ${people(step.people)}`, level: 0 }];
+    const fix = (f: PlanFix) => {
+      out.push({ text: [fixName(f), fixParts(f), fixSetOut(f)].filter(Boolean).join(' · '), level: 2 });
+      const more = [fixHeld(f), f.note].filter(Boolean).join('. ');
+      if (more) out.push({ text: more, level: 2 });
+    };
+    for (const p of step.places) { out.push({ text: p.text, level: 1 }); step.fixes.filter(f => f.after === p.board).forEach(fix); }
+    step.fixes.filter(f => f.after === undefined).forEach(fix);
+    for (const c of step.checks) out.push({ text: 'Check: ' + checkLine(c), level: 1 });
+    return out;
+  }
+
+  /** The step on screen, written out: each board in turn with the joints that fix it, the hardware fitted, what to check. */
+  function stepMarkup(step: PlanStep): string {
+    const fix = (f: PlanFix) => {
+      const where = [fixParts(f), fixSetOut(f)].filter(Boolean).join(' · ');
+      return `<li class="as-plan-fix"><b translate="no">${esc(fixName(f))}</b>${where ? `<span translate="no">${esc(where)}</span>` : ''}`
+        + `${f.how ? `<small>${esc(f.how)}</small>` : ''}${fixHeld(f) ? `<small translate="no">${esc(fixHeld(f))}</small>` : ''}${f.note ? `<small>${esc(f.note)}</small>` : ''}</li>`;
+    };
+    const placed = step.places.map(p => {
+      const mine = step.fixes.filter(f => f.after === p.board);
+      return `<li>${esc(p.text)}${mine.length ? `<ul>${mine.map(fix).join('')}</ul>` : ''}</li>`;
+    }).join('');
+    const fitted = step.fixes.filter(f => f.after === undefined).map(fix).join('');
+    const checks = step.checks.map(c => `<li>${esc(checkLine(c))}</li>`).join('');
+    return `<div class="as-plan"><div class="as-plan-meta"><span>About ${duration(step.minutes)}</span><span>${people(step.people)}</span></div>`
+      + (placed ? `<ol class="as-plan-places">${placed}</ol>` : '')
+      + (fitted ? `<ul class="as-plan-fitted">${fitted}</ul>` : '')
+      + (checks ? `<div class="as-plan-checks"><b>Check before going on</b><ul>${checks}</ul></div>` : '') + '</div>';
+  }
+  return { fixName, stepLines, stepMarkup };
 }
 /** Which parts it joins or sits on: "through part 2 into part 4", "on part 9". */
 export function fixParts(f: PlanFix): string {
@@ -47,41 +87,8 @@ export function fixSetOut(f: PlanFix): string {
 export const fixHeld = (f: PlanFix) => f.with.length ? 'Held by ' + f.with.map(w => `${w.qty} × ${w.size}`).join(' and ') : '';
 export const checkLine = (c: PlanCheck) => c.text + (c.value === undefined ? '' : `: ${c.value} mm` + (c.tolerance ? `, within ${c.tolerance} mm` : '')) + '.';
 
-/** A step as plain lines, for paper: its heading, each board going in with what fixes it, the hardware, the checks. */
-export function stepLines(studioCtx: StudioContext, step: PlanStep): { readonly text: string; readonly level: 0 | 1 | 2 }[] {
-  const out: { text: string; level: 0 | 1 | 2 }[] = [{ text: `${step.n}. ${step.title}  ·  about ${duration(step.minutes)}  ·  ${people(step.people)}`, level: 0 }];
-  const fix = (f: PlanFix) => {
-    out.push({ text: [fixName(studioCtx, f), fixParts(f), fixSetOut(f)].filter(Boolean).join(' · '), level: 2 });
-    const more = [fixHeld(f), f.note].filter(Boolean).join('. ');
-    if (more) out.push({ text: more, level: 2 });
-  };
-  for (const p of step.places) { out.push({ text: p.text, level: 1 }); step.fixes.filter(f => f.after === p.board).forEach(fix); }
-  step.fixes.filter(f => f.after === undefined).forEach(fix);
-  for (const c of step.checks) out.push({ text: 'Check: ' + checkLine(c), level: 1 });
-  return out;
-}
-
 /** Before the first step: how it is built, how many hands, how long, and the tools. */
 export function overviewMarkup(plan: AssemblyPlan): string {
   return `<div class="as-plan-start"><b>Before you start</b><span>${people(plan.people)} · about ${duration(plan.minutes)} · ${plan.steps.length} steps</span>`
     + `<p>${esc(plan.method.text)}</p><ul>${plan.tools.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
-}
-
-/** The step on screen, written out: each board in turn with the joints that fix it, the hardware fitted, what to check. */
-export function stepMarkup(studioCtx: StudioContext, step: PlanStep): string {
-  const fix = (f: PlanFix) => {
-    const where = [fixParts(f), fixSetOut(f)].filter(Boolean).join(' · ');
-    return `<li class="as-plan-fix"><b translate="no">${esc(fixName(studioCtx, f))}</b>${where ? `<span translate="no">${esc(where)}</span>` : ''}`
-      + `${f.how ? `<small>${esc(f.how)}</small>` : ''}${fixHeld(f) ? `<small translate="no">${esc(fixHeld(f))}</small>` : ''}${f.note ? `<small>${esc(f.note)}</small>` : ''}</li>`;
-  };
-  const placed = step.places.map(p => {
-    const mine = step.fixes.filter(f => f.after === p.board);
-    return `<li>${esc(p.text)}${mine.length ? `<ul>${mine.map(fix).join('')}</ul>` : ''}</li>`;
-  }).join('');
-  const fitted = step.fixes.filter(f => f.after === undefined).map(fix).join('');
-  const checks = step.checks.map(c => `<li>${esc(checkLine(c))}</li>`).join('');
-  return `<div class="as-plan"><div class="as-plan-meta"><span>About ${duration(step.minutes)}</span><span>${people(step.people)}</span></div>`
-    + (placed ? `<ol class="as-plan-places">${placed}</ol>` : '')
-    + (fitted ? `<ul class="as-plan-fitted">${fitted}</ul>` : '')
-    + (checks ? `<div class="as-plan-checks"><b>Check before going on</b><ul>${checks}</ul></div>` : '') + '</div>';
 }

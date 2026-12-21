@@ -16,8 +16,9 @@ import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
-import { openedNotice } from '../../src/presentation/editor/fit-notices';
+import { createFitNotices } from '../../src/presentation/editor/fit-notices';
 import { createReportingHistory } from '../../src/presentation/editor/reporting-history';
+const { openedNotice } = createFitNotices({ studioCtx: PLATFORM_KNOWN });
 const { newMisfit } = createMisfit({ studioCtx: PLATFORM_KNOWN });
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 
@@ -85,8 +86,8 @@ test('a dragged size is held to it too: the gesture checkpoints when it is let g
 
 test('a design saved before the proof opens with what it has, is told so, and can be changed', async () => {
   const old = sceneOf('drinks-cabinet', { h: 60 });
-  assert.match(openedNotice(PLATFORM_KNOWN, structuredClone(old))!, /Drinks cabinet 1 does not work as it is built: .*hinge/);
-  assert.equal(openedNotice(PLATFORM_KNOWN, sceneOf('drinks-cabinet')), undefined);
+  assert.match(openedNotice(structuredClone(old))!, /Drinks cabinet 1 does not work as it is built: .*hinge/);
+  assert.equal(openedNotice(sceneOf('drinks-cabinet')), undefined);
   const e = editor(old);
   e.commands.setCabinetSize('w', 110);
   await settled();
@@ -122,7 +123,7 @@ test('a link someone was given opens with a piece that does not work, and the ed
   assert.equal(checkSpec(PLATFORM_CATALOG, spec).result.ok, false);
   const opened = checkSpec(PLATFORM_CATALOG, spec, { opening: true });
   assert.ok(opened.result.ok && opened.project);
-  assert.match(openedNotice(PLATFORM_KNOWN, projectToScene(opened.project)!)!, /does not work as it is built: door opens only/);
+  assert.match(openedNotice(projectToScene(opened.project)!)!, /does not work as it is built: door opens only/);
 });
 
 test('a unit moved so that it covers another\'s front is held to what that one can still open', () => {

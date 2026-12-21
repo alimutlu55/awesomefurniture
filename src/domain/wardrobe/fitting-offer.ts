@@ -18,8 +18,8 @@ export function fittingOffered(limit: readonly FittingKind[] | undefined, kind: 
 /** The kinds a business narrows its fittings to, from its offered and known `fittings` entries: undefined when it offers
  * every known kind. `furnitureOffer.fittingLimit` (what Auto design and the add command are told) and the catalog checks
  * read it and ask `fittingOffered`. */
-export function fittingLimitOf(offered: readonly { readonly item: { readonly key: string } }[], known: readonly unknown[]): readonly FittingKind[] | undefined {
-  return offered.length < known.length ? Object.freeze(offered.map(entry => entry.item.key as FittingKind)) : undefined;
+export function fittingLimitOf(offered: readonly { readonly item: { readonly key: string } }[], everyItem: readonly unknown[]): readonly FittingKind[] | undefined {
+  return offered.length < everyItem.length ? Object.freeze(offered.map(entry => entry.item.key as FittingKind)) : undefined;
 }
 
 /** A business's offered items of a collection, by its key; undefined where the collection narrows nothing (one the

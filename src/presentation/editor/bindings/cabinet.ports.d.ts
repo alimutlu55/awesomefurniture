@@ -9,7 +9,7 @@ readonly history: Readonly<Pick<ReturnType<typeof import('../../../application/h
 readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../../application/commands/scene-commands.js').createSceneCommands>, 'setCabinetSize' | 'setCabinetPose' | 'previewTranslation' | 'fillSpace' | 'setKitchenConstruction'>>;
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../viewport/editor-lifetime.js').createEditorLifetime>, 'listen'>>;
 /** The business's catalog, which the size sliders' resizes keep to (B78). */
-readonly catalog: import('../../../domain/catalog/catalog-port').CatalogPort;
+readonly studioCtx: import('../../../domain/catalog/catalog-port').CatalogPort;
 }
 
 export interface BindFinishSwatchesPorts {
@@ -21,7 +21,7 @@ readonly model: Pick<ReturnType<typeof import('../../../application/projects/edi
 readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'update'>>;
 readonly picking: Readonly<Pick<ReturnType<typeof import('../scene-picking.js').createScenePicking>, 'pieceAt' | 'pieceScreen'>>;
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../viewport/editor-lifetime.js').createEditorLifetime>, 'listen' | 'cleanup'>>;
-readonly catalog?: import('../../../domain/catalog/catalog-port').CatalogPort;
+readonly studioCtx?: import('../../../domain/catalog/catalog-port').CatalogPort;
 }
 
 export interface BindDoorChoicePorts {

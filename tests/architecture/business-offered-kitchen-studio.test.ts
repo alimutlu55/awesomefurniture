@@ -22,8 +22,8 @@ import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geome
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
 import { MODS } from '../../src/domain/wardrobe/catalog.js';
-import { kitchenSuggestions } from '../../src/presentation/editor/kitchen-suggestions';
-import { offersItemType } from '../../src/presentation/editor/item-type-choices';
+import { createKitchenSuggestions } from '../../src/presentation/editor/kitchen-suggestions';
+import { createItemTypeChoices } from '../../src/presentation/editor/item-type-choices';
 const platformPort = catalogPort(platformCatalog());
 
 /** B23 with kitchen-studio installed: it offers four kitchen presets, so the Cabinets panel draws four cards and
@@ -32,13 +32,15 @@ const platformPort = catalogPort(platformCatalog());
 const text = readFileSync(new URL('../fixtures/businesses/kitchen-studio.json', import.meta.url), 'utf8');
 const testCatalog = catalogFromSource({ business: 'kitchen-studio', profile: deserializeBusinessProfile(text) });
 const testKnown = studioContext(testCatalog);
+const { kitchenSuggestions } = createKitchenSuggestions({ studioCtx: testKnown });
+const { offersItemType } = createItemTypeChoices({ studioCtx: testKnown });
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: testKnown });
 const catalog = catalogPort(testCatalog), offer = furnitureOffer(catalog);
 
 /** The panel as drawn: each section heading followed by its cards' names. */
 const panel = (panelOffer: typeof offer) => {
   const element = { innerHTML: '' };
-  createKitchenPanel({ known: testKnown, dom: { $: () => element } as never, add: () => true, offer: panelOffer }).render();
+  createKitchenPanel({ studioCtx: testKnown, dom: { $: () => element } as never, add: () => true, offer: panelOffer }).render();
   return [...element.innerHTML.matchAll(/<p class="kitchen-group">([^<]*)<\/p>|<span>([^<]*)<\/span>/g)].map(m => m[1] ? `# ${m[1]}` : m[2]!);
 };
 const kitchen = () => {
@@ -90,8 +92,8 @@ test('kitchen-studio · the agent API refuses any wardrobe', () => {
 /** B47: kitchen-studio retires the microwave and the dishwasher. */
 const RETIRED = ['microwave', 'dishwasher'];
 const options = { fittings: offer.fittingLimit, items: catalog, limits: catalog.limits };
-const addItemKinds = (state: EditorState) => kitchenSuggestions(testKnown, state as never, createWardrobeGeometry(testKnown, () => state), offer.offersFitting).list.map(card => card.k);
-const typeMenu = (state: EditorState) => Object.keys(MODS).filter(k => k !== 'void' && offersItemType(testKnown, state, k, offer.offersFitting));
+const addItemKinds = (state: EditorState) => kitchenSuggestions(state as never, createWardrobeGeometry(testKnown, () => state), offer.offersFitting).list.map(card => card.k);
+const typeMenu = (state: EditorState) => Object.keys(MODS).filter(k => k !== 'void' && offersItemType(state, k, offer.offersFitting));
 const unitOf = (unit: KitchenUnitKey): EditorState => ({ ...createEditorState(catalog), ...createKitchenDesign(testKnown, unit), sel: 0, item: -1, space: null } as EditorState);
 
 test('kitchen-studio · a saved kitchen with a microwave wall unit and a dishwasher opens with both, and edits', () => {
@@ -121,7 +123,7 @@ test('kitchen-studio · a saved kitchen with a microwave wall unit and a dishwas
 test('kitchen-studio · Add item and the type menu leave out the microwave and the dishwasher; adding one is refused', () => {
   const wall = unitOf('upper'), base = unitOf('base');
   // Add fitting offers no appliance in any unit, here or on the platform (an appliance is the unit, chosen as its preset).
-  const platformKinds = (state: EditorState) => kitchenSuggestions(testKnown, state as never, createWardrobeGeometry(testKnown, () => state), furnitureOffer(platformPort).offersFitting).list.map(card => card.k);
+  const platformKinds = (state: EditorState) => kitchenSuggestions(state as never, createWardrobeGeometry(testKnown, () => state), furnitureOffer(platformPort).offersFitting).list.map(card => card.k);
   for (const kinds of [addItemKinds(wall), addItemKinds(base), platformKinds(wall), platformKinds(base)])
     assert.ok(!kinds.some(k => RETIRED.includes(k)) && kinds.includes('shelf'), kinds.join(', '));
   for (const [state, kind] of [[wall, 'microwave'], [base, 'dishwasher']] as const) {
@@ -130,7 +132,7 @@ test('kitchen-studio · Add item and the type menu leave out the microwave and t
     assert.equal(state.secs[0]!.length, 1, 'a drawer is added');
     state.item = 0;
     // On the platform the drawer's type menu offers it; kitchen-studio's leaves it out.
-    const platformMenu = Object.keys(MODS).filter(k => k !== 'void' && offersItemType(testKnown, state, k, furnitureOffer(platformPort).offersFitting));
+    const platformMenu = Object.keys(MODS).filter(k => k !== 'void' && offersItemType(state, k, furnitureOffer(platformPort).offersFitting));
     assert.ok(platformMenu.includes(kind), `the platform's type menu: ${platformMenu.join(', ')}`);
     assert.ok(!typeMenu(state).some(k => RETIRED.includes(k)), `the ${state.unit} drawer's type menu: ${typeMenu(state).join(', ')}`);
     assert.equal(commands.editItem(0, 0, { kind: kind as never }), false, `a drawer cannot become a ${kind}`);

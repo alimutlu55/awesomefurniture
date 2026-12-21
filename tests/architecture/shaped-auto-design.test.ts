@@ -16,7 +16,7 @@ const platform = catalogPort(platformCatalog());
  * what they get: same fittings, nothing cut or moved, and the capacity the idea promised. */
 
 function shaped(template: ShapeTemplateId) {
-  const state = createEditorState(platform), start = createFromTemplate(template, { known: PLATFORM_KNOWN, w: state.w, h: state.h, maxN: 6 });
+  const state = createEditorState(platform), start = createFromTemplate(template, { studioCtx: PLATFORM_KNOWN, w: state.w, h: state.h, maxN: 6 });
   Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
   const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state), messages: string[] = [];
   return { state, geometry, messages, commands: createDesignCommands(PLATFORM_KNOWN, () => state, { report: m => messages.push(m) }, { fittings: undefined, items: platform, limits: platform.limits }) };

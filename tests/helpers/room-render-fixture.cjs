@@ -17,6 +17,7 @@ const { surfaceProfile } = require('../../src/domain/studio/surface-profile.ts')
 const { catalogPort } = require('../../src/domain/catalog/catalog-port.ts');
 const { furnitureOffer } = require('../../src/domain/furniture/furniture-offer.ts');
 const { platformCatalog } = require('../../src/domain/catalog/platform-catalog.ts');
+const { PLATFORM_STUDIO } = require('./platform-catalog.cjs');
 const platform = catalogPort(platformCatalog());
 const platformPort = catalogPort(platformCatalog());
 
@@ -94,19 +95,19 @@ exports.roomRenderFixture = function (t, { run = 'along', width = 1280, wardrobe
         screenPoint: p => ({ x: p.x + p.z * .4, y: -p.y + p.z * .3 }) };
     const disposers = [], lifetime = { cleanup: fn => disposers.push(fn) };
     let renderer;
-    const editor = createStudioEditor({ known: PLATFORM_KNOWN, model, sceneCommands: commands, picking, selectionState,
+    const editor = createStudioEditor({ studioCtx: PLATFORM_KNOWN, model, sceneCommands: commands, picking, selectionState,
         history: { checkpoint }, callbacks: { selectionChanged() {}, openFields() {}, histUI() {}, report: m => messages.push(m),
             redraw: () => renderer.redrawStudio(), rebuild: () => renderer.build(), refresh: () => renderer.build() } });
     const inspector = { inside: () => false, updateItemBar() {}, crumbUI() {}, measurementUI() {} };
-    const shapeInspector = createShapeInspector({ dom, model, sceneCommands: commands, picking, selectionState, offer: furnitureOffer(platformPort),
+    const shapeInspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, dom, model, sceneCommands: commands, picking, selectionState, offer: furnitureOffer(platformPort),
         callbacks: { rebuild: () => renderer.build(), refresh: () => renderer.build(), histUI() {} } });
-    renderer = createCabinetRenderer({ known: PLATFORM_KNOWN, dom, model, resources, renderState, interactionState, selectionState, cameraState,
+    renderer = createCabinetRenderer({ studioCtx: PLATFORM_KNOWN, dom, model, resources, renderState, interactionState, selectionState, cameraState,
         inspector, shapeInspector, picking, studioEditor: editor, settings: { budget: 900 }, lifetime, shellState: {}, commands: {} });
     renderer.build();
     t.after(() => { disposers.forEach(fn => fn()); });
     /** The Shape editor's drag of one corner of the ceiling's outline: `move(index, to)` previews it, `end` commits. */
     const shaping = (ref = { kind: 'ceiling', id: 'k1' }) => {
-        const session = createShapeSession({ model, sceneCommands: commands, history: { checkpoint },
+        const session = createShapeSession({ studioCtx: PLATFORM_STUDIO, model, sceneCommands: commands, history: { checkpoint },
             callbacks: { redraw: () => renderer.redrawStudio(), rebuild: () => renderer.build(), refresh: () => renderer.build(), report: m => messages.push(m), history() {} } });
         session.begin(ref);
         const start = surfaceProfile(model.scene.studio, ref).points;

@@ -1,6 +1,7 @@
 import { PLATFORM_KNOWN } from '../tests/helpers/platform-catalog.ts';
 import * as THREE from 'three';
-import { captureDesignReferences } from '../src/presentation/viewport/capture-design-references.ts';
+import { createCaptureDesignReferences } from '../src/presentation/viewport/capture-design-references.ts';
+const { captureDesignReferences } = createCaptureDesignReferences({ studioCtx: PLATFORM_KNOWN });
 
 /** Real GPU regression: differently oriented faces must retain the configured sRGB color despite warm scene lights. */
 export async function verifyNeutralReferenceCapture() {
@@ -20,7 +21,7 @@ export async function verifyNeutralReferenceCapture() {
   const restored = () => renderer.getRenderTarget() === null && renderer.toneMapping === THREE.ACESFilmicToneMapping
     && renderer.toneMappingExposure === 1.7 && renderer.shadowMap.enabled && mesh.material === material && mesh.castShadow && mesh.receiveShadow;
   try {
-    const references = captureDesignReferences(PLATFORM_KNOWN, ports);
+    const references = captureDesignReferences(ports);
     check(restored(), 'Capture changed the live renderer or source furniture');
     for (const reference of references) {
       const image = new Image(); image.src = `data:image/jpeg;base64,${reference.data}`; await image.decode();
@@ -39,7 +40,7 @@ export async function verifyNeutralReferenceCapture() {
     const render = renderer.render;
     renderer.render = () => { throw new Error('intentional capture failure'); };
     let failed = false;
-    try { captureDesignReferences(PLATFORM_KNOWN, ports); } catch { failed = true; }
+    try { captureDesignReferences(ports); } catch { failed = true; }
     renderer.render = render;
     check(failed && restored(), 'Failed capture did not restore renderer settings');
     return true;

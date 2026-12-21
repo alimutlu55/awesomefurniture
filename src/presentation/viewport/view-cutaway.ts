@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { roomOf, type CabinetData } from '../../domain/pieces/pieces';
 import type { Studio } from '../../domain/studio/studio';
 import { samePiece, viewCutaway, type PieceRef, type ViewBody } from '../../domain/studio/view-cutaway';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /** How long a piece stays aside after it stops being in the way, so orbiting past the edge of one does not make it
  * flicker. Seconds. */
@@ -37,6 +37,7 @@ export interface ViewCutawayPorts {
  * no labels (scene picking and label placement skip what is not drawn).
  */
 export function createViewCutaway(studioCtx: StudioContext, ports: ViewCutawayPorts) {
+  requireStudioCtx(studioCtx, 'createViewCutaway');
   const { scene } = ports;
   const outlines = new THREE.Group();
   outlines.name = 'stepped-aside';

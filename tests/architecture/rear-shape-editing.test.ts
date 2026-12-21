@@ -26,7 +26,7 @@ function fixture(angle = 0) {
   const checkpoints: string[] = [], reports: string[] = [], planes: ShapeSide[] = [];
   const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint: () => checkpoints.push(model.snapshot()), report: s => reports.push(s) });
   let pointer = { x: 0, y: 230 };
-  const inspector = createShapeInspector({ known: PLATFORM_KNOWN, model, sceneCommands: commands, dom: {} as never,
+  const inspector = createShapeInspector({ studioCtx: PLATFORM_KNOWN, model, sceneCommands: commands, dom: {} as never,
     picking: { frontPoint: (_e, side = 'front') => { planes.push(side); return pointer; } },
     selectionState: { shapeEditing: true, focusOn: true }, callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: furnitureOffer(platformPort) });
   const target = { setPointerCapture() {}, hasPointerCapture: () => false } as unknown as HTMLElement;
@@ -124,7 +124,7 @@ test('front and rear picking intersect the correct plane on a translated, rotate
   const cam = new THREE.PerspectiveCamera(45, 1, 1, 2000);
   cam.position.set(400, 300, 600); cam.lookAt(20, 130, -30); cam.updateMatrixWorld(true);
   const ray = new THREE.Raycaster(), rect = { left: 5, top: 10, width: 600, height: 600 };
-  const picking = createScenePicking({ known: PLATFORM_KNOWN, model, dom: {} as never, interactionState: { ray }, renderState: { Gr: group, hits: [] } as never,
+  const picking = createScenePicking({ studioCtx: PLATFORM_KNOWN, model, dom: {} as never, interactionState: { ray }, renderState: { Gr: group, hits: [] } as never,
     resources: { cam, cv: { getBoundingClientRect: () => rect } as HTMLCanvasElement, scene: new THREE.Scene() } });
   for (const side of ['front', 'rear'] as const) {
     const local = new THREE.Vector3(-50, 180, (side === 'rear' ? -1 : 1) * model.activeCabinet().state.d / 2);

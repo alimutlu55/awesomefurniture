@@ -12,11 +12,13 @@ import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
 import { type MakePiece, makePiece } from '../../src/domain/make/make-parts';
 import { standUpHeight } from '../../src/domain/make/stand-up';
 import { fitMinutes } from '../../src/domain/engine/passport';
-import { checkLine, duration, fixName, fixParts, fixSetOut, stepLines } from '../../src/presentation/make/assembly-plan-text';
-import { makePdf } from '../../src/presentation/make/make-export';
+import { checkLine, duration, createAssemblyPlanText, fixParts, fixSetOut } from '../../src/presentation/make/assembly-plan-text';
+import { createMakeExport } from '../../src/presentation/make/make-export';
 import { cutLayout } from '../../src/domain/make/make-cut-layout';
 import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+const { makePdf } = createMakeExport({ studioCtx: PLATFORM_KNOWN });
+const { stepLines, fixName } = createAssemblyPlanText({ studioCtx: PLATFORM_KNOWN });
 
 /**
  * The assembly plan is worked out from the piece, never written for one: these tests hold it to the piece it is for,
@@ -52,7 +54,7 @@ function closes(mp: MakePiece, name: string) {
       }
     }
     assert.ok(s.minutes >= 1 && (s.people === 1 || s.people === 2));
-    for (const line of stepLines(PLATFORM_KNOWN, s)) assert.ok(line.text.length > 0 && !/undefined|NaN/.test(line.text), `${name}: ${line.text}`);
+    for (const line of stepLines(s)) assert.ok(line.text.length > 0 && !/undefined|NaN/.test(line.text), `${name}: ${line.text}`);
   });
   assert.equal(plan.minutes, plan.steps.reduce((n, s) => n + s.minutes, 0));
   assert.ok(plan.tools.length >= 2 && plan.method.text.length > 0);
@@ -76,7 +78,7 @@ test('each joint is written with the parts it joins and where to put the tape, a
   // Three 7 × 50 connector screws through the side into the base's end: 50 mm in from the back and front, one between;
   // on the line of the middle of the base's thickness, 89 mm above the floor (80 mm plinth + 9 mm).
   const joint = carcass.fixes.find(f => f.kind === 'confirmat' && f.parts[0] === side && f.parts[1] === base)!;
-  assert.equal(fixName(PLATFORM_KNOWN, joint), '3 × Connector screw 7 × 50 mm');
+  assert.equal(fixName(joint), '3 × Connector screw 7 × 50 mm');
   assert.equal(fixParts(joint), `through part ${side} into part ${base}`);
   assert.equal(fixSetOut(joint), `50, 297.5, 545 mm from the back edge of part ${side}, on a line 89 mm from its bottom edge`);
   // And that is where the holes are.
@@ -158,7 +160,7 @@ test('time and hands are counted from the piece: a lock plate is half a minute, 
 
 test('the drawings print the plan: how it is built, then every step with its set-out', () => {
   const mp = make(wardrobe), plan = assemblyPlan(mp, { ceiling: 260 });
-  const pdf = makePdf(PLATFORM_KNOWN, mp, { title: 'Wardrobe', material: id => id, band: 0, cut: cutLayout(PLATFORM_KNOWN, mp.parts, PLATFORM_SHEET), plan, producer: 'FurniDraw' }), text = new TextDecoder('latin1').decode(pdf);
+  const pdf = makePdf(mp, { title: 'Wardrobe', material: id => id, band: 0, cut: cutLayout(PLATFORM_KNOWN, mp.parts, PLATFORM_SHEET), plan, producer: 'FurniDraw' }), text = new TextDecoder('latin1').decode(pdf);
   assert.ok(text.startsWith('%PDF'));
   assert.ok((text.match(/\/Type\s*\/Page\b/g) ?? []).length >= 4, 'parts, cut layout, hardware and steps, assembly');
 });

@@ -8,7 +8,7 @@ import { createShapeInspector } from '../../src/presentation/editor/shape-inspec
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import { ceilingClearance } from '../../src/domain/studio/studio-clearance';
 import { ceilingPieces, ceilingMin, setPoint, splitPanel, removePoint, shapeProblems, resolveShape } from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import { renderCabinetFrame } from '../../src/presentation/viewport/frame-geometry';
+import { createFrameGeometry } from '../../src/presentation/viewport/frame-geometry';
 import { loftGeometry } from '../../src/presentation/viewport/loft-geometry';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
@@ -18,6 +18,7 @@ import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { renderCabinetFrame } = createFrameGeometry({ studioCtx: PLATFORM_KNOWN });
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
@@ -31,7 +32,7 @@ function fixture(room = true) {
   const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint: () => checkpoints.push(model.snapshot()), report: m => messages.push(m) });
   commands.followCeilings();
   let point = { x: -80, y: model.activeCabinet().state.h };
-  const inspector = createShapeInspector({ known: PLATFORM_KNOWN, dom: {} as never, model, sceneCommands: commands,
+  const inspector = createShapeInspector({ studioCtx: PLATFORM_KNOWN, dom: {} as never, model, sceneCommands: commands,
     picking: { frontPoint: () => point }, selectionState: { focusOn: true }, callbacks: { rebuild() {}, refresh() {}, histUI() {} }, offer: furnitureOffer(platformPort) });
   const target = { setPointerCapture() {}, hasPointerCapture: () => false } as unknown as HTMLElement;
   const event = (pointerType: string) => ({ pointerId: 1, pointerType, preventDefault() {}, stopPropagation() {} }) as PointerEvent;
@@ -102,7 +103,7 @@ test('front and rear geometry are rendered separately, and fittings use the lowe
   assert.ok(ceilingMin(pieces, 2, 158) < 100, 'fittings cannot occupy the raised front space through the low rear');
   const geometries: ReturnType<typeof loftGeometry>[] = [];
   const prism: PrismBuilder = (points, depth, z, _m, _g, rear) => { geometries.push(loftGeometry(points, depth, z, rear)); return {} as never; };
-  renderCabinetFrame(PLATFORM_KNOWN, f.state(), () => ({} as never), prism, { panel: {} as never, back: {} as never });
+  renderCabinetFrame(f.state(), () => ({} as never), prism, { panel: {} as never, back: {} as never });
   const top = geometries[0]!, positions = top.attributes.position!;
   let rearHeight = 0, frontHeight = 0;
   for (let i = 0; i < positions.count; i++) {

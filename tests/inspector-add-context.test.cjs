@@ -7,6 +7,7 @@ const { createWardrobeGeometry } = require('../src/domain/geometry/wardrobe-geom
 
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const platform = catalogPort(platformCatalog());
 function fixture(width=375) {
  const nodes = new Map();
@@ -26,7 +27,7 @@ function fixture(width=375) {
  const geometry = createWardrobeGeometry(PLATFORM_KNOWN, ()=>state);
  const renders=[],frames=[],releases=[],opened=[];
  const cameraState={vz:1.4,vzT:1.4};
- const panels=createInspectorPanels({dom:{width,$,document:{querySelector:$}},geometry,model,resources:{},cameraState,
+ const panels=createInspectorPanels({studioCtx: PLATFORM_STUDIO, dom:{width,$,document:{querySelector:$}},geometry,model,resources:{},cameraState,
   camera:{frameBox:()=>frames.push('box'),frameScene:()=>frames.push('scene'),frameWardrobe:()=>frames.push('wardrobe'),camRelease:()=>releases.push(true)},selectionState,
   callbacks:{hidePop:()=>['#pop2','#pop3','#pop4'].forEach(id=>$(id).classList.remove('show')),
    renderAddChoices:()=>{selectionState.addKey=state.sel;renders.push($('#pop2').dataset.addContext);},itemUI(){},dividerUI(){},openDoors:still=>opened.push(still)}});

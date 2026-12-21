@@ -23,4 +23,4 @@ export const FURNIDRAW_KNOWN = studioContext(FURNIDRAW_BUSINESS.catalog);
 /** `handleDesignImage` as the router calls it on furnidraw.com: with furnidraw's known items (B90). */
 export const handleFurnidrawImage = (request: Request, env: ImageServiceEnvironment, fetcher: typeof fetch = fetch,
   charge?: FeatureCharge, options: { allowMock?: boolean } = {}) =>
-  handleDesignImage(request, env, fetcher, charge, { ...options, known: FURNIDRAW_KNOWN });
+  handleDesignImage(request, env, fetcher, charge, { ...options, studioCtx: FURNIDRAW_KNOWN });

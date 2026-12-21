@@ -2,18 +2,19 @@ import { worktopThickness } from '../../domain/materials/configured-materials';
 import { FRAME_MIN } from '../viewport/framed-extent';
 import { standsInRuns } from '../../domain/furniture/furniture';
 import { kitchenAlong, unitAxes } from '../../domain/kitchen/kitchen-runs';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 interface FurnitureFramingPorts {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: StudioContext;
+  readonly studioCtx: StudioContext;
   readonly model: Pick<ReturnType<typeof import('../../application/projects/editor-model.js').createEditorModel>, 'scene' | 'activeCabinet'>;
   readonly camera: Readonly<Pick<ReturnType<typeof import('../viewport/camera-controller.js').createCameraController>, 'frameWardrobe' | 'frameBox'>>;
 }
 
 /** The view a design opens on when it opens to be edited, shown at once. The selected furniture: a wardrobe on its own, a kitchen cabinet with the kitchen along its wall, seen from
  * a little to the side and above, so a unit added to a run is seen where it joins the others. */
-export function createFurnitureFraming({ known, model, camera }: FurnitureFramingPorts) {
+export function createFurnitureFraming({ studioCtx, model, camera }: FurnitureFramingPorts) {
+  requireStudioCtx(studioCtx, 'createFurnitureFraming');
   return {
     frame() {
       const unit = model.activeCabinet();
@@ -26,7 +27,7 @@ export function createFurnitureFraming({ known, model, camera }: FurnitureFramin
           xs.push(c.x + u.x * a * c.state.w / 2 + v.x * b * c.state.d / 2);
           zs.push(c.z + u.z * a * c.state.w / 2 + v.z * b * c.state.d / 2);
         }
-        h = Math.max(h, (c.y || 0) + c.state.h + worktopThickness(known, c.state));
+        h = Math.max(h, (c.y || 0) + c.state.h + worktopThickness(studioCtx, c.state));
       }
       const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
       // At least the smallest view of any furniture, so one cabinet is seen in the room rather than filling the screen.

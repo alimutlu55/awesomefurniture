@@ -152,7 +152,7 @@ const laundryPresets = KITCHEN_PRESETS.filter(p => kitchenPresetCategory(p) === 
 /** The Cabinets panel of an offer: its sections with their cards, and the phone catalogue's cards with their category. */
 function panel(offer: Parameters<typeof createKitchenPanel>[0]['offer']) {
   const element = { innerHTML: '' };
-  const built = createKitchenPanel({ known: PLATFORM_KNOWN, dom: { $: () => element } as never, add: () => true, offer });
+  const built = createKitchenPanel({ studioCtx: PLATFORM_KNOWN, dom: { $: () => element } as never, add: () => true, offer });
   built.render();
   const sections: Record<string, string[]> = {};
   let section = '';

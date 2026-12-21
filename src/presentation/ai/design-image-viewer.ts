@@ -6,7 +6,7 @@ import { requestDesignImage, isDebugMode } from './design-image-client';
 import { designImageErrorMessage } from './design-image-errors';
 import { createDesignImageLoading } from './design-image-loading';
 import { createDesignImageReferences } from './design-image-references';
-import { loadDecorSwatches } from './decor-swatch-references';
+import { createDecorSwatchReferences } from './decor-swatch-references';
 import { IMAGE_STYLES, SPARKLE_ICON, ARROW_ICON, CLOSE_ICON, type ImageStyle } from './generate-image-dialog';
 import type { CreditWalletApi } from '../credits/credit-wallet';
 import { bindImageCredits } from './design-image-credits';
@@ -20,7 +20,7 @@ export { IMAGE_STYLES, type ImageStyle } from './generate-image-dialog';
 
 interface Ports {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: StudioContext;
+  readonly studioCtx: StudioContext;
   dom: ReturnType<typeof createEditorDom>;
   lifetime: ReturnType<typeof createEditorLifetime>;
   capture(): DesignImageRequest;
@@ -36,7 +36,8 @@ type Phase = 'select' | 'closed' | 'generating' | 'result';
 const TOOLBAR_SPARKLE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'
   + '<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5ZM20 2v4m-2-2h4"/></svg>';
 
-export function bindDesignImageViewer({ known, dom, lifetime, capture, credits = null, analytics = null, addFurniture }: Ports) {
+export function bindDesignImageViewer(ports: Ports) {
+  const { studioCtx, dom, lifetime, capture, credits = null, analytics = null, addFurniture } = ports, { loadDecorSwatches } = createDecorSwatchReferences({ studioCtx });
   const page = dom.host.ownerDocument, funnel = imageFunnel(analytics);
   const button = page.createElement('button');
   button.type = 'button';
@@ -89,8 +90,7 @@ export function bindDesignImageViewer({ known, dom, lifetime, capture, credits =
 
   dom.$('#app').append(overlay);
 
-  const status = overlay.querySelector<HTMLElement>('.ai-status')!;
-  const dialog = overlay.querySelector<HTMLElement>('.ai-dialog')!;
+  const status = overlay.querySelector<HTMLElement>('.ai-status')!, dialog = overlay.querySelector<HTMLElement>('.ai-dialog')!;
   const selectView = dialog.querySelector<HTMLElement>('.ai-select-view')!;
   const resultView = dialog.querySelector<HTMLElement>('.ai-result-view')!;
   const generate = selectView.querySelector<HTMLButtonElement>('.ai-generate-button')!;
@@ -113,7 +113,7 @@ export function bindDesignImageViewer({ known, dom, lifetime, capture, credits =
   });
   dialog.append(loading.element);
 
-  const references = createDesignImageReferences(known, page, debugPreviewEnabled);
+  const references = createDesignImageReferences(studioCtx, page, debugPreviewEnabled);
   radioGroup.after(references.element);
 
   const pay = bindImageCredits({ credits, dialog, lifetime, reopen: () => { if (phase === 'closed') openModal('select'); } });
@@ -227,7 +227,7 @@ export function bindDesignImageViewer({ known, dom, lifetime, capture, credits =
     if (disposed || phase === 'closed' || current !== preparation) return;
     try {
       const captured = capture();
-      const swatches = await loadDecorSwatches(known, captured.specification, AbortSignal.timeout(5000));
+      const swatches = await loadDecorSwatches(captured.specification, AbortSignal.timeout(5000));
       if (current !== preparation || disposed || (phase as Phase) === 'closed') return;
       prepared = { ...captured, ...(swatches.length ? { decorSwatches: swatches } : {}) };
       references.update(prepared);

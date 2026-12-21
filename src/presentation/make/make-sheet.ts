@@ -2,7 +2,7 @@ import { flatFrame, flatHoles, flatOutline, type FlatHole } from '../../domain/m
 import { bandedEdges, cutWithBand, type MakePart, type MakePiece } from '../../domain/make/make-parts';
 import { bandingFromCode } from '../../domain/factory/part-edges';
 import type { LengthText } from './make-marks';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /** A part's face as it lies flat, in centimetres: length across, width up. A back or front cut to a slope keeps its
  * outline (seen from the front); every other board is its cutting rectangle. */
@@ -43,50 +43,56 @@ export function partDrilling(piece: MakePiece, part: MakePart): SheetDrilling {
 }
 const NONE: SheetDrilling = { holes: [], grooves: [] };
 
-/** A part lying flat, drawn to scale: its face with banded edges and grain, its two edges seen end on, its overall
- * sizes, and a title strip with what to cut. `bandMm` is the edge banding taken off the cut size. */
-export function partSheetSvg(studioCtx: StudioContext, part: MakePart, length: LengthText, material: string, bandMm: number | 'catalog', compact = false, drilling = NONE) {
-  const pts = faceOutline(part), L = Math.max(...pts.map(p => p.x)), Wd = Math.max(...pts.map(p => p.y)), T = part.cut.thickness;
-  // Compact (in a panel): a narrower sheet, so its figures read at the panel's width.
-  // Holes are measured from the corner along the top and down the left: room for those figures.
-  const drilled = drilling.holes.some(h => h.face === '+' || h.face === '-'), VW = compact ? 400 : 680, VH = compact ? 230 : 360;
-  const x0 = compact ? (drilled ? 48 : 24) : (drilled ? 90 : 70), base = compact ? (drilled ? 160 : 150) : 230;
-  const s = Math.min((compact ? (drilled ? 266 : 290) : 460) / L, (compact ? (drilled ? 110 : 115) : 160) / Wd);
-  const X = (x: number) => x0 + x * s, Y = (y: number) => base - y * s, w = L * s, h = Wd * s, te = Math.max(T * s, 6);
-  const ln = (a: number, b: number, c: number, d: number, cls = 'mk-ps-dim') => `<line class="${cls}" x1="${n2(a)}" y1="${n2(b)}" x2="${n2(c)}" y2="${n2(d)}"/>`;
-  const tx = (x: number, y: number, t: string, cls = 'mk-ps-tx', rot = 0) =>
-    `<text class="${cls}" x="${n2(x)}" y="${n2(y)}" text-anchor="middle"${rot ? ` transform="rotate(${rot} ${n2(x)} ${n2(y)})"` : ''}>${t}</text>`;
-  let g = `<svg class="mk-ps${compact ? ' compact' : ''}" viewBox="0 0 ${VW} ${VH}" role="img" translate="no" aria-label="${esc(part.name)}, ${length(part.cut.length)} by ${length(part.cut.width)} by ${length(T)}">`;
-  g += `<polygon class="mk-ps-face" points="${pts.map(p => n2(X(p.x)) + ',' + n2(Y(p.y))).join(' ')}"/>`;
-  for (const [a, b] of bandedSides(part, pts)) g += ln(X(a.x), Y(a.y), X(b.x), Y(b.y), 'mk-ps-band');
-  const gy = Y(Wd / 2), gx = X(L / 2);
-  g += `<path class="mk-ps-grain" d="M${n2(gx - 34)} ${n2(gy)}h68m-8 -3.5l8 3.5-8 3.5"/>`;
-  g += drillingSvg(drilling, X, Y, s, L, Wd, te, base, compact);
-  // The front edge seen end on, under the face, and the end edge beside it: how thick, and whether banded.
-  const ey = base + 14, ex = X(L) + 14, longBand = bandedEdges(part.edges).long > 0, shortBand = bandedEdges(part.edges).short > 0;
-  g += `<rect class="mk-ps-edge${longBand ? ' banded' : ''}" x="${n2(x0)}" y="${n2(ey)}" width="${n2(w)}" height="${n2(te)}"/>`;
-  g += `<rect class="mk-ps-edge${shortBand ? ' banded' : ''}" x="${n2(ex)}" y="${n2(Y(Wd))}" width="${n2(te)}" height="${n2(h)}"/>`;
-  g += ln(X(L) + 4, ey, X(L) + 11, ey) + ln(X(L) + 4, ey + te, X(L) + 11, ey + te) + tx(X(L) + 22, ey + te / 2 + 4, length(T));
-  // Overall sizes: length under everything, width beside everything; a slope's two heights at its ends.
-  const dy = ey + te + 22, dx = ex + te + 18;
-  g += ln(x0, ey + te + 4, x0, dy + 4, 'mk-ps-ext') + ln(X(L), ey + te + 4, X(L), dy + 4, 'mk-ps-ext') + ln(x0, dy, X(L), dy)
-    + ln(x0 - 3, dy + 3, x0 + 3, dy - 3) + ln(X(L) - 3, dy + 3, X(L) + 3, dy - 3) + tx(x0 + w / 2, dy - 5, length(L), 'mk-ps-tx big');
-  g += ln(ex + te + 4, Y(Wd), dx + 4, Y(Wd), 'mk-ps-ext') + ln(ex + te + 4, Y(0), dx + 4, Y(0), 'mk-ps-ext') + ln(dx, Y(Wd), dx, Y(0))
-    + ln(dx - 3, Y(Wd) + 3, dx + 3, Y(Wd) - 3) + ln(dx - 3, Y(0) + 3, dx + 3, Y(0) - 3) + tx(dx + 12, Y(Wd / 2), length(Wd), 'mk-ps-tx big', 90);
-  if (pts.length !== 4 || pts.some(p => p.x > 0 && p.x < L)) {
-    const at = (x: number) => Math.max(...pts.filter(p => Math.abs(p.x - x) < .01).map(p => p.y), 0);
-    for (const x of [0, L]) if (at(x) > 0 && Math.abs(at(x) - Wd) > .05) g += tx(X(x) + (x ? -14 : 14), Y(at(x) / 2), length(at(x)), 'mk-ps-tx', -90);
+/** One part's sheet in Make, under the studio's items. */
+export function createMakeSheet({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createMakeSheet');
+
+  /** A part lying flat, drawn to scale: its face with banded edges and grain, its two edges seen end on, its overall
+   * sizes, and a title strip with what to cut. `bandMm` is the edge banding taken off the cut size. */
+  function partSheetSvg(part: MakePart, length: LengthText, material: string, bandMm: number | 'catalog', compact = false, drilling = NONE) {
+    const pts = faceOutline(part), L = Math.max(...pts.map(p => p.x)), Wd = Math.max(...pts.map(p => p.y)), T = part.cut.thickness;
+    // Compact (in a panel): a narrower sheet, so its figures read at the panel's width.
+    // Holes are measured from the corner along the top and down the left: room for those figures.
+    const drilled = drilling.holes.some(h => h.face === '+' || h.face === '-'), VW = compact ? 400 : 680, VH = compact ? 230 : 360;
+    const x0 = compact ? (drilled ? 48 : 24) : (drilled ? 90 : 70), base = compact ? (drilled ? 160 : 150) : 230;
+    const s = Math.min((compact ? (drilled ? 266 : 290) : 460) / L, (compact ? (drilled ? 110 : 115) : 160) / Wd);
+    const X = (x: number) => x0 + x * s, Y = (y: number) => base - y * s, w = L * s, h = Wd * s, te = Math.max(T * s, 6);
+    const ln = (a: number, b: number, c: number, d: number, cls = 'mk-ps-dim') => `<line class="${cls}" x1="${n2(a)}" y1="${n2(b)}" x2="${n2(c)}" y2="${n2(d)}"/>`;
+    const tx = (x: number, y: number, t: string, cls = 'mk-ps-tx', rot = 0) =>
+      `<text class="${cls}" x="${n2(x)}" y="${n2(y)}" text-anchor="middle"${rot ? ` transform="rotate(${rot} ${n2(x)} ${n2(y)})"` : ''}>${t}</text>`;
+    let g = `<svg class="mk-ps${compact ? ' compact' : ''}" viewBox="0 0 ${VW} ${VH}" role="img" translate="no" aria-label="${esc(part.name)}, ${length(part.cut.length)} by ${length(part.cut.width)} by ${length(T)}">`;
+    g += `<polygon class="mk-ps-face" points="${pts.map(p => n2(X(p.x)) + ',' + n2(Y(p.y))).join(' ')}"/>`;
+    for (const [a, b] of bandedSides(part, pts)) g += ln(X(a.x), Y(a.y), X(b.x), Y(b.y), 'mk-ps-band');
+    const gy = Y(Wd / 2), gx = X(L / 2);
+    g += `<path class="mk-ps-grain" d="M${n2(gx - 34)} ${n2(gy)}h68m-8 -3.5l8 3.5-8 3.5"/>`;
+    g += drillingSvg(drilling, X, Y, s, L, Wd, te, base, compact);
+    // The front edge seen end on, under the face, and the end edge beside it: how thick, and whether banded.
+    const ey = base + 14, ex = X(L) + 14, longBand = bandedEdges(part.edges).long > 0, shortBand = bandedEdges(part.edges).short > 0;
+    g += `<rect class="mk-ps-edge${longBand ? ' banded' : ''}" x="${n2(x0)}" y="${n2(ey)}" width="${n2(w)}" height="${n2(te)}"/>`;
+    g += `<rect class="mk-ps-edge${shortBand ? ' banded' : ''}" x="${n2(ex)}" y="${n2(Y(Wd))}" width="${n2(te)}" height="${n2(h)}"/>`;
+    g += ln(X(L) + 4, ey, X(L) + 11, ey) + ln(X(L) + 4, ey + te, X(L) + 11, ey + te) + tx(X(L) + 22, ey + te / 2 + 4, length(T));
+    // Overall sizes: length under everything, width beside everything; a slope's two heights at its ends.
+    const dy = ey + te + 22, dx = ex + te + 18;
+    g += ln(x0, ey + te + 4, x0, dy + 4, 'mk-ps-ext') + ln(X(L), ey + te + 4, X(L), dy + 4, 'mk-ps-ext') + ln(x0, dy, X(L), dy)
+      + ln(x0 - 3, dy + 3, x0 + 3, dy - 3) + ln(X(L) - 3, dy + 3, X(L) + 3, dy - 3) + tx(x0 + w / 2, dy - 5, length(L), 'mk-ps-tx big');
+    g += ln(ex + te + 4, Y(Wd), dx + 4, Y(Wd), 'mk-ps-ext') + ln(ex + te + 4, Y(0), dx + 4, Y(0), 'mk-ps-ext') + ln(dx, Y(Wd), dx, Y(0))
+      + ln(dx - 3, Y(Wd) + 3, dx + 3, Y(Wd) - 3) + ln(dx - 3, Y(0) + 3, dx + 3, Y(0) - 3) + tx(dx + 12, Y(Wd / 2), length(Wd), 'mk-ps-tx big', 90);
+    if (pts.length !== 4 || pts.some(p => p.x > 0 && p.x < L)) {
+      const at = (x: number) => Math.max(...pts.filter(p => Math.abs(p.x - x) < .01).map(p => p.y), 0);
+      for (const x of [0, L]) if (at(x) > 0 && Math.abs(at(x) - Wd) > .05) g += tx(X(x) + (x ? -14 : 14), Y(at(x) / 2), length(at(x)), 'mk-ps-tx', -90);
+    }
+    if (!compact) {
+      const cut = cutWithBand(studioCtx, part, bandMm), ty = VH - 34;
+      const cells: [string, number][] = [[String(part.n), 30], [esc(part.name), 130], ['×' + part.boards.length, 44],
+        [`${length(part.cut.length)} × ${length(part.cut.width)} × ${length(T)}`, 160], [esc(material), 120], [part.edges, 50],
+        [`✂ ${length(cut.length)} × ${length(cut.width)}`, 122]];
+      let cx = 12;
+      g += `<rect class="mk-ps-title" x="12" y="${ty}" width="${VW - 24}" height="24"/>`;
+      cells.forEach(([t, wd], i) => { if (i) g += ln(cx, ty, cx, ty + 24, 'mk-ps-rule'); g += tx(cx + wd / 2, ty + 16, t, i ? 'mk-ps-cell' : 'mk-ps-cell b'); cx += wd; });
+    }
+    return g + '</svg>';
   }
-  if (!compact) {
-    const cut = cutWithBand(studioCtx, part, bandMm), ty = VH - 34;
-    const cells: [string, number][] = [[String(part.n), 30], [esc(part.name), 130], ['×' + part.boards.length, 44],
-      [`${length(part.cut.length)} × ${length(part.cut.width)} × ${length(T)}`, 160], [esc(material), 120], [part.edges, 50],
-      [`✂ ${length(cut.length)} × ${length(cut.width)}`, 122]];
-    let cx = 12;
-    g += `<rect class="mk-ps-title" x="12" y="${ty}" width="${VW - 24}" height="24"/>`;
-    cells.forEach(([t, wd], i) => { if (i) g += ln(cx, ty, cx, ty + 24, 'mk-ps-rule'); g += tx(cx + wd / 2, ty + 16, t, i ? 'mk-ps-cell' : 'mk-ps-cell b'); cx += wd; });
-  }
-  return g + '</svg>';
+  return { partSheetSvg };
 }
 
 /**

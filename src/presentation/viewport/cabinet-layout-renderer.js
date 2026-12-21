@@ -1,18 +1,18 @@
 import { productContact } from './product-contact';
 import { shadeSection } from './section-shade';
-import { addCabinetLighting, addCabinetVentilation, addFloorShadow } from './cabinet-accents';
-import { roofDividerMesh } from './roof-divider-mesh';
+import { createCabinetAccents, addCabinetVentilation, addFloorShadow } from './cabinet-accents';
+import { createRoofDividerMesh } from './roof-divider-mesh';
 import { MIN_CABINET_DEPTH } from '../../domain/wardrobe/cabinet-limits';
 import * as THREE from "three";
 import { sceneMeasurementBadge } from '../editor/scene-measurement-badge';
 import { createShapeHandleButtons } from './shape-handle-buttons';
 import { createCabinetMaterials } from './cabinet-materials';
 import { cabinetBoards } from '../../domain/drawings/cabinet-boards';
-import { renderCabinetFrame, renderUpright, panelBuilder } from './frame-geometry';
-import { renderPieceMethods } from './method-models';
+import { createFrameGeometry, panelBuilder } from './frame-geometry';
+import { createMethodModels } from './method-models';
 import { resolveShape, isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { hasRoundedCorner } from '../../domain/wardrobe/shape/piece-corners';
-import { renderCabinetDoors } from './door-renderer';
+import { createDoorRenderer } from './door-renderer';
 import { createFittingRenderer } from './fitting-renderer.js';
 import { backFaceOf, besideInnerFrontDepth, fittingDepth, fittingSetbackOf, interiorFloorOf, partitionDepthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import { innerFrontFit, innerFrontThickness } from '../../domain/wardrobe/front-values';
@@ -21,15 +21,23 @@ import { measureNumber, unitSuffix } from '../editor/editor-format.js';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { fittingPanels, sectionDividerBoards, sectionUprights } from '../../domain/geometry/shared-board-spans';
 import { createItemDimensions } from './item-dimensions.js';
-import { chosenBoard } from '../editor/board-focus';
+import { createBoardFocus } from '../editor/board-focus';
 import { isKitchen } from '../../domain/furniture/furniture';
 import { isSingleBoardUnit } from '../../domain/kitchen/kitchen-units';
 import { drawKitchenFixture } from './kitchen-fixture-renderer';
 import { placeSpaceAddButton } from './space-add-button.js';
 import { decorateMeasurementBadge } from '../components/measurement-badge';
-export function createCabinetLayoutRenderer({ known, maxReach = () => undefined, getWidthSegments = () => [], getSideRoom = () => undefined, dom, createDividerClearances, renderState, geometry, resources, getRenderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag, trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState }) {
-    const minFittingDepth = () => fittingDepth(MIN_CABINET_DEPTH, 0, backFaceOf(known, getRenderDesign()), fittingSetbackOf(getRenderDesign())).depth; // in the shallowest cabinet
-    const boardFocus = () => chosenBoard(known, selectionState, renderState.renderCabinet?.id, getRenderDesign(), renderState.buildStamp);
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
+export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefined, getWidthSegments = () => [], getSideRoom = () => undefined, dom, createDividerClearances, renderState, geometry, resources, getRenderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag, trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState }) {
+    requireStudioCtx(studioCtx, 'createCabinetLayoutRenderer');
+    const { roofDividerMesh } = createRoofDividerMesh({ studioCtx });
+    const { renderPieceMethods } = createMethodModels({ studioCtx });
+    const { renderCabinetFrame, renderUpright } = createFrameGeometry({ studioCtx });
+    const { renderCabinetDoors } = createDoorRenderer({ studioCtx });
+    const { addCabinetLighting } = createCabinetAccents({ studioCtx });
+    const { chosenBoard } = createBoardFocus({ studioCtx });
+    const minFittingDepth = () => fittingDepth(MIN_CABINET_DEPTH, 0, backFaceOf(studioCtx, getRenderDesign()), fittingSetbackOf(getRenderDesign())).depth; // in the shallowest cabinet
+    const boardFocus = () => chosenBoard(selectionState, renderState.renderCabinet?.id, getRenderDesign(), renderState.buildStamp);
     const drawItemDims = createItemDimensions({ geometry, renderState, interactionState, inspector, label, bindRuler, dimensionStroke, minFittingDepth, boardFocus });
     const { $, document } = dom;
     const { shapeHandle, splitHandle, shapeHandlePool, splitPool } = createShapeHandleButtons({ document, shapeInspector });
@@ -127,25 +135,25 @@ export function createCabinetLayoutRenderer({ known, maxReach = () => undefined,
         const cabinet = renderState.renderCabinet;
         // A sink or hob placed on its own is just the fixture: no carcass, sections or shadow.
         const owned = [], focused = renderState.renderActive && selectionState.focusOn;
-        const own = isSingleBoardUnit(getRenderDesign()) ? createCabinetMaterials(known, resources, getRenderDesign()) : null;
+        const own = isSingleBoardUnit(getRenderDesign()) ? createCabinetMaterials(studioCtx, resources, getRenderDesign()) : null;
         if (own) owned.push(...own.owned);
         const measure = focused ? { format: v => measureNumber(v) + unitSuffix(), label: (p, text, cls) => label(p, text, cls), bindRuler } : null;
-        if (drawKitchenFixture({ known: known, group: renderState.Gr, design: getRenderDesign(), hitMaterial: resources.HM, panel: own?.panel, front: own?.front, M: resources.M, owned, hits: renderState.hits, measure })) {
-            addCabinetLighting(known, getRenderDesign(), renderState.Gr);
+        if (drawKitchenFixture({ studioCtx, group: renderState.Gr, design: getRenderDesign(), hitMaterial: resources.HM, panel: own?.panel, front: own?.front, M: resources.M, owned, hits: renderState.hits, measure })) {
+            addCabinetLighting(getRenderDesign(), renderState.Gr);
             renderState.Gr.userData.ownedMaterials = [...owned, ...(renderState.Gr.userData.ownedMaterials ?? [])];
             renderState.Gr.updateMatrixWorld(true);
             return;
         }
         addFloorShadow(getRenderDesign(), renderState.Gr, resources.contact.material.clone(), renderState.renderCabinet.y || 0);
-        const rd = getRenderDesign(), { w, h, d, n } = rd, fd = fittingDepthOf(known, rd), pd = partitionDepthOf(known, rd, partitionInside(known, rd)), materials = createCabinetMaterials(known, resources, rd), { panel: mp, back: md, hardware: mh } = materials, ws = geometry.widths(), iy = interiorFloorOf(known, rd), V = THREE.Vector3, panel = panelBuilder(box, prism), shaped = !isRegularShape(rd.shape) || hasRoundedCorner(rd);
+        const rd = getRenderDesign(), { w, h, d, n } = rd, fd = fittingDepthOf(studioCtx, rd), pd = partitionDepthOf(studioCtx, rd, partitionInside(studioCtx, rd)), materials = createCabinetMaterials(studioCtx, resources, rd), { panel: mp, back: md, hardware: mh } = materials, ws = geometry.widths(), iy = interiorFloorOf(studioCtx, rd), V = THREE.Vector3, panel = panelBuilder(box, prism), shaped = !isRegularShape(rd.shape) || hasRoundedCorner(rd);
         const mf = materials.front, ma = materials.accessory;
-        addCabinetLighting(known, getRenderDesign(), renderState.Gr);
+        addCabinetLighting(getRenderDesign(), renderState.Gr);
         renderState.Gr.userData.ownedMaterials = materials.owned;
         // The carcass, then the base its methods build (a plinth frame; legs and their board, a kitchen unit's board the run's).
         // Cut as Make cuts it, with the fronts a corner's return clips (its hinge posts are where those fronts hang).
-        const boards = cabinetBoards(known, getRenderDesign(), getWidthSegments());
-        renderCabinetFrame(known, getRenderDesign(), box, prism, materials, boards);
-        renderPieceMethods(known, getRenderDesign(), renderState.Gr, { box, prism, materials, boards });
+        const boards = cabinetBoards(studioCtx, getRenderDesign(), getWidthSegments());
+        renderCabinetFrame(getRenderDesign(), box, prism, materials, boards);
+        renderPieceMethods(getRenderDesign(), renderState.Gr, { box, prism, materials, boards });
         addCabinetVentilation(getRenderDesign(), box, mh);
         /** Section-local outline of a span between the floor and the top (each following a rounded corner's curve), in
          * cabinet-centred coordinates. */
@@ -155,10 +163,10 @@ export function createCabinetLayoutRenderer({ known, maxReach = () => undefined,
             bindRuler(el, a, b, axis);
             return el;
         };
-        const { mod } = createFittingRenderer({ known: known, resources, mp, md: materials.drawer, mf, ma, door: materials.door, geometry, h, box, d, mh,
+        const { mod } = createFittingRenderer({ studioCtx, resources, mp, md: materials.drawer, mf, ma, door: materials.door, geometry, h, box, d, mh,
             group: renderState.Gr, getRenderDesign, garment, handbag, trouserPullOut, faceWidths: getWidthSegments(), boards });
         const itemDims = (i, j) => drawItemDims(i, j, w, d, h, maxReach());
-        const stock = wardrobePanelThickness(known, getRenderDesign());
+        const stock = wardrobePanelThickness(studioCtx, getRenderDesign());
         let x = -w / 2 + stock, noFreeSpace = false;
         ws.forEach((sw, i) => {
             // While the skeleton is edited on a phone, the model shows only the panels and their handles.
@@ -190,7 +198,7 @@ export function createCabinetLayoutRenderer({ known, maxReach = () => undefined,
             ho.userData.highlight = true; // drawn over what is there, never what a tap meets (scene-picking.js drawnUnder)
             renderState.Gr.add(ho);
             renderState.outs[i] = ho;
-            const lay = geometry.computeLayout(i), thickness = wardrobeShelfThickness(known, getRenderDesign());
+            const lay = geometry.computeLayout(i), thickness = wardrobeShelfThickness(studioCtx, getRenderDesign());
             const rects = geometry.sectionDividers(i).map(q => ({ ...geometry.dividerRect(q), orientation: q.orientation }));
             const panels = fittingPanels(lay.map((q, j) => ({ ...q, k: getRenderDesign().secs[i][j].k, thickness: wardrobeShelfThickness(getRenderDesign().secs[i][j], getRenderDesign()) })), iy,
                 (x0, x1) => iy + geometry.ceilingTop(i, x0, x1), sectionDividerBoards(rects, iy), sectionUprights(sw, rects, iy), thickness, b => geometry.boardUnder(i, b));
@@ -246,7 +254,7 @@ export function createCabinetLayoutRenderer({ known, maxReach = () => undefined,
                 if (isel) itemDims(i, j);
             });
             panels.forEach((p, j) => {
-                const now = getRenderDesign(), sd = besideInnerFrontDepth(d, frontInside(known, now), backFaceOf(known, now), innerFrontFit(now), innerFrontThickness(known, now, now.secs[i][j]));
+                const now = getRenderDesign(), sd = besideInnerFrontDepth(d, frontInside(studioCtx, now), backFaceOf(studioCtx, now), innerFrontFit(now), innerFrontThickness(studioCtx, now, now.secs[i][j]));
                 for (const s of p.side) box(s.x1 - s.x0, s.y1 - s.y0, sd.depth, x + (s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, sd.centre, mp);
             });
             geometry.sectionDividers(i).forEach(q => {
@@ -254,7 +262,7 @@ export function createCabinetLayoutRenderer({ known, maxReach = () => undefined,
                 const cx = x + (r.x0 + r.x1) / 2, cy = iy + (r.y0 + r.y1) / 2, boardCut = geometry.boardFit(i, r, q.orientation)?.cut;
                 const roofFit = q.orientation === 'vertical' && (q.roofFit ?? (q.want !== undefined
                     && q.want >= geometry.ceilingTop(i, 0, sw) - .5 && r.y1 >= geometry.ceilingIn(i, r.x0, r.x1) - .05));
-                const roof = roofFit ? roofDividerMesh(known, getRenderDesign(), x + w / 2 + r.x0, x + w / 2 + r.x1, iy + r.y0, mp) : null;
+                const roof = roofFit ? roofDividerMesh(getRenderDesign(), x + w / 2 + r.x0, x + w / 2 + r.x1, iy + r.y0, mp) : null;
                 if (roof) renderState.Gr.add(roof);
                 // Drawn as it is cut: a loose shelf clear of the boards beside it, one between drawers behind their fronts.
                 const cutBoard = !roof && !boardCut && q.orientation === 'horizontal'
@@ -303,7 +311,7 @@ export function createCabinetLayoutRenderer({ known, maxReach = () => undefined,
             }
             if (selected && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) && !interactionState.moveMode && !selectionState.placingDoors)
                 placeSpaceAddButton({ dom, geometry, getRenderDesign, inspector, renderState, V, i, x, d, iy,
-                    covered: (px, py) => !!cabinet && picking.frontBlocks(cabinet, px, py), seam: doorFit(known, getRenderDesign()).reveal });
+                    covered: (px, py) => !!cabinet && picking.frontBlocks(cabinet, px, py), seam: doorFit(studioCtx, getRenderDesign()).reveal });
             if (sel && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) && !selectionState.placingDoors) {
                 const space = geometry.sectionSpaceMeasurements(i);
                 let glow;
@@ -323,12 +331,12 @@ export function createCabinetLayoutRenderer({ known, maxReach = () => undefined,
             x += sw;
             if (i < n - 1) {
                 // Partitions render directly from compiled `boards` when not rear-sloped so stock-sheet split seams match Make.
-                const cutPart = !resolveShape(known, rd).back ? boards.find(b => b.name === 'Partition' && Math.abs(b.x0 - (x + w / 2)) < .05) : null;
+                const cutPart = !resolveShape(studioCtx, rd).back ? boards.find(b => b.name === 'Partition' && Math.abs(b.x0 - (x + w / 2)) < .05) : null;
                 if (cutPart) {
                     if (cutPart.outline) panel(cutPart.outline.map(p => ({ x: p.x - w / 2, y: p.y })), cutPart.z1 - cutPart.z0, (cutPart.z0 + cutPart.z1 - d) / 2, mp);
                     else box(cutPart.x1 - cutPart.x0, cutPart.y1 - cutPart.y0, cutPart.z1 - cutPart.z0, (cutPart.x0 + cutPart.x1 - w) / 2, (cutPart.y0 + cutPart.y1) / 2, (cutPart.z0 + cutPart.z1 - d) / 2, mp);
                 } else {
-                    renderUpright(known, getRenderDesign(), x + w / 2, x + w / 2 + stock, iy, pd.depth, mp, box, prism, pd.centre);
+                    renderUpright(getRenderDesign(), x + w / 2, x + w / 2 + stock, iy, pd.depth, mp, box, prism, pd.centre);
                 }
                 x += stock;
             }
@@ -349,7 +357,7 @@ export function createCabinetLayoutRenderer({ known, maxReach = () => undefined,
                 const z = split ? -d / 2 : d / 2;
                 dimLine(new V(-w / 2, 0, z), new V(w / 2, 0, z), (split ? 'Overall W ' : 'W ') + measureNumber(w) + unitSuffix(), 'lbl dim dimension-scrubber scrub-w', 'under');
             }
-            const top = resolveShape(known, getRenderDesign()).top, left = top[0].y, right = top[top.length - 1].y, f = measureNumber;
+            const top = resolveShape(studioCtx, getRenderDesign()).top, left = top[0].y, right = top[top.length - 1].y, f = measureNumber;
             dimLine(new V(-w / 2, 0, d / 2), new V(-w / 2, left, d / 2), 'H ' + f(left) + unitSuffix(),
                 'lbl dim dimension-scrubber ' + (Math.abs(right - left) > .05 ? 'scrub-h-left' : 'scrub-h'), 'height-left');
             if (Math.abs(right - left) > .05) {
@@ -369,7 +377,7 @@ export function createCabinetLayoutRenderer({ known, maxReach = () => undefined,
             sceneMeasurementBadge(reachLabel, { kind: 'reach' }, 'Max reach height', reach, 'vertical', 100, 250);
             renderState.labs[renderState.labs.length - 1].reachFrom = new V(-w / 2 - 5, ry, d / 2 + 5);
         }
-        renderState.pivots = renderCabinetDoors(known, getRenderDesign(), ws, renderState.Gr, box, prism, resources, materials.door, mh, { selection: selectionState, wardrobe: renderState.renderCabinet?.id, placing }, renderState.itemGroups, getWidthSegments(), getSideRoom(), boards);
+        renderState.pivots = renderCabinetDoors(getRenderDesign(), ws, renderState.Gr, box, prism, resources, materials.door, mh, { selection: selectionState, wardrobe: renderState.renderCabinet?.id, placing }, renderState.itemGroups, getWidthSegments(), getSideRoom(), boards);
         placeShapeHandles();
         const design = getRenderDesign();
         productContact(renderState.Gr, null, new THREE.Vector3(0, design.h/2, 0), Math.max(100, design.w, design.h, design.d));

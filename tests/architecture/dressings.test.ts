@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { ZodError } from 'zod';
 import { PIECE_PRESETS, allowsPresetFitting, presetChoice } from '../../src/domain/furniture/piece-presets';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
-import { piecePresetButtons } from '../../src/presentation/editor/piece-preset-art';
+import { createPiecePresetArt } from '../../src/presentation/editor/piece-preset-art';
 import { storagePieceSize } from '../../src/domain/catalog/stamp';
 import { catalogPort, type CatalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -32,6 +32,7 @@ import { featureOn } from '../../src/domain/features/feature-on';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { alone } from './rule-fixtures';
 import { completeProfile } from '../helpers/complete-profile';
+const { piecePresetButtons } = createPiecePresetArt({ studioCtx: PLATFORM_KNOWN });
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const { hasDesignWork } = createGuestWork({ studioCtx: PLATFORM_KNOWN });
 
@@ -62,7 +63,7 @@ test('the platform offers a Dressings tile in the Dressing room; its cards are t
   assert.ok(offer.rooms.some(room => room.id === 'dressing'));
   assert.ok(offer.tilesIn('dressing').some(tile => tile.id === 'dressings'));
   assert.equal(offer.categoryLabel('dressings'), 'Dressings');
-  const markup = piecePresetButtons(PLATFORM_KNOWN, offer.storagePresets, id => storagePieceSize(id, port.stamp, PLATFORM_KNOWN));
+  const markup = piecePresetButtons(offer.storagePresets, id => storagePieceSize(id, port.stamp, PLATFORM_KNOWN));
   const cards = [...markup.matchAll(/data-add-piece="([^"]+)" data-product-category="dressings"/g)].map(m => m[1]);
   assert.deepEqual(cards, DRESSINGS.map(preset => preset.id));
 });

@@ -16,8 +16,8 @@ import { pieceHardwareLimits } from '../../src/domain/hardware/piece-hardware';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { createHandlesPanel } from '../../src/presentation/editor/handles-panel';
-import { hardwareDisplay } from '../../src/presentation/make/make-panel-tabs';
-import { makeFittingHandleMesh } from '../../src/presentation/viewport/hardware';
+import { createMakePanelTabs } from '../../src/presentation/make/make-panel-tabs';
+import { createHardware } from '../../src/presentation/viewport/hardware';
 import { alone } from './rule-fixtures';
 import { handleKind } from '../../src/domain/wardrobe/handles';
 import { hinge } from '../../src/domain/wardrobe/hinges';
@@ -27,6 +27,8 @@ const ASSETS = 'https://assets.example/joinery/';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: ASSETS });
 const testKnown = studioContext(testCatalog);
+const { makeFittingHandleMesh } = createHardware({ studioCtx: testKnown });
+const { hardwareDisplay } = createMakePanelTabs({ studioCtx: testKnown });
 
 function newJoineryWardrobe() {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
@@ -66,11 +68,11 @@ test('joinery wardrobe hangs on blum-110 (40 × 13 mm cup at 25 mm) and uses oak
   // Make buy list carries item ids and hardwareDisplay names own products with name + code.
   const hingeBuy = made.buy.find(b => b.kind === 'hinge');
   assert.equal(hingeBuy?.item, 'b:joinery:blum-110');
-  assert.equal(hardwareDisplay(testKnown, hingeBuy!).name, 'Atelier 110° · ADB-H110');
+  assert.equal(hardwareDisplay(hingeBuy!).name, 'Atelier 110° · ADB-H110');
 
   const handleBuy = made.buy.find(b => b.kind === 'handle');
   assert.equal(handleBuy?.item, 'b:joinery:oak-bar');
-  assert.equal(hardwareDisplay(testKnown, handleBuy!).name, 'Atelier Oak Bar · ADB-HB01');
+  assert.equal(hardwareDisplay(handleBuy!).name, 'Atelier Oak Bar · ADB-HB01');
 
   // Hardware list and drawings show both own products by name and code.
   const hwRows = hardwareList(testKnown, placePieces(testKnown, input)).flatMap(t => t.rows);
@@ -85,7 +87,7 @@ test('joinery wardrobe hangs on blum-110 (40 × 13 mm cup at 25 mm) and uses oak
   // 3D handle builder resolves own handle by fitting item id.
   const handleFitting = made.fittings.find(f => f.kind === 'handle')!;
   assert.equal(handleFitting.item, 'b:joinery:oak-bar');
-  const mesh = makeFittingHandleMesh(testKnown, made, handleFitting, new THREE.Vector3(), new THREE.MeshStandardMaterial());
+  const mesh = makeFittingHandleMesh(made, handleFitting, new THREE.Vector3(), new THREE.MeshStandardMaterial());
   assert.ok(mesh.children.length > 0, '3D handle mesh built from own handle id');
 });
 
@@ -112,7 +114,7 @@ test('joinery Doors & handles panel shows oak-bar with its picture, name and cod
   const root = { className: '', innerHTML: '', querySelector: stub, querySelectorAll: () => [] };
   const port = catalogPort(testCatalog);
   createHandlesPanel({ createElement: () => root } as unknown as Document, {
-    catalog: port,
+    studioCtx: port,
     handleFinish: () => {},
     handle: () => {},
     accessory: () => {},

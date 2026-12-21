@@ -8,6 +8,9 @@ import type { CollectionKey, ResolvedCollections } from './collections-section';
 import { knownItems, type KnownItems } from './known-items';
 import type { CatalogSource } from './catalog-source';
 import { platformCatalog } from './platform-catalog';
+import { RESOLVING, requireStudioCtx } from './studio-context-check';
+
+export { requireStudioCtx };
 
 /**
  * What a business's profile resolves to, for code that reads it: its items by collection, its limits, the stamp for a
@@ -71,7 +74,6 @@ export function platformStudio(): StudioContext {
   return studioContext(platformCatalog());
 }
 
-const RESOLVING = Symbol('resolving');
 const resolving = new WeakMap<KnownItems, StudioContext>();
 
 /** The items of a catalog still being resolved, as a context for the domain rules resolution runs (a parameter's
@@ -94,11 +96,3 @@ export function resolvingContext(known: KnownItems): StudioContext {
   return ctx;
 }
 
-/** The context a factory was given, or a throw naming the factory: a missing context fails where it is handed over. */
-export function requireStudioCtx(studioCtx: unknown, who: string): StudioContext {
-  const ctx = studioCtx as Partial<StudioContext> | null | undefined;
-  if (!ctx || RESOLVING in ctx || typeof ctx.get !== 'function' || typeof ctx.has !== 'function' || !ctx.limits || !ctx.stamp) {
-    throw new Error(`${who} needs the studio context.`);
-  }
-  return ctx as StudioContext;
-}

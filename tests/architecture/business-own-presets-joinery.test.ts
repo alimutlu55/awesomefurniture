@@ -21,7 +21,7 @@ import { POSSESSION_KEYS } from '../../src/domain/wardrobe/possessions';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { storagePieceSize } from '../../src/domain/catalog/stamp';
-import { piecePresetArt, piecePresetButtons } from '../../src/presentation/editor/piece-preset-art';
+import { createPiecePresetArt } from '../../src/presentation/editor/piece-preset-art';
 import { alone } from './rule-fixtures';
 import { cabinetPieceKind } from '../../src/domain/pieces/piece-kinds';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -33,6 +33,7 @@ const installedPort = () => catalogPort(testCatalog);
 const text = readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8');
 const testPage = pageCatalogOf({ business: 'joinery', profile: deserializeBusinessProfile(text), assets: '/businesses/joinery/' }), testCatalog = testPage.catalog;
 const testKnown = studioContext(testCatalog);
+const { piecePresetButtons, piecePresetArt } = createPiecePresetArt({ studioCtx: testKnown });
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: testKnown });
 
 const OAK = 'b:joinery:oak-chest';
@@ -51,15 +52,15 @@ test('joinery own presets · the offer lists the Oak chest after the platform\'s
 });
 
 test('joinery own presets · the Add sheet shows an Oak chest card tagged chests, drawn 100 cm wide', () => {
-  const offer = furnitureOffer(appCatalog(testPage)), html = piecePresetButtons(testKnown, offer.storagePresets, preset => storagePieceSize(preset, installedPort().stamp, testKnown));
+  const offer = furnitureOffer(appCatalog(testPage)), html = piecePresetButtons(offer.storagePresets, preset => storagePieceSize(preset, installedPort().stamp, testKnown));
   const card = html.split('</button>').find(button => button.includes(`data-add-piece="${OAK}"`));
   assert.ok(card, html);
   assert.match(card, /data-product-category="chests"/);
   assert.match(card, /<span>Oak chest<\/span>/);
   assert.deepEqual(storagePieceSize(OAK, installedPort().stamp, testKnown), { w: 100, h: 90, d: 45 });
   const oak = piecePreset(testKnown, OAK)!;
-  assert.ok(card.includes(piecePresetArt(testKnown, oak, { w: 100, h: 90 })), 'drawn at the size it starts at');
-  assert.ok(!card.includes(piecePresetArt(testKnown, oak, { w: 80, h: 90 })), 'not at the chest\'s registry width');
+  assert.ok(card.includes(piecePresetArt(oak, { w: 100, h: 90 })), 'drawn at the size it starts at');
+  assert.ok(!card.includes(piecePresetArt(oak, { w: 80, h: 90 })), 'not at the chest\'s registry width');
 });
 
 test('joinery own presets · a new Oak chest is the chest of drawers under its name, 100 cm wide, and builds', () => {

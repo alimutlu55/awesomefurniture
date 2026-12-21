@@ -5,14 +5,14 @@ import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { leafKey as makeLeafKey } from '../../domain/wardrobe/front-styles';
 import type { FrontTypeKey } from '../../domain/wardrobe/front-types';
-import { leafFrontTypeSection, leafFrontTypes } from './leaf-front-types';
+import { leafFrontTypeSection, createLeafFrontTypes } from './leaf-front-types';
 import { resolveMaterials, type HandleFinish } from '../../domain/materials/configured-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { browseMaterials, type MaterialFilter } from '../../domain/materials/material-browser';
 import { isMirror, type BoardDecorSKU } from '../../domain/materials/decor-types';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
-import { ROW_PREVIEW, ROW_TITLES, SOLID_ROW_ORDER, currentRow, decorCardHtml, esc, offeredDecors, scopeBar, withCurrent } from './leaf-popover-cards';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { ROW_PREVIEW, ROW_TITLES, SOLID_ROW_ORDER, createLeafPopoverCards, decorCardHtml, esc, scopeBar } from './leaf-popover-cards';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 const HANDLE_ART: Partial<Record<HandleKind, readonly [number, number, boolean?]>> = {
   bar: [40, 6], knob: [12, 12, true], edge: [54, 4], recessed: [30, 10], profile: [60, 3], full: [6, 52],
@@ -26,357 +26,361 @@ const TYPE_ART = {
 
 type LeafDoorType = 'solid' | 'glass' | 'mirror';
 
-function leafDoorType(studioCtx: StudioContext, design: EditorDesign, leafKey: string): LeafDoorType {
-  const decorId = design.fronts?.leaves?.[leafKey]?.decor ?? resolveMaterials(design).frontDecorId;
-  const decor = (() => { try { return getDecor(studioCtx, decorId); } catch { return undefined; } })();
-  if (decor?.category !== 'glass_mirror') return design.doors === 'glass' ? 'glass' : 'solid';
-  return isMirror(decor) ? 'mirror' : 'glass';
-}
+/** A chosen door's style, handle and material panels, under the studio's items. */
+export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createLeafPopovers');
+  const { offeredDecors, withCurrent, currentRow } = createLeafPopoverCards({ studioCtx });
+  const { leafFrontTypes } = createLeafFrontTypes({ studioCtx });
 
-/** Native `#left` drawer panel for one door leaf: how it opens (hinged, lift-up, fixed panel: leaf-front-types.ts, where
- * `setFrontType` is given), its Panel (Solid / Glass / Mirror) and Style (Slab / Shaker / Profiled / Handle rail). A door
- * made another type is one leaf over its opening: the panel goes on under that leaf's key. */
-export function leafStylePopover(
-  studioCtx: StudioContext,
-  doc: Pick<Document, 'createElement'>,
-  design: EditorDesign,
-  leafKey: string,
-  setLeafStyle: (key: string, style: FrontStyle | null) => boolean,
-  setLeafDecor: (key: string, decorId: string | null) => boolean,
-  setFrontType?: (key: string, type: FrontTypeKey) => string | null,
-): HTMLElement {
-  const wrap = doc.createElement('div');
-  wrap.className = 'leaf-panel';
-  wrap.dataset.leafStyle = leafKey;
-
-  const allGlazing = browseMaterials(offeredDecors(studioCtx), 'fronts', '', 'glass');
-  const offeredStyles = studioCtx.offered('front-styles').map(entry => entry.item);
-  const glassSkus = allGlazing.filter(s => !isMirror(s));
-  const mirrorSkus = allGlazing.filter(s => isMirror(s));
-  const defaultGlassId = glassSkus[0]?.id;
-  const defaultMirrorId = mirrorSkus[0]?.id;
-
-  const render = () => {
-    const entry = design.fronts?.leaves?.[leafKey];
-    const ownStyle = entry?.style;
-    const ownDecor = entry?.decor;
-    const activeStyle = ownStyle ?? resolveFronts(studioCtx, design).style;
-    const decorId = ownDecor ?? resolveMaterials(design).frontDecorId;
+  function leafDoorType(design: EditorDesign, leafKey: string): LeafDoorType {
+    const decorId = design.fronts?.leaves?.[leafKey]?.decor ?? resolveMaterials(design).frontDecorId;
     const decor = (() => { try { return getDecor(studioCtx, decorId); } catch { return undefined; } })();
-    const activeType = leafDoorType(studioCtx, design, leafKey);
-    const isSolid = activeType === 'solid';
-    const styleDef = frontStyle(studioCtx, activeStyle) ?? madeStyle(studioCtx, design);
-    const incompatible = isSolid && decor && !madeIn(styleDef, decor);
+    if (decor?.category !== 'glass_mirror') return design.doors === 'glass' ? 'glass' : 'solid';
+    return isMirror(decor) ? 'mirror' : 'glass';
+  }
 
-    const typeCards = ([
-      ['solid', 'Solid'],
-      ['glass', 'Glass'],
-      ['mirror', 'Mirror'],
-    ] as const).map(([key, label]) => {
-      const on = activeType === key;
-      return `<button type="button" class="${on ? 'on' : ''}" data-leaf-type="${key}" aria-pressed="${on}">`
-        + `<span class="door-art"><svg viewBox="0 0 46 44" fill="none" stroke-width="1">${TYPE_ART[key]}</svg></span><span>${label}</span></button>`;
-    }).join('');
+  /** Native `#left` drawer panel for one door leaf: how it opens (hinged, lift-up, fixed panel: leaf-front-types.ts, where
+   * `setFrontType` is given), its Panel (Solid / Glass / Mirror) and Style (Slab / Shaker / Profiled / Handle rail). A door
+   * made another type is one leaf over its opening: the panel goes on under that leaf's key. */
+  function leafStylePopover(
+    doc: Pick<Document, 'createElement'>,
+    design: EditorDesign,
+    leafKey: string,
+    setLeafStyle: (key: string, style: FrontStyle | null) => boolean,
+    setLeafDecor: (key: string, decorId: string | null) => boolean,
+    setFrontType?: (key: string, type: FrontTypeKey) => string | null,
+  ): HTMLElement {
+    const wrap = doc.createElement('div');
+    wrap.className = 'leaf-panel';
+    wrap.dataset.leafStyle = leafKey;
 
-    const styleSection = isSolid
-      ? '<div class="door-hang"><span>Door style</span></div>'
-        + `<div class="door-grid door-styles" role="group" aria-label="Door style">${(offeredStyles.some(s => s.key === activeStyle) ? offeredStyles : [styleDef, ...offeredStyles]).map(s => {
+    const allGlazing = browseMaterials(offeredDecors(), 'fronts', '', 'glass');
+    const offeredStyles = studioCtx.offered('front-styles').map(entry => entry.item);
+    const glassSkus = allGlazing.filter(s => !isMirror(s));
+    const mirrorSkus = allGlazing.filter(s => isMirror(s));
+    const defaultGlassId = glassSkus[0]?.id;
+    const defaultMirrorId = mirrorSkus[0]?.id;
+
+    const render = () => {
+      const entry = design.fronts?.leaves?.[leafKey];
+      const ownStyle = entry?.style;
+      const ownDecor = entry?.decor;
+      const activeStyle = ownStyle ?? resolveFronts(studioCtx, design).style;
+      const decorId = ownDecor ?? resolveMaterials(design).frontDecorId;
+      const decor = (() => { try { return getDecor(studioCtx, decorId); } catch { return undefined; } })();
+      const activeType = leafDoorType(design, leafKey);
+      const isSolid = activeType === 'solid';
+      const styleDef = frontStyle(studioCtx, activeStyle) ?? madeStyle(studioCtx, design);
+      const incompatible = isSolid && decor && !madeIn(styleDef, decor);
+
+      const typeCards = ([
+        ['solid', 'Solid'],
+        ['glass', 'Glass'],
+        ['mirror', 'Mirror'],
+      ] as const).map(([key, label]) => {
+        const on = activeType === key;
+        return `<button type="button" class="${on ? 'on' : ''}" data-leaf-type="${key}" aria-pressed="${on}">`
+          + `<span class="door-art"><svg viewBox="0 0 46 44" fill="none" stroke-width="1">${TYPE_ART[key]}</svg></span><span>${label}</span></button>`;
+      }).join('');
+
+      const styleSection = isSolid
+        ? '<div class="door-hang"><span>Door style</span></div>'
+          + `<div class="door-grid door-styles" role="group" aria-label="Door style">${(offeredStyles.some(s => s.key === activeStyle) ? offeredStyles : [styleDef, ...offeredStyles]).map(s => {
           const on = activeStyle === s.key;
           return `<button type="button" class="${on ? 'on' : ''}" data-style-key="${s.key}" aria-pressed="${on}">`
             + `<span class="door-art"><svg viewBox="0 0 46 44" fill="none" stroke="#77736c" stroke-width="1">${frontStyleArt(s)}</svg></span><span>${esc(s.name)}</span></button>`;
         }).join('')}</div>`
-        + `<p class="door-style-note"${incompatible ? '' : ' hidden'}>Choose another finish for this style. Showing a flat door.</p>`
-      : '';
+          + `<p class="door-style-note"${incompatible ? '' : ' hidden'}>Choose another finish for this style. Showing a flat door.</p>`
+        : '';
 
-    const typeSkus = activeType === 'glass' ? withCurrent(studioCtx, glassSkus, decorId, s => s.category === 'glass_mirror' && !isMirror(s))
-      : activeType === 'mirror' ? withCurrent(studioCtx, mirrorSkus, decorId, isMirror) : [];
-    const finishTitle = activeType === 'mirror' ? 'Mirror finish' : 'Glass finish';
-    const finishStrip = typeSkus.length > 0
-      ? `<div class="door-hang"><span>${finishTitle}</span></div><div class="mp-cards">${typeSkus.map(sku => {
+      const typeSkus = activeType === 'glass' ? withCurrent(glassSkus, decorId, s => s.category === 'glass_mirror' && !isMirror(s))
+        : activeType === 'mirror' ? withCurrent(mirrorSkus, decorId, isMirror) : [];
+      const finishTitle = activeType === 'mirror' ? 'Mirror finish' : 'Glass finish';
+      const finishStrip = typeSkus.length > 0
+        ? `<div class="door-hang"><span>${finishTitle}</span></div><div class="mp-cards">${typeSkus.map(sku => {
           const on = decorId === sku.id;
           const media = sku.pbr.swatchUrl ? `<img src="${esc(sku.pbr.swatchUrl)}" alt="" loading="lazy">` : '';
           return `<button type="button" class="mp-card${on ? ' on' : ''}" data-leaf-glass-id="${esc(sku.id)}" aria-pressed="${on}">`
             + `<i style="background:${sku.pbr.baseHex}">${media}</i><small>${esc(sku.manufacturer ?? '')}</small><b>${esc(sku.name)}</b></button>`;
         }).join('')}</div>`
-      : '';
+        : '';
 
-    wrap.innerHTML = scopeBar(!!ownStyle || !isSolid)
-      + (setFrontType ? leafFrontTypeSection(leafFrontTypes(studioCtx, design, leafKey)) : '')
-      + '<div class="door-hang"><span>Panel</span></div>'
-      + `<div class="door-grid" role="group" aria-label="Panel">${typeCards}</div>`
-      + styleSection
-      + finishStrip;
+      wrap.innerHTML = scopeBar(!!ownStyle || !isSolid)
+        + (setFrontType ? leafFrontTypeSection(leafFrontTypes(design, leafKey)) : '')
+        + '<div class="door-hang"><span>Panel</span></div>'
+        + `<div class="door-grid" role="group" aria-label="Panel">${typeCards}</div>`
+        + styleSection
+        + finishStrip;
 
-    wrap.querySelector<HTMLButtonElement>('[data-leaf-reset]')?.addEventListener('click', () => {
-      setLeafStyle(leafKey, null);
-      if (!isSolid) setLeafDecor(leafKey, null);
-      render();
-    });
-    for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-leaf-type]')) {
-      b.onclick = () => {
-        const t = b.dataset.leafType as LeafDoorType;
-        if (t === activeType) return;
-        const mats = resolveMaterials(design);
-        const defaultIsGlazing = (() => { try { return getDecor(studioCtx, mats.frontDecorId).category === 'glass_mirror'; } catch { return false; } })();
-        if (t === 'solid') setLeafDecor(leafKey, defaultIsGlazing ? mats.carcassDecorId : null);
-        else if (t === 'glass' && defaultGlassId) setLeafDecor(leafKey, defaultGlassId);
-        else if (t === 'mirror' && defaultMirrorId) setLeafDecor(leafKey, defaultMirrorId);
+      wrap.querySelector<HTMLButtonElement>('[data-leaf-reset]')?.addEventListener('click', () => {
+        setLeafStyle(leafKey, null);
+        if (!isSolid) setLeafDecor(leafKey, null);
         render();
-      };
-    }
-    for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-front-type]')) {
-      b.onclick = () => {
-        const next = b.getAttribute('aria-pressed') === 'true' ? null : setFrontType?.(leafKey, b.dataset.frontType as FrontTypeKey);
-        if (next) { leafKey = next; wrap.dataset.leafStyle = next; render(); }
-      };
-    }
-    for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-style-key]')) {
-      b.onclick = () => { setLeafStyle(leafKey, b.dataset.styleKey as FrontStyle); render(); };
-    }
-    for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-leaf-glass-id]')) {
-      b.onclick = () => { setLeafDecor(leafKey, b.dataset.leafGlassId!); render(); };
-    }
-  };
-  render();
-  return wrap;
-}
+      });
+      for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-leaf-type]')) {
+        b.onclick = () => {
+          const t = b.dataset.leafType as LeafDoorType;
+          if (t === activeType) return;
+          const mats = resolveMaterials(design);
+          const defaultIsGlazing = (() => { try { return getDecor(studioCtx, mats.frontDecorId).category === 'glass_mirror'; } catch { return false; } })();
+          if (t === 'solid') setLeafDecor(leafKey, defaultIsGlazing ? mats.carcassDecorId : null);
+          else if (t === 'glass' && defaultGlassId) setLeafDecor(leafKey, defaultGlassId);
+          else if (t === 'mirror' && defaultMirrorId) setLeafDecor(leafKey, defaultMirrorId);
+          render();
+        };
+      }
+      for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-front-type]')) {
+        b.onclick = () => {
+          const next = b.getAttribute('aria-pressed') === 'true' ? null : setFrontType?.(leafKey, b.dataset.frontType as FrontTypeKey);
+          if (next) { leafKey = next; wrap.dataset.leafStyle = next; render(); }
+        };
+      }
+      for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-style-key]')) {
+        b.onclick = () => { setLeafStyle(leafKey, b.dataset.styleKey as FrontStyle); render(); };
+      }
+      for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-leaf-glass-id]')) {
+        b.onclick = () => { setLeafDecor(leafKey, b.dataset.leafGlassId!); render(); };
+      }
+    };
+    render();
+    return wrap;
+  }
 
-/** Native `#left` drawer panel for one door leaf's handle (kind, colour, size, push-to-open). */
-export function leafHandlePopover(
-  studioCtx: StudioContext,
-  doc: Pick<Document, 'createElement'>,
-  design: EditorDesign,
-  leafKey: string,
-  setLeafHandle: (key: string, handle: LeafHandleOverride | null) => boolean,
-): HTMLElement {
-  const wrap = doc.createElement('div');
-  wrap.className = 'leaf-panel hp handles-picker';
-  wrap.dataset.leafHandle = leafKey;
-  const offeredHandles: readonly HandleDef[] = studioCtx.offered('handles').map(entry => entry.item);
-  const finishes = studioCtx.offered('handle-finishes').map(entry => entry.item);
-  const colours = finishes.filter(f => f.key !== PUSH_TO_OPEN);
-  const pushOffered = finishes.some(f => f.key === PUSH_TO_OPEN);
-  /** A finish by its key, offered or not (a saved door keeps its own, D3). */
-  const knownFinish = (key: string) => studioCtx.all('handle-finishes').find(entry => entry.id === key)?.item
-    ?? { ...handleFinishDef(studioCtx, key), key, name: key };
-  const colourOf = (key: string) => knownFinish(key).colour;
+  /** Native `#left` drawer panel for one door leaf's handle (kind, colour, size, push-to-open). */
+  function leafHandlePopover(
+    doc: Pick<Document, 'createElement'>,
+    design: EditorDesign,
+    leafKey: string,
+    setLeafHandle: (key: string, handle: LeafHandleOverride | null) => boolean,
+  ): HTMLElement {
+    const wrap = doc.createElement('div');
+    wrap.className = 'leaf-panel hp handles-picker';
+    wrap.dataset.leafHandle = leafKey;
+    const offeredHandles: readonly HandleDef[] = studioCtx.offered('handles').map(entry => entry.item);
+    const finishes = studioCtx.offered('handle-finishes').map(entry => entry.item);
+    const colours = finishes.filter(f => f.key !== PUSH_TO_OPEN);
+    const pushOffered = finishes.some(f => f.key === PUSH_TO_OPEN);
+    /** A finish by its key, offered or not (a saved door keeps its own, D3). */
+    const knownFinish = (key: string) => studioCtx.all('handle-finishes').find(entry => entry.id === key)?.item
+      ?? { ...handleFinishDef(studioCtx, key), key, name: key };
+    const colourOf = (key: string) => knownFinish(key).colour;
 
-  const render = () => {
-    const own = design.fronts?.leaves?.[leafKey]?.handle;
-    const h = resolveLeafHandle(studioCtx, resolveMaterials(design), own);
-    const doorType = leafDoorType(studioCtx, design, leafKey);
-    // The handle on this door stays shown and chosen when the business no longer offers it (D3).
-    const shown = !h.none && !offeredHandles.some(k => k.key === h.kind.key) ? [h.kind, ...offeredHandles] : offeredHandles;
-    const allowedHandles = doorType === 'solid' ? shown : shown.filter(k => k.role !== 'recessed');
-    const colour = h.none ? '#77736c' : colourOf(h.finish);
-    const cards = allowedHandles.map(k => {
-      const [w, ht, round] = HANDLE_ART[k.role] ?? [40, 6];
-      const on = !h.none && h.kind.key === k.key;
-      const pic = k.picture
-        ? `<i class="mp-hpic" aria-hidden="true"><img src="${esc(k.picture)}" alt="" style="max-width:100%;max-height:100%;object-fit:contain"></i>`
-        : `<i class="mp-hpic" aria-hidden="true"><span style="background:${colour};width:${w}px;height:${ht}px;border-radius:${round ? '50%' : '3px'}"></span></i>`;
-      return `<button type="button" class="mp-card mp-handle${on ? ' on' : ''}" data-leaf-handle-kind="${esc(k.key)}" aria-pressed="${on}">`
-        + `${pic}<b>${esc(k.name)}</b></button>`;
-    }).join('')
-      + (pushOffered || h.none ? `<button type="button" class="mp-card mp-handle${h.none ? ' on' : ''}" data-leaf-handle-none aria-pressed="${h.none}">`
-      + '<i class="mp-hpic" aria-hidden="true"><em>push</em></i><b>Push to open</b></button>' : '');
+    const render = () => {
+      const own = design.fronts?.leaves?.[leafKey]?.handle;
+      const h = resolveLeafHandle(studioCtx, resolveMaterials(design), own);
+      const doorType = leafDoorType(design, leafKey);
+      // The handle on this door stays shown and chosen when the business no longer offers it (D3).
+      const shown = !h.none && !offeredHandles.some(k => k.key === h.kind.key) ? [h.kind, ...offeredHandles] : offeredHandles;
+      const allowedHandles = doorType === 'solid' ? shown : shown.filter(k => k.role !== 'recessed');
+      const colour = h.none ? '#77736c' : colourOf(h.finish);
+      const cards = allowedHandles.map(k => {
+        const [w, ht, round] = HANDLE_ART[k.role] ?? [40, 6];
+        const on = !h.none && h.kind.key === k.key;
+        const pic = k.picture
+          ? `<i class="mp-hpic" aria-hidden="true"><img src="${esc(k.picture)}" alt="" style="max-width:100%;max-height:100%;object-fit:contain"></i>`
+          : `<i class="mp-hpic" aria-hidden="true"><span style="background:${colour};width:${w}px;height:${ht}px;border-radius:${round ? '50%' : '3px'}"></span></i>`;
+        return `<button type="button" class="mp-card mp-handle${on ? ' on' : ''}" data-leaf-handle-kind="${esc(k.key)}" aria-pressed="${on}">`
+          + `${pic}<b>${esc(k.name)}</b></button>`;
+      }).join('')
+        + (pushOffered || h.none ? `<button type="button" class="mp-card mp-handle${h.none ? ' on' : ''}" data-leaf-handle-none aria-pressed="${h.none}">`
+        + '<i class="mp-hpic" aria-hidden="true"><em>push</em></i><b>Push to open</b></button>' : '');
 
-    const dotFinishes = !h.none && !colours.some(f => f.key === h.finish) ? [knownFinish(h.finish), ...colours] : colours;
-    const dots = h.none ? '' : `<section class="mp-row" data-row="colour"><h4>Colour</h4><div class="hp-dots">${
+      const dotFinishes = !h.none && !colours.some(f => f.key === h.finish) ? [knownFinish(h.finish), ...colours] : colours;
+      const dots = h.none ? '' : `<section class="mp-row" data-row="colour"><h4>Colour</h4><div class="hp-dots">${
       dotFinishes.map(f => {
         const on = h.finish === f.key;
         return `<button type="button" class="hp-dot${on ? ' on' : ''}" data-leaf-handle-finish="${esc(f.key)}" aria-pressed="${on}">`
           + `<i style="background:${f.colour}" aria-hidden="true"></i><span>${esc(f.name)}</span></button>`;
       }).join('')}</div></section>`;
 
-    const sizes = h.none || h.kind.sizes.length <= 1 ? '' : `<section class="mp-row" data-row="size"><h4>Size</h4><div class="lp-chips">${
+      const sizes = h.none || h.kind.sizes.length <= 1 ? '' : `<section class="mp-row" data-row="size"><h4>Size</h4><div class="lp-chips">${
       h.kind.sizes.map(sz => {
         const on = h.size === sz;
         return `<button type="button" class="lp-chip${on ? ' on' : ''}" data-leaf-handle-size="${sz}" aria-pressed="${on}">${sz === 'full' ? 'Full height' : `${sz} mm`}</button>`;
       }).join('')}</div></section>`;
 
-    const edgeClashNote = !h.none && handleOnEdge(h.kind) && (() => {
-      const leaves = cabinetDoorLeaves(studioCtx, design, createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths());
-      const cur = leaves.find(l => makeLeafKey(l.bay, l.row, l.leaf) === leafKey);
-      if (!cur) return false;
-      const handleX = cur.hinge === 'left' ? cur.x1 : cur.x0;
-      return leaves.some(o => o !== cur && o.y0 < cur.y1 && o.y1 > cur.y0
-        && Math.abs((o.hinge === 'left' ? o.x0 : o.x1) - handleX) < 1.5);
-    })() ? '<p class="door-style-note">This edge pull sits beside the neighbouring door\'s hinge and will limit its opening angle. Flip the neighbouring door\'s hinge side or use an inset handle.</p>' : '';
+      const edgeClashNote = !h.none && handleOnEdge(h.kind) && (() => {
+        const leaves = cabinetDoorLeaves(studioCtx, design, createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths());
+        const cur = leaves.find(l => makeLeafKey(l.bay, l.row, l.leaf) === leafKey);
+        if (!cur) return false;
+        const handleX = cur.hinge === 'left' ? cur.x1 : cur.x0;
+        return leaves.some(o => o !== cur && o.y0 < cur.y1 && o.y1 > cur.y0
+          && Math.abs((o.hinge === 'left' ? o.x0 : o.x1) - handleX) < 1.5);
+      })() ? '<p class="door-style-note">This edge pull sits beside the neighbouring door\'s hinge and will limit its opening angle. Flip the neighbouring door\'s hinge side or use an inset handle.</p>' : '';
 
-    wrap.innerHTML = scopeBar(!!own) + `<section class="mp-row" data-row="style"><h4>Handle</h4><div class="mp-cards">${cards}</div></section>${edgeClashNote}${dots}${sizes}`;
+      wrap.innerHTML = scopeBar(!!own) + `<section class="mp-row" data-row="style"><h4>Handle</h4><div class="mp-cards">${cards}</div></section>${edgeClashNote}${dots}${sizes}`;
 
-    wrap.querySelector<HTMLButtonElement>('[data-leaf-reset]')?.addEventListener('click', () => { setLeafHandle(leafKey, null); render(); });
-    for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-leaf-handle-kind]')) {
-      b.onclick = () => {
-        const kind = b.dataset.leafHandleKind as HandleKind;
-        const def = shown.find(x => x.key === kind)!;
-        setLeafHandle(leafKey, {
-          kind,
-          ...(h.none && colours[0] ? { finish: colours[0].key } : {}),
-          ...(def.sizes.length ? { size: def.sizes[0] as HandleSize } : { size: undefined }),
-        });
-        render();
-      };
-    }
-    wrap.querySelector<HTMLButtonElement>('[data-leaf-handle-none]')?.addEventListener('click', () => {
-      setLeafHandle(leafKey, { finish: PUSH_TO_OPEN });
-      render();
-    });
-    for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-leaf-handle-finish]')) {
-      b.onclick = () => { setLeafHandle(leafKey, { finish: b.dataset.leafHandleFinish as HandleFinish }); render(); };
-    }
-    for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-leaf-handle-size]')) {
-      b.onclick = () => {
-        const raw = b.dataset.leafHandleSize!;
-        setLeafHandle(leafKey, { size: (raw === 'full' ? 'full' : Number(raw)) as HandleSize });
-        render();
-      };
-    }
-  };
-  render();
-  return wrap;
-}
-
-/** Native `#left` drawer panel for one door leaf's material — full 10-family Finish library including Glass & mirror. */
-export function leafMaterialPopover(
-  studioCtx: StudioContext,
-  doc: Pick<Document, 'createElement'>,
-  design: EditorDesign,
-  leafKey: string,
-  setLeafDecor: (key: string, decorId: string | null) => boolean,
-): HTMLElement {
-  const wrap = doc.createElement('div');
-  wrap.className = 'leaf-panel mp';
-  wrap.dataset.leafMaterial = leafKey;
-  const decors = offeredDecors(studioCtx);
-  const expanded = new Set<MaterialFilter>();
-  let query = '';
-
-  const render = () => {
-    const own = design.fronts?.leaves?.[leafKey]?.decor;
-    const currentId = own ?? resolveMaterials(design).frontDecorId;
-    const doorType = leafDoorType(studioCtx, design, leafKey);
-    const isSolid = doorType === 'solid';
-    wrap.innerHTML = scopeBar(!!own)
-      + (isSolid ? `<input type="search" class="lp-search" placeholder="Search wood, matte, stone, colour…" value="${esc(query)}">` : '')
-      + '<div class="mp-body" data-leaf-body></div>';
-
-    wrap.querySelector<HTMLButtonElement>('[data-leaf-reset]')?.addEventListener('click', () => { setLeafDecor(leafKey, null); render(); });
-    const search = wrap.querySelector<HTMLInputElement>('.lp-search');
-    const body = wrap.querySelector<HTMLElement>('[data-leaf-body]')!;
-    const cardHtml = (sku: BoardDecorSKU) => decorCardHtml(sku, currentId, 'data-leaf-decor-id');
-
-    const renderBody = () => {
-      if (!isSolid) {
-        const ofType = (s: BoardDecorSKU) => s.category === 'glass_mirror' && (doorType === 'mirror' ? isMirror(s) : !isMirror(s));
-        const skus = withCurrent(studioCtx, browseMaterials(decors, 'fronts', '', 'glass').filter(ofType), currentId, ofType);
-        const heading = doorType === 'mirror' ? 'Mirror finishes' : 'Glass finishes';
-        const other = doorType === 'mirror' ? 'solid or glass' : 'solid or mirror';
-        body.innerHTML = `<section class="mp-row"><div class="mp-rowhead"><h4>${heading}</h4></div>`
-          + `<div class="mp-cards">${skus.map(cardHtml).join('')}</div></section>`
-          + `<p class="door-style-note">Showing ${doorType} finishes for this door. Change door type in Style for ${other}.</p>`;
-      } else if (query.trim()) {
-        const hits = browseMaterials(decors, 'fronts', query.trim(), 'all').filter(s => s.category !== 'glass_mirror');
-        body.innerHTML = hits.length
-          ? `<div class="mp-cards">${hits.map(cardHtml).join('')}</div>`
-          : '<p class="door-style-note">No solid finishes match your search.</p>';
-      } else {
-        body.innerHTML = currentRow(studioCtx, decors, 'fronts', currentId, cardHtml) + SOLID_ROW_ORDER.map(filter => {
-          const all = browseMaterials(decors, 'fronts', '', filter);
-          if (!all.length) return '';
-          const open = expanded.has(filter);
-          const shown = open ? all : all.slice(0, ROW_PREVIEW);
-          const more = all.length > ROW_PREVIEW
-            ? `<button type="button" class="mp-more" data-leaf-expand="${filter}">${open ? 'Show less' : `All ${all.length}`}</button>`
-            : '';
-          return `<section class="mp-row"><div class="mp-rowhead"><h4>${esc(ROW_TITLES[filter] ?? filter)}</h4>${more}</div>`
-            + `<div class="mp-cards">${shown.map(cardHtml).join('')}</div></section>`;
-        }).join('');
-      }
-      for (const b of body.querySelectorAll<HTMLButtonElement>('[data-leaf-decor-id]')) {
-        b.onclick = () => { setLeafDecor(leafKey, b.dataset.leafDecorId!); render(); };
-      }
-      for (const b of body.querySelectorAll<HTMLButtonElement>('[data-leaf-expand]')) {
+      wrap.querySelector<HTMLButtonElement>('[data-leaf-reset]')?.addEventListener('click', () => { setLeafHandle(leafKey, null); render(); });
+      for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-leaf-handle-kind]')) {
         b.onclick = () => {
-          const f = b.dataset.leafExpand as MaterialFilter;
-          if (expanded.has(f)) expanded.delete(f); else expanded.add(f);
-          renderBody();
+          const kind = b.dataset.leafHandleKind as HandleKind;
+          const def = shown.find(x => x.key === kind)!;
+          setLeafHandle(leafKey, {
+            kind,
+            ...(h.none && colours[0] ? { finish: colours[0].key } : {}),
+            ...(def.sizes.length ? { size: def.sizes[0] as HandleSize } : { size: undefined }),
+          });
+          render();
+        };
+      }
+      wrap.querySelector<HTMLButtonElement>('[data-leaf-handle-none]')?.addEventListener('click', () => {
+        setLeafHandle(leafKey, { finish: PUSH_TO_OPEN });
+        render();
+      });
+      for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-leaf-handle-finish]')) {
+        b.onclick = () => { setLeafHandle(leafKey, { finish: b.dataset.leafHandleFinish as HandleFinish }); render(); };
+      }
+      for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-leaf-handle-size]')) {
+        b.onclick = () => {
+          const raw = b.dataset.leafHandleSize!;
+          setLeafHandle(leafKey, { size: (raw === 'full' ? 'full' : Number(raw)) as HandleSize });
+          render();
         };
       }
     };
+    render();
+    return wrap;
+  }
 
-    if (search) search.oninput = () => { query = search.value; renderBody(); };
-    renderBody();
-  };
-  render();
-  return wrap;
-}
+  /** Native `#left` drawer panel for one door leaf's material — full 10-family Finish library including Glass & mirror. */
+  function leafMaterialPopover(
+    doc: Pick<Document, 'createElement'>,
+    design: EditorDesign,
+    leafKey: string,
+    setLeafDecor: (key: string, decorId: string | null) => boolean,
+  ): HTMLElement {
+    const wrap = doc.createElement('div');
+    wrap.className = 'leaf-panel mp';
+    wrap.dataset.leafMaterial = leafKey;
+    const decors = offeredDecors();
+    const expanded = new Set<MaterialFilter>();
+    let query = '';
 
-/** Native `#left` drawer panel for one selected drawer's finish (`browseMaterials('drawers')`). */
-export function drawerMaterialPopover(
-  studioCtx: StudioContext,
-  doc: Pick<Document, 'createElement'>,
-  design: EditorDesign,
-  bay: number,
-  index: number,
-  setItemDecor: (bay: number, index: number, decorId: string | null) => boolean,
-): HTMLElement {
-  const decors = offeredDecors(studioCtx);
-  const wrap = doc.createElement('div');
-  wrap.className = 'leaf-panel mp';
-  wrap.dataset.drawerMaterial = `${bay}.${index}`;
-  const expanded = new Set<MaterialFilter>();
-  let query = '';
+    const render = () => {
+      const own = design.fronts?.leaves?.[leafKey]?.decor;
+      const currentId = own ?? resolveMaterials(design).frontDecorId;
+      const doorType = leafDoorType(design, leafKey);
+      const isSolid = doorType === 'solid';
+      wrap.innerHTML = scopeBar(!!own)
+        + (isSolid ? `<input type="search" class="lp-search" placeholder="Search wood, matte, stone, colour…" value="${esc(query)}">` : '')
+        + '<div class="mp-body" data-leaf-body></div>';
 
-  const render = () => {
-    const it = design.secs[bay]?.[index];
-    const own = it?.decor;
-    const mats = resolveMaterials(design);
-    const currentId = own ?? mats.drawerDecorId ?? mats.carcassDecorId;
-    wrap.innerHTML = scopeBar(!!own, 'this front')
-      + `<input type="search" class="lp-search" placeholder="Search wood, linen, leather, colour…" value="${esc(query)}">`
-      + '<div class="mp-body" data-drawer-body></div>';
+      wrap.querySelector<HTMLButtonElement>('[data-leaf-reset]')?.addEventListener('click', () => { setLeafDecor(leafKey, null); render(); });
+      const search = wrap.querySelector<HTMLInputElement>('.lp-search');
+      const body = wrap.querySelector<HTMLElement>('[data-leaf-body]')!;
+      const cardHtml = (sku: BoardDecorSKU) => decorCardHtml(sku, currentId, 'data-leaf-decor-id');
 
-    wrap.querySelector<HTMLButtonElement>('[data-leaf-reset]')?.addEventListener('click', () => { setItemDecor(bay, index, null); render(); });
-    const search = wrap.querySelector<HTMLInputElement>('.lp-search')!;
-    const body = wrap.querySelector<HTMLElement>('[data-drawer-body]')!;
-    const cardHtml = (sku: BoardDecorSKU) => decorCardHtml(sku, currentId, 'data-drawer-decor-id');
+      const renderBody = () => {
+        if (!isSolid) {
+          const ofType = (s: BoardDecorSKU) => s.category === 'glass_mirror' && (doorType === 'mirror' ? isMirror(s) : !isMirror(s));
+          const skus = withCurrent(browseMaterials(decors, 'fronts', '', 'glass').filter(ofType), currentId, ofType);
+          const heading = doorType === 'mirror' ? 'Mirror finishes' : 'Glass finishes';
+          const other = doorType === 'mirror' ? 'solid or glass' : 'solid or mirror';
+          body.innerHTML = `<section class="mp-row"><div class="mp-rowhead"><h4>${heading}</h4></div>`
+            + `<div class="mp-cards">${skus.map(cardHtml).join('')}</div></section>`
+            + `<p class="door-style-note">Showing ${doorType} finishes for this door. Change door type in Style for ${other}.</p>`;
+        } else if (query.trim()) {
+          const hits = browseMaterials(decors, 'fronts', query.trim(), 'all').filter(s => s.category !== 'glass_mirror');
+          body.innerHTML = hits.length
+            ? `<div class="mp-cards">${hits.map(cardHtml).join('')}</div>`
+            : '<p class="door-style-note">No solid finishes match your search.</p>';
+        } else {
+          body.innerHTML = currentRow(decors, 'fronts', currentId, cardHtml) + SOLID_ROW_ORDER.map(filter => {
+            const all = browseMaterials(decors, 'fronts', '', filter);
+            if (!all.length) return '';
+            const open = expanded.has(filter);
+            const shown = open ? all : all.slice(0, ROW_PREVIEW);
+            const more = all.length > ROW_PREVIEW
+              ? `<button type="button" class="mp-more" data-leaf-expand="${filter}">${open ? 'Show less' : `All ${all.length}`}</button>`
+              : '';
+            return `<section class="mp-row"><div class="mp-rowhead"><h4>${esc(ROW_TITLES[filter] ?? filter)}</h4>${more}</div>`
+              + `<div class="mp-cards">${shown.map(cardHtml).join('')}</div></section>`;
+          }).join('');
+        }
+        for (const b of body.querySelectorAll<HTMLButtonElement>('[data-leaf-decor-id]')) {
+          b.onclick = () => { setLeafDecor(leafKey, b.dataset.leafDecorId!); render(); };
+        }
+        for (const b of body.querySelectorAll<HTMLButtonElement>('[data-leaf-expand]')) {
+          b.onclick = () => {
+            const f = b.dataset.leafExpand as MaterialFilter;
+            if (expanded.has(f)) expanded.delete(f); else expanded.add(f);
+            renderBody();
+          };
+        }
+      };
 
-    const renderBody = () => {
-      if (query.trim()) {
-        const hits = browseMaterials(decors, 'drawers', query.trim(), 'all');
-        body.innerHTML = hits.length
-          ? `<div class="mp-cards">${hits.map(cardHtml).join('')}</div>`
-          : '<p class="door-style-note">No drawer finishes match your search.</p>';
-      } else {
-        body.innerHTML = currentRow(studioCtx, decors, 'drawers', currentId, cardHtml) + SOLID_ROW_ORDER.map(filter => {
-          const all = browseMaterials(decors, 'drawers', '', filter);
-          if (!all.length) return '';
-          const open = expanded.has(filter);
-          const shown = open ? all : all.slice(0, ROW_PREVIEW);
-          const more = all.length > ROW_PREVIEW
-            ? `<button type="button" class="mp-more" data-drawer-expand="${filter}">${open ? 'Show less' : `All ${all.length}`}</button>`
-            : '';
-          return `<section class="mp-row"><div class="mp-rowhead"><h4>${esc(ROW_TITLES[filter] ?? filter)}</h4>${more}</div>`
-            + `<div class="mp-cards">${shown.map(cardHtml).join('')}</div></section>`;
-        }).join('');
-      }
-      for (const b of body.querySelectorAll<HTMLButtonElement>('[data-drawer-decor-id]')) {
-        b.onclick = () => { setItemDecor(bay, index, b.dataset.drawerDecorId!); render(); };
-      }
-      for (const b of body.querySelectorAll<HTMLButtonElement>('[data-drawer-expand]')) {
-        b.onclick = () => {
-          const f = b.dataset.drawerExpand as MaterialFilter;
-          if (expanded.has(f)) expanded.delete(f); else expanded.add(f);
-          renderBody();
-        };
-      }
+      if (search) search.oninput = () => { query = search.value; renderBody(); };
+      renderBody();
     };
+    render();
+    return wrap;
+  }
 
-    search.oninput = () => { query = search.value; renderBody(); };
-    renderBody();
-  };
-  render();
-  return wrap;
+  /** Native `#left` drawer panel for one selected drawer's finish (`browseMaterials('drawers')`). */
+  function drawerMaterialPopover(
+    doc: Pick<Document, 'createElement'>,
+    design: EditorDesign,
+    bay: number,
+    index: number,
+    setItemDecor: (bay: number, index: number, decorId: string | null) => boolean,
+  ): HTMLElement {
+    const decors = offeredDecors();
+    const wrap = doc.createElement('div');
+    wrap.className = 'leaf-panel mp';
+    wrap.dataset.drawerMaterial = `${bay}.${index}`;
+    const expanded = new Set<MaterialFilter>();
+    let query = '';
+
+    const render = () => {
+      const it = design.secs[bay]?.[index];
+      const own = it?.decor;
+      const mats = resolveMaterials(design);
+      const currentId = own ?? mats.drawerDecorId ?? mats.carcassDecorId;
+      wrap.innerHTML = scopeBar(!!own, 'this front')
+        + `<input type="search" class="lp-search" placeholder="Search wood, linen, leather, colour…" value="${esc(query)}">`
+        + '<div class="mp-body" data-drawer-body></div>';
+
+      wrap.querySelector<HTMLButtonElement>('[data-leaf-reset]')?.addEventListener('click', () => { setItemDecor(bay, index, null); render(); });
+      const search = wrap.querySelector<HTMLInputElement>('.lp-search')!;
+      const body = wrap.querySelector<HTMLElement>('[data-drawer-body]')!;
+      const cardHtml = (sku: BoardDecorSKU) => decorCardHtml(sku, currentId, 'data-drawer-decor-id');
+
+      const renderBody = () => {
+        if (query.trim()) {
+          const hits = browseMaterials(decors, 'drawers', query.trim(), 'all');
+          body.innerHTML = hits.length
+            ? `<div class="mp-cards">${hits.map(cardHtml).join('')}</div>`
+            : '<p class="door-style-note">No drawer finishes match your search.</p>';
+        } else {
+          body.innerHTML = currentRow(decors, 'drawers', currentId, cardHtml) + SOLID_ROW_ORDER.map(filter => {
+            const all = browseMaterials(decors, 'drawers', '', filter);
+            if (!all.length) return '';
+            const open = expanded.has(filter);
+            const shown = open ? all : all.slice(0, ROW_PREVIEW);
+            const more = all.length > ROW_PREVIEW
+              ? `<button type="button" class="mp-more" data-drawer-expand="${filter}">${open ? 'Show less' : `All ${all.length}`}</button>`
+              : '';
+            return `<section class="mp-row"><div class="mp-rowhead"><h4>${esc(ROW_TITLES[filter] ?? filter)}</h4>${more}</div>`
+              + `<div class="mp-cards">${shown.map(cardHtml).join('')}</div></section>`;
+          }).join('');
+        }
+        for (const b of body.querySelectorAll<HTMLButtonElement>('[data-drawer-decor-id]')) {
+          b.onclick = () => { setItemDecor(bay, index, b.dataset.drawerDecorId!); render(); };
+        }
+        for (const b of body.querySelectorAll<HTMLButtonElement>('[data-drawer-expand]')) {
+          b.onclick = () => {
+            const f = b.dataset.drawerExpand as MaterialFilter;
+            if (expanded.has(f)) expanded.delete(f); else expanded.add(f);
+            renderBody();
+          };
+        }
+      };
+
+      search.oninput = () => { query = search.value; renderBody(); };
+      renderBody();
+    };
+    render();
+    return wrap;
+  }
+  return { leafStylePopover, leafHandlePopover, leafMaterialPopover, drawerMaterialPopover };
 }

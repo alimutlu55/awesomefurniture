@@ -30,7 +30,7 @@ export function blank19(w: number, h: number, d: number, plinth: number, templat
   Object.assign(s, { w, h, d, plinthHeight: plinth,
     construction: { ...constructionOf({}), panelThicknessMm: 19, ...(shelfMm === undefined ? {} : { shelfThicknessMm: shelfMm }) } });
   if (template) {
-    const start = createFromTemplate(template, { known: PLATFORM_KNOWN, w, h, maxN: 6 });
+    const start = createFromTemplate(template, { studioCtx: PLATFORM_KNOWN, w, h, maxN: 6 });
     Object.assign(s, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
   }
   return s;

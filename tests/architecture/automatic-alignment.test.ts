@@ -16,6 +16,7 @@ import { createEditorGestures } from '../../src/presentation/editor/editor-gestu
 import type { Studio } from '../../src/domain/studio/studio';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
@@ -68,7 +69,7 @@ test('interior fitting pointer preview aligns a 1 mm gap, leaves larger gaps and
     const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
     const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state), interactionState = { drag: { from: { i: 0, j: 0 }, offsetX: 0, offsetY: 0 } };
     const before = model.snapshot(), node = { hidden: true, innerHTML: '', classList: { toggle() {} } };
-    const gestures = createEditorGestures({ model, geometry, interactionState, cameraState: {}, camera: {}, picking: { frontPoint: (e: unknown) => e },
+    const gestures = createEditorGestures({ studioCtx: PLATFORM_STUDIO, model, geometry, interactionState, cameraState: {}, camera: {}, picking: { frontPoint: (e: unknown) => e },
         dom: { $: () => node }, inspector: {}, resources: { cv: { style: {} } }, rendering: { holdOverlay() {}, clearPreview() {},
             updatePreviewOutlines() {}, drawClearances() {}, dropPreviewLabels() {} } } as never);
     for (const [x, altKey, expected] of [[.9, false, 1], [.8, false, .8], [.9, true, .9]] as const) {
@@ -117,11 +118,12 @@ test('dragging catches within a few screen pixels, holds through the release and
 });
 
 test('a wardrobe slid across the floor is offered sides, fronts and walls, never centres, levels or equal spacing', async () => {
-    const { cabinetSmartGuides } = await import('../../src/presentation/editor/scene-smart-guides');
+    const { createSceneSmartGuides } = await import('../../src/presentation/editor/scene-smart-guides');
+    const { cabinetSmartGuides } = createSceneSmartGuides({ studioCtx: PLATFORM_KNOWN });
     const state = { ...createEditorState(platform), w: 100, h: 200, n: 1 };
     const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state },
         { id: 2, name: 'B', x: 103, y: 0, z: 1, angle: 0, state: structuredClone(state) }], activeWardrobe: 2, nextWardrobeId: 3 });
-    const guides = cabinetSmartGuides(PLATFORM_KNOWN, model.scene, model.activeCabinet(), 'floor');
+    const guides = cabinetSmartGuides(model.scene, model.activeCabinet(), 'floor');
     assert.ok(guides.some(g => g.label === 'Side by side') && guides.some(g => g.label === 'Fronts aligned'));
     assert.ok(!guides.some(g => /Centres|Equal|level/i.test(g.label)), guides.map(g => g.label).join());
     assert.ok(guides.filter(g => g.id.startsWith('gap:')).every(g => g.quiet), 'contact is snapped to, drawn elsewhere');

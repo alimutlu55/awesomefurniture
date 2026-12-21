@@ -196,7 +196,7 @@ test('a business\'s own material, front style and handle reach the image on its 
   const response = await handleDesignImage(request(), environment, async (_url, init) => {
     sent = JSON.parse(String(init?.body));
     return Response.json({ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'image', mime_type: 'image/png', data: swatch }] }] });
-  }, undefined, { known: joineryKnown });
+  }, undefined, { studioCtx: joineryKnown });
   assert.equal(response.status, 200);
   const prompt = sent!.input.at(-1)!.text!;
   assert.match(prompt, /Carcass & Exterior Fronts \(Unified Decor\): Atelier du Bois oiled European oak[^\n]*Atelier du Bois ADB-OAK Oiled/);

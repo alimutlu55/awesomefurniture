@@ -42,7 +42,7 @@ function scene(state: EditorState) {
 test('every template is a valid skeleton in the shared model at common sizes', () => {
   for (const template of SHAPE_TEMPLATES) {
     for (const [w, h] of [[200, 230], [120, 200], [320, 260], [80, 180]] as const) {
-      const start = createFromTemplate(template.id, { known: PLATFORM_KNOWN, w, h, maxN: Math.max(1, Math.min(6, Math.floor((w - PANEL) / (25 + PANEL)))) });
+      const start = createFromTemplate(template.id, { studioCtx: PLATFORM_KNOWN, w, h, maxN: Math.max(1, Math.min(6, Math.floor((w - PANEL) / (25 + PANEL)))) });
       const resolved = resolveShape(PLATFORM_KNOWN, { w, h, n: start.n, wt: start.wt, shape: start.shape });
       assert.deepEqual(shapeProblems(resolved, w), [], `${template.id} ${w}×${h}`);
       assert.equal(resolved.top[0]!.x, 0);
@@ -62,7 +62,7 @@ test('a sloped top board drops by its true thickness and the clear height is exa
 });
 
 test('steps place a riser board on their higher side and anchored steps follow partitions', () => {
-  const start = createFromTemplate('stepped', { known: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 });
+  const start = createFromTemplate('stepped', { studioCtx: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 });
   const state = { w: 200, h: 230, n: start.n, wt: start.wt, shape: start.shape };
   const resolved = resolveShape(PLATFORM_KNOWN, state), [p0] = partitionPositions(PLATFORM_KNOWN, state);
   const risers = shapeBoards(resolved).filter(b => b.kind === 'riser');
@@ -105,7 +105,7 @@ test('panel edits are pure and keep measured geometry', () => {
   assert.deepEqual(stepped.top.map(p => [p.x, p.y]), [[0, 140], [100, 185], [150, 185], [150, 165], [200, 165]]);
   assert.deepEqual(removePoint(stepped, 3).top.map(p => [p.x, p.y]), [[0, 140], [100, 185], [200, 165]]);
   // A step's rise moves the run after it up to the next step, keeping flat panels flat.
-  const stairs = createFromTemplate('stepped', { known: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 }).shape;
+  const stairs = createFromTemplate('stepped', { studioCtx: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 }).shape;
   const deeper = setStepRise(stairs, 1, -60);
   assert.deepEqual(deeper.top.map(p => p.y), [230, 230, 170, 170, 150, 150]);
   // Editing a step's position releases it from its partition.
@@ -260,7 +260,7 @@ test('resizing a shaped wardrobe scales the skeleton and rejects impossible size
 
 test('auto design on a shaped wardrobe keeps every fitting under the top', async () => {
   const { selectStorageLayouts } = await import('../../src/domain/planner/selection-planner');
-  const start = createFromTemplate('under-stairs', { known: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 });
+  const start = createFromTemplate('under-stairs', { studioCtx: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 });
   const state = design(start.shape, { n: start.n, wt: start.wt });
   const commands = createDesignCommands(PLATFORM_KNOWN, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
   const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state);
@@ -275,7 +275,7 @@ test('auto design on a shaped wardrobe keeps every fitting under the top', async
 });
 
 test('shapes survive saving, reopening and dirty comparison; old projects stay regular', () => {
-  const start = createFromTemplate('alcove', { known: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 });
+  const start = createFromTemplate('alcove', { studioCtx: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 });
   const s = scene(design(start.shape, { n: start.n, wt: start.wt }));
   const project = sceneToProject(createProject('p1', 'Shapes'), s.model.scene);
   const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(project);

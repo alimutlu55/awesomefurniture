@@ -10,7 +10,7 @@ import { pieceVariant } from '../../src/domain/hardware/piece-variants';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { hardwareDisplay } from '../../src/presentation/make/make-panel-tabs';
+import { createMakePanelTabs } from '../../src/presentation/make/make-panel-tabs';
 import { liveCheck, PASSES, passes, sceneWith } from './live-check-fixtures';
 
 /** B32 with joinery installed (own file: it installs a catalog for the whole process). joinery's pieces stand on its own
@@ -19,6 +19,7 @@ import { liveCheck, PASSES, passes, sceneWith } from './live-check-fixtures';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
 const testKnown = studioContext(testCatalog);
+const { hardwareDisplay } = createMakePanelTabs({ studioCtx: testKnown });
 
 const wardrobeAt = (plinthHeight: number, changes: object = {}) => sceneWith(commands => {
   const added = commands.addCabinet();
@@ -80,7 +81,7 @@ test('joinery · a wardrobe with hinged doors passes the release with no list fi
   assert.ok(doors.length && doors.every(part => part.name === 'Door, Shaker 80/8'), 'joinery\'s doors are styled: ' + doors.map(part => part.name).join(', '));
   assert.deepEqual(validateForManufacture(testKnown, input).findings.filter(f => f.id.startsWith('list:')), [], 'joinery\'s styled fronts are counted as the cutting list names them');
   assert.deepEqual(passes(liveCheck(input, 1, testCatalog)), PASSES);
-  const bought = makePiece(testKnown, input, 1)!.buy.map(line => hardwareDisplay(testKnown, line).name);
+  const bought = makePiece(testKnown, input, 1)!.buy.map(line => hardwareDisplay(line).name);
   assert.ok(bought.includes('Atelier 110° · ADB-H110'), JSON.stringify(bought));
   assert.ok(bought.includes('Sockel 120 · SK120'), JSON.stringify(bought));
 });

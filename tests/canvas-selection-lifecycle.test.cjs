@@ -1,3 +1,4 @@
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -54,10 +55,10 @@ function fixture(width = 375) {
         selectCabinet: () => { reset(); selectionState.focusOn = true; }, clearFocus: () => { reset(); selectionState.focusOn = false; } };
     const rendering = { holdOverlay() {}, clearPreview() {}, wallGuide() {}, assist() {}, build() {}, refreshDividerVisual() {} };
     const geometry = createWardrobeGeometry(PLATFORM_KNOWN, state), checkpoints = [];
-    const interactions = createEditorGestures({ dom, camera, rendering, inspector, picking, model, cameraState, interactionState, renderState, selectionState,
+    const interactions = createEditorGestures({ studioCtx: PLATFORM_STUDIO, dom, camera, rendering, inspector, picking, model, cameraState, interactionState, renderState, selectionState,
         geometry, cabinetGeometry: createCabinetGeometry(PLATFORM_KNOWN, () => model.scene.wardrobes), commands: createDesignCommands(PLATFORM_KNOWN, state, {}, { fittings: undefined, items: platform, limits: platform.limits }),
         sceneCommands: createSceneCommands(() => model.scene, { studioCtx: platformPort }), resources: { cv }, history: { checkpoint: s => checkpoints.push(s) } });
-    const ports = { dom, camera, rendering, inspector, picking, model, geometry, cameraState, interactionState, renderState, selectionState, interactions,
+    const ports = { studioCtx: PLATFORM_STUDIO, dom, camera, rendering, inspector, picking, model, geometry, cameraState, interactionState, renderState, selectionState, interactions,
         resources: { cv }, lifetime, touch: { release() {}, stopFollowing() {}, followEdge() {}, pinch() {}, turn() {} }, shell: { toast() {} } };
     for (const bind of [bindings.bindCanvasPointerdown, bindings.bindCanvasPointermove, bindings.bindCanvasPointerup,
         bindings.bindCanvasPointercancel, bindings.bindCanvasLostpointercapture, bindings.bindCanvasGestureBlur, bindings.bindCanvasGestureEscape]) bind(ports);

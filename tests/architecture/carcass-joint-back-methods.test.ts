@@ -44,7 +44,7 @@ const made = (design: EditorDesign) => makePiece(PLATFORM_KNOWN, alone(design), 
 const designs = () => [...constructionCases.map(([, design]) => design), ...goldenWardrobes().map(([, design]) => design)];
 const sloped = (): EditorDesign => {
   const base = createInitialDesign();
-  return { ...base, ...createFromTemplate('sloped', { known: PLATFORM_KNOWN, w: base.w, h: base.h, maxN: 6 }) };
+  return { ...base, ...createFromTemplate('sloped', { studioCtx: PLATFORM_KNOWN, w: base.w, h: base.h, maxN: 6 }) };
 };
 
 // The method registry's three general fields: a method that cannot build a piece, one built only with another family's

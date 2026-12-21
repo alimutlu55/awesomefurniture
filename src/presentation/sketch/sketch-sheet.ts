@@ -12,7 +12,7 @@ import { sketchCatalog, sketchTemplate, templateDrawing, type SketchCatalogGroup
 import { offeredSketchTemplates } from '../../domain/sketch/sketch-catalog-offer';
 import { sketchCanvasMarkup, type SketchScene } from './sketch-canvas';
 import { createSketchCorners } from './sketch-corners';
-import { createSketchInk, frameLimits, readStroke } from './sketch-ink';
+import { createSketchInk, createInkLimits, readStroke } from './sketch-ink';
 import { createSketchHands } from './sketch-hands';
 import { createSketchBar } from './sketch-bar';
 import { createSketchKit } from './sketch-kit';
@@ -25,6 +25,8 @@ import { createSketchRulers, panelSpan, pathSpan } from './sketch-rulers';
 import { onLengthUnitChange } from '../editor/length-unit-state';
 import { SHEET_MARKUP } from './sketch-sheet-markup';
 import type { SketchSheetPorts } from './sketch-sheet.ports';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
+import type { InkFrameLimits } from '../../domain/sketch/ink/ink-frame';
 
 const TOOL_KEYS: Readonly<Record<string, SketchTool>> = { v: 'move', p: 'draw', e: 'erase' };
 const HINTS: Readonly<Record<SketchTool, string>> = {
@@ -42,7 +44,9 @@ const HINTS: Readonly<Record<SketchTool, string>> = {
  * the piece moves for it, nor when a board is drawn, moved or taken away (domain/sketch/sketch-keep.ts). A tap picks a
  * thing, and only what is picked has a panel, beside it (sketch-picked.ts). Build in 3D is one undo step in the editor.
  */
-export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, startOf, boardsOf, cornerOffer, known }: SketchSheetPorts) {
+export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, startOf, boardsOf, cornerOffer, studioCtx }: SketchSheetPorts) {
+  requireStudioCtx(studioCtx, 'createSketchSheet');
+  const { frameLimits } = createInkLimits({ studioCtx });
   const root = dom.document.createElement('div');
   root.className = 'sketch-sheet';
   root.hidden = true;
@@ -54,7 +58,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   const { offersFitting } = offer;
   /** The ready pieces the business shows, at its sizes: built when the catalogue first opens. */
   let shownTemplates: readonly SketchTemplate[] | undefined;
-  const templates = () => shownTemplates ??= offeredSketchTemplates(known, offer, sketchCatalog(startOf, offer.storagePresets));
+  const templates = () => shownTemplates ??= offeredSketchTemplates(studioCtx, offer, sketchCatalog(startOf, offer.storagePresets));
 
   let drawing: SketchDrawing = emptyDrawing(), past: SketchDrawing[] = [], future: SketchDrawing[] = [], label = 'Build in 3D';
   let picked: Picked = {}, laid = false, tool: SketchTool = 'draw', hideFronts = false, framing = false;
@@ -62,7 +66,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   let live: SketchDrawing | null = null, preview: SketchScene['preview'], note: { message: string; bad: boolean } | undefined;
   let popMarkup = '', catalog: { group: SketchCatalogGroup; open: boolean } = { group: 'wardrobes', open: false };
   /** The outer sizes a piece drawn here may have: a frame drawn outside them is made the nearest it can be. */
-  let limits: ReturnType<typeof frameLimits> | undefined;
+  let limits: InkFrameLimits | undefined;
   /** The last thing the sheet had to say about what was just tried (a board that cannot go there, a piece that does not fit
    * in the room), in its own status line: the editor's toast is under the sheet. Kept until the drawing next changes. */
   let empty: SketchReading['design'] = null, notice: { message: string; bad: boolean } | null = null, clipboard: SketchItem | undefined;
@@ -91,11 +95,11 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     showInside() { hideFronts = true; },
   };
   const corners = createSketchCorners({ offer: cornerOffer, drawing: () => drawing, designOf: d => read(d).design, seen: () => read().seen, commit: next => commit(next), lifetime, root, redraw: () => render() });
-  const ink = createSketchInk({ stage, lifetime }), rulers = createSketchRulers({ stage }), chosen = createSketchPicked({ known, desk, offers: offersFitting });
-  const hands = createSketchHands({ known, svg, lifetime, desk, view, corners, ink, inked, foresee, inHand: () => kit.inHand, putBack: () => kit.putBack(), looked: () => { framing = false; } });
+  const ink = createSketchInk({ stage, lifetime }), rulers = createSketchRulers({ stage }), chosen = createSketchPicked({ studioCtx, desk, offers: offersFitting });
+  const hands = createSketchHands({ studioCtx, svg, lifetime, desk, view, corners, ink, inked, foresee, inHand: () => kit.inHand, putBack: () => kit.putBack(), looked: () => { framing = false; } });
   hands.onErasedDoor(path => commit(setDoor(drawing, read().seen, path, { front: 'open', hinge: undefined, glass: undefined })));
   const bar = createSketchBar({ root, lifetime, opening: () => { picked = {}; corners.unpick(); ink.hush(); } });
-  const kit = createSketchKit({ known, root, lifetime, hold: hands.holdOver, drop: hands.dropOver, cancel: () => desk.show(null),
+  const kit = createSketchKit({ studioCtx, root, lifetime, hold: hands.holdOver, drop: hands.dropOver, cancel: () => desk.show(null),
     armed: thing => { if (thing) { picked = {}; corners.unpick(); } svg.style.cursor = ''; desk.show(null); render(); },
     taken: () => { bar.shut(); } });
 
@@ -108,10 +112,10 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     if (root.hidden) return;
     const { piece } = read(), over = live ?? drawing, { seen, problems, design } = read(over);
     if (picked.cell !== undefined && !read().seen.cells.some(c => c.path === picked.cell) || picked.panel && !drawing.panels.some(p => p.id === picked.panel)
-      || picked.item && !(piece && findObject(known, piece, picked.item))) picked = {};
+      || picked.item && !(piece && findObject(studioCtx, piece, picked.item))) picked = {};
     view.apply();
     const badCells = new Set(problems.map(p => p.path).filter(p => p !== 'frame')), thing = live ? undefined : chosen.thing();
-    const built = design && seen.box ? builtBoards(known, design, seen.box) : undefined;
+    const built = design && seen.box ? builtBoards(studioCtx, design, seen.box) : undefined;
     svg.innerHTML = sketchCanvasMarkup({ drawing: over, seen, built, px: view.px(), view: view.visible(), picked: live ? undefined : picked, preview, badCells, hideFronts: hideFronts || !!preview?.ghost,
       thing: thing && { rect: thing.rect, edges: !!thing.item } }) + corners.render({ drawing: over, seen, design }, view.px());
     updateRulers();
@@ -166,7 +170,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
       const { seen } = read(kept), c = seen.cells.find(x => x.cell.front === 'door' && (x.path === p.path || x.parent === p.path));
       const two = c && setDoor(kept, seen, c.path, { front: 'pair', hinge: undefined });
       const candidate = two && read(two);
-      if (two && candidate?.design && !candidate.problems.some(x => x.path === p.path) && !doorBuildProblem(known, candidate.design)) { kept = two; paired = true; }
+      if (two && candidate?.design && !candidate.problems.some(x => x.path === p.path) && !doorBuildProblem(studioCtx, candidate.design)) { kept = two; paired = true; }
     }
     // On a phone the panel takes the tools' place: what was just put or moved is lit, and a tap on it opens its panel.
     laid = narrow() && !picked.cell && JSON.stringify(pick) !== JSON.stringify(picked); picked = pick;
@@ -177,14 +181,14 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   }
 
   const strokeOf = (path: readonly { x: number; y: number }[], touch: boolean) => {
-    limits ??= frameLimits(known, check, drawing.d);
+    limits ??= frameLimits(check, drawing.d);
     return readStroke(path, drawing, { scale: view.px(), touch, corners: corners.ink, frame: limits }, check, read().problems);
   };
   /** The board a stroke would put in if the pen lifted now, faint under the ink. */
   function foresee(path: readonly { x: number; y: number }[], touch: boolean): SketchScene['preview'] {
     const { piece } = read(), meant = piece && strokeOf(path, touch);
     if (!piece || meant?.kind !== 'drawing' || meant.made.corners.length) return undefined;
-    const put = keepStroke(known, piece, meant.drawing);
+    const put = keepStroke(studioCtx, piece, meant.drawing);
     return put?.kept.ok && put.added.length === 1 ? { panel: put.added[0], faint: true } : undefined;
   }
   /** A stroke drawn: read, and what it means put on the drawing, settling in where the ink was. What it cannot be is said
@@ -193,9 +197,9 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     const meant = strokeOf(path, touch), { piece, seen } = read(), before = drawing;
     const nothing = (said: string) => { ink.end(false); ink.say(said, false); updateRulers(); };
     if (meant.kind === 'none') {
-      const thing = piece && meant.scratched && objectAt(known, piece, meant.scratched.x, meant.scratched.y, 2);
+      const thing = piece && meant.scratched && objectAt(studioCtx, piece, meant.scratched.x, meant.scratched.y, 2);
       if (!piece || !thing?.item) { nothing(meant.said); return; }
-      ink.end(true); commit(withoutFitting(known, piece, thing).drawing); ink.say('Taken out', true);
+      ink.end(true); commit(withoutFitting(studioCtx, piece, thing).drawing); ink.say('Taken out', true);
       return;
     }
     if (meant.kind === 'front') {
@@ -205,7 +209,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
       if (drawing !== before && !notice) ink.say(meant.said, true);
       return;
     }
-    const put = piece && keepStroke(known, piece, meant.drawing);
+    const put = piece && keepStroke(studioCtx, piece, meant.drawing);
     if (piece && !put) { nothing('There is a board there already.'); return; }
     if (put && put.kept.ok === false) { nothing(put.kept.message); return; }
     ink.end(true);
@@ -269,7 +273,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     const key = input.dataset.frame as 'w' | 'h' | 'd' | undefined;
     if (!key) return;
     if (key === 'd') { commit({ ...drawing, d: value }); return; }
-    const { piece } = read(), taller = key === 'h' && piece ? topAt(known, piece, value, next => newProblem(desk, next)) : null;
+    const { piece } = read(), taller = key === 'h' && piece ? topAt(studioCtx, piece, value, next => newProblem(desk, next)) : null;
     if (taller) { commit(taller); return; }
     if (!seen.sketch || !seen.box) return;
     const resized = resizeFrame(seen.sketch, { [key]: value }, boardOf(drawing), boardOf(drawing), plinthOfDrawing(drawing));

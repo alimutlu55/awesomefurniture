@@ -8,7 +8,7 @@ import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
 import { assemblyGate } from '../../src/domain/engine/assembly-gate';
 import { inspect } from '../../src/domain/engine/inspect';
-import { releaseDrawings } from '../../src/presentation/drawings/drawing-release';
+import { createDrawingRelease } from '../../src/presentation/drawings/drawing-release';
 
 /** B32: the live check (D6) of one piece, as the editor reads it: the engine's evaluation, the assembly gate and the
  * drawing release, over one scene. Each `live-check*.test.ts` installs its own catalog (one per process) and asserts all three. */
@@ -33,9 +33,10 @@ export function sceneOf(input: DrawingInput): EditorScene {
 
 export function liveCheck(input: DrawingInput, piece: number, catalog: Catalog = PLATFORM_CATALOG): LiveCheck {
   const known = studioContext(catalog);
+  const { releaseDrawings } = createDrawingRelease({ studioCtx: known });
   const evaluation = inspect(known, input, { profiles: [] }).evaluation;
   const mine = evaluation.findings.filter(f => f.piece === piece && f.severity === 'blocking');
-  const release = releaseDrawings(known, sceneOf(input), 'Live check', '11/12/2026');
+  const release = releaseDrawings(sceneOf(input), 'Live check', '11/12/2026');
   const blocking = release.pages.filter(page => page.title.startsWith('Manufacturing check'))
     .flatMap(page => page.table?.rows ?? []).filter(row => row[0] === 'BLOCKING').map(row => row[2]!);
   return { blockers: mine.map(f => f.id), titles: mine.map(f => f.title), gate: assemblyGate(evaluation, piece).open, ready: release.validation.ready, release: blocking };

@@ -36,7 +36,7 @@ function piece(n: number, secs: EditorItem[][] = [], over: Partial<EditorState> 
 }
 /** One bay, three bays, and a piece of every shape (a sloped, stepped or under-stairs top). */
 const LAYOUTS: (() => ReturnType<typeof piece>)[] = [() => piece(1), () => piece(3), ...SHAPE_TEMPLATES.map(q => q.id).filter(id => id !== 'regular').map(template => () => {
-  const s = createEditorState(port), made = createFromTemplate(template, { known: PLATFORM_KNOWN, w: 270, h: 230, maxN: 6, thickness: wardrobePanelThickness(PLATFORM_KNOWN, s), plinth: plinthOf(s) });
+  const s = createEditorState(port), made = createFromTemplate(template, { studioCtx: PLATFORM_KNOWN, w: 270, h: 230, maxN: 6, thickness: wardrobePanelThickness(PLATFORM_KNOWN, s), plinth: plinthOf(s) });
   return piece(made.n, [], { w: 270, shape: made.shape, n: made.n, wt: made.wt });
 })];
 const near = (a: number, b: number, what = '') => assert.ok(Math.abs(a - b) < .06, `${what} ${a} ≈ ${b}`);

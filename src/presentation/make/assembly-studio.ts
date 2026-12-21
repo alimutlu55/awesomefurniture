@@ -6,13 +6,13 @@ import type { AssemblyPlan } from '../../domain/make/assembly-plan';
 import type { MakePiece } from '../../domain/make/make-parts';
 import type { Stage } from '../../domain/make/make-assembly';
 import { PLAYBACK_SPEEDS, type MakePlayer } from './make-player';
-import { fittingIcon, hardwareDisplay } from './make-panel-tabs';
-import { overviewMarkup, stepMarkup } from './assembly-plan-text';
+import { fittingIcon, createMakePanelTabs } from './make-panel-tabs';
+import { overviewMarkup, createAssemblyPlanText } from './assembly-plan-text';
 import { chapterPreview } from './assembly-preview';
-import { notesHtml, partText } from './assembly-notes';
+import { createAssemblyNotes, partText } from './assembly-notes';
 import { stepNotes } from '../../domain/make/make-instructions';
 import { unitSuffix } from '../editor/length-unit-state';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -90,6 +90,10 @@ const button = (action: string, label: string, key: keyof typeof paths, extra = 
 
 /** A view over the existing player. It owns no renderer, geometry, playback clock or design state. */
 export function createAssemblyStudio(studioCtx: StudioContext, doc: Document, act: (action: string, value?: number) => void) {
+  requireStudioCtx(studioCtx, 'createAssemblyStudio');
+  const { hardwareDisplay } = createMakePanelTabs({ studioCtx });
+  const { stepMarkup } = createAssemblyPlanText({ studioCtx });
+  const { notesHtml } = createAssemblyNotes({ studioCtx });
   const root = doc.createElement('section');
   root.className = 'assembly-studio'; root.hidden = true;
   root.setAttribute('aria-label', 'Assembly Studio');
@@ -160,7 +164,7 @@ export function createAssemblyStudio(studioCtx: StudioContext, doc: Document, ac
       const isCargo = piece.fittings.some(f => f.size?.includes('cargo'));
       q('.as-chapter-list').innerHTML = piece.steps.map((step, k) => {
         const preview = piece.pax ? '' : chapterPreview(piece, k);
-        const itemNames = step.fittings.map(f => hardwareDisplay(studioCtx, f).name);
+        const itemNames = step.fittings.map(f => hardwareDisplay(f).name);
         const extra = itemNames.length > 2 ? ` +${itemNames.length - 2}` : '';
         const itemPill = itemNames.length
           ? `<span class="as-chapter-items" style="display:block;font-size:10.5px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(itemNames.slice(0, 2).join(', '))}${extra}</span>`
@@ -244,18 +248,18 @@ export function createAssemblyStudio(studioCtx: StudioContext, doc: Document, ac
           : DRAWER_STAGES.has(step.stage) && step.stage !== 'fronts' ? stageInstruction(step.stage)
           : phase === 'drill' ? 'Prepare the marked holes. The camera shows the drilling sequence.' : phase === 'fix' ? 'Align the indicated connection and install the hardware shown.' : stageInstruction(step.stage));
         const hardwareHtml = hardware.map(f => {
-          const disp = hardwareDisplay(studioCtx, f);
+          const disp = hardwareDisplay(f);
           return `<span title="${esc(disp.name)}">${fittingIcon(f.kind)}<span>${esc(disp.name)}`
             + `${disp.size ? ` · ${esc(disp.size)}` : ''}<b> ×${f.qty}</b></span></span>`;
         }).join('');
         const partsHtml = parts.map(p => `<button type="button" data-studio="part" data-value="${p.n}">${esc(partText(piece, p))}`
           + ` <b>×${p.ids.filter(id => step.boards.includes(id)).length}</b></button>`).join('');
         // As a flat-pack manual frames a step: what to do, the tools, the hardware and parts, then the notes.
-        const notes = notesHtml(studioCtx, stepNotes(piece, player.head.step));
+        const notes = notesHtml(stepNotes(piece, player.head.step));
         q('.as-guide-content').innerHTML = `<div class="as-section-title"><b>${phase === 'drill' ? 'Prepare' : phase === 'fix' ? 'Connect' : 'Install'} · ${title}</b>`
           + `${button('connection', 'Close-up of connection', 'fit')}</div><p>${esc(instruction)}</p>${notes.tools}`
           + `<div class="as-required">${hardwareHtml}</div><div class="as-required">${partsHtml}</div>${notes.rest}`
-          + (plan?.steps[player.head.step] ? stepMarkup(studioCtx, plan.steps[player.head.step]!) : '');
+          + (plan?.steps[player.head.step] ? stepMarkup(plan.steps[player.head.step]!) : '');
       }
     },
     inspect(piece: MakePiece, n: number | null, length: (cm: number) => string, material: (id: string) => string) {

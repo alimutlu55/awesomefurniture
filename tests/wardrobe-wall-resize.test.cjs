@@ -12,7 +12,8 @@ const { ceilingClearance, CEILING_CLEARANCE_TOLERANCE } = require('../src/domain
 const { resolveShape } = require('../src/domain/wardrobe/shape/wardrobe-shape.ts');
 const { resizeHeightMinimum } = require('../src/domain/wardrobe/cabinet-size-limits.ts');
 const { bindCabinetDimensions } = require('../src/presentation/editor/bindings/cabinet.js');
-const { syncCabinetSizeLimits } = require('../src/presentation/editor/resize-fields.js');
+const { createResizeFields } = require('../src/presentation/editor/resize-fields.js');
+const { syncCabinetSizeLimits } = createResizeFields({ studioCtx: PLATFORM_KNOWN });
 const { createTactileEdits } = require('../src/application/commands/tactile-edits.ts');
 const { createCabinetSizeRange } = require('../src/application/commands/cabinet-size-range.ts');
 const { createKitchenDesign, KITCHEN_PRESETS } = require('../src/domain/kitchen/kitchen-design.ts');
@@ -243,7 +244,7 @@ function controls(f) {
     const sync = () => {
         for (const key of ['w', 'h', 'd']) { $('#' + key).value = f.cabinet().state[key]; $('#' + key + '-range').value = f.cabinet().state[key]; }
     };
-    bindCabinetDimensions({ catalog: platformPort, dom: { $ }, selectionState, model: f.model, sceneCommands: f.commands, history: f.history,
+    bindCabinetDimensions({ studioCtx: platformPort, dom: { $ }, selectionState, model: f.model, sceneCommands: f.commands, history: f.history,
         rendering: { build() {} }, inspector: { update: sync },
         lifetime: { listen: (el, type, fn) => { if (!listeners.has(el)) listeners.set(el, new Map()); listeners.get(el).set(type, fn); } } });
     sync();
@@ -260,14 +261,14 @@ test('height slider bounds stay fixed during growth under a slope, then refresh 
     f.model.scene.studio.ceilings = [{ id: 'k1', wall: 'w1', run: 'across', depth: 160,
         profile: [{ t: 0, y: 100 }, { t: 160, y: 260 }] }];
     f.commands.followCeilings();
-    syncCabinetSizeLimits(PLATFORM_KNOWN, dom, f.cabinet().state, false);
+    syncCabinetSizeLimits(dom, f.cabinet().state, false);
     assert.equal(range().min, '60');
     for (const value of [120, 140, 150]) {
         assert.equal(f.commands.setCabinetSize('h', value, false), true);
-        syncCabinetSizeLimits(PLATFORM_KNOWN, dom, f.cabinet().state, 'h');
+        syncCabinetSizeLimits(dom, f.cabinet().state, 'h');
         assert.equal(range().min, '60', 'the thumb does not change scale under the pointer'); f.fits();
     }
-    syncCabinetSizeLimits(PLATFORM_KNOWN, dom, f.cabinet().state, false);
+    syncCabinetSizeLimits(dom, f.cabinet().state, false);
     assert.equal(range().min, number().min);
     assert.ok(Number(range().min) > 60, 'after release the scale reflects the newly shaped wardrobe');
     assert.deepEqual([fields['#w'].min, fields['#w'].max, fields['#d'].min, fields['#d'].max, number().max], ['20', '600', '15', '90', '300'], 'wardrobe limits');

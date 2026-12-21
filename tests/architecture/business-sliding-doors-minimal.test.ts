@@ -14,7 +14,7 @@ import type { SlidingFronts } from '../../src/domain/wardrobe/front-styles';
 import { slidingLeaves, slidingSetup } from '../../src/domain/wardrobe/sliding-doors';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { slidingChoices } from '../../src/presentation/editor/sliding-doors-choices';
+import { createSlidingDoorsChoices } from '../../src/presentation/editor/sliding-doors-choices';
 import { completeCollection } from '../helpers/complete-profile';
 import { collection } from '../../src/domain/catalog/collections';
 import { type CollectionChoice } from '../../src/domain/catalog/resolve-collection';
@@ -25,6 +25,7 @@ import { type CollectionChoice } from '../../src/domain/catalog/resolve-collecti
 const text = readFileSync(new URL('../fixtures/businesses/minimal.json', import.meta.url), 'utf8');
 const testCatalog = catalogFromSource({ business: 'minimal', profile: deserializeBusinessProfile(text) });
 const testKnown = studioContext(testCatalog);
+const { slidingChoices } = createSlidingDoorsChoices({ studioCtx: testKnown });
 const port = catalogPort(testCatalog);
 const OFFERED_DECOR = 'kronospan-k7166-bs';
 
@@ -54,7 +55,7 @@ test('minimal · the panel shows one build card, Plain, no layout row and the Fr
   const p = piece(port);
   assert.ok(p.design.setSlidingDoors({}), p.said.join(' | '));
   assert.equal(slidingSetup(testKnown, p.state()).build, 'board', 'board leaves: the panels row is hidden');
-  const choices = slidingChoices(testKnown, p.state(), port);
+  const choices = slidingChoices(p.state());
   assert.deepEqual(choices.builds.map(c => c.name), ['Plain']);
   assert.deepEqual(choices.glasses, [], 'minimal offers no glass: the swatches are Front alone');
 });
@@ -71,6 +72,7 @@ test('minimal · an aluminium frame is refused on a sliding board piece', () => 
 test('minimal · a design saved with an aluminium leaf opens, draws, shows its frame kept and takes other changes', () => {
   const saved = piece(port, { leaves: 2, build: 'aluminium', panels: { '0': { at: [100] } } });
   const known = studioContext(testCatalog);
+  const { slidingChoices } = createSlidingDoorsChoices({ studioCtx: known });
   const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: known });
   const { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: known });
   const json = serializeProject(sceneToProject(createProject('saved', 'Saved'), saved.model.scene));
@@ -80,7 +82,7 @@ test('minimal · a design saved with an aluminium leaf opens, draws, shows its f
   const leaf = slidingLeaves(known, state)[0]!;
   assert.equal(leaf.build, 'aluminium');
   assert.equal(leaf.panels.length, 2);
-  const choices = slidingChoices(known, state, port);
+  const choices = slidingChoices(state);
   assert.deepEqual(choices.builds.map(c => [c.name, c.kept]), [['Aluminium frame', true], ['Plain', false]], 'its frame first, marked');
   assert.ok(p.design.setSlidingDoors({ softClose: false }), p.said.join(' | '));
   assert.ok(p.design.setSlidingLeafDecor(1, OFFERED_DECOR), p.said.join(' | '));
@@ -94,7 +96,7 @@ test('gear · a business offering top-hung-double alone starts pieces top-hung a
   assert.ok(p.design.setSlidingDoors({}), p.said.join(' | '));
   assert.equal(p.state().fronts?.sliding?.carriage, 'top');
   assert.equal(slidingSetup(testKnown, p.state()).system.key, 'top-hung-double');
-  const choices = slidingChoices(testKnown, p.state(), top);
+  const choices = createSlidingDoorsChoices({ studioCtx: top }).slidingChoices(p.state());
   assert.deepEqual(choices.carriages.map(c => c.name), ['Top-hung']);
   assert.equal(choices.threeTracks, false, 'the three-track button is disabled');
   assert.equal(p.design.setSlidingDoors({ carriage: 'bottom' }), false);
@@ -105,7 +107,7 @@ test('gear · a business offering top-hung-double alone starts pieces top-hung a
 test('gear · a business offering triple-track alone is refused; one offering no system offers no sliding doors', () => {
   assert.throws(() => narrowed({ 'sliding-systems': { allow: ['triple-track'] } }), /Offer a 2-track sliding system: a piece starts sliding on two tracks\./);
   const none = narrowed({ 'sliding-systems': { allow: [] } }), p = piece(none);
-  assert.equal(slidingChoices(testKnown, p.state(), none).offered, false, 'the Sliding card is hidden');
+  assert.equal(createSlidingDoorsChoices({ studioCtx: none }).slidingChoices(p.state()).offered, false, 'the Sliding card is hidden');
   assert.equal(p.design.setSlidingDoors({}), false);
   assert.equal(p.said.at(-1), 'Sliding doors are not offered here.');
 });

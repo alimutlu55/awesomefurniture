@@ -65,7 +65,7 @@ function checkCollectionTypes(collection: AnyCollection, choice: CollectionChoic
   return problems;
 }
 
-export function checkCollections(choices: CollectionChoices, { registries, resolving, known }: ProfileSectionContext) {
+export function checkCollections(choices: CollectionChoices, { registries, resolving, studioCtx }: ProfileSectionContext) {
   if (!isProfileRecord(choices)) return [objectProblem()];
   return Object.entries(choices).flatMap(([key, choice]) => {
     const collection = registries.collections.find(collection => collection.key === key);
@@ -73,7 +73,7 @@ export function checkCollections(choices: CollectionChoices, { registries, resol
     if (!isProfileRecord(choice)) return [objectProblem(key)];
     const problems = checkCollectionTypes(collection, choice);
     if (problems.length || resolving) return prefixProblems(key, problems);
-    return prefixProblems(key, checkCollectionShape(collection, choice, known, registries.kinds));
+    return prefixProblems(key, checkCollectionShape(collection, choice, studioCtx, registries.kinds));
   });
 }
 
@@ -137,7 +137,7 @@ function knownOnFailure(collection: AnyCollection, choice: CollectionChoice, bus
 }
 
 export function resolveCollections(
-  choices: CollectionChoices | undefined, { business, registries, assets, known }: ProfileSectionContext,
+  choices: CollectionChoices | undefined, { business, registries, assets, studioCtx }: ProfileSectionContext,
 ): SectionResult<ResolvedCollections> {
   const byKey = new Map(registries.collections.map(collection => [collection.key, collection] as const));
   const resolved = new Map<string, ResolvedCollection<unknown>>();
@@ -155,7 +155,7 @@ export function resolveCollections(
     // A build may read an item of a collection it chooses from: resolved first, by `resolutionOrder`.
     const item = (dependency: string, id: string) => resolved.get(dependency)?.get(id)?.item;
     // resolveCatalog has checked the section's gaps before it resolves (profile-completeness.ts).
-    const result = resolveCollection<unknown>(collection, choice, { business, kinds: registries.kinds, lookup, assets, item, resolved: key => resolved.get(key), complete: true }, known);
+    const result = resolveCollection<unknown>(collection, choice, { business, kinds: registries.kinds, lookup, assets, item, resolved: key => resolved.get(key), complete: true }, studioCtx);
     if (result.ok === true) {
       resolved.set(key, result.collection);
       finders.set(key, (id, accepts) => {

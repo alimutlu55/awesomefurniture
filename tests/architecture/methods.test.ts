@@ -21,7 +21,7 @@ import { platformStudio, type StudioContext } from '../../src/domain/catalog/stu
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { renderPieceMethods, type MethodModel } from '../../src/presentation/viewport/method-models';
+import { createMethodModels, type MethodModel } from '../../src/presentation/viewport/method-models';
 import { cabinetLegMesh } from '../../src/presentation/viewport/hardware-models';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
@@ -32,6 +32,7 @@ import type { EditorState } from '../../src/application/projects/editor-scene';
 import { goldenWardrobes } from './rule-fixtures';
 import { walkMethodFamily, type WalkProfile } from './method-walk';
 import { completeProfile } from '../helpers/complete-profile';
+const { renderPieceMethods } = createMethodModels({ studioCtx: PLATFORM_KNOWN });
 
 /** The frame's builders, as the renderer passes them; the test models draw nothing with them. */
 const builders = { box: () => new THREE.Object3D(), prism: () => new THREE.Object3D(),
@@ -121,8 +122,8 @@ test('a test-only family · offered by a profile, stamped with its parameter, sa
 
   drawn.length = 0;
   const group = new THREE.Group();
-  renderPieceMethods(PLATFORM_KNOWN, design, group, builders, models, methods);
-  renderPieceMethods(PLATFORM_KNOWN, createInitialDesign(), group, builders, models, methods);
+  renderPieceMethods(design, group, builders, models, methods);
+  renderPieceMethods(createInitialDesign(), group, builders, models, methods);
   assert.deepEqual(drawn, ['raised', 'flat'], 'each through its own model key');
   assert.equal(group.children.length, 1);
   assert.equal(group.children[0]!.children.length, 2, 'two legs from cabinetLegMesh');
@@ -223,8 +224,8 @@ test('a test-only family · a part the piece does not build lists no hardware an
     'test-frame': ({ method }) => { drawnStands.push(method.key); return null; },
     'test-feet': ({ method }) => { drawnStands.push(method.key); return null; },
   };
-  renderPieceMethods(PLATFORM_KNOWN, narrow, group, builders, standModels, stands);
-  renderPieceMethods(PLATFORM_KNOWN, wide, group, builders, standModels, stands);
+  renderPieceMethods(narrow, group, builders, standModels, stands);
+  renderPieceMethods(wide, group, builders, standModels, stands);
   assert.deepEqual(drawnStands, ['feet']);
   assert.equal(stands.method('test-stand', 'frame').parts, 'test-frame');
 });

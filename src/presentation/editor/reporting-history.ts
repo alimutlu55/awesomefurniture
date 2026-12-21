@@ -3,7 +3,7 @@ import { createEditorMapper } from '../../application/projects/editor-mapper';
 import type { createEditorModel } from '../../application/projects/editor-model.js';
 import type { EditorScene } from '../../application/projects/editor-scene';
 import { type Misfit, createMisfit } from '../../application/projects/misfit';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 type Model = Pick<ReturnType<typeof createEditorModel>, 'snapshot' | 'restore' | 'scene'>;
 
@@ -16,6 +16,7 @@ type Model = Pick<ReturnType<typeof createEditorModel>, 'snapshot' | 'restore' |
  * A whole design being opened is not an edit: `opened()` keeps it whatever it holds.
  */
 export function createReportingHistory(studioCtx: StudioContext, model: Model, onDesignEdit?: (pieceCount: number) => void, refused: (misfit: Misfit) => void = () => {}) {
+    requireStudioCtx(studioCtx, 'createReportingHistory');
     const { newMisfit } = createMisfit({ studioCtx });
     const { sceneDesignKey } = createEditorMapper({ studioCtx });
     const sceneHistory = createSceneHistory(model.snapshot, model.restore);

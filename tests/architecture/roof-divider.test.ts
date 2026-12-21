@@ -5,7 +5,7 @@ import { MeshStandardMaterial } from 'three';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { roofDividerMesh } from '../../src/presentation/viewport/roof-divider-mesh';
+import { createRoofDividerMesh } from '../../src/presentation/viewport/roof-divider-mesh';
 import { PANEL, PLINTH } from '../fixtures/platform-carcass';
 import { DEFAULT_BACK_MM, DEFAULT_FITTING_SETBACK_MM, fittingDepth } from '../../src/domain/wardrobe/carcass';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
@@ -15,6 +15,7 @@ import { dividerRoofPatches } from '../../src/domain/wardrobe/shape/roof-divider
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { roofDividerMesh } = createRoofDividerMesh({ studioCtx: PLATFORM_KNOWN });
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
@@ -28,7 +29,7 @@ function fixture() {
 test('a newly added divider fills the roof across its depth, following the exact underside', () => {
   const { state, commands, rules } = fixture(); commands.addSpaceDivider();
   const divider = state.dividers[0]!; assert.equal(divider.roofFit, true);
-  const r = rules.dividerRect(divider), mesh = roofDividerMesh(PLATFORM_KNOWN, state, PANEL + r.x0, PANEL + r.x1, PLINTH + PANEL + r.y0, new MeshStandardMaterial());
+  const r = rules.dividerRect(divider), mesh = roofDividerMesh(state, PANEL + r.x0, PANEL + r.x1, PLINTH + PANEL + r.y0, new MeshStandardMaterial());
   const positions = mesh.geometry.attributes.position!;
   let high = 0, rearHigh = 0;
   for (let k = 0; k < positions.count; k++) {

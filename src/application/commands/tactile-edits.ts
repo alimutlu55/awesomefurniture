@@ -20,7 +20,7 @@ interface Ports {
 export function createTactileEdits({ model, checkpoint, studioCtx }: Ports) {
     const { sizeTargets } = createAlignTargets({ studioCtx });
     const { changeAccordionShelf } = createAccordionShelves({ studioCtx });
-    const commands = createSceneCommands(() => model.scene, { studioCtx: studioCtx });
+    const commands = createSceneCommands(() => model.scene, { studioCtx });
     type Gesture = { before: string; id: number; dimension: ScrubDimension; start: number }
         | { before: string; id: number; section: number; x: number; y: number; applied: number };
     let gesture: Gesture | null = null;

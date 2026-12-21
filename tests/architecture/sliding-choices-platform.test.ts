@@ -6,7 +6,8 @@ import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { glassDecors } from '../../src/domain/materials/decor-library';
 import { slidingStart } from '../../src/domain/wardrobe/sliding-doors';
-import { canStartSliding, slidingChoices } from '../../src/presentation/editor/sliding-doors-choices';
+import { createSlidingDoorsChoices } from '../../src/presentation/editor/sliding-doors-choices';
+const { slidingChoices, canStartSliding } = createSlidingDoorsChoices({ studioCtx: PLATFORM_KNOWN });
 
 /** B83 on the public app: the sliding panel offers what it offered before the choices became collections. */
 const port = catalogPort(platformCatalog());
@@ -24,7 +25,7 @@ test('platform · both builds, the four layouts and the four systems are offered
 });
 
 test('platform · the panel shows the same cards, in the same order, with the same names', () => {
-  const choices = slidingChoices(PLATFORM_KNOWN, piece(), port);
+  const choices = slidingChoices(piece());
   assert.equal(choices.offered, true);
   assert.deepEqual(choices.builds.map(c => c.name), ['Plain', 'Aluminium frame']);
   assert.deepEqual(choices.layouts.map(c => c.name), ['One', 'Two', 'Three', 'Five']);
@@ -37,7 +38,7 @@ test('platform · the panel shows the same cards, in the same order, with the sa
 
 test('Sliding is offered only when the starting gear fits and the drawers can pass', () => {
   const open = { ...piece(), w: 110, h: 210, n: 1, wt: [1], fronts: {}, secs: [[]] };
-  assert.ok(canStartSliding(PLATFORM_KNOWN, open, port));
-  assert.equal(canStartSliding(PLATFORM_KNOWN, { ...open, w: 55 }, port), false);
-  assert.equal(canStartSliding(PLATFORM_KNOWN, { ...open, secs: [[{ k: 'drawer', h: 22 }]] }, port), false);
+  assert.ok(canStartSliding(open));
+  assert.equal(canStartSliding({ ...open, w: 55 }), false);
+  assert.equal(canStartSliding({ ...open, secs: [[{ k: 'drawer', h: 22 }]] }), false);
 });

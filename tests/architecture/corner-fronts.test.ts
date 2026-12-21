@@ -10,13 +10,14 @@ import { interiorFloorOf } from '../../src/domain/wardrobe/carcass';
 import { PANEL } from '../fixtures/platform-carcass';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { createKitchenFittingRenderer } from '../../src/presentation/viewport/kitchen-fitting-renderer';
-import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
+import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
 import { pieceOperations } from '../../src/domain/drawings/plan-operations';
 import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
 import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
+const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_KNOWN });
 
 const design = { ...closedKitchen('base', PLATFORM_KNOWN), w: 117.9 };
 const subject = { id: 1, x: 0, y: 0, z: 0, angle: 0, state: design };
@@ -40,12 +41,12 @@ function render(d: EditorDesign, neighbours: Neighbours, handleless = false) {
     mesh.position.z = z - t / 2; parent.add(mesh); return mesh;
   };
   const widths = cornerCabinetWidths(PLATFORM_KNOWN, { ...subject, state: d }, neighbours);
-  const renderer = createKitchenFittingRenderer({ known: PLATFORM_KNOWN, box, group, d: d.d, rearFace: .6, unit: d.unit, faceWidths: widths, cabinetWidth: d.w, handleless, reveal: frontRevealOf(d),
+  const renderer = createKitchenFittingRenderer({ studioCtx: PLATFORM_KNOWN, box, group, d: d.d, rearFace: .6, unit: d.unit, faceWidths: widths, cabinetWidth: d.w, handleless, reveal: frontRevealOf(d),
     shelfSpan: (x0, x1) => kitchenShelfSpan(PLATFORM_KNOWN, d, x0, x1), materials: { front: material, inside: material, M: () => material } });
   const editing = { ...d, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => editing);
   for (const [j, pos] of geometry.computeLayout(0).entries()) renderer.kitchenFitting(d.secs[0]![j]!, -d.w / 2 + PANEL + pos.off + pos.w / 2,
     pos.y0, pos.w, { bottom: interiorFloorOf(PLATFORM_KNOWN, d), top: d.h - PANEL }, { left: -d.w / 2 + PANEL, right: d.w / 2 - PANEL });
-  renderCabinetDoors(PLATFORM_KNOWN, { ...editing, open: false } as never, geometry.widths(), group, box as never, prism as never, { M: () => material } as never, material, material, undefined, [], widths);
+  renderCabinetDoors({ ...editing, open: false } as never, geometry.widths(), group, box as never, prism as never, { M: () => material } as never, material, material, undefined, [], widths);
   group.updateMatrixWorld(true);
   const handles: number[] = [];
   group.traverse(o => {

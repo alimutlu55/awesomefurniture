@@ -10,7 +10,7 @@ import { boardScan } from '../../domain/materials/board-scans';
 import { applyMaterialRelief } from './material-relief';
 import { startLoadingShimmer } from './loading-shimmer';
 import { applyGlassSeeThrough } from './glass-see-through';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /** How a metal of each sheen takes light in 3D. */
 const SHEEN_LOOK: Readonly<Record<FinishSheen, { readonly metalness: number; readonly roughness: number }>> = {
@@ -69,6 +69,7 @@ export function createDecorMaterial(resources: Resources, sku: BoardDecorSKU) {
 }
 
 export function createCabinetMaterials(studioCtx: StudioContext, resources: Resources, design: Pick<EditorDesign, 'fin' | 'materials' | 'frontThickness'> & Partial<Pick<EditorDesign, 'fronts'>> | LegacyFinish) {
+  requireStudioCtx(studioCtx, 'createCabinetMaterials');
   const materials = resolveMaterials(typeof design === 'string' ? { fin: design } : design);
   const carcass = getDecor(studioCtx, materials.carcassDecorId), fronts = getDecor(studioCtx, materials.frontDecorId);
   const panel = createDecorMaterial(resources, carcass), door = createDecorMaterial(resources, fronts);

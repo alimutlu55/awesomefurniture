@@ -3,6 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
+import ts from 'typescript';
+import { studioFactories } from '../../scripts/architecture/studio-context-rule.mjs';
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
 import { knownItems } from '../../src/domain/catalog/known-items';
 import { platformStudio, requireStudioCtx, resolvingContext, studioContext } from '../../src/domain/catalog/studio-context';
@@ -68,4 +72,30 @@ test('a piece moved keeps its studio context and its data apart', async () => {
   assert.equal(moved.studioCtx, PLATFORM_STUDIO);
   assert.equal(moved.data.x, 40);
   assert.equal(moved.data.state, cabinet.data.state);
+});
+
+/** Every presentation factory that takes the studio context, gathered from the source as the guard reads it. */
+async function presentationFactories(): Promise<[string, (ports: object) => unknown][]> {
+  // Loaded, never run: a module that reads a DOM class when it loads (length-inputs.ts) finds one.
+  (globalThis as { HTMLInputElement?: unknown }).HTMLInputElement ??= class {};
+  const files = execFileSync('git', ['ls-files', 'src/presentation'], { encoding: 'utf8' }).split('\n').filter(f => /\.(ts|js)$/.test(f) && !f.endsWith('.d.ts'));
+  const found: [string, (ports: object) => unknown][] = [];
+  for (const file of files) {
+    const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+    const names = studioFactories(source);
+    if (!names.length) continue;
+    const module = await import(resolve(file)) as Record<string, (ports: object) => unknown>;
+    for (const name of names) found.push([name, module[name]!]);
+  }
+  return found;
+}
+
+test('every factory that takes the studio context refuses to start without it', async () => {
+  const factories = await presentationFactories();
+  assert.ok(factories.length > 20, `found ${factories.length}`);
+  const silent = factories.filter(([name, create]) => {
+    try { create({}); } catch (error) { return !new RegExp(`${name} needs the studio context`).test(String(error)); }
+    return true;
+  }).map(([name]) => name);
+  assert.deepEqual(silent, []);
 });

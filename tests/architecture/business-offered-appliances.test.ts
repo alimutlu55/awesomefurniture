@@ -21,10 +21,11 @@ import { kitchenPresetOffered } from '../../src/domain/kitchen/kitchen-preset-of
 import { createProject } from '../../src/domain/project/project';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createKitchenPanel } from '../../src/presentation/editor/kitchen-panel';
-import { kitchenSuggestions } from '../../src/presentation/editor/kitchen-suggestions';
+import { createKitchenSuggestions } from '../../src/presentation/editor/kitchen-suggestions';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { completeProfile } from '../helpers/complete-profile';
+const { kitchenSuggestions } = createKitchenSuggestions({ studioCtx: PLATFORM_KNOWN });
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 
 /** B47: a business's appliances are its offered fittings with the `appliance` trait; a worktop sink or hob is offered only
@@ -38,7 +39,7 @@ const resolved = (profile: object) => {
 /** The Cabinets panel's card names, as drawn. */
 const cards = (offer: ReturnType<typeof furnitureOffer>) => {
   const element = { innerHTML: '' };
-  createKitchenPanel({ known: PLATFORM_KNOWN, dom: { $: () => element } as never, add: () => true, offer }).render();
+  createKitchenPanel({ studioCtx: PLATFORM_KNOWN, dom: { $: () => element } as never, add: () => true, offer }).render();
   return [...element.innerHTML.matchAll(/<span>([^<]*)<\/span>/g)].map(m => m[1]!);
 };
 const platformPort = catalogPort(platformCatalog());
@@ -114,7 +115,7 @@ test('the add command refuses a Sink unit the business does not offer, and a sav
 const intentOf = (unit: KitchenUnitKey, retired: string[]) => {
   const offer = furnitureOffer(retired.length ? catalogPort(resolved({ collections: { fittings: { retired } } })) : platformPort);
   const state = { ...createEditorState(platformPort), ...createKitchenDesign(PLATFORM_KNOWN, unit), sel: 0, item: -1, space: null } as never;
-  return kitchenSuggestions(PLATFORM_KNOWN, state, createWardrobeGeometry(PLATFORM_KNOWN, () => state), offer.offersFitting).intent;
+  return kitchenSuggestions(state, createWardrobeGeometry(PLATFORM_KNOWN, () => state), offer.offersFitting).intent;
 };
 
 test('Add item\'s intent line names no worktop appliance: a sink or hob is set in the worktop as its own unit, never added inside', () => {

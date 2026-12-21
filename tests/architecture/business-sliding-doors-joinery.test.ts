@@ -10,13 +10,14 @@ import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { panelHeights } from '../../src/domain/wardrobe/sliding-doors';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { slidingChoices } from '../../src/presentation/editor/sliding-doors-choices';
+import { createSlidingDoorsChoices } from '../../src/presentation/editor/sliding-doors-choices';
 
 /** B83 with joinery installed: its own panel layout, Low rail (one transom at 30 % of the leaf), is the fifth layout card,
  * splits every leaf at its height and is told apart from Two by that height. Its own file: it installs a catalog. */
 const text = readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8');
 const testCatalog = catalogFromSource({ business: 'joinery', profile: deserializeBusinessProfile(text), assets: 'https://assets.example/joinery/' });
 const testKnown = studioContext(testCatalog);
+const { slidingChoices } = createSlidingDoorsChoices({ studioCtx: testKnown });
 const port = catalogPort(testCatalog);
 const LOW_RAIL = 'b:joinery:low-rail';
 
@@ -30,7 +31,7 @@ function framedPiece() {
 
 test('joinery · five layout cards, the last its own Low rail', () => {
   const p = framedPiece();
-  assert.deepEqual(slidingChoices(testKnown, p.state(), port).layouts.map(c => c.name), ['One', 'Two', 'Three', 'Five', 'Low rail']);
+  assert.deepEqual(slidingChoices(p.state()).layouts.map(c => c.name), ['One', 'Two', 'Three', 'Five', 'Low rail']);
   assert.deepEqual(port.offered('panel-layouts').at(-1)?.item.shares, [.3]);
 });
 
@@ -41,9 +42,9 @@ test('joinery · Low rail splits every leaf at 30 % of its height, and the panel
   const leaves = Object.keys(panels).length;
   assert.ok(leaves >= 2);
   for (const split of Object.values(panels)) assert.deepEqual(split.at, at);
-  assert.equal(slidingChoices(testKnown, p.state(), port).layout, LOW_RAIL);
+  assert.equal(slidingChoices(p.state()).layout, LOW_RAIL);
   assert.ok(p.design.setSlidingPanels(0, 'two', true));
-  assert.equal(slidingChoices(testKnown, p.state(), port).layout, 'two');
+  assert.equal(slidingChoices(p.state()).layout, 'two');
 });
 
 test('joinery · a Low rail with transoms at 30 and 35 % is refused by the profile check', () => {

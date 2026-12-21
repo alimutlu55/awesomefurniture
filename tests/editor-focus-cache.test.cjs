@@ -6,6 +6,7 @@ const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
 const { createScenePicking } = require('../src/presentation/editor/scene-picking.js');
 const { createMeasurementInspector } = require('../src/presentation/editor/measurement-inspector.js');
 const { currentLengthUnit, setLengthUnit } = require('../src/presentation/editor/length-unit-state.ts');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 
 test('switching empty spaces in the same bay rebuilds its Add button and space rulers', t => {
     const f = roomRenderFixture(t), state = f.model.activeCabinet().state;
@@ -33,7 +34,7 @@ test('switching empty spaces in the same bay rebuilds its Add button and space r
 test('picking reads new canvas bounds immediately after a sheet or keyboard layout change', () => {
     let rect = { left: 0, top: 0, width: 100, height: 100 }, ndc;
     const ray = { setFromCamera: p => { ndc = p; }, intersectObjects: () => [] };
-    const picking = createScenePicking({ resources: { cv: { getBoundingClientRect: () => rect }, cam: {} }, interactionState: { ray } });
+    const picking = createScenePicking({ studioCtx: PLATFORM_STUDIO, resources: { cv: { getBoundingClientRect: () => rect }, cam: {} }, interactionState: { ray } });
     picking.cast({ clientX: 50, clientY: 50 }, []);
     assert.deepEqual({ x: ndc.x, y: ndc.y }, { x: 0, y: 0 });
     rect = { left: 10, top: 10, width: 200, height: 200 };
@@ -45,7 +46,7 @@ test('transparent hit volumes do not count as the visible furniture frame', () =
     const group = new THREE.Group(); group.userData.wardrobe = 1;
     const volume = new THREE.Mesh(new THREE.BoxGeometry(100, 100, 100), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 }));
     group.add(volume);
-    const picking = createScenePicking({ resources: { cv: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }) }, cam: {} },
+    const picking = createScenePicking({ studioCtx: PLATFORM_STUDIO, resources: { cv: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }) }, cam: {} },
         interactionState: { ray: { setFromCamera() {}, intersectObjects: () => [{ object: volume }] } }, renderState: { wardrobeGroups: [group] } });
     assert.equal(picking.pieceAt({ clientX: 50, clientY: 50 }), undefined);
     volume.material.opacity = 1;
@@ -59,7 +60,7 @@ test('divider slider values remain centimetres when measurement badges use milli
     const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state), Node = f.nodes.app.constructor;
     const dom = { $: selector => f.nodes[selector.slice(1)] ??= new Node(), document: { querySelector: () => null } };
     const unit = currentLengthUnit(); t.after(() => setLengthUnit(unit)); setLengthUnit('mm');
-    createMeasurementInspector({ known: PLATFORM_KNOWN, dom, model: f.model, geometry, callbacks: { divWord: () => 'shelf' } }).dividerUI(true);
+    createMeasurementInspector({ studioCtx: PLATFORM_KNOWN, dom, model: f.model, geometry, callbacks: { divWord: () => 'shelf' } }).dividerUI(true);
     const m = geometry.dividerMeasurements(0);
     assert.equal(Number(f.nodes.dgap0.value), m.before);
     assert.equal(Number(f.nodes.dgap1.value), m.after);

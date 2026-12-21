@@ -20,7 +20,7 @@ import { MAT, posePoint } from '../../domain/make/drawer-film';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /** The camera layer Make draws on: while Make is open the camera sees only this layer, so the piece stands alone. */
 export const MAKE_LAYER = 3;
@@ -76,6 +76,11 @@ function boardGeometry(b: Board, size: MakePiece['size']) {
  * Looks: Lines (a drawing: paper boards, ink outlines), Material (the piece's own decors), X-ray (see-through, blue edges).
  */
 export function createMake3d(studioCtx: StudioContext, resources: Resources, scene: THREE.Scene) {
+  requireStudioCtx(studioCtx, 'createMake3d');
+  function getDecorDirection(id: string): 'vertical' | 'horizontal' | 'none' | undefined {
+    try { return getDecor(studioCtx, id).grainDirection; } catch { return undefined; }
+  }
+
   const group = new THREE.Group();
   group.userData.make = true;
   scene.add(group);
@@ -239,7 +244,7 @@ export function createMake3d(studioCtx: StudioContext, resources: Resources, sce
       const top = Math.max(...piece.boards.map(b => b.y1));
       for (const part of piece.parts) part.boards.forEach((board, k) => {
         const { geometry, centre } = boardGeometry(board, piece.size);
-        boardUVs(geometry, boardSeed(centre.x, centre.y, centre.z), getDecorDirection(studioCtx, part.decorId));
+        boardUVs(geometry, boardSeed(centre.x, centre.y, centre.z), getDecorDirection(part.decorId));
         // The outline of the board as cut, a plain box (the shaded board's eased edges would draw every facet).
         const plain = board.outline || board.sideOutline ? geometry : new THREE.BoxGeometry(board.x1 - board.x0, board.y1 - board.y0, board.z1 - board.z0);
         const outline = new THREE.EdgesGeometry(plain, 25);
@@ -359,8 +364,4 @@ export function createMake3d(studioCtx: StudioContext, resources: Resources, sce
       for (const m of new Set<THREE.Material>([...Object.values(lines), ...decorMaterials.values(), ...faded.values()])) m.dispose();
     },
   };
-}
-
-function getDecorDirection(studioCtx: StudioContext, id: string): 'vertical' | 'horizontal' | 'none' | undefined {
-  try { return getDecor(studioCtx, id).grainDirection; } catch { return undefined; }
 }

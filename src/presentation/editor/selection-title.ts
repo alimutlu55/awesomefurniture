@@ -15,7 +15,7 @@ import { fixtureKind } from '../../domain/studio/fixtures/fixture-kinds';
 import { furnishingKind } from '../../domain/studio/furnishings/furnishing-kinds';
 import { createRunFit } from '../../application/commands/run-fit';
 import { hungFrontAt } from '../../domain/drawings/fronts';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 type Ports = Pick<MountEditorBindingsPorts, 'model' | 'selectionState' | 'inspector' | 'geometry'> & {
   /** Select several (editor-tools.ts): the pieces picked, null while it is off, and the way out of it. */
@@ -30,8 +30,9 @@ const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
  * What the toolbar's name line says of a selection (toolbar-head.ts), what its bar is when nothing is selected, and the
  * way back from a part to what it is part of: the same steps Escape takes.
  */
-export function createSelectionTitle({ known, model, selectionState, inspector, geometry, tools }: Ports & { readonly known: StudioContext }) {
-  const { runLength } = createRunFit({ studioCtx: known });
+export function createSelectionTitle({ studioCtx, model, selectionState, inspector, geometry, tools }: Ports & { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createSelectionTitle');
+  const { runLength } = createRunFit({ studioCtx });
   const pieces = () => model.scene.wardrobes;
   /** Nothing selected in Furniture: an empty room; a kitchen, one item; or all furniture, one piece as well as
    * several: the bar is the room's, with Add furniture first, and a piece's own only while it is selected. */
@@ -95,7 +96,7 @@ export function createSelectionTitle({ known, model, selectionState, inspector, 
     if (selection === 'make') return { name: 'Make', detail: piece.name };
     const inside = 'In ' + piece.name, bay = geometry.widths()[state.sel];
     if (selection === 'leaf') {
-      const key = chosenLeaf(selectionState, model.scene.activeWardrobe, state), hinge = key ? hungFrontAt(known, state, key)?.hinge : undefined;
+      const key = chosenLeaf(selectionState, model.scene.activeWardrobe, state), hinge = key ? hungFrontAt(studioCtx, state, key)?.hinge : undefined;
       return { name: 'Door', detail: hinge ? 'On ' + piece.name + ' · hinged ' + hinge : piece.name, up: true };
     }
     if (selection === 'divider') return { name: 'Divider', detail: piece.name, up: true };

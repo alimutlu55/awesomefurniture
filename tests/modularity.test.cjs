@@ -1,3 +1,4 @@
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 
@@ -66,7 +67,7 @@ test('independent render loops use their own frame clocks',()=>{
   const make=()=>{
    let now=0;const elapsed=[];
    const state=createRenderState();
-   const renderer=createFrameRenderer({dom:require('./helpers/dom-fixture.cjs').domFixture(), clock:{now:()=>now},lifetime:{frame(){}},renderState:state,
+   const renderer=createFrameRenderer({studioCtx: PLATFORM_STUDIO, dom:require('./helpers/dom-fixture.cjs').domFixture(), clock:{now:()=>now},lifetime:{frame(){}},renderState:state,
     camera:{cameraTick:(_now,dt)=>elapsed.push(dt),cameraNearDistance:()=>1},cameraState:createCameraState(),
     resources:{cam:new THREE.PerspectiveCamera(),scene:new THREE.Scene(),R:{render(){}},draw(){},cv:{getBoundingClientRect:()=>({})}},
     interactionState:{drag:null},shellState:{t0:Date.now()},callbacks:{positionLabels(){}}

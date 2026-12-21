@@ -22,7 +22,7 @@ function fixture(preset = 'oven-under') {
   const sceneCommands = createSceneCommands(() => model.scene, { studioCtx: platformPort });
   const timers = new Map<number, () => void>();
   let nextTimer = 1;
-  const gesture = createKitchenArrayGesture({ known: PLATFORM_KNOWN,
+  const gesture = createKitchenArrayGesture({ studioCtx: PLATFORM_KNOWN,
     dom: {} as never, model, sceneCommands, history: { checkpoint: s => checkpoints.push(s) },
     lifetime: { timeout: (fn: () => void) => { timers.set(nextTimer, fn); return nextTimer++; }, cancelTimeout: (id: never) => { timers.delete(id); } },
     picking: { screenPoint: p => ({ x: 500 + p.x * 2, y: 400 - p.y * 2 }) },
@@ -85,7 +85,7 @@ test('a pull with no copies records nothing; wardrobes never start a pull', () =
   f.gesture.begin(500, 400, -1);
   f.gesture.end();
   assert.equal(f.checkpoints.length, 0);
-  const w = createEditorModel(platform), g = createKitchenArrayGesture({ known: PLATFORM_KNOWN, dom: {} as never, model: w, sceneCommands: createSceneCommands(() => w.scene, { studioCtx: platformPort }),
+  const w = createEditorModel(platform), g = createKitchenArrayGesture({ studioCtx: PLATFORM_KNOWN, dom: {} as never, model: w, sceneCommands: createSceneCommands(() => w.scene, { studioCtx: platformPort }),
     history: { checkpoint: () => {} }, lifetime: { timeout: () => 0, cancelTimeout: () => {} }, picking: { screenPoint: () => ({ x: 0, y: 0 }) },
     renderState: { Gr: new THREE.Object3D(), labs: [] }, callbacks: { rebuild() {}, finished() {}, added() {}, toast() {}, tick() {} } });
   assert.equal(g.begin(0, 0, 1), false);

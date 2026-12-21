@@ -83,7 +83,7 @@ const panelHtml = (profile: Record<string, unknown>) => {
   if (!result.ok) assert.fail(JSON.stringify(result.problems));
   const panel = { className: '', innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [] };
   createHandlesPanel({ createElement: () => panel } as unknown as Document,
-    { catalog: catalogPort(result.catalog), handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });
+    { studioCtx: catalogPort(result.catalog), handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });
   return panel.innerHTML;
 };
 const values = (html: string, attr: string) => [...html.matchAll(new RegExp(`${attr}="([^"]+)"`, 'g'))].map(m => m[1]);
@@ -113,7 +113,7 @@ test('Doors & handles keeps a piece\'s finish it no longer offers: its dot first
   let made0 = false;
   const createElement = () => made0 ? { dataset: {}, style: {} } : (made0 = true, panel);
   const made = createHandlesPanel({ createElement } as unknown as Document,
-    { catalog: catalogPort(result.catalog), handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });
+    { studioCtx: catalogPort(result.catalog), handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });
   made.sync({ ...defaultDesignForPanel(), materials: { ...defaultMaterials(), handleFinish: 'brushed_brass', internalAccessoryFinish: 'brushed_steel' } } as never);
   const colour = elements.get('[data-row="colour"] .hp-dots')!.innerHTML, fittings = elements.get('[data-row="fittings"] .hp-dots')!.innerHTML;
   assert.deepEqual(values(colour, 'data-handle-finish'), ['brushed_brass', 'matte_black', 'anodized_champagne']);

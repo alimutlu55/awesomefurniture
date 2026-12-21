@@ -5,7 +5,7 @@ import { createRenderAssetCache } from './render-asset-cache';
 import { createGarmentMaterials } from './garment-materials';
 import { GARMENT_COLOURS } from './fabric';
 import { DRAPE, FABRICS, TAU } from './garment-types';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /** Trousers folded over a rack rod: two tapered, flattened legs and a rounded fold across the top. */
 export function buildTrouserGeometry(width: number, drop: number) {
@@ -57,6 +57,7 @@ export function buildTrouserGeometry(width: number, drop: number) {
 
 /** A sliding metal rack with individually draped trousers. All dimensions are centimetres. */
 export function createTrouserRenderer(studioCtx: StudioContext, document?: Document) {
+  requireStudioCtx(studioCtx, 'createTrouserRenderer');
   const cache = createRenderAssetCache();
   function trouserPullOut(parent: THREE.Group, cx: number, top: number, z: number, width: number, depth: number, drop: number, count: number,
     finish: AccessoryFinish = 'brushed_steel') {

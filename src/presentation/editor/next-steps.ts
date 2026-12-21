@@ -5,10 +5,11 @@ import { createRunFit } from '../../application/commands/run-fit';
 import { furnitureContexts } from '../../domain/wardrobe/contextual-actions.js';
 import { standsInRuns } from '../../domain/furniture/furniture';
 import { lengthWithUnit } from './length-unit-state';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
 export interface NextStepsPorts {
   readonly model: { readonly scene: EditorScene };
-  readonly catalog: CatalogPort;
+  readonly studioCtx: CatalogPort;
 }
 
 /**
@@ -17,8 +18,9 @@ export interface NextStepsPorts {
  * a kitchen that stops short of its wall is fitted to it; a piece with nothing inside is planned by Auto design; one that
  * holds something is shown as it is built. Each is one tap, and each can be closed.
  */
-export function createNextSteps({ model, catalog }: NextStepsPorts) {
-  const { fittableGap } = createRunFit({ studioCtx: catalog });
+export function createNextSteps({ model, studioCtx }: NextStepsPorts) {
+  requireStudioCtx(studioCtx, 'createNextSteps');
+  const { fittableGap } = createRunFit({ studioCtx });
   const isPiece = (selection: string) => (furnitureContexts as readonly string[]).includes(selection);
   return function nextSteps(selection: string): Suggestion[] {
     const scene = model.scene, piece = scene.wardrobes.find(w => w.id === scene.activeWardrobe), out: Suggestion[] = [];

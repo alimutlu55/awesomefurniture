@@ -17,7 +17,7 @@ import { plannerTakes } from '../../src/domain/planner/planner-fittings';
 import { FITTINGS } from '../../src/domain/wardrobe/fittings';
 import { fittingHardwareOffered } from '../../src/domain/wardrobe/fitting-offer';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { kitchenSuggestions } from '../../src/presentation/editor/kitchen-suggestions';
+import { createKitchenSuggestions } from '../../src/presentation/editor/kitchen-suggestions';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
@@ -27,6 +27,7 @@ import { createProject } from '../../src/domain/project/project';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { completeCollection, completeProfile } from '../helpers/complete-profile';
 import { collection } from '../../src/domain/catalog/collections';
+const { kitchenSuggestions } = createKitchenSuggestions({ studioCtx: PLATFORM_KNOWN });
 const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 
 /** B48: every hardware entry has variants; a fitting whose hardware a business offers none of is not offered; a generated
@@ -64,7 +65,7 @@ test('kitchen-studio offers no lift fitting, so no flap: not in offersFitting, f
   // Add item in a wall unit, where the flap goes: not there. A flap is a front of its own, never a card of Add item, on
   // the platform either (fitting-fit.ts goesInside): it is a door's Type (Doors & handles).
   const wall = { ...createEditorState(port), ...createKitchenDesign(PLATFORM_KNOWN, 'upper' as KitchenUnitKey), sel: 0, item: -1, space: null } as EditorState;
-  const addItem = (offersFitting: (kind: string) => boolean) => kitchenSuggestions(PLATFORM_KNOWN, wall as never, createWardrobeGeometry(PLATFORM_KNOWN, () => wall), offersFitting).list.map(card => card.k);
+  const addItem = (offersFitting: (kind: string) => boolean) => kitchenSuggestions(wall as never, createWardrobeGeometry(PLATFORM_KNOWN, () => wall), offersFitting).list.map(card => card.k);
   assert.ok(!addItem(offer.offersFitting).includes('flap'), addItem(offer.offersFitting).join(', '));
   assert.ok(!addItem(furnitureOffer(catalogPort(platformCatalog())).offersFitting).includes('flap'));
   // Auto design is told the business's fittings and never takes the flap.

@@ -66,7 +66,7 @@ test('Add to wall does not include the All tab or force wardrobe items', () => {
     const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state);
     const selectionState = { addKey: null };
 
-    const presenter = createAddMenuPresenter({ known: PLATFORM_KNOWN,
+    const presenter = createAddMenuPresenter({ studioCtx: PLATFORM_KNOWN,
         $: id => elements[id],
         model,
         selectionState,

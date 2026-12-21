@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
 const { createScenePicking } = require('../src/presentation/editor/scene-picking.js');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 
 for (const reverse of [false, true]) test(`a divider owns the overlap with adjacent fitting hit boxes regardless of build order ${reverse}`, () => {
     const cam = new THREE.PerspectiveCamera(35, 1, 1, 2000);
@@ -14,7 +15,7 @@ for (const reverse of [false, true]) test(`a divider owns the overlap with adjac
     const divider = new THREE.Mesh(new THREE.BoxGeometry(5, 160, 60), material);
     divider.position.y = 100; divider.userData = { wardrobe: 1, i: 0, divider: 0 };
     group.add(fitting, divider); group.updateMatrixWorld(true);
-    const picking = createScenePicking({ dom: {}, interactionState: { ray: new THREE.Raycaster() }, renderState: {},
+    const picking = createScenePicking({ studioCtx: PLATFORM_STUDIO, dom: {}, interactionState: { ray: new THREE.Raycaster() }, renderState: {},
         resources: { cam, cv: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 800 }) } }, model: {} });
     const point = new THREE.Vector3(-1.5, 100, 30).project(cam);
     const e = { clientX: (point.x + 1) * 400, clientY: (1 - point.y) * 400 };
@@ -42,7 +43,7 @@ test('interior access follows the door covering that point at its actual positio
     };
     const left = makeDoor(-49), right = makeDoor(1);
     let shut = true;
-    const picking = createScenePicking({ renderState: { wardrobeGroups: [group], pivots: [left, right], frontMotion: { hasShutFronts: id => id === 1 && shut } } });
+    const picking = createScenePicking({ studioCtx: PLATFORM_STUDIO, renderState: { wardrobeGroups: [group], pivots: [left, right], frontMotion: { hasShutFronts: id => id === 1 && shut } } });
     const cabinet = { id: 1, state: { doors: 'hinged', w: 100, d: 60 } };
     assert.equal(picking.frontBlocks(cabinet, -25, 16), false, 'the uncovered drawer is accessible below its door');
     assert.equal(picking.frontBlocks(cabinet, -25, 80), true);
@@ -70,7 +71,7 @@ test('a fitting is picked only where it draws something, never on its empty spac
     const glow = new THREE.Mesh(new THREE.BoxGeometry(46, 119, .1), new THREE.MeshBasicMaterial({ transparent: true, opacity: .04 }));
     glow.position.set(0, 100, 30.2); glow.userData.highlight = true;
     piece.add(parts, volume, glow); piece.updateMatrixWorld(true);
-    const picking = createScenePicking({ dom: {}, interactionState: { ray: new THREE.Raycaster() }, renderState: { wardrobeGroups: [piece] },
+    const picking = createScenePicking({ studioCtx: PLATFORM_STUDIO, dom: {}, interactionState: { ray: new THREE.Raycaster() }, renderState: { wardrobeGroups: [piece] },
         resources: { cam, cv: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 800 }) } }, model: { scene: { wardrobes: [] } } });
     const at = (x, y, z) => { const p = new THREE.Vector3(x, y, z).project(cam); return { clientX: (p.x + 1) * 400, clientY: (1 - p.y) * 400 }; };
     assert.equal(picking.cast(at(0, 80, 30), [volume]), undefined, 'empty space in the band is no object');
@@ -83,7 +84,7 @@ test('a fitting is picked only where it draws something, never on its empty spac
     piece.remove(side);
     const run = new THREE.Group(), basin = new THREE.Mesh(new THREE.BoxGeometry(30, 2, 30), new THREE.MeshBasicMaterial());
     basin.position.set(0, 175, 0); basin.userData.fittingOf = { piece: 1, i: 0, j: 0 }; run.add(basin); run.updateMatrixWorld(true);
-    const shared = createScenePicking({ dom: {}, interactionState: { ray: new THREE.Raycaster() }, renderState: { wardrobeGroups: [piece], sharedGroups: [run] },
+    const shared = createScenePicking({ studioCtx: PLATFORM_STUDIO, dom: {}, interactionState: { ray: new THREE.Raycaster() }, renderState: { wardrobeGroups: [piece], sharedGroups: [run] },
         resources: { cam, cv: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 800 }) } }, model: { scene: { wardrobes: [] } } });
     const through = at(0, 175, 15);
     assert.equal(shared.cast(through, [volume]), undefined, 'the ray misses the volume above its band');

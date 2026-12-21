@@ -71,7 +71,7 @@ function wardrobe(w: number, h: number, extra: (s: State) => void = () => {}) {
   return s;
 }
 const shaped = (template: ShapeTemplateId) => (s: State) => {
-  const start = createFromTemplate(template, { known: PLATFORM_KNOWN, w: s.w, h: s.h, maxN: 6 });
+  const start = createFromTemplate(template, { studioCtx: PLATFORM_KNOWN, w: s.w, h: s.h, maxN: 6 });
   Object.assign(s, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
 };
 const NEEDS = [{}, { short: 40, long: 4, pants: 6, folded: 10, shoes: 4, small: 6 }, { short: 6, long: 14, folded: 40, shoes: 16, handbags: 6 }];

@@ -41,7 +41,7 @@ export interface ProfileSectionContext {
   /** True during `resolveCatalog`, which runs `section.resolve` right after `section.check`. */
   readonly resolving?: boolean | undefined;
   /** The items a check or resolve reads: the registries' own (`withRegistryItems`), for the new pieces it stamps (B87). */
-  readonly known: KnownItems;
+  readonly studioCtx: KnownItems;
 }
 
 export type SectionResult<Value> =

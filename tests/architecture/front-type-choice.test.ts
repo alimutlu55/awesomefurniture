@@ -13,7 +13,7 @@ import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
 import { frontCapabilities } from '../../src/domain/furniture/part-capabilities';
 import { HUNG_FRONT_TYPES } from '../../src/domain/wardrobe/front-type-fit';
 import { FRONT_TYPES, frontHangsOn, type FrontTypeKey } from '../../src/domain/wardrobe/front-types';
-import { leafFrontTypeSection, leafFrontTypes } from '../../src/presentation/editor/leaf-front-types';
+import { leafFrontTypeSection, createLeafFrontTypes } from '../../src/presentation/editor/leaf-front-types';
 import { frontMotionKind, piecefronts } from '../../src/domain/drawings/fronts';
 import { leafKey } from '../../src/domain/wardrobe/front-styles';
 import { makePiece } from '../../src/domain/make/make-parts';
@@ -26,6 +26,7 @@ import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 const platform = catalogPort(platformCatalog());
 import { alone, goldenWardrobes } from './rule-fixtures';
+const { leafFrontTypes } = createLeafFrontTypes({ studioCtx: PLATFORM_KNOWN });
 
 const widths = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_KNOWN, () => ({ ...d, sel: 0, item: -1, divider: -1, space: null }) as never).widths() as number[];
 const withType = (d: EditorDesign, key: string, type: FrontTypeKey): EditorDesign => {
@@ -116,7 +117,7 @@ test('a 60 cm wall cabinet door made lift-up: one undo step, it tilts up, the li
 });
 
 test('a chosen door\'s Style panel offers how it opens: the ways the carcass\'s hardware hangs, the one it is now, and why one does not fit', () => {
-  const offered = (d: EditorDesign) => { const key = piecefronts(PLATFORM_KNOWN, d).fronts.find(f => f.leaf && !f.item)!.leaf!; return leafFrontTypes(PLATFORM_KNOWN, d, key); };
+  const offered = (d: EditorDesign) => { const key = piecefronts(PLATFORM_KNOWN, d).fronts.find(f => f.leaf && !f.item)!.leaf!; return leafFrontTypes(d, key); };
   const short = offered(shortWall());
   assert.deepEqual(short.map(t => t.key), HUNG_FRONT_TYPES.filter(t => frontHangsOn(t, false)), 'a drop-down door hangs only on an appliance: not offered');
   assert.deepEqual(short.map(t => t.key), ['hinged', 'lift-up', 'fixed']);
@@ -129,7 +130,7 @@ test('a chosen door\'s Style panel offers how it opens: the ways the carcass\'s 
   assert.match(html, /data-front-type-why="lift-up">Lift-up flap fitting: 60 cm high at most/, 'the reason is written, not only a title');
   assert.equal(leafFrontTypeSection(tall.slice(0, 1)), '', 'no choice, no section');
   const fridge = closedKitchen('tall', PLATFORM_KNOWN, 'fridge'), fridgeDoor = piecefronts(PLATFORM_KNOWN, fridge).fronts.find(f => f.leaf && f.item)!;
-  assert.deepEqual(leafFrontTypes(PLATFORM_KNOWN, fridge, fridgeDoor.leaf!), [], 'a fridge\'s door keeps its fitting\'s type: no choice offered');
+  assert.deepEqual(leafFrontTypes(fridge, fridgeDoor.leaf!), [], 'a fridge\'s door keeps its fitting\'s type: no choice offered');
 });
 
 test('a kitchen wall cabinet\'s door made glass with the tool a wardrobe door uses: one undo step, hinges still by resolveHinge', () => {

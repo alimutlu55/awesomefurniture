@@ -94,7 +94,7 @@ for(const [name,d] of constructionCases) for(const back of ['nailed','grooved'] 
 });
 
 import { partOperations } from '../../src/domain/make/part-operations';
-import { cutListCsv } from '../../src/presentation/make/make-export';
+import { createMakeExport } from '../../src/presentation/make/make-export';
 test('machining export preserves local millimetre volumes and full drill axes',()=>{
  const m=makePiece(PLATFORM_KNOWN,input({...design,construction:{joints:'confirmat',back:'grooved'}} as typeof design), 1)!;
  const p=m.parts.find(p=>p.name==='Top')!,ops=partOperations(m,p);
@@ -102,7 +102,7 @@ test('machining export preserves local millimetre volumes and full drill axes',(
  const h=m.holes.find(h=>h.board===p.ids[0])!;
  const b=p.boards[0]!;
  assert.deepEqual(ops.holes[0],{kind:h.kind,at:h.at.map((v,i)=>Number(((v-[b.x0,b.y0,b.z0][i]!)*10).toPrecision(12))),axis:h.axis,sign:h.sign,diameter:h.d,depth:h.depth});
- const csv=cutListCsv(PLATFORM_KNOWN,m,()=>'', 0);
+ const csv=cutListCsv(m,()=>'', 0);
  assert.ok(csv.includes('Local machining mm'));
  assert.ok(csv.includes(JSON.stringify(ops).replace(/"/g,'""')));
 });
@@ -113,6 +113,7 @@ test('an 8 mm edge bore centred 1 mm from the face breaks out by 3 mm',()=>{
 });
 
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
+const { cutListCsv } = createMakeExport({ studioCtx: PLATFORM_KNOWN });
 test('a 100 mm twisted two-axis roof difference cannot be released as complete construction',()=>{
  const d={...design,shape:{template:'custom' as const,top:[{x:0,y:220},{x:100,y:190}],back:[210,190]}};
  const v=validateForManufacture(PLATFORM_KNOWN, input(d as typeof design));

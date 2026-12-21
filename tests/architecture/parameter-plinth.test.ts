@@ -26,8 +26,8 @@ import { placePieces, type DrawingInput } from '../../src/domain/drawings/room-p
 import { cuttingList } from '../../src/domain/drawings/cutting-list';
 import { constructionDetails } from '../../src/domain/drawings/construction-details';
 import { unitDetailViews } from '../../src/domain/drawings/unit-detail';
-import { renderCabinetFrame } from '../../src/presentation/viewport/frame-geometry';
-import { renderPieceMethods } from '../../src/presentation/viewport/method-models';
+import { createFrameGeometry } from '../../src/presentation/viewport/frame-geometry';
+import { createMethodModels } from '../../src/presentation/viewport/method-models';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
@@ -35,6 +35,8 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { renderPieceMethods } = createMethodModels({ studioCtx: PLATFORM_KNOWN });
+const { renderCabinetFrame } = createFrameGeometry({ studioCtx: PLATFORM_KNOWN });
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
@@ -110,15 +112,15 @@ for (const cm of [10, 15]) test(`plinth · a wardrobe on a ${cm * 10} mm plinth 
 });
 
 test('plinth · the 3D frame of a shaped wardrobe stands on its own plinth', () => {
-  const start = createFromTemplate('sloped', { known: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 });
+  const start = createFromTemplate('sloped', { studioCtx: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 });
   const design = withPlinth({ ...hinged(), shape: start.shape, n: start.n, wt: start.wt }, 15), stock = wardrobePanelThickness(PLATFORM_KNOWN, design);
   assert.deepEqual(shapeProblems(design.shape!, design.w, stock, plinthOf(design)), []);
   const boxes: { h: number; y: number }[] = [];
   const material = {} as never;
   const box = (_w: number, h: number, _d: number, _x: number, y: number) => { boxes.push({ h, y }); return {} as never; };
-  renderCabinetFrame(PLATFORM_KNOWN, design, box, () => ({}) as never, { panel: material, back: material });
+  renderCabinetFrame(design, box, () => ({}) as never, { panel: material, back: material });
   // B28: the plinth frame is the base method's model, drawn after the frame.
-  renderPieceMethods(PLATFORM_KNOWN, design, { add: () => undefined } as never, { box, prism: () => ({}) as never, materials: { plinth: material, hardware: material } });
+  renderPieceMethods(design, { add: () => undefined } as never, { box, prism: () => ({}) as never, materials: { plinth: material, hardware: material } });
   assert.ok(boxes.some(b => Math.abs(b.y - (15 + stock / 2)) < 1e-6), 'base board on the 150 mm plinth');
   assert.ok(boxes.some(b => Math.abs(b.h - 15) < 1e-6 && Math.abs(b.y - 7.5) < 1e-6), 'plinth box 150 mm tall');
 });
@@ -158,16 +160,16 @@ for (const cm of [10, 15]) test(`plinth · a kitchen run on a ${cm * 10} mm plin
 
 test('a template shape is checked against the piece\'s own plinth, not the default one', () => {
   const size = { w: 200, h: 40, maxN: 4, thickness: 1.8 };
-  const low = createFromTemplate('under-stairs', { known: PLATFORM_KNOWN, ...size, plinth: DEFAULT_PLINTH_CM });
+  const low = createFromTemplate('under-stairs', { studioCtx: PLATFORM_KNOWN, ...size, plinth: DEFAULT_PLINTH_CM });
   assert.equal(low.shape.top.length, 3, 'a sloped top stands over the default plinth');
   assert.deepEqual(shapeProblems(low.shape, size.w, size.thickness, DEFAULT_PLINTH_CM), []);
   // A 30 cm plinth leaves under 15 cm clear under the lowest point, so the template stays a flat top.
-  const raised = createFromTemplate('under-stairs', { known: PLATFORM_KNOWN, ...size, plinth: 30 });
+  const raised = createFromTemplate('under-stairs', { studioCtx: PLATFORM_KNOWN, ...size, plinth: 30 });
   assert.deepEqual(raised.shape.top, [{ x: 0, y: 40 }, { x: 200, y: 40 }]);
 });
 
 test('plinth · a shaped top rises by the same rounded amount as the piece', () => {
-  const start = createFromTemplate('sloped', { known: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 });
+  const start = createFromTemplate('sloped', { studioCtx: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 });
   const shaped = { ...hinged(), shape: start.shape, n: start.n, wt: start.wt, h: 230 };
   // 10.004 cm is 2.004 above the 8 cm default; the height is kept to 0.01 cm, and the top must follow it exactly.
   const next = parameter('plinthHeight').assign!(PLATFORM_KNOWN, shaped, 10.004)!;

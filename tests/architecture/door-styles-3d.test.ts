@@ -5,11 +5,12 @@ import * as THREE from 'three';
 import { defaultMaterials } from '../../src/domain/materials/configured-materials';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
-import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
+import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { FRONT_STYLES, type FrontStyle } from '../../src/domain/wardrobe/front-styles';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_KNOWN });
 const platform = catalogPort(platformCatalog());
 
 // Door styles in 3D: each draws a leaf as one mesh with one line, as a slab does (no draw call more per door), in a decor
@@ -22,7 +23,7 @@ function doors(style: FrontStyle, frontDecorId = 'egger-u702-st9') {
   const design = { ...createEditorState(platform), doors: 'hinged' as const, fronts: { style } };
   design.materials = { ...defaultMaterials(), frontDecorId, linkedDecors: false };
   const materials = createCabinetMaterials(PLATFORM_KNOWN, { M }, design), geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => design);
-  return renderCabinetDoors(PLATFORM_KNOWN, design, geometry.widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware) as THREE.Object3D[];
+  return renderCabinetDoors(design, geometry.widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware) as THREE.Object3D[];
 }
 const kinds = (pivot: THREE.Object3D) => pivot.children.map(c => c instanceof THREE.LineSegments ? 'line' : c instanceof THREE.Mesh ? 'mesh' : 'group');
 
@@ -100,7 +101,7 @@ test('a handle-rail leaf its grip does not fit (a sloped top) is made as a slab 
     shape: { template: 'sloped' as const, top: [{ x: 0, y: 220 }, { x: 100, y: 160 }] } };
   design.materials = { ...defaultMaterials(), frontDecorId: 'egger-u702-st9', linkedDecors: false };
   const materials = createCabinetMaterials(PLATFORM_KNOWN, { M }, design), geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => design);
-  const pivots = renderCabinetDoors(PLATFORM_KNOWN, design, geometry.widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware) as THREE.Object3D[];
+  const pivots = renderCabinetDoors(design, geometry.widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware) as THREE.Object3D[];
   const drawn = pivots.filter(p => p.children.some(c => c.userData.handle)).length;
   const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] };
   const drilled = makePiece(PLATFORM_KNOWN, input, 1)!.fittings.filter(f => f.kind === 'handle').length;

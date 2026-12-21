@@ -2,8 +2,8 @@ import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { axisGuide, selectSmartGuides } from '../../src/presentation/editor/smart-guides';
-import { fittingSmartGuides, boardSmartGuides, boardEndSmartGuides } from '../../src/presentation/editor/interior-smart-guides';
-import { cabinetSmartGuides, rotationSmartGuides, outlineSmartGuides } from '../../src/presentation/editor/scene-smart-guides';
+import { createInteriorSmartGuides } from '../../src/presentation/editor/interior-smart-guides';
+import { createSceneSmartGuides, rotationSmartGuides } from '../../src/presentation/editor/scene-smart-guides';
 import { roomSmartGuides } from '../../src/presentation/editor/room-smart-guides';
 import { snapCorner, snapSlide, snapMove } from '../../src/presentation/editor/surface-shape-snap';
 import { createEditorModel } from '../../src/application/projects/editor-model';
@@ -15,6 +15,8 @@ import { addFixture } from '../../src/domain/studio/fixtures/fixture-edit';
 import { bindSizeSlider, bindSizeNumber } from '../../src/presentation/editor/size-control';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { cabinetSmartGuides, outlineSmartGuides } = createSceneSmartGuides({ studioCtx: PLATFORM_KNOWN });
+const { fittingSmartGuides, boardSmartGuides, boardEndSmartGuides } = createInteriorSmartGuides({ studioCtx: PLATFORM_KNOWN });
 const platform = catalogPort(platformCatalog());
 
 const frame = (x: number, y: number) => ({ x, y, z: 0 });
@@ -52,11 +54,11 @@ function interior() {
 test('interior moves and all four resize edges offer frame, neighbour and matching-size references', () => {
     const { state, geometry } = interior(), before = JSON.stringify(state);
     const rect = { x0: 10, x1: 40, y0: 30, y1: 50 };
-    const move = fittingSmartGuides(PLATFORM_KNOWN, state, geometry, 0, 0, rect, frame);
+    const move = fittingSmartGuides(state, geometry, 0, 0, rect, frame);
     assert.ok(move.some(g => g.id.startsWith('other:1:') && g.group === 'y'), 'neighbouring bay heights');
     for (const edge of ['left', 'right', 'top', 'bottom']) {
         const axis = edge === 'top' || edge === 'bottom' ? 'y' : 'x';
-        const guides = fittingSmartGuides(PLATFORM_KNOWN, state, geometry, 0, 0, rect, frame, axis, edge);
+        const guides = fittingSmartGuides(state, geometry, 0, 0, rect, frame, axis, edge);
         assert.ok(guides.length > 0); assert.ok(guides.every(g => g.group === axis));
         assert.ok(guides.some(g => /Same (width|height)/.test(g.label)), edge);
     }
@@ -65,29 +67,29 @@ test('interior moves and all four resize edges offer frame, neighbour and matchi
 
 test('board pointer and gap-slider references are available before exact alignment and are read-only', () => {
     const { state, geometry } = interior(), before = JSON.stringify(state);
-    const guides = boardSmartGuides(PLATFORM_KNOWN, state, geometry, 0, frame), shelf = guides.find(g => g.label === 'Level with shelf')!;
+    const guides = boardSmartGuides(state, geometry, 0, frame), shelf = guides.find(g => g.label === 'Level with shelf')!;
     assert.ok(shelf); assert.ok(Math.abs(shelf.delta + .1) < 1e-8);
     assert.ok(selectSmartGuides(guides, project).length > 0);
     assert.equal(JSON.stringify(state), before);
-    assert.deepEqual(boardSmartGuides(PLATFORM_KNOWN, state, geometry, 99, frame), []);
+    assert.deepEqual(boardSmartGuides(state, geometry, 99, frame), []);
 });
 
 test('a board end moved by its Size slider lines up with the frame and its neighbours, never with itself', () => {
     const { state, geometry } = interior(), before = JSON.stringify(state);
     // Shelf 0 (bay 0, 90 of its 96.4 cm) narrowed from the right: its open end meets the drawer's edges in its bay.
-    const end = boardEndSmartGuides(PLATFORM_KNOWN, state, geometry, 0, frame, 'right');
+    const end = boardEndSmartGuides(state, geometry, 0, frame, 'right');
     assert.ok(end.length > 0); assert.ok(end.every(g => g.group === 'x'));
     assert.ok(end.some(g => g.label === 'Aligned with side'));
     // Its own board is not a target: its right end would always read as lined up with itself.
     assert.ok(!end.some(g => Math.abs(g.delta) < 1e-9 && g.label === 'Aligned with neighbour'));
     // A divider's top: the base, the top and the levels of the boards beside it.
     state.dividers.push({ i: 0, orientation: 'vertical', x: 60, y0: 0, y1: 100 });
-    const top = boardEndSmartGuides(PLATFORM_KNOWN, state, geometry, 2, frame, 'top');
+    const top = boardEndSmartGuides(state, geometry, 2, frame, 'top');
     assert.ok(top.length > 0); assert.ok(top.every(g => g.group === 'y'));
     assert.ok(top.some(g => g.label === 'Aligned with base / top'));
     state.dividers.pop();
     assert.equal(JSON.stringify(state), before);
-    assert.deepEqual(boardEndSmartGuides(PLATFORM_KNOWN, state, geometry, 99, frame, 'top'), []);
+    assert.deepEqual(boardEndSmartGuides(state, geometry, 99, frame, 'top'), []);
 });
 
 test('cabinet movement, dimensions and elevation expose neighbour, contact and centring guides', () => {
@@ -95,7 +97,7 @@ test('cabinet movement, dimensions and elevation expose neighbour, contact and c
     model.scene.wardrobes.push({ ...structuredClone(c), id: 2, name: 'Neighbour', x: c.x + 105, state: { ...structuredClone(c.state), h: 200.1 } });
     const before = model.snapshot();
     for (const axis of [undefined, 'w', 'h', 'd', 'y']) {
-        const guides = cabinetSmartGuides(PLATFORM_KNOWN, model.scene, c, axis);
+        const guides = cabinetSmartGuides(model.scene, c, axis);
         assert.ok(guides.length > 0, axis);
         if (axis === 'h') assert.ok(guides.some(g => g.label === 'Tops level' && Math.abs(g.delta + .1) < 1e-8));
         if (axis === 'd') assert.ok(guides.some(g => g.label === 'Fronts aligned'));
@@ -164,7 +166,7 @@ test('an opening cannot align to its own changed edge', () => {
 test('front and rear outline numeric fields share height, position and angle guides with the model handles', () => {
     const model = createEditorModel(platform), c = model.activeCabinet(), before = model.snapshot();
     for (const side of ['front', 'rear'] as const) for (const axis of ['x', 'y', 'angle']) {
-        const guides = outlineSmartGuides(PLATFORM_KNOWN, model.scene, c, 0, side, axis);
+        const guides = outlineSmartGuides(model.scene, c, 0, side, axis);
         assert.ok(guides.length > 0, side + ':' + axis);
         assert.ok(guides.every(g => g.group === axis));
     }

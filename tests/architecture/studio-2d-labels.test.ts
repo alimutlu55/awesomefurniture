@@ -29,7 +29,7 @@ for (const zoom of [.25, .55, 1.2, 2.5]) {
     const guides = [{ a: { x: 0, z: 0 }, b: { x: 80, z: 80 }, label: 'Square' },
       { a: { x: 60, z: 0 }, b: { x: 80, z: 80 }, label: 'Aligned with corner' },
       { a: { x: 100, z: 0 }, b: { x: 80, z: 80 }, label: 'Aligned with corner' }];
-    const labels = layoutPlanLabels({ known: PLATFORM_KNOWN, studio, wardrobes, transform, selection: { kind: 'wall', id: 'w1' }, exclusions, guides });
+    const labels = layoutPlanLabels({ studioCtx: PLATFORM_KNOWN, studio, wardrobes, transform, selection: { kind: 'wall', id: 'w1' }, exclusions, guides });
     assert.ok(labels.length > 1, 'keeps useful labels on screen');
     assert.ok(labels.some(l => l.wallId === 'w1'), 'selected wall takes priority');
     const objects: Point2D[][] = [...studio.walls.map(w => wall2DPlan(studio, w)!.solid), ...rectangles(renderFurniture(wardrobes, 1))].map(p => p.map(toScreen));
@@ -47,7 +47,7 @@ for (const zoom of [.25, .55, 1.2, 2.5]) {
 
 test('dimension text shrinks with the plan when zooming out and stop growing when zooming in', () => {
   const studio = createStudio('wall');
-  const values = [.15, .3, .6, 1, 2.5].map(zoom => layoutPlanLabels({ known: PLATFORM_KNOWN, studio, wardrobes: [],
+  const values = [.15, .3, .6, 1, 2.5].map(zoom => layoutPlanLabels({ studioCtx: PLATFORM_KNOWN, studio, wardrobes: [],
     transform: { width: 1440, height: 900, panX: 0, panZ: 0, zoom }, selection: null }).find(l => l.wallId === 'w1')!);
   assert.ok(values.every(Boolean));
   assert.equal(values[0]!.height, values[2]!.height / 4);
@@ -61,11 +61,11 @@ test('dimension text shrinks with the plan when zooming out and stop growing whe
 test('crowded labels are omitted instead of covering the drawing; geometry contains no buried labels', () => {
   const studio = createStudio('bedroom');
   const transform = { width: 390, height: 760, panX: 0, panZ: 160, zoom: .5 };
-  assert.deepEqual(layoutPlanLabels({ known: PLATFORM_KNOWN, studio, wardrobes: [], transform, selection: null,
+  assert.deepEqual(layoutPlanLabels({ studioCtx: PLATFORM_KNOWN, studio, wardrobes: [], transform, selection: null,
     exclusions: [{ x: 0, y: 0, width: 390, height: 760 }] }), []);
   assert.ok(!renderRooms(studio).includes('<text'));
   assert.ok(!renderWalls(studio, null).includes('<text'));
-  const markup = renderPlanLabels(layoutPlanLabels({ known: PLATFORM_KNOWN, studio, wardrobes: [], transform, selection: { kind: 'wall', id: 'w1' } }));
+  const markup = renderPlanLabels(layoutPlanLabels({ studioCtx: PLATFORM_KNOWN, studio, wardrobes: [], transform, selection: { kind: 'wall', id: 'w1' } }));
   assert.ok(!markup.includes('data-edit-wall'), 'labels have no edit action');
   assert.ok(!markup.includes('role="button"'), 'labels are not buttons');
   assert.ok(markup.includes('sp2d-dimension-line'), 'dimension lines identify the measured wall');
@@ -81,7 +81,7 @@ test('dimensions stay clear of door leaves and swing arcs', () => {
   const studio = createStudio('bedroom');
   const transform = { width: 390, height: 760, panX: 0, panZ: 160, zoom: .55 };
   const { toScreen } = createTransform(transform);
-  const labels = layoutPlanLabels({ known: PLATFORM_KNOWN, studio, wardrobes: [], transform, selection: { kind: 'wall', id: 'w2' } });
+  const labels = layoutPlanLabels({ studioCtx: PLATFORM_KNOWN, studio, wardrobes: [], transform, selection: { kind: 'wall', id: 'w2' } });
   assert.ok(labels.some(l => l.wallId === 'w2'));
   const door = studio.openings.find(o => o.kind === 'door')!;
   const plan = door2DPlan(studio, door)!;
@@ -101,7 +101,7 @@ test('short wall segments beside a T-junction do not put labels under the crossi
   })), openings: [] };
   const transform = { width: 390, height: 760, panX: -60, panZ: -100, zoom: 1.2 };
   const { toScreen } = createTransform(transform);
-  const labels = layoutPlanLabels({ known: PLATFORM_KNOWN, studio, wardrobes: [], transform, selection: { kind: 'wall', id: 'w5' } });
+  const labels = layoutPlanLabels({ studioCtx: PLATFORM_KNOWN, studio, wardrobes: [], transform, selection: { kind: 'wall', id: 'w5' } });
   assert.ok(labels.some(l => l.wallId === 'w5'), 'the short selected segment is still labelled');
   for (const [i, label] of labels.entries()) {
     for (const wall of studio.walls) assert.equal(polygonOverlapsRect(wall2DPlan(studio, wall)!.solid.map(toScreen), label.box), false);
@@ -113,7 +113,7 @@ test('short wall segments beside a T-junction do not put labels under the crossi
 test('overview dimensions stay beside their walls instead of scattering across the screen', () => {
   const studio = stepStudioWall(createStudio('bedroom'), 'w3', 50, .55)!;
   for (const zoom of [.15, .2, .4, 1]) {
-    const labels = layoutPlanLabels({ known: PLATFORM_KNOWN, studio, wardrobes: [], transform: { width: 390, height: 760, panX: 0, panZ: 160, zoom }, selection: null });
+    const labels = layoutPlanLabels({ studioCtx: PLATFORM_KNOWN, studio, wardrobes: [], transform: { width: 390, height: 760, panX: 0, panZ: 160, zoom }, selection: null });
     const dimensions = labels.filter(l => l.kind === 'dimension');
     assert.ok(dimensions.length > 0);
     for (const label of dimensions) {

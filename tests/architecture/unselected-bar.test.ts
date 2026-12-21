@@ -11,7 +11,7 @@ import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 // With nothing selected the bar is the room's, however many pieces stand in it, so furniture can always be added. A room
 // with one piece once kept that piece's bar, and there was no way to add a second.
 const piece = (id: number, state: object) => ({ id, name: 'Piece ' + id, state, x: id * 400, y: 0, z: 0, rotation: 0 });
-const titleOf = (wardrobes: object[]) => createSelectionTitle({ known: PLATFORM_KNOWN, model: { scene: { wardrobes, activeWardrobe: 1 }, activeCabinet: () => wardrobes[0] },
+const titleOf = (wardrobes: object[]) => createSelectionTitle({ studioCtx: PLATFORM_KNOWN, model: { scene: { wardrobes, activeWardrobe: 1 }, activeCabinet: () => wardrobes[0] },
   selectionState: { focusOn: false, viewMode: 'furniture' }, tools: { several: () => null, leave() {} } } as unknown as Parameters<typeof createSelectionTitle>[0]);
 
 test('nothing selected: the bar leads with adding furniture in an empty room, with one piece of any kind and with several', () => {

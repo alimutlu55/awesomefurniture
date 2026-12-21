@@ -9,9 +9,10 @@ import { addOpening } from '../../src/domain/studio/studio-edit';
 import { FIXTURES } from '../../src/domain/studio/fixtures/fixture-kinds';
 import { addFixture } from '../../src/domain/studio/fixtures/fixture-edit';
 import { fixturePlace } from '../../src/domain/studio/fixtures/fixture-place';
-import { FINGER_REACH, nearbyWall, nearbyWallAsset, slideWallAsset } from '../../src/presentation/editor/studio-2d-assets';
+import { FINGER_REACH, nearbyWall, nearbyWallAsset, createStudio2dAssets } from '../../src/presentation/editor/studio-2d-assets';
 import { overlayInsets, planScale } from '../../src/presentation/editor/studio-2d-overlays';
 import { layoutPlanLabels, renderPlanLabels } from '../../src/presentation/editor/studio-2d-labels';
+const { slideWallAsset } = createStudio2dAssets({ studioCtx: PLATFORM_KNOWN });
 
 for (const zoom of [.2, .6, 2.5]) {
   test(`wall assets have a finger-sized target at zoom ${zoom}`, () => {
@@ -56,10 +57,10 @@ test('the door swing area is selectable without hitting its thin leaf or arc', (
 
 test('edge grabs slide openings and fixtures by pointer travel without jumping their centres', () => {
   const studio = createStudio('bedroom'), o = studio.openings[0]!;
-  const next = slideWallAsset(PLATFORM_KNOWN, studio, studio, { kind: 'opening', id: o.id }, { x: 220, z: 260 }, { x: 240, z: 240 })!;
+  const next = slideWallAsset(studio, studio, { kind: 'opening', id: o.id }, { x: 220, z: 260 }, { x: 240, z: 240 })!;
   assert.equal(next.openings[0]!.offset, o.offset - 20);
   const room = addFixture(rectangleStudio(600, 500), 'w1', FIXTURES[0]!.key, 200)!;
-  const moved = slideWallAsset(PLATFORM_KNOWN, room, room, { kind: 'fixture', id: room.fixtures![0]!.id }, { x: 0, z: 20 }, { x: 25, z: 50 })!;
+  const moved = slideWallAsset(room, room, { kind: 'fixture', id: room.fixtures![0]!.id }, { x: 0, z: 20 }, { x: 25, z: 50 })!;
   assert.equal(moved.fixtures![0]!.offset, 225);
 });
 
@@ -78,7 +79,7 @@ test('the scale stays readable, geometrically correct and bounded across zoom le
 
 test('dimension halos paint separately behind clean foreground digits, including rotated labels', () => {
   const studio = createStudio('bedroom');
-  const labels = layoutPlanLabels({ known: PLATFORM_KNOWN, studio, wardrobes: [], selection: { kind: 'opening', id: 'o1' },
+  const labels = layoutPlanLabels({ studioCtx: PLATFORM_KNOWN, studio, wardrobes: [], selection: { kind: 'opening', id: 'o1' },
     transform: { width: 1440, height: 900, panX: 0, panZ: 175, zoom: 1.5 } });
   assert.ok(labels.some(l => Math.abs(l.angle) === 90));
   const markup = renderPlanLabels(labels);

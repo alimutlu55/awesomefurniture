@@ -15,6 +15,7 @@ import { surfaceProfile, withSurfaceProfile } from '../../domain/studio/surface-
 import { translateProfile } from '../../domain/geometry/profile-polygon';
 import { outerEdgeHeight, liftWholeCeiling, setOuterEdgeHeight } from '../../domain/studio/ceiling-edge';
 import type { Carried } from '../../application/commands/studio-commands';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
 type P = { x: number; z: number };
 interface Drag {
@@ -33,7 +34,8 @@ const RULER = 4;
 
 /** Room edits reshape wardrobes live and commit as one undo step. A wall or ceiling shape's outline is drawn
  * in the Shape editor (surface-shape-editor.ts); on the model a shape keeps only its depth grip and edge lift. */
-export function createStudioEditor({ model, sceneCommands, history, picking, selectionState, callbacks, known }: StudioEditorPorts) {
+export function createStudioEditor({ model, sceneCommands, history, picking, selectionState, callbacks, studioCtx }: StudioEditorPorts) {
+  requireStudioCtx(studioCtx, 'createStudioEditor');
   let drag: Drag | null = null;
   const room = () => model.scene.studio;
   const selection = (): RoomSelection => selectionState.room ?? null;
@@ -43,14 +45,14 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
   const selectedWall = (studio = room()) => {
     const s = selection();
     if (!studio || !s) return undefined;
-    const piece = selectedPiece(known, studio, s);
+    const piece = selectedPiece(studioCtx, studio, s);
     if (piece) return wallOf(studio, pieceWall(piece, studio) ?? '');
     return wallOf(studio, s.kind === 'wall' ? s.id : s.kind === 'ceiling' ? ceilingOf(studio, s.id)?.wall ?? '' : studio.openings.find(o => o.id === s.id)?.wall ?? '');
   };
   const ceilingOf = (studio: Studio, id: string) => studio.ceilings?.find(c => c.id === id);
   const exists = (studio: Studio, s: NonNullable<RoomSelection>) =>
     s.kind === 'wall' ? !!wallOf(studio, s.id) : s.kind === 'ceiling' ? !!ceilingOf(studio, s.id)
-      : roomPieceKey(s) ? !!selectedPiece(known, studio, s) : studio.openings.some(o => o.id === s.id);
+      : roomPieceKey(s) ? !!selectedPiece(studioCtx, studio, s) : studio.openings.some(o => o.id === s.id);
 
   /** Selects a wall or an opening (null clears). A selection that no longer exists clears itself. */
   function select(next: RoomSelection) {
@@ -209,8 +211,8 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
       g.at = snapped.at;
       const from = g.last.corners.find(x => x.id === id) ?? c, to = snapped.at, join = snapped.locks.join;
       want = t => {
-        const moved = moveCorner(known, g.original, id, from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t);
-        return moved && join && t === 1 ? mergeCorners(known, moved, id, join) : moved;
+        const moved = moveCorner(studioCtx, g.original, id, from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t);
+        return moved && join && t === 1 ? mergeCorners(studioCtx, moved, id, join) : moved;
       };
     } else if (h.kind === 'wall') {
       const w = wallOf(g.original, h.id)!, raw = step(along(e, h, h.nx!, h.nz!));
@@ -218,7 +220,7 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
       g.lock = hit && { v: hit.v, label: hit.label, kind: hit.kind ?? hit.label };
       const d = hit ? hit.v : raw, before = lastDistance(g, w);
       g.guides = hit ? alignedGuide(g.original, w, d, hit) : [];
-      want = t => moveWall(known, g.original, h.id, before + (d - before) * t);
+      want = t => moveWall(studioCtx, g.original, h.id, before + (d - before) * t);
     } else if (h.kind === 'opening') {
       const o = g.original.openings.find(x => x.id === h.id)!, w = wallOf(g.original, o.wall)!, centre = centredOffset(g.original, w);
       const d = inPlane(e, h, h.ux!, h.uz!), raw = step(o.offset + d.s), rawSill = step(o.sill + d.y);
@@ -228,7 +230,7 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
       g.lock = lock; g.lockUp = lockUp;
       const target = lock ? lock.v : raw, sill = lockUp ? lockUp.v : rawSill, cur = g.last.openings.find(x => x.id === h.id)!;
       g.guides = [...lock ? (lock.label === 'Centred on the wall' ? centreGuide(g.original, w) : openingGuide(g.original, w, lock.v, null)) : [], ...lockUp ? openingGuide(g.original, w, null, lockUp.v) : []];
-      want = t => moveOpening2D(known, g.original, h.id, cur.offset + (target - cur.offset) * t, cur.sill + (sill - cur.sill) * t);
+      want = t => moveOpening2D(studioCtx, g.original, h.id, cur.offset + (target - cur.offset) * t, cur.sill + (sill - cur.sill) * t);
     } else if (h.kind === 'depth') {
       const c = ceilingOf(g.original, h.id)!, raw = step(c.depth + along(e, h, h.nx!, h.nz!)), fr = ceilingFrame(g.original, c)!;
       // Snaps to the wall opposite, so a staircase can span the whole room.
@@ -299,7 +301,7 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
   }
   /** Dragging "+" draws a new wall from that free end; its far corner follows the pointer. */
   function startExtend(e: PointerEvent) {
-    const g = drag!, p = picking.groundPoint(e), extended = p && extendFromCorner(known, g.original, g.handle.id, p.x, p.z);
+    const g = drag!, p = picking.groundPoint(e), extended = p && extendFromCorner(studioCtx, g.original, g.handle.id, p.x, p.z);
     if (!p || !extended) return;
     g.original = extended;
     g.created = extended.corners.at(-1)!.id;
@@ -333,9 +335,9 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
   function nudge(h: RoomHandle, key: string, shift: boolean) {
     const n = shift ? 10 : 1, dir = key === 'ArrowRight' || key === 'ArrowUp' ? 1 : -1;
     const across = key.endsWith('Left') || key.endsWith('Right') ? dir * n : 0, deep = key.endsWith('Up') || key.endsWith('Down') ? dir * n : 0;
-    const ok = h.kind === 'corner' ? edit(s => { const c = s.corners.find(x => x.id === h.id)!; return moveCorner(known, s, h.id, c.x + across, c.z - deep); })
-      : h.kind === 'wall' ? edit(s => moveWall(known, s, h.id, dir * n))
-        : h.kind === 'opening' ? edit(s => { const o = s.openings.find(x => x.id === h.id)!; return moveOpening2D(known, s, h.id, o.offset + across, o.sill + deep); })
+    const ok = h.kind === 'corner' ? edit(s => { const c = s.corners.find(x => x.id === h.id)!; return moveCorner(studioCtx, s, h.id, c.x + across, c.z - deep); })
+      : h.kind === 'wall' ? edit(s => moveWall(studioCtx, s, h.id, dir * n))
+        : h.kind === 'opening' ? edit(s => { const o = s.openings.find(x => x.id === h.id)!; return moveOpening2D(studioCtx, s, h.id, o.offset + across, o.sill + deep); })
             : h.kind === 'tilt' ? edit(s => setOuterEdgeHeight(s, h.id, outerEdgeHeight(ceilingOf(s, h.id)!) + dir * n))
               : h.kind === 'depth' ? edit(s => setCeilingDepth(s, h.id, ceilingOf(s, h.id)!.depth + dir * n)) : false;
     return ok;
@@ -358,7 +360,7 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
       if (id) selectionState.room = { kind: 'opening', id };
       callbacks.refresh();
     } else if (key === 'split' && w) {
-      if (!sceneCommands.editStudio(r => splitWall(known, r, w.id)) ) callbacks.report('This wall is too short to split. Each part needs ' + STUDIO_LIMITS.minWallLength + unitSuffix() + '.');
+      if (!sceneCommands.editStudio(r => splitWall(studioCtx, r, w.id)) ) callbacks.report('This wall is too short to split. Each part needs ' + STUDIO_LIMITS.minWallLength + unitSuffix() + '.');
       callbacks.refresh();
     } else if (key.startsWith('ceiling:') && w) {
       if (sceneCommands.editStudio(r => addCeiling(r, w.id, key.slice(8)))) select({ kind: 'ceiling', id: room()!.ceilings!.at(-1)!.id });
@@ -367,8 +369,8 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
       if (!sceneCommands.editStudio(r => flipCeiling(r, s.id))) callbacks.report('A sloped ceiling always slopes down to its wall. Pick the wall it slopes down to.');
       callbacks.refresh();
     } else if (key === 'remove' && s) {
-      const removed = s.kind === 'opening' ? sceneCommands.editStudio(r => removeOpening(known, r, s.id))
-        : s.kind === 'ceiling' ? sceneCommands.editStudio(r => removeCeiling(r, s.id)) : sceneCommands.editStudio(r => removeWall(known, r, s.id));
+      const removed = s.kind === 'opening' ? sceneCommands.editStudio(r => removeOpening(studioCtx, r, s.id))
+        : s.kind === 'ceiling' ? sceneCommands.editStudio(r => removeCeiling(r, s.id)) : sceneCommands.editStudio(r => removeWall(studioCtx, r, s.id));
       if (removed) selectionState.room = null;
       callbacks.refresh();
     }

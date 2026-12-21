@@ -5,7 +5,7 @@ import { MIDDAY_LIGHT } from './scene-lighting';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { isKitchen } from '../../domain/furniture/furniture';
 import type { EditorCabinet } from '../../application/projects/editor-scene';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /** A time of day: the room's light, how much the surroundings light the surfaces (`env`) and how bright glowing
  * glass is (`emissive`), and whether the wardrobes' own lights are on. */
@@ -68,22 +68,30 @@ export function timeAt(hour: number): HourOfDay {
     emissive: lerp(a.emissive, b.emissive, t), lamps: h >= 20.5 };
 }
 
-/** Where a wardrobe's lights go: one warm strip under the top of each section, at the front. Centimetres, in the
- * wardrobe's own frame (x across from its middle, y up from its foot, z out from its middle). Pure. */
-export function lampSpots(studioCtx: StudioContext, cabinet: Pick<EditorCabinet, 'state'>): { x: number; y: number; z: number; width: number }[] {
-  const state = cabinet.state;
-  if (isKitchen(state)) return [];
-  const geometry = createWardrobeGeometry(studioCtx, () => state), widths: number[] = geometry.widths(), { origins } = geometry.shapeInfo();
-  return widths.map((width, i) => {
-    const top = geometry.interiorFloor() + geometry.ceilingIn(i, 0, width);
-    return { x: -state.w / 2 + (origins[i] ?? 0) + width / 2, y: top - 1.2, z: state.d / 2 - 5, width: Math.max(10, width - 6) };
-  }).filter(s => Number.isFinite(s.y) && s.y > 20);
+/** Where a piece's lamps stand, under the studio's items. */
+export function createDaylight({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createDaylight');
+
+  /** Where a wardrobe's lights go: one warm strip under the top of each section, at the front. Centimetres, in the
+   * wardrobe's own frame (x across from its middle, y up from its foot, z out from its middle). Pure. */
+  function lampSpots(cabinet: Pick<EditorCabinet, 'state'>): { x: number; y: number; z: number; width: number }[] {
+    const state = cabinet.state;
+    if (isKitchen(state)) return [];
+    const geometry = createWardrobeGeometry(studioCtx, () => state), widths: number[] = geometry.widths(), { origins } = geometry.shapeInfo();
+    return widths.map((width, i) => {
+      const top = geometry.interiorFloor() + geometry.ceilingIn(i, 0, width);
+      return { x: -state.w / 2 + (origins[i] ?? 0) + width / 2, y: top - 1.2, z: state.d / 2 - 5, width: Math.max(10, width - 6) };
+    }).filter(s => Number.isFinite(s.y) && s.y > 20);
+  }
+  return { lampSpots };
 }
 
 /** Lights cost every lit pixel on a phone: the whole scene shares two, the strips glow in every section. */
 const MAX_LAMPS = 2;
 /** The wardrobes' own lights at night: a glowing strip in each section and a warm light falling from it. */
 export function createWardrobeLamps(studioCtx: StudioContext, scene: THREE.Scene) {
+  requireStudioCtx(studioCtx, 'createWardrobeLamps');
+  const { lampSpots } = createDaylight({ studioCtx });
   const group = new THREE.Group(), strip = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe2b0), toneMapped: false });
   group.name = 'wardrobe-lamps';
   scene.add(group);
@@ -101,7 +109,7 @@ export function createWardrobeLamps(studioCtx: StudioContext, scene: THREE.Scene
     key = next;
     clear();
     if (!on) return;
-    const spots = cabinets.flatMap(c => lampSpots(studioCtx, c).map(s => ({ c, s }))), share = Math.max(1, Math.ceil(spots.length / MAX_LAMPS));
+    const spots = cabinets.flatMap(c => lampSpots(c).map(s => ({ c, s }))), share = Math.max(1, Math.ceil(spots.length / MAX_LAMPS));
     spots.forEach(({ c, s }, k) => {
       const turn = c.angle * Math.PI / 180, local = new THREE.Vector3(s.x, s.y, s.z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, turn);
       const at = new THREE.Vector3(c.x, c.y ?? 0, c.z).add(local);

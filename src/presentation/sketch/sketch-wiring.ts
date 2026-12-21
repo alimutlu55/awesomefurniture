@@ -14,6 +14,7 @@ import { createSketchSheet } from './sketch-sheet';
 import { createIntroCard } from '../components/intro-card';
 import { SKETCH_INTRO } from './sketch-intro';
 import type { SketchSheetPorts } from './sketch-sheet.ports';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
 /** A new sketch starts blank, as a sheet of paper, at a wardrobe's depth. */
 const START_DEPTH = 60;
@@ -35,7 +36,7 @@ export interface SketchWiringPorts {
   toast(message: string): void;
   track: TrackEvent;
   /** The business's catalog: a new piece a sketch makes is stamped with it (B78). */
-  catalog: CatalogPort;
+  studioCtx: CatalogPort;
   /** What the business offers, and the size its storage pieces start at: the sheet's ready-made sketches and fittings. */
   offer: SketchSheetPorts['offer'];
   startOf: SketchSheetPorts['startOf'];
@@ -45,16 +46,17 @@ export interface SketchWiringPorts {
  * Sketch in the editor: "Draw your own" in Add furniture opens a blank frame for a new piece, and the Sketch tool on a
  * selected wardrobe or storage piece opens it redrawn, ready to change. Built, the sketch is the piece, in one undo step.
  */
-export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint, refresh, closePanels, toast, track, catalog, offer, startOf }: SketchWiringPorts) {
-  const { cornerOffer } = createCornerChanges({ studioCtx: catalog });
-  const commands = createSketchCommands({ active, checkpoint, studioCtx: catalog });
+export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint, refresh, closePanels, toast, track, studioCtx, offer, startOf }: SketchWiringPorts) {
+  requireStudioCtx(studioCtx, 'createSketchWiring');
+  const { cornerOffer } = createCornerChanges({ studioCtx });
+  const commands = createSketchCommands({ active, checkpoint, studioCtx });
   let mode: 'new' | 'redraw' = 'new', opened = 0, draft: SketchDrawing | null = null, built = false;
-  const sheet = createSketchSheet({ known: catalog,
+  const sheet = createSketchSheet({ studioCtx,
     dom, lifetime, offer, startOf,
     // A redraw keeps the piece's own boards: it is built on the piece, whatever template is dropped.
     boardsOf: preset => {
-      const base = mode === 'redraw' ? active().state : createSketchPiece(catalog, preset);
-      return { boardThickness: wardrobePanelThickness(catalog, base), plinthHeight: plinthOf(base) };
+      const base = mode === 'redraw' ? active().state : createSketchPiece(studioCtx, preset);
+      return { boardThickness: wardrobePanelThickness(studioCtx, base), plinthHeight: plinthOf(base) };
     },
     check: sketch => commands.check(sketch, mode === 'redraw' ? active().state : undefined),
     cornerOffer: design => cornerOffer(design),
@@ -78,7 +80,7 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
       problems = commands.check(sketch).problems;
       if (!problems.length) {
         // A storage template's piece is made from its preset (B75); a redraw keeps the piece's own.
-        const piece = addPiece({ w: sketch.w, h: sketch.h, d: sketch.d, ...presetChoice(catalog, sketch.preset) });
+        const piece = addPiece({ w: sketch.w, h: sketch.h, d: sketch.d, ...presetChoice(studioCtx, sketch.preset) });
         if (!piece) return [{ path: 'frame', message: 'It does not fit in the room at that size. Make it smaller or move the furniture.' }];
         problems = commands.apply(piece, sketch).problems;
         draft = null;
@@ -87,9 +89,9 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     }
     if (problems.length) return problems;
     refresh();
-    const base = mode === 'redraw' ? active().state : createSketchPiece(catalog, sketch.preset);
-    const stock = wardrobePanelThickness(catalog, base);
-    const leaves = sketchToDesign(catalog, sketch, offer.offersFitting, base, catalog.offered('materials').map(entry => entry.item)).leaves.length;
+    const base = mode === 'redraw' ? active().state : createSketchPiece(studioCtx, sketch.preset);
+    const stock = wardrobePanelThickness(studioCtx, base);
+    const leaves = sketchToDesign(studioCtx, sketch, offer.offersFitting, base, studioCtx.offered('materials').map(entry => entry.item)).leaves.length;
     track('sketch_built', { mode, bays: sketchBays(sketch, stock).length, spaces: layoutSketch(sketch, stock, stock, plinthOf(base)).cells.length, leaves, duration_ms: Math.round(performance.now() - opened) });
     return [];
   }
@@ -98,8 +100,8 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     mode = 'new';
     built = false;
     opened = performance.now();
-    const base = createSketchPiece(catalog);
-    sheet.open(draft ?? emptyDrawing(START_DEPTH, wardrobePanelThickness(catalog, base), plinthOf(base)), 'Build in 3D');
+    const base = createSketchPiece(studioCtx);
+    sheet.open(draft ?? emptyDrawing(START_DEPTH, wardrobePanelThickness(studioCtx, base), plinthOf(base)), 'Build in 3D');
     track('sketch_opened', { mode });
   }
   function openRedraw() {
@@ -108,7 +110,7 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     mode = 'redraw';
     opened = performance.now();
     const state = active().state;
-    sheet.open(drawingFromSketch(read.sketch, { x: 0 }, wardrobePanelThickness(catalog, state), plinthOf(state)), 'Update piece');
+    sheet.open(drawingFromSketch(read.sketch, { x: 0 }, wardrobePanelThickness(studioCtx, state), plinthOf(state)), 'Update piece');
     track('sketch_opened', { mode });
   }
   // "Draw your own" lives in sheets drawn by other presenters (Add furniture): one delegated listener finds it.

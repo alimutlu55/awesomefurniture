@@ -145,7 +145,7 @@ export function businessProfileSchema(
     const schema = schemas[section.key];
     if (!schema) throw new Error(`Missing schema for profile section ${section.key}`);
     // A check stamps new pieces (hardware limits, own presets): its lookups read the registries, never the installed catalog.
-    const check: CheckChoice = choice => withRegistryItems(context.business, context.registries.collections, items => section.check(choice, { ...context, known: items }));
+    const check: CheckChoice = choice => withRegistryItems(context.business, context.registries.collections, items => section.check(choice, { ...context, studioCtx: items }));
     const built = schema(context.registries, check);
     const checked = 'checkedEntries' in built ? built.checkedEntries
       : built.superRefine((choice, refinement) => reportProblems(refinement, check(choice)));

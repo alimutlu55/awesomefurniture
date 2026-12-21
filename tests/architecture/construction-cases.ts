@@ -31,13 +31,13 @@ export const constructionCases: [string, EditorDesign][] = [
   ...PIECE_PRESETS.filter(p => 'layout' in p && p.id === 'drinks-cabinet').map(p => ['piece-preset-' + p.id, createEditorState(catalogPort(platformCatalog()), p.id)] as [string, EditorDesign]),
 ];
 for (const template of SHAPE_TEMPLATES) for (const doors of ['none', 'hinged'] as const) {
-  const base = createInitialDesign(), shape = createFromTemplate(template.id, { known: PLATFORM_KNOWN, w: base.w, h: base.h, maxN: 6 });
+  const base = createInitialDesign(), shape = createFromTemplate(template.id, { studioCtx: PLATFORM_KNOWN, w: base.w, h: base.h, maxN: 6 });
   constructionCases.push([`shape-${template.id}-${doors}`, { ...base, ...shape, doors, secs: Array.from({length:6}, () => []) }]);
 }
 for (const file of readdirSync('tests/fixtures/golden').filter(f => /^design-(regular-default|sloped-default|stepped-default)/.test(f))) {
   const data = JSON.parse(readFileSync('tests/fixtures/golden/' + file, 'utf8'));
   const base = createInitialDesign(), template = file.includes('sloped') ? 'sloped' : file.includes('stepped') ? 'stepped' : 'regular';
   const w = file.includes('narrow') ? 100 : base.w;
-  const shape = createFromTemplate(template, { known: PLATFORM_KNOWN, w, h: base.h, maxN: 6 });
+  const shape = createFromTemplate(template, { studioCtx: PLATFORM_KNOWN, w, h: base.h, maxN: 6 });
   constructionCases.push([file, { ...base, w, shape: shape.shape, n: data.n, wt: data.wt, secs: data.secs, dividers: data.dividers }]);
 }

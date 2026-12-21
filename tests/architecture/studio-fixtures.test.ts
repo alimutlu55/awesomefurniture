@@ -12,7 +12,7 @@ import { setCeilingDepth } from '../../src/domain/studio/studio-ceiling';
 import { studioProblems } from '../../src/domain/studio/studio-validation';
 import { fixturePiece, roomOf } from '../../src/domain/pieces/pieces';
 import { addFurnishing, moveFurnishing } from '../../src/domain/studio/furnishings/furnishing-edit';
-import { fixtureMeasures, fixtureMeasureText } from '../../src/presentation/editor/fixture-measures';
+import { createFixtureMeasures, fixtureMeasureText } from '../../src/presentation/editor/fixture-measures';
 import { studioObstacles } from '../../src/domain/studio/studio-obstacles';
 import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry';
 import { BOXING, FINISHES, FIXTURES, TAPS } from '../../src/domain/studio/fixtures/fixture-kinds';
@@ -25,6 +25,7 @@ import { createProjectCodec } from '../../src/infrastructure/serialization/proje
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { fixtureMeasures } = createFixtureMeasures({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
@@ -251,7 +252,7 @@ test('a fixture measures to a bed and a wardrobe, keeping its wall projection an
   const studio = addFurnishing(base, 'bed', { ...place.at(toilet.offset, front), angle: place.solid.angle }, 'single')!;
   const wardrobe = { id: 1, ...place.at(toilet.offset + toilet.width / 2 + 25 + 30, 30), angle: place.solid.angle,
     state: { ...createEditorState(platform), w: 60, d: 60, h: 200 } };
-  const labels = fixtureMeasures(PLATFORM_KNOWN, roomOf(PLATFORM_KNOWN, studio, [wardrobe]), toilet, false);
+  const labels = fixtureMeasures(roomOf(PLATFORM_KNOWN, studio, [wardrobe]), toilet, false);
   assert.ok(labels.some(m => m.text === fixtureMeasureText(25) && !m.edit));
   assert.ok(labels.some(m => m.text === fixtureMeasureText(30) && m.tone === 'warn'));
   assert.ok(labels.some(m => m.text === fixtureMeasureText(toilet.depth)));

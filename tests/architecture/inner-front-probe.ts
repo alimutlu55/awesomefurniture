@@ -28,7 +28,7 @@ export function innerFrontThicknesses(state: EditorState, known: StudioContext =
     (parent ?? group).add(mesh);
     return mesh;
   };
-  const renderer = createFittingRenderer({ known,
+  const renderer = createFittingRenderer({ studioCtx: known,
     resources: { M, wood: () => M('#d9c8b0'), shade: c => c },
     mp: materials.panel, md: materials.drawer, mf: materials.front, door: materials.door, mh: materials.hardware,
     h: state.h, d: state.d, box, geometry, group, getRenderDesign: () => state, garment: () => {},

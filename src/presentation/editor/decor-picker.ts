@@ -6,104 +6,111 @@ import { offeredPalettes } from '../../domain/materials/designer-palettes';
 import { createMaterialPanel } from './material-panel';
 import { createHandlesPanel } from './handles-panel';
 import { appendDecorBrowser } from './decor-browser';
-import { appendDoorStyle, syncDoorStyle } from './door-style-picker';
+import { appendDoorStyle, createDoorStylePicker } from './door-style-picker';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { createDesignCommands } from '../../application/commands/design-commands';
 import type { PickLoad } from './piece-picker.ports';
 import { handleFinishDef } from '../../domain/wardrobe/handles';
-import { appendSlidingDoors, syncSlidingDoors, type SlidingPanelCommands } from './sliding-doors-panel';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { createSlidingDoorsPanel, syncSlidingDoors, type SlidingPanelCommands } from './sliding-doors-panel';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setDecor' | 'finishCabinet' | 'setOwnDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette'
   | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'> & SlidingPanelCommands;
 /** Select in the panels: the pieces a person picks take the shown finish (piece-picker.ts). */
 export interface AllPorts { pick(load: PickLoad): void; pieces(): number }
-const decorPick = (studioCtx: StudioContext, zone: TargetZone, id: string): PickLoad => {
-  const sku = getDecor(studioCtx, id);
-  return { change: { kind: 'decor', zone, id }, colour: sku.pbr.baseHex, image: sku.pbr.swatchUrl ?? sku.pbr.textureUrl, name: sku.name };
-};
+/** The Finish panel's decor picker, offering the studio's materials. */
+export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createDecorPicker');
+  const { appendSlidingDoors } = createSlidingDoorsPanel({ studioCtx });
+  const { syncDoorStyle } = createDoorStylePicker({ studioCtx });
+  const decorPick = (zone: TargetZone, id: string): PickLoad => {
+    const sku = getDecor(studioCtx, id);
+    return { change: { kind: 'decor', zone, id }, colour: sku.pbr.baseHex, image: sku.pbr.swatchUrl ?? sku.pbr.textureUrl, name: sku.name };
+  };
+
+  /**
+   * The Finish panel: the boards of the piece with their finishes and large real samples (material-panel.ts) first; the
+   * rarer choices under More: designer palettes, drawer interiors and back panels. Given `handles`, the Doors & handles panel
+   * (handles-panel.ts) is mounted there: the doors' style, the handle, its colour and size, the fittings' metal. A finish
+   * chosen goes on the selected piece; All puts it on every piece.
+   */
+  function bindDecorPicker(root: HTMLElement, piece: Commands, all: AllPorts | undefined, handles: HTMLElement | null | undefined) {
+    const document = root.ownerDocument;
+    root.classList.add('decor-picker');
+    root.replaceChildren();
+    const commands = piece;
+    const materials = studioCtx.offered('materials').map(entry => entry.item);
+    const panel = createMaterialPanel(studioCtx, document, {
+      decor: (zone, id) => commands.setOwnDecor(zone, id),
+      whole: id => commands.finishCabinet(id),
+      pieces: () => all?.pieces() ?? 1,
+      materials,
+      ...(all ? { pick: part => all.pick(decorPick(part.zone, part.id)) } : {}),
+    });
+    panels.set(root, panel);
+    root.append(panel.element);
+    // More: what is chosen less often.
+    const more = document.createElement('details');
+    more.className = 'mp-more-section';
+    more.innerHTML = '<summary>More</summary>';
+    root.append(more);
+    const palettes = document.createElement('div'); palettes.className = 'decor-palettes';
+    palettes.setAttribute('role', 'group'); palettes.setAttribute('aria-label', 'Designer palettes');
+    const visiblePalettes = offeredPalettes(materials);
+    for (const palette of visiblePalettes) {
+      const button = document.createElement('button'); button.type = 'button'; button.dataset.designerPalette = palette.id;
+      button.textContent = palette.name; button.onclick = () => commands.applyDesignerPalette(palette.id); palettes.appendChild(button);
+    }
+    if (visiblePalettes.length) more.append(palettes);
+    for (const [zone, title] of [['drawers', 'Drawer interiors'], ['backing', 'Back panels']] as const) {
+      const section = document.createElement('details');
+      section.dataset.decorSection = zone;
+      section.innerHTML = `<summary>${title}<small data-decor-summary="${zone}"></small></summary>`;
+      appendDecorBrowser(section, zone, title, commands.setOwnDecor, materials);
+      more.appendChild(section);
+    }
+    if (!handles) return;
+    const doors = createHandlesPanel(document, {
+      studioCtx,
+      handleFinish: finish => commands.setHandleFinish(finish),
+      handle: (kind, size) => commands.setHandle(kind, size),
+      accessory: finish => commands.setAccessoryFinish(finish),
+      pieces: () => all?.pieces() ?? 1,
+      ...(all ? { pick: h => all.pick({ change: { kind: 'handles', ...h },
+        colour: handleFinishDef(studioCtx, h.finish).colour, name: 'these handles' }) } : {}),
+    });
+    handles.replaceChildren(doors.element);
+    appendDoorStyle(doors.doors, commands, studioCtx);
+    appendSlidingDoors(doors.doors, commands);
+    handlePanels.set(root, { panel: doors, root: handles, limits: studioCtx.limits });
+  }
+
+  function syncDecorPicker(root: HTMLElement, design: EditorDesign) {
+    panels.get(root)?.sync(design);
+    const materials = resolveMaterials(design), zones = boardFinishZones(design), single = isSingleBoardUnit(design);
+    const more = root.querySelector<HTMLElement>('.mp-more-section');
+    if (more) more.hidden = single;
+    const ids = Object.fromEntries(Object.entries(materialZoneFields).map(([zone, field]) => [zone, materials[field]])) as Record<TargetZone, string | undefined>;
+    for (const section of root.querySelectorAll<HTMLElement>('[data-decor-section]')) {
+      const zone = section.dataset.decorSection as TargetZone;
+      section.hidden = !zones.includes(zone);
+      section.dataset.selectedDecor = ids[zone] ?? '';
+    }
+    for (const button of root.querySelectorAll<HTMLButtonElement>('[data-decor-id]')) {
+      const selected = ids[button.dataset.decorZone as keyof typeof ids] === button.dataset.decorId;
+      button.classList.toggle('on', selected); button.setAttribute('aria-pressed', String(selected));
+    }
+    for (const summary of root.querySelectorAll<HTMLElement>('[data-decor-summary]')) {
+      const id = ids[summary.dataset.decorSummary as keyof typeof ids];
+      summary.textContent = id ? decorBadge(getDecor(studioCtx, id)) : 'Same as the inside';
+    }
+    const doors = handlePanels.get(root);
+    if (doors) { doors.panel.sync(design); syncDoorStyle(doors.root, design, doors.limits); syncSlidingDoors(doors.panel.doors, design); }
+  }
+  return { bindDecorPicker, syncDecorPicker };
+}
 const panels = new WeakMap<HTMLElement, ReturnType<typeof createMaterialPanel>>();
 /** Each picker's Doors & handles panel, and what its catalog allows the doors' gap to be (B69). */
 const handlePanels = new WeakMap<HTMLElement, { panel: ReturnType<typeof createHandlesPanel>; root: HTMLElement; limits: CatalogPort['limits'] }>();
-
-/**
- * The Finish panel: the boards of the piece with their finishes and large real samples (material-panel.ts) first; the
- * rarer choices under More: designer palettes, drawer interiors and back panels. Given `handles`, the Doors & handles panel
- * (handles-panel.ts) is mounted there: the doors' style, the handle, its colour and size, the fittings' metal. A finish
- * chosen goes on the selected piece; All puts it on every piece.
- */
-export function bindDecorPicker(studioCtx: StudioContext, root: HTMLElement, piece: Commands, all: AllPorts | undefined, handles: HTMLElement | null | undefined) {
-  const document = root.ownerDocument;
-  root.classList.add('decor-picker');
-  root.replaceChildren();
-  const commands = piece;
-  const materials = studioCtx.offered('materials').map(entry => entry.item);
-  const panel = createMaterialPanel(studioCtx, document, {
-    decor: (zone, id) => commands.setOwnDecor(zone, id),
-    whole: id => commands.finishCabinet(id),
-    pieces: () => all?.pieces() ?? 1,
-    materials,
-    ...(all ? { pick: part => all.pick(decorPick(studioCtx, part.zone, part.id)) } : {}),
-  });
-  panels.set(root, panel);
-  root.append(panel.element);
-  // More: what is chosen less often.
-  const more = document.createElement('details');
-  more.className = 'mp-more-section';
-  more.innerHTML = '<summary>More</summary>';
-  root.append(more);
-  const palettes = document.createElement('div'); palettes.className = 'decor-palettes';
-  palettes.setAttribute('role', 'group'); palettes.setAttribute('aria-label', 'Designer palettes');
-  const visiblePalettes = offeredPalettes(materials);
-  for (const palette of visiblePalettes) {
-    const button = document.createElement('button'); button.type = 'button'; button.dataset.designerPalette = palette.id;
-    button.textContent = palette.name; button.onclick = () => commands.applyDesignerPalette(palette.id); palettes.appendChild(button);
-  }
-  if (visiblePalettes.length) more.append(palettes);
-  for (const [zone, title] of [['drawers', 'Drawer interiors'], ['backing', 'Back panels']] as const) {
-    const section = document.createElement('details');
-    section.dataset.decorSection = zone;
-    section.innerHTML = `<summary>${title}<small data-decor-summary="${zone}"></small></summary>`;
-    appendDecorBrowser(section, zone, title, commands.setOwnDecor, materials);
-    more.appendChild(section);
-  }
-  if (!handles) return;
-  const doors = createHandlesPanel(document, {
-    catalog: studioCtx,
-    handleFinish: finish => commands.setHandleFinish(finish),
-    handle: (kind, size) => commands.setHandle(kind, size),
-    accessory: finish => commands.setAccessoryFinish(finish),
-    pieces: () => all?.pieces() ?? 1,
-    ...(all ? { pick: h => all.pick({ change: { kind: 'handles', ...h },
-      colour: handleFinishDef(studioCtx, h.finish).colour, name: 'these handles' }) } : {}),
-  });
-  handles.replaceChildren(doors.element);
-  appendDoorStyle(doors.doors, commands, studioCtx);
-  appendSlidingDoors(studioCtx, doors.doors, commands);
-  handlePanels.set(root, { panel: doors, root: handles, limits: studioCtx.limits });
-}
-
-export function syncDecorPicker(studioCtx: StudioContext, root: HTMLElement, design: EditorDesign) {
-  panels.get(root)?.sync(design);
-  const materials = resolveMaterials(design), zones = boardFinishZones(design), single = isSingleBoardUnit(design);
-  const more = root.querySelector<HTMLElement>('.mp-more-section');
-  if (more) more.hidden = single;
-  const ids = Object.fromEntries(Object.entries(materialZoneFields).map(([zone, field]) => [zone, materials[field]])) as Record<TargetZone, string | undefined>;
-  for (const section of root.querySelectorAll<HTMLElement>('[data-decor-section]')) {
-    const zone = section.dataset.decorSection as TargetZone;
-    section.hidden = !zones.includes(zone);
-    section.dataset.selectedDecor = ids[zone] ?? '';
-  }
-  for (const button of root.querySelectorAll<HTMLButtonElement>('[data-decor-id]')) {
-    const selected = ids[button.dataset.decorZone as keyof typeof ids] === button.dataset.decorId;
-    button.classList.toggle('on', selected); button.setAttribute('aria-pressed', String(selected));
-  }
-  for (const summary of root.querySelectorAll<HTMLElement>('[data-decor-summary]')) {
-    const id = ids[summary.dataset.decorSummary as keyof typeof ids];
-    summary.textContent = id ? decorBadge(getDecor(studioCtx, id)) : 'Same as the inside';
-  }
-  const doors = handlePanels.get(root);
-  if (doors) { doors.panel.sync(design); syncDoorStyle(studioCtx, doors.root, design, doors.limits); syncSlidingDoors(doors.panel.doors, design); }
-}
 
 export function enterFinish(root: HTMLElement) { panels.get(root)?.enter(); }

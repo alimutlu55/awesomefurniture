@@ -11,7 +11,7 @@ export interface ShapeTemplate {
   name: string;
   description: string;
   /** Proposed starting sections. Weights are relative, as in the editor design. */
-  create(size: { w: number; h: number; maxN: number; thickness?: number | undefined; known: StudioContext }): { shape: WardrobeShape; n: number; wt: number[] };
+  create(size: { w: number; h: number; maxN: number; thickness?: number | undefined; studioCtx: StudioContext }): { shape: WardrobeShape; n: number; wt: number[] };
 }
 
 const r = (v: number) => Math.round(v * 10) / 10;
@@ -38,8 +38,9 @@ export const SHAPE_TEMPLATES: readonly ShapeTemplate[] = [
   },
   {
     id: 'stepped', name: 'Stepped', description: 'Different heights per section',
-    create: ({ w, h, maxN, thickness = DEFAULT_THICKNESS, known }) => {
-      const n = Math.min(3, maxN), parts = partitionPositions(known, { w, n, wt: Array(n).fill(100), construction: { panelThicknessMm: Math.round(thickness * 10) } }), drop = Math.min(40, (h - MIN_OUTER_HEIGHT - 60) / Math.max(1, n - 1));
+    create: ({ w, h, maxN, thickness = DEFAULT_THICKNESS, studioCtx }) => {
+      const n = Math.min(3, maxN), parts = partitionPositions(studioCtx, { w, n, wt: Array(n).fill(100), construction: { panelThicknessMm: Math.round(thickness * 10) } }), drop = Math.min(40,
+          (h - MIN_OUTER_HEIGHT - 60) / Math.max(1, n - 1));
       const top: ShapePoint[] = [{ x: 0, y: h }];
       parts.forEach((p, k) => {
         const y0 = r(h - drop * k), y1 = r(h - drop * (k + 1));
@@ -108,7 +109,7 @@ export function shapeTemplate(id: ShapeTemplateId): ShapeTemplate {
 }
 
 /** A template's starting skeleton, guaranteed valid for this size or regular. */
-export function createFromTemplate(id: ShapeTemplateId, size: { w: number; h: number; maxN: number; thickness?: number | undefined; plinth?: number | undefined; known: StudioContext }) {
+export function createFromTemplate(id: ShapeTemplateId, size: { w: number; h: number; maxN: number; thickness?: number | undefined; plinth?: number | undefined; studioCtx: StudioContext }) {
   const result = shapeTemplate(id).create(size);
   return shapeProblems(result.shape, size.w, size.thickness, size.plinth).length ? { ...SHAPE_TEMPLATES[0]!.create(size), shape: { template: id, top: [{ x: 0, y: size.h }, { x: size.w, y: size.h }] } } : result;
 }

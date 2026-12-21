@@ -16,7 +16,7 @@ import { plinthSetbackOf } from '../../domain/wardrobe/plinth-setback';
 import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 type UnitStatePick = Pick<EditorDesign, 'n' | 'wt' | 'fin' | 'materials' | 'leftPanelThickness' | 'rightPanelThickness' | 'endPanelThickness' | 'endPanelSides' | 'cornerStrip' | 'shape'>;
 type Unit = UnitPose & { readonly state: UnitPose['state'] & UnitStatePick & { readonly secs: readonly (readonly EditorItem[])[] } };
@@ -32,6 +32,7 @@ interface RunResources {
  * what it holds, so dragging a unit along the wall extends and splits the worktop as it goes.
  */
 export function createKitchenRunRenderer(studioCtx: StudioContext, scene: THREE.Scene, resources: RunResources) {
+  requireStudioCtx(studioCtx, 'createKitchenRunRenderer');
   const group = new THREE.Group();
   group.name = 'kitchen-runs';
   scene.add(group);
@@ -69,7 +70,7 @@ export function createKitchenRunRenderer(studioCtx: StudioContext, scene: THREE.
       const frame = new THREE.Group();
       frame.position.set(p.x, p.y, p.z); frame.rotation.y = p.angle * Math.PI / 180;
       const material = boardMaterial(p.state, 'plinth');
-      drawKitchenFixture({ known: studioCtx, group: frame, design: p.state, hitMaterial: material, panel: material, front: material,
+      drawKitchenFixture({ studioCtx, group: frame, design: p.state, hitMaterial: material, panel: material, front: material,
         M: resources.M, owned: [], hits: [], measure: null, interactive: false });
       frame.userData.ownerId = p.ownerId; group.add(frame);
     }

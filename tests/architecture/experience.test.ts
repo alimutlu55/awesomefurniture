@@ -12,10 +12,11 @@ import { stageShift } from '../../src/presentation/experience/stage-framing';
 import { fitSummary } from '../../src/presentation/experience/reveal';
 import { createSceneLooks, surfaceLook } from '../../src/presentation/viewport/scene-looks';
 import { syncFurnitureTransparency } from '../../src/presentation/viewport/wardrobe-occlusion';
-import { TIMES_OF_DAY, lampSpots } from '../../src/presentation/viewport/daylight';
+import { TIMES_OF_DAY, createDaylight } from '../../src/presentation/viewport/daylight';
 import { MIDDAY_LIGHT } from '../../src/presentation/viewport/scene-lighting';
 import { readPreferences } from '../../src/presentation/experience/preferences';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+const { lampSpots } = createDaylight({ studioCtx: PLATFORM_KNOWN });
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 
 test('a space in the welcome builds, previewed empty and planned for everyday belongings', () => {
@@ -161,7 +162,7 @@ test('the day starts from the editor’s own light, and each section gets a ligh
   assert.ok(built.ok);
   const scene = projectToScene(built.ok ? built.project : null as never)!;
   for (const cabinet of scene.wardrobes) {
-    const spots = lampSpots(PLATFORM_KNOWN, cabinet), state = cabinet.state;
+    const spots = lampSpots(cabinet), state = cabinet.state;
     assert.ok(spots.length >= 1);
     for (const s of spots) {
       assert.ok(Math.abs(s.x) + s.width / 2 <= state.w / 2 + .01, 'inside the width');

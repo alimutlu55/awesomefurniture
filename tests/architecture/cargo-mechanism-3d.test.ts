@@ -30,7 +30,7 @@ function drawn(design: EditorDesign) {
     (parent ?? group).add(mesh);
     return mesh;
   };
-  const renderer = createKitchenFittingRenderer({ known: PLATFORM_KNOWN, box, group, d: design.d, rearFace: .6, unit: design.unit as never,
+  const renderer = createKitchenFittingRenderer({ studioCtx: PLATFORM_KNOWN, box, group, d: design.d, rearFace: .6, unit: design.unit as never,
     materials: { front: M('#fff'), inside: M('#eee'), M } as never, reveal: .3, shelfSpan: (x0, x1) => kitchenShelfSpan(PLATFORM_KNOWN, design, x0, x1) });
   // The fixed boards a frame brings for its runners are cut in its space and drawn with it (kitchen-seats.ts).
   const room = pulloutRoom(item, { y0: FLOOR, w: sw }, undefined, { floor: FLOOR, ceiling: top, stock: 1.8 });

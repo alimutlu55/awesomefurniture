@@ -1,7 +1,8 @@
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
 const {dependencies}=require('./helpers/editor-fixture.cjs');
 const {createCameraController}=require('../src/presentation/viewport/camera-controller.js');
-function fixture(width=1200,domOverrides={},ports={}){let time=0;const c=vm.createContext({az:0,el:.1,dist:500,tgt:new (require('three').Vector3)(0,100,0),tgtY:100,vs:0,vsT:0,vy:0,vz:1,vzT:1,camGoal:null,zoomTarget:null,zoomAnchor:null,zoomFocus:null,reducedCameraMotion:{matches:false},activeCabinet:()=>({x:0,y:0,z:0,angle:0}),S:{w:200,h:200,d:60,item:-1,divider:-1},focusOn:false,inside:()=>false});Object.assign(c,createCameraController({...dependencies(c),dom:{...require('./helpers/dom-fixture.cjs').domFixture(),width,...domOverrides},clock:{now:()=>time},...ports}));const transition=c.cameraTransition;c.cameraTransition=(...a)=>{transition(...a);if(c.camGoal)c.camGoal.start=time};return{run:s=>vm.runInContext(s,c),time:t=>time=t}}
+function fixture(width=1200,domOverrides={},ports={}){let time=0;const c=vm.createContext({az:0,el:.1,dist:500,tgt:new (require('three').Vector3)(0,100,0),tgtY:100,vs:0,vsT:0,vy:0,vz:1,vzT:1,camGoal:null,zoomTarget:null,zoomAnchor:null,zoomFocus:null,reducedCameraMotion:{matches:false},activeCabinet:()=>({x:0,y:0,z:0,angle:0}),S:{w:200,h:200,d:60,item:-1,divider:-1},focusOn:false,inside:()=>false});Object.assign(c,createCameraController({studioCtx: PLATFORM_STUDIO, ...dependencies(c),dom:{...require('./helpers/dom-fixture.cjs').domFixture(),width,...domOverrides},clock:{now:()=>time},...ports}));const transition=c.cameraTransition;c.cameraTransition=(...a)=>{transition(...a);if(c.camGoal)c.camGoal.start=time};return{run:s=>vm.runInContext(s,c),time:t=>time=t}}
 
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} != ${b}`);
 test('a framing never changes the zoom unless it is one the user asked for',()=>{const{run}=fixture();run('cameraTransition({az:.4,el:.3,dist:250,x:50,y:150,z:20},600);cameraTick(600,1/60)');near(run('dist'),500);near(run('az'),.4);near(run('tgt.y'),150);run('cameraFlyTo({az:.4,el:.3,dist:900,x:0,y:100,z:0});cameraTick(5000,1/60)');near(run('dist'),500);run('cameraTransition({az:.4,el:.3,dist:250,x:50,y:150,z:20},600,true);cameraTick(9000,1/60)');near(run('dist'),250)});
@@ -82,7 +83,7 @@ test('a panel or sheet taking part of the view moves nothing: the furniture keep
 
 test('drawer resizing uses the new canvas dimensions even before its DOM rectangle catches up',()=>{
  const THREE=require('three'),cam=new THREE.PerspectiveCamera(35,375/812,5,50000);
- const camera=createCameraController({dom:{},resources:{cam,cv:{getBoundingClientRect:()=>({width:375,height:812})}},cameraState:{vs:0,vz:1}});
+ const camera=createCameraController({studioCtx: PLATFORM_STUDIO, dom:{},resources:{cam,cv:{getBoundingClientRect:()=>({width:375,height:812})}},cameraState:{vs:0,vz:1}});
  for(const size of [{width:375,height:406},{width:844,height:195},{width:1440,height:900}]) {
   camera.applyView(size);
   near(cam.aspect,size.width/size.height);

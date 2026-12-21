@@ -5,8 +5,8 @@
  * carriages).
  */
 export function keptFirst<T>(offered: readonly T[], current: string | undefined, idOf: (item: T) => string,
-  known: (id: string) => T | undefined): { readonly items: readonly T[]; readonly kept: string | undefined } {
+  lookUp: (id: string) => T | undefined): { readonly items: readonly T[]; readonly kept: string | undefined } {
   if (current === undefined || offered.some(item => idOf(item) === current)) return { items: offered, kept: undefined };
-  const item = known(current);
+  const item = lookUp(current);
   return item === undefined ? { items: offered, kept: undefined } : { items: [item, ...offered], kept: current };
 }

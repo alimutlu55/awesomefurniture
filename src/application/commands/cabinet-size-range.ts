@@ -19,7 +19,7 @@ export function createCabinetSizeRange(studioCtx: StudioContext, getScene: () =>
         if (cached && nextKey === key) return cached;
         const original = structuredClone(scene);
         let probe = original;
-        const commands = createSceneCommands(() => probe, { studioCtx: studioCtx }), catalogue = furnitureModule(cabinet.state).sizes(studioCtx, cabinet.state);
+        const commands = createSceneCommands(() => probe, { studioCtx }), catalogue = furnitureModule(cabinet.state).sizes(studioCtx, cabinet.state);
         const result = {} as Ranges;
         for (const axis of ['w', 'h', 'd'] as const) {
             const start = cabinet.state[axis];

@@ -178,7 +178,7 @@ test('Sketch offers only door choices that build on the selected space', () => {
       return { seen, design, problems: sketchProblems(PLATFORM_KNOWN, seen.sketch!, design, offers, leaves), piece: null };
     };
     const desk = { drawing: () => drawing, read, picked: () => ({ cell: read().seen.cells[0]!.path }) } as SketchDesk;
-    const html = createSketchPicked({ known: PLATFORM_KNOWN, desk, offers }).markup()!;
+    const html = createSketchPicked({ studioCtx: PLATFORM_KNOWN, desk, offers }).markup()!;
     return Array.from(html.matchAll(/data-front="(\w+)"/g), match => match[1]);
   }
   assert.deepEqual(options(55, 180), ['open', 'door', 'door', 'pair']);

@@ -6,18 +6,21 @@ import { createCabinetDrag } from './cabinet-drag.js';
 import { createDividerDrag } from './divider-drag.js';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { interiorFloorOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { fittingSmartGuides } from './interior-smart-guides';
+import { createInteriorSmartGuides } from './interior-smart-guides';
 import { autoGuideTranslation } from './smart-guides';
 import { INTERIOR_SNAP_CM, snapToleranceCm } from '../../domain/geometry/alignment';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./editor-gestures.ports').CreateEditorGesturesPorts} ports */
-export function createEditorGestures({ known, dom, camera, rendering, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, geometry, cabinetGeometry, resources, model, commands, sceneCommands, history, room }) {
+export function createEditorGestures({ studioCtx, dom, camera, rendering, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, geometry, cabinetGeometry, resources, model, commands, sceneCommands, history, room }) {
+    requireStudioCtx(studioCtx, 'createEditorGestures');
+    const { fittingSmartGuides } = createInteriorSmartGuides({ studioCtx });
     const { $, matchMedia } = dom;
-    const { pick, hover } = createSceneSelection({ known, dom, picking, renderState, inspector, selectionState, model, resources, camera, room });
-    const { beginItemEdgeResize, moveItemEdgeResize, finishItemEdgeResize, buildSnapContext, snapPxPerCm, snapItemEdge, setManualItemSize } = createItemResize({ known, dom, geometry, model, picking, camera, cameraState, interactionState, commands, history, shellState, inspector, renderState, shell, callbacks: { get cancelMovement() {
+    const { pick, hover } = createSceneSelection({ studioCtx, dom, picking, renderState, inspector, selectionState, model, resources, camera, room });
+    const { beginItemEdgeResize, moveItemEdgeResize, finishItemEdgeResize, buildSnapContext, snapPxPerCm, snapItemEdge, setManualItemSize } = createItemResize({ studioCtx, dom, geometry, model, picking, camera, cameraState, interactionState, commands, history, shellState, inspector, renderState, shell, callbacks: { get cancelMovement() {
                 return cancelMovement;
             } } });
-    const { beginRotation, rotateFromPointer, finishRotation, beginWardrobeDrag, moveWardrobeFromPointer, finishWardrobeDrag } = createCabinetDrag({ known, dom, camera, inspector, model, picking, interactionState, cameraState, resources, sceneCommands, renderState, history, cabinetGeometry, callbacks: { get cancelMovement() {
+    const { beginRotation, rotateFromPointer, finishRotation, beginWardrobeDrag, moveWardrobeFromPointer, finishWardrobeDrag } = createCabinetDrag({ studioCtx, dom, camera, inspector, model, picking, interactionState, cameraState, resources, sceneCommands, renderState, history, cabinetGeometry, callbacks: { get cancelMovement() {
                 return cancelMovement;
             }, wallGuide: segment => rendering.wallGuide(segment), assist: sides => rendering.assist(sides) } });
     const { beginDividerDrag, moveDividerDrag, finishDividerDrag } = createDividerDrag({ dom, resources, model, picking, camera, cameraState, interactionState, commands, rendering, history, inspector });
@@ -78,11 +81,11 @@ export function createEditorGestures({ known, dom, camera, rendering, inspector,
         }
         rendering.holdOverlay(true);
         const swap = interactionState.moveMode === 'swap' || e.shiftKey;
-        const state = model.activeCabinet().state, stock = wardrobePanelThickness(known, state);
+        const state = model.activeCabinet().state, stock = wardrobePanelThickness(studioCtx, state);
         let to = -1, bayL = -state.w / 2 + stock;
         // The pointer is held inside the wardrobe interior, so the item stops at the borders instead of following the pointer out.
         // More than 30 cm outside is the cancel zone. The gaps between sections snap to the nearest section.
-        const xL = -state.w / 2 + stock, xR = state.w / 2 - stock, yB = interiorFloorOf(known, state), yT = state.h - stock, cancelZone = !p || Math.max(xL - p.x, p.x - xR, yB - p.y, p.y - yT) > 30, px = p ? Math.max(xL, Math.min(xR, p.x)) : 0, py = p ? Math.max(yB, Math.min(yT, p.y)) : 0;
+        const xL = -state.w / 2 + stock, xR = state.w / 2 - stock, yB = interiorFloorOf(studioCtx, state), yT = state.h - stock, cancelZone = !p || Math.max(xL - p.x, p.x - xR, yB - p.y, p.y - yT) > 30, px = p ? Math.max(xL, Math.min(xR, p.x)) : 0, py = p ? Math.max(yB, Math.min(yT, p.y)) : 0;
         if (!cancelZone) {
             let best = Infinity;
             for (let i = 0, l = xL; i < state.n; l += ws[i] + stock, i++) {
@@ -110,7 +113,7 @@ export function createEditorGestures({ known, dom, camera, rendering, inspector,
                 plan = slot === undefined ? { valid: false, reason: 'Point at another item to swap. Both items must fit their new sections.' } : geometry.planItemMove(from, to, slot, true);
             }
             else {
-                plan = geometry.planFreeMove(from, to, { x: local - w / 2, y: centerY - it.h / 2 - (interiorFloorOf(known, model.activeCabinet().state)) }, { free: true });
+                plan = geometry.planFreeMove(from, to, { x: local - w / 2, y: centerY - it.h / 2 - (interiorFloorOf(studioCtx, model.activeCabinet().state)) }, { free: true });
                 if (plan.valid && !e.altKey) {
                     const rect = plan.layouts?.[to]?.[plan.index];
                     if (rect) {
@@ -120,11 +123,11 @@ export function createEditorGestures({ known, dom, camera, rendering, inspector,
                         const drag = interactionState.drag;
                         if (drag && !drag.held) drag.held = new Set();
                         const held = drag?.held;
-                        const d = autoGuideTranslation(fittingSmartGuides(known, model.activeCabinet().state, geometry, to, from.i === to ? from.j : -1, rect, frame),
+                        const d = autoGuideTranslation(fittingSmartGuides(model.activeCabinet().state, geometry, to, from.i === to ? from.j : -1, rect, frame),
                             ['x', 'y', 'z'], snapToleranceCm(cmPer10px > 0 ? 10 / cmPer10px : 0, e.pointerType === 'touch', INTERIOR_SNAP_CM), held);
                         if (Math.hypot(d.x, d.y) > 1e-6) {
                             const aligned = geometry.planFreeMove(from, to, { x: rect.x0 + d.x,
-                                y: rect.y0 - interiorFloorOf(known, model.activeCabinet().state) + d.y }, { free: true });
+                                y: rect.y0 - interiorFloorOf(studioCtx, model.activeCabinet().state) + d.y }, { free: true });
                             if (aligned.valid) plan = aligned;
                         }
                     }

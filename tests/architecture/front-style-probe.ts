@@ -6,7 +6,7 @@ import { fittingPanels, sectionDividerBoards, sectionUprights } from '../../src/
 import { interiorFloorOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../src/domain/wardrobe/carcass';
 import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
 import { createFittingRenderer } from '../../src/presentation/viewport/fitting-renderer';
-import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
+import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 
@@ -28,7 +28,7 @@ function handlesIn(group: THREE.Object3D, w: number): { x: number; y: number }[]
  * bay's centre, the shared boards' spans): its handles (count and where), and its front meshes drawn from a style. */
 export function renderFittings(design: EditorDesign, known: StudioContext = PLATFORM_KNOWN) {
   const state = stateOf(design), geometry = createWardrobeGeometry(known, () => state), group = new THREE.Group(), materials = createCabinetMaterials(known, { M }, state);
-  const renderer = createFittingRenderer({ known, resources: { M, wood: () => M('#d9c8b0'), shade: c => c },
+  const renderer = createFittingRenderer({ studioCtx: known, resources: { M, wood: () => M('#d9c8b0'), shade: c => c },
     mp: materials.panel, md: materials.drawer, mf: materials.front, door: materials.door, mh: materials.hardware,
     h: state.h, d: state.d, box: boxIn(group), geometry, group, getRenderDesign: () => state, garment: () => {} });
   const stock = wardrobePanelThickness(known, state), iy = interiorFloorOf(known, state);
@@ -51,7 +51,8 @@ export function renderFittings(design: EditorDesign, known: StudioContext = PLAT
 
 /** The handles 3D draws on a piece's doors (hinged or sliding; a kitchen unit's too), where each is on the piece. */
 export function renderDoorHandles(design: EditorDesign, known: StudioContext = PLATFORM_KNOWN): { x: number; y: number }[] {
+  const { renderCabinetDoors } = createDoorRenderer({ studioCtx: known });
   const state = stateOf(design), group = new THREE.Group(), materials = createCabinetMaterials(known, { M }, state);
-  renderCabinetDoors(known, state, createWardrobeGeometry(known, () => state).widths(), group, boxIn(group), () => new THREE.Group(), { M }, materials.front, materials.hardware);
+  renderCabinetDoors(state, createWardrobeGeometry(known, () => state).widths(), group, boxIn(group), () => new THREE.Group(), { M }, materials.front, materials.hardware);
   return handlesIn(group, state.w);
 }

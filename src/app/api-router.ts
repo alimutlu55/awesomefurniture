@@ -41,7 +41,7 @@ async function handleRest(request: Request, env: ApiEnvironment, url: URL, analy
   // An image is always paid for: without a credit runtime the charge refuses before Gemini is called.
   if (url.pathname === '/api/design-images') {
     // The design is read with the request business's items (B90), never the platform's.
-    return handleDesignImage(request, env, fetch, featureCharge(credits, 'ai-image'), { allowMock: allowTest, known: studioContext(business.catalog) });
+    return handleDesignImage(request, env, fetch, featureCharge(credits, 'ai-image'), { allowMock: allowTest, studioCtx: studioContext(business.catalog) });
   }
   return await handleCredits(request, credits, business.entry.id)
     ?? Response.json({ error: { code: 'NOT_FOUND', message: 'Unknown API endpoint.' } }, { status: 404 });

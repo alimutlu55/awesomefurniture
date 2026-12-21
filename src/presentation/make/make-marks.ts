@@ -2,10 +2,10 @@ import type { Board } from '../../domain/drawings/cabinet-boards';
 import { type Measure, partMeasures, pieceMeasures, thinAxis, type Vec3 } from '../../domain/make/make-measures';
 import type { MakePart, MakePiece } from '../../domain/make/make-parts';
 import { translate } from '../i18n/language';
-import { fittingIcon, hardwareDisplay } from './make-panel-tabs';
+import { fittingIcon, createMakePanelTabs } from './make-panel-tabs';
 import { fittingTools } from '../../domain/hardware/hardware-registry';
 import type { Fixing } from './make-player';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /** A length (centimetres) as the person reads it, in their unit. */
 export type LengthText = (cm: number) => string;
@@ -145,81 +145,88 @@ function numberMarks(pr: Projector, piece: MakePiece, offsetOf: (b: Board) => Ve
   return out;
 }
 
-/**
- * A joint being fixed, as an assembly manual draws it: a dashed line from where each fastener waits into its hole, the
- * hole ringed, and beside them what goes in, counted ("×4", the screw and its size).
- */
-function fixingMarks(studioCtx: StudioContext, pr: Projector, fixing: Fixing, size: { w: number; h: number; left?: number }, fs: number) {
-  let out = '', seen = 0;
-  const tails: (readonly [number, number])[] = [], heads: (readonly [number, number])[] = [];
-  for (const l of fixing.lines) {
-    const a = pr(l.from), b = pr(l.to);
-    if (!a || !b) continue;
-    seen = Math.max(seen, l.seen);
-    if (l.go < 1) out += `<g style="opacity:${n1(l.seen * (1 - l.go ** 6))}">${line(a, b, 'make-way')}</g>`;
-    out += `<circle class="make-at${l.go >= 1 ? ' home' : ''}" style="opacity:${n1(l.seen)}" cx="${n1(b[0])}" cy="${n1(b[1])}" r="${n1(fs * .38)}"/>`;
-    tails.push(a); heads.push(b);
-  }
-  if (!tails.length || !fixing.hardware.length) return out;
-  // The callout stands clear of the joint, beside it where the view has room, with a leader to the nearest fastener.
-  const rows = fixing.hardware.map(h => {
-    const disp = hardwareDisplay(studioCtx, h);
-    return { ...h, name: esc(translate(disp.name)), label: `×${h.qty}`, small: esc(disp.size) };
-  });
-  // How it goes in, as the manual's arrow says it: turned, tapped, hammered, by hand (the hardware registry's cue).
-  const cue = esc(translate(fittingTools(fixing.hardware[0]!.kind, fixing.hardware[0]!.size).cue));
-  const row = fs * 2.1, pad = fs * .6, icon = fs * 1.5, cueRow = cue ? fs * 1.6 : 0;
-  const top = 64, bottom = size.h - 112, left = Math.max(12, size.left ?? 0), right = size.w - 12;
-  const rawW = pad * 2 + Math.max(icon + fs * .5 + Math.max(...rows.map(r => (r.name.length + r.label.length + 2) * fs * .6 + r.small.length * fs * .52)), cue.length * fs * .5);
-  const bw = Math.min(Math.max(140, right - left), rawW), bh = pad * 2 + rows.length * row - fs * .4 + cueRow;
-  const xs = [...tails, ...heads].map(p => p[0]), ys = [...tails, ...heads].map(p => p[1]), gap = 28;
-  const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as const, mx = (box[0] + box[2]) / 2, my = (box[1] + box[3]) / 2;
-  const clampX = (x: number) => Math.max(left + bw / 2, Math.min(right - bw / 2, x));
-  const clampY = (y: number) => Math.max(top + bh / 2, Math.min(bottom - bh / 2, y));
-  const spots = [
-    [box[2] + gap + bw / 2, clampY(my)],
-    [box[0] - gap - bw / 2, clampY(my)],
-    [clampX(mx), box[1] - gap - bh / 2],
-    [clampX(mx), box[3] + gap + bh / 2],
-  ] as const;
-  const fits = (c: readonly [number, number]) => c[0] - bw / 2 >= left && c[0] + bw / 2 <= right && c[1] - bh / 2 >= top && c[1] + bh / 2 <= bottom;
-  // On narrow mobile screens where horizontal spots would clamp over the hardware, prefer above or below the joint.
-  const clearance = (c: readonly [number, number]) => {
-    const cx0 = clampX(c[0]) - bw / 2, cy0 = clampY(c[1]) - bh / 2, cx1 = cx0 + bw, cy1 = cy0 + bh;
-    const ox = Math.max(0, Math.min(cx1, box[2] + 10) - Math.max(cx0, box[0] - 10));
-    const oy = Math.max(0, Math.min(cy1, box[3] + 10) - Math.max(cy0, box[1] - 10));
-    return -(ox * oy);
-  };
-  const spot = spots.find(fits) ?? [...spots].sort((a, b) => clearance(b) - clearance(a))[0]!;
-  const cx = clampX(spot[0]), cy = clampY(spot[1]);
-  const near = tails.reduce((m, p) => Math.hypot(p[0] - cx, p[1] - cy) < Math.hypot(m[0] - cx, m[1] - cy) ? p : m);
-  const x0 = cx - bw / 2, y0 = cy - bh / 2, ex = Math.max(x0, Math.min(x0 + bw, near[0])), ey = Math.max(y0, Math.min(y0 + bh, near[1]));
-  out += `<g class="make-callout" style="opacity:${n1(seen)}"><line class="make-lead" x1="${n1(near[0])}" y1="${n1(near[1])}" x2="${n1(ex)}" y2="${n1(ey)}"/>`
-    + `<rect class="make-tag" x="${n1(x0)}" y="${n1(y0)}" width="${n1(bw)}" height="${n1(bh)}" rx="${n1(fs * .7)}"/>`;
-  rows.forEach((r, i) => {
-    const y = y0 + pad + i * row + (row - fs * .4) / 2, tx = x0 + pad + icon + fs * .5;
-    out += fittingIcon(r.kind).replace('<svg class="make-ico"', `<svg class="make-callico" x="${n1(x0 + pad)}" y="${n1(y - icon / 2)}" width="${n1(icon)}" height="${n1(icon)}"`)
-      + `<text class="make-tagt" font-size="${n1(fs * 1.05)}" x="${n1(tx)}" y="${n1(y)}" dy=".35em" dominant-baseline="alphabetic"><tspan class="make-calln">${r.name}</tspan> ${r.label}`
-      + `${r.small ? `<tspan class="make-calls" font-size="${n1(fs * .85)}" dx="${n1(fs * .45)}">${r.small}</tspan>` : ''}</text>`;
-  });
-  if (cue) out += `<text class="make-calls make-cue" font-size="${n1(fs * .85)}" x="${n1(x0 + pad)}" y="${n1(y0 + pad + rows.length * row + fs * .3)}" dy=".35em">${cue}</text>`;
-  return out + '</g>';
-}
+/** Make's drawn marks of a piece, under the studio's items. */
+export function createMakeMarks({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createMakeMarks');
+  const { hardwareDisplay } = createMakePanelTabs({ studioCtx });
 
-/** Everything Make writes over the model for its state, in screen pixels. */
-export function marksSvg(studioCtx: StudioContext, piece: MakePiece, state: MarksState, pr: Projector, offsetOf: (b: Board) => Vec3, length: LengthText, size: { w: number; h: number; left?: number }, fs = 13) {
-  const placed: Box[] = [];
-  let out = '';
-  // A build step: only the numbers of the parts it adds, the piece's own sizes would measure what is not there yet.
-  // While a joint is fixed, only what goes into it.
-  if (state.building && state.adjusting?.length) return gapMarks(pr, state.adjusting, length, fs, placed);
-  if (state.building) return state.fixing ? fixingMarks(studioCtx, pr, state.fixing, size, fs) : numberMarks(pr, piece, offsetOf, size, fs, null, state.building);
-  if (state.measures) {
-    const part = state.selected === null ? null : piece.parts.find(p => p.n === state.selected) ?? null;
-    if (part) out = measureMarks(pr, partMeasures(part, state.apart < .05), length, fs, () => offsetOf(part.boards[0]!), placed);
-    else if (state.apart < .05) out = measureMarks(pr, pieceMeasures(piece).filter(m => !(state.open && m.part !== undefined)), length, fs, () => [0, 0, 0], placed);
-    else out = sizeLabels(pr, piece, offsetOf, length, fs, state.solidFronts && !state.open, placed);
+  /**
+   * A joint being fixed, as an assembly manual draws it: a dashed line from where each fastener waits into its hole, the
+   * hole ringed, and beside them what goes in, counted ("×4", the screw and its size).
+   */
+  function fixingMarks(pr: Projector, fixing: Fixing, size: { w: number; h: number; left?: number }, fs: number) {
+    let out = '', seen = 0;
+    const tails: (readonly [number, number])[] = [], heads: (readonly [number, number])[] = [];
+    for (const l of fixing.lines) {
+      const a = pr(l.from), b = pr(l.to);
+      if (!a || !b) continue;
+      seen = Math.max(seen, l.seen);
+      if (l.go < 1) out += `<g style="opacity:${n1(l.seen * (1 - l.go ** 6))}">${line(a, b, 'make-way')}</g>`;
+      out += `<circle class="make-at${l.go >= 1 ? ' home' : ''}" style="opacity:${n1(l.seen)}" cx="${n1(b[0])}" cy="${n1(b[1])}" r="${n1(fs * .38)}"/>`;
+      tails.push(a); heads.push(b);
+    }
+    if (!tails.length || !fixing.hardware.length) return out;
+    // The callout stands clear of the joint, beside it where the view has room, with a leader to the nearest fastener.
+    const rows = fixing.hardware.map(h => {
+      const disp = hardwareDisplay(h);
+      return { ...h, name: esc(translate(disp.name)), label: `×${h.qty}`, small: esc(disp.size) };
+    });
+    // How it goes in, as the manual's arrow says it: turned, tapped, hammered, by hand (the hardware registry's cue).
+    const cue = esc(translate(fittingTools(fixing.hardware[0]!.kind, fixing.hardware[0]!.size).cue));
+    const row = fs * 2.1, pad = fs * .6, icon = fs * 1.5, cueRow = cue ? fs * 1.6 : 0;
+    const top = 64, bottom = size.h - 112, left = Math.max(12, size.left ?? 0), right = size.w - 12;
+    const rawW = pad * 2 + Math.max(icon + fs * .5 + Math.max(...rows.map(r => (r.name.length + r.label.length + 2) * fs * .6 + r.small.length * fs * .52)), cue.length * fs * .5);
+    const bw = Math.min(Math.max(140, right - left), rawW), bh = pad * 2 + rows.length * row - fs * .4 + cueRow;
+    const xs = [...tails, ...heads].map(p => p[0]), ys = [...tails, ...heads].map(p => p[1]), gap = 28;
+    const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as const, mx = (box[0] + box[2]) / 2, my = (box[1] + box[3]) / 2;
+    const clampX = (x: number) => Math.max(left + bw / 2, Math.min(right - bw / 2, x));
+    const clampY = (y: number) => Math.max(top + bh / 2, Math.min(bottom - bh / 2, y));
+    const spots = [
+      [box[2] + gap + bw / 2, clampY(my)],
+      [box[0] - gap - bw / 2, clampY(my)],
+      [clampX(mx), box[1] - gap - bh / 2],
+      [clampX(mx), box[3] + gap + bh / 2],
+    ] as const;
+    const fits = (c: readonly [number, number]) => c[0] - bw / 2 >= left && c[0] + bw / 2 <= right && c[1] - bh / 2 >= top && c[1] + bh / 2 <= bottom;
+    // On narrow mobile screens where horizontal spots would clamp over the hardware, prefer above or below the joint.
+    const clearance = (c: readonly [number, number]) => {
+      const cx0 = clampX(c[0]) - bw / 2, cy0 = clampY(c[1]) - bh / 2, cx1 = cx0 + bw, cy1 = cy0 + bh;
+      const ox = Math.max(0, Math.min(cx1, box[2] + 10) - Math.max(cx0, box[0] - 10));
+      const oy = Math.max(0, Math.min(cy1, box[3] + 10) - Math.max(cy0, box[1] - 10));
+      return -(ox * oy);
+    };
+    const spot = spots.find(fits) ?? [...spots].sort((a, b) => clearance(b) - clearance(a))[0]!;
+    const cx = clampX(spot[0]), cy = clampY(spot[1]);
+    const near = tails.reduce((m, p) => Math.hypot(p[0] - cx, p[1] - cy) < Math.hypot(m[0] - cx, m[1] - cy) ? p : m);
+    const x0 = cx - bw / 2, y0 = cy - bh / 2, ex = Math.max(x0, Math.min(x0 + bw, near[0])), ey = Math.max(y0, Math.min(y0 + bh, near[1]));
+    out += `<g class="make-callout" style="opacity:${n1(seen)}"><line class="make-lead" x1="${n1(near[0])}" y1="${n1(near[1])}" x2="${n1(ex)}" y2="${n1(ey)}"/>`
+      + `<rect class="make-tag" x="${n1(x0)}" y="${n1(y0)}" width="${n1(bw)}" height="${n1(bh)}" rx="${n1(fs * .7)}"/>`;
+    rows.forEach((r, i) => {
+      const y = y0 + pad + i * row + (row - fs * .4) / 2, tx = x0 + pad + icon + fs * .5;
+      out += fittingIcon(r.kind).replace('<svg class="make-ico"', `<svg class="make-callico" x="${n1(x0 + pad)}" y="${n1(y - icon / 2)}" width="${n1(icon)}" height="${n1(icon)}"`)
+        + `<text class="make-tagt" font-size="${n1(fs * 1.05)}" x="${n1(tx)}" y="${n1(y)}" dy=".35em" dominant-baseline="alphabetic"><tspan class="make-calln">${r.name}</tspan> ${r.label}`
+        + `${r.small ? `<tspan class="make-calls" font-size="${n1(fs * .85)}" dx="${n1(fs * .45)}">${r.small}</tspan>` : ''}</text>`;
+    });
+    if (cue) out += `<text class="make-calls make-cue" font-size="${n1(fs * .85)}" x="${n1(x0 + pad)}" y="${n1(y0 + pad + rows.length * row + fs * .3)}" dy=".35em">${cue}</text>`;
+    return out + '</g>';
   }
-  if (state.numbers) out += numberMarks(pr, piece, offsetOf, size, fs, state.selected);
-  return out;
+
+  /** Everything Make writes over the model for its state, in screen pixels. */
+  function marksSvg(piece: MakePiece, state: MarksState, pr: Projector, offsetOf: (b: Board) => Vec3, length: LengthText, size: { w: number; h: number; left?: number }, fs = 13) {
+    const placed: Box[] = [];
+    let out = '';
+    // A build step: only the numbers of the parts it adds, the piece's own sizes would measure what is not there yet.
+    // While a joint is fixed, only what goes into it.
+    if (state.building && state.adjusting?.length) return gapMarks(pr, state.adjusting, length, fs, placed);
+    if (state.building) return state.fixing ? fixingMarks(pr, state.fixing, size, fs) : numberMarks(pr, piece, offsetOf, size, fs, null, state.building);
+    if (state.measures) {
+      const part = state.selected === null ? null : piece.parts.find(p => p.n === state.selected) ?? null;
+      if (part) out = measureMarks(pr, partMeasures(part, state.apart < .05), length, fs, () => offsetOf(part.boards[0]!), placed);
+      else if (state.apart < .05) out = measureMarks(pr, pieceMeasures(piece).filter(m => !(state.open && m.part !== undefined)), length, fs, () => [0, 0, 0], placed);
+      else out = sizeLabels(pr, piece, offsetOf, length, fs, state.solidFronts && !state.open, placed);
+    }
+    if (state.numbers) out += numberMarks(pr, piece, offsetOf, size, fs, state.selected);
+    return out;
+  }
+  return { marksSvg };
 }

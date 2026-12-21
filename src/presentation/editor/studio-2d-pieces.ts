@@ -6,7 +6,7 @@ import { pieceAxes, piecePoint } from '../../domain/pieces/piece-motion';
 import type { RoomSelection } from '../viewport/studio-renderer';
 import { createTransform, type Point2D, type ViewportTransform } from './studio-2d-canvas';
 import type { Guide } from './studio-drag';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 interface PlanPiecePorts {
   readonly model: { scene: { studio?: Studio | undefined; wardrobes: readonly CabinetData[] }; snapshot(): string; restore(snapshot: string): void };
@@ -29,6 +29,7 @@ function planPieceKey(target: Element): PieceKey | null {
  * flush and lined up against a wall it comes near, a toilet along its wall; as far as the room allows, one undo step.
  * Shift moves freely; a tap only selects it. */
 export function createPlanPieces(studioCtx: StudioContext, ports: PlanPiecePorts) {
+  requireStudioCtx(studioCtx, 'createPlanPieces');
   let drag: { key: PieceKey; pointer: number; start: Point2D; client: Point2D; original: Studio; snapshot: string; moved: boolean; lock: PieceTarget | null; guides: Guide[] } | null = null;
   const point = (e: PointerEvent, svg: Element) => {
     const r = svg.getBoundingClientRect();

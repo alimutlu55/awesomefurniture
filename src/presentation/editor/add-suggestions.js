@@ -5,9 +5,10 @@ import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { frontRailNeeds, railDropOf, railFacesFront } from '../../domain/wardrobe/interior-values';
 import { isKitchen } from '../../domain/furniture/furniture';
 import { piecePreset } from '../../domain/furniture/piece-presets';
-import { kitchenSuggestions } from './kitchen-suggestions';
+import { createKitchenSuggestions } from './kitchen-suggestions';
 import { addKinds } from '../../domain/furniture/fitting-fit';
 import { measureNumber, unitSuffix } from './editor-format.js';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /** Add item menu content for the selected space: which fittings fit, ranked, with the reason and the
  * hint shown on each card, and a one-line description of the space. This is presentation copy; the
  * sizing rules it asks come from the wardrobe rules (domain/geometry/wardrobe-rules).
@@ -17,13 +18,15 @@ import { measureNumber, unitSuffix } from './editor-format.js';
  * @param {import('../../domain/catalog/studio-context').StudioContext} studioCtx The studio's items, by id.
  * @param {() => boolean} [open] Whether the piece's fronts are open, so what is behind its doors is in reach. */
 export function createAddSuggestions(studioCtx, getDesign, rules, offersFitting, open = () => false) {
+    requireStudioCtx(studioCtx, 'createAddSuggestions');
+    const { kitchenSuggestions } = createKitchenSuggestions({ studioCtx });
     const { edgeGap, effectiveMin, itemFeasible, fitShortfall, sectionSpaceMeasurements, spaceSpan } = rules;
     /** The cards for what suits the piece (`more` false), or for every other kind that fits it, under More (fitting-fit.ts,
      * D4). @param {boolean} [more] */
     function suggestions(more = false) {
         // A kitchen unit offers kitchen fittings, ranked by the registry.
         const design = getDesign();
-        if (isKitchen(design)) return kitchenSuggestions(studioCtx, design, rules, offersFitting, more);
+        if (isKitchen(design)) return kitchenSuggestions(design, rules, offersFitting, more);
         // A rail hangs the piece's rail drop under the top of its space (interior-values.ts): it must be within reach.
         const railDrop = railDropOf(design);
         const preset = piecePreset(studioCtx, design.piecePreset);

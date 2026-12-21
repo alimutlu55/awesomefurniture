@@ -5,7 +5,7 @@ import { doorLayouts, hangDoorsProblem, takesNoDoors, type DoorLayoutOption } fr
 import { openDoorSpaces, ownedFrontProblem } from '../../domain/wardrobe/door-shaping';
 import { leafKey } from '../../domain/wardrobe/front-styles';
 import { slides } from '../../domain/wardrobe/sliding-doors';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 const UNDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>';
 /** How far beside a space (on a board between two) a pointer still counts as in it. Centimetres. */
@@ -27,6 +27,7 @@ function thumbnail(piece: EditorState, spaces: readonly DoorArea[], option: Door
  * door on an open space or takes a door off. Each change is one undo step. Done, Escape or a tap off the piece ends it.
  */
 export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
+    requireStudioCtx(studioCtx, 'createDoorMode');
     const { view, lifetime, selectionState } = ports, doc = view.ownerDocument, win = doc.defaultView;
     const bar = doc.createElement('div');
     bar.className = 'door-bar'; bar.hidden = true; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Doors');

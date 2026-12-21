@@ -15,7 +15,7 @@ import { resolveMaterials } from '../../src/domain/materials/configured-material
 import { createProject } from '../../src/domain/project/project';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { drawerMaterialPopover, leafHandlePopover, leafMaterialPopover, leafStylePopover } from '../../src/presentation/editor/leaf-popovers';
+import { createLeafPopovers } from '../../src/presentation/editor/leaf-popovers';
 import { alone } from './rule-fixtures';
 const installedPort = () => catalogPort(testCatalog);
 
@@ -27,6 +27,7 @@ const testCatalog = catalogFromSource({ business: 'minimal', profile: fixture('m
 const testKnown = studioContext(testCatalog);
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: testKnown });
 const catalog = catalogPort(testCatalog);
+const { leafMaterialPopover, drawerMaterialPopover, leafHandlePopover, leafStylePopover } = createLeafPopovers({ studioCtx: catalog });
 const FRONT = 'kronospan-k7166-bs', NOT_OFFERED = 'egger-h3170-st12';
 
 /** Just enough of a document for the popovers: they write `innerHTML` and look up a body to write into. */
@@ -63,21 +64,21 @@ function door(): EditorState {
 const no = () => true;
 
 test('minimal · the Material popover lists its one front material, the drawer one its one drawer material', () => {
-  const html = drawn(leafMaterialPopover(catalog, fakeDocument(), door(), '0.0.0', no));
+  const html = drawn(leafMaterialPopover(fakeDocument(), door(), '0.0.0', no));
   assert.deepEqual(ids(html, 'data-leaf-decor-id'), [FRONT]);
-  const drawer = drawn(drawerMaterialPopover(catalog, fakeDocument(), door(), 0, 0, no));
+  const drawer = drawn(drawerMaterialPopover(fakeDocument(), door(), 0, 0, no));
   assert.deepEqual(ids(drawer, 'data-drawer-decor-id'), [FRONT]);
 });
 
 test('minimal · the Handle popover lists its one handle and one finish, and no Push to open', () => {
-  const html = drawn(leafHandlePopover(catalog, fakeDocument(), door(), '0.0.0', no));
+  const html = drawn(leafHandlePopover(fakeDocument(), door(), '0.0.0', no));
   assert.deepEqual(ids(html, 'data-leaf-handle-kind'), ['knob']);
   assert.deepEqual(ids(html, 'data-leaf-handle-finish'), ['matte_black']);
   assert.ok(!html.includes('data-leaf-handle-none'), 'push to open is not offered');
 });
 
 test('minimal · the Style popover shows one style card, and no glazing to choose', () => {
-  const html = drawn(leafStylePopover(catalog, fakeDocument(), door(), '0.0.0', no, no));
+  const html = drawn(leafStylePopover(fakeDocument(), door(), '0.0.0', no, no));
   assert.deepEqual(ids(html, 'data-style-key'), ['shaker']);
   assert.deepEqual(ids(html, 'data-leaf-glass-id'), []);
 });
@@ -91,7 +92,7 @@ test('minimal · a saved door holding a material it does not offer opens, draws,
   const opened = projectToScene(createProjectCodec({ studioCtx: studioContext(testCatalog) }).deserializeProject(json))!, state = opened.wardrobes[0]!.state as EditorState;
   assert.equal(state.fronts?.leaves?.['0.0.0']?.decor, NOT_OFFERED, 'it opens with its own material');
   assert.ok(JSON.stringify(placePieces(testKnown, alone(state))).includes(NOT_OFFERED), 'and draws in it');
-  const html = drawn(leafMaterialPopover(catalog, fakeDocument(), state, '0.0.0', no));
+  const html = drawn(leafMaterialPopover(fakeDocument(), state, '0.0.0', no));
   assert.deepEqual(ids(html, 'data-leaf-decor-id').sort(), [FRONT, NOT_OFFERED].sort());
   assert.deepEqual(chosen(html, 'data-leaf-decor-id'), [NOT_OFFERED]);
   // Setting it again is refused; clearing it is not.
@@ -105,7 +106,8 @@ test('joinery · the Handle popover shows its own handle', () => {
   const resolved = resolveCatalog(fixture('joinery'), { business: 'joinery', assets: '/businesses/joinery/' });
   assert.ok(resolved.ok);
   const joinery = catalogPort(resolved.catalog), state = createEditorState(installedPort());
+  const { leafHandlePopover } = createLeafPopovers({ studioCtx: joinery });
   state.doors = 'hinged';
-  const html = drawn(leafHandlePopover(joinery, fakeDocument(), state, '0.0.0', no));
+  const html = drawn(leafHandlePopover(fakeDocument(), state, '0.0.0', no));
   assert.ok(ids(html, 'data-leaf-handle-kind').includes('b:joinery:oak-bar'));
 });

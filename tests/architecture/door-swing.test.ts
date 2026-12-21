@@ -12,9 +12,10 @@ import { createMake3d } from '../../src/presentation/make/make-3d';
 import { createFrontAnimation } from '../../src/presentation/viewport/front-animation';
 import { resolveMaterials } from '../../src/domain/materials/configured-materials';
 import { PUSH_TO_OPEN } from '../../src/domain/wardrobe/handles';
-import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
+import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_KNOWN });
 const platform = catalogPort(platformCatalog());
 
 const DEG = Math.PI / 180;
@@ -32,7 +33,7 @@ function renderDoors(change: Partial<ReturnType<typeof createEditorState>>) {
   const widths = createWardrobeGeometry(PLATFORM_KNOWN, () => design).widths();
   const group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial();
-  const pivots = renderCabinetDoors(PLATFORM_KNOWN, design, widths, group, box as never, (() => new THREE.Group()) as never, { M: () => mat } as never, mat, mat);
+  const pivots = renderCabinetDoors(design, widths, group, box as never, (() => new THREE.Group()) as never, { M: () => mat } as never, mat, mat);
   const scene = { poseKey: '', pieces: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, design }] };
   pivots.forEach(pivot => Object.assign(pivot.userData, { state: design, wardrobe: 1 }));
   const fronts = createFrontMotionState(), animate = createFrontAnimation(PLATFORM_KNOWN, fronts);

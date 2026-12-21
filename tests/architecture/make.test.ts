@@ -105,8 +105,10 @@ test('a kitchen unit and a sloped wardrobe are taken apart too', () => {
 });
 
 // The marks: drawn over the editor's view in screen pixels, every label clear of every other.
-import { marksSvg, type Projector } from '../../src/presentation/make/make-marks';
-import { partSheetSvg } from '../../src/presentation/make/make-sheet';
+import { createMakeMarks, type Projector } from '../../src/presentation/make/make-marks';
+import { createMakeSheet } from '../../src/presentation/make/make-sheet';
+const { partSheetSvg } = createMakeSheet({ studioCtx: PLATFORM_KNOWN });
+const { marksSvg } = createMakeMarks({ studioCtx: PLATFORM_KNOWN });
 
 const text = (cm: number) => String(Math.round(cm * 10) / 10);
 /** A plain view from the front and a little to the side and above, 3 px per centimetre, as a camera would give. */
@@ -116,14 +118,14 @@ const labels = (svg: string) => [...svg.matchAll(/<rect class="make-tag" x="([-\
   .map(m => [Number(m[1]), Number(m[2]), Number(m[1]) + Number(m[3]), Number(m[2]) + Number(m[4])] as const);
 
 test('the piece is measured overall on screen: its width, height and depth are written', () => {
-  const svg = marksSvg(PLATFORM_KNOWN, piece(wardrobe), marksState, camera, () => [0, 0, 0], text, { w: 900, h: 900 });
+  const svg = marksSvg(piece(wardrobe), marksState, camera, () => [0, 0, 0], text, { w: 900, h: 900 });
   for (const size of ['100', '220', '60']) assert.ok(svg.includes(`>${size}</text>`), size);
 });
 
 test('no two labels overlap, for the whole piece, for every part picked, and taken apart', () => {
   const mp = piece(wardrobe);
   for (const state of [marksState, { ...marksState, apart: 1 }, ...mp.parts.map(p => ({ ...marksState, selected: p.n }))]) {
-    const boxes = labels(marksSvg(PLATFORM_KNOWN, mp, state, camera, () => [0, 0, 0], text, { w: 900, h: 900 }));
+    const boxes = labels(marksSvg(mp, state, camera, () => [0, 0, 0], text, { w: 900, h: 900 }));
     assert.ok(boxes.length > 0);
     for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
       const a = boxes[i]!, b = boxes[j]!;
@@ -140,7 +142,7 @@ test('every figure shows the length of what it measures, and a shelf\'s height s
   assert.ok(shelf.boards.length >= 3, 'several shelves of one part');
   const heights = partMeasures(shelf).filter(m => m.ordinate);
   assert.deepEqual(heights.map(m => m.b[1]).sort((a, b) => a - b), shelf.boards.map(b => b.y0).sort((a, b) => a - b), 'one height for each shelf, to its underside');
-  const svg = marksSvg(PLATFORM_KNOWN, mp, { ...marksState, selected: shelf.n }, camera, () => [0, 0, 0], text, { w: 900, h: 900 });
+  const svg = marksSvg(mp, { ...marksState, selected: shelf.n }, camera, () => [0, 0, 0], text, { w: 900, h: 900 });
   let found = 0;
   for (const m of heights) {
     const label = [...svg.matchAll(/<rect class="make-tag" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*\/><text[^>]*>([^<]+)<\/text>/g)].find(x => x[5] === text(m.length));
@@ -154,11 +156,11 @@ test('every figure shows the length of what it measures, and a shelf\'s height s
 
 test('a point behind the camera is left out rather than drawn wrongly', () => {
   const behind: Projector = p => p[0] > 50 ? false : [p[0], p[1]];
-  assert.doesNotThrow(() => marksSvg(PLATFORM_KNOWN, piece(wardrobe), marksState, behind, () => [0, 0, 0], text, { w: 900, h: 900 }));
+  assert.doesNotThrow(() => marksSvg(piece(wardrobe), marksState, behind, () => [0, 0, 0], text, { w: 900, h: 900 }));
 });
 
 test('a part sheet gives the finished size and the cut size with the banding taken off', () => {
-  const door = piece(wardrobe).parts.find(p => p.name === 'Door')!, svg = partSheetSvg(PLATFORM_KNOWN, door, text, 'Oak', 1);
+  const door = piece(wardrobe).parts.find(p => p.name === 'Door')!, svg = partSheetSvg(door, text, 'Oak', 1);
   assert.ok(svg.includes(`${text(door.cut.length)} × ${text(door.cut.width)} × ${text(door.cut.thickness)}`));
   assert.ok(svg.includes(`✂ ${text(door.cut.length - .2)} × ${text(door.cut.width - .2)}`));
 });

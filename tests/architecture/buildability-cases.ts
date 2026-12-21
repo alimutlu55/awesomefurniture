@@ -27,7 +27,7 @@ export function proposals(w: number, h: number, d: number, template: 'regular' |
   const blank = () => {
     const s = createEditorState(platform);
     Object.assign(s, { w, h, d, doors });
-    if (template !== 'regular') { const start = createFromTemplate(template, { known: PLATFORM_KNOWN, w, h, maxN: 6 }); Object.assign(s, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) }); }
+    if (template !== 'regular') { const start = createFromTemplate(template, { studioCtx: PLATFORM_KNOWN, w, h, maxN: 6 }); Object.assign(s, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) }); }
     return s;
   };
   return generateDesignedLayouts(PLATFORM_KNOWN, createWardrobeGeometry(PLATFORM_KNOWN, () => blank()).plannerConfig()).slice(0, 2).map(p => { const s = blank(); createDesignCommands(PLATFORM_KNOWN, () => s, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p as never); return s; });

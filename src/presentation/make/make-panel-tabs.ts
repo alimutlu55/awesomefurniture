@@ -13,7 +13,7 @@ import type { Stage } from '../../domain/make/make-assembly';
 import { findHandleKind, handleDisplayName } from '../../domain/wardrobe/handles';
 import { findHinge, hingeDisplayName } from '../../domain/wardrobe/hinges';
 import { hardwareVariantName, ownHardwareItem } from '../../domain/hardware/piece-variants';
-import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
@@ -44,41 +44,82 @@ export const fittingIcon = (kind: FittingKind) => `<svg class="make-ico" viewBox
 /** A size as sold: millimetres when it is a bare number ("550 mm"), as written otherwise ("7 × 50", "110°"). */
 export const sold = (size?: string) => !size ? '' : /^\d+$/.test(size) ? size + ' mm' : size.replace(/^(\d[\d ×.]*)$/, '$1 mm');
 
-/** Formats hardware items into readable titles and dimensions for buy lists, tables, and chips. */
-export function hardwareDisplay(studioCtx: StudioContext, b: { kind: FittingKind; size?: string; item?: string }): { name: string; size: string } {
-  if (b.kind === 'hinge' && b.item) {
-    const def = findHinge(studioCtx, b.item);
-    if (def?.code) return { name: hingeDisplayName(def), size: sold(b.size) };
+/** Make's hardware tab, naming the studio's hardware. */
+export function createMakePanelTabs({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createMakePanelTabs');
+
+  /** Formats hardware items into readable titles and dimensions for buy lists, tables, and chips. */
+  function hardwareDisplay(b: { kind: FittingKind; size?: string; item?: string }): { name: string; size: string } {
+    if (b.kind === 'hinge' && b.item) {
+      const def = findHinge(studioCtx, b.item);
+      if (def?.code) return { name: hingeDisplayName(def), size: sold(b.size) };
+    }
+    if (b.kind === 'handle' && b.item) {
+      const def = findHandleKind(studioCtx, b.item);
+      if (def?.code) return { name: handleDisplayName(def), size: sold(b.size) };
+    }
+    // An own product of an entry with a collection (an own leg, an own flap stay) by its name and code (B48).
+    const own = ownHardwareItem(studioCtx, b.kind, b.item);
+    if (own) return { name: hardwareVariantName(own), size: sold(b.size) };
+    if (b.size?.includes('cargo frame') || (b.kind === 'support' && b.size?.includes('cargo'))) {
+      const v = CARGO_MECHANISM_ENTRY.variants?.find(x => x.key === 'frame');
+      return { name: v?.name ?? 'Cargo pull-out frame', size: 'steel chassis + 4 slide brackets (2–3 pręt)' };
+    }
+    if (b.size?.includes('cargo basket')) {
+      const style = b.size.includes('solid') ? 'solid Arena' : 'wire';
+      return { name: `Cargo ${style} basket`, size: 'clip-on basket + Separator divider' };
+    }
+    if ((b.kind === 'bracket' || b.kind === 'plate') && b.size?.includes('cargo')) {
+      return { name: 'Cargo front bracket', size: '103.5×36.5 mm 3D + GTV move' };
+    }
+    if (b.kind === 'screw' && b.size === 'M4 × 6') {
+      const v = CARGO_MECHANISM_ENTRY.variants?.find(x => x.key === 'slide-lock');
+      return { name: v?.name ?? 'Slide locking screw', size: 'M4 × 6 mm machine screw' };
+    }
+    // A pair, left and right: the size is the rails' length. Nothing is said of the extension or a soft close the runner
+    // registry does not give (bottom-mounted with a rear hook and front lock; a cargo pull-out's slides say theirs in its steps).
+    if (b.kind === 'runner' && b.size) return { name: 'Drawer runners, left and right', size: `${b.size} mm pair` };
+    // A variant with a name of its own (a wooden or an expanding dowel, a drawer lock's plate or lever) is called that.
+    const variant = b.size ? hardware(b.kind)?.variants?.find(v => v.sizeLabel === b.size && v.label) : undefined;
+    if (variant) return { name: variant.label!, size: variant.sizeText ?? sold(b.size) };
+    return { name: FITTING_NAMES[b.kind] ?? hardware(b.kind)?.display.listLine.label ?? b.kind, size: sold(b.size) };
   }
-  if (b.kind === 'handle' && b.item) {
-    const def = findHandleKind(studioCtx, b.item);
-    if (def?.code) return { name: handleDisplayName(def), size: sold(b.size) };
+
+  /** How it goes together (joints, back), whether the drilling checks out, and everything to buy, counted. */
+  function hardwareTab(piece: MakePiece, allowAssembly = true, offered: OfferedMethods = EVERY_METHOD) {
+    // The business's methods in the family the piece saves in a field of its own, its own one kept when not offered.
+    // A switch for every family a person chooses (`inMake`) on the piece, where it has a choice: the business's methods,
+    // and the piece's own when the business does not offer it. One its method cannot build here is shown, not offered.
+    const design = piece.piece.design, chosen = pieceMethods(design);
+    const switches = METHODS.families.filter(family => family.inMake && chosen[family.key] !== undefined).map(family => {
+      const now = chosen[family.key]!, methods = [...offered(family.key)];
+      if (!methods.some(method => method.key === now)) methods.push(METHODS.method(family.key, now));
+      if (methods.length < 2) return '';
+      return `<div class="make-line"><span>${family.label}</span><span class="unit-seg" role="group" aria-label="${family.label}">${methods.map(m => {
+      const why = m.key === now ? undefined : choiceRefusal(studioCtx, design, family.key, m.key);
+      return `<button type="button" data-family="${family.key}" data-method="${m.key}" aria-pressed="${now === m.key}"${why ? ' disabled' : ''}`
+        + ` title="${esc(why ? `${m.label}: ${why}` : m.label)}">${esc(m.short ?? m.label)}</button>`;
+    }).join('')}</span></div>`;
+    }).join('');
+    const partOf = (board: number) => piece.parts.find(p => p.ids.includes(board))!;
+    const checks = piece.findings.length
+      ? piece.findings.slice(0, 6).map((f, k) => { const p = partOf(f.board); return `<button type="button" class="make-row make-check bad" data-n="${p.n}" data-finding="${k}">`
+        + `<span class="make-mark" aria-hidden="true">!</span><span class="make-n">${p.n}</span><span class="make-name" translate="no">${esc(p.name)}</span>`
+        + `<b><span>${FINDINGS[f.kind]}</span> · ${Math.abs(f.gap)} mm</b></button>`; }).join('')
+      : '<div class="make-row make-check ok"><span class="make-mark" aria-hidden="true">✓</span><span></span><span class="make-name">Drilling checked</span><b></b></div>';
+    // A back over the thickness a nail holds is not nailed.
+    return switches
+      + `<div class="make-rows">${checks}</div>`
+      + `<div class="make-rows">${piece.buy.map(b => {
+      const disp = hardwareDisplay(b);
+      const inner = `${fittingIcon(b.kind)}<span class="make-name">${esc(disp.name)}`
+        + `${disp.size ? ` <small translate="no">${esc(disp.size)}</small>` : ''}</span><b>×${b.qty}</b>`;
+      return allowAssembly
+        ? `<button type="button" class="make-row make-buy" data-hardware="${b.kind}" data-size="${esc(b.size ?? '')}" title="View assembly stages">${inner}</button>`
+        : `<div class="make-row make-buy">${inner}</div>`;
+    }).join('')}</div>`;
   }
-  // An own product of an entry with a collection (an own leg, an own flap stay) by its name and code (B48).
-  const own = ownHardwareItem(studioCtx, b.kind, b.item);
-  if (own) return { name: hardwareVariantName(own), size: sold(b.size) };
-  if (b.size?.includes('cargo frame') || (b.kind === 'support' && b.size?.includes('cargo'))) {
-    const v = CARGO_MECHANISM_ENTRY.variants?.find(x => x.key === 'frame');
-    return { name: v?.name ?? 'Cargo pull-out frame', size: 'steel chassis + 4 slide brackets (2–3 pręt)' };
-  }
-  if (b.size?.includes('cargo basket')) {
-    const style = b.size.includes('solid') ? 'solid Arena' : 'wire';
-    return { name: `Cargo ${style} basket`, size: 'clip-on basket + Separator divider' };
-  }
-  if ((b.kind === 'bracket' || b.kind === 'plate') && b.size?.includes('cargo')) {
-    return { name: 'Cargo front bracket', size: '103.5×36.5 mm 3D + GTV move' };
-  }
-  if (b.kind === 'screw' && b.size === 'M4 × 6') {
-    const v = CARGO_MECHANISM_ENTRY.variants?.find(x => x.key === 'slide-lock');
-    return { name: v?.name ?? 'Slide locking screw', size: 'M4 × 6 mm machine screw' };
-  }
-  // A pair, left and right: the size is the rails' length. Nothing is said of the extension or a soft close the runner
-  // registry does not give (bottom-mounted with a rear hook and front lock; a cargo pull-out's slides say theirs in its steps).
-  if (b.kind === 'runner' && b.size) return { name: 'Drawer runners, left and right', size: `${b.size} mm pair` };
-  // A variant with a name of its own (a wooden or an expanding dowel, a drawer lock's plate or lever) is called that.
-  const variant = b.size ? hardware(b.kind)?.variants?.find(v => v.sizeLabel === b.size && v.label) : undefined;
-  if (variant) return { name: variant.label!, size: variant.sizeText ?? sold(b.size) };
-  return { name: FITTING_NAMES[b.kind] ?? hardware(b.kind)?.display.listLine.label ?? b.kind, size: sold(b.size) };
+  return { hardwareDisplay, hardwareTab };
 }
 
 export const TABS = [['parts', 'Parts'], ['hardware', 'Hardware'], ['cutting', 'Cutting']] as const;
@@ -92,41 +133,6 @@ export type OfferedMethods = (family: string) => readonly Pick<Method, 'key' | '
 const EVERY_METHOD: OfferedMethods = family => METHODS.methodsOf(family);
 /** What is wrong with the drilling, as a short label. */
 const FINDINGS = { clash: 'Holes overlap', edge: 'Near the edge', breakout: 'Through the face', meet: 'Holes meet', groove: 'Into a track groove' } as const;
-
-/** How it goes together (joints, back), whether the drilling checks out, and everything to buy, counted. */
-export function hardwareTab(studioCtx: StudioContext, piece: MakePiece, allowAssembly = true, offered: OfferedMethods = EVERY_METHOD) {
-  // The business's methods in the family the piece saves in a field of its own, its own one kept when not offered.
-  // A switch for every family a person chooses (`inMake`) on the piece, where it has a choice: the business's methods,
-  // and the piece's own when the business does not offer it. One its method cannot build here is shown, not offered.
-  const design = piece.piece.design, chosen = pieceMethods(design);
-  const switches = METHODS.families.filter(family => family.inMake && chosen[family.key] !== undefined).map(family => {
-    const now = chosen[family.key]!, methods = [...offered(family.key)];
-    if (!methods.some(method => method.key === now)) methods.push(METHODS.method(family.key, now));
-    if (methods.length < 2) return '';
-    return `<div class="make-line"><span>${family.label}</span><span class="unit-seg" role="group" aria-label="${family.label}">${methods.map(m => {
-      const why = m.key === now ? undefined : choiceRefusal(studioCtx, design, family.key, m.key);
-      return `<button type="button" data-family="${family.key}" data-method="${m.key}" aria-pressed="${now === m.key}"${why ? ' disabled' : ''}`
-        + ` title="${esc(why ? `${m.label}: ${why}` : m.label)}">${esc(m.short ?? m.label)}</button>`;
-    }).join('')}</span></div>`;
-  }).join('');
-  const partOf = (board: number) => piece.parts.find(p => p.ids.includes(board))!;
-  const checks = piece.findings.length
-    ? piece.findings.slice(0, 6).map((f, k) => { const p = partOf(f.board); return `<button type="button" class="make-row make-check bad" data-n="${p.n}" data-finding="${k}">`
-      + `<span class="make-mark" aria-hidden="true">!</span><span class="make-n">${p.n}</span><span class="make-name" translate="no">${esc(p.name)}</span>`
-      + `<b><span>${FINDINGS[f.kind]}</span> · ${Math.abs(f.gap)} mm</b></button>`; }).join('')
-    : '<div class="make-row make-check ok"><span class="make-mark" aria-hidden="true">✓</span><span></span><span class="make-name">Drilling checked</span><b></b></div>';
-  // A back over the thickness a nail holds is not nailed.
-  return switches
-    + `<div class="make-rows">${checks}</div>`
-    + `<div class="make-rows">${piece.buy.map(b => {
-      const disp = hardwareDisplay(studioCtx, b);
-      const inner = `${fittingIcon(b.kind)}<span class="make-name">${esc(disp.name)}`
-        + `${disp.size ? ` <small translate="no">${esc(disp.size)}</small>` : ''}</span><b>×${b.qty}</b>`;
-      return allowAssembly
-        ? `<button type="button" class="make-row make-buy" data-hardware="${b.kind}" data-size="${esc(b.size ?? '')}" title="View assembly stages">${inner}</button>`
-        : `<div class="make-row make-buy">${inner}</div>`;
-    }).join('')}</div>`;
-}
 
 /** What each step does, as its chapter is called. */
 export const STAGE_NAMES: Record<Stage, string> = {

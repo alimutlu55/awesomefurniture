@@ -18,13 +18,14 @@ import { frontsProblems, madeStyle, resolveFronts } from '../../src/domain/wardr
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { doorStyleHtml } from '../../src/presentation/editor/door-style-picker';
 import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
-import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
+import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
 
 /** B20 with joinery installed: its own front styles are offered in its studio only, and drawn from their numbers. Its own
  * file: it installs a catalog for the whole process. */
 const fixture = (name: string) => deserializeBusinessProfile(readFileSync(new URL(`../fixtures/businesses/${name}.json`, import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile: fixture('joinery'), assets: 'https://assets.example/joinery/' });
 const testKnown = studioContext(testCatalog);
+const { renderCabinetDoors } = createDoorRenderer({ studioCtx: testKnown });
 const port = catalogPort(testCatalog);
 const SHAKER_80 = 'b:joinery:shaker-80';
 
@@ -63,7 +64,7 @@ test('joinery · its leaves are drawn from its numbers: 80 mm stiles', () => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); parent?.add(mesh); return mesh;
   };
   const materials = createCabinetMaterials(testKnown, { M }, state);
-  const pivots = renderCabinetDoors(testKnown, state, createWardrobeGeometry(testKnown, () => state).widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
+  const pivots = renderCabinetDoors(state, createWardrobeGeometry(testKnown, () => state).widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
   assert.ok(pivots.length > 0);
   for (const pivot of pivots) {
     const mesh = pivot.children.find(c => c instanceof THREE.Mesh) as THREE.Mesh;
@@ -95,7 +96,7 @@ test('joinery · its Glazed frame holds the platform glass: each leaf a frame an
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); parent?.add(mesh); return mesh;
   };
   const materials = createCabinetMaterials(testKnown, { M }, state);
-  const pivots = renderCabinetDoors(testKnown, state, createWardrobeGeometry(testKnown, () => state).widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
+  const pivots = renderCabinetDoors(state, createWardrobeGeometry(testKnown, () => state).widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
   assert.ok(pivots.length > 0);
   for (const pivot of pivots) {
     const meshes = pivot.children.filter(c => c instanceof THREE.Mesh) as THREE.Mesh[];
@@ -109,7 +110,8 @@ test('joinery · Make and the cut list name each front by its style and numbers:
   const { cuttingList } = await import('../../src/domain/drawings/cutting-list');
   const { materialSchedule } = await import('../../src/domain/drawings/material-schedule');
   const { placePieces } = await import('../../src/domain/drawings/room-pieces');
-  const { cutListCsv, partsListCsv, makePdf } = await import('../../src/presentation/make/make-export');
+  const { createMakeExport, partsListCsv } = await import('../../src/presentation/make/make-export');
+  const { cutListCsv, makePdf } = createMakeExport({ studioCtx: testKnown });
   const { cutLayout } = await import('../../src/domain/make/make-cut-layout');
   const { PLATFORM_SHEET } = await import('../../src/domain/make/stock-sheet');
   for (const [id, label, decor] of [['shaker-80', 'Shaker 80/8', 'egger-u702-st9'], ['slatted-oak', 'Slatted oak 30/10', 'alpi-10-87-open-pore'],
@@ -120,8 +122,8 @@ test('joinery · Make and the cut list name each front by its style and numbers:
     const doors = piece.parts.filter(p => p.stock === 'door');
     assert.ok(doors.length && doors.every(p => p.name === `Door, ${label}`), `${id}: Make's parts (${doors.map(p => p.name)})`);
     assert.ok(cuttingList(testKnown, placePieces(testKnown, input)).flatMap(t => t.rows).some(r => r[1] === `Door, ${label}`), `${id}: the cutting list`);
-    assert.ok(cutListCsv(testKnown, piece, d => d, 0).includes(`Door, ${label}`) && partsListCsv(piece, d => d).includes(`Door, ${label}`), `${id}: Make's CSV`);
-    const pdf = Buffer.from(makePdf(testKnown, piece, { title: 'W', material: d => d, band: 0, cut: cutLayout(testKnown, piece.parts, PLATFORM_SHEET), producer: 'Atelier du Bois' })).toString('latin1');
+    assert.ok(cutListCsv(piece, d => d, 0).includes(`Door, ${label}`) && partsListCsv(piece, d => d).includes(`Door, ${label}`), `${id}: Make's CSV`);
+    const pdf = Buffer.from(makePdf(piece, { title: 'W', material: d => d, band: 0, cut: cutLayout(testKnown, piece.parts, PLATFORM_SHEET), producer: 'Atelier du Bois' })).toString('latin1');
     assert.ok(pdf.toLowerCase().includes(Buffer.from(`Door, ${label}`, 'latin1').toString('hex')), `${id}: Make's PDF (its text, as the PDF writes it)`);
     assert.ok(materialSchedule(testKnown, placePieces(testKnown, input)).flatMap(t => t.rows).some(r => r[1] === 'Front style' && r[2] === label), `${id}: the material schedule`);
   }

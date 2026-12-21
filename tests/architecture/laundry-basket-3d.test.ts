@@ -21,7 +21,7 @@ for (const preset of ['laundry-baskets', 'laundry-tower', 'laundry-cleaning']) {
       if (item.k !== 'basket') continue;
       count++;
       const group = new THREE.Group();
-      const renderer = createKitchenFittingRenderer({ known: PLATFORM_KNOWN,
+      const renderer = createKitchenFittingRenderer({ studioCtx: PLATFORM_KNOWN,
         group, d: design.d, rearFace: backFaceOf(PLATFORM_KNOWN, design), unit: design.unit,
         materials: { front, inside: M('#eee'), M }, reveal: .3,
         shelfSpan: (x0, x1) => kitchenShelfSpan(PLATFORM_KNOWN, design, x0, x1),

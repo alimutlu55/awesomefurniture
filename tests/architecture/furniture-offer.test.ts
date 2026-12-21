@@ -188,7 +188,7 @@ function addSheet(offer: ReturnType<typeof furnitureOffer>) {
     '#pop2': { dataset: { addContext: 'kitchen' }, querySelector: (selector: string) => selector === '.mobile-add-browser' ? browser : null, querySelectorAll: () => [] },
   };
   const state = createEditorState(platformPort);
-  createAddMenuPresenter({ known: PLATFORM_KNOWN, $: (id: string) => elements[id], model: { activeCabinet: () => ({ state }) } as never, selectionState: { addKey: null },
+  createAddMenuPresenter({ studioCtx: PLATFORM_KNOWN, $: (id: string) => elements[id], model: { activeCabinet: () => ({ state }) } as never, selectionState: { addKey: null },
     geometry: createWardrobeGeometry(PLATFORM_KNOWN, () => state) as never, addCabinet: () => {}, kitchenProducts: () => '<button data-product-category="kitchen" data-kitchen-card></button>',
     offer, startOf: preset => storagePieceSize(preset, platformPort.stamp, PLATFORM_KNOWN) }).renderAddChoices();
   const attrs = (html: string, name: string) => [...html.matchAll(new RegExp(`${name}="([^"]*)"`, 'g'))].map(match => match[1]);
@@ -283,7 +283,7 @@ test('the Shape tool: minimal shows Regular, and a saved sloped wardrobe keeps i
     const model = createEditorModel(platformPort);
     const nodes = new Map<string, { innerHTML: string; textContent: string; open: boolean }>();
     const $ = (selector: string) => nodes.get(selector) ?? nodes.set(selector, { innerHTML: '', textContent: '', open: false }).get(selector)!;
-    const inspector = createShapeInspector({ known: PLATFORM_KNOWN, dom: { $ } as never, model, sceneCommands: createSceneCommands(() => model.scene, { studioCtx: platformPort }), picking: {} as never,
+    const inspector = createShapeInspector({ studioCtx: PLATFORM_KNOWN, dom: { $ } as never, model, sceneCommands: createSceneCommands(() => model.scene, { studioCtx: platformPort }), picking: {} as never,
       selectionState: { shapeEditing: false, focusOn: false }, callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: offer ?? furnitureOffer(platformPort) });
     if (template) inspector.chooseTemplate(template);
     inspector.render();

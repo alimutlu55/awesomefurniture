@@ -21,7 +21,7 @@ import { studioContext } from '../../src/domain/catalog/studio-context';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
 import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
-import { offersItemType } from '../../src/presentation/editor/item-type-choices';
+import { createItemTypeChoices } from '../../src/presentation/editor/item-type-choices';
 import { MODS } from '../../src/domain/wardrobe/catalog.js';
 import { fitting } from '../../src/domain/wardrobe/fittings';
 const installedPort = () => catalogPort(testCatalog);
@@ -32,6 +32,7 @@ const installedPort = () => catalogPort(testCatalog);
 const text = readFileSync(new URL('../fixtures/businesses/minimal.json', import.meta.url), 'utf8');
 const testCatalog = catalogFromSource({ business: 'minimal', profile: deserializeBusinessProfile(text) });
 const testKnown = studioContext(testCatalog);
+const { offersItemType } = createItemTypeChoices({ studioCtx: testKnown });
 const offer = furnitureOffer(catalogPort(testCatalog));
 const options = { fittings: offer.fittingLimit, items: catalogPort(testCatalog), limits: catalogPort(testCatalog).limits };
 const LEFT_OUT = ['pants', 'basket', 'lift'];
@@ -75,7 +76,7 @@ test('minimal · bay autofill on a 200 cm wardrobe places none of them either', 
 const NINE = ['Hanging rail', 'Long hang', 'Drawer', 'Shelf', 'Shoe rack', 'Shoe pull-out', 'Upper boxes', 'Folded shelf', 'Small-item drawer'];
 const nameOf = (k: string) => k === 'divider' ? 'Divider' : fitting(k)?.menu?.label ?? MODS[k as keyof typeof MODS].n;
 /** What a fitting's type menu and the toolbar's replacements offer for the selected fitting. */
-const typeMenu = (state: EditorState) => Object.keys(MODS).filter(k => k !== 'void' && offersItemType(testKnown, state, k, offer.offersFitting)).map(nameOf);
+const typeMenu = (state: EditorState) => Object.keys(MODS).filter(k => k !== 'void' && offersItemType(state, k, offer.offersFitting)).map(nameOf);
 
 test('minimal · Add item for the first bay of a new 200 cm wardrobe: its nine fittings and the Divider', () => {
   const state = wardrobe(200);

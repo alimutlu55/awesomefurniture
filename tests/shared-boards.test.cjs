@@ -16,7 +16,7 @@ test('ceilings and explicit shelves own shared fitting boundaries',()=>{
 test('rendered adjoining compartments have one board at their shared edge and none beneath the ceiling',()=>{
  const {createFittingRenderer}=require('../src/presentation/viewport/fitting-renderer.ts');
  const panels=[];
- const mp={},renderer=createFittingRenderer({known:PLATFORM_KNOWN,resources:{wood:()=>mp,shade:()=>'',M:()=>({})},mp,md:{},mh:{},h:230,d:60,
+ const mp={},renderer=createFittingRenderer({studioCtx:PLATFORM_KNOWN,resources:{wood:()=>mp,shade:()=>'',M:()=>({})},mp,md:{},mh:{},h:230,d:60,
   box:(...args)=>panels.push(args),geometry:{isBoxed:()=>false},group:{},getRenderDesign:()=>({}),garment(){}});
  const item={k:'shelf',purpose:'reserve',h:30};
  const rectangles=[{x0:0,x1:60,y0:9.8,y1:39.8},{x0:0,x1:60,y0:39.8,y1:69.8}];
@@ -55,7 +55,7 @@ test('box contents sit on the support board, including isolated and shared compa
  const {createFittingRenderer}=require('../src/presentation/viewport/fitting-renderer.ts');
  for(const k of ['seasonal','shelf','basket'])for(const shared of [false,true]){
   const meshes=[],mp={};
-  const renderer=createFittingRenderer({known:PLATFORM_KNOWN,resources:{wood:()=>mp,shade:()=>'',M:color=>({color})},mp,md:{},mh:{},h:230,d:60,
+  const renderer=createFittingRenderer({studioCtx:PLATFORM_KNOWN,resources:{wood:()=>mp,shade:()=>'',M:color=>({color})},mp,md:{},mh:{},h:230,d:60,
    box:(...args)=>meshes.push(args),group:{},getRenderDesign:()=>({profile:{}}),garment(){}});
   const rect={x0:0,x1:60,y0:80,y1:120},panels=fittingPanels([rect],9.8,228.2,shared?[{x0:0,x1:60,y0:78.2,y1:80}]:[])[0];
   renderer.mod({k,purpose:'seasonal',h:40,boxes:1},0,80,60,true,false,panels.top,panels.bottom,panels.support);
@@ -68,7 +68,7 @@ test('isolated hanging rails omit the bottom board while other fittings retain b
  const {createFittingRenderer}=require('../src/presentation/viewport/fitting-renderer.ts');
  for(const [k,h] of [['drawer',22],['sdrawer',14],['short',106],['long',160],['lift',106],['pants',80],['folded',28],['shoe',30],['shelf',30],['seasonal',40],['basket',40],['void',20]]){
   const meshes=[],mp={};
-  const renderer=createFittingRenderer({known:PLATFORM_KNOWN,resources:{wood:()=>mp,shade:()=>'',M:()=>({})},mp,md:{},mh:{},h:300,d:60,
+  const renderer=createFittingRenderer({studioCtx:PLATFORM_KNOWN,resources:{wood:()=>mp,shade:()=>'',M:()=>({})},mp,md:{},mh:{},h:300,d:60,
    box:(...args)=>meshes.push(args),group:{add(){}},getRenderDesign:()=>({profile:{longDrop:150}}),garment(){}});
   renderer.mod({k,h,purpose:k==='seasonal'?'seasonal':'reserve'},0,50,60);
   const boards=meshes.filter(m=>m[6]===mp&&m[1]===1.8);

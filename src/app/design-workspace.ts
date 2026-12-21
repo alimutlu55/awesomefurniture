@@ -2,7 +2,7 @@ import { plannedRefused } from '../domain/sets/set-requirements';
 import { mountEditor } from '../presentation/editor/mount-editor';
 import { bindPageViewport } from '../presentation/editor/page-viewport';
 import { mountDesignLibrary } from '../presentation/designs/design-library';
-import { designPreview } from '../presentation/designs/design-preview';
+import { createDesignPreview } from '../presentation/designs/design-preview';
 import { createDesignCollection } from '../application/projects/design-collection';
 import { DesignUnavailableError, type OpenDesign } from '../application/projects/design-collection';
 import { createEditorMapper } from '../application/projects/editor-mapper';
@@ -109,7 +109,7 @@ export function createDesignWorkspace({
     const local = platform.drafts.read(id);
     const document = local?.document ?? (await platform.repository?.load(id))?.document;
     if (!document) return null;
-    const image = designPreview(platform.page.studioCtx, document); previewCache.set(id, image); return image;
+    const image = createDesignPreview({ studioCtx: platform.page.studioCtx }).designPreview(document); previewCache.set(id, image); return image;
   }
   function savePreview(id: string) {
     const image = mounted?.preview();

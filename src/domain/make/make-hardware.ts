@@ -321,7 +321,7 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
   // Standing, hanging and fixing: what the piece's base methods set out (method-parts.ts: legs and their clips), hangers
   // on a wall unit, brackets on tall pieces.
   const unit = kitchen ? kitchenUnit(design.unit) : null;
-  fittings.push(...pieceMethodFittings({ known: studioCtx, design, boards }));
+  fittings.push(...pieceMethodFittings({ studioCtx, design, boards }));
   const hangerDrop = (CABINET_HANGER_ENTRY.rules.clearanceMm.topDrop ?? 30) / 10;
   // A wall shelf stands on its brackets (below); only a cabinet hangs on hangers.
   // A pair of hangers over each bay, the weight of what it holds shared between them, as a maker hangs a wide piece (one

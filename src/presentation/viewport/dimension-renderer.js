@@ -1,14 +1,17 @@
 import * as THREE from "three";
-import { decorateDimensionScrubber } from './dimension-scrubber-label';
+import { createDimensionScrubberLabel } from './dimension-scrubber-label';
 import { rulerScreenPlacement } from './ruler-layout';
-/** @param {Pick<import('./cabinet-renderer.ports').CreateCabinetRendererPorts, 'known' | 'dom' | 'renderState' | 'resources'>} ports */
-export function createDimensionRenderer({ known, dom, renderState, resources }) {
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
+/** @param {Pick<import('./cabinet-renderer.ports').CreateCabinetRendererPorts, 'studioCtx' | 'dom' | 'renderState' | 'resources'>} ports */
+export function createDimensionRenderer({ studioCtx, dom, renderState, resources }) {
+    requireStudioCtx(studioCtx, 'createDimensionRenderer');
+    const { decorateDimensionScrubber } = createDimensionScrubberLabel({ studioCtx });
     const { $, document } = dom;
     function label(p, text, cls) {
         const el = document.createElement('div');
         el.className = cls;
         el.textContent = text;
-        decorateDimensionScrubber(known, el, renderState.renderCabinet?.state);
+        decorateDimensionScrubber(el, renderState.renderCabinet?.state);
         if (renderState.renderActive) {
             $('#labels').appendChild(el);
             renderState.labs.push({ p, el, owner: renderState.Gr });

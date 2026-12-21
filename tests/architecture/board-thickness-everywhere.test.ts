@@ -41,12 +41,14 @@ import { cabinetDoors } from '../../src/domain/wardrobe/door-layout';
 import { joinDoors } from '../../src/domain/wardrobe/door-shaping';
 import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
 import { createFittingRenderer } from '../../src/presentation/viewport/fitting-renderer';
-import { renderCabinetFrame, renderUpright } from '../../src/presentation/viewport/frame-geometry';
-import { renderPieceMethods } from '../../src/presentation/viewport/method-models';
+import { createFrameGeometry } from '../../src/presentation/viewport/frame-geometry';
+import { createMethodModels } from '../../src/presentation/viewport/method-models';
 import { spanSlab } from '../../src/presentation/viewport/furniture-parts';
 import { alone } from './rule-fixtures';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { renderPieceMethods } = createMethodModels({ studioCtx: PLATFORM_KNOWN });
+const { renderCabinetFrame, renderUpright } = createFrameGeometry({ studioCtx: PLATFORM_KNOWN });
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const { planSectionChange } = createSectionChangePlan({ studioCtx: PLATFORM_KNOWN });
 const { changeAccordionShelf } = createAccordionShelves({ studioCtx: PLATFORM_KNOWN });
@@ -233,18 +235,18 @@ test('19 mm 3D viewport boards and drawer boxes match pieceBoards and Make withi
   };
   const mats = createCabinetMaterials(PLATFORM_KNOWN, { M }, state);
   const prism = () => new THREE.Mesh();
-  renderCabinetFrame(PLATFORM_KNOWN, state, box, prism, { panel: mats.panel, back: mats.back });
-  renderPieceMethods(PLATFORM_KNOWN, state, group, { box, prism, materials: { plinth: mats.plinth, hardware: mats.hardware } });
+  renderCabinetFrame(state, box, prism, { panel: mats.panel, back: mats.back });
+  renderPieceMethods(state, group, { box, prism, materials: { plinth: mats.plinth, hardware: mats.hardware } });
   const ws = geometry.widths(), stock = wardrobePanelThickness(PLATFORM_KNOWN, state), floor = interiorFloorOf(PLATFORM_KNOWN, state);
   // Render partitions (as cabinet-layout-renderer does)
   const pDepth = partitionDepthOf(PLATFORM_KNOWN, state);
   let px = stock;
   for (let i = 0; i < state.n - 1; i++) {
     px += ws[i]!;
-    renderUpright(PLATFORM_KNOWN, state, px, px + stock, floor, pDepth.depth, mats.panel, box, prism, pDepth.centre);
+    renderUpright(state, px, px + stock, floor, pDepth.depth, mats.panel, box, prism, pDepth.centre);
     px += stock;
   }
-  const fittingRenderer = createFittingRenderer({ known: PLATFORM_KNOWN,
+  const fittingRenderer = createFittingRenderer({ studioCtx: PLATFORM_KNOWN,
     resources: { M, wood: () => M('#d9c8b0'), shade: c => c },
     mp: mats.panel, md: mats.drawer, mf: mats.front, door: mats.door, mh: mats.hardware,
     h: state.h, d: state.d, box, geometry, group, getRenderDesign: () => state, garment: () => {},
@@ -292,7 +294,7 @@ test('19 mm 3D viewport boards and drawer boxes match pieceBoards and Make withi
     return mesh;
   };
   const kMats = createCabinetMaterials(PLATFORM_KNOWN, { M }, kState);
-  const kRenderer = createFittingRenderer({ known: PLATFORM_KNOWN,
+  const kRenderer = createFittingRenderer({ studioCtx: PLATFORM_KNOWN,
     resources: { M, wood: () => M('#d9c8b0'), shade: c => c },
     mp: kMats.panel, md: kMats.drawer, mf: kMats.front, door: kMats.door, mh: kMats.hardware,
     h: kState.h, d: kState.d, box: kBox, geometry: kGeo, group: kGroup, getRenderDesign: () => kState, garment: () => {},

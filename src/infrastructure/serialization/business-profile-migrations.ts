@@ -49,7 +49,7 @@ export function migrateBusinessProfile(raw: unknown, {
   }
 
   const all = profileRegistries(registries);
-  const context = { business: 'platform', registries: all, known: registryItems('platform', all.collections) };
+  const context = { business: 'platform', registries: all, studioCtx: registryItems('platform', all.collections) };
   const problems: FieldProblem[] = [];
   for (const { key, renames } of sections) {
     if (!renames || !Object.hasOwn(value, key)) continue;

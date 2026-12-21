@@ -26,8 +26,9 @@ import { frontManufacturingSpec } from '../../src/domain/wardrobe/made-fronts';
 import { FRONT_GEOMETRIES, frontGeometry } from '../../src/domain/wardrobe/front-geometries';
 import { createFactoryService } from '../../src/application/factory/factory-service';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
+import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
 import { dxfText } from '../../src/presentation/make/dxf-writer';
+const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_KNOWN });
 
 const asInput = (design: EditorDesign, name = 'Wardrobe'): DrawingInput => ({
   pieces: [{ id: 1, name, x: 0, y: 0, z: 0, angle: 0, design }],
@@ -250,7 +251,7 @@ test('Construction Triangle parity · 3D Editor Viewport doors match Make hinge 
   const group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial();
   const pivots = renderCabinetDoors(
-    PLATFORM_KNOWN, heavyDoorDesign as never, widths,
+    heavyDoorDesign as never, widths,
     group,
     ((w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, p: THREE.Object3D = group) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
