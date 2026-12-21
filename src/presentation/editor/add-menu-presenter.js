@@ -84,7 +84,7 @@ export function createAddMenuPresenter({ studioCtx, $, model, selectionState, ge
         catalog.category = null;
         if (furniture && reopenCatalog) return reopenCatalog();
         reopenCatalog = undefined;
-        browser.querySelector('.furniture-catalog')?.remove();
+        browser.querySelectorAll('.furniture-catalog').forEach(node => node.remove());
         // Only what the business offers makes a new piece (furniture-offer.ts): its kinds, its shapes under its names.
         const wardrobes = offer.offersKind('wardrobe');
         const shapes = wardrobes ? offer.shapes.map(t => ({ id: t.id, name: t.label, description: t.item.description })) : [], shapeButton = (t, extra) => '<button type="button" class="shape-product" data-add-shape="' + t.id + '"' + extra + ' title="' + esc('New ' + t.name.toLowerCase() + ' wardrobe · ' + t.description) + '">' + templateArt(t.id) + '<span>' + esc(t.name) + '</span></button>';

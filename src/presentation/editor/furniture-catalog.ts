@@ -2,6 +2,7 @@ import { readyMadeSection, designCards } from './ready-made-section';
 export type ReadyMadeCards = ReturnType<typeof import('./ready-made-placement').createReadyMade>;
 import { sketchIcon } from '../sketch/sketch-icon';
 import { catalogCard, prepareCards } from './catalog-cards';
+import { bindCatalogDrag } from './catalog-drag';
 import type { FurnitureOffer } from '../../domain/furniture/furniture-offer';
 import type { RoomKey } from '../../domain/furniture/furniture-taxonomy';
 import { esc } from './editor-format.js';
@@ -23,7 +24,11 @@ export function renderFurnitureCatalog(host: HTMLElement, products: HTMLElement,
   offer: FurnitureOffer, allowSketch = true, ready?: ReadyMadeCards) {
   const gallery = prepareCards(host,products);
   const cards = (id: string) => Array.from(products.querySelectorAll<HTMLElement>(`[data-product-category="${id}"]`));
+  // A category's ready-made pieces close its page, under the empty shapes, which are drawn after the catalogue's own box.
+  let after: HTMLElement | undefined;
   function draw() {
+    after?.remove();
+    after = undefined;
     const open = state.category ? offer.tiles.find(tile => tile.id === state.category) : undefined;
     host.dataset.view = open ? 'pieces' : 'categories';
     host.scrollTop = 0;
@@ -36,9 +41,15 @@ export function renderFurnitureCatalog(host: HTMLElement, products: HTMLElement,
         + '<b class="fc-title">'+(open.id === 'wardrobe' ? 'Start with an empty shape' : esc(open.label))+'</b>'
         + '<small class="fc-path">Tap to add or drag into the room</small>';
       const shortcuts = open.id === 'wardrobe' && offer.tilesIn(state.room).some(t => t.id === 'dressings') ? gallery.shortcuts(['dressings']) : [];
-      readyMadeSection(host, open.id === 'wardrobe' ? 'Ready-made wardrobes' : 'Ready-made',
-        shortcuts, ready);
       show(open.id);
+      if (shortcuts.length) {
+        after = host.ownerDocument.createElement('div');
+        after.className = 'furniture-catalog';
+        after.onclick = host.onclick;
+        products.after(after);
+        bindCatalogDrag(after);
+        readyMadeSection(after, open.id === 'wardrobe' ? 'Ready-made wardrobes' : 'Ready-made', shortcuts, ready);
+      }
       return;
     }
     show('');
@@ -54,13 +65,13 @@ export function renderFurnitureCatalog(host: HTMLElement, products: HTMLElement,
         const art = gallery.art(featured ?? items[0]);
         return catalogCard({ kind: 'category', id: c.id, name: c.label, art });
       }).join('') + '</div>';
-    readyMadeSection(host, 'Ready-made', designCards(ready, state.room), ready, true);
+    readyMadeSection(host, 'Ready-made', designCards(ready, state.room), ready);
   }
   host.onclick = event => {
     const target = event.target as HTMLElement;
     const step = target.closest<HTMLElement>('[data-step]')?.dataset.step;
     if (step) {
-      const rail = host.querySelector<HTMLElement>('.fc-rail');
+      const rail = (event.currentTarget as HTMLElement).querySelector<HTMLElement>('.fc-rail');
       if (rail) {
         const gap = parseFloat(getComputedStyle(rail).columnGap);
         rail.scrollBy({ left: Number(step) * (rail.clientWidth + gap), behavior: 'smooth' });

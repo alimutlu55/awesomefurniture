@@ -19,9 +19,9 @@ export function designCards(ready: ReadyMadeCards | undefined, room: CatalogStat
   return [...first, ...rest];
 }
 
-/** Keep only one page of artwork in the DOM until the person asks for more. `last` puts the row after everything else
- * (whole rooms, under the categories a person came to add from) rather than above the title. */
-export function readyMadeSection(host: HTMLElement, title: string, cards: CatalogCard[], ready?: ReadyMadeCards, last = false) {
+/** Keep only one page of artwork in the DOM until the person asks for more. The row goes at the end of `host`, under
+ * what a person came to add from. */
+export function readyMadeSection(host: HTMLElement, title: string, cards: CatalogCard[], ready?: ReadyMadeCards) {
   if (!cards.length) return;
   const section = host.ownerDocument.createElement('section');
   section.className = 'fc-featured';
@@ -75,6 +75,6 @@ export function readyMadeSection(host: HTMLElement, title: string, cards: Catalo
       void ready.place(id, card);
     }
   };
-  if (last) host.append(section); else host.querySelector('.fc-title')!.before(section);
+  host.append(section);
   append(previewCount);
 }
