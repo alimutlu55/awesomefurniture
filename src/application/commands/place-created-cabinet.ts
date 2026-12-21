@@ -24,7 +24,9 @@ export interface CreationSize { w?: number; h?: number; d?: number; from?: numbe
   /** Its preset's empty carcass, not the piece as the preset builds it (C5: every category offers one). */
   empty?: boolean;
   /** A copy: where its original stands, to be put beside it. */
-  beside?: Pose }
+  beside?: Pose;
+  /** Which face of the wall it goes against: its room side unless this says its back. */
+  side?: 'front' | 'back' }
 /** Where a new or copied piece goes, under the studio's items. */
 export function createCabinetPlacement({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createCabinetPlacement');
@@ -71,7 +73,7 @@ export function createCabinetPlacement({ studioCtx }: { readonly studioCtx: Stud
     }
     let accepted: EditorCabinet | null = null;
     const placement = pieceOf(studioCtx, original).place(roomOf(studioCtx, studio, scene.wardrobes), {
-      wallId: targetWall, near: size.placementAlong, from: size.from, copy, beside: size.beside, fillWall: wall !== undefined, fallback: !!roomFallback,
+      wallId: targetWall, side: size.side, near: size.placementAlong, from: size.from, copy, beside: size.beside, fillWall: wall !== undefined, fallback: !!roomFallback,
       specifiedSize: { width: size.w, depth: size.d, height: size.h },
       accept: ({ x, z, angle, size: dimensions }) => {
         accepted = prepare({ x, z, angle }, dimensions.width, dimensions.depth);

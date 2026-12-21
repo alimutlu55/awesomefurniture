@@ -6,7 +6,7 @@ import { MIN_CABINET_DEPTH } from '../wardrobe/cabinet-limits';
  */
 import { wallFace, wallLine } from './studio';
 import { reachAt } from './studio-ceiling';
-import type { Studio, StudioWall } from './studio';
+import type { Studio, StudioWall, WallSide } from './studio';
 import { boundedRoomPolygons, insideFloor } from './room-polygons';
 import { CASING_WIDTH } from './opening-fit';
 
@@ -20,39 +20,42 @@ function reach(pose: Pose, size: Footprint, dx: number, dz: number) {
   const a = pose.angle * Math.PI / 180, ux = Math.cos(a), uz = -Math.sin(a), vx = Math.sin(a), vz = Math.cos(a);
   return Math.abs(ux * dx + uz * dz) * size.w / 2 + Math.abs(vx * dx + vz * dz) * size.d / 2;
 }
-/** The pose that puts the wardrobe's back flush against the wall's room face, at `along` cm from corner a. */
-function flush(studio: Studio, w: StudioWall, along: number, size: Footprint): Pose | null {
+/** The pose that puts the wardrobe's back flush against a face of the wall (its room side, or its back), at `along`
+ * cm from corner a: facing out of that face. */
+function flush(studio: Studio, w: StudioWall, along: number, size: Footprint, side: WallSide = 'front'): Pose | null {
   const line = wallLine(studio, w);
   if (!line) return null;
-  const off = w.thickness / 2 + size.d / 2;
-  return { x: round(line.a.x + line.ux * along + line.nx * off), z: round(line.a.z + line.uz * along + line.nz * off), angle: line.angle };
+  const s = side === 'back' ? -1 : 1, off = (w.thickness / 2 + size.d / 2) * s, turned = line.angle + 180;
+  return { x: round(line.a.x + line.ux * along + line.nx * off), z: round(line.a.z + line.uz * along + line.nz * off),
+    angle: side === 'back' ? (turned > 180 ? turned - 360 : turned) : line.angle };
 }
 
-/** The pose that stands a wardrobe flush and square against wall `wallId`, its left side `from` cm from the
- * wall's left end inside the room. Null when the wall is missing. */
-export function flushAgainst(studio: Studio, wallId: string, from: number, size: Footprint): Pose | null {
-  const w = studio.walls.find(x => x.id === wallId), face = w && wallFace(studio, w);
-  return w && face ? flush(studio, w, face.start + from + size.w / 2, size) : null;
+/** The pose that stands a piece against a wall's face, its left side `from` cm from the face's left end as someone
+ * facing that face sees it (corner a's end in front of the wall, corner b's behind it). */
+export function flushAgainst(studio: Studio, wallId: string, from: number, size: Footprint, side: WallSide = 'front'): Pose | null {
+  const w = studio.walls.find(x => x.id === wallId), face = w && wallFace(studio, w, side);
+  return w && face ? flush(studio, w, side === 'back' ? face.end - from - size.w / 2 : face.start + from + size.w / 2, size, side) : null;
 }
 
 /** The first free spot flush against a wall, facing into the room: longest walls first, from the middle
- * of each wall outwards, or from `near` (cm along the wall, as wallFace counts) when given. Null when no wall has room. */
-export function placeAgainstWall(studio: Studio, size: Footprint, collides: Collides, wallId?: string, near?: number): Pose | null {
+ * of each wall outwards, or from `near` (cm along the wall, as wallFace counts) when given; on the wall's back with `side`.
+ * Null when no wall has room. */
+export function placeAgainstWall(studio: Studio, size: Footprint, collides: Collides, wallId?: string, near?: number, side: WallSide = 'front'): Pose | null {
   const walls = studio.walls.filter(w => wallId === undefined || w.id === wallId).map(w => ({ w, line: wallLine(studio, w) })).filter(x => x.line && x.line.length >= size.w).sort((p, q) => q.line!.length - p.line!.length);
   for (const { w } of walls) {
-    const face = wallFace(studio, w);
+    const face = wallFace(studio, w, side);
     if (!face || face.length < size.w - .01) continue;
     const min = face.start + size.w / 2, max = face.end - size.w / 2;
     const mid = near === undefined ? (min + max) / 2 : Math.max(min, Math.min(max, near));
     for (let step = 0; mid - step >= min - .01 || mid + step <= max + .01; step += 5) {
       for (const along of step ? [mid - step, mid + step] : [mid]) {
         if (along < min - .01 || along > max + .01) continue;
-        const pose = flush(studio, w, along, size);
+        const pose = flush(studio, w, along, size, side);
         if (pose && !collides(pose)) return pose;
       }
     }
     for (const along of [min, max]) {
-      const pose = flush(studio, w, along, size);
+      const pose = flush(studio, w, along, size, side);
       if (pose && !collides(pose)) return pose;
     }
   }
@@ -181,10 +184,10 @@ export function snapToWall(studio: Studio, pose: Pose, size: Footprint, distance
 export interface Standing extends Pose, Footprint {}
 /** A wardrobe that fills a wall: the longest stretch of its inside face that is free of doors, windows and
  * the wardrobes already standing there, as wide as it allows (`min`–`max` cm), flush and square against
- * it, `depth` deep or less where the room in front is shallow (a walkway of 50 cm stays clear). Null when
- * no stretch is wide enough. */
-export function wallSpot(studio: Studio, wallId: string, standing: readonly Standing[], limits: { min: number; max: number; depth: number }) {
-  const w = studio.walls.find(x => x.id === wallId), line = w && wallLine(studio, w), face = w && wallFace(studio, w);
+ * it, `depth` deep or less where the room in front is shallow (a walkway of 50 cm stays clear); on the wall's back
+ * with `side`. Null when no stretch is wide enough. */
+export function wallSpot(studio: Studio, wallId: string, standing: readonly Standing[], limits: { min: number; max: number; depth: number }, side: WallSide = 'front') {
+  const w = studio.walls.find(x => x.id === wallId), line = w && wallLine(studio, w), face = w && wallFace(studio, w, side), out = side === 'back' ? -1 : 1;
   if (!w || !line || !face) return null;
   let free: [number, number][] = [[face.start, face.end]];
   const cut = (from: number, to: number) => { free = free.flatMap(([s, e]) => to <= s || from >= e ? [[s, e] as [number, number]] : [[s, from], [to, e]].filter(([p, q]) => q! - p! > .5) as [number, number][]); };
@@ -194,15 +197,15 @@ export function wallSpot(studio: Studio, wallId: string, standing: readonly Stan
     const a = f.angle * Math.PI / 180, ux = Math.cos(a), uz = -Math.sin(a), vx = Math.sin(a), vz = Math.cos(a);
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => {
       const x = f.x + i! * f.w / 2 * ux + j! * f.d / 2 * vx - line.a.x, z = f.z + i! * f.w / 2 * uz + j! * f.d / 2 * vz - line.a.z;
-      return { along: x * line.ux + z * line.uz, out: x * line.nx + z * line.nz - w.thickness / 2 };
+      return { along: x * line.ux + z * line.uz, out: out * (x * line.nx + z * line.nz) - w.thickness / 2 };
     });
     if (Math.min(...corners.map(c => c.out)) < limits.depth + 10 && Math.max(...corners.map(c => c.out)) > -1) cut(Math.min(...corners.map(c => c.along)), Math.max(...corners.map(c => c.along)));
   }
   const best = free.sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]))[0];
   if (!best || best[1] - best[0] < limits.min) return null;
   const width = Math.floor(Math.min(limits.max, best[1] - best[0])), along = best[0] + width / 2;
-  const room = reachAt(studio, wallId, along), depth = Math.min(limits.depth, room === null ? limits.depth : Math.floor(room - 50));
+  const room = reachAt(studio, wallId, along, side), depth = Math.min(limits.depth, room === null ? limits.depth : Math.floor(room - 50));
   if (depth < MIN_CABINET_DEPTH) return null;
-  const pose = flush(studio, w, along, { w: width, d: depth });
+  const pose = flush(studio, w, along, { w: width, d: depth }, side);
   return pose && { pose, w: width, d: depth };
 }

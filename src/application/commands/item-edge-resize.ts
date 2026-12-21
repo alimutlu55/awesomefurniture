@@ -10,16 +10,22 @@ type EdgeRules = Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-g
 export const edgeStopMessage = (stop: EdgeStop, sec: readonly EditorItem[], index: number): string =>
     edgeStopText(stop, itemName(sec[index]!), stop.why === 'neighbour' && sec[stop.index] ? itemName(sec[stop.index]!) : undefined);
 
-/** A height typed or stepped for fitting `j` of bay `i`: its top edge moved there by the one edge rule, as a session and
- * a target for `applyItemEdgeSize`, with what to say when it was stopped short. Null when there is no such fitting. */
-export function heightEdit(rules: EdgeRules, sec: EditorItem[], i: number, j: number, h: number) {
+/** One edge of fitting `j` of bay `i` moved by `delta` cm (up and to the right are positive) by the one edge rule, as a
+ * session and a target for `applyItemEdgeSize`, with what to say when it was stopped short. Null when there is no such
+ * fitting. A hand on a handle, a typed height and an agent's step all make their edit here. */
+export function edgeEdit(rules: EdgeRules, sec: EditorItem[], i: number, j: number, edge: 'top' | 'bottom' | 'left' | 'right', delta: number) {
     const it = sec[j], g = it && rules.itemGeom(i, j);
     if (!it || !g) return null;
     const layout = rules.resizeObstacles(i);
-    const target = rules.itemEdgeSize(g, 'top', h - it.h, layout, j, rules.itemMinW(it), rules.effectiveMin(it.k), rules.effectiveMax(it.k)) as Extract<ItemResizeTarget, { h: number }>;
-    return { session: { edge: 'top', g: { ...g, bw: g.bw ?? 0 }, section: i, index: j, original: sec, layout } satisfies ItemResizeSession, target,
-        stopped: target.stop ? edgeStopMessage(target.stop, sec, j) : undefined };
+    const target = rules.itemEdgeSize(g, edge, delta, layout, j, rules.itemMinW(it), rules.effectiveMin(it.k), rules.effectiveMax(it.k)) as ItemResizeTarget;
+    const stop = 'h' in target ? target.stop : undefined;
+    return { session: { edge, g: { ...g, bw: g.bw ?? 0 }, section: i, index: j, original: sec, layout } satisfies ItemResizeSession, target,
+        stopped: stop ? edgeStopMessage(stop, sec, j) : undefined };
 }
+
+/** A height typed or stepped for fitting `j` of bay `i`: its top edge moved there. */
+export const heightEdit = (rules: EdgeRules, sec: EditorItem[], i: number, j: number, h: number) =>
+    sec[j] ? edgeEdit(rules, sec, i, j, 'top', h - sec[j]!.h) : null;
 
 /** The section as it would be once an edge of one fitting has moved to `target`, or null when the target does not fit
  * that edge. The top edge changes the height (what is above it follows); the bottom edge pins every fitting where it

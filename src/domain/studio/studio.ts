@@ -225,21 +225,39 @@ export function wallBox(studio: Studio, w: StudioWall) {
   return { id: 'wall:' + w.id, x: line.a.x + line.ux * mid, z: line.a.z + line.uz * mid, y: 0, angle: line.angle, length: end - start, thickness: w.thickness, height: w.height };
 }
 
-/** The wall's room-side face on the floor: the length a tape measure reads inside the room. It runs from
- * where it meets the face of the wall joined at corner `a` to where it meets the one at `b`; at a free
- * end it stops at the corner. `start` and `end` are measured along the wall from corner `a`. */
-export function wallFace(studio: Studio, w: StudioWall) {
+/** A wall's two faces: `front` is its room side (the side `wallLine`'s normal points to, where a piece against it
+ * stands by default), `back` the other, which is a room's too where the wall divides two. */
+export type WallSide = 'front' | 'back';
+
+/** One face of the wall on the floor (its room side unless `side` says the back): the length a tape measure reads
+ * along it. At each end it runs to where it meets the face of the wall next round the corner on that side (at a
+ * junction of several walls, the nearest one turning towards this face; its face towards this wall, whichever way it
+ * was drawn); at a free end, or where the wall just carries straight on, it stops at the corner. `start` and `end` are
+ * measured along the wall from corner `a`, on either side. */
+export function wallFace(studio: Studio, w: StudioWall, side: WallSide = 'front') {
   const line = wallLine(studio, w);
   if (!line) return null;
-  const off = w.thickness / 2, x0 = line.a.x + line.nx * off, z0 = line.a.z + line.nz * off;
-  /** Where this face crosses the face of the other wall at a corner, along this wall; `fallback` if none. */
+  const s = side === 'back' ? -1 : 1, off = w.thickness / 2, x0 = line.a.x + line.nx * s * off, z0 = line.a.z + line.nz * s * off;
+  /** Where this face crosses the face of the wall next round the corner, along this wall; `fallback` if none. */
   const meet = (id: string, fallback: number) => {
-    const other = studio.walls.find(o => o !== w && (o.a === id || o.b === id)), ol = other && wallLine(studio, other);
-    if (!other || !ol) return fallback;
-    const det = line.ux * -ol.uz + line.uz * ol.ux;
+    // Out of the corner along this wall, and the way round from it towards this face.
+    const out = id === w.a ? 1 : -1, dx = line.ux * out, dz = line.uz * out, sweep = s * out, at = id === w.a ? line.a : line.b;
+    let next: { ex: number; ez: number; thickness: number; turn: number } | null = null;
+    for (const other of studio.walls) {
+      if (other === w || (other.a !== id && other.b !== id)) continue;
+      const ol = wallLine(studio, other);
+      if (!ol?.length) continue;
+      const away = other.a === id ? 1 : -1, ex = ol.ux * away, ez = ol.uz * away;
+      let turn = Math.atan2(sweep * (dx * ez - dz * ex), dx * ex + dz * ez);
+      if (turn <= 1e-9) turn += 2 * Math.PI;
+      if (!next || turn < next.turn) next = { ex, ez, thickness: other.thickness, turn };
+    }
+    if (!next) return fallback;
+    const det = line.ux * next.ez - line.uz * next.ex;
     if (Math.abs(det) < 1e-6) return fallback;
-    const qx = ol.a.x + ol.nx * other.thickness / 2 - x0, qz = ol.a.z + ol.nz * other.thickness / 2 - z0;
-    return (qx * -ol.uz + qz * ol.ux) / det;
+    // That wall's face towards this one: across it, back the way the sweep came.
+    const qx = at.x + sweep * next.ez * next.thickness / 2 - x0, qz = at.z - sweep * next.ex * next.thickness / 2 - z0;
+    return (qx * next.ez - qz * next.ex) / det;
   };
   const start = meet(w.a, 0), end = meet(w.b, line.length), at = (t: number) => ({ x: x0 + line.ux * t, z: z0 + line.uz * t });
   return { start, end, length: end - start, from: at(start), to: at(end) };

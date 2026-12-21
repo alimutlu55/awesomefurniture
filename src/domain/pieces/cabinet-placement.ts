@@ -1,7 +1,7 @@
 import { MIN_CABINET_DEPTH } from '../wardrobe/cabinet-limits';
 import { studioPlacementObstacles } from '../studio/studio-obstacles';
 import { flushAgainst, placeAgainstWall, placeOnRoomFloor, wallSpot } from '../studio/studio-placement';
-import { wallFace, wallLine, type StudioWall } from '../studio/studio';
+import { wallFace, wallLine, type StudioWall, type WallSide } from '../studio/studio';
 import { roomOfWall } from '../studio/room-polygons';
 import { createCabinetGeometry } from '../geometry/cabinet-geometry';
 import { wallAgainst } from '../studio/scene-gaps';
@@ -19,13 +19,15 @@ export interface CabinetPlaceHint extends PlaceHint {
   /** Where the piece a copy is made of stands: the copy goes beside it, then along its wall, before anywhere else. */
   readonly beside?: Pose | undefined;
   readonly fillWall?: boolean | undefined;
+  /** Which face of `wallId` it goes against: its room side unless this says its back. */
+  readonly side?: WallSide | undefined;
   readonly fallback?: boolean | undefined;
 }
 
 /** Searches the cabinet's legal footprints. The probe can fit its construction to the ceiling before accepting a pose. */
 export function placeCabinet(studioCtx: StudioContext, room: Room, original: CabinetData, limits: SizeLimits, hint: CabinetPlaceHint): Placement | null {
   const [minW, maxW] = limits.width, [minD, maxD] = limits.depth;
-  const studio = room.studio, targetWall = hint.wallId, wall = hint.fillWall, copy = hint.copy;
+  const studio = room.studio, targetWall = hint.wallId, wall = hint.fillWall, copy = hint.copy, side: WallSide = targetWall ? hint.side ?? 'front' : 'front';
   const size = { w: hint.specifiedSize?.width, d: hint.specifiedSize?.depth, from: hint.from, placementWall: wall ? undefined : targetWall, placementAlong: hint.near };
   const roomFallback = hint.fallback && !copy && !wall && size.from === undefined;
   const collision = createCabinetGeometry(studioCtx, () => room.cabinets ?? [], () => studioPlacementObstacles(studio));
@@ -54,13 +56,13 @@ export function placeCabinet(studioCtx: StudioContext, room: Room, original: Cab
   let found: Placement | null = null;
   function search(w: number, d: number, wallId?: string) {
     if (wallId && size.from !== undefined) {
-      const pose = flushAgainst(studio!, wallId, size.from, { w, d });
+      const pose = flushAgainst(studio!, wallId, size.from, { w, d }, side);
       return pose ? prepare(pose, w, d) : null;
     }
     placeAgainstWall(studio!, { w, d }, pose => {
       found = prepare(pose, w, d);
       return found === null;
-    }, wallId, wallId !== undefined && wallId === size.placementWall ? size.placementAlong : undefined);
+    }, wallId, wallId !== undefined && wallId === size.placementWall ? size.placementAlong : undefined, wallId ? side : 'front');
     return found;
   }
   // No room right beside it: a copy takes the nearest free stretch of its original's own wall.
@@ -91,9 +93,9 @@ export function placeCabinet(studioCtx: StudioContext, room: Room, original: Cab
     targetWall !== undefined && roomFallback ? studio.walls.filter(w => w.id !== targetWall && ofRoom(w)).sort(longest) : []];
   const depths = size.d !== undefined ? [size.d] : [...new Set([original.state.d, 55, 50, 45, 40, 35, 30, 25, 20, MIN_CABINET_DEPTH].filter(d => d <= original.state.d && d >= minD))];
   for (const walls of groups) for (const d of depths) for (const roomWall of walls) {
-    const face = wallFace(studio, roomWall);
+    const face = wallFace(studio, roomWall, side);
     if (!face) continue;
-    const spot = wallSpot(studio, roomWall.id, standing, { min: size.w ?? minW, max: size.w ?? (wall ? maxW : original.state.w), depth: d });
+    const spot = wallSpot(studio, roomWall.id, standing, { min: size.w ?? minW, max: size.w ?? (wall ? maxW : original.state.w), depth: d }, side);
     const max = size.w ?? Math.floor(Math.min(face.length, spot?.w ?? (wall ? maxW : original.state.w)));
     const min = size.w ?? minW;
     for (let width = max; width >= min; width -= 10) {

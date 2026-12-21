@@ -63,11 +63,13 @@ export function ceilingAt(studio: Studio, p: P): number {
   return h;
 }
 
-/** How far the room reaches in front of a wall at `s` along it: from its face to the next wall's face.
+/** How far the room reaches in front of a wall (or behind it, with `side`) at `s` along it: from its face to the next wall's face.
  * Null when nothing stands opposite (an open side of the room). */
-export function reachAt(studio: Studio, wallId: string, s: number): number | null {
-  const w = wall(studio, wallId), line = w && wallLine(studio, w);
-  if (!w || !line) return null;
+export function reachAt(studio: Studio, wallId: string, s: number, side: 'front' | 'back' = 'front'): number | null {
+  const w = wall(studio, wallId), faced = w && wallLine(studio, w);
+  if (!w || !faced) return null;
+  // Behind the wall, the same ray the other way.
+  const line = side === 'back' ? { ...faced, nx: -faced.nx, nz: -faced.nz } : faced;
   const off = w.thickness / 2, o = { x: line.a.x + line.ux * s + line.nx * off, z: line.a.z + line.uz * s + line.nz * off };
   let best: number | null = null;
   for (const other of studio.walls) {

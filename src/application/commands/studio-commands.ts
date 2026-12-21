@@ -93,15 +93,17 @@ export function createStudioCommands(studioCtx: StudioContext, getScene: () => E
     return getScene().wardrobes.some(c => all.cabinetCollides(moved(c))) ? 'A wardrobe is in the way. Move it before moving this wall.' : null;
   }
 
-  /** Wardrobes standing flush and square against a wall: they go with it when it moves, as a built-in does. */
+  /** Wardrobes standing flush and square against a wall, on either face: they go with it when it moves, as a built-in does. */
   function standingAgainst(wallId: string): Carried {
     const room = getScene().studio, w = room?.walls.find(x => x.id === wallId), line = room && w && wallLine(room, w);
     if (!room || !w || !line) return { from: room!, wall: wallId, list: [] };
     const list = getScene().wardrobes.filter(c => {
       const turn = ((c.angle - line.angle) % 360 + 360) % 360, a = c.angle * Math.PI / 180;
       const bx = c.x - Math.sin(a) * c.state.d / 2 - line.a.x, bz = c.z - Math.cos(a) * c.state.d / 2 - line.a.z;
-      const along = bx * line.ux + bz * line.uz, out = bx * line.nx + bz * line.nz - w.thickness / 2;
-      return (turn < .5 || turn > 359.5) && Math.abs(out) < 2 && along > 0 && along < line.length;
+      const along = bx * line.ux + bz * line.uz, across = bx * line.nx + bz * line.nz;
+      // Against its room face, facing out of it, or against its back, facing the other way.
+      const front = (turn < .5 || turn > 359.5) && Math.abs(across - w.thickness / 2) < 2, back = Math.abs(turn - 180) < .5 && Math.abs(across + w.thickness / 2) < 2;
+      return (front || back) && along > 0 && along < line.length;
     }).map(c => ({ id: c.id, x: c.x, z: c.z }));
     return { from: room, wall: wallId, list };
   }
@@ -238,12 +240,12 @@ export function createStudioCommands(studioCtx: StudioContext, getScene: () => E
   /** A new wardrobe against a wall: filling its free stretch (studio-placement.ts `wallSpot`), exactly `width`
    * wide when given, or with its left side `from` cm from the wall's left end inside. Its pose, width and
    * depth, or null with the reason. */
-  function fillWall(cabinet: EditorCabinet, wallId: string, width?: number, from?: number) {
+  function fillWall(cabinet: EditorCabinet, wallId: string, width?: number, from?: number, side: 'front' | 'back' = 'front') {
     const room = getScene().studio, others = getScene().wardrobes.filter(c => c !== cabinet);
     const standing = others.map(c => cabinetBox(studioCtx, c));
-    const at = room && from !== undefined ? flushAgainst(room, wallId, from, { w: width ?? cabinet.state.w, d: cabinet.state.d }) : null;
+    const at = room && from !== undefined ? flushAgainst(room, wallId, from, { w: width ?? cabinet.state.w, d: cabinet.state.d }, side) : null;
     const spot = at ? { pose: at, w: width ?? cabinet.state.w, d: cabinet.state.d }
-      : room && from === undefined ? wallSpot(room, wallId, standing, { min: width ?? MIN_WARDROBE_WIDTH, max: width ?? 400, depth: cabinet.state.d }) : null;
+      : room && from === undefined ? wallSpot(room, wallId, standing, { min: width ?? MIN_WARDROBE_WIDTH, max: width ?? 400, depth: cabinet.state.d }, side) : null;
     const fits = spot && !collisionWith(room, () => others).cabinetCollides({ ...cabinet, ...spot.pose, state: { ...cabinet.state, w: spot.w, d: spot.d } });
     if (!fits) report(from !== undefined ? 'The wardrobe does not fit there on that wall: it would run into a wall, a door, a fixture or another wardrobe.'
       : 'This wall has no free stretch of ' + (width ?? MIN_WARDROBE_WIDTH) + ' cm for a wardrobe. It went where there is room.');

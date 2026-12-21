@@ -60,7 +60,7 @@ export function boundedRoomPolygons(studio: Studio): StudioCorner[][] {
   return polygons;
 }
 
-type FloorPoint = { readonly x: number; readonly z: number };
+export type FloorPoint = { readonly x: number; readonly z: number };
 
 /** Whether the point lies on the polygon's floor (even-odd). */
 export function insideFloor(polygon: readonly FloorPoint[], x: number, z: number): boolean {
@@ -74,6 +74,27 @@ export function insideFloor(polygon: readonly FloorPoint[], x: number, z: number
 
 const floorArea = (polygon: readonly FloorPoint[]) =>
   Math.abs(polygon.reduce((sum, p, i) => { const q = polygon[(i + 1) % polygon.length]!; return sum + p.x * q.z - q.x * p.z; }, 0)) / 2;
+
+/** A room's floor inside its walls: the outline its walls' inner faces make (each side of the floor moved in by half its
+ * wall's thickness; a wall that stands into the room is walked round), for its area and for drawing it. */
+export function insideOutline(studio: Studio, floor: readonly StudioCorner[]): FloorPoint[] {
+  const n = floor.length, half = (a: string, b: string) => (studio.walls.find(w => (w.a === a && w.b === b) || (w.a === b && w.b === a))?.thickness ?? 0) / 2;
+  // Each side of the floor (walked with the room on its left, as boundedRoomPolygons gives it), moved in to its wall's face.
+  const sides = floor.map((p, i) => {
+    const q = floor[(i + 1) % n]!, length = Math.hypot(q.x - p.x, q.z - p.z) || 1, ux = (q.x - p.x) / length, uz = (q.z - p.z) / length, t = half(p.id, q.id);
+    return { x: p.x - uz * t, z: p.z + ux * t, ux, uz, length };
+  });
+  return sides.flatMap((side, i) => {
+    const before = sides[(i + n - 1) % n]!, det = before.ux * side.uz - before.uz * side.ux;
+    const end = { x: before.x + before.ux * before.length, z: before.z + before.uz * before.length };
+    // In line (a wall carried on, or the end of one standing into the room): each face's own point at the corner.
+    if (Math.abs(det) < 1e-6) return Math.hypot(end.x - side.x, end.z - side.z) < 1e-6 ? [{ x: side.x, z: side.z }] : [end, { x: side.x, z: side.z }];
+    const r = ((side.x - before.x) * side.uz - (side.z - before.z) * side.ux) / det;
+    return [{ x: before.x + before.ux * r, z: before.z + before.uz * r }];
+  });
+}
+/** A floor's area, in cm². */
+export const areaOf = (polygon: readonly FloorPoint[]): number => floorArea(polygon);
 
 /** An enclosed room of the plan: its floor and the walls whose room side faces into it (the walls a piece in it can
  * stand against). A dividing wall faces one of the rooms it divides, the one it was drawn facing. */
