@@ -1,4 +1,5 @@
 import type { CargoPullout } from '../kitchen/cargo-pullout';
+import type { HandleFinish } from '../wardrobe/handles';
 import { CONFIRMAT_ENTRY, DOWEL_ENTRY, NAIL_ENTRY } from '../hardware/hardware-registry';
 import { boardPolygon, clipPolygon, type Point } from './back-construction';
 import type { Board } from '../drawings/cabinet-boards';
@@ -70,6 +71,8 @@ export interface Fitting {
   readonly size?: string;
   /** The catalog item id for collection-backed fittings (hinges, handles). */
   readonly item?: string;
+  /** A pull's own metal when it differs from the piece's. */
+  readonly handleFinish?: HandleFinish;
 }
 /** Where one board's edge meets another's face. */
 export interface Joint { readonly face: number; readonly edge: number; readonly axis: Axis; readonly plane: number; readonly side: 1 | -1 }

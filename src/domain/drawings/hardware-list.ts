@@ -34,8 +34,7 @@ import { hardwareVariantName, ownHardwareItem } from '../hardware/piece-variants
 import type { FittingKind } from '../make/make-joints';
 import { ventilationGrille } from '../kitchen/ventilation';
 import { resolveMaterials } from '../materials/configured-materials';
-import { handleFittingSize, handleLabel, resolveHandle, resolveLeafHandle } from '../wardrobe/handles';
-import { slides, slidingPull } from '../wardrobe/sliding-doors';
+import { handlePurchaseLabel, resolveHandle, resolveLeafHandle } from '../wardrobe/handles';
 import { fitting, FITTING_HARDWARE, type FittingHardware } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { installationKind } from '../kitchen/kitchen-units';
@@ -85,7 +84,7 @@ export function hardwareList(studioCtx: StudioContext, pieces: readonly PlacedPi
       // the front is wide, in place of a handle.
       const gripping = frontGrips(studioCtx, d, frontLeaf);
       if (gripping) { add(p, 'Handle rail profile', mm(f.x1 - f.x0) + ' mm long', 1); continue; }
-      const handle = resolveHandle(studioCtx, resolveMaterials(d));
+      const handle = resolveLeafHandle(studioCtx, resolveMaterials(d), f.handle);
       if (handle.none) add(p, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1);
 
     }
@@ -108,7 +107,6 @@ export function hardwareList(studioCtx: StudioContext, pieces: readonly PlacedPi
     made(studioCtx, p);
   }
   function made(studioCtx: StudioContext, p: PlacedPiece) {
-    const d = p.design;
     const names: Record<FittingKind, string> = {
       confirmat: CONFIRMAT_ENTRY.display.listLine.label,
       cam: CAM_ENTRY.display.listLine.label,
@@ -138,14 +136,9 @@ export function hardwareList(studioCtx: StudioContext, pieces: readonly PlacedPi
       slidingTrack: SLIDING_TRACK_ENTRY.display.listLine.label, slidingDamper: SLIDING_DAMPER_ENTRY.display.listLine.label,
       slidingProfile: SLIDING_PROFILE_ENTRY.display.listLine.label,
     };
-    // A door's own handle (front-styles LeafSettings.handle: a unit door's or a fitting's hung door's) is listed as its own.
-    const piece = resolveHandle(studioCtx, resolveMaterials(d)), handleOf = (item: string | undefined) =>
-      item && item !== piece.kind.key ? resolveLeafHandle(studioCtx, resolveMaterials(d), { kind: item }) : piece;
-    for (const line of makePlacedPiece(studioCtx,p, pieces)?.buy ?? []) {
+    for (const line of makePlacedPiece(studioCtx, p, pieces)?.buy ?? []) {
       const def = line.kind === 'hinge' ? (line.item ? hinge(studioCtx, line.item) : HINGES.find(h => h.size === line.size)) : undefined;
-      // A sliding leaf's pull is its own handle when the design's stands proud (sliding-doors.ts slidingPull).
-      const size = line.kind === 'handle' && slides(d) && line.size === handleFittingSize(slidingPull(studioCtx, d)) ? handleLabel(studioCtx, slidingPull(studioCtx, d))
-        : line.kind === 'handle' ? handleLabel(studioCtx, handleOf(line.item))
+      const size = line.kind === 'handle' ? handlePurchaseLabel(studioCtx, line, resolveMaterials(p.design).handleFinish)
         : line.kind === 'slidingProfile' ? line.size + ' mm long'
         : def ? def.cup ? def.cup.d+' mm cup' : 'compatible with frame/carrier; no cup drilling in glass' : line.kind==='runner' ? line.size+' mm' : line.size ?? '';
       // An own product of an entry with a collection (an own leg, an own flap stay) is named by its name and code (B48).

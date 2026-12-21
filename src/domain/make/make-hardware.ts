@@ -106,7 +106,8 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
       const back = at.back, z = back ? b.z0 : b.z1;
       const holeSpec = back ? HANDLE_BACK_HOLE : HANDLE_THROUGH_HOLE;
       if (!glass(studioCtx, b)) for (const [x, y] of at.screws) holes.push({ board: i, kind: 'handle', at: [x, y, z], axis: 2, sign: back ? 1 : -1, d: holeSpec.dMm, depth: holeSpec.depthMm, of: fittings.length });
-      fittings.push({ kind: 'handle', at: [at.x, at.y, b.z1], axis: 2, boards: [i], size: handleFittingSize(leafH), item: leafH.kind.key });
+      fittings.push({ kind: 'handle', at: [at.x, at.y, b.z1], axis: 2, boards: [i], size: handleFittingSize(leafH), item: leafH.kind.key,
+        ...(leafH.finish !== handle.finish ? { handleFinish: leafH.finish } : {}) });
     }
   });
   // Cargo pull-out hardware: GTV Cargo Movix 150/200 runners (374 mm vertical spacing), 4 slide brackets + M4×6 locking screws,

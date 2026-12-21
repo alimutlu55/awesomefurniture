@@ -75,8 +75,10 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
     };
     const own: Record<string, { style?: string; handle?: string; finish?: string; madeAs?: string }> = {};
     for (const [key, leaf] of Object.entries(fronts?.leaves ?? {})) {
-      const handle = leaf.handle?.kind || leaf.handle?.finish ? { handle: [leaf.handle.kind, leaf.handle.size, leaf.handle.finish].filter(v => v !== undefined).join(' ') } : {};
-      const entry = { ...(leaf.style ? { style: leaf.style } : {}), ...(leaf.style || leaf.decor ? madeAs(leaf.style ?? set, leaf.decor) : {}), ...handle,
+      const pull = leaf.handle;
+      const kind = pull?.kind ?? (pull?.size !== undefined ? handle.kind.key : undefined);
+      const entry = { ...(leaf.style ? { style: leaf.style } : {}), ...(leaf.style || leaf.decor ? madeAs(leaf.style ?? set, leaf.decor) : {}),
+        ...(kind || pull?.finish ? { handle: [kind, pull?.size, pull?.finish].filter(v => v !== undefined).join(' ') } : {}),
         ...(leaf.decor ? { finish: leaf.decor } : {}) };
       if (Object.keys(entry).length) own[key] = entry;
     }

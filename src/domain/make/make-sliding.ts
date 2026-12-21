@@ -3,6 +3,7 @@ import type { PlacedPiece } from '../drawings/room-pieces';
 import { takesSlidingDoors } from '../furniture/furniture';
 import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { handleFittingSize, handlePlacement } from '../wardrobe/handles';
+import { resolveMaterials } from '../materials/configured-materials';
 import { doorHandleHeight } from '../wardrobe/front-values';
 import { SLIDING_LIMITS, profileCuts, slides, slidingPull, slidingDepth, slidingLeaves, slidingOpenShift, slidingSetup, slidingSpan, trackGrooves, type SlidingLeaf } from '../wardrobe/sliding-doors';
 import type { Fitting, Groove } from './make-joints';
@@ -62,7 +63,8 @@ export function slidingHardware(studioCtx: StudioContext, piece: PlacedPiece, bo
     // its made style is its own grip (made-fronts.ts); an aluminium leaf's upright profile is its grip.
     if (leaf.build === 'board' && mine.length && !frontGrips(studioCtx, design, { x0: leaf.x0, x1: leaf.x1, y0: leaf.y0, y1: leaf.y1, decorId: leaf.decorId })) {
       const b = boards[mine[0]!]!, at = handlePlacement({ x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, door: true, hinge: leaf.grip === 'left' ? 'right' : 'left' }, pull, doorHandleHeight(design));
-      fittings.push({ kind: 'handle', at: [at.x, at.y, b.z1], axis: 2, boards: [mine[0]!], size: handleFittingSize(pull), item: pull.kind.key });
+      fittings.push({ kind: 'handle', at: [at.x, at.y, b.z1], axis: 2, boards: [mine[0]!], size: handleFittingSize(pull), item: pull.kind.key,
+        ...(pull.finish !== resolveMaterials(design).handleFinish ? { handleFinish: pull.finish } : {}) });
     }
   }
 }

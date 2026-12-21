@@ -121,7 +121,8 @@ export function resolveLeafHandle(
   override?: { readonly kind?: string | undefined; readonly size?: HandleSize | undefined; readonly finish?: HandleFinish | undefined } | undefined,
 ) {
   if (!override) return resolveHandle(studioCtx, materials);
-  const kind = override.kind ?? materials?.handleKind;
+  // The default bar is implicit in a saved design. An explicit leaf size still belongs to that bar.
+  const kind = override.kind ?? materials?.handleKind ?? (override.size !== undefined ? DEFAULT_HANDLE.kind : undefined);
   const sameKind = !override.kind || override.kind === materials?.handleKind;
   return resolveHandle(studioCtx, {
     handleKind: kind,
@@ -141,13 +142,13 @@ export function handleCentres(kind: HandleDef, size: HandleSize | undefined, len
   return [-span / 2, span / 2];
 }
 
-/** How a handle is named on a list: "Bar handle 128 mm · brushed brass". */
 /** A handle as Make sizes it on a fitting and the buy list: a bar by its centres ("128"), another by its name and size
  * ("Recessed pull 128", "Profile pull full height"). */
 export const handleFittingSize = (handle: Pick<ReturnType<typeof resolveHandle>, 'kind' | 'size'>) => handle.kind.role === 'bar' ? String(handle.size)
   : handle.kind.name + (handle.size === undefined ? '' : handle.size === 'full' ? ' full height' : ' ' + handle.size);
 
-export function handleLabel(studioCtx: StudioContext, handle: ReturnType<typeof resolveHandle>): string {
+/** How a handle is named on a list: "Bar handle 128 mm · brushed brass". */
+export function handleLabel(studioCtx: StudioContext, handle: Pick<ReturnType<typeof resolveHandle>, 'kind' | 'size' | 'finish'>): string {
   const size = handle.size === undefined ? '' : handle.size === 'full' ? ' full height' : ` ${handle.size} mm`;
   return handleDisplayName(handle.kind) + size + ' · ' + finishWords(handleFinishDef(studioCtx, handle.finish));
 }
@@ -189,7 +190,12 @@ export function handleExtent(handle: { readonly kind: HandleDef; readonly size: 
 /** The handle a Make fitting is, read back from its kind and how it is listed (handleFittingSize). */
 export function handleOfFitting(studioCtx: StudioContext, f: { readonly item?: string | undefined; readonly size?: string | undefined }): { readonly kind: HandleDef; readonly size: HandleSize | undefined } {
   const raw = f.size ?? '128', kind = f.item ? handleKind(studioCtx, f.item) : HANDLES.find(h => raw.startsWith(h.name)) ?? handleKind(studioCtx, 'bar'), end = /(\d+)$/.exec(raw);
-  return { kind, size: raw.includes('full height') ? 'full' : end ? Number(end[1]) : kind.sizes[0] };
+  return { kind, size: !kind.sizes.length ? undefined : raw.endsWith('full height') ? 'full' : end ? Number(end[1]) : kind.sizes[0] };
+}
+
+/** Name the pull that was actually fitted, including any per-door choice of metal and centres. */
+export function handlePurchaseLabel(studioCtx: StudioContext, line: { readonly item?: string; readonly size?: string; readonly handleFinish?: HandleFinish }, pieceFinish: HandleFinish) {
+  return handleLabel(studioCtx, { ...handleOfFitting(studioCtx, line), finish: line.handleFinish ?? pieceFinish });
 }
 
 /**

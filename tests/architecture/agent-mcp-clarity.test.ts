@@ -142,12 +142,27 @@ test('apply takes catalog handle sizes and round-trips the new styles through vi
   const own = (await ok('view_design', { design, piece: 1 })).fronts;
   assert.equal(own.style, 'slim');
   assert.deepEqual(own.own[ref.door], { style: 'arched', handle: 'bow 128 satin_nickel' });
+  assert.match(JSON.stringify((await ok('make', { design, piece: 1 })).hardware), /bow pull 128 mm .*satin nickel/i);
   await ok('apply', { design, revision: styled.revision, actions: [
     { do: 'leaf-style', piece: 1, door: '0.0', style: 'slatted' }, { do: 'leaf-handle', ...ref, kind: 'tbar' }] });
   const after = await ok('view_design', { design, piece: 1 });
   assert.equal(after.fronts.own['0.0'].style, 'slatted');
   assert.equal(after.fronts.own[ref.door].handle, 'tbar satin_nickel');
   assert.equal(after.finishes.fronts, 'egger-u963-st9');
+});
+
+test('a size-only handle edit is visible on the chosen leaf and in the purchase list', async () => {
+  const { design, revision } = await wardrobeIn({ width: 100 });
+  const door = '0.0.0';
+  await ok('apply', { design, revision, actions: [
+    { do: 'doors', piece: 1, layout: 'bay' }, { do: 'handle', piece: 1, kind: 'bridge', size: 192, finish: 'satin_nickel' },
+    { do: 'leaf-handle', piece: 1, door, size: 320 }] });
+  const piece = await ok('view_design', { design, piece: 1 });
+  assert.equal(piece.fronts.own[door].handle, 'bridge 320');
+  const { hardware } = await ok('make', { design, piece: 1 });
+  const handles = hardware.filter((line: any) => line.Item === 'Handle');
+  assert.deepEqual(handles.map((line: any) => line.Size).sort(), ['Bridge pull 192 mm · satin nickel', 'Bridge pull 320 mm · satin nickel']);
+  assert.ok(handles.every((line: any) => Number(line.Qty) === 1));
 });
 
 test('one door’s finish determines its style notes and its own pull determines which sizes it accepts', async () => {

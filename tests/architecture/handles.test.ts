@@ -11,6 +11,7 @@ import { createEditorMapper } from '../../src/application/projects/editor-mapper
 import { createProject } from '../../src/domain/project/project';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
+import { compileFactoryJob } from '../../src/domain/factory/compile-factory-job';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { designerPalettes } from '../../src/domain/materials/designer-palettes';
@@ -116,6 +117,19 @@ test('handles · the hardware list names the kind, size and finish', () => {
   const rows = hardwareList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, input)).flatMap(t => t.rows).filter(r => r[0] === 'Handle');
   assert.deepEqual(rows.map(r => r[1]), [handleLabel(PLATFORM_STUDIO, resolveHandle(PLATFORM_STUDIO, state.materials))]);
   assert.match(rows[0]![1]!, /^Bar handle 320 mm · /);
+});
+
+test('handles · identical pulls in different metals are separate purchases in drawings and the factory kit', () => {
+  const { input, state } = holes('bridge', 192);
+  state.w = 100;
+  state.materials = { ...state.materials!, handleFinish: 'satin_nickel' };
+  state.fronts = { leaves: { '0.0.0': { handle: { finish: 'dark_bronze' } } } };
+  const expected = ['Bridge pull 192 mm · dark bronze', 'Bridge pull 192 mm · satin nickel'];
+  const rows = hardwareList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, input)).flatMap(t => t.rows).filter(r => r[0] === 'Handle');
+  assert.deepEqual(rows.map(r => r[1]).sort(), expected);
+  const pulls = compileFactoryJob(PLATFORM_STUDIO, input).hardware.purchasing.filter(line => line.key === 'handle');
+  assert.deepEqual(pulls.map(line => line.size).sort(), expected);
+  assert.ok(pulls.every(line => line.qty === 1));
 });
 
 test('modern pulls meet the face, rotate for drawers and use the drilling centres shown in Make', () => {
