@@ -24,7 +24,8 @@ import { mountEditor } from '/src/presentation/editor/mount-editor.ts'; import {
 import { buildFromSpec, specOffer } from '/src/application/spec/build-from-spec.ts';
 import { platformCatalog } from '/src/domain/catalog/platform-catalog.ts';
 const offer = specOffer(platformCatalog());
-import { projectToScene } from '/src/application/projects/editor-mapper.ts';
+import { createEditorMapper } from '/src/application/projects/editor-mapper.ts';
+const { projectToScene } = createEditorMapper({ studioCtx: offer.studioCtx });
 import { verifyNeutralReferenceCapture } from '/scripts/verify-neutral-reference-capture.mjs';
 // platformMount installs the page's entry (B87), which building the fixtures below reads.
 const mount = platformMount();

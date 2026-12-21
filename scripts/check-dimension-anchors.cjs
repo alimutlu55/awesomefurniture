@@ -43,7 +43,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
      const f = window.dimensionFixture;
      f.editor?.dispose(); f.pose = null;
      const state = { ...f.createEditorState(f.platform), w: 160, n: 1, secs: [[{ k: kind === 'item' ? 'drawer' : 'shelf', h: kind === 'item' ? 30 : 35, x: 0, y: 0, w: 90 }]] };
-     if (kind === 'kitchen' || kind === 'fixture') Object.assign(state, f.createKitchenDesign(kind === 'fixture' ? 'shelf' : 'base', kind === 'fixture' ? 'shelf' : 'drawers'));
+     if (kind === 'kitchen' || kind === 'fixture') Object.assign(state, f.createKitchenDesign(f.platform, kind === 'fixture' ? 'shelf' : 'base', kind === 'fixture' ? 'shelf' : 'drawers'));
      state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: state.w - 3.6, y: 100 }];
      if (kind === 'slope') state.shape = { template: 'custom', top: [{ x: 0, y: 230 }, { x: 160, y: 170 }] };
      f.kind = kind;
@@ -90,14 +90,14 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
       };
       let ends;
       if (f.kind === 'item') {
-       const g = f.createWardrobeGeometry(() => s, (/** @type {any} */ (window)).platformKnown).itemMeasurements(0, 0);
+       const g = f.createWardrobeGeometry((/** @type {any} */ (window)).platformKnown, () => s).itemMeasurements(0, 0);
        ends = [[g.x0 - s.w / 2, g.y0, g.z1 - s.d / 2], [g.x1 - s.w / 2, g.y0, g.z1 - s.d / 2]];
       } else if (f.kind === 'divider') {
-       const g = f.createWardrobeGeometry(() => s, (/** @type {any} */ (window)).platformKnown), vr = g.visibleRect(s.dividers[0]);
+       const g = f.createWardrobeGeometry((/** @type {any} */ (window)).platformKnown, () => s), vr = g.visibleRect(s.dividers[0]);
        ends = [[-s.w / 2 + 1.8 + vr.x0, g.interiorFloor() + vr.y0, s.d / 2 - 1.4],
         [-s.w / 2 + 1.8 + vr.x1, g.interiorFloor() + vr.y0, s.d / 2 - 1.4]];
       } else if (f.kind === 'space') {
-       const g = f.createWardrobeGeometry(() => s, (/** @type {any} */ (window)).platformKnown), space = g.sectionSpaceMeasurements(0);
+       const g = f.createWardrobeGeometry((/** @type {any} */ (window)).platformKnown, () => s), space = g.sectionSpaceMeasurements(0);
        ends = [[-s.w / 2 + 1.8 + space.x0, space.y0, s.d / 2], [-s.w / 2 + 1.8 + space.x1, space.y0, s.d / 2]];
       } else ends = [[-s.w / 2, 0, s.d / 2], [s.w / 2, 0, s.d / 2]];
       const [a, b] = ends.map(project);
