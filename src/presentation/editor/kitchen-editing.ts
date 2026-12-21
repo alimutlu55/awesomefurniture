@@ -32,7 +32,7 @@ export interface KitchenEditingPorts {
  * gesture that copies a unit along its run, and Fit to wall, drawn with the panel (run-fit-offer.ts). */
 export function mountKitchenEditing({ dom, model, sceneCommands, history, lifetime, picking, renderState, resources, cameraState, selectionState, offer, catalog,
   rendering, inspector, shell, track }: KitchenEditingPorts) {
-  const kitchenPanel = createKitchenPanel({ known: catalog.items, dom, add: (preset, empty) => {
+  const kitchenPanel = createKitchenPanel({ known: catalog, dom, add: (preset, empty) => {
     // From a selected cabinet's Add it joins that cabinet; from Add furniture it goes on the wall in view.
     const beside = dom.$('#pop2').dataset.addContext === 'kitchen';
     const unit = sceneCommands.addKitchenUnit(preset, { ...catalogPlacement(model.scene.studio, resources.cam, resources.cv, cameraState.tgt), beside, ...(empty ? { empty } : {}) });
@@ -44,7 +44,7 @@ export function mountKitchenEditing({ dom, model, sceneCommands, history, lifeti
   }, offer });
   // Pull-to-array: copies of a kitchen unit pulled out from its side or after a long press.
   const arrayFeedback = createTactileFeedback(dom);
-  const kitchenArray = createKitchenArrayGesture({ known: catalog.items, dom, model, sceneCommands, history: { checkpoint: snapshot => history.checkpoint(snapshot) }, lifetime, picking, renderState,
+  const kitchenArray = createKitchenArrayGesture({ known: catalog, dom, model, sceneCommands, history: { checkpoint: snapshot => history.checkpoint(snapshot) }, lifetime, picking, renderState,
     callbacks: { rebuild: () => rendering.build(), finished: () => { inspector.update(true); inspector.histUI(); },
       added: count => { track('kitchen_array_committed', { copies_added: count }); }, toast: message => shell.toast(message), tick: count => arrayFeedback.tick(count) } });
   lifetime.cleanup(() => kitchenArray.dispose());

@@ -20,7 +20,7 @@ export function returnVisitFor(url: URL, session: Pick<SessionPlatform, 'page' |
   const linked = allowDesignLink ? /(?:^#|&)(?:design|spec)=/.test(url.hash) : /(?:^#|&)spec=/.test(url.hash);
   const own = !linked && !starter && !session.sharedSession && url.searchParams.get('view') !== 'designs' && session.handover.status !== 'offer';
   const awayMs = asked === '1' ? Math.max(visits.visit.awayMs ?? 0, 86_400_000) : visits.visit.awayMs;
-  const prompt = returnPrompt({ awayMs, resumable: own && hasDesignWork(session.page.studioCtx.items, session.draft.document, appStudio(session.page).startingRoom,
+  const prompt = returnPrompt({ awayMs, resumable: own && hasDesignWork(session.page.studioCtx, session.draft.document, appStudio(session.page).startingRoom,
     createUntouchedStart(appCatalog(session.page), appStudio(session.page).startingRoom)),
     // No identity (cloud saving unavailable) means no account can be made now: the card does not offer one.
     guest: !!session.user?.is_anonymous, keepSafeSnoozed: visits.keepSafeSnoozed() });

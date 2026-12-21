@@ -16,7 +16,7 @@ export async function previewRefit(source: EditorScene, width: number, offer: Sp
   const piece = scene.wardrobes.find(w => w.id === scene.activeWardrobe);
   if (!piece || !Number.isFinite(width) || width <= 0 || !isRegularShape(piece.state.shape)
       || !furnitureModule(piece.state).autoDesign || width >= piece.state.w) return null;
-  const design = piece.state = withoutFittingFrontSettings(offer.studioCtx.items, piece.state);
+  const design = piece.state = withoutFittingFrontSettings(offer.studioCtx, piece.state);
   design.secs = design.secs.map(() => []);
   design.n = 1;
   design.sel = 0;
@@ -26,7 +26,7 @@ export async function previewRefit(source: EditorScene, width: number, offer: Sp
   const commands = createSceneCommands(() => scene, { studioCtx: offer.studioCtx });
   if (!commands.setCabinetSize('w', width, false) || Math.abs(design.w - width) > .001) return null;
   const fittings = { fittings: offer.fittingLimit };
-  const geometry = createWardrobeGeometry(offer.studioCtx.items, () => design, undefined, fittings);
+  const geometry = createWardrobeGeometry(offer.studioCtx, () => design, undefined, fittings);
   const [best] = await plan(geometry.plannerConfig());
   if (!best || !best.metrics.valid) return null;
   createDesignCommands(offer.studioCtx, () => design, {}, { ...fittings, items: offer.studioCtx, limits: offer.limits }).applyProposal(best);

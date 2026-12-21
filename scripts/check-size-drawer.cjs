@@ -17,7 +17,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
     const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
     const { rectangleStudio } = await import('/src/domain/studio/studio-templates.ts');
     const { createSceneCommands } = await import('/src/application/commands/scene-commands.ts');
-    const state = kind === 'drawers' ? { ...createEditorState(platform), ...createKitchenDesign(platform.items, 'base', 'drawers') } : { ...createEditorState(platform), n: 1, w: 200 };
+    const state = kind === 'drawers' ? { ...createEditorState(platform), ...createKitchenDesign(platform, 'base', 'drawers') } : { ...createEditorState(platform), n: 1, w: 200 };
     const scene = { wardrobes: [{ id: 1, name: kind, x: 0, y: 0, z: 30, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
     if (kind === 'wardrobe') scene.studio = rectangleStudio(218.2, 60.8, 250);
     if (kind === 'drawers') scene.wardrobes.push(...[-1, 1].map((side, i) => ({ id: i + 2, name: 'Neighbor',

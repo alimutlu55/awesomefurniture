@@ -28,7 +28,7 @@ function figurePiece(offer: SpecOffer): PlacedPiece | null {
   if (kept !== undefined) return kept;
   const built = buildFromSpec(FIGURE_SPEC, 'marketing-figure', { offer });
   const scene = built.ok ? projectToScene(offer.studioCtx, built.project) : undefined;
-  const piece = scene ? placePieces(offer.studioCtx.items, drawingInputOf(scene))[0] ?? null : null;
+  const piece = scene ? placePieces(offer.studioCtx, drawingInputOf(scene))[0] ?? null : null;
   placed.set(offer, piece);
   return piece;
 }
@@ -78,8 +78,8 @@ function marker(at: P, to: P, code: string): string {
 export function elevationSvg(label: string, offer: SpecOffer): string {
   const piece = figurePiece(offer);
   if (!piece) return '';
-  const items = pieceFront(offer.studioCtx.items, piece, 0).filter((item): item is Line => item.kind === 'line');
-  const W = mmOf(piece.design.w), H = mmOf(piece.design.h), plinth = mmOf(plinthOf(piece.design)), board = mmOf(wardrobePanelThickness(offer.studioCtx.items, piece.design));
+  const items = pieceFront(offer.studioCtx, piece, 0).filter((item): item is Line => item.kind === 'line');
+  const W = mmOf(piece.design.w), H = mmOf(piece.design.h), plinth = mmOf(plinthOf(piece.design)), board = mmOf(wardrobePanelThickness(offer.studioCtx, piece.design));
   const boxes = items.filter(item => item.stroke === 'thin' && item.closed && item.points.length === 4);
   const bays = [...new Map(boxes.map(b => [b.points[0]!.x, b.points[1]!.x - b.points[0]!.x])).entries()]
     .filter(([, w]) => w > 100).sort((a, b) => a[0] - b[0]);

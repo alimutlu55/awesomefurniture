@@ -26,7 +26,7 @@ const attached = process.env.INTERIOR_ATTACHED === '1';
     // The scene as drawn, to find where the fitting is drawn (a tap takes only that: scene-picking.js drawnUnder).
     const update = THREE.Scene.prototype.updateMatrixWorld;
     THREE.Scene.prototype.updateMatrixWorld = function (force) { if (this.children.length > 3 && window.dragFixture) window.dragFixture.scene = this; return update.call(this, force); };
-    const cabinet = furniture === 'cabinet', state = cabinet ? { ...createEditorState(platform), ...createKitchenDesign(platform.items, 'base') } : createEditorState(platform);
+    const cabinet = furniture === 'cabinet', state = cabinet ? { ...createEditorState(platform), ...createKitchenDesign(platform, 'base') } : createEditorState(platform);
     state.n = 1; state.w = cabinet ? 60 : 100; state.doors = 'none'; state.open = true;
     // A fitting with something drawn to take hold of: a wardrobe's shelf of folded clothes, a kitchen unit's drawer.
     state.secs = [[cabinet ? { k: 'drawer', h: 15, x: 0, y: 0, w: state.w - 3.6 } : { k: 'shelf', purpose: 'folded', h: 30, x: 0, y: 0, w: state.w - 3.6 }]];

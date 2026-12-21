@@ -51,14 +51,14 @@ function readSetSizes(offer: SpecOffer): SetSizes {
   const kitchenStart = (key: string) => {
     const preset = offer.kitchenPresets.find(entry => entry.id === key)?.item;
     if (!preset || !offer.offersKitchenPreset(key)) return undefined;
-    return stampNewPiece(createKitchenDesign(port.items, preset.unit, preset.key), port.stamp, offer.studioCtx, kitchenUnitStart(preset, port.stamp, port.items).own).design;
+    return stampNewPiece(createKitchenDesign(port, preset.unit, preset.key), port.stamp, offer.studioCtx, kitchenUnitStart(preset, port.stamp, port).own).design;
   };
   // The business's corner allowance for kitchens, as a new unit is stamped with it (CORNER_STRIP): every profile states it.
   // Where its fronts and handles need more to pass (cornerStripWidth), a corner is laid out with that.
   const allowance = port.stamp.parameters.get('cornerStrip').defaultFor('kitchen'), unit = offer.kitchenPresets.map(entry => kitchenStart(entry.id)).find(design => design !== undefined);
-  const cornerGap = allowance === undefined || !unit ? allowance : cornerStripWidth(port.items, { ...unit, cornerStrip: allowance });
+  const cornerGap = allowance === undefined || !unit ? allowance : cornerStripWidth(port, { ...unit, cornerStrip: allowance });
   const sized = (design: FurnitureDesign & { readonly d: number }) => {
-    const { w } = furnitureModule(design).sizes(port.items, design);
+    const { w } = furnitureModule(design).sizes(port, design);
     return { w: design.w, d: design.d, wRange: [w[0]!, w[1]!] as const };
   };
   return {
@@ -66,7 +66,7 @@ function readSetSizes(offer: SpecOffer): SetSizes {
     size(piece: SetPiece) {
       if ('kitchen' in piece) {
         const design = kitchenStart(piece.kitchen.unit);
-        return design ? { ...sized(design), panel: endPanelWidthOf(port.items, design) } : `There is no kitchen unit "${piece.kitchen.unit}" here.`;
+        return design ? { ...sized(design), panel: endPanelWidthOf(port, design) } : `There is no kitchen unit "${piece.kitchen.unit}" here.`;
       }
       if ('storage' in piece) {
         return offer.offersPreset(piece.storage.piece) ? sized(createEditorState(port, piece.storage.piece)) : `There is no storage piece "${piece.storage.piece}" here.`;
@@ -125,7 +125,7 @@ export interface SetFootprint {
  * null where the set is not offered or does not lay out there. */
 export function setFootprints(scene: EditorScene, placement: SpecSet, offer: SpecOffer): readonly SetFootprint[] | null {
   const set = offer.furnitureSets.find(entry => entry.id === placement.set)?.item;
-  const frame = set && frameOf(offer.studioCtx.items, scene, placement, '');
+  const frame = set && frameOf(offer.studioCtx, scene, placement, '');
   if (!set || !frame || 'problem' in frame) return null;
   const lengths = (placement.lengths ?? []).map(n => n ?? undefined);
   if (placement.fill) lengths[0] = fillLength(scene, placement);
@@ -164,7 +164,7 @@ export function setEntries(scene: EditorScene, spec: Pick<DesignSpec, 'sets'>, o
     // What each piece needs offered, as the offer reads it (set-requirements.ts): an own set may need what is not.
     const refused = setRefusals(set, offer);
     if (refused.length) return problems.push(...refused.map(p => ({ path: `${path}.${p.path}`, message: p.message })));
-    const frame = frameOf(offer.studioCtx.items, scene, placement, path);
+    const frame = frameOf(offer.studioCtx, scene, placement, path);
     if ('problem' in frame) return problems.push(frame.problem);
     const lengths = (placement.lengths ?? []).map(n => n ?? undefined);
     if (placement.fill) lengths[0] = fillLength(scene, placement);

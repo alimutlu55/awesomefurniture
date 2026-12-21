@@ -75,13 +75,13 @@ export function createEditorTools({ dom, model, history, catalog, lifetime, pick
   function look(): PickLoad | null {
     const piece = pieces().find(p => p.id === model.scene.activeWardrobe);
     if (!piece) return null;
-    const materials = resolveMaterials(piece.state), decor = getDecor(catalog.items, materials.frontDecorId ?? materials.carcassDecorId);
+    const materials = resolveMaterials(piece.state), decor = getDecor(catalog, materials.frontDecorId ?? materials.carcassDecorId);
     return { change: { kind: 'match', from: piece.id }, source: piece.id, colour: decor.pbr.baseHex, image: decor.pbr.swatchUrl ?? decor.pbr.textureUrl, name: 'the finish of ' + piece.name };
   }
   /** The pieces a panel's choice goes to when it is not the selected one's alone: those picked, or, with nothing
    * selected, every piece. Null: the selected piece. */
   const scope = (): number[] | null => several() ?? (furniture() && !selectionState.focusOn && pieces().length > 1 ? pieces().map(piece => piece.id) : null);
-  createDoorsScope({ known: catalog.items, panel: () => dom.$('#hnds')?.querySelector<HTMLElement>('.hp') ?? null, scope, design: id => pieces().find(piece => piece.id === id)?.state, lifetime,
+  createDoorsScope({ known: catalog, panel: () => dom.$('#hnds')?.querySelector<HTMLElement>('.hp') ?? null, scope, design: id => pieces().find(piece => piece.id === id)?.state, lifetime,
     window: view.ownerDocument.defaultView });
   return {
     /** The piece's commands as the panels call them: a choice made while several pieces are in scope goes to each. */
@@ -94,7 +94,7 @@ export function createEditorTools({ dom, model, history, catalog, lifetime, pick
           if (!ids) return (own as (...a: unknown[]) => unknown).apply(target, args);
           // The doors' kind goes only to the pieces with doors of their own that can be of it: never onto a drawer unit or over an appliance.
           const state = (id: number) => pieces().find(p => p.id === id)?.state;
-          const takers = name === 'setDoors' ? ids.filter(id => { const s = state(id); return !!s && takesDoorKind(catalog.items, s, args[0]); })
+          const takers = name === 'setDoors' ? ids.filter(id => { const s = state(id); return !!s && takesDoorKind(catalog, s, args[0]); })
             : FRONT_CHOICES.has(name) ? ids.filter(id => { const s = state(id); return !!s && hasFronts(s); }) : ids;
           const changed = takers.length ? paintWith(takers, piece => piece[name]!(...args)) : 0;
           inspector.update(true); inspector.histUI();
@@ -115,7 +115,7 @@ export function createEditorTools({ dom, model, history, catalog, lifetime, pick
       else if (key === 'copy-finish') { const load = look(); if (load) { picked = null; marks.show([]); finishPicker.start(load); } }
       else if (key === 'select-several') { picked = selectionState.focusOn ? [model.scene.activeWardrobe] : []; inspector.clearFocus(); show(); }
       else if ((key === 'line-up' || key === 'several-duplicate') && !ids.length) toast('Tap the pieces first.');
-      else if (key === 'line-up') apply(lineUpPieces(catalog.items, model.scene, ids), n => n === 1 ? '1 piece lined up.' : n + ' pieces lined up.');
+      else if (key === 'line-up') apply(lineUpPieces(catalog, model.scene, ids), n => n === 1 ? '1 piece lined up.' : n + ' pieces lined up.');
       else if (key === 'several-duplicate') apply(duplicatePieces(catalog, model.scene, ids), n => n === 1 ? '1 copy made.' : n + ' copies made.');
       else if (key === 'all-finish' || key === 'all-doors') {
         if (picked && !ids.length) { toast('Tap the pieces to change first.'); return true; }

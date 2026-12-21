@@ -48,7 +48,7 @@ export function createDesignWorkspace({
   root, platform, changed, initialLink, checkout = null, analytics = noopAnalytics,
   returnVisit = null, keepWork = null, usageConsent = null, features, specOffer, studio, legalPages = false,
 }: WorkspaceOptions) {
-  const collection = createDesignCollection(platform.page.studioCtx.items, platform.repository, platform.drafts, () => crypto.randomUUID());
+  const collection = createDesignCollection(platform.page.studioCtx, platform.repository, platform.drafts, () => crypto.randomUUID());
   let mounted: ReturnType<typeof mountEditor> | null = null;
   let sessions: ReturnType<typeof connectSessions> | null = null;
   /** Share design for the open design; null while none is open or the business does not offer sharing. */
@@ -108,7 +108,7 @@ export function createDesignWorkspace({
     const local = platform.drafts.read(id);
     const document = local?.document ?? (await platform.repository?.load(id))?.document;
     if (!document) return null;
-    const image = designPreview(platform.page.studioCtx.items, document); previewCache.set(id, image); return image;
+    const image = designPreview(platform.page.studioCtx, document); previewCache.set(id, image); return image;
   }
   function savePreview(id: string) {
     const image = mounted?.preview();
@@ -145,7 +145,7 @@ export function createDesignWorkspace({
     const greeting = initialize && returnVisit ? { ...returnVisit, designName: design.draft.document.name } : undefined;
     const editor = mountEditor({ designId: design.draft.document.id, returnVisit: greeting, keepWork: initialize ? keepWork ?? undefined : undefined,
       usageConsent: usageConsent ?? undefined,
-      root, initialScene:projectToScene(platform.page.studioCtx.items, design.draft.document, studio.startingRoom), credits, account, analytics, features, specOffer, studio, legalPages,
+      root, initialScene:projectToScene(platform.page.studioCtx, design.draft.document, studio.startingRoom), credits, account, analytics, features, specOffer, studio, legalPages,
       onDesignEdit: pieceCount => {
         if (firstWork) return;
         firstWork = true;

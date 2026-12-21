@@ -19,7 +19,7 @@ try {
       const { setLengthUnit } = await import('/src/presentation/editor/length-unit-state.ts');
       setLengthUnit('mm');
       const unit = (id, x, z, angle, preset) => ({ id, name: preset, x, y: 0, z, angle,
-        state: { ...createEditorState(platform), ...createKitchenDesign(platform.items, 'base', preset) } });
+        state: { ...createEditorState(platform), ...createKitchenDesign(platform, 'base', preset) } });
       const blind = unit(1, 0, 0, 0, 'corner'); blind.state.w = 102;
       const scene = { wardrobes: [blind, unit(2, 22, 49.8, 270, 'cargo'), unit(3, 22, 94.8, 270, 'base')], activeWardrobe: 2, nextWardrobeId: 4 };
       window.noCascadeEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });

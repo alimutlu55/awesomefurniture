@@ -15,7 +15,7 @@ async function mountKitchen(page, base, { unit, preset, edit = '' }) {
     const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
     const THREE = f.THREE = await import(performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name);
     const platform = catalogPort(platformCatalog());
-    const state = { ...createEditorState(platform), ...createKitchenDesign(platform.items, unit, preset), item: -1 };
+    const state = { ...createEditorState(platform), ...createKitchenDesign(platform, unit, preset), item: -1 };
     new Function('design', edit)(state);
     f.y = unit === 'upper' ? 142 : 0;
     const original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;

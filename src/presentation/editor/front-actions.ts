@@ -123,12 +123,12 @@ export function doorToolAction(key: string, ports: LeafActionPorts): boolean {
         const item = state ? selectedItem(ports.model) : undefined;
         if (!state || !item) return false;
         const bay = state.sel, idx = state.item, tools = itemFrontTools(state, item);
-        if (key === 'item-hinge') return !!tools.side && !!ports.commands.editItem?.(bay, idx, { hinge: fittingHingeSide(ports.catalog.items, state, bay, idx) === 'left' ? 'right' : 'left' });
+        if (key === 'item-hinge') return !!tools.side && !!ports.commands.editItem?.(bay, idx, { hinge: fittingHingeSide(ports.catalog, state, bay, idx) === 'left' ? 'right' : 'left' });
         if (!tools.ownDecor) return false;
         mountLeftPanel(ports, key, doc => drawerMaterialPopover(ports.catalog, doc, state, bay, idx, (b, i, decor) => !!ports.commands.editItem?.(b, i, { decor })));
         return true;
     }
-    return leafAction(key, ports) || openAction(ports.catalog.items, key, ports);
+    return leafAction(key, ports) || openAction(ports.catalog, key, ports);
 }
 
 /** How the chosen loose shelf board is held, or undefined. */

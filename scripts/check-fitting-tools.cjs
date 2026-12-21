@@ -59,7 +59,7 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
      // The first kitchen unit a kitchen fitting fits (fitting-fit.ts), else a wardrobe bay.
      const unit = def.kitchen ? ['base', 'tall', 'upper'].find(u => fittingFit(pageKnown, createKitchenDesign(pageKnown, u), kind, 0, def.fits.minWidth).ok) : undefined;
      const platform = catalogPort(platformCatalog());
-     const state = unit ? { ...createEditorState(platform), ...createKitchenDesign(platform.items, unit), w } : { ...createEditorState(platform), n: 1, w: 100, h: 230, d: 60, wt: [1] };
+     const state = unit ? { ...createEditorState(platform), ...createKitchenDesign(platform, unit), w } : { ...createEditorState(platform), n: 1, w: 100, h: 230, d: 60, wt: [1] };
      Object.assign(state, { doors: 'none', item: -1, dividers: [], secs: [[{ k: kind, h: unit ? kitchenInside(state.h, unit) : def.height }]] });
      f.y = unit === 'upper' ? 142 : 0;
      try { f.editor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: {
@@ -187,7 +187,7 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
      const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
      f.THREE ??= await import(performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name);
      const platform = catalogPort(platformCatalog()), unit = door === 'door-wardrobe' ? undefined : door.slice('door-'.length);
-     const state = unit ? { ...createEditorState(platform), ...createKitchenDesign(platform.items, unit) } : { ...createEditorState(platform), n: 1, w: 60, h: 230, d: 60, wt: [1], doors: 'hinged', secs: [[], [], [], [], [], []] };
+     const state = unit ? { ...createEditorState(platform), ...createKitchenDesign(platform, unit) } : { ...createEditorState(platform), n: 1, w: 60, h: 230, d: 60, wt: [1], doors: 'hinged', secs: [[], [], [], [], [], []] };
      Object.assign(state, { item: -1 });
      f.y = unit === 'upper' ? 142 : 0;
      const THREE = f.THREE, original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;

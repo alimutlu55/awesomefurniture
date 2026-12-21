@@ -85,7 +85,7 @@ test('furnidraw resolves with its studio and the registries\' own items, as plat
 });
 
 test("D3: on furnidraw's page, a new public wardrobe and kitchen unit are the platform catalog's", () => {
-  const page = pageCatalogOf(site.source), entry = page.catalog, known = page.studioCtx.items;
+  const page = pageCatalogOf(site.source), entry = page.catalog, known = page.studioCtx;
   assert.deepEqual(entry.studio, FURNIDRAW_STUDIO);
   const port = catalogPort(entry), platform = catalogPort(platformCatalog());
   assert.deepEqual(createEditorState(port), createEditorState(platform));
@@ -95,7 +95,7 @@ test("D3: on furnidraw's page, a new public wardrobe and kitchen unit are the pl
 });
 
 test('on furnidraw\'s page, the app\'s studio is furnidraw\'s profile, and a business\'s refusal is named "FurniDraw: "', () => {
-  const page = pageCatalogOf(site.source), entry = page.catalog, known = page.studioCtx.items;
+  const page = pageCatalogOf(site.source), entry = page.catalog, known = page.studioCtx;
   assert.deepEqual(appStudio(page), FURNIDRAW_STUDIO);
   // furnidraw limits nothing, so no refusal of its own reaches a client; its studio names a limit's refusal as a
   // business's does. Joinery's plinth range (10–16 cm) under furnidraw's studio, and under the registries' catalog.
@@ -113,7 +113,7 @@ test('on furnidraw\'s page, the app\'s studio is furnidraw\'s profile, and a bus
 });
 
 test('D3: on furnidraw\'s entry page, a new public wardrobe and kitchen unit save the same document as on the base', () => {
-  const page = pageCatalogOf(site.source), entry = page.catalog, known = page.studioCtx.items;
+  const page = pageCatalogOf(site.source), entry = page.catalog, known = page.studioCtx;
   // The base installed furnidraw's profile with no agreement and no assets prefix (furnidrawSource(), B66).
   const base = resolveCatalog(site.source.profile, { business: PUBLIC_BUSINESS });
   assert.ok(base.ok);

@@ -24,7 +24,7 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) < .001, `${message}: $
      const f = window.edgeFixture = { THREE };
      THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); f.camera = this; };
      const kitchen = kind === 'oven-gap' || kind === 'fitted-drawer', wall = kind === 'wall-unit';
-     const state = { ...createEditorState(platform), ...(kitchen || wall ? createKitchenDesign(platform.items, wall ? 'upper' : 'tall') : {}),
+     const state = { ...createEditorState(platform), ...(kitchen || wall ? createKitchenDesign(platform, wall ? 'upper' : 'tall') : {}),
       n: 1, w: 100, h: kitchen ? 150 : 120, d: 60, doors: 'none', open: true, item: -1, dividers: [] };
      // The middle fitting is the one resized; a shelf holds folded clothes, something of it to tap (scene-picking.js drawnUnder).
      state.secs = [[{ k: 'drawer', h: 20, y: 0 }, kitchen ? { k: kind === 'fitted-drawer' ? 'drawer' : 'sdrawer', h: 10, y: 25 } : { k: 'shelf', purpose: 'folded', h: 25, y: 25 },

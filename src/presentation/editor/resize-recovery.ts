@@ -74,7 +74,7 @@ export function resizeRecovery(root: HTMLElement, { model, history, callbacks, l
     action.disabled = true;
     action.textContent = 'Planning…';
     const candidate = await previewRefit(model.scene, requested, offer,
-      async cfg => (await planInBackground(cfg, offer.studioCtx.source)) ?? generateDesignedLayouts(offer.studioCtx.items, cfg)).catch(() => null);
+      async cfg => (await planInBackground(cfg, offer.studioCtx.source)) ?? generateDesignedLayouts(offer.studioCtx, cfg)).catch(() => null);
     check();
     if (!source || token !== version) return;
     action.disabled = false;
@@ -84,7 +84,7 @@ export function resizeRecovery(root: HTMLElement, { model, history, callbacks, l
       return;
     }
     proposal = candidate;
-    const before = capacity(offer.studioCtx.items, model.scene), after = capacity(offer.studioCtx.items, candidate);
+    const before = capacity(offer.studioCtx, model.scene), after = capacity(offer.studioCtx, candidate);
     const piece = candidate.wardrobes.find(c => c.id === candidate.activeWardrobe)!;
     const line = (value: string) => {
       const row = root.ownerDocument.createElement('span');
@@ -94,7 +94,7 @@ export function resizeRecovery(root: HTMLElement, { model, history, callbacks, l
     text.replaceChildren(line(lengthWithUnit(model.activeCabinet().state.w) + ' → ' + lengthWithUnit(requested)),
       line(`${after.placed} of ${after.asked} items fit`), line('Previously ' + before.placed),
       ...after.short.map(r => line(`${r.possession.label} −${r.asked - r.holds}`)));
-    plan.innerHTML = diagram(offer.studioCtx.items, piece.state);
+    plan.innerHTML = diagram(offer.studioCtx, piece.state);
     action.textContent = 'Apply new layout';
     panel.scrollIntoView({block:'center'});
   });

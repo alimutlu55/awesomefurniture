@@ -37,8 +37,8 @@ export function buildStarterDesign(starter: StarterDesign, id: string, offer: Sp
   }
   const scene = startingScene(startingRoom);
   if (starter.kind === 'piece') {
-    const piece = createSceneCommands(() => scene, { studioCtx: offer.studioCtx }).addCabinet(false, 'regular', undefined, presetChoice(offer.studioCtx.items, starter.preset));
-    return piece ? sceneToProject(offer.studioCtx, createProject(id, 'My ' + (piecePreset(offer.studioCtx.items, starter.preset)?.name ?? 'piece').toLowerCase()), scene) : null;
+    const piece = createSceneCommands(() => scene, { studioCtx: offer.studioCtx }).addCabinet(false, 'regular', undefined, presetChoice(offer.studioCtx, starter.preset));
+    return piece ? sceneToProject(offer.studioCtx, createProject(id, 'My ' + (piecePreset(offer.studioCtx, starter.preset)?.name ?? 'piece').toLowerCase()), scene) : null;
   }
   const kitchen = createKitchenStartingScene(offer.studioCtx, startingRoom);
   return kitchen ? sceneToProject(offer.studioCtx, createProject(id, 'My kitchen'), kitchen) : null;

@@ -50,12 +50,12 @@ const shots = process.env.SHOTS || path.join(require('node:os').tmpdir(), 'empty
     const platform = catalogPort(platformCatalog());
     let state;
     if (piece === 'kitchen') {
-     state = { ...createEditorState(platform), ...createKitchenDesign(platform.items, 'base') };
+     state = { ...createEditorState(platform), ...createKitchenDesign(platform, 'base') };
      const inside = kitchenInside(state.h, 'base'), cupboard = state.secs[0].find(it => it.k === 'cupboard');
      state.secs[0] = [{ ...cupboard, h: inside - 22 }, { k: 'drawer', h: 22 }];
     } else if (piece === 'sink') {
      // A sink unit as check-fitting-tools builds one: the sink fills it, no door; its basin and tap sit in the worktop.
-     state = { ...createEditorState(platform), ...createKitchenDesign(platform.items, 'base') };
+     state = { ...createEditorState(platform), ...createKitchenDesign(platform, 'base') };
      Object.assign(state, { doors: 'none', secs: [[{ k: 'sink', h: kitchenInside(state.h, 'base') }]] });
     } else {
      state = { ...createEditorState(platform), n: 1, w: 80, h: 230, d: 60, wt: [1], doors: 'none', dividers: [],

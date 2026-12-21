@@ -20,7 +20,7 @@ import { createStudio } from '/src/domain/studio/studio-templates.ts';
 import { createCabinetGeometry } from '/src/domain/geometry/cabinet-geometry.js';
 import { studioObstacles } from '/src/domain/studio/studio-obstacles.ts';
 const model = createEditorModel(platform); model.scene.studio = createStudio('bedroom');
-window.hasOverlap = createCabinetGeometry(() => [], platform.items, () => studioObstacles(model.scene.studio)).cabinetCollides(model.activeCabinet());
+window.hasOverlap = createCabinetGeometry(() => [], platform, () => studioObstacles(model.scene.studio)).cabinetCollides(model.activeCabinet());
 window.fixtureEditor = mountEditor({...platformMount(),root:document.querySelector('#fixture'),initialScene:model.scene});
 </script></body></html>`);
 const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) });

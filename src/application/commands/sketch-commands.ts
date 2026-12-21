@@ -39,12 +39,12 @@ export function createSketchCommands({ active, checkpoint, studioCtx }: {
   /** The design a sketch makes, from the piece it redraws (or a fresh one of the sketch's preset), and every problem to
    * put right first. */
   function check(sketch: Sketch, base?: EditorDesign): SketchCheck {
-    const { design, leaves } = sketchToDesign(studioCtx.items, sketch, offersFitting, base ?? createSketchPiece(studioCtx, sketch.preset), materials);
-    const problems = sketchProblems(studioCtx.items, sketch, design, offersFitting, leaves);
+    const { design, leaves } = sketchToDesign(studioCtx, sketch, offersFitting, base ?? createSketchPiece(studioCtx, sketch.preset), materials);
+    const problems = sketchProblems(studioCtx, sketch, design, offersFitting, leaves);
     // The frame's corners through the corner command (D11): its method set, or the reason it cannot round them.
     if (!sketch.corners && !base?.corners) return { design, problems };
     const flags = Object.fromEntries(CARCASS_CORNERS.map(at => [at, sketch.corners?.[at]]));
-    const rounded = cornerChange(studioCtx.items, design, { ...sketch.corners, ...flags }, studioCtx);
+    const rounded = cornerChange(studioCtx, design, { ...sketch.corners, ...flags }, studioCtx);
     return 'refusal' in rounded ? { design, problems: [...problems, { path: 'frame', message: rounded.refusal }] } : { design: rounded.design, problems };
   }
   /** The sketch into a piece, as it stands: no undo step of its own (a new piece's is the one adding it). */
@@ -62,7 +62,7 @@ export function createSketchCommands({ active, checkpoint, studioCtx }: {
     /** The selected piece as a sketch, or why it cannot be one. */
     read(): SketchRead {
       const state = active().state;
-      return furnitureModule(state).sketch ? designToSketch(studioCtx.items, state, offersFitting) : { ok: false, message: 'Only wardrobes and storage pieces can be redrawn as a sketch.' };
+      return furnitureModule(state).sketch ? designToSketch(studioCtx, state, offersFitting) : { ok: false, message: 'Only wardrobes and storage pieces can be redrawn as a sketch.' };
     },
     /** The selected piece redrawn from a sketch, as one undo step. Returns its problems; none means it was redrawn. */
     redraw(sketch: Sketch): readonly SketchProblem[] {

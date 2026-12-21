@@ -31,11 +31,11 @@ try {
         return lookAt.call(this, 0, 45, 25);
       };
       setLengthUnit('mm');
-      const state = { ...createEditorState(platform), ...createKitchenDesign(platform.items, 'base'), w: 117.9 };
+      const state = { ...createEditorState(platform), ...createKitchenDesign(platform, 'base'), w: 117.9 };
       const scene = { wardrobes: [
         { id: 1, name: 'Corner cabinet', x: 0, z: 0, y: 0, angle: 0, state },
         // A real installation joint: the side starts 25 mm beyond the selected carcass front.
-        { id: 2, name: 'Return', x: 29.95, z: 61.5, y: 0, angle: 270, state: { ...createEditorState(platform), ...createKitchenDesign(platform.items, 'base', 'drawers') } },
+        { id: 2, name: 'Return', x: 29.95, z: 61.5, y: 0, angle: 270, state: { ...createEditorState(platform), ...createKitchenDesign(platform, 'base', 'drawers') } },
       ], activeWardrobe: 1, nextWardrobeId: 3 };
       const editor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
       const render = (active = 1) => {
