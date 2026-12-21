@@ -25,7 +25,7 @@ import { alone } from './rule-fixtures';
 // Every fitting in a sketch is a thing of its own: put in one at a time where it is held, moved, sized, copied and taken
 // out, while everything else stays where it is; and boards drawn, moved or taken away leave what stands between them.
 const catalog = catalogPort(platformCatalog());
-const commands = createSketchCommands({ catalog, active: () => { throw new Error('unused'); }, checkpoint: () => {} });
+const commands = createSketchCommands({ studioCtx: catalog, active: () => { throw new Error('unused'); }, checkpoint: () => {} });
 const OPEN: SketchCell = { fill: 'empty', front: 'open' };
 const pieceOf = (drawing: SketchDrawing): SketchPiece => {
   const seen = recognize(drawing);

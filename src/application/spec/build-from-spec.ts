@@ -26,7 +26,7 @@ import { offeredItem } from '../../domain/catalog/offered-item';
 import type { CollectionKey } from '../../domain/catalog/collections-section';
 import type { CatalogForKnownItems } from '../../domain/catalog/known-items';
 import type { StudioContext } from '../../domain/catalog/studio-context';
-import { catalogPort, type CatalogForPort, type CatalogPort } from '../../domain/catalog/catalog-port';
+import { catalogPort, type CatalogForPort } from '../../domain/catalog/catalog-port';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import { resolveHandle, type HandleFinish } from '../../domain/wardrobe/handles';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
@@ -51,11 +51,10 @@ import { runSpecMethods } from './spec-methods';
 /** What a business offers that a spec is held to (B23), and the items it knows (B67): its own hinges, styles and decors
  * pass the fronts checks, and their texts name what it offers. Made by `specOffer`, from one catalog. */
 export type SpecOffer = Pick<FurnitureOffer, 'offersKind' | 'offersShape' | 'offersFitting' | 'fittingLimit' | 'offersPreset' | 'storagePresets' | 'kitchenPresets' | 'offersKitchenPreset' | 'furnitureSets' | 'roomTemplates'> & {
-  readonly known: StudioContext;
+  /** The studio context: the build's scene commands and new pieces are made under it (B78). */
+  readonly studioCtx: StudioContext;
   /** What the business allows each setting to be (B69): a spec's reveal keeps to it, as the editor's commands do. */
   readonly limits: ParameterLimits;
-  /** The same catalog's port: the build's scene commands and new pieces are made under it (B78). */
-  readonly port: CatalogPort;
 };
 
 const specOffers = new WeakMap<object, SpecOffer>();
@@ -73,7 +72,7 @@ export function specOffer(catalog: CatalogForPort & CatalogForKnownItems): SpecO
 export function createSpecOffer(studioCtx: StudioContext): SpecOffer {
   const existing = specOffers.get(studioCtx);
   if (existing) return existing;
-  const offer: SpecOffer = Object.freeze({ ...furnitureOffer(studioCtx), known: studioCtx, limits: studioCtx.limits, port: studioCtx });
+  const offer: SpecOffer = Object.freeze({ ...furnitureOffer(studioCtx), studioCtx, limits: studioCtx.limits });
   specOffers.set(studioCtx, offer);
   return offer;
 }
@@ -108,7 +107,7 @@ export function buildFromSpec(
   const problems: SpecProblem[] = [];
   const scene: EditorScene = options.onto ? structuredClone(options.onto) : { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   let said: string[] = [];
-  const commands = createSceneCommands(() => scene, { report: m => said.push(m), catalog: offer.port });
+  const commands = createSceneCommands(() => scene, { report: m => said.push(m), studioCtx: offer.studioCtx });
   const build: RoomBuild = { scene, commands, problems, heard: () => said.at(-1), listen: () => { said = []; } };
   const wallId = (n: number) => 'w' + n;
 
@@ -117,9 +116,9 @@ export function buildFromSpec(
     // A design that has its room keeps it: the spec gives only what changes in it (steps, paint, fixtures, furnishings).
     const given = spec.room.template !== undefined || spec.room.width !== undefined || spec.room.depth !== undefined;
     if (scene.studio && given) problems.push({ path: 'room', message: 'This design has its room already: give only what changes in it ("openings" to add, "steps", "paint", "fixtures", "furnishings").' });
-    const room = scene.studio ? withOpenings(offer.port.items, scene.studio, spec.room.openings, problems) : buildRoom(offer.port.items, spec, problems);
+    const room = scene.studio ? withOpenings(offer.studioCtx.items, scene.studio, spec.room.openings, problems) : buildRoom(offer.studioCtx.items, spec, problems);
     if (room) scene.studio = room;
-    if (scene.studio && !problems.length) buildRoomSteps(offer.port.items, build, spec.room.steps);
+    if (scene.studio && !problems.length) buildRoomSteps(offer.studioCtx.items, build, spec.room.steps);
   }
   spec.ceilings?.forEach((c, k) => {
     const path = `ceilings[${k}]`, room = scene.studio;
@@ -142,7 +141,7 @@ export function buildFromSpec(
       if (!turned) return problems.push({ path: path + '.flip', message: 'Only a ceiling that runs along its wall (stairs, a box) is turned round: this one comes down across the room.' });
       next = turned;
     }
-    const wrong = studioProblems(offer.port.items, next);
+    const wrong = studioProblems(offer.studioCtx.items, next);
     if (wrong.length) return problems.push({ path, message: wrong[0]! });
     scene.studio = next;
   });
@@ -157,9 +156,9 @@ export function buildFromSpec(
   // The wardrobes, one by one, each against its wall or beside the others, inside the sizes a new one may take: the
   // platform's, narrowed by the size limits it is stamped with (B15).
   const { width, height, depth } = WARDROBE_SPEC_DIMENSIONS;
-  const narrowed = narrowSizes(offer.port.items, createEditorState(offer.port), { w: width, h: height, d: depth });
+  const narrowed = narrowSizes(offer.studioCtx.items, createEditorState(offer.studioCtx), { w: width, h: height, d: depth });
   const dimensions = { width: narrowed.w, height: narrowed.h, depth: narrowed.d };
-  const wardrobeModule = furnitureModule(createEditorState(offer.port));
+  const wardrobeModule = furnitureModule(createEditorState(offer.studioCtx));
   // A storage piece (`storage`) goes the same way from its preset: built as the preset builds it, at its own sizes.
   type Entry = SpecWardrobe & Partial<Pick<SpecStorage, 'piece' | 'empty'>>;
   const entries: { w: Entry; path: string }[] = [...(spec.wardrobes ?? []).map((w, k) => ({ w, path: `wardrobes[${k}]` })), ...(spec.storage ?? []).map((w, k) => ({ w, path: `storage[${k}]` })),
@@ -176,7 +175,7 @@ export function buildFromSpec(
       return problems.push({ path: path + '.shape', message: `The ${SHAPE_TEMPLATES.find(t => t.id === w.shape)?.name ?? w.shape} shape is not offered here.` });
     }
     // A storage piece keeps to its own size kind's limits (B53), read from the piece its preset starts as.
-    const fresh = preset ? createEditorState(offer.port, preset.id) : undefined, own = fresh && furnitureModule(fresh).sizes(offer.port.items, fresh);
+    const fresh = preset ? createEditorState(offer.studioCtx, preset.id) : undefined, own = fresh && furnitureModule(fresh).sizes(offer.studioCtx.items, fresh);
     for (const [key, [lo, hi]] of Object.entries(own ? { width: own.w, height: own.h, depth: own.d } : dimensions)) {
       const v = w[key as keyof typeof WARDROBE_SPEC_DIMENSIONS];
       if (v !== undefined && (v < lo! || v > hi!)) problems.push({ path: `${path}.${key}`, message: `A ${noun}'s ${key} must be ${lo}–${hi} cm.` });
@@ -196,7 +195,7 @@ export function buildFromSpec(
     if (refused) return problems.push({ path, message: refused.replace(' It went where there is room.', '') });
     const misplaced = w.place ? standAt(build, cabinet, placePose(w.place)) : null;
     if (misplaced) return problems.push({ path: path + '.place', message: `The ${noun} does not fit there: ${misplaced}` });
-    const collides = createCabinetGeometry(offer.port.items, () => scene.wardrobes, () => studioObstacles(scene.studio)).cabinetCollides(cabinet);
+    const collides = createCabinetGeometry(offer.studioCtx.items, () => scene.wardrobes, () => studioObstacles(scene.studio)).cabinetCollides(cabinet);
     if (collides) return problems.push({ path, message: 'It would run into a wall or another wardrobe. Give it a place on a wall with room for it.' });
     // What it should hold, then Auto design plans for exactly that.
     if (w.for) cabinet.state.profile.needs = Object.fromEntries(POSSESSION_KEYS.map(key => [key, Math.max(0, Math.floor(w.for![key] ?? 0))])) as never;
@@ -205,42 +204,42 @@ export function buildFromSpec(
       // Drawn: the sketch's boards, fittings and doors, checked by the sketch's own rules (domain/sketch).
       if (!isRegularShape(cabinet.state.shape)) return problems.push({ path: path + '.layout', message: 'A drawn layout needs a regular wardrobe: leave out "shape", or the ceiling over it.' });
       const sketch: Sketch = { version: SKETCH_VERSION, w: cabinet.state.w, h: cabinet.state.h, d: cabinet.state.d, root: w.layout };
-      const materials = offer.port.offered('materials').map(entry => entry.item);
-      const { design, leaves } = sketchToDesign(offer.port.items, sketch, offer.offersFitting, cabinet.state, materials);
-      const wrong = sketchProblems(offer.port.items, sketch, design, offer.offersFitting, leaves);
+      const materials = offer.studioCtx.offered('materials').map(entry => entry.item);
+      const { design, leaves } = sketchToDesign(offer.studioCtx.items, sketch, offer.offersFitting, cabinet.state, materials);
+      const wrong = sketchProblems(offer.studioCtx.items, sketch, design, offer.offersFitting, leaves);
       if (wrong.length) return problems.push(...wrong.map(p => ({ path: path + '.layout' + (p.path === 'frame' ? '' : [...p.path].map(step => '.' + step).join('')), message: p.message })));
       const unoffered = design.secs.slice(0, design.n).flat().find(item => !offer.offersFitting(item.k));
       if (unoffered) return problems.push({ path: path + '.layout', message: `${fitting(unoffered.k)?.name ?? unoffered.k} is not offered here.` });
       Object.assign(cabinet.state, design);
     } else if (w.autoDesign ?? !!w.for) {
-      const geometry = createWardrobeGeometry(offer.port.items, () => cabinet.state, undefined, fittings), best = generateDesignedLayouts(offer.port.items, geometry.plannerConfig())[0];
+      const geometry = createWardrobeGeometry(offer.studioCtx.items, () => cabinet.state, undefined, fittings), best = generateDesignedLayouts(offer.studioCtx.items, geometry.plannerConfig())[0];
       if (!best) return problems.push({ path: path + '.for', message: 'Auto design found no layout for this wardrobe. Make it larger or ask for less.' });
-      createDesignCommands(offer.port.items, () => cabinet.state, {}, { ...fittings, items: offer.known, limits: offer.limits }).applyProposal(best as never);
+      createDesignCommands(offer.studioCtx.items, () => cabinet.state, {}, { ...fittings, items: offer.studioCtx, limits: offer.limits }).applyProposal(best as never);
     }
     // Doors and handles with the editor's own commands, then the fronts' settings. A handle, finish, style, overlay,
     // hinge or decor the business knows but does not offer is refused at its path (B68), as the commands refuse it.
-    const design = createDesignCommands(offer.port.items, () => cabinet.state, {}, { ...fittings, items: offer.known, limits: offer.limits });
-    const wrongFronts = w.fronts ? frontsProblems(offer.known, w.fronts, cabinet.state.n) : [];
+    const design = createDesignCommands(offer.studioCtx.items, () => cabinet.state, {}, { ...fittings, items: offer.studioCtx, limits: offer.limits });
+    const wrongFronts = w.fronts ? frontsProblems(offer.studioCtx, w.fronts, cabinet.state.n) : [];
     // Sliding doors start on what the business offers (slidingStart), as the command turns them on (B83).
     const start = w.fronts?.sliding && !wrongFronts.length
-      ? slidingStart(offer.known.offered('sliding-leaf-builds').map(entry => entry.id), offer.known.offered('sliding-systems').map(entry => entry.item)) : undefined;
+      ? slidingStart(offer.studioCtx.offered('sliding-leaf-builds').map(entry => entry.id), offer.studioCtx.offered('sliding-systems').map(entry => entry.item)) : undefined;
     if (w.fronts?.sliding && !wrongFronts.length && !start) return problems.push({ path: path + '.fronts.sliding', message: 'Sliding doors are not offered here.' });
     const unoffered = [
       ...(w.handle?.kind ? [{ at: '.handle.kind', collection: 'handles' as const, id: w.handle.kind }] : []),
       ...(w.handle?.finish ? [{ at: '.handle.finish', collection: 'handle-finishes' as const, id: w.handle.finish }] : []),
       ...(w.fronts && !wrongFronts.length ? frontItems(w.fronts, start) : []),
-    ].map(({ at, collection, id, keep }) => notOffered(offer.known, path + at, collection, id, keep)).filter(p => p !== undefined);
+    ].map(({ at, collection, id, keep }) => notOffered(offer.studioCtx, path + at, collection, id, keep)).filter(p => p !== undefined);
     if (unoffered.length) return problems.push(...unoffered);
     // A reveal the business does not allow on this piece (B69), as setFrontReveal refuses it; a reveal off the platform's
     // steps is the fronts checks' own (below), as for a saved design.
     const reveal = w.fronts?.reveal;
     const revealRefused = reveal !== undefined && !wrongFronts.length
-      ? offer.limits.refusal(offer.port.items, 'frontReveal', cabinet.state, reveal) : undefined;
+      ? offer.limits.refusal(offer.studioCtx.items, 'frontReveal', cabinet.state, reveal) : undefined;
     if (revealRefused) return problems.push({ path: path + '.fronts.reveal', message: revealRefused.message });
     // A drawn layout's doors follow its spaces; "glass" still glazes them.
     if (w.doors && (!w.layout || (w.doors === 'glass' && cabinet.state.doors !== 'none'))) cabinet.state.doors = w.doors;
     // A size alone keeps the handle the wardrobe has (the studio's, or the platform's bar).
-    if (w.handle?.kind || w.handle?.size !== undefined) design.setHandle(w.handle.kind ?? resolveHandle(offer.port.items, resolveMaterials(cabinet.state)).kind.key, w.handle.size);
+    if (w.handle?.kind || w.handle?.size !== undefined) design.setHandle(w.handle.kind ?? resolveHandle(offer.studioCtx.items, resolveMaterials(cabinet.state)).kind.key, w.handle.size);
     if (w.handle?.finish) design.setHandleFinish(w.handle.finish as HandleFinish);
     if (w.fronts) {
       if (wrongFronts.length) return problems.push({ path: path + '.fronts', message: wrongFronts[0]! });
@@ -249,19 +248,19 @@ export function buildFromSpec(
       // A profile applied after sketching belongs to the surrounding wood. Save the
       // flat style already used by Make for panes that cannot take that profile.
       if (w.layout && given.style && given.style !== DEFAULT_FRONT.style) {
-        const profile = offer.known.get('front-styles', given.style)?.item;
+        const profile = offer.studioCtx.get('front-styles', given.style)?.item;
         for (const [key, leaf] of Object.entries(leaves)) {
-          const decor = leaf.decor && offer.known.get('materials', leaf.decor)?.item;
+          const decor = leaf.decor && offer.studioCtx.get('materials', leaf.decor)?.item;
           if (profile && decor && decor.category === 'glass_mirror' && !leaf.style && !madeIn(profile, decor))
             leaves[key] = { ...leaf, style: DEFAULT_FRONT.style };
         }
       }
-      const fronts = savedFronts(offer.port.items, w.layout ? { ...given, leaves } : given, cabinet.state);
+      const fronts = savedFronts(offer.studioCtx.items, w.layout ? { ...given, leaves } : given, cabinet.state);
       if (fronts) cabinet.state.fronts = fronts;
     }
     // Rounded corners, last: what they leave a door's hinges is read on the piece as built (corner-commands.ts).
     if (w.corners) {
-      const rounded = cornerChange(offer.port.items, cabinet.state, w.corners, offer.port);
+      const rounded = cornerChange(offer.studioCtx.items, cabinet.state, w.corners, offer.studioCtx);
       if ('refusal' in rounded) return problems.push({ path: path + '.corners', message: rounded.refusal });
       const { corners, construction } = rounded.design;
       if (corners) cabinet.state.corners = corners;
@@ -269,20 +268,20 @@ export function buildFromSpec(
     }
     // What is done to it afterwards, one action each, by the editor's own commands (spec-steps.ts).
     // How it is built (its carcass, joints, back), as Make's switches set it.
-    problems.push(...runSpecMethods(offer.port.items, cabinet.state, w.methods, offer.port, path));
+    problems.push(...runSpecMethods(offer.studioCtx.items, cabinet.state, w.methods, offer.studioCtx, path));
     if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps', { scene, cabinet, commands }));
-    if (w.openingStops?.length) problems.push(...fitOpeningStops(offer.port.items, cabinet.state, w.openingStops, path));
+    if (w.openingStops?.length) problems.push(...fitOpeningStops(offer.studioCtx.items, cabinet.state, w.openingStops, path));
   });
-  if (!problems.length) buildKitchen(offer.port.items, build, spec.kitchen, offer);
-  if (!problems.length) buildKitchen(offer.port.items, build, fromSets.kitchen.map(entry => entry.u), offer, fromSets.kitchen.map(entry => entry.path));
+  if (!problems.length) buildKitchen(offer.studioCtx.items, build, spec.kitchen, offer);
+  if (!problems.length) buildKitchen(offer.studioCtx.items, build, fromSets.kitchen.map(entry => entry.u), offer, fromSets.kitchen.map(entry => entry.path));
   if (!problems.length) buildRoomPieces(build, 'furnishing', spec.room?.furnishings);
   if (problems.length) return { ok: false, problems };
   // Nothing an agent builds may be a piece that cannot stand shut, open or shut again: the editor keeps no such edit either.
-  const misfit = options.opening ? null : newMisfit(offer.port.items, options.onto ?? null, scene);
+  const misfit = options.opening ? null : newMisfit(offer.studioCtx.items, options.onto ?? null, scene);
   if (misfit) return { ok: false, problems: [{ path: '', message: `${misfit.piece.name} would not work that way: ${misfit.what}. Change its size or what is in it.` }] };
 
-  const project = sceneToProject(offer.port.items, createProject(id, spec.name?.trim() || 'Design'), scene);
-  return { ok: true, project, report: describeScene(offer.port.items, scene) };
+  const project = sceneToProject(offer.studioCtx.items, createProject(id, spec.name?.trim() || 'Design'), scene);
+  return { ok: true, project, report: describeScene(offer.studioCtx.items, scene) };
 }
 
 /** One item id a spec sets, at its path below the wardrobe's; `keep` narrows the "use …" list (hinges by role). */

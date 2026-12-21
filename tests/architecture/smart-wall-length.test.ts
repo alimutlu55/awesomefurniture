@@ -29,7 +29,7 @@ function fixture(studio: Studio, wardrobes: ReturnType<typeof cabinet>[] = []) {
   model.snapshot(); // Establish the stable identities a saved editor scene already has.
   const checkpoints: string[] = [], messages: string[] = [];
   const history = createSceneHistory(() => model.snapshot(), s => model.restore(s));
-  const commands = createSceneCommands(() => model.scene, { catalog: platformPort, report: m => messages.push(m), checkpoint: (s = model.snapshot()) => {
+  const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, report: m => messages.push(m), checkpoint: (s = model.snapshot()) => {
     checkpoints.push(s); history.checkpoint(s);
   } });
   const length = () => wallFace(model.scene.studio!, model.scene.studio!.walls.find(w => w.id === 'w1')!)!.length;

@@ -43,7 +43,7 @@ test('Line up says why it does nothing: one piece, pieces facing different ways,
 
 test('Duplicate copies each picked piece, as Duplicate copies one', () => {
   const scene = room(), [a, , chest] = scene.wardrobes;
-  const copied = duplicatePieces(PLATFORM_OFFER.port, scene, [a!.id, chest!.id]);
+  const copied = duplicatePieces(PLATFORM_OFFER.studioCtx, scene, [a!.id, chest!.id]);
   assert.ok(copied.ok, copied.ok ? '' : copied.message);
   assert.equal(copied.changed, 2);
   assert.equal(copied.scene.wardrobes.length, 5);
@@ -53,14 +53,14 @@ test('Duplicate copies each picked piece, as Duplicate copies one', () => {
 
 test('a choice of the Finish or Doors panel goes to every piece in scope in one undo step; Copy finish gives one piece\'s whole look to others', () => {
   const scene = room(), checkpoints: number[] = [];
-  const commands = createSceneCommands(() => scene, { catalog: PLATFORM_OFFER.port, checkpoint: () => { checkpoints.push(1); } } as never);
-  const ids = scene.wardrobes.map(piece => piece.id), decor = PLATFORM_OFFER.port.offered('materials').map(entry => entry.item).find(item => item.id !== scene.wardrobes[0]!.state.materials?.carcassDecorId)!;
+  const commands = createSceneCommands(() => scene, { catalog: PLATFORM_OFFER.studioCtx, checkpoint: () => { checkpoints.push(1); } } as never);
+  const ids = scene.wardrobes.map(piece => piece.id), decor = PLATFORM_OFFER.studioCtx.offered('materials').map(entry => entry.item).find(item => item.id !== scene.wardrobes[0]!.state.materials?.carcassDecorId)!;
   const changed = commands.paintWith(ids, piece => piece.setOwnDecor('carcass', decor.id));
   assert.ok(changed >= 2, changed + ' pieces took the decor');
   assert.equal(checkpoints.length, 1, 'one undo step for all of them');
   // A look copied from the first piece: the others end with its materials.
   const [first, second] = scene.wardrobes;
-  const other = PLATFORM_OFFER.port.offered('materials').map(entry => entry.item).find(item => item.id !== decor.id && item.id !== first!.state.materials?.frontDecorId)!;
+  const other = PLATFORM_OFFER.studioCtx.offered('materials').map(entry => entry.item).find(item => item.id !== decor.id && item.id !== first!.state.materials?.frontDecorId)!;
   assert.equal(commands.paintWith([first!.id], piece => piece.setOwnDecor('fronts', other.id)), 1, 'the first piece alone takes other fronts');
   assert.notEqual(second!.state.materials?.frontDecorId, other.id);
   assert.equal(commands.paintSomePieces([first!.id, second!.id], { kind: 'match', from: first!.id }), 1, 'the source itself is left out');

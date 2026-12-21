@@ -44,8 +44,8 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
     /** The materials the business offers, for a drawer's stock (B78). */
     const materials = () => offered.offered('materials').map(entry => entry.item);
     const rules = createWardrobeGeometry(studioCtx, getDesign, effects.getBudget, { fittings: options.fittings });
-    const dividers = createDividerCommands({ known: studioCtx, getDesign, effects, rules, run });
-    const dividerAlign = createDividerAlign({ known: studioCtx, getDesign, rules, moveDividerTo: dividers.moveDividerTo });
+    const dividers = createDividerCommands({ studioCtx: studioCtx, getDesign, effects, rules, run });
+    const dividerAlign = createDividerAlign({ studioCtx: studioCtx, getDesign, rules, moveDividerTo: dividers.moveDividerTo });
     const setDividerClearance: typeof dividers.setDividerClearance = (index, side, value) => {
         if (!Number.isFinite(value) || value < 0 || side !== 'before' && side !== 'after') return false;
         const moved = dividers.setDividerClearance(index, side, value), d = getDesign().dividers?.[index];
@@ -59,13 +59,13 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
         dividers.addShelfBoard();
         return true;
     };
-    const sizing = createSizingCommands({ known: studioCtx, getDesign, effects, rules });
-    const sliding = createSlidingCommands({ known: studioCtx, getDesign, run, effects, items: offered });
+    const sizing = createSizingCommands({ studioCtx: studioCtx, getDesign, effects, rules });
+    const sliding = createSlidingCommands({ studioCtx: studioCtx, getDesign, run, effects, items: offered });
     // A fitting added, moved or resized behind sliding doors: say if the doors now stand in front of a drawer.
-    const items = createItemCommands({ known: studioCtx, getDesign, effects, rules, run: fn => sliding.watching(() => run(fn)), callbacks: { addShelfBoard }, limits, materials });
-    const layouts = createLayoutCommands({ known: studioCtx, getDesign, effects, rules, limits, materials });
-    const appearance = createAppearanceCommands({ known: studioCtx, getDesign, effects, run, items: offered, limits });
-    const fronts = createFrontCommands({ known: studioCtx, getDesign, widths: () => rules.widths(), run, report: message => effects.report(message), items: offered, limits });
+    const items = createItemCommands({ studioCtx: studioCtx, getDesign, effects, rules, run: fn => sliding.watching(() => run(fn)), callbacks: { addShelfBoard }, limits, materials });
+    const layouts = createLayoutCommands({ studioCtx: studioCtx, getDesign, effects, rules, limits, materials });
+    const appearance = createAppearanceCommands({ studioCtx: studioCtx, getDesign, effects, run, items: offered, limits });
+    const fronts = createFrontCommands({ studioCtx: studioCtx, getDesign, widths: () => rules.widths(), run, report: message => effects.report(message), items: offered, limits });
     const baySplit = createBaySplitCommands({ known: studioCtx, getDesign, effects });
     const kitchenFit = createKitchenFitCommands({ known: studioCtx, getDesign, rules, report: effects.report });
     const shaped = () => !isRegularShape(getDesign().shape);

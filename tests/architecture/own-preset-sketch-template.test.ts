@@ -51,9 +51,9 @@ test('own preset with no layout · its template is the sideboard\'s layout drawn
 
 test('own preset with no layout · its template builds a piece of that preset', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const commands = createSceneCommands(() => scene, { catalog: installedPort() });
+  const commands = createSceneCommands(() => scene, { studioCtx: installedPort() });
   const active = () => scene.wardrobes.find(w => w.id === scene.activeWardrobe)!;
-  const sketches = createSketchCommands({ catalog: installedPort(), active, checkpoint: () => {} });
+  const sketches = createSketchCommands({ studioCtx: installedPort(), active, checkpoint: () => {} });
   const sketch = recognize(templateDrawing(sketchTemplate(OWN, shown())!)).sketch!;
   assert.deepEqual(sketches.check(sketch).problems, []);
   const piece = commands.addCabinet(false, 'regular', undefined, { w: sketch.w, h: sketch.h, d: sketch.d, ...presetChoice(testKnown, sketch.preset) })!;

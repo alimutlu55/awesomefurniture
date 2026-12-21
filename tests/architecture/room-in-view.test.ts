@@ -27,7 +27,7 @@ const bedroom = { x: -156, z: 216 }, hall = { x: -100, z: -300 };
 
 function fixture(studio: Studio) {
   const model = createEditorModel(platform, { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio });
-  const commands = createSceneCommands(() => model.scene, { catalog: platform, report: () => {} });
+  const commands = createSceneCommands(() => model.scene, { studioCtx: platform, report: () => {} });
   return { model, commands };
 }
 /** Whether the wall faces into the room holding `point`. */

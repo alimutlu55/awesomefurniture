@@ -22,7 +22,7 @@ const testKnown = studioContext(testCatalog);
 
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  return { scene, commands: createSceneCommands(() => scene, { catalog: installedPort() }) };
+  return { scene, commands: createSceneCommands(() => scene, { studioCtx: installedPort() }) };
 };
 
 test('joinery · a new base unit saves 22 mm end panels and a 600 × 80 mm grille; its carcass stays 18 mm', () => {

@@ -116,7 +116,7 @@ function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartA
     actions.push(found);
   }
   if (kind === 'piece') {
-    const range = furnitureModule(design).sizes(offer.known, design), walls = (scene.studio?.walls ?? []).map(w => Number(w.id.replace(/^w/, '')));
+    const range = furnitureModule(design).sizes(offer.studioCtx, design), walls = (scene.studio?.walls ?? []).map(w => Number(w.id.replace(/^w/, '')));
     actions.push(
       { do: 'resize', does: 'Sets the piece\'s outside width, height or depth (cm).', example: { do: 'resize', piece: ref.piece, width: design.w },
         fields: Object.fromEntries((['w', 'h', 'd'] as const).map(a => [{ w: 'width', h: 'height', d: 'depth' }[a], { type: 'number', min: range[a][0], max: range[a][1], optional: true }])) },
@@ -125,7 +125,7 @@ function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartA
       { do: 'remove', does: 'Takes the piece out of the design.', example: { do: 'remove', piece: ref.piece }, fields: {} },
     );
   }
-  return { part: ref, actions, notNow, ...(kind === 'piece' ? { inside: inside(offer.known, design) } : {}) };
+  return { part: ref, actions, notNow, ...(kind === 'piece' ? { inside: inside(offer.studioCtx, design) } : {}) };
 }
 
 /** The room's own actions and what can be added to it, each addition taking the design spec's own fields. */

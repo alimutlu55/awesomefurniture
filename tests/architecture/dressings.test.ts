@@ -98,7 +98,7 @@ test('minimal: a session with nothing in it starts in the walk-in, its first off
   assert.deepEqual(scene.wardrobes.map(piece => [piece.name, piece.state.piecePreset]), [['Hanging unit 1', 'dressing-hanging']]);
   assert.ok(scene.wardrobes[0]!.state.secs.flat().length > 0, 'opened furnished');
   assert.deepEqual(againstWallOne(scene), [scene.wardrobes[0]!.id], 'the first piece stands against the wardrobe wall');
-  const added = createSceneCommands(() => scene, { catalog: port }).addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, 'dressing-hanging'));
+  const added = createSceneCommands(() => scene, { studioCtx: port }).addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, 'dressing-hanging'));
   assert.ok(added, 'added');
   assert.equal(scene.wardrobes.length, 2);
   assert.equal(added.state.piecePreset, 'dressing-hanging');
@@ -131,7 +131,7 @@ test('startingScene with the walk-in: Reset, an empty project and a starter link
   assert.equal(startingScene('walk-in').studio?.template, 'walk-in');
   assert.equal(startingScene().studio?.template, 'bedroom', 'none named: the bedroom');
   // Reset: the room, empty.
-  const scene = freshSession(minimal), commands = createSceneCommands(() => scene, { catalog: port, startingRoom: 'walk-in' });
+  const scene = freshSession(minimal), commands = createSceneCommands(() => scene, { studioCtx: port, startingRoom: 'walk-in' });
   commands.resetScene();
   assert.deepEqual(scene, startingScene('walk-in'));
   // An empty project: no scene of its own, so the session starts in the room with its first piece.
@@ -175,7 +175,7 @@ test('the fresh checks: the session\'s own untouched start is no design work; mo
   moved.wardrobes[0]!.x += 5;
   assert.equal(hasDesignWork(PLATFORM_KNOWN, sceneToProject(PLATFORM_KNOWN, draft, moved), 'walk-in', start), true, 'moved');
   const added = structuredClone(scene);
-  assert.ok(createSceneCommands(() => added, { catalog: port }).addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, 'dressing-shoes')));
+  assert.ok(createSceneCommands(() => added, { studioCtx: port }).addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, 'dressing-shoes')));
   assert.equal(hasDesignWork(PLATFORM_KNOWN, sceneToProject(PLATFORM_KNOWN, draft, added), 'walk-in', start), true, 'a second piece');
   const emptied = structuredClone(scene);
   emptied.wardrobes[0]!.state.secs[0] = [];

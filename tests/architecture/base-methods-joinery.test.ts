@@ -29,7 +29,7 @@ const blocking = (input: DrawingInput) => inspect(testKnown, input, { profiles: 
 
 function newWardrobe(over: Partial<EditorDesign> = {}) {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const added = createSceneCommands(() => scene, { catalog }).addCabinet();
+  const added = createSceneCommands(() => scene, { studioCtx: catalog }).addCabinet();
   assert.ok(added);
   return { ...added.state, ...over } as EditorDesign;
 }
@@ -73,7 +73,7 @@ test('joinery · a wardrobe on 120 mm Sockel 120 legs with its own plinth board'
 
 test('joinery · a kitchen run of three base units on 120 mm legs', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const commands = createSceneCommands(() => scene, { catalog });
+  const commands = createSceneCommands(() => scene, { studioCtx: catalog });
   const units = [0, 60, 120].map((x, i) => {
     const added = commands.addKitchenUnit('base');
     assert.ok(added);

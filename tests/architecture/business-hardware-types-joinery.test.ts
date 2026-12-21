@@ -29,7 +29,7 @@ const catalog = catalogPort(testCatalog);
 
 function newBaseUnit() {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const base = createSceneCommands(() => scene, { catalog }).addKitchenUnit('base');
+  const base = createSceneCommands(() => scene, { studioCtx: catalog }).addKitchenUnit('base');
   assert.ok(base);
   return { scene, design: base.state };
 }
@@ -76,7 +76,7 @@ test('joinery · the choice saves and reloads', () => {
 
 test('joinery · a wardrobe stands on Sockel 120 legs (B28: joinery puts its wardrobes on legs)', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const wardrobe = createSceneCommands(() => scene, { catalog }).addCabinet();
+  const wardrobe = createSceneCommands(() => scene, { studioCtx: catalog }).addCabinet();
   assert.ok(wardrobe);
   assert.deepEqual(wardrobe.state.construction?.hardware, { leg: 'b:joinery:sockel-120' });
   assert.deepEqual(wardrobe.state.construction?.methods, { base: 'legs' });

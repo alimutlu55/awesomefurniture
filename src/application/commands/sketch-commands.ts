@@ -28,23 +28,23 @@ export interface SketchCheck { readonly design: EditorDesign; readonly problems:
  * a piece as one undo step. The piece keeps its name, place, materials, front style and what it holds; its size, boards,
  * fittings and doors become the sketch's.
  */
-export function createSketchCommands({ active, checkpoint, catalog }: {
+export function createSketchCommands({ active, checkpoint, studioCtx }: {
   active(): EditorCabinet;
   checkpoint(): void;
   /** The business's catalog, the one input (B78): a new piece a sketch makes is stamped with it, a sketch builds and reads
    * its spaces with the fittings it offers (B23), and a glazed door takes its decor from the materials it offers. */
-  catalog: CatalogPort;
+  studioCtx: CatalogPort;
 }) {
-  const offersFitting = furnitureOffer(catalog).offersFitting, materials = catalog.offered('materials').map(entry => entry.item);
+  const offersFitting = furnitureOffer(studioCtx).offersFitting, materials = studioCtx.offered('materials').map(entry => entry.item);
   /** The design a sketch makes, from the piece it redraws (or a fresh one of the sketch's preset), and every problem to
    * put right first. */
   function check(sketch: Sketch, base?: EditorDesign): SketchCheck {
-    const { design, leaves } = sketchToDesign(catalog.items, sketch, offersFitting, base ?? createSketchPiece(catalog, sketch.preset), materials);
-    const problems = sketchProblems(catalog.items, sketch, design, offersFitting, leaves);
+    const { design, leaves } = sketchToDesign(studioCtx.items, sketch, offersFitting, base ?? createSketchPiece(studioCtx, sketch.preset), materials);
+    const problems = sketchProblems(studioCtx.items, sketch, design, offersFitting, leaves);
     // The frame's corners through the corner command (D11): its method set, or the reason it cannot round them.
     if (!sketch.corners && !base?.corners) return { design, problems };
     const flags = Object.fromEntries(CARCASS_CORNERS.map(at => [at, sketch.corners?.[at]]));
-    const rounded = cornerChange(catalog.items, design, { ...sketch.corners, ...flags }, catalog);
+    const rounded = cornerChange(studioCtx.items, design, { ...sketch.corners, ...flags }, studioCtx);
     return 'refusal' in rounded ? { design, problems: [...problems, { path: 'frame', message: rounded.refusal }] } : { design: rounded.design, problems };
   }
   /** The sketch into a piece, as it stands: no undo step of its own (a new piece's is the one adding it). */
@@ -62,7 +62,7 @@ export function createSketchCommands({ active, checkpoint, catalog }: {
     /** The selected piece as a sketch, or why it cannot be one. */
     read(): SketchRead {
       const state = active().state;
-      return furnitureModule(state).sketch ? designToSketch(catalog.items, state, offersFitting) : { ok: false, message: 'Only wardrobes and storage pieces can be redrawn as a sketch.' };
+      return furnitureModule(state).sketch ? designToSketch(studioCtx.items, state, offersFitting) : { ok: false, message: 'Only wardrobes and storage pieces can be redrawn as a sketch.' };
     },
     /** The selected piece redrawn from a sketch, as one undo step. Returns its problems; none means it was redrawn. */
     redraw(sketch: Sketch): readonly SketchProblem[] {

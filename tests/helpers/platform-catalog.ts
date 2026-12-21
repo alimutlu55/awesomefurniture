@@ -26,5 +26,5 @@ export const PLATFORM_PORT = PLATFORM_STUDIO;
 /** A page's catalog from a source, as the editor's page resolves its entry (`readPageCatalog`). */
 export function pageCatalogOf(source: CatalogSource): PageCatalog {
   const catalog = catalogFromSource(source);
-  return { source, catalog, port: studioContext(catalog, source) };
+  return { source, catalog, studioCtx: studioContext(catalog, source) };
 }

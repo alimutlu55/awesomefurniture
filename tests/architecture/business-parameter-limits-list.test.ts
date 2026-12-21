@@ -43,7 +43,7 @@ const catalog = catalogPort(testCatalog);
 
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, said: string[] = [];
-  return { scene, said, commands: createSceneCommands(() => scene, { report: message => { said.push(message); }, catalog }) };
+  return { scene, said, commands: createSceneCommands(() => scene, { report: message => { said.push(message); }, studioCtx: catalog }) };
 };
 
 test('list · the base unit\'s fronts are 1.8 or 2.5 cm: 2.2 is refused with the studio\'s name, 2.5 taken', () => {
@@ -66,7 +66,7 @@ test('list · a saved kitchen unit at 2.0 cm opens with 2.0 and keeps it through
   const again = projectToScene(known, deserializeProject(known, save(opened)))!;
   assert.equal(again.wardrobes[0]!.state.frontThickness, 2.0);
   // Only an edit must land inside the list.
-  const said: string[] = [], commands = createSceneCommands(() => again, { report: message => { said.push(message); }, catalog });
+  const said: string[] = [], commands = createSceneCommands(() => again, { report: message => { said.push(message); }, studioCtx: catalog });
   assert.equal(commands.setKitchenConstruction('frontThickness', 2.1), false);
   assert.equal(said.at(-1), 'Listed Joinery: Front thickness is 1.8 or 2.5 cm here.');
   assert.equal(again.wardrobes[0]!.state.frontThickness, 2.0);
@@ -90,6 +90,6 @@ test('list · a spec\'s reveal keeps to 2 or 4 mm; the agent guide lists them', 
   const four = buildFromSpec(spec(4), 'four', { offer });
   assert.ok(four.ok, JSON.stringify(four.ok ? '' : four.problems));
   assert.equal(projectToScene(testKnown, four.project)!.wardrobes[0]!.state.fronts?.reveal, 4);
-  const guide = agentGuide({ known: studioContext(testCatalog), limits: catalog.limits });
+  const guide = agentGuide({ studioCtx: studioContext(testCatalog), limits: catalog.limits });
   assert.match(guide, /`fronts\.reveal`: the gap round each leaf, 2, 4 mm\./);
 });

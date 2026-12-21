@@ -36,7 +36,7 @@ const catalog = catalogPort(testCatalog), offer = furnitureOffer(catalog);
 const kitchen = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const said: string[] = [];
-  return { scene, said, commands: createSceneCommands(() => scene, { report: message => said.push(message), catalog }) };
+  return { scene, said, commands: createSceneCommands(() => scene, { report: message => said.push(message), studioCtx: catalog }) };
 };
 const addB45 = () => {
   const { scene, said, commands } = kitchen();

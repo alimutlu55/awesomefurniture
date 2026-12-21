@@ -191,7 +191,7 @@ test('laundry · the platform\'s Add sheet has a Laundry tile in the Laundry roo
 test('laundry · a laundry room with a stacked tower and a washer under a worktop, made from the Laundry tile\'s cards', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const said: string[] = [];
-  const commands = createSceneCommands(() => scene, { report: message => said.push(message), catalog: platformPort });
+  const commands = createSceneCommands(() => scene, { report: message => said.push(message), studioCtx: platformPort });
   const tile = panel(furnitureOffer(platformPort)).phone.filter(([, category]) => category === LAUNDRY_CATEGORY.id).map(([key]) => key);
   const heights: Record<string, string> = {};
   for (const key of tile) {

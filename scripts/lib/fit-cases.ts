@@ -37,7 +37,7 @@ const inputOf = (scene: EditorScene): DrawingInput => ({ studio: scene.studio,
   pieces: scene.wardrobes.map(w => ({ id: w.id, name: w.name, x: w.x, y: w.y, z: w.z, angle: w.angle, design: w.state })) }) as never;
 /** One editor for every piece: what the studio offers is worked out once. */
 let scene: EditorScene;
-const commands = createSceneCommands(() => scene, { catalog: platform });
+const commands = createSceneCommands(() => scene, { studioCtx: platform });
 /** The piece resized as the editor resizes it; null where the editor refuses the size. */
 function resized(make: () => EditorDesign, axis: 'w' | 'h' | 'd', to: number): DrawingInput | null {
   scene = sceneOf(make());

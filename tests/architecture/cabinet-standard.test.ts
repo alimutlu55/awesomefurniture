@@ -77,7 +77,7 @@ function emptyBehindDoors(design: EditorDesign): string[] {
 test('cabinet standard · every catalogue piece walks through: added, opened, a shelf behind a door, a front\'s type changed, made', () => {
   for (const piece of CATALOGUE) {
     const scene = startingScene(), said: string[] = [];
-    const commands = createSceneCommands(() => scene, { catalog: platform, report: m => said.push(m) });
+    const commands = createSceneCommands(() => scene, { studioCtx: platform, report: m => said.push(m) });
     const cabinet = piece.add(commands);
     assert.ok(cabinet, `${piece.name}: added (${said.join('; ')})`);
     const state = cabinet.state as EditorState;
@@ -121,7 +121,7 @@ test('cabinet standard · every catalogue piece walks through: added, opened, a 
 test('cabinet standard · every preset each way it can stand and with both drawer front forms is clean in every joint system', () => {
   for (const piece of CATALOGUE) {
     const fresh = () => {
-      const scene = startingScene(), said: string[] = [], commands = createSceneCommands(() => scene, { catalog: platform, report: m => said.push(m) });
+      const scene = startingScene(), said: string[] = [], commands = createSceneCommands(() => scene, { studioCtx: platform, report: m => said.push(m) });
       return { cabinet: piece.add(commands)!, commands, said };
     };
     const { cabinet: first } = fresh(), stands = furnitureModule(first.state).stands(PLATFORM_KNOWN, first.state), forms = drawerFrontChoices(first.state);

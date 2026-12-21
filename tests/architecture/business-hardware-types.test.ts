@@ -115,7 +115,7 @@ test('an own leg with half a board range is refused, naming the rule', () => {
 
 test('a platform wardrobe and every kitchen preset save no hardware choice', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const commands = createSceneCommands(() => scene, { catalog: catalogPort(platformCatalog()) });
+  const commands = createSceneCommands(() => scene, { studioCtx: catalogPort(platformCatalog()) });
   assert.ok(commands.addCabinet());
   for (const preset of KITCHEN_PRESETS) assert.ok(commands.addKitchenUnit(preset.key), preset.key);
   for (const cabinet of scene.wardrobes) assert.equal(cabinet.state.construction?.hardware, undefined, cabinet.name);

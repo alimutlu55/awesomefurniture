@@ -22,7 +22,7 @@ function scene(): EditorScene {
 
 test('engine service · inspects when the design changes, not when only the selection does', () => {
   const events: string[] = [], s = scene();
-  const service = createEngineService({ known: PLATFORM_KNOWN, currency: () => 'pln', events: { track: name => events.push(name) }, now: () => 1 });
+  const service = createEngineService({ studioCtx: PLATFORM_KNOWN, currency: () => 'pln', events: { track: name => events.push(name) }, now: () => 1 });
   assert.equal(service.refresh(s), true);
   assert.equal(service.refresh(s), false);
   s.wardrobes[0]!.state.sel = 0; s.wardrobes[0]!.state.item = 2; s.wardrobes[0]!.state.open = true;
@@ -37,7 +37,7 @@ test('engine service · inspects when the design changes, not when only the sele
 });
 
 test('engine fixes · splitting the bay keeps its layout on both sides and clears the span the check blocked on', () => {
-  const s = scene(), service = createEngineService({ known: PLATFORM_KNOWN, currency: () => 'eur' });
+  const s = scene(), service = createEngineService({ studioCtx: PLATFORM_KNOWN, currency: () => 'eur' });
   const active = () => s.wardrobes.find(w => w.id === s.activeWardrobe)!.state, commands = createDesignCommands(PLATFORM_KNOWN, active, {}, { fittings: undefined, items: platform, limits: platform.limits });
   service.refresh(s);
   const blocking = (): EngineFinding[] => service.current()!.evaluation.findings.filter(f => f.severity === 'blocking');

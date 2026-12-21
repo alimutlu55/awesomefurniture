@@ -33,7 +33,7 @@ const platform = catalogPort(platformCatalog());
 const room = () => {
   const scene = startingScene(), said: string[] = [];
   let steps = 0;
-  const commands = createSceneCommands(() => scene, { catalog: platform, report: m => said.push(m), checkpoint: () => { steps++; } });
+  const commands = createSceneCommands(() => scene, { studioCtx: platform, report: m => said.push(m), checkpoint: () => { steps++; } });
   return { scene, said, commands, steps: () => steps };
 };
 const inputOf = (scene: EditorScene) => ({ studio: scene.studio, pieces: scene.wardrobes.map(p => ({ id: p.id, name: p.name, x: p.x, y: p.y || 0, z: p.z, angle: p.angle, design: p.state })) });
@@ -92,7 +92,7 @@ for (const preset of PIECE_PRESETS) test(`piece stand · a ${preset.name} stood 
   for (const height of [first.state.h, low, high]) for (const stand of stands.filter(s => s !== home)) {
     // In no room, so the kind's highest height is not held under a ceiling.
     const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, said: string[] = [];
-    const commands = createSceneCommands(() => scene, { catalog: platform, report: m => said.push(m) });
+    const commands = createSceneCommands(() => scene, { studioCtx: platform, report: m => said.push(m) });
     const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, preset.id))!;
     // A height its fittings and boards do not let it take (a dressing unit's fixed shelf under 180 cm) is not one it stands at.
     if (height !== piece.state.h && !commands.setCabinetSize('h', height)) { assert.notEqual(height, first.state.h); continue; }

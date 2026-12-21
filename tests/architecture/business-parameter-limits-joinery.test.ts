@@ -25,7 +25,7 @@ const catalog = catalogPort(testCatalog);
 
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, said: string[] = [];
-  return { scene, said, commands: createSceneCommands(() => scene, { report: message => { said.push(message); }, catalog }) };
+  return { scene, said, commands: createSceneCommands(() => scene, { report: message => { said.push(message); }, studioCtx: catalog }) };
 };
 
 test('joinery · the base unit\'s plinth keeps to 10–16 cm, named with the studio; on Sockel 120 to its 10–15 cm (B85)', () => {
@@ -73,7 +73,7 @@ test('joinery · front thickness keeps to 1.8–2.6 cm; beyond what the unit can
 
 test('joinery · an 18 mm carcass is refused on a wardrobe (joinery makes 19–22 mm)', () => {
   const { scene } = room();
-  const wardrobe = createSceneCommands(() => scene, { catalog }).addCabinet()!;
+  const wardrobe = createSceneCommands(() => scene, { studioCtx: catalog }).addCabinet()!;
   const said: string[] = [];
   const make = createMakeCommands(testKnown, () => scene, { materials: installedPort().offered('materials').map(entry => entry.item), checkpoint: () => {}, limits: catalog.limits, methods: catalog, report: message => { said.push(message); } });
   const before = wardrobePanelThickness(testKnown, wardrobe.state);
@@ -84,7 +84,7 @@ test('joinery · an 18 mm carcass is refused on a wardrobe (joinery makes 19–2
 
 test('joinery · the reveal keeps to 2–4 mm: 5 is refused, 3 taken', () => {
   const { scene } = room();
-  const wardrobe = createSceneCommands(() => scene, { catalog }).addCabinet()!;
+  const wardrobe = createSceneCommands(() => scene, { studioCtx: catalog }).addCabinet()!;
   wardrobe.state.doors = 'hinged';
   const said: string[] = [];
   const design = createDesignCommands(testKnown, () => wardrobe.state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits: catalog.limits });

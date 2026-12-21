@@ -112,7 +112,7 @@ test('a set or a room opens from a starter link only where it is offered and its
   const { starterDesignFromUrl } = await import('../../src/domain/project/starter-design');
   const { buildStarterDesign } = await import('../../src/application/projects/build-starter-design');
   const { furnitureOffer } = await import('../../src/domain/furniture/furniture-offer');
-  const offer = furnitureOffer(PLATFORM_OFFER.port);
+  const offer = furnitureOffer(PLATFORM_OFFER.studioCtx);
   const url = (query: string) => new URL('https://furnidraw.com/editor/?' + query);
   assert.deepEqual(starterDesignFromUrl(url('starter=set&set=kitchen-l'), offer), { kind: 'set', set: 'kitchen-l' });
   assert.deepEqual(starterDesignFromUrl(url('starter=room&room=kitchen-corner'), offer), { kind: 'room', room: 'kitchen-corner' });

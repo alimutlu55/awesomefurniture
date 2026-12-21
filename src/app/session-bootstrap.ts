@@ -36,7 +36,7 @@ export async function prepareSession(page: PageCatalog, url: URL, starter?: Proj
     user = navigator.locks
       ? await navigator.locks.request('wardrobe-identity', identity) : await identity();
   } catch { warning = 'Cloud save unavailable. Edit in this browser.'; }
-  const known = page.port.items, { business } = page.catalog;
+  const known = page.studioCtx.items, { business } = page.catalog;
   const handover: Handover = client && user ? await handOver(known, client, { url: project.url, key: project.publishableKey }, localStorage, fetch,
     appStudio(page).startingRoom, createUntouchedStart(appCatalog(page), appStudio(page).startingRoom)) : { status: 'none' };
   // Another tab signed in or out: this one stops saving as the old identity and reloads (src/app/account-platform.ts).

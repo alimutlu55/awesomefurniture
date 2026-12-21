@@ -51,7 +51,7 @@ test('existing furniture catalogues produce one entry per room-piece kind, with 
 test('piece commands edit, preview, copy and remove by ID across all three piece families', () => {
   const model = createEditorModel(platform, { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio: rectangleStudio(800, 620) });
   const checkpoints: string[] = [], events: { event: string; props: unknown }[] = [];
-  const commands = createSceneCommands(() => model.scene, { catalog: platformPort, 
+  const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, 
     checkpoint: () => checkpoints.push(model.snapshot()),
     track: (event, props) => events.push({ event, props }),
   });
@@ -100,7 +100,7 @@ test('a cabinet can be committed by key with another cabinet selected', () => {
   const make = (id: number, x: number) => ({ id, name: `Cabinet ${id}`, x, y: 0, z: 0, angle: 0, state: createEditorState(platform) });
   const model = createEditorModel(platform, { wardrobes: [make(1, -300), make(2, 300)], activeWardrobe: 2, nextWardrobeId: 3 });
   let checkpoints = 0;
-  const commands = createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint: () => { checkpoints++; } });
+  const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint: () => { checkpoints++; } });
   assert.ok(commands.commitPiece({ family: 'cabinet', id: '1' }, { action: 'size', axis: 'width', value: 160 }));
   assert.deepEqual(model.scene.wardrobes.map(c => c.state.w), [160, 200]);
   assert.equal(model.scene.activeWardrobe, 2);

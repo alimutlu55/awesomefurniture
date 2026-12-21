@@ -22,7 +22,7 @@ test('the public catalog resolved from its source leaves fresh pieces and neighb
   function creations(port: () => ReturnType<typeof catalogPort>) {
     const add = () => {
       const scene = startingScene();
-      const commands = createSceneCommands(() => scene, { catalog: port() });
+      const commands = createSceneCommands(() => scene, { studioCtx: port() });
       return [commands.addCabinet(), commands.addKitchenUnit('base')];
     };
     const extend = (x: number, z = 0, angle = 0) => {
@@ -31,15 +31,15 @@ test('the public catalog resolved from its source leaves fresh pieces and neighb
         state: { ...createKitchenDesign(port().items, 'base'), sel: 0, item: -1, divider: -1, space: null, open: false },
       });
       const scene = { wardrobes: [unit(1, 0, 0, 0), unit(2, x, z, angle)], activeWardrobe: 1, nextWardrobeId: 3 };
-      return createSceneCommands(() => scene, { catalog: port() }).extendKitchenRun(1);
+      return createSceneCommands(() => scene, { studioCtx: port() }).extendKitchenRun(1);
     };
     const scene = startingScene();
-    const commands = createSceneCommands(() => scene, { catalog: port() });
+    const commands = createSceneCommands(() => scene, { studioCtx: port() });
     assert.ok(commands.addKitchenUnit('base'));
     const endPanel = commands.addKitchenUnit('end-panel');
     const standalone = (preset: string) => {
       const empty = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-      const part = createSceneCommands(() => empty, { catalog: port() }).addKitchenUnit(preset);
+      const part = createSceneCommands(() => empty, { studioCtx: port() }).addKitchenUnit(preset);
       assert.ok(part, preset);
       return part;
     };

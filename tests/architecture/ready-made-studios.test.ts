@@ -45,7 +45,7 @@ test('a set a studio cannot build is not offered, and the build names what it la
   assert.ok(resolved.ok);
   const offer = specOffer(resolved.catalog);
   // minimal offers the regular shape alone: the under-stairs sets are its own wardrobes in the under-stairs shape.
-  assert.ok(offer.port.offered('furniture-sets').some(entry => entry.id === 'under-stairs'), 'the studio states the set');
+  assert.ok(offer.studioCtx.offered('furniture-sets').some(entry => entry.id === 'under-stairs'), 'the studio states the set');
   assert.ok(!offer.furnitureSets.some(entry => entry.id === 'under-stairs'), 'but it is not shown');
   const built = buildFromSpec({ specVersion: 1, room: ROOM, sets: [{ set: 'under-stairs', against: 1, from: 0 }] } as never, 'p', { offer });
   assert.ok(!built.ok);

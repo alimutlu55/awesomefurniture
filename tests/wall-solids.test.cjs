@@ -14,7 +14,7 @@ const platformPort = catalogPort(platformCatalog());
 
 const scene = studio => {
   const model = createEditorModel(platform, { studio, wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }), messages = [];
-  return { model, messages, commands: createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint() {}, report: m => messages.push(m) }) };
+  return { model, messages, commands: createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint() {}, report: m => messages.push(m) }) };
 };
 
 for (const t of STUDIO_TEMPLATES) test(`${t.name}: built in, and after adding walls one by one, no wall runs into another`, () => {

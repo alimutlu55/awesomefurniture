@@ -46,7 +46,7 @@ export interface SketchWiringPorts {
  * selected wardrobe or storage piece opens it redrawn, ready to change. Built, the sketch is the piece, in one undo step.
  */
 export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint, refresh, closePanels, toast, track, catalog, offer, startOf }: SketchWiringPorts) {
-  const commands = createSketchCommands({ active, checkpoint, catalog });
+  const commands = createSketchCommands({ active, checkpoint, studioCtx: catalog });
   let mode: 'new' | 'redraw' = 'new', opened = 0, draft: SketchDrawing | null = null, built = false;
   const sheet = createSketchSheet({ known: catalog.items,
     dom, lifetime, offer, startOf,

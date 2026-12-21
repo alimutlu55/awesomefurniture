@@ -17,7 +17,7 @@ export function createWardrobeSizeEditor({ dom, model, sceneCommands, history, l
 }) {
   const backend = createWardrobeSizeBackend({ known, model, sceneCommands, history, rebuild: callbacks.rebuild, report: callbacks.report,
     blocked: (width,bay) => recovery.blocked(width,bay) });
-  const drawing = createSurfaceShapeEditor({ known: offer.port.items, document: dom.document as Document, model, sceneCommands, history, listen, callbacks, backend });
+  const drawing = createSurfaceShapeEditor({ known: offer.studioCtx.items, document: dom.document as Document, model, sceneCommands, history, listen, callbacks, backend });
   // Put exact dimensions first in the furniture inspector. Room surfaces keep the drawing-first layout.
   const fields = drawing.root.querySelector('.surface-shape-fields')!;
   const hint = drawing.root.querySelector('.surface-shape-hint')!;

@@ -29,7 +29,7 @@ function refit(design: EditorDesign) {
   const rules = createWardrobeGeometry(PLATFORM_KNOWN, () => design as never);
   const effects = { report: () => {}, milestone: () => {}, changed: () => {} };
   design.h -= 2;
-  createSizingCommands({ known: PLATFORM_KNOWN, getDesign: () => design as never, effects, rules: rules as never }).refitAfterSize();
+  createSizingCommands({ studioCtx: PLATFORM_KNOWN, getDesign: () => design as never, effects, rules: rules as never }).refitAfterSize();
   return design.secs.slice(0, 4).map(bay => bay.map(it => `${it.k}:${it.front ? 'front' : 'side'}`).join(' '));
 }
 const bayWidth = (design: EditorDesign) => createWardrobeGeometry(PLATFORM_KNOWN, () => design as never).widths()[0]!;
@@ -64,6 +64,6 @@ test('refit · minHangingDepth faces rails front only where they are wide enough
   const narrow = parameter('minHangingDepth').assign!(PLATFORM_KNOWN, railsBehindDoors(createEditorState(platform)), 600) as EditorDesign;
   const rules = createWardrobeGeometry(PLATFORM_KNOWN, () => narrow as never);
   narrow.h -= 2;
-  createSizingCommands({ known: PLATFORM_KNOWN, getDesign: () => narrow as never, effects: { report: () => {}, milestone: () => {}, changed: () => {} }, rules: rules as never }).refitAfterSize();
+  createSizingCommands({ studioCtx: PLATFORM_KNOWN, getDesign: () => narrow as never, effects: { report: () => {}, milestone: () => {}, changed: () => {} }, rules: rules as never }).refitAfterSize();
   assert.deepEqual(narrow.secs.slice(0, 2).map(bay => bay.map(it => `${it.k}:${it.front ? 'front' : 'side'}`).join(' ')), ['short:side', 'long:side'], 'kept after a resize');
 });

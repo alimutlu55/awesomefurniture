@@ -47,11 +47,11 @@ export function setSizes(offer: SpecOffer): SetSizes {
 }
 
 function readSetSizes(offer: SpecOffer): SetSizes {
-  const port = offer.port;
+  const port = offer.studioCtx;
   const kitchenStart = (key: string) => {
     const preset = offer.kitchenPresets.find(entry => entry.id === key)?.item;
     if (!preset || !offer.offersKitchenPreset(key)) return undefined;
-    return stampNewPiece(createKitchenDesign(port.items, preset.unit, preset.key), port.stamp, offer.known, kitchenUnitStart(preset, port.stamp, port.items).own).design;
+    return stampNewPiece(createKitchenDesign(port.items, preset.unit, preset.key), port.stamp, offer.studioCtx, kitchenUnitStart(preset, port.stamp, port.items).own).design;
   };
   // The business's corner allowance for kitchens, as a new unit is stamped with it (CORNER_STRIP): every profile states it.
   // Where its fronts and handles need more to pass (cornerStripWidth), a corner is laid out with that.
@@ -125,7 +125,7 @@ export interface SetFootprint {
  * null where the set is not offered or does not lay out there. */
 export function setFootprints(scene: EditorScene, placement: SpecSet, offer: SpecOffer): readonly SetFootprint[] | null {
   const set = offer.furnitureSets.find(entry => entry.id === placement.set)?.item;
-  const frame = set && frameOf(offer.port.items, scene, placement, '');
+  const frame = set && frameOf(offer.studioCtx.items, scene, placement, '');
   if (!set || !frame || 'problem' in frame) return null;
   const lengths = (placement.lengths ?? []).map(n => n ?? undefined);
   if (placement.fill) lengths[0] = fillLength(scene, placement);
@@ -155,7 +155,7 @@ export function setEntries(scene: EditorScene, spec: Pick<DesignSpec, 'sets'>, o
   spec.sets?.forEach((placement, i) => {
     const path = `sets[${i}]`;
     // Among the sets the business offers, so a set it offers but cannot build here is refused with what it lacks.
-    const set = offer.port.offered('furniture-sets').find(entry => entry.id === placement.set)?.item as FurnitureSet | undefined;
+    const set = offer.studioCtx.offered('furniture-sets').find(entry => entry.id === placement.set)?.item as FurnitureSet | undefined;
     if (!set) return problems.push({ path: path + '.set', message: `There is no furniture set "${placement.set}": use ${offer.furnitureSets.map(entry => `"${entry.id}" (${entry.label})`).join(', ')}.` });
     if (placement.place && (placement.against !== undefined || placement.from !== undefined || placement.fill)) {
       return problems.push({ path: path + '.place', message: 'A set stands either against a wall or at a place: give one.' });
@@ -164,7 +164,7 @@ export function setEntries(scene: EditorScene, spec: Pick<DesignSpec, 'sets'>, o
     // What each piece needs offered, as the offer reads it (set-requirements.ts): an own set may need what is not.
     const refused = setRefusals(set, offer);
     if (refused.length) return problems.push(...refused.map(p => ({ path: `${path}.${p.path}`, message: p.message })));
-    const frame = frameOf(offer.port.items, scene, placement, path);
+    const frame = frameOf(offer.studioCtx.items, scene, placement, path);
     if ('problem' in frame) return problems.push(frame.problem);
     const lengths = (placement.lengths ?? []).map(n => n ?? undefined);
     if (placement.fill) lengths[0] = fillLength(scene, placement);

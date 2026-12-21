@@ -43,7 +43,7 @@ const panel = (panelOffer: typeof offer) => {
 const kitchen = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const said: string[] = [];
-  return { scene, said, commands: createSceneCommands(() => scene, { report: message => said.push(message), catalog }) };
+  return { scene, said, commands: createSceneCommands(() => scene, { report: message => said.push(message), studioCtx: catalog }) };
 };
 
 test('kitchen-studio · the Cabinets panel: four preset cards and its own unit type\'s, in three sections, each with its empty carcass', () => {
@@ -67,14 +67,14 @@ test('kitchen-studio · addKitchenUnit refuses the oven tower with a message and
 
 test('kitchen-studio · a saved kitchen with an oven tower opens and edits', () => {
   const platform: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  assert.ok(createSceneCommands(() => platform, { catalog: catalogPort(platformCatalog()) }).addKitchenUnit('oven-tower'));
+  assert.ok(createSceneCommands(() => platform, { studioCtx: catalogPort(platformCatalog()) }).addKitchenUnit('oven-tower'));
   const json = serializeProject(platformStudio(), sceneToProject(testKnown, createProject('saved', 'Saved'), platform));
   const scene = projectToScene(testKnown, deserializeProject(studioContext(testCatalog), json))!;
   const tower = scene.wardrobes[0]!.state as EditorState;
   assert.equal(tower.unit, 'tall');
   assert.ok(tower.secs[0]!.some(it => it.k === 'oven'), 'it keeps its oven');
   // It edits: its height and its duplicate (duplicating is not adding a preset).
-  const commands = createSceneCommands(() => scene, { catalog });
+  const commands = createSceneCommands(() => scene, { studioCtx: catalog });
   assert.ok(commands.setCabinetSize('h', 210, true), 'it takes a new height');
   assert.ok(commands.addCabinet(true), 'it duplicates');
   assert.equal(scene.wardrobes.length, 2);
@@ -95,7 +95,7 @@ const unitOf = (unit: KitchenUnitKey): EditorState => ({ ...createEditorState(ca
 
 test('kitchen-studio · a saved kitchen with a microwave wall unit and a dishwasher opens with both, and edits', () => {
   const platform: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const platformCommands = createSceneCommands(() => platform, { catalog: platformPort });
+  const platformCommands = createSceneCommands(() => platform, { studioCtx: platformPort });
   assert.ok(platformCommands.addKitchenUnit('microwave') && platformCommands.addKitchenUnit('dishwasher'));
   const json = serializeProject(platformStudio(), sceneToProject(testKnown, createProject('saved', 'Saved'), platform));
   const scene = projectToScene(testKnown, deserializeProject(studioContext(testCatalog), json))!;
@@ -113,7 +113,7 @@ test('kitchen-studio · a saved kitchen with a microwave wall unit and a dishwas
   }
   // It duplicates: the copy keeps them (duplicating is an edit, B23).
   scene.activeWardrobe = scene.wardrobes[0]!.id;
-  assert.ok(createSceneCommands(() => scene, { catalog }).addCabinet(true));
+  assert.ok(createSceneCommands(() => scene, { studioCtx: catalog }).addCabinet(true));
   assert.ok(scene.wardrobes[2]!.state.secs[0]!.some(it => it.k === 'microwave'), 'the copy keeps the microwave');
 });
 

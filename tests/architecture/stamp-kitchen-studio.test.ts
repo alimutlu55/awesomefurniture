@@ -83,7 +83,7 @@ test('reset replaces stock-backed construction together with the cabinet finish'
     assert.equal(param(known, cabinet.state, 'carcassThickness'), 19);
     save();
 
-    assert.equal(createSceneCommands(() => scene, { catalog: installedPort() }).resetCabinet(), true);
+    assert.equal(createSceneCommands(() => scene, { studioCtx: installedPort() }).resetCabinet(), true);
     const reopened = projectToScene(known, deserializeProject(known, save()))!.wardrobes[0]!.state;
     // The stock-backed construction is gone; a kitchen unit keeps only the studio's base unit widths (B15).
     assert.deepEqual(reopened.construction, original.product === 'kitchen' ? baseUnitLimits : undefined);
@@ -98,7 +98,7 @@ test('reset replaces stock-backed construction together with the cabinet finish'
 
 test('new kitchen units save the plinth and keep the original carcass', () => {
   const scene = kitchenScene();
-  const commands = createSceneCommands(() => scene, { catalog: installedPort() });
+  const commands = createSceneCommands(() => scene, { studioCtx: installedPort() });
   const added = commands.addKitchenUnit('base');
   assert.ok(added);
   assert.equal(added.state.h, base.h + 2);
@@ -128,7 +128,7 @@ test('new kitchen units save the plinth and keep the original carcass', () => {
 
 function editedRun() {
   const scene = kitchenScene();
-  const commands = createSceneCommands(() => scene, { catalog: studioStampOnPlatformOffer() });
+  const commands = createSceneCommands(() => scene, { studioCtx: studioStampOnPlatformOffer() });
   const owner = commands.addKitchenUnit('base');
   assert.ok(owner);
   assert.equal(commands.setKitchenConstruction('plinthHeight', 13), true);
@@ -199,7 +199,7 @@ test('a filler matches the cabinet it touches when a different cabinet is select
 test('standalone installation parts take applicable business defaults', () => {
   for (const preset of ['end-panel', 'filler'] as const) {
     const scene = kitchenScene();
-    const commands = createSceneCommands(() => scene, { catalog: studioStampOnPlatformOffer() });
+    const commands = createSceneCommands(() => scene, { studioCtx: studioStampOnPlatformOffer() });
     const added = commands.addKitchenUnit(preset);
     assert.ok(added);
     if (preset === 'filler') {

@@ -31,7 +31,7 @@ const BRONZE = 'b:joinery:smoked-bronze', OILED = 'b:joinery:oiled-wood', WALNUT
 
 function newWardrobe() {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const wardrobe = createSceneCommands(() => scene, { catalog: port }).addCabinet();
+  const wardrobe = createSceneCommands(() => scene, { studioCtx: port }).addCabinet();
   assert.ok(wardrobe);
   wardrobe.state.doors = 'hinged';
   return wardrobe.state;

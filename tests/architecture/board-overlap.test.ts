@@ -85,7 +85,7 @@ test('Auto design never puts one board through another, as designed or resized a
       for (const [axis, by] of [['w', 0], ['h', -30], ['w', 40]] as const) {
         const s = make();
         createDesignCommands(PLATFORM_KNOWN, () => s, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p as never);
-        if (by) createSceneCommands(() => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: s }], activeWardrobe: 1, nextWardrobeId: 2 }) as never, { catalog: platformPort }).setCabinetSize(axis, (s[axis] ?? 0) + by);
+        if (by) createSceneCommands(() => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: s }], activeWardrobe: 1, nextWardrobeId: 2 }) as never, { studioCtx: platformPort }).setCabinetSize(axis, (s[axis] ?? 0) + by);
         assertClear(s, `${w} × ${h}, needs ${n}, upper ${upper}, proposal ${k} (${p.title})${by ? `, then ${axis} ${by > 0 ? '+' : ''}${by}` : ''}`);
         designs++;
       }

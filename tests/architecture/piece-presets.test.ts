@@ -38,7 +38,7 @@ const hangsDoors = (node: SketchNode): boolean => isSplit(node) ? hangsDoors(nod
 
 for (const preset of PIECE_PRESETS.slice(0, 2)) for (const empty of [false, true]) test(`piece preset · ${preset.name} ${empty ? 'as an empty carcass starts empty' : 'starts built'} and offers compatible fittings and plans`, () => {
   const scene = startingScene(), undo: number[] = [];
-  const commands = createSceneCommands(() => scene, { catalog: platformPort, checkpoint: () => { undo.push(1); } });
+  const commands = createSceneCommands(() => scene, { studioCtx: platformPort, checkpoint: () => { undo.push(1); } });
   const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, preset.id, empty));
   assert.ok(piece, 'added');
   assert.equal(undo.length, 1, 'one undo step');
@@ -103,7 +103,7 @@ test('a shoe cabinet starter opens built and carries its fitting context through
   assert.equal(state.piecePreset, 'shoe-cabinet');
   assert.deepEqual(state.secs.flat().map(item => item.k), ['shoe', 'shoe', 'shoe', 'shoe'], 'its racks');
   assert.equal(state.doors, 'hinged', 'behind a pair of doors');
-  assert.equal(createSceneCommands(() => scene, { catalog: platformPort }).resetCabinet(), true);
+  assert.equal(createSceneCommands(() => scene, { studioCtx: platformPort }).resetCabinet(), true);
   assert.equal(state.profile.needs.shoes, 16);
   assert.equal(state.profile.needs.short, 0);
   assert.equal(state.piecePreset, 'shoe-cabinet');
@@ -132,7 +132,7 @@ test('piece presets · an unknown preset adds nothing special', () => {
 });
 
 test('piece presets · a design whose preset nothing knows opens and resets without throwing, keeping its preset, size and kind', () => {
-  const scene = startingScene(), commands = createSceneCommands(() => scene, { catalog: platformPort });
+  const scene = startingScene(), commands = createSceneCommands(() => scene, { studioCtx: platformPort });
   const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, 'chest'))!;
   Object.assign(piece.state, { piecePreset: 'no-such-piece', w: 96, h: 88, d: 44 });
   const state = piece.state;

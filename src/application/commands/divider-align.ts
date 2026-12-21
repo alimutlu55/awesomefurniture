@@ -6,7 +6,7 @@ type Rules = Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geome
     'widths' | 'computeLayout' | 'dividerRect' | 'clampDivider' | 'ceilingTop' | 'interiorFloor'>;
 interface Ports {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: StudioContext;
+  readonly studioCtx: StudioContext;
     getDesign(): import('../projects/editor-scene').EditorState;
     rules: Rules;
     moveDividerTo(index: number, value: number): boolean | 'all';
@@ -25,7 +25,7 @@ const more = (a: boolean | 'all', b: boolean | 'all') => a === 'all' || b === 'a
 /** Lining up a board while it is dragged: the candidates from the board-alignment rule, chosen by the shared
  * alignment rule, and moved with the same command as a free drag so a snap can never put it where a drag
  * could not. */
-export function createDividerAlign({ getDesign, rules, moveDividerTo, known }: Ports) {
+export function createDividerAlign({ getDesign, rules, moveDividerTo, studioCtx }: Ports) {
     function bays(): BayView[] {
         const dividers = getDesign().dividers ?? [];
         return rules.widths().map((width, i) => ({ width, top: rules.ceilingTop(i, 0, width),
@@ -35,7 +35,7 @@ export function createDividerAlign({ getDesign, rules, moveDividerTo, known }: P
     /** The guide for line `t` of board `index`, in the wardrobe's frame. */
     function guideFor(index: number, t: BoardTarget): BoardSnapGuide {
         const d = getDesign().dividers![index]!, ws = rules.widths(), floor = rules.interiorFloor();
-        const stock = wardrobePanelThickness(known, getDesign()), g = t.src!;
+        const stock = wardrobePanelThickness(studioCtx, getDesign()), g = t.src!;
         const left = (i: number) => stock + ws.slice(0, i).reduce((x, w) => x + w + stock, 0);
         // Centred is drawn where the board now stands; anything else at the line it meets.
         const r = rules.dividerRect(rules.clampDivider(d)) as BayRect, o = g.rect, at = g.at;
@@ -53,7 +53,7 @@ export function createDividerAlign({ getDesign, rules, moveDividerTo, known }: P
         const d = getDesign().dividers?.[index];
         if (!d) return { moved: false, line: null, guide: null };
         const key = d.orientation === 'horizontal' ? 'y' : 'x';
-        const thickness = wardrobeDividerThickness(known, getDesign(), d);
+        const thickness = wardrobeDividerThickness(studioCtx, getDesign(), d);
         const centerOffset = key === 'y' ? horizontalDividerCenterOffset(thickness) : 0;
         const targets = free ? [] : boardAlignTargets(bays(), d.i, index, thickness).map(t => ({ ...t, v: mm({ ...t, v: t.v - centerOffset }) }));
         let moved: boolean | 'all' = false;

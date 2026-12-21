@@ -36,7 +36,7 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
   // design is kept in memory and shared as a link that carries it.
   const shares = saved && entry.agreement.includes('account') ? saved : null, store = shares ?? inMemory();
 
-  const ctx: DesignContext = { catalog, known, business: entry.id, store, origin, sketch, shareable: !!shares };
+  const ctx: DesignContext = { catalog, studioCtx: known, business: entry.id, store, origin, sketch, shareable: !!shares };
   const design = { type: 'string', description: 'The design id start_design gave.' };
   const partFields = {
     piece: { type: 'integer', minimum: 1, description: 'A piece by its number in view_design.' },
@@ -57,7 +57,7 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
       description: 'How to work with these tools, in one page: read it first. With {"topic": "spec"}, the design spec in full, for writing a whole design at once.',
       inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: ['spec'], description: 'The design spec in full.' } } },
       run: args => ({ value: args.topic === 'spec'
-        ? agentGuide({ priceEstimates: prices, readySets: features.on('furniture-sets'), readyRooms: features.on('room-templates'), known, limits: parameterLimits(catalog) })
+        ? agentGuide({ priceEstimates: prices, readySets: features.on('furniture-sets'), readyRooms: features.on('room-templates'), studioCtx: known, limits: parameterLimits(catalog) })
         : agentToolGuide(entry.studio.name, { share: !features.agentTool('share') ? null : shares ? 'short' : 'long', check: features.agentTool('check') }) }),
     },
     {

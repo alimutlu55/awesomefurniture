@@ -34,7 +34,7 @@ test('a kitchen that stops short of its wall is fitted as the app fits it when i
   assert.ok(gap, 'the gap is found');
   assert.equal(gap.left, 0);
   assert.ok(Math.abs(gap.right - 14.6) < .11, 'the free room at the wall: ' + gap.right);
-  const fitted = fitRunToWall(PLATFORM_OFFER.port, short);
+  const fitted = fitRunToWall(PLATFORM_OFFER.studioCtx, short);
   assert.ok(fitted.ok, fitted.ok ? '' : fitted.message);
   samePlaces(fitted.scene, kitchen(400, true));
   assert.equal(fitted.resized, 4, 'two drawer units and the wall cabinets over them');
@@ -45,7 +45,7 @@ test('a kitchen that stops short of its wall is fitted as the app fits it when i
 test('a wall cabinet selected fits the kitchen under it', () => {
   const short = kitchen(400, false);
   short.activeWardrobe = short.wardrobes.find(piece => piece.name.startsWith('Wall cabinet'))!.id;
-  const fitted = fitRunToWall(PLATFORM_OFFER.port, short);
+  const fitted = fitRunToWall(PLATFORM_OFFER.studioCtx, short);
   assert.ok(fitted.ok, fitted.ok ? '' : fitted.message);
   samePlaces(fitted.scene, kitchen(400, true));
 });
@@ -53,7 +53,7 @@ test('a wall cabinet selected fits the kitchen under it', () => {
 test('a kitchen that reaches its walls offers nothing', () => {
   const full = kitchen(400, true);
   assert.equal(runGap(PLATFORM_KNOWN, full), null);
-  assert.equal(fitRunToWall(PLATFORM_OFFER.port, full).ok, false);
+  assert.equal(fitRunToWall(PLATFORM_OFFER.studioCtx, full).ok, false);
 });
 
 const piece = (id: number, from: number, to: number, more: Partial<RunFitPiece> = {}): RunFitPiece => ({ id, from, to, range: [30, 120], fixed: false, row: true, ...more });
@@ -86,7 +86,7 @@ test('a cabinet at its widest passes its share on to the others', () => {
 
 test('a gap a whole cabinet fits in gets a cabinet, with a wall cabinet over it; the rest is shared', () => {
   const short = kitchen(460, false), before = short.wardrobes.length;
-  const fitted = fitRunToWall(PLATFORM_OFFER.port, short);
+  const fitted = fitRunToWall(PLATFORM_OFFER.studioCtx, short);
   assert.ok(fitted.ok, fitted.ok ? '' : fitted.message);
   assert.equal(fitted.added, 2);
   assert.equal(fitted.scene.wardrobes.length, before + 2);
@@ -102,31 +102,31 @@ test('a gap a whole cabinet fits in gets a cabinet, with a wall cabinet over it;
 test('the kitchen as one item: its length counts its end panels, and one typed length is shared by its cabinets', () => {
   const short = kitchen(400, false), now = runLength(PLATFORM_KNOWN, short)!;
   assert.ok(Math.abs(now.length - 385.4) < .11 && now.wall === 400, `it says ${now.length} on a ${now.wall} wall`);
-  const longer = fitRunToLength(PLATFORM_OFFER.port, short, 395);
+  const longer = fitRunToLength(PLATFORM_OFFER.studioCtx, short, 395);
   assert.ok(longer.ok, longer.ok ? '' : longer.message);
   assert.deepEqual(runLength(PLATFORM_KNOWN, longer.scene), { length: 395, wall: 400 });
   assert.equal(longer.added, 0, 'a typed length adds no cabinet');
   assert.equal(longer.scene.wardrobes.length, short.wardrobes.length);
   assert.ok(Math.abs(runGap(PLATFORM_KNOWN, longer.scene)!.right - 5) < .11, 'it grew towards the wall it had room to');
   // Shorter again: it gives back at the same end, and the fridge and the oven keep their widths throughout.
-  const back = fitRunToLength(PLATFORM_OFFER.port, longer.scene, 385.4);
+  const back = fitRunToLength(PLATFORM_OFFER.studioCtx, longer.scene, 385.4);
   assert.ok(back.ok, back.ok ? '' : back.message);
   samePlaces(back.scene, short);
 });
 
 test('a typed length the wall or the cabinets cannot make is refused with what they can', () => {
   const short = kitchen(400, false);
-  const past = fitRunToLength(PLATFORM_OFFER.port, short, 420);
+  const past = fitRunToLength(PLATFORM_OFFER.studioCtx, short, 420);
   assert.ok(!past.ok && /The wall has room for 400 cm/.test(past.message), JSON.stringify(past));
-  const tiny = fitRunToLength(PLATFORM_OFFER.port, short, 150);
+  const tiny = fitRunToLength(PLATFORM_OFFER.studioCtx, short, 150);
   assert.ok(!tiny.ok && /can make a kitchen from [\d.]+ to [\d.]+ cm long/.test(tiny.message), JSON.stringify(tiny));
-  const same = fitRunToLength(PLATFORM_OFFER.port, short, 385.4);
+  const same = fitRunToLength(PLATFORM_OFFER.studioCtx, short, 385.4);
   assert.ok(!same.ok && same.message === 'The kitchen is already that long.');
 });
 
 test('Fit to wall is offered only where it would work, and found once for each state of the kitchen', () => {
-  const short = kitchen(400, false), gap = fittableGap(PLATFORM_OFFER.port, short);
+  const short = kitchen(400, false), gap = fittableGap(PLATFORM_OFFER.studioCtx, short);
   assert.ok(gap && Math.abs(gap.right - 14.6) < .11);
-  assert.equal(fittableGap(PLATFORM_OFFER.port, short)!.key, gap.key, 'the same kitchen, the same answer');
-  assert.equal(fittableGap(PLATFORM_OFFER.port, kitchen(400, true)), null, 'a kitchen at its walls is offered nothing');
+  assert.equal(fittableGap(PLATFORM_OFFER.studioCtx, short)!.key, gap.key, 'the same kitchen, the same answer');
+  assert.equal(fittableGap(PLATFORM_OFFER.studioCtx, kitchen(400, true)), null, 'a kitchen at its walls is offered nothing');
 });

@@ -148,7 +148,7 @@ const contents = (design: EditorDesign) => (design.secs[0] ?? []).map(item => `$
 const startAt = (design: EditorDesign, size: Partial<Record<'w' | 'h' | 'd', number>>) => furnitureModule(design).startAt(PLATFORM_KNOWN, design, size);
 const kitchenScene = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  return { scene, commands: createSceneCommands(() => scene, { catalog: platformPort }) };
+  return { scene, commands: createSceneCommands(() => scene, { studioCtx: platformPort }) };
 };
 
 test('starting sizes · a wardrobe starts at any size inside its range, and keeps an axis already at it', () => {

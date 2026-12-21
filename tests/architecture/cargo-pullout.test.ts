@@ -233,7 +233,7 @@ test('cargo commands · editItem updates cargo tiers, basketStyle, and cargoMoun
     itemMinW: () => 10,
     sectionLayoutValid: () => true,
   };
-  const commands = createItemCommands({ known: PLATFORM_KNOWN, materials: () => platformPort.offered('materials').map(entry => entry.item), 
+  const commands = createItemCommands({ studioCtx: PLATFORM_KNOWN, materials: () => platformPort.offered('materials').map(entry => entry.item), 
     getDesign: () => design,
     run: (fn: () => void) => fn(),
     effects,

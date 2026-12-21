@@ -7,7 +7,6 @@ import type { FurnitureOffer } from '../../domain/furniture/furniture-offer';
 import type { RoomBuild } from './build-spec-room';
 import { fitOpeningStops, runSpecSteps, type StepOffer } from './spec-steps';
 import { runSpecMethods } from './spec-methods';
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { endPanelWidthOf, sidePanelThickness } from '../../domain/kitchen/panel-values';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 
@@ -16,8 +15,7 @@ import type { StudioContext } from '../../domain/catalog/studio-context';
  * (Size), stood against its wall (as a person moves it there) or, with no wall, beside the unit before it in its run.
  * Then its steps, as on any piece. Refused where the editor refuses, with its reason at the unit's path.
  */
-export type KitchenOffer = StepOffer & Pick<FurnitureOffer, 'offersKind' | 'kitchenPresets' | 'offersKitchenPreset'>
-  & { readonly port: Pick<CatalogPort, 'offeredMethods' | 'stamp'> };
+export type KitchenOffer = StepOffer & Pick<FurnitureOffer, 'offersKind' | 'kitchenPresets' | 'offersKitchenPreset'>;
 
 const AXES = [['width', 'w'], ['height', 'h'], ['depth', 'd']] as const;
 const PANELS = [['left', 'leftPanelThickness'], ['right', 'rightPanelThickness']] as const;
@@ -51,7 +49,7 @@ export function buildKitchen(studioCtx: StudioContext, build: RoomBuild, units: 
         commands.setCabinetSize(key, value, false, cabinet);
       }
       if (cabinet.state[key] !== value) {
-        const range = pieceOf(offer.known, cabinet).limits()[name];
+        const range = pieceOf(offer.studioCtx, cabinet).limits()[name];
         const outside = range && (value < range[0]! || value > range[1]!);
         return problems.push({ path: `${path}.${name}`, message: outside ? `A ${preset.label.toLowerCase()}'s ${name} is ${range[0]}–${range[1]} cm.` : build.heard() ?? `It cannot be ${value} cm in ${name} there.` });
       }
@@ -71,7 +69,7 @@ export function buildKitchen(studioCtx: StudioContext, build: RoomBuild, units: 
       }
     }
     // How it is built (its carcass, joints, back), before what is done to it.
-    problems.push(...runSpecMethods(studioCtx, cabinet.state, u.methods, offer.port, path));
+    problems.push(...runSpecMethods(studioCtx, cabinet.state, u.methods, offer.studioCtx, path));
     if (u.steps?.length) problems.push(...runSpecSteps(cabinet.state, u.steps, offer, path + '.steps', { scene, cabinet, commands }));
     if (u.openingStops?.length) problems.push(...fitOpeningStops(studioCtx, cabinet.state, u.openingStops, path));
   });

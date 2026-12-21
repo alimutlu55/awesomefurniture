@@ -17,7 +17,7 @@ import type { StudioContext } from '../../domain/catalog/studio-context';
 
 type Ports = {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: StudioContext;
+  readonly studioCtx: StudioContext;
     getDesign(): EditorState;
     /** The cabinet's bay widths, as the doors are laid out on them. */
     widths(): readonly number[];
@@ -34,7 +34,7 @@ type Ports = {
  * into. Leaves are named by their front-styles key (bay.row.leaf). Each change is one undo step, written in the design's
  * fronts (`fronts.leaves`) as a saved design reads them.
  */
-export function createFrontCommands({ getDesign, widths, run, report, items, limits, known }: Ports) {
+export function createFrontCommands({ getDesign, widths, run, report, items, limits, studioCtx }: Ports) {
     /** False, with the reason said, when the business does not offer `id` (offeredItem). */
     const offers = (collection: CollectionKey, id: string) => {
         const offer = offeredItem(items, collection, id);
@@ -44,9 +44,9 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
     /** The leaf under `key`: a unit door's, or a front a fitting hangs on the carcass (a fridge's door, a flap, a blind
      * corner's door), which keeps its settings under its opening's key as a door does (kitchen/fitting-fronts.ts). */
     const leafOf = (key: string): { readonly of: number; readonly hinge: 'left' | 'right'; readonly bay: number; readonly row: number; readonly item?: readonly [number, number] } | undefined => {
-        const design = getDesign(), door = design.doors === 'none' ? undefined : cabinetDoorLeaves(known, design, widths()).find(l => leafKey(l.bay, l.row, l.leaf) === key);
+        const design = getDesign(), door = design.doors === 'none' ? undefined : cabinetDoorLeaves(studioCtx, design, widths()).find(l => leafKey(l.bay, l.row, l.leaf) === key);
         if (door) return door;
-        const front = hungFrontAt(known, design, key), at = parseLeafKey(key);
+        const front = hungFrontAt(studioCtx, design, key), at = parseLeafKey(key);
         return front?.item && at && frontMotionKind(front) ? { of: frontLeafCount(front, key), hinge: front.hinge ?? 'left', bay: at.bay, row: at.row, item: front.item } : undefined;
     };
     const write = (edit: (leaves: Record<string, LeafSettings>) => void) => run(() => {
@@ -60,7 +60,7 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
         const leaf = leafOf(key);
         if (!leaf || leaf.of > 1 || (leaf.item && !hingedFront(key))) return false;
         // A fitting's doors hang on one side together (a fridge's over its freezer's): set on each of its openings.
-        if (leaf.item) run(() => setFittingHinge(known, getDesign(), leaf.item![0], leaf.item![1], leaf.hinge === 'left' ? 'right' : 'left'));
+        if (leaf.item) run(() => setFittingHinge(studioCtx, getDesign(), leaf.item![0], leaf.item![1], leaf.hinge === 'left' ? 'right' : 'left'));
         else write(leaves => { leaves[key] = { ...leaves[key], hinge: leaf.hinge === 'left' ? 'right' : 'left' }; });
         return true;
     }
@@ -73,31 +73,31 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
     };
     const shaped = (key: string, make: (design: EditorState, ws: readonly number[], key: string) => DoorShapeResult) => {
         // A fitting's door is shaped with its fitting, not here (part-capabilities.ts says why).
-        const carried = leafOf(key)?.item ? frontCapabilities(known, getDesign(), key).takeOff : undefined;
+        const carried = leafOf(key)?.item ? frontCapabilities(studioCtx, getDesign(), key).takeOff : undefined;
         if (carried && carried !== true) { report?.(carried.blocked); return null; }
         return shape(make(getDesign(), widths(), key));
     };
     /** Whether the front under `key` hangs on hinges (its type's hinge side: a lift-up flap has none). */
-    const hingedFront = (key: string) => frontCapabilities(known, getDesign(), key).hingeSide === true;
+    const hingedFront = (key: string) => frontCapabilities(studioCtx, getDesign(), key).hingeSide === true;
     /** The chosen door and the one on its `side` (up, down, left, right) as one door over both. */
-    const joinDoor = (key: string, side: DoorSide) => shaped(key, (d, ws, k) => joinDoors(known, d, ws, k, side));
+    const joinDoor = (key: string, side: DoorSide) => shaped(key, (d, ws, k) => joinDoors(studioCtx, d, ws, k, side));
     /** The chosen door, where it covers several spaces, back as one door on each. */
-    const separateDoors = (key: string) => shaped(key, (d, ws, k) => separateDoor(known, d, ws, k));
+    const separateDoors = (key: string) => shaped(key, (d, ws, k) => separateDoor(studioCtx, d, ws, k));
     /** No door on the chosen door's spaces. */
-    const takeDoorOff = (key: string) => shaped(key, (d, ws, k) => removeDoor(known, d, ws, k));
+    const takeDoorOff = (key: string) => shaped(key, (d, ws, k) => removeDoor(studioCtx, d, ws, k));
     /** A door on an open space (bay.row). */
-    const putDoorOn = (key: string) => shaped(key, (d, ws, k) => addDoor(known, d, ws, k));
+    const putDoorOn = (key: string) => shaped(key, (d, ws, k) => addDoor(studioCtx, d, ws, k));
     /** The whole piece's doors laid out one way (door-plans.ts): no doors, one per bay, top and bottom, lower only, one
      * per space. */
-    const layOutDoors = (id: DoorLayoutId) => shape(layDoors(known, getDesign(), widths(), id));
+    const layOutDoors = (id: DoorLayoutId) => shape(layDoors(studioCtx, getDesign(), widths(), id));
     /** One door over the rectangle of spaces dragged from one (bay.row) to another. */
-    const doorAcross = (from: string, to: string) => shape(doorOver(known, getDesign(), widths(), from, to));
+    const doorAcross = (from: string, to: string) => shape(doorOver(studioCtx, getDesign(), widths(), from, to));
     /** Splits the leaf's opening into `count` leaves (1 to MAX_LEAVES), or takes its door off (0). The settings of leaves
      * that are gone go with them. False when nothing changes or the count is not allowed. */
     function setOpeningLeaves(key: string, count: number) {
         const leaf = leafOf(key);
         // A fitting's door comes and goes with its fitting: its leaves and taking it off are its fitting's (part-capabilities.ts).
-        const carried = leaf?.item ? frontCapabilities(known, getDesign(), key).leaves : undefined;
+        const carried = leaf?.item ? frontCapabilities(studioCtx, getDesign(), key).leaves : undefined;
         if (carried && carried !== true) { if (count !== leaf!.of) report?.(carried.blocked); return false; }
         if (leaf && count === 0) return takeDoorOff(key) !== null;
         if (!leaf || !Number.isInteger(count) || count < 1 || count > MAX_LEAVES || count === leaf.of) return false;
@@ -112,7 +112,7 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
      * hinged door again), one undo step; a type its opening cannot take is refused with the reason. A door of any type
      * but hinged is one leaf over its opening. The key of the leaf to keep chosen, or null. */
     function setFrontType(key: string, type: FrontTypeKey): string | null {
-        const leaf = leafOf(key), can = frontCapabilities(known, getDesign(), key)[`type-${type}` as const];
+        const leaf = leafOf(key), can = frontCapabilities(studioCtx, getDesign(), key)[`type-${type}` as const];
         if (!leaf || !can) return null;
         if (can !== true) { report?.(can.blocked); return null; }
         const opening = leafKey(leaf.bay, leaf.row), now = getDesign().fronts?.leaves?.[opening]?.type ?? 'hinged';
@@ -133,26 +133,26 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
     };
     /** The doors' style. A style hangs only its own overlays: an overlay it cannot take becomes its first. */
     function setFrontStyle(style: FrontStyle) {
-        return offers('front-styles', style) && editFronts(design => withFrontStyle(known, design, style));
+        return offers('front-styles', style) && editFronts(design => withFrontStyle(studioCtx, design, style));
     }
     /** How the doors sit on the carcass, if the style can hang them so. */
     function setFrontOverlay(overlay: FrontOverlay) {
-        return offers('front-overlays', overlay) && editFronts(design => withFrontOverlay(known, design, overlay));
+        return offers('front-overlays', overlay) && editFronts(design => withFrontOverlay(studioCtx, design, overlay));
     }
     /** The gap round each door, one of the reveals the business's frontReveal limit allows this piece (mm). */
     function setFrontReveal(reveal: number) {
         const design = getDesign();
-        if (!frontRevealChoices(known, design, limits).includes(reveal)) {
-            const refusal = limits.refusal(known, 'frontReveal', design, reveal);
+        if (!frontRevealChoices(studioCtx, design, limits).includes(reveal)) {
+            const refusal = limits.refusal(studioCtx, 'frontReveal', design, reveal);
             if (refusal) report?.(refusal.message);
             return false;
         }
-        return editFronts(design => withFrontSettings(known, design, { reveal }));
+        return editFronts(design => withFrontSettings(studioCtx, design, { reveal }));
     }
     /** Sets or clears (null) one door leaf's own style (Slab, Shaker, Profiled edge, Handle rail). */
     function setLeafStyle(key: string, style: FrontStyle | null) {
         if (!leafOf(key)) return false;
-        if (style !== null && (!frontStyle(known, style) || !offers('front-styles', style))) return false;
+        if (style !== null && (!frontStyle(studioCtx, style) || !offers('front-styles', style))) return false;
         write(leaves => {
             const next = { ...leaves[key] };
             if (style === null) delete next.style; else next.style = style;

@@ -26,7 +26,7 @@ export interface ChangeEntry {
 
 export interface EngineServicePorts {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: StudioContext;
+  readonly studioCtx: StudioContext;
   readonly currency: () => CreditCurrency;
   readonly events?: ProductEvents | undefined;
   readonly now?: (() => number) | undefined;
@@ -56,7 +56,7 @@ export function designInput(scene: EditorScene): DrawingInput {
   }) };
 }
 
-export function createEngineService({ currency, events = NO_EVENTS, now = Date.now, limit = 100, known }: EngineServicePorts): EngineService {
+export function createEngineService({ currency, events = NO_EVENTS, now = Date.now, limit = 100, studioCtx }: EngineServicePorts): EngineService {
   let last: { key: string; input: DrawingInput; inspection: Inspection; currency: CreditCurrency; quotes?: readonly Quote[] } | null = null;
   const log: ChangeEntry[] = [];
   const keyOf = (scene: EditorScene) => JSON.stringify(designInput(scene));
@@ -75,7 +75,7 @@ export function createEngineService({ currency, events = NO_EVENTS, now = Date.n
     refresh(scene) {
       const input = designInput(scene), key = JSON.stringify(input) + '|' + currency();
       if (last?.key === key) return false;
-      const inspection = inspect(known, input, { currency: currency(), profiles: [] }), changes = last ? diffScenes(last.input, input) : [];
+      const inspection = inspect(studioCtx, input, { currency: currency(), profiles: [] }), changes = last ? diffScenes(last.input, input) : [];
       if (changes.length) {
         log.push({ at: now(), revision: inspection.model.revision, changes });
         if (log.length > limit) log.splice(0, log.length - limit);
@@ -87,7 +87,7 @@ export function createEngineService({ currency, events = NO_EVENTS, now = Date.n
     history: () => log,
     quotes() {
       if (!last) return [];
-      last.quotes ??= BUILDER_PROFILES.map(profile => quote(known, buildModel(known, last!.input, { construction: profile.construction }), profile, last!.currency));
+      last.quotes ??= BUILDER_PROFILES.map(profile => quote(studioCtx, buildModel(studioCtx, last!.input, { construction: profile.construction }), profile, last!.currency));
       return last.quotes;
     },
   };

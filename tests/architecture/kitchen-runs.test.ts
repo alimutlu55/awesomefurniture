@@ -73,7 +73,7 @@ test('array poses line copies up end to end, and the pull distance sets how many
 test('adding units: beside the selected one, wall units above it, one undo step each', () => {
   const s = scene(unit(1, 'base', 0, 0, 0, 60, 'sink'));
   let checkpoints = 0;
-  const commands = createSceneCommands(() => s, { catalog: platformPort, checkpoint: () => checkpoints++ });
+  const commands = createSceneCommands(() => s, { studioCtx: platformPort, checkpoint: () => checkpoints++ });
   const second = commands.addKitchenUnit('drawers')!;
   assert.equal(second.state.unit, 'base');
   near(second.x, 60, 'right beside it'); near(second.z, 0, 'backs in line');
@@ -91,7 +91,7 @@ test('duplicate and pull-to-array preserve the selected cabinet including its ap
   const s = scene(unit(1, 'base', 0, 0, 0, 80, 'oven-under'));
   s.wardrobes[0]!.state.fin = 'Walnut';
   let checkpoints = 0;
-  const commands = createSceneCommands(() => s, { catalog: platformPort, checkpoint: () => checkpoints++ });
+  const commands = createSceneCommands(() => s, { studioCtx: platformPort, checkpoint: () => checkpoints++ });
   assert.equal(commands.arrayKitchenUnit(3, 1), 3);
   assert.equal(checkpoints, 1, 'one undo step for the whole pull');
   assert.equal(s.wardrobes.length, 4);
@@ -112,18 +112,18 @@ test('duplicate and pull-to-array preserve the selected cabinet including its ap
 
 test('copies stop at a wall of the room and at other furniture', () => {
   const s: EditorScene = { ...scene(), studio: rectangleStudio(300, 250, 260) };
-  const commands = createSceneCommands(() => s, { catalog: platformPort, initialDesign: preset => createEditorState(platform, preset) });
+  const commands = createSceneCommands(() => s, { studioCtx: platformPort, initialDesign: preset => createEditorState(platform, preset) });
   const first = commands.addKitchenUnit('base')!;
   assert.ok(first, 'a lone unit stands against a free wall');
   const count = commands.arrayKitchenUnit(40, 1) + commands.arrayKitchenUnit(40, -1);
   assert.ok(count > 0 && count < 40, 'stops at the ends of the wall');
   const blocked = { ...unit(9, 'base', 0), x: 600 };
   const free = scene(unit(1, 'base', 0), blocked);
-  const second = createSceneCommands(() => free, { catalog: platformPort }).arrayKitchenUnit(40, 1);
+  const second = createSceneCommands(() => free, { studioCtx: platformPort }).arrayKitchenUnit(40, 1);
   assert.equal(second, 9, 'stops before the unit 600 cm away');
   const open = scene(unit(1, 'base', 0));
-  assert.equal(createSceneCommands(() => open, { catalog: platformPort }).arrayKitchenUnit(40, 1), 12, 'one pull lays at most twelve units, as the gesture does');
-  assert.equal(createSceneCommands(() => open, { catalog: platformPort }).arrayKitchenUnit(2.5, 1), 0, 'a count of units is a whole number');
+  assert.equal(createSceneCommands(() => open, { studioCtx: platformPort }).arrayKitchenUnit(40, 1), 12, 'one pull lays at most twelve units, as the gesture does');
+  assert.equal(createSceneCommands(() => open, { studioCtx: platformPort }).arrayKitchenUnit(2.5, 1), 0, 'a count of units is a whole number');
 });
 
 test('the Storage panel counts the whole kitchen along the wall and says what it still lacks', async () => {
@@ -145,7 +145,7 @@ test('Reset empties a kitchen cabinet while keeping its kind and current dimensi
   Object.assign(s.wardrobes[0]!.state, { h: 55, d: 40 });
   s.wardrobes[0]!.state.secs[0] = [{ k: 'flap', h: 30 }];
   let checkpoints = 0;
-  assert.equal(createSceneCommands(() => s, { catalog: platformPort, checkpoint: () => checkpoints++ }).resetCabinet(), true);
+  assert.equal(createSceneCommands(() => s, { studioCtx: platformPort, checkpoint: () => checkpoints++ }).resetCabinet(), true);
   const state = s.wardrobes[0]!.state;
   // A plain wall cabinet again: empty and open, as a new one starts.
   assert.deepEqual([state.product, state.unit, state.w, state.h, state.d, state.secs[0]!.map(it => it.k), state.doors], ['kitchen', 'upper', 90, 55, 40, [], 'none']);
@@ -156,7 +156,7 @@ test('Reset keeps a narrow kitchen cover and its installed dimensions', () => {
   const cover = unit(1, 'base', 0);
   Object.assign(cover.state, createKitchenCover(PLATFORM_KNOWN, cover.state, 8));
   const s = scene(cover);
-  assert.equal(createSceneCommands(() => s, { catalog: platformPort }).resetCabinet(), true);
+  assert.equal(createSceneCommands(() => s, { studioCtx: platformPort }).resetCabinet(), true);
   assert.equal(cover.state.w, 8);
   assert.equal(isCoverUnit(cover.state), true);
 });
@@ -164,7 +164,7 @@ test('Reset keeps a narrow kitchen cover and its installed dimensions', () => {
 test('a cabinet\'s own Add stands the new unit beside it, whatever wall is in view', async () => {
   const { standsAgainst } = await import('../../src/domain/studio/studio-placement');
   const room = rectangleStudio(400, 300, 260), s: EditorScene = { ...scene(), studio: room };
-  const commands = createSceneCommands(() => s, { catalog: platformPort, initialDesign: preset => createEditorState(platform, preset) });
+  const commands = createSceneCommands(() => s, { studioCtx: platformPort, initialDesign: preset => createEditorState(platform, preset) });
   const first = room.walls[0]!, second = room.walls[2]!;
   const a = commands.addKitchenUnit('base', { beside: false })!;
   a.x = 0; a.z = a.state.d / 2; // pressed to the first wall
@@ -177,7 +177,7 @@ test('a cabinet\'s own Add stands the new unit beside it, whatever wall is in vi
 
 test('Add furniture puts a unit straight in the middle of the room, with no search for a place', () => {
   const room = rectangleStudio(400, 300, 260), s: EditorScene = { ...scene(unit(1, 'base', 0, 0, 0, 60, 'sink')), studio: room };
-  const commands = createSceneCommands(() => s, { catalog: platformPort, initialDesign: preset => createEditorState(platform, preset) });
+  const commands = createSceneCommands(() => s, { studioCtx: platformPort, initialDesign: preset => createEditorState(platform, preset) });
   const bounds = studioBounds(room)!;
   const added = commands.addKitchenUnit('upper', { placementWall: room.walls[0]!.id, placementAlong: 50, beside: false })!;
   near(added.x, Math.round((bounds.x0 + bounds.x1) / 2), 'the middle of the room'); near(added.z, Math.round((bounds.z0 + bounds.z1) / 2), 'across too');
@@ -189,7 +189,7 @@ test('Add furniture puts a unit inside an L-shaped room, as near its middle as t
   // The middle of an L-shaped room's bounds lies outside it, in the corner the L leaves out.
   const L = createStudio('l-shaped'), at: Record<string, [number, number]> = { c1: [-256, -6], c2: [256, -6], c3: [256, 94], c4: [-156, 94], c5: [-156, 444], c6: [-256, 444] };
   const room = { ...L, openings: [], corners: L.corners.map(c => ({ ...c, x: at[c.id]![0], z: at[c.id]![1] })) }, floor = boundedRoomPolygons(room)[0]!.map(p => ({ x: p.x, y: p.z })), s: EditorScene = { ...scene(), studio: room };
-  const commands = createSceneCommands(() => s, { catalog: platformPort, initialDesign: preset => createEditorState(platform, preset) });
+  const commands = createSceneCommands(() => s, { studioCtx: platformPort, initialDesign: preset => createEditorState(platform, preset) });
   const bounds = studioBounds(room)!, middle = { x: (bounds.x0 + bounds.x1) / 2, z: (bounds.z0 + bounds.z1) / 2 };
   assert.ok(!containsPoint(floor, { x: middle.x, y: middle.z }), 'the bounds\' middle is outside the room');
   for (const unitKey of ['base', 'upper', 'tall', 'laundry-dryer']) {
@@ -202,7 +202,7 @@ test('Add furniture puts a unit inside an L-shaped room, as near its middle as t
 test('dragging a unit to a neighbour: a front almost in line does not stop it closing the gap', () => {
   // The second unit stands 3 cm from the first and 0.4 cm out of line: both snaps apply, not just the smaller one.
   const s = scene(unit(1, 'base', 0), { ...unit(2, 'base', 63), z: 0.4 });
-  const commands = createSceneCommands(() => s, { catalog: platformPort });
+  const commands = createSceneCommands(() => s, { studioCtx: platformPort });
   const pose = commands.alignSnap(s.wardrobes[1]!, 6);
   near(pose.x, 60, 'touching the first unit'); near(pose.z, 0, 'and its front in line');
   // Pressed to a wall (depth = false) the unit keeps the wall's line and only closes the gap.
@@ -215,7 +215,7 @@ test('a gap between two kitchen units is filled by widening the unit between the
   const s = scene({ ...unit(1, 'base', 62.4), id: 1 }, unit(2, 'base', 0), unit(3, 'base', 125));
   s.activeWardrobe = 1;
   let checkpoints = 0;
-  const commands = createSceneCommands(() => s, { catalog: platformPort, checkpoint: () => checkpoints++ });
+  const commands = createSceneCommands(() => s, { studioCtx: platformPort, checkpoint: () => checkpoints++ });
   near(commands.fillableSpace(), 5, 'the room beside it');
   assert.equal(commands.fillSpace(), true);
   const middle = s.wardrobes[0]!;
@@ -224,7 +224,7 @@ test('a gap between two kitchen units is filled by widening the unit between the
   assert.equal(checkpoints, 1, 'one undo step');
   assert.equal(kitchenRuns(PLATFORM_KNOWN, s.wardrobes).length, 1, 'the three units are one run again');
   assert.equal(commands.fillSpace(), false, 'nothing left to fill');
-  assert.equal(createSceneCommands(() => scene(unit(1, 'base', 0)), { catalog: platformPort }).fillableSpace(), 0, 'a lone unit has no gap beside it');
+  assert.equal(createSceneCommands(() => scene(unit(1, 'base', 0)), { studioCtx: platformPort }).fillableSpace(), 0, 'a lone unit has no gap beside it');
 });
 
 test('a unit put against a neighbour stays there however far out the view is zoomed', () => {
@@ -232,14 +232,14 @@ test('a unit put against a neighbour stays there however far out the view is zoo
   // (it is a number of screen pixels), and touching the right one would have pulled it away from the left.
   const s = scene(unit(1, 'base', -60), unit(2, 'base', 0), unit(3, 'base', 64));
   s.activeWardrobe = 2;
-  const commands = createSceneCommands(() => s, { catalog: platformPort });
+  const commands = createSceneCommands(() => s, { studioCtx: platformPort });
   for (const tolerance of [0.5, 1, 3, 6, 15]) {
     const pose = commands.alignSnap(s.wardrobes[1]!, tolerance);
     near(pose.x, 0, `x at tolerance ${tolerance}`);
   }
   // Still snaps to touch a neighbour when it is not touching anything.
   const free = scene(unit(1, 'base', 0), unit(2, 'base', 63));
-  near(createSceneCommands(() => free, { catalog: platformPort }).alignSnap(free.wardrobes[1]!, 6).x, 60, 'closes a free gap');
+  near(createSceneCommands(() => free, { studioCtx: platformPort }).alignSnap(free.wardrobes[1]!, 6).x, 60, 'closes a free gap');
 });
 
 
@@ -247,7 +247,7 @@ test('side copies preserve exact contact at fractional positions and rotated wal
   for (const angle of [0, 15, 30, 45, 90, 135]) for (const side of [-1, 1] as const) {
     const original = { ...unit(1, 'upper', .12345678, -55.123456789, angle), y: 142.123456789 };
     original.state.h = 117.4;
-    const s = scene(original), commands = createSceneCommands(() => s, { catalog: platformPort });
+    const s = scene(original), commands = createSceneCommands(() => s, { studioCtx: platformPort });
     assert.equal(commands.arrayKitchenUnit(1, side), 1, `one copy at angle ${angle}, side ${side}`);
     const copy = s.wardrobes[1]!, expected = besidePose(original, original.state.w, original.state.d, side);
     near(copy.x, expected.x, 'exact side position'); near(copy.z, expected.z, 'same back line');
@@ -260,7 +260,7 @@ test('extending a run with + fits a narrower cabinet (>= 30 cm), a filler cover 
   const { isCoverUnit } = await import('../../src/domain/kitchen/kitchen-design');
   // 1. A 45 cm gap before another cabinet: fits a 45 cm cabinet.
   const s1 = scene(unit(1, 'base', 0, 0, 0, 60, 'base'), unit(2, 'base', 105, 0, 0, 60));
-  const cmd1 = createSceneCommands(() => s1, { catalog: platformPort });
+  const cmd1 = createSceneCommands(() => s1, { studioCtx: platformPort });
   const fitted = cmd1.extendKitchenRun(1)!;
   assert.ok(fitted, 'fits a narrower cabinet into the 45 cm gap');
   near(fitted.state.w, 45, '45 cm wide');
@@ -270,7 +270,7 @@ test('extending a run with + fits a narrower cabinet (>= 30 cm), a filler cover 
 
   // 2. An 18 cm gap where a proper cabinet (< 30 cm) cannot fit: places an 18 cm filler cover.
   const s2 = scene(unit(1, 'base', 0, 0, 0, 60), unit(2, 'base', 78, 0, 0, 60));
-  const cmd2 = createSceneCommands(() => s2, { catalog: platformPort });
+  const cmd2 = createSceneCommands(() => s2, { studioCtx: platformPort });
   const filler = cmd2.extendKitchenRun(1)!;
   assert.ok(filler, 'fits a cover into the 18 cm gap');
   near(filler.state.w, 18, '18 cm wide');
@@ -283,7 +283,7 @@ test('extending a run with + fits a narrower cabinet (>= 30 cm), a filler cover 
   // Perpendicular Unit 2 (d = 58 cm) stands at x: 30..88, z: 35.8..95.8 facing -x (angle -90), right in front of the corner pocket (x: 30..88, z: -29..29).
   // Reserve 50 mm beyond the neighbouring 18 mm finished front, not just the carcass.
   const s3 = scene(unit(1, 'base', 0, 0, 0, 60), unit(2, 'base', 59, 65.8, -90, 60));
-  const cmd3 = createSceneCommands(() => s3, { catalog: platformPort });
+  const cmd3 = createSceneCommands(() => s3, { studioCtx: platformPort });
   const cornerCover = cmd3.extendKitchenRun(1)!;
   assert.ok(cornerCover, 'places a unit into the corner pocket');
   near(cornerCover.state.w, 58, 'fills the 58 cm corner pocket behind the perpendicular run');
@@ -294,7 +294,7 @@ test('extending a run with + fits a narrower cabinet (>= 30 cm), a filler cover 
   const u1 = { ...unit(1, 'upper', 0, -100, 0, 60), y: 143 }; u1.state.h = 117.4;
   const u2 = { ...unit(2, 'upper', 60, -100, 0, 60), y: 142 }; u2.state.h = 117.4;
   const s4: EditorScene = { ...scene(u1, u2), studio: rectangleStudio(400, 300, 260), activeWardrobe: 2 };
-  const cmd4 = createSceneCommands(() => s4, { catalog: platformPort });
+  const cmd4 = createSceneCommands(() => s4, { studioCtx: platformPort });
   const addedLeft = cmd4.extendKitchenRun(-1)!;
   assert.ok(addedLeft, 'extends the wall cabinet run to the left even at ceiling clearance height and across a 1 cm y offset');
   near(addedLeft.x, -60, 'placed to the left of the leftmost wall unit in the run');

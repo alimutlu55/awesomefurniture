@@ -48,9 +48,9 @@ test('joinery own presets in Sketch · the Oak chest is a storage template after
 
 test('joinery own presets in Sketch · the Oak chest template builds an Oak chest with its four drawers, and it is buildable', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const commands = createSceneCommands(() => scene, { catalog: installedPort() });
+  const commands = createSceneCommands(() => scene, { studioCtx: installedPort() });
   const active = () => scene.wardrobes.find(w => w.id === scene.activeWardrobe)!;
-  const sketches = createSketchCommands({ catalog: installedPort(), active, checkpoint: () => {} });
+  const sketches = createSketchCommands({ studioCtx: installedPort(), active, checkpoint: () => {} });
   const sketch: Sketch = recognize(templateDrawing(sketchTemplate(OAK, shown())!)).sketch!;
   assert.equal(sketch.preset, OAK);
   assert.deepEqual(sketches.check(sketch).problems, []);

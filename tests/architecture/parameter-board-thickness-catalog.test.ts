@@ -297,7 +297,7 @@ test('Size panel, per-part overrides, cabinet finish, palettes and retired SKUs 
   const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
   const makeCommands = createMakeCommands(testKnown, () => scene, { materials: installedPort().offered('materials').map(entry => entry.item), checkpoint: () => {}, limits: catalogPort(testCatalog).limits, methods: catalogPort(testCatalog), report: () => {} });
   const designCommands = createDesignCommands(testKnown, () => state, {}, { fittings: undefined, items: catalogPort(testCatalog), limits: catalogPort(testCatalog).limits });
-  const sceneCommands = createSceneCommands(() => scene, { catalog: installedPort() });
+  const sceneCommands = createSceneCommands(() => scene, { studioCtx: installedPort() });
 
   // Generic cabinet finish command (setCabinetFinish) rejects 18 mm-only SKU on 19 mm carcass so shelf never splits families.
   assert.equal(sceneCommands.setCabinetFinish(scene.wardrobes[0]!, 'carcass', 'egger-h3170-st12'), false);

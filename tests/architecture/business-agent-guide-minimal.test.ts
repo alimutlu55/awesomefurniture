@@ -14,7 +14,7 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 const text = readFileSync(new URL('../fixtures/businesses/minimal.json', import.meta.url), 'utf8');
 const testCatalog = catalogFromSource({ business: 'minimal', profile: deserializeBusinessProfile(text) });
 const known = studioContext(testCatalog);
-const guide = agentGuide({ known, limits: parameterLimits(testCatalog) });
+const guide = agentGuide({ studioCtx: known, limits: parameterLimits(testCatalog) });
 const line = (start: string) => {
   const found = guide.split('\n').find(l => l.startsWith(start));
   assert.ok(found, `no line starting ${start}`);

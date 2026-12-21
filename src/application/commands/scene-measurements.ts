@@ -26,7 +26,7 @@ export type SceneMeasurement =
 export function createSceneMeasurements(studioCtx: StudioContext, scene: () => EditorScene) {
     const state = () => scene().wardrobes.find(c => c.id === scene().activeWardrobe)!.state;
     const options = { fittings: furnitureOffer(studioCtx).fittingLimit, items: studioCtx, limits: studioCtx.limits };
-    const geometry = createWardrobeGeometry(studioCtx, state), design = createDesignCommands(studioCtx, state, {}, options), commands = createSceneCommands(scene, { catalog: studioCtx });
+    const geometry = createWardrobeGeometry(studioCtx, state), design = createDesignCommands(studioCtx, state, {}, options), commands = createSceneCommands(scene, { studioCtx: studioCtx });
     function read(ref: SceneMeasurement): number | null {
         if (ref.kind === 'studio') {
             const room = scene().studio;

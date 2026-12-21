@@ -12,7 +12,7 @@ const platform = catalogPort(platformCatalog());
 
 function fixture() {
     const model = createEditorModel(platform), history = createSceneHistory(model.snapshot, model.restore);
-    return { model, history, edit: createMeasurementPreview({ model, checkpoint: history.checkpoint, catalog: platform }) };
+    return { model, history, edit: createMeasurementPreview({ model, checkpoint: history.checkpoint, studioCtx: platform }) };
 }
 test('shared item badge previews restore their origin, cancel exactly and commit one undo step', () => {
     const { model, history, edit } = fixture();

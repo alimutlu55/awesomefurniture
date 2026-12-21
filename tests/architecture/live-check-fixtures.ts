@@ -44,7 +44,7 @@ export function liveCheck(input: DrawingInput, piece: number, catalog: Catalog =
 /** A scene built as the editor builds it, under `catalog`: `add` adds pieces with the scene commands. */
 export function sceneWith(add: (commands: ReturnType<typeof createSceneCommands>) => void, catalog: Catalog = PLATFORM_CATALOG): { scene: EditorScene; input: () => DrawingInput } {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  add(createSceneCommands(() => scene, { catalog: catalogPort(catalog) }));
+  add(createSceneCommands(() => scene, { studioCtx: catalogPort(catalog) }));
   return { scene, input: () => drawingInputOf(scene) };
 }
 

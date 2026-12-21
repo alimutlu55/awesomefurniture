@@ -67,7 +67,7 @@ test('the editor and the workspace take their spec offer, features and studio, a
   // @ts-expect-error a mount without its spec offer would read no business's catalog
   const forgetful: MountEditorOptions = { root, features, studio };
   // @ts-expect-error a catalog beside the spec offer: the editor's lists read only its port
-  const twoCatalogs: MountEditorOptions = { root, features, studio, specOffer: offer, catalog: offer.port };
+  const twoCatalogs: MountEditorOptions = { root, features, studio, specOffer: offer, catalog: offer.studioCtx };
   const base = { root, platform: {} as WorkspaceOptions['platform'], changed: () => {}, initialLink: async () => {}, features, studio };
   // @ts-expect-error the workspace too: no spec offer
   const workspaceForgetful: WorkspaceOptions = { ...base };

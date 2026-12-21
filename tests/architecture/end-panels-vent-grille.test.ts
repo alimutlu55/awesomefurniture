@@ -24,7 +24,7 @@ const platformPort = catalogPort(platformCatalog());
 const stateOf = (design: EditorDesign) => ({ ...design, sel: 0, item: -1, divider: -1, space: null, open: false });
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  return { scene, commands: createSceneCommands(() => scene, { catalog: platformPort }) };
+  return { scene, commands: createSceneCommands(() => scene, { studioCtx: platformPort }) };
 };
 const assigned = (design: EditorDesign, key: 'endPanelDefaultThickness' | 'ventGrilleWidth' | 'ventGrilleHeight', mm: number) => {
   const next = parameter(key).assign!(PLATFORM_KNOWN, design, mm);

@@ -16,7 +16,7 @@ interface CornerOptions {
   checkpoint(): void;
   report(message: string): void;
   active(): EditorCabinet;
-  catalog: Pick<CatalogPort, 'offeredMethods' | 'limits' | 'stamp'>;
+  studioCtx: Pick<CatalogPort, 'offeredMethods' | 'limits' | 'stamp'>;
 }
 
 /** A change to a piece's corners: any of its leg, its curve and which corners are rounded. */
@@ -36,7 +36,7 @@ export function roundedMethods(catalog: Pick<CatalogPort, 'offeredMethods'>, cur
  * corner sets the piece to the first rounded method the business offers that makes the curve (or keeps its own, when it
  * makes it); returning every corner to square takes the corners and the method off, so the piece saves as before.
  */
-export function cornerChange(studioCtx: StudioContext, design: EditorDesign, change: CornerChange, catalog: CornerOptions['catalog']): { design: EditorDesign } | { refusal: string } {
+export function cornerChange(studioCtx: StudioContext, design: EditorDesign, change: CornerChange, catalog: CornerOptions['studioCtx']): { design: EditorDesign } | { refusal: string } {
   const merged = { ...design.corners, ...change }, flags = CARCASS_CORNERS.filter(at => merged[at]);
   if (!flags.length) {
     const { corners: _gone, ...square } = design, methods = { ...design.construction?.methods };
@@ -56,7 +56,7 @@ export function cornerChange(studioCtx: StudioContext, design: EditorDesign, cha
 }
 
 /** The leg a piece's corners start at: its own, else the business's default for its kind, else the platform's. */
-function startingLeg(catalog: CornerOptions['catalog'], design: EditorDesign): number {
+function startingLeg(catalog: CornerOptions['studioCtx'], design: EditorDesign): number {
   if (design.corners?.r !== undefined) return design.corners.r;
   return catalog.stamp.parameters.get('cornerRadius').defaultFor(furnitureModule(design).key) ?? cornerRadiusOf(design);
 }
@@ -72,7 +72,7 @@ export interface CornerOffer {
   /** The leg a rounding starts at: the business's default for the piece's kind, else the platform's. */
   readonly start: number;
 }
-export function cornerOffer(studioCtx: StudioContext, catalog: CornerOptions['catalog'], design: EditorDesign): CornerOffer {
+export function cornerOffer(studioCtx: StudioContext, catalog: CornerOptions['studioCtx'], design: EditorDesign): CornerOffer {
   const curves = CORNER_CURVES.filter(c => roundedMethods(catalog, c.key).length).map(c => ({ key: c.key, label: c.label }));
   const r = cornerRadiusOf(design), curve = cornerCurveOf(design);
   const blocked = Object.fromEntries(CARCASS_CORNERS.map(at => [at, cornerBlocked(studioCtx, { ...design, corners: { r, curve, [at]: true } }, at)])) as Record<CarcassCorner, string | null>;
@@ -88,7 +88,7 @@ export function cornerOffer(studioCtx: StudioContext, catalog: CornerOptions['ca
 
 /** The corner command: one undo step, or a refusal reported with its reason. */
 export function createCornerCommands(studioCtx: StudioContext, options: CornerOptions) {
-  const { checkpoint, report, active, catalog } = options;
+  const { checkpoint, report, active, studioCtx: catalog } = options;
   return {
     setPieceCorners(change: CornerChange): boolean {
       const cabinet = active(), result = cornerChange(studioCtx, cabinet.state, change, catalog);

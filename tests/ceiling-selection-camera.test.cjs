@@ -32,7 +32,7 @@ function fixture(t, width, shape = 'landing', wall = 'w1') {
     const model = createEditorModel(platform, { studio: addCeiling(rectangleStudio(400, 160), wall, shape),
         wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 30, angle: 0, state: { ...createEditorState(platform), w: 160 } }],
         activeWardrobe: 1, nextWardrobeId: 2 });
-    const commands = createSceneCommands(() => model.scene, { catalog: platformPort }); commands.followCeilings();
+    const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort }); commands.followCeilings();
     const selectionState = { focusOn: true, deep: false, pillOn: false, room: null };
     const interactionState = createInteractionState(), cameraState = createCameraState();
     const element = () => ({ dataset: {}, classList: { contains: () => true, add() {}, remove() {} }, append() {}, click() {}, setAttribute() {}, getRootNode: () => ({ querySelectorAll: () => [] }),

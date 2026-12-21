@@ -4,14 +4,14 @@ import { horizontalDividerOrdinate, horizontalDividerUnderside, interiorFloorOf,
 import type { StudioContext } from '../../domain/catalog/studio-context';
 type Ports = {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: StudioContext;
+  readonly studioCtx: StudioContext;
     getDesign(): import('../projects/editor-scene').EditorState;
     effects: Pick<Required<import('./command-effects').CommandEffects>, 'report' | 'selectionChanged' | 'milestone' | 'closeInspector' | 'requestUndo'>;
     rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'dividerBounds' | 'dividerValid' | 'dividerMeasurements' | 'sectionSpaceMeasurements' | 'boardCopy' | 'clampDivider' | 'ceilingIn' | 'sectionSpaces'
         | 'moveWithAttachments' | 'sectionLayoutValid' | 'ceilingTop' | 'widths' | 'boardRun' | 'shelfCutRefusal'>;
     run(fn: () => void): void;
 };
-export function createDividerCommands({ getDesign, effects, rules, run, known }: Ports) {
+export function createDividerCommands({ getDesign, effects, rules, run, studioCtx }: Ports) {
     /** The design with a board moved to `v` and what is attached to it (`moveWithAttachments`), when
      * everything in its section still fits; else null. Nothing is changed. */
     function planMove(index: number, v: number) {
@@ -39,7 +39,7 @@ export function createDividerCommands({ getDesign, effects, rules, run, known }:
         const horizontal = d.orientation === 'horizontal', key = horizontal ? 'y' : 'x', start = d[key];
         if (start === undefined)
             return false;
-        const width = rules.widths()[d.i]!, thickness = wardrobeDividerThickness(known, getDesign(), d), lo = horizontal ? horizontalDividerOrdinate(0) : thickness / 2;
+        const width = rules.widths()[d.i]!, thickness = wardrobeDividerThickness(studioCtx, getDesign(), d), lo = horizontal ? horizontalDividerOrdinate(0) : thickness / 2;
         const hi = horizontal ? rules.ceilingTop(d.i, 0, width) - thickness + lo : width - lo;
         const end = Math.max(lo, Math.min(hi, value));
         // Step by centimetres so nothing is jumped over; the last step is found exactly by halving.
@@ -150,7 +150,7 @@ export function createDividerCommands({ getDesign, effects, rules, run, known }:
         const i = getDesign().sel, space = rules.sectionSpaceMeasurements(i);
         if (space.x0 === undefined || space.x1 === undefined)
             return;
-        const stock = wardrobePanelThickness(known, getDesign()), floor = interiorFloorOf(known, getDesign());
+        const stock = wardrobePanelThickness(studioCtx, getDesign()), floor = interiorFloorOf(studioCtx, getDesign());
         if ((space.w - stock) / 2 < 25) {
             effects.report('This space is too narrow for a divider');
             return;
@@ -170,7 +170,7 @@ export function createDividerCommands({ getDesign, effects, rules, run, known }:
         });
     }
     /** A shelf needs room for itself and its clearance on both sides. */
-    const shelfFits = (q: { w: number; h: number }) => (q.h - wardrobeShelfThickness(known, getDesign())) / 2 >= 15 && q.w >= 25;
+    const shelfFits = (q: { w: number; h: number }) => (q.h - wardrobeShelfThickness(studioCtx, getDesign())) / 2 >= 15 && q.w >= 25;
     function addShelfBoard() {
         const i = getDesign().sel;
         let space = rules.sectionSpaceMeasurements(i);
@@ -194,7 +194,7 @@ export function createDividerCommands({ getDesign, effects, rules, run, known }:
         }
         if (space.x0 === undefined || space.x1 === undefined)
             return;
-        const floor = interiorFloorOf(known, getDesign()), y = horizontalDividerOrdinate((space.y0 + space.y1 - wardrobeShelfThickness(known, getDesign())) / 2 - floor);
+        const floor = interiorFloorOf(studioCtx, getDesign()), y = horizontalDividerOrdinate((space.y0 + space.y1 - wardrobeShelfThickness(studioCtx, getDesign())) / 2 - floor);
         const d = { i, orientation: ('horizontal' as const), x0: space.x0, x1: space.x1, y,
             area: { x0: space.x0, x1: space.x1, y0: space.y0 - floor, y1: space.y1 - floor } };
         run(() => {
@@ -202,7 +202,7 @@ export function createDividerCommands({ getDesign, effects, rules, run, known }:
             getDesign().item = -1;
             getDesign().divider = -1;
             getDesign().proposal = null;
-            getDesign().space = { i, x: (space.x0! + space.x1!) / 2, y: (space.y0 + horizontalDividerUnderside(y) + interiorFloorOf(known, getDesign())) / 2 };
+            getDesign().space = { i, x: (space.x0! + space.x1!) / 2, y: (space.y0 + horizontalDividerUnderside(y) + interiorFloorOf(studioCtx, getDesign())) / 2 };
         });
     }
     function removeDivider() {
@@ -217,7 +217,7 @@ export function createDividerCommands({ getDesign, effects, rules, run, known }:
     /** Take out the shelf board an opening brings with it (shelf-boards.ts): the two rooms it parted join, within the
      * heights set for the piece, and the joined room is chosen. A board that has to stay says why. */
     function removeShelfBoard(ref: ShelfBoardRef) {
-        const plan = shelfBoardOut(known, getDesign(), ref);
+        const plan = shelfBoardOut(studioCtx, getDesign(), ref);
         if (plan.ok === false) {
             effects.report(plan.reason);
             return false;
@@ -245,7 +245,7 @@ export function createDividerCommands({ getDesign, effects, rules, run, known }:
             const design = getDesign(), at = design.dividers.length;
             design.dividers.push(structuredClone(copy));
             // Where its pins have nothing to rest in, the copy is fixed.
-            if (copy.held === 'pins' && pinsRefusal(known, design, at)) delete design.dividers[at]!.held;
+            if (copy.held === 'pins' && pinsRefusal(studioCtx, design, at)) delete design.dividers[at]!.held;
             Object.assign(design, { sel: copy.i, divider: at, item: -1, space: null });
             effects.selectionChanged({ pillOn: false, deep: true });
         });
@@ -255,7 +255,7 @@ export function createDividerCommands({ getDesign, effects, rules, run, known }:
     function setDividerHold(index: number, held: ShelfHold) {
         const d = getDesign().dividers?.[index];
         if (!d || d.orientation !== 'horizontal' || (d.held ?? 'fixed') === held) return false;
-        const refusal = held === 'pins' ? pinsRefusal(known, getDesign(), index) : null;
+        const refusal = held === 'pins' ? pinsRefusal(studioCtx, getDesign(), index) : null;
         if (refusal) { effects.report(refusal); return false; }
         run(() => {
             const { held: _was, ...rest } = getDesign().dividers[index]!;

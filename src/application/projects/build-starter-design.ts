@@ -30,18 +30,18 @@ export function buildStarterDesign(starter: StarterDesign, id: string, offer: Sp
       wardrobes: [{ width: starter.width, shape: starter.shape }],
     }, id, { offer });
     if (!result.ok) return null;
-    const built = startingRoom && projectToScene(offer.known, result.project);
+    const built = startingRoom && projectToScene(offer.studioCtx, result.project);
     // In the business's starting room (B81), placed as a person places one; a room it does not fit leaves it as built.
-    return built && createSceneCommands(() => built, { catalog: offer.port }).placeStudio(startingRoom)
-      ? sceneToProject(offer.known, result.project, built) : result.project;
+    return built && createSceneCommands(() => built, { studioCtx: offer.studioCtx }).placeStudio(startingRoom)
+      ? sceneToProject(offer.studioCtx, result.project, built) : result.project;
   }
   const scene = startingScene(startingRoom);
   if (starter.kind === 'piece') {
-    const piece = createSceneCommands(() => scene, { catalog: offer.port }).addCabinet(false, 'regular', undefined, presetChoice(offer.port.items, starter.preset));
-    return piece ? sceneToProject(offer.known, createProject(id, 'My ' + (piecePreset(offer.port.items, starter.preset)?.name ?? 'piece').toLowerCase()), scene) : null;
+    const piece = createSceneCommands(() => scene, { studioCtx: offer.studioCtx }).addCabinet(false, 'regular', undefined, presetChoice(offer.studioCtx.items, starter.preset));
+    return piece ? sceneToProject(offer.studioCtx, createProject(id, 'My ' + (piecePreset(offer.studioCtx.items, starter.preset)?.name ?? 'piece').toLowerCase()), scene) : null;
   }
-  const kitchen = createKitchenStartingScene(offer.port, startingRoom);
-  return kitchen ? sceneToProject(offer.known, createProject(id, 'My kitchen'), kitchen) : null;
+  const kitchen = createKitchenStartingScene(offer.studioCtx, startingRoom);
+  return kitchen ? sceneToProject(offer.studioCtx, createProject(id, 'My kitchen'), kitchen) : null;
 }
 
 /** How a kitchen starts: the starting room (the business's, B81, else the bedroom) with one unit of the starting preset (a
@@ -49,7 +49,7 @@ export function buildStarterDesign(starter: StarterDesign, id: string, offer: Sp
 export function createKitchenStartingScene(studioCtx: StudioContext, startingRoom?: BuiltInStudioId): EditorScene | null {
   const scene = startingScene(startingRoom);
   const preset = startingKitchenPreset(studioCtx);
-  return preset !== undefined && createSceneCommands(() => scene, { catalog: studioCtx }).addKitchenUnit(preset) ? scene : null;
+  return preset !== undefined && createSceneCommands(() => scene, { studioCtx: studioCtx }).addKitchenUnit(preset) ? scene : null;
 }
 
 /** A furniture set opened on its own: against the back wall of the starting room (the business's, B81) from its left

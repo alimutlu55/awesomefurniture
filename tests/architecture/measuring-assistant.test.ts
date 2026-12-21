@@ -75,7 +75,7 @@ function makeScene(): { scene: EditorScene; commands: ReturnType<typeof createSc
   const scene: EditorScene = { activeWardrobe: 1, nextWardrobeId: 3, studio: bedroom(), wardrobes: [
     { id: 1, name: 'W1', x: -80, y: 0, z: 0, angle: 0, state: createEditorState(platform) },
     { id: 2, name: 'W2', x: 130, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), w: 120, n: 1 } }] };
-  return { scene, commands: createSceneCommands(() => scene, { catalog: platformPort }) };
+  return { scene, commands: createSceneCommands(() => scene, { studioCtx: platformPort }) };
 }
 
 test('dragged close to lining up, a wardrobe snaps: touching its neighbour, or its front in line', () => {

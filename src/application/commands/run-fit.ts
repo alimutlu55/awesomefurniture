@@ -149,7 +149,7 @@ export function fitRunToWall(studioCtx: StudioContext, source: EditorScene): Fit
   if (!gap) return { ok: false, message: 'This kitchen already reaches the wall.' };
   const scene = structuredClone(source);
   const piece = scene.wardrobes.find(w => w.id === scene.activeWardrobe)!;
-  const commands = createSceneCommands(() => scene, { catalog: studioCtx });
+  const commands = createSceneCommands(() => scene, { studioCtx: studioCtx });
   const { pairs, added } = addCabinets(studioCtx, scene, commands, piece);
   const { row } = kitchenOf(studioCtx, scene, piece);
   return share(studioCtx, scene, commands, piece, pairs, added, wallGap(studioCtx, scene, row[0]!, 'left'), wallGap(studioCtx, scene, row[row.length - 1]!, 'right'));
@@ -170,7 +170,7 @@ export function fitRunToLength(studioCtx: StudioContext, source: EditorScene, le
   const roomLeft = wallGap(studioCtx, scene, row[0]!, 'left'), roomRight = wallGap(studioCtx, scene, row[row.length - 1]!, 'right');
   if (change > roomLeft + roomRight + .05) return { ok: false, message: 'The wall has room for ' + (now.wall ?? now.length) + ' cm.' };
   const right = change < 0 ? change : Math.min(change, roomRight);
-  return share(studioCtx, scene, createSceneCommands(() => scene, { catalog: studioCtx }), piece, [], 0, Math.round((change - right) * 10) / 10, right);
+  return share(studioCtx, scene, createSceneCommands(() => scene, { studioCtx: studioCtx }), piece, [], 0, Math.round((change - right) * 10) / 10, right);
 }
 
 /** The kitchen's floor row made `left` and `right` cm longer at its ends, its cabinets sharing the change (fitRun). */

@@ -11,7 +11,7 @@ test('appearance commands change only their editor and publish one undoable chan
  const {createInitialDesign}=require('../src/domain/wardrobe/default-design.ts');
  const state={...createInitialDesign(),fin:'Oak',doors:'none',open:false,profile:{reach:185,reachStd:185},reachLine:false};
  let checkpoints=0,changed=0;
- const commands=createAppearanceCommands({known:PLATFORM_KNOWN,getDesign:()=>state,effects:{checkpoint(){checkpoints++},changed(){changed++}},run:fn=>{checkpoints++;fn();changed++},items:platform,limits:platform.limits});
+ const commands=createAppearanceCommands({studioCtx:PLATFORM_KNOWN,getDesign:()=>state,effects:{checkpoint(){checkpoints++},changed(){changed++}},run:fn=>{checkpoints++;fn();changed++},items:platform,limits:platform.limits});
  commands.setFinish('White');commands.setDoors('hinged');commands.setReachLine(true);
  assert.equal(state.fin,'White');assert.equal(state.doors,'hinged');assert.equal(state.reachLine,true);
  assert.equal(checkpoints,3);assert.equal(changed,3);

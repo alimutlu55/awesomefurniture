@@ -25,7 +25,7 @@ const platform = catalogPort(platformCatalog());
 const widths = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_KNOWN, () => ({ ...d, sel: 0, item: -1, divider: -1, space: null }) as never).widths() as number[];
 const piece = (id: string) => {
   const scene = startingScene(), said: string[] = [];
-  const commands = createSceneCommands(() => scene, { catalog: platform, report: m => said.push(m) });
+  const commands = createSceneCommands(() => scene, { studioCtx: platform, report: m => said.push(m) });
   return { state: commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, id))!.state as EditorState, said, commands };
 };
 const clean = (d: EditorDesign) => assert.deepEqual(JOINT_SYSTEMS.flatMap(joints => verifyPiece(PLATFORM_KNOWN, makePiece(PLATFORM_KNOWN, alone({ ...d, construction: { back: 'nailed', ...d.construction, joints } }), 1)!).map(x => `${joints} ${x.kind}: ${x.what}`)), []);

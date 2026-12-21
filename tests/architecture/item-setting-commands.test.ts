@@ -73,7 +73,7 @@ function world(items: CatalogPort): World {
   return {
     state, scene: model.scene, said,
     design: createDesignCommands(PLATFORM_KNOWN, () => model.activeCabinet().state, { report }, { fittings: undefined, items, limits: items.limits }),
-    sceneCommands: createSceneCommands(() => model.scene, { report, catalog: items }),
+    sceneCommands: createSceneCommands(() => model.scene, { report, studioCtx: items }),
   };
 }
 

@@ -76,7 +76,7 @@ test('a line the board cannot reach exactly is never shown: the next one is trie
   state.dividers.push({ i: 1, orientation: 'horizontal', x0: 0, x1: rules.widths()[1]!, y: 117.5 } as typeof state.dividers[0]);
   // Something stands in the way above 118: the board stops there, as the real move stops against a solid.
   const blocked = (index: number, v: number) => { state.dividers[index]!.y = Math.min(v, 118); return true; };
-  const { alignDividerTo } = createDividerAlign({ known: PLATFORM_KNOWN, getDesign: () => state, rules, moveDividerTo: blocked });
+  const { alignDividerTo } = createDividerAlign({ studioCtx: PLATFORM_KNOWN, getDesign: () => state, rules, moveDividerTo: blocked });
   const next = alignDividerTo(0, 119.4, { tolerance: 2 });
   assert.equal(state.dividers[0]!.y, 117.5, 'the nearer line (120) is out of reach; the next one (117.5) is not');
   assert.equal(next.guide?.pos, rules.interiorFloor() + 117.5);

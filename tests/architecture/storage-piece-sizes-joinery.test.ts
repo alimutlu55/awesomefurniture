@@ -21,7 +21,7 @@ const testKnown = studioContext(testCatalog);
 const size = (design: EditorDesign) => [design.w, design.h, design.d];
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const commands = createSceneCommands(() => scene, { catalog: installedPort() });
+  const commands = createSceneCommands(() => scene, { studioCtx: installedPort() });
   return { commands, add: (id: PiecePresetId) => commands.addCabinet(false, 'regular', undefined, presetChoice(testKnown, id))! };
 };
 

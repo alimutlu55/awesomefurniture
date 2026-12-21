@@ -30,7 +30,7 @@ const room = () => rectangleStudio(400, 350);
 function editor(studio: Studio = room()) {
   const model = createEditorModel(platform, { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio });
   const history: string[] = [], messages: string[] = [];
-  const commands = createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint: () => history.push(model.snapshot()), report: m => messages.push(m) });
+  const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint: () => history.push(model.snapshot()), report: m => messages.push(m) });
   return { model, commands, history, messages, studio: () => model.scene.studio!, item: (id: string) => model.scene.studio!.furnishings!.find(f => f.id === id)! };
 }
 /** How far its back stands from wall w1's room face. */
@@ -188,7 +188,7 @@ test('successful room piece adds and copies each count once, including when a pl
   const model = createEditorModel(platform, { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio: rectangleStudio(600, 450) });
   const events: unknown[] = [];
   let checkpoints = 0;
-  const commands = createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint: () => { checkpoints++; }, track: (event, props) => events.push({ event, ...props }) });
+  const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint: () => { checkpoints++; }, track: (event, props) => events.push({ event, ...props }) });
   const basin = commands.addStudioFixture('basin', 'w1', 100)!;
   const bed = commands.addStudioFurnishing('bedside', 'w3')!;
   assert.ok(basin && bed);

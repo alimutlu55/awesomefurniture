@@ -242,7 +242,7 @@ function catalogOf(profile: BusinessProfile, business: string) {
 const oneKitchenUnit = (catalog: ReturnType<typeof catalogOf>) => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const said: string[] = [], port = catalogPort(catalog);
-  const added = createSceneCommands(() => scene, { catalog: port }).addKitchenUnit('base');
+  const added = createSceneCommands(() => scene, { studioCtx: port }).addKitchenUnit('base');
   assert.ok(added);
   const make = createMakeCommands(PLATFORM_KNOWN, () => scene, { materials: port.offered('materials').map(entry => entry.item), checkpoint: () => {},
     limits: port.limits, methods: port, report: message => { said.push(message); } });

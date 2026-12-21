@@ -36,7 +36,7 @@ export function choiceProblem(studioCtx: StudioContext, name: string, field: Ext
     return `${fitting(given)!.name}: ${fit?.ok === false ? fit.reason : 'not offered here'}. ${takes}`;
   }
   if (name === 'decor') {
-    const offered = offeredItem(offer.known, 'materials', given);
+    const offered = offeredItem(offer.studioCtx, 'materials', given);
     return `${offered.ok === false ? offered.message : 'That decor is not made for this part.'} ${takes}`;
   }
   return takes;

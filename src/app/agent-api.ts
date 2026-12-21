@@ -74,7 +74,7 @@ export function createAgentApi(
   };
   // The guide and the schema name the items of the page's catalog: a business's own on its host.
   const guide = () => {
-    return agentGuide({ priceEstimates: getFeatures().on('price-estimates'), readySets: getFeatures().on('furniture-sets'), readyRooms: getFeatures().on('room-templates'), known, limits: parameterLimits(catalog) });
+    return agentGuide({ priceEstimates: getFeatures().on('price-estimates'), readySets: getFeatures().on('furniture-sets'), readyRooms: getFeatures().on('room-templates'), studioCtx: known, limits: parameterLimits(catalog) });
   };
   const api = {
     version: 1,

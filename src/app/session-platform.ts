@@ -9,7 +9,7 @@ import { DesignUnavailableError } from '../application/projects/design-collectio
 
 /** Background persistence only. The existing editor and Share menu own all UI. */
 export function connectSessions(platform: SessionPlatform, editor: ReturnType<typeof mountEditor>, recovered?: (id: string) => void, started?: (id: string) => void) {
-  const { repository, drafts } = platform, known = platform.page.port.items;
+  const { repository, drafts } = platform, known = platform.page.studioCtx.items;
   let disposed = false;
   const capture = () => { editor.snapshot(); return structuredClone(editor.scene()); };
   const createSaver = (draft: SessionDraft, saved = false) => createSessionAutosave({

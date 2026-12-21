@@ -41,7 +41,7 @@ const stampedKitchen = () => {
 };
 const joineryWardrobe = (): EditorState => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const wardrobe = createSceneCommands(() => scene, { catalog: installedPort() }).addCabinet();
+  const wardrobe = createSceneCommands(() => scene, { studioCtx: installedPort() }).addCabinet();
   assert.ok(wardrobe);
   wardrobe.state.doors = 'hinged';
   return wardrobe.state;
@@ -132,7 +132,7 @@ test('fronts · stock-backed kitchen fronts keep their stock when the kitchen fi
   const model = createEditorModel(installedPort(), { wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
     state: { ...createEditorState(installedPort()), ...stampedKitchen() } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
   const messages: string[] = [];
-  const commands = createSceneCommands(() => model.scene, { report: m => messages.push(m), catalog: catalogPort(testCatalog) });
+  const commands = createSceneCommands(() => model.scene, { report: m => messages.push(m), studioCtx: catalogPort(testCatalog) });
   assert.equal(commands.setKitchenConstruction('frontThickness', 1.9), true);
   assert.equal(model.scene.wardrobes[0]!.state.materials?.frontDecorId, 'b:joinery:oak-19', 'the 19 mm board of the same oak');
   assert.equal(commands.setKitchenConstruction('frontThickness', 2.0), false, 'no 20 mm oak');
@@ -143,7 +143,7 @@ test('fronts · the kitchen field reads the materials its catalog port offers', 
   const model = createEditorModel(installedPort(), { wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
     state: { ...createEditorState(installedPort()), ...stampedKitchen() } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
   const state = () => model.scene.wardrobes[0]!.state;
-  const studio = createSceneCommands(() => model.scene, { catalog: catalogPort(testCatalog) });
+  const studio = createSceneCommands(() => model.scene, { studioCtx: catalogPort(testCatalog) });
   assert.equal(studio.setKitchenConstruction('frontThickness', 1.9), true);
   assert.equal(state().materials?.frontDecorId, 'b:joinery:oak-19');
 

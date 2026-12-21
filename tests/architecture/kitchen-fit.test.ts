@@ -33,7 +33,7 @@ function unitScene(unitKey: KitchenUnitKey, w: number, h?: number) {
   const cabinet: EditorCabinet = { id: 1, name: 'U1', x: 0, y: kitchenUnit(unitKey).elevation, z: 0, angle: 0, state };
   const scene: EditorScene = { wardrobes: [cabinet], activeWardrobe: 1, nextWardrobeId: 2 };
   const reports: string[] = [];
-  const scenes = createSceneCommands(() => scene, { catalog: platformPort, report: m => reports.push(m) });
+  const scenes = createSceneCommands(() => scene, { studioCtx: platformPort, report: m => reports.push(m) });
   const commands = { design: createDesignCommands(PLATFORM_KNOWN, () => state, { report: m => reports.push(m) }, { fittings: undefined, items: platformPort, limits: platformPort.limits }), setCabinetSize: scenes.setCabinetSize };
   return { state, commands, reports, inside: () => kitchenInside(state.h, unitKey) };
 }

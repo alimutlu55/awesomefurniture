@@ -121,7 +121,7 @@ test('near-square joints project the real thickness and stacked dissimilar front
 test('editing thickness updates the butt-joint cut width and rejects an exhausted allowance atomically', () => {
   const scene = { wardrobes: layout(), activeWardrobe: 1, nextWardrobeId: 3 };
   const positions = scene.wardrobes.map(p => [p.x, p.z]);
-  const commands = createSceneCommands(() => scene, { catalog: platformPort });
+  const commands = createSceneCommands(() => scene, { studioCtx: platformPort });
   assert.equal(commands.setKitchenConstruction('frontThickness', 1.9), true);
   near(automaticInstallationParts(PLATFORM_KNOWN, scene.wardrobes).find(p => p.state.unit === 'filler')!.state.w, 2.1);
   assert.deepEqual(scene.wardrobes.map(p => [p.x, p.z]), positions);

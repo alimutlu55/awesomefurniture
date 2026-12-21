@@ -34,7 +34,7 @@ const MID = 156;
 function editor(studio: Studio = room()) {
   const model = createEditorModel(platform, { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio });
   const history: string[] = [], messages: string[] = [];
-  const commands = createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint: () => history.push(model.snapshot()), report: m => messages.push(m) });
+  const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint: () => history.push(model.snapshot()), report: m => messages.push(m) });
   return { model, commands, history, messages, studio: () => model.scene.studio!, fixture: (id: string) => model.scene.studio!.fixtures!.find(f => f.id === id)! };
 }
 const toiletOn = (studio: Studio, offset = MID) => { const next = addFixture(studio, 'w1', 'toilet', offset)!; return { studio: next, id: next.fixtures!.at(-1)!.id }; };

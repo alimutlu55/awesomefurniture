@@ -104,7 +104,7 @@ test('adding a wall shelf to an existing walnut kitchen inherits the kitchen mat
     activeWardrobe: 1, nextWardrobeId: 2,
   };
   const commands = createKitchenCommands(() => scene, {
-    catalog, presetOf: k => KITCHEN_PRESETS.find(p => p.key === k),
+    studioCtx: catalog, presetOf: k => KITCHEN_PRESETS.find(p => p.key === k),
     placeAlone: cab => ({ ...cab, x: 100, z: 0 }),
   });
   const shelf = commands.addKitchenUnit('shelf');

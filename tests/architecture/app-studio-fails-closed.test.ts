@@ -8,5 +8,5 @@ import { completeProfile } from '../helpers/complete-profile';
 /** B66: the app reads its studio from the page's profile and fails closed when it has none. */
 test('appStudio() throws when the page\'s profile has no studio', () => {
   const source = { business: 'no-studio', profile: completeProfile() }, catalog = catalogFromSource(source);
-  assert.throws(() => appStudio({ source, catalog, port: catalogPort(catalog, source) }), /The page's profile has no studio section\./);
+  assert.throws(() => appStudio({ source, catalog, studioCtx: catalogPort(catalog, source) }), /The page's profile has no studio section\./);
 });

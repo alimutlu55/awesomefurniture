@@ -29,7 +29,7 @@ interface PieceCommandOptions {
   track?: TrackEvent | undefined;
   addKitchenUnit: ReturnType<typeof createKitchenCommands>['addKitchenUnit'];
   /** The business's catalog: the preset a kitchen starts from (B91). */
-  catalog: Pick<CatalogPort, 'stamp'>;
+  studioCtx: Pick<CatalogPort, 'stamp'>;
   cabinet: Omit<Parameters<typeof createCabinetPieceCommands>[2], 'checkpoint' | 'report'>;
 }
 export type PieceEdit =
@@ -315,7 +315,7 @@ export function createPieceCommands(studioCtx: StudioContext, getScene: () => Ed
       const added = studioFamilies[family].add(id, hint.wallId, hint.near);
       return added === null ? null : { family, id: added };
     }
-    const key = id === 'kitchen' ? startingKitchenPreset(options.catalog) : id;
+    const key = id === 'kitchen' ? startingKitchenPreset(options.studioCtx) : id;
     if (key === undefined) return null;
     const added = kitchenPreset(key) ? addKitchenUnit(key, {
       ...(hint.wallId === undefined ? {} : { placementWall: hint.wallId }),

@@ -39,7 +39,7 @@ export function lineUpPieces(studioCtx: StudioContext, source: EditorScene, ids:
 
 /** A copy of each picked piece, placed as Duplicate places one. */
 export function duplicatePieces(studioCtx: StudioContext, source: EditorScene, ids: readonly number[]): SeveralResult {
-  const scene = structuredClone(source), commands = createSceneCommands(() => scene, { catalog: studioCtx }), active = scene.activeWardrobe;
+  const scene = structuredClone(source), commands = createSceneCommands(() => scene, { studioCtx: studioCtx }), active = scene.activeWardrobe;
   let changed = 0;
   for (const id of ids) {
     if (!scene.wardrobes.some(w => w.id === id)) continue;

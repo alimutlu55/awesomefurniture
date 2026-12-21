@@ -166,13 +166,13 @@ test('boards copied over and over stay valid and inside their openings, under a 
 
 test('a wardrobe is copied beside itself, then along its own wall, before another wall is used', () => {
   const model = createEditorModel(port, { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio: rectangleStudio(500, 700) });
-  const commands = createSceneCommands(() => model.scene, { catalog: port });
+  const commands = createSceneCommands(() => model.scene, { studioCtx: port });
   const first = commands.addCabinet(false, undefined, undefined, { placementWall: 'w1', w: 120 })!;
   const copies = [commands.addCabinet(true)!, commands.addCabinet(true)!];
   for (const copy of copies) assert.deepEqual([copy.z, copy.angle], [first.z, first.angle], 'on the same wall');
   assert.deepEqual(copies.map(c => c.x - first.x), [120, -120]);
   // With no room around them, beside it the same way round.
-  const open = createEditorModel(port), scene = createSceneCommands(() => open.scene, { catalog: port });
+  const open = createEditorModel(port), scene = createSceneCommands(() => open.scene, { studioCtx: port });
   const own = open.scene.wardrobes[0] ?? scene.addCabinet()!;
   const copy = scene.addCabinet(true)!;
   assert.deepEqual([copy.x - own.x, copy.z, copy.angle], [own.state.w + 15, own.z, own.angle]);

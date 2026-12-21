@@ -23,7 +23,7 @@ function fixture(studio: Studio = createStudio('wall'), zoom = 1, furniture = fa
   const wardrobes = furniture ? [{ id: 1, name: 'Cabinet', x: 0, y: 0, z: 120, angle: 0, state: createEditorState(platform) }] : [];
   const model = createEditorModel(platform, { studio, wardrobes, activeWardrobe: 1, nextWardrobeId: 2 }, () => crypto.randomUUID());
   const history = createSceneHistory(() => model.snapshot(), s => model.restore(s));
-  const commands = createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint: () => history.checkpoint(), report: () => {} });
+  const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint: () => history.checkpoint(), report: () => {} });
   let transform = { width: 1200, height: 900, panX: 0, panZ: 150, zoom };
   let selection: RoomSelection = null;
   let commits = 0;

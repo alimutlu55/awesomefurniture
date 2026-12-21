@@ -93,19 +93,19 @@ test('the add command refuses a Sink unit the business does not offer, and a sav
   const catalog = resolved(NO_SINK), port = catalogPort(catalog);
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const said: string[] = [];
-  const commands = createSceneCommands(() => scene, { report: message => said.push(message), catalog: port });
+  const commands = createSceneCommands(() => scene, { report: message => said.push(message), studioCtx: port });
   assert.equal(commands.addKitchenUnit('sink-top'), null);
   assert.deepEqual(said, ['Sink is not offered here']);
   assert.ok(commands.addKitchenUnit('hob-top'), 'a Hob is added');
 
   const platform: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  assert.ok(createSceneCommands(() => platform, { catalog: platformPort }).addKitchenUnit('sink-top'));
+  assert.ok(createSceneCommands(() => platform, { studioCtx: platformPort }).addKitchenUnit('sink-top'));
   const json = serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('saved', 'Saved'), platform));
   const opened = projectToScene(PLATFORM_KNOWN, deserializeProject(studioContext(catalog), json))!;
   assert.equal(opened.wardrobes.length, 1);
   assert.equal(opened.wardrobes[0]!.state.unit, 'sink-top', 'it keeps its sink');
   // Duplicating is an edit, not adding a preset (B23).
-  assert.ok(createSceneCommands(() => opened, { catalog: port }).addCabinet(true), 'it duplicates');
+  assert.ok(createSceneCommands(() => opened, { studioCtx: port }).addCabinet(true), 'it duplicates');
   assert.equal(opened.wardrobes[1]!.state.unit, 'sink-top');
 });
 

@@ -13,7 +13,7 @@ const platform = catalogPort(platformCatalog());
 test('switching back to Regular keeps the active reshape session and its handles available', () => {
   const model = createEditorModel(platform), selectionState = { shapeEditing: true, focusOn: true };
   const inspector = createShapeInspector({ known: PLATFORM_KNOWN, dom: {} as never, model,
-    sceneCommands: createSceneCommands(() => model.scene, { catalog: platformPort }), picking: {} as never, selectionState,
+    sceneCommands: createSceneCommands(() => model.scene, { studioCtx: platformPort }), picking: {} as never, selectionState,
     callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: furnitureOffer(platformPort),
   });
   inspector.chooseTemplate('sloped');

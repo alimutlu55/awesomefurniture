@@ -15,12 +15,12 @@ export function appFeatures(page: PageCatalog, session: unknown): FeaturesPort {
 
 /** Offered collections for the page's catalog, passed into presentation pickers and lists. */
 export function appCatalog(page: PageCatalog): CatalogPort {
-  return page.port;
+  return page.studioCtx;
 }
 
 /** What a spec (a starter link, the welcome) is held to under the page's catalog: its offer and the items it knows (B67). */
 export function appSpecOffer(page: PageCatalog): SpecOffer {
-  return createSpecOffer(page.port);
+  return createSpecOffer(page.studioCtx);
 }
 
 /** The page profile's studio (furnidraw's own, or the business's). Fails closed: every profile has one (B66). */

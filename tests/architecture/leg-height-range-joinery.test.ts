@@ -23,7 +23,7 @@ const { limits } = catalogPort(testCatalog);
 
 function added(add: (commands: ReturnType<typeof createSceneCommands>) => { state: unknown } | null | undefined): EditorDesign {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const piece = add(createSceneCommands(() => scene, { catalog: catalogPort(testCatalog) }));
+  const piece = add(createSceneCommands(() => scene, { studioCtx: catalogPort(testCatalog) }));
   assert.ok(piece);
   return piece.state as EditorDesign;
 }

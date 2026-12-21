@@ -5,7 +5,6 @@ import type { StudioContext } from '../../domain/catalog/studio-context';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import type { FittingKind } from '../../domain/wardrobe/fittings';
 import type { FieldChoices } from '../../domain/construction/field-choices';
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
 
 /**
  * The shapes of a spec's steps (spec-steps.ts, setting-steps.ts): one action a person does to a piece, its fields as
@@ -14,10 +13,9 @@ import type { CatalogPort } from '../../domain/catalog/catalog-port';
 export interface StepOffer {
   readonly offersFitting: (kind: string) => boolean;
   readonly fittingLimit: readonly FittingKind[] | undefined;
-  readonly known: StudioContext;
+  /** The studio context: what the business offers and knows, and how a piece may be built (`build-method`). */
+  readonly studioCtx: StudioContext;
   readonly limits: ParameterLimits;
-  /** The catalog's port, for a step that chooses how the piece is built (`build-method`). */
-  readonly port?: Pick<CatalogPort, 'offeredMethods' | 'stamp'>;
 }
 
 /** The step's fields as given so far, for a choice whose names follow another field (a handle's sizes follow its kind). */

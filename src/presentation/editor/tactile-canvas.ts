@@ -9,7 +9,7 @@ import type { MountEditorBindingsPorts } from './mount-editor-bindings.ports';
 type TactilePorts = Omit<MountEditorBindingsPorts, 'features' | 'studio'>;
 
 export function bindTactileCanvas(ports: TactilePorts) {
-    const edits = createTactileEdits({ model: ports.model, checkpoint: ports.history.checkpoint, catalog: ports.catalog });
+    const edits = createTactileEdits({ model: ports.model, checkpoint: ports.history.checkpoint, studioCtx: ports.catalog });
     bindAccordionGestures(ports.catalog.items, { ...ports, edits });
     bindMeasurementEditing(ports, edits);
 }
@@ -20,7 +20,7 @@ export function bindTactileCanvas(ports: TactilePorts) {
  * whole gesture or typed value is one undo step, and what the furniture cannot take is not taken. */
 function bindMeasurementEditing(ports: TactilePorts, edits: ReturnType<typeof createTactileEdits>) {
     const { dom, model, history, inspector, interactionState, lifetime } = ports;
-    const app = dom.$('#app'), preview = createMeasurementPreview({ model, checkpoint: history.checkpoint, catalog: ports.catalog });
+    const app = dom.$('#app'), preview = createMeasurementPreview({ model, checkpoint: history.checkpoint, studioCtx: ports.catalog });
     const limit = (el: HTMLElement, name: string) => {
         const value = el.getAttribute(name);
         return value === null || !Number.isFinite(Number(value)) ? undefined : Number(value);

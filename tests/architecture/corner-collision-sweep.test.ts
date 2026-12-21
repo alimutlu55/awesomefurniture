@@ -66,7 +66,7 @@ test('numeric positions and drag previews enforce the same corner stop; invalid 
   for (const preview of [false, true]) {
     const scene = { wardrobes: layout(), activeWardrobe: 2, nextWardrobeId: 3 }, messages: string[] = [];
     let checkpoints = 0;
-    const commands = createSceneCommands(() => scene, { catalog: platformPort, checkpoint: () => { checkpoints++; }, report: m => messages.push(m) });
+    const commands = createSceneCommands(() => scene, { studioCtx: platformPort, checkpoint: () => { checkpoints++; }, report: m => messages.push(m) });
     if (preview) commands.previewTranslation(2, { x: 22, y: 0, z: -100 });
     else assert.equal(commands.setCabinetPose('z', -100), true);
     assert.ok(Math.abs(scene.wardrobes[1]!.z - 48) < .001);
@@ -116,6 +116,6 @@ test('a corner guard tests only corner fronts: a tall unit beside a base run pus
   // the tall unit corner guards at its front corners.
   const tall = unit(2, 60, -37, 0, 'tall'), scene = { wardrobes: [unit(1, 0, -39, 0, 'base'), tall, unit(3, -200, 100, 90, 'base')],
     activeWardrobe: 2, nextWardrobeId: 4 };
-  assert.equal(createSceneCommands(() => scene, { catalog: platformPort }).setCabinetPose('z', -39), true);
+  assert.equal(createSceneCommands(() => scene, { studioCtx: platformPort }).setCabinetPose('z', -39), true);
   assert.equal(tall.z, -39, 'backs in line with the base unit, not stopped by the worktop\'s front edge');
 });

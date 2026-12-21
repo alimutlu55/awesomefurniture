@@ -3,12 +3,12 @@ import type { createEditorModel } from '../projects/editor-model';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
 
 /** One transaction for every non-cabinet badge, independent of presentation. */
-export function createMeasurementPreview({ model, checkpoint, catalog }: {
+export function createMeasurementPreview({ model, checkpoint, studioCtx }: {
     model: Pick<ReturnType<typeof createEditorModel>, 'scene' | 'snapshot' | 'restore'>; checkpoint(before: string): void;
     /** The studio's catalog: the commands the measurements run keep to it (B68). */
-    catalog: CatalogPort;
+    studioCtx: CatalogPort;
 }) {
-    const measurements = createSceneMeasurements(catalog, () => model.scene);
+    const measurements = createSceneMeasurements(studioCtx, () => model.scene);
     let session: { ref: SceneMeasurement; before: string; start: number } | null = null;
     return {
         active: () => session !== null, read: measurements.read,

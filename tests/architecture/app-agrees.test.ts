@@ -19,7 +19,7 @@ const business = (id: string): CatalogSource => {
 };
 const pageOf = (source: CatalogSource): PageCatalog => {
   const catalog = catalogFromSource(source);
-  return { source, catalog, port: catalogPort(catalog, source) };
+  return { source, catalog, studioCtx: catalogPort(catalog, source) };
 };
 const agrees = (page: PageCatalog | null) => Object.fromEntries(KEYS.map(key => [key, appAgrees(page, key)]));
 

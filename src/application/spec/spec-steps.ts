@@ -27,9 +27,9 @@ import type { StudioContext } from '../../domain/catalog/studio-context';
 export type { StepOffer, SpecStepDef } from './spec-step-types';
 
 /** The fittings a bay of this piece takes: those the business offers that fit it (fitting-fit.ts). */
-const kinds = (design: EditorState, offer: StepOffer, bay: number) => FITTINGS.filter(f => f.key !== 'void' && offer.offersFitting(f.key) && fittingFit(offer.known, design, f.key, bay).ok).map(f => f.key);
+const kinds = (design: EditorState, offer: StepOffer, bay: number) => FITTINGS.filter(f => f.key !== 'void' && offer.offersFitting(f.key) && fittingFit(offer.studioCtx, design, f.key, bay).ok).map(f => f.key);
 const decors = (zone: (design: EditorState) => readonly string[]) => (design: EditorState, offer: StepOffer) =>
-  offer.known.offered('materials').filter(entry => zone(design).some(z => (entry.item.allowedZones as readonly string[]).includes(z))).map(entry => entry.id);
+  offer.studioCtx.offered('materials').filter(entry => zone(design).some(z => (entry.item.allowedZones as readonly string[]).includes(z))).map(entry => entry.id);
 const SHELF_HOLDS = ['pins', 'fixed'] as const, SIDES = ['left', 'right'] as const, DOOR_HANGS = ['left', 'right', 'auto'] as const;
 /** Apply the stops last so a sketch or a door split cannot overwrite their leaf settings. */
 export function fitOpeningStops(studioCtx: StudioContext, design: EditorState, keys: readonly string[], path: string): SpecProblem[] {
@@ -104,7 +104,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     }, tools: ['piece:fronts', 'installation:fronts'],
     run: ({ commands, value }) => { commands.setOwnDecor(value.part as never, String(value.decor)); } },
   { key: 'doors', does: 'Lays out the whole piece\'s doors one way, as Doors & handles offers.',
-    fields: { layout: { is: 'choice', what: 'The layout', of: (design, offer) => doorLayouts(offer.known, design, widths(offer.known, design)).map(layout => layout.id) } }, tools: ['piece:handles'],
+    fields: { layout: { is: 'choice', what: 'The layout', of: (design, offer) => doorLayouts(offer.studioCtx, design, widths(offer.studioCtx, design)).map(layout => layout.id) } }, tools: ['piece:handles'],
     run: ({ commands, value }) => { commands.layOutDoors(value.layout as never); } },
   { key: 'door-hang', sets: true, does: 'Sets the side every door of the piece hangs on: \'left\' (its handle on the right), \'right\', or \'auto\' (each on the side nearer the piece\'s end), as Doors & handles offers.',
     fields: { side: { is: 'choice', what: 'The side its doors hang on', of: () => DOOR_HANGS, names: DOOR_HANGS } }, tools: ['piece:handles'],
@@ -183,7 +183,7 @@ export function readStep(def: SpecStepDef, step: SpecStep, design: EditorState, 
     } else {
       const allowed = field.of(design, offer, bay, { ...step, ...value });
       if (typeof given === 'string' && allowed.includes(given)) value[name] = given;
-      else problems.push({ path: at, message: choiceProblem(offer.known, name, field, step, allowed, design, offer, bay) });
+      else problems.push({ path: at, message: choiceProblem(offer.studioCtx, name, field, step, allowed, design, offer, bay) });
     }
   }
   return { problems, at: { bay, fitting: item, board, door, leaf, leafGiven }, value };
@@ -196,8 +196,8 @@ export function readStep(def: SpecStepDef, step: SpecStep, design: EditorState, 
  */
 export function runSpecSteps(design: EditorState, steps: readonly SpecStep[], offer: StepOffer, path: string, piece?: PieceContext): SpecProblem[] {
   const said: string[] = [];
-  const commands = createDesignCommands(offer.known, () => design,
-    { report: message => { said.push(message); } }, { fittings: offer.fittingLimit, items: offer.known, limits: offer.limits });
+  const commands = createDesignCommands(offer.studioCtx, () => design,
+    { report: message => { said.push(message); } }, { fittings: offer.fittingLimit, items: offer.studioCtx, limits: offer.limits });
   const chosen = { sel: design.sel, item: design.item, divider: design.divider, space: design.space };
   const active = piece?.scene.activeWardrobe;
   try {

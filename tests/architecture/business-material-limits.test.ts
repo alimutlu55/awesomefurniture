@@ -80,7 +80,7 @@ test('material limits · a wardrobe\'s stock-backed fronts: a 25 mm front is ref
 
 test('material limits · a kitchen base unit\'s stock-backed fronts: 25 mm refused with the studio\'s name, 22 mm taken', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, said: string[] = [];
-  const room = createSceneCommands(() => scene, { report: message => { said.push(message); }, catalog });
+  const room = createSceneCommands(() => scene, { report: message => { said.push(message); }, studioCtx: catalog });
   const base = room.addKitchenUnit('base')!;
   assert.ok(base.state.construction?.stockBacked?.includes('front'));
   const before = snapshot(base.state);

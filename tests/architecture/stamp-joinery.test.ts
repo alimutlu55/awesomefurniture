@@ -43,7 +43,7 @@ test('new joinery wardrobes use buildable 19 mm stock and kitchens keep their ow
   assert.equal(param(testKnown, model.activeCabinet().state, 'frontThickness'), 1.8);
   assert.ok(model.activeCabinet().state.construction?.stockBacked?.includes('front'));
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const commands = createSceneCommands(() => scene, { catalog: installedPort() });
+  const commands = createSceneCommands(() => scene, { studioCtx: installedPort() });
   const wardrobe = commands.addCabinet();
   assert.ok(wardrobe);
   assert.equal(wardrobe.state.construction?.panelThicknessMm, 19);
@@ -64,9 +64,9 @@ test('new joinery wardrobes use buildable 19 mm stock and kitchens keep their ow
 test('Sketch checks and adds a piece with joinery stock', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const sketch = SKETCH_CATALOG.find(template => template.id === 'rail-shelf')!.sketch;
-  const piece = createSceneCommands(() => scene, { catalog: installedPort() }).addCabinet(false, 'regular', undefined, { w: sketch.w, h: sketch.h, d: sketch.d });
+  const piece = createSceneCommands(() => scene, { studioCtx: installedPort() }).addCabinet(false, 'regular', undefined, { w: sketch.w, h: sketch.h, d: sketch.d });
   assert.ok(piece);
-  const commands = createSketchCommands({ catalog: installedPort(), active: () => piece, checkpoint: () => {} });
+  const commands = createSketchCommands({ studioCtx: installedPort(), active: () => piece, checkpoint: () => {} });
   const preview = commands.check(sketch);
   assert.equal(preview.design.construction?.panelThicknessMm, 19);
   assert.deepEqual(preview.problems, []);
@@ -84,7 +84,7 @@ test('preset and starter pieces stamp, while a copy retains the source’s stock
 
   const model = createEditorModel(installedPort());
   model.activeCabinet().state.construction = { joints: 'confirmat', back: 'grooved', panelThicknessMm: 22 };
-  const copy = createSceneCommands(() => model.scene, { catalog: installedPort() }).addCabinet(true);
+  const copy = createSceneCommands(() => model.scene, { studioCtx: installedPort() }).addCabinet(true);
   assert.equal(copy?.state.construction?.panelThicknessMm, 22);
 });
 
@@ -98,7 +98,7 @@ test('B49: a joinery wardrobe\'s inner drawer fronts are its 18 mm front materia
 
 test('B49: a joinery kitchen is stamped with a 2 mm reveal that survives a save, and draws its own D1 beside a public 3 mm unit', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const kitchen = createSceneCommands(() => scene, { catalog: installedPort() }).addKitchenUnit('base');
+  const kitchen = createSceneCommands(() => scene, { studioCtx: installedPort() }).addKitchenUnit('base');
   assert.ok(kitchen);
   assert.equal(kitchen.state.fronts?.reveal, 2);
   const known = testKnown!;
@@ -106,7 +106,7 @@ test('B49: a joinery kitchen is stamped with a 2 mm reveal that survives a save,
   const back = reopened.wardrobes.find(w => w.id === kitchen.id)!.state;
   assert.equal(back.fronts?.reveal, 2);
   assert.equal(frontRevealOf(back), .2);
-  const wardrobe = createSceneCommands(() => scene, { catalog: installedPort() }).addCabinet();
+  const wardrobe = createSceneCommands(() => scene, { studioCtx: installedPort() }).addCabinet();
   assert.equal(wardrobe?.state.fronts?.reveal, undefined, 'a joinery wardrobe keeps the platform\'s 2 mm unwritten');
   const pub = { ...createKitchenDesign(known, 'base') };
   const titles = constructionDetails(known, placePieces(known, { pieces: [
@@ -118,7 +118,7 @@ test('B49: a joinery kitchen is stamped with a 2 mm reveal that survives a save,
 
 test('B14: a joinery wardrobe 53 cm deep behind hinged doors keeps side-facing rails; the public one faces them front', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const stamped = createSceneCommands(() => scene, { catalog: installedPort() }).addCabinet()!.state;
+  const stamped = createSceneCommands(() => scene, { studioCtx: installedPort() }).addCabinet()!.state;
   assert.equal(stamped.construction?.minHangingDepthMm, 500, 'stamped with the joinery\'s slim-hanger depth');
   Object.assign(stamped, { d: 53, n: 1, doors: 'hinged', secs: [[], [], [], [], [], []] });
   assert.ok(Math.abs(fittingDepthOf(testKnown, stamped).depth - 51) < 1e-9, 'clear fitting depth 51 cm');

@@ -48,7 +48,7 @@ export function editorOn(state: EditorState, known: StudioContext = PLATFORM_KNO
   const reports: string[] = [];
   const effects = { changed: () => {}, report: (m: string) => { reports.push(m); }, milestone: () => {}, closeInspector: () => {},
     requestUndo: () => {}, checkpoint: () => {} };
-  const commands = createItemCommands({ known, materials: () => platform.offered('materials').map(entry => entry.item), getDesign: () => state, run: fn => fn(), effects: effects as never, rules: rules as never,
+  const commands = createItemCommands({ studioCtx: known, materials: () => platform.offered('materials').map(entry => entry.item), getDesign: () => state, run: fn => fn(), effects: effects as never, rules: rules as never,
     callbacks: { addShelfBoard: () => {} } as never, limits: platform.limits });
   return { rules, commands, reports };
 }

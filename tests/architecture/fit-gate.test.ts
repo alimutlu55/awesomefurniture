@@ -30,7 +30,7 @@ const sceneOf = (preset: string, change: object = {}): EditorScene => ({ wardrob
 function editor(scene: EditorScene) {
   const model = createEditorModel(platform, scene), refused: Misfit[] = [], edits: number[] = [];
   const { history, opened } = createReportingHistory(PLATFORM_KNOWN, model, n => { edits.push(n); }, m => { refused.push(m); });
-  const commands = createSceneCommands(() => model.scene, { catalog: platform, checkpoint: () => history.checkpoint(model.snapshot()), discardCheckpoint: history.discardCheckpoint });
+  const commands = createSceneCommands(() => model.scene, { studioCtx: platform, checkpoint: () => history.checkpoint(model.snapshot()), discardCheckpoint: history.discardCheckpoint });
   return { model, history, opened, commands, refused, edits, state: () => model.scene.wardrobes[0]!.state };
 }
 const settled = () => new Promise<void>(done => { setImmediate(done); });
@@ -74,7 +74,7 @@ test('what could be redone before an edit that is not kept can still be redone',
 
 test('a dragged size is held to it too: the gesture checkpoints when it is let go', async () => {
   const e = editor(sceneOf('drinks-cabinet')), before = e.model.snapshot(), height = e.state().h;
-  createSceneCommands(() => e.model.scene, { catalog: platform }).setCabinetSize('h', 60);
+  createSceneCommands(() => e.model.scene, { studioCtx: platform }).setCabinetSize('h', 60);
   assert.equal(e.state().h, 60, 'shown while it is dragged');
   e.history.checkpoint(before);
   await settled();

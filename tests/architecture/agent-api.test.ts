@@ -26,11 +26,11 @@ function editor() {
 }
 
 test('public/llms.txt is the guide the page gives: regenerate with npm run agents:guide', () => {
-  assert.equal(readFileSync('public/llms.txt', 'utf8'), agentGuide({ known: platformStudio(), limits: PLATFORM_OFFER.limits }));
+  assert.equal(readFileSync('public/llms.txt', 'utf8'), agentGuide({ studioCtx: platformStudio(), limits: PLATFORM_OFFER.limits }));
 });
 
 test('the guide names every built-in room, ceiling shape and possession, and its example builds', () => {
-  const guide = agentGuide({ known: platformStudio(), limits: PLATFORM_OFFER.limits });
+  const guide = agentGuide({ studioCtx: platformStudio(), limits: PLATFORM_OFFER.limits });
   for (const name of [...STUDIO_TEMPLATES.map(t => t.id), ...CEILING_SHAPES.map(c => c.id), ...POSSESSION_KEYS]) assert.ok(guide.includes('`' + name + '`'), name);
   assert.equal(checkSpec(PLATFORM_CATALOG, EXAMPLE_SPEC).result.ok, true);
 });
@@ -76,7 +76,7 @@ test('assistants that only read pages find the link recipe and a working example
     assert.ok(html.includes('For AI assistants'), page);
     assert.ok(html.includes(LINK_EXAMPLE_PATH), page + ' carries the example link');
   }
-  assert.ok(agentGuide({ known: platformStudio(), limits: PLATFORM_OFFER.limits }).includes(LINK_EXAMPLE_PATH));
+  assert.ok(agentGuide({ studioCtx: platformStudio(), limits: PLATFORM_OFFER.limits }).includes(LINK_EXAMPLE_PATH));
   assert.deepEqual(specFromLink(LINK_EXAMPLE_PATH.slice(1)), LINK_EXAMPLE);
   assert.equal(checkSpec(PLATFORM_CATALOG, LINK_EXAMPLE).result.ok, true, 'the example builds');
 });

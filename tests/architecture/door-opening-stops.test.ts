@@ -18,7 +18,7 @@ const build = (stopped: boolean) => {
   const spec = stopped ? kitchen : { ...kitchen, kitchen: kitchen.kitchen!.map(({ openingStops, ...unit }) => unit) };
   const built = buildFromSpec(spec, 'stops', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  const known = PLATFORM_OFFER.known;
+  const known = PLATFORM_OFFER.studioCtx;
   const saved = deserializeProject(known, serializeProject(known, built.project));
   const scene = projectToScene(known, saved);
   assert.ok(scene);

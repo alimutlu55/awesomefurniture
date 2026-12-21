@@ -53,10 +53,10 @@ const BEFORE_B53: Partial<Record<PiecePresetId, EditorCabinet>> = {
 
 const fromAddSheet = (id: PiecePresetId, empty = false) => {
   const scene = startingScene();
-  return createSceneCommands(() => scene, { catalog: platformPort }).addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, id, empty));
+  return createSceneCommands(() => scene, { studioCtx: platformPort }).addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, id, empty));
 };
 const fromAddPiece = (id: PiecePresetId) => {
-  const scene = startingScene(), added = createSceneCommands(() => scene, { catalog: platformPort }).addPiece({ family: 'cabinet', id });
+  const scene = startingScene(), added = createSceneCommands(() => scene, { studioCtx: platformPort }).addPiece({ family: 'cabinet', id });
   return scene.wardrobes.find(piece => String(piece.id) === added?.id);
 };
 /** A starter is a saved project: read back as JSON, without the keys the mapper leaves undefined. */
@@ -131,14 +131,14 @@ test('storage pieces · the kinds keep to themselves', () => {
 
 test('storage pieces · a TV unit may be resized back down to 50 cm, the others keep 60 and a tall one 180', () => {
   const heightAfter = (id: PiecePresetId, ...heights: number[]) => {
-    const room = startingScene(), commands = createSceneCommands(() => room, { catalog: platformPort });
+    const room = startingScene(), commands = createSceneCommands(() => room, { studioCtx: platformPort });
     const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, id))!;
     return heights.map(h => { commands.setCabinetSize('h', h); return piece.state.h; });
   };
   assert.deepEqual(heightAfter('tv-unit', 55, 45), [55, 50], 'TV unit: 55, then held to its lowest');
   assert.deepEqual(heightAfter('chest', 55), [60]);
   assert.deepEqual(heightAfter('sideboard', 55), [60]);
-  const room = startingScene(), commands = createSceneCommands(() => room, { catalog: platformPort });
+  const room = startingScene(), commands = createSceneCommands(() => room, { studioCtx: platformPort });
   const shoes = commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, 'shoe-cabinet'))!;
   commands.setCabinetSize('h', 200);
   assert.equal(shoes.state.h, 200);

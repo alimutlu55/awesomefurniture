@@ -81,7 +81,7 @@ export function railDrops(state: EditorState, known: StudioContext = PLATFORM_KN
 export function addItem(design: EditorDesign, k: 'short' | 'long', known: StudioContext = PLATFORM_KNOWN): EditorItem {
   const rules = createWardrobeGeometry(known, () => design as never);
   const effects = { changed: () => {}, report: () => {} };
-  const commands = createItemCommands({ known, materials: () => platform.offered('materials').map(entry => entry.item), getDesign: () => design as never, run: fn => fn(), effects: effects as never, rules: rules as never,
+  const commands = createItemCommands({ studioCtx: known, materials: () => platform.offered('materials').map(entry => entry.item), getDesign: () => design as never, run: fn => fn(), effects: effects as never, rules: rules as never,
     callbacks: { addShelfBoard: () => {} } as never, limits: platform.limits });
   Object.assign(design, { sel: 0, item: -1, space: null });
   commands.addMod(k);

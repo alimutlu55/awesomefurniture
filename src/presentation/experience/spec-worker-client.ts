@@ -37,7 +37,7 @@ function start(catalog: CatalogSource | undefined): Worker | null {
 export function buildInBackground(spec: DesignSpec, offer: SpecOffer, onto?: EditorScene, source = 'welcome'): Promise<SpecBuild | null> {
   const key = JSON.stringify(spec), known = onto ? undefined : built.get(key);
   if (known) return known;
-  const w = start(offer.port.source), message = { spec, ...(onto ? { onto, source } : {}) };
+  const w = start(offer.studioCtx.source), message = { spec, ...(onto ? { onto, source } : {}) };
   const inPlace = () => new Promise<SpecBuild | null>(resolve => setTimeout(() => {
     try { resolve(buildFromSpec(spec, source, { offer, ...(onto ? { onto } : {}) })); } catch { resolve(null); }
   }, 30));

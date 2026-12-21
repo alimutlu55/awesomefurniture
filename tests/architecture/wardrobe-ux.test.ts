@@ -16,7 +16,7 @@ test('a blocked 240 to 180 cm resize offers a valid plan without changing the sa
   assert.ok(built.ok);
   const scene = projectToScene(PLATFORM_KNOWN, built.project)!;
   const probe = structuredClone(scene);
-  assert.equal(createSceneCommands(() => probe,{ catalog:offer.port }).setCabinetSize('w',180,false), false);
+  assert.equal(createSceneCommands(() => probe,{ studioCtx:offer.studioCtx }).setCabinetSize('w',180,false), false);
   const snapshot = structuredClone(scene);
   const resized = await previewRefit(scene,180,offer,async cfg => {
     const ideas = generateDesignedLayouts(PLATFORM_KNOWN, cfg);

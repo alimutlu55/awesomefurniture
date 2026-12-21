@@ -159,12 +159,12 @@ function frontNames(studioCtx: StudioContext) {
 
 /** The guide, with every allowed name read from the registries, every front item from what `known` (the business's
  * catalog) offers, and the reveals from what `limits` (the same catalog) allows a new wardrobe (B69). */
-export function agentGuide({ priceEstimates = true, readySets = true, readyRooms = true, known, limits }: {
+export function agentGuide({ priceEstimates = true, readySets = true, readyRooms = true, studioCtx, limits }: {
   readonly priceEstimates?: boolean; readonly readySets?: boolean; readonly readyRooms?: boolean;
-  readonly known: StudioContext; readonly limits: Pick<ParameterLimits, 'limitFor'>;
+  readonly studioCtx: StudioContext; readonly limits: Pick<ParameterLimits, 'limitFor'>;
 }): string {
-  const fronts = frontNames(known);
-  const reveals = limitValues(limits.limitFor(known, 'frontReveal', FURNITURE[0]!.newDesign(known)));
+  const fronts = frontNames(studioCtx);
+  const reveals = limitValues(limits.limitFor(studioCtx, 'frontReveal', FURNITURE[0]!.newDesign(studioCtx)));
   const inspectLine = priceEstimates
     ? '- `inspect(spec?, currency?)`: the design check of a spec (or, without one, of the design shown now): `ready` to build or not,\n'
       + '  every finding (manufacturing, drilling, loads) with why and its fixes, the passport (parts, sheets, holes, hardware, weight,\n'
@@ -255,7 +255,7 @@ top of the base board); \`a\` is left of it or below, \`b\` right or above. A sp
 "drawers" | "rail", "count": n, "front": "open" | "door" | "pair", "hinge": "left" | "right" }\`. Full-height uprights from
 the top make the bays (at most 6). Each space's door follows its \`front\`; \`fronts\` keeps the style, overlay and reveal.
 
-${piecesGuide(known)}${readyGuide(known, readySets, readyRooms)}
+${piecesGuide(studioCtx)}${readyGuide(studioCtx, readySets, readyRooms)}
 
 ## One change at a time (\`steps\` on a wardrobe, a storage piece, a kitchen unit or an \`edit\`): what a person does in the editor
 After a piece is set out (a wardrobe by \`for\`, a \`layout\`, or empty; a storage piece or kitchen unit by its preset), \`steps\` are run on it in order, each by the editor's own
@@ -267,7 +267,7 @@ again; the same spec always builds the same design. A step the editor refuses co
 - \`door\` is a door space, \`"bay.row"\` from 0, as the report lists \`doors\` and \`fronts.leaves\` is keyed.
 - Read the report after each build: a step renumbers what comes after it (a fitting removed, a bay added).
 ${specStepsGuide()}
-- Fittings (\`kind\`; a bay takes those that fit it): ${known.offered('fittings').filter(f => f.id !== 'void').map(f => `\`${f.id}\` (${f.label})`).join(', ')}.
+- Fittings (\`kind\`; a bay takes those that fit it): ${studioCtx.offered('fittings').filter(f => f.id !== 'void').map(f => `\`${f.id}\` (${f.label})`).join(', ')}.
 
 ## Changing the design shown (\`change(spec)\` on the page, the \`change_design\` tool)
 Read it with \`describe()\`: its pieces are numbered from 1 under \`wardrobes\` (each with its \`kind\`). Then give a spec of
@@ -312,7 +312,7 @@ export function checkSpecFor(catalog: Catalog, value: unknown,
   // shape or drawn fitting it does not offer is refused by path, and Auto design keeps to it.
   const offer = specOffer(catalog);
   let spec: DesignSpec;
-  try { spec = parseDesignSpec(offer.known, value); } catch (e) {
+  try { spec = parseDesignSpec(offer.studioCtx, value); } catch (e) {
     return { result: { ok: false, problems: String((e as Error).message).split('\n').map(line => ({ path: line.split(':')[0]!, message: line.slice(line.indexOf(':') + 1).trim() })) } };
   }
   const built = buildFromSpec(spec, id ?? 'agent-' + Date.now().toString(36), { ...options, offer });

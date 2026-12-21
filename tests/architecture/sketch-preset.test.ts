@@ -72,9 +72,9 @@ test('removing every board clears the preset; dropping a wardrobe template clear
  * checked, a piece added at the sketch's size and of its preset, then the sketch put into it. */
 function sketchRoom() {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const commands = createSceneCommands(() => scene, { catalog: platformPort });
+  const commands = createSceneCommands(() => scene, { studioCtx: platformPort });
   const active = () => scene.wardrobes.find(w => w.id === scene.activeWardrobe)!;
-  const sketches = createSketchCommands({ catalog: platformPort, active, checkpoint: () => {} });
+  const sketches = createSketchCommands({ studioCtx: platformPort, active, checkpoint: () => {} });
   const build = (sketch: Sketch) => {
     assert.deepEqual(sketches.check(sketch).problems, []);
     const piece = commands.addCabinet(false, 'regular', undefined, { w: sketch.w, h: sketch.h, d: sketch.d, ...presetChoice(PLATFORM_KNOWN, sketch.preset) });

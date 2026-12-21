@@ -18,7 +18,7 @@ const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/
 
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  return { scene, commands: createSceneCommands(() => scene, { catalog: installedPort() }) };
+  return { scene, commands: createSceneCommands(() => scene, { studioCtx: installedPort() }) };
 };
 const size = (design: EditorDesign) => [design.w, design.h, design.d];
 const contents = (design: EditorDesign) => (design.secs[0] ?? []).map(item => `${item.k} ${item.h}`);

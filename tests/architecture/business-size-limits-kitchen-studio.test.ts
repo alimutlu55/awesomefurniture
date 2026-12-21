@@ -29,7 +29,7 @@ const sizes = (design: EditorDesign) => {
 const kitchen = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const said: string[] = [];
-  return { scene, said, commands: createSceneCommands(() => scene, { catalog: installedPort(), report: message => said.push(message) }) };
+  return { scene, said, commands: createSceneCommands(() => scene, { studioCtx: installedPort(), report: message => said.push(message) }) };
 };
 
 test('kitchen-studio · a new base unit is stamped with its 30–90 cm widths', () => {

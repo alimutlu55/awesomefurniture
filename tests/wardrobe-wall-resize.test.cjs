@@ -30,7 +30,7 @@ function fixture({ x = 0, y = 0, z = 30, angle = 0, w = 200, h = 230, d = 60, ro
     const model = createEditorModel(platformPort, { studio, wardrobes: [{ id: 1, name: 'Wardrobe 1', ...world(x, z), y, angle,
         state: { ...createEditorState(platformPort), w, h, d } }], activeWardrobe: 1, nextWardrobeId: 2 });
     const history = createSceneHistory(model.snapshot, model.restore), messages = [];
-    const commands = createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint: () => history.checkpoint(model.snapshot()),
+    const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint: () => history.checkpoint(model.snapshot()),
         discardCheckpoint: () => history.discardCheckpoint(), report: message => messages.push(message) });
     const cabinet = () => model.activeCabinet();
     const collision = createCabinetGeometry(PLATFORM_KNOWN, () => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
@@ -305,7 +305,7 @@ for (const width of [375, 1280]) {
         ui.emit('#w-range', 'input', 600);ui.emit('#w-range', 'change');
         assert.equal(f.model.snapshot(), atWall);assert.equal(f.history.undoCount, 1);
         f.model.restore(before);
-        const labels = createTactileEdits({ catalog: platformPort, model: f.model, checkpoint() {} });
+        const labels = createTactileEdits({ studioCtx: platformPort, model: f.model, checkpoint() {} });
         labels.beginDimension('w');labels.previewDimension(600 - 215.2);labels.finish();
         assert.equal(f.model.snapshot(), atWall, 'slider and label use the same constraint and fitting behavior');
         f.history.undo();assert.equal(f.model.snapshot(), before);

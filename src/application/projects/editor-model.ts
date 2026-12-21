@@ -26,7 +26,7 @@ const FIRST_PIECES: Record<FurnitureKind, (catalog: CatalogPort, room?: BuiltInS
         const scene: EditorScene = { wardrobes: [{ id: 1, name: `${preset?.name ?? 'Wardrobe'} 1`, x: 0, y: 0, z: 0, angle: 0, state: createEditorState(catalog, preset?.id) }],
             activeWardrobe: 1, nextWardrobeId: 2 };
         // The room is placed as a person places one: its wardrobe wall behind the piece. A room it does not fit leaves it on the floor.
-        if (room) createSceneCommands(() => scene, { catalog }).placeStudio(room);
+        if (room) createSceneCommands(() => scene, { studioCtx: catalog }).placeStudio(room);
         return scene;
     },
     kitchen: createKitchenStartingScene,

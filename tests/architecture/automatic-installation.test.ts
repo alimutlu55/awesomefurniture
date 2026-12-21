@@ -68,7 +68,7 @@ test('left and right panels default to 0; configured external ends produce 18 mm
 test('strip and panel defaults, custom values and construction settings survive save/reopen and undo checkpointing', () => {
   const boxes = layout('cargo'), scene: EditorScene = { wardrobes: boxes, activeWardrobe: 2, nextWardrobeId: 3 };
   boxes[1]!.z = 49.8; // Start with the required strip/front clearance already present.
-  let undo = 0; const commands = createSceneCommands(() => scene, { catalog: platformPort, checkpoint: () => { undo++; } });
+  let undo = 0; const commands = createSceneCommands(() => scene, { studioCtx: platformPort, checkpoint: () => { undo++; } });
   assert.equal(commands.setKitchenConstruction('cornerStrip', 2.5), true);
   assert.equal(commands.setKitchenConstruction('rightPanelThickness', 2.2), true);
   assert.equal(undo, 2);
@@ -87,7 +87,7 @@ test('an added End/Separator pane inherits a shaped wardrobe side and all select
   a.state.w = 180; a.state.h = 240; a.state.d = 64; a.state.frontThickness = 2.2; a.state.fin = 'Walnut';
   a.state.shape = { template: 'custom', top: [{ x: 0, y: 160 }, { x: 180, y: 240 }], back: [150, 225] };
   const scene: EditorScene = { wardrobes: [a], activeWardrobe: 1, nextWardrobeId: 2 };
-  const pane = createSceneCommands(() => scene, { catalog: platformPort }).addKitchenUnit('end-panel', { beside: true })!;
+  const pane = createSceneCommands(() => scene, { studioCtx: platformPort }).addKitchenUnit('end-panel', { beside: true })!;
   assert.ok(pane);
   assert.deepEqual([pane.state.w, pane.state.h, pane.state.d, pane.state.frontThickness, pane.state.fin], [1.8, 240, 64, 2.2, 'Walnut']);
   assert.deepEqual(pane.state.materials, a.state.materials);
@@ -137,7 +137,7 @@ test('a side panel beside a lower unit covers only the free part of the side: fr
     state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_KNOWN, key) } });
   const base = kind(1, 0, 'base'), tall = kind(2, 60, 'tall'), wall = { ...kind(3, 0, 'upper', 142), z: -11.5 };
   const scene: EditorScene = { wardrobes: [base, tall], activeWardrobe: 2, nextWardrobeId: 4 };
-  assert.equal(createSceneCommands(() => scene, { catalog: platformPort }).setKitchenConstruction('leftPanelThickness', 1.8), true);
+  assert.equal(createSceneCommands(() => scene, { studioCtx: platformPort }).setKitchenConstruction('leftPanelThickness', 1.8), true);
   assert.equal(tall.state.leftPanelThickness, 1.8, 'the setting is kept, not cleared because the base unit touches the side');
   const panel = () => automaticInstallationParts(PLATFORM_KNOWN, scene.wardrobes).map(p => [p.ownerId, p.side, p.y, p.state.h]);
   assert.deepEqual(panel(), [[2, -1, 90, 125]], 'stands on the 4 cm worktop over the 86 cm base unit, up to the 215 cm top');

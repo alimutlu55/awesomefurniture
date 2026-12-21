@@ -18,7 +18,7 @@ const corner = (gap: number, saved?: number): EditorScene => ({ wardrobes: [
   { id: 2, name: 'Return', x: 22, y: 0, z: 44 + gap, angle: 270, state: state('cargo', saved ? { cornerStrip: saved } : {}) }], activeWardrobe: 1, nextWardrobeId: 3 }) as EditorScene;
 function set(scene: EditorScene, key: string, value: number) {
   const said: string[] = [];
-  const kept = createSceneCommands(() => scene, { catalog: platform, report: (m: string) => { said.push(m); } }).setKitchenConstruction(key as never, value);
+  const kept = createSceneCommands(() => scene, { studioCtx: platform, report: (m: string) => { said.push(m); } }).setKitchenConstruction(key as never, value);
   return { kept, said };
 }
 

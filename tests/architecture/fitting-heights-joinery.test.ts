@@ -31,7 +31,7 @@ test('joinery · a new wardrobe offers its 18–25 cm drawers', () => {
 
 test('joinery · a new base unit, emptied, offers its 12–40 cm drawers (its kitchen defaults for the one drawer, D4)', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const base = createSceneCommands(() => scene, { catalog: installedPort() }).addKitchenUnit('base');
+  const base = createSceneCommands(() => scene, { studioCtx: installedPort() }).addKitchenUnit('base');
   assert.ok(base);
   assert.deepEqual(base.state.construction?.fittingHeightsMm, { drawer: { min: 120 } }, 'its highest the kitchen drawer\'s own 40 cm');
   assert.deepEqual(editorPaths(base.state, 'drawer', testKnown), {

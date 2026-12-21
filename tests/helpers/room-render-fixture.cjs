@@ -71,7 +71,7 @@ exports.roomRenderFixture = function (t, { run = 'along', width = 1280, wardrobe
         state: { ...createEditorState(platform), w: i ? 80 : 160, n: 1 } })), activeWardrobe: wardrobes ? 1 : 0, nextWardrobeId: wardrobes + 1 });
     const checkpoints = [], messages = [], history = createSceneHistory(() => model.snapshot(), s => model.restore(s));
     const checkpoint = (s = model.snapshot()) => { checkpoints.push(s); history.checkpoint(s); };
-    const commands = createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint, report: m => messages.push(m) });
+    const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint, report: m => messages.push(m) });
     commands.followCeilings();
     const selectionState = createSelectionState(); selectionState.room = { kind: 'ceiling', id: 'k1' };
     const renderState = createRenderState(), interactionState = createInteractionState(), cameraState = createCameraState();

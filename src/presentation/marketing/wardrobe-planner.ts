@@ -31,7 +31,7 @@ export function mountWardrobePlanner(studioCtx: StudioContext, root: HTMLElement
   const links = doc.querySelectorAll<HTMLAnchorElement>('[data-wardrobe-open]');
   // The page's own language, where it gives one (the home page in every language; the wardrobe page is English).
   const HINT = status.dataset.hint || ENGLISH_HINT, INVALID = status.dataset.invalid || ENGLISH_INVALID;
-  const { check } = createSketchCommands({ active: () => { throw new Error('No piece on this page.'); }, checkpoint: () => {}, catalog: studioCtx });
+  const { check } = createSketchCommands({ active: () => { throw new Error('No piece on this page.'); }, checkpoint: () => {}, studioCtx: studioCtx });
   const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.classList.add('sk-svg');
   svg.setAttribute('role', 'img');

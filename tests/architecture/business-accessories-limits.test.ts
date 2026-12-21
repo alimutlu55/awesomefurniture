@@ -64,7 +64,7 @@ const testKnown = studioContext(testCatalog);
 
 test('pieceHardwareLimits includes by-a-wall hinge for end leaves and keeps distinct same-name own hinges separate', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const wardrobe = createSceneCommands(() => scene, { catalog: installedPort() }).addCabinet();
+  const wardrobe = createSceneCommands(() => scene, { studioCtx: installedPort() }).addCabinet();
   assert.ok(wardrobe);
   wardrobe.state.doors = 'hinged';
 

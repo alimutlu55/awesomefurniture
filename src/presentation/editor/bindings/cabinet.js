@@ -15,7 +15,7 @@ export function bindCabinetDimensions(ports) {
     const { $ } = dom;
     // Sliders and the canvas labels share one reversible, boundary-clamped resize.
     // The slider's transaction records history, so previews do not checkpoint again.
-    const edits = createTactileEdits({ model, checkpoint() {}, catalog });
+    const edits = createTactileEdits({ model, checkpoint() {}, studioCtx: catalog });
     /** A few pixels of the slider's track in centimetres: a size that close to lining up catches, as its guide shows. */
     const sliderCatch = (range, min, max) => {
         const width = range.getBoundingClientRect?.().width || 0, coarse = !!range.ownerDocument?.defaultView?.matchMedia?.('(pointer: coarse)').matches;

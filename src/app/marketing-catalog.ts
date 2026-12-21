@@ -7,5 +7,5 @@ import { readPageCatalog } from './page-catalog';
  * The caller keeps the port it is given (main.ts loads it once).
  */
 export function loadMarketingCatalog(doc: Pick<Document, 'getElementById'>): CatalogPort {
-  return readPageCatalog(doc).port;
+  return readPageCatalog(doc).studioCtx;
 }

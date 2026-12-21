@@ -162,7 +162,7 @@ test('fronts · the range is the hinges’: 1.6–2.8 cm, 3.0 refused with the h
   const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
     state: { ...createEditorState(platform), ...closedKitchen('base', PLATFORM_KNOWN) } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
   const messages: string[] = [];
-  const commands = createSceneCommands(() => model.scene, { catalog: platformPort, report: m => messages.push(m) });
+  const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, report: m => messages.push(m) });
   assert.equal(commands.setKitchenConstruction('frontThickness', 3), false);
   assert.match(messages.at(-1) ?? '', /1\.6–2\.8 cm.*Thick-door hinge, 95°/);
 });
@@ -171,7 +171,7 @@ test('fronts · the kitchen field without stock-backed fronts sets the thickness
   const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
     state: { ...createEditorState(platform), ...closedKitchen('base', PLATFORM_KNOWN) } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
   const front = resolveMaterials(model.scene.wardrobes[0]!.state).frontDecorId;
-  assert.equal(createSceneCommands(() => model.scene, { catalog: platformPort }).setKitchenConstruction('frontThickness', 2.2), true);
+  assert.equal(createSceneCommands(() => model.scene, { studioCtx: platformPort }).setKitchenConstruction('frontThickness', 2.2), true);
   const state = model.scene.wardrobes[0]!.state;
   assert.equal(state.frontThickness, 2.2);
   assert.equal(resolveMaterials(state).frontDecorId, front, 'the front material stays');

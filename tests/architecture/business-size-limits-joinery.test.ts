@@ -30,7 +30,7 @@ const sizes = (design: EditorDesign) => {
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const said: string[] = [];
-  return { scene, said, commands: createSceneCommands(() => scene, { catalog: installedPort(), report: message => said.push(message) }) };
+  return { scene, said, commands: createSceneCommands(() => scene, { studioCtx: installedPort(), report: message => said.push(message) }) };
 };
 
 test('joinery · a new wardrobe is at most 300 cm wide and 260 cm tall; typing 350 gives 300', () => {
@@ -58,7 +58,7 @@ test('joinery · a sketch 320 cm wide has the problem with the business numbers'
   const { commands } = room();
   const wardrobe = commands.addCabinet();
   assert.ok(wardrobe);
-  const sketches = createSketchCommands({ catalog: installedPort(), active: () => wardrobe, checkpoint: () => {} });
+  const sketches = createSketchCommands({ studioCtx: installedPort(), active: () => wardrobe, checkpoint: () => {} });
   const wide = sketches.check(newSketch(320, 230, 60));
   assert.ok(wide.problems.some(problem => problem.path === 'frame' && problem.message === 'The width must be 20–300 cm.'),
     JSON.stringify(wide.problems));
