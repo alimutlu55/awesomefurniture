@@ -38,12 +38,12 @@ export function bindDecorPicker(studioCtx: StudioContext, root: HTMLElement, pie
   root.replaceChildren();
   const commands = piece;
   const materials = studioCtx.offered('materials').map(entry => entry.item);
-  const panel = createMaterialPanel(studioCtx.items, document, {
+  const panel = createMaterialPanel(studioCtx, document, {
     decor: (zone, id) => commands.setOwnDecor(zone, id),
     whole: id => commands.finishCabinet(id),
     pieces: () => all?.pieces() ?? 1,
     materials,
-    ...(all ? { pick: part => all.pick(decorPick(studioCtx.items, part.zone, part.id)) } : {}),
+    ...(all ? { pick: part => all.pick(decorPick(studioCtx, part.zone, part.id)) } : {}),
   });
   panels.set(root, panel);
   root.append(panel.element);
@@ -75,7 +75,7 @@ export function bindDecorPicker(studioCtx: StudioContext, root: HTMLElement, pie
     accessory: finish => commands.setAccessoryFinish(finish),
     pieces: () => all?.pieces() ?? 1,
     ...(all ? { pick: h => all.pick({ change: { kind: 'handles', ...h },
-      colour: handleFinishDef(studioCtx.items, h.finish).colour, name: 'these handles' }) } : {}),
+      colour: handleFinishDef(studioCtx, h.finish).colour, name: 'these handles' }) } : {}),
   });
   handles.replaceChildren(doors.element);
   appendDoorStyle(doors.doors, commands, studioCtx);

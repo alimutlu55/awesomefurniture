@@ -17,7 +17,7 @@ export function createCabinetSizeSync(studioCtx, dom, model) {
         const panel = dom.$('#left'), open = dom.$('#app').classList.contains('props-open')
             && panel.dataset.contextSection === 'resize' && panel.dataset.roomResize === undefined;
         if (!bounds || (open && !editingSize)) bounds = query() ?? undefined;
-        syncCabinetSizeLimits(studioCtx.items, dom, design, editingSize, bounds);
+        syncCabinetSizeLimits(studioCtx, dom, design, editingSize, bounds);
     };
 }
 

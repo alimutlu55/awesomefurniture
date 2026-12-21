@@ -7,7 +7,7 @@ import ts from 'typescript';
 
 type Creation = 'stamps' | 'copy' | 'check only';
 const sites: Record<string, Creation> = {
-  'application/projects/editor-state.ts:const piece = preset === undefined ? undefined : createPresetDesign(studioCtx.items, preset);': 'stamps',
+  'application/projects/editor-state.ts:const piece = preset === undefined ? undefined : createPresetDesign(studioCtx, preset);': 'stamps',
   'application/projects/editor-state.ts:const fresh = { ...piece ?? createInitialDesign(), materials: defaultMaterials() };': 'stamps',
   'application/projects/editor-state.ts:const defaults = design ? { ...design, ...initialSelection } : initialDesign(preset);': 'stamps',
   "application/projects/editor-state.ts:export const createEmptyCabinet = (studioCtx: StudioContext): EditorCabinet => ({ id: 0, name: '', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(studioCtx) });": 'check only',
@@ -36,7 +36,7 @@ const sites: Record<string, Creation> = {
   'app/agent-catalog-topics.ts:const design = createEditorState(catalogPort(catalog), preset), known = studioContext(catalog), range = furnitureModule(design).sizes(known, design);': 'check only',
   "app/agent-design.ts:const reveals = limitValues(limits.limitFor(known, 'frontReveal', FURNITURE[0]!.newDesign(known)));": 'check only',
   'application/commands/sketch-commands.ts:if (preset !== undefined) return createEditorState(studioCtx, preset);': 'check only',
-  'application/commands/sketch-commands.ts:return stampNewPiece(createInitialDesign(), studioCtx.stamp, studioCtx.items).design;': 'check only',
+  'application/commands/sketch-commands.ts:return stampNewPiece(createInitialDesign(), studioCtx.stamp, studioCtx).design;': 'check only',
 };
 
 const primitives = ['createEditorState', 'createKitchenDesign', 'createKitchenFiller', 'createKitchenCover', 'createInitialDesign', 'createPresetDesign', 'newDesign',

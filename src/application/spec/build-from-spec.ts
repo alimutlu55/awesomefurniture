@@ -73,7 +73,7 @@ export function specOffer(catalog: CatalogForPort & CatalogForKnownItems): SpecO
 export function createSpecOffer(studioCtx: StudioContext): SpecOffer {
   const existing = specOffers.get(studioCtx);
   if (existing) return existing;
-  const offer: SpecOffer = Object.freeze({ ...furnitureOffer(studioCtx), known: studioCtx.items, limits: studioCtx.limits, port: studioCtx });
+  const offer: SpecOffer = Object.freeze({ ...furnitureOffer(studioCtx), known: studioCtx, limits: studioCtx.limits, port: studioCtx });
   specOffers.set(studioCtx, offer);
   return offer;
 }

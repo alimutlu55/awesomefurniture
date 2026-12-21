@@ -26,7 +26,7 @@ export type SceneMeasurement =
 export function createSceneMeasurements(studioCtx: StudioContext, scene: () => EditorScene) {
     const state = () => scene().wardrobes.find(c => c.id === scene().activeWardrobe)!.state;
     const options = { fittings: furnitureOffer(studioCtx).fittingLimit, items: studioCtx, limits: studioCtx.limits };
-    const geometry = createWardrobeGeometry(studioCtx.items, state), design = createDesignCommands(studioCtx.items, state, {}, options), commands = createSceneCommands(scene, { catalog: studioCtx });
+    const geometry = createWardrobeGeometry(studioCtx, state), design = createDesignCommands(studioCtx, state, {}, options), commands = createSceneCommands(scene, { catalog: studioCtx });
     function read(ref: SceneMeasurement): number | null {
         if (ref.kind === 'studio') {
             const room = scene().studio;
@@ -76,10 +76,10 @@ export function createSceneMeasurements(studioCtx: StudioContext, scene: () => E
         if (ref.kind === 'studio') return commands.editStudio(room => {
             if (ref.field.startsWith('b') && (ref.selection === 'wall' || ref.selection === 'ceiling'))
                 return setBoundaryControlHeight(room, ref.selection, ref.id, Number(ref.field.slice(1)), value);
-            if (ref.selection === 'wall') return ref.field === 'length' ? setInsideLength(studioCtx.items, room, ref.id, value)
-                : setWallSize(studioCtx.items, room, ref.id, { [ref.field]: value });
+            if (ref.selection === 'wall') return ref.field === 'length' ? setInsideLength(studioCtx, room, ref.id, value)
+                : setWallSize(studioCtx, room, ref.id, { [ref.field]: value });
             if (ref.selection === 'fixture') return ref.field === 'left' || ref.field === 'right' ? placeFromEnd(room, ref.id, ref.field, value)
-                : setFixtureSize(studioCtx.items, room, ref.id, { [ref.field]: value });
+                : setFixtureSize(studioCtx, room, ref.id, { [ref.field]: value });
             if (ref.selection === 'ceiling') {
                 if (ref.field === 'outer') return setOuterEdgeHeight(room, ref.id, value);
                 if (ref.field === 'depth') return setCeilingDepth(room, ref.id, value);
@@ -90,13 +90,13 @@ export function createSceneMeasurements(studioCtx: StudioContext, scene: () => E
             if (!o || !wall) return null;
             if (ref.field === 'sill' || ref.field === 'top') {
                 const sill = ref.field === 'sill' ? value : wall.height - o.height - value;
-                return moveOpening2D(studioCtx.items, room, ref.id, o.offset, sill);
+                return moveOpening2D(studioCtx, room, ref.id, o.offset, sill);
             }
-            if (ref.field !== 'left' && ref.field !== 'right') return setOpeningSize(studioCtx.items, room, ref.id, { [ref.field]: value });
+            if (ref.field !== 'left' && ref.field !== 'right') return setOpeningSize(studioCtx, room, ref.id, { [ref.field]: value });
             const face = wallFace(room, wall);
             if (!face) return null;
             const offset = ref.field === 'left' ? face.start + value + o.width / 2 : face.end - value - o.width / 2;
-            return moveOpening(studioCtx.items, room, ref.id, Math.min(face.end - o.width / 2, Math.max(face.start + o.width / 2, offset)));
+            return moveOpening(studioCtx, room, ref.id, Math.min(face.end - o.width / 2, Math.max(face.start + o.width / 2, offset)));
         }, false, true);
         const before = read(ref);
         if (ref.kind === 'reach') commands.setMaxReach(value, false);
@@ -106,7 +106,7 @@ export function createSceneMeasurements(studioCtx: StudioContext, scene: () => E
             design.setItemClearance(ref.section, ref.index, ref.side, m[ref.side] - net + value);
         }
         else if (ref.kind === 'board-gap') design.setDividerClearance(ref.index, ref.side, value);
-        else if (ref.axis === 'd') commands.setCabinetSize('d', depthForFitting(studioCtx.items, value, state()), false);
+        else if (ref.axis === 'd') commands.setCabinetSize('d', depthForFitting(studioCtx, value, state()), false);
         else if (ref.kind === 'item-size') {
             state().sel = ref.section; state().item = ref.index;
             if (ref.axis === 'w') design.setItemW(value); else design.setItemH(value);

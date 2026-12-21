@@ -37,7 +37,7 @@ const FIRST_PIECES: Record<FurnitureKind, (catalog: CatalogPort, room?: BuiltInS
  * opens as the empty starting room, which the fresh checks know already. */
 export function createUntouchedStart(studioCtx: StudioContext, startingRoom: BuiltInStudioId | undefined): ProjectDocument | undefined {
     if (!startingRoom) return undefined;
-    return sceneToProject(studioCtx.items, createProject('start', 'Untitled design'), createEditorModel(studioCtx, undefined, undefined, furnitureOffer(studioCtx).firstKind, startingRoom).scene);
+    return sceneToProject(studioCtx, createProject('start', 'Untitled design'), createEditorModel(studioCtx, undefined, undefined, furnitureOffer(studioCtx).firstKind, startingRoom).scene);
 }
 
 /** `catalog`: the business's, which a first piece and the spare shown with none are made under (B78). `startingRoom`: the
@@ -45,8 +45,8 @@ export function createUntouchedStart(studioCtx: StudioContext, startingRoom: Bui
 export function createEditorModel(studioCtx: StudioContext, initialScene?:EditorScene, newId = () => crypto.randomUUID(), firstKind: FurnitureKind = 'wardrobe',
     startingRoom?: BuiltInStudioId) {
     let scene:EditorScene = initialScene ? structuredClone(initialScene) : FIRST_PIECES[firstKind](studioCtx, startingRoom) ?? FIRST_PIECES.wardrobe(studioCtx, startingRoom)!;
-    reconcileInstallation(studioCtx.items, scene);
-    rememberEndPanels(studioCtx.items, scene.wardrobes);
+    reconcileInstallation(studioCtx, scene);
+    rememberEndPanels(studioCtx, scene.wardrobes);
     let spare: EditorCabinet | null = null;
     return {
         get scene() {

@@ -60,12 +60,12 @@ export function leafStylePopover(
     const entry = design.fronts?.leaves?.[leafKey];
     const ownStyle = entry?.style;
     const ownDecor = entry?.decor;
-    const activeStyle = ownStyle ?? resolveFronts(studioCtx.items, design).style;
+    const activeStyle = ownStyle ?? resolveFronts(studioCtx, design).style;
     const decorId = ownDecor ?? resolveMaterials(design).frontDecorId;
-    const decor = (() => { try { return getDecor(studioCtx.items, decorId); } catch { return undefined; } })();
-    const activeType = leafDoorType(studioCtx.items, design, leafKey);
+    const decor = (() => { try { return getDecor(studioCtx, decorId); } catch { return undefined; } })();
+    const activeType = leafDoorType(studioCtx, design, leafKey);
     const isSolid = activeType === 'solid';
-    const styleDef = frontStyle(studioCtx.items, activeStyle) ?? madeStyle(studioCtx.items, design);
+    const styleDef = frontStyle(studioCtx, activeStyle) ?? madeStyle(studioCtx, design);
     const incompatible = isSolid && decor && !madeIn(styleDef, decor);
 
     const typeCards = ([
@@ -88,8 +88,8 @@ export function leafStylePopover(
         + `<p class="door-style-note"${incompatible ? '' : ' hidden'}>Choose another finish for this style. Showing a flat door.</p>`
       : '';
 
-    const typeSkus = activeType === 'glass' ? withCurrent(studioCtx.items, glassSkus, decorId, s => s.category === 'glass_mirror' && !isMirror(s))
-      : activeType === 'mirror' ? withCurrent(studioCtx.items, mirrorSkus, decorId, isMirror) : [];
+    const typeSkus = activeType === 'glass' ? withCurrent(studioCtx, glassSkus, decorId, s => s.category === 'glass_mirror' && !isMirror(s))
+      : activeType === 'mirror' ? withCurrent(studioCtx, mirrorSkus, decorId, isMirror) : [];
     const finishTitle = activeType === 'mirror' ? 'Mirror finish' : 'Glass finish';
     const finishStrip = typeSkus.length > 0
       ? `<div class="door-hang"><span>${finishTitle}</span></div><div class="mp-cards">${typeSkus.map(sku => {
@@ -101,7 +101,7 @@ export function leafStylePopover(
       : '';
 
     wrap.innerHTML = scopeBar(!!ownStyle || !isSolid)
-      + (setFrontType ? leafFrontTypeSection(leafFrontTypes(studioCtx.items, design, leafKey)) : '')
+      + (setFrontType ? leafFrontTypeSection(leafFrontTypes(studioCtx, design, leafKey)) : '')
       + '<div class="door-hang"><span>Panel</span></div>'
       + `<div class="door-grid" role="group" aria-label="Panel">${typeCards}</div>`
       + styleSection
@@ -117,7 +117,7 @@ export function leafStylePopover(
         const t = b.dataset.leafType as LeafDoorType;
         if (t === activeType) return;
         const mats = resolveMaterials(design);
-        const defaultIsGlazing = (() => { try { return getDecor(studioCtx.items, mats.frontDecorId).category === 'glass_mirror'; } catch { return false; } })();
+        const defaultIsGlazing = (() => { try { return getDecor(studioCtx, mats.frontDecorId).category === 'glass_mirror'; } catch { return false; } })();
         if (t === 'solid') setLeafDecor(leafKey, defaultIsGlazing ? mats.carcassDecorId : null);
         else if (t === 'glass' && defaultGlassId) setLeafDecor(leafKey, defaultGlassId);
         else if (t === 'mirror' && defaultMirrorId) setLeafDecor(leafKey, defaultMirrorId);
@@ -158,13 +158,13 @@ export function leafHandlePopover(
   const pushOffered = finishes.some(f => f.key === PUSH_TO_OPEN);
   /** A finish by its key, offered or not (a saved door keeps its own, D3). */
   const knownFinish = (key: string) => studioCtx.all('handle-finishes').find(entry => entry.id === key)?.item
-    ?? { ...handleFinishDef(studioCtx.items, key), key, name: key };
+    ?? { ...handleFinishDef(studioCtx, key), key, name: key };
   const colourOf = (key: string) => knownFinish(key).colour;
 
   const render = () => {
     const own = design.fronts?.leaves?.[leafKey]?.handle;
-    const h = resolveLeafHandle(studioCtx.items, resolveMaterials(design), own);
-    const doorType = leafDoorType(studioCtx.items, design, leafKey);
+    const h = resolveLeafHandle(studioCtx, resolveMaterials(design), own);
+    const doorType = leafDoorType(studioCtx, design, leafKey);
     // The handle on this door stays shown and chosen when the business no longer offers it (D3).
     const shown = !h.none && !offeredHandles.some(k => k.key === h.kind.key) ? [h.kind, ...offeredHandles] : offeredHandles;
     const allowedHandles = doorType === 'solid' ? shown : shown.filter(k => k.role !== 'recessed');
@@ -196,7 +196,7 @@ export function leafHandlePopover(
       }).join('')}</div></section>`;
 
     const edgeClashNote = !h.none && handleOnEdge(h.kind) && (() => {
-      const leaves = cabinetDoorLeaves(studioCtx.items, design, createWardrobeGeometry(studioCtx.items, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths());
+      const leaves = cabinetDoorLeaves(studioCtx, design, createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths());
       const cur = leaves.find(l => makeLeafKey(l.bay, l.row, l.leaf) === leafKey);
       if (!cur) return false;
       const handleX = cur.hinge === 'left' ? cur.x1 : cur.x0;
@@ -256,7 +256,7 @@ export function leafMaterialPopover(
   const render = () => {
     const own = design.fronts?.leaves?.[leafKey]?.decor;
     const currentId = own ?? resolveMaterials(design).frontDecorId;
-    const doorType = leafDoorType(studioCtx.items, design, leafKey);
+    const doorType = leafDoorType(studioCtx, design, leafKey);
     const isSolid = doorType === 'solid';
     wrap.innerHTML = scopeBar(!!own)
       + (isSolid ? `<input type="search" class="lp-search" placeholder="Search wood, matte, stone, colour…" value="${esc(query)}">` : '')
@@ -270,7 +270,7 @@ export function leafMaterialPopover(
     const renderBody = () => {
       if (!isSolid) {
         const ofType = (s: BoardDecorSKU) => s.category === 'glass_mirror' && (doorType === 'mirror' ? isMirror(s) : !isMirror(s));
-        const skus = withCurrent(studioCtx.items, browseMaterials(decors, 'fronts', '', 'glass').filter(ofType), currentId, ofType);
+        const skus = withCurrent(studioCtx, browseMaterials(decors, 'fronts', '', 'glass').filter(ofType), currentId, ofType);
         const heading = doorType === 'mirror' ? 'Mirror finishes' : 'Glass finishes';
         const other = doorType === 'mirror' ? 'solid or glass' : 'solid or mirror';
         body.innerHTML = `<section class="mp-row"><div class="mp-rowhead"><h4>${heading}</h4></div>`
@@ -282,7 +282,7 @@ export function leafMaterialPopover(
           ? `<div class="mp-cards">${hits.map(cardHtml).join('')}</div>`
           : '<p class="door-style-note">No solid finishes match your search.</p>';
       } else {
-        body.innerHTML = currentRow(studioCtx.items, decors, 'fronts', currentId, cardHtml) + SOLID_ROW_ORDER.map(filter => {
+        body.innerHTML = currentRow(studioCtx, decors, 'fronts', currentId, cardHtml) + SOLID_ROW_ORDER.map(filter => {
           const all = browseMaterials(decors, 'fronts', '', filter);
           if (!all.length) return '';
           const open = expanded.has(filter);
@@ -350,7 +350,7 @@ export function drawerMaterialPopover(
           ? `<div class="mp-cards">${hits.map(cardHtml).join('')}</div>`
           : '<p class="door-style-note">No drawer finishes match your search.</p>';
       } else {
-        body.innerHTML = currentRow(studioCtx.items, decors, 'drawers', currentId, cardHtml) + SOLID_ROW_ORDER.map(filter => {
+        body.innerHTML = currentRow(studioCtx, decors, 'drawers', currentId, cardHtml) + SOLID_ROW_ORDER.map(filter => {
           const all = browseMaterials(decors, 'drawers', '', filter);
           if (!all.length) return '';
           const open = expanded.has(filter);

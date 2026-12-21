@@ -18,7 +18,7 @@ import type { StudioContext } from '../../domain/catalog/studio-context';
  * plain stamped wardrobe. */
 export function createSketchPiece(studioCtx: StudioContext, preset?: string): EditorDesign {
   if (preset !== undefined) return createEditorState(studioCtx, preset);
-  return stampNewPiece(createInitialDesign(), studioCtx.stamp, studioCtx.items).design;
+  return stampNewPiece(createInitialDesign(), studioCtx.stamp, studioCtx).design;
 }
 
 export interface SketchCheck { readonly design: EditorDesign; readonly problems: readonly SketchProblem[] }

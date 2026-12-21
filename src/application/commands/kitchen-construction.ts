@@ -30,7 +30,7 @@ export function createKitchenConstructionCommands(studioCtx: StudioContext, getS
       if (!cabinet || cabinet.state.product !== 'kitchen' || !Number.isFinite(value)) return false;
       const next = structuredClone(cabinet), requested = Math.round(value * 10) / 10;
       // The piece first (today's messages), then the business's range or list (B69).
-      const refusal = studioCtx.limits.refusal(studioCtx.items, key, next.state, requested);
+      const refusal = studioCtx.limits.refusal(studioCtx, key, next.state, requested);
       if (refusal) {
         notify(refusal.reason === 'cannot-be-built' && key === 'plinthHeight' && !refusal.limitedBy
           ? refusal.message.replace(/\.$/, ' while the unit stays a height it is made in.') : refusal.message);
@@ -45,19 +45,19 @@ export function createKitchenConstructionCommands(studioCtx: StudioContext, getS
         const context = key === 'frontThickness' && hasStockBackedRole(next.state, 'front')
           ? { materials: studioCtx.offered('materials').map(entry => entry.item), onReject: (_: unknown, message: string) => { refused = message; } }
           : undefined;
-        const updated = assign(studioCtx.items, next.state, requested, context);
+        const updated = assign(studioCtx, next.state, requested, context);
         if (!updated) { if (refused) notify(refused); return false; }
         Object.assign(next.state, updated);
       }
       const state = next.state;
-      const oldTop = cabinet.state.h + worktopThickness(studioCtx.items, cabinet.state);
+      const oldTop = cabinet.state.h + worktopThickness(studioCtx, cabinet.state);
       const isSideKey = key === 'leftPanelThickness' || key === 'rightPanelThickness' || key === 'endPanelThickness';
-      const oldSide = key === 'leftPanelThickness' ? sidePanelThickness(studioCtx.items, cabinet.state, -1)
-        : key === 'rightPanelThickness' ? sidePanelThickness(studioCtx.items, cabinet.state, 1)
-          : key === 'endPanelThickness' ? Math.max(sidePanelThickness(studioCtx.items, cabinet.state, -1), sidePanelThickness(studioCtx.items, cabinet.state, 1)) : 0;
+      const oldSide = key === 'leftPanelThickness' ? sidePanelThickness(studioCtx, cabinet.state, -1)
+        : key === 'rightPanelThickness' ? sidePanelThickness(studioCtx, cabinet.state, 1)
+          : key === 'endPanelThickness' ? Math.max(sidePanelThickness(studioCtx, cabinet.state, -1), sidePanelThickness(studioCtx, cabinet.state, 1)) : 0;
       if (key === 'leftPanelThickness' || key === 'rightPanelThickness') {
-        state.leftPanelThickness = sidePanelThickness(studioCtx.items, state, -1);
-        state.rightPanelThickness = sidePanelThickness(studioCtx.items, state, 1);
+        state.leftPanelThickness = sidePanelThickness(studioCtx, state, -1);
+        state.rightPanelThickness = sidePanelThickness(studioCtx, state, 1);
         delete state.endPanelThickness;
       }
       // Switching a grille on: the other size takes the unit's saved grille size, fitted to the unit.
@@ -72,36 +72,36 @@ export function createKitchenConstructionCommands(studioCtx: StudioContext, getS
         state.rightPanelThickness = requested;
         if (requested === 0) delete state.endPanelSides;
       }
-      const rules = createWardrobeGeometry(studioCtx.items, () => state), widths = cornerCabinetWidths(studioCtx.items, next, scene.wardrobes);
+      const rules = createWardrobeGeometry(studioCtx, () => state), widths = cornerCabinetWidths(studioCtx, next, scene.wardrobes);
       if (key === 'fridgeSplit' && requested > 0) {
         let found = false, valid = true;
         for (let i = 0; i < state.n; i++) rules.computeLayout(i).forEach((pos, j) => {
           const item = state.secs[i]![j]!; if (item.k !== 'fridge') return; found = true;
-          const stock = wardrobePanelThickness(studioCtx.items, state);
-          const front = kitchenFrontRect(state.unit, 0, pos.y0, pos.w, item.h, { bottom: interiorFloorOf(studioCtx.items, state), top: state.h - stock },
-            undefined, fullHeightFridgeHousing(studioCtx.items, state), stock);
+          const stock = wardrobePanelThickness(studioCtx, state);
+          const front = kitchenFrontRect(state.unit, 0, pos.y0, pos.w, item.h, { bottom: interiorFloorOf(studioCtx, state), top: state.h - stock },
+            undefined, fullHeightFridgeHousing(studioCtx, state), stock);
           if (requested >= front.y1 - front.y0) valid = false;
         });
         if (!found || !valid) return false;
       }
       // Never narrower than the fronts and handles that meet there need (corner-widths.ts cornerLeast): said as that.
-      const least = key === 'cornerStrip' ? cornerLeastAt(studioCtx.items, next, scene.wardrobes) : 0;
+      const least = key === 'cornerStrip' ? cornerLeastAt(studioCtx, next, scene.wardrobes) : 0;
       if (requested < least - 1e-6) {
         notify('This corner needs at least ' + Math.round(least * 10) + ' mm for its fronts and handles to pass each other.'); return false;
       }
-      if (key === 'cornerStrip' && widths.some(s => s.covered) && (!widths.some(s => !s.covered && !s.strip) || cornerStrips(studioCtx.items, next, scene.wardrobes).some(s => Math.abs(s.width - s.needed) > .05))) {
+      if (key === 'cornerStrip' && widths.some(s => s.covered) && (!widths.some(s => !s.covered && !s.strip) || cornerStrips(studioCtx, next, scene.wardrobes).some(s => Math.abs(s.width - s.needed) > .05))) {
         notify('The corner strip needs a perpendicular return and an exposed front beside it.'); return false;
       }
       const planned = structuredClone(scene);
       planned.wardrobes.find(p => p.id === next.id)!.state = state;
       if (key === 'cornerStrip' || key === 'frontThickness') {
-        const exhausted = planned.wardrobes.some(p => cornerReturnJoints(studioCtx.items, p, planned.wardrobes).some(j => j.stripWidth < .1));
+        const exhausted = planned.wardrobes.some(p => cornerReturnJoints(studioCtx, p, planned.wardrobes).some(j => j.stripWidth < .1));
         if (exhausted) { notify('The corner allowance must leave a usable return strip after the adjoining front thickness.'); return false; }
       }
       const syncedPartners: { id: number; side: -1 | 1; syncLegacy: boolean }[] = [];
       if (isSideKey) {
         const editedSides = key === 'leftPanelThickness' ? [-1] : key === 'rightPanelThickness' ? [1] : [-1, 1];
-        const groups = [...sharedEndPanels(automaticEndPanels(studioCtx.items, scene.wardrobes)), ...sharedEndPanels(automaticEndPanels(studioCtx.items, planned.wardrobes))];
+        const groups = [...sharedEndPanels(automaticEndPanels(studioCtx, scene.wardrobes)), ...sharedEndPanels(automaticEndPanels(studioCtx, planned.wardrobes))];
         for (const group of groups) {
           if (!group.owners.some(o => o.id === next.id && editedSides.includes(o.side))) continue;
           for (const owner of group.owners) if (owner.id !== next.id) {
@@ -119,7 +119,7 @@ export function createKitchenConstructionCommands(studioCtx: StudioContext, getS
           }
         }
       }
-      const solidsOf = (boxes: EditorScene['wardrobes']) => createCabinetGeometry(studioCtx.items, () => boxes.filter(p => {
+      const solidsOf = (boxes: EditorScene['wardrobes']) => createCabinetGeometry(studioCtx, () => boxes.filter(p => {
         const kind = kitchenUnit(p.state.unit).fixture; return kind !== 'sink' && kind !== 'hob';
       }), () => studioObstacles(scene.studio));
       const collision = solidsOf(planned.wardrobes);
@@ -130,13 +130,13 @@ export function createKitchenConstructionCommands(studioCtx: StudioContext, getS
         const before = solidsOf(scene.wardrobes).cabinetHits(cabinet);
         return hits.some(hit => !before.some(was => was.depth > hit.depth - 1e-5 && was.ids.some(id => hit.ids.includes(id))));
       };
-      const top = resolveShape(studioCtx.items, state), spans = kitchenSpans(studioCtx.items, planned.wardrobes);
+      const top = resolveShape(studioCtx, state), spans = kitchenSpans(studioCtx, planned.wardrobes);
       const extra = spans.find(s => s.kind === 'worktop' && s.units.includes(next.id))?.height ?? 0;
       const checksHeight = key === 'plinthHeight' || key === 'worktopThickness';
       const editedSides = key === 'leftPanelThickness' ? [-1] : key === 'rightPanelThickness' ? [1] : [-1, 1];
       const sideCollides = () => {
         if (requested <= oldSide) return false;
-        const parts = automaticInstallationParts(studioCtx.items, planned.wardrobes);
+        const parts = automaticInstallationParts(studioCtx, planned.wardrobes);
         const activePanels = parts.filter(p => p.ownerId === next.id && editedSides.includes(p.side)
           || ('owners' in p && p.owners.some(o => o.id === next.id && editedSides.includes(o.side))));
         return activePanels.some(panel => {
@@ -144,7 +144,7 @@ export function createKitchenConstructionCommands(studioCtx: StudioContext, getS
           const ownerCabinets = planned.wardrobes.filter(p => ownerIds.has(p.id));
           const nonOwners = planned.wardrobes.filter(p => !ownerIds.has(p.id)
             && kitchenUnit(p.state.unit).fixture !== 'sink' && kitchenUnit(p.state.unit).fixture !== 'hob');
-          const others = [...installationCollisionSolids(studioCtx.items, nonOwners, planned.wardrobes),
+          const others = [...installationCollisionSolids(studioCtx, nonOwners, planned.wardrobes),
             ...parts.filter(p => p !== panel && !ownerIds.has(p.ownerId)), ...studioObstacles(scene.studio)];
           return others.some(other => collision.cabinetOverlaps(panel, other)
             && !ownerCabinets.some(owner => collision.cabinetOverlaps(owner, other)));
@@ -156,7 +156,7 @@ export function createKitchenConstructionCommands(studioCtx: StudioContext, getS
         || (checksHeight && Array.from({ length: state.n }, (_, i) => i).some(i => !rules.sectionLayoutValid(i) || rules.overflow(i) > .001))) {
         notify('That construction change does not fit the room or the existing fittings.'); return false;
       }
-      const lift = state.h + worktopThickness(studioCtx.items, state) - oldTop, { u, v } = unitAxes(cabinet.angle);
+      const lift = state.h + worktopThickness(studioCtx, state) - oldTop, { u, v } = unitAxes(cabinet.angle);
       const supported = scene.wardrobes.filter(p => isWorktopFixture(p.state))
         .filter(p => Math.abs((p.y ?? 0) - (cabinet.y ?? 0) - oldTop) < .01
           && Math.abs((p.x - cabinet.x) * u.x + (p.z - cabinet.z) * u.z) <= state.w / 2
@@ -171,7 +171,7 @@ export function createKitchenConstructionCommands(studioCtx: StudioContext, getS
           if (syncLegacy) partner.state.endPanelThickness = requested;
         }
       }
-      rememberEndPanels(studioCtx.items, scene.wardrobes);
+      rememberEndPanels(studioCtx, scene.wardrobes);
       for (const fixture of supported) fixture.y = (fixture.y ?? 0) + lift;
       return true;
     },
