@@ -69,6 +69,7 @@
   "model": "3D-Ansicht",
   "render": "Fertiges Bild",
   "featuresLabel": "Funktionen",
+  "assistantsLabel": "KI-Assistenten",
   "guidesLabel": "Ratgeber",
   "aboutLabel": "Über uns",
   "pricingLabel": "Preise",

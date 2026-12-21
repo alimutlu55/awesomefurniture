@@ -120,7 +120,7 @@ function closeSection(c: MarketingCopy, h: HomeCopy): string {
 export function homeBody(c: MarketingCopy, offer: SpecOffer): string {
   const h = homeCopy(c.lang);
   return `<a class="skip-link" href="#top">${e(c.skip)}</a><header class="site-head"><div class="wrap nav"><a class="logo" href="#top">FurniDraw<i>.</i></a>`
-    + `<nav aria-label="FurniDraw"><a class="l" href="#practice">${e(h.featuresLabel)}</a><a class="l" href="/pricing/">${e(h.pricingLabel)}</a>`
+    + `<nav aria-label="FurniDraw"><a class="l" href="#practice">${e(h.featuresLabel)}</a><a class="l" href="/ai-assistants/">${e(h.assistantsLabel)}</a><a class="l" href="/pricing/">${e(h.pricingLabel)}</a>`
     + `<a class="l guides-nav" href="/guides/">${e(h.guidesLabel)}</a>${languageMenu(c)}`
     + `<a class="btn sm" rel="nofollow" href="/editor/?lang=${c.lang}">${e(c.start)} ↗</a></nav></div></header>`
     + `<main id="top" class="home">`

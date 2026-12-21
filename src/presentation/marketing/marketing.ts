@@ -1,9 +1,11 @@
 import './marketing.css';
+import './assistants.css';
 import '../sketch/sketch.css';
 import '../sketch/sketch-phone.css';
 import { editorEntry } from './entry-route';
 import { mountThemeToggle } from './theme-toggle';
 import { mountLanguagePicker } from './language-picker';
+import { mountCopyButtons } from './copy-buttons';
 import { mountWardrobeStudy } from './wardrobe-study';
 import type { TrackEvent } from '../../application/analytics/analytics-port';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -20,6 +22,7 @@ export function startMarketing({ track, loadCatalog, returning = false }: {
 }): boolean {
   mountThemeToggle();
   mountLanguagePicker();
+  mountCopyButtons();
   mountWardrobeStudy(document);
 
   // Shared links and checkout returns must reach the editor with their payload intact.

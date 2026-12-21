@@ -69,6 +69,7 @@
   "model": "3D view",
   "render": "Render",
   "featuresLabel": "Features",
+  "assistantsLabel": "AI assistants",
   "guidesLabel": "Guides",
   "aboutLabel": "About",
   "pricingLabel": "Pricing",

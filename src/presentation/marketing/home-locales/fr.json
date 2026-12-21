@@ -69,6 +69,7 @@
   "model": "Vue 3D",
   "render": "Résultat final",
   "featuresLabel": "Fonctions",
+  "assistantsLabel": "Assistants IA",
   "guidesLabel": "Guides",
   "aboutLabel": "À propos",
   "pricingLabel": "Tarifs",

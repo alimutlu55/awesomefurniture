@@ -7,6 +7,8 @@ import { guides } from '../src/presentation/marketing/guides';
 import { informationPages } from '../src/presentation/marketing/information-pages';
 import { translatedPages, pageVersions } from '../src/presentation/marketing/translated-pages';
 import { guideBody } from '../src/presentation/marketing/page';
+import { ASSISTANTS_SLUG, assistantsBody, assistantsPage } from '../src/presentation/marketing/assistants-page';
+import { AGENT_MCP_PATH } from '../src/infrastructure/business/entry-serving';
 import { roomPages, roomPageBody } from '../src/presentation/marketing/room-pages';
 import { homeBody } from '../src/presentation/marketing/home-page';
 import { homeCopy } from '../src/presentation/marketing/home-copy';
@@ -22,7 +24,8 @@ import { studioContext } from '../src/domain/catalog/studio-context';
 const { catalog: siteCatalog, origin: siteOrigin } = await siteEntry();
 const siteOffer = specOffer(siteCatalog);
 
-const contentPages = [...guides, ...informationPages, ...translatedPages];
+const mcpAddress = siteOrigin + AGENT_MCP_PATH;
+const contentPages = [...guides, ...informationPages, assistantsPage(mcpAddress), ...translatedPages];
 const collections = new Map(roomPages(siteOffer).map(page => [page.path, page]));
 export const publicPaths = () => [...languages.map(c => homePath(c.lang)), ...contentPages.map(g => `/${g.slug}/`), ...collections.keys()];
 export const isIndexableBuild = (branch = process.env.WORKERS_CI_BRANCH) => !branch || branch === 'main';
@@ -34,7 +37,8 @@ export function renderMarketing(template: string, path: string, indexable = true
   const copy = languages.find(c => lang ? c.lang === lang : homePath(c.lang) === path) ?? english;
   const versions = collection?.versions ?? (guide ? pageVersions(guide) : []);
   const videos = collection || guide ? [] : homeCopy(copy.lang).features;
-  const body = collection ? roomPageBody(copy, collection) : guide ? guideBody(copy, guide) : homeBody(copy, siteOffer);
+  const body = collection ? roomPageBody(copy, collection) : guide?.slug === ASSISTANTS_SLUG ? assistantsBody(copy, guide, mcpAddress)
+    : guide ? guideBody(copy, guide) : homeBody(copy, siteOffer);
   return template.replace(/<html lang="[^"]+"/, `<html lang="${copy.lang}"`)
     .replace(/<!--fd:head:start-->[\s\S]*?<!--fd:head:end-->/,
       `<!--fd:head:start-->${seoHead(siteOrigin, copy, collection ?? guide, indexable, versions, videos)}<!--fd:head:end-->`)

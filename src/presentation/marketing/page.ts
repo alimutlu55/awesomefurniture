@@ -147,7 +147,7 @@ const themeToggle = (h: ReturnType<typeof homeCopy>) =>
 
 export function footerHtml(c: MarketingCopy, versions: readonly PageVersion[] = []): string {
   const h = homeCopy(c.lang);
-  const guideLinks = `<a href="/guides/">${e(h.guidesLabel)}</a>`;
+  const guideLinks = `<a href="/guides/">${e(h.guidesLabel)}</a><a href="/ai-assistants/" hreflang="en">${e(h.assistantsLabel)}</a>`;
   const langLinks = languages.map(l =>
     `<a href="${versions.find(v => v.lang === l.lang)?.path ?? homePath(l.lang)}" lang="${l.lang}" hreflang="${l.lang}">${e(l.name)}</a>`).join(' ');
   return `<footer><div class="wrap"><span>© 2026 FurniDraw</span>`
@@ -167,6 +167,17 @@ function renderBody(text: string): string {
   return e(text).replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
 }
 
+/** The skip link and the header of every page but the home pages and the room pages. */
+export function siteHeader(c: MarketingCopy, guide: Guide, studio: { href: string; wardrobe?: boolean } = { href: `/editor/?lang=${c.lang}` }): string {
+  const h = homeCopy(c.lang), home = homePath(c.lang);
+  // Links to a page that is English only say so to the browser and to search engines on a translated page.
+  const english = guide.translationOf ? ' hreflang="en"' : '';
+  return `<a class="skip-link" href="#main">${e(c.skip)}</a><header><div class="wrap nav"><a class="logo" href="${home}">FurniDraw<i>.</i></a>`
+    + `<nav aria-label="FurniDraw"><a class="l" href="${home}">${e(h.page.home)}</a><a class="l" href="/ai-assistants/"${english}>${e(h.assistantsLabel)}</a>`
+    + `<a class="l" href="/pricing/"${english}>${e(h.pricingLabel)}</a>`
+    + `<a class="guides-nav" href="/guides/"${english}>${e(h.guidesLabel)}</a>${languageMenu(c, pageVersions(guide))}`
+    + `<a class="btn sm"${studio.wardrobe ? ' data-wardrobe-open' : ''} rel="nofollow" href="${e(studio.href)}">${e(h.page.openStudio)} ↗</a></nav></div></header>`;
+}
 
 export function guideBody(c: MarketingCopy, guide: Guide): string {
   const informational = informationPages.some(page => page.slug === guide.slug);
@@ -180,8 +191,6 @@ export function guideBody(c: MarketingCopy, guide: Guide): string {
   const editorHref = informational ? `/editor/?lang=${c.lang}` : starterDesignHref(c.lang, starter);
   const studioHref = wardrobe ? wardrobeStartHref(c.lang) : editorHref;
   const h = homeCopy(c.lang), p = h.page, home = homePath(c.lang);
-  // Links to a page that is English only say so to the browser and to search engines on a translated page.
-  const english = translated ? ' hreflang="en"' : '';
   const isGuideArticle = guide.slug.startsWith('guides/');
   const breadcrumb = `<nav class="breadcrumb" aria-label="Breadcrumb"><a href="${home}">FurniDraw</a><span aria-hidden="true"> / </span>`
     + (isGuideArticle ? `<a href="/guides/">${e(h.guidesLabel)}</a><span aria-hidden="true"> / </span>` : '')
@@ -208,10 +217,7 @@ export function guideBody(c: MarketingCopy, guide: Guide): string {
     : `<section class="related"><div class="eyebrow">${e(p.keepExploring)}</div><div class="related-links">${related.map(g =>
       `<a href="/${g.slug}/">${e(g.label)} ${arrow}</a>`).join('')}</div></section>`;
 
-  return `<a class="skip-link" href="#main">${e(c.skip)}</a><header><div class="wrap nav"><a class="logo" href="${home}">FurniDraw<i>.</i></a>`
-    + `<nav aria-label="FurniDraw"><a class="l" href="${home}">${e(p.home)}</a><a class="l" href="/pricing/"${english}>${e(h.pricingLabel)}</a>`
-    + `<a class="guides-nav" href="/guides/"${english}>${e(h.guidesLabel)}</a>${languageMenu(c, pageVersions(guide))}`
-    + `<a class="btn sm"${wardrobe ? ' data-wardrobe-open' : ''} rel="nofollow" href="${e(studioHref)}">${e(p.openStudio)} ↗</a></nav></div></header>`
+  return siteHeader(c, guide, { href: studioHref, wardrobe })
     + `<main id="main" class="guide-page wrap">`
     + (wardrobe ? wardrobeHero(c, h, guide, breadcrumb)
       : `<section class="guide-hero">${breadcrumb}`
