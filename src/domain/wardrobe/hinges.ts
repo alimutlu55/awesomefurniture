@@ -147,7 +147,7 @@ export interface HingeRule {
   readonly slot: string;
   readonly label: string;
   readonly kinds: (kind: FurnitureKind) => boolean;
-  readonly applies: (studioCtx: StudioContext, leaf: HingeLeaf, design: HingeDesign, glass: boolean, room?: SideRoom) => boolean;
+  readonly applies: (leaf: HingeLeaf, design: HingeDesign, glass: boolean, room: SideRoom | undefined, studioCtx: StudioContext) => boolean;
 }
 
 /** A wooden leaf's thickness in whole millimetres: its own decor's, else the piece's fronts'. Read directly rather than
@@ -173,7 +173,7 @@ export const HINGE_RULES: readonly HingeRule[] = [
     slot: 'corner',
     label: 'Beside a blind corner',
     kinds: kind => kind === 'kitchen',
-    applies: (_studioCtx, leaf) => !!leaf.corner,
+    applies: (leaf) => !!leaf.corner,
   },
   {
     // `glass` is a leaf clamped at its edge (door-layout.ts leafClamped): a pane. A mirror on a carrier board is not.
@@ -181,7 +181,7 @@ export const HINGE_RULES: readonly HingeRule[] = [
     slot: 'glass',
     label: 'Glass and mirror doors',
     kinds: () => true,
-    applies: (_studioCtx, _leaf, _design, glass) => glass,
+    applies: (_leaf, _design, glass) => glass,
   },
   {
     role: 'zero',
@@ -189,14 +189,14 @@ export const HINGE_RULES: readonly HingeRule[] = [
     label: 'Doors with pull-outs behind',
     kinds: () => true,
     // A kitchen pull-out that shows its own front (a drawer, a cargo) is never behind a door: the door spaces leave it out.
-    applies: (_studioCtx, leaf, design) => leaf.bay !== undefined && !!design.secs[leaf.bay]?.some(it => hasTrait(it.k, 'pullout') && !(fittingsShowFronts(design) && ownsFront(it.k))),
+    applies: (leaf, design) => leaf.bay !== undefined && !!design.secs[leaf.bay]?.some(it => hasTrait(it.k, 'pullout') && !(fittingsShowFronts(design) && ownsFront(it.k))),
   },
   {
     role: 'wide',
     slot: 'by-a-wall',
     label: 'Doors against a wall or a neighbour',
     kinds: () => true,
-    applies: (_studioCtx, leaf, design, _glass, room) => {
+    applies: (leaf, design, _glass, room) => {
       const side = leaf.hinge ?? 'left';
       const atEnd = side === 'left' ? leaf.x0 < 2 : leaf.x1 > design.w - 2;
       return !!room && atEnd && room[side] < TIGHT_SIDE;
@@ -207,7 +207,7 @@ export const HINGE_RULES: readonly HingeRule[] = [
     slot: 'thick-doors',
     label: 'Doors thicker than the others take',
     kinds: () => true,
-    applies: (studioCtx: StudioContext, leaf, design, _glass) => {
+    applies: (leaf, design, _glass, _room, studioCtx: StudioContext) => {
       const from = thickDoorFromMm(studioCtx, design);
       return from !== undefined && leafThicknessMm(studioCtx, leaf, design) >= from;
     },
@@ -227,7 +227,7 @@ export const HINGE_RULES: readonly HingeRule[] = [
  */
 export function hingeFor(studioCtx: StudioContext, leaf: HingeLeaf, design: HingeDesign, glass: boolean, room?: SideRoom): HingeKind {
   if (leaf.hingeKind && HINGE_KINDS.includes(leaf.hingeKind as HingeKind)) return leaf.hingeKind as HingeKind;
-  return HINGE_RULES.find(rule => rule.applies(studioCtx, leaf, design, glass, room))?.role ?? DEFAULT_HINGE;
+  return HINGE_RULES.find(rule => rule.applies(leaf, design, glass, room, studioCtx))?.role ?? DEFAULT_HINGE;
 }
 
 /**
@@ -256,7 +256,7 @@ export function hingesByThickness(studioCtx: StudioContext, leaf: HingeLeaf, des
   const explicit = leaf.hingeKind ? findHinge(studioCtx, leaf.hingeKind) : undefined;
   if (explicit) return { thin: explicit };
   const thickAt = HINGE_RULES.findIndex(rule => rule.role === 'thick');
-  const at = HINGE_RULES.findIndex((rule, index) => index !== thickAt && rule.applies(studioCtx, leaf, design, glass, room));
+  const at = HINGE_RULES.findIndex((rule, index) => index !== thickAt && rule.applies(leaf, design, glass, room, studioCtx));
   const rule = HINGE_RULES[at] ?? HINGE_RULES.at(-1)!, thin = hinge(studioCtx, design.fronts?.hinges?.[rule.role] ?? rule.role);
   if (at < thickAt || thickDoorFromMm(studioCtx, design) === undefined) return { thin };
   return { thin, thick: hinge(studioCtx, design.fronts?.hinges?.thick ?? 'thick') };

@@ -27,7 +27,7 @@ test('the public range table narrows the old ranges and includes every new piece
   const table = Object.fromEntries(pieces.map(([name, design]) => [
     // B50's generated fitting heights are the entries' own limits (parameter-fitting-heights.test.ts checks them), and B15's
     // size limits the size kinds' own ranges (parameter-size-limits.test.ts).
-    name, Object.fromEntries(PARAMETERS.filter(entry => entry.appliesTo(PLATFORM_STUDIO, design) && !generated.has(entry.key)).map(entry => {
+    name, Object.fromEntries(PARAMETERS.filter(entry => entry.appliesTo(design, PLATFORM_STUDIO) && !generated.has(entry.key)).map(entry => {
       const { key } = entry;
       // B11 gave wardrobes and storage pieces a plinth height, and B13 a front thickness: their legacy entry was never a
       // range they had.
@@ -49,8 +49,8 @@ test('the public range table narrows the old ranges and includes every new piece
 test('the connector caps wardrobe stock, and assignments refuse thicker boards', () => {
   const design = wardrobe({});
   assert.deepEqual(parameterRange(PLATFORM_STUDIO, design, 'carcassThickness'), { min: 18, max: 25, limitedBy: { max: 'confirmat' } });
-  assert.equal(parameter('carcassThickness').assign!(PLATFORM_STUDIO, design, 26), null);
-  assert.equal(parameter('shelfThickness').assign!(PLATFORM_STUDIO, design, 26), null);
+  assert.equal(parameter('carcassThickness').assign!(design, 26, PLATFORM_STUDIO), null);
+  assert.equal(parameter('shelfThickness').assign!(design, 26, PLATFORM_STUDIO), null);
 });
 
 test('conflicting hardware limits keep both entries and the empty range', () => {

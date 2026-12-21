@@ -100,12 +100,12 @@ export function walkMethodFamily(
     for (const key of method.parameters) {
       const parameter = parameters.find(entry => entry.key === key);
       assert.ok(parameter, `${at}: 5. its parameter ${key} exists in the parameter registry`);
-      assert.ok(pieces.some(piece => parameter.appliesTo(PLATFORM_STUDIO, piece)), `${at}: 5. its parameter ${key} applies with it`);
+      assert.ok(pieces.some(piece => parameter.appliesTo(piece, PLATFORM_STUDIO)), `${at}: 5. its parameter ${key} applies with it`);
       for (const other of registry.methodsOf(family)) {
         if (other.key === method.key || other.parameters.includes(key)) continue;
         // Only on the kinds the other method builds: elsewhere a piece saved with it reads the default.
         const either = pieces.filter(piece => registry.applies(other, furnitureModule(piece)));
-        assert.ok(!either.some(piece => parameter.appliesTo(PLATFORM_STUDIO, withMethod(piece, family, other.key, registry))),
+        assert.ok(!either.some(piece => parameter.appliesTo(withMethod(piece, family, other.key, registry), PLATFORM_STUDIO)),
           `${at}: 5. its parameter ${key} does not apply with ${other.key}`);
       }
     }

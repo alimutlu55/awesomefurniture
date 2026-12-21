@@ -327,7 +327,7 @@ export const parameterDefaultsBuildOnMethods: CatalogCheck = ({ parameters, coll
     const piece = withDefaultHardware(stamped, collections, module.key, registries, known);
     return params.list.flatMap(({ key, parameter }) => {
       const value = params.get(key).defaultFor(module.key);
-      if (value === undefined || !parameter.appliesTo(resolvingContext(known), piece)) return [];
+      if (value === undefined || !parameter.appliesTo(piece, resolvingContext(known))) return [];
       const breach = methodLimitBreach(resolvingContext(known), piece, parameter, value, registries.methods, variantOf);
       return breach ? [{ path: `parameters.${key}.defaults.${module.key}`, message: breach.text }] : [];
     });

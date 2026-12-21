@@ -72,9 +72,11 @@ function sizeLimitParameter<const Kind extends SizeKindKey, const Side extends S
     label: `${kind.name}: ${SIDE_LABEL[axis][side]}`,
     help: `The ${SIDE_LABEL[axis][side]} this business allows for the ${nameInSentence(kind.name)}.`,
     ...(side === 'min' ? { atMost: keyOf(kind.key, 'max', axis) } : {}),
-    saved: (studioCtx: StudioContext, design) => appliesTo(studioCtx, design) ? savedSizeLimitMm(studioCtx, design, axis, side) : undefined,
-    fallback: (_studioCtx, design) => fallbackMm(kind, axis, side, design),
-    range, assign, appliesTo,
+    saved: (design, studioCtx: StudioContext) => appliesTo(studioCtx, design) ? savedSizeLimitMm(studioCtx, design, axis, side) : undefined,
+    fallback: (design) => fallbackMm(kind, axis, side, design),
+    range: (design, allowed, studioCtx) => range(studioCtx, design, allowed),
+    assign: (design, mm, studioCtx, context) => assign(studioCtx, design, mm, context),
+    appliesTo: (design, studioCtx) => appliesTo(studioCtx, design),
   });
 }
 

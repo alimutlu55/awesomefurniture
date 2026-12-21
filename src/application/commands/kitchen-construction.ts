@@ -45,7 +45,7 @@ export function createKitchenConstructionCommands(studioCtx: StudioContext, getS
         const context = key === 'frontThickness' && hasStockBackedRole(next.state, 'front')
           ? { materials: studioCtx.offered('materials').map(entry => entry.item), onReject: (_: unknown, message: string) => { refused = message; } }
           : undefined;
-        const updated = assign(studioCtx, next.state, requested, context);
+        const updated = assign(next.state, requested, studioCtx, context);
         if (!updated) { if (refused) notify(refused); return false; }
         Object.assign(next.state, updated);
       }

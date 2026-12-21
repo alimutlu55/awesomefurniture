@@ -41,7 +41,7 @@ const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) <
 const base = (over: Partial<EditorDesign> = {}): EditorDesign =>
   ({ ...createInitialDesign(), w: 100, n: 2, wt: [1, 1, 1, 1, 1, 1], doors: 'hinged', ...over } as EditorDesign);
 const assign = (design: EditorDesign, cm: number) => {
-  const next = parameter('frontThickness').assign!(PLATFORM_STUDIO, design, cm);
+  const next = parameter('frontThickness').assign!(design, cm, PLATFORM_STUDIO);
   assert.ok(next, `frontThickness ${cm}`);
   return next as EditorDesign;
 };
@@ -74,7 +74,7 @@ test('fronts · an old whole-piece stock: no setting, its doors follow the carca
   near(doorThickness(PLATFORM_STUDIO, legacy), 1.9, 'doors at the carcass stock');
   near(doorThickness(PLATFORM_STUDIO, { ...legacy, frontThickness: 2.2 }), 1.9, 'a saved value does not reach them');
   let refused = '';
-  assert.equal(parameter('frontThickness').assign!(PLATFORM_STUDIO, legacy, 2.2, { onReject: (_r, message) => { refused = message; } }), null);
+  assert.equal(parameter('frontThickness').assign!(legacy, 2.2, PLATFORM_STUDIO, { onReject: (_r, message) => { refused = message; } }), null);
   assert.match(refused, /follows the carcass stock/);
 });
 
@@ -82,7 +82,7 @@ test('fronts · saving the fallback value draws and makes every default piece ex
   const pieces: [string, EditorDesign][] = [['wardrobe', base()], ['editor', { ...createEditorState(platform), doors: 'hinged' } as EditorDesign],
     ...KITCHEN_PRESETS.map(p => [p.key, closedKitchen(p.unit, PLATFORM_STUDIO, p.key)] as [string, EditorDesign])];
   for (const [name, design] of pieces) {
-    if (!parameter('frontThickness').appliesTo(PLATFORM_STUDIO, design)) continue;
+    if (!parameter('frontThickness').appliesTo(design, PLATFORM_STUDIO)) continue;
     const saved = { ...design, frontThickness: frontThicknessOf(PLATFORM_STUDIO, design) };
     assert.deepEqual(technicalDrawings(PLATFORM_STUDIO, alone(saved)), technicalDrawings(PLATFORM_STUDIO, alone(design)), `${name}: drawings`);
     // Make carries the design it was made from: leave the saved key itself out of the comparison.

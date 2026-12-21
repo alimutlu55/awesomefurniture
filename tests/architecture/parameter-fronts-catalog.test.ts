@@ -97,7 +97,7 @@ test('fronts · a front stock outside the hinges’ range is refused with the li
 test('fronts · an own thick-door hinge sets its own threshold, and its range joins the hinge below it', () => {
   const wardrobe = joineryWardrobe();
   const own = { ...wardrobe, fronts: { ...wardrobe.fronts, hinges: { ...wardrobe.fronts?.hinges, thick: 'b:joinery:thick-23' } } } as EditorDesign;
-  const at = (cm: number) => parameter('frontThickness').assign!(testStudio, own, cm) as EditorDesign;
+  const at = (cm: number) => parameter('frontThickness').assign!(own, cm, testStudio) as EditorDesign;
   const leaves = (design: EditorDesign) => piecefronts(testStudio, design).fronts.filter(f => f.opens === 'side' && !f.label);
   assert.ok(leaves(at(2.3)).every(f => hingeFor(testStudio, f, at(2.3), false) === 'thick' && resolveHinge(testStudio, f, at(2.3), false).key === 'b:joinery:thick-23'),
     '23 mm doors hang on the studio’s thick-door hinge');
@@ -114,7 +114,7 @@ test('fronts · an own thick-door hinge sets its own threshold, and its range jo
 test('fronts · an own thick-door hinge follows the same order: pull-outs and walls first', () => {
   const wardrobe = joineryWardrobe();
   const own = { ...wardrobe, fronts: { ...wardrobe.fronts, hinges: { ...wardrobe.fronts?.hinges, thick: 'b:joinery:thick-23' } } } as EditorDesign;
-  const at = (design: EditorDesign, cm: number) => parameter('frontThickness').assign!(testStudio, design, cm) as EditorDesign;
+  const at = (design: EditorDesign, cm: number) => parameter('frontThickness').assign!(design, cm, testStudio) as EditorDesign;
   const leaves = (design: EditorDesign) => piecefronts(testStudio, design).fronts.filter(f => f.opens === 'side' && !f.label);
   const withBasket = at({ ...own, secs: own.secs.map((items, bay) => bay === 0 ? [{ k: 'basket', y: 32, h: 20 }] : items) as never }, 2.4);
   assert.ok(leaves(withBasket).length);

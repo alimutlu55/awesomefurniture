@@ -19,7 +19,7 @@ export const WARDROBE_MODULE: FurnitureModule = {
   key: 'wardrobe', category: 'wardrobe', label: 'Wardrobe', noun: 'wardrobe', mark: 'W', addLabel: 'New wardrobe', autoDesign: true, doorFit: { ends: 1, onEdge: false },
   fittingFronts: 'inner', shaped: true, sketch: true, sharedPlinth: false, slidingDoors: true,
   // A storage piece as its preset allows (a sideboard may hang on the wall); a wardrobe on its plinth or on the floor.
-  stands: (studioCtx: StudioContext, design) => piecePreset(studioCtx, design.piecePreset)?.stands ?? WARDROBE_STANDS,
+  stands: (design, studioCtx: StudioContext) => piecePreset(studioCtx, design.piecePreset)?.stands ?? WARDROBE_STANDS,
   sizes: (studioCtx: StudioContext, design) => narrowSizes(studioCtx, design, { w: [MIN_WARDROBE_WIDTH, MAX_WARDROBE_WIDTH], h: [lowestHeight(studioCtx, design), MAX_OUTER_HEIGHT], d: [MIN_CABINET_DEPTH, MAX_CABINET_DEPTH] }),
   newDesign: createInitialDesign,
   // A new wardrobe, then a new piece of each storage preset: each size kind's new piece (B53).

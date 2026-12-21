@@ -126,11 +126,11 @@ test('carcass · rails under a worktop: a base unit\'s top is a 100 mm front and
 
 test('carcass · the top rail depth is a parameter of the rail top only, limited short of the middle of the piece', () => {
   const unit = withMethod(createKitchenDesign(PLATFORM_STUDIO, 'base'), 'carcass', 'rail-top');
-  const narrow = parameter('topRailDepth').assign!(PLATFORM_STUDIO, unit, 80)!, rails = named(made(narrow), 'Top rail');
+  const narrow = parameter('topRailDepth').assign!(unit, 80, PLATFORM_STUDIO)!, rails = named(made(narrow), 'Top rail');
   assert.deepEqual(rails.map(b => mm(b).slice(4)), [[500, 580], [0, 80]]);
   assert.deepEqual(parameterRange(PLATFORM_STUDIO, unit, 'topRailDepth'), { min: 50, max: 200 });
-  assert.equal(parameter('topRailDepth').appliesTo(PLATFORM_STUDIO, createKitchenDesign(PLATFORM_STUDIO, 'base')), false, 'not on a unit built top over the sides');
-  assert.equal(parameter('topRailDepth').appliesTo(PLATFORM_STUDIO, unit), true);
+  assert.equal(parameter('topRailDepth').appliesTo(createKitchenDesign(PLATFORM_STUDIO, 'base'), PLATFORM_STUDIO), false, 'not on a unit built top over the sides');
+  assert.equal(parameter('topRailDepth').appliesTo(unit, PLATFORM_STUDIO), true);
   assert.deepEqual(verifyPiece(PLATFORM_STUDIO, made(narrow)), []);
 });
 

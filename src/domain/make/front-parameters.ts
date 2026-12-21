@@ -21,7 +21,7 @@ const hasRevealFronts = (studioCtx: StudioContext, d: ParameterDesign) => hasFro
 const cabinetPiece = isCabinetPiece;
 
 /** An inner front's fit when the piece saves none. */
-const innerFallback = (key: keyof InnerFrontFit) => (_studioCtx: StudioContext, design: ParameterDesign) =>
+const innerFallback = (key: keyof InnerFrontFit) => (design: ParameterDesign) =>
   innerFrontFitMm({ product: design.product, unit: design.unit })[key];
 
 /** The gap round each front: between neighbouring leaves and drawer fronts, and a kitchen's between units. */
@@ -29,10 +29,10 @@ export const FRONT_REVEAL_PARAMETER = defineParameter({
   key: 'frontReveal', unit: 'mm', platform: FRONT_REVEAL_MM, levels: ['business', 'piece'],
   help: 'The gap round each front: between neighbouring doors and drawer fronts, and between kitchen units.',
   group: 'fronts', label: 'Front reveal', field: false,
-  saved: (studioCtx: StudioContext, design) => hasRevealFronts(studioCtx, design) ? savedFrontRevealMm(design) : undefined,
-  fallback: (_studioCtx, ...args) => frontRevealFallbackMm(...args),
-  assign: (studioCtx: StudioContext, design, reveal) => hasRevealFronts(studioCtx, design) ? { ...structuredClone(design), fronts: { ...design.fronts, reveal } } : null,
-  appliesTo: hasRevealFronts,
+  saved: (design, studioCtx: StudioContext) => hasRevealFronts(studioCtx, design) ? savedFrontRevealMm(design) : undefined,
+  fallback: frontRevealFallbackMm,
+  assign: (design, reveal, studioCtx: StudioContext) => hasRevealFronts(studioCtx, design) ? { ...structuredClone(design), fronts: { ...design.fronts, reveal } } : null,
+  appliesTo: (design, studioCtx) => hasRevealFronts(studioCtx, design),
 });
 
 /** How far a drawer's own front inside the carcass stands behind the front edge. */
@@ -43,7 +43,7 @@ export const INNER_FRONT_GAP_PARAMETER = defineParameter({
   saved: savedField('innerFrontGapMm', cabinetPiece),
   fallback: innerFallback('gap'),
   assign: saveField('innerFrontGapMm', cabinetPiece),
-  appliesTo: (_studioCtx, design) => cabinetPiece(design),
+  appliesTo: cabinetPiece,
 });
 
 /** The reveal between stacked inner drawer fronts (half of it to the boards over and under the stack). */
@@ -54,7 +54,7 @@ export const INNER_FRONT_REVEAL_PARAMETER = defineParameter({
   saved: savedField('innerFrontRevealMm', cabinetPiece),
   fallback: innerFallback('reveal'),
   assign: saveField('innerFrontRevealMm', cabinetPiece),
-  appliesTo: (_studioCtx, design) => cabinetPiece(design),
+  appliesTo: cabinetPiece,
 });
 
 /** The gap each side of an inner drawer front. */
@@ -65,7 +65,7 @@ export const INNER_FRONT_SIDE_GAP_PARAMETER = defineParameter({
   saved: savedField('innerFrontSideGapMm', cabinetPiece),
   fallback: innerFallback('side'),
   assign: saveField('innerFrontSideGapMm', cabinetPiece),
-  appliesTo: (_studioCtx, design) => cabinetPiece(design),
+  appliesTo: cabinetPiece,
 });
 
 /** The door handle's height from the floor, where a door spans it. Kitchen units place their handles by unit. */
@@ -76,7 +76,7 @@ export const HANDLE_HEIGHT_PARAMETER = defineParameter({
   saved: savedField('handleHeightMm', cabinetPiece),
   fallback: () => HANDLE_HEIGHT_MM,
   assign: saveField('handleHeightMm', cabinetPiece),
-  appliesTo: (_studioCtx, design) => cabinetPiece(design),
+  appliesTo: cabinetPiece,
 });
 
 export const FRONT_PARAMETERS = [FRONT_REVEAL_PARAMETER, INNER_FRONT_GAP_PARAMETER, INNER_FRONT_REVEAL_PARAMETER, INNER_FRONT_SIDE_GAP_PARAMETER, HANDLE_HEIGHT_PARAMETER] as const;

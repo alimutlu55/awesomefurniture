@@ -24,7 +24,7 @@ const platform = studioContext(platformCatalog());
  * worktops, a saved overhang survives save and load, and a sink stands on the worktop under it. */
 const stateOf = (design: EditorDesign) => ({ ...design, sel: 0, item: -1, divider: -1, space: null, open: false });
 const withOverhang = (design: EditorDesign, mm: number) => {
-  const next = parameter('worktopOverhang').assign!(PLATFORM_STUDIO, design, mm);
+  const next = parameter('worktopOverhang').assign!(design, mm, PLATFORM_STUDIO);
   assert.ok(next, `an overhang of ${mm} mm`);
   return next;
 };
@@ -52,8 +52,8 @@ test('worktop overhang · units with different overhangs are two worktops; equal
   const plain = createKitchenDesign(PLATFORM_STUDIO, 'base'), stone = withOverhang(createKitchenDesign(PLATFORM_STUDIO, 'base'), 30);
   assert.deepEqual(worktops([plain, stone]), [[[1], 60, 60], [[2], 60, 61]]);
   assert.deepEqual(worktops([stone, stone]), [[[1, 2], 120, 61]]);
-  assert.equal(parameter('worktopOverhang').assign!(PLATFORM_STUDIO, createKitchenDesign(PLATFORM_STUDIO, 'sink-top'), 30), null, 'a sink has no worktop of its own');
-  assert.equal(parameter('worktopOverhang').assign!(PLATFORM_STUDIO, createKitchenDesign(PLATFORM_STUDIO, 'upper'), 30), null, 'nor a wall unit');
+  assert.equal(parameter('worktopOverhang').assign!(createKitchenDesign(PLATFORM_STUDIO, 'sink-top'), 30, PLATFORM_STUDIO), null, 'a sink has no worktop of its own');
+  assert.equal(parameter('worktopOverhang').assign!(createKitchenDesign(PLATFORM_STUDIO, 'upper'), 30, PLATFORM_STUDIO), null, 'nor a wall unit');
 });
 
 test('worktop overhang · a saved overhang survives save and load; a project with none reads 2 cm', () => {

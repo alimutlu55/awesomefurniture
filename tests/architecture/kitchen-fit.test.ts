@@ -181,8 +181,8 @@ test('kitchen fit · each fitting\'s heights are the piece\'s own (B50)', async 
   assert.equal(createKitchenCover(PLATFORM_STUDIO, { ...base, ...heights({ cover: { max: 600 } }) } as never, 10).secs[0]![0]!.h, 60);
   // A thicker carcass refits the unit's fronts only within the piece's own heights.
   const carcass = parameter('carcassThickness'), cargo = createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo');
-  assert.equal(carcass.assign!(PLATFORM_STUDIO, cargo, 22)!.secs[0]![0]!.h, 73.6);
-  assert.equal(carcass.assign!(PLATFORM_STUDIO, { ...cargo, ...heights({ cargo: { min: 740 } }) } as never, 22), null);
-  assert.equal(carcass.assign!(PLATFORM_STUDIO, { ...cargo, ...heights({ cargo: { min: 740 } }) } as never, 19)!.secs[0]![0]!.h, 74.2);
+  assert.equal(carcass.assign!(cargo, 22, PLATFORM_STUDIO)!.secs[0]![0]!.h, 73.6);
+  assert.equal(carcass.assign!({ ...cargo, ...heights({ cargo: { min: 740 } }) } as never, 22, PLATFORM_STUDIO), null);
+  assert.equal(carcass.assign!({ ...cargo, ...heights({ cargo: { min: 740 } }) } as never, 19, PLATFORM_STUDIO)!.secs[0]![0]!.h, 74.2);
 });
 

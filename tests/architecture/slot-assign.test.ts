@@ -19,11 +19,11 @@ test('settable slots round-trip offered items and preserve new pieces at the pla
       for (const module of FURNITURE.filter(module => slot.kinds(module.key))) {
         const design = module.newDesign(PLATFORM_STUDIO), before = structuredClone(design);
         const label = `${collection.key}.${slot.key}.${module.key}`;
-        const platformId = slot.platformDefault(platformStudio(), design);
+        const platformId = slot.platformDefault(design, platformStudio());
         for (const { id, item } of offered) {
           if (slot.accepts && !slot.accepts(item)) continue;
-          const changed = slot.assign(PLATFORM_STUDIO, design, id);
-          assert.equal(slot.platformDefault(platformStudio(), changed), id, label);
+          const changed = slot.assign(design, id, PLATFORM_STUDIO);
+          assert.equal(slot.platformDefault(changed, platformStudio()), id, label);
           if (id === platformId) assert.deepEqual(changed, before, label);
         }
         assert.deepEqual(design, before, label);

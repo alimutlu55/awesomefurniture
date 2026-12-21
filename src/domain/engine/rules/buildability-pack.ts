@@ -44,7 +44,7 @@ function standUp(model: BuildModel, p: BuiltPiece): EngineFinding[] {
 export const buildabilityPack: RulePack = {
   key: 'buildability',
   label: 'Buildability',
-  evaluate: (studioCtx: StudioContext, model: BuildModel) => model.pieces.flatMap(p => [
+  evaluate: (model: BuildModel, studioCtx: StudioContext) => model.pieces.flatMap(p => [
     // Drilling defects are reported by the drilling pack, from the same findings.
     ...verifyPiece(studioCtx, p.make).filter(d => d.kind !== 'bore').map((d, k) => fromDefect(p, d, k)),
     ...standUp(model, p),

@@ -18,7 +18,7 @@ export function ownProductItem<T>(
   return {
     fields: [...OWN_PRODUCT_FIELDS, ...own.fields],
     build: (values, id, context) => toItem(own.build(values, id, context)),
-    check: (_studioCtx, item) => own.check(toVariant(item)),
+    check: (item) => own.check(toVariant(item)),
   };
 }
 
@@ -50,8 +50,8 @@ function hardwareCollection(entry: CollectedEntry): Collection<HardwareVariantSp
     // built with the entry are not offered (`fittingHardwareOffered`).
     slots: [{
       key: HARDWARE_PIECES_SLOT, label: entry.collection.label, kinds: everyKind, optional: true,
-      platformDefault: (studioCtx: StudioContext, design) => pieceVariant(studioCtx, design, entry).key,
-      assign: (studioCtx: StudioContext, design, id) => withHardwareVariant(studioCtx, design, entry.key, id),
+      platformDefault: (design, studioCtx: StudioContext) => pieceVariant(studioCtx, design, entry).key,
+      assign: (design, id, studioCtx: StudioContext) => withHardwareVariant(studioCtx, design, entry.key, id),
     }],
     ownItem: ownProductItem(entry, sameVariant, sameVariant),
   });

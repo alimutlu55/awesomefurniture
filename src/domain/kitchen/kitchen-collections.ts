@@ -59,7 +59,7 @@ export const KITCHEN_UNITS_COLLECTION = defineCollection<KitchenUnitType, 'kitch
   key: 'kitchen-units', label: 'Kitchen unit types',
   items: () => KITCHEN_UNIT_TYPES,
   idOf: type => type.id, labelOf: type => type.name,
-  ownItem: { fields: OWN_UNIT_FIELDS, build: buildOwnUnitType, check: (_studioCtx, ...args) => checkOwnUnitType(...args) },
+  ownItem: { fields: OWN_UNIT_FIELDS, build: buildOwnUnitType, check: checkOwnUnitType },
 });
 
 /** The slot of the preset a kitchen starts from (B91): a session that starts with a kitchen, a kitchen starter link and the

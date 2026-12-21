@@ -238,8 +238,8 @@ test('laundry · the basket goes in kitchen base and tall units, and stays in wa
   // default, at its entry's 25–45 cm.
   const wardrobeDesign = createEditorState(platformPort), kitchenDesign = createKitchenDesign(PLATFORM_STUDIO, 'tall', 'laundry-tower');
   for (const key of ['basketMinHeight', 'basketMaxHeight'] as const) {
-    assert.ok(parameter(key).appliesTo(PLATFORM_STUDIO, wardrobeDesign), `${key} applies to a wardrobe`);
-    assert.ok(parameter(key).appliesTo(PLATFORM_STUDIO, kitchenDesign), `${key} applies to a kitchen unit`);
+    assert.ok(parameter(key).appliesTo(wardrobeDesign, PLATFORM_STUDIO), `${key} applies to a wardrobe`);
+    assert.ok(parameter(key).appliesTo(kitchenDesign, PLATFORM_STUDIO), `${key} applies to a kitchen unit`);
   }
   assert.deepEqual(fittingHeightsOf(kitchenDesign, 'basket'), { min: fitting('basket')!.min, max: fitting('basket')!.max });
 });

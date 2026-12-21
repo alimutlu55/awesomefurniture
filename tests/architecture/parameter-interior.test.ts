@@ -36,7 +36,7 @@ const scene = (state: EditorState): EditorScene =>
 const save = (state: EditorState) => createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), scene(state)));
 const reopen = (json: string) => projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(json))!.wardrobes[0]!.state;
 const assign = (design: EditorDesign, key: Key, value: number) => {
-  const next = parameter(key).assign!(PLATFORM_STUDIO, design, value);
+  const next = parameter(key).assign!(design, value, PLATFORM_STUDIO);
   assert.ok(next, `${key} ${value}`);
   return next as EditorDesign;
 };
@@ -62,14 +62,14 @@ test('interior · the platform ranges, every one a saved setting in mm without a
 test('interior · rails belong to wardrobes and storage pieces, shelf insets to kitchen units with a carcass', () => {
   const wardrobe = createEditorState(platformPort), unit = kitchen();
   for (const key of RAIL_KEYS) {
-    assert.equal(parameter(key).appliesTo(PLATFORM_STUDIO, unit), false, key);
-    assert.equal(parameter(key).assign!(PLATFORM_STUDIO, unit, parameter(key).platform.min), null, key);
+    assert.equal(parameter(key).appliesTo(unit, PLATFORM_STUDIO), false, key);
+    assert.equal(parameter(key).assign!(unit, parameter(key).platform.min, PLATFORM_STUDIO), null, key);
   }
   for (const key of SHELF_KEYS) {
-    assert.equal(parameter(key).appliesTo(PLATFORM_STUDIO, wardrobe), false, key);
-    assert.equal(parameter(key).assign!(PLATFORM_STUDIO, wardrobe, parameter(key).platform.min), null, key);
-    for (const u of ['sink-top', 'hob-top', 'filler', 'end-panel']) assert.equal(parameter(key).appliesTo(PLATFORM_STUDIO, kitchen(u)), false, `${key} ${u}`);
-    for (const u of ['base', 'upper', 'tall']) assert.equal(parameter(key).appliesTo(PLATFORM_STUDIO, kitchen(u)), true, `${key} ${u}`);
+    assert.equal(parameter(key).appliesTo(wardrobe, PLATFORM_STUDIO), false, key);
+    assert.equal(parameter(key).assign!(wardrobe, parameter(key).platform.min, PLATFORM_STUDIO), null, key);
+    for (const u of ['sink-top', 'hob-top', 'filler', 'end-panel']) assert.equal(parameter(key).appliesTo(kitchen(u), PLATFORM_STUDIO), false, `${key} ${u}`);
+    for (const u of ['base', 'upper', 'tall']) assert.equal(parameter(key).appliesTo(kitchen(u), PLATFORM_STUDIO), true, `${key} ${u}`);
   }
 });
 

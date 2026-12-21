@@ -73,7 +73,7 @@ export interface FurnitureModule {
   /** The ways a piece of this kind may stand (piece-stand.ts), the one it stands as when nothing is saved first: what Size
    * offers. A kitchen unit stands as its unit does; a wardrobe on its plinth or on the floor; a storage piece as its preset
    * allows (a sideboard may hang). */
-  stands(studioCtx: StudioContext, design: FurnitureDesign): readonly PieceStand[];
+  stands(design: FurnitureDesign, studioCtx: StudioContext): readonly PieceStand[];
   /** Outer width, height and depth limits in centimetres: today's range narrowed by the piece's saved size limits
    * (furniture/size-limit-values.ts). */
   sizes(studioCtx: StudioContext, design: FurnitureDesign): { readonly w: SizeRange; readonly h: SizeRange; readonly d: SizeRange };

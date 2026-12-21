@@ -100,7 +100,7 @@ test('size limits · a new cabinet unit in the registry brings six more', () => 
 
 test('size limits · each applies to its own kind only: a storage piece its own, no filler, end panel, sink, hob or shelf', () => {
   const wardrobe = createInitialDesign();
-  const owners = (design: EditorDesign) => [...new Set(SIZE_LIMIT_PARAMETERS.filter(p => p.appliesTo(PLATFORM_STUDIO, design)).map(p => p.key.replace(/(Min|Max).*$/, '')))];
+  const owners = (design: EditorDesign) => [...new Set(SIZE_LIMIT_PARAMETERS.filter(p => p.appliesTo(design, PLATFORM_STUDIO)).map(p => p.key.replace(/(Min|Max).*$/, '')))];
   assert.deepEqual(owners(wardrobe), ['wardrobe']);
   for (const preset of PIECE_PRESETS) {
     const piece = { ...wardrobe, ...preset.size, piecePreset: preset.id } as EditorDesign;
@@ -112,7 +112,7 @@ test('size limits · each applies to its own kind only: a storage piece its own,
     const design = createKitchenDesign(PLATFORM_STUDIO, unit);
     const kind = cabinetUnits.some(entry => entry.key === unit) ? [`${unit}Unit`] : [];
     assert.deepEqual(owners(design), kind, unit);
-    assert.equal(SIZE_LIMIT_PARAMETERS.filter(p => p.appliesTo(PLATFORM_STUDIO, design)).length, kind.length * 6, unit);
+    assert.equal(SIZE_LIMIT_PARAMETERS.filter(p => p.appliesTo(design, PLATFORM_STUDIO)).length, kind.length * 6, unit);
   }
 });
 
@@ -134,7 +134,7 @@ test('size limits · assign refuses outside the range and a limit the piece does
   const base = createKitchenDesign(PLATFORM_STUDIO, 'base'), before = structuredClone(base);
   const run = (key: ParameterKey, d: EditorDesign, value: number) => {
     let reason: ParameterAssignRejectReason | undefined, message = '';
-    const updated = parameter(key).assign!(PLATFORM_STUDIO, d, value, { onReject: (r, m) => { reason = r; message = m; } });
+    const updated = parameter(key).assign!(d, value, PLATFORM_STUDIO, { onReject: (r, m) => { reason = r; message = m; } });
     return { updated, reason, message };
   };
   assert.equal(run('baseUnitMinWidth', base, 100).reason, 'outside-range');

@@ -85,7 +85,7 @@ const sorted = (value: unknown): unknown => Array.isArray(value) ? value.map(sor
   : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(k => [k, sorted((value as Record<string, unknown>)[k])])) : value;
 for (const preset of PIECE_PRESETS) test(`piece stand · a ${preset.name} stood another way and back is the same piece, at its starting, lowest and highest heights`, () => {
   const probe = room(), first = probe.commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, preset.id))!;
-  const stands = furnitureModule(first.state).stands(PLATFORM_STUDIO, first.state), [low, high] = furnitureModule(first.state).sizes(PLATFORM_STUDIO, first.state).h;
+  const stands = furnitureModule(first.state).stands(first.state, PLATFORM_STUDIO), [low, high] = furnitureModule(first.state).sizes(PLATFORM_STUDIO, first.state).h;
   // How a new one stands (on its plinth, or as its preset says first: wall shelves on the wall, a desk on the floor).
   const home = standOf(first.state);
   for (const height of [first.state.h, low, high]) for (const stand of stands.filter(s => s !== home)) {

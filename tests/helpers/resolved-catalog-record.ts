@@ -67,8 +67,8 @@ export function leaves(value: unknown, at = '', into: Record<string, unknown> = 
 /** The value a new piece of `module` reads for `parameter` when its business states nothing: the first of its new pieces
  * (with any of its methods) the parameter applies to. */
 function registryStart(parameter: Parameter, module: FurnitureModule, known: StudioContext): number | undefined {
-  const piece = module.newDesigns(known).flatMap(design => withEachMethod(design, METHODS)).find(design => parameter.appliesTo(known, design));
-  return piece === undefined ? undefined : parameter.saved(known, piece) ?? parameter.fallback(known, piece);
+  const piece = module.newDesigns(known).flatMap(design => withEachMethod(design, METHODS)).find(design => parameter.appliesTo(design, known));
+  return piece === undefined ? undefined : parameter.saved(piece, known) ?? parameter.fallback(piece, known);
 }
 
 export async function recordSource(name: GateSource) {

@@ -16,7 +16,7 @@ export const methodLimits: Rule = (studioCtx: StudioContext, _input, pieces) => 
   if (piece.fixture) return [];
   const { design, mark } = piece;
   return PARAMETERS.flatMap((parameter): ManufacturingFinding[] => {
-    if (!parameter.appliesTo(studioCtx, design)) return [];
+    if (!parameter.appliesTo(design, studioCtx)) return [];
     const breach = methodLimitBreach(studioCtx, design, parameter, param(studioCtx, design, parameter.key));
     return breach ? [{ id: `method-limit:${mark}:${parameter.key}`, severity: 'critical', area: 'assembly', marks: [mark],
       message: `${mark} ${parameter.label} ${breach.text}`, rule: 'A setting stays within what the piece\'s methods and hardware can build' }] : [];

@@ -147,8 +147,8 @@ export function checkParameterChoice(
   for (const module of limitProblems ? [] : kinds) {
     // "unsaved" is no number: the piece follows its own rule, which must then fit the limit as an absent default does.
     if (typeof defaults?.[module.key] === 'number') continue;
-    const outside = newDesignsOf(module, known).filter(piece => parameter.appliesTo(resolvingContext(known), piece))
-      .map(piece => parameter.saved(resolvingContext(known), piece) ?? parameter.fallback(resolvingContext(known), piece))
+    const outside = newDesignsOf(module, known).filter(piece => parameter.appliesTo(piece, resolvingContext(known)))
+      .map(piece => parameter.saved(piece, resolvingContext(known)) ?? parameter.fallback(piece, resolvingContext(known)))
       .find(outsideLimit);
     if (outside !== undefined) {
       problems.push({

@@ -22,7 +22,7 @@ export function gateByMethods<const List extends readonly Parameter[]>(list: Lis
     const ungated = parameter.appliesTo;
     return Object.freeze({
       ...parameter,
-      appliesTo: (studioCtx: StudioContext, design: Parameters<typeof ungated>[1]) => ungated(studioCtx, design)
+      appliesTo: (design: Parameters<typeof ungated>[0], studioCtx: StudioContext) => ungated(design, studioCtx)
         && by.some(method => pieceMethods(design, registry)[method.family] === method.key),
     });
   }) as unknown as List;

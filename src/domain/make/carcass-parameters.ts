@@ -19,8 +19,8 @@ export const TOP_RAIL_DEPTH = defineParameter({
   fallback: () => TOP_RAIL_DEPTH_MM,
   assign: saveField('topRailDepthMm', carriesWorktop),
   // The two rails leave an open gap between them: neither reaches the middle of the piece.
-  range: (_studioCtx, d, platform) => ({ min: platform.min, max: Math.max(platform.min, Math.min(platform.max, Math.floor(d.d * 10 / 2) - 10)) }),
-  appliesTo: (_studioCtx, ...args) => carriesWorktop(...args),
+  range: (d, platform) => ({ min: platform.min, max: Math.max(platform.min, Math.min(platform.max, Math.floor(d.d * 10 / 2) - 10)) }),
+  appliesTo: carriesWorktop,
 });
 
 export const CARCASS_PARAMETERS = [TOP_RAIL_DEPTH] as const;

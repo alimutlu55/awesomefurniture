@@ -56,12 +56,12 @@ test('refit · open and hinged pieces keep, face and remove rails exactly as bef
 
 test('refit · minHangingDepth faces rails front only where they are wide enough, and a resize then keeps them', () => {
   const faced = (w: number) => {
-    const design = parameter('minHangingDepth').assign!(PLATFORM_STUDIO, Object.assign(railsBehindDoors(createEditorState(platform)), { w }), 600) as EditorDesign;
+    const design = parameter('minHangingDepth').assign!(Object.assign(railsBehindDoors(createEditorState(platform)), { w }), 600, PLATFORM_STUDIO) as EditorDesign;
     return design.secs.slice(0, 2).map(bay => bay.map(it => `${it.k}:${it.front ? 'front' : 'side'}`).join(' '));
   };
   assert.deepEqual(faced(100), ['short:side', 'long:side'], '100 cm: bays of 47.3 cm are too narrow to face front');
   assert.deepEqual(faced(120), ['short:front', 'long:front'], '120 cm: bays of 57.3 cm');
-  const narrow = parameter('minHangingDepth').assign!(PLATFORM_STUDIO, railsBehindDoors(createEditorState(platform)), 600) as EditorDesign;
+  const narrow = parameter('minHangingDepth').assign!(railsBehindDoors(createEditorState(platform)), 600, PLATFORM_STUDIO) as EditorDesign;
   const rules = createWardrobeGeometry(PLATFORM_STUDIO, () => narrow as never);
   narrow.h -= 2;
   createSizingCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => narrow as never, effects: { report: () => {}, milestone: () => {}, changed: () => {} }, rules: rules as never }).refitAfterSize();

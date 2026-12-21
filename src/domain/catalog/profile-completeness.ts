@@ -78,7 +78,7 @@ export function collectionGaps(collection: AnyCollection, value: unknown, kinds:
       || platform.some(entry => allowed.has(entry.id) && !retired.has(entry.id) && (slot.accepts?.(entry.item) ?? true));
     for (const module of needed ? kinds : []) {
       if (!slot.kinds(module.key) || Object.hasOwn(perKind, module.key)) continue;
-      if (slot.platformDefault(resolvingContext(known), newDesignOf(module, known)) === undefined) continue;
+      if (slot.platformDefault(newDesignOf(module, known), resolvingContext(known)) === undefined) continue;
       problems.push({ path: `defaults.${slot.key}.${module.key}`, message: NOT_STATED });
     }
   }

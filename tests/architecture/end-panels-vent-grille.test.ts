@@ -27,7 +27,7 @@ const room = () => {
   return { scene, commands: createSceneCommands(() => scene, { studioCtx: platformPort }) };
 };
 const assigned = (design: EditorDesign, key: 'endPanelDefaultThickness' | 'ventGrilleWidth' | 'ventGrilleHeight', mm: number) => {
-  const next = parameter(key).assign!(PLATFORM_STUDIO, design, mm);
+  const next = parameter(key).assign!(design, mm, PLATFORM_STUDIO);
   assert.ok(next, `${key} ${mm}`);
   return next;
 };
@@ -77,9 +77,9 @@ test('end panels and vent grille · the three values fall back to 18, 600 and 10
   const pane = createKitchenDesign(PLATFORM_STUDIO, 'end-panel');
   assert.equal(param(PLATFORM_STUDIO, pane, 'endPanelDefaultThickness'), 18);
   assert.equal(assigned(pane, 'endPanelDefaultThickness', 25).w, 2.5);
-  assert.equal(parameter('ventGrilleWidth').appliesTo(PLATFORM_STUDIO, pane), false);
-  assert.equal(parameter('endPanelDefaultThickness').appliesTo(PLATFORM_STUDIO, createKitchenDesign(PLATFORM_STUDIO, 'filler')), false, 'a filler has no end panels');
-  assert.equal(parameter('endPanelDefaultThickness').appliesTo(PLATFORM_STUDIO, createKitchenDesign(PLATFORM_STUDIO, 'sink-top')), false, 'nor a sink');
+  assert.equal(parameter('ventGrilleWidth').appliesTo(pane, PLATFORM_STUDIO), false);
+  assert.equal(parameter('endPanelDefaultThickness').appliesTo(createKitchenDesign(PLATFORM_STUDIO, 'filler'), PLATFORM_STUDIO), false, 'a filler has no end panels');
+  assert.equal(parameter('endPanelDefaultThickness').appliesTo(createKitchenDesign(PLATFORM_STUDIO, 'sink-top'), PLATFORM_STUDIO), false, 'nor a sink');
 });
 
 test('vent grille · switching on: only a size above 0 on a unit with no grille, fitted to the unit', () => {

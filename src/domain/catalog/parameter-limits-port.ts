@@ -55,7 +55,7 @@ export function parameterLimits(catalog: { readonly parameters: ResolvedParamete
     refusal(studioCtx: StudioContext, key: string, design: ParameterDesign, value: number): LimitRefusal | undefined {
       const resolved = catalog.parameters.get(key), { parameter, limit: chosen } = resolved, { unit, label } = parameter;
       // The value that leaves the part out (no plinth) is buildable on every piece: only the business's own limit decides.
-      if (isOff(parameter, value) && parameter.appliesTo(resolvingContext(studioCtx), design)) {
+      if (isOff(parameter, value) && parameter.appliesTo(design, resolvingContext(studioCtx))) {
         return allows(chosen, value) ? undefined : { reason: 'not-offered', message: named(`${label} is ${limitText(chosen, unit)} here.`) };
       }
       // First the piece: a value it cannot be built with keeps today's message, whatever the business allows.

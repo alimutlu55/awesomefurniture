@@ -35,7 +35,7 @@ const readAtCreation: ParameterDefinition<'probeAtCreation'> = {
 
 const AXES = [['w', 'Width', 'width'], ['h', 'Height', 'height'], ['d', 'Depth', 'depth']] as const;
 const shape = (p: typeof STARTING_PARAMETERS[number]) => ({
-  key: p.key, label: p.label, min: p.platform.min, max: p.platform.max, fallback: p.fallback(PLATFORM_STUDIO, createInitialDesign()),
+  key: p.key, label: p.label, min: p.platform.min, max: p.platform.max, fallback: p.fallback(createInitialDesign(), PLATFORM_STUDIO),
   read: p.readAtCreation ?? false,
 });
 
@@ -64,7 +64,7 @@ test('starting sizes · a hundred parameters: eighty-one starting sizes, twelve 
     ...['bookcase', 'bookcaseCupboard', 'wallShelves', 'wallCupboard', 'displayCabinet', 'drinksCabinet', 'desk', 'storageBench', 'windowSeat',
       'lockers', 'tallCupboard', 'toyStorage', 'changingUnit', 'bathroomTall', 'mirrorCabinet']
       .flatMap(piece => ['Width', 'Height', 'Depth'].map(axis => `${piece}PieceDefault${axis}`))]);
-  assert.deepEqual(STARTING_SIZE_PARAMETERS.map(p => p.fallback(PLATFORM_STUDIO, wardrobe)),
+  assert.deepEqual(STARTING_SIZE_PARAMETERS.map(p => p.fallback(wardrobe, PLATFORM_STUDIO)),
     [2000, 2300, 600, 600, 860, 580, 600, 700, 350, 600, 2150, 580, 800, 900, 450, 1800, 750, 450, 2000, 500, 400, 800, 1200, 350,
       1000, 2510, 600, 1000, 2510, 600, 600, 2510, 600, 600, 2510, 600,
       800, 2000, 350, 800, 2000, 350, 800, 600, 250, 800, 600, 350, 800, 1900, 400, 1000, 1200, 450, 1400, 750, 600, 1200, 450, 400,
@@ -77,7 +77,7 @@ test('starting sizes · a hundred parameters: eighty-one starting sizes, twelve 
       fallback: own * 10, read: true };
   }) : []);
   assert.deepEqual(PRESET_SIZE_PARAMETERS.map(shape), sized);
-  assert.deepEqual(PRESET_SIZE_PARAMETERS.map(p => `${p.key} ${p.fallback(PLATFORM_STUDIO, wardrobe)}`), ['wineCoolerPresetWidth 300', 'barCounterPresetHeight 1000', 'liftPresetWidth 800', 'liftPresetHeight 400',
+  assert.deepEqual(PRESET_SIZE_PARAMETERS.map(p => `${p.key} ${p.fallback(wardrobe, PLATFORM_STUDIO)}`), ['wineCoolerPresetWidth 300', 'barCounterPresetHeight 1000', 'liftPresetWidth 800', 'liftPresetHeight 400',
     'microwavePresetWidth 600', 'microwavePresetHeight 480', 'hoodPresetWidth 600', 'hoodPresetHeight 400', 'cargoPresetWidth 300',
     'cornerPresetWidth 1000', 'cargoTallPresetWidth 400', 'fridgeTallPresetHeight 1900']);
   // The wall unit's height: 1000–2000 mm, today's 142 cm.
@@ -99,7 +99,7 @@ test('starting sizes · a hundred parameters: eighty-one starting sizes, twelve 
     assert.deepEqual(p.levels, ['business'], p.key);
     assert.equal(p.group, 'startingSizes', p.key);
     assert.equal(p.field, false, p.key);
-    assert.equal(p.saved(PLATFORM_STUDIO, wardrobe), undefined, p.key);
+    assert.equal(p.saved(wardrobe, PLATFORM_STUDIO), undefined, p.key);
     assert.equal(typeof p.assign, p.readAtCreation ? 'undefined' : 'function', p.key);
   }
   // Registered after the fitting heights and before the size limits, which stay last.
@@ -110,7 +110,7 @@ test('starting sizes · a hundred parameters: eighty-one starting sizes, twelve 
   // Keys are literal types.
   assert.equal(parameter('liftPresetWidth').label, 'Lift-up wall cabinet: width');
   assert.equal(parameter('cargoTallPresetWidth').label, 'Tall cargo: width');
-  assert.equal(parameter('upperUnitElevation').fallback(PLATFORM_STUDIO, wardrobe), 1420);
+  assert.equal(parameter('upperUnitElevation').fallback(wardrobe, PLATFORM_STUDIO), 1420);
   // @ts-expect-error a sink declares no size of its own
   assert.throws(() => parameter('sinkTopPresetWidth'), /Unknown parameter/);
   // @ts-expect-error a base unit stands on the floor
@@ -124,7 +124,7 @@ test('starting sizes · each applies to its own size kind only', () => {
     const kind = SIZE_KINDS.find(kind => p.key.startsWith(kind.key))
       ?? SIZE_KINDS.find(kind => kind.unit === KITCHEN_PRESETS.find(preset => p.key.startsWith(preset.key.replace(/-(\w)/g, (_, c: string) => c.toUpperCase()) + 'Preset'))?.unit);
     assert.ok(kind, p.key);
-    for (const piece of pieces) assert.equal(p.appliesTo(PLATFORM_STUDIO, piece), sizeKindOf(PLATFORM_STUDIO, piece)?.key === kind.key, `${p.key} on ${piece.unit ?? piece.piecePreset ?? 'wardrobe'}`);
+    for (const piece of pieces) assert.equal(p.appliesTo(piece, PLATFORM_STUDIO), sizeKindOf(PLATFORM_STUDIO, piece)?.key === kind.key, `${p.key} on ${piece.unit ?? piece.piecePreset ?? 'wardrobe'}`);
   }
 });
 
@@ -135,7 +135,7 @@ test('starting sizes · a value read at creation is the business level only, nev
   assert.equal(entry.field, false);
   assert.throws(() => defineParameter({ ...readAtCreation, levels: ['business', 'piece'] }), /only the business level/);
   assert.throws(() => defineParameter({ ...readAtCreation, levels: ['piece'] }), /only the business level/);
-  assert.throws(() => defineParameter({ ...readAtCreation, assign: (_studioCtx, design) => design }), /never assigned/);
+  assert.throws(() => defineParameter({ ...readAtCreation, assign: (design) => design }), /never assigned/);
   assert.throws(() => defineParameter({ ...readAtCreation, field: true }), /no editor field/);
   const { field: _field, ...defaultField } = readAtCreation;
   assert.throws(() => defineParameter(defaultField), /no editor field/);

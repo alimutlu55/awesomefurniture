@@ -137,8 +137,8 @@ test('stock sheet · a 3.2 mm kerf is accepted by the profile, the stamp and the
   assert.deepEqual(refused.ok ? [] : refused.problems, [{ path: 'parameters.sawKerf.defaults.wardrobe', message: 'must be a multiple of 0.1 from 1' }]);
 
   const kerf = parameter('sawKerf');
-  assert.equal(kerf.assign!(testStudio, createInitialDesign(), 3.2)?.construction?.sawKerfMm, 3.2);
-  assert.equal(kerf.assign!(testStudio, createInitialDesign(), 3.25)?.construction?.sawKerfMm, undefined, 'the saved format keeps no value off the step');
+  assert.equal(kerf.assign!(createInitialDesign(), 3.2, testStudio)?.construction?.sawKerfMm, 3.2);
+  assert.equal(kerf.assign!(createInitialDesign(), 3.25, testStudio)?.construction?.sawKerfMm, undefined, 'the saved format keeps no value off the step');
   assert.equal(constructionOf({ construction: { sawKerfMm: 3.25 } }).sawKerfMm, undefined);
 
   const doc = JSON.parse(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(documentOf(stamped()))) as Record<string, any>;
@@ -191,7 +191,7 @@ test('stock sheet · a whole-millimetre step stays exact: a value off the whole 
   const off = 800.0000005;
   assert.ok(!resolveCatalog(completeProfile({ parameters: { handleHeight: { defaults: { wardrobe: off } } } }), { business: 'exact' }).ok);
   assert.equal(constructionOf({ construction: { handleHeightMm: off } }).handleHeightMm, undefined);
-  assert.equal(parameter('handleHeight').assign!(testStudio, createInitialDesign(), off)?.construction?.handleHeightMm, undefined);
+  assert.equal(parameter('handleHeight').assign!(createInitialDesign(), off, testStudio)?.construction?.handleHeightMm, undefined);
   assert.ok(!parameterSchema(parameter('handleHeight')).safeParse(off).success);
   assert.ok(parameterSchema(parameter('sawKerf')).safeParse(3.2).success);
   assert.ok(!parameterSchema(parameter('sawKerf')).safeParse(3.25).success);

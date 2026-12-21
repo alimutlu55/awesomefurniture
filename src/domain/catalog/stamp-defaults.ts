@@ -70,7 +70,7 @@ export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own:
     if (!allows(catalog.parameters.get('carcassThickness').limitFor(design, known), carcassSlotItem.thicknessMm)) return 'outside-range';
     if (carcassSlotItem.thicknessMm !== DEFAULT_BOARD_MM) {
       let reason: ParameterAssignRejectReason = 'does-not-fit';
-      const updated = CARCASS_THICKNESS.assign!(resolvingContext(known), design, carcassSlotItem.thicknessMm, {
+      const updated = CARCASS_THICKNESS.assign!(design, carcassSlotItem.thicknessMm, resolvingContext(known), {
         materials: offeredMaterials,
         onReject: r => { reason = r; },
       });
@@ -124,8 +124,8 @@ export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own:
         beforeDrawerSlot = design;
         drawerSlotItem = item as BoardDecorSKU | undefined;
       }
-      const assignSlot = slot.assign as (studioCtx: StudioContext, d: EditorDesign, itemId: string, item?: unknown) => EditorDesign;
-      design = assignSlot(resolvingContext(known), design, id, item);
+      const assignSlot = slot.assign as (d: EditorDesign, itemId: string, studioCtx: StudioContext, item?: unknown) => EditorDesign;
+      design = assignSlot(design, id, resolvingContext(known), item);
     }
     // Validate slots that have no numeric parameter default immediately (before other parameters run).
     if (key === 'materials') {
@@ -148,16 +148,16 @@ export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own:
     const { key, parameter: entry } = setting, { assign } = entry;
     if (rejectedCarcass && key === 'carcassThickness') continue;
     const ownValue = Object.hasOwn(own, key), value = ownValue ? own[key] : setting.defaultFor(kind);
-    if (value === undefined || !assign || !entry.appliesTo(resolvingContext(known), design)) continue;
+    if (value === undefined || !assign || !entry.appliesTo(design, resolvingContext(known))) continue;
     // D3: a stated default is written only where the piece would not already read it. A number on an entry whose unsaved
     // piece follows a rule of its own (`unsaved`: a material's stock, a grille's switch) is always written, with its role.
-    if (!ownValue && !entry.unsaved && value === (entry.saved(resolvingContext(known), design) ?? entry.fallback(resolvingContext(known), design))) continue;
+    if (!ownValue && !entry.unsaved && value === (entry.saved(design, resolvingContext(known)) ?? entry.fallback(design, resolvingContext(known)))) continue;
     if (!allows(setting.limitFor(design, known), value)) {
       skipped.push({ key, value, reason: 'outside-range' });
       continue;
     }
     let reason: ParameterAssignRejectReason = 'does-not-fit';
-    const updated = assign(resolvingContext(known), design, value, {
+    const updated = assign(design, value, resolvingContext(known), {
       materials: offeredMaterials,
       onReject: r => { reason = r; },
     });

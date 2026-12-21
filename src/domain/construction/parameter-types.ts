@@ -48,16 +48,16 @@ export interface ParameterDefinition<Key extends string = string> {
   /** Hardware fixing into these board roles can narrow the range. */
   readonly boards?: readonly MountTarget[];
   /** The value the design saved, read where it is saved today; undefined when it saved none. */
-  readonly saved: (studioCtx: StudioContext, design: ParameterDesign) => number | undefined;
+  readonly saved: (design: ParameterDesign, studioCtx: StudioContext) => number | undefined;
   /** The value when nothing is saved: today's own function, never a retyped number. */
-  readonly fallback: (studioCtx: StudioContext, design: ParameterDesign) => number;
+  readonly fallback: (design: ParameterDesign, studioCtx: StudioContext) => number;
   /** Apply the piece-level edit without mutating its input. Null means the piece cannot take it. */
-  readonly assign?: (studioCtx: StudioContext, design: ParameterDesign, value: number, context?: ParameterAssignContext) => ParameterDesign | null;
+  readonly assign?: (design: ParameterDesign, value: number, studioCtx: StudioContext, context?: ParameterAssignContext) => ParameterDesign | null;
   /** A value a business sets and a piece's creator reads when it makes a new one (a preset's own size, where a wall
    * unit hangs): never stamped, never saved, no editor field (B51). */
   readonly readAtCreation?: true;
   /** Narrows the platform range for one piece (a grille no wider than the unit, the heights a unit is made in). */
-  readonly range?: (studioCtx: StudioContext, design: ParameterDesign, platform: ParameterRange) => ParameterRange;
+  readonly range?: (design: ParameterDesign, platform: ParameterRange, studioCtx: StudioContext) => ParameterRange;
   /** The value that leaves the part out (`plinthHeight`: 0, no plinth). On every piece the parameter applies to it is
    * buildable whatever the entry's rule, the piece's methods and its hardware say, when the platform range holds it;
    * whether a business offers it is its own limit's (`ParameterLimits.refusal`). */
@@ -66,7 +66,7 @@ export interface ParameterDefinition<Key extends string = string> {
    * are checked as a pair (catalog/parameters-section.ts). */
   readonly atMost?: string;
   /** Whether the setting exists for this piece. Ask the unit, the module or a trait, never a list of kinds. */
-  readonly appliesTo: (studioCtx: StudioContext, design: ParameterDesign) => boolean;
+  readonly appliesTo: (design: ParameterDesign, studioCtx: StudioContext) => boolean;
   /** The section of a business's form it sits in (`parameter-groups.ts`). */
   readonly group: ParameterGroupKey;
   /** The editor field's label, word for word. */

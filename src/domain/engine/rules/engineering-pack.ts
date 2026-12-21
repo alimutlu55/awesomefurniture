@@ -84,5 +84,5 @@ function finding(studioCtx: StudioContext, p: BuiltPiece, l: LoadCheck): EngineF
 export const engineeringPack: RulePack = {
   key: 'engineering',
   label: 'Engineering',
-  evaluate: (studioCtx: StudioContext, model: BuildModel) => model.pieces.flatMap(p => p.loads.flatMap(l => finding(studioCtx, p, l) ?? [])),
+  evaluate: (model: BuildModel, studioCtx: StudioContext) => model.pieces.flatMap(p => p.loads.flatMap(l => finding(studioCtx, p, l) ?? [])),
 };

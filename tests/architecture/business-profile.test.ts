@@ -45,7 +45,7 @@ test('business defaults belong to workshop standards that apply to a new piece',
     .filter(method => method.parameters?.length && METHODS.applies(method, furnitureModule(piece)))
     .map(method => withMethod(piece, family.key, method.key)));
   for (const parameter of parameters) {
-    assert.ok(newPieces.some(piece => parameter.appliesTo(PLATFORM_STUDIO, piece) || withOwner(piece).some(built => parameter.appliesTo(PLATFORM_STUDIO, built))), parameter.key);
+    assert.ok(newPieces.some(piece => parameter.appliesTo(piece, PLATFORM_STUDIO) || withOwner(piece).some(built => parameter.appliesTo(built, PLATFORM_STUDIO))), parameter.key);
   }
 });
 

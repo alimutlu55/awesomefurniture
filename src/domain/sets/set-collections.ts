@@ -47,5 +47,5 @@ export const FURNITURE_SETS_COLLECTION = defineCollection<FurnitureSet, 'furnitu
   items: () => FURNITURE_SETS,
   idOf: set => set.id, labelOf: set => set.name,
   renamable: true,
-  ownItem: { fields: OWN_SET_FIELDS, build: buildOwnSet, check: (_studioCtx, ...args) => checkOwnSet(...args) },
+  ownItem: { fields: OWN_SET_FIELDS, build: buildOwnSet, check: checkOwnSet },
 });

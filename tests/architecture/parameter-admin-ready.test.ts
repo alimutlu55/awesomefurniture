@@ -52,10 +52,10 @@ type WithGap = EditorDesign & { wallGapMm?: number };
 const wallGap = defineParameter({
   key: 'wallGap', unit: 'mm', platform: { min: 2, max: 10, step: 1 }, levels: ['business', 'piece'], group: 'backs',
   label: 'Gap to the wall', help: 'How far the piece stands from the wall behind it.',
-  saved: (_studioCtx, d) => (d as WithGap).wallGapMm,
+  saved: (d) => (d as WithGap).wallGapMm,
   fallback: () => 4,
-  assign: (_studioCtx, d, wallGapMm) => ({ ...d, wallGapMm }) as WithGap,
-  appliesTo: (_studioCtx, d) => d.product !== 'kitchen',
+  assign: (d, wallGapMm) => ({ ...d, wallGapMm }) as WithGap,
+  appliesTo: (d) => d.product !== 'kitchen',
 });
 const registry = parameterRegistry([...PARAMETERS, wallGap] as const);
 

@@ -35,7 +35,7 @@ const scene = (state: EditorState): EditorScene =>
 const save = (state: EditorState) => createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), scene(state)));
 const reopen = (json: string) => projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(json))!.wardrobes[0]!.state;
 const assign = (design: EditorDesign, key: typeof KEYS[number], value: number) => {
-  const next = parameter(key).assign!(PLATFORM_STUDIO, design, value);
+  const next = parameter(key).assign!(design, value, PLATFORM_STUDIO);
   assert.ok(next, `${key} ${value}`);
   return next as EditorDesign;
 };
@@ -61,8 +61,8 @@ test('front fit · a kitchen unit has a reveal (3 mm), and no inner front or han
   const unit = kitchen();
   assert.equal(param(PLATFORM_STUDIO, unit, 'frontReveal'), 3);
   for (const key of KEYS.slice(1)) {
-    assert.equal(parameter(key).appliesTo(PLATFORM_STUDIO, unit), false, key);
-    assert.equal(parameter(key).assign!(PLATFORM_STUDIO, unit, parameter(key).platform.min), null, key);
+    assert.equal(parameter(key).appliesTo(unit, PLATFORM_STUDIO), false, key);
+    assert.equal(parameter(key).assign!(unit, parameter(key).platform.min, PLATFORM_STUDIO), null, key);
   }
   assert.equal(frontRevealMmOf(assign(unit, 'frontReveal', 2)), 2);
 });
@@ -122,7 +122,7 @@ test('front fit · the reveal choices are the range\'s steps; the reveal reaches
   legacy.construction = { joints: 'confirmat', back: 'nailed', panelThicknessMm: 24 };
   assert.equal(hasFronts(PLATFORM_STUDIO, legacy, { legacy: true }), true);
   assert.equal(hasFronts(PLATFORM_STUDIO, legacy, { legacy: false }), false);
-  assert.equal(parameter('frontReveal').appliesTo(PLATFORM_STUDIO, legacy), true);
-  assert.equal(parameter('frontThickness').appliesTo(PLATFORM_STUDIO, legacy), false);
+  assert.equal(parameter('frontReveal').appliesTo(legacy, PLATFORM_STUDIO), true);
+  assert.equal(parameter('frontThickness').appliesTo(legacy, PLATFORM_STUDIO), false);
   assert.equal(hasFronts(PLATFORM_STUDIO, kitchen(), { legacy: false }), true);
 });

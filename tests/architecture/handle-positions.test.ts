@@ -49,7 +49,7 @@ function drawn(s: EditorState) {
 }
 
 test('B49: the piece\'s handle height moves every door handle, in Make and in 3D; a kitchen keeps 100 cm', () => {
-  const s = wardrobe(), low = parameter('handleHeight').assign!(PLATFORM_STUDIO, s, 900) as EditorState;
+  const s = wardrobe(), low = parameter('handleHeight').assign!(s, 900, PLATFORM_STUDIO) as EditorState;
   assert.equal(handleHeightOf(low), 90);
   const handles = made(low).fittings.filter(f => f.kind === 'handle');
   assert.equal(handles.length, 4);

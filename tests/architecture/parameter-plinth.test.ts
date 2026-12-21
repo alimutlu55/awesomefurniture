@@ -42,7 +42,7 @@ const platformPort = studioContext(platformCatalog());
 /** B11: one plinth height for every floor-standing piece, and a kitchen run's plinth setback, at 100 mm and 150 mm. */
 const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a} is not ${b}`);
 const withPlinth = (design: EditorDesign, cm: number) => {
-  const next = parameter('plinthHeight').assign!(PLATFORM_STUDIO, design, cm);
+  const next = parameter('plinthHeight').assign!(design, cm, PLATFORM_STUDIO);
   assert.ok(next, `a plinth of ${cm} cm`);
   return next;
 };
@@ -78,9 +78,9 @@ test('plinth · a wardrobe ranges over the heights it can be made in', () => {
   assert.deepEqual(parameterRange(PLATFORM_STUDIO, { ...createEditorState(platformPort), h: 220 }, 'plinthHeight'), { min: 5, max: 30, limitedBy: frame });
   assert.deepEqual(parameterRange(PLATFORM_STUDIO, { ...createEditorState(platformPort), h: 295 }, 'plinthHeight'), { min: 5, max: 13, limitedBy: frame });
   assert.deepEqual(parameterRange(PLATFORM_STUDIO, { ...createEditorState(platformPort), h: 300 }, 'plinthHeight'), { min: 5, max: 8, limitedBy: frame });
-  assert.equal(parameter('plinthHeight').assign!(PLATFORM_STUDIO, { ...createEditorState(platformPort), h: 295 }, 20), null, 'past 300 cm');
-  assert.equal(parameter('plinthHeight').assign!(PLATFORM_STUDIO, createKitchenDesign(PLATFORM_STUDIO, 'upper'), 10), null, 'a wall unit has no plinth');
-  assert.equal(parameter('plinthSetback').assign!(PLATFORM_STUDIO, createEditorState(platformPort), 8), null, 'a wardrobe on a plinth frame has no plinth board');
+  assert.equal(parameter('plinthHeight').assign!({ ...createEditorState(platformPort), h: 295 }, 20, PLATFORM_STUDIO), null, 'past 300 cm');
+  assert.equal(parameter('plinthHeight').assign!(createKitchenDesign(PLATFORM_STUDIO, 'upper'), 10, PLATFORM_STUDIO), null, 'a wall unit has no plinth');
+  assert.equal(parameter('plinthSetback').assign!(createEditorState(platformPort), 8, PLATFORM_STUDIO), null, 'a wardrobe on a plinth frame has no plinth board');
   assert.equal(parameterRange(PLATFORM_STUDIO, createKitchenDesign(PLATFORM_STUDIO, 'base'), 'plinthSetback').max, 15);
   assert.equal(parameterRange(PLATFORM_STUDIO, { ...createKitchenDesign(PLATFORM_STUDIO, 'base'), d: 20 }, 'plinthSetback').max, 10, 'never past half a shallow unit');
 });
@@ -171,7 +171,7 @@ test('plinth · a shaped top rises by the same rounded amount as the piece', () 
   const start = createFromTemplate('sloped', { studioCtx: PLATFORM_STUDIO, w: 200, h: 230, maxN: 6 });
   const shaped = { ...hinged(), shape: start.shape, n: start.n, wt: start.wt, h: 230 };
   // 10.004 cm is 2.004 above the 8 cm default; the height is kept to 0.01 cm, and the top must follow it exactly.
-  const next = parameter('plinthHeight').assign!(PLATFORM_STUDIO, shaped, 10.004)!;
+  const next = parameter('plinthHeight').assign!(shaped, 10.004, PLATFORM_STUDIO)!;
   assert.equal(next.h, 232);
   assert.equal(Math.max(...next.shape!.top.map(p => p.y)), next.h, 'the highest point of the top is the height');
   assert.deepEqual(next.shape!.top.map((p, i) => p.y - shaped.shape!.top[i]!.y), next.shape!.top.map(() => 2));

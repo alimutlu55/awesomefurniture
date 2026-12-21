@@ -120,7 +120,7 @@ test('storage pieces · fallbacks: the preset\'s size, and the wardrobe\'s range
 
 test('storage pieces · the kinds keep to themselves', () => {
   const wardrobe = createEditorState(platformPort), chest = createEditorState(platformPort, 'chest'), sideboard = createEditorState(platformPort, 'sideboard');
-  const applies = (key: ParameterKey, design: EditorDesign) => PARAMETERS.find(entry => entry.key === key)!.appliesTo(PLATFORM_STUDIO, design);
+  const applies = (key: ParameterKey, design: EditorDesign) => PARAMETERS.find(entry => entry.key === key)!.appliesTo(design, PLATFORM_STUDIO);
   assert.equal(applies('wardrobeDefaultWidth', chest), false);
   assert.equal(applies('wardrobeMaxWidth', chest), false);
   assert.equal(applies('chestPieceDefaultWidth', chest), true);

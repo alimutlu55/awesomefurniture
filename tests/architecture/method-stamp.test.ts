@@ -18,9 +18,9 @@ type Raised = EditorDesign & { raiseHeightMm?: number };
 const raiseHeight = defineParameter({
   key: 'raiseHeight', unit: 'mm', platform: { min: 20, max: 80, step: 1 }, levels: ['business', 'piece'], group: 'backs',
   label: 'Raise height', help: 'How far a raised base lifts the piece off the floor.',
-  saved: (_studioCtx, d) => (d as Raised).raiseHeightMm,
+  saved: (d) => (d as Raised).raiseHeightMm,
   fallback: () => 40,
-  assign: (_studioCtx, d, raiseHeightMm) => ({ ...d, raiseHeightMm }) as Raised,
+  assign: (d, raiseHeightMm) => ({ ...d, raiseHeightMm }) as Raised,
   appliesTo: () => true,
 });
 const methods = methodRegistry([

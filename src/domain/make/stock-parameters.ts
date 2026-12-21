@@ -24,7 +24,7 @@ const stockParameter = <const Key extends typeof STOCK_FIELDS[number][0]>(
   saved: savedField(field, hasSheetParts),
   fallback: () => PLATFORM_SHEET[axis],
   assign: saveField(field, hasSheetParts),
-  appliesTo: (_studioCtx, ...args) => hasSheetParts(...args),
+  appliesTo: hasSheetParts,
 });
 
 /** What the edgebander mills off each straight edge before it glues the tape on (pre-milling): the saw cuts each banded
@@ -37,7 +37,7 @@ const EDGE_PRE_MILL = defineParameter({
   saved: savedField('edgePreMillMm', hasSheetParts),
   fallback: () => 0,
   assign: saveField('edgePreMillMm', hasSheetParts),
-  appliesTo: (_studioCtx, ...args) => hasSheetParts(...args),
+  appliesTo: hasSheetParts,
 });
 
 export const STOCK_PARAMETERS = [...STOCK_FIELDS.map(([key, field, axis, label, help]) => stockParameter(key, field, axis, label, help)), EDGE_PRE_MILL];

@@ -236,7 +236,7 @@ function buildPart<T>(
     if (collection.idOf(item) !== full) {
       return { ok: false, problems: [{ path: at, message: 'the item was not built with the id it was given' }] };
     }
-    const found = definition.check?.(resolvingContext(known), item) ?? [];
+    const found = definition.check?.(item, resolvingContext(known)) ?? [];
     if (found.length > 0) return { ok: false, problems: prefixed(at, found) };
     return { ok: true, id: full, item };
   } catch (error) {

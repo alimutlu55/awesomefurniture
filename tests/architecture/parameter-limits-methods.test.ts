@@ -19,7 +19,7 @@ type Lifted = EditorDesign & { liftCm?: number };
 const lift = defineParameter({
   key: 'liftHeight', unit: 'cm', platform: { min: 0, max: 30, step: .1 }, off: 0, levels: ['business', 'piece'], group: 'base',
   label: 'Lift height', help: 'How far the piece stands off the floor.',
-  saved: (_studioCtx, d) => (d as Lifted).liftCm, fallback: () => 8, assign: (_studioCtx, d, liftCm) => ({ ...d, liftCm }) as Lifted, appliesTo: () => true,
+  saved: (d) => (d as Lifted).liftCm, fallback: () => 8, assign: (d, liftCm) => ({ ...d, liftCm }) as Lifted, appliesTo: () => true,
 });
 const methods = methodRegistry([
   defineMethodFamily({ key: 'test-lift', label: 'Test lift', appliesTo: module => module.autoDesign, default: 'frame' }),

@@ -30,7 +30,7 @@ const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATF
 
 const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a} is not ${b}`);
 const assign = (key: Parameters<typeof parameter>[0], design: EditorDesign, value: number) => {
-  const next = parameter(key).assign!(PLATFORM_STUDIO, design, value);
+  const next = parameter(key).assign!(design, value, PLATFORM_STUDIO);
   assert.ok(next, `${key} ${value}`);
   return next as EditorDesign;
 };
@@ -61,7 +61,7 @@ test('backs · defaults: a 6 mm back, a 6 mm lip, 5 mm partition and 14 mm fitti
   const legacy = { ...createInitialDesign(), construction: { joints: 'confirmat', back: 'nailed', panelThicknessMm: 19 } } as EditorDesign;
   assert.equal(pieceConstruction(PLATFORM_STUDIO, legacy).backThickness, undefined, 'an old whole-piece stock: the setting does not apply');
   near(wardrobeBackThickness(PLATFORM_STUDIO, legacy), 1.9, 'its back still follows the carcass');
-  assert.equal(parameter('backThickness').assign!(PLATFORM_STUDIO, legacy, 6), null, 'nor can it be set there');
+  assert.equal(parameter('backThickness').assign!(legacy, 6, PLATFORM_STUDIO), null, 'nor can it be set there');
 });
 
 test('backs · an 8 mm grooved back with a 6 mm lip on a 60 cm wardrobe', () => {
@@ -112,7 +112,7 @@ test('backs · a nailed back stops at the nail; a grooved one takes a thicker ba
   const plain = nailed(twoBays());
   assert.deepEqual(parameterRange(PLATFORM_STUDIO, plain, 'backThickness'), { min: 3, max: 8, limitedBy: { max: 'nail' } });
   let reason = '';
-  assert.equal(parameter('backThickness').assign!(PLATFORM_STUDIO, plain, 10, { onReject: (_why, message) => { reason = message; } }), null);
+  assert.equal(parameter('backThickness').assign!(plain, 10, PLATFORM_STUDIO, { onReject: (_why, message) => { reason = message; } }), null);
   assert.match(reason, /10 mm is outside 3–8 mm/);
   const thick = assign('backThickness', grooved(twoBays()), 10);
   assert.equal(thick.construction?.backThicknessMm, 10);

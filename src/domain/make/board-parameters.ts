@@ -67,10 +67,10 @@ export const CARCASS_THICKNESS = defineParameter({
   key: 'carcassThickness', unit: 'mm', platform: BOARD_MM, levels: ['business', 'piece'], group: 'carcass', label: 'Panel thickness',
   help: 'How thick the board stock for the sides, top, base and partitions is.',
   boards: ['side', 'partition', 'top', 'base'], stock: 'carcass',
-  saved: (_studioCtx, ...args) => savedCarcassThicknessMm(...args),
+  saved: savedCarcassThicknessMm,
   unsaved: 'The carcass material\'s stock thickness.',
-  fallback: carcassFallbackMm,
-  assign: (studioCtx: StudioContext, design, panelThicknessMm, context?: ParameterAssignContext) => {
+  fallback: (design, studioCtx) => carcassFallbackMm(studioCtx, design),
+  assign: (design, panelThicknessMm, studioCtx: StudioContext, context?: ParameterAssignContext) => {
     if (!hasCarcass(design) || !validBoardMillimetres(panelThicknessMm)) return null;
     let candidate = structuredClone(design);
     const now = constructionOf(design);
@@ -147,7 +147,7 @@ export const CARCASS_THICKNESS = defineParameter({
     if (!fitted) context?.onReject?.('does-not-fit', `carcassThickness ${panelThicknessMm} mm does not fit the piece`);
     return fitted;
   },
-  appliesTo: (_studioCtx, ...args) => hasCarcass(...args),
+  appliesTo: hasCarcass,
 });
 
 /** A shelf or divider can set its own thickness (`thicknessMm`): a local override of this value, checked against the same range. */
@@ -155,10 +155,10 @@ export const SHELF_THICKNESS = defineParameter({
   key: 'shelfThickness', unit: 'mm', platform: BOARD_MM, levels: ['business', 'piece', 'part'], group: 'carcass', label: 'Shelf and divider thickness',
   help: 'How thick the shelves and dividers inside the piece are, unless one is set on its own.',
   boards: ['shelf'], stock: 'shelf',
-  saved: (_studioCtx, ...args) => savedShelfThicknessMm(...args),
+  saved: savedShelfThicknessMm,
   unsaved: 'The carcass board\'s thickness, or the shelf material\'s stock.',
-  fallback: shelfFallbackMm,
-  assign: (studioCtx: StudioContext, design, shelfThicknessMm, context?: ParameterAssignContext) => {
+  fallback: (design, studioCtx) => shelfFallbackMm(studioCtx, design),
+  assign: (design, shelfThicknessMm, studioCtx: StudioContext, context?: ParameterAssignContext) => {
     if (!hasCarcass(design) || !validBoardMillimetres(shelfThicknessMm)) return null;
     const now = constructionOf(design);
     const carcassMm = carcassThicknessMm(studioCtx, design);
@@ -197,17 +197,17 @@ export const SHELF_THICKNESS = defineParameter({
     if (!fitted) context?.onReject?.('does-not-fit', `shelfThickness ${shelfThicknessMm} mm does not fit the piece`);
     return fitted;
   },
-  appliesTo: (_studioCtx, ...args) => hasCarcass(...args),
+  appliesTo: hasCarcass,
 });
 
 export const DRAWER_THICKNESS = defineParameter({
   key: 'drawerThickness', unit: 'mm', platform: BOARD_MM, levels: ['business', 'piece'], group: 'carcass', label: 'Drawer box thickness',
   help: 'How thick the boards of the drawer boxes are.',
   boards: ['drawer-box'], stock: 'drawer',
-  saved: (_studioCtx, ...args) => savedDrawerThicknessMm(...args),
+  saved: savedDrawerThicknessMm,
   unsaved: 'The carcass board\'s thickness, or the drawer material\'s stock.',
-  fallback: drawerFallbackMm,
-  assign: (_studioCtx, design, drawerThicknessMm, context?: ParameterAssignContext) => {
+  fallback: (design, studioCtx) => drawerFallbackMm(studioCtx, design),
+  assign: (design, drawerThicknessMm, _studioCtx, context?: ParameterAssignContext) => {
     if (!hasCarcass(design) || !validBoardMillimetres(drawerThicknessMm)) return null;
     const drawerStockBacked = !!context?.materials || hasStockBackedRole(design, 'drawer');
     const candidate = structuredClone(design);
@@ -233,7 +233,7 @@ export const DRAWER_THICKNESS = defineParameter({
     });
     return candidate;
   },
-  appliesTo: (_studioCtx, ...args) => hasCarcass(...args),
+  appliesTo: hasCarcass,
 });
 
 export const BOARD_PARAMETERS = [CARCASS_THICKNESS, SHELF_THICKNESS, DRAWER_THICKNESS] as const;

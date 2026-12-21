@@ -70,7 +70,7 @@ test('method models · the base: a frame through plinth-frame, legs and their bo
   const frame = drawnBase(createInitialDesign());
   assert.equal(frame.legs.length, 0);
   assert.equal(frame.boards.length, cabinetBoards(PLATFORM_STUDIO, createInitialDesign()).filter(b => b.stock === 'plinth').length, 'the frame\'s rails and bearers');
-  const onLegs = parameter('plinthHeight').assign!(PLATFORM_STUDIO, withMethod(createInitialDesign(), 'base', 'legs'), 12)!;
+  const onLegs = parameter('plinthHeight').assign!(withMethod(createInitialDesign(), 'base', 'legs'), 12, PLATFORM_STUDIO)!;
   const legs = drawnBase(onLegs);
   assert.equal(legs.legs.length, 4);
   assert.equal(legs.boards.length, 1, 'its own plinth board');

@@ -76,12 +76,12 @@ test('saved stocks · platform designs: a part’s saved stock is the stock toda
   for (const [key, design] of designs) {
     if (![...design.dividers, ...design.secs.flat()].some(p => p.thicknessMm !== undefined && !p.decorId)) continue;
     let reason: string | undefined;
-    assert.equal(CARCASS_THICKNESS.assign!(PLATFORM_STUDIO, design, 18, { materials: offered, onReject: r => { reason = r; } }), null, key);
+    assert.equal(CARCASS_THICKNESS.assign!(design, 18, PLATFORM_STUDIO, { materials: offered, onReject: r => { reason = r; } }), null, key);
     assert.equal(reason, 'missing-stock', key);
     const at18 = (d: EditorDesign): EditorDesign => ({ ...d,
       dividers: d.dividers.map(p => p.thicknessMm === undefined ? p : { ...p, thicknessMm: 18 }),
       secs: d.secs.map(sec => sec.map(p => p.thicknessMm === undefined ? p : { ...p, thicknessMm: 18 })) });
-    const backed = CARCASS_THICKNESS.assign!(PLATFORM_STUDIO, at18(design), 18, { materials: offered });
+    const backed = CARCASS_THICKNESS.assign!(at18(design), 18, PLATFORM_STUDIO, { materials: offered });
     assert.ok(backed, key);
     const saved = [...backed.dividers, ...backed.secs.flat()].filter(p => p.thicknessMm !== undefined);
     assert.ok(saved.length > 0 && saved.every(p => p.decorId === resolveMaterials(backed).carcassDecorId), `${key}: its parts save their stock`);

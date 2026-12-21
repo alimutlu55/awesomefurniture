@@ -53,13 +53,13 @@ export function createMakeCommands(studioCtx: StudioContext, getScene: () => Edi
       if (isKitchen(state)) {
         if (target.kind !== 'item' || refused('shelfThickness', state, mm)) return false;
         const context = hasStockBackedRole(state, 'carcass') || hasStockBackedRole(state, 'shelf') ? { materials } : undefined;
-        const candidate = SHELF_THICKNESS.assign!(studioCtx, state, mm, context);
+        const candidate = SHELF_THICKNESS.assign!(state, mm, studioCtx, context);
         return candidate !== null && JSON.stringify(candidate) !== JSON.stringify(state) && save(state, candidate);
       }
       if (target.kind === 'wardrobe') {
         if (refused('carcassThickness', state, mm)) return false;
         const context = hasStockBackedRole(state, 'carcass') ? { materials } : undefined;
-        const candidate = CARCASS_THICKNESS.assign!(studioCtx, state, mm, context);
+        const candidate = CARCASS_THICKNESS.assign!(state, mm, studioCtx, context);
         return candidate !== null && JSON.stringify(candidate) !== JSON.stringify(state) && save(state, candidate);
       }
       if (refused('shelfThickness', state, mm)) return false;
@@ -108,13 +108,13 @@ export function createMakeCommands(studioCtx: StudioContext, getScene: () => Edi
         if (refused('shelfThickness', state, change.shelfThicknessMm)) return false;
         const context = hasStockBackedRole(state, 'carcass') || hasStockBackedRole(state, 'shelf')
           ? { materials } : undefined;
-        return save(state, SHELF_THICKNESS.assign!(studioCtx, state, change.shelfThicknessMm, context));
+        return save(state, SHELF_THICKNESS.assign!(state, change.shelfThicknessMm, studioCtx, context));
       }
       if (change.drawerThicknessMm !== undefined && !resize && next.panelThicknessMm === now.panelThicknessMm
         && next.joints === now.joints && next.back === now.back) {
         if (refused('drawerThickness', state, change.drawerThicknessMm)) return false;
         const context = hasStockBackedRole(state, 'drawer') ? { materials } : undefined;
-        return save(state, DRAWER_THICKNESS.assign!(studioCtx, state, change.drawerThicknessMm, context));
+        return save(state, DRAWER_THICKNESS.assign!(state, change.drawerThicknessMm, studioCtx, context));
       }
       // A compound construction edit refits all changes together, including removal of an override.
       if (change.shelfThicknessMm !== undefined && refused('shelfThickness', proposed, change.shelfThicknessMm)) return false;

@@ -85,7 +85,7 @@ export function rangeForParameter(
   methods: MethodRegistry = METHODS, variantOf: VariantOf = pieceVariant,
 ): LimitedParameterRange {
   const { min, max } = parameter.platform;
-  const rule = parameter.range?.(studioCtx, design, { min, max });
+  const rule = parameter.range?.(design, { min, max }, studioCtx);
   const base = { min: Math.max(min, rule?.min ?? min), max: Math.min(max, rule?.max ?? max) };
   const byMethod: { min?: string; max?: string } = {};
   const limits = parameter.key === undefined ? [] : methodLimitsFor(studioCtx, design, { key: parameter.key, unit: parameter.unit }, methods, variantOf);

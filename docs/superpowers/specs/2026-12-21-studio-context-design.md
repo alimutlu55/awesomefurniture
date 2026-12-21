@@ -16,7 +16,9 @@ when it is missing.
   `all`, `offered`), the limits, the stamp, the methods and the source. It replaces `CatalogPort` and, outside the catalog
   module, `KnownItems`.
 - One name: the parameter and port field are `studioCtx`. (`Studio` and `studio` already mean the room: 260 parameters.)
-- One position: a domain function that needs it takes `studioCtx` as its **first** parameter.
+- One position: a domain function that needs it takes `studioCtx` as its **first** parameter. A contract's callback (a
+  registry entry's `saved`, a rule pack's `evaluate`) takes it after what every implementation reads, so an implementation
+  that does not need it leaves it out (amended after review: 97 implementations took it first only to ignore it).
 - Bound at the seams: outside `src/domain`, only factories (`create*`), class constructors and entry composition
   (`src/app`) receive it; every other function reads it from the factory's ports. Domain factories and classes (geometry,
   pieces) take it first, at construction.

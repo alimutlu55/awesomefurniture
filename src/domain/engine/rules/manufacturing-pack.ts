@@ -44,5 +44,5 @@ function fromFinding(studioCtx: StudioContext, model: BuildModel, f: Manufacturi
 export const manufacturingPack: RulePack = {
   key: 'manufacturing',
   label: 'Manufacturing check',
-  evaluate: (studioCtx: StudioContext, model) => validateForManufacture(studioCtx, model.input).findings.map(f => fromFinding(studioCtx, model, f)),
+  evaluate: (model, studioCtx: StudioContext) => validateForManufacture(studioCtx, model.input).findings.map(f => fromFinding(studioCtx, model, f)),
 };

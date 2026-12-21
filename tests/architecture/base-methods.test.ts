@@ -33,7 +33,7 @@ import { METHOD_MODELS } from '../../src/presentation/viewport/method-models';
 import { completeProfile } from '../helpers/complete-profile';
 
 const limits = studioContext(platformCatalog()).limits;
-const plinth = (design: EditorDesign, cm: number) => parameter('plinthHeight').assign!(PLATFORM_STUDIO, design, cm)!;
+const plinth = (design: EditorDesign, cm: number) => parameter('plinthHeight').assign!(design, cm, PLATFORM_STUDIO)!;
 const blocking = (input: DrawingInput) => inspect(PLATFORM_STUDIO, input, { profiles: [] }).evaluation.findings.filter(f => f.severity === 'blocking');
 
 test('base · the public app: wardrobes and storage pieces on a plinth frame, kitchen units on legs', () => {

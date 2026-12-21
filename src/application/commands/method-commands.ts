@@ -28,9 +28,9 @@ export function createMethodChoices({ studioCtx }: { readonly studioCtx: StudioC
     let next = design;
     for (const key of METHODS.method(family, method).parameters) {
       const setting = studioCtx.stamp.parameters.get(key as ParameterKey), entry = setting.parameter, value = setting.defaultFor(kind);
-      if (skip.includes(key) || value === undefined || !entry.assign || entry.saved(studioCtx, next) !== undefined) continue;
-      if (value === entry.fallback(studioCtx, next) || !allows(setting.limitFor(next, studioCtx), value)) continue;
-      next = entry.assign(studioCtx, next, value) ?? next;
+      if (skip.includes(key) || value === undefined || !entry.assign || entry.saved(next, studioCtx) !== undefined) continue;
+      if (value === entry.fallback(next, studioCtx) || !allows(setting.limitFor(next, studioCtx), value)) continue;
+      next = entry.assign(next, value, studioCtx) ?? next;
     }
     return next;
   }

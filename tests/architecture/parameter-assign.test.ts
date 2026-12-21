@@ -27,14 +27,14 @@ test('the business level requires an assignment', () => {
 test('business parameters round-trip across each applicable new piece without mutating it', () => {
   for (const module of FURNITURE) {
     const design = module.newDesign(PLATFORM_STUDIO), before = structuredClone(design);
-    for (const entry of entries.filter(entry => entry.appliesTo(PLATFORM_STUDIO, design))) {
+    for (const entry of entries.filter(entry => entry.appliesTo(design, PLATFORM_STUDIO))) {
       const { min, max } = parameterRange(PLATFORM_STUDIO, design, entry.key);
       const { step } = entry.platform;
       const middle = Number((Math.round((min + max) / (2 * step)) * step).toFixed(6));
       for (const value of [min, middle, max]) {
         const label = `${module.key} ${entry.key} = ${value}`;
         let reason: string | undefined;
-        const updated = entry.assign!(PLATFORM_STUDIO, design, value, { onReject: r => { reason = r; } });
+        const updated = entry.assign!(design, value, PLATFORM_STUDIO, { onReject: r => { reason = r; } });
         // A fitting height (B50) that would leave an item of its kind in the new piece outside it is refused, not ranged
         // (the base unit's 74.4 cm cupboard under a 122.5 cm lowest height), and so is a size limit (B15) that would leave
         // the piece's own size outside it (a 200 cm wardrobe under a 600 cm narrowest width), and so is a starting size
@@ -80,10 +80,10 @@ test('18 mm shelves are an explicit override when the carcass stock is thicker',
   const carcass = entries.find(entry => entry.key === 'carcassThickness')!;
   const shelf = entries.find(entry => entry.key === 'shelfThickness')!;
   for (const stock of [19, 25]) {
-    const design = carcass.assign!(PLATFORM_STUDIO, wardrobe, stock);
+    const design = carcass.assign!(wardrobe, stock, PLATFORM_STUDIO);
     assert.ok(design);
     for (const value of [18, stock, 24]) {
-      const updated = shelf.assign!(PLATFORM_STUDIO, design, value);
+      const updated = shelf.assign!(design, value, PLATFORM_STUDIO);
       assert.ok(updated);
       assert.equal(param(PLATFORM_STUDIO, updated, 'shelfThickness'), value);
       assert.equal(param(PLATFORM_STUDIO, updated, 'carcassThickness'), stock);

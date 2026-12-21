@@ -60,7 +60,7 @@ test('a door with its hinges taken away does not open, and the engine blocks the
   assert.ok(verifyPiece(PLATFORM_STUDIO, bare).some(d => d.kind === 'mechanism' && d.board === door && /swings open but hangs on no hinges/.test(d.what)));
   // The engine turns it into a blocking finding: the piece is not issued.
   const model = buildModel(PLATFORM_STUDIO, alone({ ...createInitialDesign(), doors: 'hinged' }));
-  const findings = buildabilityPack.evaluate(PLATFORM_STUDIO, { ...model, pieces: model.pieces.map(p => ({ ...p, make: bare })) });
+  const findings = buildabilityPack.evaluate({ ...model, pieces: model.pieces.map(p => ({ ...p, make: bare })) }, PLATFORM_STUDIO);
   assert.ok(findings.some(f => f.severity === 'blocking' && /hangs on no hinges/.test(f.title)));
 });
 

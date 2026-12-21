@@ -24,10 +24,10 @@ export const BACK_THICKNESS = defineParameter({
   key: 'backThickness', unit: 'mm', platform: BACK_CONSTRUCTION_MM.backThicknessMm, levels: ['business', 'piece'],
   help: 'How thick the back board is.',
   group: 'backs', label: 'Back thickness', field: false, boards: ['back'], stock: 'back',
-  saved: savedBackThicknessMm,
+  saved: (d, studioCtx) => savedBackThicknessMm(studioCtx, d),
   unsaved: 'The platform\'s back board, cut from no stock of its own.',
   fallback: () => DEFAULT_BACK_MM,
-  assign: (studioCtx: StudioContext, design, backThicknessMm, context?: ParameterAssignContext) => {
+  assign: (design, backThicknessMm, studioCtx: StudioContext, context?: ParameterAssignContext) => {
     if (!hasCarcass(design)) return null;
     if (hasLegacyWholePieceStock(studioCtx, design)) {
       context?.onReject?.('does-not-fit', 'backThickness follows the carcass stock on this piece');
@@ -47,7 +47,7 @@ export const BACK_THICKNESS = defineParameter({
     const stockBacked = matches ? now.stockBacked : now.stockBacked?.filter(role => role !== 'back');
     return { ...structuredClone(design), construction: constructionOf({ construction: { ...now, backThicknessMm, stockBacked } }) };
   },
-  appliesTo: (studioCtx: StudioContext, design) => hasCarcass(design) && !hasLegacyWholePieceStock(studioCtx, design),
+  appliesTo: (design, studioCtx: StudioContext) => hasCarcass(design) && !hasLegacyWholePieceStock(studioCtx, design),
 });
 
 /** How far a grooved back stands in from the rear. Set on every carcass piece, so a business default reaches nailed
@@ -59,7 +59,7 @@ export const BACK_GROOVE_LIP = defineParameter({
   saved: savedField('backLipMm', hasCarcass),
   fallback: () => DEFAULT_BACK_LIP_MM,
   assign: saveField('backLipMm', hasCarcass),
-  appliesTo: (_studioCtx, ...args) => hasCarcass(...args),
+  appliesTo: hasCarcass,
 });
 
 /** How far the base, and partitions no hinged or glass door bears on, stop behind the front. */
@@ -70,7 +70,7 @@ export const PARTITION_SETBACK_PARAMETER = defineParameter({
   saved: savedField('partitionSetbackMm', hasCarcass),
   fallback: () => DEFAULT_PARTITION_SETBACK_MM,
   assign: saveField('partitionSetbackMm', hasCarcass),
-  appliesTo: (_studioCtx, ...args) => hasCarcass(...args),
+  appliesTo: hasCarcass,
 });
 
 /** How far shelves and fitting boards stop behind the front. Kitchen shelves have their own insets (kitchen-shelves.ts). */
@@ -80,8 +80,8 @@ export const FITTING_SETBACK_PARAMETER = defineParameter({
   group: 'backs', label: 'Fitting setback', field: false,
   saved: savedField('fittingSetbackMm', hasCarcass),
   fallback: () => DEFAULT_FITTING_SETBACK_MM,
-  assign: (studioCtx, design, mm) => isKitchen(design) ? null : saveField('fittingSetbackMm', hasCarcass)(studioCtx, design, mm),
-  appliesTo: (_studioCtx, design) => hasCarcass(design) && !isKitchen(design),
+  assign: (design, mm) => isKitchen(design) ? null : saveField('fittingSetbackMm', hasCarcass)(design, mm),
+  appliesTo: (design) => hasCarcass(design) && !isKitchen(design),
 });
 
 export const BACK_PARAMETERS = [BACK_THICKNESS, BACK_GROOVE_LIP, PARTITION_SETBACK_PARAMETER, FITTING_SETBACK_PARAMETER] as const;

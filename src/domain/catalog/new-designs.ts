@@ -74,7 +74,7 @@ export function newDesignsWithMethodsOf(module: FurnitureModule, methods: Method
 /** The first way a kind's new piece could be built (`newDesignsWithMethodsOf`) that `parameter` applies to, undefined when
  * it applies to none: asked once per run and registry, however many checks ask it. */
 export function firstNewDesignFor(parameter: Parameter, module: FurnitureModule, methods: MethodRegistry, known: KnownItems): EditorDesign | undefined {
-  const find = (known: KnownItems) => newDesignsWithMethodsOf(module, methods, known).find(design => parameter.appliesTo(resolvingContext(known), design)) ?? null;
+  const find = (known: KnownItems) => newDesignsWithMethodsOf(module, methods, known).find(design => parameter.appliesTo(design, resolvingContext(known))) ?? null;
   const entry = memo(module);
   if (!entry) return find(known) ?? undefined;
   entry.first ??= new Map();

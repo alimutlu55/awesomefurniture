@@ -107,13 +107,13 @@ test('the platform · an own leg with a range narrows the plinth on legs and nam
   assert.deepEqual(rangeForParameter(PLATFORM_STUDIO, plinth, withMethod(wardrobe, 'base', 'legs'), undefined, METHODS, legOf(TALL)),
     { min: 10, max: 15, limitedBy: { min: 'Tall leg', max: 'Tall leg' } });
   // A wall unit has no plinth at all: plinthHeight does not apply to it, so no leg limits it (`hasPlinth`).
-  assert.equal(plinth.appliesTo(PLATFORM_STUDIO, createKitchenDesign(PLATFORM_STUDIO, 'upper')), false, 'a wall unit takes no plinth height');
+  assert.equal(plinth.appliesTo(createKitchenDesign(PLATFORM_STUDIO, 'upper'), PLATFORM_STUDIO), false, 'a wall unit takes no plinth height');
 });
 
 test('no range, no change · an own leg with no range gives every piece the platform leg\'s range, on its base and on legs', () => {
   for (const [name, design] of Object.entries(parameterDesigns())) {
     for (const piece of [design, withMethod(design, 'base', 'legs')]) {
-      for (const entry of PARAMETERS.filter(other => other.appliesTo(PLATFORM_STUDIO, piece))) {
+      for (const entry of PARAMETERS.filter(other => other.appliesTo(piece, PLATFORM_STUDIO))) {
         assert.deepEqual(rangeForParameter(PLATFORM_STUDIO, entry, piece, undefined, METHODS, legOf(PLAIN)), rangeForParameter(PLATFORM_STUDIO, entry, piece), `${name} ${entry.key}`);
       }
     }

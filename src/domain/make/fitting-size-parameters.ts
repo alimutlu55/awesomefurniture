@@ -43,7 +43,7 @@ function heightParameter<const Kind extends HeightSetKind, const Side extends He
     : suits(kind, 'wardrobe') ? isCabinetPiece : isKitchenCarcass;
   const range = pairRange(kind, side);
   const key = `${kind}${SIDE_KEY[side]}` as `${Kind}${typeof SIDE_KEY[Side]}`;
-  const assign = (_studioCtx: StudioContext, design: ParameterDesign, mm: number, context?: ParameterAssignContext): ParameterDesign | null => {
+  const assign = (design: ParameterDesign, mm: number, _studioCtx: StudioContext, context?: ParameterAssignContext): ParameterDesign | null => {
     if (!appliesTo(design)) return null;
     const allowed = range(design, platform);
     if (mm < allowed.min || mm > allowed.max) {
@@ -72,9 +72,9 @@ function heightParameter<const Kind extends HeightSetKind, const Side extends He
     // (a kind that now suits kitchen units too) is the merged kinds' lowest or highest, else its wardrobe default.
     ...(suits(kind, 'wardrobe') && suits(kind, 'kitchen') ? { merges: { keys: (def.mergedKeys ?? []).map(m => `${m}${SIDE_KEY[side]}`),
       defaults: side === 'min' ? 'least' as const : 'most' as const, from: { kitchen: 'wardrobe' } } } : {}),
-    saved: (_studioCtx, design) => appliesTo(design) ? savedFittingHeightMm(design, kind, side) : undefined,
-    fallback: (_studioCtx, design) => fittingHeightFallbackMm(kind, side, design),
-    range: (_studioCtx, design, platform) => range(design, platform), assign, appliesTo: (_studioCtx, design) => appliesTo(design),
+    saved: (design) => appliesTo(design) ? savedFittingHeightMm(design, kind, side) : undefined,
+    fallback: (design) => fittingHeightFallbackMm(kind, side, design),
+    range, assign, appliesTo,
   });
 }
 

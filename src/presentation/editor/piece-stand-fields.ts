@@ -57,7 +57,7 @@ export function createPieceStandFields({ studioCtx }: { readonly studioCtx: Stud
   function syncPieceStandFields(dom: BindPieceStandPorts['dom'], d: EditorDesign) {
     const root = mounted.get(dom);
     if (!root) return;
-    const stands = PIECE_STANDS.filter(s => furnitureModule(d).stands(studioCtx, d).includes(s)), fronts = drawerFrontChoices(d);
+    const stands = PIECE_STANDS.filter(s => furnitureModule(d).stands(d, studioCtx).includes(s)), fronts = drawerFrontChoices(d);
     syncRow(root.querySelector<HTMLElement>('[data-stand-row]')!, 'stand', stands, STAND_LABELS, standOf(d));
     syncRow(root.querySelector<HTMLElement>('[data-drawer-fronts-row]')!, 'drawer-fronts', fronts, DRAWER_FRONT_LABELS, d.drawerFronts ?? 'inner');
     root.hidden = stands.length < 2 && fronts.length < 2;

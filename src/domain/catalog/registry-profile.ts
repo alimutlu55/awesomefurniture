@@ -27,7 +27,7 @@ export const hasOffer = (collection: Pick<AnyCollection, 'offer'>) => collection
  * its methods) the parameter applies to; undefined when it applies to none. */
 export function registryStart(parameter: Parameter, module: FurnitureModule, registries: Required<ProfileRegistries>, known: KnownItems): number | undefined {
   const piece = firstNewDesignFor(parameter, module, registries.methods, known);
-  return piece === undefined ? undefined : parameter.saved(resolvingContext(known), piece) ?? parameter.fallback(resolvingContext(known), piece);
+  return piece === undefined ? undefined : parameter.saved(piece, resolvingContext(known)) ?? parameter.fallback(piece, resolvingContext(known));
 }
 
 /** What a new piece of `module` starts with for `parameter` when nothing is stated: its start, or `"unsaved"`. */
@@ -50,7 +50,7 @@ export function registrySlotDefaults(collection: AnyCollection, registries: Requ
   const known = registryItems(business, registries.collections);
   return Object.fromEntries(collection.slots.filter(slot => slot.assign || slot.readAtCreation).flatMap(slot => {
     const perKind = Object.fromEntries(registries.kinds.flatMap(module => {
-      const id = slot.kinds(module.key) ? slot.platformDefault(resolvingContext(known), newDesignOf(module, known)) : undefined;
+      const id = slot.kinds(module.key) ? slot.platformDefault(newDesignOf(module, known), resolvingContext(known)) : undefined;
       return id === undefined ? [] : [[module.key, id]];
     }));
     return Object.keys(perKind).length ? [[slot.key, perKind]] : [];

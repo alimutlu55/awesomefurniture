@@ -59,7 +59,7 @@ export interface EngineFinding {
 export interface RulePack {
   readonly key: RulePackKey;
   readonly label: string;
-  readonly evaluate: (studioCtx: StudioContext, model: BuildModel) => readonly EngineFinding[];
+  readonly evaluate: (model: BuildModel, studioCtx: StudioContext) => readonly EngineFinding[];
 }
 
 export interface Evaluation {
@@ -74,7 +74,7 @@ const RANK: Readonly<Record<Severity, number>> = { blocking: 0, warning: 1, advi
 
 /** Runs every pack over the model: findings most serious first, in a stable order within a severity. */
 export function evaluateRules(studioCtx: StudioContext, model: BuildModel, packs: readonly RulePack[]): Evaluation {
-  const findings = packs.flatMap(p => p.evaluate(studioCtx, model)).map((f, i) => ({ f, i }))
+  const findings = packs.flatMap(p => p.evaluate(model, studioCtx)).map((f, i) => ({ f, i }))
     .sort((a, b) => RANK[a.f.severity] - RANK[b.f.severity] || a.i - b.i).map(x => x.f);
   const counts = { blocking: 0, warning: 0, advice: 0 };
   for (const f of findings) counts[f.severity]++;

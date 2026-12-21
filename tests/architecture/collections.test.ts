@@ -122,7 +122,7 @@ test('platform defaults are today\'s: read from a new piece of each kind', () =>
     for (const slot of c.slots) {
       for (const kind of FURNITURE) {
         if (!slot.kinds(kind.key)) continue;
-        const id = slot.platformDefault(platformStudio(), kind.newDesign(PLATFORM_STUDIO));
+        const id = slot.platformDefault(kind.newDesign(PLATFORM_STUDIO), platformStudio());
         if (id === undefined) continue;
         const entry = resolved(c).get(id);
         assert.ok(entry, `${c.key}.${slot.key}.${kind.key}: ${id} is an item`);
@@ -169,7 +169,7 @@ test('the real collections resolve unchanged: everything offered, known and defa
     assert.equal(r.known.length, all.length, c.key);
     r.offered.forEach((e, i) => assert.equal(e.item, all[i]));
     for (const slot of c.slots) for (const kind of FURNITURE) {
-      assert.equal(r.defaultFor(slot.key, kind.key), slot.kinds(kind.key) ? slot.platformDefault(platformStudio(), kind.newDesign(PLATFORM_STUDIO)) : undefined, `${c.key}.${slot.key}.${kind.key}`);
+      assert.equal(r.defaultFor(slot.key, kind.key), slot.kinds(kind.key) ? slot.platformDefault(kind.newDesign(PLATFORM_STUDIO), platformStudio()) : undefined, `${c.key}.${slot.key}.${kind.key}`);
     }
     if (c.key === 'materials' || c.key === 'handles' || c.key === 'hinges' || c.key === 'piece-presets' || c.key === 'kitchen-units' || c.key === 'front-styles' || c.key === 'material-families' || c.key === 'handle-finishes' || c.key === 'accessory-finishes' || c.key === 'panel-layouts' || c.key === 'furniture-sets' || c.key === 'room-templates' || HARDWARE.some(entry => entry.collection?.key === c.key && entry.ownVariant)) assert.ok(c.ownItem && c.ownItem.fields.length > 0, `${c.key}: declares ownItem fields`);
     else assert.equal(c.ownItem, undefined, `${c.key}: no other real collection declares own items yet`);
@@ -201,15 +201,15 @@ const things = defineCollection<Thing, 'things'>({
   layerOf: t => t.layer,
   slots: [
     // Wardrobes start with Alpha, kitchens with Beta; Gamma fills no slot.
-    { key: 'main', label: 'Main', kinds: everyKind, accepts: t => t.tag === 'ok', platformDefault: (_studioCtx, d) => d.product === 'kitchen' ? 'egger-b' : 'egger-a', assign: (_studioCtx, d) => d },
-    { key: 'trim', label: 'Trim', kinds: kind => kind === 'kitchen', platformDefault: () => undefined, assign: (_studioCtx, d) => d },
+    { key: 'main', label: 'Main', kinds: everyKind, accepts: t => t.tag === 'ok', platformDefault: (d) => d.product === 'kitchen' ? 'egger-b' : 'egger-a', assign: (d) => d },
+    { key: 'trim', label: 'Trim', kinds: kind => kind === 'kitchen', platformDefault: () => undefined, assign: (d) => d },
   ],
   ownItem: {
     fields: OWN_FIELDS,
     build: (v, id) => ({ id, name: v['name'] as string, colour: v['colour'] as string, tag: 'ok', layer: 'platform',
       source: THINGS[0]!, grain: v['grain'] as string, code: v['code'] as string, material: v['material'] as string, thickness: v['thickness'] as number,
       ...(v['texture'] ? { texture: v['texture'] as string } : {}) }),
-    check: (_studioCtx, item) => item.thickness === 33 ? [{ path: 'thickness', message: 'is not a stock thickness' }] : [],
+    check: (item) => item.thickness === 33 ? [{ path: 'thickness', message: 'is not a stock thickness' }] : [],
   },
 });
 const lookup = (name: string, id: string, slot?: string) => name === 'things' && THINGS.some(t => t.id === id && (slot !== 'main' || t.tag === 'ok'));

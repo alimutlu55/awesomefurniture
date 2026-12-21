@@ -1,7 +1,6 @@
 import type { Finding } from '../../make/make-assembly';
 import type { BuildModel, BuiltPiece } from '../build-model';
 import { type EngineFinding, type RulePack, type Severity, showPiece } from './engine-rules';
-import type { StudioContext } from '../../catalog/studio-context';
 
 /**
  * Make's drilling check (make-assembly.ts `drillingChecks`) as a rule pack: bores that run into each other anywhere
@@ -34,5 +33,5 @@ function findings(p: BuiltPiece): EngineFinding[] {
 export const drillingPack: RulePack = {
   key: 'drilling',
   label: 'Drilling',
-  evaluate: (_studioCtx: StudioContext, model: BuildModel) => model.pieces.flatMap(findings),
+  evaluate: (model: BuildModel) => model.pieces.flatMap(findings),
 };

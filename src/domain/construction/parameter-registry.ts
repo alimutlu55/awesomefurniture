@@ -27,15 +27,16 @@ export function defineParameter<const Key extends string>(definition: ParameterD
     throw new Error(`Parameter ${definition.key}: the business level requires assign or readAtCreation`);
   }
   const { assign, boards } = definition;
-  const checkedAssign = assign && boards?.length ? (studioCtx: StudioContext, design: ParameterDesign, value: number, context?: ParameterAssignContext) => {
+  // Where hardware fixes into its boards, a value outside the range that hardware allows is refused before it is assigned.
+  const checked = assign && boards?.length ? { assign: (design: ParameterDesign, value: number, studioCtx: StudioContext, context?: ParameterAssignContext) => {
     const { min, max } = rangeForParameter(studioCtx, definition, design);
     if (value < min || value > max) {
       context?.onReject?.('outside-range', `${definition.key} ${value} ${definition.unit} is outside ${min}–${max} ${definition.unit}`);
       return null;
     }
-    return assign(studioCtx, design, value, context);
-  } : assign;
-  return Object.freeze({ ...definition, ...(checkedAssign ? { assign: checkedAssign } : {}), field: definition.field ?? true, measure: measureOf(definition), belowMin: definition.belowMin ?? 'reject' });
+    return assign(design, value, studioCtx, context);
+  } } : {};
+  return Object.freeze({ ...definition, ...checked, field: definition.field ?? true, measure: measureOf(definition), belowMin: definition.belowMin ?? 'reject' });
 }
 
 /** A board stock thickness saved in whole millimetres is shown in whole millimetres in every unit; everything else is a
@@ -72,10 +73,10 @@ export function parameterRegistry<const List extends readonly Parameter[]>(
   /** The value of a setting on this piece: what it saved, else today's fallback. */
   const param = (studioCtx: StudioContext, design: ParameterDesign, key: Key): number => {
     const entry = parameter(key);
-    return entry.saved(studioCtx, design) ?? entry.fallback(studioCtx, design);
+    return entry.saved(design, studioCtx) ?? entry.fallback(design, studioCtx);
   };
   /** The range this piece's field offers, after the entry rule and hardware limits. */
   const parameterRange = (studioCtx: StudioContext, design: ParameterDesign, key: Key) => rangeForParameter(studioCtx, parameter(key), design, hardwareFor);
-  const applies = (studioCtx: StudioContext, design: ParameterDesign, key: Key) => parameter(key).appliesTo(studioCtx, design);
+  const applies = (studioCtx: StudioContext, design: ParameterDesign, key: Key) => parameter(key).appliesTo(design, studioCtx);
   return { PARAMETERS: list, parameter, param, parameterRange, applies };
 }

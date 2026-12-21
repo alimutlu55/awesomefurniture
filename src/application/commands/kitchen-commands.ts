@@ -114,7 +114,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
         if (anchor.state.unit === 'end-panel') { scene.activeWardrobe = anchor.id; return anchor; }
         // A kitchen carcass sizes its own panels (its saved endPanelDefaultThickness, else its board). Beside a unit that
         // has no such value (a filler, sink, hob or shelf) the pane is as thick as a standalone one: stamped.
-        const width = parameter('endPanelDefaultThickness').appliesTo(studioCtx, anchor.state) ? undefined
+        const width = parameter('endPanelDefaultThickness').appliesTo(anchor.state, studioCtx) ? undefined
           : stampNewPiece(studioCtx, createKitchenDesign(studioCtx, preset.unit, preset.key), start.own).design.w;
         for (const side of [1, -1] as const) {
           const design = endPanelDesign(studioCtx, anchor.state, side, width);

@@ -32,7 +32,7 @@ export const RAIL_DROP_PARAMETER = defineParameter({
   saved: savedField('railDropMm', isCabinetPiece),
   fallback: railDropFallbackMm,
   assign: saveField('railDropMm', isCabinetPiece),
-  appliesTo: (_studioCtx, ...args) => isCabinetPiece(...args),
+  appliesTo: isCabinetPiece,
 });
 
 /** The clear fitting depth a side-facing hanging rail needs; a shallower piece hangs its fixed rails facing the front. */
@@ -42,11 +42,11 @@ export const MIN_HANGING_DEPTH_PARAMETER = defineParameter({
   group: 'interior', label: 'Hanging depth', field: false,
   saved: savedField('minHangingDepthMm', isCabinetPiece),
   fallback: minHangingDepthFallbackMm,
-  assign: (studioCtx: StudioContext, design, mm) => {
-    const next = saveField('minHangingDepthMm', isCabinetPiece)(studioCtx, design, mm);
+  assign: (design, mm, studioCtx: StudioContext) => {
+    const next = saveField('minHangingDepthMm', isCabinetPiece)(design, mm);
     return next && withRailsFaced(studioCtx, next);
   },
-  appliesTo: (_studioCtx, ...args) => isCabinetPiece(...args),
+  appliesTo: isCabinetPiece,
 });
 
 /** How far a kitchen shelf stands in front of the back's face. */
@@ -57,7 +57,7 @@ export const KITCHEN_SHELF_BACK_GAP_PARAMETER = defineParameter({
   saved: savedField('kitchenShelfBackGapMm', isKitchenCarcass),
   fallback: shelfFallback('backGap'),
   assign: saveField('kitchenShelfBackGapMm', isKitchenCarcass),
-  appliesTo: (_studioCtx, ...args) => isKitchenCarcass(...args),
+  appliesTo: isKitchenCarcass,
 });
 
 /** How far a kitchen shelf stops behind the carcass's front edge. */
@@ -68,7 +68,7 @@ export const KITCHEN_SHELF_FRONT_INSET_PARAMETER = defineParameter({
   saved: savedField('kitchenShelfFrontInsetMm', isKitchenCarcass),
   fallback: shelfFallback('frontInset'),
   assign: saveField('kitchenShelfFrontInsetMm', isKitchenCarcass),
-  appliesTo: (_studioCtx, ...args) => isKitchenCarcass(...args),
+  appliesTo: isKitchenCarcass,
 });
 
 /** The gap each side of a kitchen shelf. */
@@ -79,7 +79,7 @@ export const KITCHEN_SHELF_SIDE_GAP_PARAMETER = defineParameter({
   saved: savedField('kitchenShelfSideGapMm', isKitchenCarcass),
   fallback: shelfFallback('sideGap'),
   assign: saveField('kitchenShelfSideGapMm', isKitchenCarcass),
-  appliesTo: (_studioCtx, ...args) => isKitchenCarcass(...args),
+  appliesTo: isKitchenCarcass,
 });
 
 export const INTERIOR_PARAMETERS = [

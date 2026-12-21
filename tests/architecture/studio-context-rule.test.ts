@@ -23,6 +23,16 @@ test('studioCtx comes first in a domain function', () => {
   assert.deepEqual(issues('src/domain/a.ts', 'class A { constructor(studioCtx, data) {} }'), []);
 });
 
+test('a contract\'s callback takes it where the contract puts it; a function of its own takes it first', () => {
+  // The contract (a member's function type, a method signature) and what is written for it (an object's member).
+  assert.deepEqual(issues('src/domain/a.ts', 'interface P { saved: (design, studioCtx) => number; check?(item, studioCtx): string[] }'), []);
+  assert.deepEqual(issues('src/domain/a.ts', 'const P = { saved: (design, studioCtx) => f(studioCtx, design), check(item, studioCtx) { return []; } };'), []);
+  assert.deepEqual(issues('src/domain/a.ts', 'const P = { assign: (design, value, studioCtx, context) => null };'), []);
+  // Declared on its own, the function is the domain's: first.
+  assert.match(issues('src/domain/a.ts', 'const saved = (design, studioCtx) => 1;')[0]!, /studioCtx must be the first parameter/);
+  assert.match(issues('src/domain/a.ts', 'const of = kind => (design, studioCtx) => 1;')[0]!, /studioCtx must be the first parameter/);
+});
+
 test('outside the domain only factories, constructors and src/app take it', () => {
   assert.match(issues('src/presentation/a.js', 'function draw(studioCtx, x) {}')[0]!, /read it from the ports/);
   assert.deepEqual(issues('src/presentation/a.js', 'export function createA({ studioCtx, dom }) {}'), []);

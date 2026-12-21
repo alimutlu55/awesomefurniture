@@ -67,8 +67,8 @@ test('fitting heights · the registry and the leaf agree on every parameter desi
   for (const [name, design] of Object.entries(parameterDesigns())) {
     for (const kind of HEIGHT_SET_KINDS) {
       const { min, max } = keysOf(kind);
-      const applies = parameter(min).appliesTo(PLATFORM_STUDIO, design);
-      assert.equal(parameter(max).appliesTo(PLATFORM_STUDIO, design), applies);
+      const applies = parameter(min).appliesTo(design, PLATFORM_STUDIO);
+      assert.equal(parameter(max).appliesTo(design, PLATFORM_STUDIO), applies);
       const leaf = fittingHeightsOf(design, kind);
       const own = (design.unit !== undefined ? fitting(kind)!.kitchen?.heights : undefined) ?? fitting(kind)!;
       assert.deepEqual(leaf, { min: own.min, max: own.max }, `${name} ${kind}`);
@@ -84,15 +84,15 @@ test('fitting heights · the registry and the leaf agree on every parameter desi
   // A kind's heights are set where it suits (D4): a drawer's in wardrobes and kitchen units alike, a flap's in kitchen units,
   // a rail's in wardrobes and storage pieces.
   const base = createKitchenDesign(PLATFORM_STUDIO, 'base');
-  assert.ok(parameter('flapMinHeight').appliesTo(PLATFORM_STUDIO, base) && !parameter('flapMinHeight').appliesTo(PLATFORM_STUDIO, createInitialDesign()));
-  assert.ok(parameter('longMinHeight').appliesTo(PLATFORM_STUDIO, createInitialDesign()) && !parameter('longMinHeight').appliesTo(PLATFORM_STUDIO, base));
-  assert.ok(parameter('drawerMinHeight').appliesTo(PLATFORM_STUDIO, createInitialDesign()) && parameter('drawerMinHeight').appliesTo(PLATFORM_STUDIO, base));
-  assert.ok(parameter('flapMaxHeight').appliesTo(PLATFORM_STUDIO, base), 'per product, not per kitchen unit');
+  assert.ok(parameter('flapMinHeight').appliesTo(base, PLATFORM_STUDIO) && !parameter('flapMinHeight').appliesTo(createInitialDesign(), PLATFORM_STUDIO));
+  assert.ok(parameter('longMinHeight').appliesTo(createInitialDesign(), PLATFORM_STUDIO) && !parameter('longMinHeight').appliesTo(base, PLATFORM_STUDIO));
+  assert.ok(parameter('drawerMinHeight').appliesTo(createInitialDesign(), PLATFORM_STUDIO) && parameter('drawerMinHeight').appliesTo(base, PLATFORM_STUDIO));
+  assert.ok(parameter('flapMaxHeight').appliesTo(base, PLATFORM_STUDIO), 'per product, not per kitchen unit');
 });
 
 test('fitting heights · each range at the defaults is the platform, and narrows with its partner', () => {
   for (const [, design] of Object.entries(parameterDesigns())) {
-    for (const entry of FITTING_HEIGHT_PARAMETERS.filter(e => e.appliesTo(PLATFORM_STUDIO, design))) {
+    for (const entry of FITTING_HEIGHT_PARAMETERS.filter(e => e.appliesTo(design, PLATFORM_STUDIO))) {
       // The platform, held by the partner's value on this kind of piece (a kitchen shelf's highest is 60 cm).
       const leaf = fittingHeightsOf(design, entry.key.replace(/M(in|ax)Height$/, ''));
       const expected = entry.key.endsWith('MinHeight') ? { min: entry.platform.min, max: leaf.max * 10 } : { min: leaf.min * 10, max: entry.platform.max };
@@ -142,7 +142,7 @@ test('fitting heights · assign refuses outside the range and on an item that wo
   const before = structuredClone(wardrobe);
   const run = (key: ParameterKey, d: EditorDesign, value: number) => {
     let reason: ParameterAssignRejectReason | undefined, message = '';
-    const updated = parameter(key).assign!(PLATFORM_STUDIO, d, value, { onReject: (r, m) => { reason = r; message = m; } });
+    const updated = parameter(key).assign!(d, value, PLATFORM_STUDIO, { onReject: (r, m) => { reason = r; message = m; } });
     return { updated, reason, message };
   };
   const set = run('drawerMinHeight', wardrobe, 180);

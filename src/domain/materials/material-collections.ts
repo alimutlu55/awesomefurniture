@@ -17,8 +17,8 @@ const zoneSlot = (zone: TargetZone): CollectionSlot<BoardDecorSKU> => ({
   kinds: kind => boardFinishZones({ product: kind }).includes(zone),
   accepts: decor => decor.allowedZones.includes(zone),
   // Absent where the zone follows another (backing, drawers and backsplash follow the carcass).
-  platformDefault: (_studioCtx, design) => resolveMaterials(design)[materialZoneFields[zone]],
-  assign: (studioCtx, design, id, item) => resolveMaterials(design)[materialZoneFields[zone]] === id
+  platformDefault: (design) => resolveMaterials(design)[materialZoneFields[zone]],
+  assign: (design, id, studioCtx, item) => resolveMaterials(design)[materialZoneFields[zone]] === id
     ? design : withDefaultBoardFinish(studioCtx, design, zone, id, item) ?? design,
 });
 
@@ -134,7 +134,7 @@ export const MATERIALS = defineCollection({
         sourceUrl: '',
       };
     },
-    check(_studioCtx, item) {
+    check(item) {
       if ((item.construction === 'glass' || item.construction === 'mirror') && item.allowedZones.some(z => z !== 'fronts')) {
         return [{ path: 'zones', message: 'glass and mirror materials are only allowed in fronts' }];
       }
@@ -193,8 +193,8 @@ export const HANDLE_FINISHES_COLLECTION = defineCollection({
       help: 'The aluminium frame of a sliding leaf with this finish; absent: black.' }],
     build: (values, id, { asset }): HandleFinishDef => ({ ...buildFinish(values, id, asset), ...optionalValue('frameColour', values['frameColour']) }),
   },
-  slots: [{ key: 'handles', label: 'Handles', kinds: everyKind, platformDefault: (_studioCtx, design) => resolveMaterials(design).handleFinish,
-    assign: (studioCtx: StudioContext, design, id) => resolveMaterials(design).handleFinish === id ? design : withHandleFinish(studioCtx, design, id) ?? design }],
+  slots: [{ key: 'handles', label: 'Handles', kinds: everyKind, platformDefault: (design) => resolveMaterials(design).handleFinish,
+    assign: (design, id, studioCtx: StudioContext) => resolveMaterials(design).handleFinish === id ? design : withHandleFinish(studioCtx, design, id) ?? design }],
 });
 
 export const ACCESSORY_FINISHES_COLLECTION = defineCollection({
@@ -202,6 +202,6 @@ export const ACCESSORY_FINISHES_COLLECTION = defineCollection({
   items: () => ACCESSORY_FINISH_CATALOG,
   idOf: finish => finish.key, labelOf: finish => finish.name, pictureOf: finishPicture,
   ownItem: { fields: OWN_FINISH_FIELDS, build: (values, id, { asset }) => buildFinish(values, id, asset) },
-  slots: [{ key: 'accessories', label: 'Rails and brackets', kinds: everyKind, platformDefault: (_studioCtx, design) => resolveMaterials(design).internalAccessoryFinish,
-    assign: (studioCtx: StudioContext, design, id) => resolveMaterials(design).internalAccessoryFinish === id ? design : withAccessoryFinish(studioCtx, design, id) ?? design }],
+  slots: [{ key: 'accessories', label: 'Rails and brackets', kinds: everyKind, platformDefault: (design) => resolveMaterials(design).internalAccessoryFinish,
+    assign: (design, id, studioCtx: StudioContext) => resolveMaterials(design).internalAccessoryFinish === id ? design : withAccessoryFinish(studioCtx, design, id) ?? design }],
 });

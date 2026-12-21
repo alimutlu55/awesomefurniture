@@ -7,7 +7,7 @@ import type { StudioContext } from '../catalog/studio-context';
  * (state.w = ..., state.plinthHeight = ...), so each call reads the design as it is now. */
 export function pieceConstructionFor<Key extends string>(parameters: readonly Parameter<Key>[], valueOf: (studioCtx: StudioContext, design: ParameterDesign, key: Key) => number) {
   return (studioCtx: StudioContext, design: ParameterDesign): Readonly<Partial<Record<Key, number>>> =>
-    Object.freeze(Object.fromEntries(parameters.filter(p => p.appliesTo(studioCtx, design)).map(p => [p.key, valueOf(studioCtx, design, p.key)])) as Partial<Record<Key, number>>);
+    Object.freeze(Object.fromEntries(parameters.filter(p => p.appliesTo(design, studioCtx)).map(p => [p.key, valueOf(studioCtx, design, p.key)])) as Partial<Record<Key, number>>);
 }
 
 export const pieceConstruction = pieceConstructionFor(PARAMETERS, param);

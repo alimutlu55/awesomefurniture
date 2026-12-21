@@ -103,5 +103,5 @@ export function clearanceFindings(model: BuildModel): EngineFinding[] {
 export const clearancePack: RulePack = {
   key: 'clearance',
   label: 'Room clearances',
-  evaluate: (_studioCtx, ...args) => clearanceFindings(...args),
+  evaluate: clearanceFindings,
 };

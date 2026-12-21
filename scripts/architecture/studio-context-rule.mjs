@@ -3,7 +3,10 @@ import { lineAt, walk } from './source.mjs';
 
 /** The studio context rule (B92): what a business's profile resolves to is one StudioContext, the parameter `studioCtx`,
  * first in a domain function and received only by factories (create*), constructors and src/app in the other layers,
- * which read it from their ports. The catalog module alone names the items it builds the context from. */
+ * which read it from their ports. A contract's callback (a registry entry's `saved`, a rule pack's `evaluate`) takes it
+ * where the contract puts it, after what every implementation reads, so one that does not need it leaves it out: the
+ * contract is a member's function type or a method signature, a callback an object's member. The catalog module alone
+ * names the items it builds the context from. */
 const CATALOG_MODULE = 'src/domain/catalog/';
 const OLD_TYPE = /\b(KnownItems|CatalogPort)\b/;
 
@@ -13,6 +16,16 @@ function functionName(node) {
   if (parent && (ts.isVariableDeclaration(parent) || ts.isPropertyAssignment(parent) || ts.isPropertyDeclaration(parent)) &&
       parent.name && ts.isIdentifier(parent.name)) return parent.name.text;
   return '';
+}
+
+/** A contract's member (its function type, a method signature) or a callback written as an object's member. */
+function contractMember(node) {
+  const parent = node.parent;
+  if (ts.isMethodSignature(node)) return true;
+  if (ts.isFunctionTypeNode(node)) return !!parent && ts.isPropertySignature(parent);
+  if (ts.isMethodDeclaration(node)) return !!parent && ts.isObjectLiteralExpression(parent);
+  if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) return !!parent && ts.isPropertyAssignment(parent) && parent.initializer === node;
+  return false;
 }
 
 function takesStudioCtx(parameter) {
@@ -39,7 +52,7 @@ export function studioContextIssues(source) {
         add(parameter, 'a parameter typed KnownItems or CatalogPort: take StudioContext as `studioCtx` (B92).');
       }
       if (!takesStudioCtx(parameter)) return;
-      if (domain && ts.isIdentifier(parameter.name) && index !== 0) {
+      if (domain && ts.isIdentifier(parameter.name) && index !== 0 && !contractMember(node)) {
         add(parameter, 'studioCtx must be the first parameter of a domain function (B92).');
       }
       if (!domain && !app && !factory) {

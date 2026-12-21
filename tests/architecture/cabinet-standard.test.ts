@@ -124,7 +124,7 @@ test('cabinet standard · every preset each way it can stand and with both drawe
       const scene = startingScene(), said: string[] = [], commands = createSceneCommands(() => scene, { studioCtx: platform, report: m => said.push(m) });
       return { cabinet: piece.add(commands)!, commands, said };
     };
-    const { cabinet: first } = fresh(), stands = furnitureModule(first.state).stands(PLATFORM_STUDIO, first.state), forms = drawerFrontChoices(first.state);
+    const { cabinet: first } = fresh(), stands = furnitureModule(first.state).stands(first.state, PLATFORM_STUDIO), forms = drawerFrontChoices(first.state);
     for (const stand of stands) for (const form of forms.length ? forms : [undefined]) {
       const { cabinet, commands, said } = fresh(), at = `${piece.name} ${stand} ${form ?? ''}`, state = cabinet.state as EditorState;
       if (standOf(state) !== stand) assert.ok(commands.setPieceStand(stand), `${at}: stood that way (${said.join('; ')})`);

@@ -32,7 +32,7 @@ export function createPieceStandCommands(studioCtx: StudioContext, getScene: () 
     setPieceStand(stand: PieceStand): boolean {
       const cabinet = active(), state = cabinet.state, module = furnitureModule(state);
       if (standOf(state) === stand) return false;
-      if (!module.stands(studioCtx, state).includes(stand)) {
+      if (!module.stands(state, studioCtx).includes(stand)) {
         report(`A ${module.noun} cannot stand ${STAND_LABELS[stand].toLowerCase()} here.`);
         return false;
       }

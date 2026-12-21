@@ -91,7 +91,7 @@ test('parameters · every entry is sound', () => {
     assert.ok(Math.abs(steps - Math.round(steps)) < 1e-6, `${p.key}: its step divides the range`);
     assert.ok(p.levels.length > 0, `${p.key}: a level`);
     for (const [name, design] of pieces) {
-      if (!p.appliesTo(PLATFORM_STUDIO, design)) continue;
+      if (!p.appliesTo(design, PLATFORM_STUDIO)) continue;
       const value = param(PLATFORM_STUDIO, design, p.key);
       assert.ok(value >= p.platform.min - 1e-9 && value <= p.platform.max + 1e-9, `${p.key} on ${name}: fallback ${value} is inside ${p.platform.min}–${p.platform.max}`);
       const range = parameterRange(PLATFORM_STUDIO, design, p.key);
@@ -243,10 +243,10 @@ test('a new parameter costs one declaration: a field, a range, a value, a place 
   const wallGap = defineParameter({
     key: 'wallGap', unit: 'mm', platform: { min: 2, max: 10, step: 1 }, levels: ['piece'], group: 'carcass', label: 'Gap to the wall',
     help: 'How far the piece stands from the wall behind it.',
-    saved: (_studioCtx, d) => (d as EditorDesign & { wallGapMm?: number }).wallGapMm,
+    saved: (d) => (d as EditorDesign & { wallGapMm?: number }).wallGapMm,
     fallback: () => 4,
-    range: (_studioCtx, d, platform) => ({ min: platform.min, max: Math.min(platform.max, d.w / 10) }),
-    appliesTo: (_studioCtx, d) => d.product !== 'kitchen',
+    range: (d, platform) => ({ min: platform.min, max: Math.min(platform.max, d.w / 10) }),
+    appliesTo: (d) => d.product !== 'kitchen',
   });
   const registry = parameterRegistry([...PARAMETERS, wallGap] as const);
   const wardrobe = { ...createEditorState(platformPort), w: 50 } as EditorDesign & { wallGapMm?: number };

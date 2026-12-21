@@ -46,7 +46,7 @@ const plain = (key: string) => (studioCtx: StudioContext) => offered(studioCtx, 
 function pieceSizes(catalog: Catalog, preset: string) {
   const design = createEditorState(studioContext(catalog), preset), known = studioContext(catalog), range = furnitureModule(design).sizes(known, design);
   const axis = (a: 'w' | 'h' | 'd') => ({ usual: design[a], least: range[a][0], most: range[a][1] });
-  return { width: axis('w'), height: axis('h'), depth: axis('d'), stands: furnitureModule(design).stands(known, design) };
+  return { width: axis('w'), height: axis('h'), depth: axis('d'), stands: furnitureModule(design).stands(design, known) };
 }
 
 const doorStyle = (studioCtx: StudioContext) => (entry: CollectionEntry<FrontStyleDef>) => {

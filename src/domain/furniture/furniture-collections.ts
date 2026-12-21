@@ -74,7 +74,7 @@ export const PIECE_PRESETS_COLLECTION = defineCollection<PiecePreset, 'piece-pre
   key: 'piece-presets', label: 'Storage pieces',
   items: () => PIECE_PRESETS,
   idOf: preset => preset.id, labelOf: preset => preset.name,
-  ownItem: { fields: OWN_PRESET_FIELDS, build: buildOwnPreset, check: checkOwnPreset },
+  ownItem: { fields: OWN_PRESET_FIELDS, build: buildOwnPreset, check: (preset, studioCtx) => checkOwnPreset(studioCtx, preset) },
 });
 
 export const FURNITURE_KINDS_COLLECTION = defineCollection({
