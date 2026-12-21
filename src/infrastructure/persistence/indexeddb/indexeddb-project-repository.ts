@@ -1,7 +1,7 @@
 import type { ProjectRepository, StoredProject } from '../../../application/ports/project-repository';
 import type { ProjectDocument } from '../../../domain/project/project';
-import { parseStoredProject } from '../../serialization/project-codec';
-import { assertRevision, newestFirst, nextRecord, summarize } from '../records';
+import { createProjectCodec } from '../../serialization/project-codec';
+import { assertRevision, newestFirst, createRecords, summarize } from '../records';
 import type { StudioContext } from '../../../domain/catalog/studio-context';
 
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
@@ -64,22 +64,22 @@ export class IndexedDbProjectRepository implements ProjectRepository {
   async list() {
     return this.transaction('readonly', async store => {
       const records: unknown[] = await requestResult(store.getAll());
-      return records.map(raw => parseStoredProject(this.studioCtx, raw)).map(summarize).sort(newestFirst);
+      return records.map(raw => createProjectCodec({ studioCtx: this.studioCtx }).parseStoredProject(raw)).map(summarize).sort(newestFirst);
     });
   }
 
   async load(id: string): Promise<StoredProject | null> {
     return this.transaction('readonly', async store => {
       const raw: unknown = await requestResult(store.get(id));
-      return raw === undefined ? null : parseStoredProject(this.studioCtx, raw);
+      return raw === undefined ? null : createProjectCodec({ studioCtx: this.studioCtx }).parseStoredProject(raw);
     });
   }
 
   async save(document: ProjectDocument, expectedRevision: number | null): Promise<StoredProject> {
     return this.transaction('readwrite', async store => {
       const raw: unknown = await requestResult(store.get(document.id));
-      const current = raw === undefined ? null : parseStoredProject(this.studioCtx, raw);
-      const next = nextRecord(this.studioCtx, document, current, expectedRevision, this.now);
+      const current = raw === undefined ? null : createProjectCodec({ studioCtx: this.studioCtx }).parseStoredProject(raw);
+      const next = createRecords({ studioCtx: this.studioCtx }).nextRecord(document, current, expectedRevision, this.now);
       await requestResult(store.put(next));
       return next;
     });
@@ -88,7 +88,7 @@ export class IndexedDbProjectRepository implements ProjectRepository {
   async delete(id: string, expectedRevision: number): Promise<void> {
     await this.transaction('readwrite', async store => {
       const raw: unknown = await requestResult(store.get(id));
-      assertRevision(raw === undefined ? null : parseStoredProject(this.studioCtx, raw), expectedRevision);
+      assertRevision(raw === undefined ? null : createProjectCodec({ studioCtx: this.studioCtx }).parseStoredProject(raw), expectedRevision);
       await requestResult(store.delete(id));
     });
   }

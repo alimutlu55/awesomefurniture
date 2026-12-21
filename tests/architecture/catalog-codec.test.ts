@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import { defineCollection, type AnyCollection } from '../../src/domain/catalog/collection-registry';
@@ -21,14 +21,13 @@ import { resolveMaterials } from '../../src/domain/materials/configured-material
 import { MATERIALS } from '../../src/domain/materials/material-collections';
 import { createProject } from '../../src/domain/project/project';
 import { HANDLES, type HandleDef } from '../../src/domain/wardrobe/handles';
-import {
-  deserializeProject, parseProject, parseStoredProject, serializeProject,
-} from '../../src/infrastructure/serialization/project-codec';
-import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { parameterDesigns } from '../fixtures/parameter-designs';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { ownMaterialStock } from './own-material-stock';
 import { completeProfile } from '../helpers/complete-profile';
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 function materialsWithOwnItem(): AnyCollection {
@@ -152,23 +151,25 @@ test('knownItems · includes own and retired items from a resolved catalog', () 
 
 test('catalog codec · public loads every golden design and parameterDesigns() byte for byte', () => {
   const known = platformStudio();
+  const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: known });
+  const { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: known });
   const goldenFiles = readdirSync('tests/fixtures/golden').filter(f => f.startsWith('design-') && f.endsWith('.json'));
   assert.ok(goldenFiles.length >= 6, 'golden design fixtures exist');
   for (const file of goldenFiles) {
     const raw = JSON.parse(readFileSync(`tests/fixtures/golden/${file}`, 'utf8')) as Partial<EditorState>;
     const state = { ...createEditorState(platformPort), ...raw } as EditorState;
-    const project = sceneToProject(known, createProject('g', file), sceneOf(state));
-    const json = serializeProject(known, project);
-    const reopened = projectToScene(known, deserializeProject(known, json))!;
-    assert.equal(serializeProject(known, sceneToProject(known, createProject('g', file), reopened)), json, `${file}: byte-for-byte round-trip`);
+    const project = sceneToProject(createProject('g', file), sceneOf(state));
+    const json = serializeProject(project);
+    const reopened = projectToScene(deserializeProject(json))!;
+    assert.equal(serializeProject(sceneToProject(createProject('g', file), reopened)), json, `${file}: byte-for-byte round-trip`);
   }
 
   for (const [name, design] of Object.entries(parameterDesigns())) {
     if (name === 'wardrobe:invalid-saved') continue; // intentionally out-of-range thickness for clamping tests
     const state = { ...createEditorState(platformPort), ...design } as EditorState;
-    const project = sceneToProject(known, createProject('p', name), sceneOf(state));
-    const json = serializeProject(known, project);
-    assert.equal(serializeProject(known, deserializeProject(known, json)), json, `${name}: byte-for-byte round-trip`);
+    const project = sceneToProject(createProject('p', name), sceneOf(state));
+    const json = serializeProject(project);
+    assert.equal(serializeProject(deserializeProject(json)), json, `${name}: byte-for-byte round-trip`);
   }
 });
 
@@ -182,6 +183,7 @@ test('catalog codec · own material saves and loads under its business and is re
   }, { collections: collectionsWithOwnMaterials() }), { business: 'joinery', registries: { collections: collectionsWithOwnMaterials() } });
   assert.ok(resolved.ok);
   const joineryKnown = studioContext(resolved.catalog);
+  const { serializeProject, deserializeProject, parseStoredProject, parseProject } = createProjectCodec({ studioCtx: joineryKnown });
 
   const state = createEditorState(platformPort);
   state.materials = {
@@ -189,25 +191,25 @@ test('catalog codec · own material saves and loads under its business and is re
     carcassDecorId: 'b:joinery:oak',
     frontDecorId: 'b:joinery:oak',
   };
-  const project = sceneToProject(PLATFORM_KNOWN, createProject('p1', 'Joinery Wardrobe'), sceneOf(state));
-  const json = serializeProject(joineryKnown, project);
-  const loaded = deserializeProject(joineryKnown, json);
+  const project = sceneToProject(createProject('p1', 'Joinery Wardrobe'), sceneOf(state));
+  const json = serializeProject(project);
+  const loaded = deserializeProject(json);
   assert.equal(loaded.wardrobes[0]!.materials?.carcassDecorId, 'b:joinery:oak');
   assert.equal(loaded.wardrobes[0]!.materials?.frontDecorId, 'b:joinery:oak');
-  assert.equal(serializeProject(joineryKnown, loaded), json);
+  assert.equal(serializeProject(loaded), json);
 
-  const stored = parseStoredProject(joineryKnown, { document: loaded, revision: 1, updatedAt: '2026-12-08T12:00:00.000Z' });
+  const stored = parseStoredProject({ document: loaded, revision: 1, updatedAt: '2026-12-08T12:00:00.000Z' });
   assert.equal(stored.document.wardrobes[0]!.materials?.carcassDecorId, 'b:joinery:oak');
 
   // Public lookup refuses the own material with the exact field paths.
-  const paths = zodIssuePaths(() => deserializeProject(platformStudio(), json));
+  const paths = zodIssuePaths(() => createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(json));
   assert.ok(paths.includes('wardrobes.0.materials.carcassDecorId'), `got ${paths.join(', ')}`);
   assert.ok(paths.includes('wardrobes.0.materials.frontDecorId'), `got ${paths.join(', ')}`);
 
   // Zone compatibility still enforced for own materials (oak only allows carcass and fronts, not worktop).
   const wrongZone = structuredClone(loaded);
   wrongZone.wardrobes[0]!.materials!.backingDecorId = 'b:joinery:oak';
-  const zonePaths = zodIssuePaths(() => parseProject(joineryKnown, wrongZone));
+  const zonePaths = zodIssuePaths(() => parseProject(wrongZone));
   assert.ok(zonePaths.includes('wardrobes.0.materials.backingDecorId'));
 });
 
@@ -230,7 +232,7 @@ test('catalog codec · every bound collection field accepts a test-bound own id 
   const pub = platformStudio();
 
   // Wardrobe project with own materials, finishes, handle, hinge, front style, overlay, piecePreset.
-  const base = sceneToProject(PLATFORM_KNOWN, createProject('p', 'Own fields'), sceneOf(createEditorState(platformPort)));
+  const base = sceneToProject(createProject('p', 'Own fields'), sceneOf(createEditorState(platformPort)));
   const ownWardrobe = structuredClone(base);
   Object.assign(ownWardrobe.wardrobes[0]!, {
     piecePreset: 'b:joinery:linen',
@@ -249,8 +251,8 @@ test('catalog codec · every bound collection field accepts a test-bound own id 
       leaves: { '0.0': { hingeKind: 'b:joinery:soft' } },
     },
   });
-  assert.equal(parseProject(joinery, ownWardrobe).wardrobes[0]!.piecePreset, 'b:joinery:linen');
-  const rejectedWardrobePaths = zodIssuePaths(() => parseProject(pub, ownWardrobe));
+  assert.equal(createProjectCodec({ studioCtx: joinery }).parseProject(ownWardrobe).wardrobes[0]!.piecePreset, 'b:joinery:linen');
+  const rejectedWardrobePaths = zodIssuePaths(() => createProjectCodec({ studioCtx: pub }).parseProject(ownWardrobe));
   for (const expected of [
     'wardrobes.0.piecePreset',
     'wardrobes.0.materials.carcassDecorId',
@@ -268,8 +270,8 @@ test('catalog codec · every bound collection field accepts a test-bound own id 
   // Kitchen project with an own unit key in `unit`: `unit` holds a platform unit (B73), so nothing builds it.
   const ownKitchen = structuredClone(base);
   Object.assign(ownKitchen.wardrobes[0]!, { product: 'kitchen', unit: 'b:joinery:larder' });
-  assert.ok(zodIssuePaths(() => parseProject(joinery, ownKitchen)).includes('wardrobes.0.unit'));
-  assert.ok(zodIssuePaths(() => parseProject(pub, ownKitchen)).includes('wardrobes.0.unit'));
+  assert.ok(zodIssuePaths(() => createProjectCodec({ studioCtx: joinery }).parseProject(ownKitchen)).includes('wardrobes.0.unit'));
+  assert.ok(zodIssuePaths(() => createProjectCodec({ studioCtx: pub }).parseProject(ownKitchen)).includes('wardrobes.0.unit'));
 
   // Design spec with own handle kind, handle finish, front style, front overlay and hinge kind.
   const spec = {
@@ -280,12 +282,12 @@ test('catalog codec · every bound collection field accepts a test-bound own id 
       handle: { kind: 'b:joinery:pull', size: 128, finish: 'b:joinery:bronze' },
     }],
   };
-  const parsedSpec = parseDesignSpec(joinery, spec);
+  const parsedSpec = createDesignSpecCodec({ studioCtx: joinery }).parseDesignSpec(spec);
   assert.equal(parsedSpec.wardrobes?.[0]?.handle?.kind, 'b:joinery:pull');
   assert.equal(parsedSpec.wardrobes?.[0]?.handle?.finish, 'b:joinery:bronze');
-  assert.throws(() => parseDesignSpec(pub, spec), /wardrobes\.0\.handle\.kind/);
-  assert.throws(() => parseDesignSpec(pub, spec), /wardrobes\.0\.handle\.finish/);
-  assert.throws(() => parseDesignSpec(pub, spec), /wardrobes\.0\.fronts\.style/);
+  assert.throws(() => createDesignSpecCodec({ studioCtx: pub }).parseDesignSpec(spec), /wardrobes\.0\.handle\.kind/);
+  assert.throws(() => createDesignSpecCodec({ studioCtx: pub }).parseDesignSpec(spec), /wardrobes\.0\.handle\.finish/);
+  assert.throws(() => createDesignSpecCodec({ studioCtx: pub }).parseDesignSpec(spec), /wardrobes\.0\.fronts\.style/);
 });
 
 test('catalog codec · retired material loads, renders and appears in pieceBoards while absent from offered', () => {
@@ -303,15 +305,16 @@ test('catalog codec · retired material loads, renders and appears in pieceBoard
   assert.equal(materialsCol.isKnown(retiredDecor.id), true, 'retired material stays known');
 
   const joineryKnown = studioContext(resolved.catalog);
+  const { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: joineryKnown });
   const state = createEditorState(platformPort);
   state.materials = {
     ...state.materials!,
     carcassDecorId: retiredDecor.id,
     frontDecorId: retiredDecor.id,
   };
-  const json = serializeProject(joineryKnown, sceneToProject(PLATFORM_KNOWN, createProject('r1', 'Retired'), sceneOf(state)));
-  const loaded = deserializeProject(joineryKnown, json);
-  const reopened = projectToScene(PLATFORM_KNOWN, loaded)!;
+  const json = serializeProject(sceneToProject(createProject('r1', 'Retired'), sceneOf(state)));
+  const loaded = deserializeProject(json);
+  const reopened = projectToScene(loaded)!;
   const design = reopened.wardrobes[0]!.state;
   assert.equal(resolveMaterials(design).carcassDecorId, retiredDecor.id);
   const pieces = placePieces(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, design }] });

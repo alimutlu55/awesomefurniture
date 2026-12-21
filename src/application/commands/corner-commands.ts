@@ -1,8 +1,7 @@
 import type { EditorCabinet } from '../projects/editor-scene';
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { CORNER_MAKING } from '../../domain/construction/corner-methods';
 import { pieceMethods, withMethod } from '../../domain/construction/piece-methods';
-import { withMethodDefaults } from './method-commands';
+import { createMethodChoices } from './method-commands';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { constructionOf } from '../../domain/make/make-construction';
 import { cornerBlocked, cornerProblem } from '../../domain/geometry/wardrobe-rules/corner-fit';
@@ -11,54 +10,74 @@ import { CORNER_CURVES, cornerCurve } from '../../domain/wardrobe/shape/corners'
 import { CARCASS_CORNERS, type CarcassCorner, type PieceCorners, cornerCurveOf, cornerRadiusOf, hasRoundedCorner } from '../../domain/wardrobe/shape/piece-corners';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
 interface CornerOptions {
   checkpoint(): void;
   report(message: string): void;
   active(): EditorCabinet;
-  studioCtx: Pick<CatalogPort, 'offeredMethods' | 'limits' | 'stamp'>;
 }
 
 /** A change to a piece's corners: any of its leg, its curve and which corners are rounded. */
 export type CornerChange = PieceCorners;
 
-/** The rounded methods a business offers that make `curve`, in the family's order (corner-methods.ts). */
-export function roundedMethods(catalog: Pick<CatalogPort, 'offeredMethods'>, curve: string): string[] {
-  return catalog.offeredMethods('corner').filter(method => {
-    const making = method.parts ? CORNER_MAKING[method.parts] : undefined;
-    return making && (!making.curves || making.curves.includes(curve));
-  }).map(method => method.key);
-}
+/** What the studio lets a piece's corners be, and the change that rounds or squares them. */
+export function createCornerChanges({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createCornerChanges');
+  const { withMethodDefaults } = createMethodChoices({ studioCtx });
 
-/**
- * The piece's rounded corners as `change` would set them (D11), refused with the reason: a business that makes no rounded
- * corner of that curve, a leg its limits or its method's bend leave out, a corner the piece cannot round. Rounding a
- * corner sets the piece to the first rounded method the business offers that makes the curve (or keeps its own, when it
- * makes it); returning every corner to square takes the corners and the method off, so the piece saves as before.
- */
-export function cornerChange(studioCtx: StudioContext, design: EditorDesign, change: CornerChange, catalog: CornerOptions['studioCtx']): { design: EditorDesign } | { refusal: string } {
-  const merged = { ...design.corners, ...change }, flags = CARCASS_CORNERS.filter(at => merged[at]);
-  if (!flags.length) {
-    const { corners: _gone, ...square } = design, methods = { ...design.construction?.methods };
-    if (!design.construction || !('corner' in methods)) return { design: square };
-    delete methods['corner'];
-    return { design: { ...square, construction: { ...constructionOf(design), methods: Object.keys(methods).length ? methods : undefined } } };
+  /** The rounded methods a business offers that make `curve`, in the family's order (corner-methods.ts). */
+  function roundedMethods(curve: string): string[] {
+    return studioCtx.offeredMethods('corner').filter(method => {
+      const making = method.parts ? CORNER_MAKING[method.parts] : undefined;
+      return making && (!making.curves || making.curves.includes(curve));
+    }).map(method => method.key);
   }
-  const curve = cornerCurve(merged.curve ?? cornerCurveOf(design)).key, offered = roundedMethods(catalog, curve);
-  if (!offered.length) return { refusal: `Your workshop does not make ${cornerCurve(curve).label.toLowerCase()} corners.` };
-  const own = pieceMethods(design)['corner'], method = own && offered.includes(own) ? own : offered[0]!;
-  const corners: PieceCorners = { r: merged.r ?? startingLeg(catalog, design), curve, ...Object.fromEntries(flags.map(at => [at, true])) };
-  const next = withMethodDefaults(studioCtx, withMethod({ ...design, corners }, 'corner', method), 'corner', method, catalog, ['cornerRadius']);
-  const refused = catalog.limits.refusal(studioCtx, 'cornerRadius', next, corners.r!);
-  if (refused) return { refusal: refused.message };
-  const problem = cornerProblem(studioCtx, next, corners);
-  return problem ? { refusal: problem } : { design: next };
-}
 
-/** The leg a piece's corners start at: its own, else the business's default for its kind, else the platform's. */
-function startingLeg(catalog: CornerOptions['studioCtx'], design: EditorDesign): number {
-  if (design.corners?.r !== undefined) return design.corners.r;
-  return catalog.stamp.parameters.get('cornerRadius').defaultFor(furnitureModule(design).key) ?? cornerRadiusOf(design);
+  /**
+   * The piece's rounded corners as `change` would set them (D11), refused with the reason: a business that makes no rounded
+   * corner of that curve, a leg its limits or its method's bend leave out, a corner the piece cannot round. Rounding a
+   * corner sets the piece to the first rounded method the business offers that makes the curve (or keeps its own, when it
+   * makes it); returning every corner to square takes the corners and the method off, so the piece saves as before.
+   */
+  function cornerChange(design: EditorDesign, change: CornerChange): { design: EditorDesign } | { refusal: string } {
+    const merged = { ...design.corners, ...change }, flags = CARCASS_CORNERS.filter(at => merged[at]);
+    if (!flags.length) {
+      const { corners: _gone, ...square } = design, methods = { ...design.construction?.methods };
+      if (!design.construction || !('corner' in methods)) return { design: square };
+      delete methods['corner'];
+      return { design: { ...square, construction: { ...constructionOf(design), methods: Object.keys(methods).length ? methods : undefined } } };
+    }
+    const curve = cornerCurve(merged.curve ?? cornerCurveOf(design)).key, offered = roundedMethods(curve);
+    if (!offered.length) return { refusal: `Your workshop does not make ${cornerCurve(curve).label.toLowerCase()} corners.` };
+    const own = pieceMethods(design)['corner'], method = own && offered.includes(own) ? own : offered[0]!;
+    const corners: PieceCorners = { r: merged.r ?? startingLeg(design), curve, ...Object.fromEntries(flags.map(at => [at, true])) };
+    const next = withMethodDefaults(withMethod({ ...design, corners }, 'corner', method), 'corner', method, ['cornerRadius']);
+    const refused = studioCtx.limits.refusal(studioCtx, 'cornerRadius', next, corners.r!);
+    if (refused) return { refusal: refused.message };
+    const problem = cornerProblem(studioCtx, next, corners);
+    return problem ? { refusal: problem } : { design: next };
+  }
+
+  /** The leg a piece's corners start at: its own, else the business's default for its kind, else the platform's. */
+  function startingLeg(design: EditorDesign): number {
+    if (design.corners?.r !== undefined) return design.corners.r;
+    return studioCtx.stamp.parameters.get('cornerRadius').defaultFor(furnitureModule(design).key) ?? cornerRadiusOf(design);
+  }
+  function cornerOffer(design: EditorDesign): CornerOffer {
+    const curves = CORNER_CURVES.filter(c => roundedMethods(c.key).length).map(c => ({ key: c.key, label: c.label }));
+    const r = cornerRadiusOf(design), curve = cornerCurveOf(design);
+    const blocked = Object.fromEntries(CARCASS_CORNERS.map(at => [at, cornerBlocked(studioCtx, { ...design, corners: { r, curve, [at]: true } }, at)])) as Record<CarcassCorner, string | null>;
+    return {
+      curves, blocked, start: startingLeg(design),
+      size(key, leg) {
+        const method = roundedMethods(key)[0];
+        const next = method ? withMethod({ ...design, corners: { ...design.corners, r: leg, curve: key, topLeft: true } }, 'corner', method) : design;
+        return method ? fieldChoices(studioCtx.limits.limitFor(studioCtx, 'cornerRadius', next), leg) : { kind: 'list', values: [], title: '', disabled: true };
+      },
+    };
+  }
+  return { roundedMethods, cornerChange, cornerOffer };
 }
 /** The method's own parameters at the business's defaults, as a new piece built that way would be stamped (stamp-defaults.ts):
  * a corner rounded later still takes the workshop's blade, skin and least bends. A value the piece saves is kept. */
@@ -72,26 +91,14 @@ export interface CornerOffer {
   /** The leg a rounding starts at: the business's default for the piece's kind, else the platform's. */
   readonly start: number;
 }
-export function cornerOffer(studioCtx: StudioContext, catalog: CornerOptions['studioCtx'], design: EditorDesign): CornerOffer {
-  const curves = CORNER_CURVES.filter(c => roundedMethods(catalog, c.key).length).map(c => ({ key: c.key, label: c.label }));
-  const r = cornerRadiusOf(design), curve = cornerCurveOf(design);
-  const blocked = Object.fromEntries(CARCASS_CORNERS.map(at => [at, cornerBlocked(studioCtx, { ...design, corners: { r, curve, [at]: true } }, at)])) as Record<CarcassCorner, string | null>;
-  return {
-    curves, blocked, start: startingLeg(catalog, design),
-    size(key, leg) {
-      const method = roundedMethods(catalog, key)[0];
-      const next = method ? withMethod({ ...design, corners: { ...design.corners, r: leg, curve: key, topLeft: true } }, 'corner', method) : design;
-      return method ? fieldChoices(catalog.limits.limitFor(studioCtx, 'cornerRadius', next), leg) : { kind: 'list', values: [], title: '', disabled: true };
-    },
-  };
-}
 
 /** The corner command: one undo step, or a refusal reported with its reason. */
 export function createCornerCommands(studioCtx: StudioContext, options: CornerOptions) {
-  const { checkpoint, report, active, studioCtx: catalog } = options;
+  const { cornerChange } = createCornerChanges({ studioCtx });
+  const { checkpoint, report, active } = options;
   return {
     setPieceCorners(change: CornerChange): boolean {
-      const cabinet = active(), result = cornerChange(studioCtx, cabinet.state, change, catalog);
+      const cabinet = active(), result = cornerChange(cabinet.state, change);
       if ('refusal' in result) { report(result.refusal); return false; }
       const before = JSON.stringify({ c: cabinet.state.corners, m: cabinet.state.construction?.methods });
       if (before === JSON.stringify({ c: result.design.corners, m: result.design.construction?.methods })) return false;

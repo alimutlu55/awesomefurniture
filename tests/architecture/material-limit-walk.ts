@@ -1,12 +1,13 @@
 import { PLATFORM_CATALOG, PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
-import { resolveCabinetBoardDecor } from '../../src/application/commands/board-finish-command';
+import { createBoardFinishes } from '../../src/application/commands/board-finish-command';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { param } from '../../src/domain/construction/parameters';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { boardFinishZones, decorAllowedOnPiece, materialZoneFields } from '../../src/domain/materials/configured-materials';
 import type { TargetZone } from '../../src/domain/materials/decor-types';
+const { resolveCabinetBoardDecor } = createBoardFinishes({ studioCtx: PLATFORM_KNOWN });
 
 /**
  * B77 on the public app (no business installed): every offered platform material, in every zone it is made for, on every
@@ -26,8 +27,8 @@ export function walkMaterialLimits(part: number, of: number) {
   for (const design of designs.filter((_, i) => i % of === part)) for (const zone of ZONES) for (const { item } of catalog.offered('materials')) {
     if (!item.allowedZones.includes(zone)) continue;
     const label = `${design.unit ?? design.piecePreset ?? design.product ?? 'wardrobe'} ${zone} ${item.id}`;
-    const checked = resolveCabinetBoardDecor(PLATFORM_KNOWN, design, zone, item.id, catalog, catalog.limits);
-    assert.deepEqual(checked, resolveCabinetBoardDecor(PLATFORM_KNOWN, design, zone, item.id, catalog, NONE), label);
+    const checked = resolveCabinetBoardDecor(design, zone, item.id, catalog, catalog.limits);
+    assert.deepEqual(checked, resolveCabinetBoardDecor(design, zone, item.id, catalog, NONE), label);
     // A zone the piece has no board for (a filler's drawers), or glass on a single board, is never offered for it.
     if (!boardFinishZones(design).includes(zone) || !decorAllowedOnPiece(design, zone, item)) { assert.ok(!checked.ok, label); continue; }
     walked++;

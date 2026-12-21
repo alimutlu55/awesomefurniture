@@ -6,7 +6,7 @@ import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import { fixturePlace } from '../../src/domain/studio/fixtures/fixture-place';
 import { currentSetup } from '../../src/domain/studio/fixtures/fixture-setup';
 import { studioProblems } from '../../src/domain/studio/studio-validation';
-import { deserializeProject, parseStoredProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createBrowserDrafts } from '../../src/infrastructure/persistence/browser-drafts';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 
@@ -28,7 +28,7 @@ function retired() {
 }
 
 test('a design saved by the reverted fixtures build opens, keeping its toilet, boxing and basin', () => {
-  const document = deserializeProject(platformStudio(), JSON.stringify(retired())), studio = document.studio!;
+  const document = createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(JSON.stringify(retired())), studio = document.studio!;
   assert.equal(document.schemaVersion, 1);
   assert.equal('enclosures' in studio, false);
   assert.deepEqual(studioProblems(PLATFORM_KNOWN, studio), []);
@@ -43,7 +43,7 @@ test('a design saved by the reverted fixtures build opens, keeping its toilet, b
 });
 
 test('the same design opens from a cloud or stored record', () => {
-  const stored = parseStoredProject(platformStudio(), { document: retired(), revision: 4, updatedAt: new Date(0).toISOString() });
+  const stored = createProjectCodec({ studioCtx: platformStudio() }).parseStoredProject({ document: retired(), revision: 4, updatedAt: new Date(0).toISOString() });
   assert.equal(stored.document.schemaVersion, 1);
   assert.equal(stored.document.studio!.fixtures!.length, 2);
 });
@@ -64,8 +64,8 @@ test('a retired part that no longer fits is left out, and other versions are sti
   const clash = retired();
   // A second toilet on top of the first: the room stays buildable without it.
   clash.studio.fixtures.push({ ...clash.studio.fixtures[0]!, id: 'fx9' });
-  const studio = deserializeProject(platformStudio(), JSON.stringify(clash)).studio!;
+  const studio = createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(JSON.stringify(clash)).studio!;
   assert.equal(studio.fixtures!.filter(f => f.kind === 'toilet').length, 1);
   assert.deepEqual(studioProblems(PLATFORM_KNOWN, studio), []);
-  assert.throws(() => deserializeProject(platformStudio(), JSON.stringify({ ...createProject('x', 'Future'), schemaVersion: 4 })));
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(JSON.stringify({ ...createProject('x', 'Future'), schemaVersion: 4 })));
 });

@@ -8,7 +8,7 @@ const { studioProblems } = require('../src/domain/studio/studio-validation.ts');
 const { liftCeilingOuterEdge, liftWholeCeiling, outerEdgeHeight } = require('../src/domain/studio/ceiling-edge.ts');
 const { tiltedCeilingGeometry } = require('../src/presentation/viewport/tilted-ceiling-geometry.ts');
 const { createProject } = require('../src/domain/project/project.ts');
-const { serializeProject, deserializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
+const { createProjectCodec } = require('../src/infrastructure/serialization/project-codec.ts');
 const { platformStudio } = require('../src/domain/catalog/studio-context.ts');
 const { createSceneMeasurements } = require('../src/application/commands/scene-measurements.ts');
 const { ceilingClearance } = require('../src/domain/studio/studio-clearance.ts');
@@ -78,7 +78,7 @@ test('outer-edge adjustments and whole-ceiling moves remain distinct and survive
     assert.equal(next.ceilings[0].edgeRise, 25);
     next.ceilings[0].profile.forEach((p, k) => assert.equal(p.y, tilted.ceilings[0].profile[k].y + 10));
     const project = { ...createProject('edge-test', 'Tilted ceiling'), studio: next };
-    assert.deepEqual(deserializeProject(platformStudio(), serializeProject(platformStudio(), project)), project);
+    assert.deepEqual(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(project)), project);
 });
 
 for (const [width, pointerType] of [[1280, 'mouse'], [375, 'touch']]) {

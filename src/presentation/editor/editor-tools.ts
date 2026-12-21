@@ -1,7 +1,7 @@
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import type { EditorScene } from '../../application/projects/editor-scene';
 import type { PickLoad } from './piece-picker.ports';
-import { duplicatePieces, lineUpPieces, type SeveralResult } from '../../application/commands/several-commands';
+import { createSeveralCommands, type SeveralResult } from '../../application/commands/several-commands';
 import { TOOL_ACTIONS } from '../../domain/wardrobe/contextual-actions.js';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
@@ -47,6 +47,7 @@ const FRONT_CHOICES: ReadonlySet<string> = new Set(['setHandleFinish', 'setHandl
  * piece: `scope` says whose a panel's choice is.
  */
 export function createEditorTools({ dom, model, history, catalog, lifetime, picking, selectionState, inspector, shell, finishPicker, paintWith, openPanel, openAdd, share, feel }: EditorToolsPorts) {
+  const { lineUpPieces, duplicatePieces } = createSeveralCommands({ studioCtx: catalog });
   const view = dom.$('#view'), toast = (message: string) => shell.toast(message, undefined, 4000, true);
   const measure = createMeasureTool({ view, keys: dom.window, lifetime, picking, closePanel: () => dom.$('#left-close')?.click(), feel });
   const marks = createPieceMarks(view, id => picking.pieceScreen(id));
@@ -115,8 +116,8 @@ export function createEditorTools({ dom, model, history, catalog, lifetime, pick
       else if (key === 'copy-finish') { const load = look(); if (load) { picked = null; marks.show([]); finishPicker.start(load); } }
       else if (key === 'select-several') { picked = selectionState.focusOn ? [model.scene.activeWardrobe] : []; inspector.clearFocus(); show(); }
       else if ((key === 'line-up' || key === 'several-duplicate') && !ids.length) toast('Tap the pieces first.');
-      else if (key === 'line-up') apply(lineUpPieces(catalog, model.scene, ids), n => n === 1 ? '1 piece lined up.' : n + ' pieces lined up.');
-      else if (key === 'several-duplicate') apply(duplicatePieces(catalog, model.scene, ids), n => n === 1 ? '1 copy made.' : n + ' copies made.');
+      else if (key === 'line-up') apply(lineUpPieces(model.scene, ids), n => n === 1 ? '1 piece lined up.' : n + ' pieces lined up.');
+      else if (key === 'several-duplicate') apply(duplicatePieces(model.scene, ids), n => n === 1 ? '1 copy made.' : n + ' copies made.');
       else if (key === 'all-finish' || key === 'all-doors') {
         if (picked && !ids.length) { toast('Tap the pieces to change first.'); return true; }
         openPanel(key === 'all-finish' ? 'fronts' : 'handles', key === 'all-finish' ? 'Finish' : 'Doors & handles');

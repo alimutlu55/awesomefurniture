@@ -16,7 +16,7 @@ import { alone } from './rule-fixtures';
  * A piece sketched with rounded corners is built as it can be made:
  * what a space holds stands under the curve, never through it, and every hinge, plate and handle is on board.
  */
-const commands = createSketchCommands({ active: () => { throw new Error('no piece'); }, checkpoint() {}, catalog: catalogPort(platformCatalog()) } as never);
+const commands = createSketchCommands({ active: () => { throw new Error('no piece'); }, checkpoint() {}, studioCtx: catalogPort(platformCatalog()) } as never);
 const cell = (fill: SketchCell['fill'], front: SketchCell['front'], more: Partial<SketchCell> = {}): SketchCell => ({ fill, front, ...more });
 const piece = (w: number, h: number, root: SketchNode, corners: Sketch['corners'], d = 60): Sketch => ({ ...newSketch(w, h, d), root, corners });
 const inside = (pts: readonly { x: number; y: number }[], x: number, y: number) => {

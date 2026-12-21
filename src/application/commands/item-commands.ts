@@ -10,7 +10,7 @@ import { layShoeTray } from '../../domain/wardrobe/shoe-tray';
 import { settledItem } from '../../domain/interior/chosen-part';
 import { heightEdit, sectionAfterEdgeResize } from './item-edge-resize';
 import { kitchenFitHeight } from '../../domain/kitchen/kitchen-fit';
-import { resolveDrawerStockForFitting } from './board-finish-command';
+import { createBoardFinishes } from './board-finish-command';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import { fitRefusal, type FitShortfall } from './fit-refusal';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -28,6 +28,7 @@ type Ports = {
 };
 export function createItemCommands({ getDesign, effects, rules, callbacks, run, limits, materials, studioCtx }: Ports) {
     /** Height a new fitting takes where `free` cm are open; a kitchen unit's fronts close it (domain/kitchen/kitchen-fit.ts). */
+    const { resolveDrawerStockForFitting } = createBoardFinishes({ studioCtx });
     const addHeight = (k: ItemKind, free: number) => getDesign().product === 'kitchen'
         ? kitchenFitHeight(getDesign(), k, free) : Math.min(rules.usualHeight(k), free);
     /** In a chosen room, an opening put to a use (folded clothes, boxes, shoes) takes the whole room where the heights set
@@ -106,7 +107,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
         effects.changed(true);
     }
     function addMod0(k: ItemKind) {
-        const drawerStock = resolveDrawerStockForFitting(studioCtx, getDesign(), k, limits, materials());
+        const drawerStock = resolveDrawerStockForFitting(getDesign(), k, limits, materials());
         if (drawerStock.ok === false) { if (drawerStock.message) effects.report(drawerStock.message); return; }
         const commit = (fn: () => void) => run(() => { if (drawerStock.state !== getDesign()) Object.assign(getDesign(), { materials: drawerStock.state.materials, construction: drawerStock.state.construction }); fn(); });
         if (getDesign().item < 0 && (getDesign().space?.i === getDesign().sel || rules.sectionDividers(getDesign().sel).length)) {
@@ -258,7 +259,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
         const it = getDesign().secs[i]!?.[j]!;
         if (!it) return false;
         if (edit.kind) {
-            const drawerStock = resolveDrawerStockForFitting(studioCtx, getDesign(), edit.kind, limits, materials());
+            const drawerStock = resolveDrawerStockForFitting(getDesign(), edit.kind, limits, materials());
             if (drawerStock.ok === false) { if (drawerStock.message) effects.report(drawerStock.message); return false; }
             const m = MODS[edit.kind], f = it.h + rules.itemFreeAbove(i, j), mn = rules.effectiveMin(edit.kind), nh = Math.min(rules.usualHeight(edit.kind), f);
             if (nh < mn || !rules.itemFeasible(edit.kind, rules.itemGeom(i, j)!.w)) {

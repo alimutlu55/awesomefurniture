@@ -1,7 +1,7 @@
-import { describeScene, type SceneReport } from '../application/spec/describe-scene';
+import { createSceneDescriber, type SceneReport } from '../application/spec/describe-scene';
 import type { EditorScene } from '../application/projects/editor-scene';
 import { designInput } from '../application/engine/engine-service';
-import { type EngineReport, engineReport } from '../application/engine/engine-report';
+import { type EngineReport, createEngineReport } from '../application/engine/engine-report';
 import type { Catalog } from '../domain/catalog/resolve-catalog';
 import { studioContext } from '../domain/catalog/studio-context';
 import type { ProjectDocument } from '../domain/project/project';
@@ -12,7 +12,7 @@ import type { TrackEvent } from '../application/analytics/analytics-port';
 import type { FeaturesPort } from '../domain/features/feature-on';
 import { designLink } from './design-link';
 import { EXAMPLE_SPEC, agentGuide, checkSpecFor, inspectSpecFor, makeSpecFor, specLink, type AgentResult } from './agent-design';
-import { type MakeReport, makeReport } from '../application/spec/make-report';
+import { type MakeReport, createMakeReport } from '../application/spec/make-report';
 
 export { EXAMPLE_SPEC, LINK_EXAMPLE, LINK_EXAMPLE_PATH, agentGuide, fromBase64Url, specFromLink, type AgentResult } from './agent-design';
 
@@ -62,6 +62,9 @@ export function createAgentApi(
 ) {
   let last: SceneReport | null = null;
   const known = studioContext(catalog);
+  const { makeReport } = createMakeReport({ studioCtx: known });
+  const { describeScene } = createSceneDescriber({ studioCtx: known });
+  const { engineReport } = createEngineReport({ studioCtx: known });
   // Each kind of call is counted once per page: agents call check() in loops while they adjust a spec.
   const counted = new Set<string>();
   const once = (method: 'help' | 'check' | 'build' | 'change' | 'save' | 'share' | 'link' | 'describe' | 'inspect' | 'make', ok = true) => {
@@ -148,7 +151,7 @@ export function createAgentApi(
       if (blocked) { once('describe', false); return blocked; }
       const editor = current();
       once('describe');
-      return editor ? describeScene(known, editor.scene()) : last;
+      return editor ? describeScene(editor.scene()) : last;
     },
     /** The engine's design check, passport and prices of a spec, or of the design shown now; null when there is none. */
     inspect(spec?: unknown, currency: 'pln' | 'eur' | 'usd' = 'eur'): EngineReport | { ok: false; problems: readonly SpecProblem[] } | null {
@@ -160,7 +163,7 @@ export function createAgentApi(
         return inspectSpecFor(catalog, spec, currency, { sketch: getFeatures().on('sketch'), includePrices });
       }
       const editor = current();
-      return editor && editor.scene().wardrobes.length ? engineReport(known, designInput(editor.scene()), currency, { includePrices }) : null;
+      return editor && editor.scene().wardrobes.length ? engineReport(designInput(editor.scene()), currency, { includePrices }) : null;
     },
     /** Make's report of a spec, or of the design shown now: each piece's parts, the hardware to buy, whether it can be
      * built and how it goes together; null when there is none. */
@@ -170,7 +173,7 @@ export function createAgentApi(
       once('make');
       if (spec !== undefined && spec !== null) return makeSpecFor(catalog, spec, { sketch: getFeatures().on('sketch') });
       const editor = current();
-      return editor && editor.scene().wardrobes.length ? makeReport(known, editor.scene()) : null;
+      return editor && editor.scene().wardrobes.length ? makeReport(editor.scene()) : null;
     },
     link(spec: unknown): string | { ok: false; problems: readonly SpecProblem[] } {
       const blocked = refused('design_link');

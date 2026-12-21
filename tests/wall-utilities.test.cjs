@@ -12,8 +12,9 @@ const { createStudioRenderer } = require('../src/presentation/viewport/studio-re
 const { syncFurnitureTransparency } = require('../src/presentation/viewport/wardrobe-occlusion.ts');
 const { createEditorModel } = require('../src/application/projects/editor-model.ts');
 const { createProject } = require('../src/domain/project/project.ts');
-const { sceneToProject, projectToScene } = require('../src/application/projects/editor-mapper.ts');
-const { serializeProject, deserializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
+const { createEditorMapper } = require('../src/application/projects/editor-mapper.ts');
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { createProjectCodec } = require('../src/infrastructure/serialization/project-codec.ts');
 const { platformStudio } = require('../src/domain/catalog/studio-context.ts');
 
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
@@ -43,8 +44,8 @@ test('all wall utility kinds can be added, stacked vertically at the same horizo
     // Round-trip through project serialization.
     const model = createEditorModel(platform);
     model.scene.studio = room;
-    const project = sceneToProject(PLATFORM_KNOWN, createProject('util', 'Utilities'), model.scene);
-    const reopened = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), project)));
+    const project = sceneToProject(createProject('util', 'Utilities'), model.scene);
+    const reopened = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(project)));
     assert.deepEqual(reopened.studio.openings, room.openings);
 });
 

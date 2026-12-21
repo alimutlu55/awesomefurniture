@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
@@ -18,7 +18,7 @@ import { createProject } from '../../src/domain/project/project';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
 import { ownMaterialStock } from './own-material-stock';
 import { changeParameters } from '../helpers/complete-profile';
@@ -62,6 +62,7 @@ const testCatalog = catalogFromSource({ business: 'joinery', profile: FIRST, ass
 const testKnown = studioContext(testCatalog);
 /** The items of the profile version the page was opened with: a later visit reads designs under a later version. */
 let current: StudioContext = testKnown;
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: current });
 /** Opens the page under a version of the profile: its catalog's items are the ones designs are read and built with. */
 function install(profile: BusinessProfile) {
   const resolved = resolveCatalog(profile, { business: 'joinery', assets: ASSETS });
@@ -80,10 +81,10 @@ const commands = (state: EditorState) => {
 const bottoms = (design: EditorState) => makePiece(current, alone(design), 1)!.boards.filter(b => b.name === 'Box bottom').map(b => b.decorId);
 /** Saved under the first profile, reopened under `profile` (installed), as a later visit opens it. */
 function reopen(design: EditorState, profile: BusinessProfile): EditorState {
-  const json = serializeProject(install(FIRST), sceneToProject(current, createProject('b72', 'Saved stocks'), {
+  const json = createProjectCodec({ studioCtx: install(FIRST) }).serializeProject(sceneToProject(createProject('b72', 'Saved stocks'), {
     activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: design }],
   }));
-  return projectToScene(current, deserializeProject(install(profile), json))!.wardrobes[0]!.state;
+  return projectToScene(createProjectCodec({ studioCtx: install(profile) }).deserializeProject(json))!.wardrobes[0]!.state;
 }
 /** The saved bottom stays under a profile that adds a 6 mm stock before it and under one that retires it. */
 function keepsBottom(design: EditorState, saved: string) {

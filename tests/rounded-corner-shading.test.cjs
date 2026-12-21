@@ -3,7 +3,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
-const { cornerChange } = require('../src/application/commands/corner-commands.ts');
+const { createCornerChanges } = require('../src/application/commands/corner-commands.ts');
+const { cornerChange } = createCornerChanges({ studioCtx: PLATFORM_KNOWN });
 const { withMethod } = require('../src/domain/construction/piece-methods.ts');
 const { resolveShape, outerPolyline } = require('../src/domain/wardrobe/shape/wardrobe-shape.ts');
 const { outerBottomPolyline } = require('../src/domain/wardrobe/shape/bottom-profile.ts');
@@ -28,7 +29,7 @@ const inside = (poly, x, y) => {
 function drawnOutsideThePiece(t, change, legs = false) {
     const f = roomRenderFixture(t), state = f.model.activeCabinet().state;
     const plain = { ...state, shape: undefined, h: 200 };
-    const rounded = cornerChange(PLATFORM_KNOWN, legs ? withMethod(plain, 'base', 'legs') : plain, change, port);
+    const rounded = cornerChange(legs ? withMethod(plain, 'base', 'legs') : plain, change);
     assert.ok('design' in rounded, rounded.refusal);
     Object.assign(state, rounded.design, { shape: undefined });
     f.renderer.build();

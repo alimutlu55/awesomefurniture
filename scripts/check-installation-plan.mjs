@@ -7,11 +7,12 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { installationDrawingFixture } from './installation-drawing-fixture.mjs';
-import { projectToScene } from '../src/application/projects/editor-mapper.ts';
+import { createEditorMapper } from '../src/application/projects/editor-mapper.ts';
 import { cornerCabinetWidths } from '../src/domain/kitchen/corner-widths.ts';
 import { siteEntry } from './lib/site-entry.ts';
 import { marketingSitePageEntry } from './business-directory.ts';
 import { withPageEntry } from '../src/infrastructure/business/business-page.ts';
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
 const testKnown = studioContext(testCatalog);
@@ -22,7 +23,7 @@ const fixturePage = withPageEntry('<!doctype html><html><head><meta name="viewpo
   await marketingSitePageEntry(['businesses']));
 const [source, output = 'output/installation-plan'] = process.argv.slice(2), base = 'http://127.0.0.1:5177';
 const sourceBytes = source ? await readFile(source, 'utf8') : null;
-const scene = sourceBytes ? projectToScene(PLATFORM_KNOWN, JSON.parse(sourceBytes)) : installationDrawingFixture();
+const scene = sourceBytes ? projectToScene(JSON.parse(sourceBytes)) : installationDrawingFixture();
 const selected = scene.wardrobes.find(p => p.state.secs.flat().some(i => i.k === 'corner'));
 assert.ok(selected, 'The test design needs a corner cabinet.'); scene.activeWardrobe = selected.id;
 const originalStrip = selected.state.cornerStrip ?? 0;
@@ -40,13 +41,14 @@ try {
       fixturePage }));
     await page.goto(base + '/installation-fixture');
     await page.evaluate(async ({ scene, selectedId }) => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
+    const { sceneToProject } = createEditorMapper({ studioCtx: pageKnown });
       const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
-      const { sceneToProject } = await import('/src/application/projects/editor-mapper.ts');
+      const { createEditorMapper } = await import('/src/application/projects/editor-mapper.ts');
       const { setLengthUnit } = await import('/src/presentation/editor/length-unit-state.ts');
       setLengthUnit('mm');
       window.fixtureEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
       window.renderFixture = (id = selectedId) => {
-        const e = window.fixtureEditor, project = sceneToProject(pageKnown, { id: 'local-qa', schemaVersion: 1, name: 'Drawing QA', units: 'cm', wardrobes: [] }, e.scene());
+        const e = window.fixtureEditor, project = sceneToProject({ id: 'local-qa', schemaVersion: 1, name: 'Drawing QA', units: 'cm', wardrobes: [] }, e.scene());
         e.viewport.render(project, { selection: { wardrobeId: project.wardrobes.find(w => w.editorLayout.cabinetId === id).id,
           sectionId: null, itemId: null, dividerId: null }, tool: 'select', openPanel: null });
       };

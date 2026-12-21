@@ -66,7 +66,7 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
     const layouts = createLayoutCommands({ studioCtx: studioCtx, getDesign, effects, rules, limits, materials });
     const appearance = createAppearanceCommands({ studioCtx: studioCtx, getDesign, effects, run, items: offered, limits });
     const fronts = createFrontCommands({ studioCtx: studioCtx, getDesign, widths: () => rules.widths(), run, report: message => effects.report(message), items: offered, limits });
-    const baySplit = createBaySplitCommands({ known: studioCtx, getDesign, effects });
+    const baySplit = createBaySplitCommands({ studioCtx, getDesign, effects });
     const kitchenFit = createKitchenFitCommands({ known: studioCtx, getDesign, rules, report: effects.report });
     const shaped = () => !isRegularShape(getDesign().shape);
     /** Outer height a bay planner should assume: the lowest clear point across the bay. */

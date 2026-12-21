@@ -1,6 +1,6 @@
 import type { ProjectRepository, StoredProject } from '../../../application/ports/project-repository';
 import type { ProjectDocument } from '../../../domain/project/project';
-import { assertRevision, newestFirst, nextRecord, summarize } from '../records';
+import { assertRevision, newestFirst, createRecords, summarize } from '../records';
 import type { StudioContext } from '../../../domain/catalog/studio-context';
 
 /** Explicit test/development adapter. Never silently substitute for failed disk storage. */
@@ -17,7 +17,7 @@ export class MemoryProjectRepository implements ProjectRepository {
     return structuredClone(this.records.get(id) ?? null);
   }
   async save(document: ProjectDocument, expectedRevision: number | null): Promise<StoredProject> {
-    const next = nextRecord(this.studioCtx, document, this.records.get(document.id) ?? null, expectedRevision, this.now);
+    const next = createRecords({ studioCtx: this.studioCtx }).nextRecord(document, this.records.get(document.id) ?? null, expectedRevision, this.now);
     this.records.set(document.id, next);
     return structuredClone(next);
   }

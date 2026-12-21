@@ -8,13 +8,14 @@ import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geome
 import { roofDividerMesh } from '../../src/presentation/viewport/roof-divider-mesh';
 import { PANEL, PLINTH } from '../fixtures/platform-carcass';
 import { DEFAULT_BACK_MM, DEFAULT_FITTING_SETBACK_MM, fittingDepth } from '../../src/domain/wardrobe/carcass';
-import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
-import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createProject } from '../../src/domain/project/project';
 import { dividerRoofPatches } from '../../src/domain/wardrobe/shape/roof-divider';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 function fixture() {
@@ -44,8 +45,8 @@ test('a newly added divider fills the roof across its depth, following the exact
 test('shortened dividers retain a flat chosen height and automatic fitting survives saved sessions', () => {
   const { state, commands } = fixture(); commands.addSpaceDivider();
   const scene = { wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const project = sceneToProject(PLATFORM_KNOWN, createProject('roof-divider', 'Roof divider'), scene);
-  const restored = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), project)));
+  const project = sceneToProject(createProject('roof-divider', 'Roof divider'), scene);
+  const restored = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(project)));
   assert.ok(restored); assert.equal(restored.wardrobes[0]!.state.dividers[0]!.roofFit, true);
   commands.setDividerHeight(0, 80); assert.equal(state.dividers[0]!.roofFit, false);
   commands.moveDividerTo(0, 50); assert.equal(state.dividers[0]!.roofFit, false);

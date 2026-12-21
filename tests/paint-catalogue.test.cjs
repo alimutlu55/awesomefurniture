@@ -10,8 +10,9 @@ const { studioProblems } = require('../src/domain/studio/studio-validation.ts');
 const { createStudio } = require('../src/domain/studio/studio-templates.ts');
 const { createEditorModel } = require('../src/application/projects/editor-model.ts');
 const { createProject } = require('../src/domain/project/project.ts');
-const { sceneToProject, projectToScene } = require('../src/application/projects/editor-mapper.ts');
-const { serializeProject, deserializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
+const { createEditorMapper } = require('../src/application/projects/editor-mapper.ts');
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { createProjectCodec } = require('../src/infrastructure/serialization/project-codec.ts');
 const { platformStudio } = require('../src/domain/catalog/studio-context.ts');
 
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
@@ -89,6 +90,6 @@ test('a maker\'s paint is stored with its colour; a plain colour clears it; vali
   assert.ok(studioProblems(PLATFORM_KNOWN, { ...room, walls: [{ ...room.walls[0], paint: 'flugger:S1002-Y50R' }, ...room.walls.slice(1)] })
     .includes('Choose a valid wall paint.'), 'a paint without its colour is refused');
   const model = createEditorModel(platform); model.scene.studio = painted;
-  const project = sceneToProject(PLATFORM_KNOWN, createProject('paint', 'Paint'), model.scene);
-  assert.deepEqual(projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), project))).studio, painted);
+  const project = sceneToProject(createProject('paint', 'Paint'), model.scene);
+  assert.deepEqual(projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(project))).studio, painted);
 });

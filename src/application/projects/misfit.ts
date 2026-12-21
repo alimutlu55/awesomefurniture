@@ -6,6 +6,7 @@ import { makePlacedPiece } from '../../domain/make/make-parts';
 import { drawingInputOf } from '../engine/scene-input';
 import type { EditorCabinet, EditorScene } from './editor-scene';
 import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
 /**
  * The editor's gate on what fits: whether an edit leaves a piece that cannot stand shut, open or shut again, from the same
@@ -25,36 +26,42 @@ const faultOf = (d: FitDefect) => d.rule + '|' + d.what.replace(/[\d.]+/g, '#');
 /** A piece's design without what is only being looked at (the chosen bay, fitting and board, its doors shown open). */
 const designKey = (c: EditorCabinet) => JSON.stringify({ ...c.state, sel: 0, item: -1, divider: -1, space: null, open: false, proposal: null });
 
-/** What a piece's neighbours leave of its front at a corner: moving one of them changes what it can open. */
-const frontKey = (studioCtx: StudioContext, c: EditorCabinet, scene: EditorScene) => JSON.stringify(cornerCabinetWidths(studioCtx, c, scene.wardrobes));
+/** A new fit fault found in an edit, under the studio's items. */
+export function createMisfit({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createMisfit');
 
-/** The faults of some of a scene's pieces, each made as it stands in its room (a corner's covered fronts, its neighbours). */
-function faults(studioCtx: StudioContext, scene: EditorScene, wanted: ReadonlySet<number>): Map<number, FitDefect[]> {
-  return derivingOnce(() => {
-    const placed = placedOnce(studioCtx, drawingInputOf(scene));
-    return new Map(placed.filter(p => wanted.has(p.id)).map(p => {
-      const made = makePlacedPiece(studioCtx, p, placed);
-      return [p.id, made ? fitDefects(studioCtx, made) : []];
-    }));
-  });
-}
+  /** What a piece's neighbours leave of its front at a corner: moving one of them changes what it can open. */
+  const frontKey = (c: EditorCabinet, scene: EditorScene) => JSON.stringify(cornerCabinetWidths(studioCtx, c, scene.wardrobes));
 
-/** The first fault `after` has that `before` had not, in a piece that was added or changed, or whose front another now
- * covers differently at a corner; null when all is well. With no `before`, any fault at all (a design being opened). */
-export function newMisfit(studioCtx: StudioContext, before: EditorScene | null, after: EditorScene): Misfit | null {
-  const old = new Map(before?.wardrobes.map(c => [c.id, c]) ?? []);
-  const changed = after.wardrobes.filter(c => { const was = old.get(c.id); return !was || designKey(was) !== designKey(c) || frontKey(studioCtx, was, before!) !== frontKey(studioCtx, c, after); });
-  if (!changed.length) return null;
-  const now = faults(studioCtx, after, new Set(changed.map(c => c.id))), wrong = changed.filter(c => now.get(c.id)?.length);
-  if (!wrong.length) return null;
-  const then = before ? faults(studioCtx, before, new Set(wrong.filter(c => old.has(c.id)).map(c => c.id))) : new Map<number, FitDefect[]>();
-  for (const piece of wrong) {
-    const known = (then.get(piece.id) ?? []).map(faultOf);
-    for (const fault of now.get(piece.id)!) {
-      const at = known.indexOf(faultOf(fault));
-      if (at < 0) return { piece, what: fault.what[0]!.toLowerCase() + fault.what.slice(1) };
-      known.splice(at, 1);
-    }
+  /** The faults of some of a scene's pieces, each made as it stands in its room (a corner's covered fronts, its neighbours). */
+  function faults(scene: EditorScene, wanted: ReadonlySet<number>): Map<number, FitDefect[]> {
+    return derivingOnce(() => {
+      const placed = placedOnce(studioCtx, drawingInputOf(scene));
+      return new Map(placed.filter(p => wanted.has(p.id)).map(p => {
+        const made = makePlacedPiece(studioCtx, p, placed);
+        return [p.id, made ? fitDefects(studioCtx, made) : []];
+      }));
+    });
   }
-  return null;
+
+  /** The first fault `after` has that `before` had not, in a piece that was added or changed, or whose front another now
+   * covers differently at a corner; null when all is well. With no `before`, any fault at all (a design being opened). */
+  function newMisfit(before: EditorScene | null, after: EditorScene): Misfit | null {
+    const old = new Map(before?.wardrobes.map(c => [c.id, c]) ?? []);
+    const changed = after.wardrobes.filter(c => { const was = old.get(c.id); return !was || designKey(was) !== designKey(c) || frontKey(was, before!) !== frontKey(c, after); });
+    if (!changed.length) return null;
+    const now = faults(after, new Set(changed.map(c => c.id))), wrong = changed.filter(c => now.get(c.id)?.length);
+    if (!wrong.length) return null;
+    const then = before ? faults(before, new Set(wrong.filter(c => old.has(c.id)).map(c => c.id))) : new Map<number, FitDefect[]>();
+    for (const piece of wrong) {
+      const known = (then.get(piece.id) ?? []).map(faultOf);
+      for (const fault of now.get(piece.id)!) {
+        const at = known.indexOf(faultOf(fault));
+        if (at < 0) return { piece, what: fault.what[0]!.toLowerCase() + fault.what.slice(1) };
+        known.splice(at, 1);
+      }
+    }
+    return null;
+  }
+  return { newMisfit };
 }

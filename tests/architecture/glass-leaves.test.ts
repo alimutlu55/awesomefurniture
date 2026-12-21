@@ -2,9 +2,9 @@ import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
 import { cuttingList } from '../../src/domain/drawings/cutting-list';
 import { placePieces, type DrawingInput } from '../../src/domain/drawings/room-pieces';
@@ -22,6 +22,7 @@ import type { EditorScene, EditorState } from '../../src/application/projects/ed
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platform = catalogPort(platformCatalog());
 
 /** Glass and mirror (P1-16): a front material any style that allows it can use, per leaf. A pane of glass hangs on clamp
@@ -30,7 +31,7 @@ const platform = catalogPort(platformCatalog());
 
 const MIRROR = 'agc-glass-mirox-silver-mnge';
 const scene = (state: EditorState): EditorScene => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
-const save = (s: EditorScene) => serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), s));
+const save = (s: EditorScene) => createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), s));
 const input = (design: EditorState): DrawingInput => ({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] });
 function wardrobe(change: Partial<EditorState> = {}) {
   const s = createEditorState(platform);
@@ -42,9 +43,9 @@ test('designs with glass doors open and save unchanged', () => {
   const glassPalette = designerPalettes.find(p => getDecor(PLATFORM_KNOWN, p.materials.frontDecorId).category === 'glass_mirror');
   const states = [wardrobe({ doors: 'glass' }), ...(glassPalette ? [wardrobe({ doors: 'glass', materials: structuredClone(glassPalette.materials) })] : [])];
   for (const state of states) {
-    const json = save(scene(state)), back = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), json))!.wardrobes[0]!.state;
+    const json = save(scene(state)), back = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(json))!.wardrobes[0]!.state;
     assert.equal(back.doors, 'glass');
-    assert.equal(save(projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), json))!), json);
+    assert.equal(save(projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(json))!), json);
     // Every leaf of a glass-door cabinet is glass: clamp hinges, nothing drilled.
     const rows = hardwareList(PLATFORM_KNOWN, placePieces(PLATFORM_KNOWN, input(back))).flatMap(t => t.rows).filter(r => /hinge/i.test(r[0]!));
     assert.deepEqual(rows.map(r => r[0]), [hinge(PLATFORM_KNOWN, 'glass').name]);

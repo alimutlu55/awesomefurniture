@@ -10,14 +10,15 @@ import { ceilingClearance } from '../../src/domain/studio/studio-clearance';
 import { ceilingPieces, ceilingMin, setPoint, splitPanel, removePoint, shapeProblems, resolveShape } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { renderCabinetFrame } from '../../src/presentation/viewport/frame-geometry';
 import { loftGeometry } from '../../src/presentation/viewport/loft-geometry';
-import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
-import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
 import type { PrismBuilder } from '../../src/presentation/viewport/frame-geometry';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
@@ -121,8 +122,8 @@ test('the independent rear survives topology edits and saving', () => {
   const split = splitPanel(f.state().shape!, 0);
   assert.deepEqual(split.back, [100, 100, 100]); assert.deepEqual(shapeProblems(split, 160), []);
   assert.deepEqual(removePoint(split, 1).back, [100, 100]);
-  const document = sceneToProject(PLATFORM_KNOWN, createProject('front-shape', 'Front shape'), f.model.scene);
-  const restored = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), document)))!;
+  const document = sceneToProject(createProject('front-shape', 'Front shape'), f.model.scene);
+  const restored = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(document)))!;
   assert.deepEqual(restored.wardrobes[0]!.state.shape, f.state().shape);
 });
 

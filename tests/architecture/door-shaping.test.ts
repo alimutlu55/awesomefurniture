@@ -7,8 +7,8 @@ import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geome
 import { cabinetDoorLeaves, cabinetDoors } from '../../src/domain/wardrobe/door-layout';
 import { joinableSides } from '../../src/domain/wardrobe/door-shaping';
 import { frontsProblems, leafKey, savedFronts } from '../../src/domain/wardrobe/front-styles';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createProject } from '../../src/domain/project/project';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
@@ -18,6 +18,7 @@ import type { EditorScene, EditorState } from '../../src/application/projects/ed
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platform = catalogPort(platformCatalog());
 
 /** Doors shaped by the person (door-groups.ts, door-shaping.ts): a door over several spaces, separated again, taken
@@ -34,7 +35,7 @@ function grid(doors: EditorState['doors'] = 'hinged'): EditorState {
 const doors = (s: EditorState) => cabinetDoors(PLATFORM_KNOWN, s, widths(s)).filter(d => d.of > 0)
   .map(d => d.openings.map(o => leafKey(o.bay, o.row)).join('+') + ': ' + d.of);
 const scene = (state: EditorState): EditorScene => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
-const reload = (s: EditorState) => projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), scene(s)))))!.wardrobes[0]!.state;
+const reload = (s: EditorState) => projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), scene(s)))))!.wardrobes[0]!.state;
 
 test('a piece saved with doors keeps one door per space: nothing it had changes', () => {
   assert.deepEqual(doors(grid()), ['0.0: 1', '0.1: 1', '0.2: 1', '0.3: 1', '1.0: 1', '1.1: 1', '1.2: 1', '1.3: 1']);

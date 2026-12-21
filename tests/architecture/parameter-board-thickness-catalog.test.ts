@@ -4,7 +4,7 @@ import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createMakeCommands } from '../../src/application/commands/make-commands';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { studioContext } from '../../src/domain/catalog/studio-context';
@@ -21,7 +21,7 @@ import { resolveMaterials } from '../../src/domain/materials/configured-material
 import { createProject } from '../../src/domain/project/project';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -126,6 +126,7 @@ const profile = completeProfile({
 
 const testCatalog = catalogFromSource({ business: 'board-studio', profile });
 const testKnown = studioContext(testCatalog);
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: testKnown });
 
 test('installed 19 mm stock builds valid Make pieces and engine models with independent 18 mm shelves and per-part overrides', () => {
   const catalog = testCatalog;
@@ -187,6 +188,8 @@ test('installed 19 mm stock builds valid Make pieces and engine models with inde
 test('saved pieces survive studio default changes and retired stock reopens with its own 19 mm geometry', () => {
   const catalog = testCatalog;
   const known = studioContext(catalog);
+  const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: known });
+  const { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: known });
 
   const wardrobe = stampNewPiece({
     ...createInitialDesign(), w: 60, n: 1,
@@ -195,7 +198,7 @@ test('saved pieces survive studio default changes and retired stock reopens with
   wardrobe.secs[0]![0]!.thicknessMm = 25;
   const kitchen = stampNewPiece(createKitchenDesign(known, 'base'), catalog, known).design;
 
-  const savedJson = serializeProject(known, sceneToProject(known, createProject('p', 'Studio'), {
+  const savedJson = serializeProject(sceneToProject(createProject('p', 'Studio'), {
     activeWardrobe: 1, nextWardrobeId: 3,
     wardrobes: [
       { id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(installedPort()), ...wardrobe } },
@@ -210,7 +213,7 @@ test('saved pieces survive studio default changes and retired stock reopens with
   };
   const nextCatalog = resolveCatalog(updatedProfile, { business: 'board-studio' });
   assert.ok(nextCatalog.ok);
-  const reopened = projectToScene(known, deserializeProject(studioContext(nextCatalog.catalog), savedJson))!;
+  const reopened = projectToScene(createProjectCodec({ studioCtx: studioContext(nextCatalog.catalog) }).deserializeProject(savedJson))!;
 
   const wRe = reopened.wardrobes[0]!.state;
   const kRe = reopened.wardrobes[1]!.state;
@@ -241,11 +244,11 @@ test('saved pieces survive studio default changes and retired stock reopens with
       linkedDecors: false,
     },
   };
-  const retiredJson = serializeProject(known, sceneToProject(known, createProject('r', 'Retired'), {
+  const retiredJson = serializeProject(sceneToProject(createProject('r', 'Retired'), {
     activeWardrobe: 1, nextWardrobeId: 2,
     wardrobes: [{ id: 1, name: 'R', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(installedPort()), ...retiredDesign } }],
   }));
-  const retiredRestored = projectToScene(known, deserializeProject(known, retiredJson))!.wardrobes[0]!.state;
+  const retiredRestored = projectToScene(deserializeProject(retiredJson))!.wardrobes[0]!.state;
   const [rPiece] = placePieces(known, alone(retiredRestored));
   const rSides = pieceBoards(known, rPiece!, [rPiece!]).filter(b => b.role === 'side').sort((a, b) => a.x0 - b.x0);
   assert.equal(Math.round((rSides[1]!.x0 - rSides[0]!.x1) * 10), 562);
@@ -344,8 +347,9 @@ test('Size panel, per-part overrides, cabinet finish, palettes and retired SKUs 
 
   // Saving and reopening preserves the exact offered 18 mm SKU rather than re-picking the retired 18 mm sibling.
   const partKnown = studioContext(catalog);
-  const partJson = serializeProject(partKnown, sceneToProject(testKnown, createProject('part', 'Part'), partScene));
-  const partReopened = projectToScene(testKnown, deserializeProject(partKnown, partJson))!.wardrobes[0]!.state;
+  const { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: partKnown });
+  const partJson = serializeProject(sceneToProject(createProject('part', 'Part'), partScene));
+  const partReopened = projectToScene(deserializeProject(partJson))!.wardrobes[0]!.state;
   assert.equal(partReopened.secs[0]![0]!.decorId, 'b:board-studio:oak-18');
   const builtReopened = makePiece(testKnown, alone(partReopened), 1)!;
   assert.ok(builtReopened.parts.some(p => p.name === 'Shelf' && Math.abs(p.cut.thickness - 1.8) < 1e-6 && p.decorId === 'b:board-studio:oak-18'));
@@ -373,6 +377,8 @@ test('carcass-only 19 mm studio default pairs drawer box wall thickness and SKU 
   assert.ok(resolved.ok);
   const catalog = resolved.catalog;
   const known = studioContext(catalog);
+  const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: known });
+  const { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: known });
 
   const wardrobe = stampNewPiece({
     ...createInitialDesign(), w: 60, n: 1, doors: 'hinged',
@@ -385,14 +391,14 @@ test('carcass-only 19 mm studio default pairs drawer box wall thickness and SKU 
   assert.equal(pieceConstruction(known, wardrobe).drawerThickness, 19);
   assert.equal(pieceConstruction(known, kitchen).drawerThickness, 19);
 
-  const savedJson = serializeProject(known, sceneToProject(known, createProject('co', 'Carcass Only'), {
+  const savedJson = serializeProject(sceneToProject(createProject('co', 'Carcass Only'), {
     activeWardrobe: 1, nextWardrobeId: 3,
     wardrobes: [
       { id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(installedPort()), ...wardrobe } },
       { id: 2, name: 'K', x: 100, y: 0, z: 0, angle: 0, state: { ...createEditorState(installedPort()), ...kitchen } },
     ],
   }));
-  const reopened = projectToScene(known, deserializeProject(known, savedJson))!;
+  const reopened = projectToScene(deserializeProject(savedJson))!;
   const wRe = reopened.wardrobes[0]!.state;
   const kRe = reopened.wardrobes[1]!.state;
 
@@ -461,6 +467,8 @@ for (const withCarcassThickness of [false, true]) {
     }, { business: 'board-studio' });
     assert.ok(resolved.ok);
     const known = studioContext(resolved.catalog);
+    const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: known });
+    const { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: known });
     const wardrobe: EditorDesign = {
       ...createInitialDesign(), w: 60, n: 1,
       secs: [[{ k: 'drawer', h: 20 }, { k: 'shelf', h: 30 }], [], [], [], [], []],
@@ -475,12 +483,12 @@ for (const withCarcassThickness of [false, true]) {
         { key: 'carcassThickness', value: 19, reason: 'missing-stock' },
         { key: 'drawerThickness', value: 25, reason: 'missing-stock' },
       ]);
-      const json = serializeProject(known, sceneToProject(known, createProject('rollback', 'Stock rollback'), {
+      const json = serializeProject(sceneToProject(createProject('rollback', 'Stock rollback'), {
         activeWardrobe: 1, nextWardrobeId: 2,
         wardrobes: [{ id: 1, name: kind, x: 0, y: 0, z: 0, angle: 0,
           state: { ...createEditorState(installedPort()), construction: undefined, ...design } }],
       }));
-      const state = projectToScene(known, deserializeProject(known, json))!.wardrobes[0]!.state;
+      const state = projectToScene(deserializeProject(json))!.wardrobes[0]!.state;
       const carcassId = resolveMaterials(initial).carcassDecorId;
       assert.equal(state.materials?.carcassDecorId, carcassId);
       assert.equal(state.materials?.frontDecorId, defaults.fronts[kind]);
@@ -507,6 +515,8 @@ for (const withCarcassThickness of [false, true]) {
 test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 mm rejection, codec validation, and exact offered SKU', () => {
   const catalog = testCatalog;
   const known = studioContext(catalog);
+  const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: known });
+  const { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: known });
 
   // Case 1: Only a 19 mm drawer material default (and also with an unrelated shelfThickness default).
   for (const [params, extraDefaults] of [
@@ -536,14 +546,14 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
     const k = stampNewPiece(createKitchenDesign(known, 'base', 'drawers'), res.catalog, known);
     assert.deepEqual(w.skipped, []);
     assert.deepEqual(k.skipped, []);
-    const saved = serializeProject(known, sceneToProject(known, createProject('d19', 'Drawer19'), {
+    const saved = serializeProject(sceneToProject(createProject('d19', 'Drawer19'), {
       activeWardrobe: 1, nextWardrobeId: 3,
       wardrobes: [
         { id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(installedPort()), ...w.design } },
         { id: 2, name: 'K', x: 100, y: 0, z: 0, angle: 0, state: { ...createEditorState(installedPort()), ...k.design } },
       ],
     }));
-    const re = projectToScene(known, deserializeProject(known, saved))!;
+    const re = projectToScene(deserializeProject(saved))!;
     for (const [label, st] of [['wardrobe', re.wardrobes[0]!.state], ['kitchen', re.wardrobes[1]!.state]] as const) {
       assert.equal(pieceConstruction(known, st).drawerThickness, 19, `${label} drawerThickness`);
       const built = makePiece(known, alone(st), 1)!;
@@ -607,14 +617,14 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
   const coK = stampNewPiece(createKitchenDesign(known, 'base', 'drawers'), coRes.catalog, known);
   assert.deepEqual(coW.skipped, []);
   assert.deepEqual(coK.skipped, []);
-  const coSaved = serializeProject(known, sceneToProject(known, createProject('co-sib', 'CO Sibling'), {
+  const coSaved = serializeProject(sceneToProject(createProject('co-sib', 'CO Sibling'), {
     activeWardrobe: 1, nextWardrobeId: 3,
     wardrobes: [
       { id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(installedPort()), ...coW.design } },
       { id: 2, name: 'K', x: 100, y: 0, z: 0, angle: 0, state: { ...createEditorState(installedPort()), ...coK.design } },
     ],
   }));
-  const coRe = projectToScene(known, deserializeProject(known, coSaved))!;
+  const coRe = projectToScene(deserializeProject(coSaved))!;
   for (const [label, st] of [['wardrobe', coRe.wardrobes[0]!.state], ['kitchen', coRe.wardrobes[1]!.state]] as const) {
     assert.equal(pieceConstruction(known, st).carcassThickness, 19, `${label} carcassThickness`);
     assert.equal(pieceConstruction(known, st).drawerThickness, 18, `${label} drawerThickness`);
@@ -696,7 +706,7 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
   assert.deepEqual(existingWithDrawer, beforeSolo);
 
   // Case 7: Malformed stock-backed project is rejected at the project codec for carcass, shelf, and drawer mismatches.
-  const validDoc = sceneToProject(known, createProject('m', 'Malformed'), {
+  const validDoc = sceneToProject(createProject('m', 'Malformed'), {
     activeWardrobe: 1, nextWardrobeId: 2,
     wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: {
       ...createEditorState(installedPort()),
@@ -706,20 +716,20 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
       }, catalog, known).design,
     } }],
   });
-  const validJson = serializeProject(known, validDoc);
-  assert.doesNotThrow(() => deserializeProject(known, validJson));
+  const validJson = serializeProject(validDoc);
+  assert.doesNotThrow(() => deserializeProject(validJson));
 
   const badCarcass = structuredClone(validDoc);
   badCarcass.wardrobes[0]!.construction = { ...badCarcass.wardrobes[0]!.construction!, panelThicknessMm: 22 };
-  assert.throws(() => deserializeProject(known, JSON.stringify(badCarcass)), /Carcass stock thickness must match/);
+  assert.throws(() => deserializeProject(JSON.stringify(badCarcass)), /Carcass stock thickness must match/);
 
   const badShelf = structuredClone(validDoc);
   badShelf.wardrobes[0]!.construction = { ...badShelf.wardrobes[0]!.construction!, shelfThicknessMm: 22 };
-  assert.throws(() => deserializeProject(known, JSON.stringify(badShelf)), /Shelf stock thickness must match/);
+  assert.throws(() => deserializeProject(JSON.stringify(badShelf)), /Shelf stock thickness must match/);
 
   const badDrawer = structuredClone(validDoc);
   badDrawer.wardrobes[0]!.construction = { ...badDrawer.wardrobes[0]!.construction!, drawerThicknessMm: 22 };
-  assert.throws(() => deserializeProject(known, JSON.stringify(badDrawer)), /Drawer stock must be drawer-eligible and match/);
+  assert.throws(() => deserializeProject(JSON.stringify(badDrawer)), /Drawer stock must be drawer-eligible and match/);
 
   const badIneligibleDrawer = structuredClone(validDoc);
   badIneligibleDrawer.wardrobes[0]!.materials!.carcassDecorId = 'b:board-studio:solo-19-carcass';
@@ -727,7 +737,7 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
   delete badIneligibleDrawer.wardrobes[0]!.materials!.drawerDecorId;
   const { shelfThicknessMm: _s, drawerThicknessMm: _d, ...ineligibleConst } = badIneligibleDrawer.wardrobes[0]!.construction!;
   badIneligibleDrawer.wardrobes[0]!.construction = { ...ineligibleConst, stockBacked: ['carcass'] };
-  assert.throws(() => deserializeProject(known, JSON.stringify(badIneligibleDrawer)), /Drawer stock must be eligible for drawers/);
+  assert.throws(() => deserializeProject(JSON.stringify(badIneligibleDrawer)), /Drawer stock must be eligible for drawers/);
 
   // Case 8: Two offered 18 mm SKUs in the same family keep the exact second ID; unoffered platform SKU is rejected on legacy piece.
   const twoSkuState = {
@@ -744,11 +754,11 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
   const twoSkuCmd = createDesignCommands(known, () => twoSkuState, {}, { fittings: undefined, items: catalogPort(testCatalog), limits: catalogPort(testCatalog).limits });
   assert.equal(twoSkuCmd.setOwnDecor('carcass', 'b:board-studio:oak-18-alt'), true);
   assert.equal(twoSkuState.materials?.carcassDecorId, 'b:board-studio:oak-18-alt');
-  const twoSkuJson = serializeProject(known, sceneToProject(known, createProject('two', 'Two'), {
+  const twoSkuJson = serializeProject(sceneToProject(createProject('two', 'Two'), {
     activeWardrobe: 1, nextWardrobeId: 2,
     wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: twoSkuState }],
   }));
-  const twoSkuRe = projectToScene(known, deserializeProject(known, twoSkuJson))!.wardrobes[0]!.state;
+  const twoSkuRe = projectToScene(deserializeProject(twoSkuJson))!.wardrobes[0]!.state;
   assert.equal(twoSkuRe.materials?.carcassDecorId, 'b:board-studio:oak-18-alt');
   assert.ok(makePiece(known, alone(twoSkuRe), 1)!.parts.some(p => p.name === 'Side' && p.decorId === 'b:board-studio:oak-18-alt'));
 
@@ -788,11 +798,11 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
   assert.equal(coConvertCmd.editItem(0, 0, { kind: 'drawer' }), true);
   assert.equal(coNoDrawer.secs[0]![0]!.k, 'drawer');
   assert.equal(coNoDrawer.materials?.drawerDecorId, 'b:board-studio:oak-18-co');
-  const coConvertedJson = serializeProject(known, sceneToProject(known, createProject('conv', 'Conv'), {
+  const coConvertedJson = serializeProject(sceneToProject(createProject('conv', 'Conv'), {
     activeWardrobe: 1, nextWardrobeId: 2,
     wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: coNoDrawer }],
   }));
-  assert.doesNotThrow(() => deserializeProject(known, coConvertedJson));
+  assert.doesNotThrow(() => deserializeProject(coConvertedJson));
 
   // Follow-up 2: A 16 mm carcass material default is rejected via carcass range checks in both wardrobe and kitchen.
   const bad16CarcassProfile = {
@@ -883,14 +893,14 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
   const bcgdK = stampNewPiece(createKitchenDesign(known, 'base', 'drawers'), badCarcassGoodDrawer.catalog, known);
   assert.ok(bcgdW.skipped.some(s => s.key === 'carcassThickness' && s.value === 16 && s.reason === 'outside-range'));
   assert.ok(bcgdK.skipped.some(s => s.key === 'carcassThickness' && s.value === 16 && s.reason === 'outside-range'));
-  const bcgdJson = serializeProject(known, sceneToProject(known, createProject('bcgd', 'BCGD'), {
+  const bcgdJson = serializeProject(sceneToProject(createProject('bcgd', 'BCGD'), {
     activeWardrobe: 1, nextWardrobeId: 3,
     wardrobes: [
       { id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(installedPort()), ...bcgdW.design } },
       { id: 2, name: 'K', x: 100, y: 0, z: 0, angle: 0, state: { ...createEditorState(installedPort()), ...bcgdK.design } },
     ],
   }));
-  const bcgdRe = projectToScene(known, deserializeProject(known, bcgdJson))!;
+  const bcgdRe = projectToScene(deserializeProject(bcgdJson))!;
   for (const [label, st] of [['wardrobe', bcgdRe.wardrobes[0]!.state], ['kitchen', bcgdRe.wardrobes[1]!.state]] as const) {
     assert.notEqual(st.materials?.carcassDecorId, 'b:board-studio:oak-16');
     assert.equal(st.materials?.drawerDecorId, 'b:board-studio:oak-19', `${label} keeps 19 mm drawer SKU`);
@@ -932,14 +942,14 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
   const gcbdK = stampNewPiece(createKitchenDesign(known, 'base', 'drawers'), goodCarcassBadDrawer.catalog, known);
   assert.ok(gcbdW.skipped.some(s => s.key === 'drawerThickness' && s.reason === 'missing-stock'));
   assert.ok(gcbdK.skipped.some(s => s.key === 'drawerThickness' && s.reason === 'missing-stock'));
-  const gcbdJson = serializeProject(known, sceneToProject(known, createProject('gcbd', 'GCBD'), {
+  const gcbdJson = serializeProject(sceneToProject(createProject('gcbd', 'GCBD'), {
     activeWardrobe: 1, nextWardrobeId: 3,
     wardrobes: [
       { id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(installedPort()), ...gcbdW.design } },
       { id: 2, name: 'K', x: 100, y: 0, z: 0, angle: 0, state: { ...createEditorState(installedPort()), ...gcbdK.design } },
     ],
   }));
-  const gcbdRe = projectToScene(known, deserializeProject(known, gcbdJson))!;
+  const gcbdRe = projectToScene(deserializeProject(gcbdJson))!;
   for (const [label, st] of [['wardrobe', gcbdRe.wardrobes[0]!.state], ['kitchen', gcbdRe.wardrobes[1]!.state]] as const) {
     assert.equal(st.materials?.carcassDecorId, 'b:board-studio:oak-19-carcass-only', `${label} keeps 19 mm carcass`);
     assert.equal(st.materials?.drawerDecorId, 'b:board-studio:oak-18-co', `${label} resolves eligible 18 mm drawer sibling`);
@@ -974,14 +984,14 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
     secs: [[{ k: 'drawer', h: 20 }, { k: 'shelf', h: 30 }], [], [], [], [], []],
   }, soloBadDrawer.catalog, known);
   const sbdK = stampNewPiece(createKitchenDesign(known, 'base', 'drawers'), soloBadDrawer.catalog, known);
-  const sbdJson = serializeProject(known, sceneToProject(known, createProject('sbd', 'SBD'), {
+  const sbdJson = serializeProject(sceneToProject(createProject('sbd', 'SBD'), {
     activeWardrobe: 1, nextWardrobeId: 3,
     wardrobes: [
       { id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(installedPort()), construction: undefined, ...sbdW.design } },
       { id: 2, name: 'K', x: 100, y: 0, z: 0, angle: 0, state: { ...createEditorState(installedPort()), construction: undefined, ...sbdK.design } },
     ],
   }));
-  const sbdRe = projectToScene(known, deserializeProject(known, sbdJson))!;
+  const sbdRe = projectToScene(deserializeProject(sbdJson))!;
   for (const [label, st] of [['wardrobe', sbdRe.wardrobes[0]!.state], ['kitchen', sbdRe.wardrobes[1]!.state]] as const) {
     assert.notEqual(st.materials?.carcassDecorId, 'b:board-studio:solo-19-carcass', `${label} reverts carcass-only SKU`);
     const built = makePiece(known, alone(st), 1)!;

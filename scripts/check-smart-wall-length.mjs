@@ -10,10 +10,11 @@ import { catalogPort } from '../src/domain/catalog/catalog-port.ts';
 import { platformCatalog } from '../src/domain/catalog/platform-catalog.ts';
 const platform = catalogPort(platformCatalog());
 import { createKitchenDesign } from '../src/domain/kitchen/kitchen-design.ts';
-import { projectToScene, sceneToProject } from '../src/application/projects/editor-mapper.ts';
+import { createEditorMapper } from '../src/application/projects/editor-mapper.ts';
 import { siteEntry } from './lib/site-entry.ts';
 import { marketingSitePageEntry } from './business-directory.ts';
 import { withPageEntry } from '../src/infrastructure/business/business-page.ts';
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 // The entry the site serves: building the fixture below reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
 const testKnown = studioContext(testCatalog);
@@ -29,8 +30,8 @@ const studio = { template: 'custom', corners: [{ id: 'c1', x: -176, z: 260 }, { 
 const fixture = { studio, wardrobes: [{ id: 1, name: 'Base cabinet', x: -94.5, y: 0, z: -39, angle: 0,
   state: { ...createEditorState(platform), ...createKitchenDesign(testKnown, 'base') } }], activeWardrobe: 1, nextWardrobeId: 2 };
 const project = process.env.WALL_PROJECT_FILE ? JSON.parse(await readFile(process.env.WALL_PROJECT_FILE, 'utf8'))
-  : sceneToProject(PLATFORM_KNOWN, { schemaVersion: 1, id: 'wall-qa', name: 'Wall resize QA', units: 'mm', wardrobes: [] }, fixture);
-const scene = projectToScene(PLATFORM_KNOWN, project);
+  : sceneToProject({ schemaVersion: 1, id: 'wall-qa', name: 'Wall resize QA', units: 'mm', wardrobes: [] }, fixture);
+const scene = projectToScene(project);
 await mkdir('output/smart-wall-size', { recursive: true });
 const browser = await chromium.launch();
 try {

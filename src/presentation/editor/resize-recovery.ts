@@ -1,7 +1,7 @@
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
 import { esc, zoneColor, zoneText } from './editor-format';
 import { previewRefit } from '../../application/commands/preview-refit';
-import { describeScene } from '../../application/spec/describe-scene';
+import { createSceneDescriber } from '../../application/spec/describe-scene';
 import type { SpecOffer } from '../../application/spec/build-from-spec';
 import { generateDesignedLayouts } from '../../domain/planner/wardrobe-composer';
 import { isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
@@ -20,8 +20,9 @@ interface RecoveryPorts extends Pick<WardrobeSizeBackendPorts,'model'|'history'>
 }
 
 function capacity(studioCtx: StudioContext, scene: EditorScene) {
+  const { describeScene } = createSceneDescriber({ studioCtx });
   const index = scene.wardrobes.findIndex(w => w.id === scene.activeWardrobe);
-  return fitSummary({ wardrobes: [describeScene(studioCtx, scene).wardrobes[index]!] });
+  return fitSummary({ wardrobes: [describeScene(scene).wardrobes[index]!] });
 }
 
 function diagram(studioCtx: StudioContext, state: EditorState) {

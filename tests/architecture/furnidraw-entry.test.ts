@@ -19,9 +19,9 @@ import { BUSINESS_ASSETS_PREFIX } from '../../src/infrastructure/business/file-b
 import { deserializeBusinessProfile, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { siteEntry } from '../../scripts/lib/site-entry';
 import { recordSource } from '../helpers/resolved-catalog-record';
-import { sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
-import { serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 
 /** B66, B86: FurniDraw is one configured studio, an entry in the business directory like any business. Its identity is
  * its profile file; since B91 the profile states every setting, each the registries' own, so the public app's catalog is
@@ -117,7 +117,7 @@ test('D3: on furnidraw\'s entry page, a new public wardrobe and kitchen unit sav
   // The base installed furnidraw's profile with no agreement and no assets prefix (furnidrawSource(), B66).
   const base = resolveCatalog(site.source.profile, { business: PUBLIC_BUSINESS });
   assert.ok(base.ok);
-  const save = (state: object, known: ReturnType<typeof studioContext>) => serializeProject(known, sceneToProject(known, createProject('d3', 'D3'), {
+  const save = (state: object, known: ReturnType<typeof studioContext>) => createProjectCodec({ studioCtx: known }).serializeProject(createEditorMapper({ studioCtx: known }).sceneToProject(createProject('d3', 'D3'), {
     activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, state }],
   } as never));
   const entryPort = catalogPort(entry), basePort = catalogPort(base.catalog);

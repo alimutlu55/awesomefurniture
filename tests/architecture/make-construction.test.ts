@@ -168,8 +168,8 @@ test('holes are marked on their board lying flat, inside it', () => {
 
 // Saving: the choice is one undo step, written only when it differs from the defaults, and kept by a project round trip.
 import { createMakeCommands } from '../../src/application/commands/make-commands';
-import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createProject } from '../../src/domain/project/project';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -187,7 +187,7 @@ test('the joint system and back fixing are one undo step each, saved with the pr
   assert.equal(checkpoints, 2);
   assert.deepEqual(scene.wardrobes[0]!.state.construction, { joints: 'cam', back: 'grooved' });
   assert.equal(commands.setConstruction(9, { joints: 'dowel' }), false, 'no such piece');
-  const restored = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('make', 'Make'), { ...scene, nextWardrobeId: 2 }))))!;
+  const restored = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('make', 'Make'), { ...scene, nextWardrobeId: 2 }))))!;
   assert.deepEqual(restored.wardrobes[0]!.state.construction, { joints: 'cam', back: 'grooved' });
   commands.setConstruction(1, { joints: 'confirmat', back: 'nailed' });
   assert.equal(scene.wardrobes[0]!.state.construction, undefined, 'the defaults are not written down');
@@ -209,9 +209,9 @@ test('custom shelves save and reset in one step, retaining support joints and th
   assert.equal(commands.setConstruction(1, { shelfThicknessMm: 25 }), false);
   assert.equal(checkpoints.length, 1);
   assert.equal(checkpoints[0]!.construction, undefined);
-  const saved = deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('shelf', 'Shelf'), scene)));
+  const saved = createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('shelf', 'Shelf'), scene)));
   assert.equal(saved.wardrobes[0]!.sections[0]!.dividers[0]!.thickness, 2.5);
-  const restored = projectToScene(PLATFORM_KNOWN, saved)!.wardrobes[0]!.state;
+  const restored = projectToScene(saved)!.wardrobes[0]!.state;
   assert.equal(restored.construction?.shelfThicknessMm, 25);
   assert.equal(restored.dividers[1]!.y1, 80);
   assert.equal(restored.dividers[2]!.y0, 82.5);
@@ -264,8 +264,8 @@ test('wardrobe stock applies throughout the piece and item stock only changes th
   assert.deepEqual(edited.filter(([name]) => name !== 'Shelf'), bulk.filter(([name]) => name !== 'Shelf'));
   const { evaluation } = inspect(PLATFORM_KNOWN, input(state), { profiles: [] });
   assert.deepEqual(assemblyGate(evaluation, 7).blockers, [], 'custom sizes are accepted by normal Assembly');
-  const persisted = deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('stock', 'Stock'), scene)));
-  const restored = projectToScene(PLATFORM_KNOWN, persisted)!.wardrobes[0]!.state;
+  const persisted = createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('stock', 'Stock'), scene)));
+  const restored = projectToScene(persisted)!.wardrobes[0]!.state;
   assert.equal(restored.dividers[0]!.thicknessMm, 22);
   assert.equal(restored.secs[0]![0]!.thicknessMm, 19);
   assert.equal(commands.setPanelThickness(7, { kind: 'wardrobe' }, 25), true, 'explicitly applying the same global stock resets individual overrides');
@@ -320,6 +320,7 @@ import { cutListCsv, makePdf } from '../../src/presentation/make/make-export';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
@@ -355,9 +356,9 @@ test('the editor saves and restores 18 mm shelves under thicker carcass stock', 
     const commands = createMakeCommands(PLATFORM_KNOWN, () => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => {}, limits: platform.limits, methods: platformPort, report: () => {} });
     assert.equal(commands.setPanelThickness(1, { kind: 'wardrobe' }, stock), true);
     assert.equal(commands.setConstruction(1, { shelfThicknessMm: 18 }), true);
-    const saved = deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('shelf', 'Shelf'), scene)));
+    const saved = createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('shelf', 'Shelf'), scene)));
     assert.equal(saved.wardrobes[0]!.construction?.shelfThicknessMm, 18);
-    const restored = projectToScene(PLATFORM_KNOWN, saved)!.wardrobes[0]!.state;
+    const restored = projectToScene(saved)!.wardrobes[0]!.state;
     assert.equal(constructionOf(restored).shelfThicknessMm, 18);
     assert.equal(constructionOf(restored).panelThicknessMm, stock);
   }

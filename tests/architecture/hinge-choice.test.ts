@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
 import { placePieces, type DrawingInput } from '../../src/domain/drawings/room-pieces';
 import { makePiece } from '../../src/domain/make/make-parts';
@@ -14,6 +14,7 @@ import type { EditorState } from '../../src/application/projects/editor-scene';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 /** The hinge chosen for each leaf by where it is (P1-07): zero-protrusion over pull-outs, 155° beside a wall or another
@@ -36,9 +37,9 @@ test('a bay with a basket hangs its door on zero-protrusion hinges', () => {
 });
 
 test('a door hinged against a wall opens on 155° hinges; one in open floor on 110°', () => {
-  const built = buildFromSpec(parseDesignSpec(platformStudio(), { specVersion: 1, room: { width: 60, depth: 300 }, wardrobes: [{ against: 1, fill: true }] }), 'p', { offer: PLATFORM_OFFER });
+  const built = buildFromSpec(createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec({ specVersion: 1, room: { width: 60, depth: 300 }, wardrobes: [{ against: 1, fill: true }] }), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
-  const scene = projectToScene(PLATFORM_KNOWN, built.project)!, c = scene.wardrobes[0]!;
+  const scene = projectToScene(built.project)!, c = scene.wardrobes[0]!;
   c.state.doors = 'hinged';
   const input: DrawingInput = { studio: scene.studio, pieces: [{ id: c.id, name: c.name, x: c.x, y: c.y, z: c.z, angle: c.angle, design: c.state }] };
   const placed = placePieces(PLATFORM_KNOWN, input)[0]!;

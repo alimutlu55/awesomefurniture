@@ -72,29 +72,31 @@ test('wizard · every shelf possession gets a count field with its own label and
 });
 
 test('saved projects · every possession round trips as a need and as a purpose', async () => {
-  const { sceneToProject, projectToScene } = await import('../../src/application/projects/editor-mapper');
+  const { createEditorMapper } = await import('../../src/application/projects/editor-mapper');
+  const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
   const { createProject } = await import('../../src/domain/project/project');
-  const { deserializeProject, serializeProject } = await import('../../src/infrastructure/serialization/project-codec');
+  const { createProjectCodec } = await import('../../src/infrastructure/serialization/project-codec');
   const state = createEditorState(platformPort);
   Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0, dividers: [] });
   state.profile.needs = Object.fromEntries(POSSESSIONS.map((p, i) => [p.key, i + 1])) as never;
   state.secs[0] = SHELF_POSSESSIONS.map((p, i) => ({ k: 'shelf', h: p.holder.height, purpose: p.key, x: 0, y: 10 + i * 40, w: 100 } as never));
   const scene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const back = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), scene as never))))!;
+  const back = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), scene as never))))!;
   const needs = back.wardrobes[0]!.state.profile.needs as Record<string, number>;
   for (const [i, p] of POSSESSIONS.entries()) assert.equal(needs[p.key], i + 1, `${p.key}: need survives saving`);
   SHELF_POSSESSIONS.forEach((p, i) => assert.equal(back.wardrobes[0]!.state.secs[0]![i]!.purpose, p.key, `${p.key}: purpose survives saving`));
 });
 
 test('saved projects · a project saved before a possession existed opens with its default count', async () => {
-  const { sceneToProject, projectToScene } = await import('../../src/application/projects/editor-mapper');
+  const { createEditorMapper } = await import('../../src/application/projects/editor-mapper');
+  const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
   const { createProject } = await import('../../src/domain/project/project');
-  const { deserializeProject, serializeProject } = await import('../../src/infrastructure/serialization/project-codec');
+  const { createProjectCodec } = await import('../../src/infrastructure/serialization/project-codec');
   const state = createEditorState(platformPort);
   const scene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const doc = JSON.parse(serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), scene as never)));
+  const doc = JSON.parse(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), scene as never)));
   for (const w of doc.project?.wardrobes ?? doc.wardrobes ?? []) for (const p of SHELF_POSSESSIONS) delete w.preferences.needs[p.key];
-  const back = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), JSON.stringify(doc)))!;
+  const back = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(JSON.stringify(doc)))!;
   for (const p of SHELF_POSSESSIONS) assert.equal((back.wardrobes[0]!.state.profile.needs as Record<string, number>)[p.key], p.need.default);
 });
 

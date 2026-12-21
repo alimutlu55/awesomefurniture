@@ -8,11 +8,12 @@ import { agentGuide, createAgentApi } from '../../src/app/agent-api';
 import { FRONT_OVERLAYS, FRONT_STYLES } from '../../src/domain/wardrobe/front-styles';
 import { HINGES } from '../../src/domain/wardrobe/hinges';
 import { HANDLES, HANDLE_FINISH_DEFS, resolveHandle } from '../../src/domain/wardrobe/handles';
-import { projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { featuresPort } from '../../src/domain/features/feature-on';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformFeatures = featuresPort(platformCatalog(), 'clients');
 
 /** Fronts in the agent guide (P1-18): `window.furnidraw.check()` accepts and explains styles, leaves, hinges and
@@ -26,9 +27,9 @@ test('check accepts doors, a style, leaves, hinges and handles, and builds them'
     handle: { kind: 'edge', size: 192, finish: 'matte_black' } };
   const result = api.check(spec(wardrobe));
   assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
-  const built = buildFromSpec(parseDesignSpec(platformStudio(), spec(wardrobe)), 'p', { offer: PLATFORM_OFFER });
+  const built = buildFromSpec(createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec(spec(wardrobe)), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  const state = projectToScene(PLATFORM_KNOWN, built.project)!.wardrobes[0]!.state;
+  const state = projectToScene(built.project)!.wardrobes[0]!.state;
   assert.equal(state.doors, 'hinged');
   assert.deepEqual(state.fronts, { overlay: 'half', reveal: 3, leaves: wardrobe.fronts.leaves });
   const handle = resolveHandle(PLATFORM_KNOWN, state.materials);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { studioContext } from '../../src/domain/catalog/studio-context';
@@ -18,7 +18,7 @@ import { kitchenUnit } from '../../src/domain/kitchen/kitchen-units';
 import { createProject } from '../../src/domain/project/project';
 import { FITTINGS } from '../../src/domain/wardrobe/fittings';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createKitchenPanel } from '../../src/presentation/editor/kitchen-panel';
 import { changeCollections } from '../helpers/complete-profile';
 
@@ -31,6 +31,7 @@ const text = readFileSync(new URL('../fixtures/businesses/kitchen-studio.json', 
 const profile = deserializeBusinessProfile(text);
 const testCatalog = catalogFromSource({ business: 'kitchen-studio', profile });
 const testKnown = studioContext(testCatalog);
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: testKnown });
 const catalog = catalogPort(testCatalog), offer = furnitureOffer(catalog);
 
 const kitchen = () => {
@@ -116,14 +117,14 @@ test('kitchen-studio · Base 45 takes exactly the fittings a platform base unit 
 
 test('kitchen-studio · a saved Base 45 reopens, and still opens with its name after the business retires it', () => {
   const { scene } = addB45();
-  const json = serializeProject(studioContext(testCatalog), sceneToProject(testKnown, createProject('saved', 'Saved'), scene));
-  const reopened = projectToScene(testKnown, deserializeProject(studioContext(testCatalog), json))!.wardrobes[0]!;
+  const json = createProjectCodec({ studioCtx: studioContext(testCatalog) }).serializeProject(sceneToProject(createProject('saved', 'Saved'), scene));
+  const reopened = projectToScene(createProjectCodec({ studioCtx: studioContext(testCatalog) }).deserializeProject(json))!.wardrobes[0]!;
   assert.equal(reopened.state.unitType, OWN_ID);
   assert.equal(reopened.state.w, 45);
   const retired = resolveCatalog({ ...profile, collections: { ...profile.collections,
     'kitchen-units': { ...profile.collections!['kitchen-units'], retired: [OWN_ID] } } }, { business: 'kitchen-studio' });
   assert.ok(retired.ok);
-  const later = projectToScene(testKnown, deserializeProject(studioContext(retired.catalog), json))!.wardrobes[0]!;
+  const later = projectToScene(createProjectCodec({ studioCtx: studioContext(retired.catalog) }).deserializeProject(json))!.wardrobes[0]!;
   assert.equal(later.state.unitType, OWN_ID);
   assert.equal(later.name, 'B45 Base 45 1');
 });

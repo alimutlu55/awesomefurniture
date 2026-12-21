@@ -1,6 +1,6 @@
-import { resolveDrawerStockForItems } from './board-finish-command';
+import { createBoardFinishes } from './board-finish-command';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
-import { planSectionChange,sectionChangeKey } from './section-change-plan';
+import { createSectionChangePlan, sectionChangeKey } from './section-change-plan';
 import type { SectionChangePlan } from './section-change-plan';
 import type { PlannerProposal } from '../../domain/planner/wardrobe-planner';
 import { selectStorageLayouts,scoreLayout } from '../../domain/planner/selection-planner';
@@ -22,6 +22,8 @@ type Ports = {
 };
 export function createLayoutCommands({ getDesign, effects, rules, limits, materials, studioCtx }: Ports) {
     /** Plan one bay. `height` overrides the outer height for bays under a lower top. */
+    const { planSectionChange } = createSectionChangePlan({ studioCtx });
+    const { resolveDrawerStockForItems } = createBoardFinishes({ studioCtx });
     function autofill(i: number, height?: number) {
         const config = { ...rules.plannerConfig(), ...(height === undefined ? {} : { h: height }) }, other = rules.currentLayout();
         other.sections = other.sections.filter((_, j) => j !== i);
@@ -33,7 +35,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
             fixedSections: [{ width: rules.widths()[i]!, items: pinned }], fixedDividers: boards };
         const proposal = selectStorageLayouts(studioCtx, scoped)[0];
         if (!proposal) { effects.report('This bay cannot fit the current storage requirements'); return; }
-        const drawerStock = resolveDrawerStockForItems(studioCtx, getDesign(), proposal.sections[0]!.items, limits, materials());
+        const drawerStock = resolveDrawerStockForItems(getDesign(), proposal.sections[0]!.items, limits, materials());
         if (drawerStock.ok === false) { if (drawerStock.message) effects.report(drawerStock.message); return; }
         if (drawerStock.state !== getDesign()) Object.assign(getDesign(), { materials: drawerStock.state.materials, construction: drawerStock.state.construction });
         getDesign().secs[i] = structuredClone(proposal.sections[0]!.items);
@@ -43,7 +45,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         getDesign().profile.engaged = true;
     }
     function applyProposal(p: PlannerProposal,selected=0) {
-        const drawerStock = resolveDrawerStockForItems(studioCtx, getDesign(), p.sections.flatMap(s => s.items), limits, materials());
+        const drawerStock = resolveDrawerStockForItems(getDesign(), p.sections.flatMap(s => s.items), limits, materials());
         if (drawerStock.ok === false) { if (drawerStock.message) effects.report(drawerStock.message); return; }
         effects.checkpoint();
         if (drawerStock.state !== getDesign()) Object.assign(getDesign(), { materials: drawerStock.state.materials, construction: drawerStock.state.construction });
@@ -64,11 +66,11 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         effects.changed();
     }
     function prepareSectionChange(delta:number) {
-        return planSectionChange(studioCtx,getDesign(),delta, rules.plannerConfig());
+        return planSectionChange(getDesign(),delta, rules.plannerConfig());
     }
     function applySectionChange(plan:SectionChangePlan) {
         if(plan.sourceKey!==sectionChangeKey(getDesign())||!plan.proposal){effects.report('Layout changed. Try the section change again.');return false;}
-        const checked=planSectionChange(studioCtx,getDesign(),plan.count-getDesign().n, rules.plannerConfig());
+        const checked=planSectionChange(getDesign(),plan.count-getDesign().n, rules.plannerConfig());
         if(!checked)return false;
         // Revalidate detached geometry before committing a single history entry.
         const p=plan.proposal;

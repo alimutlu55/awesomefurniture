@@ -1,7 +1,7 @@
 import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { migrateBusinessProfile } from '../../src/infrastructure/serialization/business-profile-migrations';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
@@ -17,13 +17,13 @@ import { fittingHeightsOf } from '../../src/domain/wardrobe/fitting-size-values'
 import {
   FITTINGS, HEIGHT_SET_KINDS, fitting, fittingHeightPlatformMm, hasTrait, type FittingDef, type HeightSetKind,
 } from '../../src/domain/wardrobe/fittings';
-import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { editorState, parameterDesigns } from '../fixtures/parameter-designs';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { completeProfile } from '../helpers/complete-profile';
+const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 
-const documentOf = (d: EditorDesign) => sceneToProject(PLATFORM_KNOWN,
-  createProject('p', 'Heights'), { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d) }] });
+const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Heights'), { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d) }] });
 const withHeights = (d: EditorDesign, heights: Record<string, { min?: number; max?: number }>): EditorDesign =>
   ({ ...d, construction: { ...d.construction, fittingHeightsMm: heights } } as EditorDesign);
 const keysOf = (kind: HeightSetKind) => fittingHeightKeys(kind) as { min: ParameterKey; max: ParameterKey };
@@ -107,29 +107,29 @@ test('fitting heights · each range at the defaults is the platform, and narrows
 test('fitting heights · the saved record round-trips in FITTINGS order and refuses a reversed pair or an unknown kind', () => {
   const design = withHeights(createInitialDesign(), { long: { max: 1900 }, drawer: { max: 250, min: 180 } });
   assert.deepEqual(JSON.stringify(constructionOf(design).fittingHeightsMm), '{"drawer":{"min":180,"max":250},"long":{"max":1900}}');
-  const text = serializeProject(platformStudio(), documentOf({ ...design, construction: constructionOf(design) }));
-  assert.equal(serializeProject(platformStudio(), deserializeProject(platformStudio(), text)), text);
+  const text = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(documentOf({ ...design, construction: constructionOf(design) }));
+  assert.equal(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(text)), text);
   assert.equal(JSON.stringify(JSON.parse(text).wardrobes[0].construction.fittingHeightsMm), '{"drawer":{"min":180,"max":250},"long":{"max":1900}}');
   // A file written in another order opens in FITTINGS order, min before max.
   const reordered = JSON.parse(text);
   reordered.wardrobes[0].construction.fittingHeightsMm = { long: { max: 1900 }, drawer: { max: 250, min: 180 } };
-  assert.equal(serializeProject(platformStudio(), deserializeProject(platformStudio(), JSON.stringify(reordered))), text);
-  const plain = serializeProject(platformStudio(), documentOf(createInitialDesign()));
+  assert.equal(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(JSON.stringify(reordered))), text);
+  const plain = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(documentOf(createInitialDesign()));
   assert.ok(!plain.includes('fittingHeightsMm'));
-  assert.equal(serializeProject(platformStudio(), deserializeProject(platformStudio(), plain)), plain);
+  assert.equal(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(plain)), plain);
   const edit = (heights: unknown) => {
     const doc = JSON.parse(text);
     doc.wardrobes[0].construction.fittingHeightsMm = heights;
     return doc;
   };
-  assert.doesNotThrow(() => parseProject(platformStudio(), edit({ cutlery: { min: 120 } })), 'a merged kind\'s heights join its kind\'s (merged-fittings.ts)');
-  assert.throws(() => parseProject(platformStudio(), edit({ drawer: { min: 300, max: 200 } })));
-  assert.throws(() => parseProject(platformStudio(), edit({ drawer: { min: 410 } })), 'outside the platform');
-  assert.throws(() => parseProject(platformStudio(), edit({ drawer: { min: 152 } })), 'off the 5 mm step');
-  assert.throws(() => parseProject(platformStudio(), edit({ oven: { min: 580 } })), 'an appliance');
-  assert.throws(() => parseProject(platformStudio(), edit({ void: { min: 100 } })), 'free space');
-  assert.throws(() => parseProject(platformStudio(), edit({ chest: { min: 200 } })), 'an unknown kind');
-  assert.throws(() => parseProject(platformStudio(), edit({ drawer: { least: 200 } })), 'an unknown side');
+  assert.doesNotThrow(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(edit({ cutlery: { min: 120 } })), 'a merged kind\'s heights join its kind\'s (merged-fittings.ts)');
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(edit({ drawer: { min: 300, max: 200 } })));
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(edit({ drawer: { min: 410 } })), 'outside the platform');
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(edit({ drawer: { min: 152 } })), 'off the 5 mm step');
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(edit({ oven: { min: 580 } })), 'an appliance');
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(edit({ void: { min: 100 } })), 'free space');
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(edit({ chest: { min: 200 } })), 'an unknown kind');
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(edit({ drawer: { least: 200 } })), 'an unknown side');
   // The domain keeps only what the codec accepts, and never writes into the record it was given.
   const given = { drawer: { min: 300, max: 200 }, shelf: { min: 200 } };
   assert.deepEqual(constructionOf({ construction: { fittingHeightsMm: given } as never }).fittingHeightsMm, { shelf: { min: 200 } });

@@ -28,13 +28,14 @@ import { constructionDetails } from '../../src/domain/drawings/construction-deta
 import { unitDetailViews } from '../../src/domain/drawings/unit-detail';
 import { renderCabinetFrame } from '../../src/presentation/viewport/frame-geometry';
 import { renderPieceMethods } from '../../src/presentation/viewport/method-models';
-import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
-import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 /** B11: one plinth height for every floor-standing piece, and a kitchen run's plinth setback, at 100 mm and 150 mm. */
@@ -48,7 +49,7 @@ const hinged = (): EditorDesign => ({ ...createInitialDesign(), doors: 'hinged' 
 const stateOf = (design: EditorDesign) => ({ ...design, sel: 0, item: -1, divider: -1, space: null, open: false });
 const roundTrip = (design: EditorDesign) => {
   const scene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: stateOf(design) }] };
-  return projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'Plinth'), scene))))!.wardrobes[0]!.state;
+  return projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'Plinth'), scene))))!.wardrobes[0]!.state;
 };
 
 test('plinth · the defaults come from the leg, and every floor-standing piece has a plinth height', () => {

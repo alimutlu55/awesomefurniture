@@ -3,7 +3,7 @@ import { ProjectConflictError } from '../ports/project-repository';
 import type { SessionDraft } from './session-autosave';
 import { createProject } from '../../domain/project/project';
 import { renameProject } from '../commands/rename-project';
-import { projectToScene, sceneToProject } from './editor-mapper';
+import { createEditorMapper } from './editor-mapper';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 
 export interface DesignDraftStore {
@@ -21,6 +21,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /** Collection operations run only after the live editor has checkpointed and stopped. */
 export function createDesignCollection(studioCtx: StudioContext, repository: ProjectRepository | null, drafts: DesignDraftStore, newId: () => string) {
+  const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx });
   async function persist(draft: SessionDraft): Promise<OpenDesign> {
     await drafts.write(draft, false);
     if (!repository) return { draft, saved: false };
@@ -92,8 +93,8 @@ export function createDesignCollection(studioCtx: StudioContext, repository: Pro
       const { draft } = await open(id);
       const name = draft.document.name.slice(0, 113) + ' · Copy';
       const base = createProject(newId(), name);
-      const scene = projectToScene(studioCtx, draft.document);
-      const document = scene ? sceneToProject(studioCtx, base, scene) : base;
+      const scene = projectToScene(draft.document);
+      const document = scene ? sceneToProject(base, scene) : base;
       return persist({ document, expectedRevision: null });
     },
     async remove(id: string, expectedRevision: number) {

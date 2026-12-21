@@ -1,14 +1,16 @@
+import type { ProjectDocument } from '../../src/domain/project/project';
 import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
 import { addFurnitureSet, roomPlan, setCandidates, setPlacements, setPlan } from '../../src/application/commands/ready-made-commands';
 import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
-import { projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { buildFromSpec, buildRoom } from '../../src/application/spec/build-from-spec';
 import { DESIGN_SPEC_VERSION } from '../../src/domain/spec/design-spec';
 import { coveredOpenings } from '../../src/domain/studio/opening-cover';
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 
 /** Ready-made furniture and rooms in Add furniture: a set goes along the first wall it fits, each card has a plan. */
 
@@ -16,12 +18,12 @@ const EMPTY: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1
 const roomScene = (room: string) => {
   const project = buildStarterDesign({ kind: 'room', room }, 'r', PLATFORM_OFFER);
   assert.ok(project, room);
-  const scene = projectToScene(PLATFORM_KNOWN, project);
+  const scene = projectToScene(project);
   assert.ok(scene, room);
   return scene;
 };
-const sceneOf = (project: Parameters<typeof projectToScene>[1]) => {
-  const scene = projectToScene(PLATFORM_KNOWN, project);
+const sceneOf = (project: ProjectDocument) => {
+  const scene = projectToScene(project);
   assert.ok(scene);
   return scene;
 };
@@ -62,7 +64,7 @@ test('only the walls a set\'s layout fits on are built, and a room with none is 
   assert.ok(added.ok);
   for (const wall of tried) assert.ok(fits.some(p => p.against === wall), `wall ${wall} was built though the layout does not fit it`);
   // A room too small for an L kitchen on any wall: nothing is built.
-  const small = buildRoom(PLATFORM_KNOWN, { specVersion: DESIGN_SPEC_VERSION, room: { width: 120, depth: 100 } }, []);
+  const small = buildRoom(PLATFORM_OFFER, { specVersion: DESIGN_SPEC_VERSION, room: { width: 120, depth: 100 } }, []);
   assert.ok(small);
   const cramped: EditorScene = { ...EMPTY, studio: small };
   assert.deepEqual(setCandidates(cramped, 'kitchen-l', PLATFORM_OFFER), []);

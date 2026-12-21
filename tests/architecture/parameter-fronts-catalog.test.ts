@@ -4,7 +4,7 @@ import { closedKitchen } from '../helpers/closed-kitchen';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveCabinetBoardDecor } from '../../src/application/commands/board-finish-command';
+import { createBoardFinishes } from '../../src/application/commands/board-finish-command';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -30,6 +30,7 @@ const installedPort = () => catalogPort(testCatalog);
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
 const testKnown = studioContext(testCatalog);
+const { resolveCabinetBoardDecor } = createBoardFinishes({ studioCtx: testKnown });
 
 const OAK = 'b:joinery:oak', OAK_22 = 'b:joinery:oak-22', GLASS = 'agc-glass-planibel-grey-float';
 const offered = () => testCatalog.collections.get('materials').offered.map(entry => entry.item);
@@ -73,7 +74,7 @@ test('fronts · the joinery profile needs its wardrobe default: a new wardrobe s
 
 test('fronts · choosing an 18 mm front for stock-backed 22 mm kitchen fronts sets them to 18 mm', () => {
   const kitchen = { ...createEditorState(installedPort()), ...stampedKitchen() } as EditorState;
-  const chosen = resolveCabinetBoardDecor(testKnown, kitchen, 'fronts', OAK, catalogPort(testCatalog), catalogPort(testCatalog).limits);
+  const chosen = resolveCabinetBoardDecor(kitchen, 'fronts', OAK, catalogPort(testCatalog), catalogPort(testCatalog).limits);
   assert.ok(chosen.ok, chosen.ok ? '' : chosen.message);
   assert.equal(chosen.state.materials?.frontDecorId, OAK);
   near(chosen.state.frontThickness, 1.8, 'the fronts follow their stock');

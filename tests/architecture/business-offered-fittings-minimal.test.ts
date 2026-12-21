@@ -15,10 +15,10 @@ import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-compo
 import { SELECTION_RULES } from '../../src/domain/planner/selection-config';
 import { createPresetDesign } from '../../src/domain/wardrobe/default-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { studioContext } from '../../src/domain/catalog/studio-context';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
 import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
 import { offersItemType } from '../../src/presentation/editor/item-type-choices';
@@ -113,9 +113,11 @@ test('minimal · a saved design holding a trouser rack opens, edits, saves and r
   saved.secs[0] = [{ k: 'pants', h: 75, purpose: 'pants' } as never];
   saved.secs[1] = [];
   const scene = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: saved }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const json = serializeProject(platformStudio(), sceneToProject(testKnown, createProject('saved', 'Saved'), scene as never));
+  const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(createEditorMapper({ studioCtx: testKnown }).sceneToProject(createProject('saved', 'Saved'), scene as never));
   const known = studioContext(testCatalog);
-  const opened = projectToScene(known, deserializeProject(known, json))!, state = opened.wardrobes[0]!.state as EditorState;
+  const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: known });
+  const { deserializeProject } = createProjectCodec({ studioCtx: known });
+  const opened = projectToScene(deserializeProject(json))!, state = opened.wardrobes[0]!.state as EditorState;
   assert.equal(state.secs[0]![0]!.k, 'pants');
   // Its type menu shows Trouser pull-out as the current type, beside the nine offered.
   state.sel = 0;
@@ -128,7 +130,7 @@ test('minimal · a saved design holding a trouser rack opens, edits, saves and r
   commands.addMod('shelf');
   assert.equal(state.dividers.length, boards + 1, 'a shelf is added beside it');
   assert.notEqual(commands.editItem(0, 0, { kind: 'pants' }), false, 'the rack keeps its kind on an edit');
-  const reopened = projectToScene(known, deserializeProject(known, serializeProject(platformStudio(), sceneToProject(known, createProject('saved', 'Saved'), opened))))!;
+  const reopened = projectToScene(deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('saved', 'Saved'), opened))))!;
   const again = reopened.wardrobes[0]!.state;
   assert.equal(again.secs[0]![0]!.k, 'pants');
   assert.equal(again.dividers.length, boards + 1);

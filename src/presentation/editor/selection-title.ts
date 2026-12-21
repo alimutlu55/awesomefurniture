@@ -13,7 +13,7 @@ import { builtInKind, builtInName, builtInSize } from '../../domain/studio/room-
 import { wallUtilitySpec } from '../../domain/studio/wall-utilities';
 import { fixtureKind } from '../../domain/studio/fixtures/fixture-kinds';
 import { furnishingKind } from '../../domain/studio/furnishings/furnishing-kinds';
-import { runLength } from '../../application/commands/run-fit';
+import { createRunFit } from '../../application/commands/run-fit';
 import { hungFrontAt } from '../../domain/drawings/fronts';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 
@@ -31,6 +31,7 @@ const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
  * way back from a part to what it is part of: the same steps Escape takes.
  */
 export function createSelectionTitle({ known, model, selectionState, inspector, geometry, tools }: Ports & { readonly known: StudioContext }) {
+  const { runLength } = createRunFit({ studioCtx: known });
   const pieces = () => model.scene.wardrobes;
   /** Nothing selected in Furniture: an empty room; a kitchen, one item; or all furniture, one piece as well as
    * several: the bar is the room's, with Add furniture first, and a piece's own only while it is selected. */
@@ -78,7 +79,7 @@ export function createSelectionTitle({ known, model, selectionState, inspector, 
     if (selection === 'studio') return room();
     if (selection === 'all') { const size = room().detail; return { name: 'All furniture', detail: (all.length === 1 ? '1 piece' : all.length + ' pieces') + (size ? ' in a ' + size + ' room' : '') }; }
     if (selection === 'run') {
-      const run = runLength(known, model.scene);
+      const run = runLength(model.scene);
       const length = run && lengthWithUnit(run.length);
       return { name: 'Kitchen', detail: !run ? all.length + ' pieces' : 'One item · ' + (!run.wall ? length : run.length > run.wall - .1 ? length + ', wall to wall' : length + ' on a ' + lengthWithUnit(run.wall) + ' wall') };
     }

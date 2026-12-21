@@ -1,4 +1,4 @@
-import { cornerOffer } from '../../application/commands/corner-commands';
+import { createCornerChanges } from '../../application/commands/corner-commands';
 import { createSketchCommands, createSketchPiece } from '../../application/commands/sketch-commands';
 import type { TrackEvent } from '../../application/analytics/analytics-port';
 import type { EditorCabinet } from '../../application/projects/editor-scene';
@@ -46,6 +46,7 @@ export interface SketchWiringPorts {
  * selected wardrobe or storage piece opens it redrawn, ready to change. Built, the sketch is the piece, in one undo step.
  */
 export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint, refresh, closePanels, toast, track, catalog, offer, startOf }: SketchWiringPorts) {
+  const { cornerOffer } = createCornerChanges({ studioCtx: catalog });
   const commands = createSketchCommands({ active, checkpoint, studioCtx: catalog });
   let mode: 'new' | 'redraw' = 'new', opened = 0, draft: SketchDrawing | null = null, built = false;
   const sheet = createSketchSheet({ known: catalog,
@@ -56,7 +57,7 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
       return { boardThickness: wardrobePanelThickness(catalog, base), plinthHeight: plinthOf(base) };
     },
     check: sketch => commands.check(sketch, mode === 'redraw' ? active().state : undefined),
-    cornerOffer: design => cornerOffer(catalog, catalog, design),
+    cornerOffer: design => cornerOffer(design),
     finish,
     // A new piece left unbuilt is kept as a draft: Draw your own opens on it again. The first time Sketch opens, it is
     // presented (its intro card); closed, the card goes too.

@@ -53,14 +53,15 @@ test('adjustable storage survives application, save, and reopen',()=>{
  const {createEditorState}=require('../src/application/projects/editor-state.ts');
  const {createDesignCommands}=require('../src/application/commands/design-commands.ts');
  const {createProject}=require('../src/domain/project/project.ts');
- const {sceneToProject,projectToScene}=require('../src/application/projects/editor-mapper.ts');
- const {serializeProject,deserializeProject}=require('../src/infrastructure/serialization/project-codec.ts');
+ const { createEditorMapper }=require('../src/application/projects/editor-mapper.ts');
+ const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+ const { createProjectCodec }=require('../src/infrastructure/serialization/project-codec.ts');
  const {platformStudio}=require('../src/domain/catalog/studio-context.ts');
  const state=createEditorState(platform);Object.assign(state,{w:cfg.w,h:cfg.h,d:cfg.d});state.profile={...state.profile,reach:cfg.reach,growth:cfg.growth,upper:cfg.upper,needs:cfg.needs};
  const p=completeStorageEnvelope(input,[],cfg);
  createDesignCommands(PLATFORM_KNOWN, ()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal({...p,title:'Purposeful storage',summary:'Clothing and adjustable storage'});
  const scene={wardrobes:[{id:1,name:'Test',x:0,y:0,z:0,angle:0,state}],activeWardrobe:1,nextWardrobeId:2};
- const reopened=projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN,createProject('test','Test'), scene))));
+ const reopened=projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('test','Test'), scene))));
  assert.deepEqual(reopened.wardrobes[0].state.secs,state.secs);
 });
 

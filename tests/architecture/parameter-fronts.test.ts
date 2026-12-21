@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { parameter, parameterRange } from '../../src/domain/construction/parameters';
 import { pieceConstruction } from '../../src/domain/construction/piece-construction';
@@ -26,11 +26,12 @@ import { doorFit, doorThickness, fittingDepthOf } from '../../src/domain/wardrob
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { doorStandoff, frontThicknessOf } from '../../src/domain/wardrobe/front-values';
 import { hinge, hingeFor, resolveHinge } from '../../src/domain/wardrobe/hinges';
-import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
@@ -56,7 +57,7 @@ const boughtHinges = (design: EditorDesign) => make(design).buy.filter(b => b.ki
 const stateOf = (design: EditorDesign) => ({ ...design, sel: 0, item: -1, divider: -1, space: null, open: false });
 const roundTrip = (design: EditorDesign) => {
   const scene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: stateOf(design) }] };
-  return projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'Fronts'), scene))))!.wardrobes[0]!.state;
+  return projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'Fronts'), scene))))!.wardrobes[0]!.state;
 };
 
 test('fronts · defaults: a new wardrobe 16 mm, one with materials 18 mm, a kitchen unit 18 mm', () => {

@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import type { EditorScene } from '../../application/projects/editor-scene';
 import type { ProjectDocument } from '../../domain/project/project';
 import { buildFromSpec } from '../../application/spec/build-from-spec';
-import { describeScene } from '../../application/spec/describe-scene';
+import { createSceneDescriber } from '../../application/spec/describe-scene';
 import { createStudio, DEFAULT_STARTING_ROOM, type BuiltInStudioId } from '../../domain/studio/studio-templates';
-import { sceneToProject } from '../../application/projects/editor-mapper';
+import { createEditorMapper } from '../../application/projects/editor-mapper';
 import { isUntouchedStart } from '../../application/account/guest-work';
 import type { CameraPose, CameraState } from '../viewport/camera-types';
 import type { LampSetting, LightSetting } from '../viewport/scene-lighting';
@@ -81,6 +81,8 @@ const KNOCKS: Record<AssemblyPhase, 'board' | 'fitting' | 'door'> = { base: 'boa
  * the person builds a design, which is one undo step.
  */
 export function mountExperience(studioCtx: StudioContext, ports: ExperiencePorts) {
+  const { describeScene } = createSceneDescriber({ studioCtx });
+  const { sceneToProject } = createEditorMapper({ studioCtx });
   const moodsOn = ports.moods !== false, welcomeOn = ports.welcome !== false;
   const drawingsOn = ports.drawingsOn ?? !!ports.drawings, autoDesignOn = ports.autoDesignOn ?? !!ports.autoDesign;
   const { dom, lifetime, resources, renderState, cameraState } = ports, doc = dom.document, page = dom.host.ownerDocument, view = page.defaultView;
@@ -173,7 +175,7 @@ export function mountExperience(studioCtx: StudioContext, ports: ExperiencePorts
       autoDesign: () => {
         track('fit_reveal_action_clicked', { action: 'adjust_layout' });
         const scene = ports.scene();
-        const shortage = describeScene(studioCtx, scene).wardrobes.findIndex(wardrobe => Object.values(wardrobe.holds).some(item => item.holds < item.asked));
+        const shortage = describeScene(scene).wardrobes.findIndex(wardrobe => Object.values(wardrobe.holds).some(item => item.holds < item.asked));
         ports.autoDesign!(scene.wardrobes[shortage]?.id);
       },
     } : {}),
@@ -242,7 +244,7 @@ export function mountExperience(studioCtx: StudioContext, ports: ExperiencePorts
         const installed = ports.scene();
         void play().then(() => {
           if (installed !== ports.scene()) return;
-          const focused = doc.activeElement as HTMLElement | null, report = describeScene(studioCtx, ports.scene());
+          const focused = doc.activeElement as HTMLElement | null, report = describeScene(ports.scene());
           reveal?.show(report);
           const fit = fitSummary(report);
           if (fit.rows.length) track('fit_reveal_shown', { everything_fits: fit.all, placed_count: fit.placed, missing_count: fit.asked - fit.placed });
@@ -339,7 +341,7 @@ export function mountExperience(studioCtx: StudioContext, ports: ExperiencePorts
     // Nothing here yet: no piece, and no room or the starting room untouched (the business's, B81, else the bedroom).
     const fresh = () => {
       const s = ports.scene(), start = ports.start;
-      if (start && isUntouchedStart(sceneToProject(studioCtx, start, s), start)) return true;
+      if (start && isUntouchedStart(sceneToProject(start, s), start)) return true;
       return !s.wardrobes.length && (!s.studio || JSON.stringify(s.studio) === JSON.stringify(createStudio(ports.startingRoom ?? DEFAULT_STARTING_ROOM)));
     };
     const params = new URLSearchParams(view?.location.search ?? ''), hash = view?.location.hash ?? '';

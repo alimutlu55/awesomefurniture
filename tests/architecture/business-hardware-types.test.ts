@@ -20,13 +20,14 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 import { kitchenSuggestions } from '../../src/presentation/editor/kitchen-suggestions';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { createProject } from '../../src/domain/project/project';
-import { serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { completeCollection, completeProfile } from '../helpers/complete-profile';
 import { collection } from '../../src/domain/catalog/collections';
+const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 
 /** B48: every hardware entry has variants; a fitting whose hardware a business offers none of is not offered; a generated
  * collection's slot is optional and its own products take a board range. */
@@ -119,7 +120,7 @@ test('a platform wardrobe and every kitchen preset save no hardware choice', () 
   assert.ok(commands.addCabinet());
   for (const preset of KITCHEN_PRESETS) assert.ok(commands.addKitchenUnit(preset.key), preset.key);
   for (const cabinet of scene.wardrobes) assert.equal(cabinet.state.construction?.hardware, undefined, cabinet.name);
-  assert.ok(!serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), scene)).includes('"hardware"'));
+  assert.ok(!createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), scene)).includes('"hardware"'));
 });
 
 test('withHardwareVariant leaves a piece that already uses the id; pieceVariant reads an unknown id as the default', () => {

@@ -1,4 +1,4 @@
-import { sizeTargets } from './align-commands';
+import { createAlignTargets } from './align-commands';
 import type { EditorScene } from '../projects/editor-scene';
 import { createSceneCommands } from './scene-commands';
 import { furnitureModule } from '../../domain/furniture/furniture';
@@ -9,6 +9,7 @@ type Ranges = Record<Axis, [number, number]>;
 /** Query reachable millimetre dimensions through the same placement, ceiling,
  * skeleton and fitting rules as a resize, under the business's catalog. Probes never touch the live model. */
 export function createCabinetSizeRange(studioCtx: StudioContext, getScene: () => EditorScene) {
+    const { sizeTargets } = createAlignTargets({ studioCtx });
     let key = '', cached: Ranges | null = null;
     return () => {
         const scene = getScene(), cabinet = scene.wardrobes.find(c => c.id === scene.activeWardrobe);
@@ -34,7 +35,7 @@ export function createCabinetSizeRange(studioCtx: StudioContext, getScene: () =>
                 const direction = Math.sign(target - start);
                 // Contact can remove automatic finish panels between units, so a reachable exact contact
                 // may sit beyond an interval that those panels obstruct. Probe the shared alignment targets.
-                const stops = sizeTargets(studioCtx, original, cabinet, axis).map(t => t.v)
+                const stops = sizeTargets(original, cabinet, axis).map(t => t.v)
                     .filter(v => (v - start) * direction > 0 && (target - v) * direction >= 0)
                     .sort((a, b) => direction * (b - a));
                 const contact = stops.find(accepts) ?? start;

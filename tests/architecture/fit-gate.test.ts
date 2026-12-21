@@ -6,18 +6,20 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { createSceneHistory } from '../../src/application/history/scene-history';
 import { checkSpec } from '../../src/app/agent-api';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { type Misfit, newMisfit } from '../../src/application/projects/misfit';
+import { type Misfit, createMisfit } from '../../src/application/projects/misfit';
 import { buildFromSpec, specOffer } from '../../src/application/spec/build-from-spec';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { openedNotice } from '../../src/presentation/editor/fit-notices';
 import { createReportingHistory } from '../../src/presentation/editor/reporting-history';
+const { newMisfit } = createMisfit({ studioCtx: PLATFORM_KNOWN });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 
 /**
  * The editor's gate (application/projects/misfit.ts): an edit that leaves a piece whose fronts cannot open or shut, or
@@ -102,13 +104,13 @@ test('only a piece that was added or changed is looked at', () => {
   const old = sceneOf('drinks-cabinet', { h: 60 }), looked = structuredClone(old);
   looked.wardrobes[0]!.state.open = true;
   looked.wardrobes[0]!.x = 40;
-  assert.equal(newMisfit(PLATFORM_KNOWN, old, looked), null);
-  assert.ok(newMisfit(PLATFORM_KNOWN, sceneOf('drinks-cabinet'), old));
+  assert.equal(newMisfit(old, looked), null);
+  assert.ok(newMisfit(sceneOf('drinks-cabinet'), old));
 });
 
 test('an agent\'s design with a piece that cannot work is refused with the reason, and the same one at a sound size is built', () => {
   const offer = specOffer(platformCatalog());
-  const build = (height: number) => buildFromSpec(parseDesignSpec(platformStudio(), { specVersion: 1, storage: [{ piece: 'drinks-cabinet', height }] }), 'x', { offer });
+  const build = (height: number) => buildFromSpec(createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec({ specVersion: 1, storage: [{ piece: 'drinks-cabinet', height }] }), 'x', { offer });
   const wrong = build(60);
   assert.equal(wrong.ok, false);
   assert.match((wrong as { problems: { message: string }[] }).problems[0]!.message, /would not work that way: .*hinge/);
@@ -120,7 +122,7 @@ test('a link someone was given opens with a piece that does not work, and the ed
   assert.equal(checkSpec(PLATFORM_CATALOG, spec).result.ok, false);
   const opened = checkSpec(PLATFORM_CATALOG, spec, { opening: true });
   assert.ok(opened.result.ok && opened.project);
-  assert.match(openedNotice(PLATFORM_KNOWN, projectToScene(PLATFORM_KNOWN, opened.project)!)!, /does not work as it is built: door opens only/);
+  assert.match(openedNotice(PLATFORM_KNOWN, projectToScene(opened.project)!)!, /does not work as it is built: door opens only/);
 });
 
 test('a unit moved so that it covers another\'s front is held to what that one can still open', () => {
@@ -129,11 +131,11 @@ test('a unit moved so that it covers another\'s front is held to what that one c
   const scene = (z: number) => ({ wardrobes: [{ id: 1, name: 'Cargo 1', x: 30, y: 0, z: 0, angle: 0, state: cargo }, { id: 2, name: 'Drawers 1', x: 5 - drawers.d / 2, y: 0, z, angle: 90, state: drawers }],
     activeWardrobe: 2, nextWardrobeId: 3 }) as EditorScene;
   const apart = scene(500), met = scene(cargo.d / 2 + 30 + 5);
-  assert.equal(newMisfit(PLATFORM_KNOWN, null, apart), null);
-  const misfit = newMisfit(PLATFORM_KNOWN, apart, met)!;
+  assert.equal(newMisfit(null, apart), null);
+  const misfit = newMisfit(apart, met)!;
   assert.equal(misfit.piece.name, 'Cargo 1');
   assert.match(misfit.what, /opens only/);
-  assert.equal(newMisfit(PLATFORM_KNOWN, met, apart), null, 'and moving it away again is fine');
+  assert.equal(newMisfit(met, apart), null, 'and moving it away again is fine');
 });
 
 test('what was not kept is said at every screen size, over an open Size panel too', () => {

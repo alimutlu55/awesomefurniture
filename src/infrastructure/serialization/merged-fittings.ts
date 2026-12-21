@@ -1,7 +1,8 @@
 import { FITTINGS, type FittingDef } from '../../domain/wardrobe/fittings';
-import { withoutRetiredFixtures } from './retired-fixtures';
+import { createRetiredFixtures } from './retired-fixtures';
 import { readCupboards, type ReadDocument } from './retired-shelves';
 import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
 /**
  * Reads designs saved before kinds that were one thing under two names merged (C4, D4): a kitchen's cutlery and pan drawers
@@ -52,11 +53,18 @@ export function withMergedFittings(document: unknown): unknown {
   }) };
 }
 
-/** A document as it is read, before it is checked: designs saved by the reverted fixtures build (retired-fixtures.ts),
- * with a cupboard (retired-shelves.ts) and before kinds merged, in this form; with the cupboards taken out of each piece,
- * which the migration after the check gives their doors and shelves back (project-migrations.ts). */
-export function readSaved(studioCtx: StudioContext, document: unknown): ReadDocument {
-  const read = readCupboards(withoutRetiredFixtures(studioCtx, document));
-  return { ...read, document: withMergedFittings(read.document) };
+/** A saved document read as this editor keeps fittings, under the studio's items. */
+export function createMergedFittings({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createMergedFittings');
+  const { withoutRetiredFixtures } = createRetiredFixtures({ studioCtx });
+
+  /** A document as it is read, before it is checked: designs saved by the reverted fixtures build (retired-fixtures.ts),
+   * with a cupboard (retired-shelves.ts) and before kinds merged, in this form; with the cupboards taken out of each piece,
+   * which the migration after the check gives their doors and shelves back (project-migrations.ts). */
+  function readSaved(document: unknown): ReadDocument {
+    const read = readCupboards(withoutRetiredFixtures(document));
+    return { ...read, document: withMergedFittings(read.document) };
+  }
+  const asRead = (document: unknown): unknown => readSaved(document).document;
+  return { readSaved, asRead };
 }
-export const asRead = (studioCtx: StudioContext, document: unknown): unknown => readSaved(studioCtx, document).document;

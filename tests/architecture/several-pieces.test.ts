@@ -3,11 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/domain/spec/design-spec';
-import { duplicatePieces, lineUpPieces } from '../../src/application/commands/several-commands';
+import { createSeveralCommands } from '../../src/application/commands/several-commands';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { lineUpPieces } = createSeveralCommands({ studioCtx: PLATFORM_KNOWN });
 
 /** Two wardrobes on one wall, the second 60 cm deep beside one 45 cm deep, and a chest on another wall. */
 function room(): EditorScene {
@@ -16,14 +18,14 @@ function room(): EditorScene {
     storage: [{ piece: 'chest', against: 2, from: 40 }] } as unknown as DesignSpec;
   const built = buildFromSpec(spec, 'ready-made', { offer: PLATFORM_OFFER });
   assert.ok(built && built.ok, built && !built.ok ? JSON.stringify(built.problems) : 'it builds');
-  return projectToScene(PLATFORM_KNOWN, built.project)!;
+  return projectToScene(built.project)!;
 }
 const frontOf = (piece: EditorScene['wardrobes'][number]) => { const a = piece.angle * Math.PI / 180; return piece.x * Math.sin(a) + piece.z * Math.cos(a) + piece.state.d / 2; };
 
 test('Line up puts the fronts of the picked pieces in line with the one that stands furthest out, and leaves the source as it was', () => {
   const scene = room(), [a, b] = scene.wardrobes, before = JSON.stringify(scene);
   assert.ok(Math.abs(frontOf(a!) - frontOf(b!)) > 10, 'they start with fronts apart');
-  const lined = lineUpPieces(PLATFORM_KNOWN, scene, [a!.id, b!.id]);
+  const lined = lineUpPieces(scene, [a!.id, b!.id]);
   assert.ok(lined.ok, lined.ok ? '' : lined.message);
   assert.equal(lined.changed, 1);
   const [a2, b2] = lined.scene.wardrobes;
@@ -34,16 +36,16 @@ test('Line up puts the fronts of the picked pieces in line with the one that sta
 
 test('Line up says why it does nothing: one piece, pieces facing different ways, pieces already in line', () => {
   const scene = room(), [a, b, chest] = scene.wardrobes;
-  assert.deepEqual(lineUpPieces(PLATFORM_KNOWN, scene, [a!.id]), { ok: false, message: 'Select two or more pieces to line up.' });
-  assert.deepEqual(lineUpPieces(PLATFORM_KNOWN, scene, [a!.id, chest!.id]), { ok: false, message: 'These pieces face different ways.' });
-  const lined = lineUpPieces(PLATFORM_KNOWN, scene, [a!.id, b!.id]);
+  assert.deepEqual(lineUpPieces(scene, [a!.id]), { ok: false, message: 'Select two or more pieces to line up.' });
+  assert.deepEqual(lineUpPieces(scene, [a!.id, chest!.id]), { ok: false, message: 'These pieces face different ways.' });
+  const lined = lineUpPieces(scene, [a!.id, b!.id]);
   assert.ok(lined.ok);
-  assert.deepEqual(lineUpPieces(PLATFORM_KNOWN, lined.scene, [a!.id, b!.id]), { ok: false, message: 'They are already in line, or there is no room to move them.' });
+  assert.deepEqual(lineUpPieces(lined.scene, [a!.id, b!.id]), { ok: false, message: 'They are already in line, or there is no room to move them.' });
 });
 
 test('Duplicate copies each picked piece, as Duplicate copies one', () => {
   const scene = room(), [a, , chest] = scene.wardrobes;
-  const copied = duplicatePieces(PLATFORM_OFFER.studioCtx, scene, [a!.id, chest!.id]);
+  const copied = createSeveralCommands({ studioCtx: PLATFORM_OFFER.studioCtx }).duplicatePieces(scene, [a!.id, chest!.id]);
   assert.ok(copied.ok, copied.ok ? '' : copied.message);
   assert.equal(copied.changed, 2);
   assert.equal(copied.scene.wardrobes.length, 5);
@@ -53,7 +55,7 @@ test('Duplicate copies each picked piece, as Duplicate copies one', () => {
 
 test('a choice of the Finish or Doors panel goes to every piece in scope in one undo step; Copy finish gives one piece\'s whole look to others', () => {
   const scene = room(), checkpoints: number[] = [];
-  const commands = createSceneCommands(() => scene, { catalog: PLATFORM_OFFER.studioCtx, checkpoint: () => { checkpoints.push(1); } } as never);
+  const commands = createSceneCommands(() => scene, { studioCtx: PLATFORM_OFFER.studioCtx, checkpoint: () => { checkpoints.push(1); } } as never);
   const ids = scene.wardrobes.map(piece => piece.id), decor = PLATFORM_OFFER.studioCtx.offered('materials').map(entry => entry.item).find(item => item.id !== scene.wardrobes[0]!.state.materials?.carcassDecorId)!;
   const changed = commands.paintWith(ids, piece => piece.setOwnDecor('carcass', decor.id));
   assert.ok(changed >= 2, changed + ' pieces took the decor');

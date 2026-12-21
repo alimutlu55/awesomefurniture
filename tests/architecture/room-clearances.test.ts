@@ -3,20 +3,21 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { buildModel } from '../../src/domain/engine/build-model';
 import { clearanceFindings } from '../../src/domain/engine/rules/clearance-pack';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import type { StudioFurnishing } from '../../src/domain/studio/studio';
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 
 /** Room clearances: a front that opens, or shelves that are reached, need the floor in front of them kept clear. */
 
 const scene = (spec: object): EditorScene => {
-  const r = buildFromSpec(parseDesignSpec(platformStudio(), { specVersion: 1, ...spec }), 'p', { offer: PLATFORM_OFFER });
+  const r = buildFromSpec(createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec({ specVersion: 1, ...spec }), 'p', { offer: PLATFORM_OFFER });
   assert.ok(r.ok, JSON.stringify(!r.ok && r.problems));
-  return projectToScene(PLATFORM_KNOWN, r.project)!;
+  return projectToScene(r.project)!;
 };
 const titles = (s: EditorScene) => clearanceFindings(buildModel(PLATFORM_KNOWN, { studio: s.studio,
   pieces: s.wardrobes.map(w => ({ id: w.id, name: w.name, x: w.x, y: w.y, z: w.z, angle: w.angle, design: w.state })) } as never)).map(f => f.title);

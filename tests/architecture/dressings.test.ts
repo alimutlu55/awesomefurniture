@@ -13,12 +13,12 @@ import { resolveCatalog, type Catalog } from '../../src/domain/catalog/resolve-c
 import { deserializeBusinessProfile, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { createEditorModel, createUntouchedStart } from '../../src/application/projects/editor-model';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { projectToScene, sceneToProject, startingScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
 import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createStudioCommands } from '../../src/application/commands/studio-commands';
 import { specOffer } from '../../src/application/spec/build-from-spec';
-import { hasDesignWork } from '../../src/application/account/guest-work';
+import { createGuestWork } from '../../src/application/account/guest-work';
 import { createProject } from '../../src/domain/project/project';
 import { createStudio } from '../../src/domain/studio/studio-templates';
 import { setInsideLength } from '../../src/domain/studio/studio-edit';
@@ -32,6 +32,8 @@ import { featureOn } from '../../src/domain/features/feature-on';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { alone } from './rule-fixtures';
 import { completeProfile } from '../helpers/complete-profile';
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { hasDesignWork } = createGuestWork({ studioCtx: PLATFORM_KNOWN });
 
 /** B81: the Dressings category and room, the dressing presets that open furnished, and a business's starting room. */
 
@@ -47,7 +49,7 @@ const emptyProject = () => createProject('empty', 'Untitled design');
 /** A session as the editor opens it: the project it was given (an empty one here), under the business's offer and room. */
 const freshSession = (catalog: Catalog) => {
   const port = catalogPort(catalog), room = catalog.studio?.startingRoom;
-  return createEditorModel(port, projectToScene(PLATFORM_KNOWN, emptyProject(), room), undefined, furnitureOffer(port).firstKind, room).scene;
+  return createEditorModel(port, projectToScene(emptyProject(), room), undefined, furnitureOffer(port).firstKind, room).scene;
 };
 /** A session with nothing in it, before B81: no starting room. */
 const firstPiecesBefore = (port: CatalogPort) => createEditorModel(port, undefined, undefined, furnitureOffer(port).firstKind).scene;
@@ -114,7 +116,7 @@ test('the platform, joinery and kitchen-studio start a session as before: a ward
     assert.equal(furnitureOffer(port).firstPreset, undefined, `${name}: the first piece is its first kind's own`);
     assert.equal(createUntouchedStart(port, catalog.studio?.startingRoom), undefined, name);
     // The editor's own path: an empty project is today's empty bedroom, and a session given no scene makes its first piece.
-    assert.deepEqual(projectToScene(PLATFORM_KNOWN, emptyProject(), catalog.studio?.startingRoom), startingScene(), name);
+    assert.deepEqual(projectToScene(emptyProject(), catalog.studio?.startingRoom), startingScene(), name);
     assert.deepEqual(createEditorModel(port, undefined, undefined, furnitureOffer(port).firstKind, catalog.studio?.startingRoom).scene,
       firstPiecesBefore(port), name);
   }
@@ -135,17 +137,17 @@ test('startingScene with the walk-in: Reset, an empty project and a starter link
   commands.resetScene();
   assert.deepEqual(scene, startingScene('walk-in'));
   // An empty project: no scene of its own, so the session starts in the room with its first piece.
-  assert.equal(projectToScene(PLATFORM_KNOWN, emptyProject(), 'walk-in'), undefined);
+  assert.equal(projectToScene(emptyProject(), 'walk-in'), undefined);
   assert.equal(freshSession(minimal).studio?.template, 'walk-in');
   // A project that has a room keeps it.
-  assert.equal(projectToScene(PLATFORM_KNOWN, sceneToProject(PLATFORM_KNOWN, emptyProject(), startingScene('bedroom')), 'walk-in')?.studio?.template, 'bedroom');
+  assert.equal(projectToScene(sceneToProject(emptyProject(), startingScene('bedroom')), 'walk-in')?.studio?.template, 'bedroom');
   // Starter links: a dressing unit, a wardrobe and a kitchen, each in the room.
   const piece = buildStarterDesign({ kind: 'piece', preset: 'dressing-shoes' }, 'piece', offer, 'walk-in');
   assert.equal(piece?.studio?.template, 'walk-in');
   assert.equal(piece?.wardrobes.length, 1);
   const wardrobe = buildStarterDesign({ kind: 'wardrobe', width: 200, shape: 'regular' }, 'wardrobe', offer, 'walk-in');
   assert.equal(wardrobe?.studio?.template, 'walk-in');
-  const opened = projectToScene(PLATFORM_KNOWN, wardrobe!)!;
+  const opened = projectToScene(wardrobe!)!;
   assert.deepEqual(againstWallOne(opened), [opened.wardrobes[0]!.id], 'the starter\'s wardrobe against wall 1');
   const kitchen = buildStarterDesign({ kind: 'kitchen' }, 'kitchen', specOffer(platform), 'walk-in');
   assert.equal(kitchen?.studio?.template, 'walk-in');
@@ -155,31 +157,31 @@ test('startingScene with the walk-in: Reset, an empty project and a starter link
 });
 
 test('the fresh checks: an untouched walk-in start is no design work, a resized walk-in is', () => {
-  const untouched = sceneToProject(PLATFORM_KNOWN, emptyProject(), startingScene('walk-in'));
-  assert.equal(hasDesignWork(PLATFORM_KNOWN, untouched, 'walk-in'), false);
-  assert.equal(hasDesignWork(PLATFORM_KNOWN, untouched), true, 'where the bedroom is the starting room, a walk-in is work');
-  assert.equal(hasDesignWork(PLATFORM_KNOWN, sceneToProject(PLATFORM_KNOWN, emptyProject(), startingScene()), 'walk-in'), true, 'and the bedroom is work under the walk-in');
+  const untouched = sceneToProject(emptyProject(), startingScene('walk-in'));
+  assert.equal(hasDesignWork(untouched, 'walk-in'), false);
+  assert.equal(hasDesignWork(untouched), true, 'where the bedroom is the starting room, a walk-in is work');
+  assert.equal(hasDesignWork(sceneToProject(emptyProject(), startingScene()), 'walk-in'), true, 'and the bedroom is work under the walk-in');
   const studio = createStudio('walk-in'), resized = setInsideLength(PLATFORM_KNOWN, studio, studio.walls[0]!.id, 260);
   assert.ok(resized);
-  assert.equal(hasDesignWork(PLATFORM_KNOWN, { ...untouched, studio: resized }, 'walk-in'), true);
+  assert.equal(hasDesignWork({ ...untouched, studio: resized }, 'walk-in'), true);
 });
 
 test('the fresh checks: the session\'s own untouched start is no design work; moving its piece or adding one is', () => {
   const minimal = catalogOf('minimal'), port = catalogPort(minimal), start = createUntouchedStart(port, 'walk-in');
   assert.ok(start);
   const draft = emptyProject(), scene = freshSession(minimal);
-  assert.equal(hasDesignWork(PLATFORM_KNOWN, sceneToProject(PLATFORM_KNOWN, draft, scene), 'walk-in', start), false);
+  assert.equal(hasDesignWork(sceneToProject(draft, scene), 'walk-in', start), false);
   // Under another project's id (the ids a saved design is given), it is still nothing yet.
-  assert.equal(hasDesignWork(PLATFORM_KNOWN, sceneToProject(PLATFORM_KNOWN, createProject('other-id', 'Untitled design'), scene), 'walk-in', start), false);
+  assert.equal(hasDesignWork(sceneToProject(createProject('other-id', 'Untitled design'), scene), 'walk-in', start), false);
   const moved = structuredClone(scene);
   moved.wardrobes[0]!.x += 5;
-  assert.equal(hasDesignWork(PLATFORM_KNOWN, sceneToProject(PLATFORM_KNOWN, draft, moved), 'walk-in', start), true, 'moved');
+  assert.equal(hasDesignWork(sceneToProject(draft, moved), 'walk-in', start), true, 'moved');
   const added = structuredClone(scene);
   assert.ok(createSceneCommands(() => added, { studioCtx: port }).addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, 'dressing-shoes')));
-  assert.equal(hasDesignWork(PLATFORM_KNOWN, sceneToProject(PLATFORM_KNOWN, draft, added), 'walk-in', start), true, 'a second piece');
+  assert.equal(hasDesignWork(sceneToProject(draft, added), 'walk-in', start), true, 'a second piece');
   const emptied = structuredClone(scene);
   emptied.wardrobes[0]!.state.secs[0] = [];
-  assert.equal(hasDesignWork(PLATFORM_KNOWN, sceneToProject(PLATFORM_KNOWN, draft, emptied), 'walk-in', start), true, 'its fittings taken out');
+  assert.equal(hasDesignWork(sceneToProject(draft, emptied), 'walk-in', start), true, 'its fittings taken out');
 });
 
 test('a profile whose starting room is not a built-in room is refused at studio.startingRoom', () => {

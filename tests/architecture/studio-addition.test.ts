@@ -163,11 +163,12 @@ test('width, depth and height fit a translated, rotated room with thick walls', 
 });
 
 test('room-fit results survive save/reload and one undo restores the original empty studio', async () => {
-  const { sceneToProject, projectToScene } = await import('../../src/application/projects/editor-mapper');
+  const { createEditorMapper } = await import('../../src/application/projects/editor-mapper');
+  const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
   const { createProject } = await import('../../src/domain/project/project');
-  const { deserializeProject, serializeProject } = await import('../../src/infrastructure/serialization/project-codec');
+  const { createProjectCodec } = await import('../../src/infrastructure/serialization/project-codec');
   const f = fixture(rectangleStudio(150, 115)); assert.ok(f.commands.addCabinet());
-  const restored = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('studio-test', 'Studio'), f.model.scene))));
+  const restored = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('studio-test', 'Studio'), f.model.scene))));
   assert.ok(restored); const checked = fixture(restored.studio!); checked.model.restore(JSON.stringify(restored)); assertPhysics(checked);
   assert.equal(f.history.length, 1); f.model.restore(f.history[0]!);
   assert.equal(f.model.scene.wardrobes.length, 0); assert.equal(f.model.scene.nextWardrobeId, 1); assert.equal(f.model.scene.activeWardrobe, 0);

@@ -1,5 +1,5 @@
 import { buildFromSpec, type SpecOffer } from '../../application/spec/build-from-spec';
-import { projectToScene } from '../../application/projects/editor-mapper';
+import { createEditorMapper } from '../../application/projects/editor-mapper';
 import { drawingInputOf } from '../../application/engine/scene-input';
 import { placePieces, type PlacedPiece } from '../../domain/drawings/room-pieces';
 import { pieceFront } from '../../domain/drawings/piece-front';
@@ -27,7 +27,7 @@ function figurePiece(offer: SpecOffer): PlacedPiece | null {
   const kept = placed.get(offer);
   if (kept !== undefined) return kept;
   const built = buildFromSpec(FIGURE_SPEC, 'marketing-figure', { offer });
-  const scene = built.ok ? projectToScene(offer.studioCtx, built.project) : undefined;
+  const scene = built.ok ? createEditorMapper({ studioCtx: offer.studioCtx }).projectToScene(built.project) : undefined;
   const piece = scene ? placePieces(offer.studioCtx, drawingInputOf(scene))[0] ?? null : null;
   placed.set(offer, piece);
   return piece;

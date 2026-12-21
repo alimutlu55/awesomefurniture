@@ -13,9 +13,9 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createKitchenCover } from '../../src/domain/kitchen/kitchen-design';
 import { automaticInstallationParts } from '../../src/domain/kitchen/automatic-installation';
-import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
-import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
 import { cabinetLighting } from '../../src/domain/kitchen/cabinet-lighting';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
@@ -26,6 +26,7 @@ import type { Dimensions, Item } from '../../src/domain/drawings/drawing';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
@@ -69,8 +70,8 @@ test('plan measures cabinets at their fronts; wall totals and shared millimetre 
 });
 
 test('construction dimensions and service intent survive validated save/reopen', () => {
-  const scene = reference(), project = sceneToProject(PLATFORM_KNOWN, createProject('precision', 'Precision'), scene);
-  const restored = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), project)))!;
+  const scene = reference(), project = sceneToProject(createProject('precision', 'Precision'), scene);
+  const restored = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(project)))!;
   assert.deepEqual(sizes(restored), sizes(scene));
   assert.equal(restored.wardrobes[0]!.state.plinthHeight, 10);
   assert.equal(restored.wardrobes[0]!.state.frontThickness, 1.8);

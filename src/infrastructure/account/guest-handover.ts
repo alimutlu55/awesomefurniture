@@ -1,11 +1,12 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { hasDesignWork } from '../../application/account/guest-work';
+import { createGuestWork } from '../../application/account/guest-work';
 import type { MergeResult } from '../../application/account/account-merge';
 import type { BuiltInStudioId } from '../../domain/studio/studio-templates';
 import type { ProjectDocument } from '../../domain/project/project';
 import { adoptDrafts, forgetDrafts } from '../persistence/browser-drafts';
-import { parseProject } from '../serialization/project-codec';
+import { createProjectCodec } from '../serialization/project-codec';
 import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
 const KEY = 'wardrobe:account:guest';
 interface Guest { readonly id: string; readonly accessToken: string; readonly refreshToken: string; readonly expiresAt: number }
@@ -67,63 +68,70 @@ async function guestToken(guest: Guest, project: Project, storage: Storage): Pro
   return data.session.access_token;
 }
 
-/** Reads what the guest owns, as the guest (a guest may read its own rows), and keeps what is worth asking about. */
-async function inspectGuest(studioCtx: StudioContext, project: Project, token: string, guestId: string, fetcher: typeof fetch,
-  startingRoom: BuiltInStudioId | undefined, start: ProjectDocument | undefined): Promise<GuestOffer> {
-  const headers = { apikey: project.key, Authorization: 'Bearer ' + token };
-  const get = async (path: string) => {
-    const response = await fetcher(`${project.url}/rest/v1/${path}`, { headers });
-    if (!response.ok) throw new Error('Reading the guest failed: ' + response.status);
-    return await response.json() as unknown;
-  };
-  const rows = await get(`design_sessions?select=id,name,document&owner_id=eq.${guestId}&deleted_at=is.null&order=updated_at.desc&limit=50`);
-  const accounts = await get(`credit_accounts?select=balance&user_id=eq.${guestId}`);
-  const designs = (Array.isArray(rows) ? rows as { id: string; name: string; document: unknown }[] : []).filter(row => {
-    // A design that cannot be read is kept: asking about it is safer than leaving it behind.
-    try { return hasDesignWork(studioCtx, parseProject(studioCtx, row.document), startingRoom, start); } catch { return true; }
-  }).map(row => ({ id: row.id, name: row.name }));
-  const balance = Array.isArray(accounts) ? (accounts[0] as { balance?: unknown } | undefined)?.balance : 0;
-  return { designs, credits: typeof balance === 'number' && balance > 0 ? balance : 0 };
+/** A guest's designs handed over to the person who signs in, under the studio's items. */
+export function createGuestHandover({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createGuestHandover');
+  const { hasDesignWork } = createGuestWork({ studioCtx });
+  const { parseProject } = createProjectCodec({ studioCtx });
+
+  /** Reads what the guest owns, as the guest (a guest may read its own rows), and keeps what is worth asking about. */
+  async function inspectGuest(project: Project, token: string, guestId: string, fetcher: typeof fetch,
+    startingRoom: BuiltInStudioId | undefined, start: ProjectDocument | undefined): Promise<GuestOffer> {
+    const headers = { apikey: project.key, Authorization: 'Bearer ' + token };
+    const get = async (path: string) => {
+      const response = await fetcher(`${project.url}/rest/v1/${path}`, { headers });
+      if (!response.ok) throw new Error('Reading the guest failed: ' + response.status);
+      return await response.json() as unknown;
+    };
+    const rows = await get(`design_sessions?select=id,name,document&owner_id=eq.${guestId}&deleted_at=is.null&order=updated_at.desc&limit=50`);
+    const accounts = await get(`credit_accounts?select=balance&user_id=eq.${guestId}`);
+    const designs = (Array.isArray(rows) ? rows as { id: string; name: string; document: unknown }[] : []).filter(row => {
+      // A design that cannot be read is kept: asking about it is safer than leaving it behind.
+      try { return hasDesignWork(parseProject(row.document), startingRoom, start); } catch { return true; }
+    }).map(row => ({ id: row.id, name: row.name }));
+    const balance = Array.isArray(accounts) ? (accounts[0] as { balance?: unknown } | undefined)?.balance : 0;
+    return { designs, credits: typeof balance === 'number' && balance > 0 ? balance : 0 };
+  }
+
+  /**
+   * At start: if this browser signed in to an account since it was a guest, look at what the guest left. Nothing is
+   * moved. A guest with only the default design and no credits is forgotten silently; one with work is offered to the
+   * person (`adoptGuest` moves it, `declineGuest` lets it go).
+   */
+  async function handOver(
+    client: SupabaseClient,
+    project: Project,
+    storage: Storage,
+    fetcher: typeof fetch = fetch,
+    /** The business's starting room (B81): a guest's design still in it, untouched, is no work. */
+    startingRoom?: BuiltInStudioId,
+    /** And the session's own start in it, untouched (`createUntouchedStart`): no work either. */
+    start?: ProjectDocument,
+  ): Promise<Handover> {
+    const guest = read(storage);
+    if (!guest) return { status: 'none' };
+    const { data } = await client.auth.getSession();
+    const session = data.session;
+    // Still the same guest: signing in was not finished (or is under way in a redirect). Keep it for when it is.
+    if (!session || session.user.is_anonymous) {
+      if (session && session.user.id !== guest.id) storage.removeItem(KEY);
+      return { status: 'none' };
+    }
+    try {
+      const token = await guestToken(guest, project, storage);
+      if (!token) { storage.removeItem(KEY); return { status: 'lost' }; }
+      const found = await inspectGuest(project, token, guest.id, fetcher, startingRoom, start);
+      if (!found.designs.length && !found.credits) { settle(storage, guest); return { status: 'none' }; }
+      return { status: 'offer', ...found };
+    } catch { return { status: 'pending' }; }
+  }
+  return { handOver };
 }
 
 /** The guest is settled (moved, declined or empty): forget it, and the designs this browser kept for it. */
 function settle(storage: Storage, guest: Guest) {
   storage.removeItem(KEY);
   forgetDrafts(storage, guest.id);
-}
-
-/**
- * At start: if this browser signed in to an account since it was a guest, look at what the guest left. Nothing is
- * moved. A guest with only the default design and no credits is forgotten silently; one with work is offered to the
- * person (`adoptGuest` moves it, `declineGuest` lets it go).
- */
-export async function handOver(
-  studioCtx: StudioContext,
-  client: SupabaseClient,
-  project: Project,
-  storage: Storage,
-  fetcher: typeof fetch = fetch,
-  /** The business's starting room (B81): a guest's design still in it, untouched, is no work. */
-  startingRoom?: BuiltInStudioId,
-  /** And the session's own start in it, untouched (`createUntouchedStart`): no work either. */
-  start?: ProjectDocument,
-): Promise<Handover> {
-  const guest = read(storage);
-  if (!guest) return { status: 'none' };
-  const { data } = await client.auth.getSession();
-  const session = data.session;
-  // Still the same guest: signing in was not finished (or is under way in a redirect). Keep it for when it is.
-  if (!session || session.user.is_anonymous) {
-    if (session && session.user.id !== guest.id) storage.removeItem(KEY);
-    return { status: 'none' };
-  }
-  try {
-    const token = await guestToken(guest, project, storage);
-    if (!token) { storage.removeItem(KEY); return { status: 'lost' }; }
-    const found = await inspectGuest(studioCtx, project, token, guest.id, fetcher, startingRoom, start);
-    if (!found.designs.length && !found.credits) { settle(storage, guest); return { status: 'none' }; }
-    return { status: 'offer', ...found };
-  } catch { return { status: 'pending' }; }
 }
 
 /**

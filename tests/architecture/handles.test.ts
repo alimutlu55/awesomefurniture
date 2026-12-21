@@ -5,9 +5,9 @@ import { DEFAULT_HANDLE, HANDLES, HANDLE_FINISH_DEFS, HANDLE_KINDS, HANDLE_SOURC
   resolveHandle, type HandleDef, type HandleSize } from '../../src/domain/wardrobe/handles';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { makePiece } from '../../src/domain/make/make-parts';
@@ -17,6 +17,7 @@ import type { EditorScene, EditorState } from '../../src/application/projects/ed
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platform = catalogPort(platformCatalog());
 
 /** The handle catalogue: every kind and finish walked through, old designs keeping their 128 mm bar in their finish, and
@@ -45,18 +46,18 @@ test('handles · kinds, sizes and finishes are complete', () => {
 });
 
 const scene = (state: EditorState): EditorScene => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
-const save = (s: EditorScene) => serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), s));
+const save = (s: EditorScene) => createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), s));
 
 test('handles · every design saved before handle kinds keeps a 128 mm bar in its own finish', () => {
   const fixtures: EditorState[] = [createEditorState(platform),
     ...designerPalettes.map(p => Object.assign(createEditorState(platform), { materials: structuredClone(p.materials) })),
     ...KITCHEN_PRESETS.map(p => Object.assign(createEditorState(platform), createKitchenDesign(PLATFORM_KNOWN, p.unit as never, p.key)) as EditorState)];
   for (const state of fixtures) {
-    const json = save(scene(state)), back = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), json))!.wardrobes[0]!.state;
+    const json = save(scene(state)), back = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(json))!.wardrobes[0]!.state;
     const handle = resolveHandle(PLATFORM_KNOWN, back.materials);
     assert.deepEqual([handle.kind.key, handle.size, handle.finish], [DEFAULT_HANDLE.kind, DEFAULT_HANDLE.size, state.materials!.handleFinish]);
     assert.ok(!json.includes('handleKind') && !json.includes('handleSize'), 'nothing new is written');
-    assert.equal(save(projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), json))!), json, 'same bytes after load and save');
+    assert.equal(save(projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(json))!), json, 'same bytes after load and save');
   }
 });
 
@@ -80,7 +81,7 @@ test('handles · choosing one is one undo step, saves, and the 128 mm bar is nev
   assert.ok(!('handleKind' in state.materials!) && !('handleSize' in state.materials!));
   const project = JSON.parse(json);
   project.wardrobes[0].materials.handleSize = 100;
-  assert.throws(() => deserializeProject(platformStudio(), JSON.stringify(project)), /does not come in that size/);
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(JSON.stringify(project)), /does not come in that size/);
 });
 
 function holes(kind: string, size?: HandleSize) {

@@ -14,14 +14,16 @@ import { sourceFiles } from '../../scripts/architecture/source.mjs';
 import { FURNIDRAW_BUSINESS, FURNIDRAW_KNOWN, handleFurnidrawImage } from './furnidraw-business';
 import { PLATFORM_OFFER } from './platform-offer';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createImageDesignSpecification } from '../../src/application/projects/image-design-specification';
 import { IMAGE_VIEWS } from '../../src/application/projects/design-image';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { resolveMaterials } from '../../src/domain/materials/configured-materials';
-import { serializeConfigurationSummary } from '../../src/application/projects/configuration-summary';
+import { createConfigurationSummary } from '../../src/application/projects/configuration-summary';
 import { handleDesignImage } from '../../src/infrastructure/gemini/design-image-handler';
-import { parseDesignImageRequest } from '../../src/infrastructure/gemini/design-image-contract';
+import { createDesignImageContract } from '../../src/infrastructure/gemini/design-image-contract';
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { parseDesignImageRequest } = createDesignImageContract({ studioCtx: FURNIDRAW_KNOWN });
 
 const fixture = (name: string) => readFileSync(resolve('tests/fixtures/businesses', name), 'utf8');
 const fixtureAgreement = (id: string) => (JSON.parse(fixture('directory.json')) as { businesses: { id: string; agreement: string[] }[] })
@@ -170,13 +172,14 @@ test('every route the API answers belongs to exactly one feature or is listed as
 
 test('a business\'s own material, front style and handle reach the image on its host, and are refused on furnidraw.com', async () => {
   const joineryKnown = studioContext(requestBusiness(entryOf(joinery)).catalog);
+  const { parseDesignImageRequest: parseJoineryRequest } = createDesignImageContract({ studioCtx: joineryKnown });
   const built = buildFromSpec({ specVersion: 1, room: { width: 360, depth: 220, height: 260 },
     wardrobes: [{ against: 1, width: 180, height: 220, depth: 60 }] }, 'project', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  const platformDesign = createImageDesignSpecification(PLATFORM_KNOWN, projectToScene(PLATFORM_KNOWN, built.project)!);
-  assert.equal(serializeConfigurationSummary(FURNIDRAW_KNOWN, platformDesign), serializeConfigurationSummary(PLATFORM_KNOWN, platformDesign),
+  const platformDesign = createImageDesignSpecification(PLATFORM_KNOWN, projectToScene(built.project)!);
+  assert.equal(createConfigurationSummary({ studioCtx: FURNIDRAW_KNOWN }).serializeConfigurationSummary(platformDesign), createConfigurationSummary({ studioCtx: PLATFORM_KNOWN }).serializeConfigurationSummary(platformDesign),
     'a platform design\'s prompt text is the same, byte for byte, read with furnidraw\'s catalog');
-  const specification = createImageDesignSpecification(PLATFORM_KNOWN, projectToScene(PLATFORM_KNOWN, built.project)!);
+  const specification = createImageDesignSpecification(PLATFORM_KNOWN, projectToScene(built.project)!);
   const piece = specification.design.furniture[0]!;
   piece.materials = { ...resolveMaterials(piece), carcassDecorId: 'b:joinery:oak', frontDecorId: 'b:joinery:oak',
     handleKind: 'b:joinery:oak-bar', handleSize: 160, handleFinish: 'b:joinery:smoked-bronze', linkedDecors: true };
@@ -208,6 +211,6 @@ test('a business\'s own material, front style and handle reach the image on its 
   assert.equal(refused.status, 400, 'the same design is refused with furnidraw\'s catalog');
   assert.equal(calls, 0);
   const sentBody = JSON.parse(JSON.stringify(body)) as unknown;
-  assert.equal(parseDesignImageRequest(FURNIDRAW_KNOWN, sentBody), null);
-  assert.ok(parseDesignImageRequest(joineryKnown, sentBody));
+  assert.equal(parseDesignImageRequest(sentBody), null);
+  assert.ok(parseJoineryRequest(sentBody));
 });

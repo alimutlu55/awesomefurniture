@@ -5,7 +5,7 @@ import test from 'node:test';
 import { agentGuide, checkSpec } from '../../src/app/agent-api';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { parameterLimits } from '../../src/domain/catalog/parameter-limits-port';
-import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 
 /** B67 with minimal installed: the agent guide names what minimal offers (one front style, handle, finish and front
@@ -14,6 +14,7 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 const text = readFileSync(new URL('../fixtures/businesses/minimal.json', import.meta.url), 'utf8');
 const testCatalog = catalogFromSource({ business: 'minimal', profile: deserializeBusinessProfile(text) });
 const known = studioContext(testCatalog);
+const { parseDesignSpec } = createDesignSpecCodec({ studioCtx: known });
 const guide = agentGuide({ studioCtx: known, limits: parameterLimits(testCatalog) });
 const line = (start: string) => {
   const found = guide.split('\n').find(l => l.startsWith(start));
@@ -36,7 +37,7 @@ test('the guide\'s decor sentence names minimal\'s one front decor', () => {
 });
 
 test('a known style minimal does not offer is still accepted by the codec; an unknown one names shaker only', () => {
-  assert.doesNotThrow(() => parseDesignSpec(known, { specVersion: 1, wardrobes: [{ width: 120, doors: 'hinged', fronts: { style: 'slab' } }] }));
+  assert.doesNotThrow(() => parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 120, doors: 'hinged', fronts: { style: 'slab' } }] }));
   const { result } = checkSpec(testCatalog, { specVersion: 1, wardrobes: [{ width: 120, height: 220, depth: 60, doors: 'hinged', fronts: { style: 'nope' } }] });
   assert.equal(result.ok, false);
   if (result.ok) return;

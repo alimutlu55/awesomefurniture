@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { agentGuide } from '../../src/app/agent-api';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { buildFromSpec, specOffer } from '../../src/application/spec/build-from-spec';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -13,8 +13,8 @@ import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createProject } from '../../src/domain/project/project';
 import { resolveFronts } from '../../src/domain/wardrobe/front-styles';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
-import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { gapChoices } from '../../src/presentation/editor/door-style-picker';
 import { completeProfile } from '../helpers/complete-profile';
 
@@ -39,6 +39,7 @@ const profile = completeProfile({
 });
 const testCatalog = catalogFromSource({ business: 'listed', profile: profile as never });
 const testKnown = studioContext(testCatalog);
+const { projectToScene } = createEditorMapper({ studioCtx: testKnown });
 const catalog = catalogPort(testCatalog);
 
 const room = () => {
@@ -60,10 +61,12 @@ test('list · a saved kitchen unit at 2.0 cm opens with 2.0 and keeps it through
   // Saved before the limit: a unit with its own 2.0 cm fronts, not cut from a stock.
   const state = { ...createKitchenDesign(testKnown, 'base'), frontThickness: 2.0 } as EditorState;
   const scene: EditorScene = { wardrobes: [{ id: 1, name: 'Base unit', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const known = studioContext(testCatalog), save = (s: EditorScene) => serializeProject(known, sceneToProject(known, createProject('saved', 'Saved'), s));
-  const opened = projectToScene(known, deserializeProject(known, save(scene)))!;
+  const known = studioContext(testCatalog), save = (s: EditorScene) => serializeProject(sceneToProject(createProject('saved', 'Saved'), s));
+  const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: known });
+  const { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: known });
+  const opened = projectToScene(deserializeProject(save(scene)))!;
   assert.equal(opened.wardrobes[0]!.state.frontThickness, 2.0);
-  const again = projectToScene(known, deserializeProject(known, save(opened)))!;
+  const again = projectToScene(deserializeProject(save(opened)))!;
   assert.equal(again.wardrobes[0]!.state.frontThickness, 2.0);
   // Only an edit must land inside the list.
   const said: string[] = [], commands = createSceneCommands(() => again, { report: message => { said.push(message); }, studioCtx: catalog });
@@ -83,13 +86,13 @@ test('list · the door-style picker offers 2 and 4 mm, and still shows a saved 3
 
 test('list · a spec\'s reveal keeps to 2 or 4 mm; the agent guide lists them', () => {
   const offer = specOffer(testCatalog);
-  const spec = (reveal: number) => parseDesignSpec(platformStudio(), { specVersion: 1, wardrobes: [{ width: 120, doors: 'hinged', fronts: { reveal } }] });
+  const spec = (reveal: number) => createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 120, doors: 'hinged', fronts: { reveal } }] });
   const three = buildFromSpec(spec(3), 'three', { offer });
   assert.equal(three.ok, false);
   assert.deepEqual(three.ok ? [] : three.problems, [{ path: 'wardrobes[0].fronts.reveal', message: 'Listed Joinery: Front reveal is 2 or 4 mm here.' }]);
   const four = buildFromSpec(spec(4), 'four', { offer });
   assert.ok(four.ok, JSON.stringify(four.ok ? '' : four.problems));
-  assert.equal(projectToScene(testKnown, four.project)!.wardrobes[0]!.state.fronts?.reveal, 4);
+  assert.equal(projectToScene(four.project)!.wardrobes[0]!.state.fronts?.reveal, 4);
   const guide = agentGuide({ studioCtx: studioContext(testCatalog), limits: catalog.limits });
   assert.match(guide, /`fronts\.reveal`: the gap round each leaf, 2, 4 mm\./);
 });

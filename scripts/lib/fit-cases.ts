@@ -7,7 +7,7 @@
 import { PLATFORM_OFFER } from '../../tests/architecture/platform-offer';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { BUILT_IN_LAYOUTS } from '../../src/application/projects/built-in-layouts';
-import { projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
@@ -27,9 +27,11 @@ import { PERSONAS, personaBelongings, SPACES, spaceSpec } from '../../src/presen
 import { FITTINGS, startingPurpose, type FittingDef } from '../../src/domain/wardrobe/fittings';
 import { withFrontOverlay } from '../../src/domain/wardrobe/front-styles';
 import { slidingProblem } from '../../src/domain/wardrobe/sliding-doors';
-import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 
 const platform = catalogPort(platformCatalog()), known = platform.items;
+const { projectToScene } = createEditorMapper({ studioCtx: known });
+const { parseDesignSpec } = createDesignSpecCodec({ studioCtx: known });
 export interface FitCase { readonly group: string; readonly name: string; readonly input: () => DrawingInput | null }
 
 const sceneOf = (state: EditorDesign) => ({ wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...state } }], activeWardrobe: 1, nextWardrobeId: 2 }) as unknown as EditorScene;
@@ -65,8 +67,8 @@ function shaped(id: ShapeTemplateId): FitCase[] {
  * meet the slope, and its doors stop at the step beside them. */
 const shapedWith = (id: ShapeTemplateId): FitCase[] => [100, 160, 220, 300].flatMap(width => [220, 240].flatMap(height => [1, 2].flatMap(bay => ['long', 'drawer', 'pants'].map(kind => ({
   group: 'shapes', name: `${id} top, wardrobe ${width} × ${height} cm, ${kind} in bay ${bay}`, input: () => {
-    const built = buildFromSpec(parseDesignSpec(known, { specVersion: 1, wardrobes: [{ width, height, shape: id, doors: 'hinged', steps: [{ do: 'add-fitting', bay, kind }] }] }), 'fit', { offer: PLATFORM_OFFER, opening: true });
-    return built.ok ? inputOf(projectToScene(known, built.project)!) : null;
+    const built = buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ width, height, shape: id, doors: 'hinged', steps: [{ do: 'add-fitting', bay, kind }] }] }), 'fit', { offer: PLATFORM_OFFER, opening: true });
+    return built.ok ? inputOf(projectToScene(built.project)!) : null;
   } })))));
 
 /** The doors a wardrobe can have: how each is set on it. */
@@ -93,11 +95,11 @@ const sliding = (w: number, leaves: number): FitCase => ({ group: 'wardrobes', n
 } });
 
 const fromSpec = (group: string, name: string, spec: object): FitCase => ({ group, name, input: () => {
-  const built = buildFromSpec(parseDesignSpec(known, { specVersion: 1, ...spec }), 'fit', { offer: PLATFORM_OFFER });
+  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, ...spec }), 'fit', { offer: PLATFORM_OFFER });
   // Auto design with no room for what was asked says so, and builds nothing.
   if (!built.ok && built.problems.every(p => p.path.endsWith('.for'))) return null;
   if (!built.ok) throw new Error(name + ' cannot be built: ' + JSON.stringify(built));
-  return inputOf(projectToScene(known, built.project)!);
+  return inputOf(projectToScene(built.project)!);
 } });
 
 /** `fine` is the step the widths are walked at, cm; without one, each piece is taken at the ends of its sizes and where it

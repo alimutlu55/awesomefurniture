@@ -43,16 +43,16 @@ export interface FactoryService {
   release(scene: EditorScene, options?: FactoryCompileOptions, materialName?: (decorId: string) => string): FactoryReleaseResult;
 }
 
-const defaultMaterialName = (studioCtx: StudioContext, decorId: string) => {
-  try {
-    const d = getDecor(studioCtx, decorId);
-    return `${d.manufacturer} ${d.code} · ${d.name}`;
-  } catch {
-    return decorId;
-  }
-};
-
 export function createFactoryService(studioCtx: StudioContext): FactoryService {
+  /** A decor named as the cut list names it: maker, code and name, else its id. */
+  const defaultMaterialName = (decorId: string) => {
+    try {
+      const d = getDecor(studioCtx, decorId);
+      return `${d.manufacturer} ${d.code} · ${d.name}`;
+    } catch {
+      return decorId;
+    }
+  };
   let cachedKey = '';
   let cachedJob: FactoryJob | null = null;
 
@@ -68,7 +68,7 @@ export function createFactoryService(studioCtx: StudioContext): FactoryService {
   function release(
     scene: EditorScene,
     options: FactoryCompileOptions = {},
-    materialName: (decorId: string) => string = decorId => defaultMaterialName(studioCtx, decorId),
+    materialName: (decorId: string) => string = defaultMaterialName,
   ): FactoryReleaseResult {
     const job = compile(scene, options);
     if (!job.ready) return { ok: false, job, blockers: job.blockers };

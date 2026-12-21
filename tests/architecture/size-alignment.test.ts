@@ -4,11 +4,12 @@ import assert from 'node:assert/strict';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createTactileEdits } from '../../src/application/commands/tactile-edits';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { sizeTargets } from '../../src/application/commands/align-commands';
+import { createAlignTargets } from '../../src/application/commands/align-commands';
 import { createStudio } from '../../src/domain/studio/studio-templates';
 import { translateStudio } from '../../src/domain/studio/studio-edit';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { sizeTargets } = createAlignTargets({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
@@ -27,13 +28,13 @@ function fixture() {
 
 test('the sizes that line a wardrobe up: level with its neighbour, touching, filling the gap', () => {
   const { model } = fixture(), w1 = model.scene.wardrobes[0]!;
-  const h = sizeTargets(PLATFORM_KNOWN, model.scene, w1, 'h').map(t => t.label + '@' + t.v).sort();
+  const h = sizeTargets(model.scene, w1, 'h').map(t => t.label + '@' + t.v).sort();
   assert.deepEqual(h, ['Level with W2@230'], 'not up to the ceiling: the slider\'s own end is the ceiling as the editor sees it');
   // 20 cm to the side wall on the left, 10 cm to W2 on the right.
-  const w = sizeTargets(PLATFORM_KNOWN, model.scene, w1, 'w').map(t => t.label + '@' + t.v).sort();
+  const w = sizeTargets(model.scene, w1, 'w').map(t => t.label + '@' + t.v).sort();
   assert.deepEqual(w, ['Filling the gap@230', 'Touching@220'].sort());
   model.scene.wardrobes[1]!.state.d = 50; model.scene.wardrobes[1]!.z = -5;
-  assert.deepEqual(sizeTargets(PLATFORM_KNOWN, model.scene, w1, 'd').map(t => t.label + '@' + t.v), ['Front in line with W2@50'], 'backs in line: the same depth puts the fronts in line');
+  assert.deepEqual(sizeTargets(model.scene, w1, 'd').map(t => t.label + '@' + t.v), ['Front in line with W2@50'], 'backs in line: the same depth puts the fronts in line');
 });
 
 test('a slider snaps within 1 mm and preserves distances beyond that threshold', () => {
@@ -57,7 +58,7 @@ test('a size the resize cannot take exactly is never caught', () => {
   const { model, edits } = fixture();
   // Filling the whole gap would need the wardrobe to slide left as it grows; a wardrobe grows about its middle, so it
   // meets W2 at 220 cm first. The 230 cm line is never caught: it stops where the resize can go.
-  assert.ok(sizeTargets(PLATFORM_KNOWN, model.scene, model.activeCabinet(), 'w').some(t => t.kind === 'fill' && t.v === 230));
+  assert.ok(sizeTargets(model.scene, model.activeCabinet(), 'w').some(t => t.kind === 'fill' && t.v === 230));
   edits.beginDimension('w');
   assert.equal(edits.previewDimension(29.7), 220);
   edits.finish(true);

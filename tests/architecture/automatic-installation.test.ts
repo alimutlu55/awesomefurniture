@@ -12,14 +12,15 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { piecefronts } from '../../src/domain/drawings/fronts';
-import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
-import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
@@ -72,8 +73,8 @@ test('strip and panel defaults, custom values and construction settings survive 
   assert.equal(commands.setKitchenConstruction('cornerStrip', 2.5), true);
   assert.equal(commands.setKitchenConstruction('rightPanelThickness', 2.2), true);
   assert.equal(undo, 2);
-  const project = sceneToProject(PLATFORM_KNOWN, createProject('construction', 'Construction'), scene);
-  const restored = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), project)))!;
+  const project = sceneToProject(createProject('construction', 'Construction'), scene);
+  const restored = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(project)))!;
   const parts = automaticInstallationParts(PLATFORM_KNOWN, restored.wardrobes).filter(p => p.ownerId === 2);
   assert.equal(parts.find(p => p.state.unit === 'filler')!.state.w, .7, '25 mm allocation less 18 mm overlap');
   assert.equal(parts.find(p => p.state.unit === 'end-panel')!.state.w, 2.2);

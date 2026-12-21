@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -14,7 +14,7 @@ import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { resolveMaterials } from '../../src/domain/materials/configured-materials';
 import { createProject } from '../../src/domain/project/project';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { drawerMaterialPopover, leafHandlePopover, leafMaterialPopover, leafStylePopover } from '../../src/presentation/editor/leaf-popovers';
 import { alone } from './rule-fixtures';
 const installedPort = () => catalogPort(testCatalog);
@@ -25,6 +25,7 @@ const installedPort = () => catalogPort(testCatalog);
 const fixture = (name: string) => deserializeBusinessProfile(readFileSync(new URL(`../fixtures/businesses/${name}.json`, import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'minimal', profile: fixture('minimal') });
 const testKnown = studioContext(testCatalog);
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: testKnown });
 const catalog = catalogPort(testCatalog);
 const FRONT = 'kronospan-k7166-bs', NOT_OFFERED = 'egger-h3170-st12';
 
@@ -86,8 +87,8 @@ test('minimal · a saved door holding a material it does not offer opens, draws,
   // Saved before the studio narrowed its fronts: slab doors (a shaker front is not made in this oak).
   saved.fronts = { leaves: { '0.0.0': { decor: NOT_OFFERED } } };
   const scene = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: saved }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const json = serializeProject(platformStudio(), sceneToProject(testKnown, createProject('saved', 'Saved'), scene as never));
-  const opened = projectToScene(testKnown, deserializeProject(studioContext(testCatalog), json))!, state = opened.wardrobes[0]!.state as EditorState;
+  const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('saved', 'Saved'), scene as never));
+  const opened = projectToScene(createProjectCodec({ studioCtx: studioContext(testCatalog) }).deserializeProject(json))!, state = opened.wardrobes[0]!.state as EditorState;
   assert.equal(state.fronts?.leaves?.['0.0.0']?.decor, NOT_OFFERED, 'it opens with its own material');
   assert.ok(JSON.stringify(placePieces(testKnown, alone(state))).includes(NOT_OFFERED), 'and draws in it');
   const html = drawn(leafMaterialPopover(catalog, fakeDocument(), state, '0.0.0', no));

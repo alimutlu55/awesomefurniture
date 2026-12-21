@@ -16,12 +16,13 @@ import { verifyPiece } from '../../src/domain/make/make-verify';
 import { BACK_FIXINGS, JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
 import { alone, goldenWardrobes } from './rule-fixtures';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { projectToScene } from '../../src/application/projects/editor-mapper';
-import { createDesignSpecJsonSchema, parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+import { createDesignSpecJsonSchema, createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 /** Sketches: a piece drawn from the front becomes a design without guessing, builds, and reads back the same. */
@@ -134,15 +135,15 @@ test('a sketch that cannot be built says what to put right, space by space', () 
 });
 
 test('a design spec can carry the front as drawn: built by the same code, problems at their place in the spec', () => {
-  const spec = parseDesignSpec(platformStudio(), { specVersion: 1, wardrobes: [{ width: 110, height: 220, depth: 60, layout: WARDROBE.root, fronts: { style: 'shaker' } }] });
+  const spec = createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 110, height: 220, depth: 60, layout: WARDROBE.root, fronts: { style: 'shaker' } }] });
   const built = buildFromSpec(spec, 'drawn', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
-  const design = projectToScene(PLATFORM_KNOWN, built.project)!.wardrobes[0]!.state;
+  const design = projectToScene(built.project)!.wardrobes[0]!.state;
   assert.deepEqual(designToSketch(PLATFORM_KNOWN, design, PLATFORM_OFFER.offersFitting).ok && (designToSketch(PLATFORM_KNOWN, design, PLATFORM_OFFER.offersFitting) as { sketch: Sketch }).sketch, WARDROBE, 'it reads back as the sketch it was given');
   assert.equal(design.fronts?.style, 'shaker', 'the fronts keep their style; the openings follow the drawing');
-  const bad = buildFromSpec(parseDesignSpec(platformStudio(), { specVersion: 1, wardrobes: [{ width: 150, height: 220, depth: 60,
+  const bad = buildFromSpec(createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 150, height: 220, depth: 60,
     layout: { axis: 'h', at: 40, a: { fill: 'drawers', count: 9, front: 'open' }, b: { fill: 'empty', front: 'open' } } }] }), 'bad', { offer: PLATFORM_OFFER });
   assert.ok(!bad.ok && bad.problems.some(p => p.path === 'wardrobes[0].layout.a' && /drawers fit/.test(p.message)), JSON.stringify(!bad.ok && bad.problems));
-  assert.throws(() => parseDesignSpec(platformStudio(), { specVersion: 1, wardrobes: [{ layout: { fill: 'boxes', front: 'open' } }] }));
+  assert.throws(() => createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec({ specVersion: 1, wardrobes: [{ layout: { fill: 'boxes', front: 'open' } }] }));
   assert.match(JSON.stringify(createDesignSpecJsonSchema(platformStudio())), /A board across a space/);
 });

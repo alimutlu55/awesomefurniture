@@ -2,7 +2,7 @@ import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { parameter } from '../../src/domain/construction/parameters';
@@ -20,7 +20,7 @@ import { createProject } from '../../src/domain/project/project';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { parameterSchema } from '../../src/infrastructure/serialization/parameter-schema';
-import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { cuttingTab } from '../../src/presentation/make/make-panel-tabs';
 import { editorState } from '../fixtures/parameter-designs';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
@@ -38,6 +38,7 @@ const PROFILE = completeProfile({
 });
 const testCatalog = catalogFromSource({ business: 'sheet-shop', profile: PROFILE });
 const testKnown = studioContext(testCatalog);
+const { sceneToProject } = createEditorMapper({ studioCtx: testKnown });
 
 const BUSINESS_SHEET = { length: 3050, width: 1300, kerf: 3.2, trim: 10 };
 const stamped = (): EditorDesign => {
@@ -51,8 +52,7 @@ const alone = (design: EditorDesign): DrawingInput => ({ pieces: [{ id: 1, name:
 const make = (design: EditorDesign) => makePiece(testKnown, alone(design), 1)!;
 const percent = (layout: ReturnType<typeof cutLayout>) => layout.sheets.map(s => Math.round(s.used * 100));
 const oversize = (design: EditorDesign) => pieceCutLayout(testKnown, make(design)).oversize;
-const documentOf = (design: EditorDesign) => sceneToProject(testKnown,
-  createProject('p', 'Sheets'), { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(design) }] });
+const documentOf = (design: EditorDesign) => sceneToProject(createProject('p', 'Sheets'), { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(design) }] });
 const stepMessage = /Use a multiple of 0\.1 mm from 1 mm\./;
 
 test('stock sheet · a new wardrobe is stamped with the business sheet; the trim it does not set stays the platform\'s', () => {
@@ -143,10 +143,10 @@ test('stock sheet · a 3.2 mm kerf is accepted by the profile, the stamp and the
   assert.equal(kerf.assign!(testKnown, createInitialDesign(), 3.25)?.construction?.sawKerfMm, undefined, 'the saved format keeps no value off the step');
   assert.equal(constructionOf({ construction: { sawKerfMm: 3.25 } }).sawKerfMm, undefined);
 
-  const doc = JSON.parse(serializeProject(platformStudio(), documentOf(stamped()))) as Record<string, any>;
-  assert.equal(parseProject(platformStudio(), doc).wardrobes[0]!.construction?.sawKerfMm, 3.2);
+  const doc = JSON.parse(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(documentOf(stamped()))) as Record<string, any>;
+  assert.equal(createProjectCodec({ studioCtx: platformStudio() }).parseProject(doc).wardrobes[0]!.construction?.sawKerfMm, 3.2);
   doc.wardrobes[0].construction.sawKerfMm = 3.25;
-  assert.throws(() => parseProject(platformStudio(), doc), stepMessage);
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(doc), stepMessage);
 });
 
 test('stock sheet · a whole step is unchanged: a handle height of 805 is refused, 800 accepted', () => {
@@ -155,23 +155,23 @@ test('stock sheet · a whole step is unchanged: a handle height of 805 is refuse
   assert.ok(!profile(805).ok);
   assert.equal(constructionOf({ construction: { handleHeightMm: 805 } }).handleHeightMm, undefined);
   assert.equal(constructionOf({ construction: { handleHeightMm: 800 } }).handleHeightMm, 800);
-  const doc = JSON.parse(serializeProject(platformStudio(), documentOf(createInitialDesign()))) as Record<string, any>;
+  const doc = JSON.parse(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(documentOf(createInitialDesign()))) as Record<string, any>;
   doc.wardrobes[0].construction = { joints: 'confirmat', back: 'nailed', handleHeightMm: 800 };
-  assert.equal(parseProject(platformStudio(), doc).wardrobes[0]!.construction?.handleHeightMm, 800);
+  assert.equal(createProjectCodec({ studioCtx: platformStudio() }).parseProject(doc).wardrobes[0]!.construction?.handleHeightMm, 800);
   doc.wardrobes[0].construction.handleHeightMm = 805;
-  assert.throws(() => parseProject(platformStudio(), doc), /Use a multiple of 10 mm from 800 mm\./);
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(doc), /Use a multiple of 10 mm from 800 mm\./);
 });
 
 test('stock sheet · a wardrobe with all four saves, opens and saves again byte for byte; one with none lays out as today', () => {
   const four = { ...createInitialDesign(), construction: { joints: 'confirmat', back: 'nailed', stockLengthMm: 4100, stockWidthMm: 2070, sawKerfMm: 3.2, stockTrimMm: 15 } } as EditorDesign;
-  const text = serializeProject(platformStudio(), documentOf(four));
-  const reopened = parseProject(platformStudio(), JSON.parse(text)).wardrobes[0]!;
+  const text = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(documentOf(four));
+  const reopened = createProjectCodec({ studioCtx: platformStudio() }).parseProject(JSON.parse(text)).wardrobes[0]!;
   assert.deepEqual(stockSheetOf(reopened), { length: 4100, width: 2070, kerf: 3.2, trim: 15 });
-  assert.equal(serializeProject(platformStudio(), deserializeProject(platformStudio(), text)), text);
+  assert.equal(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(text)), text);
 
-  const none = publicWardrobe({ w: 120, h: 200, d: 60 }), plainText = serializeProject(platformStudio(), documentOf(none));
+  const none = publicWardrobe({ w: 120, h: 200, d: 60 }), plainText = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(documentOf(none));
   assert.doesNotMatch(plainText, /stockLengthMm|stockWidthMm|sawKerfMm|stockTrimMm/);
-  const opened = parseProject(platformStudio(), JSON.parse(plainText)).wardrobes[0]!;
+  const opened = createProjectCodec({ studioCtx: platformStudio() }).parseProject(JSON.parse(plainText)).wardrobes[0]!;
   assert.deepEqual(stockSheetOf(opened), PLATFORM_SHEET);
   const parts = make(none).parts;
   assert.deepEqual(pieceCutLayout(testKnown, make(none)), cutLayout(testKnown, parts, PLATFORM_SHEET));
@@ -202,11 +202,11 @@ test('stock sheet · a whole-millimetre step stays exact: a value off the whole 
 
 test('edgebander pre-mill · a piece with one saves and opens with it; one with none saves none; off the step is refused', () => {
   const milled = { ...createInitialDesign(), construction: { joints: 'confirmat', back: 'nailed', edgePreMillMm: 0.5 } } as EditorDesign;
-  const text = serializeProject(platformStudio(), documentOf(milled));
-  assert.equal(parseProject(platformStudio(), JSON.parse(text)).wardrobes[0]!.construction?.edgePreMillMm, 0.5);
-  assert.equal(serializeProject(platformStudio(), deserializeProject(platformStudio(), text)), text);
-  assert.doesNotMatch(serializeProject(platformStudio(), documentOf(publicWardrobe({ w: 120, h: 200, d: 60 }))), /edgePreMillMm/);
+  const text = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(documentOf(milled));
+  assert.equal(createProjectCodec({ studioCtx: platformStudio() }).parseProject(JSON.parse(text)).wardrobes[0]!.construction?.edgePreMillMm, 0.5);
+  assert.equal(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(text)), text);
+  assert.doesNotMatch(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(documentOf(publicWardrobe({ w: 120, h: 200, d: 60 }))), /edgePreMillMm/);
   const doc = JSON.parse(text);
   doc.wardrobes[0].construction.edgePreMillMm = 0.55;
-  assert.throws(() => parseProject(platformStudio(), doc), /Use a multiple of 0\.1 mm from 0 mm\./);
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(doc), /Use a multiple of 0\.1 mm from 0 mm\./);
 });

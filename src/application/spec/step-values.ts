@@ -5,6 +5,7 @@ import { fittingFit } from '../../domain/furniture/fitting-fit';
 import { fitting, type FittingKind } from '../../domain/wardrobe/fittings';
 import type { StepField, StepOffer } from './spec-step-types';
 import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
 /** The most values a refusal or an action lists itself; a longer list is named by the catalog query that gives it. */
 export const LISTED_VALUES = 30;
@@ -26,18 +27,24 @@ export function listedValues(field: Extract<StepField, { is: 'choice' }>, allowe
   return `one of ${allowed.length}${query ? `: the catalog lists them (${JSON.stringify(query)})` : `, such as ${allowed.slice(0, 8).map(a => `"${a}"`).join(', ')}`}`;
 }
 
-/** Why a choice's value is refused, with what it takes instead. */
-export function choiceProblem(studioCtx: StudioContext, name: string, field: Extract<StepField, { is: 'choice' }>, fields: Readonly<Record<string, unknown>>,
-  allowed: readonly string[], design: EditorState, offer: StepOffer, bay: number): string {
-  const given = fields[name], takes = `${field.what}: ${listedValues(field, allowed, fields)}.`;
-  if (typeof given !== 'string') return takes;
-  if (name === 'kind' && fitting(given) && field.topic === 'fittings') {
-    const fit = offer.offersFitting(given) ? fittingFit(studioCtx, design, given as FittingKind, bay) : undefined;
-    return `${fitting(given)!.name}: ${fit?.ok === false ? fit.reason : 'not offered here'}. ${takes}`;
+/** A spec step's values checked under the studio's items. */
+export function createStepValues({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createStepValues');
+
+  /** Why a choice's value is refused, with what it takes instead. */
+  function choiceProblem(name: string, field: Extract<StepField, { is: 'choice' }>, fields: Readonly<Record<string, unknown>>,
+    allowed: readonly string[], design: EditorState, offer: StepOffer, bay: number): string {
+    const given = fields[name], takes = `${field.what}: ${listedValues(field, allowed, fields)}.`;
+    if (typeof given !== 'string') return takes;
+    if (name === 'kind' && fitting(given) && field.topic === 'fittings') {
+      const fit = offer.offersFitting(given) ? fittingFit(studioCtx, design, given as FittingKind, bay) : undefined;
+      return `${fitting(given)!.name}: ${fit?.ok === false ? fit.reason : 'not offered here'}. ${takes}`;
+    }
+    if (name === 'decor') {
+      const offered = offeredItem(offer.studioCtx, 'materials', given);
+      return `${offered.ok === false ? offered.message : 'That decor is not made for this part.'} ${takes}`;
+    }
+    return takes;
   }
-  if (name === 'decor') {
-    const offered = offeredItem(offer.studioCtx, 'materials', given);
-    return `${offered.ok === false ? offered.message : 'That decor is not made for this part.'} ${takes}`;
-  }
-  return takes;
+  return { choiceProblem };
 }

@@ -13,13 +13,14 @@ import { KITCHEN_UNITS, KITCHEN_UNIT_KEYS, kitchenUnit, type KitchenUnitKey } fr
 import { KITCHEN_PRESETS, createKitchenDesign, duplicateKitchenDesign, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
 import { FURNITURE, furnitureKind, furnitureModule } from '../../src/domain/furniture/furniture';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
-import { parseProject, serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 /**
@@ -136,18 +137,18 @@ test('a kitchen unit saves and reopens as the same unit; a wardrobe saves withou
     { id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platformPort) },
     { id: 2, name: 'Wall cabinet 2', x: 200, y: 142, z: 0, angle: 0, state: { ...createKitchenDesign(PLATFORM_KNOWN, 'upper' as KitchenUnitKey), sel: 0, item: -1, divider: -1, space: null, open: false } },
   ] };
-  const document = sceneToProject(PLATFORM_KNOWN, createProject('p', 'Kitchen'), scene);
+  const document = sceneToProject(createProject('p', 'Kitchen'), scene);
   assert.equal('product' in document.wardrobes[0]!, false, 'wardrobes save as before');
   assert.equal(document.wardrobes[1]!.product, 'kitchen');
   assert.equal(document.wardrobes[1]!.unit, 'upper');
-  const reopened = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), document)))!;
+  const reopened = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(document)))!;
   assert.equal(reopened.wardrobes[1]!.state.product, 'kitchen');
   assert.equal(reopened.wardrobes[1]!.state.unit, 'upper');
   assert.equal(reopened.wardrobes[1]!.y, 142);
   assert.equal(reopened.wardrobes[0]!.state.product, undefined);
   const broken = structuredClone(document) as unknown as { wardrobes: { unit?: string; product?: string }[] };
   delete broken.wardrobes[1]!.product;
-  assert.throws(() => parseProject(platformStudio(), broken), /names its unit/);
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(broken), /names its unit/);
 });
 
 test('kitchen Add item · every kitchen fitting that goes inside is offered in a unit it fits, and nothing else is', async () => {
@@ -277,7 +278,7 @@ test("door and handle side · wardrobe doorHang and a kitchen leaf's hinge contr
     { id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: wardrobe },
     { id: 2, name: 'Base 2', x: 150, y: 0, z: 0, angle: 0, state: base },
   ] };
-  const reopened = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'Hinges'), scene))))!;
+  const reopened = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'Hinges'), scene))))!;
   assert.equal(reopened.wardrobes[0]!.state.doorHang, 'right');
   assert.equal(reopened.wardrobes[1]!.state.doorHang, 'right');
   assert.equal(cabinetDoorLeaves(PLATFORM_KNOWN, reopened.wardrobes[1]!.state, [56.4])[0]!.hinge, 'left');

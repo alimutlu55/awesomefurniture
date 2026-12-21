@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
 import { catalogPort, type CatalogPort } from '../../src/domain/catalog/catalog-port';
@@ -13,7 +13,7 @@ import { createProject } from '../../src/domain/project/project';
 import type { SlidingFronts } from '../../src/domain/wardrobe/front-styles';
 import { slidingLeaves, slidingSetup } from '../../src/domain/wardrobe/sliding-doors';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { slidingChoices } from '../../src/presentation/editor/sliding-doors-choices';
 import { completeCollection } from '../helpers/complete-profile';
 import { collection } from '../../src/domain/catalog/collections';
@@ -70,8 +70,11 @@ test('minimal · an aluminium frame is refused on a sliding board piece', () => 
 
 test('minimal · a design saved with an aluminium leaf opens, draws, shows its frame kept and takes other changes', () => {
   const saved = piece(port, { leaves: 2, build: 'aluminium', panels: { '0': { at: [100] } } });
-  const known = studioContext(testCatalog), json = serializeProject(known, sceneToProject(known, createProject('saved', 'Saved'), saved.model.scene));
-  const scene = projectToScene(known, deserializeProject(known, json))!;
+  const known = studioContext(testCatalog);
+  const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: known });
+  const { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: known });
+  const json = serializeProject(sceneToProject(createProject('saved', 'Saved'), saved.model.scene));
+  const scene = projectToScene(deserializeProject(json))!;
   const p = piece(port), state = p.model.activeCabinet().state;
   Object.assign(state, structuredClone(scene.wardrobes[0]!.state));
   const leaf = slidingLeaves(known, state)[0]!;

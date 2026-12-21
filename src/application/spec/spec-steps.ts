@@ -14,9 +14,10 @@ import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
 import { SHOE_TRAY_LIES, type ShoeTrayLie } from '../../domain/wardrobe/shoe-tray';
 import type { PieceContext, SpecStepDef, StepField, StepOffer } from './spec-step-types';
 import { SETTING_STEPS } from './setting-steps';
-import { allowedRange, choiceProblem } from './step-values';
+import { allowedRange, createStepValues } from './step-values';
 
 import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /**
  * A spec's steps: what a person does to a piece after it is set out, one action each, in order. Every step runs the
  * editor's own command (the one its toolbar calls), so a step is refused exactly where the editor refuses it, with the
@@ -31,19 +32,24 @@ const kinds = (design: EditorState, offer: StepOffer, bay: number) => FITTINGS.f
 const decors = (zone: (design: EditorState) => readonly string[]) => (design: EditorState, offer: StepOffer) =>
   offer.studioCtx.offered('materials').filter(entry => zone(design).some(z => (entry.item.allowedZones as readonly string[]).includes(z))).map(entry => entry.id);
 const SHELF_HOLDS = ['pins', 'fixed'] as const, SIDES = ['left', 'right'] as const, DOOR_HANGS = ['left', 'right', 'auto'] as const;
-/** Apply the stops last so a sketch or a door split cannot overwrite their leaf settings. */
-export function fitOpeningStops(studioCtx: StudioContext, design: EditorState, keys: readonly string[], path: string): SpecProblem[] {
-  const hung = piecefronts(studioCtx, design).fronts.filter(f => f.opens === 'side' && !f.label && !f.own);
-  const leaves = { ...design.fronts?.leaves };
-  for (const key of keys) {
-    if (!hung.some(f => f.leaf === key)) return [{ path: path + '.openingStops', message: `No hinged leaf at ${key}.` }];
-    leaves[key] = { ...leaves[key], stop90: true };
+/** A spec's steps checked under the studio's items. */
+export function createSpecSteps({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createSpecSteps');
+  /** Apply the stops last so a sketch or a door split cannot overwrite their leaf settings. */
+  function fitOpeningStops(design: EditorState, keys: readonly string[], path: string): SpecProblem[] {
+    const hung = piecefronts(studioCtx, design).fronts.filter(f => f.opens === 'side' && !f.label && !f.own);
+    const leaves = { ...design.fronts?.leaves };
+    for (const key of keys) {
+      if (!hung.some(f => f.leaf === key)) return [{ path: path + '.openingStops', message: `No hinged leaf at ${key}.` }];
+      leaves[key] = { ...leaves[key], stop90: true };
+    }
+    design.fronts = { ...design.fronts, leaves };
+    return [];
   }
-  design.fronts = { ...design.fronts, leaves };
-  return [];
+  return { fitOpeningStops };
 }
 
-const widths = (studioCtx: StudioContext, design: EditorState) => createWardrobeGeometry(studioCtx, () => design).widths();
+const widths = (offer: Pick<StepOffer, 'studioCtx'>, design: EditorState) => createWardrobeGeometry(offer.studioCtx, () => design).widths();
 
 const PIECE_STEPS: readonly SpecStepDef[] = [
   { key: 'bays', does: 'Sets how many bays it has, one more or one fewer at a time, keeping its fittings where they fit.',
@@ -104,7 +110,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     }, tools: ['piece:fronts', 'installation:fronts'],
     run: ({ commands, value }) => { commands.setOwnDecor(value.part as never, String(value.decor)); } },
   { key: 'doors', does: 'Lays out the whole piece\'s doors one way, as Doors & handles offers.',
-    fields: { layout: { is: 'choice', what: 'The layout', of: (design, offer) => doorLayouts(offer.studioCtx, design, widths(offer.studioCtx, design)).map(layout => layout.id) } }, tools: ['piece:handles'],
+    fields: { layout: { is: 'choice', what: 'The layout', of: (design, offer) => doorLayouts(offer.studioCtx, design, widths(offer, design)).map(layout => layout.id) } }, tools: ['piece:handles'],
     run: ({ commands, value }) => { commands.layOutDoors(value.layout as never); } },
   { key: 'door-hang', sets: true, does: 'Sets the side every door of the piece hangs on: \'left\' (its handle on the right), \'right\', or \'auto\' (each on the side nearer the piece\'s end), as Doors & handles offers.',
     fields: { side: { is: 'choice', what: 'The side its doors hang on', of: () => DOOR_HANGS, names: DOOR_HANGS } }, tools: ['piece:handles'],
@@ -183,7 +189,7 @@ export function readStep(def: SpecStepDef, step: SpecStep, design: EditorState, 
     } else {
       const allowed = field.of(design, offer, bay, { ...step, ...value });
       if (typeof given === 'string' && allowed.includes(given)) value[name] = given;
-      else problems.push({ path: at, message: choiceProblem(offer.studioCtx, name, field, step, allowed, design, offer, bay) });
+      else problems.push({ path: at, message: createStepValues({ studioCtx: offer.studioCtx }).choiceProblem(name, field, step, allowed, design, offer, bay) });
     }
   }
   return { problems, at: { bay, fitting: item, board, door, leaf, leafGiven }, value };

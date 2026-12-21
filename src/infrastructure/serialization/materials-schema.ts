@@ -4,7 +4,7 @@ import type { TargetZone } from '../../domain/materials/decor-types';
 import type { AccessoryFinish, ConfiguredMaterialsState } from '../../domain/materials/configured-materials';
 import { sameBoardStock } from '../../domain/materials/material-stocks';
 import { handleSizeFits, type HandleFinish } from '../../domain/wardrobe/handles';
-import { collectionId } from './collection-id';
+import { createCollectionIds } from './collection-id';
 import { FRONT_STYLES, type FrontStyleDef } from '../../domain/wardrobe/front-styles';
 
 const cache = new WeakMap<StudioContext, z.ZodType<ConfiguredMaterialsState>>();
@@ -17,19 +17,20 @@ const legacyFrontProfile = z.custom<NonNullable<ConfiguredMaterialsState['frontP
 
 /** Resolve manufacturer metadata server-side: clients send IDs, never arbitrary descriptors or texture URLs. */
 export function createMaterialsSchema(studioCtx: StudioContext): z.ZodType<ConfiguredMaterialsState> {
+  const { collectionId } = createCollectionIds({ studioCtx });
   const existing = cache.get(studioCtx);
   if (existing) return existing;
-  const decorId = (zone: TargetZone) => collectionId(studioCtx, 'materials', { zone });
+  const decorId = (zone: TargetZone) => collectionId('materials', { zone });
   const schema = z.strictObject({
     carcassDecorId: decorId('carcass'), frontDecorId: decorId('fronts'),
-    handleFinish: collectionId<HandleFinish>(studioCtx, 'handle-finishes'),
-    internalAccessoryFinish: collectionId<AccessoryFinish>(studioCtx, 'accessory-finishes'),
+    handleFinish: collectionId<HandleFinish>('handle-finishes'),
+    internalAccessoryFinish: collectionId<AccessoryFinish>('accessory-finishes'),
     worktopDecorId: decorId('worktop').optional(), linkedDecors: z.boolean().optional(),
     backingDecorId: decorId('backing').optional(), drawerDecorId: decorId('drawers').optional(),
     drawerBottomDecorId: decorId('backing').optional(),
     shelfDecorId: decorId('carcass').optional(), backsplashDecorId: decorId('backsplash').optional(),
     frontProfile: legacyFrontProfile.optional(), integratedLed: z.boolean().optional(),
-    handleKind: collectionId(studioCtx, 'handles').optional(),
+    handleKind: collectionId('handles').optional(),
     handleSize: z.union([z.number().int().positive(), z.literal('full')]).optional(),
   }).refine(m => !m.linkedDecors || m.carcassDecorId === m.frontDecorId, 'Linked board selections must match')
     .refine(m => {

@@ -28,7 +28,7 @@ import { alone, goldenWardrobes } from './rule-fixtures';
 import { walkMethodFamily } from './method-walk';
 import { PLATFORM_OFFER } from './platform-offer';
 import { buildFromSpec, specOffer } from '../../src/application/spec/build-from-spec';
-import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createMakeCommands } from '../../src/application/commands/make-commands';
@@ -244,7 +244,7 @@ const oneKitchenUnit = (catalog: ReturnType<typeof catalogOf>) => {
   const said: string[] = [], port = catalogPort(catalog);
   const added = createSceneCommands(() => scene, { studioCtx: port }).addKitchenUnit('base');
   assert.ok(added);
-  const make = createMakeCommands(PLATFORM_KNOWN, () => scene, { materials: port.offered('materials').map(entry => entry.item), checkpoint: () => {},
+  const make = createMakeCommands(port, () => scene, { materials: port.offered('materials').map(entry => entry.item), checkpoint: () => {},
     limits: port.limits, methods: port, report: message => { said.push(message); } });
   return { scene, said, make, unit: scene.wardrobes.at(-1)! };
 };
@@ -273,18 +273,15 @@ test('Make · a method the business does not offer is refused with the reason', 
 
 test('spec · an agent sets how a piece is built with `methods`, refused at its path where it cannot be', () => {
   const room = { width: 400, depth: 300 };
-  const built = buildFromSpec(parseDesignSpec(platformStudio(),
-    { specVersion: 1, room, wardrobes: [{ against: 1, width: 200, methods: { joints: 'cam', back: 'grooved', carcass: 'sides-through' } }] }), 'p', { offer: PLATFORM_OFFER });
+  const built = buildFromSpec(createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec({ specVersion: 1, room, wardrobes: [{ against: 1, width: 200, methods: { joints: 'cam', back: 'grooved', carcass: 'sides-through' } }] }), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
   const saved = built.project.wardrobes[0]!.construction!;
   assert.deepEqual([saved.joints, saved.back, saved.methods?.['carcass']], ['cam', 'grooved', 'sides-through']);
-  const railed = buildFromSpec(parseDesignSpec(platformStudio(),
-    { specVersion: 1, room, wardrobes: [{ against: 1, width: 200, methods: { carcass: 'rail-top' } }] }), 'p', { offer: PLATFORM_OFFER });
+  const railed = buildFromSpec(createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec({ specVersion: 1, room, wardrobes: [{ against: 1, width: 200, methods: { carcass: 'rail-top' } }] }), 'p', { offer: PLATFORM_OFFER });
   assert.ok(!railed.ok);
   assert.deepEqual(railed.problems, [{ path: 'wardrobes[0].methods.carcass', message: 'Rails under the worktop: Needs a worktop over it' }]);
-  const notOffered = buildFromSpec(parseDesignSpec(platformStudio(),
-    { specVersion: 1, room, wardrobes: [{ against: 1, width: 200, methods: { carcass: 'sides-through' } }] }), 'p', { offer: specOffer(catalogOf(furnidraw(), 'furnidraw')) });
+  const notOffered = buildFromSpec(createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec({ specVersion: 1, room, wardrobes: [{ against: 1, width: 200, methods: { carcass: 'sides-through' } }] }), 'p', { offer: specOffer(catalogOf(furnidraw(), 'furnidraw')) });
   assert.ok(!notOffered.ok);
   assert.deepEqual(notOffered.problems, [{ path: 'wardrobes[0].methods.carcass', message: 'Sides through, top between is not offered here' }]);
-  assert.throws(() => parseDesignSpec(platformStudio(), { specVersion: 1, room, wardrobes: [{ against: 1, methods: { carcass: 'glued-air' } }] }));
+  assert.throws(() => createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec({ specVersion: 1, room, wardrobes: [{ against: 1, methods: { carcass: 'glued-air' } }] }));
 });

@@ -2,7 +2,7 @@ import { builtOnce } from '../helpers/built-once';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { PLATFORM_OFFER } from './platform-offer';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';
@@ -15,6 +15,7 @@ import { personaBelongings, SPACES, spaceSpec } from '../../src/presentation/exp
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { PLATFORM_KNOWN, PLATFORM_PORT } from '../helpers/platform-catalog';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 /** Designs the engineering rule tests share: one wardrobe on its own, the six golden wardrobes as Auto design applies
@@ -64,7 +65,7 @@ function buildWelcomeSpaces(): [string, DrawingInput][] {
   return SPACES.map(s => {
     const built = buildFromSpec(spaceSpec(s, personaBelongings('everyday')), 'welcome-' + s.id, { offer: PLATFORM_OFFER });
     if (!built.ok) throw new Error(s.id + ': ' + JSON.stringify(built.problems));
-    const scene = projectToScene(PLATFORM_KNOWN, built.project)!;
+    const scene = projectToScene(built.project)!;
     return [s.name, { studio: scene.studio, pieces: scene.wardrobes.map(c => ({ id: c.id, name: c.name, x: c.x, y: c.y || 0, z: c.z, angle: c.angle, design: c.state })) }];
   });
 }

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { HARDWARE } from '../../domain/hardware/hardware-registry';
 import { hardwareCollectionKey } from '../../domain/hardware/hardware-collections';
-import { collectionId } from './collection-id';
+import { createCollectionIds } from './collection-id';
 
 const cache = new WeakMap<StudioContext, z.ZodType<Readonly<Record<string, string>>>>();
 
@@ -13,6 +13,7 @@ const cache = new WeakMap<StudioContext, z.ZodType<Readonly<Record<string, strin
  * closed list here.
  */
 export function createHardwareSchema(studioCtx: StudioContext): z.ZodType<Readonly<Record<string, string>>> {
+  const { collectionId } = createCollectionIds({ studioCtx });
   const cached = cache.get(studioCtx);
   if (cached) return cached;
   const shape = Object.fromEntries(HARDWARE.flatMap(entry => {
@@ -20,7 +21,7 @@ export function createHardwareSchema(studioCtx: StudioContext): z.ZodType<Readon
     if (!key) return [];
     const offered = studioCtx.offered(key).map(item => item.id);
     const message = (input: unknown) => `Unknown ${entry.name.toLowerCase()} ${JSON.stringify(input)}: use ${offered.join(', ')}.`;
-    return [[entry.key, collectionId(studioCtx, key, { message }).optional()]];
+    return [[entry.key, collectionId(key, { message }).optional()]];
   }));
   const schema = z.strictObject(shape).describe('The hardware product chosen for each entry, where it differs from the platform\'s') as unknown as z.ZodType<Readonly<Record<string, string>>>;
   cache.set(studioCtx, schema);

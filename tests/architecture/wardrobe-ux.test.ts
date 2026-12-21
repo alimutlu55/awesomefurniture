@@ -3,18 +3,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER as offer } from './platform-offer';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { previewRefit } from '../../src/application/commands/preview-refit';
 import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
 import { spaceSpec, personaBelongings, space } from '../../src/presentation/experience/spaces';
 import { shortlist } from '../../src/presentation/editor/compare-layouts';
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 
 test('a blocked 240 to 180 cm resize offers a valid plan without changing the saved design', async () => {
   const spec = spaceSpec(space('bedroom'), personaBelongings('lover'));
   const built = buildFromSpec(spec, 'resize', { offer });
   assert.ok(built.ok);
-  const scene = projectToScene(PLATFORM_KNOWN, built.project)!;
+  const scene = projectToScene(built.project)!;
   const probe = structuredClone(scene);
   assert.equal(createSceneCommands(() => probe,{ studioCtx:offer.studioCtx }).setCabinetSize('w',180,false), false);
   const snapshot = structuredClone(scene);

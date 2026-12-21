@@ -1,7 +1,7 @@
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import type { EditorScene } from '../../application/projects/editor-scene';
 import type { Suggestion } from './toolbar-suggestion';
-import { fittableGap } from '../../application/commands/run-fit';
+import { createRunFit } from '../../application/commands/run-fit';
 import { furnitureContexts } from '../../domain/wardrobe/contextual-actions.js';
 import { standsInRuns } from '../../domain/furniture/furniture';
 import { lengthWithUnit } from './length-unit-state';
@@ -18,12 +18,13 @@ export interface NextStepsPorts {
  * holds something is shown as it is built. Each is one tap, and each can be closed.
  */
 export function createNextSteps({ model, catalog }: NextStepsPorts) {
+  const { fittableGap } = createRunFit({ studioCtx: catalog });
   const isPiece = (selection: string) => (furnitureContexts as readonly string[]).includes(selection);
   return function nextSteps(selection: string): Suggestion[] {
     const scene = model.scene, piece = scene.wardrobes.find(w => w.id === scene.activeWardrobe), out: Suggestion[] = [];
     if (!piece || (selection !== 'run' && !isPiece(selection))) return out;
     if (standsInRuns(piece.state)) {
-      const gap = fittableGap(catalog, scene);
+      const gap = fittableGap(scene);
       if (gap) out.push({ key: 'fit:' + gap.key, step: 'fit-to-wall', tool: 'fit-run', action: 'Fit to wall', text: lengthWithUnit(gap.left + gap.right) + ' free between the kitchen and the wall.' });
     }
     if (selection === 'run') return out;

@@ -1,6 +1,7 @@
+import type { ProjectDocument } from '../../domain/project/project';
 import type { SessionDraft } from '../../application/projects/session-autosave';
 import type { ProjectSummary } from '../../application/ports/project-repository';
-import { parseProject } from '../serialization/project-codec';
+import { createProjectCodec } from '../serialization/project-codec';
 import { isRetiredFixtureDocument } from '../serialization/retired-fixtures';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 
@@ -63,6 +64,7 @@ export function forgetDrafts(storage: Storage, scope: string) {
 
 /** Scoped to the identity. Drafts survive navigation, failures and cloud conflicts. */
 export function createBrowserDrafts(studioCtx: StudioContext, storage: Storage, scope: string) {
+  const { parseProject } = createProjectCodec({ studioCtx });
   const prefix = `wardrobe:draft:${scope}:`;
   const activeKey = `wardrobe:active:${scope}`;
   const deletedKey = (id: string) => `wardrobe:deleted:${scope}:${id}`;
@@ -74,11 +76,11 @@ export function createBrowserDrafts(studioCtx: StudioContext, storage: Storage, 
     const revision = value.expectedRevision;
     if (revision !== null && (!Number.isInteger(revision) || Number(revision) < 1)) throw new Error('Invalid recovery revision.');
     // Shaped ceilings now save an outline too: recover only drafts that do not read as they are.
-    let recovered = value.document, document: ReturnType<typeof parseProject>;
-    try { document = parseProject(studioCtx, recovered); } catch (error) {
+    let recovered = value.document, document: ProjectDocument;
+    try { document = parseProject(recovered); } catch (error) {
       recovered = withoutRetiredCeilings(value.document);
       if (recovered === value.document) throw error;
-      document = parseProject(studioCtx, recovered);
+      document = parseProject(recovered);
     }
     // The reverted fixtures build's drafts are read as version 1 by the codec; keep their original too.
     const retiredFixtures = isRetiredFixtureDocument(value.document);

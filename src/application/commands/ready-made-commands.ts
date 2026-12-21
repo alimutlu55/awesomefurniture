@@ -5,9 +5,8 @@ import { boundedRoomPolygons, insideFloor } from '../../domain/studio/room-polyg
 import { unitAxes } from '../../domain/kitchen/kitchen-runs';
 import type { ProjectDocument } from '../../domain/project/project';
 import type { EditorScene } from '../projects/editor-scene';
-import { projectToScene } from '../projects/editor-mapper';
+import { createEditorMapper } from '../projects/editor-mapper';
 import { coveredOpenings } from '../../domain/studio/opening-cover';
-import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /**
  * Ready-made furniture and rooms in the editor (the `furniture-sets` and `room-templates` collections): a set added to
@@ -26,8 +25,10 @@ export type ReadyMade = { readonly ok: true; readonly project: ProjectDocument; 
   | { readonly ok: false; readonly message: string };
 
 /** What of the room's doors and windows the set's new pieces cover in `built` ('' for none). */
-function covers(studioCtx: StudioContext, before: EditorScene, built: ProjectDocument): string {
-  const after = projectToScene(studioCtx, built), studio = after?.studio;
+function covers(offer: Pick<SpecOffer, 'studioCtx'>, before: EditorScene, built: ProjectDocument): string {
+  const { studioCtx } = offer;
+  const { projectToScene } = createEditorMapper({ studioCtx });
+  const after = projectToScene(built), studio = after?.studio;
   if (!after || !studio) return '';
   const old = new Set(before.wardrobes.map(piece => piece.id));
   const added = after.wardrobes.filter(piece => !old.has(piece.id))
@@ -77,7 +78,7 @@ export async function addFurnitureSet(scene: EditorScene, set: string, offer: Sp
     const built = await build({ specVersion: DESIGN_SPEC_VERSION, sets: [placement] }, scene);
     if (!built) { last = 'it could not be set out'; continue; }
     if (!built.ok) { last = built.problems[0]?.message ?? last; continue; }
-    const covered = scene.studio ? covers(offer.studioCtx, scene, built.project) : '';
+    const covered = scene.studio ? covers(offer, scene, built.project) : '';
     if (!covered) return { ok: true, project: built.project, wall: placement.against };
     covering ??= { ok: true, project: built.project, wall: placement.against, covers: covered };
   }
@@ -101,7 +102,7 @@ export function setPlan(set: string, offer: SpecOffer): ReadyPlan | null {
 /** A ready-made room: its walls and its sets where it stands them (its loose furniture is placed only when it is built). */
 export function roomPlan(room: string, offer: SpecOffer): ReadyPlan | null {
   const template = offer.roomTemplates.find(entry => entry.id === room)?.item;
-  const studio = template ? buildRoom(offer.studioCtx, template.spec, []) : null;
+  const studio = template ? buildRoom(offer, template.spec, []) : null;
   if (!template || !studio) return null;
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio };
   const pieces = (template.spec.sets ?? []).flatMap(placement => setFootprints(scene, placement, offer) ?? []);

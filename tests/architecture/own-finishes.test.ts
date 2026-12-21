@@ -5,10 +5,10 @@ import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { createProject } from '../../src/domain/project/project';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
 import { materialSchedule } from '../../src/domain/drawings/material-schedule';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
@@ -72,8 +72,10 @@ test('an own finish is named by handleLabel, the hardware list and the material 
 test('a design with own finishes saves and loads them', () => {
   const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: wardrobe() }], activeWardrobe: 1, nextWardrobeId: 2 };
   const known = studioContext(testCatalog);
-  const json = serializeProject(known, sceneToProject(known, createProject('p', 'P'), scene));
-  const back = projectToScene(known, deserializeProject(known, json))!.wardrobes[0]!.state;
+  const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: known });
+  const { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: known });
+  const json = serializeProject(sceneToProject(createProject('p', 'P'), scene));
+  const back = projectToScene(deserializeProject(json))!.wardrobes[0]!.state;
   assert.equal(back.materials!.handleFinish, BRONZE);
   assert.equal(back.materials!.internalAccessoryFinish, GUNMETAL);
 });

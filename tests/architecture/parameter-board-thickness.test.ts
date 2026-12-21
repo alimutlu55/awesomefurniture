@@ -2,7 +2,7 @@ import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { studioContext } from '../../src/domain/catalog/studio-context';
@@ -22,12 +22,13 @@ import { verifyPiece } from '../../src/domain/make/make-verify';
 import { createProject } from '../../src/domain/project/project';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { completeProfile } from '../helpers/complete-profile';
+const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platform = catalogPort(platformCatalog());
 
 const near = (a: number, b: number, label: string) =>
@@ -228,17 +229,19 @@ test('missing, retired-only and hardware-incompatible stock choices leave the pi
 test('drawer-only construction survives constructionOf and save/load, and shelfDecorId enforces stock family', () => {
   const catalog = studioCatalog();
   const known = studioContext(catalog);
+  const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: known });
+  const { deserializeProject, parseProject } = createProjectCodec({ studioCtx: known });
 
   const drawerOnly = parameter('drawerThickness').assign!(known, createKitchenDesign(known, 'base', 'drawers'), 19)!;
   assert.equal(constructionOf(drawerOnly).drawerThicknessMm, 19);
   assert.equal(constructionOf(drawerOnly).panelThicknessMm, undefined);
   assert.equal(constructionOf(drawerOnly).shelfThicknessMm, undefined);
 
-  const doc = sceneToProject(known, createProject('drawer', 'Drawer'), {
+  const doc = sceneToProject(createProject('drawer', 'Drawer'), {
     activeWardrobe: 1, nextWardrobeId: 2,
     wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...drawerOnly } }],
   });
-  const roundTripped = projectToScene(known, deserializeProject(known, serializeProject(platformStudio(), doc)))!.wardrobes[0]!.state;
+  const roundTripped = projectToScene(deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(doc)))!.wardrobes[0]!.state;
   assert.equal(constructionOf(roundTripped).drawerThicknessMm, 19);
 
   // A shelfDecorId from a different material family is rejected by the codec.
@@ -250,7 +253,7 @@ test('drawer-only construction survives constructionOf and save/load, and shelfD
     shelfDecorId: 'b:studio:walnut-18',
     linkedDecors: false,
   };
-  assert.throws(() => parseProject(known, badDoc), /Shelf stock must belong to the carcass material family/);
+  assert.throws(() => parseProject(badDoc), /Shelf stock must belong to the carcass material family/);
 });
 
 /** A kitchen unit with one loose shelf board across its bay, as Add item's Shelf puts it. */
@@ -357,6 +360,8 @@ test('linked front edits validate carcass and independent shelf families togethe
   const catalog = studioCatalog();
   const offered = catalog.collections.get('materials').offered.map(e => e.item);
   const known = studioContext(catalog);
+  const { sceneToProject } = createEditorMapper({ studioCtx: known });
+  const { deserializeProject, serializeProject } = createProjectCodec({ studioCtx: known });
   const linked19: EditorDesign = {
     ...createInitialDesign(),
     construction: { joints: 'confirmat', back: 'nailed', panelThicknessMm: 19, shelfThicknessMm: 18, stockBacked: ['carcass', 'shelf'] },
@@ -379,11 +384,11 @@ test('linked front edits validate carcass and independent shelf families togethe
     assert.equal(swapped.value.materials?.frontDecorId, 'b:studio:ash-19');
     assert.equal(swapped.value.materials?.shelfDecorId, 'b:studio:ash-18');
     assert.equal(swapped.value.materials?.linkedDecors, true);
-    const doc = sceneToProject(known, createProject('linked', 'Linked'), {
+    const doc = sceneToProject(createProject('linked', 'Linked'), {
       activeWardrobe: 1, nextWardrobeId: 2,
       wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...swapped.value } }],
     });
-    assert.doesNotThrow(() => deserializeProject(known, serializeProject(known, doc)));
+    assert.doesNotThrow(() => deserializeProject(serializeProject(doc)));
   }
 });
 
@@ -435,19 +440,19 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
   assert.equal(stockBacked18.materials?.frontProfile, 'slab');
   assert.equal(stockBacked18.materials?.integratedLed, false);
   assert.equal(stockBacked18.secs[0]![0]!.decorId, 'egger-f416-st10');
-  const paletteDoc = sceneToProject(PLATFORM_KNOWN, createProject('pal', 'Palette'), {
+  const paletteDoc = sceneToProject(createProject('pal', 'Palette'), {
     activeWardrobe: 1, nextWardrobeId: 2,
     wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: stockBacked18 }],
   });
-  assert.doesNotThrow(() => deserializeProject(platformStudio(), serializeProject(platformStudio(), paletteDoc)));
+  assert.doesNotThrow(() => createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(paletteDoc)));
 
   // Project codec refuses a per-part shelf SKU whose thickness disagrees with or omits thicknessMm.
   const mismatchedDoc = structuredClone(paletteDoc);
   mismatchedDoc.wardrobes[0]!.sections[0]!.items[0]!.editorItem!.thicknessMm = 22;
-  assert.throws(() => parseProject(platformStudio(), mismatchedDoc), /Part stock thickness must match the saved part thickness/);
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(mismatchedDoc), /Part stock thickness must match the saved part thickness/);
   const omittedThicknessDoc = structuredClone(paletteDoc);
   delete omittedThicknessDoc.wardrobes[0]!.sections[0]!.items[0]!.editorItem!.thicknessMm;
-  assert.throws(() => parseProject(platformStudio(), omittedThicknessDoc), /Part stock thickness must match the saved part thickness/);
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(omittedThicknessDoc), /Part stock thickness must match the saved part thickness/);
 });
 
 test('19 mm drawer box reaches Make and engine on kitchen applied fronts and wardrobe inner fronts', () => {

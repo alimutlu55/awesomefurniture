@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { startingScene, projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { startingScene, createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -26,7 +26,7 @@ import { piecefronts } from '../../src/domain/drawings/fronts';
 import { pieceHardware } from '../../src/domain/hardware/piece-hardware';
 import { CABINET_HANGER_ENTRY, WALL_BRACKET_ENTRY } from '../../src/domain/hardware/legs-brackets-hardware';
 import { interiorFloorOf, plinthOf } from '../../src/domain/wardrobe/carcass';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createProject, type ProjectDocument } from '../../src/domain/project/project';
 
 const platform = catalogPort(platformCatalog());
@@ -135,11 +135,14 @@ test('piece stand · what a kind does not allow is refused with the reason: a ch
 
 test('piece stand · designs saved before C5 (an empty chest, a kitchen wall unit, a wardrobe) open, look and cut the same, and save unchanged', () => {
   const fixture = JSON.parse(readFileSync(new URL('../fixtures/saved-before-c5.json', import.meta.url), 'utf8')) as { project: ProjectDocument; built: unknown[] };
-  const known = platformStudio(), project = deserializeProject(known, JSON.stringify(fixture.project));
-  const scene = projectToScene(known, project)!;
+  const known = platformStudio();
+  const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: known });
+  const { deserializeProject, serializeProject } = createProjectCodec({ studioCtx: known });
+  const project = deserializeProject(JSON.stringify(fixture.project));
+  const scene = projectToScene(project)!;
   assert.deepEqual(scene.wardrobes.map(w => built(scene, w.id)), fixture.built);
   for (const w of scene.wardrobes) assert.equal(w.state.stands, undefined), assert.equal(w.state.drawerFronts, undefined);
-  const again = deserializeProject(known, serializeProject(known, sceneToProject(known, project, scene)));
+  const again = deserializeProject(serializeProject(sceneToProject(project, scene)));
   // Something that stands on a shelf added since (books) is read as none of it, and saved as none.
   const none = Object.fromEntries(SHELF_POSSESSIONS.map(p => [p.key, 0]));
   const asSaved = project.wardrobes.map(w => ({ ...w, preferences: { ...w.preferences, needs: { ...none, ...w.preferences.needs } } }));
@@ -150,8 +153,11 @@ test('piece stand · how it stands and its drawer fronts are saved and opened ag
   const { scene, commands } = room();
   commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_KNOWN, 'sideboard'));
   assert.ok(commands.setPieceStand('wall'));
-  const known = platformStudio(), saved = serializeProject(known, sceneToProject(known, createProject('p', 'P'), scene));
-  const opened = projectToScene(known, deserializeProject(known, saved))!.wardrobes[0]!;
+  const known = platformStudio();
+  const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: known });
+  const { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: known });
+  const saved = serializeProject(sceneToProject(createProject('p', 'P'), scene));
+  const opened = projectToScene(deserializeProject(saved))!.wardrobes[0]!;
   assert.equal(opened.state.stands, 'wall');
   assert.equal(opened.state.drawerFronts, 'overlay');
   assert.ok((opened.y || 0) > 0);

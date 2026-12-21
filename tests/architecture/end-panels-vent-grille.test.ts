@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { PARAMETERS, param, parameter } from '../../src/domain/construction/parameters';
 import { automaticEndPanels } from '../../src/domain/kitchen/end-panels';
@@ -13,10 +13,11 @@ import { grilleSwitchedOn, ventilationGrille } from '../../src/domain/kitchen/ve
 import { VENT_GRILLE_ENTRY } from '../../src/domain/hardware/kitchen-hardware';
 import { createProject } from '../../src/domain/project/project';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 /** B54 in the public app: an end panel with no thickness of its own is the carcass board (1.8 cm), a grille switched on
@@ -105,7 +106,7 @@ test('end panels · a pane made beside a unit keeps none of the unit\'s panel or
 test('end panels and vent grille · saved values survive save and load; a project with none reads the fallbacks', () => {
   const roundTrip = (design: EditorDesign) => {
     const scene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state: stateOf(design) }] };
-    return projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'Panels'), scene))))!.wardrobes[0]!.state;
+    return projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'Panels'), scene))))!.wardrobes[0]!.state;
   };
   const design = assigned(assigned(assigned(createKitchenDesign(PLATFORM_KNOWN, 'base', 'fridge-under'), 'endPanelDefaultThickness', 25), 'ventGrilleWidth', 450), 'ventGrilleHeight', 80);
   const saved = roundTrip(design);

@@ -13,7 +13,7 @@ import { fitPanelThickness, type ThicknessTarget } from '../../domain/make/panel
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { METHODS } from '../../domain/construction/methods';
 import { backMaking } from '../../domain/construction/back-methods';
-import { chooseMethod } from './method-commands';
+import { createMethodChoices } from './method-commands';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface MakeCommandOptions {
@@ -29,6 +29,7 @@ interface MakeCommandOptions {
 
 /** Save a piece's construction in one undo step. Defaults need no saved override. */
 export function createMakeCommands(studioCtx: StudioContext, getScene: () => EditorScene, { checkpoint, limits, report, materials, methods }: MakeCommandOptions) {
+  const { chooseMethod } = createMethodChoices({ studioCtx });
   const save = (state: EditorState, candidate: EditorDesign | null) => {
     if (!candidate) return false;
     checkpoint();
@@ -82,7 +83,7 @@ export function createMakeCommands(studioCtx: StudioContext, getScene: () => Edi
     setMethod(id: number, family: string, method: string): boolean {
       const cabinet = getScene().wardrobes.find(c => c.id === id);
       if (!cabinet) return false;
-      const change = chooseMethod(studioCtx, cabinet.state, family, method, methods);
+      const change = chooseMethod(cabinet.state, family, method);
       if ('refusal' in change) { report(change.refusal); return false; }
       return change.design !== cabinet.state && save(cabinet.state, change.design);
     },

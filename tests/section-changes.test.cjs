@@ -4,7 +4,8 @@ const {createEditorState}=require('../src/application/projects/editor-state.ts')
 const {createDesignCommands}=require('../src/application/commands/design-commands.ts');
 const {scoreLayout}=require('../src/domain/planner/layout-score.ts');
 const {createWardrobeGeometry}=require('../src/domain/geometry/wardrobe-geometry.js');
-const {planSectionChange}=require('../src/application/commands/section-change-plan.ts');
+const { createSectionChangePlan }=require('../src/application/commands/section-change-plan.ts');
+const { planSectionChange } = createSectionChangePlan({ studioCtx: PLATFORM_KNOWN });
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 const platform = catalogPort(platformCatalog());
@@ -55,7 +56,7 @@ test('empty wardrobes change immediately without engaging Auto design',()=>{
 test('section planning never writes live geometry or silently drops custom dividers',()=>{
  const state=createEditorState(platform);state.dividers=[{i:0,orientation:'horizontal',y:80,x0:0,x1:196.4}];
  const before=structuredClone(state),g=createWardrobeGeometry(PLATFORM_KNOWN, ()=>state);
- const plan=planSectionChange(PLATFORM_KNOWN,state,1, g.plannerConfig());assert.ok(plan);assert.equal(plan.proposal,null);assert.deepEqual(state,before);
+ const plan=planSectionChange(state,1, g.plannerConfig());assert.ok(plan);assert.equal(plan.proposal,null);assert.deepEqual(state,before);
  const {commands,history}=setup(state);commands.changeSections(1);
  assert.deepEqual(state,before);assert.equal(history.length,0);
 });

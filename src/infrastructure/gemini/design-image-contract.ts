@@ -3,7 +3,8 @@ import { createMaterialsSchema } from '../serialization/materials-schema';
 import { createFrontsSchema } from '../serialization/fronts-schema';
 import { fixtureSchema, furnishingSchema } from '../serialization/fixture-schema';
 import type { StudioContext } from '../../domain/catalog/studio-context';
-import { selectedDecors } from '../../application/projects/selected-decors';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
+import { createSelectedDecors } from '../../application/projects/selected-decors';
 import { IMAGE_VIEWS, RENDER_STYLES, DESIGN_REFERENCE_WIDTH, DESIGN_REFERENCE_HEIGHT } from '../../application/projects/design-image.ts';
 import { renderCategory } from '../../application/projects/configuration-summary.ts';
 import { FITTINGS } from '../../domain/wardrobe/fittings.ts';
@@ -23,7 +24,8 @@ const coordinate = z.number().finite();
 const dimensions = z.object({ width: z.number().positive(), height: z.number().positive(), depth: z.number().positive() });
 /** The request contract for one catalog's items (B90): its materials, fronts and swatches are the request business's
  * known items, so a business's own are accepted on its host and refused on another. Built once per `StudioContext`. */
-function contractFor(studioCtx: StudioContext) {
+function createContract(studioCtx: StudioContext) {
+  const { selectedDecors } = createSelectedDecors({ studioCtx });
   const specification = z.looseObject({
     schemaVersion: z.literal(1), units: z.literal('cm'),
     design: z.looseObject({ furniture: z.array(z.looseObject({
@@ -68,22 +70,27 @@ function contractFor(studioCtx: StudioContext) {
       data: base64(1400000) })).max(8).optional(),
   }).refine(input => !input.renderConfig || input.renderConfig.category === renderCategory(input.specification), 'Render category must match the configured furniture')
     .refine(input => {
-      const selected = new Set(selectedDecors(studioCtx, input.specification).filter(({ sku }) => sku.pbr.textureUrl).map(({ sku }) => sku.id));
+      const selected = new Set(selectedDecors(input.specification).filter(({ sku }) => sku.pbr.textureUrl).map(({ sku }) => sku.id));
       const ids = input.decorSwatches?.map(swatch => swatch.decorId) ?? [];
       return new Set(ids).size === ids.length && ids.every(id => selected.has(id));
     // Zod runs a refinement after an earlier one failed; this one looks decors up, so it waits for a valid request.
     }, { message: 'Swatches must reference distinct selected catalog decors with verified textures', when: payload => payload.issues.length === 0 });
 }
 
-const contracts = new WeakMap<StudioContext, ReturnType<typeof contractFor>>();
+const contracts = new WeakMap<StudioContext, ReturnType<typeof createContract>>();
 /** The image request schema for a request's known items (`studioContext(catalog)`), cached per lookup. */
-export function createDesignImageRequestSchema(studioCtx: StudioContext): ReturnType<typeof contractFor> {
+export function createDesignImageRequestSchema(studioCtx: StudioContext): ReturnType<typeof createContract> {
   let schema = contracts.get(studioCtx);
-  if (!schema) { schema = contractFor(studioCtx); contracts.set(studioCtx, schema); }
+  if (!schema) { schema = createContract(studioCtx); contracts.set(studioCtx, schema); }
   return schema;
 }
-/** The request, checked against the request business's items (B90); null when it is not one. */
-export function parseDesignImageRequest(studioCtx: StudioContext, value: unknown) {
-  const parsed = createDesignImageRequestSchema(studioCtx).safeParse(value);
-  return parsed.success ? parsed.data : null;
+/** Design image requests checked under the studio's items. */
+export function createDesignImageContract({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createDesignImageContract');
+  /** The request, checked against the request business's items (B90); null when it is not one. */
+  function parseDesignImageRequest(value: unknown) {
+    const parsed = createDesignImageRequestSchema(studioCtx).safeParse(value);
+    return parsed.success ? parsed.data : null;
+  }
+  return { parseDesignImageRequest };
 }

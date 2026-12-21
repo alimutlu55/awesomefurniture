@@ -6,7 +6,7 @@ import { hangingHeight } from '../../domain/catalog/starting-values';
 import { growRearWithFront } from './front-growth';
 import { ceilingClearance, CEILING_CLEARANCE_TOLERANCE } from '../../domain/studio/studio-clearance';
 import type { EditorScene, EditorState, EditorCabinet } from '../projects/editor-scene';
-import { createEditorState, createEmptyCabinet, resetCabinetState } from '../projects/editor-state';
+import { createEditorState, createEmptyCabinet, createCabinetStates } from '../projects/editor-state';
 import { startingScene } from '../projects/editor-mapper';
 import type { CreationSize } from './place-created-cabinet';
 import { studioBounds } from '../../domain/studio/studio';
@@ -48,6 +48,7 @@ interface SceneCommandOptions {
 }
 export function createSceneCommands(getScene: () => EditorScene, { studioCtx, initialDesign = (preset, empty) => createEditorState(studioCtx, preset, empty), checkpoint = () => { },
     discardCheckpoint = () => { }, report = () => { }, track = noopAnalytics.track, startingRoom }: SceneCommandOptions) {
+    const { resetCabinetState } = createCabinetStates({ studioCtx });
     let spare: EditorCabinet | null = null;
     const active = (): EditorCabinet => { if (!getScene().wardrobes.length) return spare ??= createEmptyCabinet(studioCtx);
         const cabinet = getScene().wardrobes.find(w => w.id === getScene().activeWardrobe); if (!cabinet)
@@ -122,7 +123,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
         ...createKitchenConstructionCommands(studioCtx, getScene, checkpoint, report),
         ...createPieceStandCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('Standing it there', c) : null,
             hangingHeight: design => hangingHeight(design, studioCtx.stamp.parameters, studioCtx) }),
-        ...createCornerCommands(studioCtx, { checkpoint, report, active, studioCtx: studioCtx }),
+        ...createCornerCommands(studioCtx, { checkpoint, report, active }),
         /** A new default design, replacing every wardrobe and the entire room in one undo step. */
         resetScene() {
             checkpoint();
@@ -218,7 +219,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             return true;
         },
         resetCabinet() {
-            const cabinet = active(), state = resetCabinetState(studioCtx, cabinet.state, initialDesign);
+            const cabinet = active(), state = resetCabinetState(cabinet.state, initialDesign);
             if ('refused' in state) { report(state.refused); return false; }
             if (collision.cabinetCollides({ ...cabinet, state })) {
                 report('Move this ' + furnitureModule(cabinet.state).noun + ' before resetting it.');

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Alignment, Gap, GapSide } from '../../domain/studio/scene-gaps';
-import { measureAround } from '../../application/commands/align-commands';
+import { createAlignTargets } from '../../application/commands/align-commands';
 import type { EditorCabinet, EditorScene } from '../../application/projects/editor-scene';
 import { measureNumber, unitSuffix } from '../editor/editor-format.js';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -154,12 +154,13 @@ const SIZE_ALIGN: Record<Size, Alignment['kind'][]> = { w: ['centred', 'flush'],
 /** The assistant for the selected wardrobe: measures it in the scene and draws what matters for what is
  * being done (`mode` 'move' or 'size'). While it shows, the label layer is marked so other handles hide. */
 export function createWardrobeAssist(studioCtx: StudioContext, ports: AssistOverlayPorts) {
+  const { measureAround } = createAlignTargets({ studioCtx });
   const overlay = createAssistOverlay(ports);
   function show(scene: EditorScene, cabinet: EditorCabinet | null, sides: GapSide[] | null, mode: 'move' | 'size', editing: Size | false) {
     const host = ports.labels();
     // Clearing leaves the marks of other assistants (a fitting's or a divider's drag) alone.
     if (!sides || !cabinet) { overlay.clear(); if (host && (host.dataset.assist === 'move' || host.dataset.assist === 'size')) delete host.dataset.assist; return; }
-    const m = measureAround(studioCtx, scene, cabinet, sides, { wallEnds: true }), sideways = sides.includes('left'), keep = mode === 'size' && editing ? SIZE_ALIGN[editing] : null;
+    const m = measureAround(scene, cabinet, sides, { wallEnds: true }), sideways = sides.includes('left'), keep = mode === 'size' && editing ? SIZE_ALIGN[editing] : null;
     // Moved sideways, the room in front matters only when it is getting tight.
     overlay.draw(m.gaps.filter(g => !(sideways && g.side === 'front' && g.distance > 120)), m.aligned.filter(a => !keep || keep.includes(a.kind)), cabinet.angle);
     if (host) host.dataset.assist = mode;

@@ -11,14 +11,15 @@ import { stagingLayout, hardwareStagingLayout } from '../../src/domain/make/make
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createProject } from '../../src/domain/project/project';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createItemCommands } from '../../src/application/commands/item-commands';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
@@ -200,10 +201,10 @@ test('cargo serialization · round-trip preserves tiers, basketStyle, and cargoM
   baseDesign.secs[0]![0]!.cargoMount = 'left';
 
   const scene = { wardrobes: [{ id: 1, name: 'Cargo', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...baseDesign } }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const project = sceneToProject(PLATFORM_KNOWN, createProject('cargo', 'Cargo'), scene as any);
-  const json = serializeProject(platformStudio(), project);
-  const parsed = deserializeProject(platformStudio(), json);
-  const restored = projectToScene(PLATFORM_KNOWN, parsed)!;
+  const project = sceneToProject(createProject('cargo', 'Cargo'), scene as any);
+  const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(project);
+  const parsed = createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(json);
+  const restored = projectToScene(parsed)!;
 
   const item = restored.wardrobes[0]!.state.secs[0]![0]!;
   assert.equal(item.tiers, 3);

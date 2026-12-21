@@ -1,11 +1,10 @@
 import { furnitureOffer } from '../../domain/furniture/furniture-offer';
 import { stampNewPiece } from '../../domain/catalog/stamp';
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { createInitialDesign } from '../../domain/wardrobe/default-design';
 import type { EditorCabinet } from '../projects/editor-scene';
 import { createEditorState } from '../projects/editor-state';
 import { sketchToDesign } from '../../domain/sketch/sketch-design';
-import { cornerChange } from './corner-commands';
+import { createCornerChanges } from './corner-commands';
 import { CARCASS_CORNERS } from '../../domain/wardrobe/shape/piece-corners';
 import { designToSketch, type SketchRead } from '../../domain/sketch/sketch-read';
 import { sketchProblems, type SketchProblem } from '../../domain/sketch/sketch-rules';
@@ -33,8 +32,9 @@ export function createSketchCommands({ active, checkpoint, studioCtx }: {
   checkpoint(): void;
   /** The business's catalog, the one input (B78): a new piece a sketch makes is stamped with it, a sketch builds and reads
    * its spaces with the fittings it offers (B23), and a glazed door takes its decor from the materials it offers. */
-  studioCtx: CatalogPort;
+  studioCtx: StudioContext;
 }) {
+  const { cornerChange } = createCornerChanges({ studioCtx });
   const offersFitting = furnitureOffer(studioCtx).offersFitting, materials = studioCtx.offered('materials').map(entry => entry.item);
   /** The design a sketch makes, from the piece it redraws (or a fresh one of the sketch's preset), and every problem to
    * put right first. */
@@ -44,7 +44,7 @@ export function createSketchCommands({ active, checkpoint, studioCtx }: {
     // The frame's corners through the corner command (D11): its method set, or the reason it cannot round them.
     if (!sketch.corners && !base?.corners) return { design, problems };
     const flags = Object.fromEntries(CARCASS_CORNERS.map(at => [at, sketch.corners?.[at]]));
-    const rounded = cornerChange(studioCtx, design, { ...sketch.corners, ...flags }, studioCtx);
+    const rounded = cornerChange(design, { ...sketch.corners, ...flags });
     return 'refusal' in rounded ? { design, problems: [...problems, { path: 'frame', message: rounded.refusal }] } : { design: rounded.design, problems };
   }
   /** The sketch into a piece, as it stands: no undo step of its own (a new piece's is the one adding it). */

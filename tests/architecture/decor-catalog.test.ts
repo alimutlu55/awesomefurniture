@@ -7,12 +7,12 @@ import { defaultMaterials } from '../../src/domain/materials/configured-material
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
-import { parseProject, serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createImageDesignSpecification } from '../../src/application/projects/image-design-specification';
 import { serializeDecorPromptManifest } from '../../src/application/projects/decor-prompt-manifest';
-import { generateDesignImage } from '../../src/infrastructure/gemini/generate-design-image';
-import { parseDesignImageRequest } from '../../src/infrastructure/gemini/design-image-contract';
+import { createDesignImageGenerator } from '../../src/infrastructure/gemini/generate-design-image';
+import { createDesignImageContract } from '../../src/infrastructure/gemini/design-image-contract';
 import { FURNIDRAW_KNOWN } from './furnidraw-business';
 import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
 import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
@@ -30,6 +30,9 @@ import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { generateDesignImage } = createDesignImageGenerator({ studioCtx: FURNIDRAW_KNOWN });
+const { parseDesignImageRequest } = createDesignImageContract({ studioCtx: FURNIDRAW_KNOWN });
 const platform = catalogPort(platformCatalog());
 
 const M = (color: string, options?: THREE.MeshStandardMaterialParameters) =>
@@ -69,11 +72,11 @@ test('commands update linked or contrasting IDs atomically, refresh immediately 
   assert.equal(model.activeCabinet().state.materials!.carcassDecorId, 'egger-h3170-st12');
   assert.equal(model.activeCabinet().state.materials!.frontDecorId, 'egger-u702-st9');
   assert.equal(changed, 5); assert.equal(checkpoints, 5);
-  const saved = sceneToProject(PLATFORM_KNOWN, baseProject, model.scene);
-  const restored = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), saved)))!;
+  const saved = sceneToProject(baseProject, model.scene);
+  const restored = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(saved)))!;
   assert.deepEqual(restored.wardrobes[0]!.state.materials, model.activeCabinet().state.materials);
   const bad = structuredClone(saved); bad.wardrobes[0]!.materials!.frontDecorId = 'invented-board';
-  assert.throws(() => parseProject(platformStudio(), bad));
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(bad));
   assert.throws(() => commands.setDecor('carcass', 'egger-h1318-st10-worktop-38'));
   commands.setLinkedDecors(true);
   assert.equal(model.activeCabinet().state.materials!.frontDecorId, 'egger-h3170-st12');
@@ -109,11 +112,11 @@ test('Gemini receives exact board details and swatches while debug logs retain o
   const input = { specification, references: IMAGE_VIEWS.map(view => ({ view, mimeType: 'image/jpeg' as const, data: '/9j/2Q==',
     width: 1024 as const, height: 768 as const, camera: { position: [0, 180, 600], target: [0, 110, 0], fov: 35 } })),
     decorSwatches: [{ decorId: 'egger-h1318-st10', mimeType: 'image/webp' as const, data: '/9j/2Q==' }] };
-  assert.ok(parseDesignImageRequest(FURNIDRAW_KNOWN, JSON.parse(JSON.stringify(input))));
-  assert.equal(parseDesignImageRequest(FURNIDRAW_KNOWN, { ...input, decorSwatches: [{ ...input.decorSwatches[0], decorId: 'egger-h3734-st9' }] }), null);
+  assert.ok(parseDesignImageRequest(JSON.parse(JSON.stringify(input))));
+  assert.equal(parseDesignImageRequest({ ...input, decorSwatches: [{ ...input.decorSwatches[0], decorId: 'egger-h3734-st9' }] }), null);
   const logs: string[] = [], oldDebug = console.debug; console.debug = value => logs.push(String(value));
   try {
-    await generateDesignImage(FURNIDRAW_KNOWN, input, 'secret-key', new AbortController().signal, async (_url, init) => {
+    await generateDesignImage(input, 'secret-key', new AbortController().signal, async (_url, init) => {
       const body = JSON.parse(String(init?.body));
       const final = body.input.at(-1).text;
       assert.match(final, /TIER 1 — LOCKED CUSTOMER BOARD SKUS/);

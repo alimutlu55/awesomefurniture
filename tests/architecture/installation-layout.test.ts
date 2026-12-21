@@ -6,7 +6,7 @@ import { handleless } from '../helpers/handleless';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { planInstallationLayout } from '../../src/domain/kitchen/installation-layout';
 import { automaticInstallationParts } from '../../src/domain/kitchen/automatic-installation';
-import { reconcileInstallation } from '../../src/application/projects/installation-reconciliation';
+import { createInstallationReconciliation } from '../../src/application/projects/installation-reconciliation';
 import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
@@ -16,6 +16,7 @@ import { createEditorModel } from '../../src/application/projects/editor-model';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { reconcileInstallation } = createInstallationReconciliation({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
@@ -89,7 +90,7 @@ test('coincident explicit separator stock merges to 18 mm without moving the adj
   const left = unit(1, 0), right = unit(4, 61.8), next = unit(5, 121.8);
   const pane = (id: number, x: number) => ({ ...unit(id, x), state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_KNOWN, 'end-panel') } });
   const a = pane(2, 30.9), b = pane(3, 30.9), scene = sceneOf([left, a, b, right, next]); scene.activeWardrobe = 3;
-  assert.equal(reconcileInstallation(PLATFORM_KNOWN, scene), true);
+  assert.equal(reconcileInstallation(scene), true);
   assert.equal(scene.wardrobes.filter(p => p.state.unit === 'end-panel').length, 1);
   near(right.x, 61.8); near(next.x, 121.8); assert.equal(scene.activeWardrobe, 2);
   const model = createEditorModel(platform, scene), snapshot = model.snapshot();
@@ -103,7 +104,7 @@ test('strip reflow blocked by a wall is atomic and reports a useful construction
   scene.studio = { template: 'custom', corners: [{ id: 'a', x: -100, z: 122 }, { id: 'b', x: 100, z: 122 }],
     walls: [{ id: 'end', a: 'a', b: 'b', thickness: 12, height: 270 }], openings: [] };
   const before = structuredClone(scene);
-  assert.equal(reconcileInstallation(PLATFORM_KNOWN, scene), false); assert.deepEqual(scene, before);
+  assert.equal(reconcileInstallation(scene), false); assert.deepEqual(scene, before);
   let checkpoints = 0, message = '';
   const commands = createSceneCommands(() => scene, { studioCtx: platformPort, checkpoint: () => { checkpoints++; }, report: m => { message = m; } });
   assert.equal(commands.setKitchenConstruction('cornerStrip', 5), false);
@@ -111,7 +112,7 @@ test('strip reflow blocked by a wall is atomic and reports a useful construction
 });
 
 test('changing strip width never moves a run and rejects growth without clearance', () => {
-  const scene = sceneOf(reposition(corner()).boxes); assert.equal(reconcileInstallation(PLATFORM_KNOWN, scene), true);
+  const scene = sceneOf(reposition(corner()).boxes); assert.equal(reconcileInstallation(scene), true);
   const positions = scene.wardrobes.map(p => [p.x, p.y, p.z, p.angle]); let checkpoints = 0;
   const command = createSceneCommands(() => scene, { studioCtx: platformPort, checkpoint: () => { checkpoints++; } });
   assert.equal(command.setKitchenConstruction('cornerStrip', 5), false);
@@ -147,6 +148,6 @@ test('floor run reflow preserves upper/appliance alignment; an isolated upper mo
 test('a chain of explicit separator duplicates redirects selection to the surviving board', () => {
   const pane = (id: number, x: number) => ({ ...unit(id, x), state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_KNOWN, 'end-panel') } });
   const scene = sceneOf([pane(3, 0), pane(4, 0), pane(2, 0)]); scene.activeWardrobe = 4;
-  assert.equal(reconcileInstallation(PLATFORM_KNOWN, scene), true);
+  assert.equal(reconcileInstallation(scene), true);
   assert.equal(scene.wardrobes.length, 1); assert.equal(scene.activeWardrobe, scene.wardrobes[0]!.id);
 });

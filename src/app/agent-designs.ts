@@ -2,16 +2,16 @@ import type { Catalog } from '../domain/catalog/resolve-catalog';
 import type { StudioContext } from '../domain/catalog/studio-context';
 import type { ProjectDocument } from '../domain/project/project';
 import type { SpecProblem } from '../domain/spec/design-spec';
-import { projectToScene } from '../application/projects/editor-mapper';
+import { createEditorMapper } from '../application/projects/editor-mapper';
 import { specOffer } from '../application/spec/build-from-spec';
-import { describeScene, type SceneReport, type WardrobeReport } from '../application/spec/describe-scene';
-import { makeReport } from '../application/spec/make-report';
+import { createSceneDescriber, type SceneReport, type WardrobeReport } from '../application/spec/describe-scene';
+import { createMakeReport } from '../application/spec/make-report';
 import { designInput } from '../application/engine/engine-service';
-import { engineReport } from '../application/engine/engine-report';
+import { createEngineReport } from '../application/engine/engine-report';
 import { keptDesignId, KeptDesignConflict, type AgentDesignStore, type KeptDesign } from '../application/spec/agent-design-store';
 import { checkSpecFor, specFromLink, type InspectCurrency } from './agent-design';
 import { partActions, type PartRef } from './agent-actions';
-import { deserializeProject, serializeProject } from '../infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../infrastructure/serialization/project-codec';
 import { hasDesign, projectFromLink, projectLink } from './design-link';
 import { actionProblem, changeSpec, type AgentAction } from './agent-apply';
 
@@ -51,17 +51,17 @@ function summary(kept: KeptDesign, report: SceneReport) {
   };
 }
 
-const sceneOf = (studioCtx: StudioContext, document: ProjectDocument) => projectToScene(studioCtx, document) ?? null;
+const sceneOf = (studioCtx: StudioContext, document: ProjectDocument) => createEditorMapper({ studioCtx }).projectToScene(document) ?? null;
 const EMPTY: SceneReport = { reportVersion: 1, room: null, ceilings: [], wardrobes: [] };
 /** The summary of a kept design, read with the request's items. */
 const summed = (ctx: DesignContext, kept: KeptDesign) => {
   const scene = sceneOf(ctx.studioCtx, kept.document);
-  return summary(kept, scene ? describeScene(ctx.studioCtx, scene) : EMPTY);
+  return summary(kept, scene ? createSceneDescriber({ studioCtx: ctx.studioCtx }).describeScene(scene) : EMPTY);
 };
 
 async function load(ctx: DesignContext, id: unknown): Promise<KeptDesign | Answer> {
   if (typeof id !== 'string' || !id) return problem('design', 'Give "design": the id start_design gave.');
-  const kept = await ctx.store.load(ctx.studioCtx, ctx.business, id);
+  const kept = await ctx.store.load(id);
   return kept ?? problem('design', `There is no design "${id}" here: start one with start_design.`);
 }
 const isAnswer = (value: KeptDesign | Answer): value is Answer => 'value' in value;
@@ -70,7 +70,7 @@ const isAnswer = (value: KeptDesign | Answer): value is Answer => 'value' in val
 async function keep(ctx: DesignContext, spec: unknown): Promise<Answer> {
   const id = keptDesignId(), { result, project } = checkSpecFor(ctx.catalog, spec, { sketch: ctx.sketch, id });
   if (!result.ok || !project) return refused(result.ok ? [{ path: '', message: 'The design did not build.' }] : result.problems);
-  const kept = await ctx.store.create(ctx.studioCtx, ctx.business, project);
+  const kept = await ctx.store.create(project);
   return { value: { ok: true, ...summary(kept, result.report), next: `actions {"design":"${kept.id}"} lists what can be done to the room; {"design":"${kept.id}","piece":1} to a piece.` } };
 }
 
@@ -82,17 +82,17 @@ export async function startDesign(ctx: DesignContext, args: Readonly<Record<stri
     try { url = new URL(args.from, ctx.origin); } catch { return problem('from', 'Give "from" as the link the person has.'); }
     const session = url.searchParams.get('session');
     if (session) {
-      const shared = await ctx.store.openShared(ctx.studioCtx, ctx.business, session);
+      const shared = await ctx.store.openShared(session);
       if (!shared) return problem('from', 'That shared design is private, removed, or another studio\'s.');
-      const kept = await ctx.store.create(ctx.studioCtx, ctx.business, { ...shared, id: keptDesignId() });
+      const kept = await ctx.store.create({ ...shared, id: keptDesignId() });
       return { value: { ok: true, ...summed(ctx, kept) } };
     }
     if (hasDesign(url.hash)) {
       const text = await projectFromLink(url.hash).catch(() => null);
       let document: ProjectDocument | null = null;
-      try { document = text === null ? null : deserializeProject(ctx.studioCtx, text); } catch { /* not a design */ }
+      try { document = text === null ? null : createProjectCodec({ studioCtx: ctx.studioCtx }).deserializeProject(text); } catch { /* not a design */ }
       if (!document) return problem('from', 'That link is damaged or cut short: ask the person for the whole link.');
-      return { value: { ok: true, ...summed(ctx, await ctx.store.create(ctx.studioCtx, ctx.business, { ...document, id: keptDesignId() })) } };
+      return { value: { ok: true, ...summed(ctx, await ctx.store.create({ ...document, id: keptDesignId() })) } };
     }
     let spec: unknown;
     try { spec = specFromLink(url.hash); } catch { spec = null; }
@@ -105,7 +105,7 @@ export async function startDesign(ctx: DesignContext, args: Readonly<Record<stri
 export async function viewDesign(ctx: DesignContext, args: Readonly<Record<string, unknown>>): Promise<Answer> {
   const kept = await load(ctx, args.design);
   if (isAnswer(kept)) return kept;
-  const scene = sceneOf(ctx.studioCtx, kept.document), report = scene ? describeScene(ctx.studioCtx, scene) : null;
+  const scene = sceneOf(ctx.studioCtx, kept.document), report = scene ? createSceneDescriber({ studioCtx: ctx.studioCtx }).describeScene(scene) : null;
   if (!report) return problem('design', 'The design could not be read.');
   if (args.part === 'room') return { value: { design: kept.id, revision: kept.revision, room: report.room, ceilings: report.ceilings } };
   if (typeof args.piece === 'number') {
@@ -135,7 +135,7 @@ export async function applyActions(ctx: DesignContext, args: Readonly<Record<str
   }
   let document: ProjectDocument | null;
   if (actions.length === 1 && (actions[0] as AgentAction).do === 'undo') {
-    document = await ctx.store.previous(ctx.studioCtx, ctx.business, kept.id, kept.revision);
+    document = await ctx.store.previous(kept.id, kept.revision);
     if (!document) return problem('actions[0]', 'There is nothing to undo: this is the design as it was started.');
   } else {
     const change = changeSpec(actions as AgentAction[]);
@@ -145,7 +145,7 @@ export async function applyActions(ctx: DesignContext, args: Readonly<Record<str
     document = project;
   }
   try {
-    const saved = await ctx.store.save(ctx.studioCtx, ctx.business, { ...document, id: kept.id }, kept.revision);
+    const saved = await ctx.store.save({ ...document, id: kept.id }, kept.revision);
     return { value: { ok: true, ...summed(ctx, saved) } };
   } catch (error) {
     if (error instanceof KeptDesignConflict) return problem('revision', error.message);
@@ -157,7 +157,7 @@ export async function checkKept(ctx: DesignContext, args: Readonly<Record<string
   const kept = await load(ctx, args.design);
   if (isAnswer(kept)) return kept;
   const scene = sceneOf(ctx.studioCtx, kept.document);
-  const report = scene?.wardrobes.length ? engineReport(ctx.studioCtx, designInput(scene), currency, { includePrices }) : null;
+  const report = scene?.wardrobes.length ? createEngineReport({ studioCtx: ctx.studioCtx }).engineReport(designInput(scene), currency, { includePrices }) : null;
   if (!report) return problem('design', 'The design has no piece of furniture to check.');
   return { value: { design: kept.id, revision: kept.revision, ...report } };
 }
@@ -170,9 +170,9 @@ export async function makeKept(ctx: DesignContext, args: Readonly<Record<string,
   if (typeof args.piece === 'number') {
     const piece = scene.wardrobes[args.piece - 1];
     if (!piece) return problem('piece', `There is no piece ${args.piece}: the design has ${scene.wardrobes.length}.`);
-    return { value: { design: kept.id, revision: kept.revision, ...makeReport(ctx.studioCtx, { ...scene, wardrobes: [piece], activeWardrobe: piece.id }) } };
+    return { value: { design: kept.id, revision: kept.revision, ...createMakeReport({ studioCtx: ctx.studioCtx }).makeReport({ ...scene, wardrobes: [piece], activeWardrobe: piece.id }) } };
   }
-  return { value: { design: kept.id, revision: kept.revision, ...makeReport(ctx.studioCtx, scene) } };
+  return { value: { design: kept.id, revision: kept.revision, ...createMakeReport({ studioCtx: ctx.studioCtx }).makeReport(scene) } };
 }
 
 export async function shareKept(ctx: DesignContext, args: Readonly<Record<string, unknown>>): Promise<Answer> {
@@ -180,12 +180,12 @@ export async function shareKept(ctx: DesignContext, args: Readonly<Record<string
   if (isAnswer(kept)) return kept;
   if (!ctx.shareable) {
     // Written with the request's items, then packed into the link.
-    const text = serializeProject(ctx.studioCtx, kept.document);
+    const text = createProjectCodec({ studioCtx: ctx.studioCtx }).serializeProject(kept.document);
     return { value: { ok: true, design: kept.id, link: await projectLink(text, ctx.origin + '/editor/'),
       note: 'Designs are not saved here, so this link carries the whole design. Give it whole: a link cut short does not open.' } };
   }
   try {
-    const shared = kept.shared ? kept : await ctx.store.share(ctx.studioCtx, ctx.business, kept.id, kept.revision);
+    const shared = kept.shared ? kept : await ctx.store.share(kept.id, kept.revision);
     return { value: { ok: true, design: shared.id, link: `${ctx.origin}/editor/?session=${shared.id}` } };
   } catch (error) {
     if (error instanceof KeptDesignConflict) return problem('revision', error.message);

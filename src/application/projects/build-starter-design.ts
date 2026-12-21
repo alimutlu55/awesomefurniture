@@ -4,7 +4,7 @@ import type { StarterDesign } from '../../domain/project/starter-design';
 import { DESIGN_SPEC_VERSION } from '../../domain/spec/design-spec';
 import { createSceneCommands } from '../commands/scene-commands';
 import { buildFromSpec, type SpecOffer } from '../spec/build-from-spec';
-import { projectToScene, sceneToProject, startingScene } from './editor-mapper';
+import { createEditorMapper, startingScene } from './editor-mapper';
 import { DEFAULT_STARTING_ROOM } from '../../domain/studio/studio-templates';
 import { piecePreset, presetChoice } from '../../domain/furniture/piece-presets';
 import type { EditorScene } from './editor-scene';
@@ -30,18 +30,18 @@ export function buildStarterDesign(starter: StarterDesign, id: string, offer: Sp
       wardrobes: [{ width: starter.width, shape: starter.shape }],
     }, id, { offer });
     if (!result.ok) return null;
-    const built = startingRoom && projectToScene(offer.studioCtx, result.project);
+    const built = startingRoom && createEditorMapper({ studioCtx: offer.studioCtx }).projectToScene(result.project);
     // In the business's starting room (B81), placed as a person places one; a room it does not fit leaves it as built.
     return built && createSceneCommands(() => built, { studioCtx: offer.studioCtx }).placeStudio(startingRoom)
-      ? sceneToProject(offer.studioCtx, result.project, built) : result.project;
+      ? createEditorMapper({ studioCtx: offer.studioCtx }).sceneToProject(result.project, built) : result.project;
   }
   const scene = startingScene(startingRoom);
   if (starter.kind === 'piece') {
     const piece = createSceneCommands(() => scene, { studioCtx: offer.studioCtx }).addCabinet(false, 'regular', undefined, presetChoice(offer.studioCtx, starter.preset));
-    return piece ? sceneToProject(offer.studioCtx, createProject(id, 'My ' + (piecePreset(offer.studioCtx, starter.preset)?.name ?? 'piece').toLowerCase()), scene) : null;
+    return piece ? createEditorMapper({ studioCtx: offer.studioCtx }).sceneToProject(createProject(id, 'My ' + (piecePreset(offer.studioCtx, starter.preset)?.name ?? 'piece').toLowerCase()), scene) : null;
   }
   const kitchen = createKitchenStartingScene(offer.studioCtx, startingRoom);
-  return kitchen ? sceneToProject(offer.studioCtx, createProject(id, 'My kitchen'), kitchen) : null;
+  return kitchen ? createEditorMapper({ studioCtx: offer.studioCtx }).sceneToProject(createProject(id, 'My kitchen'), kitchen) : null;
 }
 
 /** How a kitchen starts: the starting room (the business's, B81, else the bedroom) with one unit of the starting preset (a

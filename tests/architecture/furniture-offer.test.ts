@@ -21,11 +21,11 @@ import { storagePieceSize } from '../../src/domain/catalog/stamp';
 import { starterDesignFromUrl } from '../../src/domain/project/starter-design';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { buildStarterDesign, createKitchenStartingScene } from '../../src/application/projects/build-starter-design';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { DESIGN_SPEC_VERSION } from '../../src/domain/spec/design-spec';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { FITTINGS } from '../../src/domain/wardrobe/fittings';
@@ -36,6 +36,7 @@ import { KITCHEN_UNITS } from '../../src/domain/kitchen/kitchen-units';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { KITCHEN_MODULE, kitchenPresetCategory } from '../../src/domain/kitchen/kitchen-module';
 import { completeProfile } from '../helpers/complete-profile';
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 /** What Add furniture, the starter links and the first piece of a session offer (B24, furniture-offer.ts). */
@@ -252,19 +253,19 @@ test('the first piece of an empty session: today\'s wardrobe on the platform, a 
   assert.equal(kitchen.wardrobes[0]!.state.unit, 'base');
   assert.deepEqual(kitchen, createEditorModel(platformPort, createKitchenStartingScene(platformPort)!).scene, 'the base unit a kitchen starter link makes');
   const link = buildStarterDesign({ kind: 'kitchen' }, 'first', PLATFORM_OFFER);
-  assert.deepEqual(projectToScene(PLATFORM_KNOWN, link!)!.wardrobes, projectToScene(PLATFORM_KNOWN, sceneToProject(PLATFORM_KNOWN, link!, kitchen))!.wardrobes,
+  assert.deepEqual(projectToScene(link!)!.wardrobes, projectToScene(sceneToProject(link!, kitchen))!.wardrobes,
     'the same unit as buildStarterDesign({ kind: \'kitchen\' })');
 });
 
 test('saved designs open whatever the business offers: a wardrobe under kitchen-studio, a sloped wardrobe under minimal', () => {
   const built = buildFromSpec({ specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 200, shape: 'sloped' }] }, 'saved', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, built.ok ? '' : JSON.stringify(built.problems));
-  const json = serializeProject(platformStudio(), built.project);
+  const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(built.project);
   for (const business of ['kitchen-studio', 'minimal']) {
     const profile = deserializeBusinessProfile(readFileSync(new URL(`../fixtures/businesses/${business}.json`, import.meta.url), 'utf8'));
     const result = resolveCatalog(profile, { business, assets: `/businesses/${business}/` });
     assert.ok(result.ok);
-    const scene = projectToScene(PLATFORM_KNOWN, deserializeProject(studioContext(result.catalog), json))!, model = createEditorModel(platformPort, scene);
+    const scene = projectToScene(createProjectCodec({ studioCtx: studioContext(result.catalog) }).deserializeProject(json))!, model = createEditorModel(platformPort, scene);
     assert.equal(model.activeCabinet().state.shape?.template, 'sloped', `${business}: it keeps its sloped top`);
     assert.equal(furnitureKind(model.activeCabinet().state), 'wardrobe');
     // It edits and duplicates as before: the toolbar and the duplicate are its module's, not the offer's.

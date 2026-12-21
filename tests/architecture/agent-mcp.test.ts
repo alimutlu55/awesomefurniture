@@ -16,9 +16,9 @@ import { MCP_STATELESS_VERSION, MCP_VERSIONS } from '../../src/infrastructure/mc
 import { protectRequest } from '../../src/infrastructure/http/request-security';
 import { FURNIDRAW_BUSINESS } from './furnidraw-business';
 import { studioContext } from '../../src/domain/catalog/studio-context';
-import { deserializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { agentDesignsFor } from '../../src/infrastructure/supabase/agent-designs';
-import { memoryDesignStore, type AgentDesignStore } from '../../src/application/spec/agent-design-store';
+import { memoryDesignStores, type AgentDesignStores } from '../../src/application/spec/agent-design-store';
 import { CATALOG_TOPICS } from '../../src/app/agent-catalog-topics';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import { editorEntry } from '../../src/presentation/marketing/entry-route';
@@ -33,7 +33,7 @@ const env = { CREDITS_MODE: 'test' };
 const memory = () => createAnalyticsRuntime(env, { allowTest: true })!.memory!;
 
 type Rpc = { result?: Record<string, any>; error?: { code: number; message: string; data?: any } };
-async function post(body: unknown, { headers = {}, business = FURNIDRAW_BUSINESS, designs = kept }: { headers?: Record<string, string>; business?: typeof FURNIDRAW_BUSINESS; designs?: AgentDesignStore | null } = {}) {
+async function post(body: unknown, { headers = {}, business = FURNIDRAW_BUSINESS, designs = kept }: { headers?: Record<string, string>; business?: typeof FURNIDRAW_BUSINESS; designs?: AgentDesignStores | null } = {}) {
   const response = await handleAgentMcp(new Request(ORIGIN + AGENT_MCP_PATH, { method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...headers },
     body: typeof body === 'string' ? body : JSON.stringify(body) }), env, { business, allowTest: true, designs });
@@ -45,7 +45,7 @@ const call = (name: string, args: unknown, options?: Parameters<typeof post>[1])
 const known = () => studioContext(FURNIDRAW_BUSINESS.catalog);
 const BEDROOM = { specVersion: 1, room: { template: 'bedroom' }, wardrobes: [{ against: 1, width: 240, for: { short: 30, shoes: 10 } }] };
 /** The designs this file's calls keep: in memory, as the dev server keeps them. */
-const kept = memoryDesignStore();
+const kept = memoryDesignStores();
 const answer = async (name: string, args: unknown, options?: Parameters<typeof post>[1]) => {
   const body = (await call(name, args, options)).body!;
   assert.ok(body.result, `${name}: ${JSON.stringify(body.error)}`);
@@ -243,6 +243,7 @@ test('the server keeps designs as the editor saves them: one agent identity per 
     return Response.json({ document: sent, revision: 1, updated_at: '2026-12-20T00:00:00Z', id: 'x' }, { status: request.method === 'POST' ? 201 : 200 });
   }) as typeof fetch;
   const known = studioContext(FURNIDRAW_BUSINESS.catalog);
+  const { deserializeProject } = createProjectCodec({ studioCtx: known });
   const store = agentDesignsFor({ SUPABASE_URL: 'https://db.test', SUPABASE_SECRET_KEY: 'sb_secret_test' }, fetcher)!;
   assert.equal(agentDesignsFor({}), null, 'without the secret key nothing is kept in the database');
   // A kitchen unit's fronts look items up as the design is written and read: with the request's items, as on furnidraw.com.
@@ -258,7 +259,7 @@ test('the server keeps designs as the editor saves them: one agent identity per 
   assert.deepEqual(prune!.body, { deleted_at: prune!.body.deleted_at }, 'what was left unshared too long goes as a new design starts');
   assert.equal(save!.bearer, 'agent-token', 'the design is saved as the agent, under the rules every person\'s is');
   assert.deepEqual([save!.body.owner_id, save!.body.business_id, save!.body.id], [user.id, FURNIDRAW_BUSINESS.entry.id, design]);
-  assert.equal(deserializeProject(known, JSON.stringify(save!.body.document)).wardrobes.length, 2);
+  assert.equal(deserializeProject(JSON.stringify(save!.body.document)).wardrobes.length, 2);
 });
 
 test('check gives the design check, the passport and the price; make takes a design down to its parts', async () => {

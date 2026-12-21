@@ -32,7 +32,7 @@ const port = catalogPort(testCatalog);
 const at = (design: EditorDesign, y = 0) => ({ pieces: [{ id: 1, name: 'W', x: 0, y, z: 0, angle: 0, design }] });
 function newWardrobe(change: Partial<EditorDesign>): EditorDesign {
   const scene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const added = createSceneCommands(() => scene as never, { catalog: port } as never).addCabinet()!;
+  const added = createSceneCommands(() => scene as never, { studioCtx: port } as never).addCabinet()!;
   return Object.assign(added.state, change) as unknown as EditorDesign;
 }
 

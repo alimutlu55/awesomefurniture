@@ -18,7 +18,7 @@ import { createModulePort } from './module-port';
 import { createScenePicking } from './scene-picking.js';
 import { createThreeViewport } from '../viewport/three-viewport';
 import { applyViewportSession } from '../viewport/project-view';
-import { projectToScene } from '../../application/projects/editor-mapper';
+import { createEditorMapper } from '../../application/projects/editor-mapper';
 import { createViewportResources } from '../viewport/viewport-resources.js';
 import { capturePreview } from '../viewport/capture-preview';
 import { captureDesignReferences } from '../viewport/capture-design-references';
@@ -145,7 +145,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         }, { ...fittings, items: catalog, limits: catalog.limits });
         const viewport = createThreeViewport({
             renderModel: (project, session) => {
-                const next = projectToScene(specOffered.studioCtx, project, startingRoom) ?? createEditorModel(catalog, undefined, undefined, offer.firstKind, startingRoom).scene;
+                const next = createEditorMapper({ studioCtx: specOffered.studioCtx }).projectToScene(project, startingRoom) ?? createEditorModel(catalog, undefined, undefined, offer.firstKind, startingRoom).scene;
                 const flags = applyViewportSession(project, next, session);
                 model.restore(JSON.stringify(next));
                 renderState.frontMotion.reset();
@@ -338,7 +338,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         /** Shows a design, framed whole: as one undo step, or as a preview that leaves the history and the open
          * panel (the welcome showing it) alone. */
         function showDesign(project: ProjectDocument, checkpoint?: () => void) {
-            const next = projectToScene(specOffered.studioCtx, project, startingRoom) ?? createEditorModel(catalog, undefined, undefined, offer.firstKind, startingRoom).scene;
+            const next = createEditorMapper({ studioCtx: specOffered.studioCtx }).projectToScene(project, startingRoom) ?? createEditorModel(catalog, undefined, undefined, offer.firstKind, startingRoom).scene;
             checkpoint?.();
             showScene(JSON.stringify(next), !checkpoint);
             opened();

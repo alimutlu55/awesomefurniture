@@ -9,11 +9,11 @@ import { readFileSync, writeFileSync, unlinkSync, existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '../src/infrastructure/supabase/database.types';
-import { SupabaseProjectRepository, loadPublicSession } from '../src/infrastructure/supabase/project-repository';
+import { SupabaseProjectRepository, createProjectRecords } from '../src/infrastructure/supabase/project-repository';
 import { createProject } from '../src/domain/project/project';
 import { PUBLIC_BUSINESS, platformCatalog } from '../src/domain/catalog/platform-catalog';
 import { catalogPort } from '../src/domain/catalog/catalog-port';
-import { sceneToProject } from '../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../src/application/projects/editor-mapper';
 import { createEditorModel } from '../src/application/projects/editor-model';
 import { ProjectConflictError } from '../src/application/ports/project-repository';
 import { platformStudio } from '../src/domain/catalog/studio-context';
@@ -58,7 +58,7 @@ try {
   assert.equal(restored.data.user?.id, users[0]!.id);
   const repository = new SupabaseProjectRepository(platformStudio(), owner, users[0]!.id, PUBLIC_BUSINESS);
   const followerRepository = new SupabaseProjectRepository(platformStudio(), follower, users[1]!.id, PUBLIC_BUSINESS);
-  const document = sceneToProject(platformStudio(), createProject(randomUUID(), 'Integration wardrobe'), createEditorModel(catalogPort(platformCatalog())).scene);
+  const document = createEditorMapper({ studioCtx: platformStudio() }).sceneToProject(createProject(randomUUID(), 'Integration wardrobe'), createEditorModel(catalogPort(platformCatalog())).scene);
   const first = await repository.save(document, null);
   assert.deepEqual((await repository.load(document.id))?.document, first.document);
   await repository.save(createProject(randomUUID(), 'Second session'), null);
@@ -67,9 +67,9 @@ try {
   assert.equal(changed.revision, 2);
   await assert.rejects(repository.save(first.document, 1), ProjectConflictError);
   assert.equal(await followerRepository.load(document.id), null);
-  await assert.rejects(loadPublicSession(platformStudio(), visitor, document.id, PUBLIC_BUSINESS), /private/);
+  await assert.rejects(createProjectRecords({ studioCtx: platformStudio() }).loadPublicSession(visitor, document.id, PUBLIC_BUSINESS), /private/);
   const publicRecord = await repository.visibility(document.id, 2, 'public');
-  assert.deepEqual((await loadPublicSession(platformStudio(), visitor, document.id, PUBLIC_BUSINESS)).document, publicRecord.document);
+  assert.deepEqual((await createProjectRecords({ studioCtx: platformStudio() }).loadPublicSession(visitor, document.id, PUBLIC_BUSINESS)).document, publicRecord.document);
   const write = await follower.from('design_sessions').update({ document: { ...JSON.parse(JSON.stringify(document)), name: 'Unauthorized' } })
     .eq('id', document.id).select('id');
   assert.equal(write.error, null); assert.deepEqual(write.data, []);
@@ -81,7 +81,7 @@ try {
   if (follow.error) throw follow.error;
   const follows = await follower.from('session_follows').select('session_id'); assert.equal(follows.data?.length, 1);
   const privateRecord = await repository.visibility(document.id, 3, 'private');
-  await assert.rejects(loadPublicSession(platformStudio(), visitor, document.id, PUBLIC_BUSINESS), /private/);
+  await assert.rejects(createProjectRecords({ studioCtx: platformStudio() }).loadPublicSession(visitor, document.id, PUBLIC_BUSINESS), /private/);
   await repository.delete(document.id, privateRecord.revision);
   assert.equal(await repository.load(document.id), null);
   console.log('PASS: automatic anonymous identity and restored browser session, complete design round-trip, multiple sessions, CAS, RLS, history, sharing, following, revocation and soft deletion.');

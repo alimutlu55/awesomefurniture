@@ -8,8 +8,8 @@ import { PANEL } from '../fixtures/platform-carcass';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createSceneHistory } from '../../src/application/history/scene-history';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
-import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createProject } from '../../src/domain/project/project';
 import { createStudio } from '../../src/domain/studio/studio-templates';
 import { translateStudio } from '../../src/domain/studio/studio-edit';
@@ -17,6 +17,7 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 /** Millimetre precision through the whole life of a design: derived sizes, saving, undo and snapping. */
@@ -45,7 +46,7 @@ test('saving and reopening keeps every size and pose to the last digit', () => {
     const state = { ...createEditorState(platformPort), w: Math.round((120 + rand() * 200) * 10) / 10, h: Math.round((200 + rand() * 60) * 10) / 10, d: Math.round((40 + rand() * 30) * 10) / 10 };
     const scene: EditorScene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'W1',
       x: Math.round((rand() * 400 - 200) * 100) / 100, y: 0, z: Math.round((rand() * 300) * 100) / 100, angle: Math.round(rand() * 3600) / 10, state }] };
-    const back = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p' + k, 'P'), scene))))!.wardrobes[0]!;
+    const back = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p' + k, 'P'), scene))))!.wardrobes[0]!;
     const before = scene.wardrobes[0]!;
     assert.deepEqual([back.x, back.z, back.angle, back.state.w, back.state.h, back.state.d], [before.x, before.z, before.angle, state.w, state.h, state.d]);
   }

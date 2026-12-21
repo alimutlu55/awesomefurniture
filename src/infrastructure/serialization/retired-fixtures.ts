@@ -12,6 +12,7 @@ import { nextId, wall, wallLine } from '../../domain/studio/studio';
 import { fixtureType } from '../../domain/studio/fixtures/fixture-kinds';
 import { studioProblems } from '../../domain/studio/studio-validation';
 import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
 type Raw = Record<string, unknown>;
 const object = (v: unknown): v is Raw => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -49,34 +50,40 @@ function place(anchor: unknown, enclosures: Raw[], fixtures: Raw[], seen = new S
 
 const within = (v: number, [min, max]: readonly [number, number]) => round(Math.min(max, Math.max(min, v)));
 
-/** The document as version 1, with what this editor can build of its retired fixtures (see above). */
-export function withoutRetiredFixtures(studioCtx: StudioContext, document: unknown): unknown {
-  if (!isRetiredFixtureDocument(document)) return document;
-  const doc = document as Raw, raw = doc.studio as Raw;
-  const enclosures = (Array.isArray(raw.enclosures) ? raw.enclosures : []).filter(object), fixtures = (Array.isArray(raw.fixtures) ? raw.fixtures : []).filter(object);
-  const { enclosures: _e, fixtures: _f, ...rest } = raw;
-  let studio = rest as unknown as Studio;
-  const keep = (next: Studio) => { if (studioProblems(studioCtx, next).length <= studioProblems(studioCtx, studio).length) studio = next; };
-  // Enclosures on a wall become boxings: the same span along it, height and depth out from its face.
-  for (const e of enclosures) {
-    const at = place(e.anchor, [], []), w = at && wall(studio, at.wall);
-    if (!at || !w || !wallLine(studio, w)) continue;
-    const half = num(e.w) / 2, depth = Math.max(20, round(num(e.d) + num((e.anchor as Raw).gap))), height = round(num(e.h, 120));
-    const from = round(at.offset - half), to = round(at.offset + half);
-    const boxing: StudioCeiling = { id: nextId('k', studio.ceilings ?? []), wall: at.wall, run: 'along', depth,
-      outline: [{ t: from, y: 0 }, { t: to, y: 0 }, { t: to, y: height }, { t: from, y: height }], profile: [{ t: from, y: 0 }, { t: to, y: 0 }] };
-    keep({ ...studio, ceilings: [...studio.ceilings ?? [], boxing] });
+/** A saved document without the fixtures this editor no longer builds, under the studio's items. */
+export function createRetiredFixtures({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createRetiredFixtures');
+
+  /** The document as version 1, with what this editor can build of its retired fixtures (see above). */
+  function withoutRetiredFixtures(document: unknown): unknown {
+    if (!isRetiredFixtureDocument(document)) return document;
+    const doc = document as Raw, raw = doc.studio as Raw;
+    const enclosures = (Array.isArray(raw.enclosures) ? raw.enclosures : []).filter(object), fixtures = (Array.isArray(raw.fixtures) ? raw.fixtures : []).filter(object);
+    const { enclosures: _e, fixtures: _f, ...rest } = raw;
+    let studio = rest as unknown as Studio;
+    const keep = (next: Studio) => { if (studioProblems(studioCtx, next).length <= studioProblems(studioCtx, studio).length) studio = next; };
+    // Enclosures on a wall become boxings: the same span along it, height and depth out from its face.
+    for (const e of enclosures) {
+      const at = place(e.anchor, [], []), w = at && wall(studio, at.wall);
+      if (!at || !w || !wallLine(studio, w)) continue;
+      const half = num(e.w) / 2, depth = Math.max(20, round(num(e.d) + num((e.anchor as Raw).gap))), height = round(num(e.h, 120));
+      const from = round(at.offset - half), to = round(at.offset + half);
+      const boxing: StudioCeiling = { id: nextId('k', studio.ceilings ?? []), wall: at.wall, run: 'along', depth,
+        outline: [{ t: from, y: 0 }, { t: to, y: 0 }, { t: to, y: height }, { t: from, y: height }], profile: [{ t: from, y: 0 }, { t: to, y: 0 }] };
+      keep({ ...studio, ceilings: [...studio.ceilings ?? [], boxing] });
+    }
+    for (const f of fixtures) {
+      const mapped = typeFor(String(f.kind), String(f.variant ?? '')), at = mapped && place(f.anchor, enclosures, fixtures);
+      if (!mapped || !at) continue;
+      // A bowl on a vanity: the vanity gives the countertop's width and depth.
+      const host = object(f.anchor) && f.anchor.kind === 'fixture' ? fixtures.find(x => x.id === (f.anchor as Raw).fixture) : undefined;
+      const t = fixtureType(mapped.kind, mapped.type)!, width = num(host?.w, num(f.w)), depth = num(host?.d, num(f.d));
+      const height = mapped.kind === 'basin' ? at.y + num(f.h) : t.size.height;
+      const fixture: StudioFixture = { id: nextId('f', studio.fixtures ?? []), wall: at.wall, kind: mapped.kind, type: t.id, offset: round(at.offset),
+        width: within(width, t.limits.width), depth: within(depth, t.limits.depth), height: within(height, t.limits.height) };
+      keep({ ...studio, fixtures: [...studio.fixtures ?? [], fixture] });
+    }
+    return { ...doc, schemaVersion: 1, studio };
   }
-  for (const f of fixtures) {
-    const mapped = typeFor(String(f.kind), String(f.variant ?? '')), at = mapped && place(f.anchor, enclosures, fixtures);
-    if (!mapped || !at) continue;
-    // A bowl on a vanity: the vanity gives the countertop's width and depth.
-    const host = object(f.anchor) && f.anchor.kind === 'fixture' ? fixtures.find(x => x.id === (f.anchor as Raw).fixture) : undefined;
-    const t = fixtureType(mapped.kind, mapped.type)!, width = num(host?.w, num(f.w)), depth = num(host?.d, num(f.d));
-    const height = mapped.kind === 'basin' ? at.y + num(f.h) : t.size.height;
-    const fixture: StudioFixture = { id: nextId('f', studio.fixtures ?? []), wall: at.wall, kind: mapped.kind, type: t.id, offset: round(at.offset),
-      width: within(width, t.limits.width), depth: within(depth, t.limits.depth), height: within(height, t.limits.height) };
-    keep({ ...studio, fixtures: [...studio.fixtures ?? [], fixture] });
-  }
-  return { ...doc, schemaVersion: 1, studio };
+  return { withoutRetiredFixtures };
 }

@@ -5,7 +5,7 @@ import { DOOR_JOINS, MAX_SLIDING_LEAVES, SLIDING_TRACKS, hingeRoleProblem, type 
 import { frontRevealSteps } from '../../domain/wardrobe/front-values';
 import { parameter } from '../../domain/construction/parameters';
 import { HINGE_RULES, type HingeRole } from '../../domain/wardrobe/hinges';
-import { collectionId } from './collection-id';
+import { createCollectionIds } from './collection-id';
 
 /**
  * A cabinet's fronts, as saved in a project and written in a design spec. Collection IDs are checked against the
@@ -35,6 +35,7 @@ const sliding = z.strictObject({
 const cache = new WeakMap<StudioContext, z.ZodType<DesignFronts>>();
 
 export function createFrontsSchema(studioCtx: StudioContext): z.ZodType<DesignFronts> {
+  const { collectionId } = createCollectionIds({ studioCtx });
   const existing = cache.get(studioCtx);
   if (existing) return existing;
   const ids = (collection: Parameters<StudioContext['offered']>[0]) => studioCtx.offered(collection).map(entry => entry.id);
@@ -44,15 +45,15 @@ export function createFrontsSchema(studioCtx: StudioContext): z.ZodType<DesignFr
     leaves: z.number().int().min(0).describe('How many leaves this opening is split into; 0 leaves it open, with no door').optional(),
     hinge: z.enum(['left', 'right']).describe('The side the leaf hinges on').optional(),
     stop90: z.boolean().describe('Fit a 90° opening stop on each hinge of this leaf').optional(),
-    hingeKind: collectionId(studioCtx, 'hinges', { message: oneOfMessage('hinge', ids('hinges')) })
+    hingeKind: collectionId('hinges', { message: oneOfMessage('hinge', ids('hinges')) })
       .describe('The hinge it hangs on: ' + hinges.map(h => `"${h.id}" (${h.label}${h.item.use ? ': ' + h.item.use.toLowerCase() : ''})`).join(', ')).optional(),
     decor: z.string().describe('Its own front decor id (a glass or mirror leaf among wood ones); left out, the cabinet\'s front decor').optional(),
-    style: collectionId(studioCtx, 'front-styles', { message: styleMessage })
+    style: collectionId('front-styles', { message: styleMessage })
       .describe('Its own front style; left out, the cabinet\'s front style').optional(),
     handle: z.strictObject({
-      kind: collectionId(studioCtx, 'handles', { message: oneOfMessage('handle', ids('handles')) }).optional(),
+      kind: collectionId('handles', { message: oneOfMessage('handle', ids('handles')) }).optional(),
       size: z.union([z.number().int().positive(), z.literal('full')]).optional(),
-      finish: collectionId(studioCtx, 'handle-finishes', { message: oneOfMessage('handle finish', ids('handle-finishes')) }).optional(),
+      finish: collectionId('handle-finishes', { message: oneOfMessage('handle finish', ids('handle-finishes')) }).optional(),
     }).describe('Its own handle override; left out, the cabinet\'s handle').optional(),
     join: z.array(z.enum(DOOR_JOINS, oneOf('join side', DOOR_JOINS)))
       .describe('Only on an opening ("bay.row"): its door carries on over the opening above ("up") and/or to its right ("right"), across the board between').optional(),
@@ -62,9 +63,9 @@ export function createFrontsSchema(studioCtx: StudioContext): z.ZodType<DesignFr
   // The reveals the frontReveal parameter's platform range offers (2, 3, 4 mm): a number on one of its steps.
   const reveals = frontRevealSteps(parameter('frontReveal').platform);
   const schema = z.strictObject({
-    style: collectionId(studioCtx, 'front-styles', { message: styleMessage })
+    style: collectionId('front-styles', { message: styleMessage })
       .describe('How the fronts are made: ' + styles.map(s => `"${s.id}" (${s.label})`).join(', ')).optional(),
-    overlay: collectionId(studioCtx, 'front-overlays', { message: oneOfMessage('front overlay', ids('front-overlays')) })
+    overlay: collectionId('front-overlays', { message: oneOfMessage('front overlay', ids('front-overlays')) })
       .describe('How the fronts sit on the carcass: ' + studioCtx.offered('front-overlays').map(o => `"${o.id}" (${o.label})`).join(', ')).optional(),
     reveal: z.number().refine(mm => reveals.includes(mm), oneOf('reveal (mm)', reveals))
       .describe('The gap round each leaf, in millimetres: ' + reveals.join(', ')).optional(),
@@ -72,7 +73,7 @@ export function createFrontsSchema(studioCtx: StudioContext): z.ZodType<DesignFr
     openByDefault: z.boolean().describe('true: an opening without its own "leaves" has no door, so doors go only where set; left out, every opening has doors').optional(),
     hinges: z.strictObject(Object.fromEntries(
       // An unknown hinge for a role lists the offered hinges of that role, as hingeRoleProblem does.
-      HINGE_RULES.map(r => [r.role, collectionId(studioCtx, 'hinges', { message: oneOfMessage('hinge', hinges.filter(h => h.item.role === r.role).map(h => h.id)) })
+      HINGE_RULES.map(r => [r.role, collectionId('hinges', { message: oneOfMessage('hinge', hinges.filter(h => h.item.role === r.role).map(h => h.id)) })
         .superRefine((id, ctx) => {
           const problem = hingeRoleProblem(studioCtx, r.role, id);
           if (problem) ctx.addIssue({ code: 'custom', message: problem });

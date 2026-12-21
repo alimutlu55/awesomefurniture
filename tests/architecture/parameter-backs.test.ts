@@ -18,12 +18,13 @@ import type { Dimensions, View } from '../../src/domain/drawings/drawing';
 import { resolveMaterials } from '../../src/domain/materials/configured-materials';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
-import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
-import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { alone } from './rule-fixtures';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 
 /** B12: the back's thickness, the groove lip and the two setbacks are the piece's own (back-values.ts), saved in mm. */
 
@@ -47,7 +48,7 @@ const make = (design: EditorDesign) => {
 const stateOf = (design: EditorDesign) => ({ ...design, sel: 0, item: -1, divider: -1, space: null, open: false });
 const roundTrip = (design: EditorDesign) => {
   const scene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: stateOf(design) }] };
-  return projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'Backs'), scene))))!.wardrobes[0]!.state;
+  return projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'Backs'), scene))))!.wardrobes[0]!.state;
 };
 const dimsOf = (view: View) => view.items.filter((i): i is Dimensions => i.kind === 'dims');
 

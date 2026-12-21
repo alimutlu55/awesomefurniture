@@ -2,7 +2,7 @@ import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
@@ -24,18 +24,18 @@ import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { MAX_OUTER_HEIGHT } from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { editorState } from '../fixtures/parameter-designs';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { completeProfile } from '../helpers/complete-profile';
+const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 /** B15: each size kind's limits as generated parameters, saved as one `sizeLimitsMm` record and read by `narrowSizes`. */
 
-const documentOf = (d: EditorDesign) => sceneToProject(PLATFORM_KNOWN,
-  createProject('p', 'Sizes'), { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d) }] });
+const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Sizes'), { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d) }] });
 const withLimits = (d: EditorDesign, sizeLimitsMm: unknown): EditorDesign =>
   ({ ...d, construction: { ...d.construction, sizeLimitsMm } } as EditorDesign);
 const cabinetUnits = (KITCHEN_UNITS as readonly KitchenUnitDef[]).filter(unit => !unit.fixture && !unit.installation);
@@ -231,27 +231,27 @@ test('size limits · stamping skips a limit the new piece does not fit, and alwa
 test('size limits · the saved record round-trips; a file without one re-saves byte for byte; a reversed pair is refused', () => {
   const design = withLimits(createKitchenDesign(PLATFORM_KNOWN, 'base'), { d: { max: 600 }, w: { max: 900, min: 300 }, kind: 'baseUnit' });
   assert.equal(JSON.stringify(constructionOf(design).sizeLimitsMm), '{"kind":"baseUnit","w":{"min":300,"max":900},"d":{"max":600}}');
-  const text = serializeProject(platformStudio(), documentOf({ ...design, construction: constructionOf(design) }));
-  assert.equal(serializeProject(platformStudio(), deserializeProject(platformStudio(), text)), text);
+  const text = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(documentOf({ ...design, construction: constructionOf(design) }));
+  assert.equal(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(text)), text);
   assert.equal(JSON.stringify(JSON.parse(text).wardrobes[0].construction.sizeLimitsMm), '{"kind":"baseUnit","w":{"min":300,"max":900},"d":{"max":600}}');
   for (const plainDesign of [createInitialDesign(), createKitchenDesign(PLATFORM_KNOWN, 'base')]) {
-    const plain = serializeProject(platformStudio(), documentOf(plainDesign));
+    const plain = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(documentOf(plainDesign));
     assert.ok(!plain.includes('sizeLimitsMm'));
-    assert.equal(serializeProject(platformStudio(), deserializeProject(platformStudio(), plain)), plain);
+    assert.equal(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(plain)), plain);
   }
   const edit = (limits: unknown) => {
     const doc = JSON.parse(text);
     doc.wardrobes[0].construction.sizeLimitsMm = limits;
     return doc;
   };
-  assert.doesNotThrow(() => parseProject(platformStudio(), edit({ kind: 'baseUnit', h: { min: 800 } })));
-  assert.throws(() => parseProject(platformStudio(), edit({ kind: 'baseUnit', w: { min: 900, max: 300 } })), 'min above max');
-  assert.throws(() => parseProject(platformStudio(), edit({ kind: '', w: { min: 300 } })), 'no kind');
-  assert.throws(() => parseProject(platformStudio(), edit({ w: { min: 300 } })), 'no kind');
-  assert.throws(() => parseProject(platformStudio(), edit({ kind: 'baseUnit', w: { min: 300.5 } })), 'not whole mm');
-  assert.throws(() => parseProject(platformStudio(), edit({ kind: 'baseUnit', w: { min: 0 } })), 'not positive');
-  assert.throws(() => parseProject(platformStudio(), edit({ kind: 'baseUnit', w: { least: 300 } })), 'an unknown side');
-  assert.throws(() => parseProject(platformStudio(), edit({ kind: 'baseUnit', x: { min: 300 } })), 'an unknown axis');
+  assert.doesNotThrow(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(edit({ kind: 'baseUnit', h: { min: 800 } })));
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(edit({ kind: 'baseUnit', w: { min: 900, max: 300 } })), 'min above max');
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(edit({ kind: '', w: { min: 300 } })), 'no kind');
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(edit({ w: { min: 300 } })), 'no kind');
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(edit({ kind: 'baseUnit', w: { min: 300.5 } })), 'not whole mm');
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(edit({ kind: 'baseUnit', w: { min: 0 } })), 'not positive');
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(edit({ kind: 'baseUnit', w: { least: 300 } })), 'an unknown side');
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(edit({ kind: 'baseUnit', x: { min: 300 } })), 'an unknown axis');
   // The domain keeps only what the codec accepts, and never writes into the record it was given.
   const given = { kind: 'baseUnit', w: { min: 900, max: 300 }, h: { min: 800 } };
   assert.deepEqual(constructionOf({ construction: { sizeLimitsMm: given } as never }).sizeLimitsMm, { kind: 'baseUnit', h: { min: 800 } });

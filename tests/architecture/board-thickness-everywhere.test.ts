@@ -4,10 +4,10 @@ import { PLATFORM_OFFER } from './platform-offer';
 import test from 'node:test';
 import * as THREE from 'three';
 import baseline from '../../scripts/architecture-baseline.json';
-import { changeAccordionShelf } from '../../src/application/commands/accordion-shelves';
+import { createAccordionShelves } from '../../src/application/commands/accordion-shelves';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { planSectionChange } from '../../src/application/commands/section-change-plan';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createSectionChangePlan } from '../../src/application/commands/section-change-plan';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { applianceAllocations } from '../../src/domain/drawings/appliance-setout';
 import { constructionDetails } from '../../src/domain/drawings/construction-details';
@@ -47,6 +47,9 @@ import { spanSlab } from '../../src/presentation/viewport/furniture-parts';
 import { alone } from './rule-fixtures';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { planSectionChange } = createSectionChangePlan({ studioCtx: PLATFORM_KNOWN });
+const { changeAccordionShelf } = createAccordionShelves({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 const near = (a: number, b: number, eps = 1e-4, label = '') =>
@@ -314,13 +317,13 @@ test('19 mm commands & interactions: section split/merge, accordion shelves, div
   // Section split/merge at 19 mm
   const splitState = { ...createEditorState(platformPort), ...make19mmWardrobe({ w: 120, n: 1, wt: [100, 100, 100, 100, 100, 100] }) };
   const geo = createWardrobeGeometry(PLATFORM_KNOWN, () => splitState);
-  const plan = planSectionChange(PLATFORM_KNOWN, splitState, 1, geo.plannerConfig());
+  const plan = planSectionChange(splitState, 1, geo.plannerConfig());
   assert.ok(plan && plan.widths.length === 2);
   near(plan.widths[0]! + plan.widths[1]! + 3 * 1.9, 120, 1e-4, '19 mm split preserves outer width');
 
   // Accordion shelf at 19 mm
   const accState = { ...createEditorState(platformPort), ...make19mmWardrobe({ w: 100, n: 1 }) };
-  assert.equal(changeAccordionShelf(PLATFORM_KNOWN, accState, 0, 40, 100, 1), true);
+  assert.equal(changeAccordionShelf(accState, 0, 40, 100, 1), true);
   assert.equal(accState.dividers.length, 1);
   const accRect = dividerBoardRect(PLATFORM_KNOWN, accState, accState.dividers[0]!);
   near(accRect.y1 - accRect.y0, 1.9, 1e-4, 'accordion shelf is 19 mm thick');
@@ -331,13 +334,13 @@ test('19 mm commands & interactions: section split/merge, accordion shelves, div
   cmds.addShelfBoard();
   assert.equal(divState.dividers.length, 1);
   const beforeRect = dividerBoardRect(PLATFORM_KNOWN, divState, divState.dividers[0]!);
-  const project = sceneToProject(PLATFORM_KNOWN, createProject('reload-19mm', 'Reload 19mm'), {
+  const project = sceneToProject(createProject('reload-19mm', 'Reload 19mm'), {
     wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: divState }],
     activeWardrobe: 1, nextWardrobeId: 2,
   });
   // Strip editorDivider to exercise canonical reload path
   for (const s of project.wardrobes[0]!.sections) for (const d of s.dividers) delete (d as { editorDivider?: unknown }).editorDivider;
-  const reloaded = projectToScene(PLATFORM_KNOWN, project)!;
+  const reloaded = projectToScene(project)!;
   const afterRect = dividerBoardRect(PLATFORM_KNOWN, reloaded.wardrobes[0]!.state, reloaded.wardrobes[0]!.state.dividers[0]!);
   near(afterRect.y0, beforeRect.y0, 1e-6, 'canonical reload preserves 19 mm divider underside with 0 mm drift');
   near(afterRect.y1, beforeRect.y1, 1e-6, 'canonical reload preserves 19 mm divider top with 0 mm drift');

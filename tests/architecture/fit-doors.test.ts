@@ -2,7 +2,7 @@ import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
@@ -12,8 +12,9 @@ import { verifyPiece } from '../../src/domain/make/make-verify';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { fitting, startingPurpose } from '../../src/domain/wardrobe/fittings';
 import { withFrontOverlay } from '../../src/domain/wardrobe/front-styles';
-import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { PLATFORM_OFFER } from './platform-offer';
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 
 /** Every kind of door a wardrobe is offered, over what stands behind it: each stands shut, opens and shuts again, because
  * the fitting, its depth or the strips beside it make the room (wider cases: `npm run check:fit`). */
@@ -46,17 +47,17 @@ test('sliding doors stand over anything that pulls out, and as many as four slid
 
 test('a rail put under a sloped top brings a shelf that stays clear of the slope', () => {
   for (const [shape, width] of [['sloped', 220], ['sloped', 240], ['sloped', 300], ['attic', 220]] as const) {
-    const built = buildFromSpec(parseDesignSpec(platformStudio(), { specVersion: 1, wardrobes: [{ width, height: 220, shape, doors: 'hinged', steps: [{ do: 'add-fitting', bay: 1, kind: 'long' }] }] }), 'x', { offer: PLATFORM_OFFER });
+    const built = buildFromSpec(createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec({ specVersion: 1, wardrobes: [{ width, height: 220, shape, doors: 'hinged', steps: [{ do: 'add-fitting', bay: 1, kind: 'long' }] }] }), 'x', { offer: PLATFORM_OFFER });
     assert.ok(built.ok, `${shape} ${width}: ${JSON.stringify(built)}`);
-    assert.deepEqual(wrong(projectToScene(PLATFORM_KNOWN, built.project)!.wardrobes[0]!.state), [], `${shape} ${width} cm wide`);
+    assert.deepEqual(wrong(projectToScene(built.project)!.wardrobes[0]!.state), [], `${shape} ${width} cm wide`);
   }
 });
 
 test('a door beside a step in the top ends at the low side of it, with room there for its hinges', () => {
   for (const [shape, width, height, kind] of [['window', 300, 240, 'pants'], ['window', 320, 220, 'pants'], ['window', 340, 240, 'drawer'], ['stepped', 220, 230, 'drawer'], ['alcove', 220, 230, 'drawer']] as const) {
-    const built = buildFromSpec(parseDesignSpec(platformStudio(), { specVersion: 1, wardrobes: [{ width, height, shape, doors: 'hinged', steps: [{ do: 'add-fitting', bay: 2, kind }] }] }), 'x', { offer: PLATFORM_OFFER });
+    const built = buildFromSpec(createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec({ specVersion: 1, wardrobes: [{ width, height, shape, doors: 'hinged', steps: [{ do: 'add-fitting', bay: 2, kind }] }] }), 'x', { offer: PLATFORM_OFFER });
     assert.ok(built.ok, `${shape} ${width} × ${height}: ${JSON.stringify(built)}`);
-    const mp = make(projectToScene(PLATFORM_KNOWN, built.project)!.wardrobes[0]!.state), at = `${shape} ${width} × ${height} cm, ${kind}`;
+    const mp = make(projectToScene(built.project)!.wardrobes[0]!.state), at = `${shape} ${width} × ${height} cm, ${kind}`;
     assert.deepEqual(verifyPiece(PLATFORM_KNOWN, mp).map(d => d.what), [], at);
     for (const door of mp.boards.filter(b => b.stock === 'door')) assert.equal(door.outline, undefined, `${at}: every door is square, none keeps a strip up beside the riser`);
   }

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { parameterRange } from '../../src/domain/construction/parameters';
@@ -15,7 +15,7 @@ import { pieceVariant, withHardwareVariant } from '../../src/domain/hardware/pie
 import { makePiece } from '../../src/domain/make/make-parts';
 import { createProject } from '../../src/domain/project/project';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { hardwareDisplay } from '../../src/presentation/make/make-panel-tabs';
 import { alone } from './rule-fixtures';
 
@@ -68,9 +68,11 @@ test('joinery · Make\'s buy list and the hardware list name Sockel 120 (SK120)'
 test('joinery · the choice saves and reloads', () => {
   const { scene } = newBaseUnit();
   const known = studioContext(testCatalog);
-  const json = serializeProject(known, sceneToProject(known, createProject('b48', 'B48'), scene));
+  const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: known });
+  const { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: known });
+  const json = serializeProject(sceneToProject(createProject('b48', 'B48'), scene));
   assert.match(json, /"hardware": \{\s*"leg": "b:joinery:sockel-120"\s*\}/);
-  const reloaded = projectToScene(known, deserializeProject(known, json))!;
+  const reloaded = projectToScene(deserializeProject(json))!;
   assert.equal(reloaded.wardrobes[0]!.state.construction?.hardware?.leg, 'b:joinery:sockel-120');
 });
 

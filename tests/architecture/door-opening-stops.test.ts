@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { designInput } from '../../src/application/engine/engine-service';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { swing } from '../../src/domain/drawings/manufacturing-rules/swing';
@@ -11,7 +11,7 @@ import { hardwareList } from '../../src/domain/drawings/hardware-list';
 import { makePlacedPiece } from '../../src/domain/make/make-parts';
 import { STOP_90 } from '../../src/domain/wardrobe/hinges';
 import { BUILT_IN_LAYOUTS } from '../../src/application/projects/built-in-layouts';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 
 const kitchen = BUILT_IN_LAYOUTS['kitchen-one-wall'];
 const build = (stopped: boolean) => {
@@ -19,8 +19,10 @@ const build = (stopped: boolean) => {
   const built = buildFromSpec(spec, 'stops', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
   const known = PLATFORM_OFFER.studioCtx;
-  const saved = deserializeProject(known, serializeProject(known, built.project));
-  const scene = projectToScene(known, saved);
+  const { projectToScene } = createEditorMapper({ studioCtx: known });
+  const { deserializeProject, serializeProject } = createProjectCodec({ studioCtx: known });
+  const saved = deserializeProject(serializeProject(built.project));
+  const scene = projectToScene(saved);
   assert.ok(scene);
   const input = designInput(scene), pieces = placePieces(known, input);
   return { clashes: swing(known, input, pieces), pieces };

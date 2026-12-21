@@ -4,7 +4,7 @@ import { checkSpec } from '../../src/app/agent-api';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
@@ -12,7 +12,7 @@ import { studioContext } from '../../src/domain/catalog/studio-context';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { createProject } from '../../src/domain/project/project';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createKitchenPanel } from '../../src/presentation/editor/kitchen-panel';
 import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -32,6 +32,7 @@ const platformPort = catalogPort(platformCatalog());
 const text = readFileSync(new URL('../fixtures/businesses/kitchen-studio.json', import.meta.url), 'utf8');
 const testCatalog = catalogFromSource({ business: 'kitchen-studio', profile: deserializeBusinessProfile(text) });
 const testKnown = studioContext(testCatalog);
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: testKnown });
 const catalog = catalogPort(testCatalog), offer = furnitureOffer(catalog);
 
 /** The panel as drawn: each section heading followed by its cards' names. */
@@ -68,8 +69,8 @@ test('kitchen-studio · addKitchenUnit refuses the oven tower with a message and
 test('kitchen-studio · a saved kitchen with an oven tower opens and edits', () => {
   const platform: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   assert.ok(createSceneCommands(() => platform, { studioCtx: catalogPort(platformCatalog()) }).addKitchenUnit('oven-tower'));
-  const json = serializeProject(platformStudio(), sceneToProject(testKnown, createProject('saved', 'Saved'), platform));
-  const scene = projectToScene(testKnown, deserializeProject(studioContext(testCatalog), json))!;
+  const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('saved', 'Saved'), platform));
+  const scene = projectToScene(createProjectCodec({ studioCtx: studioContext(testCatalog) }).deserializeProject(json))!;
   const tower = scene.wardrobes[0]!.state as EditorState;
   assert.equal(tower.unit, 'tall');
   assert.ok(tower.secs[0]!.some(it => it.k === 'oven'), 'it keeps its oven');
@@ -97,8 +98,8 @@ test('kitchen-studio · a saved kitchen with a microwave wall unit and a dishwas
   const platform: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const platformCommands = createSceneCommands(() => platform, { studioCtx: platformPort });
   assert.ok(platformCommands.addKitchenUnit('microwave') && platformCommands.addKitchenUnit('dishwasher'));
-  const json = serializeProject(platformStudio(), sceneToProject(testKnown, createProject('saved', 'Saved'), platform));
-  const scene = projectToScene(testKnown, deserializeProject(studioContext(testCatalog), json))!;
+  const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('saved', 'Saved'), platform));
+  const scene = projectToScene(createProjectCodec({ studioCtx: studioContext(testCatalog) }).deserializeProject(json))!;
   const [wall, base] = scene.wardrobes.map(cabinet => cabinet.state as EditorState) as [EditorState, EditorState];
   assert.equal(wall.unit, 'upper');
   assert.ok(wall.secs[0]!.some(it => it.k === 'microwave'), 'the wall unit keeps its microwave');

@@ -9,10 +9,10 @@ import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { automaticInstallationParts } from '../../src/domain/kitchen/automatic-installation';
 import { rememberEndPanels } from '../../src/domain/kitchen/end-panels';
-import { reconcileInstallation } from '../../src/application/projects/installation-reconciliation';
+import { createInstallationReconciliation } from '../../src/application/projects/installation-reconciliation';
 import { createProject } from '../../src/domain/project/project';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
-import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';
@@ -23,6 +23,8 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { reconcileInstallation } = createInstallationReconciliation({ studioCtx: PLATFORM_KNOWN });
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
@@ -45,7 +47,7 @@ function stackedJoint() {
 
 test('the shallow/tall/stacked junction becomes one continuous 18 mm separator with exact stock clearance', () => {
   const scene = stackedJoint(), before = structuredClone(scene.wardrobes);
-  assert.equal(reconcileInstallation(PLATFORM_KNOWN, scene), true);
+  assert.equal(reconcileInstallation(scene), true);
   const part = automaticInstallationParts(PLATFORM_KNOWN, scene.wardrobes).find(p => 'sources' in p && p.sources.some(q => q.ownerId === 3 && q.side === 1))!;
   assert.ok(part && 'sources' in part);
   near(part.state.w, 1.8); near(part.state.h, 270); near(part.state.d, 58); near(part.x, .9);
@@ -76,8 +78,8 @@ test('committed end boards stay present on add, precise moves, save/reopen and u
   assert.equal(commands.setCabinetPose('x', 60), false, 'cannot push the cabinet through the existing separator');
   assert.equal(commands.setCabinetPose('x', 62.3), true); near(next.x, 62.3);
   assert.equal(commands.setCabinetPose('x', 61.9), true); near(next.x, 61.9);
-  const document = sceneToProject(PLATFORM_KNOWN, createProject('retain', 'Retained panels'), model.scene);
-  const reopened = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), document)))!;
+  const document = sceneToProject(createProject('retain', 'Retained panels'), model.scene);
+  const reopened = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(document)))!;
   assert.equal(automaticInstallationParts(PLATFORM_KNOWN, reopened.wardrobes).length, 3); near(reopened.wardrobes[1]!.x, 61.9);
   assert.deepEqual(reopened.wardrobes.map(p => [p.state.leftPanelThickness, p.state.rightPanelThickness]),
     model.scene.wardrobes.map(p => [p.state.leftPanelThickness, p.state.rightPanelThickness]));
@@ -95,7 +97,7 @@ test('a separately added positive-id pane remains when another cabinet joins its
 });
 
 test('dimension rows separate stacked levels and front depths instead of splitting a 600 mm width into 599 + 1', () => {
-  const scene = stackedJoint(); assert.equal(reconcileInstallation(PLATFORM_KNOWN, scene), true);
+  const scene = stackedJoint(); assert.equal(reconcileInstallation(scene), true);
   const rows = planLevelRows(placePieces(PLATFORM_KNOWN, inputOf(scene)).filter(p => p.raised || p.id < 0));
   const ids = rows.map(row => row.filter(p => p.id > 0).map(p => p.id));
   assert.deepEqual(ids, [[3], [4], [5]]);
@@ -108,7 +110,7 @@ test('custom stock and retained intent survive rotation; a real 1 mm clearance i
     const rad = angle * Math.PI / 180;
     const boxes = [a, b].map(p => ({ ...p, x: Math.cos(rad) * p.x + Math.sin(rad) * p.z, z: -Math.sin(rad) * p.x + Math.cos(rad) * p.z, angle }));
     rememberEndPanels(PLATFORM_KNOWN, boxes); const scene = sceneOf(boxes), before = structuredClone(boxes);
-    assert.equal(reconcileInstallation(PLATFORM_KNOWN, scene), true);
+    assert.equal(reconcileInstallation(scene), true);
     near(scene.wardrobes[1]!.x, before[1]!.x); near(scene.wardrobes[1]!.z, before[1]!.z);
     assert.equal(automaticInstallationParts(PLATFORM_KNOWN, scene.wardrobes).length, 3);
   }
@@ -118,7 +120,7 @@ test('custom stock and retained intent survive rotation; a real 1 mm clearance i
 test('two explicit separators of different heights become one full shared upright and preserve an actual panel entity', () => {
   const a = cabinet(2, 30.9, 'end-panel'), b = cabinet(3, 30.9, 'end-panel', { h: 164 });
   const scene = sceneOf([cabinet(1, 0), a, b, cabinet(4, 61.8, 'tall', { h: 164 })]);
-  assert.equal(reconcileInstallation(PLATFORM_KNOWN, scene), true);
+  assert.equal(reconcileInstallation(scene), true);
   const panes = scene.wardrobes.filter(p => p.state.unit === 'end-panel');
   assert.equal(panes.length, 1); near(panes[0]!.state.w, 1.8); near(panes[0]!.state.h, 164);
   near(scene.wardrobes.find(p => p.id === 4)!.x, 61.8);
@@ -149,7 +151,7 @@ test('alignment and filling measure available space beyond the persistent separa
 
 test('an imported cabinet overlapping a retained board is reported without moving any furniture', () => {
   const a = cabinet(1, 0, 'base', { endPanelSides: [1] }), b = cabinet(2, 60);
-  const scene = sceneOf([a, b]); assert.equal(reconcileInstallation(PLATFORM_KNOWN, scene), false);
+  const scene = sceneOf([a, b]); assert.equal(reconcileInstallation(scene), false);
   near(a.x, 0); near(b.x, 60); assert.ok(automaticInstallationParts(PLATFORM_KNOWN, scene.wardrobes).some(p => p.state.unit === 'end-panel'));
 });
 

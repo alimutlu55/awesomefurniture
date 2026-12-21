@@ -4,10 +4,11 @@ import test from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import { BUILT_IN_LAYOUTS } from '../../src/application/projects/built-in-layouts';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { interiorFloorOf, dividerBoardRect, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { cabinetDoors, doorFit, doorSpaces } from '../../src/domain/wardrobe/door-layout';
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 
 test('starter cupboards above fittings have a fixed floor, usable openings and one continuous door group', () => {
   const checked = new Set<string>();
@@ -21,7 +22,7 @@ test('starter cupboards above fittings have a fixed floor, usable openings and o
     const result = buildFromSpec({ specVersion: 1, kitchen: [single] }, 'cupboard', { offer: PLATFORM_OFFER });
     const label = room + ' / ' + unit.unit;
     assert.ok(result.ok, label + JSON.stringify(!result.ok && result.problems));
-    const d = projectToScene(PLATFORM_KNOWN, result.project)!.wardrobes[0]!.state;
+    const d = projectToScene(result.project)!.wardrobes[0]!.state;
     const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => d), floor = interiorFloorOf(PLATFORM_KNOWN, d);
     const top = Math.max(floor, ...geometry.computeLayout(0).map(p => p.y1)) - floor;
     const shelves = d.dividers.map(b => ({ ...dividerBoardRect(PLATFORM_KNOWN, d, b), held: b.held })).sort((a,b) => a.y0 - b.y0);

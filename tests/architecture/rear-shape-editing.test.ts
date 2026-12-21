@@ -9,13 +9,14 @@ import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geome
 import { createScenePicking } from '../../src/presentation/editor/scene-picking';
 import { resolveShape, shapeProblems } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { moveShapeHandle, type ShapeSide } from '../../src/domain/wardrobe/shape/shape-handle-edit';
-import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
-import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
@@ -74,8 +75,8 @@ for (const side of ['front', 'rear'] as const) for (const angle of [0, 37, 90]) 
     f.inspector.beginHandleDrag(f.e, index, f.target, side);
     f.point(dx, 200); f.inspector.moveHandleDrag(f.e); f.inspector.endHandleDrag(true);
     assert.equal(f.model.snapshot(), saved, 'cancel restores width, both profiles, fittings and pose');
-    const project = sceneToProject(PLATFORM_KNOWN, createProject('shape-edit', 'Shape'), f.model.scene);
-    const restored = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), project)))!;
+    const project = sceneToProject(createProject('shape-edit', 'Shape'), f.model.scene);
+    const restored = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(project)))!;
     assert.deepEqual(restored.wardrobes[0]!.state.shape, c.state.shape);
     assert.equal(restored.wardrobes[0]!.state.w, c.state.w);
     assert.equal(restored.wardrobes[0]!.x, c.x);

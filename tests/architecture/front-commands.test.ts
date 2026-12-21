@@ -7,8 +7,8 @@ import { createDesignCommands } from '../../src/application/commands/design-comm
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
 import { frontsProblems, leafKey, resolveFronts } from '../../src/domain/wardrobe/front-styles';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createProject } from '../../src/domain/project/project';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
@@ -20,6 +20,7 @@ import { hardwareList } from '../../src/domain/drawings/hardware-list';
 import { makePlacedPiece } from '../../src/domain/make/make-parts';
 import { resolveHinge } from '../../src/domain/wardrobe/hinges';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platform = catalogPort(platformCatalog());
 
 /** A chosen door leaf's tools (P1-05b): which side it hangs on and how many leaves its opening has, each one undo step,
@@ -28,7 +29,7 @@ const platform = catalogPort(platformCatalog());
 const hinged = (): EditorState => ({ ...createEditorState(platform), w: 50, doors: 'hinged' });
 const leaves = (state: EditorState) => cabinetDoorLeaves(PLATFORM_KNOWN, state, createWardrobeGeometry(PLATFORM_KNOWN, () => state).widths()).map(l => [leafKey(l.bay, l.row, l.leaf), l.hinge]);
 const scene = (state: EditorState): EditorScene => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
-const save = (s: EditorScene) => serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), s));
+const save = (s: EditorScene) => createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), s));
 
 test('a leaf hangs on its other side, one undo step, saved and loaded', () => {
   const state = hinged();
@@ -43,7 +44,7 @@ test('a leaf hangs on its other side, one undo step, saved and loaded', () => {
   assert.deepEqual(leaves(state), [[key, side]], 'and back');
   assert.equal(commands.flipLeafHinge('9.0.0'), false, 'a leaf that is not there');
   commands.flipLeafHinge(key);
-  const loaded = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), save(scene(state))))!.wardrobes[0]!.state;
+  const loaded = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(save(scene(state))))!.wardrobes[0]!.state;
   assert.deepEqual(leaves(loaded), leaves(state));
   assert.deepEqual(frontsProblems(platformStudio(), state.fronts!, undefined), []);
 });
@@ -92,7 +93,7 @@ test('the cabinet\'s door style, gap and overlay: one undo step each, an overlay
   assert.equal(commands.setFrontStyle('shaker'), false, 'no change, no undo step');
   assert.equal(steps, 3);
   assert.deepEqual(frontsProblems(platformStudio(), state.fronts!, undefined), []);
-  const loaded = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), save(scene(state))))!.wardrobes[0]!.state;
+  const loaded = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(save(scene(state))))!.wardrobes[0]!.state;
   assert.deepEqual(resolveFronts(PLATFORM_KNOWN, loaded), resolveFronts(PLATFORM_KNOWN, state), 'saved and loaded');
 });
 

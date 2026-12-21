@@ -1,11 +1,11 @@
 import type { createEditorModel } from '../projects/editor-model';
 import { createSceneCommands } from './scene-commands';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
-import { changeAccordionShelf } from './accordion-shelves';
+import { createAccordionShelves } from './accordion-shelves';
 import { resolveShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { editProfilePoint } from '../../domain/wardrobe/shape/shape-handle-edit';
 import { AUTO_ALIGN_CM } from '../../domain/geometry/alignment';
-import { sizeTargets } from './align-commands';
+import { createAlignTargets } from './align-commands';
 import { cabinetResizeTravel } from './millimetre-alignment';
 
 export type ScrubDimension = 'w' | 'd' | 'h' | 'h-left' | 'h-right';
@@ -18,6 +18,8 @@ interface Ports {
 /** A reversible preview transaction. Every preview starts from the same design,
  * so returning a finger to its origin also restores any fitted contents. */
 export function createTactileEdits({ model, checkpoint, studioCtx }: Ports) {
+    const { sizeTargets } = createAlignTargets({ studioCtx });
+    const { changeAccordionShelf } = createAccordionShelves({ studioCtx });
     const commands = createSceneCommands(() => model.scene, { studioCtx: studioCtx });
     type Gesture = { before: string; id: number; dimension: ScrubDimension; start: number }
         | { before: string; id: number; section: number; x: number; y: number; applied: number };
@@ -66,7 +68,7 @@ export function createTactileEdits({ model, checkpoint, studioCtx }: Ports) {
         if (g.dimension === 'w' || g.dimension === 'h' || g.dimension === 'd') {
             const raw = model.snapshot(), before = structuredClone(model.activeCabinet()), key = g.dimension;
             const limit = tolerance ?? (key === 'h' ? AUTO_ALIGN_CM : AUTO_ALIGN_CM * 2);
-            const targets = sizeTargets(studioCtx, model.scene, before, key).filter(t => Math.abs(t.v - before.state[key]) <= limit + 1e-6)
+            const targets = sizeTargets(model.scene, before, key).filter(t => Math.abs(t.v - before.state[key]) <= limit + 1e-6)
                 .sort((a, b) => Math.abs(a.v - before.state[key]) - Math.abs(b.v - before.state[key]));
             for (const target of targets) {
                 if (Math.abs(target.v - before.state[key]) < 1e-6) continue;
@@ -98,7 +100,7 @@ export function createTactileEdits({ model, checkpoint, studioCtx }: Ports) {
             model.scene.activeWardrobe = g.id;
             let applied = 0;
             for (let n = 0; n < Math.min(8, Math.abs(Math.trunc(count))); n++) {
-                if (!changeAccordionShelf(studioCtx, model.activeCabinet().state, g.section, g.x, g.y, Math.sign(count))) break;
+                if (!changeAccordionShelf(model.activeCabinet().state, g.section, g.x, g.y, Math.sign(count))) break;
                 applied += Math.sign(count);
             }
             g.applied = applied; return applied;

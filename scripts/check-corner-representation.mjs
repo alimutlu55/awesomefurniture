@@ -6,14 +6,15 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { installationDrawingFixture } from './installation-drawing-fixture.mjs';
-import { projectToScene } from '../src/application/projects/editor-mapper.ts';
+import { createEditorMapper } from '../src/application/projects/editor-mapper.ts';
 import { siteEntry } from './lib/site-entry.ts';
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
 const testKnown = studioContext(testCatalog);
 
 const [source, output = 'output/corner-representation'] = process.argv.slice(2);
-const scene = source ? projectToScene(PLATFORM_KNOWN, JSON.parse(await readFile(source, 'utf8'))) : installationDrawingFixture();
+const scene = source ? projectToScene(JSON.parse(await readFile(source, 'utf8'))) : installationDrawingFixture();
 if (!source) {
   scene.wardrobes = scene.wardrobes.filter(p => p.id !== 6);
   for (const id of [7, 8, 9]) scene.wardrobes.find(p => p.id === id).x -= 1.8;

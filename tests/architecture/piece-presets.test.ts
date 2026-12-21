@@ -6,7 +6,7 @@ import { alone } from './rule-fixtures';
 import { startingScene } from '../../src/application/projects/editor-mapper';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
-import { projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { PIECE_PRESETS, allowsPresetFitting, presetChoice, type PiecePresetId } from '../../src/domain/furniture/piece-presets';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
@@ -17,7 +17,7 @@ import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-compo
 import { SELECTION_RULES } from '../../src/domain/planner/selection-config';
 import { noPlanExplanation } from '../../src/domain/planner/selection-planner';
 import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { POSSESSION_KEYS, SHELF_POSSESSIONS } from '../../src/domain/wardrobe/possessions';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
@@ -31,6 +31,7 @@ import { pieceHardware } from '../../src/domain/hardware/piece-hardware';
 import { HANDLE_ENTRY } from '../../src/domain/hardware/handles-hardware';
 import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { fittingMinHeightOf } from '../../src/domain/wardrobe/fitting-size-values';
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 /** Whether a layout hangs a door anywhere: a sketch front of one leaf or a pair. */
@@ -97,7 +98,7 @@ for (const preset of PIECE_PRESETS.slice(0, 2)) for (const empty of [false, true
 test('a shoe cabinet starter opens built and carries its fitting context through saved projects and Reset', () => {
   const starter = buildStarterDesign({ kind: 'piece', preset: 'shoe-cabinet' }, 'shoe-starter', PLATFORM_OFFER);
   assert.ok(starter);
-  const scene = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), starter)));
+  const scene = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(starter)));
   assert.ok(scene);
   const state = scene.wardrobes[0]!.state;
   assert.equal(state.piecePreset, 'shoe-cabinet');
@@ -113,7 +114,7 @@ test('a shoe cabinet starter opens built and carries its fitting context through
 test('piece presets · the chest starter opens the built chest: four overlay drawers with handles', () => {
   const starter = buildStarterDesign({ kind: 'piece', preset: 'chest' }, 'chest-starter', PLATFORM_OFFER);
   assert.ok(starter);
-  const scene = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), starter)))!;
+  const scene = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(starter)))!;
   const state = scene.wardrobes[0]!.state;
   assert.deepEqual(state.secs.flat().map(item => item.k), ['drawer', 'drawer', 'drawer', 'drawer']);
   assert.equal(state.drawerFronts, 'overlay');

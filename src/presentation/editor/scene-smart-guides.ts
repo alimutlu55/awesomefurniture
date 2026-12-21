@@ -1,5 +1,5 @@
 import type { EditorCabinet, EditorScene } from '../../application/projects/editor-scene';
-import { measureAround } from '../../application/commands/align-commands';
+import { createAlignTargets } from '../../application/commands/align-commands';
 import { wallLine } from '../../domain/studio/studio';
 import { resolveShape, partitionPositions } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { profileAt, type ShapeSide } from '../../domain/wardrobe/shape/shape-handle-edit';
@@ -18,6 +18,7 @@ export function cabinetFrame(c: EditorCabinet, depth = c.state.d / 2 + 1) {
  * for a slide across the floor, which never changes a level. No centre lines or equal spacing: they read as
  * noise on a room. Wall contact is snapped to but drawn by the measuring assistant, not as a line here. */
 export function cabinetSmartGuides(studioCtx: StudioContext, scene: EditorScene, c: EditorCabinet, dimension?: string): SmartGuide[] {
+    const { measureAround } = createAlignTargets({ studioCtx });
     const out: SmartGuide[] = [], s = c.state, frame = cabinetFrame(c), a = c.angle * Math.PI / 180;
     const u = { x: Math.cos(a), z: -Math.sin(a) }, f = { x: Math.sin(a), z: Math.cos(a) }, y0 = c.y || 0;
     const x = (p: { x: number; z: number }) => (p.x - c.x) * u.x + (p.z - c.z) * u.z;
@@ -53,7 +54,7 @@ export function cabinetSmartGuides(studioCtx: StudioContext, scene: EditorScene,
                 [Math.min(-s.w / 2, ox - ow / 2), Math.max(s.w / 2, ox + ow / 2)], depthFrame, 'depth'));
         }
     }
-    const { gaps } = measureAround(studioCtx, scene, c, ['left', 'right', 'back', 'front', 'top', 'bottom']);
+    const { gaps } = measureAround(scene, c, ['left', 'right', 'back', 'front', 'top', 'bottom']);
     for (const g of gaps) {
         const horizontal = g.side === 'left' || g.side === 'right', vertical = g.side === 'top' || g.side === 'bottom';
         if (!(horizontal && across || vertical && up || !horizontal && !vertical && deep)) continue;

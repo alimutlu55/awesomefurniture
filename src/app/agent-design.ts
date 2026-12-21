@@ -6,17 +6,17 @@ import { FINISHES, FIXTURES } from '../domain/studio/fixtures/fixture-kinds';
 import { FURNISHINGS, FURNISHING_FINISHES } from '../domain/studio/furnishings/furnishing-kinds';
 import type { EditorScene } from '../application/projects/editor-scene';
 import { specStepsGuide } from '../application/spec/spec-steps';
-import { type MakeReport, makeReport } from '../application/spec/make-report';
+import { type MakeReport, createMakeReport } from '../application/spec/make-report';
 import { notReachedGuide } from '../application/spec/agent-reach';
 import type { SceneReport } from '../application/spec/describe-scene';
-import { projectToScene } from '../application/projects/editor-mapper';
+import { createEditorMapper } from '../application/projects/editor-mapper';
 import { designInput } from '../application/engine/engine-service';
-import { type EngineReport, engineReport } from '../application/engine/engine-report';
+import { type EngineReport, createEngineReport } from '../application/engine/engine-report';
 import { studioContext, type StudioContext } from '../domain/catalog/studio-context';import type { Catalog } from '../domain/catalog/resolve-catalog';
 import type { ProjectDocument } from '../domain/project/project';
 import type { DesignSpec, SpecProblem } from '../domain/spec/design-spec';
 import type { RoomTemplate } from '../domain/rooms/room-template';
-import { parseDesignSpec } from '../infrastructure/serialization/design-spec-codec';
+import { createDesignSpecCodec } from '../infrastructure/serialization/design-spec-codec';
 import { STUDIO_TEMPLATES } from '../domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../domain/studio/studio-ceiling';
 import { SHAPE_TEMPLATES } from '../domain/wardrobe/shape/shape-templates';
@@ -312,7 +312,7 @@ export function checkSpecFor(catalog: Catalog, value: unknown,
   // shape or drawn fitting it does not offer is refused by path, and Auto design keeps to it.
   const offer = specOffer(catalog);
   let spec: DesignSpec;
-  try { spec = parseDesignSpec(offer.studioCtx, value); } catch (e) {
+  try { spec = createDesignSpecCodec({ studioCtx: offer.studioCtx }).parseDesignSpec(value); } catch (e) {
     return { result: { ok: false, problems: String((e as Error).message).split('\n').map(line => ({ path: line.split(':')[0]!, message: line.slice(line.indexOf(':') + 1).trim() })) } };
   }
   const built = buildFromSpec(spec, id ?? 'agent-' + Date.now().toString(36), { ...options, offer });
@@ -324,17 +324,17 @@ export type InspectCurrency = 'pln' | 'eur' | 'usd';
 /** The engine's design check, passport and prices of a spec under `catalog`; the problems when it does not build. */
 export function inspectSpecFor(catalog: Catalog, value: unknown, currency: InspectCurrency,
   options: { readonly sketch?: boolean; readonly includePrices: boolean }): EngineReport | AgentProblems | null {
-  const { result, project } = checkSpecFor(catalog, value, { sketch: options.sketch ?? false }), scene = project ? projectToScene(studioContext(catalog), project) : null;
+  const { result, project } = checkSpecFor(catalog, value, { sketch: options.sketch ?? false }), scene = project ? createEditorMapper({ studioCtx: studioContext(catalog) }).projectToScene(project) : null;
   if (!result.ok) return result;
-  return scene ? engineReport(studioContext(catalog), designInput(scene), currency, { includePrices: options.includePrices }) : null;
+  return scene ? createEngineReport({ studioCtx: studioContext(catalog) }).engineReport(designInput(scene), currency, { includePrices: options.includePrices }) : null;
 }
 
 /** Make's report of a spec (make-report.ts): each piece's parts, whether it can be built and how it goes together, and
  * the hardware to buy; the spec's problems when it does not build; null when it has no piece. */
 export function makeSpecFor(catalog: Catalog, value: unknown, options: { readonly sketch?: boolean }): MakeReport | AgentProblems | null {
-  const { result, project } = checkSpecFor(catalog, value, { sketch: options.sketch ?? false }), scene = project ? projectToScene(studioContext(catalog), project) : null;
+  const { result, project } = checkSpecFor(catalog, value, { sketch: options.sketch ?? false }), scene = project ? createEditorMapper({ studioCtx: studioContext(catalog) }).projectToScene(project) : null;
   if (!result.ok) return result;
-  return scene?.wardrobes.length ? makeReport(studioContext(catalog), scene) : null;
+  return scene?.wardrobes.length ? createMakeReport({ studioCtx: studioContext(catalog) }).makeReport(scene) : null;
 }
 
 export const toBase64Url = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

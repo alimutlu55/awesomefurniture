@@ -9,6 +9,7 @@ import { getDecor } from '../../domain/materials/decor-catalog';
 import { roomHeight } from '../../domain/studio/studio';
 import { type DoorFacts, pieceDoorFacts } from '../../domain/drawings/door-facts';
 import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
 /**
  * Make, for agents and anything else that reads a design without looking at it: each piece taken down to its parts, as
@@ -44,24 +45,30 @@ export interface MakeReport {
 
 const mm = (cm: number) => Number((cm * 10).toPrecision(12));
 
-/** The Make report of a scene (the editor's or one built from a spec); its pieces with no boards (a sink) are left out. */
-export function makeReport(studioCtx: StudioContext, scene: EditorScene): MakeReport {
-  const input = designInput(scene), placed = placePieces(studioCtx, input), ceiling = scene.studio ? roomHeight(scene.studio) : undefined;
-  const pieces = placed.flatMap((piece, index) => {
-    const made = makePlacedPiece(studioCtx, piece, placed);
-    if (!made) return [];
-    const defects = verifyPiece(studioCtx, made), plan = assemblyPlan(made, { ceiling });
-    return [{
-      piece: index + 1, name: piece.name, width: made.size.w, height: made.size.h, depth: made.size.d,
-      parts: made.parts.map(part => ({ part: part.n, name: part.name, qty: part.boards.length, length: mm(part.cut.length), width: mm(part.cut.width),
-        thickness: mm(part.cut.thickness), material: getDecor(studioCtx, part.decorId).name })),
-      doors: pieceDoorFacts(studioCtx, input, piece.id),
-      buildable: defects.length === 0,
-      defects: defects.map(defect => ({ what: defect.what, why: defect.why })),
-      assembly: { posture: plan.method.posture, people: plan.people, minutes: plan.minutes, tools: plan.tools,
-        steps: plan.steps.map(step => ({ step: step.n, title: step.title, summary: step.summary, minutes: step.minutes })) },
-    }];
-  });
-  const hardware = hardwareList(studioCtx, placed).flatMap(table => table.rows.map(row => Object.fromEntries(table.columns.map((column, at) => [column, row[at] ?? '']))));
-  return { reportVersion: MAKE_REPORT_VERSION, pieces, hardware };
+/** Make for agents, under the studio's items. */
+export function createMakeReport({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createMakeReport');
+
+  /** The Make report of a scene (the editor's or one built from a spec); its pieces with no boards (a sink) are left out. */
+  function makeReport(scene: EditorScene): MakeReport {
+    const input = designInput(scene), placed = placePieces(studioCtx, input), ceiling = scene.studio ? roomHeight(scene.studio) : undefined;
+    const pieces = placed.flatMap((piece, index) => {
+      const made = makePlacedPiece(studioCtx, piece, placed);
+      if (!made) return [];
+      const defects = verifyPiece(studioCtx, made), plan = assemblyPlan(made, { ceiling });
+      return [{
+        piece: index + 1, name: piece.name, width: made.size.w, height: made.size.h, depth: made.size.d,
+        parts: made.parts.map(part => ({ part: part.n, name: part.name, qty: part.boards.length, length: mm(part.cut.length), width: mm(part.cut.width),
+          thickness: mm(part.cut.thickness), material: getDecor(studioCtx, part.decorId).name })),
+        doors: pieceDoorFacts(studioCtx, input, piece.id),
+        buildable: defects.length === 0,
+        defects: defects.map(defect => ({ what: defect.what, why: defect.why })),
+        assembly: { posture: plan.method.posture, people: plan.people, minutes: plan.minutes, tools: plan.tools,
+          steps: plan.steps.map(step => ({ step: step.n, title: step.title, summary: step.summary, minutes: step.minutes })) },
+      }];
+    });
+    const hardware = hardwareList(studioCtx, placed).flatMap(table => table.rows.map(row => Object.fromEntries(table.columns.map((column, at) => [column, row[at] ?? '']))));
+    return { reportVersion: MAKE_REPORT_VERSION, pieces, hardware };
+  }
+  return { makeReport };
 }

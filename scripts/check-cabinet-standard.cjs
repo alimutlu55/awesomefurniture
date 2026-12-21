@@ -31,7 +31,7 @@ async function mount(page, add) {
     const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts');
     const { presetChoice } = await import('/src/domain/furniture/piece-presets.ts');
     const THREE = f.THREE = await import(performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name);
-    const scene = startingScene(), commands = createSceneCommands(() => scene, { catalog: catalogPort(platformCatalog()) });
+    const scene = startingScene(), commands = createSceneCommands(() => scene, { studioCtx: catalogPort(platformCatalog()) });
     const piece = add.kitchen ? commands.addKitchenUnit(add.kitchen, add.empty ? { empty: true } : {}) : commands.addCabinet(false, 'regular', undefined, presetChoice(catalogPort(platformCatalog()), add.preset, !!add.empty));
     if (!piece) throw new Error('not added');
     const original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;

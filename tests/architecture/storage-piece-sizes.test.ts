@@ -4,10 +4,9 @@ import { PLATFORM_OFFER } from './platform-offer';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
-import { projectToScene, startingScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
 import type { EditorCabinet } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { sceneToProject } from '../../src/application/projects/editor-mapper';
 import { PARAMETERS, param, type ParameterKey } from '../../src/domain/construction/parameters';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
 import { PIECE_PRESETS, piecePreset, presetChoice, type PiecePresetId } from '../../src/domain/furniture/piece-presets';
@@ -16,10 +15,11 @@ import { piecePresetButtons } from '../../src/presentation/editor/piece-preset-a
 import { constructionOf } from '../../src/domain/make/make-construction';
 import { createProject } from '../../src/domain/project/project';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 /** B53 in the public app: storage pieces (`PIECE_PRESETS`) made through the one creation path. */
@@ -61,7 +61,7 @@ const fromAddPiece = (id: PiecePresetId) => {
 };
 /** A starter is a saved project: read back as JSON, without the keys the mapper leaves undefined. */
 const fromStarter = (id: PiecePresetId) => {
-  const project = buildStarterDesign({ kind: 'piece', preset: id }, 'starter', PLATFORM_OFFER), piece = project && projectToScene(PLATFORM_KNOWN, project)?.wardrobes[0];
+  const project = buildStarterDesign({ kind: 'piece', preset: id }, 'starter', PLATFORM_OFFER), piece = project && projectToScene(project)?.wardrobes[0];
   return piece && JSON.parse(JSON.stringify(piece)) as EditorCabinet;
 };
 
@@ -155,16 +155,16 @@ test('storage pieces · a wardrobe is unchanged', () => {
 test('storage pieces · a chest\'s own record survives save and load; a project from before B53 loads with the storage range', () => {
   const chest = fromAddSheet('chest')!;
   chest.state.construction = constructionOf({ construction: { sizeLimitsMm: { kind: 'chestPiece', w: { max: 1200 } } } });
-  const text = serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'Chest'), scene(chest)));
-  const loaded = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), text))!.wardrobes[0]!.state;
+  const text = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'Chest'), scene(chest)));
+  const loaded = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(text))!.wardrobes[0]!.state;
   assert.deepEqual(loaded.construction?.sizeLimitsMm, { kind: 'chestPiece', w: { max: 1200 } });
   assert.deepEqual(sizes(loaded), { w: [20, 120], h: [60, 300], d: [15, 90] });
-  assert.equal(serializeProject(platformStudio(), deserializeProject(platformStudio(), text)), text);
+  assert.equal(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(text)), text);
   // Saved before B53: a chest stamped with a wardrobe's record, or with none. Both take the platform's storage range.
   for (const construction of [{ sizeLimitsMm: { kind: 'wardrobe', w: { min: 1000, max: 3000 } } }, undefined]) {
     const old = fromAddSheet('chest')!;
     if (construction) old.state.construction = constructionOf({ construction });
-    const back = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'Old'), scene(old)))))!.wardrobes[0]!.state;
+    const back = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'Old'), scene(old)))))!.wardrobes[0]!.state;
     assert.deepEqual(back.construction?.sizeLimitsMm, construction?.sizeLimitsMm);
     assert.deepEqual(sizes(back), { w: [20, 600], h: [60, 300], d: [15, 90] });
   }

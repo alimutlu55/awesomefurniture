@@ -1,5 +1,5 @@
 import type { EditorState } from '../projects/editor-scene';
-import { chooseMethod } from '../commands/method-commands';
+import { createMethodChoices } from '../commands/method-commands';
 import { furnitureModule, standsInRuns, takesSlidingDoors } from '../../domain/furniture/furniture';
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
 import { PIECE_STANDS, type PieceStand } from '../../domain/furniture/piece-stand';
@@ -15,7 +15,6 @@ import { isFixture } from '../../domain/kitchen/kitchen-units';
 import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
 import type { GivenFields, SpecStepDef, StepOffer } from './spec-step-types';
 
-import type { StudioContext } from '../../domain/catalog/studio-context';
 /**
  * The steps that set how a whole piece is dressed and built, as Doors & handles, Size and Make set it: its handles and
  * their colour, its door style, overlay, reveal and kind of doors, sliding doors, one door's own style, handle and finish,
@@ -25,10 +24,10 @@ import type { StudioContext } from '../../domain/catalog/studio-context';
  */
 const ids = (offer: StepOffer, collection: Parameters<StepOffer['studioCtx']['offered']>[0]) => offer.studioCtx.offered(collection).map(entry => entry.id);
 const currentStyle = (design: EditorState) => design.fronts?.style ?? DEFAULT_FRONT.style;
-const handleKind = (studioCtx: StudioContext, design: EditorState, given: GivenFields) => typeof given.kind === 'string' ? given.kind : resolveHandle(studioCtx, resolveMaterials(design)).kind.key;
+const handleKind = (offer: Pick<StepOffer, 'studioCtx'>, design: EditorState, given: GivenFields) => typeof given.kind === 'string' ? given.kind : resolveHandle(offer.studioCtx, resolveMaterials(design)).kind.key;
 /** A handle's sizes as names: centre-to-centre millimetres, or "full". */
 const handleSizes = (design: EditorState, offer: StepOffer, _bay: number, given: GivenFields) =>
-  ((offer.studioCtx.get('handles', handleKind(offer.studioCtx, design, given))?.item.sizes ?? []) as readonly HandleSize[]).map(String);
+  ((offer.studioCtx.get('handles', handleKind(offer, design, given))?.item.sizes ?? []) as readonly HandleSize[]).map(String);
 const sizeOf = (value: string | number | undefined): HandleSize | undefined => value === undefined ? undefined : value === 'full' ? 'full' : Number(value);
 /** A piece whose doors hang on it: a door style, overlay and reveal mean something only there. */
 const hasFronts = (design: EditorState, offer: StepOffer): true | string => pieceCapabilities(offer.studioCtx, design).doors === true ? true : 'It has no doors of its own.';
@@ -48,7 +47,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     }, tools: ['piece:handles'],
     run: ({ design, commands, value, offer }) => {
       if (value.kind === undefined && value.size === undefined && value.finish === undefined) throw new Error('Give the handle\'s "kind", "size" or "finish".');
-      if (value.kind !== undefined || value.size !== undefined) commands.setHandle(handleKind(offer.studioCtx, design, value), sizeOf(value.size));
+      if (value.kind !== undefined || value.size !== undefined) commands.setHandle(handleKind(offer, design, value), sizeOf(value.size));
       if (value.finish !== undefined) commands.setHandleFinish(value.finish as HandleFinish);
     } },
   { key: 'fittings-metal', sets: true, does: 'Sets the colour of the metal fittings inside the piece (rails, hinges, runners), as Doors & handles does.',
@@ -132,7 +131,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     }, tools: ['piece:make'],
     run: ({ design, offer, value }) => {
       if (!offer.studioCtx) throw new Error('How a piece is built cannot be set here.');
-      const change = chooseMethod(offer.studioCtx, design, String(value.family), String(value.method), offer.studioCtx);
+      const change = createMethodChoices({ studioCtx: offer.studioCtx }).chooseMethod(design, String(value.family), String(value.method));
       if ('refusal' in change) throw new Error(change.refusal);
       if (change.design.construction) design.construction = change.design.construction;
     } },

@@ -40,7 +40,7 @@ const pictureOf = (entry: CollectionEntry<unknown>) => entry.picture && 'image' 
   : entry.picture && 'colour' in entry.picture ? { hex: entry.picture.colour } : {};
 const base = (entry: CollectionEntry<unknown>) => ({ id: entry.id, name: entry.label, ...pictureOf(entry), ...(entry.layer === 'own' ? { own: true } : {}) });
 const offered = (studioCtx: StudioContext, key: string) => studioCtx.offered(key) as readonly CollectionEntry<any>[];
-const plain = (key: string) => (known: StudioContext) => offered(known, key).map(base);
+const plain = (key: string) => (studioCtx: StudioContext) => offered(studioCtx, key).map(base);
 
 /** A piece's sizes as the editor allows them: what it starts at and the least and most of each, in cm. */
 function pieceSizes(catalog: Catalog, preset: string) {

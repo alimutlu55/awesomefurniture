@@ -15,17 +15,18 @@ try {
       '<meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
     await page.goto(base + '/separator-fixture');
     const audit = await page.evaluate(async project => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
+    const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: pageKnown });
       const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
-      const { projectToScene, sceneToProject } = await import('/src/application/projects/editor-mapper.ts');
+      const { createEditorMapper } = await import('/src/application/projects/editor-mapper.ts');
       const { automaticInstallationParts } = await import('/src/domain/kitchen/automatic-installation.ts');
       const { validateForManufacture } = await import('/src/domain/drawings/manufacturing-validation.ts');
       const { technicalDrawings } = await import('/src/domain/drawings/technical-drawings.ts');
       const { setLengthUnit } = await import('/src/presentation/editor/length-unit-state.ts');
       setLengthUnit('mm');
-      const scene = projectToScene(pageKnown, project); scene.activeWardrobe = 29;
+      const scene = projectToScene(project); scene.activeWardrobe = 29;
       window.separatorEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
       window.selectSeparatorCabinet = id => {
-        const current = sceneToProject(pageKnown, project, window.separatorEditor.scene());
+        const current = sceneToProject(project, window.separatorEditor.scene());
         window.separatorEditor.viewport.render(current, { selection: { wardrobeId: current.wardrobes.find(p => p.editorLayout.cabinetId === id).id,
           sectionId: null, itemId: null, dividerId: null }, tool: 'select', openPanel: null });
       };
@@ -60,11 +61,12 @@ try {
     await page.screenshot({ path: output + '/upper-plan-' + width + '.png' });
     await page.getByRole('button', { name: 'Close technical drawings', exact: true }).click();
     await page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
+    const { sceneToProject } = createEditorMapper({ studioCtx: pageKnown });
       const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts'); const known = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
-      const { sceneToProject } = await import('/src/application/projects/editor-mapper.ts');
+      const { createEditorMapper } = await import('/src/application/projects/editor-mapper.ts');
       const scene = { wardrobes: [{ id: 1, name: 'Persistent separator test', x: 0, y: 0, z: 0, angle: 0,
         state: { ...createKitchenDesign(known, 'base'), sel: 0, item: -1, divider: -1, space: null, open: false } }], activeWardrobe: 1, nextWardrobeId: 2 };
-      window.separatorEditor.replaceDesign(sceneToProject(pageKnown, { schemaVersion: 1, id: 'pane-qa', name: 'Pane QA', units: 'cm', wardrobes: [] }, scene));
+      window.separatorEditor.replaceDesign(sceneToProject({ schemaVersion: 1, id: 'pane-qa', name: 'Pane QA', units: 'cm', wardrobes: [] }, scene));
       window.selectSeparatorCabinet(1);
     });
     await page.locator('.contextual-actions [data-action="more"]').click();
@@ -82,12 +84,13 @@ try {
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     assert.equal(await page.evaluate(() => window.separatorEditor.scene().wardrobes.length), 1);
     await page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
+    const { sceneToProject } = createEditorMapper({ studioCtx: pageKnown });
       const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts'); const known = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
-      const { sceneToProject } = await import('/src/application/projects/editor-mapper.ts');
+      const { createEditorMapper } = await import('/src/application/projects/editor-mapper.ts');
       const box = (id, x, unit) => ({ id, name: unit, x, y: 0, z: 0, angle: 0,
         state: { ...createKitchenDesign(known, unit), sel: 0, item: -1, divider: -1, space: null, open: false } });
       const scene = { wardrobes: [box(1, 0, 'base'), box(2, 30.9, 'end-panel')], activeWardrobe: 1, nextWardrobeId: 3 };
-      window.separatorEditor.replaceDesign(sceneToProject(pageKnown, { schemaVersion: 1, id: 'explicit-qa', name: 'Explicit pane', units: 'cm', wardrobes: [] }, scene));
+      window.separatorEditor.replaceDesign(sceneToProject({ schemaVersion: 1, id: 'explicit-qa', name: 'Explicit pane', units: 'cm', wardrobes: [] }, scene));
       window.selectSeparatorCabinet(1);
     });
     await page.locator('.contextual-actions [data-action="new"]').click();

@@ -9,7 +9,7 @@ import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { METHODS } from '../../src/domain/construction/methods';
 import { certifyFamily } from '../../src/domain/construction/method-certify';
 import { pieceMethods, withMethod } from '../../src/domain/construction/piece-methods';
-import { cornerChange, cornerOffer } from '../../src/application/commands/corner-commands';
+import { type CornerChange, createCornerChanges } from '../../src/application/commands/corner-commands';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { pieceDxf } from '../../src/domain/make/part-dxf';
@@ -26,12 +26,13 @@ import { CORNER_CURVES } from '../../src/domain/wardrobe/shape/corners';
 import { walkMethodFamily } from './method-walk';
 import { alone } from './rule-fixtures';
 import { METHOD_MODELS } from '../../src/presentation/viewport/method-models';
+const { cornerChange, cornerOffer } = createCornerChanges({ studioCtx: PLATFORM_KNOWN });
 
 const port = catalogPort(platformCatalog());
 const all = { topLeft: true, topRight: true, bottomLeft: true, bottomRight: true } as const;
 const top = { topLeft: true, topRight: true } as const;
-const rounded = (design: EditorDesign, change: Parameters<typeof cornerChange>[2]) => {
-  const result = cornerChange(PLATFORM_KNOWN, design, change, port);
+const rounded = (design: EditorDesign, change: CornerChange) => {
+  const result = cornerChange(design, change);
   assert.ok('design' in result, 'refusal' in result ? result.refusal : '');
   return result.design;
 };
@@ -65,19 +66,19 @@ test('corners · each curve rounds the top, with formed boards made, drawn and c
 });
 
 test('corners · bottom corners: refused on a plinth frame with the reason, built on legs', () => {
-  const plinth = cornerChange(PLATFORM_KNOWN, createInitialDesign(), { ...all, curve: 'arc', r: 20 }, port);
+  const plinth = cornerChange(createInitialDesign(), { ...all, curve: 'arc', r: 20 });
   assert.ok('refusal' in plinth && /plinth|legs/i.test(plinth.refusal), 'a plinth frame keeps the bottom corners square, said');
   const design = rounded(onLegs(), { ...all, curve: 'arc', r: 20 });
   const formed = cabinetBoards(PLATFORM_KNOWN, design).filter(b => b.form);
   assert.equal(formed.length, 4, 'four formed boards on legs');
   assert.deepEqual(verifyPiece(PLATFORM_KNOWN, makePiece(PLATFORM_KNOWN, alone(design), 1)!).map(d => d.what), [], 'built without a defect');
-  const offer = cornerOffer(PLATFORM_KNOWN, port, createInitialDesign());
+  const offer = cornerOffer(createInitialDesign());
   assert.equal(offer.blocked.topLeft, null);
   assert.match(offer.blocked.bottomLeft ?? '', /legs/);
 });
 
 test('corners · a leg the workshop cannot bend is refused with its range', () => {
-  const small = cornerChange(PLATFORM_KNOWN, createInitialDesign(), { ...top, curve: 'arc', r: 3 }, port);
+  const small = cornerChange(createInitialDesign(), { ...top, curve: 'arc', r: 3 });
   assert.ok('refusal' in small && /cm/.test(small.refusal), 'a leg below the bend is refused, its range said');
 });
 
@@ -124,9 +125,10 @@ test('corners · a workshop\'s defaults for its method reach a piece rounded lat
     return key in own ? { ...real, parameter: real.parameter, defaultFor: () => own[key], limitFor: real.limitFor } : real;
   } } } as typeof port.stamp;
   const workshop = { ...port, stamp };
-  const result = cornerChange(PLATFORM_KNOWN, createInitialDesign(), { ...top, curve: 'arc' }, workshop);
+  const { cornerChange, cornerOffer } = createCornerChanges({ studioCtx: workshop });
+  const result = cornerChange(createInitialDesign(), { ...top, curve: 'arc' });
   assert.ok('design' in result, 'refusal' in result ? result.refusal : '');
   assert.equal(result.design.corners?.r, 25, 'the business\'s starting size');
   assert.equal(result.design.construction?.kerfWidthMm, 4, 'the business\'s blade');
-  assert.equal(cornerOffer(PLATFORM_KNOWN, workshop, createInitialDesign()).start, 25);
+  assert.equal(cornerOffer(createInitialDesign()).start, 25);
 });

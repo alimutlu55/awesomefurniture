@@ -2,7 +2,7 @@ import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
@@ -19,12 +19,13 @@ import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import { defineCollection } from '../../src/domain/catalog/collection-registry';
 import { kitchenPresetOffered } from '../../src/domain/kitchen/kitchen-preset-offer';
 import { createProject } from '../../src/domain/project/project';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createKitchenPanel } from '../../src/presentation/editor/kitchen-panel';
 import { kitchenSuggestions } from '../../src/presentation/editor/kitchen-suggestions';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { completeProfile } from '../helpers/complete-profile';
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 
 /** B47: a business's appliances are its offered fittings with the `appliance` trait; a worktop sink or hob is offered only
  * with its fitting, and so is an own unit type based on it. */
@@ -100,8 +101,8 @@ test('the add command refuses a Sink unit the business does not offer, and a sav
 
   const platform: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   assert.ok(createSceneCommands(() => platform, { studioCtx: platformPort }).addKitchenUnit('sink-top'));
-  const json = serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('saved', 'Saved'), platform));
-  const opened = projectToScene(PLATFORM_KNOWN, deserializeProject(studioContext(catalog), json))!;
+  const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('saved', 'Saved'), platform));
+  const opened = projectToScene(createProjectCodec({ studioCtx: studioContext(catalog) }).deserializeProject(json))!;
   assert.equal(opened.wardrobes.length, 1);
   assert.equal(opened.wardrobes[0]!.state.unit, 'sink-top', 'it keeps its sink');
   // Duplicating is an edit, not adding a preset (B23).

@@ -9,12 +9,12 @@ import { defineParameter, fromMillimetres, parameterRegistry, toMillimetres } fr
 import { pieceConstruction, pieceConstructionFor } from '../../src/domain/construction/piece-construction';
 import { numberField, pieceNumberField } from '../../src/domain/construction/field-descriptors';
 import { parameterSchema } from '../../src/infrastructure/serialization/parameter-schema';
-import { parseProject, serializeProject, deserializeProject, validateProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { hangsItsFront } from '../../src/domain/kitchen/fitting-fronts';
 import { isLegacyKitchenUnit } from '../../src/domain/kitchen/kitchen-migration';
 import { sidePanelThickness } from '../../src/domain/kitchen/panel-values';
 import type { ProjectDocument } from '../../src/domain/project/project';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { KITCHEN_UNIT_KEYS } from '../../src/domain/kitchen/kitchen-units';
@@ -29,6 +29,7 @@ import { CODEC_CASES, editorState, parameterDesigns } from '../fixtures/paramete
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 /**
@@ -40,8 +41,7 @@ const baseline = JSON.parse(readFileSync('tests/fixtures/parameter-baseline.json
 const savedBaseline = JSON.parse(readFileSync('tests/fixtures/parameter-saved.json', 'utf8')) as { saved: Record<string, string>; cases: Record<string, unknown> };
 const designs = parameterDesigns();
 const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} is not ${b}`);
-const documentOf = (d: EditorDesign) => sceneToProject(PLATFORM_KNOWN,
-  createProject('p', 'Parameters'), { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d) }] });
+const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Parameters'), { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d) }] });
 
 test('parameters · the registry holds the thirty-six settings, the generated fitting heights, starting values and size limits, once each, in a stable order', () => {
   const heights = FITTING_HEIGHT_PARAMETERS.map(p => p.key), sizes = SIZE_LIMIT_PARAMETERS.map(p => p.key);
@@ -191,13 +191,13 @@ test('saved designs · written byte for byte as before, and reopened and written
   for (const [name, design] of Object.entries(designs)) {
     const was = savedBaseline.saved[name];
     let asSaved: string;
-    try { asSaved = JSON.stringify(validateProject(platformStudio(), withoutC2(documentOf(design))), null, 2); } catch { assert.equal(was, 'rejected', `${name}: the file was accepted before`); continue; }
+    try { asSaved = JSON.stringify(createProjectCodec({ studioCtx: platformStudio() }).validateProject(withoutC2(documentOf(design))), null, 2); } catch { assert.equal(was, 'rejected', `${name}: the file was accepted before`); continue; }
     // The file as it was written before C2 (checked, not migrated): unchanged.
     assert.equal(createHash('sha256').update(asSaved).digest('hex'), was, `${name}: the saved file changed`);
     // Written now: the same file, but for a kitchen with a fitting's hung front (C2), which is read and written in the new
     // form: its hung fronts' openings with their type and hinge side, and, saved before units hung doors, its doors hung
     // (kitchen-migration.ts).
-    const text = serializeProject(platformStudio(), documentOf(design)), read = JSON.parse(text) as ProjectDocument;
+    const text = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(documentOf(design)), read = JSON.parse(text) as ProjectDocument;
     if (design.secs.some(sec => sec.some(it => hangsItsFront(it.k)))) assert.notEqual(text, asSaved, `${name}: read in the new form`);
     else if (read.wardrobes[0]!.endPanelSides && !(JSON.parse(asSaved) as ProjectDocument).wardrobes[0]!.endPanelSides) {
       // A unit saved before units hung doors is read through the editor (project-migrations.ts), which writes the sides its
@@ -208,9 +208,9 @@ test('saved designs · written byte for byte as before, and reopened and written
       for (const side of [-1, 1] as const) assert.equal(sidePanelThickness(PLATFORM_KNOWN, { ...design, endPanelSides }, side), sidePanelThickness(PLATFORM_KNOWN, design, side), `${name}: the panel at ${side}`);
       assert.equal(JSON.stringify({ ...read, wardrobes: [piece] }, null, 2), asSaved, `${name}: written as before but for those sides`);
     } else assert.equal(text, asSaved, `${name}: written byte for byte as before`);
-    assert.equal(serializeProject(platformStudio(), deserializeProject(platformStudio(), text)), text, `${name}: a reopened file is written the same`);
+    assert.equal(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(text)), text, `${name}: a reopened file is written the same`);
     // Opened in the editor and saved again: the same file.
-    const project = deserializeProject(platformStudio(), text), again = serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, project, projectToScene(PLATFORM_KNOWN, project)!));
+    const project = createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(text), again = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(project, projectToScene(project)!));
     assert.equal(again, text, `${name}: opened in the editor and saved again, written the same`);
   }
 });
@@ -235,7 +235,7 @@ test('saved designs · old values open as before: below the minimum is raised, a
     const [head, tail] = c.field.split('.');
     if (tail) (doc.wardrobes[0].construction ??= { joints: 'confirmat', back: 'nailed' })[tail] = c.value; else doc.wardrobes[0][head!] = c.value;
     let result: unknown;
-    try { const parsed = parseProject(platformStudio(), doc).wardrobes[0] as Record<string, any>; result = { value: tail ? parsed.construction?.[tail] : parsed[head!] }; } catch { result = 'rejected'; }
+    try { const parsed = createProjectCodec({ studioCtx: platformStudio() }).parseProject(doc).wardrobes[0] as Record<string, any>; result = { value: tail ? parsed.construction?.[tail] : parsed[head!] }; } catch { result = 'rejected'; }
     assert.deepEqual(result, savedBaseline.cases[c.name], c.name);
   }
 });

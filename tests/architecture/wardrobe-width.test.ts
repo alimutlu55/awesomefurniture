@@ -8,13 +8,14 @@ import { createCabinetSizeRange } from '../../src/application/commands/cabinet-s
 import { createTactileEdits } from '../../src/application/commands/tactile-edits';
 import { createSceneHistory } from '../../src/application/history/scene-history';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
-import { projectToScene } from '../../src/application/projects/editor-mapper';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 test('an empty wardrobe resizes to 20 cm and clamps smaller requests, with a 600 cm maximum', () => {
@@ -43,9 +44,9 @@ test('existing fittings keep their minimum clear width when the carcass minimum 
 });
 
 test('20 cm specifications import and survive save/reload; undersized specifications are rejected', () => {
-    const spec = (width: number) => parseDesignSpec(platformStudio(), { specVersion: 1, wardrobes: [{ width }] });
+    const spec = (width: number) => createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec({ specVersion: 1, wardrobes: [{ width }] });
     const built = buildFromSpec(spec(20), 'narrow', { offer: PLATFORM_OFFER }); assert.ok(built.ok);
-    const reopened = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), built.project)));
+    const reopened = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(built.project)));
     assert.ok(reopened); assert.equal(reopened.wardrobes[0]!.state.w, 20); assert.equal(reopened.wardrobes[0]!.state.n, 1);
     assert.equal(buildFromSpec(spec(19.9), 'too-narrow', { offer: PLATFORM_OFFER }).ok, false);
 });

@@ -1,5 +1,5 @@
 import type { EditorScene } from './editor-scene';
-import { sceneToProject } from './editor-mapper';
+import { createEditorMapper } from './editor-mapper';
 import { technicalDrawings } from '../../domain/drawings/technical-drawings';
 import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
 import { DEFAULT_PLINTH_CM, plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
@@ -14,7 +14,8 @@ const wardrobePlinthHeight = (scene: EditorScene) => {
 
 /** Full resolved geometry, rather than the smaller intent spec used to create a design. */
 export function createImageDesignSpecification(studioCtx: StudioContext, scene: EditorScene) {
-  const project = sceneToProject(studioCtx, { schemaVersion: 1, id: 'render', name: 'Design', units: 'cm', wardrobes: [] }, scene);
+  const { sceneToProject } = createEditorMapper({ studioCtx });
+  const project = sceneToProject({ schemaVersion: 1, id: 'render', name: 'Design', units: 'cm', wardrobes: [] }, scene);
   const input = { studio: scene.studio, pieces: scene.wardrobes.map(({ state, ...piece }) => {
     const { sel: _sel, item: _item, divider: _divider, space: _space, open: _open, ...design } = state;
     return { ...piece, design };

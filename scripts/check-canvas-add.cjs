@@ -9,9 +9,9 @@ const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 const platform = catalogPort(platformCatalog());
 const {createDesignCommands}=require('../src/application/commands/design-commands.ts');
-const {sceneToProject}=require('../src/application/projects/editor-mapper.ts');
+const { createEditorMapper }=require('../src/application/projects/editor-mapper.ts');
 const {createProject}=require('../src/domain/project/project.ts');
-const {serializeProject}=require('../src/infrastructure/serialization/project-codec.ts');
+const { createProjectCodec }=require('../src/infrastructure/serialization/project-codec.ts');
 const { platformStudio } = require('../src/domain/catalog/studio-context.ts');
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH});try{
  for(const width of [375,1440]){
@@ -20,8 +20,8 @@ const { platformStudio } = require('../src/domain/catalog/studio-context.ts');
   await page.route('https://*.supabase.co/**',r=>r.fulfill({status:400,body:'{}'}));
   const state={...createEditorState(platform),w:315.6,h:167,d:80};createDesignCommands(platformStudio(), ()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }).addSpaceDivider();state.divider=-1;state.space=null;
   const scene={wardrobes:[{id:1,name:'Wardrobe',x:0,y:0,z:0,angle:0,state}],activeWardrobe:1,nextWardrobeId:2};
-  const project=sceneToProject(platformStudio(),createProject('canvas-add','Canvas Add'), scene);
-  const packed=deflateRawSync(serializeProject(platformStudio(), project)).toString('base64url');
+  const project=createEditorMapper({ studioCtx: platformStudio() }).sceneToProject(createProject('canvas-add','Canvas Add'), scene);
+  const packed=deflateRawSync(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(project)).toString('base64url');
   await page.goto((process.env.MOBILE_TEST_URL||'http://127.0.0.1:4173')+'/#design='+packed);
   const el=id=>page.locator(`[data-editor-id="${id}"]`),bar=el('toolbar'),add=()=>page.locator('.lbl.add:visible');
   // A design opens with nothing chosen: a tap on the wardrobe chooses it.

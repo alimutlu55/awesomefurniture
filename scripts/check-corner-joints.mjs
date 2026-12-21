@@ -12,17 +12,18 @@ import { marksToSvg } from '../src/presentation/drawings/paper-marks.ts';
 import { marksToPdf } from '../src/presentation/drawings/pdf-writer.ts';
 import { siteEntry } from './lib/site-entry.ts';
 import { PAPER } from '../src/presentation/drawings/sheet-layout.ts';
-import { projectToScene } from '../src/application/projects/editor-mapper.ts';
+import { createEditorMapper } from '../src/application/projects/editor-mapper.ts';
 import { installedCorners } from '../src/domain/drawings/corner-joints.ts';
 import { placePieces } from '../src/domain/drawings/room-pieces.ts';
 import { validateForManufacture } from '../src/domain/drawings/manufacturing-validation.ts';
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
 const testKnown = studioContext(testCatalog);
 
 const [source, output = 'output/corner-conventions'] = process.argv.slice(2);
 await mkdir(output, { recursive: true });
-const scene = source ? projectToScene(PLATFORM_KNOWN, JSON.parse(await readFile(source, 'utf8'))) : installationDrawingFixture();
+const scene = source ? projectToScene(JSON.parse(await readFile(source, 'utf8'))) : installationDrawingFixture();
 const input = drawingInputOf(scene), joint = installedCorners(testKnown, placePieces(testKnown, input)).find(j => j.blind);
 assert.ok(joint, 'reference needs a blind corner');
 const wallIndex = scene.studio.walls.findIndex(w => w.id === joint.owner.wall);

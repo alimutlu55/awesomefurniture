@@ -5,7 +5,7 @@ import test from 'node:test';
 import { appCatalog, appSpecOffer } from '../../src/app/audience';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
@@ -19,7 +19,7 @@ import { starterDesignFromUrl } from '../../src/domain/project/starter-design';
 import { MENU_KINDS } from '../../src/domain/wardrobe/fittings';
 import { POSSESSION_KEYS } from '../../src/domain/wardrobe/possessions';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { storagePieceSize } from '../../src/domain/catalog/stamp';
 import { piecePresetArt, piecePresetButtons } from '../../src/presentation/editor/piece-preset-art';
 import { alone } from './rule-fixtures';
@@ -33,6 +33,7 @@ const installedPort = () => catalogPort(testCatalog);
 const text = readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8');
 const testPage = pageCatalogOf({ business: 'joinery', profile: deserializeBusinessProfile(text), assets: '/businesses/joinery/' }), testCatalog = testPage.catalog;
 const testKnown = studioContext(testCatalog);
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: testKnown });
 
 const OAK = 'b:joinery:oak-chest';
 const room = () => {
@@ -86,7 +87,7 @@ test('joinery own presets · ?starter=piece&preset=b:joinery:oak-chest opens an 
   assert.deepEqual(starter, { kind: 'piece', preset: OAK });
   const project = buildStarterDesign(starter!, 'oak-starter', offer)!;
   assert.equal(project.name, 'My oak chest');
-  const state = projectToScene(testKnown, project)!.wardrobes[0]!.state;
+  const state = projectToScene(project)!.wardrobes[0]!.state;
   assert.equal(state.piecePreset, OAK);
   assert.equal(state.w, 100);
 });
@@ -95,7 +96,7 @@ test('joinery own presets · D3: a saved Oak chest opens, sizes and resets as on
   const { scene, commands } = room();
   commands.addCabinet(false, 'regular', undefined, presetChoice(testKnown, OAK));
   commands.setCabinetSize('w', 110);
-  const saved = serializeProject(studioContext(testCatalog), sceneToProject(testKnown, createProject('p', 'Oak'), scene));
+  const saved = createProjectCodec({ studioCtx: studioContext(testCatalog) }).serializeProject(sceneToProject(createProject('p', 'Oak'), scene));
   // The next joinery version retires the Oak chest.
   const profile = JSON.parse(text) as { collections: Record<string, { retired?: string[] }> };
   profile.collections['piece-presets']!.retired = [OAK];
@@ -104,7 +105,8 @@ test('joinery own presets · D3: a saved Oak chest opens, sizes and resets as on
   assert.equal(furnitureOffer(appCatalog(testPage)).offersPreset(OAK), true);
   // The page opened under that version reads and builds with its catalog.
   const retiredKnown = studioContext(retired.catalog);
-  const opened = projectToScene(retiredKnown, deserializeProject(studioContext(retired.catalog), saved))!;
+  const { projectToScene } = createEditorMapper({ studioCtx: retiredKnown });
+  const opened = projectToScene(createProjectCodec({ studioCtx: studioContext(retired.catalog) }).deserializeProject(saved))!;
   const state = opened.wardrobes[0]!.state;
   assert.equal(state.piecePreset, OAK);
   assert.equal(sizeKindOf(retiredKnown, state)?.key, 'chestPiece');

@@ -8,7 +8,7 @@ const { cleanStudio } = require('../src/domain/studio/studio-clean.ts');
 const { studioProblems } = require('../src/domain/studio/studio-validation.ts');
 const { lowerBoundary, COINCIDENT } = require('../src/domain/geometry/boundary.ts');
 const { createProject } = require('../src/domain/project/project.ts');
-const { serializeProject, deserializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
+const { createProjectCodec } = require('../src/infrastructure/serialization/project-codec.ts');
 const { platformStudio } = require('../src/domain/catalog/studio-context.ts');
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ≈ ${b}`);
@@ -19,7 +19,7 @@ test('a saved room with a point that meets its neighbour opens, and its shape is
   const c = s.ceilings[0], stored = JSON.parse(JSON.stringify(s));
   stored.ceilings[0].profile.splice(1, 0, { t: c.profile[1].t + 1e-7, y: c.profile[1].y });
   assert.match(studioProblems(PLATFORM_KNOWN, stored).join(), /These points meet/, 'the raw saved room is refused');
-  const project = deserializeProject(platformStudio(), JSON.stringify({ ...createProject('p', 'Saved'), studio: stored }));
+  const project = createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(JSON.stringify({ ...createProject('p', 'Saved'), studio: stored }));
   // The same room, with the doubled point gone (the kept copy differs from the original by 1e-7 cm).
   assert.equal(project.studio.ceilings[0].profile.length, c.profile.length, 'the doubled point is gone');
   project.studio.ceilings[0].profile.forEach((p, i) => { close(p.t, c.profile[i].t); close(p.y, c.profile[i].y); });
@@ -30,7 +30,7 @@ test('a saved room with a point that meets its neighbour opens, and its shape is
 test('a room that was already valid comes back from cleaning unchanged', () => {
   const s = addCeiling(rectangleStudio(400, 300), 'w1', 'box');
   assert.equal(cleanStudio(s), s, 'the same object');
-  assert.deepEqual(deserializeProject(platformStudio(), serializeProject(platformStudio(), { ...createProject('p', 'Ok'), studio: s })).studio, s);
+  assert.deepEqual(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject({ ...createProject('p', 'Ok'), studio: s })).studio, s);
 });
 
 test('a shape with nothing left over its wall is dropped when the wall changes length, not kept empty', () => {

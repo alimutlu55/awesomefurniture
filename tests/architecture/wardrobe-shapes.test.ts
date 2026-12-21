@@ -15,12 +15,13 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorState } from '../../src/application/projects/editor-scene';
-import { projectToScene, sceneDesignKey, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
-import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { sceneToProject, projectToScene, sceneDesignKey } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 const BASE = PLINTH + PANEL;
@@ -276,28 +277,28 @@ test('auto design on a shaped wardrobe keeps every fitting under the top', async
 test('shapes survive saving, reopening and dirty comparison; old projects stay regular', () => {
   const start = createFromTemplate('alcove', { known: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 });
   const s = scene(design(start.shape, { n: start.n, wt: start.wt }));
-  const project = sceneToProject(PLATFORM_KNOWN, createProject('p1', 'Shapes'), s.model.scene);
-  const json = serializeProject(platformStudio(), project);
-  const reopened = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), json))!;
+  const project = sceneToProject(createProject('p1', 'Shapes'), s.model.scene);
+  const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(project);
+  const reopened = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(json))!;
   assert.deepEqual(reopened.wardrobes[0]!.state.shape, s.state().shape);
-  assert.equal(sceneDesignKey(PLATFORM_KNOWN, reopened), sceneDesignKey(PLATFORM_KNOWN, s.model.scene));
+  assert.equal(sceneDesignKey(reopened), sceneDesignKey(s.model.scene));
   // Changing only the skeleton marks the design as changed.
   const edited = structuredClone(s.model.scene);
   edited.wardrobes[0]!.state.shape = setPoint(edited.wardrobes[0]!.state.shape!, 0, { y: 220 });
-  assert.notEqual(sceneDesignKey(PLATFORM_KNOWN, edited), sceneDesignKey(PLATFORM_KNOWN, s.model.scene));
+  assert.notEqual(sceneDesignKey(edited), sceneDesignKey(s.model.scene));
   // Projects saved before shapes existed have none and open as regular wardrobes.
-  const legacy = sceneToProject(PLATFORM_KNOWN, createProject('p2', 'Legacy'), scene(design()).model.scene);
+  const legacy = sceneToProject(createProject('p2', 'Legacy'), scene(design()).model.scene);
   assert.equal('shape' in legacy.wardrobes[0]!, false);
-  assert.equal(projectToScene(PLATFORM_KNOWN, parseProject(platformStudio(), JSON.parse(serializeProject(platformStudio(), legacy))))!.wardrobes[0]!.state.shape, undefined);
+  assert.equal(projectToScene(createProjectCodec({ studioCtx: platformStudio() }).parseProject(JSON.parse(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(legacy))))!.wardrobes[0]!.state.shape, undefined);
 });
 
 test('saved shapes are validated against the editor rules', () => {
   const s = scene(design(sloped, { n: 1 }));
-  const project = sceneToProject(PLATFORM_KNOWN, createProject('p1', 'Shapes'), s.model.scene);
+  const project = sceneToProject(createProject('p1', 'Shapes'), s.model.scene);
   const broken = structuredClone(project) as unknown as { wardrobes: { shape: WardrobeShape; dimensions: { height: number } }[] };
   broken.wardrobes[0]!.shape.top[0]!.y = 10;
-  assert.throws(() => parseProject(platformStudio(), broken), /Invalid wardrobe shape/);
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(broken), /Invalid wardrobe shape/);
   const mismatched = structuredClone(project) as unknown as typeof broken;
   mismatched.wardrobes[0]!.dimensions.height = 240;
-  assert.throws(() => parseProject(platformStudio(), mismatched), /height disagrees/);
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(mismatched), /height disagrees/);
 });

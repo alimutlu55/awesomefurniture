@@ -113,15 +113,16 @@ test('purposes · keys are unique words with labels, and zone priorities are nam
 });
 
 test('saved projects · every fitting kind with every purpose it offers survives saving', async () => {
-  const { sceneToProject, projectToScene } = await import('../../src/application/projects/editor-mapper');
+  const { createEditorMapper } = await import('../../src/application/projects/editor-mapper');
+  const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
   const { createProject } = await import('../../src/domain/project/project');
-  const { deserializeProject, serializeProject } = await import('../../src/infrastructure/serialization/project-codec');
+  const { createProjectCodec } = await import('../../src/infrastructure/serialization/project-codec');
   const state = createEditorState(platformPort);
   Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0, dividers: [] });
   const items = defs.flatMap(f => compatiblePurposes(f.key).map(purpose => ({ k: f.key, purpose, h: f.height })));
   state.secs[0] = items as never;
   const scene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const back = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), scene as never))))!;
+  const back = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), scene as never))))!;
   const saved = back.wardrobes[0]!.state.secs[0]!.map(it => [it.k, it.purpose]);
   assert.deepEqual(saved, items.map(it => [it.k, it.purpose]));
 });

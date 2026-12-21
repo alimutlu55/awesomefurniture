@@ -1,6 +1,6 @@
 import { PLATFORM_KNOWN, PLATFORM_CATALOG } from '../helpers/platform-catalog';
 import { test } from 'node:test';
-import { projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
@@ -15,6 +15,7 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import type { ProjectDocument } from '../../src/domain/project/project';
 import { featuresPort } from '../../src/domain/features/feature-on';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformFeatures = featuresPort(platformCatalog(), 'clients');
 
 /** The welcome for AI agents: the guide, window.furnidraw, WebMCP tools and design links. */
@@ -118,7 +119,7 @@ test('inspect · an agent gets the design check, passport and three prices of a 
 test('change adds to and edits the design shown as one undo step; save keeps it as the editor saves it', async () => {
   let scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, saves = 0;
   const said: string[] = [], shown: ProjectDocument[] = [];
-  const e = { scene: () => scene, notify: (m: string) => { said.push(m); }, replaceDesign: (p: ProjectDocument) => { shown.push(p); scene = projectToScene(PLATFORM_KNOWN, p)!; } };
+  const e = { scene: () => scene, notify: (m: string) => { said.push(m); }, replaceDesign: (p: ProjectDocument) => { shown.push(p); scene = projectToScene(p)!; } };
   const api = createAgentApi(PLATFORM_CATALOG, () => e, { href: 'https://example.test/editor' }, () => {}, () => platformFeatures, async () => { saves += 1; return true; });
   assert.equal(api.build({ specVersion: 1, room: { width: 400, depth: 350 }, wardrobes: [{ against: 1, width: 200 }] }).ok, true);
 
@@ -140,7 +141,7 @@ test('change adds to and edits the design shown as one undo step; save keeps it 
 
 test('share gives the Share menu\'s short link for the design shown; where it cannot be saved, a link that carries it', async () => {
   let scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, shares = 0;
-  const e = { scene: () => scene, notify: () => {}, replaceDesign: (p: ProjectDocument) => { scene = projectToScene(PLATFORM_KNOWN, p)!; } };
+  const e = { scene: () => scene, notify: () => {}, replaceDesign: (p: ProjectDocument) => { scene = projectToScene(p)!; } };
   const calls: unknown[] = [];
   const track = (name: string, properties: unknown) => { if (name === 'agent_api_invoked') calls.push(properties); };
   const at = { href: 'https://example.test/editor/' };
@@ -168,7 +169,7 @@ test('share gives the Share menu\'s short link for the design shown; where it ca
 test('a link a chat app changed on the way still opens: its dashes are put back', async () => {
   assert.equal(mendedCode('ab\u2013cd\u2014ef-g_h'), 'ab--cd---ef-g_h');
   // A design link whose code holds "--", pasted through an app that made it a dash.
-  const scene: EditorScene = projectToScene(PLATFORM_KNOWN, checkSpec(PLATFORM_CATALOG, { specVersion: 1, wardrobes: [{ width: 200 }] }).project!)!;
+  const scene: EditorScene = projectToScene(checkSpec(PLATFORM_CATALOG, { specVersion: 1, wardrobes: [{ width: 200 }] }).project!)!;
   let link = '';
   for (let n = 0; n < 400 && !link.includes('--'); n++) link = await designLink(platformStudio(), scene, 'https://example.test/editor/', 'Design ' + n);
   assert.ok(link.includes('--'), 'a code with two hyphens in a row');

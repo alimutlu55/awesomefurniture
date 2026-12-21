@@ -10,6 +10,7 @@ import { PARAMETERS, applies, param } from '../../domain/construction/parameters
 import { KITCHEN_PRESETS } from '../../domain/kitchen/kitchen-design';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
 import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
 /**
  * How a piece is dressed and built, as the report gives it beside its inside: what each part is finished in, its handles,
@@ -49,32 +50,38 @@ export function pieceKind(state: EditorState): string {
   return 'kitchen:' + (KITCHEN_PRESETS.find(p => p.unit === state.unit && kinds(p.parts) === has)?.key ?? state.unit ?? '');
 }
 
-/** `hung`: whether a door hangs in any of its door spaces (the report's `doors`). */
-export function describeDress(studioCtx: StudioContext, state: EditorState, hung: boolean): PieceDress {
-  const materials = resolveMaterials(state), zones = boardFinishZones(state);
-  // The back and the drawers follow the carcass until they are given their own.
-  const follows = (zone: string) => zone === 'backing' || zone === 'drawers' ? materials.carcassDecorId : null;
-  const finishes = Object.fromEntries(zones.map(zone => [zone, materials[materialZoneFields[zone as keyof typeof materialZoneFields]] ?? follows(zone)]));
-  const doors = pieceCapabilities(studioCtx, state).doors === true, handle = resolveHandle(studioCtx, materials), fronts = state.fronts, sliding = fronts?.sliding;
-  const own: Record<string, { style?: string; handle?: string; finish?: string }> = {};
-  for (const [key, leaf] of Object.entries(fronts?.leaves ?? {})) {
-    const entry = { ...(leaf.style ? { style: leaf.style } : {}), ...(leaf.handle?.kind || leaf.handle?.finish ? { handle: [leaf.handle.kind, leaf.handle.size, leaf.handle.finish].filter(v => v !== undefined).join(' ') } : {}),
-      ...(leaf.decor ? { finish: leaf.decor } : {}) };
-    if (Object.keys(entry).length) own[key] = entry;
+/** A piece described for an agent under the studio's items. */
+export function createPieceDescriber({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createPieceDescriber');
+
+  /** `hung`: whether a door hangs in any of its door spaces (the report's `doors`). */
+  function describeDress(state: EditorState, hung: boolean): PieceDress {
+    const materials = resolveMaterials(state), zones = boardFinishZones(state);
+    // The back and the drawers follow the carcass until they are given their own.
+    const follows = (zone: string) => zone === 'backing' || zone === 'drawers' ? materials.carcassDecorId : null;
+    const finishes = Object.fromEntries(zones.map(zone => [zone, materials[materialZoneFields[zone as keyof typeof materialZoneFields]] ?? follows(zone)]));
+    const doors = pieceCapabilities(studioCtx, state).doors === true, handle = resolveHandle(studioCtx, materials), fronts = state.fronts, sliding = fronts?.sliding;
+    const own: Record<string, { style?: string; handle?: string; finish?: string }> = {};
+    for (const [key, leaf] of Object.entries(fronts?.leaves ?? {})) {
+      const entry = { ...(leaf.style ? { style: leaf.style } : {}), ...(leaf.handle?.kind || leaf.handle?.finish ? { handle: [leaf.handle.kind, leaf.handle.size, leaf.handle.finish].filter(v => v !== undefined).join(' ') } : {}),
+        ...(leaf.decor ? { finish: leaf.decor } : {}) };
+      if (Object.keys(entry).length) own[key] = entry;
+    }
+    const kitchen = standsInRuns(state) && !isFixture(state);
+    return {
+      finishes,
+      handle: doors || (state.secs ?? []).flat().length ? { kind: handle.kind.key, size: handle.size ?? null, finish: handle.finish } : null,
+      metal: materials.internalAccessoryFinish,
+      fronts: doors ? {
+        kind: sliding ? 'sliding' : !hung ? 'none' : state.doors === 'glass' ? 'glass' : 'hinged',
+        style: fronts?.style ?? DEFAULT_FRONT.style, overlay: fronts?.overlay ?? null, reveal: fronts?.reveal ?? null,
+        ...(sliding ? { sliding: { leaves: sliding.leaves ?? null, tracks: sliding.tracks ?? null, carriage: sliding.carriage ?? null, build: sliding.build ?? null, softClose: !!sliding.softClose } } : {}),
+        own,
+      } : null,
+      stand: standOf(state),
+      drawerFronts: drawerFrontChoices(state).length ? state.drawerFronts ?? 'inner' : null,
+      settings: kitchen ? Object.fromEntries(KITCHEN_FIELDS.filter(p => applies(studioCtx, state, p.key)).map(p => [kebab(p.key), Math.round(param(studioCtx, state, p.key) * 10) / 10])) : {},
+    };
   }
-  const kitchen = standsInRuns(state) && !isFixture(state);
-  return {
-    finishes,
-    handle: doors || (state.secs ?? []).flat().length ? { kind: handle.kind.key, size: handle.size ?? null, finish: handle.finish } : null,
-    metal: materials.internalAccessoryFinish,
-    fronts: doors ? {
-      kind: sliding ? 'sliding' : !hung ? 'none' : state.doors === 'glass' ? 'glass' : 'hinged',
-      style: fronts?.style ?? DEFAULT_FRONT.style, overlay: fronts?.overlay ?? null, reveal: fronts?.reveal ?? null,
-      ...(sliding ? { sliding: { leaves: sliding.leaves ?? null, tracks: sliding.tracks ?? null, carriage: sliding.carriage ?? null, build: sliding.build ?? null, softClose: !!sliding.softClose } } : {}),
-      own,
-    } : null,
-    stand: standOf(state),
-    drawerFronts: drawerFrontChoices(state).length ? state.drawerFronts ?? 'inner' : null,
-    settings: kitchen ? Object.fromEntries(KITCHEN_FIELDS.filter(p => applies(studioCtx, state, p.key)).map(p => [kebab(p.key), Math.round(param(studioCtx, state, p.key) * 10) / 10])) : {},
-  };
+  return { describeDress };
 }

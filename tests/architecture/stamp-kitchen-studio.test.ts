@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { studioContext } from '../../src/domain/catalog/studio-context';
@@ -17,7 +17,7 @@ import { DEFAULT_CONSTRUCTION } from '../../src/domain/make/make-construction';
 import { createProject } from '../../src/domain/project/project';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -58,6 +58,7 @@ const testProfile = {
 };
 const testCatalog = catalogFromSource({ business, profile: testProfile });
 const testKnown = studioContext(testCatalog);
+const { sceneToProject } = createEditorMapper({ studioCtx: testKnown });
 /** What kitchen-studio stamps on a new base unit's construction: its 30–90 cm widths. */
 const baseUnitLimits = { ...DEFAULT_CONSTRUCTION, sizeLimitsMm: { kind: 'baseUnit', w: { min: 300, max: 900 } } };
 
@@ -71,6 +72,8 @@ test('reset replaces stock-backed construction together with the cabinet finish'
   }, { business });
   assert.ok(priorDefaults.ok);
   const known = studioContext(testCatalog);
+  const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: known });
+  const { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: known });
   for (const original of [createInitialDesign(), createKitchenDesign(known, 'base', 'drawers')]) {
     const stamped = stampNewPiece(original, priorDefaults.catalog, known);
     assert.deepEqual(stamped.skipped, []);
@@ -78,13 +81,13 @@ test('reset replaces stock-backed construction together with the cabinet finish'
     cabinet.state = { ...stamped.design, sel: 0, item: -1, divider: -1, space: null, open: false };
     const scene: EditorScene = { wardrobes: [cabinet], activeWardrobe: 1, nextWardrobeId: 2 };
     const project = createProject('reset-stock', 'Reset stock');
-    const save = () => serializeProject(known, sceneToProject(known, project, scene));
+    const save = () => serializeProject(sceneToProject(project, scene));
     assert.equal(cabinet.state.materials?.carcassDecorId, resetStockId);
     assert.equal(param(known, cabinet.state, 'carcassThickness'), 19);
     save();
 
     assert.equal(createSceneCommands(() => scene, { studioCtx: installedPort() }).resetCabinet(), true);
-    const reopened = projectToScene(known, deserializeProject(known, save()))!.wardrobes[0]!.state;
+    const reopened = projectToScene(deserializeProject(save()))!.wardrobes[0]!.state;
     // The stock-backed construction is gone; a kitchen unit keeps only the studio's base unit widths (B15).
     assert.deepEqual(reopened.construction, original.product === 'kitchen' ? baseUnitLimits : undefined);
     const sides = makePiece(known, alone(reopened), 1)!.parts.filter(part => part.name === 'Side');
@@ -108,7 +111,7 @@ test('new kitchen units save the plinth and keep the original carcass', () => {
   assert.deepEqual(added.state.secs, base.secs);
   // No carcass stock: the construction holds only the studio's base unit widths (B15).
   assert.deepEqual(added.state.construction, baseUnitLimits);
-  const json = serializeProject(platformStudio(), sceneToProject(testKnown, createProject('kitchen', 'Kitchen'), scene));
+  const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('kitchen', 'Kitchen'), scene));
   assert.equal(JSON.parse(json).wardrobes[0].plinthHeight, 10);
 
   assert.equal(commands.setKitchenConstruction('plinthHeight', 13), true);

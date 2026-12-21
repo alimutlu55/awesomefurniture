@@ -4,18 +4,20 @@ import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { designFromLink, designLink, hasDesign } from '../../src/app/design-link';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { describeScene } from '../../src/application/spec/describe-scene';
-import { projectToScene } from '../../src/application/projects/editor-mapper';
-import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createSceneDescriber } from '../../src/application/spec/describe-scene';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { EXAMPLE_SPEC } from '../../src/app/agent-api';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
+const { describeScene } = createSceneDescriber({ studioCtx: PLATFORM_KNOWN });
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 
 /** Share links: the whole design in the link, so it reopens exactly as it was shared, on any device. */
 
 const scene = () => {
-  const built = buildFromSpec(parseDesignSpec(platformStudio(), EXAMPLE_SPEC), 'p', { offer: PLATFORM_OFFER });
+  const built = buildFromSpec(createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec(EXAMPLE_SPEC), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  return projectToScene(PLATFORM_KNOWN, built.project)!;
+  return projectToScene(built.project)!;
 };
 
 test('a shared design reopens exactly as it was: room, ceilings, wardrobes and their fittings', async () => {
@@ -24,8 +26,8 @@ test('a shared design reopens exactly as it was: room, ceilings, wardrobes and t
   assert.equal(url.origin + url.pathname + url.search, 'https://example.test/editor?x=1');
   assert.ok(hasDesign(url.hash));
   assert.ok(link.length < 4000, 'short enough for messages and chat apps: ' + link.length);
-  const reopened = projectToScene(PLATFORM_KNOWN, await designFromLink(platformStudio(), url.hash))!;
-  assert.deepEqual(describeScene(PLATFORM_KNOWN, reopened), describeScene(PLATFORM_KNOWN, shared));
+  const reopened = projectToScene(await designFromLink(platformStudio(), url.hash))!;
+  assert.deepEqual(describeScene(reopened), describeScene(shared));
   const fittings = (s: typeof shared) => s.wardrobes.map(w => structuredClone([w.state.secs, w.state.dividers, w.state.doors, w.state.fin, w.state.shape]));
   assert.ok(shared.wardrobes[0]!.state.secs.some(s => s.length > 0), 'the example has fittings');
   assert.deepEqual(fittings(reopened), fittings(shared), 'every fitting where it was');

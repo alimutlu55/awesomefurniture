@@ -11,8 +11,9 @@ const { createEditorModel } = require('../src/application/projects/editor-model.
 const { createSceneHistory } = require('../src/application/history/scene-history.ts');
 const { createSceneCommands } = require('../src/application/commands/scene-commands.ts');
 const { createProject } = require('../src/domain/project/project.ts');
-const { sceneToProject, projectToScene } = require('../src/application/projects/editor-mapper.ts');
-const { serializeProject, deserializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
+const { createEditorMapper } = require('../src/application/projects/editor-mapper.ts');
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { createProjectCodec } = require('../src/infrastructure/serialization/project-codec.ts');
 const { platformStudio } = require('../src/domain/catalog/studio-context.ts');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
@@ -48,12 +49,12 @@ test('split walls retain the selected paint and surface finish', () => {
 test('paint survives save/reopen and legacy wall data still uses the existing default appearance', () => {
     const model = createEditorModel(platform);
     model.scene.studio = paintWalls(createStudio('bedroom'), 'w1', { color: '#9da995', finish: 'eggshell' });
-    const project = sceneToProject(PLATFORM_KNOWN, createProject('paint', 'Paint'), model.scene);
-    const reopened = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), project)));
+    const project = sceneToProject(createProject('paint', 'Paint'), model.scene);
+    const reopened = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(project)));
     assert.deepEqual(reopened.studio, model.scene.studio);
     assert.deepEqual(wallAppearance(reopened.studio.walls[1]), { color: '#e2d9cc', finish: 'matte' });
     const invalid = structuredClone(project); invalid.studio.walls[0].color = 'invalid';
-    assert.throws(() => serializeProject(platformStudio(), invalid));
+    assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).serializeProject(invalid));
 });
 
 test('painting supports Undo/Redo without changing wardrobe dimensions or contents', () => {

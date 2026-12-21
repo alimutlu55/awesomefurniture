@@ -8,7 +8,8 @@ const { buildFromSpec, specOffer } = require('../src/application/spec/build-from
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 /** The platform's offer and items: buildFromSpec holds a spec to the offer it is given (B23, B67). */
 const offer = specOffer(platformCatalog());
-const {projectToScene}=require('../src/application/projects/editor-mapper.ts');
+const { createEditorMapper }=require('../src/application/projects/editor-mapper.ts');
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const {flushAgainst}=require('../src/domain/studio/studio-placement.ts');
 const {studioPlacementObstacles}=require('../src/domain/studio/studio-obstacles.ts');
 const {createCabinetGeometry}=require('../src/domain/geometry/cabinet-geometry.js');
@@ -28,7 +29,7 @@ const roomSpec={specVersion:1,room:{width:150,depth:115,height:270,openings:[{wa
    // so it is built to fit, inside the walls and under the ceiling, rather than refused.
    const spec=tiny?{specVersion:1,room:{width:70,depth:60,height:150},wardrobes:[]}:withDoor?roomSpec:{...roomSpec,room:{...roomSpec.room,openings:[]}};
    const built=buildFromSpec(spec,'studio-regression',{offer});assert.ok(built.ok);
-   const studio=projectToScene(PLATFORM_KNOWN, built.project).studio;
+   const studio=projectToScene(built.project).studio;
    await page.goto(baseURL+'/#spec='+encodeURIComponent(JSON.stringify(spec)));
    const el=id=>page.locator(`[data-editor-id="${id}"]`),report=()=>page.evaluate(()=>window.furnidraw.describe());
    await page.locator('[data-editor-id="add-furniture-btn"]').waitFor();await page.waitForTimeout(500);

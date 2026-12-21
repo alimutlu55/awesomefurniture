@@ -7,11 +7,12 @@ import {createWardrobeGeometry} from '../../src/domain/geometry/wardrobe-geometr
 import {createPlannerService} from '../../src/application/projects/planner-service';
 import {scoreLayout} from '../../src/domain/planner/layout-score';
 import {createProject} from '../../src/domain/project/project';
-import {sceneToProject,projectToScene} from '../../src/application/projects/editor-mapper';
-import {serializeProject,deserializeProject} from '../../src/infrastructure/serialization/project-codec';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platform = catalogPort(platformCatalog());
 
 test('selection preview applies existing items and divider cuts and persists with equal manual score',()=>{
@@ -24,7 +25,7 @@ test('selection preview applies existing items and divider cuts and persists wit
  const rating=scoreLayout(geometry.currentLayout().sections,geometry.plannerConfig(),state.dividers);
  assert.equal(rating.metrics.valid,true);assert.equal(rating.score,p.score);
  const scene={wardrobes:[{id:1,name:'Selection',x:0,y:0,z:0,angle:0,state}],activeWardrobe:1,nextWardrobeId:2};
- const restored=projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN,createProject('selection','Selection'), scene))))!;
+ const restored=projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('selection','Selection'), scene))))!;
  assert.deepEqual(restored.wardrobes[0]!.state.dividers,state.dividers);
  assert.deepEqual(restored.wardrobes[0]!.state.secs,state.secs);
 });

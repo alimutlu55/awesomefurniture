@@ -45,7 +45,7 @@ test('pointer movement snaps a 1 mm gap while preserving larger gaps', () => {
   const { model, history } = fixture(), commands = createSceneCommands(() => model.scene, { studioCtx: platformPort });
   const group = new THREE.Group(), interactionState = { wardrobeGesture: null };
   let forced = 0;
-  const drag = createCabinetDrag({ model, history, interactionState, renderState: { Gr: group, hits: [] },
+  const drag = createCabinetDrag({ known: platformPort, model, history, interactionState, renderState: { Gr: group, hits: [] },
     dom: {}, inspector: { inside: () => false, hidePop() {}, update() {} }, camera: { camRelease() {} },
     cameraState: { el: 1 }, resources: { cv: { style: {} } },
     picking: { screenPoint: (p: THREE.Vector3) => ({ x: p.x * 100, y: p.z * 100 }),

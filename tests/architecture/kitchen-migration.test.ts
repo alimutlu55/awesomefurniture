@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createKitchenDesign, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import { createProject } from '../../src/domain/project/project';
-import { projectToScene, sceneToProject, startingScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
 import { cabinetDoorLeaves, cabinetDoors } from '../../src/domain/wardrobe/door-layout';
 import { isLegacyKitchenUnit, migrateKitchenDoors } from '../../src/domain/kitchen/kitchen-migration';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
@@ -19,7 +19,7 @@ import { cornerFaceWidths } from '../../src/domain/drawings/corner-widths';
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
 import { makePlacedPiece } from '../../src/domain/make/make-parts';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { clearFittingHinges, fittingFrontSpaces, fittingHingeSide, hangsItsFront, migrateFittingFronts, setFittingHinge } from '../../src/domain/kitchen/fitting-fronts';
 import { leafKey } from '../../src/domain/wardrobe/front-styles';
 import { readFileSync } from 'node:fs';
@@ -50,7 +50,7 @@ function savedKitchen() {
 test('a saved kitchen opens as it looked: the sink behind its door hinged right, the drawers and the empty unit as they were', () => {
   const { scene, designs } = savedKitchen();
   assert.ok(designs.every(isLegacyKitchenUnit));
-  const opened = projectToScene(PLATFORM_KNOWN, parseProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('k', 'Kitchen'), scene)))!;
+  const opened = createEditorMapper({ studioCtx: PLATFORM_KNOWN }).projectToScene(createProjectCodec({ studioCtx: platformStudio() }).parseProject(createEditorMapper({ studioCtx: PLATFORM_KNOWN }).sceneToProject(createProject('k', 'Kitchen'), scene)))!;
   const [sink, drawers, empty] = opened.wardrobes.map(w => w.state);
   const [leaf, more] = leavesOf(sink!);
   assert.ok(leaf && !more, 'one door');
@@ -62,7 +62,7 @@ test('a saved kitchen opens as it looked: the sink behind its door hinged right,
   assert.equal(empty!.doors, 'none', 'the empty unit stays open');
   assert.equal(leavesOf(empty!).length, 0);
   // Saved and opened again: the same; the migration a second time changes nothing.
-  const again = projectToScene(PLATFORM_KNOWN, sceneToProject(PLATFORM_KNOWN, createProject('k', 'Kitchen'), opened))!;
+  const again = createEditorMapper({ studioCtx: PLATFORM_KNOWN }).projectToScene(createEditorMapper({ studioCtx: PLATFORM_KNOWN }).sceneToProject(createProject('k', 'Kitchen'), opened))!;
   assert.deepEqual(again.wardrobes.map(w => w.state), opened.wardrobes.map(w => w.state));
   for (const w of opened.wardrobes) assert.equal(migrateKitchenDoors(known, w.state), w.state, 'a no-op');
 });
@@ -82,6 +82,7 @@ test('an appliance keeps its own front: an oven tower saved before doors is give
 // editor opens it, both from the form saved before C2 and from a piece saved now, and compared with what develop built
 // before C2 (tests/fixtures/c2-built-before.json, recorded there by the same dump).
 const known = platformStudio();
+const { parseProject, serializeProject } = createProjectCodec({ studioCtx: known });
 const BEFORE = JSON.parse(readFileSync('tests/fixtures/c2-built-before.json', 'utf8')) as Record<string, string>;
 function sceneOf(placed: readonly Placed[]): EditorScene {
   const scene = startingScene();
@@ -93,7 +94,7 @@ function sceneOf(placed: readonly Placed[]): EditorScene {
 /** A scene as it was saved before C2: no Shelves fitting writes its shelves, no opening a front type; a fridge's or a
  * corner's hinge side on its fitting. */
 function savedBeforeC2(scene: EditorScene): ProjectDocument {
-  const doc = sceneToProject(known, createProject('k', 'K'), scene);
+  const doc = createEditorMapper({ studioCtx: known }).sceneToProject(createProject('k', 'K'), scene);
   return { ...doc, wardrobes: doc.wardrobes.map(w => {
     const leaves = Object.fromEntries(Object.entries(w.fronts?.leaves ?? {}).map(([k, { type: _type, ...rest }]) => [k, rest] as const).filter(([, v]) => Object.keys(v).length));
     const { leaves: _was, ...fronts } = w.fronts ?? {};
@@ -123,7 +124,7 @@ function built(scene: EditorScene) {
   return { make, hardware: hardwareList(known, pieces), fronts };
 }
 const hash = (scene: EditorScene) => createHash('sha256').update(JSON.stringify(built(scene))).digest('hex');
-const opened = (doc: ProjectDocument) => projectToScene(known, parseProject(known, structuredClone(doc)))!;
+const opened = (doc: ProjectDocument) => createEditorMapper({ studioCtx: known }).projectToScene(parseProject(structuredClone(doc)))!;
 const cases: [string, Placed[]][] = [...kitchenCases(), ...goldenWardrobes().map(([name, design]) => [`golden ${name}`, [{ design }]] as [string, Placed[]])];
 test('the cases include a full-height fridge housing, a split fridge, a flap, both corners and a corner with its strip', () => {
   const designs = cases.flatMap(([, placed]) => placed.map(p => p.design));
@@ -137,20 +138,20 @@ test('the cases include a full-height fridge housing, a split fridge, a flap, bo
   assert.deepEqual(Object.keys(BEFORE).filter(k => !k.startsWith('_')), cases.map(([name]) => name), 'recorded for every case');
 });
 for (const [name, placed] of cases) test(`${name}: built as develop built it, from the form saved before C2 and from one saved now; saved again unchanged`, () => {
-  const before = savedBeforeC2(sceneOf(placed)), migrated = parseProject(known, structuredClone(before));
+  const before = savedBeforeC2(sceneOf(placed)), migrated = parseProject(structuredClone(before));
   assert.equal(hash(opened(before)), BEFORE[name], 'saved before C2, opened now: boards, holes, fittings, steps, hardware list and fronts as develop built them');
-  assert.equal(hash(opened(sceneToProject(known, createProject('k', 'K'), sceneOf(placed)))), BEFORE[name], 'saved now and opened: the same');
+  assert.equal(hash(opened(createEditorMapper({ studioCtx: known }).sceneToProject(createProject('k', 'K'), sceneOf(placed)))), BEFORE[name], 'saved now and opened: the same');
   for (const w of migrated.wardrobes) for (const s of w.sections) for (const it of s.items) {
     if (hangsItsFront(it.kind)) assert.equal(it.editorItem?.hinge, undefined, `${name}: a hung front's hinge side is not its fitting's`);
   }
-  assert.deepEqual(parseProject(known, migrated), migrated, 'opened again: nothing to migrate');
-  const resaved = sceneToProject(known, createProject('k', 'K'), projectToScene(known, migrated)!);
-  assert.deepEqual(parseProject(known, resaved), parseProject(known, sceneToProject(known, createProject('k', 'K'), projectToScene(known, parseProject(known, resaved))!)), 'saved and opened again: the same');
-  assert.deepEqual(JSON.parse(serializeProject(known, migrated)), migrated);
+  assert.deepEqual(parseProject(migrated), migrated, 'opened again: nothing to migrate');
+  const resaved = createEditorMapper({ studioCtx: known }).sceneToProject(createProject('k', 'K'), createEditorMapper({ studioCtx: known }).projectToScene(migrated)!);
+  assert.deepEqual(parseProject(resaved), parseProject(createEditorMapper({ studioCtx: known }).sceneToProject(createProject('k', 'K'), createEditorMapper({ studioCtx: known }).projectToScene(parseProject(resaved))!)), 'saved and opened again: the same');
+  assert.deepEqual(JSON.parse(serializeProject(migrated)), migrated);
 });
 
 test('a fitting\'s hung front is in the fronts model: a fridge\'s doors, a flap, a corner\'s door and blind leaf, a cover, with their hinge side', () => {
-  const doc = (n: string) => parseProject(known, savedBeforeC2(sceneOf(cases.find(([name]) => name === n)![1]))).wardrobes[0]!.fronts?.leaves;
+  const doc = (n: string) => parseProject(savedBeforeC2(sceneOf(cases.find(([name]) => name === n)![1]))).wardrobes[0]!.fronts?.leaves;
   assert.deepEqual(doc('a split fridge hinged right'), { '0.0': { hinge: 'right', type: 'hinged' }, '0.1': { hinge: 'right', type: 'hinged' } });
   assert.deepEqual(doc('a flap'), { '0.0': { type: 'lift-up' } });
   assert.deepEqual(doc('a cover panel'), { '0.0': { type: 'fixed' } });
@@ -177,10 +178,10 @@ test('a hung front\'s settings move with the model: Hinge side writes the openin
 });
 
 test('a wardrobe project is saved and read exactly as before; an unknown version is still refused', () => {
-  const doc = sceneToProject(known, createProject('w', 'Wardrobe'), sceneOf(goldenWardrobes().map(([, design]) => ({ design }))));
+  const doc = createEditorMapper({ studioCtx: known }).sceneToProject(createProject('w', 'Wardrobe'), sceneOf(goldenWardrobes().map(([, design]) => ({ design }))));
   assert.ok(!JSON.stringify(doc).includes('"shelves"'), 'no wardrobe fitting writes shelves');
-  assert.equal(parseProject(known, doc) === doc, false);
-  assert.deepEqual(parseProject(known, doc), parseProject(known, structuredClone(doc)));
-  assert.deepEqual(parseProject(known, doc), JSON.parse(JSON.stringify(parseProject(known, doc))));
-  assert.throws(() => parseProject(known, { ...doc, schemaVersion: 2 }));
+  assert.equal(parseProject(doc) === doc, false);
+  assert.deepEqual(parseProject(doc), parseProject(structuredClone(doc)));
+  assert.deepEqual(parseProject(doc), JSON.parse(JSON.stringify(parseProject(doc))));
+  assert.throws(() => parseProject({ ...doc, schemaVersion: 2 }));
 });

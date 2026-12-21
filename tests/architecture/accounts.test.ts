@@ -5,8 +5,8 @@ import { AccountError, mergeGuest, type AccountStore, type Identity } from '../.
 import { handleAccount, type AccountRuntime } from '../../src/infrastructure/account/account-http';
 import { handleApi } from '../../src/app/api-router';
 import { FURNIDRAW_BUSINESS } from './furnidraw-business';
-import { adoptGuest, declineGuest, handOver, rememberGuest } from '../../src/infrastructure/account/guest-handover';
-import { hasDesignWork } from '../../src/application/account/guest-work';
+import { adoptGuest, declineGuest, createGuestHandover, rememberGuest } from '../../src/infrastructure/account/guest-handover';
+import { createGuestWork } from '../../src/application/account/guest-work';
 import { offerCopy } from '../../src/presentation/account/account-sheet';
 import { adoptDrafts, createBrowserDrafts, forgetDrafts } from '../../src/infrastructure/persistence/browser-drafts';
 import { connectSessions } from '../../src/app/session-platform';
@@ -16,6 +16,7 @@ import { createEditorModel } from '../../src/application/projects/editor-model';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { hasDesignWork } = createGuestWork({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 const guest: Identity = { id: 'a0000000-0000-4000-8000-000000000001', anonymous: true, email: null };
@@ -123,14 +124,14 @@ test('after signing in, a guest with real work is offered to the person, and not
   const landing = { ...FRESH, id: 'landing-2' };
   const remember = async () => { await rememberGuest(fakeClient(sessionOf(guest.id, true)), storage); };
 
-  assert.deepEqual(await handOver(platformStudio(), signedIn, project, storage, fetcher), { status: 'none' }, 'nothing remembered');
+  assert.deepEqual(await createGuestHandover({ studioCtx: platformStudio() }).handOver(signedIn, project, storage, fetcher), { status: 'none' }, 'nothing remembered');
   await remember();
-  assert.deepEqual(await handOver(platformStudio(), fakeClient(sessionOf(guest.id, true)), project, storage, fetcher), { status: 'none' }, 'still the same guest: signing in is not finished');
+  assert.deepEqual(await createGuestHandover({ studioCtx: platformStudio() }).handOver(fakeClient(sessionOf(guest.id, true)), project, storage, fetcher), { status: 'none' }, 'still the same guest: signing in is not finished');
 
   // Only the default design the editor made on landing, no credits: forgotten, nothing asked.
   guestDesigns = [{ id: 'landing-2', name: 'Untitled design', document: landing }];
   storage.setItem(`wardrobe:draft:${guest.id}:landing-2`, 'draft');
-  assert.deepEqual(await handOver(platformStudio(), signedIn, project, storage, fetcher), { status: 'none' });
+  assert.deepEqual(await createGuestHandover({ studioCtx: platformStudio() }).handOver(signedIn, project, storage, fetcher), { status: 'none' });
   assert.equal(storage.getItem('wardrobe:account:guest'), null, 'the empty guest is forgotten');
   assert.equal(storage.getItem(`wardrobe:draft:${guest.id}:landing-2`), null, 'with the default design this browser kept for it');
   assert.ok(!calls.some(c => c.url.includes('/api/account/merge')), 'asking nothing moves nothing');
@@ -139,7 +140,7 @@ test('after signing in, a guest with real work is offered to the person, and not
   await remember();
   guestDesigns = [{ id: 'worked', name: 'Bedroom wardrobe', document: worked }, { id: 'landing-2', name: 'Untitled design', document: landing }];
   storage.setItem(`wardrobe:draft:${guest.id}:worked`, 'worked draft');
-  assert.deepEqual(await handOver(platformStudio(), signedIn, project, storage, fetcher), { status: 'offer', designs: [{ id: 'worked', name: 'Bedroom wardrobe' }], credits: 0 });
+  assert.deepEqual(await createGuestHandover({ studioCtx: platformStudio() }).handOver(signedIn, project, storage, fetcher), { status: 'offer', designs: [{ id: 'worked', name: 'Bedroom wardrobe' }], credits: 0 });
   assert.ok(calls.filter(c => c.url.includes('/rest/v1/')).every(c => c.auth === `Bearer token-${guest.id}`), 'read as the guest, never as the account');
   assert.ok(!calls.some(c => c.url.includes('/api/account/merge')), 'offered, not moved');
   assert.equal(storage.getItem(`wardrobe:draft:${account.id}:worked`), null);
@@ -147,7 +148,7 @@ test('after signing in, a guest with real work is offered to the person, and not
 
   // Credits alone are worth asking about too.
   guestDesigns = []; balance = 12;
-  assert.deepEqual(await handOver(platformStudio(), signedIn, project, storage, fetcher), { status: 'offer', designs: [], credits: 12 });
+  assert.deepEqual(await createGuestHandover({ studioCtx: platformStudio() }).handOver(signedIn, project, storage, fetcher), { status: 'offer', designs: [], credits: 12 });
 
   // The person says yes: a failure keeps the offer, success moves the designs and the browser drafts.
   guestDesigns = [{ id: 'worked', name: 'Bedroom wardrobe', document: worked }]; balance = 0; merge = 503;
@@ -160,7 +161,7 @@ test('after signing in, a guest with real work is offered to the person, and not
   assert.equal(calls.at(-1)!.auth, `Bearer token-${account.id}`);
   assert.equal(storage.getItem(`wardrobe:draft:${account.id}:worked`), 'worked draft');
   assert.equal(storage.getItem('wardrobe:account:guest'), null);
-  assert.deepEqual(await handOver(platformStudio(), signedIn, project, storage, fetcher), { status: 'none' }, 'asked once');
+  assert.deepEqual(await createGuestHandover({ studioCtx: platformStudio() }).handOver(signedIn, project, storage, fetcher), { status: 'none' }, 'asked once');
 
   // The person says no: the guest's work stays out of the account and out of this browser.
   await remember();
@@ -172,26 +173,26 @@ test('after signing in, a guest with real work is offered to the person, and not
 
   // An unreadable server answer is "ask later", a revoked guest is "lost", an account is never a guest.
   await remember();
-  assert.deepEqual(await handOver(platformStudio(), signedIn, project, storage, async () => new Response('x', { status: 500 })), { status: 'pending' });
+  assert.deepEqual(await createGuestHandover({ studioCtx: platformStudio() }).handOver(signedIn, project, storage, async () => new Response('x', { status: 500 })), { status: 'pending' });
   assert.notEqual(storage.getItem('wardrobe:account:guest'), null, 'kept for the next start');
   await rememberGuest(fakeClient(sessionOf(account.id, false)), storage);
   assert.equal(JSON.parse(storage.getItem('wardrobe:account:guest')!).id, guest.id, 'an account never replaces the remembered guest');
 });
 
 test('design work: a fresh landing is not work, anything the person did is', () => {
-  assert.equal(hasDesignWork(PLATFORM_KNOWN, FRESH), false, 'the starting wall the editor saves on landing');
-  assert.equal(hasDesignWork(PLATFORM_KNOWN, { ...FRESH, id: 'another', name: 'Renamed design' }), false, 'ids and the design name are not work');
-  assert.equal(hasDesignWork(PLATFORM_KNOWN, createProject('empty', 'Nothing')), false, 'no wardrobe, no room, no reach');
-  assert.equal(hasDesignWork(PLATFORM_KNOWN, { ...FRESH, maxReach: 185 }), true, 'a reach was set');
+  assert.equal(hasDesignWork(FRESH), false, 'the starting wall the editor saves on landing');
+  assert.equal(hasDesignWork({ ...FRESH, id: 'another', name: 'Renamed design' }), false, 'ids and the design name are not work');
+  assert.equal(hasDesignWork(createProject('empty', 'Nothing')), false, 'no wardrobe, no room, no reach');
+  assert.equal(hasDesignWork({ ...FRESH, maxReach: 185 }), true, 'a reach was set');
   const wall = FRESH.studio.walls[0];
-  assert.equal(hasDesignWork(PLATFORM_KNOWN, { ...FRESH, studio: { ...FRESH.studio, walls: [{ ...wall, height: 240 }] } }), true, 'a wall was adjusted');
-  assert.equal(hasDesignWork(PLATFORM_KNOWN, { ...FRESH, studio: { ...FRESH.studio, corners: [{ id: 'c1', x: -200, z: 0 }, FRESH.studio.corners[1]] } }), true, 'a corner was moved');
-  assert.equal(hasDesignWork(PLATFORM_KNOWN, { ...FRESH, studio: { ...FRESH.studio, walls: [wall, { ...wall, id: 'w2' }], corners: [...FRESH.studio.corners, { id: 'c3', x: 150, z: 300 }] } }), true, 'a wall was added');
-  assert.equal(hasDesignWork(PLATFORM_KNOWN, { ...FRESH, studio: { ...FRESH.studio, openings: [{ id: 'o1', wall: 'w1', kind: 'door' }] } }), true, 'a door was added');
+  assert.equal(hasDesignWork({ ...FRESH, studio: { ...FRESH.studio, walls: [{ ...wall, height: 240 }] } }), true, 'a wall was adjusted');
+  assert.equal(hasDesignWork({ ...FRESH, studio: { ...FRESH.studio, corners: [{ id: 'c1', x: -200, z: 0 }, FRESH.studio.corners[1]] } }), true, 'a corner was moved');
+  assert.equal(hasDesignWork({ ...FRESH, studio: { ...FRESH.studio, walls: [wall, { ...wall, id: 'w2' }], corners: [...FRESH.studio.corners, { id: 'c3', x: 150, z: 300 }] } }), true, 'a wall was added');
+  assert.equal(hasDesignWork({ ...FRESH, studio: { ...FRESH.studio, openings: [{ id: 'o1', wall: 'w1', kind: 'door' }] } }), true, 'a door was added');
   // A wardrobe, as the editor saves one with a hanging rail (read from the database).
   const wardrobe = JSON.parse(`{"dimensions":{"depth":60,"height":230,"width":200},"doors":"none","finish":"Oak","id":"d/cabinet/1","name":"Wardrobe 1","position":{"x":0,"y":0,"z":0},"rotation":0,"sections":[]}`);
-  assert.equal(hasDesignWork(PLATFORM_KNOWN, { ...createProject('w', 'W'), wardrobes: [wardrobe] }), true, 'a wardrobe was added');
-  assert.equal(hasDesignWork(PLATFORM_KNOWN, { ...FRESH, wardrobes: [wardrobe] }), true, 'a wardrobe in the starting room');
+  assert.equal(hasDesignWork({ ...createProject('w', 'W'), wardrobes: [wardrobe] }), true, 'a wardrobe was added');
+  assert.equal(hasDesignWork({ ...FRESH, wardrobes: [wardrobe] }), true, 'a wardrobe in the starting room');
 });
 
 test('the offer says what was found and asks before moving it', () => {

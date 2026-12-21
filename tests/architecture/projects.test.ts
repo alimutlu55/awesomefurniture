@@ -8,7 +8,7 @@ import { ProjectConflictError, type ProjectRepository } from '../../src/applicat
 import { createProjectService } from '../../src/application/projects/project-service';
 import { MemoryProjectRepository } from '../../src/infrastructure/persistence/memory/memory-project-repository';
 import { IndexedDbProjectRepository } from '../../src/infrastructure/persistence/indexeddb/indexeddb-project-repository';
-import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 
 const now = () => '2026-10-06T12:00:00.000Z';
@@ -101,10 +101,10 @@ test('IndexedDB: separate connections enforce atomic revision checks', async () 
 
 test('document codec round-trips data and rejects future versions and runtime fields', () => {
   const project = createProject('one', 'Bedroom');
-  assert.deepEqual(deserializeProject(platformStudio(), serializeProject(platformStudio(), project)), project);
-  assert.throws(() => parseProject(platformStudio(), { ...project, schemaVersion: 2 }));
-  assert.throws(() => parseProject(platformStudio(), { ...project, selection: { itemId: 'transient' } }));
-  assert.throws(() => deserializeProject(platformStudio(), '{invalid'));
+  assert.deepEqual(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(project)), project);
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject({ ...project, schemaVersion: 2 }));
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject({ ...project, selection: { itemId: 'transient' } }));
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).deserializeProject('{invalid'));
 });
 
 test('history handles undo, redo, branching, limits and no-op commits', () => {

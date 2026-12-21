@@ -15,7 +15,8 @@ import { syncFurnitureTransparency } from '../../src/presentation/viewport/wardr
 import { TIMES_OF_DAY, lampSpots } from '../../src/presentation/viewport/daylight';
 import { MIDDAY_LIGHT } from '../../src/presentation/viewport/scene-lighting';
 import { readPreferences } from '../../src/presentation/experience/preferences';
-import { projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 
 test('a space in the welcome builds, previewed empty and planned for everyday belongings', () => {
   const belongings = personaBelongings('everyday');
@@ -158,7 +159,7 @@ test('the day starts from the editor’s own light, and each section gets a ligh
   assert.equal(new Set(TIMES_OF_DAY.map(t => t.id)).size, TIMES_OF_DAY.length);
   const built = buildFromSpec(spaceSpec(SPACES.find(s => s.id === 'attic')!), 'lamps', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  const scene = projectToScene(PLATFORM_KNOWN, built.ok ? built.project : null as never)!;
+  const scene = projectToScene(built.ok ? built.project : null as never)!;
   for (const cabinet of scene.wardrobes) {
     const spots = lampSpots(PLATFORM_KNOWN, cabinet), state = cabinet.state;
     assert.ok(spots.length >= 1);

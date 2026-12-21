@@ -1,8 +1,8 @@
-import { sceneToProject } from '../application/projects/editor-mapper';
+import { createEditorMapper } from '../application/projects/editor-mapper';
 import type { EditorScene } from '../application/projects/editor-scene';
 import { createProject, type ProjectDocument } from '../domain/project/project';
 import { mendedCode } from './link-code';
-import { deserializeProject, serializeProject } from '../infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../infrastructure/serialization/project-codec';
 import type { StudioContext } from '../domain/catalog/studio-context';
 
 /**
@@ -30,7 +30,9 @@ export async function designLink(
   href: string,
   name = 'Shared design',
 ): Promise<string> {
-  return projectLink(serializeProject(studioCtx, sceneToProject(studioCtx, createProject('shared', name), scene)), href);
+  const { sceneToProject } = createEditorMapper({ studioCtx });
+  const { serializeProject } = createProjectCodec({ studioCtx });
+  return projectLink(serializeProject(sceneToProject(createProject('shared', name), scene)), href);
 }
 
 /** A link that opens a saved project (its text, as `serializeProject` writes it): the page's address with it in its `#`. */
@@ -48,7 +50,8 @@ export const hasDesign = (hash: string) => new URLSearchParams(hash.replace(/^#/
 
 /** The design in a share link; throws when the link is damaged or cut short (some apps shorten long links). */
 export async function designFromLink(studioCtx: StudioContext, hash: string): Promise<ProjectDocument> {
-  return deserializeProject(studioCtx, await projectFromLink(hash));
+  const { deserializeProject } = createProjectCodec({ studioCtx });
+  return deserializeProject(await projectFromLink(hash));
 }
 
 /** The project text a share link carries, unread; throws as `designFromLink` does. */

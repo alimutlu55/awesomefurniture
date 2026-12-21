@@ -1,8 +1,8 @@
 import { createBrowserSupabase } from '../infrastructure/supabase/client';
 import { createBrowserDrafts } from '../infrastructure/persistence/browser-drafts';
-import { loadPublicSession, SupabaseProjectRepository, unopenedShareMessage } from '../infrastructure/supabase/project-repository';
+import { createProjectRecords, SupabaseProjectRepository, unopenedShareMessage } from '../infrastructure/supabase/project-repository';
 import { resolveSupabaseProject } from '../infrastructure/supabase/project-config';
-import { handOver, refreshGuest, type Handover } from '../infrastructure/account/guest-handover';
+import { createGuestHandover, refreshGuest, type Handover } from '../infrastructure/account/guest-handover';
 import { appCatalog, appStudio } from './audience';
 import { createUntouchedStart } from '../application/projects/editor-model';
 import type { PageCatalog } from './page-catalog';
@@ -37,7 +37,9 @@ export async function prepareSession(page: PageCatalog, url: URL, starter?: Proj
       ? await navigator.locks.request('wardrobe-identity', identity) : await identity();
   } catch { warning = 'Cloud save unavailable. Edit in this browser.'; }
   const known = page.studioCtx, { business } = page.catalog;
-  const handover: Handover = client && user ? await handOver(known, client, { url: project.url, key: project.publishableKey }, localStorage, fetch,
+  const { loadPublicSession } = createProjectRecords({ studioCtx: known });
+  const { handOver } = createGuestHandover({ studioCtx: known });
+  const handover: Handover = client && user ? await handOver(client, { url: project.url, key: project.publishableKey }, localStorage, fetch,
     appStudio(page).startingRoom, createUntouchedStart(appCatalog(page), appStudio(page).startingRoom)) : { status: 'none' };
   // Another tab signed in or out: this one stops saving as the old identity and reloads (src/app/account-platform.ts).
   let switched = false;
@@ -94,7 +96,7 @@ export async function prepareSession(page: PageCatalog, url: URL, starter?: Proj
       await restore();
     } else if (!draft) {
       try {
-        const shared = await loadPublicSession(known, client, requestedId, business);
+        const shared = await loadPublicSession(client, requestedId, business);
         // The recipient sees the shared design but edits an independently owned session.
         draft = { document: {
           ...shared.document, id: crypto.randomUUID(), name: shared.document.name.slice(0, 113) + ' · Copy',

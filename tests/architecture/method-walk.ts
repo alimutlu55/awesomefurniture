@@ -13,11 +13,11 @@ import { studioContext } from '../../src/domain/catalog/studio-context';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { createProject } from '../../src/domain/project/project';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { projectToScene, sceneToProject, startingScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { businessProfileSchema } from '../../src/infrastructure/serialization/business-profile-codec';
 import { completeProfile } from '../helpers/complete-profile';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 
 /** A business profile the walk adds its `methods` choice to (a fixture in tests/fixtures/businesses/), with its assets. */
 export interface WalkProfile {
@@ -66,6 +66,8 @@ export function walkMethodFamily(
       const result = resolveCatalog(parsed.data as never, { business: name, registries, assets });
       assert.ok(result.ok, `${where}: 1. a profile offers it (${JSON.stringify(!result.ok && result.problems)})`);
       const port = catalogPort(result.catalog), known = studioContext(result.catalog);
+      const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: known });
+      const { deserializeProject, serializeProject } = createProjectCodec({ studioCtx: known });
       assert.deepEqual(port.offeredMethods(family).map(entry => entry.key),
         registry.methodsOf(family).map(entry => entry.key).filter(key => allow.includes(key)), `${where}: 1. a profile offers it`);
 
@@ -83,13 +85,13 @@ export function walkMethodFamily(
       // 3. The codec saves and reads it.
       const scene = startingScene();
       stamped.forEach((state, i) => scene.wardrobes.push({ id: i + 1, name: `Piece ${i + 1}`, x: i * 300, y: 0, z: 0, angle: 0, state: state as EditorState }));
-      const read = deserializeProject(known, serializeProject(known, sceneToProject(known, createProject('walk', 'Walk'), scene), registry), registry);
+      const read = deserializeProject(serializeProject(sceneToProject(createProject('walk', 'Walk'), scene), registry), registry);
       read.wardrobes.forEach((wardrobe, i) => {
         assert.equal(savedMethod(wardrobe, registry.family(family)), savedMethod(stamped[i]!, registry.family(family)), `${where}: 3. the codec saves and reads it`);
       });
 
       // 4. pieceMethods reads it.
-      for (const { state } of projectToScene(known, read)!.wardrobes) {
+      for (const { state } of projectToScene(read)!.wardrobes) {
         assert.equal(pieceMethods(state, registry)[family], method.key, `${where}: 4. pieceMethods reads it`);
       }
     }

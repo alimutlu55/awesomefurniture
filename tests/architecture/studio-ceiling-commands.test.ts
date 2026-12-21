@@ -237,16 +237,17 @@ test('wardrobes against a wall go with it when it moves, and stop it when they w
 });
 
 test('ceilings and fitted wardrobes save with the project; a broken ceiling is refused', async () => {
-  const { sceneToProject, projectToScene } = await import('../../src/application/projects/editor-mapper');
+  const { createEditorMapper } = await import('../../src/application/projects/editor-mapper');
+  const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
   const { createProject } = await import('../../src/domain/project/project');
-  const { deserializeProject, serializeProject } = await import('../../src/infrastructure/serialization/project-codec');
+  const { createProjectCodec } = await import('../../src/infrastructure/serialization/project-codec');
   const s = scene();
   s.commands.placeStudio('under-stairs');
-  const json = serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), s.model.scene as never));
-  const back = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), json))!;
+  const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), s.model.scene as never));
+  const back = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(json))!;
   assert.deepEqual(back.studio, s.model.scene.studio);
   assert.deepEqual(back.wardrobes[0]!.state.shape, s.w().state.shape);
   const broken = JSON.parse(json);
   broken.studio.ceilings[0].profile[0].y = 10;
-  assert.throws(() => deserializeProject(platformStudio(), JSON.stringify(broken)), /at least 40 cm/);
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(JSON.stringify(broken)), /at least 40 cm/);
 });

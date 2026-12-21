@@ -3,11 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/domain/spec/design-spec';
-import { fitRunToLength, fitRunToWall, fittableGap, runGap, runLength } from '../../src/application/commands/run-fit';
+import { createRunFit } from '../../src/application/commands/run-fit';
 import { fitRun, type RunFitPiece } from '../../src/domain/kitchen/run-fit';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { runGap, runLength } = createRunFit({ studioCtx: PLATFORM_KNOWN });
 
 const room = (width: number) => ({ width, depth: 300 });
 /** The one-wall kitchen on a wall `width` long: at its own length from the wall's left end, or fitted to the wall. */
@@ -15,7 +17,7 @@ function kitchen(width: number, fill: boolean): EditorScene {
   const spec: DesignSpec = { specVersion: DESIGN_SPEC_VERSION, room: room(width), sets: [{ set: 'kitchen-straight', against: 1, from: 0, ...(fill ? { fill: true } : {}) }] };
   const built = buildFromSpec(spec, 'ready-made', { offer: PLATFORM_OFFER });
   assert.ok(built && built.ok, 'the kitchen builds');
-  const scene = projectToScene(PLATFORM_KNOWN, built.project)!;
+  const scene = projectToScene(built.project)!;
   scene.activeWardrobe = scene.wardrobes.find(piece => piece.name.startsWith('Drawer unit'))!.id;
   return scene;
 }
@@ -30,30 +32,30 @@ function samePlaces(a: EditorScene, b: EditorScene) {
 }
 
 test('a kitchen that stops short of its wall is fitted as the app fits it when it is added', () => {
-  const short = kitchen(400, false), gap = runGap(PLATFORM_KNOWN, short);
+  const short = kitchen(400, false), gap = runGap(short);
   assert.ok(gap, 'the gap is found');
   assert.equal(gap.left, 0);
   assert.ok(Math.abs(gap.right - 14.6) < .11, 'the free room at the wall: ' + gap.right);
-  const fitted = fitRunToWall(PLATFORM_OFFER.studioCtx, short);
+  const fitted = createRunFit({ studioCtx: PLATFORM_OFFER.studioCtx }).fitRunToWall(short);
   assert.ok(fitted.ok, fitted.ok ? '' : fitted.message);
   samePlaces(fitted.scene, kitchen(400, true));
   assert.equal(fitted.resized, 4, 'two drawer units and the wall cabinets over them');
-  assert.equal(runGap(PLATFORM_KNOWN, fitted.scene), null, 'nothing left to fit');
+  assert.equal(runGap(fitted.scene), null, 'nothing left to fit');
   samePlaces(short, kitchen(400, false)); // the design shown is untouched until the copy is put in
 });
 
 test('a wall cabinet selected fits the kitchen under it', () => {
   const short = kitchen(400, false);
   short.activeWardrobe = short.wardrobes.find(piece => piece.name.startsWith('Wall cabinet'))!.id;
-  const fitted = fitRunToWall(PLATFORM_OFFER.studioCtx, short);
+  const fitted = createRunFit({ studioCtx: PLATFORM_OFFER.studioCtx }).fitRunToWall(short);
   assert.ok(fitted.ok, fitted.ok ? '' : fitted.message);
   samePlaces(fitted.scene, kitchen(400, true));
 });
 
 test('a kitchen that reaches its walls offers nothing', () => {
   const full = kitchen(400, true);
-  assert.equal(runGap(PLATFORM_KNOWN, full), null);
-  assert.equal(fitRunToWall(PLATFORM_OFFER.studioCtx, full).ok, false);
+  assert.equal(runGap(full), null);
+  assert.equal(createRunFit({ studioCtx: PLATFORM_OFFER.studioCtx }).fitRunToWall(full).ok, false);
 });
 
 const piece = (id: number, from: number, to: number, more: Partial<RunFitPiece> = {}): RunFitPiece => ({ id, from, to, range: [30, 120], fixed: false, row: true, ...more });
@@ -86,11 +88,11 @@ test('a cabinet at its widest passes its share on to the others', () => {
 
 test('a gap a whole cabinet fits in gets a cabinet, with a wall cabinet over it; the rest is shared', () => {
   const short = kitchen(460, false), before = short.wardrobes.length;
-  const fitted = fitRunToWall(PLATFORM_OFFER.studioCtx, short);
+  const fitted = createRunFit({ studioCtx: PLATFORM_OFFER.studioCtx }).fitRunToWall(short);
   assert.ok(fitted.ok, fitted.ok ? '' : fitted.message);
   assert.equal(fitted.added, 2);
   assert.equal(fitted.scene.wardrobes.length, before + 2);
-  assert.equal(runGap(PLATFORM_KNOWN, fitted.scene), null, 'the kitchen reaches the wall');
+  assert.equal(runGap(fitted.scene), null, 'the kitchen reaches the wall');
   // The cabinet added is a copy of the drawer unit at that end, as the run's + adds it (named by its unit type).
   assert.deepEqual(widths(fitted.scene).filter(line => /Drawer unit|Wall cabinet|Base cabinet/.test(line)).sort(),
     ['Drawer unit 64.9', 'Drawer unit 64.9', 'Base cabinet 64.8', 'Base cabinet 80', 'Wall cabinet 64.9', 'Wall cabinet 64.9', 'Wall cabinet 64.8', 'Wall cabinet 80', 'Wall cabinet 60'].sort());
@@ -100,33 +102,33 @@ test('a gap a whole cabinet fits in gets a cabinet, with a wall cabinet over it;
 });
 
 test('the kitchen as one item: its length counts its end panels, and one typed length is shared by its cabinets', () => {
-  const short = kitchen(400, false), now = runLength(PLATFORM_KNOWN, short)!;
+  const short = kitchen(400, false), now = runLength(short)!;
   assert.ok(Math.abs(now.length - 385.4) < .11 && now.wall === 400, `it says ${now.length} on a ${now.wall} wall`);
-  const longer = fitRunToLength(PLATFORM_OFFER.studioCtx, short, 395);
+  const longer = createRunFit({ studioCtx: PLATFORM_OFFER.studioCtx }).fitRunToLength(short, 395);
   assert.ok(longer.ok, longer.ok ? '' : longer.message);
-  assert.deepEqual(runLength(PLATFORM_KNOWN, longer.scene), { length: 395, wall: 400 });
+  assert.deepEqual(runLength(longer.scene), { length: 395, wall: 400 });
   assert.equal(longer.added, 0, 'a typed length adds no cabinet');
   assert.equal(longer.scene.wardrobes.length, short.wardrobes.length);
-  assert.ok(Math.abs(runGap(PLATFORM_KNOWN, longer.scene)!.right - 5) < .11, 'it grew towards the wall it had room to');
+  assert.ok(Math.abs(runGap(longer.scene)!.right - 5) < .11, 'it grew towards the wall it had room to');
   // Shorter again: it gives back at the same end, and the fridge and the oven keep their widths throughout.
-  const back = fitRunToLength(PLATFORM_OFFER.studioCtx, longer.scene, 385.4);
+  const back = createRunFit({ studioCtx: PLATFORM_OFFER.studioCtx }).fitRunToLength(longer.scene, 385.4);
   assert.ok(back.ok, back.ok ? '' : back.message);
   samePlaces(back.scene, short);
 });
 
 test('a typed length the wall or the cabinets cannot make is refused with what they can', () => {
   const short = kitchen(400, false);
-  const past = fitRunToLength(PLATFORM_OFFER.studioCtx, short, 420);
+  const past = createRunFit({ studioCtx: PLATFORM_OFFER.studioCtx }).fitRunToLength(short, 420);
   assert.ok(!past.ok && /The wall has room for 400 cm/.test(past.message), JSON.stringify(past));
-  const tiny = fitRunToLength(PLATFORM_OFFER.studioCtx, short, 150);
+  const tiny = createRunFit({ studioCtx: PLATFORM_OFFER.studioCtx }).fitRunToLength(short, 150);
   assert.ok(!tiny.ok && /can make a kitchen from [\d.]+ to [\d.]+ cm long/.test(tiny.message), JSON.stringify(tiny));
-  const same = fitRunToLength(PLATFORM_OFFER.studioCtx, short, 385.4);
+  const same = createRunFit({ studioCtx: PLATFORM_OFFER.studioCtx }).fitRunToLength(short, 385.4);
   assert.ok(!same.ok && same.message === 'The kitchen is already that long.');
 });
 
 test('Fit to wall is offered only where it would work, and found once for each state of the kitchen', () => {
-  const short = kitchen(400, false), gap = fittableGap(PLATFORM_OFFER.studioCtx, short);
+  const short = kitchen(400, false), gap = createRunFit({ studioCtx: PLATFORM_OFFER.studioCtx }).fittableGap(short);
   assert.ok(gap && Math.abs(gap.right - 14.6) < .11);
-  assert.equal(fittableGap(PLATFORM_OFFER.studioCtx, short)!.key, gap.key, 'the same kitchen, the same answer');
-  assert.equal(fittableGap(PLATFORM_OFFER.studioCtx, kitchen(400, true)), null, 'a kitchen at its walls is offered nothing');
+  assert.equal(createRunFit({ studioCtx: PLATFORM_OFFER.studioCtx }).fittableGap(short)!.key, gap.key, 'the same kitchen, the same answer');
+  assert.equal(createRunFit({ studioCtx: PLATFORM_OFFER.studioCtx }).fittableGap(kitchen(400, true)), null, 'a kitchen at its walls is offered nothing');
 });

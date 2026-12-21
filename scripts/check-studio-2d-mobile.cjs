@@ -9,8 +9,9 @@ const { buildFromSpec, specOffer } = require('../src/application/spec/build-from
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 /** The platform's offer and items: buildFromSpec holds a spec to the offer it is given (B23, B67). */
 const offer = specOffer(platformCatalog());
-const { projectToScene, sceneToProject } = require('../src/application/projects/editor-mapper.ts');
-const { serializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
+const { createEditorMapper } = require('../src/application/projects/editor-mapper.ts');
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
+const { createProjectCodec } = require('../src/infrastructure/serialization/project-codec.ts');
 const { platformStudio } = require('../src/domain/catalog/studio-context.ts');
 const { addOpening, moveOpening } = require('../src/domain/studio/studio-edit.ts');
 const { addFixture } = require('../src/domain/studio/fixtures/fixture-edit.ts');
@@ -22,11 +23,11 @@ const built = buildFromSpec({ specVersion: 1, room: { width: 600, depth: 500, op
   { wall: 2, kind: 'door', width: 80, height: 205, from: 220 }, { wall: 4, kind: 'window', width: 140, height: 100, from: 200 },
 ] }, wardrobes: [{ against: 1, width: 140, height: 180, autoDesign: false }] }, 'mobile-studio', { offer });
 assert.ok(built.ok);
-const scene = projectToScene(PLATFORM_KNOWN, built.project);
+const scene = projectToScene(built.project);
 scene.studio = addOpening(PLATFORM_KNOWN, scene.studio, 'w1', WALL_UTILITIES[0].kind);
 scene.studio = moveOpening(PLATFORM_KNOWN, scene.studio, scene.studio.openings.at(-1).id, 500);
 scene.studio = addFixture(scene.studio, 'w3', FIXTURES[0].key, 200);
-const packed = deflateRawSync(serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, built.project, scene))).toString('base64url');
+const packed = deflateRawSync(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(built.project, scene))).toString('base64url');
 (async () => {
   fs.mkdirSync(shots, { recursive: true });
   for (const [engine, browserType] of [['chromium', chromium], ['webkit', webkit]].filter(([name]) => !process.env.STUDIO_ENGINE || name === process.env.STUDIO_ENGINE)) {

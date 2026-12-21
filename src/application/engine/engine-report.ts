@@ -3,6 +3,7 @@ import type { DrawingInput } from '../../domain/drawings/room-pieces';
 import { inspect } from '../../domain/engine/inspect';
 import type { Severity } from '../../domain/engine/rules/engine-rules';
 import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
 /**
  * The engine's answer as plain JSON, for agents and other programs (the agent API's `inspect`, a server, an export):
@@ -24,21 +25,26 @@ export interface EngineReport {
 
 const hours = (minutes: number) => Math.round(minutes / 6) / 10;
 
-export function engineReport(
-  studioCtx: StudioContext,
-  input: DrawingInput, currency: CreditCurrency = 'eur',
-  { includePrices = true }: { readonly includePrices?: boolean } = {},
-): EngineReport {
-  const { evaluation, passport: p, quotes } = inspect(studioCtx, input, includePrices ? { currency } : { currency, profiles: [] });
-  return {
-    reportVersion: 1, ready: evaluation.ready, counts: evaluation.counts,
-    findings: evaluation.findings.map(f => ({ severity: f.severity, area: f.pack, title: f.title, why: f.why,
-      ...(f.measured ? { measured: f.measured.value + ' ' + f.measured.unit } : {}), ...(f.limit ? { limit: f.limit.value + ' ' + f.limit.unit } : {}),
-      fixes: f.fixes.filter(x => x.action.kind !== 'select-piece').map(x => x.label) })),
-    passport: { parts: p.parts, boards: p.boards, sheets: p.sheets, yieldPercent: Math.round(p.yield * 100), edgeBandingM: p.edgeBandingM, holes: p.holes,
-      hardwareItems: p.hardwareCount, emptyKg: Math.round(p.kg), contentsKg: Math.round(p.contentsKg), assemblyHours: hours(p.assemblyMinutes) },
-    prices: quotes.map(q => ({ profile: q.profile.key, label: q.profile.label, currency: q.currency, total: Math.round(q.total), ownHours: hours(q.ownMinutes),
-      groups: Object.fromEntries(Object.entries(q.groups).map(([k, v]) => [k, Math.round(v)])) })),
-    pricesAsOf: quotes[0]?.asOf ?? '',
-  };
+/** What a design is when built, reported under the studio's items. */
+export function createEngineReport({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createEngineReport');
+
+  function engineReport(
+    input: DrawingInput, currency: CreditCurrency = 'eur',
+    { includePrices = true }: { readonly includePrices?: boolean } = {},
+  ): EngineReport {
+    const { evaluation, passport: p, quotes } = inspect(studioCtx, input, includePrices ? { currency } : { currency, profiles: [] });
+    return {
+      reportVersion: 1, ready: evaluation.ready, counts: evaluation.counts,
+      findings: evaluation.findings.map(f => ({ severity: f.severity, area: f.pack, title: f.title, why: f.why,
+        ...(f.measured ? { measured: f.measured.value + ' ' + f.measured.unit } : {}), ...(f.limit ? { limit: f.limit.value + ' ' + f.limit.unit } : {}),
+        fixes: f.fixes.filter(x => x.action.kind !== 'select-piece').map(x => x.label) })),
+      passport: { parts: p.parts, boards: p.boards, sheets: p.sheets, yieldPercent: Math.round(p.yield * 100), edgeBandingM: p.edgeBandingM, holes: p.holes,
+        hardwareItems: p.hardwareCount, emptyKg: Math.round(p.kg), contentsKg: Math.round(p.contentsKg), assemblyHours: hours(p.assemblyMinutes) },
+      prices: quotes.map(q => ({ profile: q.profile.key, label: q.profile.label, currency: q.currency, total: Math.round(q.total), ownHours: hours(q.ownMinutes),
+        groups: Object.fromEntries(Object.entries(q.groups).map(([k, v]) => [k, Math.round(v)])) })),
+      pricesAsOf: quotes[0]?.asOf ?? '',
+    };
+  }
+  return { engineReport };
 }

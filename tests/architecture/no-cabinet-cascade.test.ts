@@ -6,12 +6,13 @@ import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createProject } from '../../src/domain/project/project';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { planInstallationLayout } from '../../src/domain/kitchen/installation-layout';
 import { handleless } from '../helpers/handleless';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
@@ -58,8 +59,8 @@ test('opening or rendering a saved layout never relocates cabinets to repair ins
   const source = corner(); source.wardrobes[1]!.z = 46.5; source.wardrobes[2]!.z = 91.5;
   const before = poses(source), model = createEditorModel(platform, source);
   assert.deepEqual(poses(model.scene), before);
-  const project = sceneToProject(PLATFORM_KNOWN, createProject('fixed-positions', 'Fixed positions'), model.scene);
-  const reopened = projectToScene(PLATFORM_KNOWN, project)!;
+  const project = sceneToProject(createProject('fixed-positions', 'Fixed positions'), model.scene);
+  const reopened = projectToScene(project)!;
   assert.deepEqual(poses(reopened), before);
   assert.deepEqual(poses(createEditorModel(platform, reopened).scene), before);
 });

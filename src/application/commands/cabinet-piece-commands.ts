@@ -1,5 +1,5 @@
 import { hangsOnWall } from '../../domain/furniture/piece-stand';
-import { reconcileInstallation } from '../projects/installation-reconciliation';
+import { createInstallationReconciliation } from '../projects/installation-reconciliation';
 import type { EditorCabinet, EditorScene, EditorState } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
@@ -12,11 +12,11 @@ import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass'
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates';
 import { friendlyProblem, resolveShape, regularShape, shapePanels, maxHeight, resizeShape, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
-import { namePiece } from './piece-preset-commands';
-import { resolveCabinetBoardDecor } from './board-finish-command';
+import { createPiecePresetCommands } from './piece-preset-commands';
+import { createBoardFinishes } from './board-finish-command';
 import type { ItemOffer } from '../../domain/catalog/offered-item';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
-import { placeCreatedCabinet, type CreationSize } from './place-created-cabinet';
+import { createCabinetPlacement, type CreationSize } from './place-created-cabinet';
 import type { createCeilingCommands } from './ceiling-commands';
 import { createDesignCommands } from './design-commands';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -47,6 +47,10 @@ interface CabinetCommandOptions {
 
 /** Cabinet construction and installation adapters for the shared piece commands. */
 export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: () => EditorScene, options: CabinetCommandOptions) {
+  const { reconcileInstallation } = createInstallationReconciliation({ studioCtx });
+  const { placeCreatedCabinet } = createCabinetPlacement({ studioCtx });
+  const { namePiece } = createPiecePresetCommands({ studioCtx });
+  const { resolveCabinetBoardDecor } = createBoardFinishes({ studioCtx });
   const { active, initialDesign, collision, ceilings, blockedMessage, growFrontShape, duplicateKitchenUnit,
     checkpoint, discardCheckpoint, report, items, limits, fittings } = options;
   const room = () => roomOf(studioCtx, getScene().studio, getScene().wardrobes);
@@ -71,7 +75,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         const problem = cabinet && collision.cabinetCollides(cabinet)
             ? 'That placement overlaps another cabinet or its corner installation parts.' : cabinet ? ceilings.follow(cabinet) : null;
         if (problem) report(problem);
-        else if (!reconcileInstallation(studioCtx, getScene())) report('An installation strip or separator does not fit. Adjust the cabinets manually.');
+        else if (!reconcileInstallation(getScene())) report('An installation strip or separator does not fit. Adjust the cabinets manually.');
         return problem;
     },
     /** Adds a wardrobe beside the others, or in a room against the first free wall. Given a `wall`, it
@@ -94,7 +98,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         }
         let cabinet: EditorCabinet = { id, name: 'Wardrobe ' + id, x: 0, y: copy ? (original.y || 0) : 0, z: original.z, angle: copy ? original.angle : 0, state };
         if (scene.wardrobes.length) cabinet.x = Math.round((bounds.x + bounds.w / 2 + collision.cabinetBounds(cabinet).hw + 15) * 10) / 10;
-        const placed = placeCreatedCabinet(studioCtx, scene, cabinet, copy, wall, asked);
+        const placed = placeCreatedCabinet(scene, cabinet, copy, wall, asked);
         if (!placed) {
             const label = copy ? original.name : piecePreset(studioCtx, size.preset)?.name ?? 'Wardrobe';
             report(wall || (size.placementWall && !size.fallbackToRoom) ? label + ' does not fit on the selected wall.'
@@ -108,7 +112,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             Object.assign(cabinet.state, sectionsUnder(cabinet.state.shape, cabinet.state.w, geometry.maxN(), wardrobePanelThickness(studioCtx, cabinet.state)));
             cabinet.state.sel = Math.min(cabinet.state.sel, cabinet.state.n - 1);
         }
-        createDesignCommands(studioCtx, () => cabinet.state, { report }, { fittings, items, limits }).fitToShape(); if (!copy && size.preset) namePiece(studioCtx, cabinet, size.preset);
+        createDesignCommands(studioCtx, () => cabinet.state, { report }, { fittings, items, limits }).fitToShape(); if (!copy && size.preset) namePiece(cabinet, size.preset);
         checkpoint();
         applyMaxReach(cabinet.state, scene.maxReach);
         scene.wardrobes.push(cabinet);
@@ -171,7 +175,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         return commitPose(cabinet, pieceOf(studioCtx, cabinet).turnTo(room(), angle, from ?? null));
     },
     setCabinetFinish(cabinet: EditorCabinet, group: string, id: string, recordHistory = true) {
-        const result = resolveCabinetBoardDecor(studioCtx, cabinet.state, group, id, items, limits);
+        const result = resolveCabinetBoardDecor(cabinet.state, group, id, items, limits);
         if (result.ok === false) {
             if (result.message) report(result.message);
             return false;

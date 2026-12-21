@@ -4,13 +4,14 @@ import assert from 'node:assert/strict';
 import { createBrowserDrafts } from '../../src/infrastructure/persistence/browser-drafts';
 import { createProject } from '../../src/domain/project/project';
 import { createEditorModel } from '../../src/application/projects/editor-model';
-import { sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import { addCeiling } from '../../src/domain/studio/studio-ceiling';
-import { parseProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platform = catalogPort(platformCatalog());
 
 function storage(): Storage {
@@ -54,7 +55,7 @@ test('storage failures surface synchronously so leaving the page can warn instea
 test('saving a scene after removing its room does not resurrect the previous room', () => {
   const scene = createEditorModel(platform).scene;
   const previous = { ...createProject('session', 'Room removal'), studio: rectangleStudio(400, 400) };
-  const document = sceneToProject(PLATFORM_KNOWN, previous, scene);
+  const document = sceneToProject(previous, scene);
   assert.equal(document.studio, undefined); assert.ok(document.wardrobes.length);
 });
 
@@ -77,7 +78,7 @@ for (const entry of ['active', 'requested', 'library'] as const) {
     const disk = storage(), value = rolledBackDraft(), raw = JSON.stringify(value);
     const key = 'wardrobe:draft:owner:kitchen';
     disk.setItem(key, raw); disk.setItem('wardrobe:active:owner', 'kitchen');
-    assert.throws(() => parseProject(platformStudio(), value.document), /Unrecognized key/);
+    assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(value.document), /Unrecognized key/);
     const drafts = createBrowserDrafts(platformStudio(), disk, 'owner');
     if (entry === 'library') assert.equal(drafts.list()[0]?.name, 'Kitchen');
     const recovered = entry === 'active' ? drafts.read() : drafts.read('kitchen');

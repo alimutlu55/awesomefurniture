@@ -5,18 +5,19 @@ import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
 import { studioContext } from '../src/domain/catalog/studio-context.ts';
 import assert from 'node:assert/strict';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { projectToScene } from '../src/application/projects/editor-mapper.ts';
+import { createEditorMapper } from '../src/application/projects/editor-mapper.ts';
 import { releaseDrawings } from '../src/presentation/drawings/drawing-release.ts';
 import { marksToSvg } from '../src/presentation/drawings/paper-marks.ts';
 import { marksToPdf } from '../src/presentation/drawings/pdf-writer.ts';
 import { siteEntry } from './lib/site-entry.ts';
+const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
 const testKnown = studioContext(testCatalog);
 
 const [source, output = 'output/drawing-preview'] = process.argv.slice(2);
 if (!source) throw new Error('Supply a local project JSON path. The source is never modified.');
-const bytes = await readFile(source, 'utf8'), project = JSON.parse(bytes), scene = projectToScene(PLATFORM_KNOWN, project);
+const bytes = await readFile(source, 'utf8'), project = JSON.parse(bytes), scene = projectToScene(project);
 if (!scene) throw new Error('Project has no editable scene.');
 const before = structuredClone(scene), date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw' }).format(new Date());
 const release = releaseDrawings(PLATFORM_KNOWN, scene, project.name || 'Kitchen', date);

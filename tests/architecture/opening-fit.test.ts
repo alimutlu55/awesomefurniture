@@ -12,7 +12,7 @@ import { headroomAbove } from '../../src/domain/geometry/profile-clearance';
 import { signedArea } from '../../src/domain/geometry/profile-polygon';
 import { wallExtent, wallLine, type Studio, type StudioOpening } from '../../src/domain/studio/studio';
 import { cleanStudio } from '../../src/domain/studio/studio-clean';
-import { parseProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 
 const WALL = { kind: 'wall' as const, id: 'w1' };
@@ -120,6 +120,6 @@ test('a room saved with a door through its wall\'s shape opens with the door bac
   const fine = slopedRoom([door(60, { height: 160 })]);
   assert.equal(cleanStudio(fine), fine);
   // Through the project codec, as a saved design is read.
-  const project = parseProject(platformStudio(), { schemaVersion: 1, id: 'p1', name: 'Sloped wall', units: 'cm', wardrobes: [], studio: reported });
+  const project = createProjectCodec({ studioCtx: platformStudio() }).parseProject({ schemaVersion: 1, id: 'p1', name: 'Sloped wall', units: 'cm', wardrobes: [], studio: reported });
   assert.deepEqual(project.studio!.openings, lowered.openings);
 });

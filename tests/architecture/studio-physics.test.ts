@@ -129,21 +129,22 @@ test('a dragged wardrobe near a wall snaps flush and square to it', () => {
 });
 
 test('the room saves with the project; projects without one still open', async () => {
-  const { sceneToProject, projectToScene } = await import('../../src/application/projects/editor-mapper');
+  const { createEditorMapper } = await import('../../src/application/projects/editor-mapper');
+  const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
   const { createProject } = await import('../../src/domain/project/project');
-  const { deserializeProject, serializeProject } = await import('../../src/infrastructure/serialization/project-codec');
+  const { createProjectCodec } = await import('../../src/infrastructure/serialization/project-codec');
   const s = scene();
   s.commands.placeStudio('bedroom');
   s.commands.editStudio(room => moveWall(PLATFORM_KNOWN, room, 'w2', -50));
-  const json = serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), s.model.scene as never));
-  const back = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), json))!;
+  const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), s.model.scene as never));
+  const back = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(json))!;
   assert.deepEqual(back.studio, s.model.scene.studio);
   const plain = scene();
-  const old = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), plain.model.scene as never))))!;
+  const old = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), plain.model.scene as never))))!;
   assert.equal(old.studio, undefined);
-  assert.equal('studio' in JSON.parse(serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), plain.model.scene as never))), false, 'no room, no field');
+  assert.equal('studio' in JSON.parse(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), plain.model.scene as never))), false, 'no room, no field');
   const broken = JSON.parse(json);
   const doc = broken.document ?? broken;
   doc.studio.corners[1].x = doc.studio.corners[0].x;
-  assert.throws(() => deserializeProject(platformStudio(), JSON.stringify(broken)), /Studio/, 'a broken room is rejected with the reason');
+  assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(JSON.stringify(broken)), /Studio/, 'a broken room is rejected with the reason');
 });

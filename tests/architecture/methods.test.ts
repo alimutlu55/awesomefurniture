@@ -25,9 +25,9 @@ import { renderPieceMethods, type MethodModel } from '../../src/presentation/vie
 import { cabinetLegMesh } from '../../src/presentation/viewport/hardware-models';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createProject } from '../../src/domain/project/project';
-import { sceneToProject, startingScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { goldenWardrobes } from './rule-fixtures';
 import { walkMethodFamily, type WalkProfile } from './method-walk';
@@ -169,11 +169,13 @@ test('the public app · the base family: each kind reads its default, nothing is
       'a saved method the platform does not know changes no parameter');
   }
   const scene = startingScene(), known = platformStudio();
+  const { sceneToProject } = createEditorMapper({ studioCtx: known });
+  const { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: known });
   [createInitialDesign(), createKitchenDesign(known, 'base')].forEach((state, i) =>
     scene.wardrobes.push({ id: i + 1, name: `Piece ${i + 1}`, x: i * 300, y: 0, z: 0, angle: 0, state: state as EditorState }));
-  const json = serializeProject(known, sceneToProject(known, createProject('one', 'Bedroom'), scene));
+  const json = serializeProject(sceneToProject(createProject('one', 'Bedroom'), scene));
   assert.equal(json.includes('"methods"'), false, 'saved with no methods key');
-  assert.equal(serializeProject(known, deserializeProject(known, json)), json, 'read and saved again, byte for byte');
+  assert.equal(serializeProject(deserializeProject(json)), json, 'read and saved again, byte for byte');
 });
 
 /** A test-only family with a method that does not apply to a kind (`Method.appliesTo`) and a part a piece may not build

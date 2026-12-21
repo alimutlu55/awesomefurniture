@@ -15,6 +15,8 @@ import type { StudioContext } from '../../domain/catalog/studio-context';
  */
 type Commands = ReturnType<typeof createSceneCommands>;
 export interface RoomBuild {
+  /** The studio context the spec is built under. */
+  readonly studioCtx: StudioContext;
   readonly scene: EditorScene;
   readonly commands: Commands;
   /** What the commands said since `listen()` was last called: the reason a command refused. */
@@ -36,19 +38,19 @@ function wallOf({ scene, problems }: RoomBuild, n: number | undefined, path: str
 
 /** What a person does to a room's walls, one action each: the step, its fields and the room edit it runs. */
 export const ROOM_STEPS: readonly { readonly key: string; readonly does: string; readonly fields: readonly string[]; readonly tools: readonly string[];
-  run(studioCtx: StudioContext, room: NonNullable<EditorScene['studio']>, wall: string, step: SpecStep): NonNullable<EditorScene['studio']> | null }[] = [
+  run(build: RoomBuild, room: NonNullable<EditorScene['studio']>, wall: string, step: SpecStep): NonNullable<EditorScene['studio']> | null }[] = [
   { key: 'split-wall', does: 'Splits a wall in two at a point along it (`at` cm from its left end inside; its middle when left out), so each part is its own wall, numbered after the others.',
-    fields: ['wall', 'at'], tools: ['wall:split'], run: (studioCtx, room, wall, step) => {
+    fields: ['wall', 'at'], tools: ['wall:split'], run: (build, room, wall, step) => {
       // Along a wall is measured inside the room, as everywhere in a spec; the wall itself is split along its own line.
       const face = wallFace(room, room.walls.find(w => w.id === wall)!);
-      return splitWall(studioCtx, room, wall, typeof step.at === 'number' && face ? face.start + step.at : undefined);
+      return splitWall(build.studioCtx, room, wall, typeof step.at === 'number' && face ? face.start + step.at : undefined);
     } },
   { key: 'remove-wall', does: 'Takes a wall out, with its doors and windows.',
-    fields: ['wall'], tools: ['wall:remove'], run: (studioCtx, room, wall, _step) => removeWall(studioCtx, room, wall) },
+    fields: ['wall'], tools: ['wall:remove'], run: (build, room, wall, _step) => removeWall(build.studioCtx, room, wall) },
 ];
 
 /** The room's own steps, before anything stands in it. Stops at the first that fails. */
-export function buildRoomSteps(studioCtx: StudioContext, build: RoomBuild, steps: readonly SpecStep[] | undefined): void {
+export function buildRoomSteps(build: RoomBuild, steps: readonly SpecStep[] | undefined): void {
   for (const [k, step] of (steps ?? []).entries()) {
     const path = `room.steps[${k}]`, def = ROOM_STEPS.find(s => s.key === step.do);
     if (!def) return void build.problems.push({ path: path + '.do', message: `There is no room step "${String(step.do)}". The room's steps are: ${ROOM_STEPS.map(s => s.key).join(', ')}.` });
@@ -57,7 +59,7 @@ export function buildRoomSteps(studioCtx: StudioContext, build: RoomBuild, steps
     const before = build.problems.length, wall = wallOf(build, typeof step.wall === 'number' ? step.wall : -1, path + '.wall');
     if (build.problems.length > before || !wall) return;
     build.listen();
-    if (!build.commands.editStudio(room => def.run(studioCtx, room, wall, step))) {
+    if (!build.commands.editStudio(room => def.run(build, room, wall, step))) {
       return void build.problems.push({ path, message: build.heard() ?? (def.key === 'split-wall' ? 'The wall cannot be split there: each part must keep its least length.' : 'That wall cannot be taken out.') });
     }
   }

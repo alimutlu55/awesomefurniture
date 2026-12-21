@@ -2,7 +2,7 @@ import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { param, parameter, parameterRange } from '../../src/domain/construction/parameters';
 import { pieceConstruction } from '../../src/domain/construction/piece-construction';
@@ -12,7 +12,7 @@ import { constructionOf, isDefaultConstruction } from '../../src/domain/make/mak
 import { createProject } from '../../src/domain/project/project';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { minHangingDepthOf, railDropOf } from '../../src/domain/wardrobe/interior-values';
-import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { assemblyGate } from '../../src/domain/engine/assembly-gate';
 import { inspect } from '../../src/domain/engine/inspect';
 import { makePiece } from '../../src/domain/make/make-parts';
@@ -22,6 +22,7 @@ import { alone } from './rule-fixtures';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 /** B14: a hanging rail's drop, the depth a side-facing rail needs and a kitchen shelf's insets as parameters
@@ -33,8 +34,8 @@ type Key = typeof RAIL_KEYS[number] | typeof SHELF_KEYS[number];
 const kitchen = (unit = 'base') => Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_KNOWN, unit as never)) as EditorState;
 const scene = (state: EditorState): EditorScene =>
   ({ wardrobes: [{ id: 1, name: 'P', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
-const save = (state: EditorState) => serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), scene(state)));
-const reopen = (json: string) => projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), json))!.wardrobes[0]!.state;
+const save = (state: EditorState) => createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), scene(state)));
+const reopen = (json: string) => projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(json))!.wardrobes[0]!.state;
 const assign = (design: EditorDesign, key: Key, value: number) => {
   const next = parameter(key).assign!(PLATFORM_KNOWN, design, value);
   assert.ok(next, `${key} ${value}`);
@@ -106,12 +107,12 @@ test('interior · the five values save and reopen; the codec refuses values off 
   for (const [field, value] of [['railDropMm', 62], ['railDropMm', 105], ['minHangingDepthMm', 535], ['minHangingDepthMm', 440]] as const) {
     const doc = JSON.parse(json);
     doc.wardrobes[0].construction[field] = value;
-    assert.throws(() => deserializeProject(platformStudio(), JSON.stringify(doc)), Error, `${field} ${value}`);
+    assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(JSON.stringify(doc)), Error, `${field} ${value}`);
   }
   for (const [field, value] of [['kitchenShelfBackGapMm', 51], ['kitchenShelfFrontInsetMm', 2.5], ['kitchenShelfSideGapMm', 11]] as const) {
     const doc = JSON.parse(unitJson);
     doc.wardrobes[0].construction[field] = value;
-    assert.throws(() => deserializeProject(platformStudio(), JSON.stringify(doc)), Error, `${field} ${value}`);
+    assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(JSON.stringify(doc)), Error, `${field} ${value}`);
   }
 });
 

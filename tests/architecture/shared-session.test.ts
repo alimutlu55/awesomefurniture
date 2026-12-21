@@ -4,9 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '../../src/infrastructure/supabase/database.types';
-import {
-  loadPublicSession, SHARED_ELSEWHERE_MESSAGE, SHARED_UNAVAILABLE_MESSAGE, unopenedShareMessage,
-} from '../../src/infrastructure/supabase/project-repository';
+import { createProjectRecords, SHARED_ELSEWHERE_MESSAGE, SHARED_UNAVAILABLE_MESSAGE, unopenedShareMessage } from '../../src/infrastructure/supabase/project-repository';
 import { PUBLIC_BUSINESS } from '../../src/domain/catalog/platform-catalog';
 import { createProject } from '../../src/domain/project/project';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
@@ -30,7 +28,7 @@ function recordingClient(rows: unknown, status = 200) {
 test('a shared design is read through open_shared_session, asking as the given business', async () => {
   const document = createProject('shared-design', 'Shared wardrobe');
   const { client, calls } = recordingClient([{ document, revision: 4, updated_at: '2026-12-10T12:00:00Z', owner_id: 'owner-1' }]);
-  const shared = await loadPublicSession(platformStudio(), client, 'shared-design', 'b-one');
+  const shared = await createProjectRecords({ studioCtx: platformStudio() }).loadPublicSession(client, 'shared-design', 'b-one');
   assert.deepEqual(calls, [{ method: 'POST', path: '/rest/v1/rpc/open_shared_session', body: { p_id: 'shared-design', p_business: 'b-one' } }]);
   assert.equal(shared.ownerId, 'owner-1');
   assert.equal(shared.revision, 4);
@@ -41,12 +39,12 @@ test('a shared design is read through open_shared_session, asking as the given b
 
 test('another business\'s, a private, a removed or an unknown design reads as unavailable', async () => {
   const { client } = recordingClient([]);
-  await assert.rejects(loadPublicSession(platformStudio(), client, 'elsewhere', 'b-one'), /This shared session is private, removed, or unavailable\./);
+  await assert.rejects(createProjectRecords({ studioCtx: platformStudio() }).loadPublicSession(client, 'elsewhere', 'b-one'), /This shared session is private, removed, or unavailable\./);
 });
 
 test('a failed read keeps the server\'s message', async () => {
   const { client } = recordingClient({ message: 'permission denied for function open_shared_session', code: '42501' }, 403);
-  await assert.rejects(loadPublicSession(platformStudio(), client, 'shared-design', 'b-one'), /permission denied for function open_shared_session/);
+  await assert.rejects(createProjectRecords({ studioCtx: platformStudio() }).loadPublicSession(client, 'shared-design', 'b-one'), /permission denied for function open_shared_session/);
 });
 
 test('the public app asks as its own business, so its shared links open as before', () => {

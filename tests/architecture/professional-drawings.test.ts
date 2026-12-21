@@ -17,9 +17,10 @@ import { paginateDrawingSheets } from '../../src/presentation/drawings/table-mar
 import { annotationStore } from '../../src/presentation/drawings/drawing-preferences';
 import { drawingFixture, drawingInput } from '../../scripts/professional-drawing-fixtures.mjs';
 import { createProject } from '../../src/domain/project/project';
-import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 
 const unit = (id: number, x: number, z: number, angle = 0): DrawingPiece => ({ id, name: 'Unit', x, y: 0, z, angle, design: createKitchenDesign(PLATFORM_KNOWN, 'base', 'drawers') });
 const input = (kind: string) => drawingInput(drawingFixture(kind)) as DrawingInput;
@@ -90,7 +91,7 @@ test('unknown room-door handing produces a review, confirmed handing controls th
   const drawn = technicalDrawings(PLATFORM_KNOWN, { studio: confirmed, pieces: [] });
   assert.ok(items(drawn[0]!).some(i => i.kind === 'line' && i.stroke === 'swing'));
   const scene = { wardrobes: [], activeWardrobe: -1, nextWardrobeId: 1, studio: confirmed };
-  const restored = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('doors', 'Doors'), scene))))!;
+  const restored = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('doors', 'Doors'), scene))))!;
   assert.equal(restored.studio!.openings[0]!.hinge, 'right'); assert.equal(restored.studio!.openings[0]!.swing, 'out');
   assert.ok(!planClearances(PLATFORM_KNOWN, confirmed, []).issues.some(i => i.kind === 'unconfirmed'));
 });

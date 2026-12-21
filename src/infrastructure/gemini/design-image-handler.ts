@@ -1,5 +1,5 @@
-import { MAX_REQUEST_BYTES, parseDesignImageRequest } from './design-image-contract.ts';
-import { generateDesignImage, ImageGenerationError, GEMINI_IMAGE_MODEL } from './generate-design-image.ts';
+import { MAX_REQUEST_BYTES, createDesignImageContract } from './design-image-contract.ts';
+import { createDesignImageGenerator, ImageGenerationError, GEMINI_IMAGE_MODEL } from './generate-design-image.ts';
 import { CreditError } from '../../application/credits/credit-service.ts';
 import { creditFailure } from '../credits/credit-http.ts';
 import type { ChargeHold, FeatureCharge } from '../credits/image-charge.ts';
@@ -30,6 +30,8 @@ async function readRequest(request: Request) {
  * `known` is the request business's items (`knownItems` of its catalog, B90): the design is checked and described with them. */
 export async function handleDesignImage(request: Request, env: ImageServiceEnvironment, fetcher: typeof fetch,
   charge: FeatureCharge | undefined, { allowMock = false, known }: { allowMock?: boolean; known: StudioContext }) {
+  const { generateDesignImage } = createDesignImageGenerator({ studioCtx: known });
+  const { parseDesignImageRequest } = createDesignImageContract({ studioCtx: known });
   if (request.method !== 'POST') {
     const response = failure(405, 'METHOD_NOT_ALLOWED', 'Use POST to generate a design image.');
     response.headers.set('Allow', 'POST');
@@ -58,7 +60,7 @@ export async function handleDesignImage(request: Request, env: ImageServiceEnvir
     // Prove identity before reading images; reserve credits only after validating the request.
     const userId = await charge?.authorize(request);
     if (userId && !(await env.AI_RATE_LIMITER.limit({ key: 'user:' + userId })).success) return limited();
-    const input = parseDesignImageRequest(known, await readRequest(request));
+    const input = parseDesignImageRequest(await readRequest(request));
     if (!input) return failure(400, 'INVALID_DESIGN', 'A valid design specification and three distinct reference views are required.');
     let hold: ChargeHold | null = null;
     try { hold = await charge?.begin(request) ?? null; }
@@ -87,7 +89,7 @@ export async function handleDesignImage(request: Request, env: ImageServiceEnvir
         });
       }
       const started = Date.now();
-      const { usage, ...result } = await generateDesignImage(known, input, env.GEMINI_API_KEY!, signal, fetcher, env.LOG_LEVEL);
+      const { usage, ...result } = await generateDesignImage(input, env.GEMINI_API_KEY!, signal, fetcher, env.LOG_LEVEL);
       await hold?.commit(usage);
       // The cost of each image for Workers Logs; credit_spends keeps the same counts per spend.
       console.info(JSON.stringify({ event: 'ai_image_delivered', model: GEMINI_IMAGE_MODEL, style: input.renderConfig?.style ?? null,

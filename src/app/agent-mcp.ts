@@ -7,7 +7,7 @@ import { featureOn, featuresPort } from '../domain/features/feature-on';
 import { requestCountry, serverAnalyticsFor, type AnalyticsEnvironment } from '../infrastructure/analytics/analytics-store';
 import { handleMcp, type McpCall, type McpServer, type McpTool } from '../infrastructure/mcp/mcp-http';
 import { agentDesignsFor } from '../infrastructure/supabase/agent-designs';
-import { memoryDesignStore, type AgentDesignStore } from '../application/spec/agent-design-store';
+import { memoryDesignStores, type AgentDesignStores } from '../application/spec/agent-design-store';
 import { agentGuide, type InspectCurrency } from './agent-design';
 import { agentToolGuide } from './agent-mcp-guide';
 import { agentCatalog, type CatalogQuery } from './agent-catalog';
@@ -25,16 +25,16 @@ import { API_AUDIENCE } from './api-features';
 const CURRENCIES: readonly InspectCurrency[] = ['pln', 'eur', 'usd'];
 
 /** Where designs are kept with no database (the dev server, tests, a server without its secret key): this isolate's memory. */
-let memory: AgentDesignStore | null = null;
-const inMemory = () => (memory ??= memoryDesignStore());
+let memory: AgentDesignStores | null = null;
+const inMemory = () => (memory ??= memoryDesignStores());
 
-export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: string, saved: AgentDesignStore | null = null): McpServer {
+export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: string, saved: AgentDesignStores | null = null): McpServer {
   const known = studioContext(catalog), features = featuresPort(catalog, API_AUDIENCE);
   const prices = features.on('price-estimates'), sketch = features.on('sketch');
   // Every tool builds, reads and writes with the request's own catalog and items, passed down (B06, B90).
   // A shared design opens by `?session=`, which only an entry with saved designs (`account` agreed) reads; elsewhere the
   // design is kept in memory and shared as a link that carries it.
-  const shares = saved && entry.agreement.includes('account') ? saved : null, store = shares ?? inMemory();
+  const shares = saved && entry.agreement.includes('account') ? saved : null, store = (shares ?? inMemory())({ studioCtx: known, business: entry.id });
 
   const ctx: DesignContext = { catalog, studioCtx: known, business: entry.id, store, origin, sketch, shareable: !!shares };
   const design = { type: 'string', description: 'The design id start_design gave.' };
@@ -171,7 +171,7 @@ export interface AgentMcpOptions {
   /** The Worker's `context.waitUntil`: analytics written after the response is sent. */
   readonly waitUntil?: ((promise: Promise<unknown>) => void) | undefined;
   /** Where designs are kept and shared; left out, the environment's database (none without Supabase's secret key: memory). */
-  readonly designs?: AgentDesignStore | null;
+  readonly designs?: AgentDesignStores | null;
 }
 
 /** Every request to `/mcp`, in the Worker and in the Vite dev server alike. */

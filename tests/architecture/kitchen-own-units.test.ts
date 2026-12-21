@@ -11,14 +11,15 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 import { unitTypeName, unitTypeOf } from '../../src/domain/kitchen/kitchen-unit-types';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { createProject, type ProjectDocument } from '../../src/domain/project/project';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { studioContext, type StudioContext } from '../../src/domain/catalog/studio-context';import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { studioContext, type StudioContext } from '../../src/domain/catalog/studio-context';import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { pieceName, placePieces } from '../../src/domain/drawings/room-pieces';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_KNOWN });
 const platformPort = catalogPort(platformCatalog());
 
 /** B73: a business's own kitchen unit types. */
@@ -125,7 +126,7 @@ const knownWith = (units: Record<string, unknown>): StudioContext => {
 const kitchenState = (unit: string, more: Partial<EditorState> = {}) =>
   Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_KNOWN, unit as never), more) as EditorState;
 const projectOf = (state: EditorState): ProjectDocument =>
-  sceneToProject(PLATFORM_KNOWN, createProject('p', 'Own unit'), { wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
+  sceneToProject(createProject('p', 'Own unit'), { wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
 const issuePaths = (fn: () => unknown): string[] => {
   try { fn(); } catch (error) {
     const issues = (error as { issues?: { path: (string | number)[]; message: string }[] }).issues;
@@ -139,12 +140,14 @@ const withInstalled = (known: StudioContext, body: (known: StudioContext) => voi
 
 test('own unit types · a design of an own unit saves and reopens with unitType beside its platform unit', () => {
   const known = knownWith({ own: [B45] }), state = kitchenState('base', { w: 45, unitType: OWN_ID });
+  const { projectToScene } = createEditorMapper({ studioCtx: known });
+  const { deserializeProject, serializeProject } = createProjectCodec({ studioCtx: known });
   const project = projectOf(state);
   assert.equal(project.wardrobes[0]!.unit, 'base', 'unit stays the platform key');
   assert.equal(project.wardrobes[0]!.unitType, OWN_ID);
-  const reopened = deserializeProject(known, serializeProject(known, project));
+  const reopened = deserializeProject(serializeProject(project));
   assert.equal(reopened.wardrobes[0]!.unitType, OWN_ID);
-  const back = projectToScene(known, reopened)!.wardrobes[0]!.state;
+  const back = projectToScene(reopened)!.wardrobes[0]!.state;
   assert.equal(back.unit, 'base');
   assert.equal(back.unitType, OWN_ID);
   assert.equal(back.w, 45);
@@ -152,24 +155,27 @@ test('own unit types · a design of an own unit saves and reopens with unitType 
 
 test('own unit types · a design of a retired own unit still opens, with its name', () => {
   const known = knownWith({ own: [B45], retired: [OWN_ID] });
-  const reopened = parseProject(known, projectOf(kitchenState('base', { unitType: OWN_ID })));
+  const { parseProject } = createProjectCodec({ studioCtx: known });
+  const reopened = parseProject(projectOf(kitchenState('base', { unitType: OWN_ID })));
   assert.equal(reopened.wardrobes[0]!.unitType, OWN_ID);
   withInstalled(known, known => {
-    const design = projectToScene(known, reopened)!.wardrobes[0]!.state;
+    const { projectToScene } = createEditorMapper({ studioCtx: known });
+    const design = projectToScene(reopened)!.wardrobes[0]!.state;
     assert.equal(unitTypeName(unitTypeOf(known, design)), 'B45 Base 45');
   });
 });
 
 test('own unit types · unitType is refused by path on a wardrobe, under another unit, as a platform id or unknown', () => {
   const known = knownWith({ own: [B45] });
+  const { parseProject } = createProjectCodec({ studioCtx: known });
   const wardrobe = projectOf(createEditorState(platformPort));
   Object.assign(wardrobe.wardrobes[0]!, { unitType: OWN_ID });
-  assert.deepEqual(issuePaths(() => parseProject(known, wardrobe)), ['wardrobes.0.unitType: Only a kitchen cabinet has a unit type.']);
-  assert.deepEqual(issuePaths(() => parseProject(known, projectOf(kitchenState('upper', { unitType: OWN_ID })))),
+  assert.deepEqual(issuePaths(() => parseProject(wardrobe)), ['wardrobes.0.unitType: Only a kitchen cabinet has a unit type.']);
+  assert.deepEqual(issuePaths(() => parseProject(projectOf(kitchenState('upper', { unitType: OWN_ID })))),
     ['wardrobes.0.unitType: A Base 45 is based on a Base cabinet, not a Wall cabinet.']);
-  assert.deepEqual(issuePaths(() => parseProject(known, projectOf(kitchenState('base', { unitType: 'base' })))),
+  assert.deepEqual(issuePaths(() => parseProject(projectOf(kitchenState('base', { unitType: 'base' })))),
     ['wardrobes.0.unitType: A platform unit is saved as unit alone; unitType names a business\'s own unit type.']);
-  assert.deepEqual(issuePaths(() => parseProject(platformStudio(), projectOf(kitchenState('base', { unitType: OWN_ID })))),
+  assert.deepEqual(issuePaths(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(projectOf(kitchenState('base', { unitType: OWN_ID })))),
     ['wardrobes.0.unitType: Unknown kitchen-units id'], 'the public app knows no own unit');
 });
 

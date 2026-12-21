@@ -5,7 +5,7 @@ import test from 'node:test';
 import { appCatalog, appSpecOffer } from '../../src/app/audience';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
-import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { studioContext } from '../../src/domain/catalog/studio-context';
@@ -22,7 +22,7 @@ import { starterDesignFromUrl } from '../../src/domain/project/starter-design';
 import { createPresetDesign } from '../../src/domain/wardrobe/default-design';
 import { resolveFronts } from '../../src/domain/wardrobe/front-styles';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -35,6 +35,7 @@ const installedPort = () => catalogPort(testCatalog);
 const text = readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8');
 const testPage = pageCatalogOf({ business: 'joinery', profile: deserializeBusinessProfile(text), assets: '/businesses/joinery/' }), testCatalog = testPage.catalog;
 const testKnown = studioContext(testCatalog);
+const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: testKnown });
 
 const OAK = 'b:joinery:oak-chest';
 const room = () => {
@@ -77,7 +78,7 @@ test('joinery own preset layouts · Add furniture makes an Oak chest with its fo
 test('joinery own preset layouts · a starter link opens an Oak chest with its four drawers', () => {
   const starter = starterDesignFromUrl(new URL(`https://example.test/editor/?starter=piece&preset=${OAK}`), furnitureOffer(appCatalog(testPage)));
   const project = buildStarterDesign(starter!, 'oak-starter', appSpecOffer(testPage))!;
-  fourDrawers(projectToScene(testKnown, project)!.wardrobes[0]!.state);
+  fourDrawers(projectToScene(project)!.wardrobes[0]!.state);
 });
 
 test('joinery own preset layouts · reset lays the drawers out again, at the size the piece keeps', () => {
@@ -109,8 +110,8 @@ test('joinery own preset layouts · D3: a saved Oak chest reopens with its drawe
   const { scene, commands } = room();
   commands.addCabinet(false, 'regular', undefined, presetChoice(testKnown, OAK));
   const before = structuredClone(scene.wardrobes[0]!.state);
-  const saved = serializeProject(studioContext(testCatalog), sceneToProject(testKnown, createProject('p', 'Oak'), scene));
-  const reopened = projectToScene(testKnown, deserializeProject(studioContext(testCatalog), saved))!.wardrobes[0]!.state;
+  const saved = createProjectCodec({ studioCtx: studioContext(testCatalog) }).serializeProject(sceneToProject(createProject('p', 'Oak'), scene));
+  const reopened = createEditorMapper({ studioCtx: testKnown }).projectToScene(createProjectCodec({ studioCtx: studioContext(testCatalog) }).deserializeProject(saved))!.wardrobes[0]!.state;
   fourDrawers(reopened);
   // The next joinery version changes nothing but retires the Oak chest.
   const profile = JSON.parse(text) as { collections: Record<string, { retired?: string[] }> };
@@ -119,7 +120,8 @@ test('joinery own preset layouts · D3: a saved Oak chest reopens with its drawe
   assert.ok(retired.ok, JSON.stringify(retired.ok || retired.problems));
   // The page opened under that version reads and builds with its catalog.
   const retiredKnown = studioContext(retired.catalog);
-  const opened = projectToScene(retiredKnown, deserializeProject(studioContext(retired.catalog), saved))!.wardrobes[0]!.state;
+  const { projectToScene } = createEditorMapper({ studioCtx: retiredKnown });
+  const opened = projectToScene(createProjectCodec({ studioCtx: studioContext(retired.catalog) }).deserializeProject(saved))!.wardrobes[0]!.state;
   fourDrawers(opened);
   assert.deepEqual(opened.secs, reopened.secs, 'the same drawers');
   assert.deepEqual(opened.secs.slice(0, opened.n), before.secs.slice(0, before.n), 'as made');

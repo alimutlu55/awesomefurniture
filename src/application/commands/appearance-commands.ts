@@ -19,8 +19,8 @@ import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
 import type { EditorState } from '../projects/editor-scene';
 import type { EditorProfile } from '../../domain/wardrobe/editor-design';
 import { boundedProfile } from '../../domain/wardrobe/profile-limits';
-import { resolveCabinetBoardDecor } from './board-finish-command';
-import { stockLimitRefusal } from './stock-limits';
+import { createBoardFinishes } from './board-finish-command';
+import { createStockLimits } from './stock-limits';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 type Ports = {
   /** The studio's items, by id: what the lookups read. */
@@ -37,6 +37,8 @@ type Ports = {
 };
 export function createAppearanceCommands({ getDesign, effects, run, items, limits, studioCtx }: Ports) {
     /** False, with the reason said, when the business does not offer `id` (offeredItem). */
+    const { stockLimitRefusal } = createStockLimits({ studioCtx });
+    const { resolveCabinetBoardDecor } = createBoardFinishes({ studioCtx });
     const offers = (collection: CollectionKey, id: string) => {
         const offer = offeredItem(items, collection, id);
         if (offer.ok === false) effects.report?.(offer.message);
@@ -81,7 +83,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
     const offeredMaterials = () => items.offered('materials').map(entry => entry.item);
     function setDecor(zone: TargetZone, id: string) {
         assertDecorZone(studioCtx, id, zone);
-        const result = resolveCabinetBoardDecor(studioCtx, getDesign(), zone, id, items, limits);
+        const result = resolveCabinetBoardDecor(getDesign(), zone, id, items, limits);
         if (result.ok === false) { if (result.message) effects.report?.(result.message); return false; }
         run(() => { Object.assign(getDesign(), result.state); });
         return true;
@@ -91,7 +93,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
     function setOwnDecor(zone: TargetZone, id: string) {
         assertDecorZone(studioCtx, id, zone);
         const design = getDesign();
-        const result = resolveCabinetBoardDecor(studioCtx, design, zone, id, items, limits, { own: true });
+        const result = resolveCabinetBoardDecor(design, zone, id, items, limits, { own: true });
         if (result.ok === false) { if (result.message) effects.report?.(result.message); return false; }
         const next = result.state;
         if (JSON.stringify(next.materials) === JSON.stringify(design.materials)
@@ -113,7 +115,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
             const mm = current && getDecor(studioCtx, current).thicknessMm;
             const sku = choices.find(s => s.id === id && s.thicknessMm === mm) ?? choices.find(s => s.thicknessMm === mm);
             if (!sku) { effects.report?.('No matching board is available for '+zone+'.'); return false; }
-            const result = resolveCabinetBoardDecor(studioCtx, candidate, zone, sku.id, items, limits, { own: true });
+            const result = resolveCabinetBoardDecor(candidate, zone, sku.id, items, limits, { own: true });
             if (result.ok === false) { if (result.message) effects.report?.(result.message); return false; }
             candidate = result.state;
         }
@@ -178,7 +180,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
         const doors = design.product !== 'kitchen' && design.doors !== 'none'
             ? { doors: getDecor(studioCtx, changes.materials!.frontDecorId).category === 'glass_mirror' ? 'glass' as const : 'hinged' as const } : {};
         const next = { ...changes, ...doors, open: false };
-        const refusal = stockLimitRefusal(studioCtx, limits, design, { ...design, ...next });
+        const refusal = stockLimitRefusal(limits, design, { ...design, ...next });
         if (refusal) { effects.report?.(refusal.message); return false; }
         run(() => { Object.assign(getDesign(), next); });
         return true;
